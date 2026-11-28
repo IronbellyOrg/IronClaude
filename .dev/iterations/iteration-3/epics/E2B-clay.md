@@ -26,7 +26,7 @@ The model ids, aliases and tiers are consistent and documented, the coordinator'
 
 1. Check that the files are on `integration`: `git ls-tree origin/integration .dev/iterations/iteration-3/stories/` must list the story files. If it lists nothing, stop and tell Clay: the pull request that adds this folder has not merged yet, and every story agent starts in a worktree made from `origin/integration`.
 2. Read this whole file before starting anything.
-3. Look at section 5. Every lane whose first story says **Start when: now** can start at once: start one agent for each, in parallel, except that only one shared-file story (section 5) runs at a time.
+3. Look at section 5. Every lane whose first story says **Start when: now** can start at once: start one agent for each, in parallel, except that, within each group of stories that edit the same file (section 5), only one runs at a time.
 4. Before you start any story, run its **Start when** check and its **Shared files** check. Start it only when both pass. A story that fails a check waits; check again whenever a pull request merges.
 5. To start a story, follow the story workflow in section 7, steps 1 and 2: you make its worktree and start its agent with its story file. The agent runs steps 3 to 10 itself.
 6. How you and an agent talk: the agent writes `.dev/issues/<issue>/result.md` in its worktree and says in its terminal what it did and what is left, or that it is waiting (for a plan approval or an answer). Read its terminal and that file with the `orca-cli` skill. To give it an answer or the owner's go, type into its terminal with the `orca-cli` skill.
