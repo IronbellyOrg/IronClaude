@@ -10,6 +10,7 @@ Start only after the pull request that adds this folder to `integration` has mer
 |---|---|---|---|---|
 | Ryan | E1: The watcher and the coordinator carry an approved issue to a merged pull request without a person passing it along, and their docs match what they do | `epics/E1-ryan.md` | 23 | 18 |
 | Clay | E2: Claiming, releasing and session tooling work reliably on integration, and the team's rules for worktrees, branches and changes are written down | `epics/E2-clay.md` | 21 | 19 |
+| Clay (addendum, 28 Nov) | E2B: model ids and aliases, coordinator error recovery, claim estimate, spec-panel variants and the v5.0.0 runbook review; nine issues moved in from Iteration 4 | `epics/E2B-clay.md` | 9 | 9 |
 | Leandro | E3: Workers can run unattended within safe limits, and the repo's tests and CI can be trusted | `epics/E3-leandro.md` | 12 | 12 |
 | swill-ib | E4: Swarm runs always leave a reliable completion marker and their results, on integration | `epics/E4-swill-ib.md` | 2 | 2 |
 
