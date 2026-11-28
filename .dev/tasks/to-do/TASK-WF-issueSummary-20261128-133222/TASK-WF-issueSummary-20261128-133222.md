@@ -17,7 +17,7 @@ Goal: A `/sc:sweep` over a large Run no longer reports finished workers as "coul
 ## Constraints
 
 - Keep all changes inside `src/superclaude/cli/sweep/` and `tests/sweep/`. Sweep collection stays read-only; permitted-root checks, the outside-root rejection in `_read_contracts` and the ambiguous-contract protections stay as they are.
-- Two decisions belong to the owner and this plan does not settle them: (A) whether incomplete transcript-tail evidence may override a worker proven finished by independent evidence, and (B) how cursor paging fits the ten exact read-only Orca templates in `ALLOWED_ORCA`. Tasks 2 and 3 record each ruling; every task that depends on a ruling is written for the owner's answer and must not start before it exists.
+- Two decisions belonged to the owner; both were ruled on 2026-11-28 in chat and are recorded by Tasks 2 and 3: (A) incomplete transcript-tail evidence may not override a worker proven finished by independent evidence (the answer was Yes to allowing the finished worker to keep its class), and (B) option A of the paging question: add one narrowly validated read-only worker-list cursor form to `ALLOWED_ORCA`, which waives the source's "keep exactly ten templates" line for that one call only.
 - Preserve explicit-Run and bound-Run precedence, the saved Run-ledger fallback, the report source header and the separate ledger writer in `src/superclaude/cli/sweep/ledger.py`. Do not replace the collector with the ledger runner.
 - Dated figures in the source (99 of 100 unknown, 35 bad paths, 61 overridden matches, 4.6x speed-up) are historical evidence, not a current baseline.
 
@@ -37,18 +37,18 @@ Acceptance criteria:
 
 ## Task 2: Record the owner's ruling on tail-only evidence (decision A)
 
-Ask the owner, in chat, whether an incomplete transcript tail (`NOTE_TAIL_ONLY` and `NOTE_WINDOW_NOT_OBSERVABLE`, forced in `_join_path_b` and applied by `_force_unknown` in `classify_all`, `src/superclaude/cli/sweep/classify.py`) may override a worker that independent evidence already proves finished (settled Orca status plus a parsed settled contract). Present the choices with their effects: keep the override (no change), or downgrade only the tail-completeness reason to an informational note for independently proven finished rows while keeping uncertainty for conflicting, unreadable, ambiguous or unproven rows. Write the ruling, who gave it and when to `./artifacts/decision-tail-evidence.md`. Do not choose for the owner.
+Decision A (an incomplete transcript tail, `NOTE_TAIL_ONLY` and `NOTE_WINDOW_NOT_OBSERVABLE` forced in `_join_path_b` and applied by `_force_unknown` in `classify_all`, `src/superclaude/cli/sweep/classify.py`, against a worker that independent evidence already proves finished) was ruled on by the owner on 2026-11-28: Yes, the downgrade option. The ruling is recorded in `./artifacts/decision-tail-evidence.md`; this task is complete when that file exists. Task 4 must also say which cause of `NOTE_WINDOW_NOT_OBSERVABLE` the ruling covers: the owner was asked only about tail completeness, so a complete-tail, unobservable-window join stays unknown.
 
 Acceptance criteria:
-- `./artifacts/decision-tail-evidence.md` exists and states the owner's chosen option in the owner's words, or states that no ruling was given and Task 4 is blocked.
+- `./artifacts/decision-tail-evidence.md` exists and states the owner's answer and its date.
 - No source or test file is changed by this task.
 
 ## Task 3: Record the owner's ruling on cursor paging and the fixed templates (decision B)
 
-Ask the owner how worker-list paging may be allowed while `ALLOWED_ORCA` in `src/superclaude/cli/sweep/probes.py` keeps ten exact templates and `check_orca_args` validates exact forms (the current worker-list template has no limit or cursor). Present the choices: add one narrowly validated read-only worker-list form that takes a cursor (and limit), or keep the ten templates and report any worker beyond the first page as an explicit coverage gap. Write the ruling to `./artifacts/decision-cursor-paging.md`, including the exact allowed argument form and value rules if a new form is approved. Do not choose for the owner.
+Decision B (how worker-list paging fits `ALLOWED_ORCA` in `src/superclaude/cli/sweep/probes.py`, which keeps ten exact templates validated by `check_orca_argv`; the current worker-list template has no limit or cursor) was ruled on by the owner on 2026-11-28: option A. Add one narrowly validated read-only worker-list form that takes a cursor (and limit). The ruling and the value rules are recorded in `./artifacts/decision-cursor-paging.md`; the rules copy the cursor checks of `src/superclaude/cli/observe/adapter.py` (non-empty string, no leading `-`, no NUL byte, byte cap, passed as a separate argument) and the page cap and repeated or lost cursor refusal of `src/superclaude/cli/sweep/ledger.py` (`_fetch_workers`). This task is complete when that file exists.
 
 Acceptance criteria:
-- `./artifacts/decision-cursor-paging.md` exists and states the owner's chosen option, or states that no ruling was given and Task 5 is blocked.
+- `./artifacts/decision-cursor-paging.md` exists, names option A and its date, and lists the exact allowed argument form and value rules.
 - No source or test file is changed by this task.
 
 ## Phase 3: Transcript-evidence precedence
