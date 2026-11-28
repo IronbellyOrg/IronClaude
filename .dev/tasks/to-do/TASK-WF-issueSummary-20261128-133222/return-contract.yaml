@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261128-133222
+plan_path: ./TASK-WF-issueSummary-20261128-133222.md
+source_path: ./source.md
+source_origin: .dev/issues/766/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-766/.dev/reflect/pre-issueSummary-20261128132939/REPORT.md
+unresolved:
+  - "Reflect ran Tier 2 with 2 reviewers; no blind calibration and no adversarial merge (merged by hand); evidence validator not run. Re-review of the repair (changed lines plus prior blocker): PASS."
+  - "4 Medium findings left unrepaired by rule (follow-up candidates in the reflect REPORT.md); plus a Note that the source's analysis link does not resolve inside the package."
+  - "Decisions A (tail-only evidence) and B (cursor paging vs ten templates) remain open for the owner (Tasks 2 and 3)."
+supersedes: TASK-WF-issueSummary-20261128-132804
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 4, "note": 5}
+fix_cycles: 1
