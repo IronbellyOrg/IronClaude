@@ -93,6 +93,13 @@ def _offline_model_data(monkeypatch, tmp_path_factory):
         # The workspace owner is part of the shim settings fingerprint.
         "CODER_WORKSPACE_OWNER_NAME",
         "CODER_WORKSPACE_OWNER_ROLES",
+        # So are the shim tuning settings; the fake shims below hard-code the
+        # settings digest of an empty key.
+        "CCSESSION_COOLDOWN_SECONDS",
+        "CCSESSION_FIRST_BYTE_TIMEOUT",
+        "CCSESSION_FAILS_BEFORE_SWITCH",
+        "CCSESSION_PARK_SECONDS",
+        "CCSESSION_PARK_MAX_SECONDS",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -401,6 +408,109 @@ def test_launch_refuses_a_shim_address_as_upstream(tmp_path: Path, source: str) 
         assert "Starting model-alias shim" not in result.stderr
     finally:
         subprocess.run(["pkill", "-f", str(shim_copy)], check=False)
+
+
+def _check_launch(
+    tmp_path, *, helper=None, base_url="http://gateway.example:4000/cli", port=None
+):
+    if port is None:
+        port = str(_free_local_port())
+    home = tmp_path / "home"
+    home.mkdir()
+    (tmp_path / "ccsession.env").write_text("")
+    claude = tmp_path / "claude"
+    claude.write_text("#!/bin/sh\necho launched\n")
+    claude.chmod(0o700)
+    marker = tmp_path / "shim-started"
+    shim = tmp_path / "shim.py"
+    shim.write_text(f"open({str(marker)!r}, 'w').close()\n")
+    path = os.environ["PATH"]
+    if helper is not None:
+        rc, out = helper
+        (tmp_path / "helper-out").write_text(out)
+        py = tmp_path / "bin" / "python3"
+        py.parent.mkdir()
+        py.write_text(
+            "#!/bin/sh\n"
+            f'if [ "$2" = shim-upstream-check ]; then cat "{tmp_path / "helper-out"}"; exit {rc}; fi\n'
+            f'exec "{sys.executable}" "$@"\n'
+        )
+        py.chmod(0o755)
+        path = f"{py.parent}:{path}"
+    env = {
+        "PATH": path,
+        "HOME": str(home),
+        "CLAUDE_BIN": str(claude),
+        "ANTHROPIC_BASE_URL": base_url,
+        "CC_SHIM_PORT": port,
+        "CC_SHIM_SCRIPT": str(shim),
+        "CCSESSION_ENV_FILE": str(tmp_path / "ccsession.env"),
+        "CCSESSION_MODELS_REFRESH": "0",
+        "AIDEV_AI_DEFAULTS_PATH": "/nonexistent/ccsession-test/defaults.sh",
+    }
+    done = subprocess.run(
+        [str(SKILL_DIR / "ccsession"), "--shim"],
+        env=env,
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        timeout=60,
+        stdin=subprocess.DEVNULL,
+    )
+    return done, marker
+
+
+def _assert_check_failed(done, marker, rc):
+    assert done.returncode == 1, done.stderr
+    assert (
+        "shim upstream check failed" in done.stderr
+        and f"helper exit {rc}" in done.stderr
+    )
+    assert "refusing to start a shim that forwards" not in done.stderr
+    assert "Starting model-alias shim" not in done.stderr
+    assert "launched" not in done.stdout and not marker.exists()
+
+
+@pytest.mark.parametrize(("rc", "out"), [(1, ""), (2, ""), (2, "boom\n"), (127, "")])
+def test_a_failed_upstream_check_is_not_a_refusal(tmp_path, rc, out):
+    url = "http://gateway.example:4000/cli"
+    done, marker = _check_launch(tmp_path, helper=(rc, out), base_url=url)
+    _assert_check_failed(done, marker, rc)
+    if out.strip():
+        assert out.strip() in done.stderr
+    for line in done.stderr.splitlines():
+        if "check failed" in line or "Check ANTHROPIC_BASE_URL" in line:
+            assert url not in line
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [{"port": "abc"}, {"base_url": "http://[::1/cli"}],
+    ids=["port-abc", "unbalanced-ipv6-url"],
+)
+def test_a_crashing_upstream_check_is_not_a_refusal(tmp_path, overrides):
+    done, marker = _check_launch(tmp_path, **overrides)
+    _assert_check_failed(done, marker, 1)
+    assert "ValueError" in done.stderr
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "http://x:4013 is a ccsession shim address ...",
+        "http://x:4013 $(touch REFUSAL_PWNED) `touch REFUSAL_PWNED` \"dq\" 'sq' %s * \\n is a ccsession shim address ...",
+    ],
+)
+def test_a_genuine_refusal_is_still_a_refusal(tmp_path, reason):
+    done, marker = _check_launch(tmp_path, helper=(1, reason + "\n"))
+    assert done.returncode == 1, done.stderr
+    assert (
+        f"ERROR: {reason}; refusing to start a shim that forwards to another shim"
+        in done.stderr
+    )
+    assert "shim upstream check failed" not in done.stderr
+    assert not marker.exists()
+    assert list(tmp_path.glob("REFUSAL_PWNED*")) == []
 
 
 def test_nested_launch_forwards_to_the_gateway_not_the_parent_shim(

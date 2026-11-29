@@ -1,0 +1,20 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-879/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-879
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 227 items / 226 deselected / 1 selected
+
+tests/unit/test_ccsession_tiers.py::test_real_launch_gives_the_script_only_an_allowed_environment FAILED [100%]
+
+=================================== FAILURES ===================================
+________ test_real_launch_gives_the_script_only_an_allowed_environment _________
+tests/unit/test_ccsession_tiers.py:2032: in test_real_launch_gives_the_script_only_an_allowed_environment
+    assert not leaked_names, f"names that reached the script: {leaked_names}"
+E   AssertionError: names that reached the script: ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CCSESSION_COOLDOWN_SECONDS', 'CODER_WORKSPACE_OWNER_NAME', 'GITHUB_TOKEN', 'LITELLM_API_KEY', 'ORCA_TERMINAL_HANDLE', 'SENTINEL_UNRELATED']
+E   assert not ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CCSESSION_COOLDOWN_SECONDS', 'CODER_WORKSPACE_OWNER_NAME', 'GITHUB_TOKEN', 'LITELLM_API_KEY', 'ORCA_TERMINAL_HANDLE', 'SENTINEL_UNRELATED']
+=========================== short test summary info ============================
+FAILED tests/unit/test_ccsession_tiers.py::test_real_launch_gives_the_script_only_an_allowed_environment - AssertionError: names that reached the script: ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CCSESSION_COOLDOWN_SECONDS', 'CODER_WORKSPACE_OWNER_NAME', 'GITHUB_TOKEN', 'LITELLM_API_KEY', 'ORCA_TERMINAL_HANDLE', 'SENTINEL_UNRELATED']
+assert not ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CCSESSION_COOLDOWN_SECONDS', 'CODER_WORKSPACE_OWNER_NAME', 'GITHUB_TOKEN', 'LITELLM_API_KEY', 'ORCA_TERMINAL_HANDLE', 'SENTINEL_UNRELATED']
+====================== 1 failed, 226 deselected in 0.61s =======================

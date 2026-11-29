@@ -1,0 +1,26 @@
+### port abc
+env -i PATH HOME CLAUDE_BIN ANTHROPIC_BASE_URL=http://gateway.example:4000/cli ANTHROPIC_AUTH_TOKEN=probe-sentinel CC_SHIM_SCRIPT CCSESSION_MODELS_REFRESH=0 AIDEV_AI_DEFAULTS_PATH=/nonexistent/ccsession-test/defaults.sh CC_SHIM_PORT=abc ccsession --shim work
+  File "/home/coder/workspaces/worktrees/IronClaude/issue-879/src/superclaude/skills/ccsession-tag/models.py", line 1056, in main
+    problem = shim_upstream_problem(argv[2], int(argv[3]))
+                                             ~~~^^^^^^^^^
+ValueError: invalid literal for int() with base 10: 'abc'
+[ccsession] ERROR: the shim upstream check failed (helper exit 1); not starting a shim
+[ccsession] Check ANTHROPIC_BASE_URL and CC_SHIM_PORT (env file: <tmp>/home/.claude/ccsession.env); any error above comes from the check itself
+rc=1
+
+### unbalanced bracket
+env -i PATH HOME CLAUDE_BIN ANTHROPIC_BASE_URL=http://[::1/cli ANTHROPIC_AUTH_TOKEN=probe-sentinel CC_SHIM_SCRIPT CCSESSION_MODELS_REFRESH=0 AIDEV_AI_DEFAULTS_PATH=/nonexistent/ccsession-test/defaults.sh CC_SHIM_PORT=4010 ccsession --shim work
+    parts = urllib.parse.urlsplit(url.strip())
+  File "/usr/lib/python3.13/urllib/parse.py", line 514, in urlsplit
+    raise ValueError("Invalid IPv6 URL")
+ValueError: Invalid IPv6 URL
+[ccsession] ERROR: the shim upstream check failed (helper exit 1); not starting a shim
+[ccsession] Check ANTHROPIC_BASE_URL and CC_SHIM_PORT (env file: <tmp>/home/.claude/ccsession.env); any error above comes from the check itself
+rc=1
+
+### genuine refusal
+env -i PATH HOME CLAUDE_BIN ANTHROPIC_BASE_URL=http://127.0.0.1:4013 ANTHROPIC_AUTH_TOKEN=probe-sentinel CC_SHIM_SCRIPT CCSESSION_MODELS_REFRESH=0 AIDEV_AI_DEFAULTS_PATH=/nonexistent/ccsession-test/defaults.sh CC_SHIM_PORT=4010 ccsession --shim work
+[ccsession] ERROR: http://127.0.0.1:4013 is a ccsession shim address (port 4013), not the gateway; refusing to start a shim that forwards to another shim
+[ccsession] Set ANTHROPIC_BASE_URL to the gateway: check <tmp>/home/.claude/ccsession.env and ~/.env
+rc=1
+

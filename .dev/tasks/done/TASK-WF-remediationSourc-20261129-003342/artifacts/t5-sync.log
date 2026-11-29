@@ -1,0 +1,23 @@
+## make sync-dev (rc 0), tail:
+   Commands:  36 files
+   Hooks:     18 files
+   Templates: 52 files
+## make verify-sync (rc 0), tail:
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+## staged paths under .claude/: 0
+## git diff --stat HEAD (outside .dev):
+ CHANGELOG.md                                   |   4 +
+ src/superclaude/skills/ccsession-tag/ccsession |   8 +-
+ tests/unit/test_ccsession_tag.py               | 110 +++++++++++++++++++++++++
+ tests/unit/test_ccsession_tiers.py             |  69 +++++++++++++++-
+ 4 files changed, 188 insertions(+), 3 deletions(-)
+## CHANGELOG hunk headers (only added lines at the top of [Unreleased]):
+@@ -6,0 +7,4 @@ All notable changes to IronClaude are documented in this file.
+## first item under [Unreleased]:
+## [Unreleased]
+
+### ccsession: a crashed shim upstream check is no longer reported as a refusal (#879)
+
+- `ccsession --shim` now stops with exit 1 and a "shim upstream check failed" message when the upstream check 

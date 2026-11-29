@@ -1,0 +1,14 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-879/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-879
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 495 items / 491 deselected / 4 selected
+
+tests/unit/test_ccsession_tag.py::test_profiles_launch_expected_models_and_windows PASSED [ 25%]
+tests/unit/test_ccsession_tag.py::test_profile_warms_complete_gateway_cache_before_claude_starts PASSED [ 50%]
+tests/unit/test_ccsession_tag.py::test_profile_keeps_same_shim_cache_when_warmup_fails PASSED [ 75%]
+tests/unit/test_ccsession_tag.py::test_shim_uses_custom_port_and_requests_uncompressed_models PASSED [100%]
+
+====================== 4 passed, 491 deselected in 6.06s =======================
