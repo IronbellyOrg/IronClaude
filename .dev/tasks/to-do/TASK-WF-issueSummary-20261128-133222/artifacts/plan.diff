@@ -1,0 +1,25 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261128-132804
++slug: TASK-WF-issueSummary-20261128-133222
+ version: "1"
+ priority: Medium
+ created_date: "2026-11-28"
+@@ -97,10 +97,11 @@
+ 
+ Depends on: Task 1, Task 4, Task 6
+ 
+-Confirm the combined change keeps explicit-Run and bound-Run precedence, saved-ledger fallback and missing-ledger errors (`tests/sweep/test_cli_contract.py`, `tests/sweep/test_ledger_input.py`), report headers and coverage output (`tests/sweep/test_report.py`), and read-only behaviour (`tests/sweep/test_readonly.py`, `tests/sweep/test_git_config_hole.py`), plus the adjacent `tests/run_ledger/`. Fix any fallout in `src/superclaude/cli/sweep/` or `tests/sweep/`. Write the commands and results to `./artifacts/regression-results.md`.
++Confirm the combined change keeps explicit-Run and bound-Run precedence, saved-ledger fallback and missing-ledger errors (`tests/sweep/test_cli_contract.py`, `tests/sweep/test_ledger_input.py`), report headers and coverage output (`tests/sweep/test_report.py`), and read-only behaviour (`tests/sweep/test_readonly.py`, `tests/sweep/test_git_config_hole.py`), plus the adjacent `tests/run_ledger/`. Fix any fallout in `src/superclaude/cli/sweep/` or `tests/sweep/`. Then run `make test`, `make lint` and `make verify-sync` (B1). Write the commands and results to `./artifacts/regression-results.md`.
+ 
+ Acceptance criteria:
+-- `uv run pytest tests/sweep tests/run_ledger` passes, and `make lint` reports nothing new for the touched files.
++- `uv run pytest tests/sweep tests/run_ledger` passes.
++- `make test`, `make lint` and `make verify-sync` pass (B1).
+ - `./artifacts/regression-results.md` lists each command run and its outcome.
+ - A search of `src/superclaude/cli/sweep/` shows no write call added to the collector path (`probes.py`, `classify.py`, `commands.py` `run`).
+ 
