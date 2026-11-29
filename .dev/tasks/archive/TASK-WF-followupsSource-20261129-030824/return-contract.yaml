@@ -1,0 +1,8 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-followupsSource-20261129-030824
+plan_path: ./TASK-WF-followupsSource-20261129-030824.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-followupsSource-20261129-034427: do not run /sc:implement on this package."
+superseded_by: TASK-WF-followupsSource-20261129-034427

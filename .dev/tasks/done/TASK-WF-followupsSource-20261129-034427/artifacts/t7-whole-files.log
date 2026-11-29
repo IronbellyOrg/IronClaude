@@ -1,0 +1,16 @@
+Whole-file runs (Task 7), per file, pytest -q --tb=line -p no:cacheprovider. Baseline before any edit (.dev/issues/879/followups-baseline.txt, both files in one run): 722 passed; per file 227 (tiers) and 495 (tag) by the dots in that file.
+clean shell, tiers: ======================= 227 passed in 192.89s (0:03:12) ========================
+clean shell, tag:   ======================= 501 passed in 203.94s (0:03:23) ========================
+tuning variables exported (CCSESSION_COOLDOWN_SECONDS=60 CCSESSION_FIRST_BYTE_TIMEOUT=30 CCSESSION_FAILS_BEFORE_SWITCH=5 CCSESSION_PARK_SECONDS=7 CCSESSION_PARK_MAX_SECONDS=90), tiers: ======================= 227 passed in 191.55s (0:03:11) ========================
+tuning variables exported, tag: ======================= 501 passed in 201.62s (0:03:21) ========================
+Comparison: tiers 227 = baseline 227 (no test added there); tag 501 = baseline 495 + 6 (guard test, four failure rows, one control row).
+ruff version used for the format check: ruff 0.15.20
+uvx --offline ruff@0.15.20 format --check src/ tests/: 1084 files already formatted
+make lint: All checks passed!
+make verify-sync: ✅ All components in sync.
+git diff --stat outside .dev:
+ CHANGELOG.md                                   |   4 +
+ src/superclaude/skills/ccsession-tag/ccsession |   8 +-
+ tests/unit/test_ccsession_tag.py               | 205 ++++++++++++++++---------
+ tests/unit/test_ccsession_tiers.py             |  70 +++++----
+ 4 files changed, 182 insertions(+), 105 deletions(-)

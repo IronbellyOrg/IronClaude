@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import fcntl
 import gzip
 import http.server
@@ -104,6 +105,23 @@ def _offline_model_data(monkeypatch, tmp_path_factory):
         monkeypatch.delenv(name, raising=False)
 
 
+def _allowed_env(**extra: str) -> dict[str, str]:
+    """A short allowed environment for a script under test: PATH and the names `_offline_model_data` sets."""
+    env = {
+        k: os.environ[k]
+        for k in (
+            "PATH",
+            "CCSESSION_MODELS_REFRESH",
+            "XDG_CACHE_HOME",
+            "CCSESSION_MANAGED_SETTINGS_DIR",
+            "AIDEV_AI_DEFAULTS_PATH",
+        )
+        if k in os.environ
+    }
+    env.update(extra)
+    return env
+
+
 def _profile_result(tmp_path: Path, profile: str, shim: bool = True) -> dict[str, str]:
     home = tmp_path / profile
     home.mkdir()
@@ -132,7 +150,7 @@ print(json.dumps({
     )
     fake_curl.chmod(fake_curl.stat().st_mode | stat.S_IXUSR)
 
-    env = os.environ.copy()
+    env = _allowed_env()
     env.update(
         {
             "HOME": str(home),
@@ -219,7 +237,10 @@ print(json.dumps({"argv": sys.argv[1:],
 """
     )
     fake_bin.chmod(0o700)
-    env = os.environ.copy()
+    env = _allowed_env()
+    # Two tests point the model-data download at a local server by setenv.
+    if "CCSESSION_MODELS_URL" in os.environ:
+        env["CCSESSION_MODELS_URL"] = os.environ["CCSESSION_MODELS_URL"]
     env.update(
         {
             "HOME": str(home),
@@ -378,7 +399,7 @@ def test_launch_refuses_a_shim_address_as_upstream(tmp_path: Path, source: str) 
     fake.chmod(0o700)
     shim_copy = tmp_path / "refused-shim.py"
     shim_copy.write_text((SKILL_DIR / "local-gateway-alias-proxy.py").read_text())
-    env = os.environ.copy()
+    env = _allowed_env()
     env.update(
         {
             "HOME": str(home),
@@ -411,7 +432,13 @@ def test_launch_refuses_a_shim_address_as_upstream(tmp_path: Path, source: str) 
 
 
 def _check_launch(
-    tmp_path, *, helper=None, base_url="http://gateway.example:4000/cli", port=None
+    tmp_path,
+    *,
+    helper=None,
+    base_url="http://gateway.example:4000/cli",
+    port=None,
+    subcommand="shim-upstream-check",
+    args=("--shim",),
 ):
     if port is None:
         port = str(_free_local_port())
@@ -432,7 +459,7 @@ def _check_launch(
         py.parent.mkdir()
         py.write_text(
             "#!/bin/sh\n"
-            f'if [ "$2" = shim-upstream-check ]; then cat "{tmp_path / "helper-out"}"; exit {rc}; fi\n'
+            f'if [ "$2" = {subcommand} ]; then cat "{tmp_path / "helper-out"}"; exit {rc}; fi\n'
             f'exec "{sys.executable}" "$@"\n'
         )
         py.chmod(0o755)
@@ -449,7 +476,7 @@ def _check_launch(
         "AIDEV_AI_DEFAULTS_PATH": "/nonexistent/ccsession-test/defaults.sh",
     }
     done = subprocess.run(
-        [str(SKILL_DIR / "ccsession"), "--shim"],
+        [str(SKILL_DIR / "ccsession"), *args],
         env=env,
         cwd=tmp_path,
         text=True,
@@ -513,6 +540,36 @@ def test_a_genuine_refusal_is_still_a_refusal(tmp_path, reason):
     assert list(tmp_path.glob("REFUSAL_PWNED*")) == []
 
 
+@pytest.mark.parametrize(("rc", "out"), [(1, ""), (2, ""), (2, "boom\n"), (127, "")])
+def test_a_failed_profile_lookup_is_not_an_unknown_profile(tmp_path, rc, out):
+    done, marker = _check_launch(
+        tmp_path,
+        helper=(rc, out),
+        subcommand="resolve",
+        args=("--profile", "gpt"),
+    )
+    assert "profile lookup failed" in done.stderr, done.stderr
+    assert f"helper exit {rc}" in done.stderr
+    assert done.returncode == 1, done.stderr
+    assert "unknown profile" not in done.stderr
+    assert "Valid profiles" not in done.stderr
+    assert "launched" not in done.stdout
+    assert not marker.exists()
+    if out.strip():
+        assert f"output: {out.strip()}" in done.stderr
+
+
+def test_an_unknown_profile_exit_three_is_still_an_unknown_profile(tmp_path):
+    done, marker = _check_launch(
+        tmp_path, helper=(3, ""), subcommand="resolve", args=("--profile", "gpt")
+    )
+    assert done.returncode == 2, done.stderr
+    assert "unknown profile 'gpt'" in done.stderr
+    assert "profile lookup failed" not in done.stderr
+    assert "launched" not in done.stdout
+    assert not marker.exists()
+
+
 def test_nested_launch_forwards_to_the_gateway_not_the_parent_shim(
     tmp_path: Path,
 ) -> None:
@@ -534,7 +591,7 @@ print(json.dumps({k: os.environ.get(k, "") for k in
     fake.chmod(0o700)
     shim_copy = tmp_path / "nested-shim.py"
     shim_copy.write_text((SKILL_DIR / "local-gateway-alias-proxy.py").read_text())
-    env = os.environ.copy()
+    env = _allowed_env()
     env.update(
         {
             "HOME": str(home),
@@ -574,7 +631,7 @@ print(json.dumps({k: os.environ.get(k, "") for k in
 
 def test_shim_refuses_its_own_address_as_upstream(tmp_path: Path) -> None:
     port = _free_local_port()
-    env = os.environ.copy()
+    env = _allowed_env()
     env.update(
         {
             "GW_PROXY_UPSTREAM": f"http://127.0.0.1:{port}/cli",
@@ -603,11 +660,7 @@ print(json.dumps({k: bool(os.environ.get(k)) for k in
 """
     )
     fake.chmod(0o700)
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "LITELLM_API_KEY")
-    }
+    env = _allowed_env()
     env.update(
         {
             "HOME": str(tmp_path),
@@ -687,7 +740,7 @@ def test_shim_is_detected_without_lsof(tmp_path: Path) -> None:
     shim_copy.write_text((SKILL_DIR / "local-gateway-alias-proxy.py").read_text())
     home = tmp_path / "home"
     home.mkdir()
-    env = os.environ.copy()
+    env = _allowed_env()
     env.update(
         {
             "HOME": str(home),
@@ -743,7 +796,7 @@ def test_package_contains_no_personal_account_routing() -> None:
 
 
 def test_renamed_profiles_are_rejected(tmp_path: Path) -> None:
-    env = os.environ.copy()
+    env = _allowed_env()
     env["HOME"] = str(tmp_path)
     for profile in (
         "gpt1",
@@ -828,7 +881,7 @@ print(cache.read_text())
     )
     fake_claude.chmod(fake_claude.stat().st_mode | stat.S_IXUSR)
 
-    env = os.environ.copy()
+    env = _allowed_env()
     env.update(
         {
             "HOME": str(home),
@@ -920,7 +973,7 @@ print(cache.read_text())
     )
     fake_claude.chmod(fake_claude.stat().st_mode | stat.S_IXUSR)
 
-    env = os.environ.copy()
+    env = _allowed_env()
     env.update(
         {
             "HOME": str(home),
@@ -952,7 +1005,7 @@ print(cache.read_text())
 def test_gateway_profile_requires_shim(tmp_path: Path) -> None:
     home = tmp_path / "home"
     home.mkdir()
-    env = os.environ.copy()
+    env = _allowed_env()
     env["HOME"] = str(home)
     result = subprocess.run(
         [str(SKILL_DIR / "ccsession"), "--profile", "gpt"],
@@ -978,7 +1031,7 @@ def test_shim_refuses_an_unrelated_listener(tmp_path: Path) -> None:
     (tools / "lsof").symlink_to(fake_lsof)
     (tools / "curl").symlink_to(fake_curl)
 
-    env = os.environ.copy()
+    env = _allowed_env()
     env.update(
         {
             "HOME": str(home),
@@ -1128,7 +1181,7 @@ def test_shim_uses_custom_port_and_requests_uncompressed_models() -> None:
         reservation.bind(("127.0.0.1", 0))
         proxy_port = reservation.getsockname()[1]
 
-    env = os.environ.copy()
+    env = _allowed_env()
     env.update(
         {
             "GW_PROXY_UPSTREAM": f"http://127.0.0.1:{upstream.server_port}",
@@ -1189,7 +1242,7 @@ def test_installer_wires_complete_package_without_overwriting_secrets(
 ) -> None:
     home = tmp_path / "home"
     home.mkdir()
-    env = os.environ.copy()
+    env = _allowed_env()
     env["HOME"] = str(home)
     stale_plan = (
         home / ".claude" / "skills" / "ccsession-tag" / "PLAN-context-save-load.md"
@@ -1316,7 +1369,7 @@ class _DataServer:
 
 
 def _models(tmp_path: Path, url: str, *args: str) -> subprocess.CompletedProcess:
-    env = os.environ.copy()
+    env = _allowed_env()
     env.update({"CCSESSION_MODELS_URL": url, "XDG_CACHE_HOME": str(tmp_path)})
     return subprocess.run(
         [sys.executable, str(MODELS), *args],
@@ -1393,7 +1446,7 @@ def test_help_resolves_symlink_without_readlink_f(tmp_path: Path) -> None:
     link_dir = tmp_path / "bin"
     link_dir.mkdir()
     (link_dir / "ccsession").symlink_to(SKILL_DIR / "ccsession")
-    env = os.environ.copy()
+    env = _allowed_env()
     env["PATH"] = f"{fake_bin}{os.pathsep}{env['PATH']}"
     help_text = subprocess.run(
         [str(link_dir / "ccsession"), "--help"],
@@ -1427,7 +1480,7 @@ def test_help_and_unknown_profile_list_data_profiles(tmp_path: Path) -> None:
         flag = " --shim" if profile["requires_shim"] else ""
         assert f"--profile {name}{flag}\n" in help_text
         assert profile["label"] in help_text
-    env = os.environ.copy()
+    env = _allowed_env()
     env["HOME"] = str(tmp_path)
     result = subprocess.run(
         [str(SKILL_DIR / "ccsession"), "--profile", "nope"],
@@ -1463,7 +1516,7 @@ def _label_run(
         other = projects / "-some-project"
         other.mkdir()
         (other / "abc12345-0000-0000-0000-000000000000.jsonl").write_text("{}\n")
-    env = os.environ.copy()
+    env = _allowed_env()
     env.update(
         {
             "HOME": str(home),
@@ -1510,11 +1563,7 @@ def _run_ccsession(
     fake = tmp_path / "fake-claude"
     fake.write_text(f'#!/bin/sh\ntouch "{tmp_path / "claude-ran"}"\n')
     fake.chmod(0o700)
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if k not in ("CC_CLAUDE_FLAGS", "CCSESSION_PERMISSIONS")
-    }
+    env = _allowed_env()
     env.update(
         {
             "HOME": str(home),
@@ -1545,7 +1594,7 @@ def test_rm_removes_an_existing_label_that_starts_with_a_dash(tmp_path: Path) ->
     )
     topics.mkdir(parents=True)
     (topics / "-old.txt").write_text("abc12345-0000-0000-0000-000000000000\n")
-    env = {**os.environ, "HOME": str(home)}
+    env = {**_allowed_env(), "HOME": str(home)}
     result = subprocess.run(
         [str(SKILL_DIR / "ccsession"), "--rm", "-old"],
         env=env,
@@ -1721,11 +1770,7 @@ def test_permissions_in_the_env_file_never_reaches_a_nested_launch(
     fake.chmod(0o700)
     env_file = tmp_path / "ccsession.env"
     env_file.write_text("export CCSESSION_PERMISSIONS=bogus\n")
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if k not in ("CC_CLAUDE_FLAGS", "CCSESSION_PERMISSIONS")
-    }
+    env = _allowed_env()
     env.update(HOME=str(home), CLAUDE_BIN=str(fake), CCSESSION_ENV_FILE=str(env_file))
     if shell_value is not None:
         env["CCSESSION_PERMISSIONS"] = shell_value
@@ -1839,7 +1884,7 @@ def test_refresh_models_report_stays_on_stdout(tmp_path: Path) -> None:
     # launch notice it stays on standard output.
     server = _DataServer(_bundled())
     env = {
-        **os.environ,
+        **_allowed_env(),
         "HOME": str(tmp_path),
         "XDG_CACHE_HOME": str(tmp_path),
         "CCSESSION_MODELS_URL": server.url,
@@ -1951,23 +1996,7 @@ def _orca_env(tmp_path: Path, **extra: str) -> dict[str, str]:
     fake.chmod(0o700)
     (tools / "lsof").write_text("#!/bin/sh\nprintf '4242\\n'\n")
     (tools / "lsof").chmod(0o700)
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if k
-        not in (
-            "ANTHROPIC_API_KEY",
-            "ANTHROPIC_AUTH_TOKEN",
-            "LITELLM_API_KEY",
-            "CC_CLAUDE_FLAGS",
-            "CCSESSION_PERMISSIONS",
-            "CCSESSION_AUTOSTART",
-            "CCSESSION_ASK_TIMEOUT",
-            "CCSESSION_NAME",
-            "CCSESSION_ORIGIN",
-            "CLAUDE_TOPIC",
-        )
-    }
+    env = _allowed_env()
     env.update(
         {
             "HOME": str(tmp_path / "home"),
@@ -3207,11 +3236,7 @@ print(json.dumps({"disable": os.environ.get("CLAUDE_CODE_DISABLE_TERMINAL_TITLE"
 """
     )
     fake.chmod(0o700)
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if k not in ("ORCA_PANE_KEY", "CLAUDE_CODE_DISABLE_TERMINAL_TITLE")
-    }
+    env = _allowed_env()
     env.update(
         {
             "HOME": str(tmp_path),
@@ -3648,18 +3673,7 @@ def test_title_untouched_outside_orca(tmp_path: Path) -> None:
 
 
 def _git_env(home: Path) -> dict[str, str]:
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if not k.startswith("GIT_")
-        and k
-        not in (
-            "CLAUDE_TOPIC",
-            "CCSESSION_TOPIC_CWD",
-            "CLAUDE_ENV_FILE",
-            "CCSESSION_ORIGIN",
-        )
-    }
+    env = _allowed_env()
     env["HOME"] = str(home)
     return env
 
@@ -5077,7 +5091,7 @@ def _retention(tmp_path: Path, *args: str, managed: dict | None = None):
     return subprocess.run(
         [sys.executable, str(RETENTION), *args],
         env={
-            **os.environ,
+            **_allowed_env(),
             "HOME": str(home),
             "CCSESSION_MANAGED_SETTINGS_DIR": str(folder),
         },
@@ -5248,7 +5262,7 @@ def test_install_sh_sets_retention_only_when_absent_or_lower(
     settings.parent.mkdir(parents=True)
     if before is not None:
         settings.write_text(json.dumps({"cleanupPeriodDays": before, "theme": "dark"}))
-    env = {**os.environ, "HOME": str(home)}
+    env = {**_allowed_env(), "HOME": str(home)}
     for _ in range(2):  # a second run changes nothing more
         run = subprocess.run(
             [str(SKILL_DIR / "install.sh")],
@@ -5273,7 +5287,7 @@ def test_install_sh_leaves_user_settings_alone_where_managed_settings_win(
     managed.mkdir()
     (managed / "managed-settings.json").write_text('{"cleanupPeriodDays": 60}')
     env = {
-        **os.environ,
+        **_allowed_env(),
         "HOME": str(home),
         "CCSESSION_MANAGED_SETTINGS_DIR": str(managed),
     }
@@ -7209,3 +7223,46 @@ def test_prune_apply_without_a_terminal_refuses_unless_yes_is_given(
     assert allowed.returncode == 0, allowed.stderr
     assert "Deleted 1 agent session " in allowed.stdout
     assert not sessions["agent old"].exists()
+
+
+def _is_os_environ(node: ast.AST) -> bool:
+    return (
+        isinstance(node, ast.Attribute)
+        and node.attr == "environ"
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "os"
+    )
+
+
+def _whole_environment_copies(path: Path) -> list[str]:
+    """file:line of each place that hands a script the tester's whole environment."""
+    hits = []
+    for node in ast.walk(ast.parse(path.read_text(), filename=str(path))):
+        if isinstance(node, ast.Call):
+            func = node.func
+            is_copy = isinstance(func, ast.Attribute) and func.attr == "copy"
+            if is_copy and _is_os_environ(func.value):
+                hits.append(f"{path.name}:{node.lineno}")
+            is_dict = isinstance(func, ast.Name) and func.id == "dict"
+            if is_dict and node.args and _is_os_environ(node.args[0]):
+                hits.append(f"{path.name}:{node.lineno}")
+        if isinstance(node, ast.Dict):
+            for key, value in zip(node.keys, node.values):
+                if key is None and _is_os_environ(value):
+                    hits.append(f"{path.name}:{value.lineno}")
+        if isinstance(node, ast.comprehension):
+            source = node.iter
+            is_items = isinstance(source, ast.Call) and isinstance(
+                source.func, ast.Attribute
+            )
+            if is_items and source.func.attr == "items":
+                if _is_os_environ(source.func.value):
+                    hits.append(f"{path.name}:{source.lineno}")
+    return sorted(hits)
+
+
+def test_ccsession_tests_never_copy_the_whole_environment():
+    here = Path(__file__).resolve().parent
+    files = [here / "test_ccsession_tag.py", here / "test_ccsession_tiers.py"]
+    hits = [hit for path in files for hit in _whole_environment_copies(path)]
+    assert not hits, f"{len(hits)} whole-environment copies: {hits}"

@@ -1,0 +1,17 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-followupsSource-20261129-034427
+plan_path: ./TASK-WF-followupsSource-20261129-034427.md
+source_path: ./source.md
+source_origin: .dev/issues/879/followups-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-879/.dev/reflect/pre-TASK-WF-followupsSource-20261129-030824-20261129031342/REPORT.md
+unresolved: ["first review status partial (2 Blocking, 3 citations dropped by the validator); the re-review of the changed lines plus prior blockers (re-review/review-2-of-3.md) passed with 3 Notes"]
+supersedes: TASK-WF-followupsSource-20261129-030824
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 4, "note": 6}
+fix_cycles: 1

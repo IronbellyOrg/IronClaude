@@ -154,6 +154,22 @@ def _defaults(tmp_path: Path, text: str = TIER_BLOCK) -> Path:
     return path
 
 
+def _allowed_env(**extra: str) -> dict[str, str]:
+    """A short allowed environment for a script under test: PATH and the names `_isolated` sets."""
+    env = {
+        k: os.environ[k]
+        for k in (
+            "PATH",
+            "CCSESSION_MODELS_REFRESH",
+            "XDG_CACHE_HOME",
+            "AIDEV_AI_DEFAULTS_PATH",
+        )
+        if k in os.environ
+    }
+    env.update(extra)
+    return env
+
+
 # --- tier settings (models.py) -------------------------------------------------
 
 
@@ -435,14 +451,7 @@ json.dump({
     )
     for f in (fake_claude, fake_lsof, fake_curl):
         f.chmod(f.stat().st_mode | stat.S_IXUSR)
-    env = os.environ.copy()
-    for inherited in (
-        "CLAUDE_CODE_MAX_CONTEXT_TOKENS",
-        "CLAUDE_CODE_AUTO_COMPACT_WINDOW",
-    ):
-        env.pop(
-            inherited, None
-        )  # set when the test runner itself runs inside Claude Code
+    env = _allowed_env()
     env.update(
         {
             "HOME": str(home),
@@ -894,7 +903,7 @@ def shim(tmp_path: Path):
     procs = []
 
     def start(defaults: str = TIER_BLOCK, **extra: str):
-        env = os.environ.copy()
+        env = _allowed_env()
         env.update(
             {
                 "GW_PROXY_UPSTREAM": gateway.url,
@@ -1615,9 +1624,7 @@ def test_show_all_launch_runs_its_own_shim(tmp_path: Path) -> None:
     path = _defaults(tmp_path)
     shim_copy = tmp_path / "shim-under-test.py"
     shim_copy.write_text((SKILL_DIR / "local-gateway-alias-proxy.py").read_text())
-    env = os.environ.copy()
-    for k in ("CC_SHIM_PORT",):
-        env.pop(k, None)
+    env = _allowed_env()
     env.update(
         HOME=str(home),
         CLAUDE_BIN=str(fake_claude),
@@ -2276,7 +2283,7 @@ def test_shim_outlives_the_terminal_that_started_it(tmp_path: Path) -> None:
     gateway = StandInGateway()
     try:
         port = _free_port_clear_of(gateway.url)
-        env = os.environ.copy()
+        env = _allowed_env()
         env.update(
             HOME=str(tmp_path / "home"),
             CLAUDE_BIN=str(fake),
@@ -2633,7 +2640,7 @@ def test_relative_defaults_path_keeps_each_directory_on_its_own_shim(
             (d / "defaults.sh").write_text(
                 TIER_BLOCK.replace("T2Model01=muse-spark-1.3", f"T2Model01={first}")
             )
-            env = os.environ.copy()
+            env = _allowed_env()
             env.update(
                 HOME=str(tmp_path / "home"),
                 CLAUDE_BIN=str(tmp_path / "bin" / "claude"),
@@ -2765,7 +2772,7 @@ def test_launch_never_attaches_to_a_shim_that_won_the_port_race(
     fake.parent.mkdir(exist_ok=True)
     fake.write_text('#!/bin/sh\necho "$ANTHROPIC_BASE_URL" > "$SEEN_FILE"\n')
     fake.chmod(0o755)
-    env = os.environ.copy()
+    env = _allowed_env()
     env.update(
         HOME=str(tmp_path / "home"),
         CLAUDE_BIN=str(fake),
@@ -3644,16 +3651,17 @@ def test_limited_owner_gets_only_the_haiku_alias_variable(
     assert _seen_aliases(seen) == ("", "", "claude-gw-tier2[1m]")
 
 
-def test_limited_owner_keeps_inherited_alias_values(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_limited_owner_keeps_inherited_alias_values(tmp_path: Path) -> None:
     # A variable for a tier the owner may not use stays exactly as inherited;
     # the one for a tier the owner may use is set.
-    monkeypatch.setenv("ANTHROPIC_DEFAULT_OPUS_MODEL", "inherited-opus")
-    monkeypatch.setenv("ANTHROPIC_DEFAULT_SONNET_MODEL", "inherited-sonnet")
-    monkeypatch.setenv("ANTHROPIC_DEFAULT_HAIKU_MODEL", "inherited-haiku")
     rc, out, err, seen = _launch(
-        tmp_path, "work", defaults=ACCESS_BLOCK, CODER_WORKSPACE_OWNER_NAME="bob"
+        tmp_path,
+        "work",
+        defaults=ACCESS_BLOCK,
+        CODER_WORKSPACE_OWNER_NAME="bob",
+        ANTHROPIC_DEFAULT_OPUS_MODEL="inherited-opus",
+        ANTHROPIC_DEFAULT_SONNET_MODEL="inherited-sonnet",
+        ANTHROPIC_DEFAULT_HAIKU_MODEL="inherited-haiku",
     )
     assert rc == 0, err
     assert _seen_aliases(seen) == (
@@ -3689,11 +3697,14 @@ def test_workspace_without_tier1a_and_tier1b_exports_only_its_tiers(
     assert _seen_aliases(seen) == ("", "", "claude-gw-tier2[1m]")
 
     # ... and inherited values already set.
-    monkeypatch.setenv("ANTHROPIC_DEFAULT_OPUS_MODEL", "inherited-opus")
-    monkeypatch.setenv("ANTHROPIC_DEFAULT_SONNET_MODEL", "inherited-sonnet")
     set_dir = tmp_path / "set"
     set_dir.mkdir()
-    rc, out, err, seen = _launch(set_dir, "work")
+    rc, out, err, seen = _launch(
+        set_dir,
+        "work",
+        ANTHROPIC_DEFAULT_OPUS_MODEL="inherited-opus",
+        ANTHROPIC_DEFAULT_SONNET_MODEL="inherited-sonnet",
+    )
     assert rc == 0, err
     assert _seen_aliases(seen) == (
         "inherited-opus",
@@ -4095,12 +4106,9 @@ def test_unwritable_log_does_not_break_requests(shim, tmp_path) -> None:
     assert _ask(base, "claude-gw-tier2")[0] == 200
 
 
-def test_logs_redact_credentials_echoed_in_gateway_errors(
-    shim, monkeypatch, tmp_path
-) -> None:
+def test_logs_redact_credentials_echoed_in_gateway_errors(shim, tmp_path) -> None:
     gateway, start, log = shim
     credential = os.urandom(24).hex()
-    monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", credential)
     gateway.script["muse-spark-1.3"] = [
         (
             500,
@@ -4115,7 +4123,9 @@ def test_logs_redact_credentials_echoed_in_gateway_errors(
             ).encode(),
         )
     ]
-    base = start(GW_PROXY_LOGFILE=str(tmp_path / "audit.log"))
+    base = start(
+        GW_PROXY_LOGFILE=str(tmp_path / "audit.log"), ANTHROPIC_AUTH_TOKEN=credential
+    )
     _ask(base, "claude-gw-tier2")
     for path in (log, tmp_path / "audit.log"):
         text = path.read_text()
