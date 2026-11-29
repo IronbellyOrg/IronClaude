@@ -1,0 +1,49 @@
+PASS yaml parses to a mapping
+PASS key merge_method == 'adversarial' -- got 'adversarial'
+PASS key verdict == 'FAIL' -- got 'FAIL'
+PASS key convergence_score == 1.0 -- got 1.0
+PASS key convergence_threshold == 0.8 -- got 0.8
+PASS key convergence_status == 'CONVERGED' -- got 'CONVERGED'
+PASS key depth == 'standard' -- got 'standard'
+PASS key judge_identity == 'unknown' -- got 'unknown'
+PASS key judge_class_collision == 'unknown' -- got 'unknown'
+PASS key unaddressed_invariants == [] -- got []
+PASS key unresolved_conflicts == 0 -- got 0
+PASS key taxonomy_gate == 'PASS' -- got 'PASS'
+PASS key fallback_mode == False -- got False
+PASS key base_variant present
+PASS key source_cards present
+PASS key findings present
+PASS key finding_counts present
+PASS key dropped_candidates present
+PASS key invariant_warnings present
+PASS key artifacts_dir present
+PASS key merged_output_narrative present
+PASS key notes present
+PASS finding_counts exact -- got {'blocking': 4, 'label_high': 3, 'medium': 2, 'note': 2}
+PASS findings M1..M8 in order -- got ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8']
+PASS yaml grades/labels match counts -- got blocking 4, high 3, medium 2, note 2
+PASS blocking ids M1-M4
+PASS consumer_unknown only M5, M6
+PASS all categories Drift -- ['Drift', 'Drift', 'Drift', 'Drift', 'Drift', 'Drift', 'Drift', 'Drift']
+PASS source_cards 3
+PASS dropped_candidates D1, D2
+PASS card has 8 Deviations rows -- got 8
+PASS card grade prefixes/labels match counts -- got blocking 4, high 3, medium 2, note 2
+PASS card verdict FAIL
+PASS yaml no shorthand /\bplan :\d/ -- 0 hit(s)
+PASS yaml no shorthand /plan `:/ -- 0 hit(s)
+PASS yaml no shorthand /(?<![/\w])source\.md:\d/ -- 0 hit(s)
+PASS yaml no shorthand /(?<![/\w])SPEC-AND-CONTEXT\.md:\d/ -- 0 hit(s)
+PASS yaml no shorthand /(?<![/\w])models\.py:\d/ -- 0 hit(s)
+PASS yaml no shorthand /(?<![/\w])ccsession-models\.json:\d/ -- 0 hit(s)
+PASS yaml no shorthand /TODO/ -- 0 hit(s)
+PASS card no shorthand /\bplan :\d/ -- 0 hit(s)
+PASS card no shorthand /plan `:/ -- 0 hit(s)
+PASS card no shorthand /(?<![/\w])source\.md:\d/ -- 0 hit(s)
+PASS card no shorthand /(?<![/\w])SPEC-AND-CONTEXT\.md:\d/ -- 0 hit(s)
+PASS card no shorthand /(?<![/\w])models\.py:\d/ -- 0 hit(s)
+PASS card no shorthand /(?<![/\w])ccsession-models\.json:\d/ -- 0 hit(s)
+PASS card no shorthand /TODO/ -- 0 hit(s)
+PASS yaml citations resolve (258 checked)
+SUMMARY failures=0

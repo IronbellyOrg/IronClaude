@@ -1,0 +1,13 @@
+diff --git a/tests/skills/test_model_alias_policy.py b/tests/skills/test_model_alias_policy.py
+index dd7420182..4cd0100be 100644
+--- a/tests/skills/test_model_alias_policy.py
++++ b/tests/skills/test_model_alias_policy.py
+@@ -375,6 +375,8 @@ def test_gateway_text_location_boundaries(
+     target.parent.mkdir(parents=True, exist_ok=True)
+     target.write_text(model, encoding="utf-8")
+     assert _gateway_text_allowed(_rel(target)) == allowed
++    if Path(rel).parts[0] not in TIER_TEXT_DIRS:
++        return  # These prefix fixtures test the helper, outside the scanner's roots.
+     if allowed:
+         test_tier_ids_appear_only_in_allowed_paths()
+     else:

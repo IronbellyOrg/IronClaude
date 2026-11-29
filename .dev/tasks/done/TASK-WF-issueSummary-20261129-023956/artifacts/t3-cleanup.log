@@ -1,0 +1,10 @@
+COPY_CONFIRMED active=.claude/agents/issue915-probe-tier.md saved=.dev/tasks/to-do/TASK-WF-issueSummary-20261129-023956/artifacts/scratch/issue915-probe-tier.md sha256=9e654bdb09456669faf40bc5ec2a2e61b54a4f14d985739fffebf2bd72ea600b
+COPY_CONFIRMED active=.claude/agents/issue915-probe-sol.md saved=.dev/tasks/to-do/TASK-WF-issueSummary-20261129-023956/artifacts/scratch/issue915-probe-sol.md sha256=070c304b0a4ecf1953463f5fe04e95b42c61dda395955200a4f9e0356f646897
+COPY_CONFIRMED active=.claude/agents/issue915-probe-terra.md saved=.dev/tasks/to-do/TASK-WF-issueSummary-20261129-023956/artifacts/scratch/issue915-probe-terra.md sha256=0464a815a387c7d2087b262ef3c0375f897e22a6bd6de59ff497d268fbc545d4
+COPY_CONFIRMED active=.claude/agents/issue915-probe-wonder.md saved=.dev/tasks/to-do/TASK-WF-issueSummary-20261129-023956/artifacts/scratch/issue915-probe-wonder.md sha256=669a6008b690b7aa8ee7f364285dfdfa1408f86d2613ccd6d011de4e6f5615d2
+REFERENCES: searched src, docs, tests and active task artifacts; matches were historical Task1 evidence only. Scratch files have no link targets. Historical paths are provenance, now superseded by this cleanup log and the saved copies.
+REMOVED_ACTIVE .claude/agents/issue915-probe-tier.md
+REMOVED_ACTIVE .claude/agents/issue915-probe-sol.md
+REMOVED_ACTIVE .claude/agents/issue915-probe-terra.md
+REMOVED_ACTIVE .claude/agents/issue915-probe-wonder.md
+NO_EXTRA_ACTIVE_AGENTS; no global scratch created or removed; production files untouched.

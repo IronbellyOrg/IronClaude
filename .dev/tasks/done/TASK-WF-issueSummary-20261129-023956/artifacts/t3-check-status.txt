@@ -1,0 +1,5 @@
+focused=0
+sync=0
+verify_sync=0
+lint=0
+full_pytest=1

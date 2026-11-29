@@ -1,0 +1,20 @@
+Retrieved via Context7 /websites/code_claude on 2026-11-29.
+Source: https://code.claude.com/docs/en/sub-agents
+
+Model selection for custom subagents:
+- Model alias: sonnet, opus, haiku, or fable.
+- Full model ID: a value the --model flag accepts.
+- inherit: main conversation model, or spawning subagent for a nested agent.
+
+Precedence from the retrieved page:
+1. Per-invocation model parameter (an alias, not full model ID or inherit).
+2. Definition model field, including inherit.
+3. CLAUDE_CODE_SUBAGENT_MODEL environment variable.
+4. Main conversation model or spawning subagent for a nested agent.
+
+Documented exception: CLAUDE_CODE_SUBAGENT_MODEL_FORCE can ignore definition model fields. Both variables were unset in the local read-only environment check. No environment was changed.
+
+Source: https://code.claude.com/docs/en/hooks
+Documentation describes Agent response resolvedModel and modelsUsed as frontend launch telemetry. These fields are not exposed in the current wrapper's returned agent launch metadata, and neither would independently prove actual backend identity through gateway failover.
+
+The retrieved passages did not answer whether a newly created project agents folder is watched in an already running session. Actual discovery attempts are recorded separately; no restart or headless workaround is authorized.
