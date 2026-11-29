@@ -5757,6 +5757,42 @@ def test_an_invalid_prompt_leaves_a_failed_entry_that_retries_after_the_backoff_
     assert _prompts(deps) == [_PROMPT]
 
 
+@pytest.mark.parametrize(
+    ("make_outcome", "reason", "state"),
+    [
+        (spawn_error_outcome, "spawn_error", "abandoned"),
+        (unknown_outcome, "launch_unknown", "unknown"),
+    ],
+)
+def test_a_failed_implement_launch_keeps_the_source_status_for_a_reset_retry(
+    tmp_path, tmp_state, gh_world, make_outcome, reason, state
+):
+    """Issue 944 review: ``Implement`` must not stay recorded when no child runs."""
+    world = _world(gh_world)
+    _claimed_run(tmp_state)
+    prior = tmp_state.load().seen_status[9]
+    res, deps = _run(
+        tmp_path, tmp_state, world, launcher=FakeLauncher([make_outcome()])
+    )
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, reason)]
+    assert _entry(tmp_state, 9).state == state
+    assert tmp_state.load().seen_status[9] == prior  # In review, not Implement
+    # the operator's reset removes the entry; the retry needs no Status detour
+    tmp_state.save(record.reset_entry(tmp_state.load(), 9, world.clock.now()))
+    world.clock.advance(60)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _prompts(deps) == [_PROMPT]
+
+
+def test_a_launched_implement_keeps_implement_recorded(tmp_path, tmp_state, gh_world):
+    world = _world(gh_world)
+    _claimed_run(tmp_state)
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert tmp_state.load().seen_status[9][0] == "Implement"
+
+
 # -- level none and the unchanged checks --------------------------------------
 
 

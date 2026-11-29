@@ -800,6 +800,21 @@ def set_seen_status(
     return replace(doc, seen_status=seen, rearmed=rearmed)
 
 
+def restore_seen_status(
+    doc: StoreDoc, n: int, prior: tuple[str, datetime] | None
+) -> StoreDoc:
+    """Put issue ``n``'s recorded Status back to ``prior`` (None removes the record).
+
+    An Implement launch that ends ``spawn_error`` or ``unknown`` must not leave
+    ``Implement`` behind: ``reset`` keeps ``seen_status``, and Implement is not a
+    source Status, so the retry would be refused as ``implement_source_invalid``.
+    """
+    seen = {k: v for k, v in doc.seen_status.items() if k != n}
+    if prior is not None:
+        seen[n] = prior
+    return replace(doc, seen_status=seen)
+
+
 def reset_rate_limit(doc: StoreDoc) -> StoreDoc:
     """``reset --rate-limit``: clear ``next_permitted_at``."""
     return replace(doc, next_permitted_at=None)

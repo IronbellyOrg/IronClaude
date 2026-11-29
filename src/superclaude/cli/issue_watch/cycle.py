@@ -1326,6 +1326,9 @@ class _Cycle:
             self._set(record.mark_launched(self.doc, c.n, op, now))
             self.launched_issue = c.n
             return "launched", "launched"
+        if item.status_name == "Implement":
+            # No child is known to run: keep the source Status for a reset retry.
+            self._set(record.restore_seen_status(self.doc, c.n, c.seen_prior))
         if outcome.kind == "unknown":
             self._set(record.mark_unknown(self.doc, c.n, outcome.operation_id, now))
             self.attempted_issue = c.n

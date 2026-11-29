@@ -2464,6 +2464,18 @@ def test_set_seen_status_keeps_closed_words_and_prunes_undiscovered():
     assert pruned.rearmed == {}  # issue 7's floor goes with it
 
 
+def test_restore_seen_status_puts_the_prior_value_back_or_removes_it():
+    doc = validate(store_raw())
+    moved = record.set_seen_status(doc, 9, "Implement", NOW_B)
+    prior = ("In review", FIXED_NOW)
+    assert record.restore_seen_status(moved, 9, prior).seen_status[9] == prior
+    assert 9 not in record.restore_seen_status(moved, 9, None).seen_status
+    # the other issues' records and the re-arm floors are untouched
+    kept = record.restore_seen_status(moved, 9, prior)
+    assert kept.seen_status[7] == doc.seen_status[7]
+    assert kept.rearmed == moved.rearmed
+
+
 def claimed_doc() -> StoreDoc:
     raw = entry_raw(7, state="claimed")
     return doc_of(raw, consumed_log=("2026-11-07T11:30:00Z",))

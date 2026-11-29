@@ -592,6 +592,19 @@ def test_a_failed_marker_post_means_no_mutation() -> None:
     assert world.mutations == []
 
 
+def test_a_failed_move_after_the_marker_leaves_the_marker_a_stated_limit() -> None:
+    """Design 14.6 stated limit: the marker precedes the mutation and cannot be voided.
+
+    The closed write forms are one comment post and one Project mutation, so a failed
+    move leaves the marker and writes nothing else; the watcher then fails closed.
+    """
+    world = adv_world("Plan")
+    world.fail_move = True
+    assert adv(world, "Plan", "Implement") == "failed:status_move"
+    assert writes(world) == ["post", "mutation"]  # marker first, then the failed move
+    assert len(world.posts) == 1  # no void or second comment
+
+
 @pytest.mark.parametrize("current", ["Done", "Spec", "In review", None])
 def test_a_status_a_person_moved_is_left_alone_and_writes_nothing(current) -> None:
     world = World(node(status=current, options=ALL_OPTIONS))

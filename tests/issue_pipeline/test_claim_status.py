@@ -98,8 +98,24 @@ def test_approved_without_a_plan_reply_is_accepted(home, monkeypatch) -> None:
         "assignee": "own",
         "labels": "ok",
         "edited_since_approval": "no",
+        "state": "open",
         "status": "Research",
     }
+
+
+def test_a_closed_issue_is_refused_although_every_other_gate_holds(
+    home, monkeypatch
+) -> None:
+    """Issue 943: ``cycle._revalidate`` refuses a non-open issue, so must the verb."""
+    world = make_world(home).issue(N, reread={"state": "closed"})
+    out = check(world, monkeypatch, home, code=1)
+    assert out["state"] == "closed"
+    assert (out["approval"], out["assignee"], out["labels"]) == (
+        "accepted",
+        "own",
+        "ok",
+    )
+    assert out["edited_since_approval"] == "no"
 
 
 def test_approved_through_the_project_field_is_accepted(home, monkeypatch) -> None:

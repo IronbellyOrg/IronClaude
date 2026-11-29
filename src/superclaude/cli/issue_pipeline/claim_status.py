@@ -4,8 +4,9 @@
 cannot confirm the claim-time approval at a level without a plan boundary or after an
 in-session go-ahead. This module composes the watcher's own reads and predicates the way
 ``cycle._revalidate`` and the approval merge of ``cycle._events`` and ``cycle._approve``
-do, and reports five closed values: approval, assignee, labels, edits since the approval
-and the live Project Status. The first four gate; the Status is data and is never refused.
+do, and reports six closed values: approval, assignee, labels, edits since the approval,
+the issue state and the live Project Status. The first five gate; the Status is data and
+is never refused.
 
 It issues only read calls (``gh api`` GET and fixed read-only GraphQL queries) and writes
 nothing. Every printed word comes from a closed set; no GitHub text is echoed.
@@ -66,15 +67,17 @@ class ClaimStatus:
     labels: str
     edited_since_approval: str
     status: str
+    state: str = "open"
 
     @property
     def ok(self) -> bool:
-        """True when the four gates hold; the Status never decides."""
+        """True when the five gates hold; the Status never decides."""
         return (
             self.approval == ACCEPTED
             and self.assignee == "own"
             and self.labels == "ok"
             and self.edited_since_approval == "no"
+            and self.state == "open"
         )
 
     def lines(self) -> list[str]:
@@ -84,6 +87,7 @@ class ClaimStatus:
             f"assignee: {self.assignee}",
             f"labels: {self.labels}",
             f"edited_since_approval: {self.edited_since_approval}",
+            f"state: {self.state}",
             f"status: {self.status}",
         ]
 
@@ -158,4 +162,5 @@ def claim_status(
         ),
         edited_since_approval=edited,
         status=status,
+        state="open" if snap.state.lower() == "open" else "closed",
     )
