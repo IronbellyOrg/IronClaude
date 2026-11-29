@@ -1,0 +1,11 @@
+--- a/.dev/research/spec-panel-variants-877/findings.md
++++ b/.dev/research/spec-panel-variants-877/findings.md
+@@ -108,7 +108,7 @@
+ | Case | Input condition | Expected observable result (from the requirements and the skill's exit table) | Failure signal | Affected contract |
+ |---|---|---|---|---|
+ | valid report | a first-review report finalized from a sealed ledger with no confirmed claim, every changed hunk covered and a clean audit | last line `verdict: PASS`, sentinel `review=1/3` with `confirmed=0`, `check` exit 0 | any other last line, or `check` not 0 | computed verdict |
+-| changed plan | the plan edited after the review (its `spec=` hash differs) | the gate refuses (#733 gate field 4); `begin` and `check` report the hash mismatch (`SKILL.md`:56) | the report is accepted | matching plan hash |
++| changed plan | the plan edited after the review (its `spec=` hash differs) | the gate refuses (#733 gate field 4); `begin` stops with exit 5 on a changed spec (`SKILL.md`:56); `check` does not compare a changed plan (it builds its spec checks only when the spec hash equals the sealed one, `stoprule.py`:1644-1647, and then prints `check: ok`, :1725), so the plan hash is the gate's own field 4 | the report is accepted on `check` alone | matching plan hash |
+ | inconsistent count | the sentinel `confirmed=` differs from the ledger's confirmed claims | `check` exit 6 (`SKILL.md`:57) | `check` exit 0 | fail-closed parsing |
+ | missing sentinel | a report without the sentinel | `check` exit 6 (`test_stoprule_script.py`:1196 asserts exit 6 for no sentinel) | `check` exit 0 | fail-closed parsing |
+ | failed check | `check` exits non-zero | #733 refuses the report (`tampered`) | the build starts | computed verdict |

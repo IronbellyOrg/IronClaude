@@ -1,0 +1,11 @@
+--- a/.dev/research/spec-panel-variants-877/findings.md
++++ b/.dev/research/spec-panel-variants-877/findings.md
+@@ -253,7 +253,7 @@
+ 
+ 9. **Stated test**: n/a. The recommended outcome is retire, not iterate, so the FR-11 fields do not apply.
+ 
+-10. **Promotion manifest**: n/a. A retire record has no manifest and no row is copied; the archive under `.dev/` is the record (P-2). If Clay chooses keep or fold instead, the promotion plan adds the FR-17 cases for fix auditing: an invalid zero result (an audit table with no valid rows; the nearest rule read is K2, which requires exactly one table and one JSON block, [pscript]:454-472, and whether a zero-row table passes is UNVERIFIED), a missing outside dependency (the skill cannot be loaded and the inline-rubric header is written), and a fix whose stated necessity disagrees with its observed effect.
++10. **Promotion manifest**: n/a. A retire record has no manifest and no row is copied; the archive under `.dev/` is the record (P-2). If Clay chooses keep or fold instead, the promotion plan adds the FR-17 cases for fix auditing: an invalid zero result (the research report names "ponytail's invalid zero" as the incident evidence for fail-closed parsing, research report line 2884; today's prose already says a report whose verdict line is missing or ambiguous is never PASS and never zero findings, `[today]`:260; for the audit table the nearest rule read is K2, which requires exactly one table and at most one JSON block, [pscript]:456-457 and :471-473, and whether a zero-row table passes is UNVERIFIED), a missing outside dependency (the skill cannot be loaded and the inline-rubric header is written), and a fix whose stated necessity disagrees with its observed effect.
+ 
+ 11. **Open items** (owner: Clay): OQ-3 (is retire enough for ponytail, or do the contracts with incident evidence justify a fold; those two live in the stoprule mechanism); whether the fix audit's one scripted edit to the specification is acceptable to the owner under any outcome (it is the single exception to "writes no revised specification", [pt]:269). The owner's answer for each of the eight hunks is pending and applies only if the variant is kept (FR-8).
+ 

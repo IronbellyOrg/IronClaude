@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261129-000611
+plan_path: ./TASK-WF-designSpec-20261129-000611.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261128-212100-spec-panel-variants-877/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-877/.dev/reflect/pre-designSpec-20261128230719/REPORT.md
+unresolved:
+  - "reflect_status records the re-review of the repaired plan (changed lines plus prior blockers): PASS, saved in ./artifacts/re-review-1.md. The first full review of the replaced plan was FAIL with return-contract status partial (1 of 109 citations dropped): 2 Blocking repaired, 6 Medium (M3 to M8) and 4 Note (M9 to M12) not repaired, listed in the REPORT.md above."
+  - "A re-review follow-up candidate F1 (Medium): Task 17 says OQ-5 is closed by Clay's answer without naming a source; cite ./artifacts/revision-log.md or mark it UNVERIFIED. Not repaired (Medium)."
+  - "Owner instruction OWNER-1 (Clay's answer on OQ-5 and standing rule, 29 Nov 2026) was applied on the surgical copy by the reviser although it is not a blocking finding; disclosed in ./artifacts/revision-log.md."
+supersedes: TASK-WF-designSpec-20261128-225701
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 6, "note": 4}
+fix_cycles: 1

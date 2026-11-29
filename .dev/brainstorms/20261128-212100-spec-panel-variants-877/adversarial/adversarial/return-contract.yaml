@@ -1,0 +1,21 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261128-212100-spec-panel-variants-877/adversarial/merged-output.md"
+  convergence_score: 0.833   # strict count, 25 of 30 points with a majority naming one winner; 1.00 if a majority tie counts as agreed
+  artifacts_dir: ".dev/brainstorms/20261128-212100-spec-panel-variants-877/adversarial/adversarial"
+  status: "success"
+  base_variant: "opus:architect"   # Variant A (blind during the debate)
+  unresolved_conflicts: 4          # owner-level: known-debt authorization (#520), hard-gate merge into promoted stoprule, #877-before-#734 order, copied stoprule tests UNVERIFIED
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []       # the 6 HIGH findings of Round 2.5 were resolved by Round 3 amendments (all merged); see invariant-probe.md
+notes:
+  rounds: "1, 2, 2.5 (invariant probe), 3"
+  tiebreaker: "A 0.939 vs B 0.9375 (margin 0.0015, under 0.05); decided at Level 3 (input order); Level 1 debate count also favours A (9 vs 8)"
+  position_bias: "90 criterion-variant pairs compared; 1 disagreement; 0 verdicts changed"
+  merge: "29 changes planned, 29 applied, 0 failed, 0 skipped; independent check: no model names, no debate IDs in body, all internal references resolve"
+  deviations:
+    - "The diff-analysis agent was started once on stale blind copies (variants 1 and 2 were still being written), stopped, and re-run on final copies."
+    - "Token kill threshold (1.25 x estimate = 144,375) was not enforced: measured agent tokens reached 3,067,398 across this stage (about 26 times the 115,500 estimate). The measure includes about 50,000 fixed overhead per agent call."
+    - "Step 4 (refactor plan) was drafted and self-reviewed by one agent; no separate reviewer agent was run."
+    - "Agent-spec instructions are single-quoted (brainstorm format); the adversarial skill's parser text says double quotes. Both were treated as quoted."
