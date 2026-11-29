@@ -1,11 +1,11 @@
 # Widening record (tests where the short allowed environment needed one more name)
 
-| Test | Site | Name added | Reader of the name | Why |
+| Test | Site | Name passed | Reader of the name | Why |
 |---|---|---|---|---|
-| `test_private_addon_profiles_never_download_model_data` | `_addon_launch` in `tests/unit/test_ccsession_tag.py` | `CCSESSION_MODELS_URL`, only when the test itself set it | `src/superclaude/skills/ccsession-tag/models.py:303` | The test sets it with `monkeypatch.setenv` to a local `_DataServer`; without it the launcher downloads from the default address and the test sees no request. |
-| `test_model_list_update_note_goes_to_stderr_at_launch` | `_addon_launch` in `tests/unit/test_ccsession_tag.py` | `CCSESSION_MODELS_URL`, only when the test itself set it | `src/superclaude/skills/ccsession-tag/models.py:303` | Same: the update note appears only when the local server answers. |
+| `test_private_addon_profiles_never_download_model_data` | `_addon_launch` in `tests/unit/test_ccsession_tag.py` | `CCSESSION_MODELS_URL`, passed by the test as `models_url=server.url` on both launches | `src/superclaude/skills/ccsession-tag/models.py:303` | The test points the model-data download at a local `_DataServer`; without it the launcher downloads from the default address and the test sees no request. |
+| `test_model_list_update_note_goes_to_stderr_at_launch` | `_addon_launch` in `tests/unit/test_ccsession_tag.py` | `CCSESSION_MODELS_URL`, passed by the test as `models_url=server.url` | `src/superclaude/skills/ccsession-tag/models.py:303` | Same: the update note appears only when the local server answers. |
 
-The name is copied only when it is present in the test process (the two tests set it; no other test does), so no tester value is added to the other launches. It is not a TOKEN, KEY, SECRET or PASSWORD name.
+Revision after the pull request 936 review (Augment, medium): `_addon_launch` first copied `CCSESSION_MODELS_URL` from `os.environ` whenever it was set, so a value exported by the test runner could reach the launched script. It no longer reads `os.environ` for that name: it takes a keyword-only `models_url` argument and sets the name only when a test passes one. The helper `_allowed_env` is therefore not widened by this name, and no tester value is added to any launch. The name is not a TOKEN, KEY, SECRET or PASSWORD name.
 
 ## Tier file (Task 4)
 

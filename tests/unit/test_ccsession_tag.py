@@ -213,7 +213,9 @@ def test_help_lists_all_commands_and_profiles() -> None:
         assert expected in result.stdout
 
 
-def _addon_launch(tmp_path: Path, *args: str) -> subprocess.CompletedProcess[str]:
+def _addon_launch(
+    tmp_path: Path, *args: str, models_url: str | None = None
+) -> subprocess.CompletedProcess[str]:
     home = tmp_path / "home"
     addons = home / ".config" / "ccsession" / "profiles.d"
     addons.mkdir(parents=True, exist_ok=True)
@@ -238,9 +240,10 @@ print(json.dumps({"argv": sys.argv[1:],
     )
     fake_bin.chmod(0o700)
     env = _allowed_env()
-    # Two tests point the model-data download at a local server by setenv.
-    if "CCSESSION_MODELS_URL" in os.environ:
-        env["CCSESSION_MODELS_URL"] = os.environ["CCSESSION_MODELS_URL"]
+    # Two tests point the model-data download at a local server; the runner's own
+    # value is never copied.
+    if models_url is not None:
+        env["CCSESSION_MODELS_URL"] = models_url
     env.update(
         {
             "HOME": str(home),
@@ -1852,11 +1855,14 @@ def test_private_addon_profiles_never_download_model_data(
 ) -> None:
     server = _DataServer(_bundled())
     monkeypatch.setenv("CCSESSION_MODELS_REFRESH", "1")
-    monkeypatch.setenv("CCSESSION_MODELS_URL", server.url)
     try:
-        assert _addon_launch(tmp_path, "--profile", "local-test").returncode == 0
+        addon = _addon_launch(
+            tmp_path, "--profile", "local-test", models_url=server.url
+        )
+        assert addon.returncode == 0
         assert server.statuses == []
-        assert _addon_launch(tmp_path, "--profile", "claude").returncode == 0
+        builtin = _addon_launch(tmp_path, "--profile", "claude", models_url=server.url)
+        assert builtin.returncode == 0
         assert server.statuses == [200]
     finally:
         server.close()
@@ -1869,9 +1875,8 @@ def test_model_list_update_note_goes_to_stderr_at_launch(
     newer["version"] = "9999-01-01.1"
     server = _DataServer(newer)
     monkeypatch.setenv("CCSESSION_MODELS_REFRESH", "1")
-    monkeypatch.setenv("CCSESSION_MODELS_URL", server.url)
     try:
-        result = _addon_launch(tmp_path, "--profile", "claude")
+        result = _addon_launch(tmp_path, "--profile", "claude", models_url=server.url)
     finally:
         server.close()
     assert result.returncode == 0, result.stderr
