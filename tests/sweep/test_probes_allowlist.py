@@ -1819,6 +1819,40 @@ def test_a_worker_repeated_on_two_pages_is_one_row_after_classification(
     )
 
 
+def test_overlapping_pages_cannot_hide_an_unread_worker_behind_the_total(
+    sweep_root, patch_orca, patch_git, clock
+):
+    # Review finding on PR 937: page 2 repeats worker 1, so four rows were read for a total
+    # of 4 but only three distinct workers; the fourth is unread and must be reported.
+    rows = _rows([did(i) for i in range(3)])
+    _stock_run(patch_orca, RUN1, rows)
+    patch_orca.respond(
+        wl(RUN1),
+        {
+            "workers": rows[:2],
+            "page": {"limit": 100, "total": 4, "hasMore": True, "nextCursor": "c1"},
+        },
+    )
+    patch_orca.respond(
+        wl_page(RUN1, "c1"),
+        {
+            "workers": rows[1:],  # rows[1] repeats
+            "page": {"limit": 100, "total": 4, "hasMore": False},
+        },
+    )
+
+    inp = _collect(sweep_root, clock)
+
+    assert inp.truncated is True
+    gap = next(s for s in inp.sources if s.name == f"orca worker-list {RUN1} rows")
+    assert (gap.coverage, gap.unscanned) == ("unscanned", "3 of 4 workers read")
+
+
+def test_rows_without_a_usable_dispatch_id_each_count_as_one_worker():
+    rows = [{"dispatchId": "a"}, {"dispatchId": "a"}, {}, {"dispatchId": ""}, {"x": 1}]
+    assert probes._distinct_workers(rows) == 4  # "a" once, three rows without an id
+
+
 def test_a_timeout_budget_spent_before_a_later_page_is_a_gap(
     sweep_root, patch_orca, patch_git, clock, monkeypatch
 ):

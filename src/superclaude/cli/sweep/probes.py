@@ -1185,6 +1185,20 @@ def _worker_page(data: object) -> tuple[list[dict], int]:
     return [w for w in raw if isinstance(w, dict)], len(raw)
 
 
+def _distinct_workers(workers: list[dict]) -> int:
+    """Workers read: distinct Dispatch ids; a row without a usable id counts once each."""
+    ids = {
+        w["dispatchId"]
+        for w in workers
+        if isinstance(w.get("dispatchId"), str) and w["dispatchId"]
+    }
+    return len(ids) + sum(
+        1
+        for w in workers
+        if not (isinstance(w.get("dispatchId"), str) and w["dispatchId"])
+    )
+
+
 def _all_worker_pages(
     run: str,
     first: object,
@@ -1256,10 +1270,11 @@ def _all_worker_pages(
                 f"worker entries that were not objects were dropped: {dropped}",
             )
         elif isinstance(total, int) and not isinstance(total, bool):
-            if total > len(workers):
+            distinct = _distinct_workers(workers)
+            if total > distinct:  # a worker repeated across pages counts once
                 gap = (
                     f"orca worker-list {run} rows",
-                    f"{len(workers)} of {total} workers read",
+                    f"{distinct} of {total} workers read",
                 )
     if gap is not None:
         sources.append(SourceCoverage(gap[0], "unscanned", None, gap[1]))
