@@ -576,12 +576,9 @@ def parse_worker_show(
                 _get(list_row, "projection", "parent"),
             )
         ),
-        worktree_path=_text(
-            _first(
-                _get(show, "terminal", "worktreePath"),
-                _worker_worktree_path(show),
-            )
-        ),
+        # An empty terminal path counts as absent: an ended worker keeps its path only in worktreeId.
+        worktree_path=_text(_get(show, "terminal", "worktreePath"))
+        or _worker_worktree_path(show),
         terminal_state=_text(
             _first(
                 _get(show, "projection", "resource", "terminalState"),

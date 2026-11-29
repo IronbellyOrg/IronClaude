@@ -2405,6 +2405,10 @@ def test_quoted_contract_path_is_one_candidate_with_no_bogus_tail(text, expected
             None,
         ),  # a quoted span with a space names nothing
         ("Write return-contract.yaml with the result", None),  # no folder: not a path
+        (  # prose apostrophes are not a quoted span
+            "Save the worker's result to .dev/r/return-contract.yaml so it's available",
+            "/w1/.dev/r/return-contract.yaml",
+        ),
     ],
 )
 def test_relative_prose_contract_path_resolves_against_the_worker_worktree(
@@ -2585,6 +2589,12 @@ def test_the_worker_worktree_comes_from_the_worker_when_the_terminal_has_none():
     # The terminal value still wins when it is there.
     show["terminal"] = {"worktreePath": "/home/u/wt/Other"}
     assert probes.parse_worker_show(RUN, {}, show).worktree_path == "/home/u/wt/Other"
+    # An empty terminal path counts as absent.
+    show["terminal"] = {"worktreePath": ""}
+    assert (
+        probes.parse_worker_show(RUN, {}, show).worktree_path
+        == "/home/u/wt/Issuecleanup"
+    )
 
 
 @pytest.mark.parametrize(

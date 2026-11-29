@@ -47,8 +47,12 @@ def report_folders(text: str, worktree: str | None) -> tuple[str, ...]:
 _REL_CONTRACT_RE = re.compile(
     rf"(?<![\w.~/\\-])((?:\./)?[\w.-]+(?:/[\w.-]+)*/{re.escape(CONTRACT_FILE)})"
 )
-# A quoted span with a space cannot be told from several words: it names nothing.
-_QUOTED_WITH_SPACE_RE = re.compile(r"\"[^\"\n]*\s[^\"\n]*\"|'[^'\n]*\s[^'\n]*'")
+# A quoted span with a space cannot be told from several words: it names nothing. A quote
+# opens only after a non-word character and closes before one, so the apostrophes of
+# "worker's ... it's" in prose are not a quoted span.
+_QUOTED_WITH_SPACE_RE = re.compile(
+    r"(?<!\w)\"[^\"\n]*\s[^\"\n]*\"(?!\w)|(?<!\w)'[^'\n]*\s[^'\n]*'(?!\w)"
+)
 
 
 def relative_contract_paths(text: str, worktree: str | None) -> tuple[str, ...]:
