@@ -44,8 +44,12 @@ def report_folders(text: str, worktree: str | None) -> tuple[str, ...]:
 
 # A relative contract path in a brief (``.dev/x/g5/return-contract.yaml``): it starts at a
 # word boundary (never inside a longer path or a URL) and holds at least one folder.
+# The path token must end at the file name: only prose punctuation may follow, then a
+# delimiter or the end (so ``.yaml.bak``, ``.yaml..bak`` and ``.yaml../x`` are other paths).
+END_OF_PATH = r"[.,;:!?]*(?:[\s'\"`<>()]|$)"
 _REL_CONTRACT_RE = re.compile(
-    rf"(?<![\w.~/\\-])((?:\./)?[\w.-]+(?:/[\w.-]+)*/{re.escape(CONTRACT_FILE)})(?![\w/-]|\.+\w)"
+    rf"(?<![^\s'\"`<>()=,;:])((?:\./)?[\w.-]+(?:/[\w.-]+)*/{re.escape(CONTRACT_FILE)})"
+    rf"(?={END_OF_PATH})"
 )
 # A quoted span with a space cannot be told from several words: it names nothing. A quote
 # opens only after a non-word character and closes before one, so the apostrophes of
