@@ -1169,7 +1169,7 @@ def _task_body(task: dict) -> str | None:
 # A relative path is resolved against the worktree by ``relative_contract_paths``. The file
 # name must end the token: ``return-contract.yaml.bak`` is another file.
 _CONTRACT_PATH_RE = re.compile(
-    rf"(?<![\w.~-])(/[^\s'\"`<>()]*/{re.escape(CONTRACT_FILE)})(?![\w/-]|\.\w)"
+    rf"(?<![\w.~-])(/[^\s'\"`<>()]*/{re.escape(CONTRACT_FILE)})(?![\w/-]|\.+\w)"
 )
 # A quoted full path may hold spaces; it is one value, read whole before the bare scan.
 _QUOTED_CONTRACT_RE = re.compile(rf"([\"'])(/[^\"'\n]*/{re.escape(CONTRACT_FILE)})\1")
