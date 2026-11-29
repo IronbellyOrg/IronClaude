@@ -50,6 +50,8 @@ TOP_KEYS = [
     "considered",
     "consumed_log",
     "entries",
+    "seen_status",
+    "rearmed",
 ]
 ENTRY_KEYS = [
     "issue",
@@ -127,13 +129,15 @@ def failed_entry_raw(n: int = 9) -> dict:
 def store_raw(**over: object) -> dict:
     """A valid on-disk document with one ``pending`` and one ``failed`` entry."""
     raw = {
-        "schema_version": 1,
+        "schema_version": 2,
         "created_at": "2026-11-07T10:00:00Z",
         "next_permitted_at": None,
         "last_completed_cycle_at": "2026-11-07T11:30:00Z",
         "considered": {"7": T0, "9": T0},
         "consumed_log": ["2026-11-06T13:00:00Z"],
         "entries": {"7": entry_raw(7), "9": failed_entry_raw(9)},
+        "seen_status": {"7": {"status": "In review", "at": T0}},
+        "rearmed": {"7": T0},
     }
     return _apply(raw, over)
 
@@ -174,7 +178,7 @@ def hold(store: FileStore):
 def test_valid_document_loads_with_int_keys_and_aware_times(tmp_state):
     put(tmp_state, store_raw())
     doc = tmp_state.load()
-    assert doc.schema_version == 1
+    assert doc.schema_version == 2
     assert doc.created_at == datetime(2026, 11, 7, 10, 0, tzinfo=timezone.utc)
     assert sorted(doc.entries) == [7, 9]
     assert sorted(doc.considered) == [7, 9]
@@ -413,8 +417,8 @@ def test_ac22_naive_or_non_z_time_is_store_invalid__nfr011(tmp_state, place, bad
 
 @pytest.mark.parametrize(
     "version",
-    [True, False, "1", 1.0, None, 2, 99, 0, -1],
-    ids=["true", "false", "str", "float", "null", "two", "99", "zero", "minus1"],
+    [True, False, "1", 1.0, None, 3, 99, 0, -1],
+    ids=["true", "false", "str", "float", "null", "three", "99", "zero", "minus1"],
 )
 def test_ac22_bad_schema_version_is_store_invalid__nfr011(tmp_state, version):
     assert_invalid(tmp_state, json.dumps(store_raw(schema_version=version)).encode())
@@ -432,7 +436,9 @@ def test_validate_rejects_non_dict_input_without_touching_files():
 
 def v0_raw() -> dict:
     """A test-only v0 document: version 0 plus a legacy key the step removes."""
-    raw = store_raw(schema_version=0)
+    raw = store_raw(schema_version=0, seen_status={}, rearmed={})
+    for key in ("seen_status", "rearmed"):  # a v0/v1 document has neither map
+        del raw[key]
     raw["legacy_note"] = "kept only in v0"
     return raw
 
@@ -444,15 +450,19 @@ def v0_to_v1(doc: dict) -> dict:
     return new
 
 
+V0_STEPS = {0: v0_to_v1, 1: record.MIGRATIONS[1]}
+EMPTY_MAPS = {"seen_status": {}, "rearmed": {}}
+
+
 def test_ac22_migrate_keeps_every_entry_and_consumed_at__nfr011():
     old = v0_raw()
     snapshot = json.dumps(old, sort_keys=True)
-    moved = migrate(old, migrations={0: v0_to_v1})
-    assert moved["schema_version"] == 1
+    moved = migrate(old, migrations=V0_STEPS)
+    assert moved["schema_version"] == 2
     assert json.dumps(old, sort_keys=True) == snapshot  # input never mutated
     assert moved["entries"] == store_raw()["entries"]
     doc = validate(moved)
-    assert doc == validate(store_raw())
+    assert doc == validate(store_raw(**EMPTY_MAPS))
     assert doc.entries[7].consumed_at == FIXED_NOW
     assert doc.entries[9].consumed_at is None
 
@@ -463,8 +473,8 @@ def test_migrate_current_version_is_returned_as_is():
     assert migrate(raw) is raw
 
 
-def test_migrations_ship_empty_and_default_has_no_step_for_v0():
-    assert record.MIGRATIONS == {}
+def test_migrations_ship_the_v1_step_and_default_has_no_step_for_v0():
+    assert set(record.MIGRATIONS) == {1}
     with pytest.raises(StoreError) as info:
         migrate(v0_raw())
     assert info.value.reason == "store_invalid"
@@ -496,7 +506,7 @@ def test_ac22_migrate_chains_steps_in_order__nfr011(monkeypatch):
         ({}, {}),
         ({"schema_version": True}, {}),
         ({"schema_version": "0"}, {0: v0_to_v1}),
-        ({"schema_version": 2}, {0: v0_to_v1}),
+        ({"schema_version": 3}, {0: v0_to_v1}),
         ({"schema_version": 0}, {}),
         ({"schema_version": 0}, {0: lambda d: {**d, "schema_version": 0}}),
         ({"schema_version": 0}, {0: lambda d: {**d, "schema_version": 2}}),
@@ -529,11 +539,11 @@ def test_ac22_file_store_migrates_in_memory_and_never_writes__nfr011(tmp_state):
     data = put(tmp_state, v0_raw())
     path = tmp_state.state_dir / "dispatch.json"
     os.utime(path, ns=(OLD_NS, OLD_NS))
-    store = FileStore(tmp_state.state_dir, migrations={0: v0_to_v1})
+    store = FileStore(tmp_state.state_dir, migrations=V0_STEPS)
     assert store.migrated is False
     doc = store.load()
     assert store.migrated is True
-    assert doc == validate(store_raw())
+    assert doc == validate(store_raw(**EMPTY_MAPS))
     assert doc.entries[7].consumed_at == FIXED_NOW
     # A dry-run style flow loads (twice) and never saves: the file is untouched.
     assert store.load() == doc
@@ -543,10 +553,10 @@ def test_ac22_file_store_migrates_in_memory_and_never_writes__nfr011(tmp_state):
 
 def test_ac22_saving_a_migrated_store_writes_the_current_version__nfr011(tmp_state):
     put(tmp_state, v0_raw())
-    store = FileStore(tmp_state.state_dir, migrations={0: v0_to_v1})
+    store = FileStore(tmp_state.state_dir, migrations=V0_STEPS)
     store.save(store.load())
     written = json.loads((tmp_state.state_dir / "dispatch.json").read_bytes())
-    assert written["schema_version"] == 1
+    assert written["schema_version"] == 2
     assert "legacy_note" not in written
     assert store.load().entries[7].consumed_at == FIXED_NOW
     assert store.migrated is False
@@ -562,7 +572,7 @@ def test_file_store_without_seam_uses_the_module_migrations(tmp_state):
 
 def test_ac22_a_failed_load_resets_migrated__nfr011(tmp_state):
     put(tmp_state, v0_raw())
-    store = FileStore(tmp_state.state_dir, migrations={0: v0_to_v1})
+    store = FileStore(tmp_state.state_dir, migrations=V0_STEPS)
     store.load()
     assert store.migrated is True
     put(store, store_raw(entries=[]))
@@ -1807,18 +1817,20 @@ def test_ac17_init_state_writes_an_empty_store_stamped_with_now__fr026(tmp_path)
     store = init_state(tmp_path / "state", FIXED_NOW)
     doc = store.load()
     assert doc.created_at == FIXED_NOW
-    assert doc.schema_version == 1
+    assert doc.schema_version == 2
     assert doc.next_permitted_at is None
     assert doc.last_completed_cycle_at is None
     assert (dict(doc.considered), doc.consumed_log, dict(doc.entries)) == ({}, (), {})
     assert json.loads((store.state_dir / "dispatch.json").read_bytes()) == {
-        "schema_version": 1,
+        "schema_version": 2,
         "created_at": T0,
         "next_permitted_at": None,
         "last_completed_cycle_at": None,
         "considered": {},
         "consumed_log": [],
         "entries": {},
+        "seen_status": {},
+        "rearmed": {},
     }
     assert (store.state_dir / "lock").read_bytes() == b""
     later = init_state(tmp_path / "later", NOW_B)
@@ -2375,3 +2387,127 @@ def test_set_last_completed_stamps_exactly_now_and_nothing_else():
         == doc
     )
     assert doc == before
+
+
+# ------------------------------------------------- seen_status, rearmed, rearm (891)
+
+
+def v1_raw() -> dict:
+    """A version 1 store: no ``seen_status`` and no ``rearmed``."""
+    raw = store_raw(schema_version=1)
+    del raw["seen_status"], raw["rearmed"]
+    return raw
+
+
+def test_a_version_1_store_loads_migrated_and_is_saved_at_version_2(tmp_state):
+    put(tmp_state, v1_raw())
+    doc = tmp_state.load()
+    assert tmp_state.migrated is True
+    assert doc.schema_version == 2
+    assert (dict(doc.seen_status), dict(doc.rearmed)) == ({}, {})
+    assert sorted(doc.entries) == [7, 9]
+    tmp_state.save(doc)
+    written = json.loads((tmp_state.state_dir / "dispatch.json").read_bytes())
+    assert written["schema_version"] == 2
+    assert written["seen_status"] == {} and written["rearmed"] == {}
+    assert tmp_state.load() == doc and tmp_state.migrated is False
+
+
+def test_a_version_3_store_is_still_refused(tmp_state):
+    assert_invalid(tmp_state, json.dumps(store_raw(schema_version=3)).encode())
+
+
+def test_seen_status_and_rearmed_round_trip(tmp_state):
+    raw = store_raw(
+        seen_status={"7": {"status": "Backlog", "at": T0}}, rearmed={"9": T0}
+    )
+    doc = validate(raw)
+    assert doc.seen_status == {7: ("Backlog", FIXED_NOW)}
+    assert doc.rearmed == {9: FIXED_NOW}
+    assert record._to_raw(doc) == raw
+    tmp_state.save(doc)
+    assert tmp_state.load() == doc
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"7": ["Backlog", T0]},
+        {"7": {"status": "Backlog"}},
+        {"7": {"status": "x" * 41, "at": T0}},
+        {"7": {"status": "", "at": T0}},
+        {"7": {"status": "Back\nlog", "at": T0}},
+        {"7": {"status": 5, "at": T0}},
+        {"7": {"status": "Backlog", "at": "yesterday"}},
+        {"0": {"status": "Backlog", "at": T0}},
+        [],
+    ],
+)
+def test_a_bad_seen_status_is_store_invalid(tmp_state, bad):
+    assert_invalid(tmp_state, json.dumps(store_raw(seen_status=bad)).encode())
+
+
+@pytest.mark.parametrize("bad", [{"7": 5}, {"7": "x"}, {"x": T0}, []])
+def test_a_bad_rearmed_is_store_invalid(tmp_state, bad):
+    assert_invalid(tmp_state, json.dumps(store_raw(rearmed=bad)).encode())
+
+
+def test_set_seen_status_keeps_closed_words_and_prunes_undiscovered():
+    doc = validate(store_raw())
+    later = NOW_B
+    moved = record.set_seen_status(doc, 9, "Ready", later, discovered=[7, 9])
+    assert moved.seen_status == {7: ("In review", FIXED_NOW), 9: ("Ready", later)}
+    for word in ("", "x" * 41, "a\nb", "<b>", 7):
+        assert record.set_seen_status(doc, 9, word, later) == doc
+    pruned = record.set_seen_status(moved, 9, "Done", later, discovered=[9])
+    assert pruned.seen_status == {9: ("Done", later)}
+    assert pruned.rearmed == {}  # issue 7's floor goes with it
+
+
+def claimed_doc() -> StoreDoc:
+    raw = entry_raw(7, state="claimed")
+    return doc_of(raw, consumed_log=("2026-11-07T11:30:00Z",))
+
+
+def test_rearm_removes_the_claimed_entry_and_keeps_the_day_cap_count():
+    doc = claimed_doc()
+    before = record.day_cap_count(doc, NOW_B)
+    after = record.rearm(doc, 7, NOW_B)
+    assert 7 not in after.entries
+    assert after.rearmed[7] == NOW_B
+    assert record.day_cap_count(after, NOW_B) == before == 2
+    assert FIXED_NOW in after.consumed_log
+
+
+def test_rearm_prunes_the_consumed_log():
+    doc = doc_of(entry_raw(7, state="claimed"), consumed_log=("2026-11-01T00:00:00Z",))
+    after = record.rearm(doc, 7, NOW_B)
+    assert datetime(2026, 11, 1, tzinfo=timezone.utc) not in after.consumed_log
+
+
+@pytest.mark.parametrize("state", sorted(record.ENTRY_STATES - {"claimed"}))
+def test_rearm_is_refused_from_every_other_state(state):
+    doc = doc_in(state)
+    with pytest.raises(TransitionError):
+        record.rearm(doc, 7, NOW_B)
+
+
+def test_rearm_is_refused_without_an_entry():
+    with pytest.raises(TransitionError):
+        record.rearm(doc_in(None), 7, NOW_B)
+
+
+def test_a_version_1_dry_run_file_still_loads_and_save_keeps_version_1(tmp_path):
+    assert record.DRY_RUN_SCHEMA_VERSION == 1
+    (tmp_path / record.DRY_RUN_FILE).write_text(
+        json.dumps(
+            {"schema_version": 1, "considered": {"7": T0}, "shadow_launches": [T0]}
+        )
+    )
+    doc, replaced = record.load_dry_run(tmp_path)
+    assert replaced is False
+    assert doc.considered == {7: FIXED_NOW}
+    record.save_dry_run(tmp_path, doc)
+    saved = json.loads((tmp_path / record.DRY_RUN_FILE).read_text())
+    assert saved["schema_version"] == 1
+    assert record.load_dry_run(tmp_path) == (doc, False)

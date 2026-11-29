@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-issueSummary-20261126-190906
+plan_path: ./TASK-WF-issueSummary-20261126-190906.md
+source_path: ./source.md
+source_origin: .dev/tasks/to-do/TASK-WF-issueSummary-20261126-182455/source.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-891/.dev/reflect/pre-issueSummary-20261126191132/REPORT.md
+unresolved:
+  - "Review of the regenerated plan is FAIL: open blockers M-01 to M-06 (see the reflect report); the regenerate route already ran once in this run, so the run escalates. The package is not executable until the blockers are repaired."
+  - "reflect for this plan ran with two reviewer classes, without blind calibration, with a reduced merge (three of the protocol's artifacts), and only the six blocking findings were re-validated; codegraph was stale (Grep and Read used)."
+  - "SUPERSEDED by TASK-WF-issueSummary-20261126-212135: do not run /sc:implement on this package."
+review_verdict: FAIL
+open_blockers: ["M-01", "M-02", "M-03", "M-04", "M-05", "M-06"]
+fix_cycles: 0
+supersedes: TASK-WF-issueSummary-20261126-182455
+remediation_route: regenerate
+finding_counts: {"blocking": 6, "label_high": 0, "medium": 4, "note": 2}
+superseded_by: TASK-WF-issueSummary-20261126-212135

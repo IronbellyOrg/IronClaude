@@ -430,6 +430,37 @@ def test_a_commit_message_with_the_word_complete_is_not_a_tamper(tmp_path):
     _assert_decision(result, tmp_path, "LL-COMMIT", "W", text=True)
 
 
+ADVANCE = (
+    "superclaude issue-pipeline advance --repo IronbellyOrg/IronClaude --issue 9 "
+    "--project-id PVT_x --from Plan --to Implement"
+)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [ADVANCE, "uv run " + ADVANCE, "cd /tmp && superclaude issue-pipeline advance"],
+)
+def test_a_governed_session_cannot_run_the_advance_verb(tmp_path, command):
+    _bind_worker(tmp_path)
+    _assert_decision(
+        _run(_bash(command), tmp_path), tmp_path, "LL-TAMPER", "W", text=True
+    )
+
+
+def test_an_ungoverned_session_may_run_the_advance_verb(tmp_path):
+    assert _allowed(_run(_bash(ADVANCE), tmp_path))
+
+
+def test_claim_status_stays_unclassified_for_a_bound_worker(tmp_path):
+    _bind_worker(tmp_path)
+    assert _allowed(
+        _run(
+            _bash("superclaude issue-pipeline claim-status 12 --repo o/r --json"),
+            tmp_path,
+        )
+    )
+
+
 def test_stage_status_stays_unclassified_for_a_bound_worker(tmp_path):
     """`stage-status` is a read; the guard does not classify it (plan Task 13)."""
     _bind_worker(tmp_path)

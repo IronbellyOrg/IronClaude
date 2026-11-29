@@ -13,13 +13,14 @@ from typing import Any
 
 import click
 
-from superclaude.cli.issue_watch import cycle
+from superclaude.cli.issue_watch import cycle, record
 from superclaude.cli.issue_watch import github as gh
 from superclaude.cli.issue_watch.runner import Runner, SubprocessRunner
 
 from . import (
     approval_line,
     approval_record,
+    claim_status,
     complete,
     plan_hash,
     reads,
@@ -256,6 +257,11 @@ def _make_runner() -> Runner:
     default=None,
     help="The closed three-line result file (outcome, artifacts, pull_request).",
 )
+@click.option(
+    "--stage",
+    default=None,
+    help="The last stage of the chain the agent ran (research, spec, plan, implement or debug).",
+)
 def complete_command(
     repo: str,
     issue: int,
@@ -263,6 +269,7 @@ def complete_command(
     run_id: int,
     outcome: str,
     summary: str | None,
+    stage: str | None,
 ) -> None:
     """Post the run's result comment and, for `succeeded`, move the Status (coordinator only).
 
@@ -270,7 +277,35 @@ def complete_command(
     launched agent's result file. A failed, blocked or partial outcome never moves the Status.
     """
     word = complete.complete(
-        repo, issue, project_id, run_id, outcome, summary, _make_runner()
+        repo, issue, project_id, run_id, outcome, summary, _make_runner(), stage
+    )
+    click.echo(word)
+    if word.startswith(("refused:", "failed:")):
+        raise SystemExit(_EXIT_REFUSED)
+
+
+@issue_pipeline_group.command("advance")
+@click.option("--repo", required=True, help="owner/name of the issue's repository.")
+@click.option("--issue", type=int, required=True)
+@click.option(
+    "--project-id",
+    required=True,
+    help="The Project node id (PVT_...), copied from the repo's watcher config.",
+)
+@click.option(
+    "--from", "from_status", required=True, help="The Status it must have now."
+)
+@click.option("--to", "to_status", required=True, help="The Status to move it to.")
+def advance_command(
+    repo: str, issue: int, project_id: str, from_status: str, to_status: str
+) -> None:
+    """Move the Status one allowed step, only from the expected Status (coordinator only).
+
+    Run it only under the issue's grant row. A move to Implement first posts the advance
+    marker comment; any other current Status leaves the Status alone.
+    """
+    word = complete.advance(
+        repo, issue, project_id, from_status, to_status, _make_runner()
     )
     click.echo(word)
     if word.startswith(("refused:", "failed:")):
@@ -507,3 +542,90 @@ def stage_status_command(
         click.echo(f"refused:{exc.reason}")
         raise SystemExit(_EXIT_REFUSED) from None
     click.echo(json.dumps(result, sort_keys=True))
+
+
+# --- claim-status: read-only ---------------------------------------------------
+
+
+def _load_claim_inputs(config_path: Path) -> tuple[claim_status.ClaimInputs, str]:
+    """The cycle's own approval inputs and the repo of the watcher's configuration.
+
+    The store time comes from ``dispatch.json`` through ``FileStore.load``, which never writes.
+    """
+    config = cycle.load_config(config_path)
+    approvers = cycle.validate_approvers(config.approvers_file)
+    try:
+        created_at = record.FileStore(config.state_dir).load().created_at
+    except record.StoreError as exc:
+        raise claim_status.ClaimRefused(exc.reason) from None
+    return (
+        claim_status.ClaimInputs(
+            trigger_label=config.trigger_label,
+            approval_label=config.approval_label,
+            approvers=approvers,
+            excluded_ids=config.approval_excluded_ids,
+            project_id=config.project_id,
+            store_created_at=created_at,
+        ),
+        config.repo,
+    )
+
+
+@issue_pipeline_group.command("claim-status")
+@click.argument("issue", type=click.IntRange(min=1))
+@click.option(
+    "--repo",
+    default=None,
+    help="owner/name of the repository the issue belongs to. Default: the `repo` key of "
+    "--config. When both are given and differ, the verb refuses with refused:repo-mismatch "
+    "before any call.",
+)
+@click.option(
+    "--config",
+    "config_path",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="The watcher config to read. Default: the file in ~/.config/superclaude/issue-watch.d/ "
+    "whose `repo` key equals --repo, else ~/.config/superclaude/issue-watch.json.",
+)
+def claim_status_command(
+    issue: int, repo: str | None, config_path: Path | None
+) -> None:
+    """Print the claim-time approval, assignee, labels, edits and Status of ISSUE as closed words.
+
+    Exits 1 when approval, assignee, labels or edits fail; the Status is data and never
+    refused. Writes nothing and prints no GitHub text.
+    """
+    if repo is not None and not gh.valid_repo(repo):
+        click.echo("refused:bad-repo")
+        raise SystemExit(_EXIT_REFUSED)
+    if config_path is None:
+        config_path = _config_for_repo(repo) or Path(_DEFAULT_CONFIG)
+    try:
+        inputs, config_repo = _load_claim_inputs(config_path.expanduser())
+    except cycle.ConfigError as exc:
+        click.echo(f"refused:{exc.reason}")
+        raise SystemExit(_EXIT_CONFIG) from None
+    except claim_status.ClaimRefused as exc:
+        click.echo(f"refused:{exc.reason}")
+        raise SystemExit(_EXIT_REFUSED) from None
+    if repo is None:
+        repo = config_repo
+    elif repo.lower() != config_repo.lower():
+        click.echo("refused:repo-mismatch")
+        raise SystemExit(_EXIT_REFUSED)
+    try:
+        result = claim_status.claim_status(
+            issue, _make_runner(), inputs, repo, _claim_timeout
+        )
+    except claim_status.ClaimRefused as exc:
+        click.echo(f"refused:{exc.reason}")
+        raise SystemExit(_EXIT_REFUSED) from None
+    for line in result.lines():
+        click.echo(line)
+    if not result.ok:
+        raise SystemExit(_EXIT_REFUSED)
+
+
+def _claim_timeout() -> float | None:
+    return cycle.GH_TIMEOUT_S

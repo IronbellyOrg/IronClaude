@@ -754,7 +754,13 @@ def cmd_worktree(args: argparse.Namespace) -> int:
 BLOCK_MARKER = re.compile(r"^<!-- block:([a-z]+) -->[ \t]*$", re.M)
 
 
-STAGES = ("research", "spec", "plan", "debug")
+STAGES = ("research", "spec", "plan", "implement", "debug")
+# Stages whose block depends on the level; every other stage uses the block of its name.
+LEVEL_BLOCKS = {
+    "plan": {"worktree": "plan", "full": "planfull"},
+    "implement": {"worktree": "implementworktree", "full": "implementfull"},
+    "debug": {"worktree": "debugworktree", "full": "debugfull"},
+}
 
 
 def render_prompt(
@@ -767,9 +773,13 @@ def render_prompt(
 ) -> str:
     """Keep ``common``, the level block, ``submit``, the stage block and ``result``.
 
-    The stage block is the stage's own (``research``, ``spec`` or ``plan``), or for
-    ``debug`` the ``debugworktree`` block at level ``worktree`` (no ``--fix``) and
-    ``debugfull`` at level ``full`` with or without ``--submit`` (with ``--fix``).
+    The stage block is the stage's own (``research`` or ``spec``); ``plan`` is the
+    ``plan`` block at level ``worktree`` (stop at the tasklist) and ``planfull`` at
+    level ``full`` (continue with the implement step); ``implement`` is
+    ``implementworktree`` (write ``continue.md`` and wait for the coordinator) or
+    ``implementfull`` (run ``/sc:implement``); ``debug`` is the ``debugworktree``
+    block at level ``worktree`` (no ``--fix``) and ``debugfull`` at level ``full``
+    (with ``--fix``). Level ``full`` covers a run with or without ``--submit``.
     ``result`` is always last: the launched agent's final step is its result file.
     Markers and every other block are dropped. ``<N>`` becomes the issue number and
     ``<R>`` the origin repository (validated as ``owner/repo`` by the argument
@@ -780,11 +790,7 @@ def render_prompt(
     parts = BLOCK_MARKER.split(template)  # [preamble, name, body, name, body, ...]
     blocks = dict(zip(parts[1::2], parts[2::2]))
     stage_block = (
-        []
-        if stage is None
-        else [("debugfull" if level == "full" else "debugworktree")]
-        if stage == "debug"
-        else [stage]
+        [] if stage is None else [LEVEL_BLOCKS.get(stage, {}).get(level, stage)]
     )
     wanted = (
         ["common", level] + (["submit"] if submit else []) + stage_block + ["result"]

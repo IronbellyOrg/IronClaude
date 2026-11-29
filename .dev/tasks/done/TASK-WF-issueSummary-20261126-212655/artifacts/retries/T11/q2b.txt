@@ -1,0 +1,1 @@
+Q2b (Grep floor): dependents of complete._validate/_items/_select outside the diff: none outside src/superclaude/cli/issue_pipeline/{complete,cli}.py. Known: test_approval_record.py::test_the_watcher_record_module_is_not_edited fails only on uncommitted record.py edits (Task 3), not a Task 11 defect. Implementer split _validate into _validate_target to keep the refusal order.

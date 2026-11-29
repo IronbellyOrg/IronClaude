@@ -1,0 +1,1 @@
+{"created_contract": false, "made_artifacts": false, "ops": [["ins", 15, "  - \"SUPERSEDED by TASK-WF-issueSummary-20261126-190906: do not run /sc:implement on this package.\""], ["ins", 22, "superseded_by: TASK-WF-issueSummary-20261126-190906"]]}

@@ -1,0 +1,1 @@
+Q2b (Grep floor): dependents outside the diff: templates/launch-prompt.md and scripts/orca_worktree.py (Task 9 owns them), docs and WORKER-CONTRACT (Task 14). Locator rule is prose; the test-local locate_tasklist is a model of it and the test asserts the rule wording is present in claim.md.

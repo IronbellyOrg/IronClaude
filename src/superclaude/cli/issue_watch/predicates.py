@@ -14,6 +14,9 @@ from datetime import datetime, timedelta, timezone
 CLAIM_MARKER = "<!-- sc:issue:claim -->"
 """Claim-comment marker; ``github.MARKER_JQ`` is built from this constant."""
 
+ADVANCE_MARKER_PREFIX = "<!-- sc:issue:advance"
+"""Start of the coordinator's advance comment, ``<!-- sc:issue:advance issue=N ... -->``."""
+
 APPROVAL_FIELD_NAME = "Approved"
 """The organization issue field whose value ``Yes`` is the approval (R35)."""
 
@@ -297,7 +300,7 @@ def unchanged_since(
     return None
 
 
-ALLOWED_STATUSES: tuple[str, ...] = ("Research", "Spec", "Plan", "Debug")
+ALLOWED_STATUSES: tuple[str, ...] = ("Research", "Spec", "Plan", "Implement", "Debug")
 
 
 def project_check(items: Iterable[ProjectItem], project_id: str) -> str | None:
@@ -311,6 +314,36 @@ def project_check(items: Iterable[ProjectItem], project_id: str) -> str | None:
     if item is not None and item.status_name in ALLOWED_STATUSES:
         return None
     return "project_mismatch"
+
+
+IMPLEMENT_SOURCE_STATUSES: tuple[str, ...] = ("Backlog", "Ready", "In review")
+
+
+def implement_source_check(
+    status_name: str | None, seen_status: str | None
+) -> str | None:
+    """Return a skip reason unless an Implement item came from an allowed Status.
+
+    None when ``status_name`` is not Implement or ``seen_status`` (the last Status
+    the watcher observed) is a source Status; ``implement_source_unknown`` when
+    there is no record; ``implement_source_invalid`` for any other value.
+    """
+    if status_name != "Implement" or seen_status in IMPLEMENT_SOURCE_STATUSES:
+        return None
+    return (
+        "implement_source_unknown"
+        if seen_status is None
+        else "implement_source_invalid"
+    )
+
+
+def advance_marker_newer(
+    markers: Iterable[MarkerEvidence], own_login: str, since: datetime
+) -> bool:
+    """Return True when an own-login advance marker is later than ``since``."""
+    return any(
+        m.marker and m.login == own_login and marker_time(m) > since for m in markers
+    )
 
 
 def live_item(items: Iterable[ProjectItem], project_id: str) -> ProjectItem | None:

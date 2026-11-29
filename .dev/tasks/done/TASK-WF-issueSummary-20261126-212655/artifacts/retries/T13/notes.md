@@ -1,0 +1,3 @@
+23aec1b800872d8e7b0e29e56575fd5a5c1786bf
+A1 r1-1 F13.1 minor src/superclaude/hooks/scripts/launch-level-guard.sh:454 ac=scope amiss:n,false:n,harm:n,constraint:n the comment is slightly narrower than the glob *issue_pipeline*advance* (substring match, so "advanced" also matches); over-match only, same as the accepted complete over-match.
+A1 r1-1 F13.2 note tests/hooks/test_launch_level_guard_worker.py:407 ac=scope amiss:n,false:n,harm:n,constraint:n the new tests sit in test_launch_level_guard_worker.py beside the issue-pipeline complete TAMPER rows, not in test_launch_level_guard.py as the plan names; AC met in substance.

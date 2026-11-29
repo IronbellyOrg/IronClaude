@@ -1,0 +1,1 @@
+Q2b (Grep floor): dependents of StoreDoc / SCHEMA_VERSION / record.init_state outside the diff: src/superclaude/cli/issue_watch/cycle.py, cli.py, dispatch code constructing StoreDoc (not edited by this task; later Task 6 wires them). Full tests/issue_watch/ ran 3076 passed per implementer (reviewer may re-run).

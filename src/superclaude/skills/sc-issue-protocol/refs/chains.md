@@ -24,6 +24,20 @@ Notes:
 
 No brainstorm step carries a handoff flag: the design handoff only prints a suggestion (B11), so `/sc:workflow` and `/sc:design` run as their own steps.
 
+## Stage chains by level
+
+With `--stage <stage>` the claim does not use the rows above; `refs/claim.md` Wave 5 step 2 picks the chain from this table (the matrix of section 14.4 of `docs/designs/issue-watcher-status-pipelines.md`). At levels none and worktree every stage runs only its own command and the run ends In review; at levels full and full submit the chains are: research alone; spec, plan, implement; plan, implement; implement alone; debug alone.
+
+| Stage | none | worktree | full | full submit |
+|---|---|---|---|---|
+| research | research | research | research alone | research alone |
+| spec | spec | spec | spec, plan, implement | spec, plan, implement |
+| plan | plan | plan | plan, implement | plan, implement |
+| implement | implement | implement | implement alone | implement alone |
+| debug | debug | debug | debug alone | debug alone |
+
+Commands: research `/sc:research`; spec `/sc:design` (or `/sc:brainstorm` then `/sc:design`); plan `/sc:workflow`; implement `/sc:implement <tasklist path>` (path from the tasklist locator in `refs/claim.md` Wave 5); debug `/sc:troubleshoot`. Only the implement stage, and the chains that reach it at level full or full submit, run `/sc:implement`.
+
 ## Goal sent to `/sc:recommend` (claim Wave 5 step 1)
 
 Without `--stage`, invoke `Skill sc-recommend` with this goal, filled from `issue-summary.md`. With `--stage` this section is not used: the claim does not invoke `Skill sc-recommend` and `recommend.md` holds only the skip line (`refs/claim.md` Wave 5).

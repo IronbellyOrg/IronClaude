@@ -20,6 +20,7 @@ from email.utils import parsedate_to_datetime
 from typing import TypeVar
 
 from .predicates import (
+    ADVANCE_MARKER_PREFIX,
     APPROVAL_FIELD_LABEL,
     APPROVAL_FIELD_NAME,
     APPROVAL_FIELD_VALUE,
@@ -60,12 +61,20 @@ EVENTS_JQ = (
 )
 """G3 projection of one events page."""
 
+
 # json.dumps gives a jq string literal, so the marker text is never retyped (DF-21).
-MARKER_JQ = (
-    "[.[] | {id, login: .user.login, created_at, updated_at, "
-    f"marker: (.body | contains({json.dumps(CLAIM_MARKER)}))}}]"
-)
+def _marker_jq(marker: str) -> str:
+    return (
+        "[.[] | {id, login: .user.login, created_at, updated_at, "
+        f"marker: (.body | contains({json.dumps(marker)}))}}]"
+    )
+
+
+MARKER_JQ = _marker_jq(CLAIM_MARKER)
 """G4 projection of one comments page: the body becomes a boolean."""
+
+ADVANCE_MARKER_JQ = _marker_jq(ADVANCE_MARKER_PREFIX)
+"""G4 projection for the coordinator's advance comments (same shape as ``MARKER_JQ``)."""
 
 REREAD_JQ = (
     "{number, state, labels: ([.labels[].name] + [.issue_field_values[]? | "
@@ -295,9 +304,12 @@ def argv_events(n: int, page: int, repo: str = REPO) -> list[str]:
     return _argv_rest_page(n, "events", page, EVENTS_JQ, repo)
 
 
-def argv_comments(n: int, page: int, repo: str = REPO) -> list[str]:
+def argv_comments(
+    n: int, page: int, repo: str = REPO, marker: str = CLAIM_MARKER
+) -> list[str]:
     """G4: one page of the issue's comments, reduced to marker evidence (FR-009)."""
-    return _argv_rest_page(n, "comments", page, MARKER_JQ, repo)
+    jq = MARKER_JQ if marker == CLAIM_MARKER else _marker_jq(marker)
+    return _argv_rest_page(n, "comments", page, jq, repo)
 
 
 def _argv_graphql(
@@ -1034,6 +1046,32 @@ def marker_comments(
         budget,
         timeout_for,
         lambda page: argv_comments(n, page, repo),
+        _marker,
+        "marker_unreadable",
+        "marker_unreadable",
+        False,
+    )
+
+
+def advance_marker_comments(
+    runner: Runner,
+    budget: CallBudget,
+    n: int,
+    timeout_for: Callable[[], float | None],
+    *,
+    repo: str = REPO,
+) -> Read:
+    """G4 for the advance marker: ``MarkerEvidence`` whose ``marker`` flag is set for
+    comments holding ``ADVANCE_MARKER_PREFIX``.
+
+    Every failure, including an incomplete read, is ``marker_unreadable`` and never an
+    empty tuple, so a failed read cannot pass a coordinator move as a person's move.
+    """
+    return _rest_read(
+        runner,
+        budget,
+        timeout_for,
+        lambda page: argv_comments(n, page, repo, ADVANCE_MARKER_PREFIX),
         _marker,
         "marker_unreadable",
         "marker_unreadable",
