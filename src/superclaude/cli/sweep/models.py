@@ -42,6 +42,34 @@ def report_folders(text: str, worktree: str | None) -> tuple[str, ...]:
     return tuple(folders)
 
 
+# A relative contract path in a brief (``.dev/x/g5/return-contract.yaml``): it starts at a
+# word boundary (never inside a longer path or a URL) and holds at least one folder.
+_REL_CONTRACT_RE = re.compile(
+    rf"(?<![\w.~/\\-])((?:\./)?[\w.-]+(?:/[\w.-]+)*/{re.escape(CONTRACT_FILE)})"
+)
+# A quoted span with a space cannot be told from several words: it names nothing.
+_QUOTED_WITH_SPACE_RE = re.compile(r"\"[^\"\n]*\s[^\"\n]*\"|'[^'\n]*\s[^'\n]*'")
+
+
+def relative_contract_paths(text: str, worktree: str | None) -> tuple[str, ...]:
+    """Contract files a brief names by a relative path, resolved against the worker's worktree.
+
+    Absolute and normalized (no symlink is followed here; ``probes`` checks the allowed
+    roots). With no absolute worktree path nothing is named, and a path with a ``..`` part
+    is never taken. Probes and classify both call this, so the contract that is read is the
+    contract that is attached.
+    """
+    if not worktree or not worktree.startswith("/"):
+        return ()
+    found: list[str] = []
+    for match in _REL_CONTRACT_RE.finditer(_QUOTED_WITH_SPACE_RE.sub(" ", text)):
+        raw = match.group(1)
+        if ".." in raw.split("/"):
+            continue
+        found.append(os.path.normpath(os.path.join(worktree, raw)))
+    return tuple(dict.fromkeys(found))
+
+
 # Reason texts ``probes`` writes into an unscanned ``worker-show`` source row and
 # ``classify`` reads back to count ``bound_reached`` (FR-020).
 SHOW_CAP_REASON = "show cap reached"

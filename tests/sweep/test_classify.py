@@ -1797,8 +1797,8 @@ def test_relative_report_dir_names_the_contract_under_the_worker_worktree():
 
 
 def test_workers_sharing_one_worktree_each_get_only_their_own_contract():
-    # Issue 766: relative prose paths are no longer collected, so a shared worktree with two
-    # contracts must never hand one worker the other's contract by the worktree fallback.
+    # Issue 766: a shared worktree with two contracts must never hand one worker the other's
+    # contract by the worktree fallback.
     a_host = orca("D1", worktree_path="/w1", task_spec_text="--report-dir /w1/.dev/r/a")
     b_host = orca("D2", worktree_path="/w1", task_spec_text="--report-dir /w1/.dev/r/b")
     prose = orca(
@@ -1814,6 +1814,32 @@ def test_workers_sharing_one_worktree_each_get_only_their_own_contract():
     assert classify_module._contract_for(prose, (a, b), rows) is None
     # With no worktree path at all there is no fallback either.
     unplaced = orca("D4", task_spec_text="see .dev/r/c/return-contract.yaml")
+    assert classify_module._contract_for(unplaced, (a, b), [unplaced]) is None
+
+
+def test_a_relative_contract_path_attaches_the_contract_to_its_own_worker():
+    # Issue 766: a brief naming ".dev/r/a/return-contract.yaml" means the file under that
+    # worker's worktree; with two workers and two contracts it picks only its own.
+    a_host = orca(
+        "D1", worktree_path="/w1", task_spec_text="write .dev/r/a/return-contract.yaml"
+    )
+    b_host = orca(
+        "D2",
+        worktree_path="/w2",
+        task_spec_text="write ./.dev/r/a/return-contract.yaml",
+    )
+    other = orca(
+        "D3", worktree_path="/w3", task_spec_text="write .dev/r/a/return-contract.yaml"
+    )
+    a = contract("succeeded", path="/w1/.dev/r/a/return-contract.yaml")
+    b = contract("failed", path="/w2/.dev/r/a/return-contract.yaml")
+    rows = [a_host, b_host, other]
+    assert classify_module._contract_for(a_host, (a, b), rows) is a
+    assert classify_module._contract_for(b_host, (a, b), rows) is b
+    # /w3 holds no contract, and the relative path never matches another worktree's file.
+    assert classify_module._contract_for(other, (a, b), rows) is None
+    # No worktree path: a relative path names nothing.
+    unplaced = orca("D4", task_spec_text="write .dev/r/a/return-contract.yaml")
     assert classify_module._contract_for(unplaced, (a, b), [unplaced]) is None
 
 

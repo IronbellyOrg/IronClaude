@@ -38,6 +38,7 @@ from .models import (
     TabMapEntry,
     TranscriptTail,
     WorktreeState,
+    relative_contract_paths,
     report_folders,
 )
 
@@ -528,6 +529,23 @@ def _agent_wait(show: object | None) -> tuple[bool, object | None]:
     return False, None
 
 
+def _worker_worktree_path(show: object | None) -> str | None:
+    """The worker's worktree path from ``worker.worktreeId`` (``<id>::<absolute path>``).
+
+    ``terminal.worktreePath`` is empty once the worker's terminal has gone, so every worker
+    that already ended had no worktree and its relative contract path could not be placed
+    (issue 766). The value is only a path to join; ``_read_contracts`` still checks that the
+    resolved file lies inside an allowed root.
+    """
+    ident = _text(_get(show, "worker", "worktreeId"))
+    if ident is None or "::" not in ident:
+        return None
+    path = ident.split("::", 1)[1]
+    if not path.startswith("/") or "\x00" in path:
+        return None
+    return path
+
+
 def parse_worker_show(
     run: str, list_row: object, show: object | None
 ) -> OrcaObservation:
@@ -558,7 +576,12 @@ def parse_worker_show(
                 _get(list_row, "projection", "parent"),
             )
         ),
-        worktree_path=_text(_get(show, "terminal", "worktreePath")),
+        worktree_path=_text(
+            _first(
+                _get(show, "terminal", "worktreePath"),
+                _worker_worktree_path(show),
+            )
+        ),
         terminal_state=_text(
             _first(
                 _get(show, "projection", "resource", "terminalState"),
@@ -1168,6 +1191,8 @@ def _contract_candidates(obs: OrcaObservation) -> tuple[Path, ...]:
             found[match.group(1)] = None
         for folder in report_folders(text, obs.worktree_path):
             found[f"{folder}/{CONTRACT_FILE}"] = None
+        for relative in relative_contract_paths(text, obs.worktree_path):
+            found[relative] = None
     return tuple(Path(p) for p in found)
 
 
