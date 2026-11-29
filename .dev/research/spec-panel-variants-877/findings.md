@@ -691,7 +691,7 @@ Conflict entries C520-1 to C520-4 are in "Decisions asked of the owner" and are 
 
 Status: pending
 Date: 2026-11-28 (the date the work's plan fixes for the pending status; the text of these findings was written on 2026-11-29)
-Commit approved: to be named when the findings commit exists
+Findings commit: b8cffa55c843e0947958aafc8b84488fb940dd76 (status still pending)
 
 Per-variant amendments: none. Per-record status:
 
