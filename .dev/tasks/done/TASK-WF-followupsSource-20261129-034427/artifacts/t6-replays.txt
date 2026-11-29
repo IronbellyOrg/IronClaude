@@ -1,0 +1,6 @@
+Real-launcher replay on the fixed launcher (Task 6).
+Command: env -i PATH=$PATH HOME=<temp dir> CCSESSION_MODELS_REFRESH=0 AIDEV_AI_DEFAULTS_PATH=/nonexistent/ccsession-test/defaults.sh src/superclaude/skills/ccsession-tag/ccsession --profile nope
+ccsession: unknown profile 'nope'
+Valid profiles: claude, gpt, grok, muse, wonderfull, wonder, qwen, glm, plus any in <temp>/.config/ccsession/profiles.d
+exit code: 2
+Note: a real crash of the lookup helper cannot be provoked from outside (load() falls back to a built-in minimum), so the stub rows of Task 5 carry that case.

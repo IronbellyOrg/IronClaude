@@ -1390,10 +1390,16 @@ apply_profile() {
 
   if [ "$CCSESSION_EXT_PROFILE" != 1 ]; then
     # Built-in profiles come from the model data file (validated, never run).
-    if ! _resolved=$(python3 "$CCSESSION_MODELS" resolve "$PROFILE"); then
+    _resolve_rc=0
+    _resolved=$(python3 "$CCSESSION_MODELS" resolve "$PROFILE") || _resolve_rc=$?
+    if [ "$_resolve_rc" = 3 ]; then
       echo "ccsession: unknown profile '$PROFILE'" >&2
       echo "Valid profiles: $(python3 "$CCSESSION_MODELS" profiles | cut -d$'\x1f' -f1 | paste -sd, - | sed 's/,/, /g'), plus any in $CCSESSION_PROFILES_DIR" >&2
       exit 2
+    elif [ "$_resolve_rc" != 0 ]; then
+      echo "ccsession: the profile lookup failed (helper exit $_resolve_rc${_resolved:+, output: $_resolved}); not starting" >&2
+      echo "ccsession: any error above comes from the lookup itself" >&2
+      exit 1
     fi
     while IFS='=' read -r _key _value; do
       case "$_key" in

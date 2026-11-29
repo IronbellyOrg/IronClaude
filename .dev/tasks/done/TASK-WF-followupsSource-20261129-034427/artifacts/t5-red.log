@@ -1,0 +1,8 @@
+Red run on the unmodified launcher (rows written first; launcher not yet changed).
+Stated reason of each failing row: the text 'profile lookup failed' is missing from stderr; the old launcher prints "ccsession: unknown profile 'gpt'" and the Valid profiles line and exits 2.
+FAILED tests/unit/test_ccsession_tag.py::test_a_failed_profile_lookup_is_not_an_unknown_profile[1-]
+FAILED tests/unit/test_ccsession_tag.py::test_a_failed_profile_lookup_is_not_an_unknown_profile[2-]
+FAILED tests/unit/test_ccsession_tag.py::test_a_failed_profile_lookup_is_not_an_unknown_profile[2-boom\n]
+FAILED tests/unit/test_ccsession_tag.py::test_a_failed_profile_lookup_is_not_an_unknown_profile[127-]
+PASSED tests/unit/test_ccsession_tag.py::test_an_unknown_profile_exit_three_is_still_an_unknown_profile
+================= 4 failed, 1 passed, 496 deselected in 1.65s ==================

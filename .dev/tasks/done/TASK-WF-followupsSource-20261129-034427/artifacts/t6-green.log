@@ -1,0 +1,9 @@
+PASSED tests/unit/test_ccsession_tag.py::test_local_addon_that_others_can_write_is_ignored
+PASSED tests/unit/test_ccsession_tag.py::test_a_failed_profile_lookup_is_not_an_unknown_profile[1-]
+PASSED tests/unit/test_ccsession_tag.py::test_a_failed_profile_lookup_is_not_an_unknown_profile[2-]
+PASSED tests/unit/test_ccsession_tag.py::test_a_failed_profile_lookup_is_not_an_unknown_profile[2-boom\n]
+PASSED tests/unit/test_ccsession_tag.py::test_a_failed_profile_lookup_is_not_an_unknown_profile[127-]
+PASSED tests/unit/test_ccsession_tag.py::test_an_unknown_profile_exit_three_is_still_an_unknown_profile
+PASSED tests/unit/test_ccsession_tag.py::test_renamed_profiles_are_rejected
+PASSED tests/unit/test_ccsession_tag.py::test_help_and_unknown_profile_list_data_profiles
+====================== 8 passed, 493 deselected in 2.80s =======================
