@@ -1,0 +1,52 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-698/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-698
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 42 items
+
+tests/issue_pipeline/test_stage_predicates.py::test_recorded_files_load_and_a_plan_less_issue_has_no_plan_reply PASSED [  2%]
+tests/issue_pipeline/test_stage_predicates.py::test_recorded_comments_join_the_recorded_edits_by_database_id PASSED [  4%]
+tests/issue_pipeline/test_stage_predicates.py::test_no_plan_reply_yet PASSED [  7%]
+tests/issue_pipeline/test_stage_predicates.py::test_plan_reply_and_no_approval_is_awaiting PASSED [  9%]
+tests/issue_pipeline/test_stage_predicates.py::test_the_plan_reply_is_the_latest_host_comment_with_the_marker PASSED [ 11%]
+tests/issue_pipeline/test_stage_predicates.py::test_label_channel_accepts_after_the_plan_reply PASSED [ 14%]
+tests/issue_pipeline/test_stage_predicates.py::test_label_by_an_approver_id_is_accepted PASSED [ 16%]
+tests/issue_pipeline/test_stage_predicates.py::test_comment_channel_accepts_the_short_and_the_long_form PASSED [ 19%]
+tests/issue_pipeline/test_stage_predicates.py::test_label_and_comment_for_the_same_plan_give_the_same_key PASSED [ 21%]
+tests/issue_pipeline/test_stage_predicates.py::test_an_approval_for_plan_version_a_is_ignored_once_plan_reply_b_exists PASSED [ 23%]
+tests/issue_pipeline/test_stage_predicates.py::test_bot_author_is_ignored_on_both_channels PASSED [ 26%]
+tests/issue_pipeline/test_stage_predicates.py::test_a_commenter_who_is_neither_assignee_nor_approver_is_ignored PASSED [ 28%]
+tests/issue_pipeline/test_stage_predicates.py::test_an_assignee_who_is_not_a_listed_approver_is_refused_on_both_channels PASSED [ 30%]
+tests/issue_pipeline/test_stage_predicates.py::test_a_comment_by_a_later_assigned_user_is_not_accepted PASSED [ 33%]
+tests/issue_pipeline/test_stage_predicates.py::test_a_matching_login_with_another_account_id_is_not_enough PASSED [ 35%]
+tests/issue_pipeline/test_stage_predicates.py::test_the_policy_needs_a_numeric_id_in_the_approvers_set PASSED [ 38%]
+tests/issue_pipeline/test_stage_predicates.py::test_comment_before_the_plan_reply_does_not_count PASSED [ 40%]
+tests/issue_pipeline/test_stage_predicates.py::test_equal_timestamps_do_not_count_as_after PASSED [ 42%]
+tests/issue_pipeline/test_stage_predicates.py::test_a_long_form_for_an_older_hash_after_a_newer_plan_reply_is_refused PASSED [ 45%]
+tests/issue_pipeline/test_stage_predicates.py::test_wrong_hash_in_the_long_form PASSED [ 47%]
+tests/issue_pipeline/test_stage_predicates.py::test_edited_approving_comment_does_not_count PASSED [ 50%]
+tests/issue_pipeline/test_stage_predicates.py::test_missing_edit_evidence_fails_closed PASSED [ 52%]
+tests/issue_pipeline/test_stage_predicates.py::test_edited_plan_reply_is_unusable_even_when_the_host_login_wrote_it PASSED [ 54%]
+tests/issue_pipeline/test_stage_predicates.py::test_plan_files_changed_after_the_reply PASSED [ 57%]
+tests/issue_pipeline/test_stage_predicates.py::test_label_applied_then_removed_is_a_revocation PASSED [ 59%]
+tests/issue_pipeline/test_stage_predicates.py::test_a_removal_in_the_same_second_as_the_label_is_a_revocation PASSED [ 61%]
+tests/issue_pipeline/test_stage_predicates.py::test_a_comment_approval_stands_when_the_label_is_removed PASSED [ 64%]
+tests/issue_pipeline/test_stage_predicates.py::test_label_applied_again_after_removal_counts_again PASSED [ 66%]
+tests/issue_pipeline/test_stage_predicates.py::test_deleting_an_approving_comment_is_not_a_revocation PASSED [ 69%]
+tests/issue_pipeline/test_stage_predicates.py::test_comment_text_that_is_not_exactly_an_approval_form_never_approves[approved ] PASSED [ 71%]
+tests/issue_pipeline/test_stage_predicates.py::test_comment_text_that_is_not_exactly_an_approval_form_never_approves[ approved] PASSED [ 73%]
+tests/issue_pipeline/test_stage_predicates.py::test_comment_text_that_is_not_exactly_an_approval_form_never_approves[approved\n] PASSED [ 76%]
+tests/issue_pipeline/test_stage_predicates.py::test_comment_text_that_is_not_exactly_an_approval_form_never_approves[Approved] PASSED [ 78%]
+tests/issue_pipeline/test_stage_predicates.py::test_comment_text_that_is_not_exactly_an_approval_form_never_approves[approved.] PASSED [ 80%]
+tests/issue_pipeline/test_stage_predicates.py::test_comment_text_that_is_not_exactly_an_approval_form_never_approves[> approved] PASSED [ 83%]
+tests/issue_pipeline/test_stage_predicates.py::test_comment_text_that_is_not_exactly_an_approval_form_never_approves[I approved] PASSED [ 85%]
+tests/issue_pipeline/test_stage_predicates.py::test_label_with_no_status_move_is_accepted_with_status_seen_false PASSED [ 88%]
+tests/issue_pipeline/test_stage_predicates.py::test_label_with_a_status_move_reports_status_seen_true_and_the_same_key PASSED [ 90%]
+tests/issue_pipeline/test_stage_predicates.py::test_a_status_move_before_the_plan_reply_is_not_seen_and_never_approves_alone PASSED [ 92%]
+tests/issue_pipeline/test_stage_predicates.py::test_the_host_login_flag_is_set_and_the_approval_is_still_accepted PASSED [ 95%]
+tests/issue_pipeline/test_stage_predicates.py::test_a_claim_time_approval_dated_before_the_plan_reply_gives_label_before_plan PASSED [ 97%]
+tests/issue_pipeline/test_stage_predicates.py::test_an_approval_dated_after_the_plan_reply_is_accepted_even_with_a_claim_time_one PASSED [100%]
+
+============================== 42 passed in 1.00s ==============================

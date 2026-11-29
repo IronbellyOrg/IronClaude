@@ -26,6 +26,7 @@ HOST = "host-login"
 OWNER = "owner-login"
 LABEL = "plan-approved"
 ISSUE = 9
+APPROVER_ID = 222  # the listed approver; the default id of an approving actor below
 REPO = "IronbellyOrg/IronClaude"
 OTHER = "Other/Repo"
 CANARY = "CANARY-6e1b-NO-LEAK"
@@ -126,7 +127,12 @@ class World:
         return cid
 
     def comment(
-        self, body: str, at: str, login: str = OWNER, uid: int = 111, kind: str = "User"
+        self,
+        body: str,
+        at: str,
+        login: str = OWNER,
+        uid: int = APPROVER_ID,
+        kind: str = "User",
     ) -> int:
         cid = self._id()
         self.comments.append(self._comment(cid, login, uid, kind, at, body))
@@ -147,7 +153,7 @@ class World:
         event: str,
         at: str,
         login: str = OWNER,
-        uid: int = 111,
+        uid: int = APPROVER_ID,
         kind: str = "User",
     ) -> None:
         self.events.append(
@@ -161,7 +167,7 @@ class World:
         )
 
     def field_set(
-        self, at: str, login: str = OWNER, uid: int = 111, kind: str = "User"
+        self, at: str, login: str = OWNER, uid: int = APPROVER_ID, kind: str = "User"
     ) -> None:
         """The Approved issue field set to Yes (R35), as GraphQL gives it."""
         self.field_nodes.append(
@@ -289,7 +295,7 @@ def invoke(
     monkeypatch,
     *args: str,
     issue: int = ISSUE,
-    approvers=frozenset({222}),
+    approvers=frozenset({APPROVER_ID}),
     label: str = LABEL,
     repo: str = REPO,
     config_repo: str | None = None,
@@ -328,7 +334,11 @@ def assert_closed(out: dict) -> None:
 
 
 def status(
-    world: World, monkeypatch, plan_dir: Path, *extra: str, approvers=frozenset({222})
+    world: World,
+    monkeypatch,
+    plan_dir: Path,
+    *extra: str,
+    approvers=frozenset({APPROVER_ID}),
 ) -> dict:
     result = invoke(
         world,
@@ -806,6 +816,41 @@ def test_a_hand_written_config_without_a_repo_key_reads_the_fork(
     result = _stage_cli(world, monkeypatch, _write_config(tmp_path))
     assert result.exit_code == 0, result.output
     assert any(f"repos/{REPO}/issues/{ISSUE}" in " ".join(a) for a in world.argvs)
+
+
+def _excluded_world(uid: int) -> World:
+    """An approving comment and ``Approved`` field set by account ``uid``, on a plan with no files."""
+    world = World()
+    world.plan_reply("a" * 64)
+    world.comment("approved", T1, login="approver", uid=uid)
+    world.field_set(T1, login="approver", uid=uid)
+    return world
+
+
+def test_load_stage_inputs_removes_the_excluded_ids_from_the_approvers_file(
+    tmp_path: Path,
+) -> None:
+    config = _write_config(tmp_path, approval_excluded_ids=[222])
+    (tmp_path / "approvers").write_text("111\n222\n")  # the file keeps its 0600 mode
+    _label, approvers, repo = cli_mod._load_stage_inputs(config)
+    assert approvers == frozenset({111}) and repo == REPO
+    (tmp_path / "plain").mkdir()  # no exclusions: both ids stay
+    plain = _write_config(tmp_path / "plain")
+    (tmp_path / "plain" / "approvers").write_text("111\n222\n")
+    assert cli_mod._load_stage_inputs(plain)[1] == frozenset({111, 222})
+
+
+def test_an_excluded_id_in_the_approvers_file_approves_on_neither_channel(
+    monkeypatch, tmp_path: Path
+) -> None:
+    config = _write_config(tmp_path, approval_excluded_ids=[222])
+    (tmp_path / "approvers").write_text("111\n222\n")
+    excluded = json.loads(_stage_cli(_excluded_world(222), monkeypatch, config).output)
+    assert excluded["approved"] is False
+    assert excluded["approvals"]["comment"]["reason"] == "author-not-allowed"
+    assert excluded["approvals"]["label"]["reason"] == "actor-not-allowed"
+    listed = json.loads(_stage_cli(_excluded_world(111), monkeypatch, config).output)
+    assert listed["approved"] is True  # so the refusal above is the exclusion
 
 
 def test_a_repo_that_differs_from_the_configs_is_refused_before_any_call(

@@ -1,0 +1,17 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-design-20261129-040523
+plan_path: ./TASK-WF-design-20261129-040523.md
+source_path: ./source.md
+source_origin: .dev/issues/698/design.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-698/.dev/reflect/pre-design-20261129040523/REPORT.md
+unresolved:
+  - "Reflect needed Tier 2 (parsed-sparse coverage) and ran Tier 1 only: the executor class is excluded from the reviewer pool and the owner rule forbids picking the opus alias, leaving one reviewer class. The review is weaker than the rubric asked for."
+  - "Reflect Medium finding: source section 9 rollback and the two risks are carried by no task; follow-up candidate, add them to Task 9 of the plan. Not repaired, because only blocking findings are repaired."
+  - "The invocation named two files; the command accepts one source. The plan was generated from the design file alone, which already folds in the merged requirements."
+finding_counts: {blocking: 0, label_high: 0, medium: 1, note: 3}

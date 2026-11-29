@@ -31,6 +31,49 @@ The test issue text is written by the owner. No other issue runs through this fl
 
 The worker also holds the one GitHub login on this host, so it can apply the approval label or post the approval comment as that same login, and nothing tells the two apart. GitHub approvals (the label and the `approved` comment) stay accepted inputs; the code checks order, author type, edits and the plan hash, not who typed. The guard loss of section 2 means nothing blocks the worker from doing so.
 
+### Release protection (issue 698)
+
+RELEASE-SEATBELT: the launch-level guard is a text match, not a control
+
+The guard blocks a bound worker from the coordinator-side commands by matching their text. That is a seatbelt: a command built from strings at run time is not matched (see the comment in `launch-level-guard.sh`).
+
+What changed: `release()` and its command now refuse unless a live approval row exists for the issue and plan hash the caller names. The command is `superclaude issue-pipeline release-worker <session id> <approvals dir> --issue <N> --plan-hash <64 hex> [--store <dir>]`. A row in the state `recorded`, `instructed` or `acked` releases; a missing row refuses with `no-approval`, a revoked row with `approval-revoked`, a damaged row or approvals directory with `approval-invalid`, and a malformed issue or hash with `bad-approval-key`. A revoked row refuses even when the `.ok` file already exists, and that file is kept. The old one-argument form is a usage error and releases nothing.
+
+What this claims: the change closes the assignee shortcut (next subsection) and makes the `release-worker` command require a live approval row. It does not claim that a worker can no longer release itself: direct creation of the `.ok` file by a worker running as the same user stays a seatbelt-level limit.
+
+Sampling contract: the approval is sampled once, when the row is read. A revoke that overlaps the release can lose, and a revoke after the release does not retract it. No lock is taken.
+
+What this does not stop, under the one-login, one-OS-user limit above (same login, same user):
+
+- A worker that builds the `.ok` path at run time and creates the file directly, or forges an adoption row and an approval row by a name the guard does not match, then calls the command.
+- A worker that applies the approval label or posts `approved` as the same login. This is closed only if the approver is a different account that is never the host login: keep the host account id out of the approvers file.
+- A worker that edits the approvers file, when the same OS user can write it.
+- A worker that runs `issue-pipeline complete` under a built name; the guard covers it only as far as its text match goes.
+- The issue number and plan hash are supplied by the caller. They are not bound to the session and not recomputed, so a stale but live hash, or another issue's live row, satisfies the check, and the session record holds only `worktree`.
+- A row is the coordinator's record that an approval was written. It is not proof that a person approved.
+- The store-owner check identifies an OS user. It does not tell the coordinator from a worker that shares that user.
+
+The only real closure is owner-run work outside this repository (option c of issue 698): the worker runs as a different OS user, and the launch-level store, the approvals directory and the approvers file are owned by the coordinator's user (mode 0700 and 0600), with the coordinator running the release command.
+
+### Approver rule (issue 698)
+
+APPROVER-RULE: approvers file only
+
+Only a numeric account id in the approvers file approves a plan, on both the label channel and the comment channel. Being the issue's assignee no longer counts. The assignee set was read when the check ran, so an old comment became valid once its author was later assigned. The pipeline also subtracts the watcher's `approval_excluded_ids` from the approvers set, so both use the same approver set: an id that is in the file and excluded approves on neither channel.
+
+A later option, not built: check who was assigned at the time of the approval. It needs the events read in `src/superclaude/cli/issue_watch/github.py` (`EVENTS_JQ`, which drops the assignee) widened, a new parser field, a call-budget check and tests.
+
+### Migration, risk and rollback (issue 698)
+
+Before deploying on the live host:
+
+1. Run `superclaude issue-pipeline stage-status` on each open plan-only issue.
+2. Confirm the owner's numeric account id is in the approvers file and not in `approval_excluded_ids`. Whether it is on the live host is unverified until this is run.
+3. For unreleased workers, inspect the rows written under the old rule (a row does not record which rule accepted it) and revoke inappropriate ones before dispatch resumes. Do not rewrite historical rows or claim they were revalidated.
+4. Update every `release-worker` call to the new form.
+
+Risk: an approval that relied on the assignee, or on an id that is excluded, stalls at `awaiting-approval`. This fails closed, and `stage-status` shows the reason. Rollback is a revert of the change: no row, session record, approvers file or guard script is rewritten, the release check and the approver rule revert separately, and stores and approval history are kept.
+
 ## 5. Preconditions a to k
 
 Run them in this order. For each: the step, the value to record, and what a failure means. Steps marked "throwaway" use the throwaway issue's worktree and a hand-written brief (no brief builder, no worker-approval rule, no coordinator duties).

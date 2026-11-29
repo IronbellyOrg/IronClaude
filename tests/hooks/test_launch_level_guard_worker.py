@@ -12,7 +12,7 @@ import time
 
 import pytest
 
-from superclaude.cli.issue_pipeline import release
+from superclaude.cli.issue_pipeline import approval_record, release
 from tests.hooks.test_launch_level_guard import (
     NONCE,
     SID,
@@ -245,13 +245,49 @@ def test_a_bound_worker_is_still_blocked_from_publishing(tmp_path, command, msg_
     _assert_decision(_run(_bash(command), tmp_path), tmp_path, msg_id, "W", text=True)
 
 
+APPROVED_ISSUE = 9
+APPROVED_HASH = "c" * 64
+APPROVED_AT = "2026-11-29T12:00:00Z"
+
+
+def _approvals_without_row(tmp_path):
+    """An approvals directory with the adoption row, and no approval row yet."""
+    d = tmp_path / "approvals"
+    approval_record.init_dir(d)
+    approval_record.adopt_create(d, APPROVED_ISSUE, "plan", APPROVED_AT)
+    return d
+
+
 def test_bound_send_ask_implement_blocked_release_implement_allowed(tmp_path):
     _bind_worker(tmp_path)
     assert _allowed(_run(_bash(HEARTBEAT), tmp_path))
     assert _allowed(_run(_bash(ASK), tmp_path))
     _assert_decision(_run(_skill("sc:implement"), tmp_path), tmp_path, "LL-IMPL", "W")
     store = _store(tmp_path / "home")
-    assert release.release(SID, store) == "released"
+    approvals = _approvals_without_row(tmp_path)
+    kw = {
+        "approvals_dir": approvals,
+        "issue": APPROVED_ISSUE,
+        "plan_hash": APPROVED_HASH,
+    }
+    # No approval row: the release refuses, writes no .ok file, implement stays blocked.
+    with pytest.raises(release.ReleaseError) as err:
+        release.release(SID, store, **kw)
+    assert err.value.reason == "no-approval"
+    assert not (store / "sessions" / f"{SID}.ok").exists()
+    _assert_decision(_run(_skill("sc:implement"), tmp_path), tmp_path, "LL-IMPL", "W")
+    # The approval is recorded: the release succeeds and implement is allowed.
+    approval_record.record_create(
+        approvals,
+        APPROVED_ISSUE,
+        "plan",
+        APPROVED_HASH,
+        "comment",
+        "c-1",
+        "u_1",
+        APPROVED_AT,
+    )
+    assert release.release(SID, store, **kw) == "released"
     assert _allowed(_run(_skill("sc:implement"), tmp_path))
     assert _allowed(_run(_bash(HEARTBEAT), tmp_path))
 
