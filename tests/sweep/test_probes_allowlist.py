@@ -2405,6 +2405,9 @@ def test_quoted_contract_path_is_one_candidate_with_no_bogus_tail(text, expected
             None,
         ),  # a quoted span with a space names nothing
         ("Write return-contract.yaml with the result", None),  # no folder: not a path
+        ("see .dev/r/return-contract.yaml.bak", None),  # another file, not the contract
+        ("see .dev/r/return-contract.yaml.template now", None),
+        ("see /a/b/return-contract.yaml.bak", None),
         (  # prose apostrophes are not a quoted span
             "Save the worker's result to .dev/r/return-contract.yaml so it's available",
             "/w1/.dev/r/return-contract.yaml",
