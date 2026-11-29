@@ -4,6 +4,10 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### ccsession: a crashed shim upstream check is no longer reported as a refusal (#879)
+
+- `ccsession --shim` now stops with exit 1 and a "shim upstream check failed" message when the upstream check crashes or exits with any code other than 0 or 1, instead of printing an empty-reason refusal or going on to start a shim. A refusal (exit 1 with a reason) and its text are unchanged.
+
 ### Installers: core files, agents and templates are saved before `--force` and `update` overwrite them (issue 676)
 
 - `superclaude install --force` and `superclaude update` now save a core file, agent or template that differs from the shipped one as `<name>.bak.<UTC time>` next to it, as they already did for commands, rules and output styles. A save that fails leaves that file as it was, lists it as failed and makes the command exit 1. `install --list` no longer counts these copies as installed templates. Skill folders and hook scripts are still overwritten with no copy. Releases 6.1.0 and earlier overwrite core files, agents and templates with no copy.

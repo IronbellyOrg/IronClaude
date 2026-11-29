@@ -128,6 +128,13 @@ def _isolated(monkeypatch, tmp_path_factory):
         "CCSESSION_MODEL_ORDER",
         "CODER_WORKSPACE_OWNER_NAME",
         "CODER_WORKSPACE_OWNER_ROLES",
+        # Shim tuning read by models._settings_key: exported in a shell, they
+        # would change the settings port that a test computes in this process.
+        "CCSESSION_COOLDOWN_SECONDS",
+        "CCSESSION_FIRST_BYTE_TIMEOUT",
+        "CCSESSION_FAILS_BEFORE_SWITCH",
+        "CCSESSION_PARK_SECONDS",
+        "CCSESSION_PARK_MAX_SECONDS",
         # A permission choice or flag override exported in the developer's shell
         # would change the flags the launch tests expect (and a bad value makes
         # ccsession exit 2).
@@ -1960,7 +1967,8 @@ def _real_launch(tmp_path: Path, port: int | None, *args: str, **extra: str):
     fake.write_text('#!/bin/sh\necho "$ANTHROPIC_BASE_URL" > "$SEEN_FILE"\n')
     fake.chmod(0o755)
     upstream = extra.pop("upstream")
-    env = os.environ.copy()
+    # A short allowed list, not the tester's whole environment (no token, CODER_*, ORCA_*).
+    env = {k: os.environ[k] for k in ("PATH",) if k in os.environ}
     env.update(
         HOME=str(tmp_path / "home"),
         CLAUDE_BIN=str(fake),
@@ -1968,8 +1976,8 @@ def _real_launch(tmp_path: Path, port: int | None, *args: str, **extra: str):
         CC_SHIM_SCRIPT=str(tmp_path / "shim-under-test.py"),
         SEEN_FILE=str(tmp_path / "seen"),
         AIDEV_AI_DEFAULTS_PATH=str(_defaults(tmp_path)),
+        CCSESSION_MODELS_REFRESH="0",
     )
-    env.pop("CC_SHIM_PORT", None)
     if port is not None:
         env["CC_SHIM_PORT"] = str(port)
     env.update(extra)
@@ -1993,6 +2001,63 @@ def _real_launch(tmp_path: Path, port: int | None, *args: str, **extra: str):
     )
     assert proc.stdout == ""  # the fake claude prints nothing; status is on stderr
     return proc.stderr, (tmp_path / "seen").read_text().strip()
+
+
+def test_real_launch_gives_the_script_only_an_allowed_environment(
+    tmp_path, monkeypatch
+):
+    leaks = {
+        n: f"sentinel-{n.lower()}"
+        for n in (
+            "ANTHROPIC_AUTH_TOKEN",
+            "ANTHROPIC_API_KEY",
+            "LITELLM_API_KEY",
+            "GITHUB_TOKEN",
+            "CODER_WORKSPACE_OWNER_NAME",
+            "ORCA_TERMINAL_HANDLE",
+            "CCSESSION_COOLDOWN_SECONDS",
+            "CC_SHIM_PORT",
+            "SENTINEL_UNRELATED",
+        )
+    }
+    for name, value in leaks.items():
+        monkeypatch.setenv(name, value)
+    seen = {}
+
+    def fake_run(cmd, **kwargs):
+        seen["env"] = kwargs["env"]
+        (tmp_path / "seen").write_text("http://127.0.0.1:1\n")
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    _real_launch(
+        tmp_path, None, "--shim", upstream="http://127.0.0.1:1", CCSESSION_TIERS="0"
+    )
+    env = seen["env"]
+    # Every assertion below names variables only: a failing run must never print
+    # the environment's values, which can hold real credentials.
+    leaked_names = sorted(set(leaks) & set(env))
+    assert not leaked_names, f"names that reached the script: {leaked_names}"
+    leaked_values = sorted(
+        n for n, v in leaks.items() if any(v in x for x in env.values())
+    )
+    assert not leaked_values, f"values that reached the script: {leaked_values}"
+    assert env["PATH"] == os.environ["PATH"]
+    assert env["CCSESSION_TIERS"] == "0"
+    assert env["CCSESSION_MODELS_REFRESH"] == "0"
+    allowed = {
+        "PATH",
+        "HOME",
+        "CLAUDE_BIN",
+        "ANTHROPIC_BASE_URL",
+        "CC_SHIM_SCRIPT",
+        "SEEN_FILE",
+        "AIDEV_AI_DEFAULTS_PATH",
+        "CCSESSION_MODELS_REFRESH",
+        "CCSESSION_TIERS",
+    }
+    extra = sorted(set(env) - allowed)
+    assert not extra, f"names outside the allowed list: {extra}"
 
 
 def test_free_port_clear_of_skips_a_port_in_the_shim_window(monkeypatch) -> None:

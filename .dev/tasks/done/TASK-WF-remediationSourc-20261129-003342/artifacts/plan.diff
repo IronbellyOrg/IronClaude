@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261129-002119
++slug: TASK-WF-remediationSourc-20261129-003342
+ version: "1"
+ priority: Medium
+ created_date: "2026-11-28"
+@@ -248,7 +248,7 @@
+ 
+ Depends on: Task 5 and an open pull request on IronbellyOrg/IronClaude
+ 
+-Record a start time T0. Dispatch `gh workflow run test.yml --repo IronbellyOrg/IronClaude --ref <branch>` 30 times (`test.yml` has `workflow_dispatch`). Select the runs with `gh run list --workflow test.yml --event workflow_dispatch --branch <branch> --json databaseId,headSha,status,conclusion,createdAt`, keep those with `createdAt >= T0`, and require exactly 30 runs and one identical `headSha`. The cost is 6 job instances per run (test, swarm-marker-matrix x2, lint, doctor-check, test-summary), 180 in all. If no pull request exists, report "blocked awaiting pull request" and stop; running `/sc:implement` again resumes at Task 6.
++Record a start time T0. Dispatch `gh workflow run test.yml --repo IronbellyOrg/IronClaude --ref <branch>` 30 times (`test.yml` has `workflow_dispatch`). Select the runs with `gh run list --workflow test.yml --event workflow_dispatch --branch <branch> --limit 100 --json databaseId,headSha,status,conclusion,createdAt`, keep those with `createdAt >= T0`, and require exactly 30 runs and one identical `headSha`. The cost is 6 job instances per run (test, swarm-marker-matrix x2, lint, doctor-check, test-summary), 180 in all. If no pull request exists, report "blocked awaiting pull request" and stop; running `/sc:implement` again resumes at Task 6.
+ 
+ Acceptance criteria:
+ - For each run, read the `test` job log and record how many `test_ccsession_tiers.py` tests passed or were skipped (expect 227: the 226 in the baseline plus the new test); mark a run "not exercised" if the file did not run (the job uses `--maxfail=3`).
