@@ -957,7 +957,13 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             cls = replace(cls, notes=_unique(cls.notes + info))
         if cls.rule in ("idle", "person_active"):
             cls = replace(cls, evidence=f"{cls.evidence}; last_activity from {source}")
-        if forced:
+        if forced == (NOTE_TAIL_ONLY,) and cls.rule == "finished":
+            # Owner ruling 2026-11-28 (issue 766): an incomplete transcript tail alone does
+            # not undo a finished outcome the Orca row and the contract prove on their own.
+            # Any other forced note (several rows, moved pane, unobservable window, source
+            # flags, a conflict) still ends in could not determine.
+            cls = replace(cls, notes=_unique(cls.notes + forced))
+        elif forced:
             cls = _force_unknown(cls, forced)
         wt = None
         if row.orca is not None and row.orca.worktree_path is not None:

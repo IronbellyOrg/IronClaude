@@ -1,0 +1,34 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-766
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 831 items
+
+tests/sweep/test_classify.py ........................................... [  5%]
+........................................................................ [ 13%]
+...................................................................      [ 21%]
+tests/sweep/test_cli_contract.py ....................................... [ 26%]
+..........................................................               [ 33%]
+tests/sweep/test_cli_registration.py ...                                 [ 33%]
+tests/sweep/test_git_config_hole.py ..........                           [ 35%]
+tests/sweep/test_ledger_input.py ...........                             [ 36%]
+tests/sweep/test_probes_allowlist.py ................................... [ 40%]
+........................................................................ [ 49%]
+........................................................................ [ 58%]
+........................................................................ [ 66%]
+........................................................................ [ 75%]
+........................................                                 [ 80%]
+tests/sweep/test_readonly.py ........................                    [ 83%]
+tests/sweep/test_report.py ............................................. [ 88%]
+................                                                         [ 90%]
+tests/run_ledger/test_build.py ...................                       [ 92%]
+tests/run_ledger/test_cli.py ........                                    [ 93%]
+tests/run_ledger/test_hook.py .....................                      [ 96%]
+tests/run_ledger/test_imports.py ...                                     [ 96%]
+tests/run_ledger/test_rules.py ..................                        [ 98%]
+tests/run_ledger/test_store.py ...........                               [100%]
+
+============================= 831 passed in 6.15s ==============================
+rc=0

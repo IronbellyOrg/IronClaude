@@ -62,7 +62,7 @@ UNKNOWN = "could not determine"
 
 NO_RECORDS = "No matching records. This is not an all-clear."
 BOUND_LINE = "[Show cap or time budget reached; row total is a lower bound]"
-PAGE_LINE = "[Orca rows: 100 shown; total is a lower bound (paging not yet captured)]"
+PAGE_LINE = "[Orca rows: worker list not read in full; total is a lower bound (see Source coverage)]"
 WORKTREES_BANNER = "[child worktrees not discovered: Orca unavailable; worktree count is a lower bound]"
 # DESIGN 7.5, second form: Orca answered but the ``orca worktree ps`` source is unscanned.
 # ``full_result`` carries that source row with the reason "orca call failed (exit 1)".
@@ -1016,6 +1016,67 @@ def test_source_loss_gives_could_not_determine_with_the_unscanned_reason(ctx):
     assert "- contract D1: unscanned: contract unreadable" in text.splitlines()
     assert report.to_json(result, ctx, "/r.md")["rows"][0]["class"] == UNKNOWN
     assert "not frozen" not in text.lower()
+
+
+def test_finished_row_with_an_incomplete_tail_reads_the_same_in_report_and_json(
+    ctx, monkeypatch
+):
+    # Issue 766: a row proven finished keeps its class under an incomplete transcript tail,
+    # and the Markdown report and the JSON say so alike (the note stays visible).
+    from superclaude.cli.sweep import classify as classify_module
+    from superclaude.cli.sweep.models import TabMapEntry
+
+    monkeypatch.setattr(classify_module, "JOIN_PATH", "B")
+    now = ctx.now
+    start = now - timedelta(hours=2)
+    row = obs(
+        "D1",
+        outcome="succeeded",
+        status="completed",
+        worktree_path="/wt/a",
+        session_join="pane-1",
+        dispatch_started=start,
+        dispatch_ended=now - timedelta(hours=1),
+        dispatch_status="completed",
+    )
+    seen = TranscriptTail(
+        path=Path("/home/u/.claude/projects/key/S.jsonl"),
+        session_id="S",
+        readable=True,
+        last_record_ts=now - timedelta(minutes=30),
+        first_record_ts=now - timedelta(hours=1, minutes=30),
+        tail_complete=False,
+        mtime=now - timedelta(minutes=30),
+        project_key="key",
+    )
+    inp = replace(
+        sweep_input(
+            now,
+            orca_rows=(row,),
+            contracts=(
+                ContractRecord(
+                    path=Path("/wt/a/return-contract.yaml"), worker_status="succeeded"
+                ),
+            ),
+        ),
+        transcripts=(seen,),
+        tab_map=(TabMapEntry("pane-1", "S", "/wt/a", "term-1"),),
+    )
+    result = classify_all(inp, ctx)
+    cls = {c.row.row_id: c.classification for c in result.rows}["orca:D1"]
+    assert (cls.class_name, cls.rule) == (FINISHED, "finished")
+    note = "session start not observable: transcript tail only"
+    assert note in cls.notes
+
+    text = report.render(result, ctx)
+    session = {r["ID"]: r for r in sessions_table(text)}["orca:D1"]
+    assert session["Class"] == FINISHED
+    assert note in session["Notes"]
+    assert "orca:D1" not in block(text, "## Could not determine")
+    payload = report.to_json(result, ctx, "/r.md")
+    json_row = next(r for r in payload["rows"] if r["row_id"] == "orca:D1")
+    assert json_row["class"] == FINISHED
+    assert note in json_row["notes"]
 
 
 @pytest.mark.parametrize(

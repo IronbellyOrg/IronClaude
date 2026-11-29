@@ -56,6 +56,19 @@ DISPATCH = "ctx_4e3237d227c3"  # a captured Dispatch id
 EXPECTED_TEMPLATES = (
     ("orchestration", "run-current"),
     ("orchestration", "worker-list", "--run", "<run>", "--json"),
+    # Issue 766, owner ruling 2026-11-28: the two paging forms of the same read-only call.
+    ("orchestration", "worker-list", "--run", "<run>", "--json", "--limit", "<limit>"),
+    (
+        "orchestration",
+        "worker-list",
+        "--run",
+        "<run>",
+        "--json",
+        "--limit",
+        "<limit>",
+        "--cursor",
+        "<cursor>",
+    ),
     ("orchestration", "worker-show", "--dispatch", "<dispatch>", "--json"),
     ("orchestration", "task-list", "--ready", "--run", "<run>", "--json"),
     ("orchestration", "task-list", "--run", "<run>", "--json"),
@@ -90,6 +103,8 @@ FORBIDDEN_VERBS = (
 _ID_RES = {
     "<run>": re.compile(r"run_[0-9a-f]{12}"),
     "<dispatch>": re.compile(r"ctx_[0-9a-f]{12}"),
+    "<limit>": re.compile(r"[1-9][0-9]?|100"),
+    "<cursor>": re.compile(r"[!-,.-~][ -~]{0,2047}"),
 }
 GIT_STATUS = (
     "status",
@@ -104,12 +119,14 @@ GIT_LS_FILES = ("ls-files", "-z")
 GIT_CHECK_ATTR = ("check-attr", "--stdin", "-z", "filter")
 GIT_FSMONITOR_OFF = ["-c", "core.fsmonitor=false"]  # after ``-C <path>`` (issue 547)
 
+_VALUES = {
+    "<run>": RUN,
+    "<dispatch>": DISPATCH,
+    "<limit>": "100",
+    "<cursor>": "cur_1==",
+}
 CONCRETE_ARGV = tuple(
-    tuple(
-        RUN if tok == "<run>" else DISPATCH if tok == "<dispatch>" else tok
-        for tok in template
-    )
-    for template in EXPECTED_TEMPLATES
+    tuple(_VALUES.get(tok, tok) for tok in template) for template in EXPECTED_TEMPLATES
 )
 
 
@@ -367,9 +384,13 @@ def _stock_captured(fake_run: FakeRun, worktree_paths) -> list[str]:
 # ===========================================================================================
 
 
-def test_allowed_orca_is_exactly_the_ten_templates():
+def test_allowed_orca_is_exactly_the_twelve_templates():
+    # Ten of the original design plus the two worker-list paging forms (issue 766).
     assert probes.ALLOWED_ORCA == EXPECTED_TEMPLATES
-    assert len(set(probes.ALLOWED_ORCA)) == 10
+    assert len(set(probes.ALLOWED_ORCA)) == 12
+    assert [t for t in probes.ALLOWED_ORCA if "--cursor" in t or "--limit" in t] == [
+        t for t in EXPECTED_TEMPLATES if t[1] == "worker-list" and len(t) > 5
+    ]
 
 
 def test_allowed_orca_names_seven_verbs():
@@ -450,6 +471,26 @@ NEGATIVE_ARGV = {
     "run-id-as-dispatch": ws(RUN),
     "dispatch-id-bad-shape": ws("ctx_xyz"),
     "non-string-token": ("orchestration", 5),
+    # Issue 766: a limit or cursor outside the validated form, and every other new shape.
+    "limit-zero": (*wl(RUN), "--limit", "0"),
+    "limit-101": (*wl(RUN), "--limit", "101"),
+    "limit-leading-zero": (*wl(RUN), "--limit", "05"),
+    "limit-not-a-number": (*wl(RUN), "--limit", "all"),
+    "limit-negative": (*wl(RUN), "--limit", "-1"),
+    "limit-without-value": (*wl(RUN), "--limit"),
+    "cursor-without-limit": (*wl(RUN), "--cursor", "abc"),
+    "cursor-before-limit": (*wl(RUN), "--cursor", "abc", "--limit", "100"),
+    "cursor-empty": (*wl(RUN), "--limit", "100", "--cursor", ""),
+    "cursor-leading-dash": (*wl(RUN), "--limit", "100", "--cursor", "-x"),
+    "cursor-option-like": (*wl(RUN), "--limit", "100", "--cursor", "--include-remote"),
+    "cursor-nul-byte": (*wl(RUN), "--limit", "100", "--cursor", "a\x00b"),
+    "cursor-newline": (*wl(RUN), "--limit", "100", "--cursor", "a\nb"),
+    "cursor-non-ascii": (*wl(RUN), "--limit", "100", "--cursor", "café"),
+    "cursor-over-2048": (*wl(RUN), "--limit", "100", "--cursor", "a" * 2049),
+    "cursor-twice": (*wl(RUN), "--limit", "100", "--cursor", "a", "--cursor", "b"),
+    "cursor-trailing-flag": (*wl(RUN), "--limit", "100", "--cursor", "a", "--json"),
+    "limit-on-task-list": (*tl_all(RUN), "--limit", "100"),
+    "cursor-on-worker-show": (*ws(DISPATCH), "--limit", "100", "--cursor", "a"),
 }
 
 
@@ -1058,7 +1099,7 @@ def test_with_20_s_left_the_per_call_timeout_is_at_most_20_s(clock):
 
 
 def test_budget_reason_texts(clock):
-    budget = probes.Budget(clock=clock)
+    budget = probes.Budget(shows=50, clock=clock)
     assert budget.budget_reason() == "unscanned: time budget reached (90 s)"
     assert budget.show_cap_reason() == "show cap reached (50)"
 
@@ -1071,24 +1112,70 @@ def _drain(budget: probes.Budget, run: str) -> int:
 
 
 def test_share_shows_splits_evenly_and_the_remainder_goes_to_the_first_run(clock):
-    budget = probes.Budget(clock=clock)
+    budget = probes.Budget(shows=50, clock=clock)  # an explicit cap, as before
     budget.share_shows(("a", "b", "c"))
 
     assert [_drain(budget, r) for r in ("a", "b", "c")] == [18, 16, 16]
 
 
 def test_share_shows_hands_unneeded_shows_to_the_runs_that_need_more(clock):
-    budget = probes.Budget(clock=clock)
+    budget = probes.Budget(shows=50, clock=clock)
     budget.share_shows(("a", "b"), {"a": 10, "b": 60})
 
     assert [_drain(budget, r) for r in ("a", "b")] == [10, 40]
 
 
 def test_take_show_stops_at_the_cap_without_a_share(clock):
-    budget = probes.Budget(clock=clock)
+    budget = probes.Budget(shows=50, clock=clock)
 
     assert _drain(budget, "a") == 50
     assert budget.take_show("b") is False
+
+
+def test_a_sized_budget_allows_one_show_per_wanted_worker(clock):
+    # Issue 766: with no explicit cap the allowance is the workers the Runs hold.
+    budget = probes.Budget(clock=clock)
+    budget.share_shows(("a", "b"), {"a": 101, "b": 250})
+
+    assert budget.shows == 351
+    assert [_drain(budget, r) for r in ("a", "b")] == [101, 250]
+    assert budget.take_show("a") is False
+
+
+def test_a_sized_budget_before_sizing_allows_every_show(clock):
+    budget = probes.Budget(clock=clock)
+
+    assert all(budget.take_show("a") for _ in range(500))
+
+
+def test_begin_call_counts_calls_and_cut_together_across_threads(clock):
+    # Issue 766: shows are read by several threads; the call count must not lose updates.
+    import threading
+
+    budget = probes.Budget(clock=clock)
+    results: list = []
+
+    def start() -> None:
+        for _ in range(200):
+            results.append(budget.begin_call())
+
+    threads = [threading.Thread(target=start) for _ in range(5)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert budget.orca_calls == 1000
+    assert sum(1 for r in results if r is not None and r[2]) == 1  # one first call
+    assert all(r == (10.0, False, r[2]) for r in results)
+
+
+def test_begin_call_is_none_once_the_budget_is_spent(clock):
+    budget = probes.Budget(clock=clock)
+    clock.advance(89.5)
+
+    assert budget.begin_call() is None
+    assert budget.orca_calls == 0
 
 
 def test_budget_cut_timeout_is_call_failed_never_unavailable(patch_orca, clock):
@@ -1134,14 +1221,32 @@ def test_with_20_s_left_every_orca_timeout_is_at_most_20_s(
     assert timeouts[1] == 20.0
 
 
-def test_60_rows_give_50_worker_show_and_bound_reached_10(
+def test_60_rows_give_60_worker_shows_and_bound_reached_0(
+    sweep_root, patch_orca, patch_git, clock
+):
+    # Issue 766: the show allowance is sized from the workers, not fixed at 50.
+    ids = [did(i) for i in range(60)]
+    _stock_run(patch_orca, RUN1, _rows(ids))
+    _stock_ps(patch_orca)
+
+    inp = _collect(sweep_root, clock)
+
+    shows = [c["args"] for c in patch_orca.calls if c["args"][1] == "worker-show"]
+    assert len(shows) == 60
+    assert len(inp.orca_rows) == 60
+    assert not [s for s in inp.sources if s.unscanned and "show cap" in s.unscanned]
+    result = classify_all(inp, _ctx(sweep_root.root, (RUN1,)))
+    assert result.summary["bound_reached"] == 0
+
+
+def test_an_explicit_show_cap_of_50_still_cuts_60_rows_to_50_shows(
     sweep_root, patch_orca, patch_git, clock
 ):
     ids = [did(i) for i in range(60)]
     _stock_run(patch_orca, RUN1, _rows(ids))
     _stock_ps(patch_orca)
 
-    inp = _collect(sweep_root, clock)
+    inp = _collect(sweep_root, clock, shows=50)
 
     shows = [c["args"] for c in patch_orca.calls if c["args"][1] == "worker-show"]
     assert len(shows) == 50
@@ -1167,7 +1272,7 @@ def test_50_rows_give_50_worker_show_and_bound_reached_0(
     assert result.summary["bound_reached"] == 0
 
 
-def test_two_runs_of_40_rows_get_25_shows_each(
+def test_two_runs_of_40_rows_get_40_shows_each(
     sweep_root, patch_orca, patch_git, clock
 ):
     first = [did(i) for i in range(40)]
@@ -1179,10 +1284,164 @@ def test_two_runs_of_40_rows_get_25_shows_each(
     inp = _collect(sweep_root, clock, (RUN1, RUN2))
 
     shown = [c["args"][3] for c in patch_orca.calls if c["args"][1] == "worker-show"]
+    assert len([d for d in shown if d in first]) == 40
+    assert len([d for d in shown if d in second]) == 40
+    result = classify_all(inp, _ctx(sweep_root.root, (RUN1, RUN2)))
+    assert result.summary["bound_reached"] == 0
+
+
+def test_two_runs_of_40_rows_get_25_shows_each_under_an_explicit_cap(
+    sweep_root, patch_orca, patch_git, clock
+):
+    first = [did(i) for i in range(40)]
+    second = [did(0x100 + i) for i in range(40)]
+    _stock_run(patch_orca, RUN1, _rows(first))
+    _stock_run(patch_orca, RUN2, _rows(second))
+    _stock_ps(patch_orca)
+
+    inp = _collect(sweep_root, clock, (RUN1, RUN2), shows=50)
+
+    shown = [c["args"][3] for c in patch_orca.calls if c["args"][1] == "worker-show"]
     assert len([d for d in shown if d in first]) == 25
     assert len([d for d in shown if d in second]) == 25
     result = classify_all(inp, _ctx(sweep_root.root, (RUN1, RUN2)))
     assert result.summary["bound_reached"] == 30
+
+
+@pytest.mark.parametrize("count", [101, 250])
+def test_large_runs_get_one_worker_show_per_worker(
+    sweep_root, patch_orca, patch_git, clock, count
+):
+    # Issue 766: with the pages followed, every worker of a 101 or 250 worker Run is shown.
+    ids = [did(i) for i in range(count)]
+    _stock_paged(patch_orca, RUN1, ids)
+    _stock_ps(patch_orca)
+
+    inp = _collect(sweep_root, clock)
+
+    shown = sorted(
+        c["args"][3] for c in patch_orca.calls if c["args"][1] == "worker-show"
+    )
+    assert shown == sorted(ids)  # one show each, none twice
+    assert len(inp.orca_rows) == count
+    assert not [
+        s for s in inp.sources if s.name.startswith("orca worker-show") and s.unscanned
+    ]
+    result = classify_all(inp, _ctx(sweep_root.root, (RUN1,)))
+    assert result.summary["bound_reached"] == 0
+
+
+def test_sequential_and_parallel_shows_give_equal_rows(
+    sweep_root, patch_orca, patch_git, clock, monkeypatch
+):
+    ids = [did(i) for i in range(101)]
+    _stock_paged(patch_orca, RUN1, ids)
+    _stock_ps(patch_orca)
+    for i, dispatch in enumerate(ids):
+        if i % 7 == 0:  # a failed show keeps its source row and its identity
+            patch_orca.respond(
+                ws(dispatch), kind="call_failed", reason="orca call failed (exit 1)"
+            )
+        elif i % 5 == 0:
+            patch_orca.respond(
+                ws(dispatch), _show_result(dispatch, RUN1, status="failed")
+            )
+
+    results = {}
+    for threads in (1, 5):
+        monkeypatch.setattr(probes, "SHOW_THREADS", threads)
+        patch_orca.calls.clear()
+        results[threads] = _collect(sweep_root, clock)
+
+    one, many = results[1], results[5]
+    assert one.orca_rows == many.orca_rows
+    assert one.sources == many.sources  # same rows in the same order
+    assert len(one.orca_rows) == 101
+    assert any(s.unscanned == "orca call failed (exit 1)" for s in many.sources)
+
+
+def test_worker_shows_run_in_parallel_and_the_budget_counts_stay_exact(
+    sweep_root, patch_orca, patch_git, clock, monkeypatch
+):
+    import threading
+
+    ids = [did(i) for i in range(20)]
+    _stock_paged(patch_orca, RUN1, ids)
+    _stock_ps(patch_orca)
+    barrier = threading.Barrier(5, timeout=10)
+    real = patch_orca
+
+    def waiting(*args, timeout):
+        if args[1] == "worker-show":
+            barrier.wait()  # five shows must be in flight at once, or this breaks
+        return real(*args, timeout=timeout)
+
+    monkeypatch.setattr(probes, "_orca", waiting)
+    monkeypatch.setattr(probes, "SHOW_THREADS", 5)
+    budget = probes.Budget(clock=clock)
+
+    inp = probes.collect(_ctx(sweep_root.root), (RUN1,), sweep_root.root, budget)
+
+    shows = [c["args"] for c in patch_orca.calls if c["args"][1] == "worker-show"]
+    assert len(shows) == 20 and len({a[3] for a in shows}) == 20
+    assert budget.orca_calls == len(patch_orca.calls)  # no lost update under threads
+    assert len(inp.orca_rows) == 20
+    assert not [
+        s for s in inp.sources if s.name.startswith("orca worker-show") and s.unscanned
+    ]
+
+
+def test_shows_the_time_budget_cuts_are_reported_unscanned_with_the_existing_reason(
+    sweep_root, patch_orca, patch_git, clock, monkeypatch
+):
+    ids = [did(i) for i in range(30)]
+    _stock_paged(patch_orca, RUN1, ids)
+    _stock_ps(patch_orca)
+    # Three list calls take 1 s each; then every show takes 40 s of the 90 s: 2 shows fit.
+    _spend(
+        monkeypatch,
+        patch_orca,
+        clock,
+        lambda timeout, args: 40.0 if args[1] == "worker-show" else 1.0,
+    )
+    monkeypatch.setattr(probes, "SHOW_THREADS", 1)  # the fake clock is not thread safe
+
+    inp = _collect(sweep_root, clock)
+
+    read = [
+        s
+        for s in inp.sources
+        if s.name.startswith("orca worker-show") and not s.unscanned
+    ]
+    cut = [
+        s
+        for s in inp.sources
+        if s.name.startswith("orca worker-show")
+        and s.unscanned == "time budget reached (90 s)"
+    ]
+    assert len(read) + len(cut) == 30 and len(read) >= 1 and len(cut) >= 1
+    assert len(inp.orca_rows) == 30  # a row the time budget cut keeps its identity
+    result = classify_all(inp, _ctx(sweep_root.root, (RUN1,)))
+    assert result.summary["bound_reached"] == len(cut)
+
+
+def test_an_outage_seen_by_a_show_stops_the_shows_that_have_not_started(
+    sweep_root, patch_orca, patch_git, clock, monkeypatch
+):
+    ids = [did(i) for i in range(10)]
+    _stock_paged(patch_orca, RUN1, ids)
+    _stock_ps(patch_orca)
+    patch_orca.respond(ws(ids[2]), kind="unavailable", reason="runtime_unavailable")
+    monkeypatch.setattr(probes, "SHOW_THREADS", 1)
+
+    inp = _collect(sweep_root, clock)
+
+    by_name = {s.name: s for s in inp.sources}
+    assert by_name[f"orca worker-show {ids[1]}"].unscanned is None
+    assert by_name[f"orca worker-show {ids[2]}"].unscanned == "runtime_unavailable"
+    for later in ids[3:]:
+        assert by_name[f"orca worker-show {later}"].unscanned == "orca unavailable"
+    assert inp.orca_available is False
 
 
 def test_full_timeout_fakes_finish_under_120_s_and_still_render(
@@ -1275,19 +1534,37 @@ def test_collect_worker_list_source_rows_and_truncated(
     assert rows[f"orca worker-list {RUN2}"].unscanned is None
     assert rows[f"orca task-list {RUN1}"].unscanned is None
 
-    # A full page of 100 rows sets truncated; 99 rows leave it False.
-    for count, expected in ((100, True), (99, False)):
+    # Issue 766: a full page is complete when the page says there is no more and its total
+    # agrees (hasMore is followed, not guessed from the row count); a total above the rows
+    # read is an unread worker and sets truncated with its own source row.
+    for count, total, expected in (
+        (100, 100, False),
+        (99, 99, False),
+        (100, 101, True),
+    ):
         patch_orca.calls.clear()
-        _stock_run(patch_orca, RUN1, _rows([did(i) for i in range(count)]))
+        rows = _rows([did(i) for i in range(count)])
+        _stock_run(patch_orca, RUN1, rows)
+        patch_orca.respond(
+            wl(RUN1),
+            {
+                "workers": rows,
+                "page": {"limit": 100, "total": total, "hasMore": False},
+            },
+        )
         inp = _collect(sweep_root, clock)
-        assert inp.truncated is expected, count
+        assert inp.truncated is expected, (count, total)
+        gaps = [s for s in inp.sources if s.name == f"orca worker-list {RUN1} rows"]
+        assert [g.unscanned for g in gaps] == (
+            [f"{count} of {total} workers read"] if expected else []
+        )
 
 
-def test_full_worker_page_with_a_malformed_entry_still_sets_truncated(
+def test_worker_page_with_a_malformed_entry_is_reported_and_sets_truncated(
     sweep_root, patch_orca, patch_git, clock
 ):
-    # Issue 547 (review thread on PR 539): 99 valid rows plus one non-object entry is a
-    # full page of 100 raw rows; dropping the bad entry must not hide the full page.
+    # Issue 547 (review thread on PR 539), revised for issue 766: a non-object entry is a
+    # worker that could not be read; dropping it must not look like a complete list.
     good = _rows([did(i) for i in range(99)])
     _stock_run(patch_orca, RUN1, good)
     patch_orca.respond(
@@ -1298,6 +1575,304 @@ def test_full_worker_page_with_a_malformed_entry_still_sets_truncated(
     inp = _collect(sweep_root, clock)
 
     assert inp.truncated is True
+    row = next(s for s in inp.sources if s.name == f"orca worker-list {RUN1} rows")
+    assert row.unscanned == "worker entries that were not objects were dropped: 1"
+
+
+# --- Worker-list paging (issue 766, owner ruling 2026-11-28) -----------------------------
+
+
+def wl_page(run: str, cursor: str, limit: str = "100") -> tuple[str, ...]:
+    return (*wl(run), "--limit", limit, "--cursor", cursor)
+
+
+def _stock_paged(orca, run: str, ids, *, size: int = 100, total: int | None = None):
+    """Canned multi-page ``worker-list``: page k holds ``size`` rows and points to ``c<k+1>``."""
+    rows = _rows(ids)
+    chunks = [rows[i : i + size] for i in range(0, len(rows), size)] or [[]]
+    count = len(rows) if total is None else total
+    for k, chunk in enumerate(chunks):
+        more = k + 1 < len(chunks)
+        page: dict = {"limit": 100, "total": count, "hasMore": more}
+        if more:
+            page["nextCursor"] = f"c{k + 1}"
+        orca.respond(
+            wl(run) if k == 0 else wl_page(run, f"c{k}"),
+            {"workers": chunk, "page": page},
+        )
+    orca.respond(tl_ready(run), {"tasks": []})
+    orca.respond(tl_all(run), {"tasks": []})
+    for row in rows:
+        orca.respond(ws(row["dispatchId"]), _show_result(row["dispatchId"], run))
+    return rows
+
+
+def _list_calls(orca) -> list[tuple[str, ...]]:
+    return [c["args"] for c in orca.calls if c["args"][1] == "worker-list"]
+
+
+@pytest.mark.parametrize("count, pages", [(100, 1), (101, 2), (250, 3)])
+def test_every_worker_page_is_followed_for_a_large_run(
+    sweep_root, patch_orca, patch_git, clock, count, pages
+):
+    _stock_paged(patch_orca, RUN1, [did(i) for i in range(count)])
+    _stock_ps(patch_orca)
+
+    inp = _collect(sweep_root, clock)
+
+    assert len(inp.orca_rows) == count
+    assert {o.dispatch for o in inp.orca_rows} == {did(i) for i in range(count)}
+    assert inp.truncated is False
+    calls = _list_calls(patch_orca)
+    assert calls == [wl(RUN1)] + [wl_page(RUN1, f"c{k}") for k in range(1, pages)]
+    read = [
+        s.name for s in inp.sources if s.name.startswith(f"orca worker-list {RUN1}")
+    ]
+    assert read == [f"orca worker-list {RUN1}"] + [
+        f"orca worker-list {RUN1} page {n}" for n in range(2, pages + 1)
+    ]
+    assert all(s.unscanned is None for s in inp.sources if s.name in read)
+
+
+def test_several_runs_are_each_paged(sweep_root, patch_orca, patch_git, clock):
+    first = [did(i) for i in range(150)]
+    second = [did(0x1000 + i) for i in range(120)]
+    _stock_paged(patch_orca, RUN1, first)
+    _stock_paged(patch_orca, RUN2, second)
+    _stock_ps(patch_orca)
+
+    inp = _collect(sweep_root, clock, (RUN1, RUN2))
+
+    assert {o.dispatch for o in inp.orca_rows if o.run == RUN1} == set(first)
+    assert {o.dispatch for o in inp.orca_rows if o.run == RUN2} == set(second)
+    assert inp.truncated is False
+
+
+def test_the_page_size_of_the_first_page_is_used_for_the_later_pages(
+    sweep_root, patch_orca, patch_git, clock
+):
+    rows = _rows([did(i) for i in range(6)])
+    _stock_run(patch_orca, RUN1, rows[:3])
+    patch_orca.respond(
+        wl(RUN1),
+        {
+            "workers": rows[:3],
+            "page": {"limit": 50, "total": 6, "hasMore": True, "nextCursor": "c1"},
+        },
+    )
+    patch_orca.respond(
+        wl_page(RUN1, "c1", "50"),
+        {"workers": rows[3:], "page": {"limit": 50, "total": 6, "hasMore": False}},
+    )
+    for row in rows:
+        patch_orca.respond(ws(row["dispatchId"]), _show_result(row["dispatchId"]))
+
+    inp = _collect(sweep_root, clock)
+
+    assert len(inp.orca_rows) == 6 and inp.truncated is False
+    assert _list_calls(patch_orca)[1] == wl_page(RUN1, "c1", "50")
+
+
+def test_an_unusable_page_size_falls_back_to_100(
+    sweep_root, patch_orca, patch_git, clock
+):
+    rows = _rows([did(i) for i in range(2)])
+    _stock_run(patch_orca, RUN1, rows)
+    patch_orca.respond(
+        wl(RUN1),
+        {
+            "workers": rows[:1],
+            "page": {"limit": 5000, "total": 2, "hasMore": True, "nextCursor": "c1"},
+        },
+    )
+    patch_orca.respond(
+        wl_page(RUN1, "c1"),
+        {"workers": rows[1:], "page": {"limit": 100, "total": 2, "hasMore": False}},
+    )
+
+    inp = _collect(sweep_root, clock)
+
+    assert len(inp.orca_rows) == 2 and inp.truncated is False
+
+
+@pytest.mark.parametrize(
+    "second, reason",
+    [
+        pytest.param(None, "page cursor missing", id="missing-cursor"),
+        pytest.param("c1", "page cursor repeated", id="repeated-cursor"),
+        pytest.param("-x", "page cursor refused", id="refused-cursor"),
+        pytest.param("a" * 2049, "page cursor refused", id="oversized-cursor"),
+    ],
+)
+def test_a_bad_cursor_ends_paging_with_a_reported_gap(
+    sweep_root, patch_orca, patch_git, clock, second, reason
+):
+    # Page 2 must hand over a usable cursor; here it does not, or page 1 hands over a bad one.
+    rows = _rows([did(i) for i in range(4)])
+    _stock_run(patch_orca, RUN1, rows)
+    bad_first = second if second in ("-x", "a" * 2049) else None
+    first_page = {"limit": 100, "total": 4, "hasMore": True}
+    if bad_first is not None:
+        first_page["nextCursor"] = bad_first
+    elif second is not None:
+        first_page["nextCursor"] = "c1"
+    patch_orca.respond(wl(RUN1), {"workers": rows[:2], "page": first_page})
+    if second == "c1":
+        patch_orca.respond(
+            wl_page(RUN1, "c1"),
+            {
+                "workers": rows[2:3],
+                "page": {"limit": 100, "total": 4, "hasMore": True, "nextCursor": "c1"},
+            },
+        )
+
+    inp = _collect(sweep_root, clock)
+
+    assert inp.truncated is True
+    gap = [s for s in inp.sources if s.unscanned == reason]
+    assert len(gap) == 1 and gap[0].coverage == "unscanned"
+    assert gap[0].name.startswith(f"orca worker-list {RUN1} page ")
+    assert inp.orca_available is True
+    assert len(inp.orca_rows) == (3 if second == "c1" else 2)  # the pages read stay
+    # a refused cursor never reaches a process: no call carries it
+    assert all(second not in args for args in _list_calls(patch_orca) if second == "-x")
+
+
+def test_a_failed_page_call_is_a_gap_not_a_silent_drop(
+    sweep_root, patch_orca, patch_git, clock
+):
+    rows = _stock_paged(patch_orca, RUN1, [did(i) for i in range(150)])
+    patch_orca.respond(
+        wl_page(RUN1, "c1"), kind="call_failed", reason="orca call failed (exit 1)"
+    )
+
+    inp = _collect(sweep_root, clock)
+
+    assert inp.truncated is True
+    assert len(inp.orca_rows) == 100  # page one stays; page two was not read
+    gap = next(s for s in inp.sources if s.name == f"orca worker-list {RUN1} page 2")
+    assert (gap.coverage, gap.unscanned) == ("unscanned", "orca call failed (exit 1)")
+    assert inp.orca_available is True
+    assert len(rows) == 150
+
+
+def test_an_outage_on_a_later_page_marks_orca_unavailable(
+    sweep_root, patch_orca, patch_git, clock
+):
+    _stock_paged(patch_orca, RUN1, [did(i) for i in range(150)])
+    patch_orca.respond(
+        wl_page(RUN1, "c1"), kind="unavailable", reason="runtime_unavailable"
+    )
+
+    inp = _collect(sweep_root, clock)
+
+    assert inp.orca_available is False and inp.truncated is True
+    gap = next(s for s in inp.sources if s.name == f"orca worker-list {RUN1} page 2")
+    assert gap.unscanned == "runtime_unavailable"
+
+
+def test_the_page_cap_stops_paging_and_reports_the_rest(
+    sweep_root, patch_orca, patch_git, clock
+):
+    # 60 pages of one row each: pages 1 to 50 are read, page 51 is the reported gap.
+    _stock_paged(patch_orca, RUN1, [did(i) for i in range(60)], size=1)
+
+    inp = _collect(sweep_root, clock)
+
+    assert len(inp.orca_rows) == probes.WORKER_LIST_MAX_PAGES == 50
+    assert inp.truncated is True
+    assert len(_list_calls(patch_orca)) == 50
+    gap = next(s for s in inp.sources if s.name == f"orca worker-list {RUN1} page 51")
+    assert gap.unscanned == "more than 50 pages"
+
+
+def test_a_worker_repeated_on_two_pages_is_one_row_after_classification(
+    sweep_root, patch_orca, patch_git, clock
+):
+    rows = _rows([did(i) for i in range(3)])
+    _stock_run(patch_orca, RUN1, rows)
+    patch_orca.respond(
+        wl(RUN1),
+        {
+            "workers": rows[:2],
+            "page": {"limit": 100, "total": 3, "hasMore": True, "nextCursor": "c1"},
+        },
+    )
+    patch_orca.respond(
+        wl_page(RUN1, "c1"),
+        {
+            "workers": rows[1:],  # rows[1] repeats, unchanged
+            "page": {"limit": 100, "total": 3, "hasMore": False},
+        },
+    )
+
+    inp = _collect(sweep_root, clock)
+
+    shows = [c["args"][3] for c in patch_orca.calls if c["args"][1] == "worker-show"]
+    assert sorted(shows) == sorted({did(0), did(1), did(2)})  # one show per worker
+    result = classify_all(inp, _ctx(sweep_root.root, (RUN1,)))
+    ids = [c.row.row_id for c in result.rows if c.row.row_id.startswith("orca:")]
+    assert sorted(ids) == [f"orca:{did(i)}" for i in range(3)]
+    assert all(
+        "conflict: duplicate Dispatch rows disagree" not in c.classification.notes
+        for c in result.rows
+    )
+
+
+def test_overlapping_pages_cannot_hide_an_unread_worker_behind_the_total(
+    sweep_root, patch_orca, patch_git, clock
+):
+    # Review finding on PR 937: page 2 repeats worker 1, so four rows were read for a total
+    # of 4 but only three distinct workers; the fourth is unread and must be reported.
+    rows = _rows([did(i) for i in range(3)])
+    _stock_run(patch_orca, RUN1, rows)
+    patch_orca.respond(
+        wl(RUN1),
+        {
+            "workers": rows[:2],
+            "page": {"limit": 100, "total": 4, "hasMore": True, "nextCursor": "c1"},
+        },
+    )
+    patch_orca.respond(
+        wl_page(RUN1, "c1"),
+        {
+            "workers": rows[1:],  # rows[1] repeats
+            "page": {"limit": 100, "total": 4, "hasMore": False},
+        },
+    )
+
+    inp = _collect(sweep_root, clock)
+
+    assert inp.truncated is True
+    gap = next(s for s in inp.sources if s.name == f"orca worker-list {RUN1} rows")
+    assert (gap.coverage, gap.unscanned) == ("unscanned", "3 of 4 workers read")
+
+
+def test_rows_without_a_usable_dispatch_id_each_count_as_one_worker():
+    rows = [{"dispatchId": "a"}, {"dispatchId": "a"}, {}, {"dispatchId": ""}, {"x": 1}]
+    assert probes._distinct_workers(rows) == 4  # "a" once, three rows without an id
+
+
+def test_a_timeout_budget_spent_before_a_later_page_is_a_gap(
+    sweep_root, patch_orca, patch_git, clock, monkeypatch
+):
+    _stock_paged(patch_orca, RUN1, [did(i) for i in range(150)])
+    _spend(
+        monkeypatch,
+        patch_orca,
+        clock,
+        lambda timeout, args: 89.5 if len(patch_orca.calls) == 1 else 0.0,
+    )
+
+    inp = _collect(sweep_root, clock)
+
+    assert inp.truncated is True and inp.orca_available is True
+    assert len(inp.orca_rows) == 100
+    gap = next(s for s in inp.sources if s.name == f"orca worker-list {RUN1} page 2")
+    assert gap.unscanned == "time budget reached (90 s)"
+    assert [c["args"] for c in patch_orca.calls if c["args"][1] == "worker-list"] == [
+        wl(RUN1)
+    ]  # the later page was never started
 
 
 def test_collect_worker_list_source_rows_budget_spent_before_r2(
@@ -1804,6 +2379,71 @@ def test_quoted_report_dir_is_taken_whole_with_its_spaces(text, folder):
 def test_quoted_contract_path_is_one_candidate_with_no_bogus_tail(text, expected):
     obs = probes.OrcaObservation(run=RUN1, dispatch=did(1), body_text=text)
     assert probes._contract_candidates(obs) == tuple(Path(p) for p in expected)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "the contract is .dev/issuecleanup/x/return-contract.yaml today",
+        "see ./reports/run/return-contract.yaml",
+        "see ../up/run/return-contract.yaml",
+        "see ~/home/run/return-contract.yaml",
+        '"rel dir/x/return-contract.yaml"',
+        "reports/run/return-contract.yaml.",
+    ],
+)
+def test_relative_prose_contract_path_is_not_read_as_an_absolute_path(text):
+    # Issue 766: the tail of a relative token must not become a false absolute path,
+    # with or without a worktree to resolve it against.
+    for worktree in (None, "/w1"):
+        obs = probes.OrcaObservation(
+            run=RUN1,
+            dispatch=did(1),
+            worktree_path=worktree,
+            task_spec_text=text,
+            body_text=text,
+        )
+        assert probes._contract_candidates(obs) == ()
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("--contract=/r/x/return-contract.yaml", ("/r/x/return-contract.yaml",)),
+        ("(/r/x/return-contract.yaml)", ("/r/x/return-contract.yaml",)),
+        ("path:/r/x/return-contract.yaml,", ("/r/x/return-contract.yaml",)),
+        ("/r/x/return-contract.yaml", ("/r/x/return-contract.yaml",)),
+        # a relative and an absolute path in one text: only the absolute one is a candidate
+        (
+            ".dev/a/return-contract.yaml and /r/b/return-contract.yaml",
+            ("/r/b/return-contract.yaml",),
+        ),
+        # a repeated candidate is listed once
+        (
+            "/r/x/return-contract.yaml then /r/x/return-contract.yaml",
+            ("/r/x/return-contract.yaml",),
+        ),
+    ],
+)
+def test_absolute_contract_path_after_punctuation_is_still_a_candidate(text, expected):
+    obs = probes.OrcaObservation(run=RUN1, dispatch=did(1), body_text=text)
+    assert probes._contract_candidates(obs) == tuple(Path(p) for p in expected)
+
+
+def test_relative_prose_contract_path_gives_no_outside_root_source(sweep_root):
+    # A relative token is skipped, so it adds no "outside root" source row (issue 766).
+    text = "write the result to .dev/issuecleanup/x/return-contract.yaml"
+    rows = [
+        probes.OrcaObservation(
+            run=RUN1, dispatch=did(1), worktree_path="/w1", task_spec_text=text
+        )
+    ]
+    sources: list = []
+    records = probes._read_contracts(
+        rows, (sweep_root.root,), datetime(2026, 11, 1, tzinfo=timezone.utc), sources
+    )
+    assert records == ()
+    assert sources == []
 
 
 def test_symlink_out_contract_is_outside_root(

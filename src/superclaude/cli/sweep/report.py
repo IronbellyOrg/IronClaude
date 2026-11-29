@@ -29,7 +29,7 @@ _UNKNOWN = CLASSES[7]  # "could not determine"
 NO_RECORDS = "No matching records. This is not an all-clear."
 DISTINCT = "Distinct affected sessions: {n} (set union, not a sum)"
 BOUND_LINE = "[Show cap or time budget reached; row total is a lower bound]"
-PAGE_LINE = "[Orca rows: 100 shown; total is a lower bound (paging not yet captured)]"
+PAGE_LINE = "[Orca rows: worker list not read in full; total is a lower bound (see Source coverage)]"
 WORKTREES_LINE = "[child worktrees not discovered: Orca unavailable; worktree count is a lower bound]"
 # Orca answered, but the ``orca worktree ps`` source is unscanned (DESIGN 7.5): the reason is
 # that source row's ``unscanned`` text, passed through ``sanitize``.
@@ -528,7 +528,8 @@ def _not_determined(result: SweepResult, ctx: SweepContext) -> str:
         )
     if result.truncated:
         lines.append(
-            "- A worker list filled its page; the Orca row total is a lower bound"
+            "- A worker list was not read in full (see its unscanned rows); "
+            "the Orca row total is a lower bound"
         )
     lines.append("- Remote hosts were not scanned; the session count is a lower bound")
     lines.append(
