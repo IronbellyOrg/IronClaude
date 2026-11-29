@@ -106,8 +106,9 @@ def run(
     edited=None,
     plan_hash_now=H_A,
     assignees=(OWNER,),
-    approvers=frozenset(),
+    approvers=frozenset({OWNER_ID}),
 ) -> sp.StageStatus:
+    """Evaluate with the owner (``OWNER_ID``) as a listed approver; pass ``approvers=`` to change that."""
     return sp.evaluate(
         9,
         comments,
@@ -307,6 +308,51 @@ def test_a_commenter_who_is_neither_assignee_nor_approver_is_ignored() -> None:
     assert (status.label.accepted, status.label.reason) == (False, "actor-not-allowed")
 
 
+def test_an_assignee_who_is_not_a_listed_approver_is_refused_on_both_channels() -> None:
+    comments = [plan_reply(10, 0), approving(11, 2)]
+    events = [label_event(1, 2)]
+    refused = run(comments, events, assignees=(OWNER,), approvers=frozenset())
+    assert (refused.comment.accepted, refused.comment.reason) == (
+        False,
+        "author-not-allowed",
+    )
+    assert (refused.label.accepted, refused.label.reason) == (
+        False,
+        "actor-not-allowed",
+    )
+    assert refused.approved is False
+    listed = run(comments, events, assignees=(), approvers=frozenset({OWNER_ID}))
+    assert listed.comment.accepted and listed.label.accepted and listed.approved
+
+
+def test_a_comment_by_a_later_assigned_user_is_not_accepted() -> None:
+    late = approving(11, 2, login="late-assignee", uid=777)
+    comments = [plan_reply(10, 0), late]
+    # The comment was made before the author was assigned; the assignee set is read now.
+    assigned_now = run(comments, assignees=("late-assignee",), approvers=frozenset())
+    assert not assigned_now.comment.accepted and not assigned_now.approved
+    assert assigned_now.comment.reason == "author-not-allowed"
+    # The same evidence with the id in the approvers set is accepted, so the refusal
+    # above is the rule and not a broken fixture.
+    listed = run(comments, assignees=(), approvers=frozenset({777}))
+    assert listed.comment.accepted and listed.approved
+
+
+def test_a_matching_login_with_another_account_id_is_not_enough() -> None:
+    other_account = approving(11, 2, login=OWNER, uid=999)
+    status = run(
+        [plan_reply(10, 0), other_account], [label_event(1, 2, login=OWNER, uid=999)]
+    )
+    assert status.comment.reason == "author-not-allowed" and not status.comment.accepted
+    assert status.label.reason == "actor-not-allowed" and not status.label.accepted
+
+
+def test_the_policy_needs_a_numeric_id_in_the_approvers_set() -> None:
+    assert sp._is_allowed_actor(OWNER_ID, {OWNER_ID}) is True
+    assert sp._is_allowed_actor(OWNER_ID, set()) is False
+    assert sp._is_allowed_actor(None, {OWNER_ID}) is False
+
+
 def test_comment_before_the_plan_reply_does_not_count() -> None:
     status = run([approving(11, 1), plan_reply(10, 2)])
     assert (
@@ -351,7 +397,7 @@ def test_missing_edit_evidence_fails_closed() -> None:
         plan_hash_now=H_A,
         host_login=HOST,
         assignees=(OWNER,),
-        approvers=frozenset(),
+        approvers=frozenset({OWNER_ID}),
         approval_label=LABEL,
     )
     assert status.comment.reason == "edit-unknown" and not status.approved

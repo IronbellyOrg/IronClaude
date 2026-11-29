@@ -15,9 +15,10 @@ Rules, written once:
   ``<!-- sc:stage:plan id=<record-id> plan=<64 hex> -->``. It must be unedited since it
   was posted, and the plan files must still hash to the marker's value.
 * Label channel: applied after the plan reply, still applied, the actor is a ``User`` (not
-  a bot) and is the assignee (by login) or listed in the approvers file (by id).
-* Comment channel: the whole comment is ``approved`` or the long form; its author is the
-  assignee or a listed approver and a ``User``; every other commenter is ignored (the
+  a bot) and is listed in the approvers file (by id); an assignee who is not listed does
+  not approve.
+* Comment channel: the whole comment is ``approved`` or the long form; its author is a
+  listed approver (by id) and a ``User``; every other commenter is ignored (the
   repository is public); created after the latest plan reply; never edited; a long form
   carries the latest plan reply's record id and hash; the short form binds by position.
 * Both channels map to the same key (issue, stage, plan hash).
@@ -127,15 +128,15 @@ def latest_plan_reply(
     return max(candidates, key=lambda c: (c.created_at, c.id), default=None)
 
 
-def _is_allowed_actor(
-    login: str | None,
-    account_id: int | None,
-    assignees: Collection[str],
-    approvers: Collection[int],
-) -> bool:
-    return (login is not None and login in assignees) or (
-        account_id is not None and account_id in approvers
-    )
+def _is_allowed_actor(account_id: int | None, approvers: Collection[int]) -> bool:
+    """The one approver policy, for the label and the comment channel.
+
+    Allowed means the numeric account id is in the approvers set. An assignee, a
+    login string or a match with the host login is not enough: the assignee set is
+    read at check time, so it would make an old comment valid once its author is
+    later assigned.
+    """
+    return account_id is not None and account_id in approvers
 
 
 def _edit_of(edits: EditEvidence, comment_id: int) -> CommentEdit | None:
@@ -146,7 +147,6 @@ def _label_channel(
     reply: CommentFact,
     events: Iterable[LabelEvent],
     approval_label: str,
-    assignees: Collection[str],
     approvers: Collection[int],
     host_login: str,
 ) -> tuple[ChannelResult, bool]:
@@ -177,7 +177,7 @@ def _label_channel(
         return ChannelResult(False, "label-removed", latest.id, latest.actor_id), True
     if latest.actor_type != "User":
         return ChannelResult(False, "actor-not-user", latest.id, latest.actor_id), False
-    if not _is_allowed_actor(latest.actor_login, latest.actor_id, assignees, approvers):
+    if not _is_allowed_actor(latest.actor_id, approvers):
         return ChannelResult(
             False, "actor-not-allowed", latest.id, latest.actor_id
         ), False
@@ -193,7 +193,6 @@ def _comment_channel(
     reply: CommentFact,
     comments: Iterable[CommentFact],
     edits: EditEvidence,
-    assignees: Collection[str],
     approvers: Collection[int],
     host_login: str,
 ) -> ChannelResult:
@@ -206,7 +205,7 @@ def _comment_channel(
             continue
         # Every other commenter is ignored: the repository is public.
         if comment.author_type != "User" or not _is_allowed_actor(
-            comment.author_login, comment.author_id, assignees, approvers
+            comment.author_id, approvers
         ):
             first_reason = first_reason or "author-not-allowed"
             continue
@@ -256,7 +255,11 @@ def evaluate(
     approvers: Collection[int],
     approval_label: str,
 ) -> StageStatus:
-    """Apply the rules to one issue's evidence and return a closed result."""
+    """Apply the rules to one issue's evidence and return a closed result.
+
+    ``assignees`` only feeds the ``assignee_is_host_login`` diagnostic; it never
+    approves (``_is_allowed_actor``: the numeric id must be in ``approvers``).
+    """
     comments = tuple(comments)
     events = tuple(events)
     reply = latest_plan_reply(comments, host_login)
@@ -270,9 +273,9 @@ def evaluate(
     marker = reply.plan_marker
     changed = plan_hash_now is None or plan_hash_now != marker.plan_hash
     label, revoked = _label_channel(
-        reply, events, approval_label, assignees, approvers, host_login
+        reply, events, approval_label, approvers, host_login
     )
-    comment = _comment_channel(reply, comments, edits, assignees, approvers, host_login)
+    comment = _comment_channel(reply, comments, edits, approvers, host_login)
     status_seen = any(
         e.event == STATUS_EVENT and e.created_at > reply.created_at for e in events
     )

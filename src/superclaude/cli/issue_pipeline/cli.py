@@ -200,16 +200,33 @@ def record_mark_command(
 
 @issue_pipeline_group.command("release-worker")
 @click.argument("session_id")
+@_DIR
+@_ISSUE
+@_PLAN_HASH
 @click.option(
     "--store",
     type=click.Path(path_type=Path),
     default=None,
     help="The launch-level store; default ~/.claude/state/launch-level.",
 )
-def release_worker_command(session_id: str, store: Path | None) -> None:
-    """Release a bound worker's session after its plan approval is recorded."""
+def release_worker_command(
+    session_id: str,
+    approvals_dir: str,
+    issue: int,
+    plan_hash_value: str,
+    store: Path | None,
+) -> None:
+    """Release a bound worker's session once a live approval row is recorded."""
     try:
-        click.echo(release.release(session_id, store))
+        click.echo(
+            release.release(
+                session_id,
+                store,
+                approvals_dir=approvals_dir,
+                issue=issue,
+                plan_hash=plan_hash_value,
+            )
+        )
     except release.ReleaseError as exc:
         click.echo(f"refused:{exc.reason}")
         raise SystemExit(_EXIT_REFUSED) from None
@@ -267,11 +284,14 @@ def _load_stage_inputs(config_path: Path) -> tuple[str, frozenset[int], str]:
     """The approval label, the approver ids and the repo of the watcher's configuration.
 
     The repo is the config's ``repo`` key, or ``IronbellyOrg/IronClaude`` when it is absent.
+    The approver ids are the approvers file minus the config's
+    ``approval_excluded_ids``, the same set the watcher uses (``issue_watch/cycle.py``),
+    so an excluded id approves on neither channel.
     """
     config = cycle.load_config(config_path)
     return (
         config.approval_label,
-        cycle.validate_approvers(config.approvers_file),
+        cycle.validate_approvers(config.approvers_file) - config.approval_excluded_ids,
         config.repo,
     )
 
