@@ -1,12 +1,12 @@
 # Document checks (section 7 of the design), run after the independent review and its fixes
-# baseline commit 44e877319; document: .dev/research/spec-panel-variants-877/findings.md
+# baseline commit origin/integration; document: .dev/research/spec-panel-variants-877/findings.md
 
 ## wc -c (R-7 byte counts)
 40197 src/superclaude/commands/spec-panel.md
 38258 plugins/superclaude/commands/spec-panel.md
 78455 total
 
-## git diff --name-only 44e877319
+## git diff --name-only origin/integration
 .dev/brainstorms/20261128-212100-spec-panel-variants-877/adversarial/adversarial/base-selection.md
 .dev/brainstorms/20261128-212100-spec-panel-variants-877/adversarial/adversarial/blind/variant-A.md
 .dev/brainstorms/20261128-212100-spec-panel-variants-877/adversarial/adversarial/blind/variant-B.md
@@ -64,164 +64,165 @@
 .dev/tasks/archive/TASK-WF-designSpec-20261128-225701/artifacts/codegraph-grounding.md
 .dev/tasks/archive/TASK-WF-designSpec-20261128-225701/return-contract.yaml
 .dev/tasks/archive/TASK-WF-designSpec-20261128-225701/source.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/TASK-WF-designSpec-20261129-000611.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/codegraph.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/final-prompt-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/old-plan.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/plan.diff
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/prior-findings.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/re-review-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T1/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T1/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T10/notes.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T10/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T10/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T11/notes.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T11/probe-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T11/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T11/prompt-2-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T11/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T11/review-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T12/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T12/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T13/notes.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T13/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T13/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T13/review-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T14/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T14/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T14/review-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T15/notes.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T15/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T15/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T15/review-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T16/notes.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T16/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T16/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T16/review-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T17/notes.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T17/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T17/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T17/review-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/notes.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/probe-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/probe-2-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/prompt-2-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/prompt-2-2.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/repair-2-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/review-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/review-2.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T19/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T19/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T2/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T2/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T3/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T3/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T4/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T4/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T5/probe-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T5/probe-2-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T5/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T5/prompt-2-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T5/prompt-2-2.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T5/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T5/repair-2-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T5/review-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T5/review-2.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T6/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T6/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/notes.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/probe-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/probe-2-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/prompt-2-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/prompt-2-2.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/repair-2-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/review-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/review-2.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T8/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T8/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T9/notes.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T9/probe-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T9/prompt-1-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T9/prompt-2-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T9/q0-head
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T9/review-1.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T1-1-1-diff.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T1-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T10-1-1-diff.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T10-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T11-1-1-diff.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T11-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T11-2-1-delta.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T11-2-1-diff.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T11-2-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T12-1-1-diff.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T12-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T13-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T14-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T15-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T16-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T17-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T18-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T18-2-1-delta.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T18-2-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T18-2-2-delta.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T18-2-2-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T19-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T2-1-1-diff.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T2-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T3-1-1-diff.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T3-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T4-1-1-diff.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T4-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T5-1-1-diff.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T5-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T5-2-1-delta.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T5-2-1-diff.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T5-2-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T5-2-2-delta.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T5-2-2-diff.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T5-2-2-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T6-1-1-diff.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T6-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T7-1-1-diff.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T7-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T7-2-1-delta.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T7-2-1-diff.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T7-2-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T7-2-2-delta.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T7-2-2-diff.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T7-2-2-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T8-1-1-diff.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T8-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T9-1-1-diff.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T9-1-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T9-2-1-delta.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T9-2-1-diff.txt
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T9-2-1-prompt.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/revision-log.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/progress.md
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/return-contract.yaml
-.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/source.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/TASK-WF-designSpec-20261129-000611.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/amend-note.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/codegraph.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/final-prompt-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/final-prompt-2.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/old-plan.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/plan.diff
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/prior-findings.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/re-review-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T1/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T1/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T10/notes.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T10/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T10/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T11/notes.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T11/probe-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T11/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T11/prompt-2-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T11/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T11/review-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T12/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T12/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T13/notes.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T13/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T13/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T13/review-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T14/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T14/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T14/review-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T15/notes.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T15/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T15/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T15/review-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T16/notes.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T16/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T16/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T16/review-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T17/notes.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T17/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T17/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T17/review-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/notes.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/probe-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/probe-2-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/prompt-2-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/prompt-2-2.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/repair-2-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/review-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T18/review-2.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T19/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T19/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T2/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T2/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T3/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T3/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T4/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T4/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T5/probe-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T5/probe-2-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T5/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T5/prompt-2-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T5/prompt-2-2.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T5/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T5/repair-2-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T5/review-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T5/review-2.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T6/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T6/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/notes.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/probe-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/probe-2-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/prompt-2-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/prompt-2-2.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/repair-2-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/review-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T7/review-2.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T8/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T8/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T9/notes.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T9/probe-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T9/prompt-1-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T9/prompt-2-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T9/q0-head
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/retries/T9/review-1.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T1-1-1-diff.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T1-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T10-1-1-diff.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T10-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T11-1-1-diff.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T11-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T11-2-1-delta.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T11-2-1-diff.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T11-2-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T12-1-1-diff.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T12-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T13-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T14-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T15-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T16-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T17-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T18-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T18-2-1-delta.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T18-2-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T18-2-2-delta.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T18-2-2-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T19-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T2-1-1-diff.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T2-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T3-1-1-diff.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T3-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T4-1-1-diff.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T4-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T5-1-1-diff.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T5-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T5-2-1-delta.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T5-2-1-diff.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T5-2-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T5-2-2-delta.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T5-2-2-diff.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T5-2-2-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T6-1-1-diff.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T6-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T7-1-1-diff.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T7-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T7-2-1-delta.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T7-2-1-diff.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T7-2-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T7-2-2-delta.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T7-2-2-diff.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T7-2-2-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T8-1-1-diff.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T8-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T9-1-1-diff.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T9-1-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T9-2-1-delta.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T9-2-1-diff.txt
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T9-2-1-prompt.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/revision-log.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/progress.md
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/return-contract.yaml
+.dev/tasks/done/TASK-WF-designSpec-20261129-000611/source.md
 (end)
 
 ## git status --porcelain
  M .dev/research/spec-panel-variants-877/findings.md
+ M .dev/research/spec-panel-variants-877/work/independent-review.md
+ M .dev/research/spec-panel-variants-877/work/issue-lines-877.md
  M .dev/research/spec-panel-variants-877/work/verification.txt
-A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/final-prompt-1.md
-A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/T19/prompt-1-1.md
-A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/review-input/T19-1-1-prompt.md
-M  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/progress.md
 ?? .dev/issues/877/
 ?? .dev/reflect/pre-designSpec-20261128230719/
 (end)
 
-## git log --oneline 44e877319..HEAD
-a12664fbb docs(spec-panel): findings on the five installed-only variants (refs #877)
+## git log --oneline origin/integration..HEAD
+ff11fb66a docs(spec-panel): archive the findings plan package and name the findings commit (refs #877)
+31b3b7e9f docs(spec-panel): findings on the five installed-only variants (refs #877)
 (end: empty means no commit after the baseline)
 
 ## checks (one-off checker; PASS or FAIL per check)
@@ -257,7 +258,8 @@ PASS 3.3 no new spec-panel-* file outside .dev/
 PASS 4.1 FR-9 table: 12 rows, five cells each with exactly one disposition: 12 rows
 PASS 4.2 every FR-12 contract in exactly one list: 12 entries; names equal=True
 PASS 4.3 every manifest row has NEW or EXISTING: 50/50 rows
-PASS 5.1 approval status is pending
-PASS 5.2 no promotion commit exists: a12664fbb docs(spec-panel): findings on the five installed-only variants (refs #877)
+PASS 5.1 approval status is pending, or approved with a quoted act
+PASS 5.2 no promotion commit exists: ff11fb66a docs(spec-panel): archive the findings plan package and name the findings commit (refs #877)
+31b3b7e9f docs(spec-panel): findings on the five installed-only variants (refs #877)
 RESULT: ALL PASS
 exit=0

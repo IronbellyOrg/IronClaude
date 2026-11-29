@@ -676,7 +676,7 @@ The table of section 11 of the merged requirements, updated. The options and rec
 | OQ-2 | Can ledger's sealed-ledger and owner-counting-rule contracts fold into the shared model, or does ledger stay a variant? | Clay, on the field map | Ledger record approval | Open (decision entry OQ-2) |
 | OQ-3 | Is retire enough for diffgate, ponytail and armb, or do fail-closed parsing and model provenance justify a fold into the core? | Clay | Approval of those records | Open (decision entry OQ-3) |
 | OQ-4 | What stated test would show an iterated variant beats today's spec-panel without #890 figures? | Findings author proposes per FR-11; Clay approves | Any iterate approval | Open, nothing to test while no record recommends iterate (decision entry OQ-4) |
-| OQ-5 | Who supplies a readable copy of the installed files? | Not asked | Not applicable | Closed by Clay's answer of 29 Nov 2026: no one is asked for a readable copy. The answer reached the findings author through the work's coordinator, and it is recorded as OWNER-1 in `.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/revision-log.md`:16 and :19 and copied to `work/issue-lines-877.md` (line 47 of the local issue summary; UNVERIFIED as a direct quote, since Clay's own message is not in the repository). The findings state the gap: the archive folder named in the issue was not reachable from this workspace and the installed originals may differ from the in-repository archives (R-1). This is not an open question and not an approval of any record. |
+| OQ-5 | Who supplies a readable copy of the installed files? | Not asked | Not applicable | Closed by Clay's answer of 29 Nov 2026: no one is asked for a readable copy. The answer reached the findings author through the work's coordinator, and it is recorded as OWNER-1 in `.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/revision-log.md`:16 and :19 and copied to `work/issue-lines-877.md` (line 47 of the local issue summary; UNVERIFIED as a direct quote, since Clay's own message is not in the repository). The findings state the gap: the archive folder named in the issue was not reachable from this workspace and the installed originals may differ from the in-repository archives (R-1). This is not an open question and not an approval of any record. |
 | OQ-6 | Who runs the #878 check over the other issue's command files? | Author of whichever of #877 and #878 merges second | That merge | Open (decision entry OQ-6) |
 | OQ-7 | When and how does stoprule's ledger converge with `review-ledger/1`? | #549 plan owner | Named in the #549 plan | Open (decision entry OQ-7) |
 | OQ-8 | Do the stoprule design documents land in `docs/` or stay in `.dev/`? | Clay, on the stoprule manifest | Stoprule manifest approval | Open (decision entry OQ-8) |
@@ -689,19 +689,23 @@ Conflict entries C520-1 to C520-4 are in "Decisions asked of the owner" and are 
 
 ## Approval record
 
-Status: pending
-Date: 2026-11-28 (the date the work's plan fixes for the pending status; the text of these findings was written on 2026-11-29)
-Findings commit: b8cffa55c843e0947958aafc8b84488fb940dd76 (status still pending)
+Status: approved
+Date: 2026-11-29 (approval relayed in the session; the earlier pending status was dated 2026-11-28)
+Findings commit: 31b3b7e9fc5674155db5f43c9650eda4de68d359 (the findings as rebased onto `origin/integration` for the pull request; the text is unchanged from the commit `b8cffa55c843e0947958aafc8b84488fb940dd76` that was presented to Clay, and none of the files the findings cite changed on `integration` in the rebase)
 
 Per-variant amendments: none. Per-record status:
 
 | Record | Recommended outcome | Status | Amendments | Link to Clay's act |
 |---|---|---|---|---|
-| Stoprule | keep-and-commit | pending | none | none yet |
-| Ledger | retire | pending | none | none yet |
-| Diffgate | fold | pending | none | none yet |
-| Ponytail | retire | pending | none | none yet |
-| Armb | retire | pending | none | none yet |
+| Stoprule | keep-and-commit | approved | none | the quoted message below |
+| Ledger | retire | approved | none | the quoted message below |
+| Diffgate | fold | approved | none | the quoted message below |
+| Ponytail | retire | approved | none | the quoted message below |
+| Armb | retire | approved | none | the quoted message below |
+
+The act. A quoted, dated message with its source: on 2026-11-29 the person running this session (acting for Clay) wrote in the session: "Clay accepted your findings. All five outcomes stand (stoprule keep-and-commit, diffgate fold, ledger/ponytail/armb retire). Your recommended answers to OQ-9 and C520-1 (accept the conflict, the 549 plan owner owns it), OQ-1 and OQ-10 (hunk by hunk) and OQ-8 (docs/designs) are his decisions." Source: the session transcript of the work on issue 877 (branch `clayphi/issue-877`); it is not a comment, review or commit on the origin repository. Limits, stated as the rules below require: the message relays Clay's act and a link would prove which account acted, not who was typing; and the message does not itself name the findings commit, so this entry names the commit that was presented (`b8cffa55c843e0947958aafc8b84488fb940dd76`) and its rebased equivalent above. If Clay wants a stricter proof, a comment of his on the pull request that names the commit replaces this entry.
+
+What the approval covers. All five outcomes as recommended, with no amendment. Decisions Clay made, each as the recommended answer in "Decisions asked of the owner": OQ-9 and C520-1 (accept the #520 conflict, with the #549 plan owner as its owner and "stoprule's report maps to `review-ledger/1`" as its end condition); OQ-1 and OQ-10 (the hard-gate text is merged hunk by hunk, as the Stoprule record recommends); OQ-8 (the stoprule design documents land in `docs/designs/`). The message answers no other question: OQ-2, OQ-3, OQ-4, OQ-6, OQ-7, OQ-11, OQ-12, the nine stoprule hunk answers and the entry on the inherited `src/superclaude/examples/` path stay open, and each takes its recommendation only as a proposal until Clay says otherwise. Approval authorizes only the written implementation plan of the manifest rows, one variant per change set; no file has been copied and no command changed by this approval, and the pull request that carries these findings promotes nothing.
 
 Rules that govern this record (FR-14).
 - Promotion starts only on approval, and only for the records the approval covers.
@@ -710,8 +714,6 @@ Rules that govern this record (FR-14).
 - Any later change to a record's text (other than filling in its approval entry), to a manifest row, or to an archived source the record names returns that record to pending until Clay approves the new commit. A revision-log entry never carries approval forward.
 - If today's `spec-panel.md` changes before promotion, the record's hunk diff is rebuilt, and the record returns to pending only if a hunk is new or changed.
 - Approving an iterate record would authorize only its stated test, run from the `.dev/` archive; no record recommends iterate.
-
-Status: pending
 
 ## Evidence index
 
@@ -793,8 +795,8 @@ Every source the document cites, with its repository-root path (no `:line` suffi
 | 72 | C | `.dev/tasks/to-do/TASK-RESEARCH-review-panel-run2-20261114-075454/RESEARCH-REPORT-review-panel-unification-run2.md` | 2884, 2909, 2922, 2934, 3645, 4788 (row Q-38) | VERIFIED for the lines read; Q-38 is UNDECIDABLE-BY-EVIDENCE | Research findings on contracts versus scripts, the invalid-zero incident and the owner-decision row Q-38. Qualitative statements only: no figure is used (FR-10) |
 | 73 | C | `.dev/experiments/346-validation/phase5/FINAL-REPORT.md` | 42 | VERIFIED | Phase-5 scientific conclusion: "Convergence not proven; no validated winner" |
 | 74 | C | `.dev/brainstorms/20261128-212100-spec-panel-variants-877/merged-requirements.md` | 73-306 (sections 5 to 11, by identifier FR-n, C-n, P-n, OQ-n, R-n) | VERIFIED | The requirements every record, table and section follows |
-| 75 | C | `.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/source.md` | 92-99 (section 7), 120-128 (section 9) | VERIFIED | The design the work follows: document checks (section 7) and deviations and limits (section 9) |
-| 76 | C | `.dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/revision-log.md` | 16, 19 | VERIFIED | Record of Clay's answer on OQ-5 (relayed by the work's coordinator; the original message is not in the repository) |
+| 75 | C | `.dev/tasks/done/TASK-WF-designSpec-20261129-000611/source.md` | 92-99 (section 7), 120-128 (section 9) | VERIFIED | The design the work follows: document checks (section 7) and deviations and limits (section 9) |
+| 76 | C | `.dev/tasks/done/TASK-WF-designSpec-20261129-000611/artifacts/revision-log.md` | 16, 19 | VERIFIED | Record of Clay's answer on OQ-5 (relayed by the work's coordinator; the original message is not in the repository) |
 | 77 | D | `.dev/research/spec-panel-variants-877/work/anchors.txt` | 5-9 | VERIFIED | Anchors (sha256, line counts, mirror equality) of the five variant commands |
 | 78 | D | `.dev/research/spec-panel-variants-877/work/baseline-check.txt` | 1-22 (whole file) | VERIFIED | Baseline commit and working-tree state at the start |
 | 79 | D | `.dev/research/spec-panel-variants-877/work/baseline-sections.txt` | 1-150 (whole file) | VERIFIED | Review-loop section headings and lines of today's command and the five archives |
@@ -812,5 +814,5 @@ Every source the document cites, with its repository-root path (no `:line` suffi
 | 91 | D | `.dev/research/spec-panel-variants-877/work/product-paths-ponytail.txt` | 1-10 (whole file) | VERIFIED | Ponytail inventory (10 rows) |
 | 92 | D | `.dev/research/spec-panel-variants-877/work/product-paths-stoprule.txt` | 1-16 (whole file) | VERIFIED | Stoprule inventory (16 rows) |
 | 93 | D | `.dev/research/spec-panel-variants-877/work/unattended-flag.txt` | 1-10 (whole file) | VERIFIED | Search for `--unattended` handling in the five commands |
-| 94 | D | `.dev/research/spec-panel-variants-877/work/verification.txt` | 1-263 (whole file) | VERIFIED | Output of the document checks (section 7 of the design) |
+| 94 | D | `.dev/research/spec-panel-variants-877/work/verification.txt` | 1-265 (whole file) | VERIFIED | Output of the document checks (section 7 of the design) |
 | 95 | D | `.dev/research/spec-panel-variants-877/work/independent-review.md` | 1-26 (whole file) | VERIFIED | The independent reviewer's comparison of this document with the requirements |
