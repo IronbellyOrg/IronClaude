@@ -28,7 +28,7 @@
   },
   "environments": {
     "gateway": {
-      "note": "Company gateway: every listed model is served; dispatch mechanism per model not defined yet.",
+      "note": "Gateway model lists are configuration, not live availability evidence. For the agent-file route, use a literal maintained picker ID in model frontmatter and Agent(subagent_type) without a model override; the exposed per-call model enum is alias-only. Fresh scratch types were undiscoverable in the issue 915 probe, so named backend delivery and no-allowed-tier downstream acceptance remain unverified. Named requests are not pins: production accepts silent tier failover. Eval scoring stops as INVALID for unserved, substituted or unknown served identity; record requested and observed served IDs separately. This note does not change panel dispatch or the headless hold.",
       "available": "all",
       "stand_ins": {},
       "launch": {}

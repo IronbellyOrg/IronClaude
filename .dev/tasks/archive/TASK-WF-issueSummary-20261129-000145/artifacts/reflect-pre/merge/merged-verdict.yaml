@@ -1,0 +1,391 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+convergence_threshold: 0.80
+convergence_status: CONVERGED
+depth: standard
+base_variant: {variant: 2, card: reviewer-2, persona: qa, requested_alias_class: haiku, served_backend: unknown}
+judge_identity: unknown
+judge_class_collision: unknown
+source_cards:
+  - card: .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/reviewer-cards/reviewer-1.md
+    variant: 1
+    persona: analyzer
+    requested_alias_class: sonnet
+    served_backend: unknown
+    calibration: .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/reviewer-cards/reviewer-1-calibration.md
+    calibrated_mean: 0.73
+  - card: .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/reviewer-cards/reviewer-2.md
+    variant: 2
+    persona: qa
+    requested_alias_class: haiku
+    served_backend: unknown
+    calibration: .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/reviewer-cards/reviewer-2-calibration.md
+    calibrated_mean: 0.83
+  - card: .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/reviewer-cards/reviewer-3.md
+    variant: 3
+    persona: refactorer
+    requested_alias_class: opus
+    served_backend: unknown
+    calibration: .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/reviewer-cards/reviewer-3-calibration.md
+    calibrated_mean: 0.73
+finding_counts: {blocking: 4, label_high: 3, medium: 2, note: 2}
+findings:
+  - id: M1
+    topic: C-001
+    debate_points: [C-001, X-001]
+    category: Drift
+    label: HIGH
+    label_provenance: winner Variant 1 F1 (HIGH); Variant 3 F2 also HIGH
+    consumer_unknown: false
+    grade: Blocking (Decision)
+    grade_criterion: Decision
+    affected_action: >-
+      the Task 3 acceptance checks `make verify-sync` and `uv run pytest` at .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:60
+    location:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:60
+    evidence:
+      - Makefile:126-130
+      - Makefile:218-226
+      - Makefile:348-353
+      - tests/cli/test_verify_sync_hooks.py:58-66
+      - tests/cli/test_verify_sync_hooks.py:124-141
+      - .gitignore:127-128
+      - CLAUDE.md:16-18
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:22
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:60
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/t1-card.md:13
+    consequence: >-
+      Task 1 (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29) and Task 3 (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55) create scratch project agent definitions and preserve them as evidence, with no location, copy or removal step. `make sync-dev` only copies source agents into `.claude/agents/` and prunes nothing (Makefile:126-130); `make verify-sync` flags every `.claude/agents/*.md` with no `src/superclaude/agents/` twin (Makefile:218-226) and exits 1 (Makefile:348-353); `uv run pytest` reruns `make verify-sync` and asserts exit 0 (tests/cli/test_verify_sync_hooks.py:58-66, tests/cli/test_verify_sync_hooks.py:124-141). So the plan's own scratch files fail both .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:60 checks. Evidence left in `.claude/agents/` is also never staged: `.claude/*` is gitignored except `settings.json` (.gitignore:127-128; CLAUDE.md:16-18), while .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:22 stages `.dev/tasks` including artifacts. Discovery risk: the project agents directory did not exist at session start (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/t1-card.md:13).
+    correction: >-
+      Add one final step to Task 3, after the last scratch smoke attempt (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55) and before the .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:60 commands (`make sync-dev`, `make verify-sync`, `make lint`, `uv run pytest`). The step copies every scratch agent definition created in Task 1 (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29, including the M3 no-tier probe file) and Task 3 (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55) into the package's `./artifacts/` (staged, .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:22), confirms each copy exists, then removes each original from `.claude/agents/`. Add an acceptance bullet to .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:60: before `make verify-sync`, `.claude/agents/` holds no `.md` file without a `src/superclaude/agents/` twin. Never write a scratch definition to `/home/coder/.claude/agents/`. If the running session cannot discover a project agent created after startup, record that as a limitation, as .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29 already allows.
+    success_check: >-
+      With the scratch evidence present under `./artifacts/`, the .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:60 `make verify-sync` exits 0 and `tests/cli/test_verify_sync_hooks.py::test_V1_clean_tree_exits_zero` (tests/cli/test_verify_sync_hooks.py:124-141) passes in the .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:60 `uv run pytest` run. Unrelated suite failures are recorded as .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:60 already says and do not decide this check.
+    blocking_correction: true
+    provenance:
+      source_findings:
+        - Variant 1 F1 (finding, Decision criterion, remedy; .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/variant-1-original.md:15)
+        - Variant 3 F2 (location .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55, discovery risk, no-global-scratch warning; its Missing criterion not adopted by the debate; .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/variant-3-original.md:16)
+      debate_points: [C-001, X-001]
+      rounds: Round 2 C-001 and X-001 3/3; deduplicated per lead rule 7
+      invariant_rows:
+        - INV-001
+        - INV-016 (addressed)
+        - INV-017 (HIGH, resolved)
+    criterion_note: >-
+      CRITERION-CONFLICT M1: the debate settled Decision 3/3 (X-001) under .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/debate-rules.md grading text, which did not reproduce the reviewer-card "Broken plan check" clause (/home/coder/.claude/agents/reflect-reviewer.md:124: a plan check that fails because of an omitted step is graded "Blocking (Decision), or Blocking (Missing) when a step the plan leaves out is the cause"). Under that clause Variant 3's original criterion (Missing) is also defensible. Both are Blocking; verdict and counts do not change. Both readings are recorded; neither is silently picked.
+  - id: M2
+    topic: C-003
+    debate_points: [C-003, X-003, X-010]
+    category: Drift
+    label: HIGH
+    label_provenance: winner Variant 3 F1 (HIGH); Variant 1 F5 MEDIUM kept as provenance
+    consumer_unknown: false
+    grade: Blocking (Decision)
+    grade_criterion: Decision
+    affected_action: >-
+      the location-rule acceptance tests at .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:46 and the required documentation at .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55, which carry the rule that #487/#489 follow (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/source.md:17)
+    location:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:46
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:46
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55
+      - .dev/iterations/iteration-3/stories/915.md:23
+      - .dev/iterations/iteration-3/stories/915.md:41
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/source.md:17
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/codegraph-grounding.md:21
+      - .dev/designs/spec-task-eval-framework/SPEC-AND-CONTEXT.md:361-363
+      - .dev/designs/spec-task-eval-framework/SPEC-AND-CONTEXT.md:621
+      - .dev/issuecleanup/b/7/scratch/i489.txt:4
+      - .dev/issuecleanup/b/7/scratch/i489.txt:22
+      - .dev/issuecleanup/b/7/scratch/i489.txt:24
+      - tests/skills/test_model_alias_policy.py:50
+      - tests/skills/test_model_alias_policy.py:115
+    consequence: >-
+      The stated reason for a named destination is unsupported. .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42 calls `src/superclaude/cli/eval/slots/` "the reserved shipped location for eval slot-map data, since no slot map ships today". The story makes any `src` entry conditional and UNVERIFIED and names the check to run ("if the 487 and 489 slot-policy data ever ships under `src/`, it needs an entry (UNVERIFIED where it will live; check: the 487 spec's `slots/live.yaml` path)", .dev/iterations/iteration-3/stories/915.md:41). The plan's grounding searched only current files (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/codegraph-grounding.md:21). That spec (.dev/designs/spec-task-eval-framework/SPEC-AND-CONTEXT.md, identified as the #487 spec by .dev/issuecleanup/b/7/scratch/i489.txt:4, .dev/issuecleanup/b/7/scratch/i489.txt:22, .dev/issuecleanup/b/7/scratch/i489.txt:24) stores campaign slot data under `.dev/evals/<campaign>/ ... slots/{mock,live}.yaml` (.dev/designs/spec-task-eval-framework/SPEC-AND-CONTEXT.md:361-363), outside `src/`. Only "since no slot map ships today" is supported. The plan's acceptance tests and required docs therefore present an unchecked, conditional entry as a settled shipped location. Rejected parts of the source findings: "contradicted by framework design ... cli/lab" (.dev/designs/spec-task-eval-framework/SPEC-AND-CONTEXT.md:621 concerns the proposed framework code package, not slot data) and "could fail future lab slot maps" (SPECULATIVE: the policy scan reads only folders under `src/superclaude`, tests/skills/test_model_alias_policy.py:50), and Variant 1's "harmless". No replacement location is inferred or recommended (lead rule 2).
+    correction: >-
+      Keep `src/superclaude/cli/eval/slots/` in the location rule (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42) and keep its .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:46 location tests, so the rule still names the three folders the Decided block requires (.dev/iterations/iteration-3/stories/915.md:23). Change only (1) the stated reason at .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42, to: reserved and unverified: the draft eval spec stores campaign slot data outside `src/` (.dev/designs/spec-task-eval-framework/SPEC-AND-CONTEXT.md:361-363), so this entry matters only if slot-map data ever ships under `src/` (.dev/iterations/iteration-3/stories/915.md:41); and (2) the .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55 documentation, to say the same. Add no existence check for this path (do not copy the pattern at tests/skills/test_model_alias_policy.py:246-249). Name no replacement location. Record it in the .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42 text, the .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55 docs and the staged package artifacts (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:22); add no PR-publication step to the plan (the PR body is story step 10's job, .dev/iterations/iteration-3/stories/915.md:59).
+    success_check: >-
+      .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42 and the .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55 docs state the reserve as unverified with the spec reference; the .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:46 tests still cover the entry; no test requires the folder to exist.
+    blocking_correction: true
+    provenance:
+      source_findings:
+        - Variant 3 F1 on its corrected basis ("Grounding searched current files but not spec", .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/variant-3-original.md:15)
+        - Variant 1 F5 remedy and spec citation (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/variant-1-original.md:19)
+      debate_points: [C-003, X-003, X-010]
+      rounds: Round 2 C-003, X-003, X-010 3/3 (Advocates 1 and 2 changed from Medium in Round 2)
+      invariant_rows:
+        - INV-012
+        - INV-015 (resolved)
+        - INV-018 (addressed)
+  - id: M3
+    topic: C-004
+    debate_points: [C-004]
+    category: Drift
+    label: MEDIUM
+    label_provenance: winner Variant 2 F1 (MEDIUM)
+    consumer_unknown: false
+    grade: Blocking (Missing)
+    grade_criterion: Missing
+    affected_action: >-
+      the Task 1 probe and its record `./artifacts/t1-probe.md` (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29-34)
+    location:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29-34
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:21
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/source.md:24
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:21
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:23
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29-34
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55
+      - src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:687-699
+      - src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:706-711
+      - src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:1048
+      - .dev/iterations/iteration-3/stories/915.md:31
+      - .dev/iterations/iteration-3/stories/915.md:33
+    consequence: >-
+      A probe question the source assigns is absent from the probe. .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/source.md:24 leaves three questions "to the probe". The plan covers Agent-call refusal (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29-32) and gateway availability of glm-5.4, qwen4-max and Ember (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:23, .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55), but not "whether the gateway accepts a request for a model in no allowed tier". .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:21 only restates the proxy's local forward-as-sent behaviour (src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:706-711); an unknown `claude-gw-` alias is logged and forwarded unchanged (src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:687-699), so the planned smoke calls cannot answer the question by accident. The executor can pass every planned check while the source-assigned question stays unanswered and unrecorded, and #917 (whose eval layer waits on #915, .dev/iterations/iteration-3/stories/915.md:31) receives the access override (.dev/iterations/iteration-3/stories/915.md:33) with no gateway-side observation or recorded inability.
+    correction: >-
+      Add to Task 1 (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29) and its acceptance criteria (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:32-34) the third question that .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/source.md:24 leaves to the probe: whether the gateway accepts a request for a model in no allowed tier. Answer it only through the agent-file route already in Task 1: a scratch project agent definition called with `Agent(subagent_type)` and no model override (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29, .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:33). Do not use `claude -p`, any headless or subprocess launch, environment remapping, or any direct HTTP or curl request to the proxy or the gateway. For the probe file's `model:`, first use an ID the plan already allows in a scratch file that the proxy resolves and that `src/superclaude/skills/ccsession-tag/models.py in-my-tiers <model>` reports outside this owner's tiers (exit 1; src/superclaude/skills/ccsession-tag/models.py:893-904, src/superclaude/skills/ccsession-tag/models.py:994-996): a maintained picker ID (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:23, .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29) or a .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55 smoke ID (Ember, glm-5.4, qwen4-max). Only if none qualifies, Task 1 may write exactly one more scratch probe definition whose `model:` is the `claude-gw-` routing alias of one gateway-listed model in no allowed tier, never a raw native ID; this is a stated exception to .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:23 and .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29 for that one file. Send one minimal, harmless prompt; do not score the result; never place the file under `src/superclaude/agents/`; copy and remove it under M1. Make the call in Task 1; if it reuses a .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55 smoke ID, Task 3 reads that record and does not repeat the call. `./artifacts/t1-probe.md` records the requested ID, the `in-my-tiers` result, the proxy's `REQUEST alias=... -> real=...` or `WARN unknown alias` line, the `RESPONSE backend served model=` line (src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:1048) and the gateway's answer, or an evidence-backed statement that it could not be observed through this route. The headless hold stays. (Variant 2's original words "and coverage matrix" are dropped: the reflect coverage matrix already carries the question as INF-022, .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/coverage.md:41.)
+    success_check: >-
+      `./artifacts/t1-probe.md` contains an observed gateway answer for a no-allowed-tier request, or an evidence-backed inability statement; no headless or direct-HTTP route was used.
+    blocking_correction: true
+    provenance:
+      source_findings:
+        - Variant 2 F1 and its Required correction (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/variant-2-original.md:15, .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/variant-2-original.md:29)
+      debate_points: [C-004]
+      rounds: Round 2 C-004 3/3 (A-011 3/3 QUALIFY on the weight of .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/source.md:24)
+      invariant_rows:
+        - INV-002
+        - INV-004
+        - INV-019 (resolved)
+        - INV-005 (addressed)
+        - INV-021 (warning)
+    dissent: >-
+      Recorded dissent (INV-019): Advocate 2 would allow only the plan's existing smoke IDs and no additional scratch ID (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/transcripts/round2_5r-advocate-2.md:25).
+    warning: >-
+      Open warning: INV-021 (MEDIUM, UNADDRESSED in the probe; its one-sentence fix is included in the correction as the fault-finder's recommendation, not debated).
+  - id: M4
+    topic: C-005
+    debate_points: [C-005, X-004]
+    category: Drift
+    label: HIGH
+    label_provenance: winner Variant 3 F3 (HIGH)
+    consumer_unknown: false
+    grade: Blocking (Missing)
+    grade_criterion: Missing
+    affected_action: >-
+      the Task 2 policy-test edit (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42-47)
+    location:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42-47
+    evidence:
+      - .dev/iterations/iteration-3/stories/915.md:29
+      - .dev/iterations/iteration-3/stories/915.md:31
+      - .dev/iterations/iteration-3/stories/915.md:38
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/source.md:19 (D6 owner answer)
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:20
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42-47
+      - tests/skills/test_model_alias_policy.py:24
+      - tests/skills/test_model_alias_policy.py:29-33
+      - tests/skills/test_model_alias_policy.py:95-100
+      - tests/skills/test_model_alias_policy.py:246-249
+      - src/superclaude/agents/auggie-reviewer.md:6
+      - src/superclaude/agents/eval-suite-author.md:6
+    consequence: >-
+      A deliverable the story names is absent. The story requires the D6 exception to have its own allow-list line in the policy test, worded by agent name ("the D6 exception and its allow-list line in the policy test go with it; 915 words the exception by agent name so removing a name removes the line", .dev/iterations/iteration-3/stories/915.md:38), and says the story must honor such rows (.dev/iterations/iteration-3/stories/915.md:29). The plan keeps the values (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:20) but Task 2 adds no such line. `ALIASES` already accepts `opus` (tests/skills/test_model_alias_policy.py:24), and Task 2 makes tier and named IDs legal in agent files (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42, .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:45), so a later edit that turns src/superclaude/agents/auggie-reviewer.md:6 or src/superclaude/agents/eval-suite-author.md:6 (both `model: opus`) into an ID would pass every test. The D7 (`sc-bare-review`) part of Variant 3 F3 is dropped: the story line covers only D6.
+    correction: >-
+      Add a separate exact-value map next to `ISSUE_WORKER_PINS` with one entry per D6 agent: `src/superclaude/agents/auggie-reviewer.md` -> `opus` and `src/superclaude/agents/eval-suite-author.md` -> `opus`, with a comment naming D6 and .dev/iterations/iteration-3/stories/915.md:38, so removing an agent's name removes its line. In the frontmatter test, check it by exact equality right after the pin branch (tests/skills/test_model_alias_policy.py:95-98) and before the general rule, and give it its own parametrized existence test modelled on tests/skills/test_model_alias_policy.py:246-249. Do not add these files to `ISSUE_WORKER_PINS` (the three pins and the three pin-entry checks stay exact, .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42, .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:47) or to `TIER_TEXT_ALLOWED`. A permissive 'may use opus' entry does not satisfy this. No agent's model changes (lead rule 6); the open #916 question at .dev/iterations/iteration-3/stories/915.md:31 stays with its owner.
+    success_check: >-
+      Changing either agent's `model:` away from `opus` fails the policy test; deleting either agent fails the new existence test until its entry is removed; the three pins and three pin-entry checks are unchanged.
+    blocking_correction: true
+    provenance:
+      source_findings:
+        - Variant 3 F3, D6 part (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/variant-3-original.md:17)
+      debate_points: [C-005, X-004]
+      rounds: Round 2 C-005, X-004 3/3
+      invariant_rows:
+        - INV-006
+        - INV-014 (addressed)
+        - INV-013 (resolved)
+        - INV-020 (resolved)
+  - id: M5
+    topic: C-002
+    debate_points: [C-002, X-002]
+    category: Drift
+    label: MEDIUM
+    label_provenance: winner Variant 1 F4 (MEDIUM); Variant 3 F4 HIGH kept as provenance
+    consumer_unknown: true
+    grade: Medium
+    grade_criterion: null
+    location:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:45
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:45
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55
+      - src/superclaude/skills/ccsession-tag/ccsession-models.json:70-77
+      - src/superclaude/skills/ccsession-tag/ccsession-models.json:130-147
+      - src/superclaude/skills/ccsession-tag/ccsession-models.json:160
+      - src/superclaude/skills/ccsession-tag/ccsession-models.json:167-168
+      - src/superclaude/skills/ccsession-tag/ccsession-models.json:176
+      - src/superclaude/cli/review/data/review-tiers.default.json:5-13
+      - src/superclaude/skills/ccsession-tag/models.py:336-338 (gateway_alias)
+      - src/superclaude/skills/ccsession-tag/models.py:361-378
+      - src/superclaude/skills/ccsession-tag/models.py:880-882
+      - tests/skills/test_model_alias_policy.py:85-89
+    consequence: >-
+      A real defect in substance that nothing named rests on. .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42 derives "maintained named picker IDs from repository model data and the existing models.py alias builder" but names no source list or order. The ccsession tier blocks hold only `models_env` slot names (src/superclaude/skills/ccsession-tag/ccsession-models.json:70-77 shows the pattern); `picker.show` (src/superclaude/skills/ccsession-tag/ccsession-models.json:130-147) lacks `gpt-6.1-terra` and includes Tier 0 `gpt-6-astra` (src/superclaude/skills/ccsession-tag/ccsession-models.json:132) and four image models (src/superclaude/skills/ccsession-tag/ccsession-models.json:143-146); Terra appears only in `one_million_context` (src/superclaude/skills/ccsession-tag/ccsession-models.json:160) and `display_overrides` (src/superclaude/skills/ccsession-tag/ccsession-models.json:176), which also lists `glm-5.2` and `Qwen/Qwen3-Max` (src/superclaude/skills/ccsession-tag/ccsession-models.json:167-168); the review data's tier5a to tier5c are review seats (src/superclaude/cli/review/data/review-tiers.default.json:11-13), Ember only at src/superclaude/cli/review/data/review-tiers.default.json:13; the alias builder is order-dependent (src/superclaude/skills/ccsession-tag/models.py:361-378). Reading "picker IDs" as `picker.show` alone would reject the plan's own pilot model Terra (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55) in agent frontmatter, and a wide union would admit Tier 0 and image IDs, while the .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:45 fixtures pass either way. Not Blocking: the plan states no false reason, the repository's own meaning of picker IDs is tier-first (src/superclaude/skills/ccsession-tag/models.py:880-882), the scratch pilot is outside the policy scan (tests/skills/test_model_alias_policy.py:85-89), and no named consumer under `src/` is shown (SPECULATIVE).
+    correction: >-
+      Follow-up, does not start a fix pass. Name the source in .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42: maintained named IDs are the `gateway_alias` of each non-native model listed under `tier1a` to `tier4` in src/superclaude/cli/review/data/review-tiers.default.json:5-10, built in tier order through `assign_aliases` (src/superclaude/skills/ccsession-tag/models.py:361-378), with the optional `[1m]` suffix. Take nothing from `picker.show`, `one_million_context`, `display_overrides` or the review seats tier5a to tier5c. Exact pins stay first. (Effect: Sol, Terra and Wonder accepted; Astra, the image models, `glm-5.2`, `Qwen/Qwen3-Max` and Ember rejected in agent frontmatter.)
+    blocking_correction: false
+    provenance:
+      source_findings:
+        - Variant 1 F4 (finding, grade; .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/variant-1-original.md:18)
+        - Variant 3 F4 (hazard detail; its Blocking grade withdrawn in Round 2; .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/variant-3-original.md:18)
+      debate_points: [C-002, X-002]
+      rounds: Round 2 C-002, X-002 3/3
+      invariant_rows:
+        - INV-009 (addressed)
+        - INV-010 (resolved; Advocate 3 withdrew "then picker.show")
+  - id: M6
+    topic: C-008
+    debate_points: [C-008]
+    category: Drift
+    label: MEDIUM
+    label_provenance: winner Variant 3 F5 (MEDIUM); stale-comment sub-note LOW (Variant 1 F6 second clause)
+    consumer_unknown: true
+    grade: Medium
+    grade_criterion: null
+    location:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:45
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:45
+      - tests/skills/test_model_alias_policy.py:24
+      - tests/skills/test_model_alias_policy.py:99
+      - tests/skills/test_model_alias_policy.py:180
+      - src/superclaude/skills/ccsession-tag/MODEL-TIERS.md:40
+      - tests/review/test_review_panel_reflect_profile.py:121-129
+      - .dev/designs/spec-task-eval-framework/SPEC-AND-CONTEXT.md:197 (the eval design's slot policy forbids fable and tier0)
+      - docs/reference/model-aliases.md:48
+      - tests/skills/test_implement_launch_alias.py:29-31
+    consequence: >-
+      Task 2 adds `fable` to the policy test's standard aliases, but neither .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/source.md nor .dev/iterations/iteration-3/stories/915.md names fable (0 matches each). `ALIASES` (tests/skills/test_model_alias_policy.py:24) feeds both the frontmatter check (tests/skills/test_model_alias_policy.py:99) and the reflect default guard (tests/skills/test_model_alias_policy.py:180), so `model: fable` becomes legal agent frontmatter and a legal reflect default, for a Tier 0 model the tier table calls "never by default" (src/superclaude/skills/ccsession-tag/MODEL-TIERS.md:40) and the reflect panel rejects (tests/review/test_review_panel_reflect_profile.py:121-129). docs/reference/model-aliases.md:48 documents fable only for the Agent-call `model` parameter, and tests/skills/test_implement_launch_alias.py:29-31 keeps that set apart from `ALIASES` on purpose. Sub-note (LOW): that comment ("lacks `fable`") goes stale if fable is added. Nothing named rests on the addition.
+    correction: >-
+      Follow-up, does not start a fix pass. Either drop 'add fable to standard aliases' from .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:42 and .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:45, leaving fable an Agent-call-only alias (tests/skills/test_implement_launch_alias.py:29-31), or cite an owner line that authorizes fable in agent frontmatter and as a reflect default. If fable is added anyway, update the comment at tests/skills/test_implement_launch_alias.py:29-30.
+    blocking_correction: false
+    provenance:
+      source_findings:
+        - Variant 3 F5 (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/variant-3-original.md:19)
+        - Variant 1 F6 second clause (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/variant-1-original.md:20)
+      debate_points: [C-008]
+      rounds: Round 2 C-008 3/3; A-010 3/3 (Drift, not an Authorized expansion)
+      invariant_rows: []
+  - id: M7
+    topic: C-009
+    debate_points: [C-009, X-007]
+    category: Drift
+    label: LOW
+    label_provenance: winner Variant 3 F6 (LOW)
+    consumer_unknown: false
+    grade: Note
+    grade_criterion: null
+    location:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55
+      - tests/review/test_review_panel_reflect_profile.py:77
+      - tests/review/test_review_panel_reflect_profile.py:89
+      - src/superclaude/cli/review/panel.py:714
+      - tests/review/fixtures/panel-golden-packaged-tiers.json (3 occurrences, Grep count)
+    consequence: >-
+      Form only. .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55 says "update only that hash in tests/review/fixtures/panel-golden-packaged-tiers.json", but `tiers_sha256` occurs 3 times in that fixture: the top-level key compared at tests/review/test_review_panel_reflect_profile.py:77 and the encoded resolutions compared at tests/review/test_review_panel_reflect_profile.py:89, each embedding the hash (src/superclaude/cli/review/panel.py:714). The wording can be read as one occurrence; the planned tests catch a miss.
+    correction: >-
+      Follow-up. Reword .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55 to update every occurrence of the old packaged-tier hash in that fixture (3 today).
+    blocking_correction: false
+    provenance:
+      source_findings:
+        - Variant 3 F6 (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/variant-3-original.md:20)
+      debate_points: [C-009, X-007]
+      rounds: Round 2 C-009, X-007 3/3; category Drift is the nominal taxonomy value because the defect is form-only (review R-09)
+      invariant_rows: []
+  - id: M8
+    topic: C-010
+    debate_points: [C-010]
+    category: Drift
+    label: LOW
+    label_provenance: winner Variant 1 F6 first clause (LOW)
+    consumer_unknown: false
+    grade: Note
+    grade_criterion: null
+    location:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29
+      - src/superclaude/agents/issue-worker-t2.md:5
+      - src/superclaude/agents/issue-worker-t2.md:28-30
+    consequence: >-
+      .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29 says "Exercise existing tier-pinned agent definitions without the per-call model override" and names no prompt. The pinned issue workers carry `Write` and `Bash` (src/superclaude/agents/issue-worker-t2.md:5), although their own rules keep GitHub read-only, limit git to `git fetch origin` and confine writes to `.dev/issues/` (src/superclaude/agents/issue-worker-t2.md:28-30), which bounds the risk.
+    correction: >-
+      Follow-up. Name a minimal, harmless prompt for the pinned-worker launches in .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29.
+    blocking_correction: false
+    provenance:
+      source_findings:
+        - Variant 1 F6 first clause (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/variant-1-original.md:20)
+      debate_points: [C-010]
+      rounds: Round 2 C-010 3/3
+      invariant_rows: []
+dropped_candidates:
+  - id: D1
+    topic: C-006
+    source_finding: Variant 1 F3 (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/variant-1-original.md:17); coverage candidate B-001
+    original_label: MEDIUM
+    disposition: Not-a-defect
+    reason: >-
+      Not-a-defect, 3/3. The shared-file gate is start-only (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/source.md:21, .dev/iterations/iteration-3/stories/915.md:15) and the lead already checked it (.dev/iterations/iteration-3/stories/915.md:50). Variant 1's advocate withdrew it. Its original label MEDIUM is kept as provenance only.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/source.md:21
+      - .dev/iterations/iteration-3/stories/915.md:15
+      - .dev/iterations/iteration-3/stories/915.md:50
+  - id: D2
+    topic: C-007
+    source_finding: Variant 1 F2 (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/variant-1-original.md:16); coverage candidate B-002
+    original_label: MEDIUM
+    disposition: Not-a-defect
+    reason: >-
+      Not-a-defect, 3/3. The route reaches the pull request through the committed route docs (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55) and the staged artifacts (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:22, .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29); the PR body carrying the Decided block is story step 10's job (.dev/iterations/iteration-3/stories/915.md:59). Withdrawn by Variant 1's advocate. Original label MEDIUM kept as provenance only.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:55
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:22
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md:29
+      - .dev/iterations/iteration-3/stories/915.md:59
+unaddressed_invariants: []
+invariant_warnings:
+  - id: INV-021
+    category: interaction_effects
+    severity: MEDIUM
+    status: UNADDRESSED
+    note: "Which task makes the no-tier probe call; the fault-finder's one-sentence fix (make the call in Task 1; Task 3 reuses the record) is carried in M3's correction, not debated."
+unresolved_conflicts: 0
+taxonomy_gate: PASS
+artifacts_dir: .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial
+merged_output_narrative: .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/merged-output.md
+fallback_mode: false
+notes:
+  - >-
+    (a) CRITERION-CONFLICT M1: the debate settled Decision 3/3 (X-001) under .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/debate-rules.md grading text, which did not reproduce the reviewer-card "Broken plan check" clause (/home/coder/.claude/agents/reflect-reviewer.md:124: a plan check that fails because of an omitted step is graded "Blocking (Decision), or Blocking (Missing) when a step the plan leaves out is the cause"). Under that clause Variant 3's original criterion (Missing) is also defensible. Both are Blocking; verdict and counts do not change. Both readings are recorded; neither is silently picked.
+  - >-
+    (b) Round 2 [OMISSION]: Advocate 1 gave no per-point row for S-009 (MISSING at .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/scoring/convergence-round2.md:13; "Missing per-point rows: Adv1:S-009" at .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/scoring/convergence-round2.md:49). S-009 was settled 2/3 for Variant 2 by Advocates 2 and 3.
+  - >-
+    (c) RC limitation (base selection, .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/base-selection.md:18): Variant 2's requirement_coverage of 1.0 comes from its stated audit range "INF001-020" plus "source line24" (.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial/variant-2-original.md:19), which the metric credits mechanically; it does not prove substantive coverage. With Variant 2's RC lowered to 0.2727 its quant score is 0.7818 and its combined score 0.7742, still the highest (margin 0.038 < 0.05; tiebreaker level 1, debate points won, V2 11 against V1 6), so Variant 2 stays the base.
+  - >-
+    (d) This run's output root is artifacts/reflect-pre/merge/, chosen by the lead; the reflect EV-1 check for this run must read .dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/merged-verdict.yaml, not <output>/adversarial/merged-verdict.yaml. The merge did not write outside its output root.

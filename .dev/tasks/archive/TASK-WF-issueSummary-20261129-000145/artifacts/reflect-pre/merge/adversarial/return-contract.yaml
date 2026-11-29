@@ -1,0 +1,28 @@
+# sc-adversarial-protocol return contract (final; written 2026-11-29 after Step 5 and orchestrator validation).
+# Paths are repository-relative to /home/coder/workspaces/worktrees/IronClaude/issue-915.
+return_contract:
+  merged_output_path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/merged-verdict.yaml"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial"
+  status: "success"
+  base_variant: "variant-2 (reviewer-2 card, qa persona; requested alias class haiku; served backend unknown)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []
+  # Additive fields (not in the base schema), for the reflect consumer:
+  merge_method: "adversarial"
+  verdict: "FAIL"
+  finding_counts: {blocking: 4, label_high: 3, medium: 2, note: 2}
+  merged_output_narrative: ".dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/merged-output.md"
+  judge_identity: "unknown"
+  convergence_threshold: 0.80
+  convergence_status: "CONVERGED"
+  invariant_warnings:
+    - {id: "INV-021", category: "interaction_effects", severity: "MEDIUM", status: "UNADDRESSED", note: "which task makes the no-tier probe call; the fault-finder's fix is carried in M3's correction, not debated"}
+  notes:
+    - "EV-1 path: the output root chosen by the lead is artifacts/reflect-pre/merge/, so the merged verdict is at the merged_output_path above, not at <output>/adversarial/merged-verdict.yaml. Nothing was written outside the output root."
+    - "Rounds: Round 1 (parallel), Round 2 (sequential), Round 2.5 invariant probe, one targeted invariant-resolution round (parallel) with independent re-check; taxonomy gate PASS; invariant gate PASS after resolution (HIGH UNADDRESSED 0)."
+    - "Recorded dissent: INV-019 (Advocate 2). Recorded [OMISSION]: Advocate 1 Round 2 S-009 row. CRITERION-CONFLICT M1 (Decision per debate vs Missing per reflect-reviewer.md:124 Broken plan check; Blocking either way)."
+    - "No backend identity is claimed for any reviewer, advocate, scorer or executor; all ran on the session default model."

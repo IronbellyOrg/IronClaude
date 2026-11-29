@@ -1,0 +1,58 @@
+{
+  "input_tree_sha256": "eba5ad2cc4b2396911d45a24f51bdc262f381e010ab818a251317c07d32db0de",
+  "file_list": [
+    {
+      "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/TASK-WF-issueSummary-20261129-000145.md",
+      "sha256": "39c65b085e8c807858719d33bd0fb8cf4a810f04bc62004d205d14546686dc69"
+    },
+    {
+      "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/source.md",
+      "sha256": "98f10facace037e3a7955225f46f28fe18431c8365c35a403a1851688d18cafd"
+    },
+    {
+      "path": "docs/reference/model-aliases.md",
+      "sha256": "5ad5c2d678a042d9eac627c6483ca87a6a52483da787e9be5f657befe930cdca"
+    },
+    {
+      "path": "src/superclaude/cli/pipeline/process.py",
+      "sha256": "3abd40b8909cd3b6a06b7f4fd75b38b0af5dddf70b77663b25dd97ed4b0f5b84"
+    },
+    {
+      "path": "src/superclaude/cli/reflect/commands.py",
+      "sha256": "22973d5cbafae2d72f771aba035ce151ed0ad2b28cc33893977d0a9e46151405"
+    },
+    {
+      "path": "src/superclaude/cli/review/data/review-tiers.default.json",
+      "sha256": "ccd3401ba355fd3cac61fc6b9d974e327837aaf02a1d80753c1ab985a1e58ea3"
+    },
+    {
+      "path": "src/superclaude/skills/ccsession-tag/MODEL-TIERS.md",
+      "sha256": "f37bee52712baf47e0e5b3f9e0603a8b9f8e492074e9a6bf5fac9196a3f6d2cd"
+    },
+    {
+      "path": "src/superclaude/skills/ccsession-tag/ccsession",
+      "sha256": "f4585a0b240042f7af3a9ce0eab5168b3d27103c750be13da0fc5440e32ee9ac"
+    },
+    {
+      "path": "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py",
+      "sha256": "e5f144ae104a27b7a1661805a725b2252e0194f18943f656097d4b8b046c8532"
+    },
+    {
+      "path": "src/superclaude/skills/ccsession-tag/models.py",
+      "sha256": "c74c4e2f643dab99050ce4ab42b008c6b4ac6b28be3323192e8ae30fe50db026"
+    },
+    {
+      "path": "tests/review/fixtures/panel-golden-packaged-tiers.json",
+      "sha256": "9dcb43d7e44cd2babe40486780c595157e8b0a679dba9fc47c0fb386b7a4f17d"
+    },
+    {
+      "path": "tests/review/test_review_panel_reflect_profile.py",
+      "sha256": "c755526385235e0f7242e79bbd821148413c04dde46030fdee7037eec2759858"
+    },
+    {
+      "path": "tests/skills/test_model_alias_policy.py",
+      "sha256": "0fdd482b1e92098d0ecc281864d45f9b7df0d35efd4297a02691b490b5d14667"
+    }
+  ],
+  "file_count": 13
+}

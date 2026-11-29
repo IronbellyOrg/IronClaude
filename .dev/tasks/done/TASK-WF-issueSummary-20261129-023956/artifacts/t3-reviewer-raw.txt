@@ -1,0 +1,55 @@
+Earlier blocking findings: none were passed in, so there are no status lines to give.
+
+**AC marks** (the blocking findings listed below are none):
+- T3.AC1 met. `docs/reference/model-aliases.md:157-161` keeps skill and command frontmatter alias-only and the owner pins, and `tests/skills/test_model_alias_policy.py:34-37` matches that. `docs/reference/model-aliases.md:203` ("A **named ID is not a pin**") agrees with `src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:440-457` (`named_fallback`) and `:706-710`. The audit-limit text at `docs/reference/model-aliases.md:207-209` matches `local-gateway-alias-proxy.py:697` and `:1033-1048`. New scoring stops as INVALID on an unserved, substituted or unknown served identity (`docs/reference/model-aliases.md:207`; `src/superclaude/skills/ccsession-tag/MODEL-TIERS.md:252-258`).
+- T3.AC2 met. `t3-pilot.md:26-30` has three models (Sol reused from Task 1, Terra and Wonder fresh) and one configuration. Each attempt has the requested ID, the resolved native request, the served ID and source, effort and context, and the outcome. All three are FRONTEND_UNDISCOVERED and INVALID, with no score. `t3-pilot.md:38` leaves Ember out for lack of a smoke check, and says no glm-5.4 or qwen4-max call was sent. The Sol row matches `t1-run-records.json:22-34`.
+- T3.AC3 met. `t3-cleanup.log:1-10` records four confirmed copies, a reference search, and four removals. The sha256 values match `artifacts/scratch/*` (I re-hashed all four). No `issue915-probe*` file is left under `.claude/agents`, and none exists outside `.dev`. All four copies are staged. Cleanup logs and scratch files are dated 03:37, and the sync, verify-sync and lint logs are dated 03:38, so cleanup came first. `t3-check-status.txt:5` records `full_pytest=1`. `t3-verification.txt:1-3` states the original full run of 3 failed, 26956 passed, and says it is not a pass. It attributes one failure to the delivered change, which was fixed, and two to a missing ruff module. The focused re-run (`t3-focused-final.log`) shows 250 passed. No full re-run after the fix is claimed.
+- T3.AC4 met. The diff against the start sha covers four files. Two are docs (`docs/reference/model-aliases.md`, `src/superclaude/skills/ccsession-tag/MODEL-TIERS.md`). The third is the `environments.gateway.note` line in `src/superclaude/cli/review/data/review-tiers.default.json:31`. The fourth is the packaged-tiers hash fixture `tests/review/fixtures/panel-golden-packaged-tiers.json:2-4`. The fixture's `tiers_sha256` is the only value that changed. The four named review test files pass inside the 250-test run. The `slots/` entry is described as an UNVERIFIED conditional reserve (`docs/reference/model-aliases.md:159`). The campaign layout it cites exists at `.dev/designs/spec-task-eval-framework/SPEC-AND-CONTEXT.md:361-363`. `OWNER_MODEL_PINS` and `sc-bare-review` (`model: sonnet`, `SKILL.md:5`) are unchanged.
+
+**Findings**
+F1.1 ac=T3.AC1 at=docs/reference/model-aliases.md:73 anchor=src/superclaude/skills/ccsession-tag/MODEL-TIERS.md:67-68 chk=amiss:n,false:y,harm:n,constraint:n family=stale-line-citation fix=change "lines 38-39" to a section reference or lines 67-68 [covers=none, the clause sits in the "Known consequences" section outside Task 3's edit scope]: The doc says Tier 1a and 1b list Sonnet 5.5 at "MODEL-TIERS.md lines 38-39". Those rows were already at 41-42 at the start sha, so the citation was stale before this task. The 26 lines this task inserted ahead of section 1 moved them to 67-68. The statement is true and only the line numbers are wrong.
+
+**Non-blocking notes**
+- `t3-pilot.md:15-16` cites "Actual tool result" for the fresh Terra and Wonder lookups. The exact calls are quoted at `t3-pilot.md:32-33`, but no raw result or tool-use id was saved, unlike the Sol record in `t1-run-records.json:72-73`. It is consistent with Task 1's discovery failure and is not marked as stronger than it is.
+- `t3-pilot.md:9` and `:56` print "Overall Verdict: PASS" and 
+[result truncated — ask the agent for the rest via SendMessage]
+
+--- TRANSPORT CONTINUATION ---
+
+The earlier AC1 and AC4 pointers used line numbers from `t3-diff.patch`, not from the files, so most of them were wrong. The F1.1 pointer was right. `model-aliases.md` is 74 lines long, `MODEL-TIERS.md` is 253 lines long, and `review-tiers.default.json` is read at its real line 31. I re-read the current files to get the corrected pointers below.
+
+**Second non-blocking note, which was cut off.** `t3-pilot.md:9` and `:56` print "Overall Verdict: PASS" and "Confidence: 100%". The report says this covers evidence accuracy only and that zero named deliveries were verified, so it is disclosed, but it could be misread.
+
+**Third non-blocking note, which was also cut off.** The "Known consequences" text (`model-aliases.md:71-74`) and the "mapping" paragraph on the `/etc/aidev02/aienv.d/defaults.sh` exports (under `## The mapping`, line 23) are unchanged old text. The new header at `model-aliases.md:3` marks the mapping as dated history, and issue 922 owns the refresh.
+
+**Corrected pointers for T3.AC1**
+
+| Claim | Current location |
+|---|---|
+| Skill and command frontmatter stays alias-only | `docs/reference/model-aliases.md:9` |
+| Ordinary agent frontmatter may use known tier or named IDs | `model-aliases.md:10` |
+| Source of the known tier and named IDs | `model-aliases.md:11` |
+| Exact pins take precedence over the general permission | `model-aliases.md:10` and `:18` |
+| Owner pins (`OWNER_MODEL_PINS`, `sc-bare-review` keeps `sonnet`) | `model-aliases.md:20`; `tests/skills/test_model_alias_policy.py:34-37` |
+| `E-TIER-UNAVAILABLE` and issue-worker pins kept | `model-aliases.md:18-19` |
+| Agent-call enum is alias-only, not a policy expansion | `model-aliases.md:49` |
+| Route documented but not proved to deliver a named backend | `model-aliases.md:57` |
+| A named ID is not a pin; fallback and silent failover | `model-aliases.md:63`; `src/superclaude/skills/ccsession-tag/MODEL-TIERS.md:37-42` |
+| Request and served audit limits, no correlation guarantee | `model-aliases.md:69`; `MODEL-TIERS.md:46-50` |
+| Scoring stops as INVALID on unserved, substituted or unknown identity | `model-aliases.md:67`; `MODEL-TIERS.md:44-46` |
+| Route and alias-only statement in MODEL-TIERS | `MODEL-TIERS.md:26-35` |
+| Proxy code that backs these claims (unchanged) | `local-gateway-alias-proxy.py:440-457`, `:697`, `:706-710`, `:1033-1048` |
+
+**Corrected pointers for T3.AC4**
+
+| Claim | Current location |
+|---|---|
+| Gateway note is the only change in the review-tier data | `src/superclaude/cli/review/data/review-tiers.default.json:31` |
+| Fixture hash updated | `tests/review/fixtures/panel-golden-packaged-tiers.json:2-4` |
+| `slots/` entry is an UNVERIFIED conditional reserve | `model-aliases.md:12`; `tests/skills/test_model_alias_policy.py:42-43` |
+| Campaign storage design cited by the doc | `.dev/designs/spec-task-eval-framework/SPEC-AND-CONTEXT.md:361-363` |
+| Named-request fallback outside tiers reaches ordinary forwarding | `model-aliases.md:65` |
+
+**F1.1 pointer.** `docs/reference/model-aliases.md:73` is the line that says "lines 38-39", and the Tier 1a and 1b rows are at `MODEL-TIERS.md:67-68`. The finding stands unchanged.
+
+The T3.AC2 and T3.AC3 pointers were to `t3-pilot.md`, `t3-cleanup.log` and the other artifacts and were not affected.

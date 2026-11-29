@@ -23,6 +23,32 @@ One place to see which model sits in which tier, and the evals and prices that p
 6. [How to update this page](#6-how-to-update-this-page)
 7. [Column meanings and footnotes](#7-column-meanings-and-footnotes)
 
+## Agent-file selection and failover attribution
+
+The issue #915 route uses a literal maintained picker ID in a discoverable project agent's
+`model:` frontmatter, then `Agent(subagent_type="<name>", prompt="...")` with no per-call
+`model` override. The exposed Agent model argument is alias-only; skill and command frontmatter
+also stays alias-only by repository policy. No headless process, generator or environment remap
+is introduced. Existing issue-worker pins and their `E-TIER-UNAVAILABLE` stop remain exact;
+`auggie-reviewer` and `eval-suite-author` retain `opus`, and `sc-bare-review` retains `sonnet`.
+The fresh project-agent probes were undiscoverable in the running session, so live named-backend
+delivery remains unverified. A file's existence alone does not prove discovery or availability.
+
+A **named ID is not a pin**. `local-gateway-alias-proxy.py:named_fallback` chooses the allowed
+tier with the requested model's best position (then tier number/suffix), tries that model first,
+then the other unique models in that tier. Production accepts silent failover. A model in no
+allowed tier reaches ordinary forwarding with no local tier fallback; that does not establish
+downstream acceptance. The agent-file probe could not observe that acceptance, which remains
+UNVERIFIED. No tier placement, window or runtime access rule changes here.
+
+Evaluation records must separate requested picker ID, resolved native request, observed served ID
+and its source, effort/context, and outcome. Stop new scoring and mark **INVALID** when unserved,
+substituted, or served identity is unknown; text replies and model self-identification are not
+proof. The proxy's alias-resolution REQUEST and sampled backend-model RESPONSE audit lines are
+separate, without a shared request ID or guaranteed pairing. The initial response sample may
+miss a model field. Do not infer identity from nearby concurrent log lines or frontend telemetry,
+and do not expose secrets or unrelated request content when collecting evidence.
+
 ## 1. Tiers at a glance
 
 Tier names match the Coder env slots (`T0Model01` is Tier 0, `T1aModel01` is Tier 1a); a tier is a
