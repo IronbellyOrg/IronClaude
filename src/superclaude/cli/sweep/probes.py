@@ -2,8 +2,9 @@
 
 It holds the two seams (``_git`` and ``_orca``), the argv allowlists, the time budget,
 the readers for disk and git state, and ``collect``, which gathers one ``SweepInput``
-(DESIGN sections 2.1, 7.1 and 7.3). Nothing here writes a file, takes a lock or uses the
-network: every ``open`` is a read, every subprocess is one allowlisted ``git status`` or
+(DESIGN sections 2.1, 7.1 and 7.3). Nothing here writes a file, takes a file lock or uses the
+network (the only lock is the in-process one that keeps the call count exact when the
+``worker-show`` reads run in threads): every ``open`` is a read, every subprocess is one allowlisted ``git status`` or
 one allowlisted ``orca-ide`` read verb.
 """
 
@@ -13,8 +14,10 @@ import json
 import os
 import re
 import subprocess
+import threading
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -49,6 +52,20 @@ DISPATCH_ID_RE = r"ctx_[0-9a-f]{12}"
 ALLOWED_ORCA: tuple[tuple[str, ...], ...] = (
     ("orchestration", "run-current"),
     ("orchestration", "worker-list", "--run", "<run>", "--json"),
+    # Paging (owner ruling 2026-11-28, issue 766): the same read-only call with a validated
+    # page size and, for pages after the first, a validated opaque cursor.
+    ("orchestration", "worker-list", "--run", "<run>", "--json", "--limit", "<limit>"),
+    (
+        "orchestration",
+        "worker-list",
+        "--run",
+        "<run>",
+        "--json",
+        "--limit",
+        "<limit>",
+        "--cursor",
+        "<cursor>",
+    ),
     ("orchestration", "worker-show", "--dispatch", "<dispatch>", "--json"),
     ("orchestration", "task-list", "--ready", "--run", "<run>", "--json"),
     ("orchestration", "task-list", "--run", "<run>", "--json"),
@@ -57,7 +74,7 @@ ALLOWED_ORCA: tuple[tuple[str, ...], ...] = (
     ("worktree", "current", "--json"),  # pinned, not called in Phase 1
     ("worktree", "ps", "--agent-wait"),  # allowed by R5 (owner 2026-11-08), not called
     ("worktree", "ps", "--agent-wait", "--json"),  # allowed by R5, not called
-)  # 10 templates, 7 verbs (NFR-014)
+)  # 12 templates, 7 verbs (NFR-014; two worker-list paging forms added for issue 766)
 
 FORBIDDEN_TOKENS = frozenset({"--include-remote"})  # rejected in any position
 
@@ -86,9 +103,23 @@ OUTPUT_LIMIT = 8 * 1024 * 1024  # proposed (DESIGN 17 open item 19)
 CONTRACT_LIMIT = LEDGER_LIMIT = 1024 * 1024  # proposed (DESIGN 17 open item 19)
 LEDGER_SPLIT = 512 * 1024  # proposed (DESIGN 17 open item 19)
 TRANSCRIPT_TAIL = 256 * 1024  # proposed (DESIGN 17 open item 19)
-WORKER_LIST_PAGE = 100  # a full page sets truncated (page size from the 1.0a capture)
+WORKER_LIST_PAGE = 100  # page size from the 1.0a capture; also the largest ``--limit``
+WORKER_LIST_MAX_PAGES = 50  # same page cap as the Run-list builder (ledger.py)
+# Threads that read the ``worker-show`` replies (issue 766 measured 4.6 times faster at five
+# threads with identical answers; a measurement, not a guarantee). 1 reads them one by one.
+SHOW_THREADS = 5
+# A worker-list cursor is opaque: printable ASCII, not empty, not starting with ``-``, at most
+# 2048 bytes (the bound of ``cli/observe/adapter.py``). Stricter than that adapter (no
+# non-ASCII): a cursor outside the form is refused and reported as an unread page.
+CURSOR_RE = r"[!-,.-~][ -~]{0,2047}"
+LIMIT_RE = r"[1-9][0-9]?|100"
 
-_PLACEHOLDERS = {"<run>": RUN_ID_RE, "<dispatch>": DISPATCH_ID_RE}
+_PLACEHOLDERS = {
+    "<run>": RUN_ID_RE,
+    "<dispatch>": DISPATCH_ID_RE,
+    "<limit>": LIMIT_RE,
+    "<cursor>": CURSOR_RE,
+}
 _MIB = 1024 * 1024
 _NO_BINDING = "No Run is bound to this terminal."  # captured no-binding sentence
 # The two accepted time forms (DESIGN 7.2): SQLite, or ISO 8601 with seconds.
@@ -126,12 +157,16 @@ class Budget:
 
     def __init__(
         self,
-        shows: int = 50,
+        shows: int | None = None,
         total_s: float = 90.0,
         per_call_s: float = 10.0,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
-        self.shows = shows
+        # ``shows`` None (the default, issue 766) sizes the show allowance from the workers
+        # the Runs hold (``share_shows``), so only the time budget bounds the shows; an int
+        # is a hard cap that is split across the Runs as before.
+        self._sized = shows is None
+        self.shows = 0 if shows is None else shows
         self.total_s = total_s
         self.per_call_s = per_call_s
         self._clock = clock
@@ -141,16 +176,21 @@ class Budget:
         self._cut = False
         # Orca calls started so far; the first call's failure means unavailable.
         self.orca_calls = 0
+        # Parallel shows start their calls from several threads (``begin_call``).
+        self._lock = threading.Lock()
 
     def share_shows(
         self, runs: tuple[str, ...], wanted: dict[str, int] | None = None
     ) -> None:
-        """Split the show cap evenly across ``runs``; the remainder goes to the first.
+        """Split the show allowance across ``runs``; the remainder goes to the first.
 
         ``wanted`` (shows each Run needs, known once every ``worker-list`` is read) lets
         a Run that needs less than its share hand the rest to the Runs that still need
-        shows, so ``worker-show`` is ``min(D, shows)`` (DESIGN 7.1 counts table).
+        shows, so ``worker-show`` is ``min(D, shows)`` (DESIGN 7.1 counts table). A sized
+        budget (no explicit cap) allows exactly what the Runs want.
         """
+        if self._sized and wanted is not None:
+            self.shows = sum(wanted.get(run, 0) for run in runs)
         self._shares = {}
         if not runs:
             return
@@ -170,6 +210,10 @@ class Budget:
 
     def take_show(self, run: str) -> bool:
         """True and count one show for ``run``; False once its share is spent."""
+        if self._sized and not self._shares:
+            return (
+                True  # no allowance was sized yet: only the time budget bounds a show
+            )
         used = sum(self._taken.values())
         if used >= self.shows:
             return False
@@ -189,6 +233,23 @@ class Budget:
             return None
         self._cut = remaining < self.per_call_s
         return min(self.per_call_s, remaining)
+
+    def begin_call(self) -> tuple[float, bool, bool] | None:
+        """Start one Orca call under the lock: ``(timeout, cut, first)``, or None when spent.
+
+        ``cut`` says this call's timeout was cut below ``per_call_s``; ``first`` says it is the
+        very first Orca call. The call count and the cut flag change together, so calls
+        started from several threads never see each other's values.
+        """
+        with self._lock:
+            remaining = self._remaining()
+            if remaining < 1.0:
+                return None
+            cut = remaining < self.per_call_s
+            self._cut = cut
+            first = self.orca_calls == 0
+            self.orca_calls += 1
+            return min(self.per_call_s, remaining), cut, first
 
     def _remaining(self) -> float:
         return self.total_s - (self._clock() - self._start)
@@ -368,11 +429,10 @@ _LIST_KEY = {
 
 def _call(budget: Budget, *args: str) -> OrcaResult:
     """One budgeted Orca call. A budget-cut timeout is ``call_failed``, never unavailable."""
-    timeout = budget.call_timeout()
-    if timeout is None:
+    call = budget.begin_call()
+    if call is None:
         return OrcaResult("call_failed", None, budget.budget_reason())
-    first = budget.orca_calls == 0
-    budget.orca_calls += 1
+    timeout, cut, first = call
     result = _orca(*args, timeout=timeout)
     list_key = _LIST_KEY.get(tuple(args[:2]))
     if (
@@ -385,7 +445,7 @@ def _call(budget: Budget, *args: str) -> OrcaResult:
     if (
         result.kind == "unavailable"
         and (result.reason or "").startswith("timeout")
-        and budget.cut()
+        and cut
     ):
         return OrcaResult("call_failed", None, budget.budget_reason())
     if first and result.kind == "call_failed":
@@ -1084,7 +1144,13 @@ def _task_body(task: dict) -> str | None:
     return _text(parsed.get("body")) if isinstance(parsed, dict) else None
 
 
-_CONTRACT_PATH_RE = re.compile(rf"(/[^\s'\"`<>()]*/{re.escape(CONTRACT_FILE)})")
+# The lookbehind keeps a relative token such as ``.dev/x/return-contract.yaml`` from yielding
+# its tail ``/x/return-contract.yaml`` as a false absolute path (issue 766).
+# shortcut: a relative prose path is skipped, not resolved against the worktree; resolve it
+# only if a worker names its contract that way and nothing else (flag folders already resolve).
+_CONTRACT_PATH_RE = re.compile(
+    rf"(?<![\w.~-])(/[^\s'\"`<>()]*/{re.escape(CONTRACT_FILE)})"
+)
 # A quoted full path may hold spaces; it is one value, read whole before the bare scan.
 _QUOTED_CONTRACT_RE = re.compile(rf"([\"'])(/[^\"'\n]*/{re.escape(CONTRACT_FILE)})\1")
 
@@ -1109,6 +1175,96 @@ def _contract_candidates(obs: OrcaObservation) -> tuple[Path, ...]:
 class _OrcaState:
     available: bool = True
     truncated: bool = False
+
+
+def _worker_page(data: object) -> tuple[list[dict], int]:
+    """The object rows of one ``worker-list`` page and how many entries it held in all."""
+    raw = _get(data, "workers")
+    if not isinstance(raw, list):
+        return [], 0
+    return [w for w in raw if isinstance(w, dict)], len(raw)
+
+
+def _all_worker_pages(
+    run: str,
+    first: object,
+    budget: Budget,
+    state: _OrcaState,
+    sources: list[SourceCoverage],
+) -> list[dict]:
+    """Every worker row of a Run: the first page plus each page its cursor leads to.
+
+    Pages are followed only while ``page.hasMore`` is true, at most ``WORKER_LIST_MAX_PAGES``
+    in all, each through the budgeted, allowlisted call. Anything that leaves a worker
+    unread (a missing, repeated or refused cursor, a failed or budget-cut call, a page cap,
+    an entry that is not an object, or a ``page.total`` above the rows read) adds one
+    unscanned source row and sets ``state.truncated``; no worker is dropped silently.
+    """
+    workers, entries = _worker_page(first)
+    entries_read = entries
+    page = _get(first, "page")
+    limit = _get(page, "limit")
+    if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+        limit = WORKER_LIST_PAGE
+    seen: set[str] = set()
+    number = 1
+    gap: tuple[str, str] | None = None
+    while gap is None and _get(page, "hasMore") is True:
+        number += 1
+        name = f"orca worker-list {run} page {number}"
+        cursor = _get(page, "nextCursor")
+        if number > WORKER_LIST_MAX_PAGES:
+            gap = (name, f"more than {WORKER_LIST_MAX_PAGES} pages")
+        elif not isinstance(cursor, str) or not cursor:
+            gap = (name, "page cursor missing")
+        elif cursor in seen:
+            gap = (name, "page cursor repeated")
+        else:
+            seen.add(cursor)
+            try:
+                result = _call(
+                    budget,
+                    "orchestration",
+                    "worker-list",
+                    "--run",
+                    run,
+                    "--json",
+                    "--limit",
+                    str(limit),
+                    "--cursor",
+                    cursor,
+                )
+            except ValueError:  # the cursor is outside the validated form
+                gap = (name, "page cursor refused")
+                continue
+            if result.kind != "ok":
+                gap = (name, _unscanned(result.reason) or "orca call failed")
+                if result.kind == "unavailable":
+                    state.available = False
+                continue
+            rows, entries = _worker_page(result.data)
+            workers += rows
+            entries_read += entries
+            sources.append(SourceCoverage(name, "read", None, None))
+            page = _get(result.data, "page")
+    if gap is None:
+        total = _get(page, "total")
+        dropped = entries_read - len(workers)
+        if dropped:
+            gap = (
+                f"orca worker-list {run} rows",
+                f"worker entries that were not objects were dropped: {dropped}",
+            )
+        elif isinstance(total, int) and not isinstance(total, bool):
+            if total > len(workers):
+                gap = (
+                    f"orca worker-list {run} rows",
+                    f"{len(workers)} of {total} workers read",
+                )
+    if gap is not None:
+        sources.append(SourceCoverage(gap[0], "unscanned", None, gap[1]))
+        state.truncated = True
+    return workers
 
 
 def _orca_reads(
@@ -1150,15 +1306,7 @@ def _orca_reads(
         listing = _call(budget, "orchestration", "worker-list", "--run", run, "--json")
         workers: list[dict] = []
         if record(list_name, listing):
-            raw = _get(listing.data, "workers")
-            workers = (
-                [w for w in raw if isinstance(w, dict)] if isinstance(raw, list) else []
-            )
-            more = _get(listing.data, "page", "hasMore") is True
-            # The raw row count: a malformed entry dropped above must not hide a full page.
-            raw_count = len(raw) if isinstance(raw, list) else 0
-            if raw_count >= WORKER_LIST_PAGE or more:
-                state.truncated = True
+            workers = _all_worker_pages(run, listing.data, budget, state, sources)
         tasks_by_id: dict[str, dict] = {}
         ready_tasks: list[dict] = []
         if state.available:
@@ -1185,10 +1333,9 @@ def _orca_reads(
             skip(task_name)
         fetched.append((run, workers, ready_tasks, tasks_by_id))
     budget.share_shows(runs, {run: _show_demand(w) for run, w, _, _ in fetched})
+    shows = _read_shows(fetched, budget, state)
     for run, workers, ready_tasks, tasks_by_id in fetched:
-        rows.extend(
-            _run_rows(run, workers, ready_tasks, tasks_by_id, budget, state, sources)
-        )
+        rows.extend(_run_rows(run, workers, ready_tasks, tasks_by_id, shows, sources))
     return rows
 
 
@@ -1207,14 +1354,13 @@ def _run_rows(
     workers: list[dict],
     ready_tasks: list[dict],
     tasks_by_id: dict[str, dict],
-    budget: Budget,
-    state: _OrcaState,
+    shows: dict[tuple[str, str], ShowRead],
     sources: list[SourceCoverage],
 ) -> list[OrcaObservation]:
     raws: dict[str, list[dict]] = {}
     for row in workers:
         raws.setdefault(str(row.get("dispatchId")), []).append(row)
-    shows: dict[str, object | None] = {}
+    shown: set[str] = set()
     rows: list[OrcaObservation] = []
     for index, row in enumerate(workers):
         dispatch = row.get("dispatchId")
@@ -1242,10 +1388,10 @@ def _run_rows(
             )
             rows.append(_with_task(obs, row, tasks_by_id))
             continue
-        show = shows.get(dispatch)
-        if dispatch not in shows:
-            show = _show(dispatch, run, budget, state, sources)
-            shows[dispatch] = show
+        show, source_row = shows[(run, dispatch)]
+        if dispatch not in shown:  # a repeated, agreeing row adds no second source row
+            shown.add(dispatch)
+            sources.append(source_row)
         rows.append(_with_task(parse_worker_show(run, row, show), row, tasks_by_id))
     known = {r.get("taskId") for r in workers}
     for task in ready_tasks:
@@ -1262,32 +1408,83 @@ def _run_rows(
     return rows
 
 
-def _show(
-    dispatch: str,
-    run: str,
-    budget: Budget,
-    state: _OrcaState,
-    sources: list[SourceCoverage],
-) -> object | None:
+ShowRead = tuple[object | None, SourceCoverage]
+
+
+def _show_call(dispatch: str, budget: Budget, state: _OrcaState) -> ShowRead:
+    """One ``worker-show`` call: the reply (or None) and its source row; safe to run in a thread."""
     name = f"orca worker-show {dispatch}"
-    if not state.available:
-        sources.append(SourceCoverage(name, "unscanned", None, "orca unavailable"))
-        return None
-    if not budget.take_show(run):
-        sources.append(
-            SourceCoverage(name, "unscanned", None, budget.show_cap_reason())
-        )
-        return None
+    if not state.available:  # an outage seen by an earlier show stops the later ones
+        return None, SourceCoverage(name, "unscanned", None, "orca unavailable")
     result = _call(
         budget, "orchestration", "worker-show", "--dispatch", dispatch, "--json"
     )
     if result.kind == "ok":
-        sources.append(SourceCoverage(name, "read", None, None))
-        return result.data
-    sources.append(SourceCoverage(name, "unscanned", None, _unscanned(result.reason)))
+        return result.data, SourceCoverage(name, "read", None, None)
     if result.kind == "unavailable":
         state.available = False
-    return None
+    return None, SourceCoverage(name, "unscanned", None, _unscanned(result.reason))
+
+
+def _show_jobs(run: str, workers: list[dict]) -> list[str]:
+    """The Dispatch ids of ``run`` that get a show, in worker order, each once.
+
+    A valid id whose duplicate rows all agree; the same rule ``_show_demand`` counts.
+    """
+    raws: dict[str, list[dict]] = {}
+    for row in workers:
+        raws.setdefault(str(row.get("dispatchId")), []).append(row)
+    jobs: dict[str, None] = {}
+    for row in workers:
+        dispatch = row.get("dispatchId")
+        if (
+            isinstance(dispatch, str)
+            and re.fullmatch(DISPATCH_ID_RE, dispatch)
+            and all(r == raws[dispatch][0] for r in raws[dispatch])
+        ):
+            jobs[dispatch] = None
+    return list(jobs)
+
+
+def _read_shows(
+    fetched: list[tuple[str, list[dict], list[dict], dict[str, dict]]],
+    budget: Budget,
+    state: _OrcaState,
+) -> dict[tuple[str, str], ShowRead]:
+    """Every ``worker-show`` of every Run, read by ``SHOW_THREADS`` threads.
+
+    The show allowance is decided here, in worker order, before any call starts, so the
+    allowance and the rows are the same whatever the thread count. The calls then run in
+    parallel (``SHOW_THREADS`` of 1 runs them one by one) and each result keeps its own
+    slot, so the rows come back in worker order. An outage seen by one show stops the
+    shows that have not started; a call already running finishes.
+    """
+    done: dict[tuple[str, str], ShowRead] = {}
+    todo: list[tuple[str, str]] = []
+    for run, workers, _, _ in fetched:
+        for dispatch in _show_jobs(run, workers):
+            name = f"orca worker-show {dispatch}"
+            if not state.available:
+                done[(run, dispatch)] = (
+                    None,
+                    SourceCoverage(name, "unscanned", None, "orca unavailable"),
+                )
+            elif not budget.take_show(run):
+                done[(run, dispatch)] = (
+                    None,
+                    SourceCoverage(name, "unscanned", None, budget.show_cap_reason()),
+                )
+            else:
+                todo.append((run, dispatch))
+    if SHOW_THREADS > 1 and len(todo) > 1:
+        with ThreadPoolExecutor(max_workers=SHOW_THREADS) as pool:
+            results = list(
+                pool.map(lambda key: _show_call(key[1], budget, state), todo)
+            )
+    else:
+        results = [_show_call(key[1], budget, state) for key in todo]
+    done.update(zip(todo, results))
+    return done
 
 
 def _with_task(

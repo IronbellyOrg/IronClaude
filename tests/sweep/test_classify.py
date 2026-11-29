@@ -1412,6 +1412,97 @@ def test_path_b_incomplete_tail_has_no_session_start(path_b):
     assert N_TAIL in c.classification.notes
 
 
+def _proven_row(dispatch, start, end, report="d1", **kw):
+    """A pane row whose Orca outcome and parsed contract both say it finished."""
+    return pane_row(
+        dispatch,
+        start,
+        end,
+        "completed",
+        outcome="succeeded",
+        task_spec_text=f"--report-dir /sweep-root/.dev/reports/{report}",
+        **kw,
+    )
+
+
+def _report(report="d1", status="succeeded"):
+    return contract(
+        status, path=f"/sweep-root/.dev/reports/{report}/return-contract.yaml"
+    )
+
+
+def _tail_result(rows, contracts, **tail_kw):
+    inp = sweep_input(
+        at(12),
+        orca_rows=rows,
+        transcripts=(tail("S", **S_TAIL, first=at(10, 40), **tail_kw),),
+        tab_map=(entry("S"),),
+        contracts=contracts,
+    )
+    return run(inp, make_ctx(at(12)))
+
+
+def test_incomplete_tail_keeps_a_row_proven_finished_by_orca_and_contract(path_b):
+    # Issue 766, owner ruling 2026-11-28: the tail alone no longer overrides a finished row.
+    result = _tail_result(
+        [_proven_row("D1", at(10, 30), at(11))], [_report()], complete=False
+    )
+    c = by_id(result)["orca:D1"]
+    assert c.classification.class_name == "finished"
+    assert c.classification.rule == "finished"
+    assert N_TAIL in c.classification.notes  # kept as an informational note
+    assert "Orca outcome succeeded" in c.classification.evidence
+    assert c.row.person_started is None  # the transcript was still not joined
+
+
+def test_two_rows_sharing_one_incomplete_tail_split_by_independent_proof(path_b):
+    proven = _proven_row("D1", at(9), at(10))
+    unproven = pane_row("D2", at(10, 30), None, "dispatched")
+    for order in ((proven, unproven), (unproven, proven)):
+        result = _tail_result(list(order), [_report()], complete=False)
+        one = by_id(result)["orca:D1"]
+        assert one.classification.class_name == "finished"
+        assert N_TAIL in one.classification.notes
+        assert_unknown(by_id(result)["orca:D2"], N_TAIL)
+        assert by_id(result)["transcript:S"].row.person_started is None
+
+
+@pytest.mark.parametrize(
+    "row_kw, status",
+    [
+        pytest.param(dict(outcome="succeeded"), None, id="orca-settled-contract-open"),
+        pytest.param(
+            dict(outcome="succeeded"), "in_progress", id="contract-not-settled"
+        ),
+        pytest.param(dict(outcome=None), "succeeded", id="contract-settled-orca-open"),
+    ],
+)
+def test_incomplete_tail_keeps_contradictory_evidence_unknown(path_b, row_kw, status):
+    row_ = pane_row(
+        "D1",
+        at(10, 30),
+        at(11),
+        "completed",
+        task_spec_text="--report-dir /sweep-root/.dev/reports/d1",
+        **row_kw,
+    )
+    result = _tail_result([row_], [_report(status=status)], complete=False)
+    assert_unknown(by_id(result)["orca:D1"], N_TAIL)
+
+
+def test_the_tail_ruling_does_not_cover_other_unknown_causes(path_b):
+    # A finished row still ends unknown when the window is not observable, even with an
+    # incomplete tail: the owner ruled only on tail completeness.
+    blind = _proven_row("D1", None, None)
+    result = _tail_result([blind], [_report()], complete=False)
+    assert_unknown(by_id(result)["orca:D1"], N_WINDOW)
+    # A complete tail that starts after the window (pane moved) is a different cause.
+    moved = _proven_row("D1", at(9), at(10))
+    result = _tail_result([moved], [_report()])
+    assert_unknown(by_id(result)["orca:D1"], N_MOVED)
+    assert by_id(result)["orca:D1"].classification.rule != "finished"
+
+
 # ===========================================================================================
 # R3-B2 several-rows fixtures (path B, 12:00 now and collected_start, window 6 h)
 # ===========================================================================================
@@ -1703,6 +1794,27 @@ def test_relative_report_dir_names_the_contract_under_the_worker_worktree():
     a = contract("failed", path="/w1/.dev/reports/a/return-contract.yaml")
     b = contract("succeeded", path="/w1/.dev/reports/b/return-contract.yaml")
     assert classify_module._contract_for(host, (a, b), [host]) is b
+
+
+def test_workers_sharing_one_worktree_each_get_only_their_own_contract():
+    # Issue 766: relative prose paths are no longer collected, so a shared worktree with two
+    # contracts must never hand one worker the other's contract by the worktree fallback.
+    a_host = orca("D1", worktree_path="/w1", task_spec_text="--report-dir /w1/.dev/r/a")
+    b_host = orca("D2", worktree_path="/w1", task_spec_text="--report-dir /w1/.dev/r/b")
+    prose = orca(
+        "D3", worktree_path="/w1", task_spec_text="see .dev/r/c/return-contract.yaml"
+    )
+    a = contract("failed", path="/w1/.dev/r/a/return-contract.yaml")
+    b = contract("succeeded", path="/w1/.dev/r/b/return-contract.yaml")
+    rows = [a_host, b_host, prose]
+    assert classify_module._contract_for(a_host, (a, b), rows) is a
+    assert classify_module._contract_for(b_host, (a, b), rows) is b
+    # A worker that names no collected contract gets none: the worktree holds several rows
+    # and several contracts, so the fallback never picks one.
+    assert classify_module._contract_for(prose, (a, b), rows) is None
+    # With no worktree path at all there is no fallback either.
+    unplaced = orca("D4", task_spec_text="see .dev/r/c/return-contract.yaml")
+    assert classify_module._contract_for(unplaced, (a, b), [unplaced]) is None
 
 
 def test_fr013_frozen_row_makes_its_worktree_a_frozen_plan(now):
