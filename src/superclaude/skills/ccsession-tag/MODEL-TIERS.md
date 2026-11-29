@@ -49,6 +49,12 @@ separate, without a shared request ID or guaranteed pairing. The initial respons
 miss a model field. Do not infer identity from nearby concurrent log lines or frontend telemetry,
 and do not expose secrets or unrelated request content when collecting evidence.
 
+The launcher's default aliases request tiers with `[1m]`, only for tiers the workspace owner
+may use; other alias variables remain inherited. The suffix identifies a request convention,
+not the backend that served it, and does not override the configured windows below.
+The review-panel labels `review-seat-5a`, `review-seat-5b` and `review-seat-5c` (legacy review-data
+keys `tier5a`, `tier5b`, `tier5c`) are review seats, not ccsession tiers or additions to this table.
+
 ## 1. Tiers at a glance
 
 Tier names match the Coder env slots (`T0Model01` is Tier 0, `T1aModel01` is Tier 1a); a tier is a

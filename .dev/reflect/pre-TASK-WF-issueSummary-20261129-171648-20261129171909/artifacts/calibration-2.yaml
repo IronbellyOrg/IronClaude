@@ -1,0 +1,12 @@
+card: reviewer-cards/reviewer-2.md
+calibrator_model_class: opus
+calibrator_diversity: degraded
+scores:
+  citation_grounding: 0.90
+  coverage_completeness: 0.90
+  deviation_classification_clarity: 0.95
+  risk_surface_coverage: 0.85
+  recommendation_actionability: 0.80
+confidence_calibrated: 0.88
+citation_defects: []
+limits: ['Calibrator did not independently read source/matrix counts.', 'Golden file not explicitly named in this card.', 'No tests ran; failure is source-inferred.', 'No observed backend identity.']

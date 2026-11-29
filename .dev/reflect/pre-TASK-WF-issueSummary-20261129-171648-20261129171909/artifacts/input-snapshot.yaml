@@ -1,0 +1,50 @@
+{
+  "input_tree_sha256": "5765972b83fdb677e1712754d5a321e5f7bbf35fb0a274e77f13fd098bdf5555",
+  "file_list": [
+    {
+      "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261129-171648/TASK-WF-issueSummary-20261129-171648.md",
+      "sha256": "6ad2990d16ca3cdeb442c7b7afae5be90455645fd3480820b86a8dd92f96ff8f"
+    },
+    {
+      "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261129-171648/source.md",
+      "sha256": "dcca3da556c0fb7d1ffc8a7b49f0f6948e44fd5214203a31d202df3a34250565"
+    },
+    {
+      "path": "docs/reference/model-aliases.md",
+      "sha256": "5c7cd7b332c9950d695c20ea39ff8a8394c187f3df337573104fd0384e6f11c6"
+    },
+    {
+      "path": "src/superclaude/cli/reflect/runner.py",
+      "sha256": "df2ce16868c6e2b153d9b4f0c511915a3f46ed3519d142259ba309513f9555fc"
+    },
+    {
+      "path": "src/superclaude/cli/review/data/review-tiers.default.json",
+      "sha256": "d6b4f712a677ffd242fdb630cee2c178c71a0537b1b9735b9a8f3ad4ee82721e"
+    },
+    {
+      "path": "src/superclaude/skills/ccsession-tag/MODEL-TIERS.md",
+      "sha256": "60fd3b25afbde1f762806419efe60fe2e5de53c33aaa38582bc60353cf6c0413"
+    },
+    {
+      "path": "src/superclaude/skills/ccsession-tag/ccsession",
+      "sha256": "87b10d922b3868690656ddfe7816b8074ddf9fd983f0d56ed607cc7985fe915f"
+    },
+    {
+      "path": "src/superclaude/skills/sc-implement-protocol/refs/retry.md",
+      "sha256": "7317f6b5fab7f5a688910b90b42e51fedc9d22dda7f6ad59e1891141e21c37a2"
+    },
+    {
+      "path": "tests/skills/test_implement_launch_alias.py",
+      "sha256": "82812b8affafa62ee135debdd7b9017f2f2ebf81ead77848697c486a3d7dd51b"
+    },
+    {
+      "path": "tests/skills/test_model_alias_policy.py",
+      "sha256": "2b600fe1f507160fe05d265b02981efa1783873b8d9aef3d3c4c471febd82bc3"
+    },
+    {
+      "path": "tests/unit/test_ccsession_tiers.py",
+      "sha256": "c52325ff32a7dd79f8d3b733ca78e2815b1c9f696548055ea8411284a87c1a45"
+    }
+  ],
+  "file_count": 11
+}

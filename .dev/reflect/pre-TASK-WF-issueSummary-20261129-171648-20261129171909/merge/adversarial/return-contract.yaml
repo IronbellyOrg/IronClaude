@@ -1,0 +1,19 @@
+# sc-adversarial-protocol return contract (Mode A, skill-direct, depth standard), written 2026-11-29T18:24Z.
+# All 5 steps ran: diff analysis; debate R1 + R2 + R2.5 invariant probe (R3 n/a at standard); dual-pass scoring;
+# refactor plan with analytical review; merge-executor merge with post-merge validation PASS.
+# Limits (not contract fields):
+#   - The briefs pre-seeded the shared finding.
+#   - Every agent ran on the same model.
+#   - Identity is requested-pinned.
+#   - MEDIUM invariant warnings INV-001 and INV-004 remain; they are carried into the merged repair text.
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-922/.dev/reflect/pre-TASK-WF-issueSummary-20261129-171648-20261129171909/merge/merged-reviewer-card.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-922/.dev/reflect/pre-TASK-WF-issueSummary-20261129-171648-20261129171909/merge/adversarial"
+  status: "success"
+  base_variant: "variant-3-original (reviewer-3; opus:refactorer, requested-pinned)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

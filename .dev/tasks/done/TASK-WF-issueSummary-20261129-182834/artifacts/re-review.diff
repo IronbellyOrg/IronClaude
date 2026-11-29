@@ -1,0 +1,20 @@
+6c6
+< slug: TASK-WF-issueSummary-20261129-171648
+---
+> slug: TASK-WF-issueSummary-20261129-182834
+20c20
+< - Documentation only: no agent migration, proxy/launcher changes, model-selection/access/window/retry/reflect-default changes, new dependencies or live model evaluation. Do not modify policy-test behavior or relax its boundaries.
+---
+> - Documentation only (F1: except the golden test data named below): no agent migration, proxy/launcher changes, model-selection/access/window/retry/reflect-default changes, new dependencies or live model evaluation. Do not modify policy-test behavior or relax its boundaries.
+22c22
+< - Limit delivery changes to docs/reference/model-aliases.md, documentation text in src/superclaude/skills/ccsession-tag/MODEL-TIERS.md and the gateway note in src/superclaude/cli/review/data/review-tiers.default.json. All JSON keys/values outside that note remain byte-for-byte unchanged in parsed form. The story decision annotation is already recorded separately.
+---
+> - Limit delivery changes to docs/reference/model-aliases.md, documentation text in src/superclaude/skills/ccsession-tag/MODEL-TIERS.md and the gateway note in src/superclaude/cli/review/data/review-tiers.default.json, plus (F1) test-data regeneration of tests/review/fixtures/panel-golden-packaged-tiers.json only; runtime data and frozen fixtures stay unchanged. All JSON keys/values outside that note remain byte-for-byte unchanged in parsed form. The story decision annotation is already recorded separately.
+44c44
+< In src/superclaude/skills/ccsession-tag/MODEL-TIERS.md add a concise clarification that the launcher's default aliases request tiers using [1m] subject to owner access, that this suffix is not backend identity, and that review seats are not ccsession tiers. In src/superclaude/cli/review/data/review-tiers.default.json append the review-seat-versus-tier distinction to the gateway note only. Preserve the merged PR 935 route, evaluation invalidation and availability caveats.
+---
+> In src/superclaude/skills/ccsession-tag/MODEL-TIERS.md add a concise clarification that the launcher's default aliases request tiers using [1m] subject to owner access, that this suffix is not backend identity, and that review seats are not ccsession tiers. In src/superclaude/cli/review/data/review-tiers.default.json append the review-seat-versus-tier distinction to the gateway note only. Preserve the merged PR 935 route, evaluation invalidation and availability caveats. (F1) After the final note edit, regenerate only tests/review/fixtures/panel-golden-packaged-tiers.json; its pinned hash changes by design.
+49c49
+< - Run the targeted policy and retry-alias tests and the relevant existing alias-export cases in tests/unit/test_ccsession_tiers.py. Confirm documentation-only scope and valid relative file/heading links. Save the observed checks under ./artifacts/; do not claim a live backend probe or issue 926's shared model-tier check ran.
+---
+> - Run the targeted policy and retry-alias tests and the relevant existing alias-export cases in tests/unit/test_ccsession_tiers.py, plus (F1) tests/review/test_review_panel_reflect_profile.py, whose 3 expected hashes in the golden fixture must match the final note. Confirm documentation-only scope and valid relative file/heading links. Save the observed checks under ./artifacts/; do not claim a live backend probe or issue 926's shared model-tier check ran.
