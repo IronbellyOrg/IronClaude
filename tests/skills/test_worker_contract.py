@@ -220,6 +220,107 @@ RULE_PHRASES = {
             "| S11 unknown |",
         ],
     ),
+    "liveness-api-error-cap": (
+        "| L2 nudge |",
+        ["1 per incident, 2 per lineage; a nudge with no turn start still counts"],
+    ),
+    "liveness-api-error-routing": (
+        "| S12 API-error halt |",
+        [
+            "Terminal API error in the latest completed worker turn AND every S3 idle-at-prompt condition",
+            "API-error evidence goes through S12 first, never the generic nudge or ask",
+            "**API-error continuation** (the same L2 allowance) or L5",
+            "except an API-error incident (S12 goes to L5, not a second typed message)",
+            "under **API-error continuation** below is not a replacement retry Task",
+        ],
+    ),
+    "api-error-evidence": (
+        None,
+        [
+            "L1 must establish a terminal API error in the latest completed worker turn AND every S3 idle-at-prompt condition",
+            "including W, transcript age, no `worker_done`, an empty prompt, no running tool and no pending ask",
+            "automatic retry/backoff and silent failover have ended",
+            "no busy/thinking/streaming/in-flight request or interrupt indicator",
+            "Refresh the evidence immediately before sending",
+            "If any condition, including failover completion, is stale or unknown, use S11, send nothing and report the missing evidence through L5",
+            "never fall back to the generic S3 nudge or L3 ask on API-error text",
+            "Empty input, an old error, a proxy failure count, a retry event or elapsed silence alone is never permission to type",
+        ],
+    ),
+    "api-error-vetoes": (
+        None,
+        [
+            "Never send this message to a busy, unknown or person/permission-prompt session",
+            "a worker with a pending ask",
+            "a sleeping worker",
+            "a person-started session",
+            "a settled/replaced attempt",
+            "a blocked/frozen plan",
+            "Preserve declared silence and future retry-after/cooldown windows",
+            "probe-only observation inside a declared window never authorizes input",
+            "Exited or unknown liveness while sleeping is not permission to poke or restart",
+        ],
+    ),
+    "api-error-timing": (
+        None,
+        [
+            "Inspect eligibility at the next existing sweep after the W/S3 conditions are met",
+            "normally 10-15 minutes from last semantic progress at the minimum W, longer for declared waits",
+            "Preserve the costly-probe limit and every existing deadline",
+            "A timer never proves failover completion",
+        ],
+    ),
+    "api-error-accounting": (
+        None,
+        [
+            "This message consumes the existing L2 nudge allowance",
+            "the L2 table is the sole numeric cap authority, shared with ordinary nudges rather than an extra retry budget",
+            "Identify the incident by its terminal error event and the current Task ID, Dispatch ID and lineage",
+            "Before input, durably record that identity, evidence times, send intent and the spent allowance in run notes",
+            "if recording fails, send nothing",
+            "Recheck eligibility immediately before the actual send and veto input if it changed",
+            "After the attempt, append the receipt or an explicit unknown outcome",
+            "Interruption, uncertain receipt or no proven turn start never refunds the allowance",
+            "retain it across sweeps and coordinator resumes",
+            "If accounting cannot be recovered, send nothing and report",
+            "A new incident requires substantive resumed work followed by a distinct terminal API-error halt",
+            "a timer, another sweep, repeated error text or an uncertain receipt cannot reset it",
+            "Proxy failure counts and the CLI's automatic retry count neither spend nor reset this coordinator allowance",
+        ],
+    ),
+    "api-error-progress": (
+        None,
+        [
+            "through the existing L2 typed-send path with `--wait-submit`, once for the incident and only while eligible",
+            "Input acceptance is not recovery: observe substantive semantic progress at subsequent sweeps without interrupting resumed work",
+            "On repeated error, no progress or exhausted allowance, use L5, never a second L3 text, retry loop or L4 restart based on the API error",
+            "Report no progress by the existing 15-minute deadline after last semantic progress, or at the next sweep if it already passed",
+            "sending or receiving a receipt does not reset that clock",
+            "Report identity, evidence, allowance, send outcome and progress or uncertainty",
+        ],
+    ),
+    "api-error-boundaries": (
+        None,
+        [
+            "single contract-owned errored-state response for the in-session coordinator; a playbook points here rather than copying its rule",
+            "The read-only observer and model-free sweep never type, detect this state themselves or acquire a send verb",
+            "Retry only the interrupted request within the same live brief",
+            "verify uncertain tool effects before repeating them and do not repeat completed work",
+            "This is not a new WC-6 retry Task, does not settle an attempt and grants no restart permission",
+            "WC-6, approval/uncertain-launch protections and restart budgets remain unchanged",
+            "These observations are not a screen-text classifier or proof of real worker recovery",
+            "Actual coordinator-to-worker recovery and its waiting-period timing remain unverified by static contract tests or the isolated presentation comparison",
+        ],
+    ),
+    "api-error-message": (
+        None,
+        [
+            "[coordinator API-error recovery <incident>] Your last turn ended on an API error. "
+            "Retry the interrupted request and continue your existing brief from the first unfinished step. "
+            "Verify any uncertain tool effect before repeating it; do not restart finished steps. "
+            "If all Command: lines are done, send worker_done per WC-5.",
+        ],
+    ),
     "liveness-acks": (
         None,
         [
@@ -753,6 +854,10 @@ def _contract() -> str:
 
 
 def _check_rule(text: str, rule: str) -> None:
+    if rule.startswith("api-error-"):
+        heading = "**API-error continuation.**"
+        assert text.count(heading) == 1, "API-error rule must have one owned subsection"
+        text = text.split(heading, 1)[1].split("**The resume note.**", 1)[0]
     ident, phrases = RULE_PHRASES[rule]
     for phrase in phrases:
         assert phrase in text, f"{rule}: missing phrase {phrase!r}"
@@ -1068,6 +1173,69 @@ def _patched_copy(tmp_path, monkeypatch, text: str) -> None:
     copy = tmp_path / "WORKER-CONTRACT.md"
     copy.write_text(text, encoding="utf-8")
     monkeypatch.setattr(_THIS, "CONTRACT_PATH", copy)
+
+
+def test_api_error_check_fails_when_authoritative_cap_removed(tmp_path, monkeypatch):
+    rule = "liveness-api-error-cap"
+    cap = RULE_PHRASES[rule][1][0]
+    text = _contract()
+    _check_rule(text, rule)
+    lines = [
+        line.replace(cap, "") if line.startswith("| L2 nudge |") else line
+        for line in text.splitlines()
+    ]
+    _patched_copy(tmp_path, monkeypatch, "\n".join(lines) + "\n" + cap)
+    with pytest.raises(AssertionError):
+        _check_rule(_contract(), rule)
+
+
+@pytest.mark.parametrize(
+    ("rule", "phrase"),
+    [
+        (rule, phrase)
+        for rule, (_, phrases) in RULE_PHRASES.items()
+        if rule.startswith("api-error-")
+        for phrase in phrases
+    ],
+)
+def test_api_error_check_fails_when_individual_clause_removed(
+    rule, phrase, tmp_path, monkeypatch
+):
+    text = _contract()
+    _check_rule(text, rule)
+    head, section = text.split("**API-error continuation.**", 1)
+    body, tail = section.split("**The resume note.**", 1)
+    assert body.count(phrase) == 1
+    # An intact copy elsewhere must not mask a missing clause in the owned rule.
+    broken = (
+        head
+        + "**API-error continuation.**"
+        + body.replace(phrase, "", 1)
+        + "**The resume note.**"
+        + tail
+        + "\n"
+        + phrase
+    )
+    _patched_copy(tmp_path, monkeypatch, broken)
+    with pytest.raises(AssertionError):
+        _check_rule(_contract(), rule)
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ("Before input, durably record", "After input, durably record"),
+        ("After the attempt, append", "Before the attempt, append"),
+    ],
+)
+def test_api_error_accounting_check_rejects_reversed_order(
+    before, after, tmp_path, monkeypatch
+):
+    text = _contract()
+    _check_rule(text, "api-error-accounting")
+    _patched_copy(tmp_path, monkeypatch, text.replace(before, after))
+    with pytest.raises(AssertionError):
+        _check_rule(_contract(), "api-error-accounting")
 
 
 @pytest.mark.parametrize("rule", sorted(RULE_PHRASES))

@@ -1,0 +1,36 @@
+{
+  "scope": "Later prerequisite research, not retroactive evidence for the pinned version-1 plan review",
+  "observed_date": "2026-11-28",
+  "fixture": ".dev/issues/901/evidence/screen_probe.py",
+  "retained_output": ".dev/issues/901/evidence/attempt-8/",
+  "cli_version_observed": "2.1.332",
+  "transport": "Actual interactive CLI, separate checkout shim, localhost fake gateway and dummy credential; returned model text is scripted, not actual model inference",
+  "fixture_retry_setting": {"CLAUDE_CODE_MAX_RETRIES": "0", "production_recommendation": false},
+  "failover": {
+    "screen_evidence": ".dev/issues/901/evidence/attempt-8/failover-inflight.pty:49-53",
+    "observed_busy": ["Perambulating... (rendered with an ellipsis glyph)", "esc to interrupt"],
+    "terminal_api_error_seen": false,
+    "proxy_evidence": ".dev/issues/901/evidence/attempt-8/screen-failover-proxy.log:1-3",
+    "observation": "429 usage error switched within the same request; backup returned scripted OK without another user message",
+    "transcript": ".dev/issues/901/evidence/attempt-8/failover-5cd44e74-cbae-4b2b-8eec-6f45ab1c640c.jsonl",
+    "transcript_observation": "One user entry; api-request followed by backup assistant end_turn OK; no isApiErrorMessage terminal record"
+  },
+  "halt": {
+    "screen_evidence": ".dev/issues/901/evidence/attempt-8/halt-before.pty:53-59",
+    "observation": "Terminal API Error: 500 Scripted recoverable API halt; Resend your message to try again; final empty prompt without active interrupt indicator",
+    "transcript": ".dev/issues/901/evidence/attempt-8/halt-fd66f37f-c51e-42e8-8da7-2fbadd59f7d8.jsonl",
+    "error_record_line": 11,
+    "error_record": {"type": "assistant", "model": "<synthetic>", "stop_reason": "stop_sequence", "isApiErrorMessage": true, "apiErrorStatus": 500},
+    "continuation_observation": "One retry message in the owned fixture produced a second request and scripted assistant OK, shown at halt-after.pty:59-68 and transcript:13-17"
+  },
+  "negative_evidence": "Earlier attempts retained: first variadic MCP argument parsing; later theme, dummy-key, security-note and workspace onboarding; attempt 7 captured screens but inherited child marker disabled transcript saving; attempt 8 enabled persistence and passed screen/transcript assertions",
+  "conclusion": "A terminal error in the latest completed turn plus positive current idle evidence distinguishes this observed halt from busy silent failover. Empty input, silence, proxy counters or an old error alone do not. Unknown presentation or retry/failover completion always means no input/report; this is not a generic screen-text classifier.",
+  "limits": [
+    "No existing worker received input",
+    "No production inference recovery or coordinator-to-Orca send was exercised",
+    "Fixture did not wait the contract's W or transcript-age deadlines",
+    "Scripted OK is request resumption in the fixture, not proof of substantive worker progress",
+    "Probe retry setting was for obtaining a terminal halt, not a change to ccsession policy",
+    "Historical system/api_retry events and existing proxy tests supply ordinary automatic-retry context separately"
+  ]
+}

@@ -1,0 +1,19 @@
+95f3ddff0c5a659f61b84074025d6d7f4cde7bb3 tree=f4c1256ed540a75db3b06a458cedcc45167657fd
+
+Earlier blocking findings: none supplied.
+
+T1.AC1 met /home/coder/workspaces/worktrees/IronClaude/issue-901/src/superclaude/core/WORKER-CONTRACT.md:174. Eligibility requires the latest completed turn's terminal error, every existing idle-at-prompt condition, positive retry/failover completion evidence and an immediate pre-send refresh. Line 173 rejects historical errors, retry events, counters, empty input and silence as standalone permission.
+
+T1.AC2 met /home/coder/workspaces/worktrees/IronClaude/issue-901/src/superclaude/core/WORKER-CONTRACT.md:175. Explicit vetoes protect the listed sessions, attempts, plans and waiting windows. Line 174 routes unknown or stale failover evidence to S11 and L5 without input; line 175 prevents sleeping-worker exit evidence from authorizing a restart.
+
+T1.AC3 met /home/coder/workspaces/worktrees/IronClaude/issue-901/src/superclaude/core/WORKER-CONTRACT.md:176. Timing preserves existing W, transcript-age conditions, sweep timing, costly-probe limits and deadlines; elapsed time never establishes failover completion.
+
+T1.AC4 met /home/coder/workspaces/worktrees/IronClaude/issue-901/src/superclaude/core/WORKER-CONTRACT.md:177. The existing L2 allowance remains authoritative. Durable pre-send accounting, post-attempt receipt or unknown outcome, retention across interruptions and resumes, and substantive-work-based incident renewal are explicit. Line 178 requires L5 rather than another message or retry loop.
+
+T1.AC5 met /home/coder/workspaces/worktrees/IronClaude/issue-901/src/superclaude/core/WORKER-CONTRACT.md:182. The prescribed message matches the source message exactly. Lines 178-179 require substantive progress, verification of uncertain effects, no repeated completed work, unchanged reporting deadlines and no interruption of resumed work.
+
+T1.AC6 met /home/coder/workspaces/worktrees/IronClaude/issue-901/src/superclaude/core/WORKER-CONTRACT.md:179. Same-brief continuation grants no settlement or restart permission and preserves existing protections. Line 83 explicitly distinguishes it from a replacement Task; line 171 preserves observer/sweep read-only ownership. Lines 173 and 179 distinguish isolated presentation evidence from unverified actual worker recovery.
+
+Findings: none. Checked the task diff, current contract, source Decided block and retained prerequisite screens, transcripts and proxy log. The isolated comparison supports the presentation description without proving actual coordinator-to-worker recovery; the contract states that limitation.
+
+Tests were not rerun. No product files changed. The requested Markdown report was not written because developer instructions prohibit writing report `.md` files.

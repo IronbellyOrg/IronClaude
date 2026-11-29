@@ -1,0 +1,22 @@
+{
+  "failover": {
+    "calls": [
+      "gpt-6.1-sol",
+      "glm-5.3"
+    ],
+    "api_error_seen": false,
+    "assistant_ok_seen": true,
+    "backup_wait_seen": true,
+    "exit_before_stop": null
+  },
+  "halt": {
+    "calls": [
+      "gpt-6.1-sol",
+      "gpt-6.1-sol"
+    ],
+    "api_error_seen": true,
+    "assistant_ok_seen": true,
+    "backup_wait_seen": true,
+    "exit_before_stop": null
+  }
+}
