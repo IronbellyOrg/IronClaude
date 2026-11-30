@@ -111,6 +111,24 @@ class LabelEvent:
 
 
 @dataclass(frozen=True)
+class StatusEvent:
+    """One Project Status change of an issue (``ProjectV2ItemStatusChangedEvent``).
+
+    ``actor_id`` is 0 when the actor has no ``databaseId`` (a bot or a deleted
+    account); ``project_id`` is None when the event names no Project.
+    """
+
+    created_at: datetime
+    status: str
+    previous_status: str
+    automated: bool
+    actor_id: int
+    actor_type: str | None
+    actor_login: str | None
+    project_id: str | None
+
+
+@dataclass(frozen=True)
 class IssueSnapshot:
     """Issue state, labels and assignees from the pre-launch re-read."""
 
@@ -344,6 +362,41 @@ def advance_marker_newer(
     return any(
         m.marker and m.login == own_login and marker_time(m) > since for m in markers
     )
+
+
+IMPLEMENT_MOVER_UNAUTHORIZED = "implement_mover_unauthorized"
+"""Skip reason of a re-arm whose Status mover is not an authorized person (issue 891)."""
+
+
+def implement_mover_check(
+    events: Iterable[StatusEvent], project_id: str, approvers: Collection[int]
+) -> str | None:
+    """None when the move that re-arms an issue was an approver's, else the reason.
+
+    Only the Status changes of the configured Project count. The newest of them by
+    ``created_at`` decides (a later position in ``events`` wins a tie), and the move
+    is authorized only when it is to ``Implement``, was not automated, and its actor
+    is a ``User`` with a ``databaseId`` on the approver allow-list. No event for the
+    Project, a newest event that is not a move to Implement, a bot, a deleted actor,
+    an automated move and a non-approver all give ``implement_mover_unauthorized``.
+    """
+    newest: StatusEvent | None = None
+    for event in events:
+        if event.project_id == project_id and (
+            newest is None or event.created_at >= newest.created_at
+        ):
+            newest = event
+    if (
+        project_id
+        and newest is not None
+        and newest.status == "Implement"
+        and not newest.automated
+        and newest.actor_type == "User"
+        and newest.actor_id > 0
+        and newest.actor_id in approvers
+    ):
+        return None
+    return IMPLEMENT_MOVER_UNAUTHORIZED
 
 
 def live_item(items: Iterable[ProjectItem], project_id: str) -> ProjectItem | None:

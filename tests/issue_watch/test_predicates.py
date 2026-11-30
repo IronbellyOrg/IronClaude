@@ -21,10 +21,12 @@ from superclaude.cli.issue_watch.predicates import (
     LabelEvent,
     MarkerEvidence,
     ProjectItem,
+    StatusEvent,
     advance_marker_newer,
     approval_of,
     eligibility_order,
     format_utc,
+    implement_mover_check,
     implement_source_check,
     is_intended_owner,
     marker_in_window,
@@ -675,6 +677,100 @@ def test_advance_marker_newer_empty_and_mixed() -> None:
     assert advance_marker_newer([], OWN_LOGIN, at(5000)) is False
     mixed = [advance(login="mallory"), advance(created=1), advance(created=7000)]
     assert advance_marker_newer(mixed, OWN_LOGIN, at(5000)) is True
+
+
+# --- implement_mover_check (issue 891 follow-up) -------------------------------
+
+PROJECT = "PVT_test_project_0001"
+UNAUTHORIZED = "implement_mover_unauthorized"
+
+
+def move(
+    seconds: int = 100,
+    *,
+    status: str = "Implement",
+    automated: bool = False,
+    actor_id: int = APPROVER_ID,
+    actor_type: str | None = "User",
+    project: str | None = PROJECT,
+) -> StatusEvent:
+    """Build one ``StatusEvent`` at ``T0`` plus ``seconds``."""
+    return StatusEvent(
+        created_at=at(seconds),
+        status=status,
+        previous_status="In review",
+        automated=automated,
+        actor_id=actor_id,
+        actor_type=actor_type,
+        actor_login="alice",
+        project_id=project,
+    )
+
+
+@pytest.mark.parametrize(
+    ("events", "expected"),
+    [
+        pytest.param([move()], None, id="authorized-approver-move"),
+        pytest.param(
+            [move(actor_id=OUTSIDER_ID)], UNAUTHORIZED, id="non-approver-user"
+        ),
+        pytest.param([move(actor_id=0, actor_type="Bot")], UNAUTHORIZED, id="bot"),
+        pytest.param([move(actor_type="Bot")], UNAUTHORIZED, id="bot-type-with-an-id"),
+        pytest.param(
+            [move(actor_id=0, actor_type=None)], UNAUTHORIZED, id="deleted-actor"
+        ),
+        pytest.param([move(automated=True)], UNAUTHORIZED, id="automated-move"),
+        pytest.param([], UNAUTHORIZED, id="no-event"),
+        pytest.param([move(status="Plan")], UNAUTHORIZED, id="newest-not-implement"),
+        pytest.param(
+            [move(project="PVT_other")], UNAUTHORIZED, id="other-project-only"
+        ),
+        pytest.param([move(project=None)], UNAUTHORIZED, id="event-without-project"),
+        pytest.param(
+            [move(100), move(200, actor_id=OUTSIDER_ID)],
+            UNAUTHORIZED,
+            id="older-approved-then-newer-non-approver",
+        ),
+        pytest.param(
+            [move(200, actor_id=OUTSIDER_ID), move(100)],
+            UNAUTHORIZED,
+            id="newest-by-time-not-by-position",
+        ),
+        pytest.param(
+            [move(100, actor_id=OUTSIDER_ID), move(200)],
+            None,
+            id="older-non-approver-then-newer-approver",
+        ),
+        pytest.param(
+            [move(100, actor_id=OUTSIDER_ID), move(100)],
+            None,
+            id="tie-the-later-position-wins-approver",
+        ),
+        pytest.param(
+            [move(100), move(100, actor_id=OUTSIDER_ID)],
+            UNAUTHORIZED,
+            id="tie-the-later-position-wins-non-approver",
+        ),
+        pytest.param(
+            [move(100), move(300, project="PVT_other", actor_id=OUTSIDER_ID)],
+            None,
+            id="a-newer-event-of-another-project-is-ignored",
+        ),
+        pytest.param(
+            [move(100), move(200, status="In review"), move(300)],
+            None,
+            id="newest-is-an-approver-move-after-other-statuses",
+        ),
+    ],
+)
+def test_implement_mover_check_matrix__i891(events, expected) -> None:
+    assert implement_mover_check(events, PROJECT, frozenset({APPROVER_ID})) == expected
+
+
+def test_implement_mover_check_reason_is_an_audit_reason_and_no_project_fails_closed():
+    assert UNAUTHORIZED in REASONS
+    assert implement_mover_check([move(project="")], "", {APPROVER_ID}) == UNAUTHORIZED
+    assert implement_mover_check([move()], PROJECT, set()) == UNAUTHORIZED
 
 
 # --- eligibility_order -------------------------------------------------------

@@ -86,6 +86,7 @@ REASON_TABLE: dict[str, tuple[str, int]] = {
     "implement_source_unknown": ("skip", 0),
     "implement_source_invalid": ("skip", 0),
     "implement_coordinator_move": ("skip", 0),
+    "implement_mover_unauthorized": ("skip", 0),
     "implement_level_none": ("skip", 0),
     # Entry reasons.
     "prompt_invalid": ("entry", 7),

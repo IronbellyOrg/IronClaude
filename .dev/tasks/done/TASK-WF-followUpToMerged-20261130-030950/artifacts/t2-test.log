@@ -1,0 +1,4 @@
+$ uv run pytest tests/issue_watch/test_github.py tests/issue_watch/test_security_invariants.py -q
+..................................................................       [100%]
+
+============================= 552 passed in 1.49s ==============================

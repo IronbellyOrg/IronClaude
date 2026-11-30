@@ -2413,6 +2413,7 @@ def _trace(world) -> list[str]:
                 )
             ] = f"advance:{n}"
         names[tuple(github.argv_approval_events(n))] = f"approval:{n}"
+        names[tuple(github.argv_status_events(n))] = f"status:{n}"
         names[tuple(github.argv_edits(n))] = f"edits:{n}"
         names[tuple(github.argv_project_items(n))] = f"items:{n}"
         names[tuple(github.argv_reread(n))] = f"reread:{n}"
@@ -2439,7 +2440,7 @@ def _approval_calls(world) -> int:
     return sum(
         1
         for argv, _ in world.runner.calls
-        if argv[0] == "gh" and any("timelineItems" in a for a in argv)
+        if argv[0] == "gh" and f"query={github.APPROVAL_EVENTS_QUERY}" in argv
     )
 
 
@@ -5455,6 +5456,54 @@ def _untouched(tmp_state, seeded, before):
     return after
 
 
+def test_gh_world_serves_the_default_authorized_status_move_a_spec_list_and_a_failure__i891(
+    gh_world,
+):
+    """T4 of the 891 follow-up: the fake world's Status events read."""
+    world = _world(gh_world)
+
+    def read():
+        return github.status_events(world.runner, github.CallBudget(), 9, lambda: 10.0)
+
+    (move,) = read().value
+    assert (move.status, move.previous_status, move.automated) == (
+        "Implement",
+        "In review",
+        False,
+    )
+    assert (move.actor_id, move.actor_type, move.actor_login) == (
+        APPROVER_ID,
+        "User",
+        world.login,
+    )
+    assert move.project_id == world.config.project_id
+    assert move.created_at == CYCLE_NOW - timedelta(seconds=1)
+
+    world.update(
+        9,
+        status_events=[
+            {"status": "Plan", "actor_type": "Bot", "automated": True},
+            {"actor_type": None},
+        ],
+    )
+    bot, ghost = read().value
+    assert (bot.status, bot.actor_id, bot.actor_type, bot.automated) == (
+        "Plan",
+        0,
+        "Bot",
+        True,
+    )
+    assert (ghost.actor_id, ghost.actor_type) == (0, None)
+
+    world.update(9, status_events=[])
+    assert read().value == ()
+
+    world.fail("status_events", "timeout", n=9)
+    failed = read()
+    assert (failed.value, failed.reason) == (None, "events_unreadable")
+    assert world.runner.unexpected == []
+
+
 # -- B1, B2, B3: the launch from each source Status ---------------------------
 
 
@@ -5598,6 +5647,112 @@ def test_a_persons_move_after_an_old_advance_marker_still_launches__b4(
     res, deps = _run(tmp_path, tmp_state, world)
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
     assert _prompts(deps) == [_PROMPT]
+
+
+# -- the Status mover: only an approver's move re-arms (issue 891 follow-up) ----
+
+
+def test_an_approvers_move_re_arms_and_the_status_events_are_read_after_the_advance_marker__i891(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world)  # the default world serves an authorized approver move
+    _claimed_run(tmp_state)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _prompts(deps) == [_PROMPT]
+    assert _reads(world, 9)[:3] == ["items", "advance", "status"]
+    assert tmp_state.load().rearmed == {9: CYCLE_NOW}
+
+
+_NON_APPROVER = 4242
+_OLD = CYCLE_NOW - timedelta(minutes=2)
+
+
+@pytest.mark.parametrize(
+    "events",
+    [
+        pytest.param([{"actor_id": _NON_APPROVER}], id="non-approver-user"),
+        pytest.param([{"actor_type": "Bot"}], id="bot"),
+        pytest.param([{"actor_type": None}], id="deleted-actor"),
+        pytest.param([{"automated": True}], id="automated-move"),
+        pytest.param([{"status": "Plan"}], id="newest-event-not-implement"),
+        pytest.param([], id="no-event"),
+        pytest.param([{"project_id": "PVT_other"}], id="event-of-another-project"),
+        pytest.param(
+            [
+                {"created_at": _OLD},
+                {
+                    "actor_id": _NON_APPROVER,
+                    "created_at": CYCLE_NOW - timedelta(seconds=1),
+                },
+            ],
+            id="older-approver-move-then-newer-non-approver-move",
+        ),
+    ],
+)
+def test_a_move_not_made_by_an_approver_ends_implement_mover_unauthorized_and_leaves_the_store__i891(
+    tmp_path, tmp_state, gh_world, events
+):
+    world = _world(gh_world, status_events=events)
+    seeded = _claimed_run(tmp_state)
+    before = tmp_state.load()
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [
+        (9, "implement_mover_unauthorized")
+    ]
+    assert deps.launcher.calls == []
+    assert _reads(world, 9)[:3] == ["items", "advance", "status"]
+    _untouched(tmp_state, seeded, before)
+    assert tmp_state.load().rearmed == {}
+
+
+def test_an_unreadable_status_events_read_ends_events_unreadable_and_a_later_cycle_launches__i891(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world)
+    seeded = _claimed_run(tmp_state)
+    before = tmp_state.load()
+    world.fail("status_events", "timeout", n=9)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "events_unreadable")]
+    assert deps.launcher.calls == []
+    _untouched(tmp_state, seeded, before)
+    world.clock.advance(60)
+    res, deps = _run(tmp_path, tmp_state, world)  # the read works again
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _prompts(deps) == [_PROMPT]
+
+
+def test_a_coordinator_move_makes_no_status_events_read__i891(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world, advance_markers=[_mark(_SEEN_AT + timedelta(minutes=1))])
+    _claimed_run(tmp_state)
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "implement_coordinator_move")]
+    assert "status" not in _reads(world, 9)
+
+
+@pytest.mark.parametrize("status", ["Research", "Spec", "Plan", "Debug"])
+def test_the_other_statuses_of_a_claimed_issue_make_no_status_events_read__i891(
+    tmp_path, tmp_state, gh_world, status
+):
+    world = _world(gh_world, status=status)
+    _claimed_run(tmp_state)
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "already_dispatched")]
+    assert "status" not in _reads(world, 9)
+
+
+def test_a_first_claim_at_implement_makes_no_status_events_read__i891(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world, markers=[])
+    _fresh(tmp_state, "In review")
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _prompts(deps) == [_PROMPT]
+    assert "status" not in _reads(world, 9)
 
 
 # -- F-04, M-03, M-06: a skip or a stop before mark_pending --------------------
@@ -5814,6 +5969,34 @@ def test_a_marker_after_the_rearm_still_confirms_the_launch__pr944(
     res, _ = _run(tmp_path, tmp_state, world)
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "claimed")]
     assert _entry(tmp_state, 9).state == "claimed"
+
+
+def test_a_marker_in_the_same_second_as_the_rearm_confirms_the_launch__pr944_followup(
+    tmp_path, tmp_state, gh_world
+):
+    """The re-arm time and GitHub's stamp are both whole seconds: equal counts."""
+    pending = CYCLE_NOW - timedelta(minutes=1)
+    rearmed = pending - timedelta(seconds=10)
+    world = _world(gh_world, markers=[_mark(rearmed)])  # same second as the re-arm
+    _seed(tmp_state, 9, "launched", pending)
+    _seed_doc(tmp_state, rearmed={9: rearmed})
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "claimed")]
+    assert _entry(tmp_state, 9).state == "claimed"
+
+
+def test_a_marker_one_second_before_the_rearm_does_not_confirm_the_launch__pr944_followup(
+    tmp_path, tmp_state, gh_world
+):
+    pending = CYCLE_NOW - timedelta(minutes=1)
+    rearmed = pending - timedelta(seconds=10)
+    world = _world(gh_world, markers=[_mark(rearmed - timedelta(seconds=1))])
+    _seed(tmp_state, 9, "launched", pending)
+    _seed_doc(tmp_state, rearmed={9: rearmed})
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "already_dispatched")]
+    assert _entry(tmp_state, 9).state != "claimed"
+    assert deps.launcher.calls == []
 
 
 def test_a_launched_implement_keeps_implement_recorded(tmp_path, tmp_state, gh_world):
