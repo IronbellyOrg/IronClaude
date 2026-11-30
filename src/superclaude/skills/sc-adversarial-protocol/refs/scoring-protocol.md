@@ -105,53 +105,57 @@ Uses an additive binary rubric with mandatory evidence citation (Claim-Evidence-
 
 ### Dimensions and Criteria
 
+This is the authoritative criterion set. IDs are stable across both evaluation passes,
+reconciliation, scoring records and report tables. Other instructions reference these
+IDs rather than defining another rubric. `scripts/validate_scoring.py` reads this section.
+
 #### Completeness (5 criteria)
 
-1. Covers all explicit requirements from source input
-2. Addresses edge cases and failure scenarios
-3. Includes dependencies and prerequisites
-4. Defines success/completion criteria
-5. Specifies what is explicitly out of scope
+1. [COMP-1] Covers all explicit requirements from source input
+2. [COMP-2] Addresses edge cases and failure scenarios
+3. [COMP-3] Includes dependencies and prerequisites
+4. [COMP-4] Defines success/completion criteria
+5. [COMP-5] Specifies what is explicitly out of scope
 
 #### Correctness (5 criteria)
 
-1. No factual errors or hallucinated claims
-2. Technical approaches are feasible with stated constraints
-3. Terminology used consistently and accurately throughout
-4. No internal contradictions (cross-validated with quantitative IC metric)
-5. Claims supported by evidence or rationale within the document
+1. [CORR-1] No factual errors or hallucinated claims
+2. [CORR-2] Technical approaches are feasible with stated constraints
+3. [CORR-3] Terminology used consistently and accurately throughout
+4. [CORR-4] No internal contradictions (cross-validated with quantitative IC metric)
+5. [CORR-5] Claims supported by evidence or rationale within the document
 
 #### Structure (5 criteria)
 
-1. Logical section ordering (prerequisites before dependents)
-2. Consistent hierarchy depth (no orphaned subsections)
-3. Clear separation of concerns between sections
-4. Navigation aids present (table of contents, cross-references, or index)
-5. Follows conventions of the artifact type
+1. [STR-1] Logical section ordering (prerequisites before dependents)
+2. [STR-2] Consistent hierarchy depth (no orphaned subsections)
+3. [STR-3] Clear separation of concerns between sections
+4. [STR-4] Navigation aids present (table of contents, cross-references, or index)
+5. [STR-5] Follows conventions of the artifact type
 
 #### Clarity (5 criteria)
 
-1. Unambiguous language (no "should consider", "might", "as appropriate")
-2. Concrete rather than abstract (specific actions, not general principles)
-3. Each section has a clear purpose statement or can be summarized in one sentence
-4. Acronyms and domain terms defined on first use
-5. Actionable next steps or decision points clearly identified
+1. [CLR-1] Unambiguous language (no "should consider", "might", "as appropriate")
+2. [CLR-2] Concrete rather than abstract (specific actions, not general principles)
+3. [CLR-3] Each section has a clear purpose statement or can be summarized in one sentence
+4. [CLR-4] Acronyms and domain terms defined on first use
+5. [CLR-5] Actionable next steps or decision points clearly identified
 
 #### Risk Coverage (5 criteria)
 
-1. Identifies at least 3 risks with probability and impact assessment
-2. Provides mitigation strategy for each identified risk
-3. Addresses failure modes and recovery procedures
-4. Considers external dependencies and their failure scenarios
-5. Includes monitoring or validation mechanism for risk detection
+1. [RISK-1] Identifies at least 3 risks with probability and impact assessment
+2. [RISK-2] Provides mitigation strategy for each identified risk
+3. [RISK-3] Addresses failure modes and recovery procedures
+4. [RISK-4] Considers external dependencies and their failure scenarios
+5. [RISK-5] Includes monitoring or validation mechanism for risk detection
 
 #### Invariant & Edge Case Coverage (5 criteria)
 
-1. Addresses boundary conditions for collections (empty, single-element, maximum size)
-2. Handles state variable interactions across component boundaries
-3. Identifies guard condition gaps (missing validation, unguarded type assumptions)
-4. Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges)
-5. Considers interaction effects when features or components combine
+1. [INV-1] Addresses boundary conditions for collections (empty, single-element, maximum size)
+2. [INV-2] Handles state variable interactions across component boundaries
+3. [INV-3] Identifies guard condition gaps (missing validation, unguarded type assumptions)
+4. [INV-4] Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges)
+5. [INV-5] Considers interaction effects when features or components combine
 
 **Edge Case Floor Rule**: Variants scoring <1/5 on this dimension are ineligible as base variant. When all variants score 0/5, suspend the floor with a warning.
 
@@ -214,7 +218,66 @@ Per criterion, per variant:
 - **Both passes agree** → Use the agreed verdict
 - **Passes disagree** → Criterion is re-evaluated with explicit comparison prompt citing both passes' evidence; the re-evaluation verdict is final
 
-This eliminates systematic position bias documented in LLM-as-judge research.
+Both passes MUST contain exactly the same complete set of 30 stable criterion IDs
+from A.2 for every variant, including INV-1 through INV-5. Match by ID, not row order.
+Reconcile every disagreement, including invariant criteria, and sum only final verdicts.
+Do not average pass totals or silently omit unresolved criteria.
+
+This mitigates position bias; it does not establish factual correctness.
+
+---
+
+## A.6 Scoring Record Validation (before base selection)
+
+Write `scoring-record.json` beside `base-selection.md`. It is a complete evidence
+record, not an optional summary. Resolve this skill globally at
+`~/.claude/skills/sc-adversarial-protocol/` first, then project
+`.claude/skills/sc-adversarial-protocol/`; use the selected copy's adjacent script
+and reference together. With the available Python environment, run:
+
+```text
+uv run --no-project --no-sync python -I "<resolved-skill>/scripts/validate_scoring.py" "<artifacts-dir>/scoring-record.json"
+```
+
+Do not install dependencies to make this gate pass. If execution is unavailable,
+the record is invalid, or the command exits nonzero, STOP before selection and
+retain the diagnostic. On exit 0, save stdout as `validated-scoring.json` and render
+report verdicts, subtotals, denominator, component scores and eligibility exclusively
+from that output. Evidence truth and quantitative metric computation still need the
+existing evaluator; this validator checks structure and arithmetic, not factual merit.
+
+Record fields:
+
+- `schema`: exactly `adversarial-scoring/1`.
+- `variants`: 2-10 objects in original input order, each with a unique nonempty `id`.
+- Per variant, `pass_1` and `pass_2`: lists containing each canonical ID exactly once.
+  Every row has `id`, `claim`, `evidence` (nonempty strings) and `verdict` (`MET` or
+  `NOT MET`). A MET row needs specific evidence, never `No evidence found`.
+  Missing, duplicate or unknown IDs and partial/fractional verdicts are invalid.
+- Per variant, `reconciliation`: one row for exactly each ID where verdicts disagree;
+  empty when they all agree. Each row has the same CEV fields plus `pass_1_evidence`
+  and `pass_2_evidence`, copied exactly from those pass rows for explicit comparison.
+  Its verdict is final, including for invariant criteria. Agreed IDs cannot be
+  overwritten by reconciliation.
+- Per variant, `subtotals`: object keyed by the six exact A.2 dimension names, integer
+  counts equal to the final MET verdicts; `total_met`: their integer sum;
+  `denominator`: integer 30; `qual_score`: `total_met / 30`; `quant_score`: existing
+  quantitative layer's finite [0,1] score; `variant_score`: their 50/50 combination.
+  Score comparisons permit at most 1e-9 absolute rounding error; report enough digits
+  in JSON to meet that tolerance. Booleans are not numeric counts or scores.
+- Per variant, `eligible`: boolean true iff the final invariant subtotal is >=1,
+  or the all-zero suspension applies.
+- At record level, `floor_suspended`: boolean true iff ALL candidates' final invariant
+  subtotals are zero. When true, `floor_warning` is exactly
+  `Edge case floor suspended: no variant meets minimum coverage`; otherwise it is null.
+- `selected_base`: ID of an eligible candidate. Perform the existing ranking and
+  tiebreakers only among eligible candidates; the validator checks eligibility,
+  not the evidence-based debate tiebreaker decision.
+
+The validator re-derives final verdicts, six subtotals, totals, normalized scores and
+floor status, and rejects inconsistent reported values rather than repairing or
+accepting an incomplete record. Render the Edge Case Floor Check before selection.
+All-zero suspension never changes the denominator or turns omitted criteria into MET.
 
 ---
 
