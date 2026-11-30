@@ -1,0 +1,84 @@
+{
+  "schema": "model-tier-check/1",
+  "observed_date": "2026-11-30",
+  "owner_issue": 926,
+  "shared_issues": [915, 922, 926],
+  "single_shared_record": true,
+  "status": "recorded-with-full-suite-failure",
+  "replacement_vectors": [
+    {"old_native": "glm-5.3", "new_native": "glm-5.4", "new_picker": "claude-gw-glm-5.4[1m]", "display": "GLM 5.4", "class": "glm"},
+    {"old_native": "Qwen3.8-max", "new_native": "qwen4-max", "new_picker": "claude-gw-qwen4-max[1m]", "display": "Qwen 4 Max", "class": "qwen"}
+  ],
+  "downstream_vector_consumers": [917, 924, 10554],
+  "gateway_observations": {
+    "path": "./gateway-observations.json",
+    "sha256": "369160f47d615822d0597fb6d82eec147386f04ca53bcdb4ed01872b0e4d5378",
+    "byte_identical_to_original": true,
+    "new_pilot_per_issue": false,
+    "new_smokes_in_task_execution": 0,
+    "catalog": "Raw catalog contained exact replacement IDs; catalog membership is not provider identity or maximum-context proof.",
+    "direct_response": "One tiny native request per replacement returned HTTP 200 and the matching response model ID, without local shim inference fallback.",
+    "prior_915": "The earlier pilot sent neither replacement to the gateway. Its failed scratch-Agent discovery remains negative historical evidence; the direct requests do not repair that discovery result.",
+    "served_identity": "Response-reported only; independently verified backend/provider identity UNVERIFIED",
+    "agent_file_discovery": "UNVERIFIED",
+    "gateway_wide_new_alias_uniqueness": "UNVERIFIED",
+    "quality_scores_and_prices": "Not known yet; no predecessor measurement transferred"
+  },
+  "configuration_not_backend_maxima": {
+    "profile_context": 1000000,
+    "profile_compact_window": 1000000,
+    "picker_large_context_membership": "retained",
+    "external_predecessor_slot_windows": {"tier2": 850000, "tier2b": 900000, "tier3": 900000, "legacy_T3Model04": 850000},
+    "maximum_supported_context": "UNVERIFIED",
+    "metadata_attempts": "Catalog and detail supplied no limits; root /model/info had no matching models; /cli/model/info returned 404.",
+    "giant_context_probe_sent": false
+  },
+  "static_checks": {
+    "task1": "./t1-static-check.json",
+    "task2": "./t2-static-check.json",
+    "exact_replacement_and_version_changes_only_in_live_data": true,
+    "unrelated_ids_order_windows_slots_aliases_and_gateway_note_unchanged": true,
+    "frozen_data_goldens_and_runtime_code_unchanged": true,
+    "historical_metric_rows_preserved": 4,
+    "prior_915_922_attribution_section_byte_identical": true,
+    "retry_mirror_byte_identical_and_rung_family_rules_unchanged": true,
+    "claim_evidence_mapping": "./claim-evidence/index.json",
+    "source_snapshot_sha256": "360c5219b6e62dbd9adbfa797093d08d4f2e5d0c524845625eb2765345d1ad41"
+  },
+  "verification": {
+    "targeted_pytest": {"status": "passed", "passed": 1584, "skipped": 1, "exit_code": 0, "log": "./t1-tests.log"},
+    "full_pytest": {"status": "failed", "passed": 27565, "failed": 2, "skipped": 83, "xfailed": 2, "warnings": 9, "exit_code": 1, "classification": "unrelated-red", "cause": "Two unchanged eval-adapter tests invoke Ruff through the pytest interpreter, which cannot import the ruff module. The separate make lint command passed.", "log": "./full-pytest.log", "limits": "./full-suite-limit.json"},
+    "lint": {"status": "passed", "exit_code": 0, "architecture_warnings": 4, "log": "./lint.log"},
+    "sync_dev": {"status": "passed", "exit_code": 0, "log": "./sync-dev.log"},
+    "verify_sync": {"status": "passed", "exit_code": 0, "log": "./verify-sync.log"}
+  },
+  "policy_preserved": {
+    "named_id_not_a_pin": true,
+    "production_silent_failover_unchanged": true,
+    "evaluation_invalid_when_unserved_substituted_or_identity_unknown": true,
+    "requested_resolved_and_observed_served_ids_separate": true,
+    "one_m_suffix_is_request_convention_not_delivery_identity": true,
+    "review_seats_not_ccsession_tiers": true,
+    "exact_worker_pins_unchanged": true
+  },
+  "coder_coordination": {
+    "external_repository_changed": false,
+    "installed_defaults_changed": false,
+    "coder_issue_created_or_claimed": false,
+    "proposal": "The owner files a separate Coder issue to replace the existing native IDs, short aliases and model order together, preserving all unrelated order/windows, following issue 924 decision 10. No new slot, tier-access or routing change is proposed.",
+    "slots_to_replace": {
+      "T2Model02": "glm-5.3 -> glm-5.4",
+      "T2Model04": "Qwen3.8-max -> qwen4-max",
+      "T2bModel02": "glm-5.3 -> glm-5.4",
+      "T2bModel03": "Qwen3.8-max -> qwen4-max",
+      "T3Model01": "glm-5.3 -> glm-5.4",
+      "T3Model02": "Qwen3.8-max -> qwen4-max",
+      "legacy_T3Model04": "Qwen3.8-max -> qwen4-max (retained compatibility slot, coordinate with owner)"
+    },
+    "short_aliases": {"glm": "glm-5.3 -> glm-5.4", "qwen": "Qwen3.8-max -> qwen4-max"},
+    "model_order": "Replace only the two predecessor tokens in CCSESSION_MODEL_ORDER, without moving any other entry.",
+    "derived_consumers": "ANTHROPIC_DEFAULT_HAIKU_MODEL follows T2Model02; retry-ladder rung 1 also reads T2Model02. Confirm the same slot replacement reaches these consumers without changing their variable/family rules.",
+    "transition": "Before the external defaults change, tier aliases continue to use predecessor slots. Replacement named IDs are outside those slots: plain forwarding with no local tier fallback, with the retained 1M fallback configuration. This is not a deployed migration or verified maximum window.",
+    "release_sequence": "Coordinate the owner-filed Coder follow-up under issue 924 decision 10; this story changes only the package, does not file that issue, and leaves the later 924/10554 workflows to consume these exact vectors."
+  }
+}

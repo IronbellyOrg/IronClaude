@@ -1,0 +1,14 @@
+{
+  "purpose": "Immutable claim-stage supporting snapshots, not current implementation status",
+  "source_snapshot": "../../source.md",
+  "link_mapping_from_source_md": {
+    "analysis/analyze-ccsession-tag.md": "./artifacts/claim-evidence/analyze-ccsession-tag.md",
+    "accuracy-check.md": "./artifacts/claim-evidence/accuracy-check.md"
+  },
+  "copies": [
+    {"original": ".dev/issues/926/scout.md", "copy": "scout.md", "sha256": "fc69fbfb0be1e035ce0eee3c275f2db8ae4c081d7bb28a26cc6e0ef17adfa7d3"},
+    {"original": ".dev/issues/926/accuracy-check.md", "copy": "accuracy-check.md", "sha256": "75bc712866bc99b33d2544e0bbb5b503062362eefbbadcdf22cee02ff3fb89b8"},
+    {"original": ".dev/issues/926/analysis/analyze-ccsession-tag.md", "copy": "analyze-ccsession-tag.md", "sha256": "0bfd22e40bad8a0dff6f99cf7b09ae324f47f904aa66f4d09f8784adaa5eaef1"}
+  ],
+  "limits": "Original snapshots retain claim-time file:line references and links. Captured raw scout command-output paths are machine-local, not promised as packaged evidence. The final model-tier check and QA logs, not these snapshots, establish implementation outcomes."
+}

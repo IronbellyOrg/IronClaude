@@ -1,0 +1,7 @@
+{
+  "status": "state",
+  "state": "302fc9297ac25126e3585c62f7a8ed153199359f8ac9614072d489753f46ffc3",
+  "matches_before": true,
+  "files_list": "Identical to ./final-state-before.json; helper returned all 30 delivery entries.",
+  "method": "archive_workspace.py --print-state after independent FINAL, exit 0"
+}
