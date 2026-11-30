@@ -26,6 +26,7 @@ import yaml
 
 from .models import (
     CONTRACT_FILE,
+    END_OF_PATH,
     SHOW_CAP_REASON,
     TIME_BUDGET_REASON,
     ContractRecord,
@@ -38,6 +39,7 @@ from .models import (
     TabMapEntry,
     TranscriptTail,
     WorktreeState,
+    relative_contract_paths,
     report_folders,
 )
 
@@ -528,6 +530,23 @@ def _agent_wait(show: object | None) -> tuple[bool, object | None]:
     return False, None
 
 
+def _worker_worktree_path(show: object | None) -> str | None:
+    """The worker's worktree path from ``worker.worktreeId`` (``<id>::<absolute path>``).
+
+    ``terminal.worktreePath`` is empty once the worker's terminal has gone, so every worker
+    that already ended had no worktree and its relative contract path could not be placed
+    (issue 766). The value is only a path to join; ``_read_contracts`` still checks that the
+    resolved file lies inside an allowed root.
+    """
+    ident = _text(_get(show, "worker", "worktreeId"))
+    if ident is None or "::" not in ident:
+        return None
+    path = ident.split("::", 1)[1]
+    if not path.startswith("/") or "\x00" in path:
+        return None
+    return path
+
+
 def parse_worker_show(
     run: str, list_row: object, show: object | None
 ) -> OrcaObservation:
@@ -558,7 +577,9 @@ def parse_worker_show(
                 _get(list_row, "projection", "parent"),
             )
         ),
-        worktree_path=_text(_get(show, "terminal", "worktreePath")),
+        # An empty terminal path counts as absent: an ended worker keeps its path only in worktreeId.
+        worktree_path=_text(_get(show, "terminal", "worktreePath"))
+        or _worker_worktree_path(show),
         terminal_state=_text(
             _first(
                 _get(show, "projection", "resource", "terminalState"),
@@ -1146,10 +1167,10 @@ def _task_body(task: dict) -> str | None:
 
 # The lookbehind keeps a relative token such as ``.dev/x/return-contract.yaml`` from yielding
 # its tail ``/x/return-contract.yaml`` as a false absolute path (issue 766).
-# shortcut: a relative prose path is skipped, not resolved against the worktree; resolve it
-# only if a worker names its contract that way and nothing else (flag folders already resolve).
+# A relative path is resolved against the worktree by ``relative_contract_paths``. The file
+# name must end the token: ``return-contract.yaml.bak`` is another file.
 _CONTRACT_PATH_RE = re.compile(
-    rf"(?<![\w.~-])(/[^\s'\"`<>()]*/{re.escape(CONTRACT_FILE)})"
+    rf"(?<![\w.~-])(/[^\s'\"`<>()]*/{re.escape(CONTRACT_FILE)})(?={END_OF_PATH})"
 )
 # A quoted full path may hold spaces; it is one value, read whole before the bare scan.
 _QUOTED_CONTRACT_RE = re.compile(rf"([\"'])(/[^\"'\n]*/{re.escape(CONTRACT_FILE)})\1")
@@ -1168,6 +1189,8 @@ def _contract_candidates(obs: OrcaObservation) -> tuple[Path, ...]:
             found[match.group(1)] = None
         for folder in report_folders(text, obs.worktree_path):
             found[f"{folder}/{CONTRACT_FILE}"] = None
+        for relative in relative_contract_paths(text, obs.worktree_path):
+            found[relative] = None
     return tuple(Path(p) for p in found)
 
 

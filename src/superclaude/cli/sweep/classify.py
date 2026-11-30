@@ -32,6 +32,7 @@ from .models import (
     TabMapEntry,
     TranscriptTail,
     WorktreeState,
+    relative_contract_paths,
     report_folders,
 )
 
@@ -576,10 +577,16 @@ def _contract_for(
     texts = [t for t in (orca.task_spec_text, orca.body_text) if t]
     # A report folder named in the text (``--report-dir <folder>``) names its contract.
     folders = {f for t in texts for f in report_folders(t, orca.worktree_path)}
+    # A relative path in the brief names the same file probes read (issue 766).
+    relative = {
+        p for t in texts for p in relative_contract_paths(t, orca.worktree_path)
+    }
     named = {
         c.path: c
         for c in contracts
-        if str(c.path.parent) in folders or any(str(c.path) in t for t in texts)
+        if str(c.path.parent) in folders
+        or str(c.path) in relative
+        or any(str(c.path) in t for t in texts)
     }
     if named:
         return next(iter(named.values())) if len(named) == 1 else None

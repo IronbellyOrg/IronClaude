@@ -2382,28 +2382,94 @@ def test_quoted_contract_path_is_one_candidate_with_no_bogus_tail(text, expected
 
 
 @pytest.mark.parametrize(
-    "text",
+    "text, resolved",
     [
-        "the contract is .dev/issuecleanup/x/return-contract.yaml today",
-        "see ./reports/run/return-contract.yaml",
-        "see ../up/run/return-contract.yaml",
-        "see ~/home/run/return-contract.yaml",
-        '"rel dir/x/return-contract.yaml"',
-        "reports/run/return-contract.yaml.",
+        (
+            "the contract is .dev/issuecleanup/x/return-contract.yaml today",
+            "/w1/.dev/issuecleanup/x/return-contract.yaml",
+        ),
+        (
+            "see ./reports/run/return-contract.yaml",
+            "/w1/reports/run/return-contract.yaml",
+        ),
+        ("reports/run/return-contract.yaml.", "/w1/reports/run/return-contract.yaml"),
+        ("write 'a/b/return-contract.yaml' now", "/w1/a/b/return-contract.yaml"),
+        (
+            "see ../up/run/return-contract.yaml",
+            None,
+        ),  # a .. part never leaves the worktree
+        ("see a/../../up/return-contract.yaml", None),
+        ("see ~/home/run/return-contract.yaml", None),
+        (
+            '"rel dir/x/return-contract.yaml"',
+            None,
+        ),  # a quoted span with a space names nothing
+        ("Write return-contract.yaml with the result", None),  # no folder: not a path
+        ("see .dev/r/return-contract.yaml.bak", None),  # another file, not the contract
+        ("see .dev/r/return-contract.yaml.template now", None),
+        ("see /a/b/return-contract.yaml.bak", None),
+        ("see .dev/r/return-contract.yaml..bak", None),
+        ("see /a/b/return-contract.yaml..bak", None),
+        ("see .dev/r/return-contract.yaml../child", None),
+        (
+            "see a+b/x/return-contract.yaml",
+            None,
+        ),  # an unsupported folder name: no suffix match
+        (
+            "see .dev/r/return-contract.yaml, then stop",
+            "/w1/.dev/r/return-contract.yaml",
+        ),
+        ("see .dev/r/return-contract.yaml.", "/w1/.dev/r/return-contract.yaml"),
+        ("path=.dev/r/return-contract.yaml", "/w1/.dev/r/return-contract.yaml"),
+        (  # prose apostrophes are not a quoted span
+            "Save the worker's result to .dev/r/return-contract.yaml so it's available",
+            "/w1/.dev/r/return-contract.yaml",
+        ),
     ],
 )
-def test_relative_prose_contract_path_is_not_read_as_an_absolute_path(text):
-    # Issue 766: the tail of a relative token must not become a false absolute path,
-    # with or without a worktree to resolve it against.
-    for worktree in (None, "/w1"):
-        obs = probes.OrcaObservation(
-            run=RUN1,
-            dispatch=did(1),
-            worktree_path=worktree,
-            task_spec_text=text,
-            body_text=text,
-        )
-        assert probes._contract_candidates(obs) == ()
+def test_relative_prose_contract_path_resolves_against_the_worker_worktree(
+    text, resolved
+):
+    # Issue 766: a relative token is never read as the false absolute tail
+    # (/issuecleanup/...); it resolves against the worker's worktree, or names nothing.
+    obs = probes.OrcaObservation(
+        run=RUN1,
+        dispatch=did(1),
+        worktree_path="/w1",
+        task_spec_text=text,
+        body_text=text,
+    )
+    assert probes._contract_candidates(obs) == (
+        () if resolved is None else (Path(resolved),)
+    )
+    # With no worktree path a relative path names nothing.
+    unplaced = probes.OrcaObservation(
+        run=RUN1, dispatch=did(1), task_spec_text=text, body_text=text
+    )
+    assert probes._contract_candidates(unplaced) == ()
+
+
+def test_a_relative_worktree_path_resolves_nothing():
+    obs = probes.OrcaObservation(
+        run=RUN1,
+        dispatch=did(1),
+        worktree_path="w1",
+        task_spec_text="see .dev/x/return-contract.yaml",
+    )
+    assert probes._contract_candidates(obs) == ()
+
+
+def test_an_absolute_path_is_not_also_read_as_a_relative_one():
+    obs = probes.OrcaObservation(
+        run=RUN1,
+        dispatch=did(1),
+        worktree_path="/w1",
+        task_spec_text="write /r/x/.dev/a/return-contract.yaml and /w1/.dev/b/return-contract.yaml",
+    )
+    assert probes._contract_candidates(obs) == (
+        Path("/r/x/.dev/a/return-contract.yaml"),
+        Path("/w1/.dev/b/return-contract.yaml"),
+    )
 
 
 @pytest.mark.parametrize(
@@ -2413,7 +2479,7 @@ def test_relative_prose_contract_path_is_not_read_as_an_absolute_path(text):
         ("(/r/x/return-contract.yaml)", ("/r/x/return-contract.yaml",)),
         ("path:/r/x/return-contract.yaml,", ("/r/x/return-contract.yaml",)),
         ("/r/x/return-contract.yaml", ("/r/x/return-contract.yaml",)),
-        # a relative and an absolute path in one text: only the absolute one is a candidate
+        # a relative and an absolute path in one text, no worktree: only the absolute one
         (
             ".dev/a/return-contract.yaml and /r/b/return-contract.yaml",
             ("/r/b/return-contract.yaml",),
@@ -2430,20 +2496,177 @@ def test_absolute_contract_path_after_punctuation_is_still_a_candidate(text, exp
     assert probes._contract_candidates(obs) == tuple(Path(p) for p in expected)
 
 
-def test_relative_prose_contract_path_gives_no_outside_root_source(sweep_root):
-    # A relative token is skipped, so it adds no "outside root" source row (issue 766).
-    text = "write the result to .dev/issuecleanup/x/return-contract.yaml"
+NOW_T = datetime(2026, 11, 1, tzinfo=timezone.utc)
+
+
+def _read(sweep_root, worktree, text):
     rows = [
         probes.OrcaObservation(
-            run=RUN1, dispatch=did(1), worktree_path="/w1", task_spec_text=text
+            run=RUN1, dispatch=did(1), worktree_path=worktree, task_spec_text=text
         )
     ]
     sources: list = []
-    records = probes._read_contracts(
-        rows, (sweep_root.root,), datetime(2026, 11, 1, tzinfo=timezone.utc), sources
+    records = probes._read_contracts(rows, (sweep_root.root,), NOW_T, sources)
+    return records, sources
+
+
+def test_a_relative_contract_path_is_read_from_the_worker_worktree(sweep_root):
+    # Issue 766: the file the brief names relatively is read where the worker wrote it.
+    target = sweep_root.root / ".dev" / "reports" / "x" / "return-contract.yaml"
+    target.parent.mkdir(parents=True)
+    target.write_text(
+        'worker_contract_version: "1"\nworker_status: "succeeded"\n', encoding="utf-8"
+    )
+
+    records, sources = _read(
+        sweep_root, str(sweep_root.root), "write .dev/reports/x/return-contract.yaml"
+    )
+
+    assert [r.path for r in records] == [target]
+    assert records[0].worker_status == "succeeded"
+    assert [(s.name, s.coverage) for s in sources] == [(f"contract {did(1)}", "read")]
+
+
+def test_a_relative_contract_that_is_not_written_yet_is_not_a_source(sweep_root):
+    records, sources = _read(
+        sweep_root, str(sweep_root.root), "write .dev/reports/x/return-contract.yaml"
     )
     assert records == ()
     assert sources == []
+
+
+def test_a_relative_contract_in_a_worktree_outside_every_root_is_outside_root(
+    sweep_root, tmp_path
+):
+    # The outside-root check still applies to the resolved path (a removed or foreign worktree).
+    elsewhere = tmp_path / "elsewhere"
+    target = elsewhere / ".dev" / "x" / "return-contract.yaml"
+    target.parent.mkdir(parents=True)
+    target.write_text('worker_contract_version: "1"\n', encoding="utf-8")
+
+    records, sources = _read(
+        sweep_root, str(elsewhere), "write .dev/x/return-contract.yaml"
+    )
+
+    assert records == ()
+    assert [(s.coverage, s.unscanned) for s in sources] == [
+        ("unscanned", "outside root")
+    ]
+
+
+def test_a_relative_contract_cannot_climb_out_of_its_worktree(sweep_root, tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "return-contract.yaml").write_text(
+        'worker_contract_version: "1"\n', encoding="utf-8"
+    )
+    worktree = sweep_root.root / "wt"
+    worktree.mkdir()
+    relative_up = os.path.relpath(outside, worktree) + "/return-contract.yaml"
+
+    records, sources = _read(sweep_root, str(worktree), f"write {relative_up}")
+
+    assert records == () and sources == []  # a .. part is never taken
+
+
+def test_a_relative_contract_that_is_a_symlink_out_is_outside_root(
+    sweep_root, tmp_path
+):
+    outside = tmp_path / "o" / "return-contract.yaml"
+    outside.parent.mkdir()
+    outside.write_text('worker_contract_version: "1"\n', encoding="utf-8")
+    link = sweep_root.root / ".dev" / "r" / "return-contract.yaml"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(outside)
+
+    records, sources = _read(
+        sweep_root, str(sweep_root.root), "write .dev/r/return-contract.yaml"
+    )
+
+    assert records == ()
+    assert [(s.coverage, s.unscanned) for s in sources] == [
+        ("unscanned", "outside root")
+    ]
+
+
+def _show_with_worktree(dispatch: str, worktree: str, outcome: str = "succeeded"):
+    show = _show_result(dispatch)
+    show["worker"] = {"worktreeId": f"11111111-2222::{worktree}"}
+    show["projection"]["outcome"] = outcome
+    return show
+
+
+def test_the_worker_worktree_comes_from_the_worker_when_the_terminal_has_none():
+    # Issue 766: for a worker that already ended, terminal.worktreePath is empty and the
+    # worktree is in worker.worktreeId ("<id>::<absolute path>").
+    show = _show_with_worktree(DISPATCH, "/home/u/wt/Issuecleanup")
+    obs = probes.parse_worker_show(RUN, {"dispatchId": DISPATCH}, show)
+    assert obs.worktree_path == "/home/u/wt/Issuecleanup"
+    # The terminal value still wins when it is there.
+    show["terminal"] = {"worktreePath": "/home/u/wt/Other"}
+    assert probes.parse_worker_show(RUN, {}, show).worktree_path == "/home/u/wt/Other"
+    # An empty terminal path counts as absent.
+    show["terminal"] = {"worktreePath": ""}
+    assert (
+        probes.parse_worker_show(RUN, {}, show).worktree_path
+        == "/home/u/wt/Issuecleanup"
+    )
+
+
+@pytest.mark.parametrize(
+    "worker",
+    [
+        None,
+        {},
+        {"worktreeId": "no-separator"},
+        {"worktreeId": "id::relative/path"},
+        {"worktreeId": "id::"},
+        {"worktreeId": 5},
+        {"worktreeId": "id::/a\x00b"},
+    ],
+)
+def test_a_worker_worktree_id_without_an_absolute_path_gives_none(worker):
+    show = _show_result(DISPATCH)
+    if worker is not None:
+        show["worker"] = worker
+    assert probes.parse_worker_show(RUN, {}, show).worktree_path is None
+
+
+def test_a_finished_worker_with_a_relative_contract_reaches_finished(
+    sweep_root, patch_orca, patch_git, clock
+):
+    # The whole chain of issue 766: the brief names the contract relatively, the worker's
+    # worktree comes from worker.worktreeId, the file is read and attached, the row is finished.
+    target = sweep_root.root / ".dev" / "reports" / "x" / "return-contract.yaml"
+    target.parent.mkdir(parents=True)
+    target.write_text(
+        'worker_contract_version: "1"\nworker_status: "succeeded"\n', encoding="utf-8"
+    )
+    _stock_run(
+        patch_orca,
+        RUN1,
+        _rows([did(1)]),
+        tasks=[
+            {
+                "id": "task_0",
+                "spec": "Write .dev/reports/x/return-contract.yaml with it",
+            }
+        ],
+    )
+    patch_orca.respond(
+        ws(did(1)), _show_with_worktree(did(1), str(sweep_root.root.resolve()))
+    )
+    _stock_ps(patch_orca)
+
+    inp = _collect(sweep_root, clock)
+
+    assert [c.path for c in inp.contracts] == [target.resolve()] or [
+        c.path for c in inp.contracts
+    ] == [target]
+    result = classify_all(inp, _ctx(sweep_root.root, (RUN1,)))
+    row = next(c for c in result.rows if c.row.row_id == f"orca:{did(1)}")
+    assert row.classification.class_name == "finished"
+    assert "parsed contract" in row.classification.evidence
 
 
 def test_symlink_out_contract_is_outside_root(
