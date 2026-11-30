@@ -2421,6 +2421,9 @@ def test_quoted_contract_path_is_one_candidate_with_no_bogus_tail(text, expected
         ),
         ("see .dev/r/return-contract.yaml.", "/w1/.dev/r/return-contract.yaml"),
         ("path=.dev/r/return-contract.yaml", "/w1/.dev/r/return-contract.yaml"),
+        ("[.dev/r/return-contract.yaml](x)", "/w1/.dev/r/return-contract.yaml"),
+        ("see [`.dev/r/return-contract.yaml`]", "/w1/.dev/r/return-contract.yaml"),
+        ("see [.dev/r/return-contract.yaml.bak]", None),
         (  # prose apostrophes are not a quoted span
             "Save the worker's result to .dev/r/return-contract.yaml so it's available",
             "/w1/.dev/r/return-contract.yaml",
