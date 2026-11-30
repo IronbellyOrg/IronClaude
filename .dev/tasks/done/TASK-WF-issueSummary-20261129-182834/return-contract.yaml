@@ -1,0 +1,20 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issueSummary-20261129-171648
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 1, "medium": 0, "note": 1}
+fix_cycles: 1
+status: success
+slug: TASK-WF-issueSummary-20261129-182834
+plan_path: ./TASK-WF-issueSummary-20261129-182834.md
+source_path: ./source.md
+source_origin: .dev/issues/922/issue-summary.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-922/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-182834/artifacts/re-review.md
+unresolved: []
+review_scope: changed lines plus prior blockers; original full pre-review quality was partial
+initial_reflect_status: partial
+initial_reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-922/.dev/reflect/pre-TASK-WF-issueSummary-20261129-171648-20261129171909/REPORT.md

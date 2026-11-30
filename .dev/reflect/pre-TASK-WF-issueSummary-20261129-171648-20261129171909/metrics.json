@@ -1,0 +1,15 @@
+{
+  "metrics_schema_version": "1.0",
+  "run_id": "pre-TASK-WF-issueSummary-20261129-171648-20261129171909",
+  "skill": "sc-reflect", "skill_version": "1.9.0", "mode": "pre", "tier_reached": 2, "status": "partial",
+  "wave_durations_ms": null, "wall_clock_ms": null, "token_usage": null,
+  "measurement_limits": "Per-step times and token counts were not instrumented; unknown values are null, not fabricated zeroes.",
+  "calibration": {"calibrator_diversity": "degraded", "calibrated_confidence_initial": 0.79, "calibrated_confidence_final": 0.8633, "calibration_delta": 0.0733},
+  "ensemble": {"t2_model_class_diversity": "degraded", "t2_vendor_diversity": "single", "t2_effective_diversity": "none", "reviewer_count": 3, "executor_class_resolved": false, "executor_exclusion_degraded": true},
+  "evidence_validator": {"ran": true, "citations_total": 54, "citations_revalidated": 54, "citations_dropped": 0, "citations_dropped_extrapolated": 0, "drop_rate": 0.0, "budget_policy": "full_reread"},
+  "deviation_counts": {"authorized": 0, "necessary": 0, "drift": 0, "regression": 0, "total": 0},
+  "adversarial": {"convergence_score": 1.0, "merge_method": "adversarial", "adversarial_unavailable": false, "fallback_path": null},
+  "promotion": {"action": "not-applicable", "gate_conditions_passed": 0, "gate_conditions_total": 9, "cross_fs": false},
+  "degraded_components": ["backend-identity-unverified", "calibrator-diversity", "same-model-comparison", "calibration-not-formula-weighted"],
+  "input_drift_detected": false, "needs_human_decision": false
+}

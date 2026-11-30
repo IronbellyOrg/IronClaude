@@ -1,0 +1,1 @@
+PASS: review JSON only appends gateway.note; all other parsed data unchanged; MODEL-TIERS prior section and tier table preserved; golden differs only at its three coupled hashes; no checkout-only instruction added.

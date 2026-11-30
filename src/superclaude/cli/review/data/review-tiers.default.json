@@ -28,7 +28,7 @@
   },
   "environments": {
     "gateway": {
-      "note": "Gateway model lists are configuration, not live availability evidence. For the agent-file route, use a literal maintained picker ID in model frontmatter and Agent(subagent_type) without a model override; the exposed per-call model enum is alias-only. Fresh scratch types were undiscoverable in the issue 915 probe, so named backend delivery and no-allowed-tier downstream acceptance remain unverified. Named requests are not pins: production accepts silent tier failover. Eval scoring stops as INVALID for unserved, substituted or unknown served identity; record requested and observed served IDs separately. This note does not change panel dispatch or the headless hold.",
+      "note": "Gateway model lists are configuration, not live availability evidence. For the agent-file route, use a literal maintained picker ID in model frontmatter and Agent(subagent_type) without a model override; the exposed per-call model enum is alias-only. Fresh scratch types were undiscoverable in the issue 915 probe, so named backend delivery and no-allowed-tier downstream acceptance remain unverified. Named requests are not pins: production accepts silent tier failover. Eval scoring stops as INVALID for unserved, substituted or unknown served identity; record requested and observed served IDs separately. This note does not change panel dispatch or the headless hold. The legacy tier5a, tier5b and tier5c keys name review-seat-5a, review-seat-5b and review-seat-5c panel seats, not ccsession tiers; they do not extend the gateway-tier picker-ID authority.",
       "available": "all",
       "stand_ins": {},
       "launch": {}

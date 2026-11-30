@@ -1,0 +1,48 @@
+# Wave 4 merged verdict, written from the sc-adversarial-protocol merged output and return contract
+# (merge/merged-reviewer-card.md and merge/adversarial/return-contract.yaml). Values are copied, not invented.
+# Location note: this run's output root is <run>/merge, so this file is <run>/merge/adversarial/merged-verdict.yaml,
+# not <run>/adversarial/merged-verdict.yaml (the path Reflect's EV-1 check reads by default).
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+convergence_status: CONVERGED
+base_variant: "variant-3-original (reviewer-3; opus:refactorer, requested-pinned)"
+base_selection: "Level-1 tiebreaker (debate points 6.5 vs 3.0); highest combined score was variant-1 (0.855 vs 0.818, margin 0.037 < 0.05)"
+source_cards:
+  - .dev/reflect/pre-TASK-WF-issueSummary-20261129-171648-20261129171909/reviewer-cards/reviewer-1.md
+  - .dev/reflect/pre-TASK-WF-issueSummary-20261129-171648-20261129171909/reviewer-cards/reviewer-2.md
+  - .dev/reflect/pre-TASK-WF-issueSummary-20261129-171648-20261129171909/reviewer-cards/reviewer-3.md
+calibrated_card_confidence: {reviewer-1: 0.83, reviewer-2: 0.88, reviewer-3: 0.88}
+identity_source: requested-pinned
+backend_vendor_independence: unverified
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-922/.dev/reflect/pre-TASK-WF-issueSummary-20261129-171648-20261129171909/merge/merged-reviewer-card.md
+artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-922/.dev/reflect/pre-TASK-WF-issueSummary-20261129-171648-20261129171909/merge/adversarial
+finding_counts: {blocking: 1, label_high: 1, medium: 0, note: 1}
+merged_findings:
+  - id: F1
+    label: HIGH
+    grade: "Blocking (Decision)"
+    classification: "plan coverage gap (INF-048 PARTIAL); no deviation-taxonomy class in a pre-execution card; executed unrepaired -> Regression (deviation-taxonomy.md:79); after plan:22 and plan:49 are amended -> Authorized expansion (deviation-taxonomy.md:28, :32)"
+    summary: "Task 2 appends to environments.gateway.note (plan:44) while plan:22 limits delivery to three files and plan:49 omits tests/review/test_review_panel_reflect_profile.py::test_packaged_tiers_hash_and_resolutions_are_pinned (lines 75-89), which pins the whole-object tier hash (panel.py:490-502, :579-582) and two resolution strings embedding it (panel.py:714) against tests/review/fixtures/panel-golden-packaged-tiers.json (three tiers_sha256 values, lines 2-4). source.md:51 requires the note edit."
+    affected_action: "delivering the source.md:51 clarification while keeping existing checks green; needs plan:22 and plan:49 amended"
+    repair:
+      - "Amend plan:22 and plan:49 to permit regenerating only tests/review/fixtures/panel-golden-packaged-tiers.json as test data: set its three tiers_sha256 occurrences to the sha256_json value of the final parsed tier file; keep the file layout"
+      - "Add `uv run pytest tests/review/test_review_panel_reflect_profile.py` to Task 2's checks; regenerate and re-run after any later note edit"
+      - "Reconcile the documentation-only wording at plan:20, plan:22 and plan:49 to cover this one test-data regeneration"
+      - "Keep parsed JSON equality outside environments.gateway.note (plan:48); leave review-tiers.frozen-1.0.0.json and panel-golden-default-live7.json unchanged"
+    disclosures:
+      - "tiers_sha256 and policy_sha256 change by design (manifest.py:97-106, :432-448)"
+      - "#926 edits the same file next and must regenerate this golden again (922.md:15, :34); this test is #922's targeted check, not #926's shared check"
+    evidence_status: "inferred from code plus the T1 read-only hash recomputation (coverage-card.md:203); baseline checks pass (artifacts/baseline-dependent-tests.log:7-12); no post-edit test observed"
+  - id: F2
+    label: LOW
+    grade: Note
+    summary: "plan:22's 'byte-for-byte unchanged in parsed form' mixes byte and parsed equality; sha256_json hashes the parsed object (panel.py:579-582); wording only, no outcome change"
+unresolved_conflicts: 0
+invariant_probe: {high_unaddressed: 0, medium_unaddressed_warnings: [INV-001, INV-004], low_unaddressed: [INV-006, INV-009, INV-011]}
+limits:
+  - "All three reviewer briefs pre-seeded F1 (B-001); for F1, independent card additions are only the load range and the frozen-fixture rule"
+  - "Advocates, scorers and fault-finder all ran on the same current default model; convergence 1.0 is same-model agreement under shared framing, not independent judges"
+  - "Reviewer identities requested-pinned; backend and vendor independence unverified; calibrator_diversity degraded"
+  - "Judge identity: not named by the sc-adversarial-protocol return contract (judge_identity unknown)"
+  - "The 49-row coverage matrix was not re-audited in this comparison"

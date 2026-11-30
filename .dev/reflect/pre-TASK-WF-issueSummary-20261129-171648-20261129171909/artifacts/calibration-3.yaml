@@ -1,0 +1,12 @@
+card: reviewer-cards/reviewer-3.md
+calibrator_model_class: opus
+calibrator_diversity: degraded
+scores:
+  citation_grounding: 0.95
+  coverage_completeness: 0.80
+  deviation_classification_clarity: 0.95
+  risk_surface_coverage: 0.85
+  recommendation_actionability: 0.85
+confidence_calibrated: 0.88
+citation_defects: []
+limits: ['No tests ran; predicted failure is source-based.', 'Other review tests do not pin this note lacks a citation.', 'Every available requested class also reviewed; independence is degraded.', 'No observed backend identity.']

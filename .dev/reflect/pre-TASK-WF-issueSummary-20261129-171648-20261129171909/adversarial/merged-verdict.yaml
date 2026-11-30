@@ -1,0 +1,17 @@
+# Consumer-location projection of merge/adversarial/merged-verdict.yaml.
+# The comparison and merge were executed there; this file contains no new adjudication.
+source_verdict: ../merge/adversarial/merged-verdict.yaml
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: "variant-3-original (reviewer-3; opus:refactorer, requested-pinned)"
+calibrated_card_confidence: {reviewer-1: 0.83, reviewer-2: 0.88, reviewer-3: 0.88}
+finding_counts: {blocking: 1, label_high: 1, medium: 0, note: 1}
+unresolved_conflicts: 0
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-922/.dev/reflect/pre-TASK-WF-issueSummary-20261129-171648-20261129171909/merge/merged-reviewer-card.md
+artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-922/.dev/reflect/pre-TASK-WF-issueSummary-20261129-171648-20261129171909/merge/adversarial
+limits:
+  - Reviewer briefs pre-seeded the shared blocker.
+  - Comparison agents used the same default model; served backend/vendor independence unverified.
+  - Calibration scores were recorded but not used by the scoring formula; Reflect reports degraded partial status.
+  - No post-edit test was run during this pre-execution review.
