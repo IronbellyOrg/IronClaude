@@ -1631,6 +1631,20 @@ def collect(
     )
 
 
+WORKTREE_GONE_REASON = "worktree removed: contract gone"
+
+
+def _outside_reason(candidate: Path, obs: OrcaObservation) -> str:
+    """Why a contract path lies outside the allowed roots: its worker's worktree is gone, or it is elsewhere."""
+    if obs.worktree_path and _inside(candidate, Path(obs.worktree_path)):
+        try:
+            if not Path(obs.worktree_path).is_dir():
+                return WORKTREE_GONE_REASON
+        except OSError:
+            pass
+    return "outside root"
+
+
 def _read_contracts(
     rows: list[OrcaObservation],
     paths: tuple[Path, ...],
@@ -1647,7 +1661,7 @@ def _read_contracts(
             try:
                 if candidate not in loaded:
                     if not any(_inside(candidate, base) for base in allowed):
-                        loaded[candidate] = (None, "outside root")
+                        loaded[candidate] = (None, _outside_reason(candidate, obs))
                     elif not candidate.exists():
                         loaded[candidate] = (
                             None,

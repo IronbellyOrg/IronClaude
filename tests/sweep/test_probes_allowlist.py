@@ -2421,6 +2421,9 @@ def test_quoted_contract_path_is_one_candidate_with_no_bogus_tail(text, expected
         ),
         ("see .dev/r/return-contract.yaml.", "/w1/.dev/r/return-contract.yaml"),
         ("path=.dev/r/return-contract.yaml", "/w1/.dev/r/return-contract.yaml"),
+        ("[.dev/r/return-contract.yaml](x)", "/w1/.dev/r/return-contract.yaml"),
+        ("see [`.dev/r/return-contract.yaml`]", "/w1/.dev/r/return-contract.yaml"),
+        ("see [.dev/r/return-contract.yaml.bak]", None),
         (  # prose apostrophes are not a quoted span
             "Save the worker's result to .dev/r/return-contract.yaml so it's available",
             "/w1/.dev/r/return-contract.yaml",
@@ -2508,6 +2511,28 @@ def _read(sweep_root, worktree, text):
     sources: list = []
     records = probes._read_contracts(rows, (sweep_root.root,), NOW_T, sources)
     return records, sources
+
+
+def test_a_contract_in_a_removed_worktree_says_the_worktree_is_gone(
+    sweep_root, tmp_path
+):
+    # Issue 766: the label tells the reader the contract is lost, not that a root check failed.
+    gone = tmp_path / "removed-worktree"  # never created
+    records, sources = _read(sweep_root, str(gone), "write .dev/x/return-contract.yaml")
+    assert records == ()
+    assert [(s.coverage, s.unscanned) for s in sources] == [
+        ("unscanned", probes.WORKTREE_GONE_REASON)
+    ]
+    # An absolute path under the gone worktree gets the same label.
+    obs = probes.OrcaObservation(
+        run=RUN1,
+        dispatch=did(1),
+        worktree_path=str(gone),
+        task_spec_text=f"write {gone}/.dev/y/return-contract.yaml",
+    )
+    out: list = []
+    probes._read_contracts([obs], (sweep_root.root,), NOW_T, out)
+    assert [s.unscanned for s in out] == [probes.WORKTREE_GONE_REASON]
 
 
 def test_a_relative_contract_path_is_read_from_the_worker_worktree(sweep_root):
