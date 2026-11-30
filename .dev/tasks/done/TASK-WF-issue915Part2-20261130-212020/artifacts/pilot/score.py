@@ -27,6 +27,16 @@ SERVED = re.compile(r"RESPONSE backend served model=(\S+)")
 TIER = re.compile(r"TIER (\S+): (\S+) -> (\S+); answered status=200")
 ANSWER = re.compile(r"^Q([1-9]): (PASS|FAIL)$")
 EVIDENCE_SOURCE = "proxy log, matched by time order"
+# the pilot matrix: eight scored calls (four types x two cards) and the [1m] receipt, each exactly once
+EXPECTED_CALLS = sorted(
+    [(k, c) for k in ("issue915-probe-base", "issue915-probe-sol", "issue915-probe-terra", "issue915-probe-wonder")
+     for c in ("cardA", "cardB")] + [("issue915-probe-sol1m", "receipt")]
+)
+
+
+def matrix_complete(rows):
+    """True only when every expected (type, card) call is present exactly once and nothing else is."""
+    return sorted((r["type"], r["card"]) for r in rows) == EXPECTED_CALLS
 SCORED = {"VALID", "VALID-WEAK", "FORMAT-INVALID"}  # outcomes that carry a score
 
 
@@ -139,6 +149,9 @@ def main(pilot, run):
     md += ["", "Totals out of 18 (both cards VALID): " + ", ".join(f"{k}={v}" for k, v in totals.items())]
     (run / "results.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
+    if not matrix_complete(rows):
+        print("INCOMPLETE: the calls are not exactly the nine expected (type, card) pairs", file=sys.stderr)
+        return 1
     return 0 if all(r["outcome"].startswith("VALID") for r in rows) else 1
 
 
@@ -180,6 +193,10 @@ def selftest():
         ("FORMAT-INVALID counts 0 in total", totals_of_18([ok_row, bad_row])[sol], 9),
         ("INVALID row blocks the total", totals_of_18([ok_row, inv_row])[sol], None),
         ("one card missing blocks the total", totals_of_18([ok_row])[sol], None),
+        ("empty call list is not a complete matrix", matrix_complete([]), False),
+        ("full matrix is complete", matrix_complete([{"type": k, "card": c} for k, c in EXPECTED_CALLS]), True),
+        ("a duplicate call and a missing call is not complete",
+         matrix_complete([{"type": k, "card": c} for k, c in EXPECTED_CALLS[1:]] + [{"type": EXPECTED_CALLS[1][0], "card": EXPECTED_CALLS[1][1]}]), False),
     ]
     for name, got, want in cases:
         assert got == want, f"{name}: got {got!r}, want {want!r}"

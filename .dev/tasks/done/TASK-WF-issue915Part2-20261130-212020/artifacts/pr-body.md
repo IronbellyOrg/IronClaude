@@ -57,7 +57,7 @@ The page `docs/reference/model-aliases.md` now carries a table of what changed, 
 
 ## Checks
 
-`make lint`, `make verify-sync` (after `make sync-dev`; the ignored `.claude/` copies were stale) and `uv run pytest tests/skills/test_model_alias_policy.py tests/skills/test_implement_launch_alias.py` (146 passed). The pilot scorer's self-check has 18 cases.
+`make lint`, `make verify-sync` (after `make sync-dev`; the ignored `.claude/` copies were stale) and `uv run pytest tests/skills/test_model_alias_policy.py tests/skills/test_implement_launch_alias.py` (146 passed). The pilot scorer's self-check has 22 cases (`artifacts/t-pr960-selftest.log`; `artifacts/t1-selftest.log` is the earlier 18-case run kept as history).
 
 ## What is left of #915 (this is `Refs`, not `Fixes`)
 
