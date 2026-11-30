@@ -5785,6 +5785,37 @@ def test_a_failed_implement_launch_keeps_the_source_status_for_a_reset_retry(
     assert _prompts(deps) == [_PROMPT]
 
 
+@pytest.mark.parametrize("kind", ["spawn_error", "unknown", "launched"])
+def test_an_earlier_runs_claim_marker_does_not_confirm_a_rearmed_launch__pr944(
+    tmp_path, tmp_state, gh_world, kind
+):
+    """The five-minute skew of the pending window must not admit a pre-re-arm marker."""
+    pending = CYCLE_NOW - timedelta(minutes=1)
+    rearmed = pending - timedelta(seconds=10)
+    old_marker = pending - timedelta(minutes=2)  # inside the skew, before the re-arm
+    world = _world(gh_world, markers=[_mark(old_marker)])
+    _seed(tmp_state, 9, kind, pending)
+    _seed_doc(tmp_state, rearmed={9: rearmed})
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "already_dispatched")]
+    assert _entry(tmp_state, 9).state != "claimed"
+    assert deps.launcher.calls == []
+
+
+def test_a_marker_after_the_rearm_still_confirms_the_launch__pr944(
+    tmp_path, tmp_state, gh_world
+):
+    pending = CYCLE_NOW - timedelta(minutes=1)
+    rearmed = pending - timedelta(seconds=10)
+    new_marker = pending + timedelta(seconds=20)
+    world = _world(gh_world, markers=[_mark(new_marker)])
+    _seed(tmp_state, 9, "launched", pending)
+    _seed_doc(tmp_state, rearmed={9: rearmed})
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "claimed")]
+    assert _entry(tmp_state, 9).state == "claimed"
+
+
 def test_a_launched_implement_keeps_implement_recorded(tmp_path, tmp_state, gh_world):
     world = _world(gh_world)
     _claimed_run(tmp_state)

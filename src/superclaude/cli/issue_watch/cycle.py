@@ -914,8 +914,14 @@ class _Cycle:
         markers: object,
         pending_at: datetime | None,
         approved_at: datetime | None,
+        rearmed_at: datetime | None = None,
     ) -> bool:
-        """True when an own marker is in the window; never without a floor."""
+        """True when an own marker is in the window; never without a floor.
+
+        ``rearmed_at`` (issue 891) is the re-arm time of the issue: the five-minute
+        skew of the pending window must not admit a marker an earlier run posted
+        before the re-arm, so only a marker strictly after it can confirm.
+        """
         if pending_at is None and approved_at is None:
             return False
         return any(
@@ -925,6 +931,7 @@ class _Cycle:
                 pending_at=pending_at,
                 approved_at=approved_at,
             )
+            and (rearmed_at is None or predicates.marker_time(m) > rearmed_at)
             for m in markers  # type: ignore[attr-defined]
         )
 
@@ -1093,7 +1100,7 @@ class _Cycle:
                     d.runner, self.budget, c.n, self._tf, repo=cfg.repo
                 )
             )
-            if self._hit(markers, e.pending_at, None):
+            if self._hit(markers, e.pending_at, None, self.doc.rearmed.get(c.n)):
                 return self._claim(c, None)  # T-10
             raise _Skip("already_dispatched")
         if state == "abandoned":  # an attempts_exhausted tombstone
