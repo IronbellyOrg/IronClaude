@@ -1,0 +1,26 @@
+{
+  "id": "bc61dbd6-b276-4c27-affe-166a6f89e20d",
+  "ok": true,
+  "result": {
+    "outcome": {
+      "kind": "terminal",
+      "handle": "term_763a05c2-35d5-4d67-95a8-57a30efdccc5",
+      "paneKey": "18e24edc-8088-43f5-bb55-02ac8786bf78:92af6bea-2d38-4225-b082-2cb5d34728cc"
+    },
+    "worktreeId": "e8e07d51-c261-4936-815e-06aeceeb5bf8::/home/coder/workspaces/worktrees/IronClaude/issue-915",
+    "receipt": {
+      "mode": "terminal",
+      "preferred": "terminal",
+      "reason": "requested",
+      "detail": "Started a terminal agent, as requested."
+    },
+    "prompt": {
+      "delivery": "submit",
+      "outcome": "handed-to-terminal"
+    },
+    "operationId": "1796074852621-c4b154d2366040efafee436af0b7b4ef"
+  },
+  "_meta": {
+    "runtimeId": "fa9761ab-d1b5-4b72-a30f-03e961375537"
+  }
+}

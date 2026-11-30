@@ -18,3 +18,4 @@ ok INVALID row blocks the total
 ok one card missing blocks the total
 selftest rc=0
 All checks passed!
+# NOTE (added in the pull request 960 review): this is the earlier 18-case run of the scorer self-check. The scorer has since gained cases; the current run (22 cases, all ok, rc=0) is t-pr960-selftest.log.
