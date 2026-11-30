@@ -9,6 +9,11 @@ from pathlib import Path
 
 import pytest
 
+from tests.dev_record_guard import install_record_guard
+
+# Install before collection: test module imports must not consume old records.
+install_record_guard(Path(__file__).resolve().parents[1])
+
 # Exclude tests that require optional dependencies not in the project's declared deps.
 collect_ignore = [
     "sprint/test_property_based.py",  # requires 'hypothesis' (not a declared dependency)

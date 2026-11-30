@@ -77,12 +77,10 @@ from superclaude.cli.eval import (
 # config (no narrowed allowlist), because those are the two roots a
 # real operator actually points the harness at.
 #
-# Each fixture creates a per-test sub-directory under the canonical
-# root so concurrent test runs do not collide, and aggressively cleans
-# up at teardown so the repo (and ``/tmp``) stay tidy. Unique suffixes
-# come from :func:`uuid.uuid4` rather than ``tmp_path_factory`` so the
-# fixture writes under the *real* canonical root, not under a pytest
-# sandbox — pinning the default-config allowlist is the entire point.
+# Each fixture creates a unique runtime sub-directory. The absolute /tmp
+# default is exercised in place; the relative .dev/eval-runs default is
+# exercised from a temporary working directory, with the default config
+# unchanged. No retained checkout records are inputs to either fixture.
 
 _TMP_EVAL_RUNS_ROOT = Path("/tmp/eval-runs")
 """Canonical M1 scratch root the default :class:`EvalConfig` ships."""
@@ -113,16 +111,15 @@ def tmp_eval_runs_subdir() -> Path:
 
 
 @pytest.fixture
-def dev_eval_runs_subdir() -> Path:
-    """Per-test sub-directory under repo ``.dev/eval-runs`` for slice 1.
+def dev_eval_runs_subdir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Exercise the real relative default from a test-owned working directory.
 
-    Repo-relative path so the resolution mirrors what a real operator
-    running ``uv run pytest`` from the repo root would see — the
-    default-config allowlist contains the *relative* ``.dev/eval-runs``
-    entry and ``_resolve_prefix`` anchors it against the process CWD.
+    The default config is unchanged: ``.dev/eval-runs`` still resolves
+    against the process CWD. Pytest restores CWD after fixture teardown.
     """
 
-    sub = _DEV_EVAL_RUNS_ROOT / f"test-containment-{uuid.uuid4().hex}"
+    monkeypatch.chdir(tmp_path)
+    sub = tmp_path / _DEV_EVAL_RUNS_ROOT / f"test-containment-{uuid.uuid4().hex}"
     sub.mkdir(parents=True, exist_ok=True)
     try:
         yield sub
@@ -185,8 +182,8 @@ class TestAllowedRootsAccepted:
 
         ``.dev/eval-runs`` ships *relative* in the default allowlist
         so resolution anchors against the process CWD. This test
-        pins that property — running ``uv run pytest`` from the repo
-        root must resolve the prefix to the in-repo directory.
+        pins that property from a temporary working directory without
+        reading or writing retained checkout records.
         """
 
         config = EvalConfig()  # canonical M1 defaults — no override

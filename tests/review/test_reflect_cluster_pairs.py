@@ -16,10 +16,6 @@ _spec = importlib.util.spec_from_file_location("reflect_cluster_pairs", SCRIPT)
 cp = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(cp)
 
-ARTIFACT = (
-    ROOT
-    / ".dev/tasks/to-do/TASK-WF-implementStages0-20261111-202912/artifacts/cluster-pairs-50.csv"
-)
 SNAP = json.dumps(
     {
         "file_list": [
@@ -497,26 +493,3 @@ def test_score_skips_spreadsheet_saved_comments_and_a_bom(tmp_path, capsys):
     code, out, _ = _score(path, capsys)
     assert "confusion: TP=1 FP=0 FN=0 TN=0" in out
     assert code == 1  # one row is fewer than 50
-
-
-# --- the generated artifact --------------------------------------------------------------------
-
-
-@pytest.mark.skipif(
-    not ARTIFACT.is_file(), reason="sheet not generated in this checkout"
-)
-def test_generated_sheet_has_50_rows_and_blank_labels():
-    rows = cp.read_sheet(ARTIFACT)
-    assert len(rows) == 50
-    assert all(r["human_same_defect"] == "" for r in rows)
-    assert sum(r["cluster_v2_verdict"] == "merged" for r in rows) == 25
-    assert {r["file_relation"] for r in rows} == {"same-file", "cross-file"}
-    assert all(r["claim_a"].strip() and r["claim_b"].strip() for r in rows)
-    assert all(r["citations_a"] and r["citations_b"] for r in rows)
-    text = ARTIFACT.read_text(encoding="utf-8")
-    assert "no claim text after conversion;" not in text  # the old lookup placeholder
-    assert all(
-        not r[c].startswith("(no claim") for r in rows for c in ("claim_a", "claim_b")
-    )
-    assert "# status: COMPLETE\n" in text and "# shortfall: none\n" in text
-    assert "\n# no claim text: " in text

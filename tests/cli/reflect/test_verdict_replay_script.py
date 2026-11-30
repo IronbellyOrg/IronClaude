@@ -6,7 +6,6 @@ import importlib.util
 import json
 from pathlib import Path
 
-import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -179,12 +178,3 @@ def test_script_writes_nothing(tmp_path):
         sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*"))
         == before
     )
-
-
-@pytest.mark.skipif(
-    not any((ROOT / ".dev" / "reflect").glob("pre-*/return-contract.yaml")),
-    reason="no recorded reflect runs in this checkout",
-)
-def test_recorded_runs_replay_against_themselves(capsys):
-    assert rv.main([]) == 0
-    assert "differences: 0" in capsys.readouterr().out
