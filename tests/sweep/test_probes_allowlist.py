@@ -2513,6 +2513,28 @@ def _read(sweep_root, worktree, text):
     return records, sources
 
 
+def test_a_contract_in_a_removed_worktree_says_the_worktree_is_gone(
+    sweep_root, tmp_path
+):
+    # Issue 766: the label tells the reader the contract is lost, not that a root check failed.
+    gone = tmp_path / "removed-worktree"  # never created
+    records, sources = _read(sweep_root, str(gone), "write .dev/x/return-contract.yaml")
+    assert records == ()
+    assert [(s.coverage, s.unscanned) for s in sources] == [
+        ("unscanned", probes.WORKTREE_GONE_REASON)
+    ]
+    # An absolute path under the gone worktree gets the same label.
+    obs = probes.OrcaObservation(
+        run=RUN1,
+        dispatch=did(1),
+        worktree_path=str(gone),
+        task_spec_text=f"write {gone}/.dev/y/return-contract.yaml",
+    )
+    out: list = []
+    probes._read_contracts([obs], (sweep_root.root,), NOW_T, out)
+    assert [s.unscanned for s in out] == [probes.WORKTREE_GONE_REASON]
+
+
 def test_a_relative_contract_path_is_read_from_the_worker_worktree(sweep_root):
     # Issue 766: the file the brief names relatively is read where the worker wrote it.
     target = sweep_root.root / ".dev" / "reports" / "x" / "return-contract.yaml"
