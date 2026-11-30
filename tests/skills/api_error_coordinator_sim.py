@@ -244,6 +244,47 @@ def is_substantive(entry: dict) -> bool:
     return bool(content)
 
 
+def _is_worker_progress(entry: dict) -> bool:
+    """Real worker progress: a substantive assistant turn, or a tool result returned to it.
+
+    Not progress: the synthetic error record, a typed prompt, and the coordinator's own typed message
+    (the contract says sending or a receipt does not reset the no-progress clock).
+    """
+    if entry.get("type") == "assistant":
+        return is_substantive(entry)
+    if entry.get("type") == "user":
+        content = (entry.get("message") or {}).get("content")
+        return isinstance(content, list) and any(
+            isinstance(b, dict) and b.get("type") == "tool_result" for b in content
+        )
+    return False
+
+
+def last_progress_before(entries: list[dict], idx: int) -> datetime | None:
+    """Time of the last real worker progress before ``entries[idx]`` (the terminal error record).
+
+    W and the 15-minute report deadline run from the last semantic progress, not from the error
+    record, which can land minutes after the last real progress when the CLI retried first.
+    shortcut: the simulation has no progress token, so progress is read from the transcript only;
+    when no real progress precedes the error it falls back to the latest non-error prompt that
+    the coordinator did not type, and returns None when there is none.
+    """
+    before = [e for e in entries[:idx] if e.get("timestamp")]
+    for e in reversed(before):
+        if _is_worker_progress(e):
+            return parse_ts(e["timestamp"])
+    for e in reversed(before):
+        text = (e.get("message") or {}).get("content")
+        typed_by_coordinator = isinstance(text, str) and text.startswith("[coordinator")
+        if (
+            e.get("type") in ("user", "assistant")
+            and not is_api_error(e)
+            and not typed_by_coordinator
+        ):
+            return parse_ts(e["timestamp"])
+    return None
+
+
 def load_transcript(path: Path | str, upto_line: int | None = None) -> list[dict]:
     lines = Path(path).read_text(encoding="utf-8").splitlines()
     return [
@@ -288,8 +329,12 @@ def classify(
     if not stamps:
         return Decision("S11-unknown", False, ["no transcript timestamps"])
     last_i, last_e = semantic[-1]
-    progress = last_semantic_progress or parse_ts(last_e["timestamp"])
     incident = last_e.get("uuid") if is_api_error(last_e) else None
+    progress = (
+        last_semantic_progress
+        or (last_progress_before(entries, last_i) if incident else None)
+        or parse_ts(last_e["timestamp"])
+    )
 
     if _PERSON_PROMPT.search(screen):
         return Decision(
@@ -625,15 +670,22 @@ class Coordinator:
                     incident=inc,
                 )
             else:
-                error_ts = next(
+                idx = next(
                     (
-                        parse_ts(e["timestamp"])
-                        for e in entries
+                        i
+                        for i, e in enumerate(entries)
                         if e.get("uuid") == inc and e.get("timestamp")
                     ),
                     None,
                 )
-                if error_ts and self.clock.now - error_ts >= timedelta(
+                # the deadline runs from the last real progress, not from the error record
+                progress_ts = (
+                    last_progress_before(entries, idx)
+                    or parse_ts(entries[idx]["timestamp"])
+                    if idx is not None
+                    else None
+                )
+                if progress_ts and self.clock.now - progress_ts >= timedelta(
                     minutes=self.c.report_deadline_min
                 ):
                     self._report(

@@ -287,6 +287,103 @@ def test_less_than_w_since_semantic_progress_is_not_detected(tmp_path):
     assert not any(x.send_allowed for x in decisions) and sent == []
 
 
+# --- W and the report deadline run from the last real progress, not the error record
+
+
+def error_after_older_progress(minutes_before: float = 8) -> list[dict]:
+    """The halt transcript with real progress (a tool turn and its result) ``minutes_before`` minutes
+    before the error record: the CLI retried for minutes before the halt record was written."""
+    t = error_time() - timedelta(minutes=minutes_before)
+    work = [
+        {
+            "type": "assistant",
+            "uuid": "a-old",
+            "timestamp": t.isoformat(),
+            "message": {
+                "content": [
+                    {"type": "tool_use", "id": "t1", "name": "Bash", "input": {}}
+                ],
+                "stop_reason": "tool_use",
+            },
+        },
+        {
+            "type": "user",
+            "uuid": "u-tool",
+            "timestamp": (t + timedelta(seconds=1)).isoformat(),
+            "message": {
+                "content": [
+                    {"type": "tool_result", "tool_use_id": "t1", "content": "ok"}
+                ]
+            },
+        },
+    ]
+    return work + [e for e in halt_until_error() if e.get("type") != "user"]
+
+
+def test_detection_runs_from_the_last_real_progress_not_from_the_error_record(tmp_path):
+    """Augment finding: progress 8 min before the error means W (10 min) is met at +5, the first sweep
+    where the 5-minute transcript age is also met. Anchoring on the error record slips it to +10."""
+    c = sim.load_constants()
+    coord, sent = make(tmp_path, HALT_SCREEN, error_after_older_progress(8))
+    coord.run(c.report_deadline_min)
+    assert coord.detected_at_min == c.transcript_age_min == 5, coord.log
+    assert states(coord)[:2] == ["not-due", "S12"] and len(sent) == 1
+
+
+def test_report_deadline_runs_from_the_last_real_progress_after_the_send(tmp_path):
+    """No resumed work after the one message: the 15-minute deadline from the last real progress
+    (7 min after the error here) has passed by the next sweep, +10, not at +15 from the error record."""
+    coord, sent = make(tmp_path, HALT_SCREEN, error_after_older_progress(8))
+    coord.run(20)
+    assert coord.detected_at_min == 5 and len(sent) == 1
+    report = next(
+        r
+        for r in coord.l5_reports
+        if "no progress by the report deadline" in r["reason"]
+    )
+    assert report["at_min"] == 10, coord.log
+
+
+def test_control_without_the_progress_anchor_detection_and_report_slip(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(sim, "last_progress_before", lambda entries, idx: None)
+    coord, sent = make(tmp_path, HALT_SCREEN, error_after_older_progress(8))
+    coord.run(20)
+    assert coord.detected_at_min == 10 and len(sent) == 1  # late: after the deadline
+    report = next(
+        r
+        for r in coord.l5_reports
+        if "no progress by the report deadline" in r["reason"]
+    )
+    assert report["at_min"] == 15
+
+
+def test_typed_message_and_error_records_are_not_progress():
+    """Sending the retry message does not reset the clock (contract), and neither does an error record."""
+    t = error_time()
+    entries = error_after_older_progress(8)
+    old_progress = t - timedelta(minutes=8) + timedelta(seconds=1)
+    typed = {
+        "type": "user",
+        "uuid": "u-typed",
+        "timestamp": (t + timedelta(minutes=5)).isoformat(),
+        "message": {
+            "content": sim.load_constants().message_template.replace("<incident>", "x")
+        },
+    }
+    error_b = {
+        "type": "assistant",
+        "uuid": "err-b",
+        "isApiErrorMessage": True,
+        "timestamp": (t + timedelta(minutes=6)).isoformat(),
+        "message": {"content": [{"type": "text", "text": "API Error: 500"}]},
+    }
+    entries = entries + [typed, error_b]
+    assert sim.last_progress_before(entries, len(entries) - 1) == old_progress
+    assert sim.last_progress_before(entries, len(entries) - 2) == old_progress
+
+
 # --- the simulated run is pinned to the contract text ----------------------------
 
 # What these simulated runs were written against. If the contract changes one of them, the
@@ -468,6 +565,11 @@ def second_error_after_retry(*, with_work_between: bool) -> list[dict]:
             "type": "user",
             "uuid": "u-retry",
             "timestamp": (t + timedelta(minutes=10)).isoformat(),
+            "message": {  # the coordinator's own typed message: not worker progress
+                "content": sim.load_constants().message_template.replace(
+                    "<incident>", "err-a"
+                )
+            },
         }
     ]
     if with_work_between:
