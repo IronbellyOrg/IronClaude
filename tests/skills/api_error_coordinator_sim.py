@@ -446,6 +446,36 @@ class Coordinator:
                     n += 1
         return n
 
+    def _unresolved_before(self, inc: str, entries: list[dict]) -> bool:
+        """True when an earlier incident of this lineage was sent to and shows no substantive
+        resumed work before ``inc``'s error record: rebuilt from the run notes and the transcript,
+        so a resumed coordinator keeps the guard an uninterrupted one holds in ``_incidents``."""
+        if not self.notes_path.exists():
+            return False
+        sent_before: list[str] = []
+        progressed: set[str] = set()
+        for ln in self.notes_path.read_text(encoding="utf-8").splitlines():
+            rec = json.loads(ln)
+            if rec.get("event") == "progress":
+                progressed.add(rec.get("incident"))
+            elif (
+                rec.get("event") == "intent"
+                and rec.get("lineage") == self.lineage
+                and rec.get("incident") != inc
+            ):
+                sent_before.append(rec.get("incident"))
+        where = {e.get("uuid"): i for i, e in enumerate(entries) if e.get("uuid")}
+        for earlier in dict.fromkeys(sent_before):
+            if earlier in progressed:
+                continue
+            if earlier in where and inc in where:  # work between the two error records?
+                if any(
+                    is_substantive(e) for e in entries[where[earlier] + 1 : where[inc]]
+                ):
+                    continue
+            return True  # no proof of resumed work: stay with the report
+        return False
+
     def _report(self, reason: str, **extra: Any) -> None:
         key = (reason, extra.get("incident"))
         if key in self._reported:
@@ -494,17 +524,20 @@ class Coordinator:
         inc = dec.incident
         if inc in self._incidents:
             return dec  # the one message for this incident was already sent
-        if any(s["sent"] and not s["progress"] for s in self._incidents.values()):
-            self._report(
-                "repeated terminal API error with no substantive resumed work: no second message, no restart",
-                incident=inc,
-            )
-            return dec
         try:  # accounting that cannot be recovered means nothing is sent
+            unresolved = self._unresolved_before(inc, entries)
             spent_lineage, spent_incident = self._spent(), self._spent(inc)
         except Exception as exc:
             self._report(
                 f"allowance accounting could not be recovered ({exc}): nothing sent",
+                incident=inc,
+            )
+            return dec
+        if unresolved or any(
+            s["sent"] and not s["progress"] for s in self._incidents.values()
+        ):
+            self._report(
+                "repeated terminal API error with no substantive resumed work: no second message, no restart",
                 incident=inc,
             )
             return dec

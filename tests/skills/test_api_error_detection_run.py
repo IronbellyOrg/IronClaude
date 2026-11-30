@@ -460,6 +460,91 @@ def test_allowance_is_retained_across_a_coordinator_resume(tmp_path):
     assert any("allowance exhausted" in r["reason"] for r in resumed.l5_reports)
 
 
+def second_error_after_retry(*, with_work_between: bool) -> list[dict]:
+    """The halt transcript, the retry user entry and a second terminal error record B."""
+    t = error_time()
+    entries = halt_until_error() + [
+        {
+            "type": "user",
+            "uuid": "u-retry",
+            "timestamp": (t + timedelta(minutes=10)).isoformat(),
+        }
+    ]
+    if with_work_between:
+        entries.append(
+            {
+                "type": "assistant",
+                "uuid": "a-work",
+                "timestamp": (t + timedelta(minutes=10, seconds=1)).isoformat(),
+                "message": {
+                    "content": [{"type": "text", "text": "OK"}],
+                    "stop_reason": "end_turn",
+                },
+            }
+        )
+    entries.append(
+        {
+            "type": "assistant",
+            "uuid": "err-b",
+            "isApiErrorMessage": True,
+            "timestamp": (t + timedelta(minutes=10, seconds=2)).isoformat(),
+            "message": {
+                "content": [{"type": "text", "text": "API Error: 500"}],
+                "stop_reason": "stop_sequence",
+            },
+        }
+    )
+    return entries
+
+
+def test_resumed_coordinator_still_reports_a_second_error_without_resumed_work(
+    tmp_path,
+):
+    """Codex finding: a coordinator rebuilt on the same run notes must not send for error B."""
+    first, sent1 = make(tmp_path, HALT_SCREEN, halt_until_error())
+    first.run(10)  # incident A: one message sent, intent recorded in the run notes
+    resumed, sent2 = make(
+        tmp_path, HALT_SCREEN, second_error_after_retry(with_work_between=False)
+    )
+    decisions = resumed.run(30)  # error B becomes eligible by +25
+    assert len(sent1) == 1 and sent2 == []
+    assert any(d.state == "S12" and d.incident == "err-b" for d in decisions)
+    assert len(resumed.l5_reports) == 1
+    assert "repeated terminal API error" in resumed.l5_reports[0]["reason"]
+
+
+def test_control_without_the_resume_guard_a_resumed_coordinator_would_send_twice(
+    tmp_path, monkeypatch
+):
+    first, _ = make(tmp_path, HALT_SCREEN, halt_until_error())
+    first.run(10)
+    monkeypatch.setattr(
+        sim.Coordinator, "_unresolved_before", lambda self, inc, entries: False
+    )
+    resumed, sent2 = make(
+        tmp_path, HALT_SCREEN, second_error_after_retry(with_work_between=False)
+    )
+    resumed.run(30)
+    assert (
+        len(sent2) == 1
+    )  # the guard is what keeps a resumed coordinator at one message
+
+
+def test_resumed_coordinator_may_handle_a_new_incident_after_resumed_work(tmp_path):
+    first, _ = make(tmp_path, HALT_SCREEN, halt_until_error())
+    first.run(10)
+    resumed, sent2 = make(
+        tmp_path, HALT_SCREEN, second_error_after_retry(with_work_between=True)
+    )
+    resumed.run(
+        30
+    )  # substantive work sits between the two error records: a distinct new incident
+    assert len(sent2) == 1
+    assert not any(
+        "repeated terminal API error" in r["reason"] for r in resumed.l5_reports
+    )
+
+
 # --- negative controls: removing a veto makes a detection test fail -------------
 
 

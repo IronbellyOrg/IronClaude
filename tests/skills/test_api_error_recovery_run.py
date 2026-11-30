@@ -326,8 +326,12 @@ def test_control_skipping_the_notes_write_sends_without_a_record(tmp_path, monke
 
 
 def test_control_allowing_a_second_send_would_send_twice(tmp_path, monkeypatch):
+    # the one-message guard is two parts: the in-memory incident state and its run-notes rebuild
     monkeypatch.setattr(
         sim.Coordinator, "_observe_sent", lambda self, entries: self._incidents.clear()
+    )
+    monkeypatch.setattr(
+        sim.Coordinator, "_unresolved_before", lambda self, inc, entries: False
     )
     with session(tmp_path, "recover", statuses=(500, 500)) as s:
         s.coord.run(25, s.on_sweep)
@@ -338,12 +342,16 @@ def test_control_treating_input_acceptance_as_progress_would_send_twice(
     tmp_path, monkeypatch
 ):
     def input_accepted_is_progress(self, entries):
-        for st in (
-            self._incidents.values()
-        ):  # mutation: a typed line that was accepted counts
+        for (
+            inc,
+            st,
+        ) in self._incidents.items():  # mutation: a typed line that was accepted counts
             if st["sent"] and not st["progress"]:
                 if any(e.get("type") == "user" for e in entries[st["sent_index"] :]):
                     st["progress"] = True
+                    self._note(
+                        {"event": "progress", "incident": inc}
+                    )  # as the real one does
 
     monkeypatch.setattr(sim.Coordinator, "_observe_sent", input_accepted_is_progress)
     with session(tmp_path, "recover", statuses=(500, 500)) as s:
