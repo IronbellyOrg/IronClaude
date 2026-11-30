@@ -183,8 +183,8 @@ def test_profiles_launch_expected_models_and_windows(tmp_path: Path) -> None:
             "muse-wonder-full-1.0",
         ),
         "wonder": ("muse-wonder-1.0", "1000000", "1000000", "muse-wonder-1.0"),
-        "qwen": ("Qwen3.8-max", "1000000", "1000000", "Qwen3.8-max"),
-        "glm": ("glm-5.3", "1000000", "1000000", "glm-5.3"),
+        "qwen": ("qwen4-max", "1000000", "1000000", "qwen4-max"),
+        "glm": ("glm-5.4", "1000000", "1000000", "glm-5.4"),
     }
     for profile, wanted in expected.items():
         result = _profile_result(tmp_path, profile, shim=profile != "claude")
@@ -1073,6 +1073,7 @@ def test_shim_curates_models_and_preserves_wire_aliases() -> None:
             {"id": "kimi-k2.8-code"},
             {"id": "glm-5.2"},
             {"id": "glm-5.3"},
+            {"id": "glm-5.4"},
             {"id": "claude-opus-5"},
             {"id": "claude-opus-5-5"},
             {"id": "claude-fable-5-1"},
@@ -1091,6 +1092,7 @@ def test_shim_curates_models_and_preserves_wire_aliases() -> None:
             {"id": "muse-wonder-full-1.0-contributor"},
             {"id": "Qwen/Qwen3-Max"},
             {"id": "Qwen3.8-max"},
+            {"id": "qwen4-max"},
             {"id": "gpt-image-2.5-sunburst"},
             {"id": "gpt-5.5"},
         ]
@@ -1111,14 +1113,16 @@ def test_shim_curates_models_and_preserves_wire_aliases() -> None:
         "claude-gw-muse-wonder-1.0[1m]",
         "claude-gw-muse-spark-1.3[1m]",
         "claude-fable-5-1[1m]",
-        "claude-gw-qwen3.8-max[1m]",
-        "claude-gw-glm-5.3[1m]",
+        "claude-gw-qwen4-max[1m]",
+        "claude-gw-glm-5.4[1m]",
         "claude-gw-gpt-image-2.5-sunburst",
         "claude-gw-gpt-image-2.5",
         "claude-gw-gpt-image-2.5-flare",
         "claude-gw-grok-imagine-image-2.0",
     ]
     for hidden in (
+        "claude-gw-qwen3.8-max[1m]",
+        "claude-gw-glm-5.3[1m]",
         "claude-gw-gpt-6-sol[1m]",
         "claude-gw-gpt-5.6-sol[1m]",
         "claude-gw-gpt-5.6-luna[1m]",
@@ -1146,6 +1150,10 @@ def test_shim_curates_models_and_preserves_wire_aliases() -> None:
     assert aliases["claude-gw-gpt-6-luna"] == "gpt-6-luna"
     assert aliases["claude-gw-gpt-5.6-sol"] == "gpt-5.6-sol"
     assert aliases["claude-gw-muse-spark-1.3"] == "muse-spark-1.3"
+    assert aliases["claude-gw-glm-5.4"] == "glm-5.4"
+    assert aliases["claude-gw-qwen4-max"] == "qwen4-max"
+    assert aliases["claude-gw-glm-5.3"] == "glm-5.3"
+    assert aliases["claude-gw-qwen3.8-max"] == "Qwen3.8-max"
     assert not any(alias.endswith("[1m]") for alias in aliases)
 
 

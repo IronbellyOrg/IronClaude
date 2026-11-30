@@ -316,6 +316,18 @@ def test_load_prefers_numerically_newer_copy(tmp_path: Path, monkeypatch) -> Non
     bundled = json.loads(models.BUNDLED.read_text())
     cache = Path(os.environ["XDG_CACHE_HOME"]) / "ccsession"
     cache.mkdir(parents=True)
+    predecessor = json.loads(
+        json.dumps(bundled)
+        .replace("glm-5.4", "glm-5.3")
+        .replace("qwen4-max", "Qwen3.8-max")
+    )
+    predecessor["version"] = "2026-11-11.1"
+    assert models.validate(predecessor) == ""
+    (cache / "models.json").write_text(json.dumps(predecessor))
+    active, source = models.load()
+    assert source == "bundled" and active == bundled
+    assert active["profiles"]["glm"]["model"] == "glm-5.4"
+    assert active["profiles"]["qwen"]["model"] == "qwen4-max"
     newer = dict(bundled, version=bundled["version"].split(".")[0] + ".10")
     (cache / "models.json").write_text(json.dumps(newer))
     monkeypatch.setattr(models, "BUNDLED", tmp_path / "bundled.json")
@@ -3530,7 +3542,7 @@ def test_shim_lists_each_model_by_provider_for_role_holders(shim) -> None:
         "Muse Spark 1.3",
         "GLM 5.3",
         "Grok 4.7",
-        "Qwen 3.8 Max",
+        "Qwen3.8 Max",  # Retired override; synthetic old-ID env uses pretty().
     ]
     assert listing[3]["display_name"].startswith("Tier 2: ")
     assert _ask(base, "claude-gw-tier1a")[0] == 200

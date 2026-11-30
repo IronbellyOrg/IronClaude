@@ -1,0 +1,33 @@
+{
+  "observed_date": "2026-11-30",
+  "issues": [915, 922, 926],
+  "collection": "Direct gateway requests by the main session; no shim inference fallback; credentials and hostnames omitted",
+  "catalog": {
+    "endpoint": "/cli/v1/models",
+    "http_status": 200,
+    "model_count": 89,
+    "verified_ids": ["glm-5.4", "qwen4-max"],
+    "replaced_ids": ["glm-5.3", "Qwen3.8-max"],
+    "local_curated_catalog": "Still lists old IDs; raw upstream was obtained from verified local shim health",
+    "include_metadata_query": "HTTP 200; only created, id, object and owned_by fields for both new models"
+  },
+  "smokes": [
+    {"requested_native_id": "glm-5.4", "endpoint": "/cli/v1/messages", "max_tokens": 32, "prompt": "Reply with OK only.", "http_status": 200, "observed_response_model": "glm-5.4", "response_type": "message", "stop_reason": "end_turn", "usage": {"input_tokens": 17, "output_tokens": 3}, "content_types": ["text"]},
+    {"requested_native_id": "qwen4-max", "endpoint": "/cli/v1/messages", "max_tokens": 32, "prompt": "Reply with OK only.", "http_status": 200, "observed_response_model": "qwen4-max", "response_type": "message", "stop_reason": "end_turn", "usage": {"input_tokens": 27, "output_tokens": 17}, "content_types": ["thinking", "text"]}
+  ],
+  "context_metadata": {
+    "status": "UNVERIFIED",
+    "attempts": [
+      {"endpoint": "/model/info", "http_status": 200, "model_count": 19, "matching_models": 0},
+      {"endpoint": "/cli/model/info", "http_status": 404},
+      {"endpoint": "/cli/v1/models/glm-5.4", "http_status": 200, "keys": ["created", "id", "object", "owned_by"]},
+      {"endpoint": "/cli/v1/models/qwen4-max", "http_status": 200, "keys": ["created", "id", "object", "owned_by"]}
+    ],
+    "decision": "Retain existing configured profile/picker windows and external tier windows; no claim that a tiny smoke verifies a maximum context size",
+    "existing_profile_context_and_compact_window": 1000000,
+    "existing_external_named_model_slot_windows": {"tier2": 850000, "tier2b": 900000, "tier3": 900000},
+    "coder_defaults_changed": false,
+    "prior_915_pilot": ".dev/tasks/done/TASK-WF-issueSummary-20261129-023956/artifacts/t3-pilot.md",
+    "prior_915_smokes": "Neither new model was sent to the gateway in that pilot; reuse this single combined observation record instead of claiming a prior success"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "status": "pass",
+  "issues": [
+    915,
+    922,
+    926
+  ],
+  "exact_old_ids": [
+    "glm-5.3",
+    "Qwen3.8-max"
+  ],
+  "exact_new_ids": [
+    "glm-5.4",
+    "qwen4-max"
+  ],
+  "data_only_exact_replacement_and_version_bumps": true,
+  "unrelated_order_windows_slots_notes_unchanged": true,
+  "frozen_and_runtime_sha256": {
+    "tests/review/fixtures/review-tiers.frozen-1.0.0.json": "05775cbb8eb59decf1356dbe80ff867204619a4e2ab2733bd37d6cdbd7a8462e",
+    "tests/review/fixtures/panel-golden-default-live7.json": "b2f1e547eebf5150b00f0b42e91966749e96fdb1727c3f879e328fb46dbaa2b1",
+    "src/superclaude/skills/ccsession-tag/models.py": "c74c4e2f643dab99050ce4ab42b008c6b4ac6b28be3323192e8ae30fe50db026",
+    "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py": "e5f144ae104a27b7a1661805a725b2252e0194f18943f656097d4b8b046c8532"
+  },
+  "observation_sha256": "369160f47d615822d0597fb6d82eec147386f04ca53bcdb4ed01872b0e4d5378"
+}

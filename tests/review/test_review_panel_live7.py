@@ -80,7 +80,7 @@ def _placeholder_tier2b(tiers):
 def test_packaged_tier2b_has_the_owner_supplied_models_in_order(tiers):
     assert tiers["aliases"]["tier2b"] == {
         "alias": "claude-gw-tier2b[1m]",
-        "models": ["gpt-6.1-terra", "glm-5.3", "Qwen3.8-max", "muse-wonder-1.0"],
+        "models": ["gpt-6.1-terra", "glm-5.4", "qwen4-max", "muse-wonder-1.0"],
     }
     assert all(m in tiers["names"] for m in tiers["aliases"]["tier2b"]["models"])
 
@@ -92,12 +92,45 @@ CCSESSION_MODELS = (
 
 
 def _assert_tiers_match_ccsession_slots(tiers):
-    slots = json.loads(CCSESSION_MODELS.read_text(encoding="utf-8"))["tiers"]
-    for tier in ("tier2b", "tier3", "tier4"):
-        listed = tiers["aliases"][tier]["models"]
-        assert len(listed) == len(slots[tier]["models_env"]), tier
-    assert tiers["aliases"]["tier2b"]["models"][0] == "gpt-6.1-terra"
-    assert tiers["aliases"]["tier3"]["models"][0] == "glm-5.3"
+    data = json.loads(CCSESSION_MODELS.read_text(encoding="utf-8"))
+    slots = data["tiers"]
+    expected = {
+        "tier2": [
+            "gpt-6.1-sol",
+            "glm-5.4",
+            "grok-4.7",
+            "qwen4-max",
+            "muse-wonder-1.0",
+            "muse-spark-1.3",
+        ],
+        "tier2b": ["gpt-6.1-terra", "glm-5.4", "qwen4-max", "muse-wonder-1.0"],
+        "tier3": ["glm-5.4", "qwen4-max"],
+        "tier4": ["gpt-6-luna", "claude-haiku-5-5", "grok-4.7"],
+    }
+    for tier, models in expected.items():
+        assert tiers["aliases"][tier]["models"] == models
+        assert len(models) == len(slots[tier]["models_env"]), tier
+    for profile, native, label in (
+        ("glm", "glm-5.4", "GLM 5.4"),
+        ("qwen", "qwen4-max", "Qwen 4 Max"),
+    ):
+        assert data["profiles"][profile]["model"] == native
+        assert data["profiles"][profile]["label"] == f"{label} and 1M context"
+        assert data["profiles"][profile]["context"] == 1000000
+        assert data["profiles"][profile]["compact_window"] == 1000000
+        assert native in data["picker"]["one_million_context"]
+        assert (
+            data["picker"]["display_overrides"][native]
+            == tiers["names"][native]
+            == label
+        )
+        assert tiers["classes"][native] == profile
+    assert data["picker"]["show"][10:12] == ["qwen4-max", "glm-5.4"]
+    assert data["picker"]["display_overrides"]["Qwen/Qwen3-Max"] == "Qwen3 Max"
+    assert data["picker"]["display_overrides"]["glm-5.2"] == "GLM 5.2"
+    for old in ("glm-5.3", "Qwen3.8-max"):
+        assert old not in json.dumps(data)
+        assert old not in json.dumps(tiers)
 
 
 def test_review_tier_lists_match_the_ccsession_slot_counts(tiers):
@@ -123,7 +156,7 @@ def test_gateway_resolves_all_seven_with_the_packaged_tier2b(tiers, live7):
         tiers["aliases"]["tier4"]["models"]
     )
     assert got["t3-1"]["model"] != got["t3-2"]["model"]
-    assert {got["t3-1"]["model"], got["t3-2"]["model"]} == {"glm-5.3", "Qwen3.8-max"}
+    assert {got["t3-1"]["model"], got["t3-2"]["model"]} == {"glm-5.4", "qwen4-max"}
     assert all(not r["stand_in"] for r in out["reviewers"])
 
 
@@ -154,7 +187,7 @@ def test_placeholder_tier_rules(tiers):
     assert errs(lambda t: None) == []
     assert any(
         "placeholder tier must have an empty models list" in e
-        for e in errs(lambda t: t["aliases"]["tier2b"].update(models=["glm-5.3"]))
+        for e in errs(lambda t: t["aliases"]["tier2b"].update(models=["glm-5.4"]))
     )
     assert any(
         "placeholder must be a boolean" in e

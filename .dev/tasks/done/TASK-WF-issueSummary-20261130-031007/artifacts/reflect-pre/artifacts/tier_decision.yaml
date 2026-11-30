@@ -1,0 +1,23 @@
+selected_tier: 2
+fired_rule_number: 5
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 6
+per_signal_breakdown:
+  scope_size: 0
+  task_count: 0
+  blast_radius: 2
+  spec_density: 2
+  ambiguity_signals: 2
+escalation_reason: "Parsed-sparse table-wide guard fires; S_dev_density 0.5745 > 0.20 and calibrated confidence 0.68 < 0.85 independently require escalation. Semantic constraints carry many mechanically unmapped rows."
+S_scope: 2
+S_domains: 3
+S_dev_density: 0.5745
+confidence_calibrated: 0.68
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null
+executor_class_source: unknown
+executor_class_resolved: false
+reviewer_model_classes: [sonnet, haiku, opus]
+identity_source: requested-pinned

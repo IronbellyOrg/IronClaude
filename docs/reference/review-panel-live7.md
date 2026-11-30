@@ -47,9 +47,17 @@ Pooled over both batches the extra Haiku reviewers add about 3 fixed defects per
 
 ## `tier2b`
 
-`tier2b` is declared in `review-tiers.default.json` with the gateway alias `claude-gw-tier2b[1m]` and, in failover order, `gpt-6.1-terra`, `glm-5.3`, `Qwen3.8-max`, `muse-wonder-1.0` (list supplied by the owner on 2026-11-11). `anthropic-only` still resolves it to the Haiku stand-in.
+`tier2b` is declared in `review-tiers.default.json` with the gateway alias `claude-gw-tier2b[1m]` and, in packaged order, `gpt-6.1-terra`, `glm-5.4`, `qwen4-max`, `muse-wonder-1.0`. The owner-supplied 2026-11-11 list used `glm-5.3` and `Qwen3.8-max`; issue 926 replaces them in place on 2026-11-30, not as a new measurement of the historical experiment. `anthropic-only` still resolves it to the Haiku stand-in.
 
-Tier 3 is now only GLM 5.3 and Qwen 3.8 Max, and Tier 4 is GPT-6 Luna, Claude Haiku 5.5 and Grok 4.7 (issue 488 layout). `tier2b` adds Terra and Muse Wonder 1.0 beyond what `t3` can draw; with `distinct_across_slots` the draws still differ where the pools allow. Whether the slot earns its place is a question for the live evals.
+Packaged Tier 3 is GLM 5.4 and Qwen 4 Max, and Tier 4 remains GPT-6 Luna, Claude Haiku 5.5 and Grok 4.7 (issue 488 layout, with issue 926's in-place GLM/Qwen replacements). `tier2b` adds Terra and Muse Wonder 1.0 beyond what `t3` can draw; with `distinct_across_slots` the draws still differ where the pools allow. Whether the slot earns its place is a question for the live evals.
+
+Packaged membership is not a deployed Coder change. Defaults inspected on 2026-11-30 still name
+the old pair; the owner-filed follow-up must update slots, short aliases and model order together
+without changing unrelated order/windows (issue 924 decision 10). Profile/picker 1M and external
+slot 850K (Tier 2) / 900K (Tiers 2b/3) remain configuration, not verified replacement maxima.
+Gateway metadata supplied no maximum limits. Tiny direct HTTP 200 responses reported the new IDs;
+agent-file discovery, independent backend identity and quality remain unverified. The one issue
+915/922/926 check is owned by issue 926; these observations do not rerun or relabel the old experiments.
 
 No LiteLLM gateway entry is needed: the `claude-gw-*` aliases are built in the workspace by the ccsession shim (`local-gateway-alias-proxy.py`) from `ccsession-models.json` on master and the workspace's `T<N>Model0M` env slots. This change adds Tier 2b to `MODEL-TIERS.md` and `ccsession-models.json`; the workspace needs the Coder central defaults that carry the Tier 2b slots (20261110-1 or later), and the gateway must serve the real model ids listed above.
 
