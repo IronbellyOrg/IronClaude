@@ -1,6 +1,6 @@
 """Tests for the audit log: reason table pin, line builders, writer, rotation.
 
-The 64 reason names and the (kind, exit) table below are literal copies of the
+The 65 reason names and the (kind, exit) table below are literal copies of the
 closed reason table (spec lines 330-358 plus the five proposals DF-02, DF-03,
 DF-22 and DF-57, and the two Gate C proposals ``cycle_complete`` (exit 0) and
 ``cycle_crashed`` (exit 1), fix findings C-2 and C-3). They are never imported
@@ -35,7 +35,7 @@ from .conftest import FakeClock
 MIB = 1024 * 1024
 ROTATE_AT = 5 * MIB
 
-# The 64 reason names, in the order of the reason table.
+# The 65 reason names, in the order of the reason table.
 EXPECTED_NAMES = [
     "config_invalid",
     "approvers_invalid",
@@ -85,6 +85,7 @@ EXPECTED_NAMES = [
     "implement_source_unknown",
     "implement_source_invalid",
     "implement_coordinator_move",
+    "implement_mover_unauthorized",
     "implement_level_none",
     "prompt_invalid",
     "revalidation_transient",
@@ -153,6 +154,7 @@ EXPECTED_TABLE = {
     "implement_source_unknown": ("skip", 0),
     "implement_source_invalid": ("skip", 0),
     "implement_coordinator_move": ("skip", 0),
+    "implement_mover_unauthorized": ("skip", 0),
     "implement_level_none": ("skip", 0),
     "prompt_invalid": ("entry", 7),
     "revalidation_transient": ("entry", 7),
@@ -221,12 +223,12 @@ def names_in(directory) -> list[str]:
 # ---------------------------------------------------------------- reason table
 
 
-def test_reasons_pin_64_names__ac14_fr020_nfr006():
-    assert len(EXPECTED_NAMES) == 64
-    assert len(set(EXPECTED_NAMES)) == 64
+def test_reasons_pin_65_names__ac14_fr020_nfr006():
+    assert len(EXPECTED_NAMES) == 65
+    assert len(set(EXPECTED_NAMES)) == 65
     assert isinstance(REASONS, frozenset)
     assert REASONS == frozenset(EXPECTED_NAMES)
-    assert len(REASON_TABLE) == 64
+    assert len(REASON_TABLE) == 65
     assert list(REASON_TABLE) == EXPECTED_NAMES
 
 

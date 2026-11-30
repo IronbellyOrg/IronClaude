@@ -1,0 +1,5 @@
+$ uv run pytest tests/issue_watch tests/issue_pipeline -q
+tests/issue_pipeline/test_stage_status.py .............................. [ 99%]
+....                                                                     [100%]
+
+============================ 3803 passed in 22.74s =============================

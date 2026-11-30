@@ -27,6 +27,7 @@ from superclaude.cli.issue_watch.predicates import (
     Login,
     MarkerEvidence,
     ProjectItem,
+    StatusEvent,
     advance_marker_newer,
     approval_of,
 )
@@ -301,6 +302,7 @@ def _every_argv_for(repo: str) -> dict[str, list[str]]:
         "edits": github.argv_edits(42, None, repo),
         "project_items": github.argv_project_items(42, None, repo),
         "approval_events": github.argv_approval_events(42, None, repo),
+        "status_events": github.argv_status_events(42, None, repo),
         "reread": github.argv_reread(42, repo),
     }
 
@@ -310,7 +312,7 @@ def test_every_argv_carries_the_passed_repo_and_not_the_default() -> None:
     for kind, argv in _every_argv_for(OTHER).items():
         joined = "\n".join(argv)
         assert "IronbellyOrg" not in joined and "IronClaude" not in joined, kind
-        if kind in ("edits", "project_items", "approval_events"):
+        if kind in ("edits", "project_items", "approval_events", "status_events"):
             assert f"owner={owner}" in argv and f"name={name}" in argv, kind
         else:
             assert OTHER in joined, kind
@@ -335,6 +337,7 @@ def test_a_repo_that_is_not_owner_slash_name_is_refused_before_any_call(
         lambda: github.argv_edits(42, None, bad),
         lambda: github.argv_project_items(42, None, bad),
         lambda: github.argv_approval_events(42, None, bad),
+        lambda: github.argv_status_events(42, None, bad),
         lambda: github.argv_reread(42, bad),
     ):
         with pytest.raises(ValueError):
@@ -1746,6 +1749,143 @@ def test_approval_events_read_the_recorded_shape_fixture__r35(fake_runner):
     runner = fake_runner({argv: ok(payload, argv)})
     got = github.approval_events(runner, github.CallBudget(), 42, timeout)
     assert [(e.event, e.actor_id) for e in got.value] == [("labeled", 7361222)]
+
+
+# --- G9: the Project Status change events (issue 891) --------------------------
+
+
+def status_node(**over: object) -> dict:
+    """One G9 node; the shape was read from a live issue on 2026-11-30."""
+    node: dict = {
+        "__typename": "ProjectV2ItemStatusChangedEvent",
+        "createdAt": STAMP,
+        "previousStatus": "In review",
+        "status": "Implement",
+        "wasAutomated": False,
+        "actor": {"__typename": "User", "login": "ironbelly", "databaseId": 7361222},
+        "project": {"id": "PVT_test_project_0001"},
+    }
+    node.update(over)
+    return node
+
+
+def status_page(nodes: list, more: bool = False, cursor: object = None):
+    return gql("timelineItems", nodes, more, cursor)
+
+
+def read_status_events(fake_runner, replies: list):
+    runner = fake_runner(cursor_script(github.argv_status_events, replies))
+    return github.status_events(runner, github.CallBudget(), 42, timeout)
+
+
+def test_status_events_argv_is_the_graphql_form_with_the_repo_variables__i891() -> None:
+    argv = github.argv_status_events(42)
+    assert argv == github._argv_graphql(github.STATUS_EVENTS_QUERY, 42, None)
+    assert argv[:3] == ["gh", "api", "graphql"]
+    assert f"query={github.STATUS_EVENTS_QUERY}" in argv
+    assert all(
+        v in argv for v in ("owner=IronbellyOrg", "name=IronClaude", "number=42")
+    )
+    assert "PROJECT_V2_ITEM_STATUS_CHANGED_EVENT" in github.STATUS_EVENTS_QUERY
+    # the event-level __typename is what the parser's type check reads (M-01)
+    assert "nodes {\n          __typename" in github.STATUS_EVENTS_QUERY
+    assert github.argv_status_events(42, "Y3Vyc29yOjE=") != argv
+
+
+def test_status_events_a_user_actor_keeps_its_database_id__i891(fake_runner):
+    got = read_status_events(fake_runner, [status_page([status_node()])])
+    assert (got.reason, got.kind) == (None, "ok")
+    (event,) = got.value
+    assert event == StatusEvent(
+        created_at=STAMPED,
+        status="Implement",
+        previous_status="In review",
+        automated=False,
+        actor_id=7361222,
+        actor_type="User",
+        actor_login="ironbelly",
+        project_id="PVT_test_project_0001",
+    )
+
+
+def test_status_events_bot_null_actor_null_project_and_null_previous__i891(
+    fake_runner,
+):
+    nodes = [
+        status_node(actor={"__typename": "Bot", "login": "github-project-automation"}),
+        status_node(actor=None),
+        status_node(project=None, previousStatus=None, wasAutomated=True),
+    ]
+    got = read_status_events(fake_runner, [status_page(nodes)])
+    bot, deleted, odd = got.value
+    assert (bot.actor_id, bot.actor_type, bot.actor_login) == (
+        0,
+        "Bot",
+        "github-project-automation",
+    )
+    assert (deleted.actor_id, deleted.actor_type, deleted.actor_login) == (
+        0,
+        None,
+        None,
+    )
+    assert (odd.project_id, odd.previous_status, odd.automated) == (None, "", True)
+
+
+def test_status_events_page_through_a_cursor__i891(fake_runner):
+    replies = [
+        status_page([status_node(status="Plan")], True, "c1"),
+        status_page([status_node(status="Implement")]),
+    ]
+    got = read_status_events(fake_runner, replies)
+    assert [e.status for e in got.value] == ["Plan", "Implement"]
+
+
+@pytest.mark.parametrize(
+    "over",
+    [
+        {"createdAt": None},
+        {"createdAt": "x"},
+        {"__typename": "Surprise"},
+        {"__typename": None},
+        {"wasAutomated": "false"},
+        {"wasAutomated": None},
+        {"status": None},
+        {"actor": 5},
+        {"actor": {"__typename": "User", "login": "x", "databaseId": True}},
+        {"actor": {"__typename": "User", "login": "x", "databaseId": 0}},
+        {"project": 5},
+        {"project": {"id": None}},
+    ],
+)
+def test_status_events_malformed_node_is_unreadable__i891(fake_runner, over):
+    got = read_status_events(fake_runner, [status_page([status_node(**over)])])
+    assert (got.value, got.reason) == (None, "events_unreadable")
+
+
+@pytest.mark.parametrize(
+    "key", ["createdAt", "previousStatus", "status", "wasAutomated", "actor", "project"]
+)
+def test_status_events_missing_key_is_unreadable__i891(fake_runner, key):
+    node = status_node()
+    del node[key]
+    got = read_status_events(fake_runner, [status_page([node])])
+    assert (got.value, got.reason) == (None, "events_unreadable")
+
+
+def test_status_events_repeated_end_cursor_is_incomplete__i891(fake_runner):
+    replies = [
+        status_page([status_node()], True, "c1"),
+        status_page([status_node()], True, "c1"),
+    ]
+    got = read_status_events(fake_runner, replies)
+    assert (got.value, got.reason) == (None, "events_unreadable")
+
+
+def test_status_events_failed_call_is_not_an_empty_tuple__i891(fake_runner) -> None:
+    argv = tuple(github.argv_status_events(42))
+    runner = fake_runner({argv: result(returncode=1, stderr="boom", argv=argv)})
+    got = github.status_events(runner, github.CallBudget(), 42, timeout)
+    assert got.value is None and got.reason == "events_unreadable"
 
 
 def test_reread_projection_shows_an_approved_yes_field_as_the_pseudo_label__r35():

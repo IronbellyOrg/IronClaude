@@ -1,0 +1,4 @@
+$ uv run pytest tests/issue_watch/test_audit.py tests/issue_watch/test_predicates.py -q
+.......................................                                  [100%]
+
+============================= 476 passed in 0.67s ==============================

@@ -920,7 +920,12 @@ class _Cycle:
 
         ``rearmed_at`` (issue 891) is the re-arm time of the issue: the five-minute
         skew of the pending window must not admit a marker an earlier run posted
-        before the re-arm, so only a marker strictly after it can confirm.
+        before the re-arm, so only a marker at or after it can confirm. The
+        comparison is ``>=`` because the store keeps the re-arm time in whole
+        seconds and GitHub stamps comments in whole seconds: a genuine marker
+        created in the same second as the re-arm compares equal. An earlier run's
+        marker cannot share that second, because a ``claimed`` entry needs an
+        earlier cycle to have seen the marker before the re-arm could happen.
         """
         if pending_at is None and approved_at is None:
             return False
@@ -931,7 +936,7 @@ class _Cycle:
                 pending_at=pending_at,
                 approved_at=approved_at,
             )
-            and (rearmed_at is None or predicates.marker_time(m) > rearmed_at)
+            and (rearmed_at is None or predicates.marker_time(m) >= rearmed_at)
             for m in markers  # type: ignore[attr-defined]
         )
 
@@ -1020,7 +1025,11 @@ class _Cycle:
             raise _Skip(why)
 
     def _rearm(self, c: _Cand, e: Entry) -> None:
-        """A person's move to Implement re-arms a ``claimed`` entry (B1 to B4)."""
+        """An approver's move to Implement re-arms a ``claimed`` entry (B1 to B4).
+
+        Order of the checks: the coordinator's own move (advance marker), then the
+        Status mover (``implement_mover_unauthorized``), then the re-arm itself.
+        """
         d, cfg = self.deps, self.deps.config
         assert self.doc is not None and c.seen_prior is not None
         markers = self._val(
@@ -1034,6 +1043,20 @@ class _Cycle:
             c.seen_prior[1],
         ):
             raise _Skip("implement_coordinator_move")
+        # The shared login hides the coordinator's own moves from the actor, so the
+        # advance marker above tells them apart; every other move must be an
+        # approver's (issue 891 follow-up). This runs before ``record.rearm``, so a
+        # refusal leaves the store as it was.
+        status_events = self._val(
+            github.status_events(d.runner, self.budget, c.n, self._tf, repo=cfg.repo)
+        )
+        why = predicates.implement_mover_check(
+            status_events,  # type: ignore[arg-type]
+            cfg.project_id,
+            self.approvers,
+        )
+        if why is not None:
+            raise _Skip(why)
         before = self.doc.rearmed.get(c.n)
         self._set(record.rearm(self.doc, c.n, self.now()))
         c.undo = (e, before)

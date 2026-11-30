@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-followUpToMerged-20261130-030950
+plan_path: ./TASK-WF-followUpToMerged-20261130-030950.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # re-review verdict PASS; scope: changed lines plus prior blockers (first review was partial, report below)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-891/.dev/reflect/pre-followUpToMerged-20261130030500/REPORT.md
+unresolved:
+  - "Medium follow-ups left unrepaired by design (see the REPORT.md and re-review-cycle-1.md in the reflect directory): M-02 operator docs issue-watcher.md:15 and issue-watcher-setup.md:181 still say a person's move re-arms; M-03 Task 2 test list omits the GraphQL-kind tuple at test_github.py:313; M-04 read-count text at status-pipelines.md:204 and the _approval_calls helper; M-05 repeat reads for a refused mover."
+supersedes: TASK-WF-followUpToMerged-20261130-025728
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 4, "note": 5}
+fix_cycles: 1

@@ -84,6 +84,7 @@ _QUERIES = (
     "query=" + github.EDITS_QUERY,
     "query=" + github.PROJECT_ITEMS_QUERY,
     "query=" + github.APPROVAL_EVENTS_QUERY,
+    "query=" + github.STATUS_EVENTS_QUERY,
 )
 _T_MARK = T_APPROVED + timedelta(minutes=1)  # a claim marker after the approval
 
@@ -758,6 +759,7 @@ def test_every_argv_builder_of_the_package_gives_an_allowed_form(tmp_path):
             expected.append((github.argv_edits(n, cursor), "graphql"))
             expected.append((github.argv_project_items(n, cursor), "graphql"))
             expected.append((github.argv_approval_events(n, cursor), "graphql"))
+            expected.append((github.argv_status_events(n, cursor), "graphql"))
         expected.append(
             (
                 launch_argv(ORCA_PATH, worktree, build_claim_prompt(n, "Plan", "Full")),
@@ -945,7 +947,13 @@ def test_no_string_constant_of_github_py_contains_mutation():
 
 
 @pytest.mark.parametrize(
-    "name", ["EDITS_QUERY", "PROJECT_ITEMS_QUERY", "APPROVAL_EVENTS_QUERY"]
+    "name",
+    [
+        "EDITS_QUERY",
+        "PROJECT_ITEMS_QUERY",
+        "APPROVAL_EVENTS_QUERY",
+        "STATUS_EVENTS_QUERY",
+    ],
 )
 def test_the_graphql_constants_take_the_repository_as_variables_and_only_read(name):
     query = getattr(github, name)

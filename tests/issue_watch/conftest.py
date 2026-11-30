@@ -518,6 +518,7 @@ _ISSUE_KEYS = frozenset(
         "events",
         "markers",
         "advance_markers",
+        "status_events",
         "edits",
         "items",
         "reread",
@@ -547,6 +548,14 @@ class GhWorld:
     - ``markers``: G4 items from ``marker_comment`` (default none);
     - ``advance_markers``: the G4 read of the advance marker (default none), the
       same items; the ``advance`` call fails like ``comments``;
+    - ``status_events``: the G9 Project Status changes (issue 891). Default one
+      authorized move: status ``Implement`` from ``In review``, not automated, by a
+      User with ``APPROVER_ID`` and the world's login, in the configured project,
+      one second before ``CYCLE_NOW``. A list of dicts replaces it (keys
+      ``status``, ``previous_status``, ``actor_id``, ``actor_type`` (None serves a
+      null actor), ``actor_login``, ``automated``, ``project_id``,
+      ``created_at``; any key left out takes the default). The call is
+      ``status_events``;
     - ``edits``: ``created_at``, ``edited_at`` and ``comments`` (list of
       ``{id, author, created_at, edited_at}``); default the fixture as it is;
     - ``items``: Project items (list of ``{project_id, status, archived}``);
@@ -559,8 +568,8 @@ class GhWorld:
 
     ``fail(call, how)`` makes a call fail and ``on(call, fn)`` runs ``fn`` when
     it is made. ``call`` is ``user``, ``discover``, ``origin``, ``probe``,
-    ``events``, ``comments``, ``edits``, ``items`` or ``reread``; the last five
-    take an issue number or None for every issue.
+    ``events``, ``comments``, ``edits``, ``items``, ``status_events`` or
+    ``reread``; the last six take an issue number or None for every issue.
     """
 
     def __init__(
@@ -617,6 +626,7 @@ class GhWorld:
             "events": None,
             "markers": [],
             "advance_markers": [],
+            "status_events": None,
             "edits": None,
             "items": None,
             "reread": None,
@@ -761,6 +771,9 @@ class GhWorld:
         script[tuple(github.argv_approval_events(n, None, repo))] = self._served(
             "approval_events", n, lambda argv: self._approval_reply(argv, n)
         )
+        script[tuple(github.argv_status_events(n, None, repo))] = self._served(
+            "status_events", n, lambda argv: self._status_events_reply(argv, n)
+        )
         script[tuple(github.argv_edits(n, None, repo))] = self._served(
             "edits", n, lambda argv: self._ok(argv, self._edits_payload(n))
         )
@@ -888,6 +901,49 @@ class GhWorld:
             if e["event"] == "labeled":
                 node["value"] = "Yes"
             nodes.append(node)
+        payload = {
+            "data": {
+                "repository": {
+                    "issue": {
+                        "timelineItems": {
+                            "nodes": nodes,
+                            "pageInfo": {"hasNextPage": False, "endCursor": None},
+                        }
+                    }
+                }
+            }
+        }
+        return self._ok(argv, payload)
+
+    def _status_events_reply(self, argv: tuple[str, ...], n: int) -> CommandResult:
+        """The GraphQL Status changes G9: the default is one authorized approver move."""
+        specs = self.issues[n]["status_events"]
+        if specs is None:
+            specs = [{}]
+        nodes: list[dict] = []
+        for s in specs:
+            actor_type = s.get("actor_type", "User")
+            actor = None
+            if actor_type is not None:
+                actor = {
+                    "__typename": actor_type,
+                    "login": s.get("actor_login", self.login),
+                }
+                if actor_type == "User":
+                    actor["databaseId"] = s.get("actor_id", APPROVER_ID)
+            nodes.append(
+                {
+                    "__typename": "ProjectV2ItemStatusChangedEvent",
+                    "createdAt": _stamp(
+                        s.get("created_at", CYCLE_NOW - timedelta(seconds=1))
+                    ),
+                    "previousStatus": s.get("previous_status", "In review"),
+                    "status": s.get("status", "Implement"),
+                    "wasAutomated": s.get("automated", False),
+                    "actor": actor,
+                    "project": {"id": s.get("project_id", self.config.project_id)},
+                }
+            )
         payload = {
             "data": {
                 "repository": {

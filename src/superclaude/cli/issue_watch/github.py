@@ -33,6 +33,7 @@ from .predicates import (
     Login,
     MarkerEvidence,
     ProjectItem,
+    StatusEvent,
     parse_utc,
     valid_issue_number,
 )
@@ -159,6 +160,32 @@ APPROVAL_EVENTS_QUERY = """query($owner: String!, $name: String!, $number: Int!,
   }
 }"""
 """G8: the issue's issue-field events, who set a field and when (R35)."""
+
+STATUS_EVENTS_QUERY = """query($owner: String!, $name: String!, $number: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) {
+      timelineItems(first: 100, after: $after, itemTypes: [PROJECT_V2_ITEM_STATUS_CHANGED_EVENT]) {
+        nodes {
+          __typename
+          ... on ProjectV2ItemStatusChangedEvent {
+            createdAt
+            previousStatus
+            status
+            wasAutomated
+            actor { __typename login ... on User { databaseId } }
+            project { id }
+          }
+        }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  }
+}"""
+"""G9: the issue's Project Status changes, who moved the Status and when (issue 891).
+
+The event-level ``__typename`` is what ``_status_event`` reads for its type check,
+as ``APPROVAL_EVENTS_QUERY`` does for its events.
+"""
 
 # --- argv builders (design 8.1, G1 to G7) -----------------------------------
 # Every REST path call carries --method GET (gh defaults to POST once parameters
@@ -352,6 +379,11 @@ def argv_approval_events(
 ) -> list[str]:
     """G8: one page of the issue's issue-field events (R35)."""
     return _argv_graphql(APPROVAL_EVENTS_QUERY, n, after, repo)
+
+
+def argv_status_events(n: int, after: str | None = None, repo: str = REPO) -> list[str]:
+    """G9: one page of the issue's Project Status change events (issue 891)."""
+    return _argv_graphql(STATUS_EVENTS_QUERY, n, after, repo)
 
 
 def argv_reread(n: int, repo: str = REPO) -> list[str]:
@@ -927,6 +959,38 @@ def _field_event(node: object) -> LabelEvent | None:
     )
 
 
+def _status_event(node: object) -> StatusEvent:
+    """One G9 node as a ``StatusEvent``; any other node, key or type is malformed.
+
+    A null actor, or an actor without ``databaseId`` (a bot), gives ``actor_id``
+    0, which is never an approver; a null project gives ``project_id`` None. A
+    null ``previousStatus`` (the first Status the item ever had) reads as "".
+    """
+    d = _obj(node)
+    _check(_text(d.get("__typename")) == "ProjectV2ItemStatusChangedEvent")
+    created = _time(d.get("createdAt"))
+    for key in ("previousStatus", "status", "wasAutomated", "actor", "project"):
+        _check(key in d)
+    _check(type(d["wasAutomated"]) is bool)
+    actor_id, login, actor_type = 0, None, None
+    if d["actor"] is not None:
+        a = _obj(d["actor"])
+        login, actor_type = _text(a.get("login")), _text(a.get("__typename"))
+        db = a.get("databaseId")
+        actor_id = _pos_int(db) if db is not None else 0
+    project_id = None if d["project"] is None else _text(_obj(d["project"]).get("id"))
+    return StatusEvent(
+        created_at=created,
+        status=_text(d["status"]),
+        previous_status=_opt_text(d["previousStatus"]) or "",
+        automated=d["wasAutomated"],
+        actor_id=actor_id,
+        actor_type=actor_type,
+        actor_login=login,
+        project_id=project_id,
+    )
+
+
 def _single_select(value: object) -> str | None:
     """Name of one single-select value; an absent value (null) has no name."""
     if value is None:
@@ -1160,6 +1224,33 @@ def approval_events(
     if isinstance(out, Read):
         return out
     return Read(tuple(e for e in out[1] if e is not None))
+
+
+def status_events(
+    runner: Runner,
+    budget: CallBudget,
+    n: int,
+    timeout_for: Callable[[], float | None],
+    *,
+    reserved: bool = False,
+    repo: str = REPO,
+) -> Read:
+    """G9: a tuple of ``StatusEvent``, the issue's Project Status changes (issue 891).
+
+    Every failure is ``events_unreadable``, never an empty tuple.
+    """
+    out = _graphql_read(
+        runner,
+        budget,
+        timeout_for,
+        lambda after: argv_status_events(n, after, repo),
+        "timelineItems",
+        lambda issue: None,
+        _status_event,
+        "events_unreadable",
+        reserved,
+    )
+    return out if isinstance(out, Read) else Read(out[1])
 
 
 def reread(

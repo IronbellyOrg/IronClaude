@@ -146,11 +146,20 @@ Stated limits:
 
 ### 14.2 Re-arm of a `claimed` entry (B1, B2, B3, F-04)
 
-A person's move to Implement re-arms an issue whose store entry is `claimed` (`record.mark_claimed`, line 654). `record.rearm` removes the entry exactly as `record.reset_entry` (line 706) does: a non-null `consumed_at` moves to `consumed_log`, so `day_cap_count` (line 699) is the same before and after and repeated runs of one issue cannot exceed `DAY_CAP = 6` (`cycle.py:36`). It also records `rearmed[n] = now`. It accepts only state `claimed`; any other state raises `TransitionError`.
+A person's move to Implement re-arms an issue whose store entry is `claimed` (`record.mark_claimed`, line 654), when that person is an approver (the actor rule below). `record.rearm` removes the entry exactly as `record.reset_entry` (line 706) does: a non-null `consumed_at` moves to `consumed_log`, so `day_cap_count` (line 699) is the same before and after and repeated runs of one issue cannot exceed `DAY_CAP = 6` (`cycle.py:36`). It also records `rearmed[n] = now`. It accepts only state `claimed`; any other state raises `TransitionError`.
 
 Reason for `rearmed`: the marker check of `_examine` (`_hit`, `cycle.py:972` and `:1009`; the call at `:992` takes `pending_at`, not the approval time, and is unchanged) asks whether a claim marker is newer than the approval. The first run's claim marker is newer than the approval, so without a floor the re-armed issue would look already claimed (B1). The two approval-time calls use `max(approved_at, rearmed[n])` as their floor: the first run's marker no longer counts and a marker posted after the re-arm does.
 
 When the issue leaves `_examine` (a skip or a stop) before `mark_pending`, only this issue's re-arm effects (the entry, the `rearmed` floor and the `consumed_log` entry) are undone. `next_permitted_at` and every other global field are kept (M-06), so a rate limit after the re-arm is not erased and nothing is stranded. After `rearm` the local variables `e` and `state` (`cycle.py:979` and `:980`) are re-read. All approval, assignment, label and edit checks then run unchanged.
+
+**Actor rule (issue 891 follow-up).** A Project editor who is not an allow-listed approver must not be able to re-arm an already approved issue by moving it to Implement. Before `record.rearm` the watcher therefore reads the issue's `ProjectV2ItemStatusChangedEvent` timeline items (`github.status_events`, one more GraphQL read for each re-armed candidate), keeps only the events of the configured Project (`project_id`), takes the newest by time (a later position in the reply wins a tie) and re-arms only when that event is a move to Implement that was not automated and was made by a `User` whose database id is on the approver allow-list (`predicates.implement_mover_check`). Any other case ends the issue with the closed reason `implement_mover_unauthorized` (a skip, exit 0): no event for the Project, a newest event that is not a move to Implement, a bot or a deleted actor (no database id), an automated move, a non-approver. Nothing is re-armed and the store is not changed. An unreadable or malformed read ends `events_unreadable`. The check runs after the advance-marker check of section 14.6, and a coordinator move is never read this way: the watcher and the coordinator share one `gh` login, so the coordinator's own moves are told apart by the advance marker, not by the actor.
+
+Stated limits of the actor rule:
+
+- **re-arm only.** The rule covers the re-arm path only. A first claim at Implement and the Statuses Research, Spec, Plan and Debug are not checked for who moved them.
+- **newest event only.** The rule judges the newest Status change of the Project at the time of the check, so a later move by someone else replaces an approver's earlier move; the refused person's move has to be undone by an approver moving the issue away and back.
+
+**Second precision of the re-arm floor.** The re-arm time is stored in whole seconds and GitHub stamps comments in whole seconds, so `_hit` counts a claim marker stamped in the same second as the re-arm (`marker_time >= rearmed[n]`, not `>`). An earlier run's marker cannot share that second, because a `claimed` entry needs an earlier cycle to have seen that marker before the re-arm could happen. The `approved_at` comparison of `predicates.marker_in_window` stays strict.
 
 ### 14.3 Level none: `implement_level_none`
 
@@ -177,7 +186,7 @@ Only a move to Implement can re-arm. Before the coordinator moves a Status to Im
 
 Stated limit, **failed move after a posted marker**: the marker has to come before the mutation (the reverse order would let the watcher launch on the coordinator's own move), and a comment cannot be voided inside the closed write forms (one comment post and one Project mutation). If the move then fails (`failed:status_move`), the marker stays. A person who moves the issue to Implement before the watcher next observes the source Status is refused as `implement_coordinator_move`. It fails closed and the person recovers by moving the issue away and back, so the next observation is newer than the marker.
 
-The watcher refusal reasons added to the audit table are `implement_source_unknown`, `implement_source_invalid`, `implement_coordinator_move` and `implement_level_none`; each is a skip with exit 0.
+The watcher refusal reasons added to the audit table are `implement_source_unknown`, `implement_source_invalid`, `implement_coordinator_move`, `implement_level_none` and, as the fifth, `implement_mover_unauthorized` (section 14.2: the newest Status change was not an approver's move); each is a skip with exit 0.
 
 ### 14.7 Continuation, the worktree guard and the tasklist locator
 

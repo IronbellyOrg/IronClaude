@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-followUpToMerged-20261130-025728
++slug: TASK-WF-followUpToMerged-20261130-030950
+ version: "1"
+ priority: Medium
+ created_date: "2026-11-30"
+@@ -43,7 +43,7 @@
+ 
+ In `src/superclaude/cli/issue_watch/predicates.py` add the frozen dataclass `StatusEvent` beside `LabelEvent` with the fields `created_at: datetime`, `status: str`, `previous_status: str`, `automated: bool`, `actor_id: int` (0 when the actor has no `databaseId`), `actor_type: str | None`, `actor_login: str | None` and `project_id: str | None`.
+ 
+-In `src/superclaude/cli/issue_watch/github.py`, beside `APPROVAL_EVENTS_QUERY`, add the constant `STATUS_EVENTS_QUERY`: the same variables as the other issue queries (`$owner: String!`, `$name: String!`, `$number: Int!`, `$after: String`), `repository(owner: $owner, name: $name)`, `issue(number: $number)`, `timelineItems(first: 100, after: $after, itemTypes: [PROJECT_V2_ITEM_STATUS_CHANGED_EVENT])`, and for `... on ProjectV2ItemStatusChangedEvent` the fields `createdAt previousStatus status wasAutomated actor { __typename login ... on User { databaseId } } project { id }` plus `pageInfo { hasNextPage endCursor }`. Add `argv_status_events(n, after=None, repo=REPO)` (the `_argv_graphql` form of `argv_approval_events`), the node parser `_status_event(node)` (a non-ProjectV2ItemStatusChangedEvent node, a missing key or a wrong type raises `_Malformed`; a null actor gives `actor_id` 0; a null project gives `project_id` None), and `status_events(runner, budget, n, timeout_for, *, reserved=False, repo=REPO)`, which pages through `_graphql_read` exactly as `approval_events` does and returns a `Read` of `StatusEvent` tuples, every failure being `events_unreadable`.
++In `src/superclaude/cli/issue_watch/github.py`, beside `APPROVAL_EVENTS_QUERY`, add the constant `STATUS_EVENTS_QUERY`: the same variables as the other issue queries (`$owner: String!`, `$name: String!`, `$number: Int!`, `$after: String`), `repository(owner: $owner, name: $name)`, `issue(number: $number)`, `timelineItems(first: 100, after: $after, itemTypes: [PROJECT_V2_ITEM_STATUS_CHANGED_EVENT])`, and for `... on ProjectV2ItemStatusChangedEvent` the fields `__typename` (the event-level one, as `APPROVAL_EVENTS_QUERY` requests it; `_status_event` reads it for its type check; M-01) `createdAt previousStatus status wasAutomated actor { __typename login ... on User { databaseId } } project { id }` plus `pageInfo { hasNextPage endCursor }`. Add `argv_status_events(n, after=None, repo=REPO)` (the `_argv_graphql` form of `argv_approval_events`), the node parser `_status_event(node)` (a non-ProjectV2ItemStatusChangedEvent node, a missing key or a wrong type raises `_Malformed`; a null actor gives `actor_id` 0; a null project gives `project_id` None), and `status_events(runner, budget, n, timeout_for, *, reserved=False, repo=REPO)`, which pages through `_graphql_read` exactly as `approval_events` does and returns a `Read` of `StatusEvent` tuples, every failure being `events_unreadable`.
+ 
+ Add tests to `tests/issue_watch/test_github.py` next to the `approval_events` tests: the argv shape and the repo check (extend the argv-kind table near the `"approval_events": github.argv_approval_events(42, None, repo)` entry), a page of mixed events, paging with a cursor, a malformed node, a missing key, a wrong `wasAutomated` type, a repeated cursor and a failed call, each failing closed with `events_unreadable` and never an empty tuple. Add the new query to the three lists of `tests/issue_watch/test_security_invariants.py`: the `_QUERIES` tuple, the expected-argv builder that loops over cursors with `argv_approval_events`, and the parametrized `test_the_graphql_constants_take_the_repository_as_variables_and_only_read` names.
+ 
