@@ -1,0 +1,7 @@
+9a6cac81374d396bc204db7d83d28f41c7c0d686 8552cb1a916a6b009263659631c51a55c128ad24
+T3.AC1 met tests/skills/test_api_error_detection_run.py:91-116
+T3.AC2 unmet F1.1,F1.2,F1.3
+T3.AC3 met tests/skills/test_api_error_detection_run.py:128-145
+F1.1 sev=blocking trigger=B1 ac=T3.AC2 at=tests/skills/test_api_error_detection_run.py:151 anchor="asserts `send_allowed` is false and no `send` call happened" chk=y,n,n,n family=negative-assert-send-allowed fix=assert not any(d.send_allowed) next to sent == [] in assert_silent and the inline negatives first=A1 origin=new: send_allowed appears nowhere in the test file (grep count 0); negative tests only check sent == [] and state names.
+F1.2 sev=minor trigger=none ac=T3.AC2 at=tests/skills/test_api_error_detection_run.py:128 anchor="stale evidence (transcript age under 5 minutes, or less than W since progress)" chk=n,n,n,n family=negative-case-missing fix=two separate negative tests for age under 5 minutes and less than W since progress first=A1 origin=new: anchor is task text, not AC words (Read-back fails); the only stale-evidence test ends in a send at +15.
+F1.3 sev=minor trigger=none ac=T3.AC2 at=tests/skills/test_api_error_detection_run.py:167 anchor="the halt screen with the error record removed (empty prompt alone)" chk=n,n,n,n family=negative-case-fidelity fix=use the halt transcript minus the error record and assert a named state first=A1 origin=new: anchor is task text, not AC words (Read-back fails); the case is split across two tests, one pairs the halt screen with the failover transcript.

@@ -1,0 +1,59 @@
+[Screen Reader Mode: on via flag]
+7[r8[?25h[?2004h[?2031h[?1004h]11;?[c[>0q[?u[cWelcome to Claude Code v2.1.332
+Let's get started.
+Choose the text style that looks best with your terminal
+To change this later, run /theme
+1. current: Auto (match terminal)
+2. Dark mode
+3. Light mode
+4. Dark mode (colorblind-friendly)
+5. Light mode (colorblind-friendly)
+6. Dark mode (ANSI colors only)
+7. Light mode (ANSI colors only)
+Select with numbers [1-7]. Then Enter to submit:
+ 1   function greet() {
+ 2 -   console.log("Hello, World!");
+ 2 +   console.log("Hello, Claude!");
+ 3   }
+ Syntax theme: Monokai Extended (ctrl+t to disable)[50G[5A[5B[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[GDetected a custom API key in your environment
+ANTHROPIC_API_KEY: sk-ant-...local-fixture-only
+Do you want to use this API key?
+y. Yes
+n. No (recommended)
+Enter y/n:
+Enter to confirm · Esc to cancel[12G[1A[1B[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[GSecurity notes:
+1. Claude can make mistakes.
+You're responsible for Claude's actions and should always
+review them, especially when running code.
+
+2. Due to prompt injection risks, only use it with code you trust
+Learn more: https://code.claude.com/docs/en/security
+Press Enter to continue[24G[>4m[<u[?1004l[?2031l[?2004l[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[G[1G[?2004h[?2031h[?1004h[>0q[cPermission Required: Accessing workspace:
+/tmp/issue-901-pty-tushxq3x
+Quick safety check: Is this a project you created or one you trust? (Like your
+own code, a well-known open source project, or work from your team). If not,
+take a moment to review what's in this folder first.
+Claude Code'll be able to read, edit, and execute files here.
+Security guide
+y. Yes, I trust this folder
+n. No, exit
+Enter y/n:
+Enter to confirm · Esc to cancel[12G[1A[>4m[<u[?1004l[?2031l[?2004l[1B[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[1A[2K[G[1G[?2004h[?2031h[?1004hClaude Code v2.1.332
+claude-gw-tier2 · API Usage Billing
+/tmp/issue-901-pty-tushxq3x
+Auto mode is now Claude Code's default permission mode.
+Auto mode lets Claude handle permission prompts automatically. Claude checks
+each tool call for risky actions and prompt injection before executing, runs the
+ ones it assesses as lower-risk, and blocks the rest.
+https://code.claude.com/docs/en/permission-modes
+you: Reply with the word OK
+Flowing…
+auto mode on
+effort: high · /effort
+$[2G]133;A;redraw=0[2A[13G (shift+tab to cycle)  ·  esc to interrupt[2G[2B[>0q[c]133;C]133;D[2K[1A[2K[1A[2K[1A[2K[Gerror: API Error: 500 Scripted recoverable API halt. This is a server-side
+issue, usually temporary — try again in a moment. If it persists, check your
+inference gateway (127.0.0.1:48215).
+auto mode on (shift+tab to cycle)
+effort: high · /effort
+Resend your message to try again
+$[2G

@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-followupSummary-20261130-212220
+plan_path: ./TASK-WF-followupSummary-20261130-212220.md
+source_path: ./source.md
+source_origin: .dev/issues/901/followup-summary.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-901/.dev/reflect/pre-followupSummary-20261130211334/REPORT.md
+unresolved:
+  - "Reflect ran Tier 2 with 2 reviewers (opus and haiku slots) but not blind calibration, the adversarial merge or the evidence-validator agent; the orchestrator regraded and read the cited lines itself. Re-review (changed lines plus prior blockers, 1 reviewer) found F1, F2, F3 resolved."
+  - "Medium follow-ups for the implementer (not repaired): F4 not-due state vs S11, F5 which transcript entry the age case adds, F6 real-CLI recipe (--ax-screen-reader, count only /v1/messages, deadline), F7 one simulated clock for stand-in timestamps, QA-3 S12 mutation control, QA-4 stage .dev/tasks, QA-5 pull request body disclosure; re-review notes N1 (permission veto must match real prompt markers, not the word permission) and N2 (stand-in matches the message prefix, not the literal template). Full text in .dev/reflect/pre-followupSummary-20261130211334/REPORT.md."
+supersedes: TASK-WF-followupSummary-20261130-211104
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 7, "note": 3}
+fix_cycles: 1

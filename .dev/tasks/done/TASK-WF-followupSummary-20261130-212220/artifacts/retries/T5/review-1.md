@@ -1,0 +1,8 @@
+03db7f3aaa52db2155284c453369f8dee3d29ef0 f12c8c37b2de3ebd118227474c2cbfaf93f54ce6
+T5.AC1 unmet F1.1
+T5.AC2 met tests/skills/test_api_error_recovery_run.py:237-248
+T5.AC3 unmet F1.2,F1.3
+T5.AC4 met tests/skills/test_api_error_recovery_run.py:432-438
+F1.1 sev=blocking trigger=B1 ac=T5.AC1 at=tests/skills/test_api_error_recovery_run.py:308 anchor="`uv run pytest tests/skills/test_api_error_recovery_run.py -v -s` passes" chk=y,n,n,n family=sim-clock-race fix=make the stand-in entry stamps deterministic: wait in send for the worker's two new entries before the next tick, and make tick atomic first=A1 origin=new: the second-send control failed in 2 of 5 reviewer runs (assert 1 == 2); tick() runs at the next sweep while the worker still reads the clock file.
+F1.2 sev=blocking trigger=B1 ac=T5.AC3 at=tests/skills/test_api_error_recovery_run.py:320 anchor="using a monkeypatched `Coordinator` method" chk=y,n,n,y family=control-mutation-shape fix=patch a Coordinator method (_observe_sent counts a new user entry as progress) instead of the module function first=A1 origin=new: the input-acceptance control patches sim.is_substantive, a module function.
+F1.3 sev=minor trigger=none ac=T5.AC3 at=tests/skills/test_api_error_recovery_run.py:261 anchor="a second incident without substantive resumed work in between cannot reset the allowance" chk=n,n,n,n family=sim-clock-race fix=assert the second incident reached S12 so the test exercises the veto first=A1 origin=new: anchor is task text, not AC words (Read-back fails); the test can pass without reaching the veto when the race stamps the second error late.
