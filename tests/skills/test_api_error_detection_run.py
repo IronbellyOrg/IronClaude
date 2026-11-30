@@ -12,6 +12,7 @@ Run with ``-s`` to see the sweep-by-sweep log and the deadline arithmetic.
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import timedelta
 from pathlib import Path
@@ -382,6 +383,71 @@ def test_typed_message_and_error_records_are_not_progress():
     entries = entries + [typed, error_b]
     assert sim.last_progress_before(entries, len(entries) - 1) == old_progress
     assert sim.last_progress_before(entries, len(entries) - 2) == old_progress
+
+
+def test_an_already_expired_deadline_is_reported_at_the_sweep_that_sends(tmp_path):
+    """Codex finding: progress 20 min before the error means the 15-minute deadline passed before the
+    halt was even eligible. The first eligible sweep (+5) sends and reports it; it must not wait for +10."""
+    coord, sent = make(tmp_path, HALT_SCREEN, error_after_older_progress(20))
+    coord.run(10)
+    assert coord.detected_at_min == 5 and len(sent) == 1
+    report = next(
+        r
+        for r in coord.l5_reports
+        if "no progress by the report deadline" in r["reason"]
+    )
+    assert report["at_min"] == 5, coord.log
+
+
+def test_recheck_that_finds_a_different_incident_vetoes_the_send(tmp_path):
+    """Codex finding: error A is eligible on the first read, then work and an aged error B appear before
+    the pre-send recheck. The message must not go out under A's id and accounting; B is handled at its own sweep."""
+    t = error_time()
+    a = halt_until_error()
+    work = {
+        "type": "assistant",
+        "uuid": "a-work",
+        "timestamp": (t + timedelta(milliseconds=200)).isoformat(),
+        "message": {
+            "content": [{"type": "text", "text": "OK"}],
+            "stop_reason": "end_turn",
+        },
+    }
+    error_b = {
+        "type": "assistant",
+        "uuid": "err-b",
+        "isApiErrorMessage": True,
+        "timestamp": (t + timedelta(minutes=6)).isoformat(),
+        "message": {"content": [{"type": "text", "text": "API Error: 500"}]},
+    }
+    b = a + [work, error_b]
+    reads = {"n": 0}
+
+    def transcript():
+        if coord.clock.minutes() >= 10:
+            reads["n"] += 1
+            return (
+                a if reads["n"] == 1 else b
+            )  # B appears between the read and the recheck
+        return a
+
+    sent: list[str] = []
+    clock = sim.SimClock(t + timedelta(minutes=1))
+    coord = sim.Coordinator(
+        clock=clock,
+        read_screen=lambda: HALT_SCREEN,
+        read_transcript=transcript,
+        send=sent.append,
+        notes_path=tmp_path / "run-notes.jsonl",
+    )
+    coord.run(10)
+    assert sent == [], "no message may go out under error A's identity"
+    notes = [
+        json.loads(ln) for ln in (tmp_path / "run-notes.jsonl").read_text().splitlines()
+    ]
+    assert any(n["event"] == "veto" for n in notes)
+    coord.run(15)  # B is then its own incident, sent once under its own id
+    assert len(sent) == 1 and "err-b" in sent[0] and a[-1]["uuid"] not in sent[0]
 
 
 # --- the simulated run is pinned to the contract text ----------------------------

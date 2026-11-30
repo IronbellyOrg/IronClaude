@@ -630,10 +630,19 @@ class Coordinator:
         again = self._decide(
             self.read_screen(), self.read_transcript()
         )  # recheck right before the send
-        if again.state != "S12":
-            self._note({"event": "veto", "incident": inc, "state": again.state})
+        if again.state != "S12" or again.incident != inc:
+            # a different incident was never accounted for: veto, and handle it at its own sweep
+            self._note(
+                {
+                    "event": "veto",
+                    "incident": inc,
+                    "state": again.state,
+                    "recheck_incident": again.incident,
+                }
+            )
             self.log.append(
                 f"+{self.clock.minutes():.0f} min recheck vetoed input: {again.state}"
+                + (" (a different incident)" if again.state == "S12" else "")
             )
             return again
         message = self.c.message_template.replace("<incident>", inc)
@@ -650,7 +659,32 @@ class Coordinator:
         self.log.append(
             f"+{self.clock.minutes():.0f} min sent the retry message once for incident {inc[:8]}"
         )
+        # a deadline that had already passed is reported now, not a sweep later (sending does not reset it)
+        self._report_if_deadline_passed(inc, entries)
         return dec
+
+    def _report_if_deadline_passed(self, inc: str, entries: list[dict]) -> None:
+        idx = next(
+            (
+                i
+                for i, e in enumerate(entries)
+                if e.get("uuid") == inc and e.get("timestamp")
+            ),
+            None,
+        )
+        if idx is None:
+            return
+        # the deadline runs from the last real progress, not from the error record
+        progress_ts = last_progress_before(entries, idx) or parse_ts(
+            entries[idx]["timestamp"]
+        )
+        if self.clock.now - progress_ts >= timedelta(
+            minutes=self.c.report_deadline_min
+        ):
+            self._report(
+                "no progress by the report deadline after the last semantic progress",
+                incident=inc,
+            )
 
     def _observe_sent(self, entries: list[dict]) -> None:
         for inc, st in self._incidents.items():
@@ -670,28 +704,7 @@ class Coordinator:
                     incident=inc,
                 )
             else:
-                idx = next(
-                    (
-                        i
-                        for i, e in enumerate(entries)
-                        if e.get("uuid") == inc and e.get("timestamp")
-                    ),
-                    None,
-                )
-                # the deadline runs from the last real progress, not from the error record
-                progress_ts = (
-                    last_progress_before(entries, idx)
-                    or parse_ts(entries[idx]["timestamp"])
-                    if idx is not None
-                    else None
-                )
-                if progress_ts and self.clock.now - progress_ts >= timedelta(
-                    minutes=self.c.report_deadline_min
-                ):
-                    self._report(
-                        "no progress by the report deadline after the last semantic progress",
-                        incident=inc,
-                    )
+                self._report_if_deadline_passed(inc, entries)
 
     def run(
         self,
