@@ -1,0 +1,11 @@
+--- a/.dev/research/spec-panel-variants-877/findings.md
++++ b/.dev/research/spec-panel-variants-877/findings.md
+@@ -34,7 +34,7 @@
+ | 6 | 329-337 | 332-340 | FR-8 ([cmd]:335) and FR-9 ([cmd]:336) say a GAP or blank row is blocking only under rubric B1-B3, otherwise minor; FR-10 ([cmd]:337) drops today's clause that every input cl
+ | 7 | 402-407 | 405-412 | Two integration rows for `sc:roadmap` (SP-4 to RM-3 and SP-2 to RM-2, [cmd]:408-409) that today's command does not have | owner choice | Do not adopt: `git ls-files src/supe
+ | 8 | 409-427 | 414-432 | The five example commands are renamed from `/sc:spec-panel` to `/sc:spec-panel-stoprule` | rubric-bound (stays as is: a mechanical rename that goes with the `name:` edit) | 
+-| 9 | 450-467 | 455-460 | Today's `## Unattended mode` section ([today]:453-466) is absent | owner choice | Promote without it; #734 adds `## Unattended mode` (C-9), and the copied test that pins its
++| 9 | 450-467 | 455-460 | Today's `## Unattended mode` section ([today]:453-463) is absent | owner choice | Promote without it; #734 adds `## Unattended mode` (C-9), and the copied test that pins its
+ 
+ Grade for field 4: VERIFIED for every line cited in the table (read in [cmd], [today] and the archived test); the classification and the recommendations are the author's, for Clay to approve or chang
+ 

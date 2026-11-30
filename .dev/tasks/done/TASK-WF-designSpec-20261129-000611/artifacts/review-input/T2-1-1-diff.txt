@@ -1,0 +1,18 @@
+### new file .dev/research/spec-panel-variants-877/work/anchors.txt (17 lines), full contents with line numbers
+     1	# Anchors of the five variant commands (read-only: sha256 and line count)
+     2	
+     3	| variant | path | lines | sha256 (full) | sha256 prefix | mirror path | mirror lines | mirror sha256 equal |
+     4	|---|---|---|---|---|---|---|---|
+     5	| armb | `.dev/experiments/346-validation/phase5/final-bundle/measurements/diffgate/reviews/instruments/commands/sc/spec-panel-armb.md` | 472 | 00cab10e9ffd1a3e908895508cfb0620486c07f25e0222ac5890bee63068dff4 | 00cab10e | `none (armb has no build; no mirror copy of the instrument file was found under exp346)` | n/a | n/a |
+     6	| diffgate | `.dev/experiments/346-validation/phase5/final-bundle/builds/diffgate/source/spec-panel-diffgate.md` | 481 | d144aa097ea1558515848cc44efe6837f9f47e42db20a84fcccc68328fbaa4e1 | d144aa09 | `.dev/research/346-review-loop-experiments/exp346/.dev/experiments/346-validation/phase5/final-bundle/builds/diffgate/source/spec-panel-diffgate.md` | 481 | yes |
+     7	| ledger | `.dev/experiments/346-validation/phase5/final-bundle/builds/ledger/source/spec-panel-ledger.md` | 475 | 4624c31f3375581698f5abdb4b3c7b345563c7ea319c95aaa04bea5766512f14 | 4624c31f | `.dev/research/346-review-loop-experiments/exp346/.dev/experiments/346-validation/phase5/final-bundle/builds/ledger/source/spec-panel-ledger.md` | 475 | yes |
+     8	| ponytail | `.dev/experiments/346-validation/phase5/final-bundle/builds/ponytail/source/spec-panel-ponytail.md` | 483 | 6f5612782eb8b50f86929ade75a096f3b3c9cee53abb4430558eaf3dba6d2137 | 6f561278 | `.dev/research/346-review-loop-experiments/exp346/.dev/experiments/346-validation/phase5/final-bundle/builds/ponytail/source/spec-panel-ponytail.md` | 483 | yes |
+     9	| stoprule | `.dev/experiments/346-validation/phase5/final-bundle/builds/stoprule/source/spec-panel-stoprule.md` | 481 | c3f7377b8e422849369f0a1c1c53c5d0b71d1928ca60e45200b3cfd4e3b090ee | c3f7377b | `.dev/research/346-review-loop-experiments/exp346/.dev/experiments/346-validation/phase5/final-bundle/builds/stoprule/source/spec-panel-stoprule.md` | 481 | yes |
+    10	
+    11	## Comparison with the values stated in FR-1 of the merged requirements
+    12	
+    13	Stated: armb 00cab10e (472 lines), diffgate d144aa09 (481), ledger 4624c31f (475), ponytail 6f561278 (483), stoprule c3f7377b (481).
+    14	
+    15	Result: every computed prefix and line count equals the stated value.
+    16	
+    17	Line counts are the count of newline characters (`wc -l`). Hashes are `sha256sum` of the file bytes.

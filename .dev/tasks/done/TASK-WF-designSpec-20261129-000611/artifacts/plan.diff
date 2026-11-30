@@ -1,0 +1,46 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-designSpec-20261128-225701
++slug: TASK-WF-designSpec-20261129-000611
+ version: "1"
+ priority: Medium
+ created_date: "2026-11-28"
+@@ -218,10 +218,10 @@
+ 
+ Depends on: Task 14, Task 15, Task 16
+ 
+-In `.dev/research/spec-panel-variants-877/findings.md` write three sections from `.dev/brainstorms/20261128-212100-spec-panel-variants-877/merged-requirements.md`. "Decisions asked of the owner": each owner call with options and the author's recommendation, covering OQ-1 to OQ-12 of section 11 (the four owner-level items OQ-9 known-debt authorization under the #520 conflict, OQ-10 how today's hard-gate text is merged into a promoted stoprule command, OQ-11 whether #877 merges before #734, and OQ-12 whether the copied stoprule tests pass today, which stays UNVERIFIED) and every #520 conflict row from the shared-model table, each with the owner, the "needed by" point and a statement that a recommendation is not a default. "Risks": R-1 to R-10 of section 10, updated with what the work found. "Open questions and owners": the table of section 11, updated, with OQ-5 (who supplies a readable copy of the installed files) stated as open.
++In `.dev/research/spec-panel-variants-877/findings.md` write three sections from `.dev/brainstorms/20261128-212100-spec-panel-variants-877/merged-requirements.md`. "Decisions asked of the owner": each owner call with options and the author's recommendation, covering OQ-1 to OQ-12 of section 11 (the four owner-level items OQ-9 known-debt authorization under the #520 conflict, OQ-10 how today's hard-gate text is merged into a promoted stoprule command, OQ-11 whether #877 merges before #734, and OQ-12 whether the copied stoprule tests pass today, which stays UNVERIFIED) and every #520 conflict row from the shared-model table, each with the owner, the "needed by" point and a statement that a recommendation is not a default. Copy each line that exists only under `.dev/issues/` (OQ-11's `.dev/issues/877/issue-summary.md:46` and any other) with its source name into a committed file under `.dev/research/spec-panel-variants-877/work/`, and cite it from there as UNVERIFIED, not restated as a quote with an issue number. "Risks": R-1 to R-10 of section 10, updated with what the work found. "Open questions and owners": the table of section 11, updated, with OQ-5 (who supplies a readable copy of the installed files) recorded as closed by Clay's answer and not as an open question; no one is asked for a readable copy of the installed files.
+ 
+ Acceptance criteria:
+-- Every OQ-1 to OQ-12 appears once with options, a recommendation and an owner.
++- Every OQ-1 to OQ-12 appears once with options, a recommendation and an owner, except OQ-5, which is recorded as closed by Clay's answer.
+ - Every #520 conflict row of the shared-model table appears in "Decisions asked of the owner".
+ - The Risks section has R-1 to R-10, each with an effect and a mitigation.
+ 
+@@ -229,12 +229,14 @@
+ 
+ Depends on: Task 17
+ 
+-Fill the remaining sections of `.dev/research/spec-panel-variants-877/findings.md`: "Summary for the owner" (decision table with variant, outcome, one-line reason and files to promote, in the order stoprule, ledger, diffgate, ponytail, armb, and what approval authorizes); "Evidence base and limits" (archive anchors, the installed-state disclosure with the four UNVERIFIED items of FR-2, the excluded #890-affected evidence list, the "no validated winner" status citing `.dev/experiments/346-validation/phase5/FINAL-REPORT.md` line 42 and research row Q-38); "Today's spec-panel baseline" (review-loop sections with their lines, what the base text lacks, from `.dev/research/spec-panel-variants-877/work/baseline-sections.txt`); "Approval record" (status pending, date 2026-11-28, the line `Commit approved: to be named when the findings commit exists`, and the FR-14 rules: status leaves pending only with a link to Clay's own act naming the commit, never set by the author alone, silence or publication is never approval); and "Evidence index" (every source cited with path and line, each claim graded). Then run the document checks of section 7 of `./source.md` and save their output to `.dev/research/spec-panel-variants-877/work/verification.txt`; fix any defect they find in the document.
++Fill the remaining sections of `.dev/research/spec-panel-variants-877/findings.md`: "Summary for the owner" (decision table with variant, outcome, one-line reason and files to promote, in the order stoprule, ledger, diffgate, ponytail, armb, and what approval authorizes); "Evidence base and limits" (archive anchors, the installed-state disclosure with the four UNVERIFIED items of FR-2 and a stated gap (the archive folder named in the issue was not reachable from this workspace, and the installed originals may differ from it), the excluded #890-affected evidence list, the "no validated winner" status citing `.dev/experiments/346-validation/phase5/FINAL-REPORT.md` line 42 and research row Q-38); "Today's spec-panel baseline" (review-loop sections with their lines, what the base text lacks, from `.dev/research/spec-panel-variants-877/work/baseline-sections.txt`); "Approval record" (status pending, date 2026-11-28, the line `Commit approved: to be named when the findings commit exists`, and the FR-14 rules: status leaves pending only with a link to Clay's own act naming the commit, never set by the author alone, silence or publication is never approval); and "Evidence index" (every source cited with path and line, each claim graded). Then run the independent review (last acceptance criterion), fix what it finds, and run the document checks of section 7 of `./source.md` and save their output to `.dev/research/spec-panel-variants-877/work/verification.txt`; fix any defect they find in the document.
+ 
+ Acceptance criteria:
+ - `.dev/research/spec-panel-variants-877/findings.md` has the twelve sections in order, five decision records with twelve numbered fields each, and every outcome is one of keep-and-commit, fold, retire, iterate; the stoprule outcome is keep-and-commit.
+ - Every row of the evidence index has a path; every VERIFIED claim cites path and line; `grep` finds no citation of `.dev/eval-workspaces/tasklist-review-panel/` outside the excluded-evidence list and no debate identifier (INV-, or S-, C-, X-, A- followed by three digits) and no model name.
++- Every evidence-index path is written from the repository root, without `:line` and not in `./` form; is tracked or lies under a folder Task 19 stages; and is not under `.dev/issues/`. Stated locations (installed files, the unread archive folder) are not index rows.
+ - `git diff --name-only 44e877319` and `git status --porcelain` show only paths under `.dev/` (nothing under `src/`, `tests/`, `docs/`, `plugins/` or `.claude/`) and no new `spec-panel-*` file outside `.dev/`; the output is in `.dev/research/spec-panel-variants-877/work/verification.txt`.
++- Before Task 19 starts, a read-only reviewer with fresh context compares `.dev/research/spec-panel-variants-877/findings.md` with sections 5 to 8 of `.dev/brainstorms/20261128-212100-spec-panel-variants-877/merged-requirements.md` and section 9 of `./source.md`, and records each unmet requirement in `.dev/research/spec-panel-variants-877/work/independent-review.md`; each one is fixed in the document or listed under "Decisions asked of the owner"; the order is review, fixes, re-run of the section 7 checks, then saving `.dev/research/spec-panel-variants-877/work/verification.txt`; `independent-review.md` exists before Task 19 starts.
+ - The Approval record says `Status: pending`.
+ 
+ ## Phase 8: Commit and hold
+@@ -248,4 +250,5 @@
+ Acceptance criteria:
+ - `git show --name-only --format= HEAD` lists only paths under `.dev/research/spec-panel-variants-877/`, `.dev/brainstorms/20261128-212100-spec-panel-variants-877/` and `.dev/tasks/`.
+ - `git status --porcelain` shows no staged path under `.claude/` or `.dev/issues/`, and `git log origin/integration..HEAD` shows the new commit and nothing was pushed.
++- Every evidence-index path is listed by `git ls-tree -r --name-only HEAD` at the findings commit (a directory is matched by prefix).
+ - The Approval record holds the findings commit hash and the status `pending`.

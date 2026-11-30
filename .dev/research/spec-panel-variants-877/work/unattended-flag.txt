@@ -1,0 +1,10 @@
+# --unattended and the hard-gate / unattended headings per command file
+
+| command | path | lines containing --unattended | has '## Review-loop prompts (hard gate)' | has '## Unattended mode' |
+|---|---|---|---|---|
+| today | `src/superclaude/commands/spec-panel.md` | 4 | present | present |
+| armb | `.dev/experiments/346-validation/phase5/final-bundle/measurements/diffgate/reviews/instruments/commands/sc/spec-panel-armb.md` | 0 | absent | absent |
+| diffgate | `.dev/experiments/346-validation/phase5/final-bundle/builds/diffgate/source/spec-panel-diffgate.md` | 0 | absent | absent |
+| ledger | `.dev/experiments/346-validation/phase5/final-bundle/builds/ledger/source/spec-panel-ledger.md` | 1 | absent | absent |
+| ponytail | `.dev/experiments/346-validation/phase5/final-bundle/builds/ponytail/source/spec-panel-ponytail.md` | 0 | absent | absent |
+| stoprule | `.dev/experiments/346-validation/phase5/final-bundle/builds/stoprule/source/spec-panel-stoprule.md` | 1 | absent | absent |

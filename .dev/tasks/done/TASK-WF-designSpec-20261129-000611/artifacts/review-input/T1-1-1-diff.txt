@@ -1,0 +1,53 @@
+### new file .dev/research/spec-panel-variants-877/findings.md (29 lines), full contents with line numbers
+     1	# Findings: the five installed-only spec-panel variants (issue 877)
+     2	
+     3	Baseline commit: 44e877319 on origin/integration
+     4	
+     5	## Summary for the owner
+     6	
+     7	## Decisions asked of the owner
+     8	
+     9	## Evidence base and limits
+    10	
+    11	## Today's spec-panel baseline
+    12	
+    13	## Decision records
+    14	
+    15	## Cross-variant contract table and #549 port list
+    16	
+    17	## Shared finding model position
+    18	
+    19	## Promotion manifests
+    20	
+    21	## Risks
+    22	
+    23	## Open questions and owners
+    24	
+    25	## Approval record
+    26	
+    27	Status: pending
+    28	
+    29	## Evidence index
+### new file .dev/research/spec-panel-variants-877/work/baseline-check.txt (22 lines), full contents with line numbers
+     1	ancestor-check exit code: 0
+     2	--- git status --porcelain
+     3	A  .dev/tasks/archive/TASK-WF-designSpec-20261128-225701/TASK-WF-designSpec-20261128-225701.md
+     4	A  .dev/tasks/archive/TASK-WF-designSpec-20261128-225701/artifacts/archive-undo.txt
+     5	A  .dev/tasks/archive/TASK-WF-designSpec-20261128-225701/artifacts/codegraph-grounding.md
+     6	A  .dev/tasks/archive/TASK-WF-designSpec-20261128-225701/return-contract.yaml
+     7	A  .dev/tasks/archive/TASK-WF-designSpec-20261128-225701/source.md
+     8	A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/TASK-WF-designSpec-20261129-000611.md
+     9	A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/old-plan.md
+    10	A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/plan.diff
+    11	A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/prior-findings.md
+    12	A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/re-review-1.md
+    13	A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/revision-log.md
+    14	A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/return-contract.yaml
+    15	A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/source.md
+    16	?? .dev/brainstorms/20261128-212100-spec-panel-variants-877/
+    17	?? .dev/issues/877/
+    18	?? .dev/reflect/pre-designSpec-20261128230719/
+    19	?? .dev/research/spec-panel-variants-877/
+    20	?? .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/codegraph.md
+    21	?? .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/
+    22	?? .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/progress.md

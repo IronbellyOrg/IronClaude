@@ -1,0 +1,45 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261128-212100-spec-panel-variants-877/seed-brief.md
+merged_output_path: .dev/brainstorms/20261128-212100-spec-panel-variants-877/merged-requirements.md
+convergence_score: 0.833
+adversarial_artifacts_dir: .dev/brainstorms/20261128-212100-spec-panel-variants-877/adversarial/adversarial
+domain: code
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-deep
+    quality_tier: primary   # ran through the deep-research agent (Tavily) and not through /sc:research; the agent had no Write tool, so the orchestrator saved its text
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "Known-debt authorization under the #520 conflict (OQ-9)"
+  - "How today's hard-gate text is merged into a promoted stoprule command (OQ-10)"
+  - "Whether #877 merges before #734 (OQ-11)"
+  - "Whether the copied stoprule tests pass today: UNVERIFIED (OQ-12)"
+
+# Telemetry (non-stable)
+wave_durations_ms:
+  wave_0: 60000
+  wave_1: 60000
+  wave_2a: 150000
+  wave_2b: 30000
+  wave_3: 5460000
+  wave_4: 60000
+token_usage:
+  wave_0: n/a
+  wave_1: n/a
+  wave_2a: 142000   # research agent 124,716 plus two search calls
+  wave_2b: n/a
+  wave_3: 3067398   # measured from task notifications; estimate was 115,500, kill threshold 144,375 (not enforced, see deviations)
+  wave_4: n/a
+agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for code domain',opus:refactorer:'focus on technical debt, simplification, and minimal-risk transformation paths',haiku:qa:'focus on test surface, edge cases, regression risk, and acceptance criteria'"
+enrichment_artifact_sizes:
+  codebase-context.md: 3203
+  research-deep.md: 17275
+deviations:
+  - "Hard token kill threshold (1.25 x estimate) not enforced: measured wave 3 tokens were about 26 times the estimate. Each agent call carries about 50,000 fixed overhead, so the estimate formula cannot be met by any run of this protocol here."
+  - "Round 3 was run because the Round 2.5 invariant probe left 6 HIGH unaddressed findings (convergence score alone was already above threshold)."
+  - "Diff analysis was re-run once after the first run read stale variant copies."
+  - "Wave 4 handoff is none: /sc:design is the next step of next-steps.md and is run by the issue agent, not by this skill."

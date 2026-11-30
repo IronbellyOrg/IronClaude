@@ -1,0 +1,51 @@
+### diff of .dev/research/spec-panel-variants-877/findings.md (vs start snapshot)
+--- a/.dev/research/spec-panel-variants-877/findings.md
++++ b/.dev/research/spec-panel-variants-877/findings.md
+@@ -259,6 +259,47 @@
+ 
+ 12. **Revision log**: 2026-11-29: first version written by the findings author; status pending; no approval recorded.
+ 
++### Armb
++
++Order: this record follows the Ponytail record and closes the five records. Grades: VERIFIED (read in the repository, path and line given), UNVERIFIED, UNDECIDABLE-BY-EVIDENCE. Short names: `[armb]` is `.dev/experiments/346-validation/phase5/final-bundle/measurements/diffgate/reviews/instruments/commands/sc/spec-panel-armb.md`; `[base]` is `.dev/experiments/346-validation/phase5/final-bundle/builds/stoprule/repo-files/tests/skills/fixtures/stoprule/spec-panel-armb-base.md` (the pinned 472-line base text, one of four byte-identical fixtures: the same hash is held by `.../builds/diffgate/repo-files/tests/skills/fixtures/diffgate/spec-panel-base-c8d80346a96c.md`, `.../builds/ledger/repo-files/tests/skills/fixtures/review-ledger/spec-panel-post427-base.md` and `.../builds/ponytail/repo-files/tests/skills/fixtures/spec-panel-post427-base.md`, VERIFIED by `sha256sum`); `[today]` is `src/superclaude/commands/spec-panel.md` at the baseline commit. This variant has no frozen rubric and no script, so every hunk below is a base-to-today difference and is classified owner choice.
++
++1. **Identity and anchor**: name `spec-panel-armb`; archive path `[armb]`; 472 lines; sha256 `00cab10e9ffd1a3e908895508cfb0620486c07f25e0222ac5890bee63068dff4` (prefix `00cab10e`). Armb has no build and no mirror copy: a search of `.dev/research/346-review-loop-experiments/` for `spec-panel-armb*` finds only the stoprule fixture `spec-panel-armb-base.md`, not the instrument file (VERIFIED, `.dev/research/spec-panel-variants-877/work/anchors.txt:5`). Installed state: the installed files and the issue's archive folder were not read, so every claim about the installed state is UNVERIFIED.
++
++2. **What it does**: It is the 472-line base text of `/sc:spec-panel` (the pinned base of the experiment variants, sha256 `c8d80346a96c...`) under the command name `spec-panel-armb`, kept in an `instruments` folder of the diffgate review measurements (the path of `[armb]`). Its seven Review Loop bullets ([armb]:256-262) are the base wording, and it has no hard-gate section, no `## Unattended mode` and no line containing `--unattended` (`work/unattended-flag.txt`, armb row). It adds no skill, script, agent, test or flag. Grade: VERIFIED (read at the lines given).
++
++3. **Dependencies and consumers**: Companion files: none; armb has no skill, script, agent or test, and its whole inventory is its one command file (FR-13; `work/product-paths-armb.txt`, 1 row, target not present at the baseline commit, flag NEW). Outside dependencies: none read. Consumers: none of the seven issues saved in `work/consumers.json` names armb (a case-insensitive search of their bodies finds 0 lines). Grade: VERIFIED for the inventory and the issue search; that no other consumer exists is UNVERIFIED.
++
++4. **Comparison with today's spec-panel**: Armb differs from the pinned base text only in its `name:` line: `diff [base] [armb]` prints only `2c2` (`name: spec-panel` against `name: spec-panel-armb`, line 2 of both files) and exits 1 (VERIFIED, run read-only). The diff against today's command is therefore made of the base-to-today differences plus that `name:` line: `.dev/research/spec-panel-variants-877/work/diff-armb.diff` (8 hunks). Section difference in the review-loop area: armb has `## Review Loop` at [armb]:254; it lacks today's `## Review-loop prompts (hard gate)` ([today]:266) and today's `## Unattended mode` ([today]:453) (VERIFIED, `work/baseline-sections.txt` and `work/unattended-flag.txt`). It does not accept `--unattended`: the file has 0 lines with that text against 4 for today's command. Comparison by contract with today's command: armb carries no contract that today's command lacks. Review cap: yes, prose in both ([armb]:259, [today]:261). Fail-closed parsing: partial in armb, prose; [armb]:256 stops on an unreadable or empty named file and on a prior report with no `review: N of 3` header, while [today]:258 also stops when a hash cannot be taken and [today]:260 treats a missing or ambiguous `verdict:` line as FAIL and never as zero findings. Computed re-review surface: partial, prose in both ([armb]:260, [today]:262). Model provenance: armb has none; [today]:258 requires the header to record the SHA-256 of the candidate and the reviewer model actually used. Owner counting-rule metrics, held-count disclosure, sealed ledger, computed verdict, fix map per hunk, fix audit, frozen rubric and independent confirmation of blocking findings: not found in armb and not in today's command except as recorded in the Ledger and Diffgate records. Hunk classification (every hunk is a base-to-today difference, so the recommendation is to adopt today's text, which is what retire leaves in place):
++
++| Hunk | Today lines | Armb lines | What changed | Class | Recommendation |
++|---|---|---|---|---|---|
++| 1 | 1-9 | 1-9 | `name: spec-panel-armb` ([armb]:2) and `mcp-servers: [context7]` (drops `litellm`) | owner choice (the `name:` line is the one deliberate difference) | Today's front matter stands |
++| 2 | 20-26 | 20-25 | Today's second usage line (`--target-release`, `--output`, `--unattended`, `--report-dir`, `--improve`) is absent ([armb]:22 is the only usage line) | owner choice | Today's text stands |
++| 3 | 34-43 | 33-41 | Steps 6b and 6d use the base wording for roadmap frontmatter and drop today's `--target-release` sentence | owner choice | Today's text stands |
++| 4 | 255-271 | 253-265 | Today's seven Review Loop bullets are replaced by the base wording ([armb]:256-262) and today's hard-gate section ([today]:266-268) is absent | owner choice | Today's text stands |
++| 5 | 314-320 | 308-314 | Table template line: [armb]:311 "minimum 6 input condition rows per guard" against [today]:317 "the menu, not a quota" | owner choice | Today's wording stands |
++| 6 | 329-337 | 323-331 | FR-8 and FR-9 say "MAJOR severity minimum" ([armb]:326-327); FR-10 drops today's clause that every input class gets a row or a reason ([armb]:328, [today]:334) | owner choice | Today's text stands |
++| 7 | 402-407 | 396-403 | Two integration rows for `sc:roadmap` ([armb]:399-400) | owner choice | Not adopted: `git ls-files src/superclaude/commands` lists no roadmap command at the baseline (VERIFIED) |
++| 8 | 450-467 | 446-451 | Today's `## Unattended mode` ([today]:453-463) is absent | owner choice | Today's section stands |
++
++Grade for field 4: VERIFIED for every line cited (read in `[armb]`, `[base]` and `[today]`); the classification and the recommendations are the author's, for Clay to approve or change.
++
++5. **Contract dispositions**: Armb carries no contract of its own (field 4), so the cross-variant contract table marks every cell of its column drop (a retire record marks no component keep or merge, FR-9). Grade: VERIFIED for field 4's reading; the table is the single place for the dispositions.
++
++6. **Shared-model position**: No ledger, report format or schema of its own: its report is the base prose report whose last line is `verdict: PASS` or `verdict: FAIL` ([armb]:258). Nothing maps to `review-ledger/1` (`src/superclaude/cli/review/ledger.py`:17) or `review-panel-resolution/1` (`src/superclaude/cli/review/panel.py`:27), and nothing needs to: there is no #520 conflict. Grade: VERIFIED for the lines cited.
++
++7. **Evidence**: VERIFIED (path and line given in this record): the anchors; the one-line difference from the base text (`diff` prints only `2c2`) and the four fixtures with the same base hash; the 8 diff hunks; the contract comparison; the issue search (`work/consumers.json`); the one inventory row (`work/product-paths-armb.txt`). UNVERIFIED: every claim about the installed state. UNDECIDABLE-BY-EVIDENCE: whether armb beats today's spec-panel; this record claims no such win, and the phase-5 result reads "Convergence not proven; no validated winner" (`.dev/experiments/346-validation/phase5/FINAL-REPORT.md`:42) while research row Q-38 (`.dev/tasks/to-do/TASK-RESEARCH-review-panel-run2-20261114-075454/RESEARCH-REPORT-review-panel-unification-run2.md`:4788) is an owner decision. The research report's decision row lists "ARM B" among the items dropped (research report line 3645), which is design judgment, not a measured win. No figure from the #890-affected evidence supports this record.
++
++8. **Outcome and reason**: retire, resting on P-2 (retire is free: the instrument file is in the archive and the base text survives as four byte-identical fixtures, field 4). Armb differs from the base text only in its `name:` line (fields 4 and 7), so it adds nothing beyond a second copy of that text, and armb rebased onto today's text equals today's command and has no contract left to test (FR-7). The research report lists ARM B among the items dropped, and field 7 claims no win over today's spec-panel.
++
++9. **Stated test**: n/a. The recommended outcome is retire, not iterate. An iterate record would have to state that armb rebased onto today's text equals today's command and has no contract left to test, so no test could tell them apart; that is the reason no iterate outcome is recommended.
++
++10. **Promotion manifest**: n/a. A retire record has no manifest and no row is copied; the one-row inventory (`work/product-paths-armb.txt`) is the whole inventory (FR-13).
++
++11. **Open items** (owner: Clay): OQ-3 (is retire enough for armb; there is no contract to fold, field 4). The owner's answer for each of the eight hunks is pending and moot under retire (FR-8).
++
++12. **Revision log**: 2026-11-29: first version written by the findings author; status pending; no approval recorded.
++
+ ## Cross-variant contract table and #549 port list
+ 
+ ## Shared finding model position

@@ -1,0 +1,11 @@
+--- a/.dev/research/spec-panel-variants-877/findings.md
++++ b/.dev/research/spec-panel-variants-877/findings.md
+@@ -22,7 +22,7 @@
+ 
+ 3. **Dependencies and consumers**: Companion files with line counts, all read in the archive (VERIFIED by `wc -l` of the build): skill `[build]src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md` 65; script `.../scripts/stoprule.py` 2,050; `.../refs/rubric.md` 15 (sha256 `dbc4926c7421d51337e6963f28116d74dcbebde2deac
+ 
+-4. **Comparison with today's spec-panel**: The full diff is `.dev/research/spec-panel-variants-877/work/diff-stoprule.diff` (9 hunks). Section difference in the review-loop area: stoprule has `## Review Loop` at [cmd]:262 (eight bullets) and `## Activation` at [cmd]:12; it lacks today's `## Review-loop prompts (hard gate)` ([to
++4. **Comparison with today's spec-panel**: The full diff is `.dev/research/spec-panel-variants-877/work/diff-stoprule.diff` (9 hunks). Section difference in the review-loop area: stoprule has `## Review Loop` at [cmd]:262 (eight bullets) and `## Activation` at [cmd]:12; it lacks today's `## Review-loop prompts (hard gate)` ([to
+ 
+ | Hunk | Today lines | Stoprule lines | What changed | Class | Recommendation |
+ |---|---|---|---|---|---|
