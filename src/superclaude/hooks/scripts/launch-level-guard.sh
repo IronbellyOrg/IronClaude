@@ -451,8 +451,12 @@ if [ "$LL_BRANCH" = tool ]; then
             # tests/issue_pipeline/test_complete.py` stay allowed. Best effort, not a control: the
             # grant-row rule of WORKER-CONTRACT.md is the control. Accepted over-match: a governed
             # command that names issue_pipeline/complete.py (sed, git diff, ruff) is refused.
+            # `issue-pipeline advance` moves the Project Status step by step; it is the
+            # coordinator's alone too and is matched like `complete` (the read-only `claim-status`
+            # and `stage-status` are not). Accepted over-match: any governed command with
+            # "issue_pipeline" before the word "advance" (a path, a grep) is refused.
             # Not matched: names built from strings (getattr, importlib with a split name).
-            case $T in *release-worker* | *release_worker* | *issue-pipeline*adopt-* | *issue-pipeline*record-* | *issue_pipeline*release* | *issue_pipeline*approval_record* | *issue-pipeline[[:space:]]complete[[:space:]]* | *issue-pipeline[[:space:]]complete | *issue_pipeline.complete* | *issue_pipeline/complete.py* | *issue_pipeline*import*complete* | *issue_pipeline*complete.run*) LL_CLASSES+='TAMPER ' ;; esac
+            case $T in *release-worker* | *release_worker* | *issue-pipeline*adopt-* | *issue-pipeline*record-* | *issue_pipeline*release* | *issue_pipeline*approval_record* | *issue-pipeline[[:space:]]complete[[:space:]]* | *issue-pipeline[[:space:]]complete | *issue-pipeline[[:space:]]advance[[:space:]]* | *issue-pipeline[[:space:]]advance | *issue_pipeline*advance* | *issue_pipeline.complete* | *issue_pipeline/complete.py* | *issue_pipeline*import*complete* | *issue_pipeline*complete.run*) LL_CLASSES+='TAMPER ' ;; esac
             LL_CL=0 LL_CF=0 LL_SA=0 # a claude word; a claude launch flag word (whole command); an orca send or ask word
             LL_GLOB=0 # once per command: a glob character in the text
             case $T in *[\*\?\[\{]*) LL_GLOB=1 ;; esac

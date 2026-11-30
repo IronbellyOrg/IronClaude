@@ -274,7 +274,9 @@ def classify_argv(argv: object, worktree: object) -> str:
     # jq boolean ``contains(<marker>)`` of the G4 projection.
     for arg in argv:
         probe = (
-            arg.replace(".body | contains(", "", 1) if arg == github.MARKER_JQ else arg
+            arg.replace(".body | contains(", "", 1)
+            if arg in (github.MARKER_JQ, github.ADVANCE_MARKER_JQ)
+            else arg
         )
         assert not _TEXT_FIELD.search(probe), f"title or body field: {shown}"
 
@@ -295,7 +297,7 @@ def classify_argv(argv: object, worktree: object) -> str:
         assert _REST_PATH.fullmatch(argv[4]), shown
         assert argv[-2] == "--jq", shown
         if argv[4].endswith("/comments"):
-            assert argv[-1] == github.MARKER_JQ, shown
+            assert argv[-1] in (github.MARKER_JQ, github.ADVANCE_MARKER_JQ), shown
         elif argv[4].endswith("/events"):
             assert argv[-1] == github.EVENTS_JQ, shown
         else:

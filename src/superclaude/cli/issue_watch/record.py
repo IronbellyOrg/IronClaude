@@ -28,8 +28,11 @@ from superclaude.cli.issue_watch.predicates import (
     valid_operation_id,
 )
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 """Store schema version this module reads and writes."""
+
+DRY_RUN_SCHEMA_VERSION = 1
+"""Version of ``dry-run.json``; separate so an older shadow file stays valid."""
 
 ENTRY_STATES = frozenset(
     {"pending", "launched", "unknown", "failed", "abandoned", "claimed"}
@@ -99,6 +102,8 @@ class StoreDoc:
     considered: Mapping[int, datetime]
     consumed_log: tuple[datetime, ...]
     entries: Mapping[int, Entry]
+    seen_status: Mapping[int, tuple[str, datetime]]
+    rearmed: Mapping[int, datetime]
 
 
 @dataclass(frozen=True)
@@ -126,8 +131,13 @@ _STORE_KEYS = frozenset(
         "considered",
         "consumed_log",
         "entries",
+        "seen_status",
+        "rearmed",
     }
 )
+_STATUS_WORD = re.compile(r"[A-Za-z][A-Za-z0-9 +\-]{0,39}")
+"""A closed Project Status word: at most 40 characters, no text from an issue."""
+_SEEN_KEYS = frozenset({"status", "at"})
 _ENTRY_KEYS = frozenset(Entry.__dataclass_fields__)
 _DECIMAL_KEY = re.compile(r"[1-9][0-9]{0,8}")  # at most 9 digits: int() stays cheap
 
@@ -163,6 +173,15 @@ def _issue_key(key: object) -> int:
     if not valid_issue_number(number):
         raise _invalid()
     return number
+
+
+def _seen(raw: object) -> tuple[str, datetime]:
+    if not isinstance(raw, dict) or set(raw) != _SEEN_KEYS:
+        raise _invalid()
+    status = raw["status"]
+    if not isinstance(status, str) or _STATUS_WORD.fullmatch(status) is None:
+        raise _invalid()
+    return status, _time(raw["at"])
 
 
 def _entry(key: object, raw: object) -> Entry:
@@ -229,7 +248,11 @@ def validate(raw: object) -> StoreDoc:
     considered = raw["considered"]
     consumed_log = raw["consumed_log"]
     entries = raw["entries"]
+    seen_status = raw["seen_status"]
+    rearmed = raw["rearmed"]
     if not isinstance(considered, dict) or not isinstance(entries, dict):
+        raise _invalid()
+    if not isinstance(seen_status, dict) or not isinstance(rearmed, dict):
         raise _invalid()
     if not isinstance(consumed_log, list):
         raise _invalid()
@@ -241,11 +264,18 @@ def validate(raw: object) -> StoreDoc:
         considered={_issue_key(k): _time(v) for k, v in considered.items()},
         consumed_log=tuple(_time(t) for t in consumed_log),
         entries={_issue_key(k): _entry(k, v) for k, v in entries.items()},
+        seen_status={_issue_key(k): _seen(v) for k, v in seen_status.items()},
+        rearmed={_issue_key(k): _time(v) for k, v in rearmed.items()},
     )
 
 
-MIGRATIONS: dict[int, Callable[[dict], dict]] = {}
-"""Version v -> pure function producing the v + 1 document; ships empty."""
+def _migrate_1_to_2(doc: dict) -> dict:
+    """Version 1 to 2: add the empty ``seen_status`` and ``rearmed`` maps."""
+    return {**doc, "schema_version": 2, "seen_status": {}, "rearmed": {}}
+
+
+MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _migrate_1_to_2}
+"""Version v -> pure function producing the v + 1 document."""
 
 
 def migrate(
@@ -304,6 +334,11 @@ def _to_raw(doc: StoreDoc) -> dict:
         "considered": {str(n): format_utc(t) for n, t in doc.considered.items()},
         "consumed_log": [format_utc(t) for t in doc.consumed_log],
         "entries": {str(n): _entry_raw(e) for n, e in doc.entries.items()},
+        "seen_status": {
+            str(n): {"status": status, "at": format_utc(at)}
+            for n, (status, at) in doc.seen_status.items()
+        },
+        "rearmed": {str(n): format_utc(t) for n, t in doc.rearmed.items()},
     }
 
 
@@ -720,6 +755,66 @@ def reset_entry(doc: StoreDoc, n: int, now: datetime) -> StoreDoc:
     return prune_consumed_log(replace(doc, entries=entries, consumed_log=log), now)
 
 
+def rearm(doc: StoreDoc, n: int, now: datetime) -> StoreDoc:
+    """Re-arm a ``claimed`` entry after a person's move to Implement.
+
+    Removes the entry as ``reset_entry`` does (the old ``consumed_at`` moves to
+    ``consumed_log``, so ``day_cap_count`` is unchanged) and records
+    ``rearmed[n] = now``, the floor the claim-marker check uses. Any other state,
+    or no entry, raises ``TransitionError``.
+    """
+    entry = doc.entries.get(n)
+    if entry is None or entry.state != "claimed":
+        raise _refuse(n, _state_of(doc, n), "rearm")
+    entries = {k: v for k, v in doc.entries.items() if k != n}
+    log = doc.consumed_log
+    if entry.consumed_at is not None:
+        log = (*log, entry.consumed_at)
+    rearmed = {**doc.rearmed, n: now}
+    return prune_consumed_log(
+        replace(doc, entries=entries, consumed_log=log, rearmed=rearmed), now
+    )
+
+
+def set_seen_status(
+    doc: StoreDoc,
+    n: int,
+    status: str,
+    now: datetime,
+    discovered: Iterable[int] | None = None,
+) -> StoreDoc:
+    """Record the Status word observed for issue ``n`` at ``now``.
+
+    Only a closed Status word (at most 40 characters) is kept; anything else
+    leaves ``doc`` unchanged. With ``discovered``, records and re-arm floors of
+    issues no longer discovered are pruned, like ``set_considered``.
+    """
+    if not isinstance(status, str) or _STATUS_WORD.fullmatch(status) is None:
+        return doc
+    seen = {**doc.seen_status, n: (status, now)}
+    rearmed = dict(doc.rearmed)
+    if discovered is not None:
+        keep = set(discovered)
+        seen = {k: v for k, v in seen.items() if k in keep}
+        rearmed = {k: v for k, v in rearmed.items() if k in keep}
+    return replace(doc, seen_status=seen, rearmed=rearmed)
+
+
+def restore_seen_status(
+    doc: StoreDoc, n: int, prior: tuple[str, datetime] | None
+) -> StoreDoc:
+    """Put issue ``n``'s recorded Status back to ``prior`` (None removes the record).
+
+    An Implement launch that ends ``spawn_error`` or ``unknown`` must not leave
+    ``Implement`` behind: ``reset`` keeps ``seen_status``, and Implement is not a
+    source Status, so the retry would be refused as ``implement_source_invalid``.
+    """
+    seen = {k: v for k, v in doc.seen_status.items() if k != n}
+    if prior is not None:
+        seen[n] = prior
+    return replace(doc, seen_status=seen)
+
+
 def reset_rate_limit(doc: StoreDoc) -> StoreDoc:
     """``reset --rate-limit``: clear ``next_permitted_at``."""
     return replace(doc, next_permitted_at=None)
@@ -767,6 +862,8 @@ def init_state(state_dir: Path, now: datetime) -> FileStore:
         considered={},
         consumed_log=(),
         entries={},
+        seen_status={},
+        rearmed={},
     )
     _to_raw(doc)  # a naive ``now`` raises ValueError before anything is created
     lock_path = state_dir / LOCK_FILE
@@ -817,7 +914,10 @@ class DryRunDoc:
 def _dry_run_doc(raw: object) -> DryRunDoc:
     if not isinstance(raw, dict) or set(raw) != _DRY_RUN_KEYS:
         raise _invalid()
-    if not _is_int(raw["schema_version"]) or raw["schema_version"] != SCHEMA_VERSION:
+    if (
+        not _is_int(raw["schema_version"])
+        or raw["schema_version"] != DRY_RUN_SCHEMA_VERSION
+    ):
         raise _invalid()
     considered, launches = raw["considered"], raw["shadow_launches"]
     if not isinstance(considered, dict) or not isinstance(launches, list):
@@ -853,7 +953,7 @@ def save_dry_run(state_dir: Path, doc: DryRunDoc) -> None:
     from superclaude.cli.swarm.atomic import write_prepared_bytes  # C18
 
     raw = {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": DRY_RUN_SCHEMA_VERSION,
         "considered": {str(n): format_utc(t) for n, t in doc.considered.items()},
         "shadow_launches": [format_utc(t) for t in doc.shadow_launches],
     }

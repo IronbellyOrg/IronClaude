@@ -1,0 +1,7 @@
+SWEEP refs/superclaude/implement/TASK-WF-issueSummary-20261126-212655/retry/T14/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED docs/designs/issue-watcher-status-pipelines.md
+RESTORED src/superclaude/core/WORKER-CONTRACT.md
+RESTORED tests/hooks/test_launch_level_guard.py
+RESTORED tests/skills/test_worker_contract.py
+DONE

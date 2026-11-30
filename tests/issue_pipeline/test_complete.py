@@ -329,6 +329,58 @@ def test_the_marker_never_contains_the_claim_marker() -> None:
     assert world.posts[0].startswith(marker)
 
 
+def test_a_stage_adds_stage_word_to_the_marker_and_no_stage_leaves_it_unchanged() -> (
+    None
+):
+    assert complete.result_marker(ISSUE, RUN) == complete.result_marker(
+        ISSUE, RUN, None
+    )
+    assert (
+        complete.result_marker(ISSUE, RUN, "plan")
+        == "<!-- sc:issue:result issue=9 run=4242 stage=plan -->"
+    )
+    for stage in complete.STAGES:
+        assert predicates.CLAIM_MARKER not in complete.result_marker(ISSUE, RUN, stage)
+
+
+def test_a_second_stage_under_one_approval_posts_its_own_comment() -> None:
+    world = World(node(status="Plan"))
+    assert call(world, "failed", stage="plan") == complete.COMMENTED
+    assert call(world, "failed", stage="implement") == complete.COMMENTED
+    assert len(world.posts) == 2
+    assert world.posts[0].startswith(complete.result_marker(ISSUE, RUN, "plan"))
+    assert world.posts[1].startswith(complete.result_marker(ISSUE, RUN, "implement"))
+    assert predicates.CLAIM_MARKER not in "".join(world.posts)
+
+
+def test_the_same_stage_twice_posts_one_comment_and_still_completes() -> None:
+    world = World(node(status="Plan"))
+    assert call(world, stage="plan") == complete.COMPLETED
+    assert call(world, stage="plan") == complete.COMPLETED
+    assert len(world.posts) == 1  # the fake keeps the Status, so a repeat moves again
+    world.nodes = [node(status="Implement")]
+    assert call(world, stage="implement") == complete.COMPLETED
+    assert call(world, stage="implement") == complete.COMPLETED
+    assert len(world.posts) == 2
+
+
+def test_a_staged_marker_and_the_plain_marker_do_not_suppress_each_other() -> None:
+    world = World()
+    call(world, "failed")
+    call(world, "failed", stage="plan")
+    call(world, "failed")
+    call(world, "failed", stage="plan")
+    assert len(world.posts) == 2
+
+
+@pytest.mark.parametrize("stage", ["Plan", "full", "", "plan ", 5, ["plan"]])
+def test_a_bad_stage_is_refused_before_any_gh_call(stage: object) -> None:
+    world = World()
+    assert call(world, stage=stage) == "refused:bad_stage"
+    assert world.argvs == []
+    assert "refused:bad_stage" in complete.RESULT_WORDS
+
+
 def test_the_comment_holds_only_the_outcome_artifacts_and_pull_request(
     tmp_path: Path,
 ) -> None:
@@ -426,3 +478,208 @@ def test_the_module_writes_only_through_the_two_gh_forms_it_names() -> None:
     post = next(a for a in writes if "POST" in a)
     assert post[:4] == ["gh", "api", "--method", "POST"]
     assert post[4] == f"repos/{REPO}/issues/{ISSUE}/comments"
+    staged = World(node(status="Plan"))
+    call(staged, stage="plan")
+    assert (
+        len(
+            [
+                a
+                for a in staged.argvs
+                if "POST" in a or any(x.startswith("query=mutation") for x in a)
+            ]
+        )
+        == 2
+    )
+
+
+# --- advance (Task 11) ---------------------------------------------------------
+
+STATUS_NAMES = ("Research", "Spec", "Plan", "Implement", "Debug", "In review", "Done")
+ALL_OPTIONS = [{"id": f"opt-{s}", "name": s} for s in STATUS_NAMES]
+
+
+def adv(world: World, from_status: str, to_status: str, **over) -> str:
+    args = {
+        "repo": REPO,
+        "issue": ISSUE,
+        "project_id": PROJECT,
+        "from_status": from_status,
+        "to_status": to_status,
+    }
+    args.update(over)
+    return complete.advance(runner=world, **args)
+
+
+def adv_world(status: str) -> World:
+    return World(node(status=status, options=ALL_OPTIONS))
+
+
+def writes(world: World) -> list[str]:
+    """The write calls in order: `post` for a comment, `mutation` for a Status move."""
+    out = []
+    for a in world.argvs:
+        if "POST" in a:
+            out.append("post")
+        elif any(x.startswith("query=mutation") for x in a):
+            out.append("mutation")
+    return out
+
+
+ALLOWED_PAIRS = [
+    ("Research", "Spec"),
+    ("Spec", "Plan"),
+    ("Plan", "Implement"),
+    ("In review", "Research"),
+    ("In review", "Spec"),
+    ("In review", "Plan"),
+    ("In review", "Implement"),
+    ("In review", "Debug"),
+]
+
+
+def test_the_stage_moves_are_exactly_the_adjacent_pairs() -> None:
+    assert complete.STAGE_MOVES == frozenset(ALLOWED_PAIRS)
+
+
+@pytest.mark.parametrize("pair", ALLOWED_PAIRS)
+def test_every_allowed_pair_moves_the_status(pair: tuple[str, str]) -> None:
+    world = adv_world(pair[0])
+    assert adv(world, *pair) == "advanced"
+    assert len(world.mutations) == 1
+    assert f"optionId=opt-{pair[1]}" in world.mutations[0]
+
+
+@pytest.mark.parametrize(
+    "pair",
+    [
+        ("Plan", "Spec"),
+        ("Implement", "Research"),
+        ("Debug", "Research"),
+        ("Debug", "In review"),
+        ("Research", "Plan"),
+        ("Spec", "Implement"),
+        ("Done", "Research"),
+    ],
+)
+def test_a_pair_outside_the_set_is_refused_with_no_call(pair: tuple[str, str]) -> None:
+    world = adv_world(pair[0])
+    assert adv(world, *pair) == "refused:bad_transition"
+    assert world.argvs == []
+
+
+def test_the_marker_is_posted_before_the_mutation_and_only_for_implement() -> None:
+    world = adv_world("Plan")
+    assert adv(world, "Plan", "Implement") == "advanced"
+    assert writes(world) == ["post", "mutation"]
+    assert world.posts[0].startswith(
+        f"{predicates.ADVANCE_MARKER_PREFIX} issue={ISSUE} to=Implement at="
+    )
+    assert re.fullmatch(
+        r"<!-- sc:issue:advance issue=9 to=Implement at=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ -->",
+        world.posts[0],
+    )
+    assert predicates.CLAIM_MARKER not in world.posts[0]
+    for pair in [("Spec", "Plan"), ("In review", "Debug")]:
+        other = adv_world(pair[0])
+        adv(other, *pair)
+        assert writes(other) == ["mutation"]
+
+
+def test_a_failed_marker_post_means_no_mutation() -> None:
+    world = adv_world("Plan")
+    world.fail_post = True
+    assert adv(world, "Plan", "Implement") == "failed:advance_marker"
+    assert world.mutations == []
+
+
+def test_a_failed_move_after_the_marker_leaves_the_marker_a_stated_limit() -> None:
+    """Design 14.6 stated limit: the marker precedes the mutation and cannot be voided.
+
+    The closed write forms are one comment post and one Project mutation, so a failed
+    move leaves the marker and writes nothing else; the watcher then fails closed.
+    """
+    world = adv_world("Plan")
+    world.fail_move = True
+    assert adv(world, "Plan", "Implement") == "failed:status_move"
+    assert writes(world) == ["post", "mutation"]  # marker first, then the failed move
+    assert len(world.posts) == 1  # no void or second comment
+
+
+@pytest.mark.parametrize("current", ["Done", "Spec", "In review", None])
+def test_a_status_a_person_moved_is_left_alone_and_writes_nothing(current) -> None:
+    world = World(node(status=current, options=ALL_OPTIONS))
+    assert adv(world, "Plan", "Implement") == "status_moved_by_person"
+    assert writes(world) == []
+
+
+def test_zero_two_and_missing_option_are_refused_with_no_write() -> None:
+    zero = World(node("PVTI_o", OTHER_PROJECT, "Plan", options=ALL_OPTIONS))
+    assert adv(zero, "Plan", "Implement") == "refused:project_missing"
+    two = World(
+        node("PVTI_a", status="Plan", options=ALL_OPTIONS),
+        node("PVTI_b", status="Plan", options=ALL_OPTIONS),
+    )
+    assert adv(two, "Plan", "Implement") == "refused:project_ambiguous"
+    missing = World(node(status="Plan", options=OPTIONS))  # no Implement option
+    assert adv(missing, "Plan", "Implement") == "refused:status_option_missing"
+    for w in (zero, two, missing):
+        assert writes(w) == []
+
+
+def test_a_failed_mutation_returns_failed_status_move() -> None:
+    world = adv_world("Spec")
+    world.fail_move = True
+    assert adv(world, "Spec", "Plan") == "failed:status_move"
+
+
+def test_an_unreadable_project_is_refused_with_no_write() -> None:
+    world = adv_world("Spec")
+    world.run = lambda argv, timeout, *, cwd=None: bad()  # type: ignore[method-assign]
+    assert adv(world, "Spec", "Plan") == "failed:project_read"
+
+
+@pytest.mark.parametrize(
+    "over,word",
+    [
+        ({"issue": 0}, "refused:bad_issue"),
+        ({"project_id": "PVT_x y"}, "refused:bad_project_id"),
+        ({"repo": "SuperClaude-Org"}, "refused:bad_repo"),
+    ],
+)
+def test_advance_bad_inputs_are_refused_before_any_call(over: dict, word: str) -> None:
+    world = adv_world("Plan")
+    assert adv(world, "Plan", "Implement", **over) == word
+    assert world.argvs == []
+
+
+def test_a_non_string_status_is_a_bad_transition_before_any_call() -> None:
+    world = adv_world("Plan")
+    assert (
+        complete.advance(REPO, ISSUE, PROJECT, 5, "Implement", world)
+        == "refused:bad_transition"
+    )
+    assert world.argvs == []
+
+
+def test_advance_and_complete_share_the_item_selection(monkeypatch) -> None:
+    seen: list[str] = []
+    real = complete._select
+
+    def spy(*a, **k):
+        seen.append("select")
+        return real(*a, **k)
+
+    monkeypatch.setattr(complete, "_select", spy)
+    adv(adv_world("Spec"), "Spec", "Plan")
+    call(World(node(status="Plan")))
+    assert seen == ["select", "select"]
+
+
+def test_every_advance_word_is_a_closed_word() -> None:
+    words = {
+        adv(adv_world("Spec"), "Spec", "Plan"),
+        adv(adv_world("Done"), "Spec", "Plan"),
+        adv(adv_world("Spec"), "Plan", "Spec"),
+    }
+    assert words <= complete.RESULT_WORDS
+    assert "advanced" in complete.RESULT_WORDS

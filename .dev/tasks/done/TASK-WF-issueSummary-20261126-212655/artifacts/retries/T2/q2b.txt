@@ -1,0 +1,1 @@
+Q2b (Grep floor, \b<symbol>\b): dependents of ALLOWED_STATUSES, STAGE_OF_STATUS, END_STATUS, PROMPT_PATTERN outside the diff: src/superclaude/cli/issue_watch/cycle.py (1 use of PROMPT_PATTERN), tests/commands/test_issue_command.py (2 uses).

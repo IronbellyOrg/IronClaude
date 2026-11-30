@@ -69,7 +69,7 @@ _LEVEL_TEXT = {
 }
 
 
-@pytest.mark.parametrize("status", ["Research", "Spec", "Plan", "Debug"])
+@pytest.mark.parametrize("status", ["Research", "Spec", "Plan", "Implement", "Debug"])
 @pytest.mark.parametrize("pipeline", [None, "None", "Worktree", "Full", "Full Submit"])
 def test_r23_prompt_for_each_status_crossed_with_each_pipeline_value(status, pipeline):
     """R23: the prompt names the level and the stage, and the pattern pins it."""

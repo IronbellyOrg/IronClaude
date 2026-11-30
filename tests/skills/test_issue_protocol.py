@@ -300,6 +300,9 @@ LAUNCH_BLOCKS = [
     "research",
     "spec",
     "plan",
+    "planfull",
+    "implementworktree",
+    "implementfull",
     "debugworktree",
     "debugfull",
     "result",
@@ -1178,6 +1181,217 @@ def test_stage_claim_skips_recommend_and_plain_claim_keeps_it():
     )
     assert "`Default row not used` line is not written" in claim
     assert "a `--stage` claim never calls it" in claim
+
+
+def test_the_skill_flag_text_lists_the_five_stages_with_implement():
+    skill = _text(SKILL)
+    assert "`--stage research|spec|plan|implement|debug`" in skill
+    assert "`implement` runs `/sc:implement` on the issue's existing tasklist" in skill
+    assert "--stage research|spec|plan|debug" not in skill
+
+
+# --- stage chains per level, tasklist locator, continue request (issue 891, Task 8) ------
+# The locator is prose in refs/claim.md. This file has no checked helper for any claim rule
+# (blocker_check_problems reads the text, it runs nothing), so `locate_tasklist` below is a
+# test-local copy of the rule as written; a test pins the rule's wording in claim.md so the
+# copy cannot drift from the text unnoticed.
+
+_STAGES = ("research", "spec", "plan", "implement", "debug")
+_LEVELS = ("none", "worktree", "full", "full submit")
+_FULL_CHAINS = {
+    "research": "research alone",
+    "spec": "spec, plan, implement",
+    "plan": "plan, implement",
+    "implement": "implement alone",
+    "debug": "debug alone",
+}
+_CHAIN_SENTENCE = (
+    "research alone; spec, plan, implement; plan, implement; implement alone; "
+    "debug alone"
+)
+
+
+def test_the_stage_chain_is_the_same_in_claim_next_steps_and_chains():
+    claim = _wave(_text(REFS / "claim.md"), 5)
+    chains = _text(REFS / "chains.md")
+    nxt = _text(TEMPLATES / "next-steps.md")
+    for text in (claim, chains, nxt):
+        assert _CHAIN_SENTENCE in text
+    assert "every stage runs only its own command" in claim
+    assert "every stage runs only its own command" in chains
+    assert "only the stage's own command" in nxt
+    assert "<research|spec|plan|implement|debug>" in nxt
+    rows = {
+        cells[0]: cells[1:]
+        for cells in (
+            [c.strip() for c in ln.strip("|").split("|")]
+            for ln in chains.splitlines()
+            if re.match(r"^\| (research|spec|plan|implement|debug) \|", ln)
+        )
+    }
+    assert set(rows) == set(_STAGES)
+    for stage, (none, worktree, full, submit) in rows.items():
+        assert none == worktree == stage
+        assert full == submit == _FULL_CHAINS[stage]
+
+
+def test_only_the_implement_stage_and_its_full_chains_run_sc_implement():
+    claim = _wave(_text(REFS / "claim.md"), 5)
+    assert "The stage command never runs `/sc:implement` or `/task`" not in claim
+    assert "Only the implement stage, and the chains that reach it at level" in claim
+    assert "`implement` runs `/sc:implement <tasklist path>`" in claim
+    assert "(so it does for the implement stage at level `worktree`)" in claim
+
+
+def locate_tasklist(root: Path, n: int) -> tuple[str, str | None]:
+    """The rule of `### Tasklist locator` in refs/claim.md: ("ok", path) or ("blocked", None)."""
+    found = []
+    for pkg in sorted((root / ".dev/tasks/to-do").glob("*/")):
+        source = pkg / "source.md"
+        if not source.is_file():
+            continue
+        first5 = source.read_text(encoding="utf-8").splitlines()[:5]
+        if not any(ln.startswith(f"# Summary: #{n} ") for ln in first5):
+            continue
+        contract = pkg / "return-contract.yaml"
+        lines = (
+            contract.read_text(encoding="utf-8").splitlines()
+            if contract.is_file()
+            else []
+        )
+        if "status: failed" in lines or "review_verdict: FAIL" in lines:
+            continue
+        found.append(f".dev/tasks/to-do/{pkg.name}/{pkg.name}.md")
+    return ("ok", found[0]) if len(found) == 1 else ("blocked", None)
+
+
+def _package(
+    root: Path,
+    name: str,
+    n: int,
+    *,
+    folder: str = "to-do",
+    handled_by: bool = False,
+    contract: str = "status: success\n",
+    result: bool = False,
+) -> None:
+    pkg = root / ".dev/tasks" / folder / name
+    pkg.mkdir(parents=True)
+    head = "Handled by: tier fallback\n" if handled_by else ""
+    (pkg / "source.md").write_text(
+        f"{head}# Summary: #{n} A title\n\nbody\n", encoding="utf-8"
+    )
+    (pkg / "return-contract.yaml").write_text(contract, encoding="utf-8")
+    (pkg / f"{name}.md").write_text("plan\n", encoding="utf-8")
+    if result:
+        (root / f".dev/issues/{n}").mkdir(parents=True, exist_ok=True)
+        (root / f".dev/issues/{n}/result.md").write_text(
+            "outcome: success\n", encoding="utf-8"
+        )
+
+
+def test_the_locator_rule_text_is_in_claim_md():
+    claim = _wave(_text(REFS / "claim.md"), 5)
+    for needle in (
+        "### Tasklist locator (implement stage)",
+        "a line starting `# Summary: #<N> `",
+        "within its first five lines",
+        'may start with a "Handled by" line',
+        "`status: failed` or `review_verdict: FAIL`",
+        "Zero or several: the run ends `blocked`",
+        "The locator needs no `result.md`",
+        "right after the plan step",
+        "A package that `/sc:implement` moved to `done/` is not considered",
+    ):
+        assert needle in claim, needle
+
+
+def test_locator_fresh_full_run_without_result_md_finds_the_package(tmp_path):
+    _package(tmp_path, "TASK-WF-a-1", 9)
+    assert not (tmp_path / ".dev/issues/9/result.md").exists()
+    assert locate_tasklist(tmp_path, 9) == (
+        "ok",
+        ".dev/tasks/to-do/TASK-WF-a-1/TASK-WF-a-1.md",
+    )
+
+
+def test_locator_backlog_sourced_implement_finds_the_package_with_a_result_md(tmp_path):
+    _package(tmp_path, "TASK-WF-a-1", 9, result=True)
+    _package(tmp_path, "TASK-WF-b-2", 90)  # issue 90 must not match issue 9
+    assert locate_tasklist(tmp_path, 9)[0] == "ok"
+
+
+def test_locator_accepts_a_summary_after_a_handled_by_line(tmp_path):
+    _package(tmp_path, "TASK-WF-a-1", 9, handled_by=True)
+    assert locate_tasklist(tmp_path, 9)[0] == "ok"
+
+
+def test_locator_ignores_a_failed_package_next_to_a_good_one(tmp_path):
+    _package(tmp_path, "TASK-WF-bad-1", 9, contract="status: failed\n")
+    _package(
+        tmp_path, "TASK-WF-bad-2", 9, contract="status: success\nreview_verdict: FAIL\n"
+    )
+    _package(tmp_path, "TASK-WF-good-3", 9)
+    assert locate_tasklist(tmp_path, 9) == (
+        "ok",
+        ".dev/tasks/to-do/TASK-WF-good-3/TASK-WF-good-3.md",
+    )
+
+
+def test_locator_blocks_on_two_good_packages(tmp_path):
+    _package(tmp_path, "TASK-WF-a-1", 9)
+    _package(tmp_path, "TASK-WF-b-2", 9)
+    assert locate_tasklist(tmp_path, 9) == ("blocked", None)
+
+
+def test_locator_blocks_when_the_package_is_only_in_done(tmp_path):
+    _package(tmp_path, "TASK-WF-a-1", 9, folder="done")
+    (tmp_path / ".dev/tasks/to-do").mkdir(parents=True)
+    assert locate_tasklist(tmp_path, 9) == ("blocked", None)
+
+
+def test_locator_blocks_when_the_summary_is_past_the_first_five_lines(tmp_path):
+    pkg = tmp_path / ".dev/tasks/to-do/TASK-WF-a-1"
+    pkg.mkdir(parents=True)
+    (pkg / "source.md").write_text(
+        "a\nb\nc\nd\ne\n# Summary: #9 late\n", encoding="utf-8"
+    )
+    assert locate_tasklist(tmp_path, 9) == ("blocked", None)
+
+
+def test_already_launched_writes_continue_md_into_the_worktree_not_the_claim_checkout(
+    tmp_path,
+):
+    wave8 = _wave(_text(REFS / "claim.md"), 8)
+    for needle in (
+        "reports `already_launched` and the stage is `implement`",
+        "launch nothing",
+        "`continue.md`",
+        "`continue: implement`",
+        "`<wt>/.dev/issues/<N>/continue.md`",
+        "never into the claim checkout folder `<D>`",
+    ):
+        assert needle in wave8, needle
+    # The rule on a real pair of folders: Wave 7 copied <D> into <wt>/.dev/issues/<N>/.
+    claim_checkout = tmp_path / "claim"
+    worktree = tmp_path / "wt"
+    d = claim_checkout / ".dev/issues/9"
+    wt_issue = worktree / ".dev/issues/9"
+    d.mkdir(parents=True)
+    wt_issue.mkdir(parents=True)
+    assert claim_checkout != worktree and d != wt_issue
+    (wt_issue / "continue.md").write_text("continue: implement\n", encoding="utf-8")
+    assert (wt_issue / "continue.md").read_text(
+        encoding="utf-8"
+    ) == "continue: implement\n"
+    assert not (d / "continue.md").exists()
+    assert d.resolve() not in wt_issue.resolve().parents
+
+
+def test_the_skill_documents_the_implement_already_launched_file():
+    skill = _text(SKILL)
+    assert "`launch_status: already_launched` with `--stage implement`" in skill
+    assert "`<worktree>/.dev/issues/<N>/continue.md`" in skill
 
 
 # --- the blocked-by check of the claim (issue 848) ------------------------------------

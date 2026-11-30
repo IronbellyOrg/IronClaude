@@ -2198,7 +2198,10 @@ def test_a_launch_does_not_start_when_the_pending_save_crosses_120_s__fr011_ac19
     assert deps.launcher.calls == []  # the launch call was never made
     pending, restored = store.saved[0], store.saved[1]
     assert (pending.entries[9].state, pending.entries[9].launches) == ("pending", 1)
-    assert restored == before  # the whole document, not field by field
+    # The whole document, not field by field; the Status observed at examine
+    # (before the pending write) is the only difference (issue 891).
+    assert restored.seen_status == {9: ("Research", CYCLE_NOW)}
+    assert restored == replace(before, seen_status=restored.seen_status)
     assert 9 not in restored.entries  # no entry, so launches 0
     lines = _lines_of(tmp_state, res)
     (decision,) = _of_kind(lines, "decision")
@@ -2402,6 +2405,13 @@ def _trace(world) -> list[str]:
         for page in range(1, github.PAGE_CAP + 1):
             names[tuple(github.argv_events(n, page))] = f"events:{n}"
             names[tuple(github.argv_comments(n, page))] = f"comments:{n}"
+            names[
+                tuple(
+                    github.argv_comments(
+                        n, page, github.REPO, cycle.predicates.ADVANCE_MARKER_PREFIX
+                    )
+                )
+            ] = f"advance:{n}"
         names[tuple(github.argv_approval_events(n))] = f"approval:{n}"
         names[tuple(github.argv_edits(n))] = f"edits:{n}"
         names[tuple(github.argv_project_items(n))] = f"items:{n}"
@@ -3049,16 +3059,19 @@ def test_a_dispatched_entry_without_a_fresh_marker_skips_already_dispatched__fr0
     assert deps.launcher.calls == []
 
 
-def test_a_claimed_entry_skips_already_dispatched_without_a_call__fr009(
+def test_a_claimed_entry_skips_already_dispatched_after_one_project_read__fr009(
     tmp_path, tmp_state, gh_world
 ):
+    """Issue 891: a claimed entry costs one Project read; a Status other than
+    Implement keeps it dispatched and is recorded as the last seen Status."""
     world = gh_world()
     world.issue(9)
     seeded = _seed(tmp_state, 9, "claimed", _PENDING_AT)
     res, deps = _run(tmp_path, tmp_state, world)
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "already_dispatched")]
-    assert _reads(world, 9) == []
+    assert _reads(world, 9) == ["items"]
     assert _entry(tmp_state, 9) == seeded
+    assert tmp_state.load().seen_status == {9: ("Research", CYCLE_NOW)}
     assert deps.launcher.calls == []
 
 
@@ -5112,7 +5125,9 @@ def _v0_store(tmp_state) -> record.FileStore:
         next_permitted_at=format_utc(CYCLE_NOW + timedelta(hours=1)),
     )
     path.write_bytes(json.dumps(raw).encode())
-    return record.FileStore(tmp_state.state_dir, migrations={0: _v0_to_v1})
+    return record.FileStore(
+        tmp_state.state_dir, migrations={0: _v0_to_v1, 1: record.MIGRATIONS[1]}
+    )
 
 
 def test_a_real_cycle_saves_a_migrated_store_at_the_current_version__df17_c9(
@@ -5126,7 +5141,7 @@ def test_a_real_cycle_saves_a_migrated_store_at_the_current_version__df17_c9(
     assert (res.exit_code, res.reason) == (5, "rate_limited")
     written = json.loads(path.read_text(encoding="utf-8"))
     assert path.read_bytes() != before
-    assert written["schema_version"] == 1
+    assert written["schema_version"] == record.SCHEMA_VERSION == 2
     assert "legacy_note" not in written
     assert deps.runner.calls == []
 
@@ -5384,3 +5399,520 @@ def test_attempted_issue_is_none_for_a_spawn_error_and_for_no_launch(
     empty = gh_world()
     res, _ = _run(tmp_path, tmp_state, empty)
     assert (res.attempted_issue, res.launched_issue) == (None, None)
+
+
+# --- Issue 891, Task 6: the Implement Status in the watcher cycle -------------------
+# The source check, the re-arm of a claimed entry, the Status record, the level none skip
+# and the undo of a re-arm that ends before mark_pending.
+
+_PROMPT = "/sc:issue --claim 9 --pipeline worktree --stage implement"
+_SEEN_AT = CYCLE_NOW - timedelta(minutes=5)
+
+
+def _world(gh_world, status="Implement", pipeline="Worktree", markers=None, **spec):
+    """Issue 9, approved and assigned; the first run's claim marker is on it."""
+    world = gh_world()
+    world.issue(
+        9,
+        items=[{"status": status, "pipeline": pipeline}],
+        markers=[_mark(_T_MARK)] if markers is None else markers,
+        **spec,
+    )
+    return world
+
+
+def _status(world, status, pipeline="Worktree"):
+    world.update(9, items=[{"status": status, "pipeline": pipeline}])
+
+
+def _claimed_run(tmp_state, *, seen="In review", seen_at=_SEEN_AT):
+    """The store after a first run: a ``claimed`` entry with its ``consumed_at``."""
+    _seed(tmp_state, 9, "launched", _PENDING_AT)
+    doc = record.mark_claimed(tmp_state.load(), 9, _PENDING_AT + timedelta(minutes=1))
+    if seen is not None:
+        doc = record.set_seen_status(doc, 9, seen, seen_at)
+    tmp_state.save(doc)
+    return doc.entries[9]
+
+
+def _fresh(tmp_state, seen):
+    """No entry; the watcher last saw ``seen`` (None: no record)."""
+    if seen is not None:
+        _seed_doc(tmp_state, seen_status={9: (seen, _SEEN_AT)})
+
+
+def _prompts(deps):
+    return [call[2] for call in deps.launcher.calls]
+
+
+def _untouched(tmp_state, seeded, before):
+    """The re-arm effects are gone; the entry, the floor and the log are as before."""
+    after = tmp_state.load()
+    assert after.entries == before.entries
+    assert after.entries.get(9) == seeded
+    assert after.rearmed == before.rearmed
+    assert after.consumed_log == before.consumed_log
+    return after
+
+
+# -- B1, B2, B3: the launch from each source Status ---------------------------
+
+
+@pytest.mark.parametrize("source", ["Backlog", "Ready", "In review"])
+def test_implement_from_a_source_status_launches_with_the_first_runs_marker_on_the_issue__b1(
+    tmp_path, tmp_state, gh_world, source
+):
+    world = _world(gh_world)
+    _claimed_run(tmp_state, seen=source)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _prompts(deps) == [_PROMPT]
+    assert _reads(world, 9)[:2] == ["items", "advance"]
+    doc = tmp_state.load()
+    assert doc.entries[9].state == "launched"
+    assert doc.rearmed == {9: CYCLE_NOW}
+    assert doc.seen_status[9] == ("Implement", CYCLE_NOW)  # only after mark_pending
+
+
+def test_in_review_then_implement_launches_once_and_a_third_cycle_does_not__b2(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world, status="In review")
+    _claimed_run(tmp_state, seen=None)
+    res, deps = _run(tmp_path, tmp_state, world)  # cycle 1: only observed
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "already_dispatched")]
+    assert deps.launcher.calls == []
+    assert tmp_state.load().seen_status[9] == ("In review", CYCLE_NOW)
+    world.clock.advance(60)
+    _status(world, "Implement")
+    res, deps = _run(tmp_path, tmp_state, world)  # cycle 2: the person's move
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _prompts(deps) == [_PROMPT]
+    world.clock.advance(60)
+    res, deps = _run(tmp_path, tmp_state, world)  # cycle 3: nothing new
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "already_dispatched")]
+    assert deps.launcher.calls == []
+
+
+def test_the_rearm_leaves_the_day_cap_count_unchanged__b3(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world)
+    _claimed_run(tmp_state)
+    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 4)
+    assert record.day_cap_count(tmp_state.load(), CYCLE_NOW) == 5
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    doc = tmp_state.load()
+    assert _PENDING_AT in doc.consumed_log  # the first run still counts, once
+    assert record.day_cap_count(doc, CYCLE_NOW) == 6  # 5 before plus the new launch
+
+
+def test_a_full_day_cap_ends_day_cap_and_the_rearm_is_undone__b3(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world)
+    seeded = _claimed_run(tmp_state)
+    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 5)
+    before = tmp_state.load()
+    assert record.day_cap_count(before, CYCLE_NOW) == 6
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "day_cap")]
+    assert deps.launcher.calls == []
+    after = _untouched(tmp_state, seeded, before)
+    assert record.day_cap_count(after, CYCLE_NOW) == 6
+
+
+# -- the source check ---------------------------------------------------------
+
+
+@pytest.mark.parametrize("entry", ["claimed", "none"])
+@pytest.mark.parametrize(
+    ("seen", "reason"),
+    [
+        ("Research", "implement_source_invalid"),
+        ("Spec", "implement_source_invalid"),
+        ("Plan", "implement_source_invalid"),
+        ("Debug", "implement_source_invalid"),
+        ("Done", "implement_source_invalid"),
+        (None, "implement_source_unknown"),
+    ],
+)
+def test_implement_from_any_other_or_an_unseen_status_launches_nothing(
+    tmp_path, tmp_state, gh_world, entry, seen, reason
+):
+    if entry == "claimed":
+        world = _world(gh_world)
+        seeded = _claimed_run(tmp_state, seen=seen)
+    else:
+        world = _world(gh_world, markers=[])
+        seeded = None
+        _fresh(tmp_state, seen)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, reason)]
+    assert deps.launcher.calls == []
+    assert _entry(tmp_state, 9) == seeded
+    assert tmp_state.load().rearmed == {}
+
+
+# -- B4: the coordinator's moves ----------------------------------------------
+
+
+def test_spec_then_plan_then_implement_driven_by_the_coordinator_never_launches__b4(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world, status="Spec", pipeline="Full")
+    _claimed_run(tmp_state, seen="Research")
+    got = []
+    for status in ("Spec", "Plan", "Implement"):
+        _status(world, status, "Full")
+        world.clock.advance(60)
+        res, deps = _run(tmp_path, tmp_state, world)
+        got += _decisions(_lines_of(tmp_state, res))
+        assert deps.launcher.calls == []
+    assert got == [
+        (9, "already_dispatched"),
+        (9, "already_dispatched"),
+        (9, "implement_source_invalid"),
+    ]
+    assert _entry(tmp_state, 9).state == "claimed"
+
+
+def test_an_advance_marker_newer_than_the_last_observation_ends_implement_coordinator_move__b4(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world, advance_markers=[_mark(_SEEN_AT + timedelta(minutes=1))])
+    seeded = _claimed_run(tmp_state)
+    before = tmp_state.load()
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "implement_coordinator_move")]
+    assert deps.launcher.calls == []
+    _untouched(tmp_state, seeded, before)
+
+
+def test_a_persons_move_after_an_old_advance_marker_still_launches__b4(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world, advance_markers=[_mark(_SEEN_AT - timedelta(minutes=10))])
+    _claimed_run(tmp_state)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _prompts(deps) == [_PROMPT]
+
+
+# -- F-04, M-03, M-06: a skip or a stop before mark_pending --------------------
+
+
+def _marker_unreadable(world):
+    world.fail("comments", "failed", n=9)
+
+
+def _edited_after_approval(world):
+    world.update(9, edits={"edited_at": T_APPROVED + timedelta(minutes=5)})
+
+
+def _budget_gone(world):
+    _on_nth(world, "comments", 9, 1, lambda: world.clock.advance(236))
+
+
+@pytest.mark.parametrize(
+    ("break_it", "mend", "reason"),
+    [
+        (_marker_unreadable, lambda w: None, "marker_unreadable"),
+        (
+            _edited_after_approval,
+            lambda w: w.update(9, edits=None),
+            "edited_after_approval",
+        ),
+        (_budget_gone, lambda w: None, "budget_exhausted"),
+    ],
+    ids=["marker_unreadable", "edited_after_approval", "budget_exhausted"],
+)
+def test_a_skip_after_the_move_undoes_the_rearm_and_a_later_cycle_launches__f04_m03(
+    tmp_path, tmp_state, gh_world, break_it, mend, reason
+):
+    world = _world(gh_world)
+    seeded = _claimed_run(tmp_state)
+    before = tmp_state.load()
+    break_it(world)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, reason)]
+    assert deps.launcher.calls == []
+    after = _untouched(tmp_state, seeded, before)
+    assert after.seen_status[9][0] == "In review"
+    mend(world)
+    world.clock.advance(60)
+    res, deps = _run(tmp_path, tmp_state, world)  # no second move needed
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _prompts(deps) == [_PROMPT]
+
+
+def test_a_rate_limit_after_the_rearm_restores_eligibility_and_keeps_next_permitted_at__m06(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world)
+    seeded = _claimed_run(tmp_state)
+    before = tmp_state.load()
+    world.fail("events", "rate", n=9)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert res.reason == "rate_limit_clamped"
+    assert deps.launcher.calls == []
+    after = _untouched(tmp_state, seeded, before)
+    assert after.next_permitted_at == CYCLE_NOW + cycle._RATE_CLAMP  # kept (M-06)
+    res, deps = _run(tmp_path, tmp_state, world)  # still inside the wait
+    assert res.reason == "rate_limited"
+    assert deps.launcher.calls == []
+    world.clock.advance(cycle._RATE_CLAMP.total_seconds() + 1)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+
+
+def test_an_unlaunched_level_gate_ends_level_gated_and_undoes_the_rearm__r33(
+    tmp_path, tmp_state, gh_world, monkeypatch
+):
+    monkeypatch.setattr(cycle.launch, "GOVERNED_LEVELS_ALLOWED", False)
+    world = _world(gh_world)
+    seeded = _claimed_run(tmp_state)
+    before = tmp_state.load()
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "level_gated")]
+    assert deps.launcher.calls == []
+    _untouched(tmp_state, seeded, before)
+
+
+@pytest.mark.parametrize("entry", ["claimed", "none"])
+def test_a_status_moved_between_examine_and_launch_ends_revalidation_failed__f04(
+    tmp_path, tmp_state, gh_world, entry
+):
+    if entry == "claimed":
+        world = _world(gh_world)
+        seeded = _claimed_run(tmp_state)
+    else:
+        world = _world(gh_world, markers=[])
+        seeded = None
+        _fresh(tmp_state, "In review")
+    before = tmp_state.load()
+    _on_nth(world, "items", 9, 2, lambda: _status(world, "Plan"))  # the re-read
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "revalidation_failed")]
+    assert deps.launcher.calls == []
+    after = _untouched(tmp_state, seeded, before)
+    assert after.seen_status[9][0] == "In review"  # Implement is not recorded
+    _status(world, "Implement")
+    world.clock.advance(60)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+
+
+def test_a_transient_failure_retries_after_the_backoff_and_is_abandoned_after_three__m03(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world)
+    world.fail("reread", "timeout", n=9, times=3)
+    _claimed_run(tmp_state)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "revalidation_transient")]
+    entry = _entry(tmp_state, 9)
+    assert (entry.state, entry.attempts) == ("failed", 1)
+    assert tmp_state.load().seen_status[9][0] == "In review"
+    world.clock.advance(
+        60
+    )  # inside the backoff: the first run's marker is below the floor
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "in_backoff")]
+    assert _entry(tmp_state, 9) == entry
+    for _ in (2, 3):
+        world.clock.advance(record.BACKOFF.total_seconds() + 1)
+        res, deps = _run(tmp_path, tmp_state, world)
+        assert deps.launcher.calls == []
+        assert tmp_state.load().seen_status[9][0] == "In review"
+    last = _entry(tmp_state, 9)
+    assert (last.state, last.attempts, last.last_reason) == (
+        "abandoned",
+        3,
+        "attempts_exhausted",
+    )
+    # recovered by reset: the retry launches on the same earlier Status
+    tmp_state.save(record.reset_entry(tmp_state.load(), 9, world.clock.now()))
+    world.clock.advance(60)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _prompts(deps) == [_PROMPT]
+
+
+def test_an_invalid_prompt_leaves_a_failed_entry_that_retries_after_the_backoff__m03(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world, pipeline="Bogus")
+    _claimed_run(tmp_state)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "prompt_invalid")]
+    entry = _entry(tmp_state, 9)
+    assert (entry.state, entry.attempts) == ("failed", 1)
+    assert tmp_state.load().seen_status[9][0] == "In review"
+    _status(world, "Implement")  # the Pipeline is repaired
+    world.clock.advance(record.BACKOFF.total_seconds() + 1)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _prompts(deps) == [_PROMPT]
+
+
+@pytest.mark.parametrize(
+    ("make_outcome", "reason", "state"),
+    [
+        (spawn_error_outcome, "spawn_error", "abandoned"),
+        (unknown_outcome, "launch_unknown", "unknown"),
+    ],
+)
+def test_a_failed_implement_launch_keeps_the_source_status_for_a_reset_retry(
+    tmp_path, tmp_state, gh_world, make_outcome, reason, state
+):
+    """Issue 944 review: ``Implement`` must not stay recorded when no child runs."""
+    world = _world(gh_world)
+    _claimed_run(tmp_state)
+    prior = tmp_state.load().seen_status[9]
+    res, deps = _run(
+        tmp_path, tmp_state, world, launcher=FakeLauncher([make_outcome()])
+    )
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, reason)]
+    assert _entry(tmp_state, 9).state == state
+    assert tmp_state.load().seen_status[9] == prior  # In review, not Implement
+    # the operator's reset removes the entry; the retry needs no Status detour
+    tmp_state.save(record.reset_entry(tmp_state.load(), 9, world.clock.now()))
+    world.clock.advance(60)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _prompts(deps) == [_PROMPT]
+
+
+@pytest.mark.parametrize("kind", ["spawn_error", "unknown", "launched"])
+def test_an_earlier_runs_claim_marker_does_not_confirm_a_rearmed_launch__pr944(
+    tmp_path, tmp_state, gh_world, kind
+):
+    """The five-minute skew of the pending window must not admit a pre-re-arm marker."""
+    pending = CYCLE_NOW - timedelta(minutes=1)
+    rearmed = pending - timedelta(seconds=10)
+    old_marker = pending - timedelta(minutes=2)  # inside the skew, before the re-arm
+    world = _world(gh_world, markers=[_mark(old_marker)])
+    _seed(tmp_state, 9, kind, pending)
+    _seed_doc(tmp_state, rearmed={9: rearmed})
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "already_dispatched")]
+    assert _entry(tmp_state, 9).state != "claimed"
+    assert deps.launcher.calls == []
+
+
+def test_a_marker_after_the_rearm_still_confirms_the_launch__pr944(
+    tmp_path, tmp_state, gh_world
+):
+    pending = CYCLE_NOW - timedelta(minutes=1)
+    rearmed = pending - timedelta(seconds=10)
+    new_marker = pending + timedelta(seconds=20)
+    world = _world(gh_world, markers=[_mark(new_marker)])
+    _seed(tmp_state, 9, "launched", pending)
+    _seed_doc(tmp_state, rearmed={9: rearmed})
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "claimed")]
+    assert _entry(tmp_state, 9).state == "claimed"
+
+
+def test_a_launched_implement_keeps_implement_recorded(tmp_path, tmp_state, gh_world):
+    world = _world(gh_world)
+    _claimed_run(tmp_state)
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert tmp_state.load().seen_status[9][0] == "Implement"
+
+
+# -- level none and the unchanged checks --------------------------------------
+
+
+@pytest.mark.parametrize("pipeline", [None, "None"])
+def test_implement_at_level_none_ends_implement_level_none_before_any_rearm__ac(
+    tmp_path, tmp_state, gh_world, pipeline
+):
+    world = _world(gh_world, pipeline=pipeline)
+    seeded = _claimed_run(tmp_state)
+    before = tmp_state.load()
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "implement_level_none")]
+    assert deps.launcher.calls == []
+    assert "advance" not in _reads(world, 9)  # nothing past the Status read
+    _untouched(tmp_state, seeded, before)
+
+
+@pytest.mark.parametrize(
+    ("name", "spec", "reason"),
+    [
+        ("unapproved", lambda w: {"events": _ev(w, approval=None)}, "not_approved"),
+        ("unassigned", lambda w: {"assignees": ["someone-else"]}, "assigned_other"),
+        (
+            "edited_after_approval",
+            lambda w: {"edits": {"edited_at": T_APPROVED + timedelta(minutes=5)}},
+            "edited_after_approval",
+        ),
+        ("unlabelled", lambda w: {"events": _ev(w, trigger=None)}, None),
+    ],
+)
+def test_an_issue_that_fails_a_unchanged_check_does_not_launch__ac(
+    tmp_path, tmp_state, gh_world, name, spec, reason
+):
+    world = _world(gh_world)
+    world.update(9, **spec(world))
+    seeded = _claimed_run(tmp_state)
+    before = tmp_state.load()
+    res, deps = _run(tmp_path, tmp_state, world)
+    (decision,) = _decisions(_lines_of(tmp_state, res))
+    assert decision[1] != "launched"
+    if reason is not None:
+        assert decision == (9, reason)
+    assert deps.launcher.calls == []
+    _untouched(tmp_state, seeded, before)
+
+
+def test_an_approval_granted_after_the_move_fails_closed_with_implement_source_unknown(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world, markers=[])
+    world.update(9, events=_ev(world, approval=None))
+    res, deps = _run(tmp_path, tmp_state, world)  # unapproved: Project never read
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "not_approved")]
+    assert "items" not in _reads(world, 9)
+    assert tmp_state.load().seen_status == {}
+    world.update(9, events=_ev(world))  # now approved, the move is already past
+    world.clock.advance(60)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "implement_source_unknown")]
+    assert deps.launcher.calls == []
+
+
+def test_every_status_read_is_recorded_but_implement__ac(tmp_path, tmp_state, gh_world):
+    world = _world(gh_world, status="In review", markers=[])
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "project_mismatch")]
+    assert tmp_state.load().seen_status == {9: ("In review", CYCLE_NOW)}
+
+
+def test_the_dry_run_and_the_real_run_agree_for_the_same_store_state__ac(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world)
+    _claimed_run(tmp_state)
+    before = tmp_state.load()
+    res, deps = _run(tmp_path, tmp_state, world, dry_run=True)
+    assert res.would_launch == 9
+    assert deps.launcher.calls == []
+    assert tmp_state.load() == before  # a dry run writes no store
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert res.launched_issue == 9
+    assert _prompts(deps) == [_PROMPT]
+
+
+def test_a_dry_run_on_a_store_no_real_cycle_has_seen_shows_the_unknown_source__ac(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world, markers=[])
+    res, deps = _run(tmp_path, tmp_state, world, dry_run=True)
+    assert res.would_launch is None
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "implement_source_unknown")]
+    assert deps.launcher.calls == []

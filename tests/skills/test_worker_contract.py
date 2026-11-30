@@ -3590,7 +3590,14 @@ def test_adoption_check_fails_when_worktree_json_is_named(tmp_path, monkeypatch)
 
 def test_issue_pipeline_duties_allow_no_typing_into_a_worker_prompt():
     section = _contract().split("### Issue pipeline duties", 1)[1].split("\n### ", 1)[0]
-    assert "terminal send" not in section
+    # the only typing is the two closed continuation bullets, never the plan flow
+    # or the wake order
+    for bullet in section.splitlines():
+        if bullet.startswith(("- **Route B", "- **Plan approval", "- **Wake order")):
+            assert "terminal send" not in bullet
+        if "terminal send" in bullet:
+            assert bullet.startswith("- **Continuation of a person's move")
+    assert "terminal send" in section
     assert "types nothing into a worker's terminal" in section
 
 
@@ -3706,7 +3713,9 @@ def test_the_duties_name_the_status_to_command_table_and_the_brief_at_level_none
 
 def test_the_duties_read_the_status_through_stage_status_with_the_issues_repo():
     duties = _duties()
-    assert duties.count("stage-status --repo <the issue's repo>") == 2
+    # stage-status stays for the plan-hash approval only; every new step reads claim-status
+    assert duties.count("stage-status --repo <the issue's repo>") == 1
+    assert "claim-status --repo <the issue's repo> <N>" in duties
 
 
 def test_the_duties_name_the_claim_time_approval_and_the_adoption_row_as_the_automatic_record():
@@ -3746,3 +3755,292 @@ def test_contract_has_one_coordinator_per_project_not_per_host():
     text = _contract()
     assert "Each project (repository) has one coordinator" in text
     assert "issue on the host" not in text
+
+
+# --- Implement, stepwise moves and continuation duties (issue 891, Task 14) -----
+# The coordinator duties are prose: no code implements them, so M-01, M-02, M-04,
+# M-05 and R1 below are assertions on the closed wording of the duties text and the
+# design note. The leftover-file rule is a numbered step of the wake order and is
+# tested as an ordering of the wake's steps, plus a mutation check per sentence.
+
+_CLOSED_PATH = r"^\.dev/tasks/to-do/TASK-WF-[A-Za-z0-9-]+/TASK-WF-[A-Za-z0-9-]+\.md$"
+_LAUNCH_PROMPT = (
+    _REPO / "src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md"
+)
+_DESIGN = _REPO / "docs/designs/issue-watcher-status-pipelines.md"
+
+_WO_STEPS = (
+    "(1) read `claim-status`",
+    "(2) Leftover files",
+    "(3) Stage progress",
+    "(4) Continuations",
+)
+_WO_STEP2_NO_SEND = "Step 2 needs no send, no idle probe and no approval, and it runs before steps 3 and 4."
+_WO_ONCE = "once per move"
+_WO_CLOSING = (
+    "A busy probe, a failed probe, a failed send or a wake with nothing to send ends at "
+    "step 4 and leaves the renames of step 2 done, so a leftover file never causes an advance."
+)
+_WO_LOAD_BEARING = [_WO_STEP2_NO_SEND, _WO_ONCE, _WO_CLOSING]
+
+
+def _bullet(start: str) -> str:
+    found = [ln for ln in _duties().splitlines() if ln.startswith(start)]
+    assert len(found) == 1, start
+    return found[0]
+
+
+def _without(text: str, sentence: str) -> str:
+    assert sentence in text, sentence
+    return text.replace(sentence, "")
+
+
+def _leftover_rule_holds(text: str) -> bool:
+    """True only when the wake order states the leftover-file rule as a step of its own."""
+    pos = [text.find(s) for s in _WO_STEPS]
+    if -1 in pos or pos != sorted(set(pos)):
+        return False
+    step2 = text[pos[1] : pos[2]]
+    return (
+        "needs no send, no idle probe and no approval" in step2
+        and _WO_ONCE in step2
+        and "ends at step 4 and leaves the renames of step 2 done" in text[pos[3] :]
+    )
+
+
+def test_the_duties_name_every_required_verb_file_and_rule():
+    duties = _duties()
+    for word in (
+        "`advance`",
+        "`claim-status`",
+        "`--stage`",
+        "`stage.md`",
+        "`result.md`",
+        "`continue.md`",
+        "`continue.done`",
+        "run note",
+        "`STAGE_MOVES`",
+        "closed transition set",
+        "closed pattern",
+        "Issue text never enters an instruction the coordinator sends",
+        "implement_level_none",
+        "The end Status of every stage is In review",
+        "[--stage <research|spec|plan|implement|debug>]",
+        "Implement at level `none` ends `implement_level_none`",
+    ):
+        assert word in duties, word
+    assert _CLOSED_PATH in duties
+
+
+def test_the_real_duties_text_satisfies_the_leftover_rule():
+    assert _leftover_rule_holds(_duties())
+
+
+@pytest.mark.parametrize("sentence", _WO_LOAD_BEARING)
+def test_the_leftover_rule_check_fails_when_a_load_bearing_sentence_is_removed(
+    sentence,
+):
+    assert not _leftover_rule_holds(_without(_duties(), sentence))
+
+
+def test_the_leftover_rule_check_fails_when_the_step_order_changes():
+    duties = _duties()
+    swapped = duties.replace("(2) Leftover files", "(5) Leftover files")
+    assert not _leftover_rule_holds(swapped)
+    moved = duties.replace("(1) read `claim-status`", "(3) Stage progress", 1)
+    assert not _leftover_rule_holds(moved)
+
+
+def test_the_design_note_states_the_same_leftover_rule():
+    design = _DESIGN.read_text()
+    assert _leftover_rule_holds(design)
+    assert "Before it sends" not in design
+    for sentence in _WO_LOAD_BEARING:
+        assert not _leftover_rule_holds(_without(design, sentence))
+
+
+def test_the_wake_order_text_is_the_same_in_the_duties_and_the_design_note():
+    wake = _bullet("- **Wake order.**")
+    assert wake.removeprefix("- **Wake order.** ") in _DESIGN.read_text()
+
+
+def test_the_wake_order_reads_claim_status_first_and_stops_when_the_read_fails():
+    wake = _bullet("- **Wake order.**")
+    assert (
+        "if the read fails, do nothing else for that issue at this wake, so no walk and no send"
+        in wake
+    )
+    assert "the run note records the live Status it cleaned for" in wake
+
+
+def test_the_run_note_bullet_states_its_writers_and_the_m04_rule():
+    b = _bullet("- **Run note.**")
+    assert "`complete` sets it to In review" in b
+    assert "`advance` also sets it when it returns `status_moved_by_person`" in b
+    assert "After every successful send" in b
+    assert "not resent at the next idle wake (M-04)" in b
+
+
+def test_stage_progress_uses_renames_not_file_times_and_never_moves_backward():
+    b = _bullet("- **Stage progress.**")
+    assert "compares no file times (M-02)" in b
+    assert "renames `result.md` to `result.done`" in b
+    assert "renames `stage.md` to `stage.done`" in b
+    assert "never moves a Status backward" in b
+    assert (
+        "only when `claim-status` shows approval, assignment and labels still hold" in b
+    )
+    assert "acts only on `result.md` and `stage.md` files that exist" in b
+
+
+def test_a_leftover_stage_file_equal_to_the_live_status_is_renamed_without_a_move_r1():
+    b = _bullet("- **Stage progress.**")
+    assert (
+        "it also renames `stage.md` to `stage.done` when the live Status already equals "
+        "or is later than the stage in it, and causes no move (R1)"
+    ) in b
+    assert "never moves a Status backward" in b
+
+
+@pytest.mark.parametrize(
+    "ending", ["busy probe", "failed probe", "failed send", "nothing to send"]
+)
+def test_a_leftover_implement_stage_after_a_person_move_to_plan_causes_no_advance_r1(
+    ending,
+):
+    duties = _duties()
+    wake = _bullet("- **Wake order.**")
+    # step 2 renames the leftovers when the person's move is seen, before stage progress
+    # and before the idle probe, and it needs no send
+    assert wake.index(_WO_STEP2_NO_SEND) < wake.index("(3) Stage progress")
+    assert wake.index(_WO_STEP2_NO_SEND) < wake.index("the idle-prompt probe")
+    assert (
+        "when the live Status differs from the run note while the note says In review"
+        in wake
+    )
+    assert "rename an existing `stage.md` to `stage.done`" in wake
+    # every way the send can fail ends at step 4 with the renames of step 2 done
+    closing = wake[wake.index("A busy probe") :]
+    assert ending in closing and "leaves the renames of step 2 done" in closing
+    assert "Leftover files are already renamed by step 2 of the Wake order" in duties
+    # the agent writes its own stage.md at stage start, after the rename
+    assert "write `.dev/issues/<N>/stage.md`" in _LAUNCH_PROMPT.read_text()
+
+
+def test_a_wake_after_a_person_move_to_implement_finds_no_result_file_m02():
+    b = _bullet("- **Stage progress.**")
+    assert (
+        "Right after `complete` the coordinator renames `result.md` to `result.done`"
+        in b
+    )
+    assert (
+        "A wake after a person's move to Implement therefore finds no `result.md`, because "
+        "`complete` already renamed it to `result.done`, and writes nothing"
+    ) in b
+    assert "acts only on `result.md` and `stage.md` files that exist" in b
+    assert (
+        "delete `.dev/issues/<N>/result.md` if it exists" in _LAUNCH_PROMPT.read_text()
+    )
+
+
+def test_after_a_successful_send_the_second_wake_sends_nothing_m04():
+    run = _bullet("- **Run note.**")
+    assert (
+        "After a successful send the second wake finds no `continue.md` and sends nothing"
+        in run
+    )
+    assert (
+        "after a successful send the coordinator renames `continue.md` to `continue.done`"
+        in _bullet("- **Continuation of Implement.**")
+    )
+
+
+def test_after_a_successful_send_of_a_blocked_result_the_second_wake_sends_nothing_m04():
+    run = _bullet("- **Run note.**")
+    assert (
+        "after a successful send of a blocked result the second wake also sends nothing, "
+        "because the run note already names the observed live Status"
+    ) in run
+
+
+@pytest.mark.parametrize("status", ["Plan", "Backlog", "Done"])
+def test_continue_md_at_a_live_status_other_than_implement_sends_nothing_m01(status):
+    b = _bullet("- **Continuation of Implement.**")
+    assert (
+        "When the live Status is not Implement it renames `continue.md` to "
+        "`continue.done` and sends nothing (M-01)"
+    ) in b
+    includes = b.split('"not Implement" includes')[1].split("so a person")[0]
+    assert status in includes
+    # the same rename is step 2 of the wake order, which sends nothing
+    wake = _bullet("- **Wake order.**")
+    assert (
+        "When the live Status is not Implement, rename an existing `continue.md` to "
+        "`continue.done` and send nothing (M-01)"
+    ) in wake
+
+
+def test_a_request_a_busy_probe_a_move_to_done_and_an_idle_wake_send_nothing_m01():
+    b = _bullet("- **Continuation of Implement.**")
+    assert "A request alone sends nothing" in b
+    assert "A busy probe sends nothing and leaves `continue.md` for the next wake" in b
+    assert "so a person's move to Done sends nothing" in b
+    assert "an idle wake with no `continue.md` sends nothing" in b
+    assert "The coordinator acts only when `continue.md` exists" in b
+
+
+def test_a_worktree_plan_run_writes_its_result_before_any_wait_line_m05():
+    text = _LAUNCH_PROMPT.read_text()
+    assert (
+        "For the stage `plan`, write `.dev/issues/<N>/result.md` before you print any wait line; "
+        "the stage has no wait for implementation approval beyond that written result."
+    ) in text
+    assert "The end Status of every stage is In review" in _duties()
+
+
+def test_continuation_out_of_in_review_reads_claim_status_and_checks_the_idle_probe():
+    b = _bullet("- **Continuation of a person's move out of In review")
+    assert (
+        "live Status differing from the run note while the run note says In review" in b
+    )
+    assert "After the `claim-status` read" in b
+    assert "idle-prompt probe shows an idle, empty prompt" in b
+    assert "treats them as data" in b
+    assert "Issue text never enters an instruction the coordinator sends" in b
+    assert "`claim-status` is read first" in b
+    assert "Before it sends" not in b
+
+
+def test_continuation_of_implement_only_through_continue_md():
+    b = _bullet("- **Continuation of Implement.**")
+    assert "Only through `<worktree>/.dev/issues/<N>/continue.md`" in b
+    assert "the live Status from `claim-status` is Implement" in b
+    assert "first line of the instruction is `/sc:implement <tasklist path>`" in b
+    assert _CLOSED_PATH in b
+    assert "zero or several tasklists: send nothing and report `blocked`" in b
+    assert "a failed probe leaves the file for the next wake" in b
+    assert "never sends for it except through `continue.md`" in b
+    assert "After the `claim-status` read" in b
+
+
+def test_closed_path_pattern_accepts_a_tasklist_and_refuses_the_rest():
+    rx = re.compile(_CLOSED_PATH)
+    assert rx.match(".dev/tasks/to-do/TASK-WF-a-1/TASK-WF-a-1.md")
+    for bad in (
+        ".dev/tasks/to-do/TASK-WF-a/../x.md",
+        ".dev/tasks/to-do/TASK-WF-a/TASK-WF-a.md; rm -rf /",
+        "/abs/.dev/tasks/to-do/TASK-WF-a/TASK-WF-a.md",
+        ".dev/tasks/done/TASK-WF-a/TASK-WF-a.md",
+    ):
+        assert not rx.match(bad), bad
+
+
+def test_never_bullet_keeps_the_status_move_rule_and_adds_no_backward_move():
+    b = _bullet("- **Never:**")
+    assert "act on a Status move alone" in b and "move a Status backward" in b
+
+
+def test_the_adoption_bullet_reads_claim_status_and_keeps_stage_status_for_the_plan_hash():
+    b = _bullet("- **Adopt from sources")
+    assert "claim-status --repo <the issue's repo> <N>" in b
+    assert "`stage-status` stays for the plan-hash approval only" in b

@@ -1123,13 +1123,20 @@ PROMPT_NOT_RUN = (
 
 
 def render(
-    tmp_path: Path, level: str, *, submit: bool = False, template: Path = TEMPLATE
+    tmp_path: Path,
+    level: str,
+    *,
+    submit: bool = False,
+    template: Path = TEMPLATE,
+    stage: str | None = None,
 ) -> tuple[subprocess.CompletedProcess[str], Path]:
-    out = tmp_path / f"launch-prompt-{level}-{submit}.md"
+    out = tmp_path / f"launch-prompt-{level}-{submit}-{stage}.md"
     args = ["prompt", "--template", str(template), "--level", level]
     args += ["--number", "302", "--repo", REPO, "--out", str(out)]
     if submit:
         args.append("--submit")
+    if stage:
+        args += ["--stage", stage]
     return run_script(*args, env=dict(os.environ)), out
 
 
@@ -1248,6 +1255,65 @@ def test_pr425_full_level_forbids_commit_push_and_pr_without_the_pinned_tokens(
     assert "Make no commit" in full and "open no pull request" in full
     for token in PR_TOKENS:
         assert token not in full, token
+
+
+def stage_text(tmp_path: Path, level: str, stage: str, *, submit: bool = False) -> str:
+    proc, out = render(tmp_path, level, submit=submit, stage=stage)
+    assert proc.returncode == 0, proc.stderr
+    assert json.loads(proc.stdout)["status"] == "written"
+    return out.read_text()
+
+
+PLAN_PROHIBITION = "never run `/sc:implement` or `/task` for this stage"
+CONTINUE_TEXT = "continue with the implement step of the chain"
+
+
+def test_stage_plan_is_level_aware(tmp_path: Path) -> None:
+    for level, submit in (("full", False), ("full", True)):
+        text = stage_text(tmp_path, level, "plan", submit=submit)
+        assert CONTINUE_TEXT in text and PLAN_PROHIBITION not in text
+    worktree = stage_text(tmp_path, "worktree", "plan")
+    assert PLAN_PROHIBITION in worktree and CONTINUE_TEXT not in worktree
+    # M-05: the worktree plan stage writes result.md before any wait line.
+    assert (
+        "write `.dev/issues/302/result.md` before you print any wait line" in worktree
+    )
+
+
+def test_stage_implement_blocks_by_level(tmp_path: Path) -> None:
+    worktree = stage_text(tmp_path, "worktree", "implement")
+    order = [
+        "You were started by",
+        "Level: worktree.",
+        "Stage: implement.",
+        "Last step, after every other step",
+    ]
+    positions = [worktree.index(part) for part in order]
+    assert positions == sorted(positions)
+    assert "`continue: implement`" in worktree
+    assert "Waiting for the coordinator" in worktree
+    assert "run `/sc:implement` on that tasklist" not in worktree
+    full = stage_text(tmp_path, "full", "implement")
+    assert "run `/sc:implement` on that tasklist through the Skill tool" in full
+    assert "Level: full." in full and "continue: implement" not in full
+
+
+def test_every_stage_prompt_has_the_stage_start_rules(tmp_path: Path) -> None:
+    for level in ("worktree", "full"):
+        for stage in ("research", "spec", "plan", "implement", "debug"):
+            text = stage_text(tmp_path, level, stage)
+            assert "delete `.dev/issues/302/result.md` if it exists" in text
+            assert "`stage: <research|spec|plan|implement|debug>`" in text
+            assert "never post an issue comment" in text
+            assert "a Project field" in text
+            assert "<N>" not in text and "block:" not in text
+
+
+def test_stage_argument_choices_follow_stages(tmp_path: Path) -> None:
+    proc, _ = render(tmp_path, "full", stage="implement")
+    assert proc.returncode == 0
+    proc, _ = render(tmp_path, "full", stage="nonsense")
+    assert proc.returncode == 2
 
 
 # --- launch ------------------------------------------------------------------

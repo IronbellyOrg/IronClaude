@@ -82,6 +82,11 @@ REASON_TABLE: dict[str, tuple[str, int]] = {
     "edits_unreadable": ("skip", 0),
     # The ship gate (R33): a Pipeline other than None while the gate is closed.
     "level_gated": ("skip", 0),
+    # Implement trigger (issue 891): source Status, coordinator move, level none.
+    "implement_source_unknown": ("skip", 0),
+    "implement_source_invalid": ("skip", 0),
+    "implement_coordinator_move": ("skip", 0),
+    "implement_level_none": ("skip", 0),
     # Entry reasons.
     "prompt_invalid": ("entry", 7),
     "revalidation_transient": ("entry", 7),

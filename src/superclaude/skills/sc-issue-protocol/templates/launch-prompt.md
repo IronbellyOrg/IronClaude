@@ -1,8 +1,10 @@
 <!--
-Template of `launch-prompt.md` (claim Wave 5). Four blocks, each opened by a marker
+Template of `launch-prompt.md` (claim Wave 5). Each block is opened by a marker
 line of the form `block:<name>` inside an HTML comment. `orca_worktree.py prompt`
 keeps `common` plus the level block (`worktree` or `full`), plus `submit` when
-`--submit` was passed, drops every other block and every marker line, and replaces
+`--submit` was passed, plus the stage block (`plan` or `planfull`, `implementworktree`
+or `implementfull`, `debugworktree` or `debugfull`, chosen by level) when `--stage`
+was passed, then `result`; it drops every other block and every marker line, and replaces
 `<N>` with the issue number and `<R>` with the origin repository (`owner/repo`).
 Text before the first marker is dropped. Code, not the
 model, assembles the file, so a block cannot be paraphrased away.
@@ -19,10 +21,14 @@ Never merge anything, and never push to `master` or `main`.
 
 Only the coordinator writes to an issue, a label or a Project. You never post an issue comment, never change an issue, a label or a Project field, and never run the coordinator's completion step; you report only through your result file (the last step below).
 
+At the start of every stage, including a stage a person tells you in this session to begin, first delete `.dev/issues/<N>/result.md` if it exists, then write `.dev/issues/<N>/stage.md` with exactly one line `stage: <research|spec|plan|implement|debug>` (the word of the stage you are starting). The coordinator reads `stage.md` to move the Project Status; you never move it yourself.
+
 <!-- block:worktree -->
 Level: worktree. Follow the steps of `next-steps.md` up to the line `Plan boundary: after step <K>` (the number after `after step` is the last step you may run before a human approves). If the line reads `Plan boundary: before step 1`, there is nothing to run yet. Do not run `/sc:implement`, `/task`, `git commit`, `git push` or `/sc:pr-submit`.
 
 When the plan exists, print its path and the words `Waiting for approval`, then wait. A human approves only by running the printed implement command in this session, a prompt whose first line starts `/sc:implement`, `/sc:task` or `/task`. After that, run the remaining steps, still with no commit, no push and no `/sc:pr-submit`.
+
+Two exceptions. For the stage `plan`, write `.dev/issues/<N>/result.md` before you print any wait line; the stage has no wait for implementation approval beyond that written result. For the stage `implement`, you run no implement step yourself (the launch guard would refuse it); the `implement` block below says what to do instead.
 
 <!-- block:full -->
 Level: full. Run every step of `next-steps.md` through the last one; the `Plan boundary` line does not apply. Leave all changes in the working tree and stage nothing. Make no commit, push no branch and open no pull request, by any command or skill; if a step would do any of these, skip that part and say so. Finish by printing `git status --short`.
@@ -43,6 +49,15 @@ Stage: spec. Step 1 of `next-steps.md` is `/sc:design` when `issue-summary.md` h
 
 <!-- block:plan -->
 Stage: plan. Step 1 of `next-steps.md` is `/sc:workflow` on `.dev/issues/<N>/issue-summary.md`. Stop at the tasklist package it writes; never run `/sc:implement` or `/task` for this stage.
+
+<!-- block:planfull -->
+Stage: plan. Step 1 of `next-steps.md` is `/sc:workflow` on `.dev/issues/<N>/issue-summary.md`. When the tasklist package exists, do not stop: continue with the implement step of the chain in `next-steps.md`, which runs the tasklist locator it describes and then `/sc:implement`. At the start of that step, delete `.dev/issues/<N>/result.md` if it exists and write `.dev/issues/<N>/stage.md` with the one line `stage: implement`.
+
+<!-- block:implementworktree -->
+Stage: implement. You run no implement step yourself at this level. Run the tasklist locator of `next-steps.md`. When it finds none or several tasklists, write `.dev/issues/<N>/result.md` with outcome `blocked` and stop. When it finds exactly one, write `.dev/issues/<N>/continue.md` with exactly one line `continue: implement`, print the tasklist path and the words `Waiting for the coordinator`, then wait. The coordinator sends the `/sc:implement` instruction in this session.
+
+<!-- block:implementfull -->
+Stage: implement. Run the tasklist locator of `next-steps.md`. When it finds none or several tasklists, write `.dev/issues/<N>/result.md` with outcome `blocked` and stop. When it finds exactly one, run `/sc:implement` on that tasklist through the Skill tool. The issue's Status Implement and its approval are the owner's go for this step.
 
 <!-- block:debugworktree -->
 Stage: debug. Step 1 of `next-steps.md` is `/sc:troubleshoot` on `.dev/issues/<N>/issue-summary.md`, run without `--fix`. Report the cause and the next steps it proposes, then stop.

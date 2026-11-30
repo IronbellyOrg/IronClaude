@@ -96,14 +96,17 @@ def test_st1_options_table_lists_exactly_the_eight_flags():
     )
 
 
-STAGES = ["research", "spec", "plan", "debug"]
+STAGES = ["research", "spec", "plan", "implement", "debug"]
 
 
-def test_r23_stage_option_is_claim_only_with_the_four_stages():
+def test_r23_stage_option_is_claim_only_with_the_five_stages():
     row = _options_rows()["--stage"]
     assert row[1] == "claim"
     assert re.findall(r"`([a-z]+)`", row[3]) == STAGES
-    assert "--stage research|spec|plan|debug" in _frontmatter()["argument-hint"]
+    assert (
+        "--stage research|spec|plan|implement|debug" in _frontmatter()["argument-hint"]
+    )
+    assert "`/sc:implement` on the issue's existing tasklist" in row[4]
 
 
 def test_r23_stage_stop_rules_follow_the_submit_rule():
@@ -116,6 +119,9 @@ def test_r23_stage_stop_rules_follow_the_submit_rule():
     assert submit < stage_create < stage_value
     assert "`--stage` together with `--create`: STOP `E-CLAIM-ONLY-FLAG`" in rules
     assert "with no value" in rules[stage_value:]
+    value_line = rules[stage_value:].splitlines()[0]
+    assert re.findall(r"`([a-z]+)`", value_line) == STAGES
+    assert "those five values" in value_line
 
 
 @pytest.mark.parametrize("stage", STAGES)

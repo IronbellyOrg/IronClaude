@@ -517,6 +517,7 @@ _ISSUE_KEYS = frozenset(
         "listed",
         "events",
         "markers",
+        "advance_markers",
         "edits",
         "items",
         "reread",
@@ -544,6 +545,8 @@ class GhWorld:
     - ``discovered``: raw overrides of the discovery item (labels, assignees);
     - ``events``: G3 items from ``label_event`` (default ``default_events``);
     - ``markers``: G4 items from ``marker_comment`` (default none);
+    - ``advance_markers``: the G4 read of the advance marker (default none), the
+      same items; the ``advance`` call fails like ``comments``;
     - ``edits``: ``created_at``, ``edited_at`` and ``comments`` (list of
       ``{id, author, created_at, edited_at}``); default the fixture as it is;
     - ``items``: Project items (list of ``{project_id, status, archived}``);
@@ -613,6 +616,7 @@ class GhWorld:
             "listed": 1,
             "events": None,
             "markers": [],
+            "advance_markers": [],
             "edits": None,
             "items": None,
             "reread": None,
@@ -747,6 +751,12 @@ class GhWorld:
             )
             script[tuple(github.argv_comments(n, page, repo))] = self._served(
                 "comments", n, lambda argv, p=page: self._comments_reply(argv, n, p)
+            )
+            advance = github.argv_comments(
+                n, page, repo, cycle.predicates.ADVANCE_MARKER_PREFIX
+            )
+            script[tuple(advance)] = self._served(
+                "advance", n, lambda argv, p=page: self._advance_reply(argv, n, p)
             )
         script[tuple(github.argv_approval_events(n, None, repo))] = self._served(
             "approval_events", n, lambda argv: self._approval_reply(argv, n)
@@ -896,6 +906,9 @@ class GhWorld:
         self, argv: tuple[str, ...], n: int, page: int
     ) -> CommandResult:
         return self._paged(argv, self.issues[n]["markers"], page)
+
+    def _advance_reply(self, argv: tuple[str, ...], n: int, page: int) -> CommandResult:
+        return self._paged(argv, self.issues[n]["advance_markers"], page)
 
     def _edits_payload(self, n: int) -> dict:
         payload = load_fixture("graphql_edits.json")["payload"]

@@ -990,7 +990,7 @@ def _launched_like(n: int, state: str, reason: str, **over: object) -> Entry:
     )
 
 
-@pytest.mark.parametrize("status", ["Research", "Spec", "Plan", "Debug"])
+@pytest.mark.parametrize("status", ["Research", "Spec", "Plan", "Implement", "Debug"])
 @pytest.mark.parametrize("pipeline", [None, "Worktree", "Full", "Full Submit"])
 def test_status_retry_command_is_valid_for_each_status_and_pipeline__r23(
     config, status, pipeline

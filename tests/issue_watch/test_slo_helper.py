@@ -118,6 +118,8 @@ def _doc(*entries: record.Entry) -> record.StoreDoc:
         considered={},
         consumed_log=(),
         entries={e.issue: e for e in entries},
+        seen_status={},
+        rearmed={},
     )
 
 

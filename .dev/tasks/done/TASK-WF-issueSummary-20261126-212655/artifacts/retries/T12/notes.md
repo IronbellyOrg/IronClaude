@@ -1,0 +1,2 @@
+1db669684eb35a696c66b25f343664bdcfd4b58e
+A1 r1-1 F1.1 note src/superclaude/cli/issue_pipeline/claim_status.py:115 ac=scope amiss:n,false:n,harm:n,constraint:n claim-status never reads the issue state, so a closed but approved, assigned, labelled and unedited issue prints approval: accepted while cycle._revalidate (cycle.py:1175-1180) refuses it; the plan and design 14.8 list no open-state gate and the reviewer anchor was code, not quoted plan text, so it failed the anchor Read-back (follow-up candidate).

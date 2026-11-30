@@ -1,0 +1,1 @@
+Q2b: documents only. Fix pass: one line in docs/designs/issue-watcher.md:700. Same log facts as before (3 recorded failures: record.py diff-guard while uncommitted; two ruff-module-missing eval tests).

@@ -1,0 +1,1 @@
+Q2b (Grep floor): dependents of predicates.py / audit.REASON_TABLE outside the diff: cycle.py and github.py use predicates (Tasks 5 and 6 wire the new names). Note: ruff format also touched Task 2/3 lines in predicates.py/test_predicates.py (earlier tasks in this run); judge Task 4 only on the Task 4 additions.

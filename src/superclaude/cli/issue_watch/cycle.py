@@ -550,6 +550,11 @@ class _Cand:
     approval: ApprovalResult | None = None
     item: predicates.ProjectItem | None = None  # the live Project item examined
     launching: bool = False  # True once the issue passed every GitHub check
+    # The Status the watcher had stored for the issue before this cycle (issue 891).
+    seen_prior: tuple[str, datetime] | None = None
+    # What undoes a re-arm: the removed ``claimed`` entry and the old floor.
+    undo: tuple[Entry, datetime | None] | None = None
+    marked: bool = False  # True while ``mark_pending`` is in the document
 
 
 class _LastResult:
@@ -854,8 +859,10 @@ class _Cycle:
             try:
                 reason, state = self._examine(c)
             except _Skip as skip:
+                self._undo_rearm(c)
                 reason, state = skip.reason, None
             except _Stop as stop:
+                self._undo_rearm(c)
                 # Gate C fix C-2 (strict DF-41): the candidate that ends the cycle
                 # gets no decision line; the cycle line carries the stop reason.
                 if stop.stamp:
@@ -907,8 +914,14 @@ class _Cycle:
         markers: object,
         pending_at: datetime | None,
         approved_at: datetime | None,
+        rearmed_at: datetime | None = None,
     ) -> bool:
-        """True when an own marker is in the window; never without a floor."""
+        """True when an own marker is in the window; never without a floor.
+
+        ``rearmed_at`` (issue 891) is the re-arm time of the issue: the five-minute
+        skew of the pending window must not admit a marker an earlier run posted
+        before the re-arm, so only a marker strictly after it can confirm.
+        """
         if pending_at is None and approved_at is None:
             return False
         return any(
@@ -918,6 +931,7 @@ class _Cycle:
                 pending_at=pending_at,
                 approved_at=approved_at,
             )
+            and (rearmed_at is None or predicates.marker_time(m) > rearmed_at)
             for m in markers  # type: ignore[attr-defined]
         )
 
@@ -969,17 +983,114 @@ class _Cycle:
         )
         events = self._events(c.n, fallback)
         approval = self._approve(c, events, fallback)
-        if self._hit(markers, None, approval.approved_at):
+        if self._hit(markers, None, self._floor(c.n, approval.approved_at)):
             return self._claim(c, approval)
         raise _Skip(fallback)
+
+    def _floor(self, n: int, approved_at: datetime | None) -> datetime | None:
+        """The marker floor of issue ``n``: the approval or a later re-arm (B1)."""
+        assert self.doc is not None
+        armed = self.doc.rearmed.get(n)
+        if armed is None or approved_at is None:
+            return approved_at
+        return max(approved_at, armed)
+
+    def _observe(self, c: _Cand, items: object) -> predicates.ProjectItem | None:
+        """Record the live item's Status (never Implement) and return the item."""
+        assert self.doc is not None
+        item = predicates.live_item(items, self.deps.config.project_id)  # type: ignore[arg-type]
+        if item is not None and item.status_name not in (None, "Implement"):
+            numbers = [i.number for i in self.discovered or ()]
+            self._set(
+                record.set_seen_status(
+                    self.doc, c.n, item.status_name, self.now(), numbers
+                )
+            )
+        return item
+
+    def _implement_gate(self, c: _Cand, item: predicates.ProjectItem) -> None:
+        """Level none and the source check of an Implement item (issue 891)."""
+        if item.status_name != "Implement":
+            return
+        if item.pipeline_name in (None, "", "None"):
+            raise _Skip("implement_level_none")
+        seen = c.seen_prior[0] if c.seen_prior is not None else None
+        why = predicates.implement_source_check(item.status_name, seen)
+        if why is not None:
+            raise _Skip(why)
+
+    def _rearm(self, c: _Cand, e: Entry) -> None:
+        """A person's move to Implement re-arms a ``claimed`` entry (B1 to B4)."""
+        d, cfg = self.deps, self.deps.config
+        assert self.doc is not None and c.seen_prior is not None
+        markers = self._val(
+            github.advance_marker_comments(
+                d.runner, self.budget, c.n, self._tf, repo=cfg.repo
+            )
+        )
+        if predicates.advance_marker_newer(
+            markers,  # type: ignore[arg-type]
+            self.login or "",
+            c.seen_prior[1],
+        ):
+            raise _Skip("implement_coordinator_move")
+        before = self.doc.rearmed.get(c.n)
+        self._set(record.rearm(self.doc, c.n, self.now()))
+        c.undo = (e, before)
+
+    def _undo_rearm(self, c: _Cand) -> None:
+        """Undo only this issue's re-arm effects when it ends before ``mark_pending``.
+
+        The entry, the ``rearmed`` floor and the ``consumed_log`` time go back;
+        ``next_permitted_at`` and every other global field stay as they are (M-06).
+        """
+        if c.undo is None or c.marked:
+            return
+        assert self.doc is not None
+        entry, before = c.undo
+        c.undo = None
+        doc = self.doc
+        rearmed = {k: v for k, v in doc.rearmed.items() if k != c.n}
+        if before is not None:
+            rearmed[c.n] = before
+        log = list(doc.consumed_log)
+        if entry.consumed_at is not None and entry.consumed_at in log:
+            log.remove(entry.consumed_at)
+        self._set(
+            replace(
+                doc,
+                entries={**doc.entries, c.n: entry},
+                rearmed=rearmed,
+                consumed_log=tuple(log),
+            )
+        )
 
     def _examine(self, c: _Cand) -> tuple[str, str | None]:
         """Steps 10 and 11 for one candidate: ``(reason, entry state or None)``."""
         d, cfg = self.deps, self.deps.config
+        assert self.doc is not None
         e = c.entry
         state = e.state if e is not None else None
-        if state in ("claimed", "pending"):
+        c.seen_prior = self.doc.seen_status.get(c.n)
+        items: object = None
+        if state == "pending":
             raise _Skip("already_dispatched")
+        if e is not None and state == "claimed":
+            # Issue 891: a claimed issue is read once per cycle. Only a person's
+            # move to Implement re-arms it; every other Status stays dispatched.
+            items = self._val(
+                github.project_items(
+                    d.runner, self.budget, c.n, self._tf, repo=cfg.repo
+                ),
+                "already_dispatched",
+            )
+            live = self._observe(c, items)
+            if live is None or live.status_name != "Implement":
+                raise _Skip("already_dispatched")
+            self._implement_gate(c, live)
+            self._rearm(c, e)
+            e = None
+            state = None
         if e is not None and (
             state in ("launched", "unknown")
             or (state == "abandoned" and e.pending_at is not None)
@@ -989,7 +1100,7 @@ class _Cycle:
                     d.runner, self.budget, c.n, self._tf, repo=cfg.repo
                 )
             )
-            if self._hit(markers, e.pending_at, None):
+            if self._hit(markers, e.pending_at, None, self.doc.rearmed.get(c.n)):
                 return self._claim(c, None)  # T-10
             raise _Skip("already_dispatched")
         if state == "abandoned":  # an attempts_exhausted tombstone
@@ -1006,7 +1117,7 @@ class _Cycle:
         )
         events = self._events(c.n)
         approval = self._approve(c, events)
-        if self._hit(markers, None, approval.approved_at):
+        if self._hit(markers, None, self._floor(c.n, approval.approved_at)):
             return self._claim(c, approval)  # T-11, T-12
         edits = self._val(
             github.edits(d.runner, self.budget, c.n, self._tf, repo=cfg.repo)
@@ -1019,13 +1130,19 @@ class _Cycle:
         )
         if why is not None:
             raise _Skip(why)
-        items = self._val(
-            github.project_items(d.runner, self.budget, c.n, self._tf, repo=cfg.repo)
-        )
+        if items is None:  # a re-armed claim already read it this cycle
+            items = self._val(
+                github.project_items(
+                    d.runner, self.budget, c.n, self._tf, repo=cfg.repo
+                )
+            )
+        live = self._observe(c, items)
         why = predicates.project_check(items, cfg.project_id)  # type: ignore[arg-type]
         if why is not None:
             raise _Skip(why)
-        c.item = predicates.live_item(items, cfg.project_id)  # type: ignore[arg-type]
+        c.item = live
+        assert live is not None  # project_check passed, so exactly one live item
+        self._implement_gate(c, live)
         # The ship gate (R33) sits before _launch, so a dry run's would_launch is
         # honest and a gated level touches no store and no probe.
         if (
@@ -1102,6 +1219,12 @@ class _Cycle:
             c.item.pipeline_name,
         ):
             raise _Skip("revalidation_failed")
+        # Issue 891: the source check again, against the value stored before this
+        # cycle (Implement is only recorded once mark_pending has succeeded).
+        seen = c.seen_prior[0] if c.seen_prior is not None else None
+        why = predicates.implement_source_check(item.status_name, seen)
+        if why is not None:
+            raise _Skip(why)
         return item
 
     def _fail(self, c: _Cand, reason: str) -> tuple[str, str]:
@@ -1182,11 +1305,24 @@ class _Cycle:
         )
         before_pending = self.doc  # restored whole: a partial undo fails validate
         self._set(record.mark_pending(self.doc, c.n, ctx, self.now()))
+        c.marked = True
+        # Issue 891: Implement (like every Status) is recorded only now, so a
+        # skipped or failed attempt leaves the earlier value for the retry.
+        self._set(
+            record.set_seen_status(
+                self.doc,
+                c.n,
+                item.status_name or "",
+                self.now(),
+                [i.number for i in self.discovered or ()],
+            )
+        )
         self._save()  # FR-010: durable before the launch call
         # Reflect R-1: the pending save may itself have crossed the 120 s cut-off
         # (design 647, AC-19). Put the previous document back and start no launch.
         if not self.deadline.launch_allowed():
             self._set(before_pending)
+            c.marked = False
             self._save()
             raise _Skip("budget_exhausted")
         _remember_prompt(cfg.state_dir, c.n, prompt)
@@ -1197,6 +1333,9 @@ class _Cycle:
             self._set(record.mark_launched(self.doc, c.n, op, now))
             self.launched_issue = c.n
             return "launched", "launched"
+        if item.status_name == "Implement":
+            # No child is known to run: keep the source Status for a reset retry.
+            self._set(record.restore_seen_status(self.doc, c.n, c.seen_prior))
         if outcome.kind == "unknown":
             self._set(record.mark_unknown(self.doc, c.n, outcome.operation_id, now))
             self.attempted_issue = c.n

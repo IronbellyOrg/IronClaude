@@ -1,0 +1,1 @@
+Q2b (Grep floor): dependents of argv_comments / marker_comments outside the diff: src/superclaude/cli/issue_watch/cycle.py (calls marker_comments; unchanged signature default). test_security_invariants.py was edited by the implementer to accept the new ADVANCE_MARKER_JQ (needed for the AC that it still passes).

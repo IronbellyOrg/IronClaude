@@ -17,6 +17,7 @@ import pytest
 
 from superclaude.cli.issue_watch import github
 from superclaude.cli.issue_watch.predicates import (
+    ADVANCE_MARKER_PREFIX,
     CLAIM_MARKER,
     CommentEdit,
     DiscoveredIssue,
@@ -26,6 +27,7 @@ from superclaude.cli.issue_watch.predicates import (
     Login,
     MarkerEvidence,
     ProjectItem,
+    advance_marker_newer,
     approval_of,
 )
 
@@ -181,6 +183,50 @@ def test_g4_argv_is_literal__fr009() -> None:
         "--jq",
         MARKER_JQ,
     ]
+
+
+def test_g4_argv_with_the_advance_marker_changes_only_the_jq() -> None:
+    claim = github.argv_comments(7, 1)
+    advance = github.argv_comments(7, 1, marker=ADVANCE_MARKER_PREFIX)
+    assert advance[:-1] == claim[:-1]
+    assert advance[-1] == github.ADVANCE_MARKER_JQ != github.MARKER_JQ
+    assert json.dumps(ADVANCE_MARKER_PREFIX) in advance[-1]
+    assert github.argv_comments(7, 1, marker=CLAIM_MARKER) == claim
+
+
+def test_advance_marker_comments_flags_only_advance_comments(fake_runner) -> None:
+    runner = fake_runner(
+        {
+            tuple(github.argv_comments(42, 1, marker=ADVANCE_MARKER_PREFIX)): ok(
+                [
+                    marker_item(1, login="watcher-bot", marker=True),
+                    marker_item(2, login="other-user", marker=False),
+                ],
+            )
+        }
+    )
+    got = github.advance_marker_comments(runner, github.CallBudget(), 42, timeout)
+    assert got.reason is None
+    assert [(m.id, m.marker) for m in got.value] == [(1, True), (2, False)]
+    assert advance_marker_newer(got.value, "watcher-bot", STAMPED - timedelta(hours=1))
+    assert not advance_marker_newer(
+        got.value, "other-user", STAMPED - timedelta(hours=1)
+    )
+
+
+@pytest.mark.parametrize("reply", ["{}", "null", "not json"])
+def test_advance_marker_comments_fails_closed(fake_runner, reply: str) -> None:
+    argv = tuple(github.argv_comments(42, 1, marker=ADVANCE_MARKER_PREFIX))
+    runner = fake_runner({argv: result(stdout=reply, argv=argv)})
+    got = github.advance_marker_comments(runner, github.CallBudget(), 42, timeout)
+    assert (got.value, got.reason) == (None, "marker_unreadable")
+
+
+def test_advance_marker_comments_failed_call_is_not_an_empty_tuple(fake_runner) -> None:
+    argv = tuple(github.argv_comments(42, 1, marker=ADVANCE_MARKER_PREFIX))
+    runner = fake_runner({argv: result(returncode=1, stderr="boom", argv=argv)})
+    got = github.advance_marker_comments(runner, github.CallBudget(), 42, timeout)
+    assert got.value is None and got.reason == "marker_unreadable"
 
 
 REPO_VARS = ["-f", "owner=IronbellyOrg", "-f", "name=IronClaude"]

@@ -13,15 +13,19 @@ import pytest
 
 from superclaude.cli.issue_watch.audit import REASONS
 from superclaude.cli.issue_watch.predicates import (
+    ADVANCE_MARKER_PREFIX,
+    IMPLEMENT_SOURCE_STATUSES,
     CommentEdit,
     DiscoveredIssue,
     EditEvidence,
     LabelEvent,
     MarkerEvidence,
     ProjectItem,
+    advance_marker_newer,
     approval_of,
     eligibility_order,
     format_utc,
+    implement_source_check,
     is_intended_owner,
     marker_in_window,
     parse_utc,
@@ -476,9 +480,9 @@ def item(
     return ProjectItem(is_archived=archived, project_id=project_id, status_name=status)
 
 
-@pytest.mark.parametrize("status", ["Research", "Spec", "Plan", "Debug"])
+@pytest.mark.parametrize("status", ["Research", "Spec", "Plan", "Implement", "Debug"])
 def test_fr007_one_live_item_in_an_allowed_status_passes(status) -> None:
-    """R22: exactly one live item at Research, Spec, Plan or Debug passes."""
+    """R22: exactly one live item at Research, Spec, Plan, Implement or Debug passes."""
     assert project_check([item(status=status)], PROJECT_ID) is None
 
 
@@ -590,6 +594,87 @@ def test_fr009_df16_edited_old_comment_counts() -> None:
 def test_fr009_no_pending_at_and_no_approval_never_counts() -> None:
     """FR-009: with neither floor known the marker cannot count."""
     assert in_window(marker(), pending_at=None, approved_at=None) is False
+
+
+# --- implement_source_check and advance_marker_newer (issue 891) -------------
+
+ALL_STATUSES = [
+    "Backlog",
+    "Ready",
+    "Research",
+    "Spec",
+    "Plan",
+    "Implement",
+    "Debug",
+    "In progress",
+    "In review",
+    "Done",
+    "Triage",
+    None,
+]
+
+
+@pytest.mark.parametrize("seen", ALL_STATUSES)
+@pytest.mark.parametrize("status", ALL_STATUSES)
+def test_implement_source_check_full_matrix(status, seen) -> None:
+    """Only an Implement item is judged; Backlog, Ready and In review pass."""
+    result = implement_source_check(status, seen)
+    if status != "Implement" or seen in ("Backlog", "Ready", "In review"):
+        assert result is None
+    elif seen is None:
+        assert result == "implement_source_unknown"
+    else:
+        assert result == "implement_source_invalid"
+
+
+def test_implement_source_check_reasons_are_audit_reasons() -> None:
+    assert IMPLEMENT_SOURCE_STATUSES == ("Backlog", "Ready", "In review")
+    for seen in (None, "Plan"):
+        assert implement_source_check("Implement", seen) in REASONS
+
+
+def test_implement_source_check_near_miss_fails_closed() -> None:
+    assert (
+        implement_source_check("Implement", "In review ") == "implement_source_invalid"
+    )
+    assert implement_source_check("Implement", "") == "implement_source_invalid"
+
+
+def advance(*, login: str = OWN_LOGIN, created: int = 6000, has_marker: bool = True):
+    return marker(login=login, created=created, has_marker=has_marker)
+
+
+def test_advance_marker_prefix_is_an_html_comment_start() -> None:
+    assert ADVANCE_MARKER_PREFIX.startswith("<!--")
+    assert "sc:issue:advance" in ADVANCE_MARKER_PREFIX
+
+
+def test_advance_marker_newer_own_login_later_counts() -> None:
+    assert advance_marker_newer([advance(created=6000)], OWN_LOGIN, at(5000)) is True
+
+
+def test_advance_marker_newer_uses_the_later_of_created_and_updated() -> None:
+    edited = marker(created=100, updated=6000)
+    assert advance_marker_newer([edited], OWN_LOGIN, at(5000)) is True
+
+
+@pytest.mark.parametrize(
+    "evidence",
+    [
+        pytest.param(advance(login="mallory"), id="other-login"),
+        pytest.param(advance(created=4000), id="older"),
+        pytest.param(advance(created=5000), id="equal-time"),
+        pytest.param(advance(has_marker=False), id="no-marker"),
+    ],
+)
+def test_advance_marker_newer_ignores(evidence) -> None:
+    assert advance_marker_newer([evidence], OWN_LOGIN, at(5000)) is False
+
+
+def test_advance_marker_newer_empty_and_mixed() -> None:
+    assert advance_marker_newer([], OWN_LOGIN, at(5000)) is False
+    mixed = [advance(login="mallory"), advance(created=1), advance(created=7000)]
+    assert advance_marker_newer(mixed, OWN_LOGIN, at(5000)) is True
 
 
 # --- eligibility_order -------------------------------------------------------

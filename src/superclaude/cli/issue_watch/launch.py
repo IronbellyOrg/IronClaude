@@ -33,7 +33,7 @@ MAX_ISSUE_NUMBER = 999_999_999
 PROMPT_PATTERN = re.compile(
     r"^/sc:issue --claim [1-9][0-9]{0,8}"
     r" --pipeline (?:none|worktree|full(?: --submit)?)"
-    r" --stage (?:research|spec|plan|debug)$"
+    r" --stage (?:research|spec|plan|implement|debug)$"
 )
 """Every prompt ``build_claim_prompt`` can return, and nothing else."""
 
@@ -41,6 +41,7 @@ STAGE_OF_STATUS = {
     "Research": "research",
     "Spec": "spec",
     "Plan": "plan",
+    "Implement": "implement",
     "Debug": "debug",
 }
 """The stage word the claim runs for each allowed Project Status (R23)."""
@@ -130,7 +131,7 @@ def build_claim_prompt(n: object, status: object, pipeline: object) -> str:
     if type(n) is not int or not 1 <= n <= MAX_ISSUE_NUMBER:
         raise ValueError("issue number must be an int in 1..999999999")
     if not isinstance(status, str) or status not in STAGE_OF_STATUS:
-        raise ValueError("status must be Research, Spec, Plan or Debug")
+        raise ValueError("status must be Research, Spec, Plan, Implement or Debug")
     if pipeline is not None and (
         not isinstance(pipeline, str) or pipeline not in PIPELINE_ARGS
     ):
