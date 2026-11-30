@@ -1,0 +1,60 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-issue915Part2-20261130-212020/artifacts/probe/in-session-sol1m.md b/.dev/tasks/to-do/TASK-WF-issue915Part2-20261130-212020/artifacts/probe/in-session-sol1m.md
+index 5e91e949d..f8fb09bb9 100644
+--- a/.dev/tasks/to-do/TASK-WF-issue915Part2-20261130-212020/artifacts/probe/in-session-sol1m.md
++++ b/.dev/tasks/to-do/TASK-WF-issue915Part2-20261130-212020/artifacts/probe/in-session-sol1m.md
+@@ -10,3 +10,8 @@
+   - `21:25:38 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0`
+ 
+ Reading: the observed discovery rule is "a file written in a turn is not callable in that turn, and is listed from the next turn on", not "never loads in a running session". The `[1m]` suffix on a named id in an agent file is accepted and served as the requested model. Attribution is by time order only.
++
++## Further observations (2026-11-30, same session)
++
++- Environment check, 21:49: `env | grep -c -E '^CLAUDE_CODE_SUBAGENT_MODEL'` printed 0 in the parent session, so no subagent-model override was set there. The child sessions inherit that environment; they were not inspected separately.
++- Type removal, 21:49 turn boundary: after the seven scratch agent files were deleted from `.claude/agents/` in the previous turn, the harness notice at the next turn said the seven `issue915-probe-*` types "are no longer available". So listing follows files at turn boundaries in both directions.
+diff --git a/docs/reference/model-aliases.md b/docs/reference/model-aliases.md
+index 94cda6f07..1c152b10a 100644
+--- a/docs/reference/model-aliases.md
++++ b/docs/reference/model-aliases.md
+@@ -67,13 +67,13 @@ The [subagent documentation](https://code.claude.com/docs/en/sub-agents) permits
+ 
+ 1. Create `.claude/agents/<name>.md` with matching `name:` and a literal maintained picker ID in `model:`, for example `model: claude-gw-tier2`. Include the normal instructions and tool limits. Write the file before the session starts. A running session lists a new type from its next turn on, never in the turn that wrote it (see "What was observed on 2026-11-30").
+ 2. Call `Agent(subagent_type="<name>", prompt="...")` **without** a `model` argument. People author the file; skills and agents select that same type. Existing alias calls are unchanged.
+-3. A per-call model overrides frontmatter, so omit it for this route. Environment overrides and installed model-setting spawn hooks also need checking when diagnosing a mismatch; `CLAUDE_CODE_SUBAGENT_MODEL` was not set in the parent session on 2026-11-30, and the child sessions inherit that environment (not inspected separately). No environment remap or headless subprocess is part of this route.
++3. A per-call model overrides frontmatter, so omit it for this route. Environment overrides and installed model-setting spawn hooks also need checking when diagnosing a mismatch; `CLAUDE_CODE_SUBAGENT_MODEL` was not set in the parent session on 2026-11-30, and the child sessions inherit that environment (not inspected separately; `artifacts/probe/in-session-sol1m.md`, "Further observations"). No environment remap or headless subprocess is part of this route.
+ 
+ ### What was observed on 2026-11-30
+ 
+ These are observations from issue #915 part 2, made through the agent-file route only (no `claude -p`, no direct HTTP, no environment remap). The evidence is in the plan package `TASK-WF-issue915Part2-20261130-212020` (`artifacts/probe/` for the probes, `artifacts/pilot/` for the pilot and its proxy log windows).
+ 
+-- **Discovery.** A call made in the same turn that wrote the file said `Agent type ... not found`. The same running session listed the new type at its next turn (and dropped the deleted types the same way). Two fresh terminal sessions, started with `orca agent launch --surface terminal` after the files existed, found every scratch type and answered every call.
++- **Discovery.** A call made in the same turn that wrote the file said `Agent type ... not found`. The same running session listed the new type at its next turn, and dropped the deleted types at the turn after their files were deleted (`artifacts/probe/in-session-sol1m.md`). Three fresh terminal sessions (the probe, pilot run 1 and pilot run 2), each started with `orca agent launch --surface terminal` after the files existed, found every scratch type they used and answered every call.
+ - **Served model.** For each named-ID call the proxy log showed `REQUEST alias=<picker id> -> real=<native id>`, then `RESPONSE backend served model=<native id>` with the requested native model, then a `TIER ...: ... -> <native id>; answered status=200` line. Models: `gpt-6.1-sol`, `gpt-6.1-terra`, `muse-wonder-1.0`. A tier ID (`claude-gw-tier2`) was served by the first model of tier 2, `gpt-6.1-sol`. The `sonnet` alias baseline was served by `claude-sonnet-5-5`, but its log lines look the same as the session's own traffic, so it is attributed, not proved.
+ - **`[1m]` suffix.** `model: claude-gw-gpt-6.1-sol[1m]` in an agent file was accepted and served by `gpt-6.1-sol`. The proxy strips the suffix before it logs, so the log cannot show that the suffix was sent; only the accepted file and the served model are evidenced.
+ - **A model in no tier.** `claude-gw-muse-ember-1.0` is in no allowed tier of this workspace. It was forwarded and served by `muse-ember-1.0`, with no `TIER` line, for the workspace owner on 2026-11-30. This is one observation for one user, not a guarantee for other users or other gateway states.
+@@ -83,15 +83,17 @@ These are observations from issue #915 part 2, made through the agent-file route
+ 
+ Pull request #935 documented the route before any live check. Compared with the observations above:
+ 
+-| Claim in pull request #935 | Result |
+-|---|---|
+-| A named or tier ID is excluded by the schema, inferred from the schema alone without sending such a call. | Changed: the call was sent and refused at run time (2026-11-30). The conclusion (per-call IDs stay alias-only) is confirmed. |
+-| Route step 2, "Once the type is discoverable, call ...". | Changed: a new type is not callable in the turn that wrote the file; it is listed from the next turn, and always in a session started after the file exists. |
+-| "The route is documented, not proved to deliver a named backend." and "Issue #915's fresh tier/named scratch launches returned type-not-found." | Changed: the not-found result was the same-turn timing. The route delivered the requested model for three named IDs, one tier ID and one `[1m]` ID. |
+-| Ordinary agent frontmatter may end a model ID in `[1m]`. | Confirmed for a named ID (accepted and served); the log cannot show the suffix. |
+-| "A named request outside every allowed tier ... remains UNVERIFIED." | Changed: one such request (`claude-gw-muse-ember-1.0`) was served on 2026-11-30. |
+-| Maintained named IDs come only from the gateway-tier rows of the review data. | Unchanged as policy, but incomplete as a fact: a model outside those rows can be served, and the policy test rejects such an ID in `src/superclaude/agents/`. Widening that is an owner decision, not made here. |
+-| "A named ID is not a pin"; production accepts silent failover. | Not retested. No failover or substitution appeared in the pilot's named requests. |
++Evidence files are in the plan package `TASK-WF-issue915Part2-20261130-212020`, under `artifacts/`.
++
++| Old wording (pull request #935) | New wording or result | Evidence file |
++|---|---|---|
++| "A named or tier ID is excluded by that schema" (the rest of that sentence said no schema-breaking call had been sent) | Changed: "was refused before any agent started, with `InputValidationError`". Per-call IDs stay alias-only (confirmed). | `probe/probe-evidence.md` (Fact 1) |
++| Route step 2: "Once the type is discoverable, call `Agent(subagent_type=...)` ..." | Changed: "Write the file before the session starts. A running session lists a new type from its next turn on, never in the turn that wrote it." | `probe/in-session-sol1m.md`; `probe/smoke-results.md` |
++| "The route is documented, not proved to deliver a named backend." and "Issue #915's fresh tier/named scratch launches returned type-not-found." | Changed: the not-found was a same-turn call. The route served the requested model for three named IDs, one tier ID and one `[1m]` ID. | `pilot/run2/results.md`; `probe/smoke-proxy-window.log` |
++| "optionally ending in `[1m]`" (agent frontmatter) | Confirmed for a named ID: accepted and served by `gpt-6.1-sol`. The proxy strips the suffix before it logs, so the log cannot show it. | `pilot/run2/results.md` (the `issue915-probe-sol1m` row) |
++| "The issue #915 probe could not observe excluded-tier acceptance; it remains **UNVERIFIED**." | Changed: `claude-gw-muse-ember-1.0` (in no tier) was served on 2026-11-30, one observation. | `probe/probe-evidence.md` (Fact 3, the `ember` row); `probe/smoke-proxy-window.log` |
++| "Maintained named IDs come from the gateway-tier rows of packaged review data" | Unchanged as policy, incomplete as a fact: a model outside those rows can be served, and the policy test rejects such an ID in `src/superclaude/agents/`. Widening it is an owner decision, not made here. | `probe/probe-evidence.md`; `tests/skills/test_model_alias_policy.py` (the `muse-ember-1.0` assertion) |
++| "A **named ID is not a pin**" and "Production accepts silent failover." | Not retested. No failover or substitution appeared in the pilot's named requests. | `pilot/run2/proxy-window.log` |
+ 
+ Historical [issue #384](https://github.com/IronbellyOrg/IronClaude/issues/384) alias-frontmatter and command-line probes still do not prove current Agent-call backend identity.
+ 

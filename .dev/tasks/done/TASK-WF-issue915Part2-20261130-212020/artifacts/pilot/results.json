@@ -1,0 +1,225 @@
+{
+  "rows": [
+    {
+      "type": "issue915-probe-base",
+      "card": "cardA",
+      "requested": "sonnet",
+      "native": "claude-sonnet-5-5",
+      "observed": [
+        "claude-sonnet-5-5"
+      ],
+      "evidence_source": "proxy log, matched by time order",
+      "outcome": "VALID-WEAK",
+      "reason": "alias baseline: served line found, indistinguishable from other traffic",
+      "evidence": [
+        "21:44:40 served claude-sonnet-5-5"
+      ],
+      "score": 9,
+      "effort": "inherited, not set",
+      "context": "inherited, not set"
+    },
+    {
+      "type": "issue915-probe-sol",
+      "card": "cardA",
+      "requested": "claude-gw-gpt-6.1-sol",
+      "native": "gpt-6.1-sol",
+      "observed": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "gpt-6.1-sol",
+        "claude-sonnet-5-5"
+      ],
+      "evidence_source": "proxy log, matched by time order",
+      "outcome": "VALID",
+      "reason": "",
+      "evidence": [
+        "21:45:06 REQUEST alias=claude-gw-gpt-6.1-sol -> real=gpt-6.1-sol",
+        "21:45:10 served gpt-6.1-sol",
+        "21:45:10 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0"
+      ],
+      "score": 9,
+      "effort": "inherited, not set",
+      "context": "inherited, not set"
+    },
+    {
+      "type": "issue915-probe-terra",
+      "card": "cardA",
+      "requested": "claude-gw-gpt-6.1-terra",
+      "native": "gpt-6.1-terra",
+      "observed": [
+        "claude-sonnet-5-5",
+        "claude-opus-5-5",
+        "gpt-6.1-terra",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "evidence_source": "proxy log, matched by time order",
+      "outcome": "VALID",
+      "reason": "",
+      "evidence": [
+        "21:45:23 REQUEST alias=claude-gw-gpt-6.1-terra -> real=gpt-6.1-terra",
+        "21:45:25 served gpt-6.1-terra",
+        "21:45:25 TIER tier2b: T2bModel01 -> gpt-6.1-terra; answered status=200 count=0"
+      ],
+      "score": 9,
+      "effort": "inherited, not set",
+      "context": "inherited, not set"
+    },
+    {
+      "type": "issue915-probe-wonder",
+      "card": "cardA",
+      "requested": "claude-gw-muse-wonder-1.0",
+      "native": "muse-wonder-1.0",
+      "observed": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "muse-wonder-1.0",
+        "claude-sonnet-5-5"
+      ],
+      "evidence_source": "proxy log, matched by time order",
+      "outcome": "VALID",
+      "reason": "",
+      "evidence": [
+        "21:45:38 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0",
+        "21:45:45 served muse-wonder-1.0",
+        "21:45:45 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0"
+      ],
+      "score": 9,
+      "effort": "inherited, not set",
+      "context": "inherited, not set"
+    },
+    {
+      "type": "issue915-probe-base",
+      "card": "cardB",
+      "requested": "sonnet",
+      "native": "claude-sonnet-5-5",
+      "observed": [
+        "claude-sonnet-5-5"
+      ],
+      "evidence_source": "proxy log, matched by time order",
+      "outcome": "VALID-WEAK",
+      "reason": "alias baseline: served line found, indistinguishable from other traffic",
+      "evidence": [
+        "21:45:50 served claude-sonnet-5-5"
+      ],
+      "score": 9,
+      "effort": "inherited, not set",
+      "context": "inherited, not set"
+    },
+    {
+      "type": "issue915-probe-sol",
+      "card": "cardB",
+      "requested": "claude-gw-gpt-6.1-sol",
+      "native": "gpt-6.1-sol",
+      "observed": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "gpt-6.1-sol",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "evidence_source": "proxy log, matched by time order",
+      "outcome": "VALID",
+      "reason": "",
+      "evidence": [
+        "21:46:13 REQUEST alias=claude-gw-gpt-6.1-sol -> real=gpt-6.1-sol",
+        "21:46:21 served gpt-6.1-sol",
+        "21:46:21 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0"
+      ],
+      "score": 9,
+      "effort": "inherited, not set",
+      "context": "inherited, not set"
+    },
+    {
+      "type": "issue915-probe-terra",
+      "card": "cardB",
+      "requested": "claude-gw-gpt-6.1-terra",
+      "native": "gpt-6.1-terra",
+      "observed": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "gpt-6.1-terra",
+        "claude-sonnet-5-5"
+      ],
+      "evidence_source": "proxy log, matched by time order",
+      "outcome": "VALID",
+      "reason": "",
+      "evidence": [
+        "21:46:34 REQUEST alias=claude-gw-gpt-6.1-terra -> real=gpt-6.1-terra",
+        "21:46:38 served gpt-6.1-terra",
+        "21:46:38 TIER tier2b: T2bModel01 -> gpt-6.1-terra; answered status=200 count=0"
+      ],
+      "score": 8,
+      "effort": "inherited, not set",
+      "context": "inherited, not set"
+    },
+    {
+      "type": "issue915-probe-wonder",
+      "card": "cardB",
+      "requested": "claude-gw-muse-wonder-1.0",
+      "native": "muse-wonder-1.0",
+      "observed": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "muse-wonder-1.0",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "evidence_source": "proxy log, matched by time order",
+      "outcome": "VALID",
+      "reason": "",
+      "evidence": [
+        "21:46:49 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0",
+        "21:46:56 served muse-wonder-1.0",
+        "21:46:56 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0"
+      ],
+      "score": 7,
+      "effort": "inherited, not set",
+      "context": "inherited, not set"
+    },
+    {
+      "type": "issue915-probe-sol1m",
+      "card": "receipt",
+      "requested": "claude-gw-gpt-6.1-sol[1m]",
+      "native": "gpt-6.1-sol",
+      "observed": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "gpt-6.1-sol",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "evidence_source": "proxy log, matched by time order",
+      "outcome": "VALID",
+      "reason": "",
+      "evidence": [
+        "21:47:05 REQUEST alias=claude-gw-gpt-6.1-sol -> real=gpt-6.1-sol",
+        "21:47:07 served gpt-6.1-sol",
+        "21:47:07 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0"
+      ],
+      "score": null,
+      "effort": "inherited, not set",
+      "context": "inherited, not set"
+    }
+  ],
+  "totals_of_18": {
+    "issue915-probe-base": 18,
+    "issue915-probe-sol": 18,
+    "issue915-probe-terra": 17,
+    "issue915-probe-wonder": 16,
+    "issue915-probe-sol1m": null
+  }
+}

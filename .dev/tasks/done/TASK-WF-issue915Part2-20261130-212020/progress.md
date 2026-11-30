@@ -1,0 +1,20 @@
+# implement ledger — source: ./TASK-WF-issue915Part2-20261130-212020.md — created: 2026-11-30T21:26:52Z
+PLAN: sha256=e4250166b73a14350f65bc687e7e971983ceb763cad2e99fd3c10f3d991c147a source_sha256=6bf265b0a9f00e577c190ff8ecce2767e4b9895f9235e84c40c3d0e046fe6dde
+T1: start sha=61f7f5a380fabf0b42957d0c9f40447b4dfd935a
+T1: blocked verdict=missing ac=T1.AC1,T1.AC2,T1.AC3 evidence=./artifacts/pilot/score.py:98,./artifacts/pilot/gold.json:2 extras=lint:pass,typecheck:skip,test:pass files=./artifacts/pilot/cardA.md,./artifacts/pilot/cardB.md,./artifacts/pilot/questions.md,./artifacts/pilot/gold.json,./artifacts/pilot/child-prompt.md,./artifacts/pilot/score.py
+T1: retry n=3 step=open checkpoint=ceca6e88daf31eb7f5e9dfb10bfe6389be65a58e tier=unknown
+T1: retry n=3 step=revert brief=./artifacts/retries/T1_brief-3.md supersedes=none
+T1: retry n=3 step=review
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3 evidence=T1.AC1@./artifacts/pilot/gold.json:2,T1.AC2@./artifacts/t1-selftest.log:19,T1.AC3@./artifacts/pilot/gold.json:3,notes@./artifacts/retries/T1/notes.md:1-9 extras=lint:pass,typecheck:skip,test:pass files=./artifacts/pilot/cardA.md,./artifacts/pilot/cardB.md,./artifacts/pilot/questions.md,./artifacts/pilot/gold.json,./artifacts/pilot/child-prompt.md,./artifacts/pilot/score.py
+T2: start sha=b6189314f16635cf71dfc1074b3af4d5c8abe853
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@./artifacts/pilot/run2/raw/calls.jsonl:9,T2.AC2@./artifacts/pilot/results.md:4,T2.AC3@./artifacts/t2-extras.log:22,notes@./artifacts/retries/T2/notes.md:1-5 extras=lint:pass,typecheck:skip,test:pass files=./artifacts/pilot/run2/raw/calls.jsonl,./artifacts/pilot/run2/proxy-window.log,./artifacts/pilot/results.md,./artifacts/pilot/results.json,./artifacts/pilot/run1/NOTE.md,./artifacts/pilot/scratch-agents/issue915-probe-base.md,./artifacts/pilot/score.py
+T3: start sha=eb7d022f236fe2aa04072a4fc1c6afb8a2234661
+T3: blocked verdict=missing ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4 evidence=docs/reference/model-aliases.md:92,docs/reference/model-aliases.md:84 extras=lint:skip,typecheck:skip,test:pass files=docs/reference/model-aliases.md,./artifacts/probe/probe-evidence.md,./artifacts/probe/in-session-sol1m.md,./artifacts/probe/smoke-proxy-window.log,./artifacts/probe/smoke-results.json,./artifacts/probe/smoke-results.md
+T3: retry n=3 step=open checkpoint=cadc14bd4c742dc7c4e413a57ebddb5fdaea250a tier=unknown
+T3: retry n=3 step=revert brief=./artifacts/retries/T3_brief-3.md supersedes=none
+T3: retry n=3 step=review
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4 evidence=T3.AC1@docs/reference/model-aliases.md:79,T3.AC2@docs/reference/model-aliases.md:62,T3.AC3@docs/reference/model-aliases.md:105,T3.AC4@docs/reference/model-aliases.md:88,notes@./artifacts/retries/T3/notes.md:1-8 extras=lint:skip,typecheck:skip,test:pass files=docs/reference/model-aliases.md,./artifacts/probe/probe-evidence.md,./artifacts/probe/in-session-sol1m.md,./artifacts/probe/smoke-proxy-window.log,./artifacts/probe/smoke-results.json,./artifacts/probe/smoke-results.md
+T4: start sha=41f707fca60b7b6fa9ab06814391a775adef0fad
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3,T4.AC4 evidence=T4.AC1@docs/reference/model-aliases.md:140,T4.AC2@./artifacts/t4-checks.log:9,T4.AC3@./artifacts/pr-body.md:80,T4.AC4@docs/reference/model-aliases.md:151,notes@./artifacts/retries/T4/notes.md:1-5 extras=lint:pass,typecheck:skip,test:pass files=docs/reference/model-aliases.md,./artifacts/pr-body.md,./artifacts/t4-checks.log,./artifacts/pilot/results.md,./artifacts/pilot/results.json
+FINAL: pass evidence=docs/reference/model-aliases.md:76,docs/reference/model-aliases.md:79,docs/reference/model-aliases.md:124,./artifacts/pilot/gold.json:2,./artifacts/t1-selftest.log:19,./artifacts/pilot/run2/raw/calls.jsonl:9,./artifacts/pilot/results.json:218,./artifacts/t4-checks.log:9,./artifacts/pr-body.md:80 state=da586c91cb0d7b4e202b7b33ecf880b1244561f6f4fd7810e6ecf88232caf9a9
+ARCHIVE: start id=TASK-WF-issue915Part2-20261130-212020 token=90512f037d6c54f0

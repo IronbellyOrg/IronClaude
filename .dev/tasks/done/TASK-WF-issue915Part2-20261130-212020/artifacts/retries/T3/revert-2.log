@@ -1,0 +1,10 @@
+MOVED ./artifacts/probe/probe-evidence.md -> .dev/tasks/to-do/TASK-WF-issue915Part2-20261130-212020/artifacts/retries/T3/artifacts-2/probe/probe-evidence.md
+MOVED ./artifacts/probe/in-session-sol1m.md -> .dev/tasks/to-do/TASK-WF-issue915Part2-20261130-212020/artifacts/retries/T3/artifacts-2/probe/in-session-sol1m.md
+MOVED ./artifacts/probe/smoke-proxy-window.log -> .dev/tasks/to-do/TASK-WF-issue915Part2-20261130-212020/artifacts/retries/T3/artifacts-2/probe/smoke-proxy-window.log
+MOVED ./artifacts/probe/smoke-results.json -> .dev/tasks/to-do/TASK-WF-issue915Part2-20261130-212020/artifacts/retries/T3/artifacts-2/probe/smoke-results.json
+MOVED ./artifacts/probe/smoke-results.md -> .dev/tasks/to-do/TASK-WF-issue915Part2-20261130-212020/artifacts/retries/T3/artifacts-2/probe/smoke-results.md
+SWEEP refs/superclaude/implement/TASK-WF-issue915Part2-20261130-212020/retry/T3/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED docs/reference/model-aliases.md
+DONE
+exit=0

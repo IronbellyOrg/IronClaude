@@ -1,0 +1,5 @@
+Run 1 (2026-11-30 21:40 to 21:43): wonder/cardB scored INVALID because the scorer window (call end + 2 s) also held the next call's REQUEST line (the child started each call in the same second the previous one ended). Fix: the window now ends at the call's end. The whole pilot is rerun into run2/ (the plan forbids rerunning a single row).
+
+Original run 1 scorer output (before the window fix), the one failing row, quoted from the console:
+`| issue915-probe-wonder | cardB | claude-gw-muse-wonder-1.0 | muse-wonder-1.0 | none | proxy log, matched by time order | INVALID | None | ... | 2 REQUEST lines in window (need exactly 1) |` and `rc=1`. The other 8 rows were VALID or VALID-WEAK. The results.md and results.json in this folder were regenerated afterwards with the fixed scorer for information only; the accepted result is run2/.
+The two REQUEST lines were wonder's own at 21:42:46 and the next call's (the sol1m receipt) at 21:42:58, which fell inside the old window end (call end 21:42:56 + 2 s).
