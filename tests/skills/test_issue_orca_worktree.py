@@ -2777,8 +2777,20 @@ def test_ws_a_new_file_is_world_readable_like_the_other_script_files(
         b"[1, 2]",
         b'{"env": [1]}',
         b"[" * 100000 + b"]" * 100000,
+        b'{"x": NaN}',
+        b'{"x": Infinity}',
+        b'{"x": -Infinity}',
     ],
-    ids=["invalid-json", "not-utf8", "array", "env-not-object", "too-deep"],
+    ids=[
+        "invalid-json",
+        "not-utf8",
+        "array",
+        "env-not-object",
+        "too-deep",
+        "nan",
+        "infinity",
+        "minus-infinity",
+    ],
 )
 def test_ws_unusable_existing_file_is_left_as_it_is_and_reported(
     fake_orca: FakeOrca, git_repo: Path, issue_dir: Path, content: bytes
@@ -2856,6 +2868,23 @@ def test_ws_a_record_that_points_at_the_main_checkout_gets_no_file(
     assert "also W-WORKER-SETTINGS-FAILED" in data["detail"]
     assert "main checkout" in data["detail"]
     assert not (git_repo / WS_FILE).exists()
+
+
+def test_ws_a_main_checkout_with_spaces_in_its_path_gets_no_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import importlib.util
+
+    main = tmp_path / "repo with spaces"
+    main.mkdir()
+    git(main, "init", "-q")
+    spec = importlib.util.spec_from_file_location("orca_worktree_ws_space", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, spec.name, module)  # dataclasses need it
+    spec.loader.exec_module(module)
+    outcome, reason = module.prepare_worker_settings(str(main))
+    assert outcome == "refused" and "main checkout" in reason
+    assert not (main / WS_FILE).exists()
 
 
 def test_ws_write_leaves_no_temp_file_and_replaces_the_file_by_rename(

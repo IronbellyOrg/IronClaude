@@ -545,6 +545,11 @@ SETTINGS_REL = (".claude", "settings.local.json")
 SUGGESTION_ENV = "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION"
 
 
+def _reject_constant(name: str) -> None:
+    """``json.loads`` hook: NaN and Infinity are not JSON, so refuse them."""
+    raise ValueError(f"{name} is not valid JSON")
+
+
 def prepare_worker_settings(wt: str) -> tuple[str, str]:
     """Switch Claude Code prompt suggestions off in the worker worktree ``wt``.
 
@@ -568,7 +573,7 @@ def prepare_worker_settings(wt: str) -> tuple[str, str]:
                 "refused",
                 f"{target} is tracked in the worktree or git could not say",
             )
-        dirs = run(
+        rev = run(
             [
                 "git",
                 "-C",
@@ -578,8 +583,11 @@ def prepare_worker_settings(wt: str) -> tuple[str, str]:
                 "--absolute-git-dir",
                 "--git-common-dir",
             ]
-        ).out.split()
-        if len(dirs) == 2 and real(dirs[0]) == real(dirs[1]):
+        )
+        dirs = rev.out.splitlines()
+        if not rev.ok or len(dirs) != 2:
+            return "refused", f"git could not say whether {wt} is the main checkout"
+        if real(dirs[0]) == real(dirs[1]):
             return "refused", f"{wt} is the main checkout, not a worker worktree"
         if target.parent.exists() and not target.parent.is_dir():
             return "refused", f"{target.parent} exists and is not a directory"
@@ -587,7 +595,10 @@ def prepare_worker_settings(wt: str) -> tuple[str, str]:
         data: object = {}
         mode = 0o644
         if existed:
-            data = json.loads(target.read_text(encoding="utf-8"))
+            data = json.loads(
+                target.read_text(encoding="utf-8"),
+                parse_constant=_reject_constant,
+            )
             mode = stat.S_IMODE(target.stat().st_mode)
         if not isinstance(data, dict):
             return "refused", f"{target} is not a JSON object (fix that file)"
