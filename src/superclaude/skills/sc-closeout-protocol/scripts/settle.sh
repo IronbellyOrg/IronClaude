@@ -13,6 +13,7 @@
 #           the read-backs.
 # Usage   : settle.sh issue    <PR> [--issue N] [--match M] [--verdict F --dir D] [--what TEXT]
 #           settle.sh evidence <PR> --issue N [--match M]     (prints dir=<path> on its line)
+#           settle.sh audit    <PR> [--issue N] [--match M] [--verdict F --dir D]   (reads only)
 #           settle.sh entry    --key <key> [--issue-open] [--match M]
 #           settle.sh task     <PR> [--issue N] [--issue-done] [--dispatch ID | --title T] [--match M]
 #           settle.sh check                                    (reads three lines on stdin)
@@ -25,6 +26,10 @@
 # Output  : exactly one stdout line per step, "<ITEM> <status> <key>=<value> ... how=<token>"
 #           or "... why=<token>"; details go to stderr. The status words, the tokens and
 #           the fixed sentences are in refs/settle.md next to this folder's scripts.
+#           audit prints "AUDIT <status> n=<N> links=<...> how=<token> note=none" (status
+#           clear or flagged; "remaining=<k>" ends a flagged line) or "AUDIT escalated ...
+#           why=<token>". It writes nothing; the link word decides no status of the issue
+#           item, and a flagged line only reports.
 # Exit    : 0 for settled, already_final and none_found; 1 for escalated; 2 for bad
 #           arguments ("SETTLE_FAIL <reason>") and for a failed check ("CHECK_FAIL <item>").
 # Contract: no stdin read except in check, no prompt, never prints an environment value.
@@ -210,9 +215,11 @@ render() {
 
 ISSUE_N=""
 LINKS=""
+OUT_KIND=ISSUE
 issue_out() {
     # issue_out <status> <how=... or why=...> <note> [extra]
-    local line="ISSUE $1"
+    # OUT_KIND is the first word of the line: ISSUE, or AUDIT inside the audit step.
+    local line="$OUT_KIND $1"
     [ -n "$ISSUE_N" ] && line="$line n=$ISSUE_N"
     [ -n "$LINKS" ] && line="$line links=$LINKS"
     line="$line $2 note=$3"
@@ -747,6 +754,18 @@ write_not_done() {
 # issue
 # ---------------------------------------------------------------------------
 
+load_pr() {
+    # load_pr: sets PRJ, PR_TITLE and PR_FILES; a failed read is issue_lookup_failed.
+    # Shared by the issue step and the audit step, so the one read of the pull request
+    # stays a single line of this script.
+    PRJ=$(gh pr view "$PR" --repo "$GH_REPO" --json number,title,body,closingIssuesReferences,mergedAt,mergedBy,mergeCommit,changedFiles </dev/null 2>/dev/null) ||
+        issue_out escalated why=issue_lookup_failed none
+    jq -e 'type == "object"' >/dev/null 2>&1 <<<"$PRJ" || issue_out escalated why=issue_lookup_failed none
+    PR_TITLE=$(jq -r '.title // ""' <<<"$PRJ" | head -n 1)
+    PR_FILES=$(jq -r '.changedFiles // ((.files // []) | length) // 0' <<<"$PRJ" 2>/dev/null)
+    [ -n "$PR_FILES" ] || PR_FILES=0
+}
+
 cmd_issue() {
     [ $# -ge 1 ] || setfail usage "issue needs <PR>"
     parse_pr "$1"
@@ -777,12 +796,7 @@ cmd_issue() {
     DONE_MARK="<!-- sc:closeout pr=$PR -->"
     ND_MARK="<!-- sc:closeout pr=$PR verdict=not_done -->"
 
-    PRJ=$(gh pr view "$PR" --repo "$GH_REPO" --json number,title,body,closingIssuesReferences,mergedAt,mergedBy,mergeCommit,changedFiles </dev/null 2>/dev/null) ||
-        issue_out escalated why=issue_lookup_failed none
-    jq -e 'type == "object"' >/dev/null 2>&1 <<<"$PRJ" || issue_out escalated why=issue_lookup_failed none
-    PR_TITLE=$(jq -r '.title // ""' <<<"$PRJ" | head -n 1)
-    PR_FILES=$(jq -r '.changedFiles // ((.files // []) | length) // 0' <<<"$PRJ" 2>/dev/null)
-    [ -n "$PR_FILES" ] || PR_FILES=0
+    load_pr
 
     find_issue
     read_issue
@@ -815,6 +829,64 @@ cmd_issue() {
     case "$V_WORD" in
         done) write_done ;;
         not_done) write_not_done ;;
+        unclear_escalate)
+            printf 'settle: unsettled: %s\n' "$V_UNSETTLED" >&2
+            printf 'settle: question: %s\n' "$V_QUESTION" >&2
+            issue_out escalated why=unclear none
+            ;;
+    esac
+    issue_out escalated why=no_verdict none
+}
+
+# ---------------------------------------------------------------------------
+# audit: a merged pull request that names its issue with a closing word, while the
+# done-check verdict still lists criteria that are not delivered. It only reports.
+# ---------------------------------------------------------------------------
+
+cmd_audit() {
+    [ $# -ge 1 ] || setfail usage "audit needs <PR>"
+    parse_pr "$1"
+    shift
+    OPT_ISSUE="" OPT_MATCH="" OPT_VERDICT="" OPT_DIR="" OPT_WHAT=""
+    while [ $# -gt 0 ]; do
+        once "$1"
+        case "$1" in
+            --issue)
+                need_value "$1" $#
+                is_number "$2" || setfail usage "--issue needs a number"
+                OPT_ISSUE=$((10#$2))
+                shift 2
+                ;;
+            --match) need_value "$1" $#; set_match "$2"; shift 2 ;;
+            --verdict) need_value "$1" $#; OPT_VERDICT=$2; shift 2 ;;
+            --dir) need_value "$1" $#; OPT_DIR=$2; shift 2 ;;
+            *) setfail usage "unknown argument $1" ;;
+        esac
+    done
+    OUT_KIND=AUDIT
+    if [ "$OPT_MATCH" = differs ]; then
+        ISSUE_N=$OPT_ISSUE
+        issue_out escalated why=merge_differs none
+    fi
+    resolve_repo
+    make_work
+    load_pr
+
+    # Branch order: the lookup, then the link, then the verdict. The state of the issue
+    # (open or closed) does not change the branch, so a reopened or still open issue is
+    # audited like a closed one.
+    find_issue
+    read_issue
+    if [ "$LINKS" != closing ]; then
+        issue_out clear how=not_closing none
+    fi
+    [ -n "$OPT_VERDICT" ] || issue_out escalated why=no_verdict none
+    if ! verdict_load; then
+        issue_out escalated why=no_verdict none
+    fi
+    case "$V_WORD" in
+        done) issue_out clear how=done none ;;
+        not_done) issue_out flagged how=remaining none "remaining=$V_UNMET" ;;
         unclear_escalate)
             printf 'settle: unsettled: %s\n' "$V_UNSETTLED" >&2
             printf 'settle: question: %s\n' "$V_QUESTION" >&2
@@ -1182,11 +1254,12 @@ cmd_task() {
 # main
 # ---------------------------------------------------------------------------
 
-[ $# -ge 1 ] || setfail usage "usage: settle.sh issue|evidence|entry|task|check (see the header of this file)"
+[ $# -ge 1 ] || setfail usage "usage: settle.sh issue|audit|evidence|entry|task|check (see the header of this file)"
 sub=$1
 shift
 case "$sub" in
     issue) cmd_issue "$@" ;;
+    audit) cmd_audit "$@" ;;
     evidence) cmd_evidence "$@" ;;
     entry) cmd_entry "$@" ;;
     task) cmd_task "$@" ;;

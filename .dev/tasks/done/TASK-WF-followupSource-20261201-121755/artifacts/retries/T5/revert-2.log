@@ -1,0 +1,10 @@
+SWEEP refs/superclaude/implement/TASK-WF-followupSource-20261201-121755/retry/T5/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED src/superclaude/commands/closeout.md
+RESTORED src/superclaude/skills/sc-closeout-protocol/SKILL.md
+RESTORED src/superclaude/skills/sc-closeout-protocol/refs/result.md
+RESTORED src/superclaude/skills/sc-closeout-protocol/refs/settle.md
+RESTORED src/superclaude/skills/sc-closeout-protocol/templates/result.md
+RESTORED tests/skills/test_closeout_protocol.py
+DONE
+rc=0

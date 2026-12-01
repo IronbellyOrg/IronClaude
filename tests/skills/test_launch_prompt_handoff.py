@@ -205,10 +205,24 @@ def test_c9_skill_states_no_script_checks_the_choice():
     assert SKILL_SENTENCE in SKILL.read_text(encoding="utf-8")
 
 
-def test_c9_brief_is_unchanged():
+def test_c9_brief_carries_the_secrets_line_equal_to_the_contract():
+    """The coordinator brief holds the one `Secrets:` line of the contract (issue 790 follow-up)."""
     from superclaude.cli.issue_pipeline import brief
 
-    assert "Secrets:" not in brief.build(452, "plan")
+    contract = _contract_secrets_lines()
+    assert contract == [SECRETS]
+    for text in (
+        brief.build(452, "plan"),
+        brief.build(452, "implement", None, "a" * 32, "full-submit"),
+    ):
+        lines = text.splitlines()
+        assert [line for line in lines if line.startswith("Secrets:")] == contract
+        assert lines.index(contract[0]) == (
+            next(
+                i for i, line in enumerate(lines) if line.startswith("Outward actions:")
+            )
+            + 1
+        )
 
 
 # --- hand-back round block (owner ruling R2) -------------------------------
