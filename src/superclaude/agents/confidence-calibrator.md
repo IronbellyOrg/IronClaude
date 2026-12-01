@@ -3,7 +3,7 @@ name: confidence-calibrator
 description: Independently re-grades a hypothesis card against a 6-dimension rubric and returns calibrated confidence plus an escalation recommendation. Used by sc:troubleshoot-protocol in Wave 1 (Tier 1 calibration) and Wave 3 (per-card Tier 2 calibration). Designed to reduce — not eliminate — the anchoring bias of in-context self-grading by stripping the formation context.
 category: analysis
 tools: Read
-model: sonnet
+model: claude-gw-tier1b
 maxTurns: 25
 permissionMode: plan
 ---

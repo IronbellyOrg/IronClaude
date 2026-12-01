@@ -1,0 +1,21 @@
+## 1. ruff
+All checks passed!
+1 file already formatted
+## 2. full file, verbose
+tests/skills/test_model_alias_policy.py::test_every_agent_has_an_explicit_model_outcome PASSED [  1%]
+tests/skills/test_model_alias_policy.py::test_plugin_agent_copies_carry_their_sources_model_line PASSED [  1%]
+============================= 178 passed in 2.63s ==============================
+## 3. fail proof
+hash before: 057d2a3a18b3a549d47b8bca7e1b9bdf3aff17fa
+temp change: model: opus
+    assert bad == [], f"plugin agent copies that differ from their source: {bad}"
+E   AssertionError: plugin agent copies that differ from their source: ["plugins/superclaude/agents/backend-architect.md: model 'opus', source says 'inherit'"]
+E     Left contains one more item: "plugins/superclaude/agents/backend-architect.md: model 'opus', source says 'inherit'"
+====================== 1 failed, 177 deselected in 0.14s =======================
+hash after:  057d2a3a18b3a549d47b8bca7e1b9bdf3aff17fa
+RESTORED: hashes equal
+byte-equal to backup
+## 4. after restore
+
+====================== 1 passed, 177 deselected in 0.10s =======================
+rc=0

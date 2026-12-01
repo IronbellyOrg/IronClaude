@@ -1,0 +1,23 @@
+$ uv run ruff check --no-cache src/superclaude/cli/estimate tests/estimate .dev/estimation/tools/records.py .dev/estimation/tools/active_time.py .dev/estimation/tools/conftest.py
+All checks passed!
+exit=0
+$ uv run ruff format --check --no-cache src/superclaude/cli/estimate/records.py src/superclaude/cli/estimate/active_time.py tests/estimate/test_records.py tests/estimate/test_active_time.py
+4 files already formatted
+exit=0
+$ make lint
+
+=== Check 11: Contract Constant Anti-Duplication (Contract #5 + #8) ===
+  ✅ [Check 11]: no contract-constant duplications
+
+=== Checks 5/7: NEEDS DESIGN (skipped) ===
+  ℹ️  Check 5 (inline protocol detection) — pending design
+  ℹ️  Check 7 (activation references correct skill) — pending design
+
+=== Summary ===
+  Errors:   0
+  Warnings: 4
+  ✅ PASS — architecture policy compliant (4 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+exit=0

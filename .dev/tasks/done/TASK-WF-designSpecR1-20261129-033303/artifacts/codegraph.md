@@ -1,0 +1,2 @@
+codegraph: index_state=fresh access=mcp checked_at=2026-11-30T17:32:51Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/issue-721 projectPath=/home/coder/workspaces/worktrees/IronClaude/issue-721
+note: MCP status reports "Pending resolution: 168487 references from an interrupted index run" so caller/impact edges may be incomplete; treat graph rows as leads, Grep/Read floor confirms. (no token from the closed list applies)

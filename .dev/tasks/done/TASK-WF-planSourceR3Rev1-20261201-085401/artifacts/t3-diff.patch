@@ -1,0 +1,22 @@
+diff --git a/docs/reference/complexity-framework.md b/docs/reference/complexity-framework.md
+index 9d9872cb8..a53aea655 100644
+--- a/docs/reference/complexity-framework.md
++++ b/docs/reference/complexity-framework.md
+@@ -57,7 +57,7 @@ Meaning (from the claim rubric and issue 721): hours of active work, summed per
+ 
+ ### 2. Breadth
+ 
+-Meaning: how many areas the work touches or must look at, counted by the area rule below. Files under `tests/` and `.dev/`, and files at the repository root, never count.
++Meaning: how many areas the work changes, counted by the area rule below. For a bug, a feature or a task, an area counts when the work edits, adds, moves or deletes a file in it. For a decision or a question, an area counts when its files must be read or compared to reach the decision or the answer. An area that the text only mentions, or that a bug, feature or task only reads, does not count. Paths listed in the text are leads, not the count: write down the areas you counted and the step that puts the work in each. If the text names no path and you cannot tell which files change or are read, score the higher of the two nearest anchors. Files under `tests/` and `.dev/`, and files at the repository root, never count.
+ 
+ | Score | Anchor |
+ |---|---|
+@@ -229,6 +229,8 @@ The Trivial floor is the same condition as the tier None below, so Trivial and N
+ 
+ 36 closed issues of this repository, 8 bugs, 9 features, 6 tasks, 7 decisions and 6 questions, picked from the closed issues for the five kinds. The kind follows the rule of the plan (see `artifacts/facts-notes.md`). `outcome` is `done` or `answered-no` (a decision or question closed as not planned, where the closure is the answer). The `evidence` column names the criterion that fixed the reference band; the full evidence of each row is in `artifacts/reference-bands.md`. The scores are the scorer's, unchanged.
+ 
++The Breadth column of the table below was scored under the earlier wording of Breadth ("touches or must look at", with the first scorer counting the areas the text names), before the wording of section 2 was adopted. It has not been re-scored. A re-score of the 36 Breadth values by a scorer who sees the new wording, with the sums, computed bands, agreement figures and cutoff fit that follow from them, waits for outcome-based labels (see "Bands"). The table and every figure derived from it are unchanged. The evidence of the re-scores that were run is in [complexity-rescore-evidence.md](./complexity-rescore-evidence.md).
++
+ | item | kind | outcome | Size | Breadth | Unknowns | Consequence | Coupling | Authority | Options | sum | computed band | reference band | split | evidence |
+ |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+ | 545 | bug | done | 1 | 3 | 0 | 0 | 1 | 0 | 0 | 5 | Simple | Simple | fit | none reached |

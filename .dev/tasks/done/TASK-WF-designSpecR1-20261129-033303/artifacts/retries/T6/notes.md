@@ -1,0 +1,5 @@
+b00d066d8f8bcc00f0a7b90dd2bd47190aec5471
+A1 r1-1 F1.2 minor .dev/estimation/tools/build_dataset.py:158 ac=scope n,n,n,n raw_data_captured is the survey read date, not the acquisition date (acquire-summary.json stores no time); right on the live data (same day), wrong if the two runs fall on different days
+A1 r1-1 F1.3 minor .dev/estimation/tools/build_dataset.py:91 ac=T6.AC1 n,n,n,n tree_hash hashes the stored .sha256 text, not the pages; pages records.build never loads are not re-hashed (0 mismatches over the 4155 live pages)
+A1 r1-1 F1.4 minor .dev/estimation/tools/build_dataset.py:164 ac=scope n,n,n,n the public side is written before the local side is validated; a later SchemaError could leave new public files beside the previous manifest
+A2 r1-2 F2.1 minor .dev/estimation/tools/test_build_dataset.py:159 ac=T6.AC3 n,n,n,n the policy-line case of the snapshot id is tested by calling snapshot_id with two strings, not across two builds with an appended policy-hash.txt line (the wiring is correct: build_dataset.py:56,159)

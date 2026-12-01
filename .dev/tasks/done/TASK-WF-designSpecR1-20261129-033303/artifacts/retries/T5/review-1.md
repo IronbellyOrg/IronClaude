@@ -1,0 +1,3 @@
+3431429f07be6e6c91eeb3971ca1dfa8471b555b tree=cb7bb261b0626c50b591464008a168242c0583ba
+AC marks: T5.AC1 met (test_records.py:69-221); T5.AC2 met (test_records.py:162, records.py:177); T5.AC3 met (test_records.py:246,253,261)
+F1.1 sev=blocking trigger=B4 ac=scope at=.dev/estimation/tools/records.py:275 anchor="the create-time Complexity field and the claim-time complexity" chk=n,n,n,y family=create-time-complexity fix=fill create_time_complexity from the stored issue_field_values Complexity entry and flag that it is the value at acquisition time first=A1 origin=new: create_time_complexity is always null although stored issues carry the Complexity field

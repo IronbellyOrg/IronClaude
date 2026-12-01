@@ -1,0 +1,70 @@
+{
+ "note": "files = stored page files per kind; items = entries in them (issues includes pull requests)",
+ "repositories": [
+  {
+   "files": {
+    "claim_edits": 81,
+    "comments": 177,
+    "index": 1,
+    "issues": 10,
+    "pull_commits": 580,
+    "pull_detail": 580,
+    "pull_files": 1338,
+    "pulls": 7,
+    "timeline": 83
+   },
+   "items": {
+    "claim_comments": 81,
+    "claim_edits": 81,
+    "claimed_issues": 79,
+    "closed_issues": 198,
+    "comments": 711,
+    "files_truncated": 6,
+    "index": 1,
+    "issues": 802,
+    "merged_pull_requests": 580,
+    "pull_commits": 2159,
+    "pull_detail": 580,
+    "pull_files": 91906,
+    "pull_requests_expanded": 580,
+    "pulls": 604,
+    "timeline": 2002
+   },
+   "repository": "IronbellyOrg/IronClaude",
+   "visibility": "public"
+  },
+  {
+   "files": {
+    "claim_edits": 9,
+    "comments": 54,
+    "index": 2,
+    "issues": 7,
+    "pull_commits": 373,
+    "pull_detail": 373,
+    "pull_files": 465,
+    "pulls": 6,
+    "timeline": 9
+   },
+   "items": {
+    "claim_comments": 9,
+    "claim_edits": 9,
+    "claimed_issues": 9,
+    "closed_issues": 93,
+    "comments": 143,
+    "files_truncated": 0,
+    "index": 2,
+    "issues": 529,
+    "merged_pull_requests": 373,
+    "pull_commits": 1111,
+    "pull_detail": 373,
+    "pull_files": 13853,
+    "pull_requests_expanded": 373,
+    "pulls": 436,
+    "timeline": 156
+   },
+   "repository": "(non-public repositories, aggregate)",
+   "visibility": "non_public"
+  }
+ ],
+ "schema_version": "1"
+}

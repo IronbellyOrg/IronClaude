@@ -1,0 +1,2 @@
+d5f406472ec47586b7fd13a91c14ec4cbe86df86
+A1 r1-1 F14.1 note .dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/tracked-baseline-note.txt:1 ac=scope n,n,n,n (anchor failed Read-back: it holds the false clause itself, not contradicting text) the note said the departure was listed in the proposal, but the proposal lists only the tests/estimate departure; the clause was removed and the README states the departure

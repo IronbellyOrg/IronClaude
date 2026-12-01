@@ -1,0 +1,7 @@
+SWEEP refs/superclaude/implement/TASK-WF-designSpecR1-20261129-033303/retry/T5/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED .dev/estimation/tools/acquire.py
+DELETED .dev/estimation/tools/records.py
+DELETED .dev/estimation/tools/test_records.py
+DONE
+exit=0

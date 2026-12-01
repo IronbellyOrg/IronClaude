@@ -1,0 +1,23 @@
+$ uv run pytest .dev/estimation/tools -q -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-721
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 241 items
+
+.dev/estimation/tools/test_backtest_baseline.py ........................ [  9%]
+.........................                                                [ 20%]
+.dev/estimation/tools/test_build_dataset.py ........................     [ 30%]
+.dev/estimation/tools/test_classify_paths.py ........................... [ 41%]
+...................                                                      [ 49%]
+.dev/estimation/tools/test_findings_figures.py ......................... [ 59%]
+......                                                                   [ 62%]
+.dev/estimation/tools/test_proposal_figures.py ......................    [ 71%]
+.dev/estimation/tools/test_scope_check.py ...............s.              [ 78%]
+.dev/estimation/tools/test_table.py .................................    [ 92%]
+.dev/estimation/tools/test_transcripts.py ...................            [100%]
+
+======================== 240 passed, 1 skipped in 3.85s ========================
+exit=0

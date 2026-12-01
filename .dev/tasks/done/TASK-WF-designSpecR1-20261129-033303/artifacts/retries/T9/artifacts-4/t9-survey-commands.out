@@ -1,0 +1,221 @@
+## snapshot 4af79006e845
+CMD: jq -r ".issue_number" $E/dataset/$SID/dataset.jsonl | sort > $W/pub.txt
+CMD: jq -r ".issue_number" $E/local/$SID/dataset.jsonl | sort > $W/priv.txt
+CMD: wc -l < $W/pub.txt
+55
+CMD: wc -l < $W/priv.txt
+7
+## orca worker records
+CMD: orca --help | sed -n "1,3p"
+orca
+
+Usage: orca <command> [options]
+CMD: orca orchestration --help | sed -n "1,3p"
+orca orchestration
+
+Usage: orca orchestration <command> [options]
+CMD: orca orchestration task-list --help | sed -n "3,3p"
+Usage: orca orchestration task-list [--status <status>] [--ready] [--brief] [--run <run_id>] [--from <handle>] [--json]
+CMD: orca orchestration worker-list --json > $W/workers.json
+CMD: orca orchestration run-list --json > $W/runs.json
+CMD: jq ".result.workers | length" $W/workers.json
+53
+CMD: jq ".result.runs | length" $W/runs.json
+7
+CMD: for id in $(jq -r ".result.workers[].dispatchId" $W/workers.json); do orca orchestration worker-show --dispatch "$id" --json | jq -r "[.result.dispatch.id, .result.dispatch.status, .result.dispatch.dispatchedAt, .result.dispatch.completedAt, (.result.dispatch.lastHeartbeatAt // \"none\"), (.result.worker.worktreeId // \"none\")] | @tsv"; done > $W/dispatch.tsv
+CMD: wc -l < $W/dispatch.tsv
+53
+CMD: cut -f3 $W/dispatch.tsv | sort | sed -n "1p;\$p" | paste -sd" " -
+2026-10-26 15:42:07 2026-11-20 02:47:17
+CMD: cut -f2 $W/dispatch.tsv | sort | uniq -c | sed "s/^ *//" | paste -sd";" -
+46 completed;7 failed
+CMD: awk -F"\t" "\$4 != \"\"" $W/dispatch.tsv | wc -l
+53
+CMD: awk -F"\t" "\$5 != \"none\"" $W/dispatch.tsv | wc -l
+41
+CMD: awk -F"\t" "\$5 == \"none\"" $W/dispatch.tsv | wc -l
+12
+CMD: cut -f6 $W/dispatch.tsv | grep -c "/IronClaude"
+53
+CMD: cut -f6 $W/dispatch.tsv | grep -c "/worktrees/IronClaude/"
+51
+CMD: cut -f6 $W/dispatch.tsv | grep -cE "worktrees/IronClaude/issue-[0-9]+"
+40
+CMD: cut -f6 $W/dispatch.tsv | grep -oE "worktrees/IronClaude/issue-[0-9]+" | sed "s/.*issue-//" | sort -u > $W/orca-issues.txt
+CMD: wc -l < $W/orca-issues.txt
+3
+CMD: paste -sd" " - < $W/orca-issues.txt
+651 655 668
+CMD: comm -12 $W/orca-issues.txt $W/pub.txt | paste -sd" " -
+651 668
+CMD: comm -12 $W/orca-issues.txt $W/pub.txt | wc -l
+2
+CMD: jq -r ".result.runs | map(.created_at) | sort | first, last" $W/runs.json | paste -sd" " -
+2026-10-20T15:04:44Z 2026-11-25T14:44:03Z
+CMD: jq -r ".result.runs[].objective" $W/runs.json | grep -cE "#[0-9]+|issue[ -][0-9]+"
+1
+CMD: for id in $(jq -r ".result.runs[].id" $W/runs.json); do orca orchestration task-list --run "$id" --json; done | jq -r ".result.tasks[]? | [.task_title, .display_name, .spec] | map(select(. != null) | tostring) | join(\" \")" > $W/tasktext.txt
+CMD: for id in $(jq -r ".result.runs[].id" $W/runs.json); do orca orchestration task-list --run "$id" --json; done | jq -r ".result.tasks[]? | .id" | wc -l
+50
+CMD: grep -oE "(#|issue[ -])[0-9]+" $W/tasktext.txt | grep -oE "[0-9]+" | sort -u > $W/task-issues.txt
+CMD: wc -l < $W/task-issues.txt
+10
+CMD: comm -12 $W/task-issues.txt $W/pub.txt | paste -sd" " -
+450 651 668
+CMD: comm -12 $W/task-issues.txt $W/pub.txt | wc -l
+3
+CMD: comm -12 $W/task-issues.txt $W/priv.txt | wc -l
+0
+CMD: sort -u $W/orca-issues.txt $W/task-issues.txt | comm -12 - $W/pub.txt | wc -l
+3
+CMD: orca host list
+local       this machine (d1ece4c1dc64)  linux    ->  --host local
+## issue-watcher audit records
+CMD: grep -n -E "_ROTATIONS|class AuditLog|def append" src/superclaude/cli/issue_watch/audit.py
+109:_ROTATIONS = 4
+125:class AuditLog:
+132:    def append(self, line: dict) -> None:
+152:        for n in range(_ROTATIONS - 1, 0, -1):
+CMD: grep -n -E "approved_at|decision_line" src/superclaude/cli/issue_watch/cycle.py | head -5
+657:        approved_at: datetime | None,
+660:        return audit.decision_line(
+671:            approved_at=None if approved_at is None else format_utc(approved_at),
+678:            ids = (a.approver_id, a.approval_event_id, a.approved_at)
+680:            ids = (e.approver_id, e.approval_event_id, e.approved_at)
+CMD: grep -n -E "STORE_FILE|def mark_claimed|def mark_launched" src/superclaude/cli/issue_watch/record.py
+281:STORE_FILE = "dispatch.json"
+356:            data = (self.state_dir / STORE_FILE).read_bytes()
+375:        path = self.state_dir / STORE_FILE
+580:def mark_launched(doc: StoreDoc, n: int, operation_id: str, now: datetime) -> StoreDoc:
+654:def mark_claimed(
+773:    for path in (state_dir / STORE_FILE, lock_path):
+CMD: find ~ -maxdepth 6 -name "audit.jsonl*" -path "*issue-watch*" | sort
+/home/coder/.local/state/superclaude/issue-watch/<non-public repository>/audit.jsonl
+/home/coder/.local/state/superclaude/issue-watch/IronClaude/audit.jsonl
+/home/coder/.local/state/superclaude/issue-watch/IronClaude/audit.jsonl.1
+/home/coder/.local/state/superclaude/issue-watch/IronOrca/audit.jsonl
+CMD: wc -l < /home/coder/.local/state/superclaude/issue-watch/IronClaude/audit.jsonl
+963
+CMD: head -1 /home/coder/.local/state/superclaude/issue-watch/IronClaude/audit.jsonl | jq -r .ts
+2026-11-30T13:48:05Z
+CMD: tail -1 /home/coder/.local/state/superclaude/issue-watch/IronClaude/audit.jsonl | jq -r .ts
+2026-11-30T21:19:04Z
+CMD: jq -r .created_at /home/coder/.local/state/superclaude/issue-watch/IronClaude/dispatch.json
+2026-11-25T14:40:16Z
+CMD: jq '.entries | length' /home/coder/.local/state/superclaude/issue-watch/IronClaude/dispatch.json
+0
+CMD: wc -l < /home/coder/.local/state/superclaude/issue-watch/<non-public repository>/audit.jsonl
+7406
+CMD: head -1 /home/coder/.local/state/superclaude/issue-watch/<non-public repository>/audit.jsonl | jq -r .ts
+2026-11-25T14:40:12Z
+CMD: tail -1 /home/coder/.local/state/superclaude/issue-watch/<non-public repository>/audit.jsonl | jq -r .ts
+2026-11-30T21:19:09Z
+CMD: jq -r .created_at /home/coder/.local/state/superclaude/issue-watch/<non-public repository>/dispatch.json
+2026-11-25T14:40:11Z
+CMD: jq '.entries | length' /home/coder/.local/state/superclaude/issue-watch/<non-public repository>/dispatch.json
+0
+CMD: wc -l < /home/coder/.local/state/superclaude/issue-watch/IronOrca/audit.jsonl
+7397
+CMD: head -1 /home/coder/.local/state/superclaude/issue-watch/IronOrca/audit.jsonl | jq -r .ts
+2026-11-25T14:40:05Z
+CMD: tail -1 /home/coder/.local/state/superclaude/issue-watch/IronOrca/audit.jsonl | jq -r .ts
+2026-11-30T21:19:06Z
+CMD: jq -r .created_at /home/coder/.local/state/superclaude/issue-watch/IronOrca/dispatch.json
+2026-11-25T14:40:04Z
+CMD: jq '.entries | length' /home/coder/.local/state/superclaude/issue-watch/IronOrca/dispatch.json
+0
+CMD: head -1 $A/IronClaude/audit.jsonl.1 | jq -r .ts
+2026-11-25T14:40:17Z
+CMD: cat $A/IronClaude/audit.jsonl* | jq -r .kind | sort | uniq -c | sed "s/^ *//" | paste -sd";" -
+7400 cycle;12809 decision
+CMD: cat $A/IronClaude/audit.jsonl* | jq -r "select(.issue != null) | .issue" | sort -u > $W/watch-issues.txt
+CMD: wc -l < $W/watch-issues.txt
+4
+CMD: paste -sd" " - < $W/watch-issues.txt
+326 409 517 837
+CMD: comm -12 $W/watch-issues.txt $W/pub.txt | paste -sd" " -
+326 517
+CMD: comm -12 $W/watch-issues.txt $W/pub.txt | wc -l
+2
+CMD: cat $A/IronClaude/audit.jsonl* | jq -r "select(.kind == \"decision\") | .reason" | sort | uniq -c | sed "s/^ *//" | paste -sd";" -
+124 approval_before_init;12685 assigned_other
+CMD: cat $A/IronClaude/audit.jsonl* | jq -r "select(.approved_at != null) | .ts" | wc -l
+0
+CMD: cat $A/IronClaude/audit.jsonl* $A/<non-public repository>/audit.jsonl* | grep -c "\"launched\""
+0
+CMD: cat $A/IronClaude/audit.jsonl* $A/<non-public repository>/audit.jsonl* | grep -c "\"claimed\""
+0
+CMD: cat $A/<non-public repository>/audit.jsonl* | jq -r "select(.issue != null) | .issue" | sort -un | wc -l
+0
+## pull-request monitor run logs
+CMD: grep -n -E "monitor-run-|pr-.*YYYYMMDD|def default_output_dir" src/superclaude/pr_submit/run_log.py
+3:The append-only ``monitor-run-<PR>.jsonl`` is AUTHORITATIVE; ``state.snapshot.json``
+88:        self.jsonl_path = self.output_dir / f"monitor-run-{pr_number}.jsonl"
+400:    def default_output_dir(
+403:        """Default ``<output-dir>`` = ``<base>/.dev/pr-monitor/pr-<N>-<YYYYMMDDHHMMSS>/`` (§11.2).
+CMD: grep -n -E "MONITOR_ARMED|ROUND_INCREMENTED|TERMINAL_CLEAN" src/superclaude/pr_submit/models.py | head -3
+50:    MONITOR_ARMED = "monitor_armed"
+63:    ROUND_INCREMENTED = "round_incremented"
+81:    TERMINAL_CLEAN = "terminal_clean"
+CMD: find /home/coder -maxdepth 8 -name "monitor-run-*.jsonl" -not -path "*/node_modules/*" | sort > $W/prmon.txt
+CMD: wc -l < $W/prmon.txt
+46
+CMD: sed -E "s#^/home/coder/workspaces/(worktrees/)?([^/]+)/.*#\2#; s#^/home/coder/\.local/.*#.local/state#" $W/prmon.txt | sort | uniq -c | sed "s/^ *//" | paste -sd";" -
+1 .local/state;9 <non-public repository>;31 IronClaude;5 orca-port-evidence
+CMD: grep -c "/worktrees/IronClaude/" $W/prmon.txt
+30
+CMD: grep -cE "/worktrees/IronClaude/issue-[0-9]+[^/]*/" $W/prmon.txt
+27
+CMD: sed -nE "s#.*/pr-[0-9]+-([0-9]{8}).*#\1#p" $W/prmon.txt | sort > $W/stamps.txt
+CMD: wc -l < $W/stamps.txt
+29
+CMD: sed -n "1p;\$p" $W/stamps.txt | paste -sd" " -
+20261023 20261130
+CMD: for p in $(cat $W/prmon.txt); do jq -r "keys[]" $p; done | sort -u | grep -xE "pr|pr_number|repo|timestamp|ts|event_type|event" | paste -sd" " -
+event event_type pr pr_number repo timestamp ts
+CMD: for p in $(cat $W/prmon.txt); do jq -r "select(has(\"pr\")) | .pr | type" $p; done | sort | uniq -c | sed "s/^ *//" | paste -sd";" -
+11 number;178 object
+CMD: for p in $(cat $W/prmon.txt); do jq -r "select((.pr | type) == \"object\") | .pr | keys[]" $p; done | sort -u | paste -sd" " -
+base head number repo url
+CMD: for p in $(cat $W/prmon.txt); do jq -r ".. | objects | keys[]" $p; done | grep -ci issue
+0
+CMD: grep -oE "worktrees/IronClaude/issue-[0-9]+" $W/prmon.txt | sed "s/.*issue-//" | sort -u > $W/prmon-issues.txt
+CMD: wc -l < $W/prmon-issues.txt
+19
+CMD: comm -12 $W/prmon-issues.txt $W/pub.txt | wc -l
+16
+CMD: for p in $(grep "/IronClaude/" $W/prmon.txt); do jq -r "(.timestamp // .ts // empty)" $p | sort | sed -n "1p;\$p"; done | sort | sed -n "1p;\$p" | paste -sd" " -
+2026-11-24T18:21:52.834089+00:00 2026-11-30T07:52:11.983877+00:00
+CMD: for p in $(grep "/IronClaude/" $W/prmon.txt); do jq -r "(.event_type // .event // empty)" $p; done | sort | uniq -c | sort -rn | head -4 | sed "s/^ *//" | paste -sd";" -
+401 poll_result;55 rereview_requested;51 reply_posted;47 thread_resolved
+CMD: jq -r ".merged_prs[].number" $E/local/$SID/dataset.jsonl | sort -u > $W/priv-prs.txt
+CMD: for p in $(grep "/<non-public repository>/" $W/prmon.txt); do jq -r "(.pr_number // (if (.pr | type) == \"object\" then .pr.number else .pr end)) // empty" $p; done | sort -un | paste -sd" " -
+<9 pull request numbers of a non-public repository, redacted: counts only>
+CMD: for p in $(grep -v "/IronClaude/" $W/prmon.txt); do jq -r "(.pr_number // (if (.pr | type) == \"object\" then .pr.number else .pr end)) // empty" $p; done | sort -u > $W/other-prs.txt
+CMD: wc -l < $W/other-prs.txt
+15
+CMD: comm -12 $W/other-prs.txt $W/priv-prs.txt | wc -l
+0
+CMD: for p in $(grep "/orca-port-evidence/" $W/prmon.txt); do jq -r "(.pr_number // (if (.pr | type) == \"object\" then .pr.number else .pr end)) // empty" $p; done | sort -un | paste -sd" " -
+<5 pull request numbers of non-public repositories, redacted: counts only>
+CMD: for p in $(grep "/orca-port-evidence/" $W/prmon.txt); do jq -r "(.repo // (if (.pr | type) == \"object\" then .pr.repo else empty end)) // empty" $p; done | sort -u | paste -sd" " -
+<non-public repository> IronbellyOrg/IronOrca
+CMD: for p in $(grep "/\.local/state/" $W/prmon.txt); do jq -r "(.pr_number // (if (.pr | type) == \"object\" then .pr.number else .pr end)) // empty" $p; done | sort -u | paste -sd" " -
+12
+CMD: for p in $(grep "/\.local/state/" $W/prmon.txt); do jq -r ".timestamp" $p; done | sort | uniq -c | sed "s/^ *//" | paste -sd";" -
+7 null
+CMD: for p in $(grep "/\.local/state/" $W/prmon.txt); do jq -r ".repo // empty" $p; done | sort -u | wc -l
+0
+## plan ledgers
+CMD: find .dev/tasks/done -mindepth 1 -maxdepth 1 -type d | wc -l
+113
+CMD: ls .dev/tasks/done/*/progress.md | wc -l
+112
+CMD: for f in .dev/tasks/done/*/progress.md; do head -1 $f | grep -oE "created: [0-9T:Z-]+"; done | sort | sed -n "1p;\$p" | paste -sd" " -
+created: 2026-10-23T19:01:39Z created: 2026-11-26T18:49:55Z
+CMD: grep -hE "^T[0-9A-Za-z.-]+: " .dev/tasks/done/*/progress.md | grep -cE "[0-9]{4}-[0-9]{2}-[0-9]{2}T"
+1
+CMD: n=0; for N in $(cat $W/pub.txt); do grep -lE "(#|issue[ -])$N([^0-9]|\$)" .dev/tasks/done/*/source.md .dev/tasks/done/*/TASK-*.md 2>/dev/null | head -1 | grep -q . && n=$((n+1)); done; echo $n
+41
+CMD: n=0; for N in $(cat $W/priv.txt); do grep -lE "(<non-public repository>|<non-public repository>)(#|/issues/|/pull/)$N([^0-9]|\$)" .dev/tasks/done/*/source.md .dev/tasks/done/*/TASK-*.md 2>/dev/null | head -1 | grep -q . && n=$((n+1)); done; echo $n
+1

@@ -1,0 +1,2 @@
+$ uv run pytest tests/estimate/test_estimator_status.py tests/estimate/test_estimate_table.py -q -p no:cacheprovider   # after the A2 fix
+============================== 26 passed in 1.13s ==============================

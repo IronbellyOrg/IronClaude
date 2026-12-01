@@ -1,0 +1,20 @@
+$ uv run pytest .dev/estimation/tools -q -rs -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-721
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 126 items
+
+.dev/estimation/tools/test_backtest_baseline.py ........................ [ 19%]
+.........................                                                [ 38%]
+.dev/estimation/tools/test_findings_figures.py ......................... [ 58%]
+......                                                                   [ 63%]
+.dev/estimation/tools/test_per_claim_cases.py .......                    [ 69%]
+.dev/estimation/tools/test_proposal_figures.py ......................    [ 86%]
+.dev/estimation/tools/test_scope_check.py ...............s.              [100%]
+
+=========================== short test summary info ============================
+SKIPPED [1] .dev/estimation/tools/test_scope_check.py:208: the saved baseline or src/ is not in this checkout
+======================== 125 passed, 1 skipped in 3.24s ========================

@@ -2,7 +2,7 @@
 name: audit-consolidator
 description: "Consolidates audit batch reports into pass summaries and final reports with deduplication."
 tools: Read, Grep, Glob, Write
-model: sonnet
+model: claude-gw-tier1b
 maxTurns: 60
 permissionMode: plan
 ---

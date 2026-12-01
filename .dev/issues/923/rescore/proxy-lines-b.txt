@@ -1,0 +1,25 @@
+2026-12-01T07:37:11 REQUEST alias=claude-gw-gpt-6.1-sol -> real=gpt-6.1-sol
+2026-12-01T07:37:13 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T07:37:13 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T07:37:17 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T07:37:17 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T07:37:18 REQUEST alias=claude-gw-gpt-6.1-sol -> real=gpt-6.1-sol
+2026-12-01T07:37:18 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T07:37:18 REQUEST alias=claude-gw-gpt-6.1-sol -> real=gpt-6.1-sol
+2026-12-01T07:37:26 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T07:37:26 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T07:37:26 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T07:37:30 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T07:37:30 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T07:37:33 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T07:37:33 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T07:37:41 REQUEST alias=claude-gw-gpt-6.1-sol -> real=gpt-6.1-sol
+2026-12-01T07:37:49 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T07:37:49 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T07:38:09 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T07:38:09 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T07:38:19 REQUEST alias=claude-gw-gpt-6.1-sol -> real=gpt-6.1-sol
+2026-12-01T07:38:27 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T07:38:27 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T07:38:35 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T07:38:35 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0

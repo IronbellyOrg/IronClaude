@@ -1,0 +1,79 @@
+uv run pytest tests/estimate tests/cli/test_estimate_registered.py tests/skills/test_issue_estimate_constants.py tests/skills/test_issue_estimate_lookup.py tests/skills/test_issue_estimate_apply.py tests/skills/test_issue_estimate_record.py tests/skills/test_issue_estimate_filter.py tests/skills/test_issue_estimate_agent.py tests/skills/test_issue_estimate_claim_wiring.py tests/skills/test_issue_protocol.py tests/skills/test_worker_contract.py tests/skills/test_model_alias_policy.py tests/hooks/test_estimate_agent_guard.py tests/cli/test_install_hooks.py tests/issue_pipeline/test_brief.py .dev/estimation/tools -q -p no:cacheprovider -rs
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-721
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 2031 items
+
+tests/estimate/test_acquire.py ......................                    [  1%]
+tests/estimate/test_active_time.py .....................                 [  2%]
+tests/estimate/test_build_dataset.py ........................            [  3%]
+tests/estimate/test_classify_paths.py .................................. [  4%]
+.....                                                                    [  5%]
+tests/estimate/test_collect.py ...................                       [  6%]
+tests/estimate/test_estimate_table.py ..................                 [  7%]
+tests/estimate/test_estimator_status.py ........                         [  7%]
+tests/estimate/test_gh_calls.py ............................             [  8%]
+tests/estimate/test_raw_manifest.py ..                                   [  8%]
+tests/estimate/test_records.py ....................................      [ 10%]
+tests/estimate/test_survey.py ...........                                [ 11%]
+tests/estimate/test_table.py ..................................          [ 12%]
+tests/estimate/test_transcripts.py ...................                   [ 13%]
+tests/estimate/test_visibility.py ..........................             [ 15%]
+tests/cli/test_estimate_registered.py .........                          [ 15%]
+tests/skills/test_issue_estimate_constants.py .........................  [ 16%]
+tests/skills/test_issue_estimate_lookup.py ............................. [ 18%]
+.......................................................................  [ 21%]
+tests/skills/test_issue_estimate_apply.py .............................. [ 23%]
+........................................................................ [ 26%]
+........................................                                 [ 28%]
+tests/skills/test_issue_estimate_record.py ............................. [ 30%]
+...                                                                      [ 30%]
+tests/skills/test_issue_estimate_filter.py ............................. [ 31%]
+...............................................................
+ESTIMATE FILTER PRECISION (fixture set: issue 721 body, its review comment, findings comment, MASKED_LINES and KEPT_LINES)
+  lines that should survive: 72; survived: 72 (precision 100.0%)
+  lines that should be masked: 45; masked: 45 (recall 100.0%)
+  masked-pattern fixture lines that survived: 0
+  requirement lines lost: 0
+......... [ 35%]
+...                                                                      [ 35%]
+tests/skills/test_issue_estimate_agent.py .............................. [ 36%]
+                                                                         [ 36%]
+tests/skills/test_issue_estimate_claim_wiring.py ................        [ 37%]
+tests/skills/test_issue_protocol.py .................................... [ 39%]
+........................................................................ [ 42%]
+........................................................................ [ 46%]
+..............................                                           [ 48%]
+tests/skills/test_worker_contract.py ................................... [ 49%]
+........................................................................ [ 53%]
+........................................................................ [ 56%]
+........................................................................ [ 60%]
+........................................................................ [ 63%]
+........................................................................ [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 74%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+..........................                                               [ 82%]
+tests/skills/test_model_alias_policy.py ..............                   [ 83%]
+tests/hooks/test_estimate_agent_guard.py ............................... [ 85%]
+..................................................                       [ 87%]
+tests/cli/test_install_hooks.py ........................................ [ 89%]
+...........                                                              [ 90%]
+tests/issue_pipeline/test_brief.py ..................................... [ 91%]
+......................................                                   [ 93%]
+.dev/estimation/tools/test_backtest_baseline.py ........................ [ 94%]
+.........................                                                [ 96%]
+.dev/estimation/tools/test_findings_figures.py ......................... [ 97%]
+......                                                                   [ 97%]
+.dev/estimation/tools/test_per_claim_cases.py .......                    [ 98%]
+.dev/estimation/tools/test_proposal_figures.py ......................    [ 99%]
+.dev/estimation/tools/test_scope_check.py ...............s.              [100%]
+
+=========================== short test summary info ============================
+SKIPPED [1] .dev/estimation/tools/test_scope_check.py:208: the saved baseline or src/ is not in this checkout
+======================= 2030 passed, 1 skipped in 24.59s =======================
+exit=0

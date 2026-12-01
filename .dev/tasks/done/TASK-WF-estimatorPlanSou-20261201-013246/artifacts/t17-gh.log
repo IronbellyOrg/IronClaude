@@ -1,0 +1,6 @@
+PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/estimate/test_gh_calls.py -v -p no:cacheprovider
+collecting ... collected 28 items
+tests/estimate/test_gh_calls.py::test_every_gh_tool_has_a_driver PASSED  [ 82%]
+tests/estimate/test_gh_calls.py::test_no_tool_names_a_write_subcommand_or_a_mutation PASSED [ 85%]
+tests/estimate/test_gh_calls.py::test_every_gh_call_of_each_tool_is_validated_at_run_time[collect] PASSED [ 92%]
+============================== 28 passed in 1.17s ==============================

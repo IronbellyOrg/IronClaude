@@ -1,0 +1,14 @@
+re-score-request sentences (must be 0): 0
+heading intact: 356:## Tier rule for issue 921 (ready to post, NOT posted)
+dash chars in lines added since start: 0
+hunks since start: 2
+hunks in git diff HEAD (Tasks 3 to 5): 4
+gh calls in this task: none
+@@ -57,7 +57,7 @@ Meaning (from the claim rubric and issue 721): hours of active work, summed per
+@@ -225,10 +225,14 @@ How the cutoffs were set, in this order:
+@@ -332,7 +336,7 @@ What this says, plainly:
+@@ -362,7 +366,7 @@ Score each decision on its own with the seven factors. The tier of an issue is t
+removed lines in git diff HEAD (the Meaning line, the Clay bullet, and the tier-rule paragraph that got one added sentence):
+-Meaning: how many areas the work touches or must look at, counted by the area rule below. Files under `tests/
+-- **Clay or a reviewer must re-score 5 items** (blind, from the issue text and the factor definitions only) a
+-Checked on the five illustrative cases above: the bug is None (sum 2), the task is Lite (sum 3 but Consequenc

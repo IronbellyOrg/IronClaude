@@ -1,0 +1,56 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-970/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-970
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 251 items / 244 deselected / 7 selected
+
+tests/skills/test_closeout_protocol.py::test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large[target_first] FAILED [ 14%]
+tests/skills/test_closeout_protocol.py::test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large[middle_pr] FAILED [ 28%]
+tests/skills/test_closeout_protocol.py::test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large[target_and_linked] FAILED [ 42%]
+tests/skills/test_closeout_protocol.py::test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large[last_file_of_last_pr] PASSED [ 57%]
+tests/skills/test_closeout_protocol.py::test_verdict_still_refuses_an_unlisted_file_when_the_evidence_table_is_large[absent_file] PASSED [ 71%]
+tests/skills/test_closeout_protocol.py::test_verdict_still_refuses_an_unlisted_file_when_the_evidence_table_is_large[last_character_cut_off] PASSED [ 85%]
+tests/skills/test_closeout_protocol.py::test_verdict_still_refuses_an_unlisted_file_when_the_evidence_table_is_large[listed_under_another_pr] PASSED [100%]
+
+=================================== FAILURES ===================================
+E   AssertionError: (1, 'ISSUE escalated n=12 links=closing why=no_verdict note=none
+      ', 'settle: verdict refused: PR #34 is cited with a file the evidence does not list: a.py
+      ')
+    assert 1 == 0
+     +  where 1 = Result(stdout='ISSUE escalated n=12 links=closing why=no_verdict note=none\n', stderr='settle: verdict refused: PR #34 is cited with a file the evidence does not list: a.py\n', code=1).code
+/home/coder/workspaces/worktrees/IronClaude/issue-970/tests/skills/test_closeout_protocol.py:807: AssertionError: (1, 'ISSUE escalated n=12 links=closing why=no_verdict note=none
+E   AssertionError: (1, 'ISSUE escalated n=12 links=closing why=no_verdict note=none
+      ', 'settle: verdict refused: PR #39 is cited with a file the evidence does not list: pkg39/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/f000.py
+      ')
+    assert 1 == 0
+     +  where 1 = Result(stdout='ISSUE escalated n=12 links=closing why=no_verdict note=none\n', stderr='settle: verdict refused: PR #39 is cited with a file the evidence does not list: pkg39/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/f000.py\n', code=1).code
+/home/coder/workspaces/worktrees/IronClaude/issue-970/tests/skills/test_closeout_protocol.py:807: AssertionError: (1, 'ISSUE escalated n=12 links=closing why=no_verdict note=none
+E   AssertionError: (1, 'ISSUE escalated n=12 links=closing why=no_verdict note=none
+      ', 'settle: verdict refused: PR #34 is cited with a file the evidence does not list: a.py
+      ')
+    assert 1 == 0
+     +  where 1 = Result(stdout='ISSUE escalated n=12 links=closing why=no_verdict note=none\n', stderr='settle: verdict refused: PR #34 is cited with a file the evidence does not list: a.py\n', code=1).code
+/home/coder/workspaces/worktrees/IronClaude/issue-970/tests/skills/test_closeout_protocol.py:807: AssertionError: (1, 'ISSUE escalated n=12 links=closing why=no_verdict note=none
+=========================== short test summary info ============================
+FAILED tests/skills/test_closeout_protocol.py::test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large[target_first] - AssertionError: (1, 'ISSUE escalated n=12 links=closing why=no_verdict note=none
+  ', 'settle: verdict refused: PR #34 is cited with a file the evidence does not list: a.py
+  ')
+assert 1 == 0
+ +  where 1 = Result(stdout='ISSUE escalated n=12 links=closing why=no_verdict note=none\n', stderr='settle: verdict refused: PR #34 is cited with a file the evidence does not list: a.py\n', code=1).code
+FAILED tests/skills/test_closeout_protocol.py::test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large[middle_pr] - AssertionError: (1, 'ISSUE escalated n=12 links=closing why=no_verdict note=none
+  ', 'settle: verdict refused: PR #39 is cited with a file the evidence does not list: pkg39/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/f000.py
+  ')
+assert 1 == 0
+ +  where 1 = Result(stdout='ISSUE escalated n=12 links=closing why=no_verdict note=none\n', stderr='settle: verdict refused: PR #39 is cited with a file the evidence does not list: pkg39/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/f000.py\n', code=1).code
+FAILED tests/skills/test_closeout_protocol.py::test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large[target_and_linked] - AssertionError: (1, 'ISSUE escalated n=12 links=closing why=no_verdict note=none
+  ', 'settle: verdict refused: PR #34 is cited with a file the evidence does not list: a.py
+  ')
+assert 1 == 0
+ +  where 1 = Result(stdout='ISSUE escalated n=12 links=closing why=no_verdict note=none\n', stderr='settle: verdict refused: PR #34 is cited with a file the evidence does not list: a.py\n', code=1).code
+================= 3 failed, 4 passed, 244 deselected in 11.26s =================
+rc=1
+
+NOTE (Task 1, unfixed settle.sh at HEAD 2eba2d81f): target_first, middle_pr and target_and_linked failed with exit code 1, why=no_verdict and "verdict refused" on stderr; last_file_of_last_pr passed; absent_file, last_character_cut_off and listed_under_another_pr passed (3 failed, 4 passed).
+NOTE table size: nine extra PRs (35 to 43) x 100 paths of 194 characters = 900 file rows of 200 bytes = 180000 bytes of file rows (the 185 KB build was used, no fallback size).

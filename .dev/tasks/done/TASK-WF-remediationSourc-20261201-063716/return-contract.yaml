@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261201-063716
+plan_path: ./TASK-WF-remediationSourc-20261201-063716.md
+source_path: ./source.md
+source_origin: /home/coder/workspaces/worktrees/IronClaude/issue-970/.dev/troubleshoot/bug-closeout-settle-refuses-verdict-20261201042925/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-970/.dev/reflect/pre-remediationSourc-20261201052421/REPORT.md
+unresolved:
+  - "Owner confirmation pending: the coordinator recorded branch (a) for settle.sh line 616 (the Constraints of the plan); the choice is reversible before Task 4. reflect_status is the re-review verdict (PASS with notes; scope: changed lines plus prior blockers, ./artifacts/rereview-1.md); the full first review is the report at reflect_report_path (status partial, 1 citation dropped and corrected)."
+supersedes: TASK-WF-remediationSourc-20261201-051840
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 3, "note": 6}
+fix_cycles: 1
