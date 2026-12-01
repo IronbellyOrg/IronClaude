@@ -1,0 +1,32 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261201-072658
++slug: TASK-WF-issueSummary-20261201-073231
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-01"
+@@ -39,7 +39,7 @@
+ 
+ Depends on: Task 1, and the owner's confirmation in chat of the wording choice (B1)
+ 
+-Wording not retained (B1): if the owner does not confirm the separate group, Tasks 3 and 4 are skipped and Task 6 omits the group-size column (B1).
++Wording not retained (B1): if the owner does not confirm the separate group, Tasks 2, 3 and 4 are skipped and Task 6 omits the group-size column (B1).
+ 
+ In `src/superclaude/cli/sweep/report.py`, change `_could_not_determine` (the only caller is the `SECTIONS` tuple) so rows whose `classification.notes` contain the missing-contract note are printed in a second table under the heading `### Settled workers with no contract read (N)`, with a one-line plain explanation that the worker has settled in Orca but no parsed contract was read, so it is not counted as finished and nothing is implied about safe closure. Match the note with a local literal in `report.py` next to `COULD_NOT_JOIN` (`report.py:40`), the same pattern that file already uses; the value must equal `NOTE_NO_CONTRACT` in `src/superclaude/cli/sweep/classify.py:87`. All other unknown rows stay in the first table, and the existing distinct-id line at the end covers both tables. Do not change `classify.py`, `models.py`, `to_json` or the JSON `summary` keys.
+ 
+@@ -84,9 +84,9 @@
+ 
+ ## Task 6: Run one read-only live sweep and write the comparison
+ 
+-Depends on: Task 2, Task 5
++Depends on: Task 5, and Task 2 only when the wording is retained (B1)
+ 
+-With the owner's authorization for a live read-only sweep, run `uv run superclaude sweep run --run run_93bfa00cae2b` against the original Run (B2). If Orca does not list that Run, write the `blocked:` outcome; the owner may name another Run, which then also goes in the file as not the original (B2). Before any count is tabled, the JSON `sources` entry named `orca worker-list run_93bfa00cae2b` must have `coverage` equal to `read`, else write the `blocked:` outcome (B2). Write `./artifacts/live-comparison.md`. Table the baseline from `/home/coder/workspaces/IronClaude/.dev/sweeps/20261117-065633-sweep.md` (264 rows: 1 waiting, 263 could not determine, 50 skipped worker reads, 45 read workers with no contract, 5 working-rule matches overridden, 163 transcript rows) against the new run: counts per class, the size of the new "Settled workers with no contract read" group, the number of cap-skipped or time-budget-skipped reads and their reasons, and the elapsed time. State which Run was used and, if it is not the original, that the comparison is not matched. If no live Run is reachable or the owner has not authorized it, write the file with outcome `blocked` and the reason; do not substitute invented numbers.
++With the owner's authorization for a live read-only sweep, run `uv run superclaude sweep run --run <id>`, where `<id>` is `run_93bfa00cae2b` (the original Run) or the Run the owner names (B2). If Orca does not list that Run, write the `blocked:` outcome; the owner may name another Run, which then also goes in the file as not the original (B2). Before any count is tabled, the JSON `sources` entry named `orca worker-list <id>` must have `coverage` equal to `read`, else write the `blocked:` outcome (B2). Write `./artifacts/live-comparison.md`. Table the baseline from `/home/coder/workspaces/IronClaude/.dev/sweeps/20261117-065633-sweep.md` (264 rows: 1 waiting, 263 could not determine, 50 skipped worker reads, 45 read workers with no contract, 5 working-rule matches overridden, 163 transcript rows) against the new run: counts per class, the size of the new "Settled workers with no contract read" group, the number of cap-skipped or time-budget-skipped reads and their reasons, and the elapsed time. State which Run was used and, if it is not the original, that the comparison is not matched. If no live Run is reachable or the owner has not authorized it, write the file with outcome `blocked` and the reason; do not substitute invented numbers.
+ 
+ Acceptance criteria:
+ - `./artifacts/live-comparison.md` exists with a baseline column and a new-run column for each count above, or a single `blocked:` line with the reason.

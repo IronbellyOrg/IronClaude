@@ -27,6 +27,7 @@ import pytest
 
 from superclaude.cli.sweep import report
 from superclaude.cli.sweep.classify import (
+    NOTE_NO_CONTRACT,
     RULES,
     classify,
     classify_all,
@@ -1276,6 +1277,33 @@ def test_sp16_literal_is_printed_under_could_not_determine(ctx):
     assert SP16 in tables(section)[0][1][0]["Notes"]  # and the row's note
     without = result_of(ctx, [crow("orca:U1", UNKNOWN, "fallback")])
     assert SP16 not in report.render(without, ctx)
+
+
+NO_CONTRACT_HEADING = "### Settled workers with no contract read"
+
+
+def test_settled_workers_with_no_contract_read_are_their_own_group(ctx):
+    unread = crow("orca:U1", UNKNOWN, "fallback", notes=(NOTE_NO_CONTRACT,))
+    other = crow("orca:U2", UNKNOWN, "fallback", notes=("some other reason",))
+    section = block(
+        report.render(result_of(ctx, [unread, other]), ctx), "## Could not determine"
+    )
+    head, group = section.split(NO_CONTRACT_HEADING)
+    assert [r["ID"] for r in tables(head)[0][1]] == ["orca:U2"]
+    assert [r["ID"] for r in tables(group)[0][1]] == ["orca:U1"]
+    assert report.NO_CONTRACT_LINE in group
+    assert (
+        "Distinct affected sessions: 2" in group
+    )  # one distinct line covers both tables
+
+
+def test_no_settled_group_heading_when_no_row_has_the_missing_contract_note(ctx):
+    plain = result_of(ctx, [crow("orca:U1", UNKNOWN, "fallback")])
+    assert NO_CONTRACT_HEADING not in report.render(plain, ctx)
+
+
+def test_report_literal_equals_the_classifier_note():
+    assert report.NO_CONTRACT == NOTE_NO_CONTRACT
 
 
 def test_wc13_row_is_listed_under_retained_problems(ctx):
