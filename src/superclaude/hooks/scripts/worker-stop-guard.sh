@@ -163,21 +163,26 @@ wsg_env_names() {
 
 # 6. The decision log: one JSON line per handled Stop, appended under the state
 #    folder. Every write is guarded; a failure is ignored and the stop is allowed.
-# Rotation has no lock. The full log is moved to a file of its own name
-# (decisions.jsonl.<epoch seconds>-<process id>) with mv -n, which never replaces a file,
-# so two sessions that rotate together can never overwrite each other's archive; the worst
-# case is one extra small archive. Only the two newest archives are kept: older ones are
-# deleted, and the delete is safe to repeat. The log is not moved again unless it is still
-# over the limit just before the move.
+# Rotation has no lock. The log is first moved to a private name (mv -n never replaces a
+# file) and only then measured: a file that is still over the limit becomes an archive
+# named decisions.jsonl.<epoch seconds>-<process id>; a small one (another session rotated
+# first and this one caught its new log) is appended back to the log, so no row is lost
+# and no small archive is ever made. Only the two newest archives are kept; deleting an
+# old one is safe to repeat, and an archive is never replaced.
 # shortcut: archives are ordered by the epoch in their name, so a clock set backwards can
-# delete a newer archive first; upgrade when exact retention matters.
+# delete a newer archive first; a session killed between the two moves leaves its private
+# file (decisions.jsonl.tmp-<id>) behind. Upgrade when exact retention matters.
 wsg_rotate() {
-    local log=$1 size now f i
+    local log=$1 size now tmp="$1.tmp-$$" f i
     local -a archives=()
-    size=$(stat -c %s "$log" 2>/dev/null) || return 0
-    [[ $size =~ ^[0-9]+$ ]] && [ "$size" -ge 1048576 ] || return 0
+    mv -n -- "$log" "$tmp" || return 0
+    size=$(stat -c %s "$tmp" 2>/dev/null) || size=0
+    if ! [[ $size =~ ^[0-9]+$ ]] || [ "$size" -lt 1048576 ]; then
+        cat -- "$tmp" >>"$log" && rm -f -- "$tmp"
+        return 0
+    fi
     printf -v now '%(%s)T' -1
-    mv -n -- "$log" "$log.$now-$$" || return 0
+    mv -n -- "$tmp" "$log.$now-$$" || return 0
     set +f
     for f in "$log".*; do
         [[ $f =~ \.[0-9]+(-[0-9]+)?$ ]] && archives+=("$f")

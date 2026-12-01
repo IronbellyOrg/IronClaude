@@ -383,14 +383,53 @@ def test_rotation_keeps_only_the_two_newest_archives_and_needs_no_lock(tmp_path)
     assert not [n for n in names if "lock" in n]
 
 
-def test_rotation_never_replaces_an_existing_archive(tmp_path):
+def test_a_second_full_log_gets_its_own_archive_and_replaces_none(tmp_path):
     state, old = _big_log(tmp_path)
     _run(tmp_path)
     (first,) = _archives(state)
-    # a second, stale-minded rotation of a log that is small again must not touch it
+    second_old = old.replace("old", "two")
+    (state / "decisions.jsonl").write_text(second_old)
     _run(tmp_path)
-    assert (state / first).read_text() == old
-    assert _archives(state) == [first]
+    names = _archives(state)
+    assert first in names and len(names) == 2
+    assert {(state / n).read_text() for n in names} == {old, second_old}
+
+
+def _rotate(tmp_path, log):
+    """Run wsg_rotate alone, as a session whose size check went stale would."""
+    text = HOOK.read_text()
+    body = text[text.index("wsg_rotate() {") :]
+    body = body[: body.index("\n}\n") + 3]
+    bindir = _bin(tmp_path)
+    return subprocess.run(
+        [
+            BASH,
+            "-c",
+            f'set -u -o pipefail; set -f; {body}\nwsg_rotate "$1"',
+            "x",
+            str(log),
+        ],
+        env={"PATH": str(bindir)},
+        capture_output=True,
+        timeout=10,
+    )
+
+
+def test_a_rotation_that_catches_a_small_new_log_appends_it_back(tmp_path):
+    state = _state(tmp_path)
+    state.mkdir(parents=True)
+    log = state / "decisions.jsonl"
+    log.write_text('{"version":1}\n')
+    _rotate(tmp_path, log)
+    assert log.read_text() == '{"version":1}\n'
+    assert sorted(p.name for p in state.iterdir()) == ["decisions.jsonl"]
+
+
+def test_a_rotation_with_no_log_does_nothing(tmp_path):
+    state = _state(tmp_path)
+    state.mkdir(parents=True)
+    _rotate(tmp_path, state / "decisions.jsonl")
+    assert list(state.iterdir()) == []
 
 
 def test_parallel_stops_at_the_limit_lose_no_row_and_keep_the_archive(tmp_path):
