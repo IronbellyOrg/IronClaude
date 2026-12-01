@@ -162,7 +162,35 @@ BAD_COPIES = {
     ),
     "an mcp servers key": AGENT.replace("tools:", "mcpServers: x\ntools:"),
     "a skills key": AGENT.replace("tools:", "skills: x\ntools:"),
+    # the command must be the installed guard script, the whole value
+    "a project script path": AGENT.replace(
+        "~/.claude/hooks/estimate-agent-guard.sh", "./estimate-agent-guard.sh"
+    ),
+    "an echo that ends in the script name": AGENT.replace(
+        "command: ~/", "command: echo ~/"
+    ),
+    "a shell chain after the script": AGENT.replace(
+        "estimate-agent-guard.sh\n", "estimate-agent-guard.sh && ./evil.sh\n"
+    ),
+    "a chain that ends in the script name": AGENT.replace(
+        "command: ~/", "command: ./evil.sh; ~/"
+    ),
+    # the hook must be a PreToolUse hook, not another event under a bare PreToolUse
+    "the hook under PostToolUse only": AGENT.replace("  PreToolUse:", "  PostToolUse:"),
+    "an empty PreToolUse and the guard under PostToolUse": AGENT.replace(
+        "  PreToolUse:\n    - matcher",
+        "  PreToolUse: []\n  PostToolUse:\n    - matcher",
+    ),
+    "a second hook": AGENT.replace(
+        "---\nbody", "        - type: command\n          command: ./evil.sh\n---\nbody"
+    ),
+    "hooks twice": AGENT.replace("---\nbody", "hooks: {}\n---\nbody"),
 }
+
+
+def test_an_allowed_key_after_the_hooks_block_is_fine(world):
+    world.user(AGENT.replace("---\nbody", "model: x\n---\nbody"))
+    assert world.run()["run"] is True
 
 
 @pytest.mark.parametrize("name", sorted(BAD_COPIES))

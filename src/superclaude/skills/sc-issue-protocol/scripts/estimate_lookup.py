@@ -1826,15 +1826,26 @@ def preflight(root: str, home: str | None = None, jq: str = "") -> dict:
 GUARD_TOOLS = {"Read", "Grep", "Glob", "Write"}
 # the front matter keys of the shipped agent file; any other key is refused
 GUARD_KEYS = {"name", "description", "category", "tools", "model", "hooks"}
+# the hooks block of the shipped agent file, line by line (blank lines left out)
+GUARD_HOOKS_BLOCK = [
+    "hooks:",
+    "  PreToolUse:",
+    '    - matcher: "Read|Grep|Glob|Write"',
+    "      hooks:",
+    "        - type: command",
+    "          command: ~/.claude/hooks/estimate-agent-guard.sh",
+]
 
 
 def declares_guard(text: str) -> bool:
     """True when the front matter of an agent file declares the guard hook and no other tool.
 
     The front matter must list exactly tools from Read, Grep, Glob and Write (an agent with a
-    shell or another tool would not be held by the guard), a ``PreToolUse`` hook whose matcher
-    names all four, the guard script as its command, and no key beyond ``GUARD_KEYS`` (so no
-    ``permissionMode``, ``mcpServers`` or ``skills``).
+    shell or another tool would not be held by the guard), no key beyond ``GUARD_KEYS`` (so no
+    ``permissionMode``, ``mcpServers`` or ``skills``) and none twice, and a ``hooks`` block
+    equal to ``GUARD_HOOKS_BLOCK``: one ``PreToolUse`` hook on the four tools whose whole
+    command is ``~/.claude/hooks/estimate-agent-guard.sh``, the script installed outside the
+    repository (a project path, a shell chain, another event or a second hook is refused).
     """
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
@@ -1845,13 +1856,15 @@ def declares_guard(text: str) -> bool:
         return False
     head = lines[1:end]
     # no front matter key that grants more than the guarded tools (``permissionMode``,
-    # ``mcpServers``, ``skills`` and the like): a copy with an extra key is not vetted
-    keys = {
-        line.split(":", 1)[0].strip()
-        for line in head
+    # ``mcpServers``, ``skills`` and the like), and no key twice: a copy with an extra or a
+    # repeated key is not vetted
+    key_lines = [
+        (i, line.split(":", 1)[0].strip())
+        for i, line in enumerate(head)
         if line and not line[0].isspace() and ":" in line and not line.startswith("#")
-    }
-    if not keys <= GUARD_KEYS:
+    ]
+    names = [name for _i, name in key_lines]
+    if not set(names) <= GUARD_KEYS or len(names) != len(set(names)):
         return False
     tools = [
         {t.strip() for t in line.split(":", 1)[1].split(",") if t.strip()}
@@ -1860,20 +1873,15 @@ def declares_guard(text: str) -> bool:
     ]
     if len(tools) != 1 or not tools[0] or not tools[0] <= GUARD_TOOLS:
         return False
-    # a list item of the hooks block reads ``- matcher: "..."``
-    matchers = [
-        line for line in head if line.strip().lstrip("- ").startswith("matcher:")
-    ]
-    return (
-        any(line.strip() == "PreToolUse:" for line in head)
-        and len(matchers) == 1
-        and all(name in matchers[0] for name in GUARD_TOOLS)
-        and any(
-            line.strip().startswith("command:")
-            and line.strip().endswith("estimate-agent-guard.sh")
-            for line in head
-        )
-    )
+    # the hooks block must be exactly the shipped one: one PreToolUse hook on the four
+    # tools whose whole command is the guard script installed outside the repository
+    # (a PostToolUse block, another script, a path, a shell chain or a second hook all differ)
+    starts = [i for i, name in key_lines if name == "hooks"]
+    if len(starts) != 1:
+        return False
+    after = [i for i, _name in key_lines if i > starts[0]]
+    block = head[starts[0] : after[0] if after else len(head)]
+    return [line.rstrip() for line in block if line.strip()] == GUARD_HOOKS_BLOCK
 
 
 def cmd_preflight(args: argparse.Namespace) -> int:
