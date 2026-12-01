@@ -22,9 +22,10 @@ hoping a keyword search returns it. It writes:
   never holds a line break, so a title cannot add a line of its own.
 
 The output is integers only (issues read, pull requests skipped, index parts), plus
-the line ``check did not run: the issues could not be read`` when the read failed. It
-never prints a title, a body or an error text of GitHub. Exit 2 with a one-line
-message on bad arguments or a directory that cannot be written.
+the line ``check did not run: the issues could not be read`` when the read failed,
+and then exits 1: a failed read is never an empty list of issues, so the caller must
+stop before it posts. It never prints a title, a body or an error text of GitHub.
+Exit 2 with a one-line message on bad arguments or a directory that cannot be written.
 
 shortcut: the index line holds the first 500 characters of the cleaned body; the
 judges of Wave 1b read the whole body of every issue the screen flags. Raise
@@ -188,6 +189,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"index parts: {parts}")
     if result is None:
         print("check did not run: the issues could not be read")
+        return 1
     return 0
 
 

@@ -190,12 +190,27 @@ def test_a_long_body_is_cut_in_the_index_but_kept_whole_in_candidates_json(
 @pytest.mark.parametrize(
     "gh", [FakeGh(code=1), FakeGh(raw="not json\n"), FakeGh(raw="[1, 2]\n")]
 )
-def test_a_failed_read_says_the_check_did_not_run(gh, tmp_path, capsys, monkeypatch):
+def test_a_failed_read_says_the_check_did_not_run_and_exits_1(
+    gh, tmp_path, capsys, monkeypatch
+):
     code, out, _ = _run(tmp_path, capsys, monkeypatch, gh=gh)
-    assert code == 0
+    assert code == 1
     assert out.out.splitlines()[-1] == "check did not run: the issues could not be read"
     assert "issues read: 0" in out.out and _records(tmp_path) == []
     assert _parts(tmp_path) == []
+
+
+def test_a_repo_with_no_issue_is_a_successful_read_not_a_failed_one(
+    tmp_path, capsys, monkeypatch
+):
+    code, out, _ = _run(tmp_path, capsys, monkeypatch, gh=FakeGh(issues=0, pulls=3))
+    assert code == 0
+    assert out.out.splitlines() == [
+        "issues read: 0",
+        "pull requests skipped: 3",
+        "index parts: 0",
+    ]
+    assert "check did not run" not in out.out
 
 
 def test_parts_of_an_earlier_run_are_removed(tmp_path, capsys, monkeypatch):

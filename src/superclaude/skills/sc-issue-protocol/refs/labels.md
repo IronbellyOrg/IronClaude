@@ -58,7 +58,6 @@ related: #<M> (<Duplicate | Overlap | Related | Blocked by | Blocks>)
 dependency recorded: #<A> blocked by #<B>
 now blocks claiming #<M>
 related check: <I> issues read, <F> flagged, <F> judged
-check did not run: <reason>
 ```
 
 In the `dependency recorded` line #<A> is the blocked issue and #<B> the blocking one: for a Blocked by pair #<A> is the new issue, for a Blocks pair #<A> is the existing issue.

@@ -1894,6 +1894,7 @@ CREATE_RELATED_RULES = [
     ("the Duplicate stop code", "E-DUPLICATE"),
     ("the comment stop code", "E-COMMENT-INSTEAD"),
     ("the screen stop code", "E-SCREEN-INVALID"),
+    ("the failed-read stop code", "E-RELATED-CHECK-FAILED"),
 ]
 # Limits the first issue 963 design had: a keyword search, a body-fetch cap and a
 # judging budget can each hide a real duplicate, so none may come back.
@@ -1903,6 +1904,8 @@ STALE_CREATE_LIMITS = (
     "quick 15, standard 30, deep 45",
     "quick 5, standard 10, deep 15",
     "unjudged",
+    # A failed read of the issues once let the run go on with no check at all.
+    "one `None` row, and the run goes on",
 )
 # Lines that tests and other files pin by their first words: new steps are added as
 # step 0 and step 6a, so these keep their numbers.
@@ -1941,7 +1944,12 @@ def create_related_problems(ref: str, skill: str) -> list[str]:
         problems.append("step 6a does not sit between step 6 and step 7")
     if not line_starting(skill, "6. **Wave 5, post.**"):
         problems.append("SKILL.md has no line starting '6. **Wave 5, post.**'")
-    for code in ("E-DUPLICATE", "E-COMMENT-INSTEAD", "E-SCREEN-INVALID"):
+    for code in (
+        "E-DUPLICATE",
+        "E-COMMENT-INSTEAD",
+        "E-SCREEN-INVALID",
+        "E-RELATED-CHECK-FAILED",
+    ):
         if code not in skill:
             problems.append(f"SKILL.md lacks {code}")
     return problems
@@ -2012,7 +2020,13 @@ def test_related_check_fails_when_the_skill_step_is_renumbered(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "code", ["E-DUPLICATE", "E-COMMENT-INSTEAD", "E-SCREEN-INVALID"]
+    "code",
+    [
+        "E-DUPLICATE",
+        "E-COMMENT-INSTEAD",
+        "E-SCREEN-INVALID",
+        "E-RELATED-CHECK-FAILED",
+    ],
 )
 def test_related_check_fails_when_the_skill_loses_a_stop_code(code, tmp_path):
     ref, skill = _text(REFS / "create.md"), _text(SKILL)
