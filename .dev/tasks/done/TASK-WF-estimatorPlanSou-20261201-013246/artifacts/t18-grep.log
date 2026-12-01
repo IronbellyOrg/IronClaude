@@ -1,0 +1,2 @@
+grep -rn 'src/superclaude' src/superclaude/{commands,skills,agents,core,hooks} | wc -l (hit count expected 105)
+hits=105

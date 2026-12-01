@@ -1,0 +1,4 @@
+$ cmp src/superclaude/agents/workflow-reviser.md plugins/superclaude/agents/workflow-reviser.md
+cmp rc=0
+$ grep -l '^model: sonnet' src/superclaude/agents/*.md
+grep rc=1 (1 = no match)

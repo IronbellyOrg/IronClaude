@@ -1,0 +1,5 @@
+$ grep -rn "from tools" tests/estimate; grep -rn "sys.path.insert" src/superclaude/cli/estimate
+-- grep -rn "from tools" tests/estimate
+exit=1 (1 = no match)
+-- grep -rn "sys.path.insert" src/superclaude/cli/estimate
+exit=1 (1 = no match)

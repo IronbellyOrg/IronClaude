@@ -1,0 +1,17 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-estimatorPlanSou-20261201-013246
+plan_path: ./TASK-WF-estimatorPlanSou-20261201-013246.md
+source_path: ./source.md
+source_origin: .dev/estimation/evidence/estimator-plan-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-estimatorPlanSou-20261201-010852-20261201012000/re-review-1.md
+unresolved: []
+supersedes: TASK-WF-estimatorPlanSou-20261201-010852
+remediation_route: surgical
+finding_counts: {"blocking": 4, "label_high": 2, "medium": 6, "note": 5}
+fix_cycles: 1

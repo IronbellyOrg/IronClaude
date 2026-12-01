@@ -33,7 +33,7 @@ from .runner import CommandResult, Runner
 # Design section 14 defaults. They are module constants, not operator knobs.
 MAX_CANDIDATES = 10
 MAX_LAUNCHES_PER_CYCLE = 1
-DAY_CAP = 6
+DAY_CAP = 50
 GH_TIMEOUT_S = 20.0
 PROBE_TIMEOUT_S = 10.0
 GIT_TIMEOUT_S = 10.0

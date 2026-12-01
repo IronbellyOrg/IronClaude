@@ -57,7 +57,7 @@ Meaning (from the claim rubric and issue 721): hours of active work, summed per 
 
 ### 2. Breadth
 
-Meaning: how many areas the work touches or must look at, counted by the area rule below. Files under `tests/` and `.dev/`, and files at the repository root, never count.
+Meaning: how many areas the work changes, counted by the area rule below. For a bug, a feature or a task, an area counts when the work edits, adds, moves or deletes a file in it. For a decision or a question, an area counts when its files must be read or compared to reach the decision or the answer. An area that the text only mentions, or that a bug, feature or task only reads, does not count. Paths listed in the text are leads, not the count: write down the areas you counted and the step that puts the work in each. If the text names no path and you cannot tell which files change or are read, score the higher of the two nearest anchors. Files under `tests/` and `.dev/`, and files at the repository root, never count.
 
 | Score | Anchor |
 |---|---|
@@ -225,9 +225,13 @@ How the cutoffs were set, in this order:
 
 The Trivial floor is the same condition as the tier None below, so Trivial and None are one rule. No labelled item has a sum under 4, so the floor is not tested by any example, and the Consequence override changes no labelled item. Both are reasoned, not validated.
 
+Simple is rarely reached from the text, and the cutoffs wait for outcome-based labels. In the Labelled set table 4 of 36 items compute as Simple (545, 404, 610 and 60), none as Trivial, 26 as Medium and 6 as Complex. 9 items are labelled Simple, and 7 of them compute Medium (see "Reference band against computed band" in Agreement). In the re-score of the 12 holdout items by a scorer of another model family, no item came out Simple (its lowest sum was 9), and all 3 holdout items labelled Simple (324, 387 and 573) came out Medium, as they did for the first scorer. The two scorers, from different model families, gave the same band on 11 of the 12 holdout items, so the gap is between the labels and the bands computed from the text, and not scoring noise. Some Simple labels are defaults (the evidence "none reached" means no outcome criterion fired), and some Complex labels reflect how big the work turned out to be, which the text did not show when the issue was filed. The cutoffs are not changed here. They are refitted on the fit items, and checked on the holdout items as before, only when outcome-based labels exist: labels built from recorded outcome evidence by a rule agreed before scoring, not from one agent's reading. Until then a computed Medium is the usual result and says little. The evidence is in [complexity-rescore-evidence.md](./complexity-rescore-evidence.md).
+
 ## Labelled set
 
 36 closed issues of this repository, 8 bugs, 9 features, 6 tasks, 7 decisions and 6 questions, picked from the closed issues for the five kinds. The kind follows the rule of the plan (see `artifacts/facts-notes.md`). `outcome` is `done` or `answered-no` (a decision or question closed as not planned, where the closure is the answer). The `evidence` column names the criterion that fixed the reference band; the full evidence of each row is in `artifacts/reference-bands.md`. The scores are the scorer's, unchanged.
+
+The Breadth column of the table below was scored under the earlier wording of Breadth ("touches or must look at", with the first scorer counting the areas the text names), before the wording of section 2 was adopted. It has not been re-scored. A re-score of the 36 Breadth values by a scorer who sees the new wording, with the sums, computed bands, agreement figures and cutoff fit that follow from them, waits for outcome-based labels (see "Bands"). The table and every figure derived from it are unchanged. The evidence of the re-scores that were run is in [complexity-rescore-evidence.md](./complexity-rescore-evidence.md).
 
 | item | kind | outcome | Size | Breadth | Unknowns | Consequence | Coupling | Authority | Options | sum | computed band | reference band | split | evidence |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -332,7 +336,7 @@ What this says, plainly:
 - Bodies may have been edited after filing. 8 of the 36 were (517, 780, 607, 523, 323, 571, 574, 575); the scorer saw the present-day body, which can already hold the outcome. Agreement for these items is reported on its own line in the table above.
 - The referenced issues feed both sides: the reference-band writer listed them as part of the evidence (for the items without a pull request they are part of what the band rests on), and the scorer used them for Coupling. No band criterion counts them, but both sides saw them, so the bands and the scores are not fully independent.
 - Every field is a present-day value read when this was built. None is reconstructed filing-time evidence.
-- **Clay or a reviewer must re-score 5 items** (blind, from the issue text and the factor definitions only) and check that their scores and bands fall within one band of the table. Until that is done the table is one agent's work.
+- **The re-score was done.** 5 fit items were re-scored blind by a scorer of the same model family, and all 5 are within one band of the table. All 12 holdout items were re-scored by a scorer of another model family: all 12 are within one band of both the script band and the label, equal to the script band on 11 of 12, equal to the label on 7 of 12 (the table's own holdout agreement is 6 of 12), and equal on 58 of 84 factor values. Unknowns and Breadth are the factors that differ most between scorers. The labels are still one agent's reading. The evidence is in [complexity-rescore-evidence.md](./complexity-rescore-evidence.md).
 
 ## Consumers
 
@@ -362,7 +366,7 @@ Score each decision on its own with the seven factors. The tier of an issue is t
 | Standard | Sum 14 or less, and Consequence 2 or less, and Authority 2 or less, and not (Options 3 and Unknowns 2 or more) | A table row per decision with the pick and the reason |
 | Full | Any other scores: sum 15 or more, or Consequence 3, or Authority 3, or Options 3 with Unknowns 2 or more | The decision needs its own card with options, evidence and a risk line |
 
-Checked on the five illustrative cases above: the bug is None (sum 2), the task is Lite (sum 3 but Consequence 1), the question is Standard (sum 7, above the Lite cutoff of 6), and the feature and the decision are Standard (sum 12 each, Authority 2). The sum cutoffs are the Bands cutoffs: None is the Trivial band, Lite is Simple (sum 6 or less) and Standard is Medium (sum 7 to 14); the Bands section says how they were fitted and how weak the fit is, so they are provisional. The conditions on single factors (Consequence, Authority, Options with Unknowns) are overrides that a low sum cannot hide.
+Checked on the five illustrative cases above: the bug is None (sum 2), the task is Lite (sum 3 but Consequence 1), the question is Standard (sum 7, above the Lite cutoff of 6), and the feature and the decision are Standard (sum 12 each, Authority 2). The sum cutoffs are the Bands cutoffs: None is the Trivial band, Lite is Simple (sum 6 or less) and Standard is Medium (sum 7 to 14); the Bands section says how they were fitted and how weak the fit is, so they are provisional. The conditions on single factors (Consequence, Authority, Options with Unknowns) are overrides that a low sum cannot hide. For the same reason as in [Bands](#bands) (Simple is rarely reached from the text until the cutoffs are refitted), Lite, the tier that follows the Simple band, is rarely reached too.
 
 ## Nothing is wired in yet
 

@@ -1,0 +1,3 @@
+$ uv run ruff check --no-cache tests/skills; uv run ruff format --check --no-cache tests/skills/test_issue_estimate_claim_wiring.py
+All checks passed!
+1 file already formatted

@@ -3,7 +3,7 @@ name: evidence-validator
 description: Independent last-gate validator that re-Reads every file:line citation in a draft report, drops unfounded items, and returns the verified evidence set. Used by sc:troubleshoot-protocol in Wave 5 before REPORT.md is finalized; designed to be reusable by any skill that produces an evidence-cited report.
 category: quality
 tools: Read, Grep, Glob
-model: sonnet
+model: claude-gw-tier1b
 maxTurns: 50
 permissionMode: plan
 omitClaudeMd: true

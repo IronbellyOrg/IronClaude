@@ -121,7 +121,21 @@ RULE_PHRASES = {
         ],
     ),
     "WC-8": ("WC-8", ["No Orca fan-out from inside a command"]),
-    "WC-9": ("WC-9", ["No outward action from a worker; local commits only by grant"]),
+    "WC-9": (
+        "WC-9",
+        [
+            "No outward action from a worker; local commits only by grant",
+            "waits 1, then 2, then 3, then 4 seconds",
+            "about 10 seconds",
+            "actual path",
+            "age from its modification time",
+            "never deletes, moves or edits the lock",
+            "checks again after each wait",
+            "as soon as the lock is gone",
+            "not raised for long hooks",
+            "no environment change is added to Orca calls",
+        ],
+    ),
     "WC-10": (
         "WC-10",
         ["at the cadence its preamble sets", "split into waits of at most 4 minutes"],
@@ -1049,6 +1063,31 @@ def test_contract_states_rule(rule):
     _check_rule(_contract(), rule)
 
 
+_OLD_LOCK_SENTENCE = "reports `blocked` with the path."
+_LOCK_NO_MUTATION = "never deletes, moves or edits the lock"
+
+
+def _wc9_section(text: str) -> str:
+    lines = text.splitlines()
+    start = next(i for i, ln in enumerate(lines) if ln.startswith("- **WC-9."))
+    end = next(
+        (i for i in range(start + 1, len(lines)) if lines[i].startswith("- **WC-")),
+        len(lines),
+    )
+    return "\n".join(lines[start:end])
+
+
+def _check_wc9_lock_wording(text: str) -> None:
+    section = _wc9_section(text)
+    assert _OLD_LOCK_SENTENCE not in section, "WC-9 still blocks at once on index.lock"
+    assert section.count(_LOCK_NO_MUTATION) == 1, "WC-9 lost the no-mutation lock rule"
+    assert text.count(_LOCK_NO_MUTATION) == 1, "no-mutation lock rule is outside WC-9"
+
+
+def test_wc9_index_lock_wording_is_bounded_wait():
+    _check_wc9_lock_wording(_contract())
+
+
 def test_never_as_worker_list_names_every_listed_command():
     _check_never_as_worker(_contract())
 
@@ -1281,6 +1320,21 @@ def test_rule_check_fails_when_rule_removed(rule, tmp_path, monkeypatch):
     _patched_copy(tmp_path, monkeypatch, text)
     with pytest.raises(AssertionError):
         _check_rule(_contract(), rule)
+
+
+def test_wc9_lock_check_fails_when_old_sentence_returns(tmp_path, monkeypatch):
+    text = _contract()
+    # end of the WC-9 private-index sub-bullet, inside WC-9
+    anchor = "its revert stay allowed."
+    assert text.count(anchor) == 1
+    _check_wc9_lock_wording(text)
+    patched = text.replace(
+        anchor,
+        f"{anchor} A worker that finds `index.lock` in its worktree {_OLD_LOCK_SENTENCE}",
+    )
+    _patched_copy(tmp_path, monkeypatch, patched)
+    with pytest.raises(AssertionError):
+        _check_wc9_lock_wording(_contract())
 
 
 _S12_ROW = "| S12 API-error halt |"
@@ -3487,7 +3541,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md",
         "git commit",
-        "2. Commit with `git commit` and a conventional-commit message. Stage `.dev/tasks` and the files you changed; never anything under `.claude/` and never `.dev/issues/`.",
+        "4. Commit with `git commit` and a conventional-commit message. Stage `.dev/tasks` and the files you changed; never anything under `.claude/` and never `.dev/issues/`.",
     ): (
         "never-worker",
         "/sc:issue is on the never-as-worker list; this instruction is rendered into the launched agent's prompt only when the owner passes --submit, and no worker runs it",
@@ -3503,7 +3557,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md",
         "git push",
-        "3. Push the current feature branch with `git push origin <branch>`, never `master` or `main`.",
+        "5. Push the current feature branch with `git push origin <branch>`, never `master` or `main`, and never with `--force` or `--force-with-lease`.",
     ): (
         "never-worker",
         "/sc:issue is on the never-as-worker list; this instruction is rendered into the launched agent's prompt only when the owner passes --submit, and no worker runs it",
@@ -3648,7 +3702,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         _CLOSEOUT_SETTLE,
         "gh api",
-        "name=$(gh api \"users/$login\" --jq .name </dev/null 2>/dev/null | head -n 1 | tr -d '\\r')",
+        'name=$(gh api "users/$login" --jq .name </dev/null 2>/dev/null)',
     ): ("never-worker", _CLOSEOUT_REASON),
     (
         _CLOSEOUT_SETTLE,

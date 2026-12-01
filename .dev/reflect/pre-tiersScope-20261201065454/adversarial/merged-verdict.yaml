@@ -1,0 +1,25 @@
+# Copied from adversarial/adversarial/return-contract.yaml and adversarial/merged-card.md (no value invented).
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+convergence_status: BLOCKED_BY_INVARIANTS
+base_variant: "opus:refactorer"
+source_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-916/.dev/reflect/pre-tiersScope-20261201065454/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-916/.dev/reflect/pre-tiersScope-20261201065454/reviewer-cards/reviewer-2-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-916/.dev/reflect/pre-tiersScope-20261201065454/reviewer-cards/reviewer-3-card.md
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-916/.dev/reflect/pre-tiersScope-20261201065454/adversarial/merged-card.md
+artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-916/.dev/reflect/pre-tiersScope-20261201065454/adversarial/adversarial
+status: partial
+unresolved_conflicts: 0
+merged_findings:
+  - {id: M1, grade: blocking, summary: "Task 8's acceptance grep cannot match docs line 50 ('waiting for issue #932'), so an unrewritten line passes"}
+  - {id: M2, grade: medium, summary: "Plan line 21 narrows the spec's src/superclaude/ edit scope; tiers.md:68 and eight cleanup-audit 'Sonnet' lines go stale, and the doc guard checks only 'Haiku'"}
+  - {id: M3, grade: medium, summary: "docs line 39 ('guards remain unchanged') becomes false after Task 3; Task 8 does not point at it"}
+  - {id: M4, grade: medium, summary: "Task 7's parity test drops the spec's '(README excluded)'"}
+  - {id: M5, grade: medium, summary: "Task 7's parity test has no guard against finding zero files"}
+  - {id: M6, grade: medium, summary: "The spec's 'behaviour does not change' holds only in a tier workspace and nothing in Task 8 says so"}
+  - {id: M7, grade: medium, summary: "Task 1's named reads omit the computed model choice for confidence-calibrator (reflect section 11.3); raised in the debate, not by a card"}
+  - {id: M8, grade: note, summary: "Task 1 leaves no record of the spec's re-check of retry.md lines 187 and 189"}
+  - {id: M9, grade: note, summary: "Developer guide line 414 is stale and outside both edit lists"}
+  - {id: M10, grade: note, summary: "Task 1 could adapt the part-1 sweep script instead of writing a new one"}

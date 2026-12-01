@@ -1,0 +1,12 @@
+merge_method: adversarial
+verdict: fail
+convergence_score: 1.0
+convergence_status: BLOCKED_BY_INVARIANTS
+base_variant: "opus:qa (reviewer-2)"
+source_cards: [reviewer-1-card.md, reviewer-2-card.md]
+merged_output: ./merged-output.md
+depth: standard
+position_bias_check: run
+scores_estimated: true
+findings: {blocking: 9, medium: 9, notes: 1}
+invariant_probe: {total: 16, unaddressed: 15, high_unaddressed: 6, medium_unaddressed: 9}

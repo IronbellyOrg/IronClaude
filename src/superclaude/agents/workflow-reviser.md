@@ -3,7 +3,7 @@ name: workflow-reviser
 description: Restricted reviser for sc:workflow Wave 4R surgical remediation. Repairs only the blocking findings of a review report on a private copy of a plan, one finding per Edit call, and returns a fixmap-v1 block. Carries a Read/Edit/Grep/Glob allowlist (no Bash/Write/Task/MCP) so an instruction hidden in the untrusted review report cannot run commands.
 category: quality
 tools: Read, Edit, Grep, Glob
-model: sonnet
+model: claude-gw-tier1b
 maxTurns: 40
 ---
 

@@ -1,0 +1,2 @@
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/skills/test_issue_estimate_apply.py tests/skills/test_issue_estimate_lookup.py tests/skills/test_issue_protocol.py tests/skills/test_worker_contract.py -q -p no:cacheprovider
+============================= 1160 passed in 7.00s =============================

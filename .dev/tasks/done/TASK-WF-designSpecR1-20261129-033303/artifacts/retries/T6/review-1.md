@@ -1,0 +1,4 @@
+b00d066d8f8bcc00f0a7b90dd2bd47190aec5471 tree=2ea17fb3ed601437357a6861a35feb86f09b44b2
+AC marks: T6.AC1 met (test_build_dataset.py:54,66); T6.AC2 met (build_dataset.py:40, test:111,119); T6.AC3 met (test:133); T6.AC4 met (build_dataset.py:162)
+F1.1 sev=blocking trigger=B4 ac=scope at=.dev/estimation/tools/build_dataset.py:125 anchor="The manifest lists the policy SHA-256, the gap rule and every idle threshold copied from the policy, the source file hashes" chk=n,n,n,y family=manifest-source-hashes fix=add a hash of every issue-summary.md that records.build reads to source_hashes so the snapshot identifier covers them covers="the source file hashes" first=A1 origin=new: summary files are read (build_dataset.py:110,133) and their hashes enter records but not source_hashes, so editing one changes dataset.jsonl without changing the manifest hashes or the snapshot id
+F1.1 resolved

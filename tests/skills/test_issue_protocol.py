@@ -224,10 +224,12 @@ def test_reference_slug_never_leaves_the_issues_directory(description):
 
 
 def test_all_five_refs_exist():
+    """The name stays; the skill now has six refs (estimate.md joined in issue 721)."""
     assert sorted(p.name for p in REFS.glob("*.md")) == [
         "chains.md",
         "claim.md",
         "create.md",
+        "estimate.md",
         "labels.md",
         "tiers.md",
     ]
@@ -247,7 +249,7 @@ def test_st5_orca_script_is_named_in_the_files_table_and_exists():
     rows = [ln for ln in _text(SKILL).splitlines() if ln.startswith("| `scripts/")]
     assert any(ln.startswith("| `scripts/orca_worktree.py` |") for ln in rows)
     assert (SKILL_DIR / "scripts/orca_worktree.py").is_file()
-    assert len(list(REFS.glob("*.md"))) == 5
+    assert len(list(REFS.glob("*.md"))) == 6
 
 
 def test_st6_preflight_is_in_wave_0_and_worktree_is_wave_7_after_the_posts():
@@ -291,13 +293,14 @@ def test_st5_launch_prompt_template_is_in_the_files_table_and_exists():
     rows = [ln for ln in _text(SKILL).splitlines() if ln.startswith("| `templates/")]
     assert any(ln.startswith("| `templates/launch-prompt.md` |") for ln in rows)
     assert LAUNCH_TEMPLATE.is_file()
-    assert len(list(REFS.glob("*.md"))) == 5
+    assert len(list(REFS.glob("*.md"))) == 6
 
 
 LAUNCH_BLOCKS = [
     "common",
     "worktree",
     "full",
+    "round",
     "submit",
     "research",
     "spec",

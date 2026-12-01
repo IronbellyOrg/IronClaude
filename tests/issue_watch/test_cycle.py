@@ -3150,13 +3150,13 @@ _DAY = timedelta(hours=24)
 @pytest.mark.parametrize(
     "times",
     [
-        [CYCLE_NOW - _HOUR] * 6,
-        [CYCLE_NOW - _HOUR] * 5 + [CYCLE_NOW - _DAY + timedelta(seconds=1)],
-        [CYCLE_NOW] * 6,
+        [CYCLE_NOW - _HOUR] * 50,
+        [CYCLE_NOW - _HOUR] * 49 + [CYCLE_NOW - _DAY + timedelta(seconds=1)],
+        [CYCLE_NOW] * 50,
     ],
-    ids=["six_in_the_last_day", "oldest_one_second_inside_the_window", "six_now"],
+    ids=["fifty_in_the_last_day", "oldest_one_second_inside_the_window", "fifty_now"],
 )
-def test_six_launches_in_the_rolling_day_skip_day_cap__fr024(
+def test_fifty_launches_in_the_rolling_day_skip_day_cap__fr024(
     tmp_path, tmp_state, gh_world, times
 ):
     world = gh_world()
@@ -3173,14 +3173,25 @@ def test_six_launches_in_the_rolling_day_skip_day_cap__fr024(
     assert _the_cycle_line(lines)["gh_calls"] == 2
 
 
+def test_forty_nine_launches_in_the_rolling_day_still_allow_one_more__fr024(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9)
+    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 49)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert (res.exit_code, res.launched_issue) == (0, 9)  # 49 inside the window
+    assert len(deps.launcher.calls) == 1
+
+
 def test_the_day_cap_window_is_half_open_at_24_hours__fr024(
     tmp_path, tmp_state, gh_world
 ):
     world = gh_world()
     world.issue(9)
-    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 5 + [CYCLE_NOW - _DAY])
+    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 49 + [CYCLE_NOW - _DAY])
     res, deps = _run(tmp_path, tmp_state, world)
-    assert (res.exit_code, res.launched_issue) == (0, 9)  # 5 inside the window
+    assert (res.exit_code, res.launched_issue) == (0, 9)  # 49 inside the window
     assert len(deps.launcher.calls) == 1
 
 
@@ -3189,7 +3200,7 @@ def test_the_consumed_log_counts_toward_the_day_cap__fr024(
 ):
     world = gh_world()
     world.issue(9)
-    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 5)
+    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 49)
     _seed_doc(tmp_state, consumed_log=(CYCLE_NOW - 2 * _HOUR,))
     res, deps = _run(tmp_path, tmp_state, world)
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "day_cap")]
@@ -4392,32 +4403,35 @@ def test_a_dry_run_shadow_rotates_and_simulates_the_day_cap__fr019_fr024(
     tmp_path, tmp_state, gh_world
 ):
     world = gh_world()
-    world.issues_from(range(1, 8))
+    world.issues_from(range(1, 52))
     store_file = tmp_state.state_dir / "dispatch.json"
     before = store_file.read_bytes()
     t0 = CYCLE_NOW
     would = []
-    for _ in range(7):
+    for _ in range(51):
         res, deps = _run(tmp_path, tmp_state, world, dry_run=True)
         would.append(res.would_launch)
         assert deps.launcher.calls == []
         world.clock.advance(60)
-    assert would == [1, 2, 3, 4, 5, 6, None]  # the 7th is the day cap
+    assert would == [*range(1, 51), None]  # the 51st is the day cap
     assert store_file.read_bytes() == before
     lines = _lines_of(tmp_state, res)
-    assert _decisions(lines) == [(n, "day_cap") for n in (7, 1, 2, 3, 4, 5, 6)]
+    # The 10-candidate budget: the capped cycle examines the issue not yet considered
+    # (51), then the least recently considered ones (1 to 9), all skipped on the cap.
+    assert _decisions(lines) == [(n, "day_cap") for n in (51, *range(1, 10))]
     shadow = json.loads((tmp_state.state_dir / "dry-run.json").read_text("utf-8"))
     assert shadow["shadow_launches"] == [
-        format_utc(t0 + timedelta(seconds=60 * k)) for k in range(6)
+        format_utc(t0 + timedelta(seconds=60 * k)) for k in range(50)
     ]
 
     # The oldest shadow launch leaves the half-open window at exactly 24 hours.
-    world.clock.advance(24 * 3600 - 7 * 60 - 1)
+    world.clock.advance(24 * 3600 - 51 * 60 - 1)
     capped, _ = _run(tmp_path, tmp_state, world, dry_run=True)
     assert capped.would_launch is None
     world.clock.advance(1)
     freed, _ = _run(tmp_path, tmp_state, world, dry_run=True)
-    assert freed.would_launch == 1
+    # The capped cycle above examined 10 to 19, so the next cycle starts at 20.
+    assert freed.would_launch == 20
     assert _lines_of(tmp_state, freed)
 
 
@@ -4515,7 +4529,7 @@ def test_a_failed_entry_is_retried_after_the_backoff_and_the_third_failure_aband
 # ``check_line_kinds`` (DF-41) via ``_lines_of``.
 # ==============================================================================
 
-_HALF_HOUR = 30 * 60
+_QUARTER_HOUR = 15 * 60
 
 
 def _numbered_launches(call_number: int) -> cycle.launch.LaunchOutcome:
@@ -4623,10 +4637,10 @@ def test_fifty_cycles(tmp_path, tmp_state, gh_world):
     assert sorted(n for n, e in entries.items() if e.launches == 1) == sorted(numbers)
     # The world really exercised the paths that could launch twice.
     assert {"launched", "unknown", "abandoned", "claimed"} <= seen_states
-    # FR-024: no rolling 24 h window holds more than 6 launches.
+    # FR-024: no rolling 24 h window holds more than 50 launches.
     for start in launch_times:
         inside = [t for t in launch_times if start <= t < start + timedelta(hours=24)]
-        assert len(inside) <= 6
+        assert len(inside) <= 50
     assert world.clock.now() - CYCLE_NOW > timedelta(hours=24)
 
 
@@ -4635,13 +4649,13 @@ def test_fifty_cycles(tmp_path, tmp_state, gh_world):
 # ==============================================================================
 
 
-@pytest.mark.parametrize("count", [1, 2, 6, 7, 50, 99])
+@pytest.mark.parametrize("count", [1, 2, 49, 50, 51, 99])
 def test_acceptance_property(tmp_path, tmp_state, gh_world, count):
-    """AC-10, FR-016, FR-024: one launch per cycle and six per rolling day."""
+    """AC-10, FR-016, FR-024: one launch per cycle and fifty per rolling day."""
     world = gh_world()
     world.issues_from(range(1, count + 1))
     launcher = FakeLauncher(_numbered_launches)
-    capped = min(count, 6)
+    capped = min(count, 50)
 
     def one_cycle():
         before = len(launcher.calls)
@@ -4655,12 +4669,13 @@ def test_acceptance_property(tmp_path, tmp_state, gh_world, count):
                 launcher.calls[-1][2]
                 == f"/sc:issue --claim {res.launched_issue} --pipeline none --stage research"
             )
-        world.clock.advance(_HALF_HOUR)
+        world.clock.advance(_QUARTER_HOUR)
         return res, lines
 
-    # 48 cycles, one every 30 minutes: the first launch is 23.5 h old at the end.
+    # 96 cycles, one every 15 minutes: more than 50 launch opportunities fit in the
+    # day, and the first launch is 23.75 h old at the end.
     day_capped: set[int] = set()
-    for k in range(48):
+    for k in range(96):
         res, lines = one_cycle()
         assert res.launched_issue == (k + 1 if k < capped else None)
         day_capped |= {n for n, why in _decisions(lines) if why == "day_cap"}
@@ -4670,14 +4685,15 @@ def test_acceptance_property(tmp_path, tmp_state, gh_world, count):
     assert day_capped == set(range(capped + 1, count + 1))
 
     # Exactly 24 h after the first launch the oldest leaves the window, and each
-    # later cycle frees one more slot: one more issue launches per cycle. The cap
-    # is 6 per rolling 24 h, so the second day launches min(N - 6, 6) of the rest
-    # and the others wait (for N > 12 the rest needs further days).
-    second_day = min(count - capped, 6)
-    for k in range(48):
-        res, _ = one_cycle()
-        assert (res.launched_issue is not None) == (k < second_day)
-        assert len(launcher.calls) == capped + min(k + 1, second_day)
+    # later cycle frees one more slot. The cap is 50 per rolling 24 h, so the second
+    # day launches min(N - 50, 50) of the rest and the others wait (for N > 100 the
+    # rest needs further days). A cycle examines at most 10 candidates, least
+    # recently considered first, and the 50 already dispatched ones take part in that
+    # rotation, so a freed slot may be used a few cycles late: assert the day's total,
+    # not the cycle of each launch.
+    second_day = min(count - capped, 50)
+    for _ in range(96):
+        one_cycle()
     numbers = _prompt_numbers(launcher)
     assert len(numbers) == capped + second_day
     assert len(set(numbers)) == len(numbers)  # each issue at most once
@@ -4686,7 +4702,7 @@ def test_acceptance_property(tmp_path, tmp_state, gh_world, count):
     entries = tmp_state.load().entries
     assert sorted(entries) == sorted(numbers)
     assert {e.launches for e in entries.values()} == {1}
-    if count <= 12:
+    if count <= 100:
         assert sorted(numbers) == list(range(1, count + 1))  # all N launched
 
 
@@ -5548,13 +5564,13 @@ def test_the_rearm_leaves_the_day_cap_count_unchanged__b3(
 ):
     world = _world(gh_world)
     _claimed_run(tmp_state)
-    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 4)
-    assert record.day_cap_count(tmp_state.load(), CYCLE_NOW) == 5
+    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 48)
+    assert record.day_cap_count(tmp_state.load(), CYCLE_NOW) == 49
     res, _ = _run(tmp_path, tmp_state, world)
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
     doc = tmp_state.load()
     assert _PENDING_AT in doc.consumed_log  # the first run still counts, once
-    assert record.day_cap_count(doc, CYCLE_NOW) == 6  # 5 before plus the new launch
+    assert record.day_cap_count(doc, CYCLE_NOW) == 50  # 49 before plus the new launch
 
 
 def test_a_full_day_cap_ends_day_cap_and_the_rearm_is_undone__b3(
@@ -5562,14 +5578,14 @@ def test_a_full_day_cap_ends_day_cap_and_the_rearm_is_undone__b3(
 ):
     world = _world(gh_world)
     seeded = _claimed_run(tmp_state)
-    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 5)
+    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 49)
     before = tmp_state.load()
-    assert record.day_cap_count(before, CYCLE_NOW) == 6
+    assert record.day_cap_count(before, CYCLE_NOW) == 50
     res, deps = _run(tmp_path, tmp_state, world)
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "day_cap")]
     assert deps.launcher.calls == []
     after = _untouched(tmp_state, seeded, before)
-    assert record.day_cap_count(after, CYCLE_NOW) == 6
+    assert record.day_cap_count(after, CYCLE_NOW) == 50
 
 
 # -- the source check ---------------------------------------------------------

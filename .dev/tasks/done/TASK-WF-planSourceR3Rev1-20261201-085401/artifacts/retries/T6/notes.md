@@ -1,0 +1,3 @@
+5a86c5d7392e97b729c8e3bc7c058d1b08d4509f
+A1 r1-1 F1.1 note docs/reference/complexity-evaluator-evaluation.md:106 ac=scope chk=amiss:n,false:n,harm:n,constraint:n The sentence "The reference bands were written by one agent and nobody else has checked them." now sits directly before "The blind re-scores were done"; the re-scores did not check the labels (holdout-rescore.md:189), so it stays defensible, but a reader could take it as contradicted.
+A1 r1-1 F1.2 note docs/reference/complexity-evaluator-evaluation.md:5 ac=scope chk=amiss:n,false:n,harm:n,constraint:n Status line "No live Jev call and no paid model run was made to write it" is about writing this evaluation, not the re-scores; outside the re-score search (lines 87 and 162 say the same).

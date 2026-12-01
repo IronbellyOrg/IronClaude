@@ -1,0 +1,4 @@
+$ grep -n "index.lock" docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md | cut -c1-12
+713:   - **L
+hits: 1
+old sentence still present: 0

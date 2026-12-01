@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpecR1-20261129-030501
+plan_path: ./TASK-WF-designSpecR1-20261129-030501.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261128-211731-claim-estimate-evidence/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-030501/artifacts/re-review-3.md
+unresolved:
+  - "Re-review scope: changed lines plus the prior blocker (M-1) and M-2; the verdict is PASS with notes (0 Blocking, 1 Medium, 1 Note). The full review of this plan family is the reflect run `.dev/reflect/pre-TASK-WF-designSpecR1-20261129-002528-20261129002947/REPORT.md`; the three re-review cards of the repair loop are `.dev/tasks/archive/TASK-WF-designSpecR1-20261129-013127/artifacts/re-review-1.md`, `.dev/tasks/archive/TASK-WF-designSpecR1-20261129-013127/artifacts/re-review-2.md` and `./artifacts/re-review-3.md`."
+  - "Fix cycles: 3, one more than the usual cap of 2. The third was approved by Clay (standing rule: a question about running the review loop never stops the run) to repair M-1, a Blocking (Safety) finding about per-claim rows of non-public repositories in a committed file of a public repository. The final review is therefore review 4 of 4, an owner-approved extra review."
+  - "Open Medium findings, not blockers, repair when convenient: P-1 (the router of Task 2 refuses per-record writes outside the two pending folders, but Task 11 writes `local/evidence/registry-per-claim-local.md`; fix: let the router allow per-record writes anywhere under `local/` and in the named per-claim evidence file), N-4 (Task 1's acceptance says the next build makes a new snapshot, which only Task 6 can show), N-5 (the gh-call test has no failing control case), and the Medium findings C-001, C-010, C-011 and C-012 of the second reflect run, left alone by design. Notes: M-3, M-4, P-2."
+  - "Phases P1 to P3 are deferred by design (FR-66: nothing under src/ before Clay approves the proposal). A second /sc:workflow run on source.md plans them after approval."
+  - "Open owner decisions O-1 to O-21 and the added ones stay with Clay; the plan stores none of them."
+  - "SUPERSEDED by TASK-WF-designSpecR1-20261129-032432: do not run /sc:implement on this package."
+supersedes: TASK-WF-designSpecR1-20261129-013127
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 1, "note": 2}
+fix_cycles: 3
+superseded_by: TASK-WF-designSpecR1-20261129-032432
