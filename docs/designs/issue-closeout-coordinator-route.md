@@ -58,7 +58,7 @@ Other closeout outcomes: `complete` with a closed issue goes to D4; `partial` (a
 
 The coordinator may run `/sc:worktrees` with `--apply` only after the person's explicit yes to a question naming the worktree.
 
-1. After a closeout whose issue item is `closed_now` or `already_closed`, the coordinator checks that the Lessons comment (or "no reusable lesson") exists and tells the person if not (F5); it does not ask to delete until it does.
+1. After a closeout whose issue item is `closed_now` or `already_closed`, the coordinator checks that the Lessons comment (or "no reusable lesson") exists and tells the person if not (F5); it does not ask to delete until it does. It also checks that the worktree is not pinned in Orca (the owner pins it when the pull request opens, `HOW-WE-WORK.md:365`; the script keeps a pinned worktree, rule 8). If it is pinned, the coordinator tells the person to unpin it and asks nothing until then: unpinning is the person's step, and the coordinator never unpins and never works around the check.
 2. It runs `/sc:worktrees list` and `/sc:worktrees archive <worktree>` first (neither removes anything) and reports the decision row and whether archive printed `VERIFIED`.
 3. It asks: "Delete worktree `<path>`? This runs `/sc:worktrees retire <worktree> --apply`." Only a yes in chat for that exact worktree allows the command. Any other answer, or none, keeps the worktree.
 4. On yes it runs exactly `/sc:worktrees retire <worktree> --apply`, never `prune`, never any other flag, and prints the script's table. The script's eight safety checks still decide; a "keep" from the script wins over the yes.
@@ -73,7 +73,7 @@ In the Issue pipeline duties of `src/superclaude/core/WORKER-CONTRACT.md`, after
 - notice: a finished agent with a green pull request is reported to the person; the person merges and types `/sc:closeout`;
 - at each wake, for an issue with a `result.md` pull request number and no "merge asked" mark, run `branch-landed.sh` once and act on the token as D1 says; ask before running `/sc:closeout`, under the issue's grant row;
 - a not-done result goes to the issue's worktree agent through `remaining.md`, `/sc:workflow`, then `/sc:implement` with no separate plan approval (the owner's ruling, scoped as D3 states), only when the worktree exists and the idle probe passes; it starts no Task and no worker and does not reuse `continue.md`;
-- cleanup runs `list` and `archive`, asks the person about the named worktree, and only after a yes runs `/sc:worktrees retire <worktree> --apply`;
+- cleanup first checks the lessons comment and that the worktree is unpinned (the person unpins; the coordinator never does), then runs `list` and `archive`, asks the person about the named worktree, and only after a yes runs `/sc:worktrees retire <worktree> --apply`;
 - the coordinator never merges, pushes, moves a Status or removes anything without those steps.
 
 Add the same limits to the **Never** bullet (line 327): start closeout or cleanup without the person's yes; send a not-done instruction with issue text in it. Keep the never-as-worker list (line 23) unchanged: both commands stay on it. Edit `HOW-WE-WORK.md:365` to say the coordinator may ask the person to run or confirm these steps; copy that file byte for byte to `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md` as `CLAUDE.md` requires, and refresh the level-table copy if the edit touches it.
