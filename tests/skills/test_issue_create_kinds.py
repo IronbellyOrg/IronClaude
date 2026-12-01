@@ -275,17 +275,16 @@ def decide(
 # --- the related comment -------------------------------------------------------------
 
 
-def source_line(slug: str, description: str) -> str:
-    digest = hashlib.sha256(description.encode("utf-8")).hexdigest()[:8]
-    return f"Source: /sc:issue --create {slug} {digest}"
+def source_line(description: str) -> str:
+    """The source line holds a digest only: no slug and no word of the description."""
+    digest = hashlib.sha256(description.encode("utf-8")).hexdigest()[:16]
+    return f"Source: /sc:issue --create {digest}"
 
 
-def build_comment(slug: str, description: str, kind: str = "overlaps with") -> str:
+def build_comment(description: str, kind: str = "overlaps with") -> str:
     text = _text(COMMENT_TEMPLATE)
     text = text.replace("<duplicates | overlaps with>", kind)
-    return text.replace(
-        "Source: /sc:issue --create <slug> <8 hex>", source_line(slug, description)
-    )
+    return text.replace("Source: /sc:issue --create <16 hex>", source_line(description))
 
 
 def comment_action(existing: list[dict], source: str):
@@ -330,7 +329,9 @@ KIND_RULES = {
         "A ruling missing its required quotes drops to Related when it has a shared-area quote, else to None.",
     ],
     "Comment": [
-        "the slug and the first 8 hex characters of the sha256 of the text of `<D>/description.md`",
+        "the first 16 hex characters of the sha256 of the text of `<D>/description.md` and nothing else: no slug and no word of the description",
+        "scripts/comment_scan.py",
+        "STOP `E-COMMENT-SECRET`",
         COMMENT_MARKER,
         "taking its details from the drafted `<D>/issue-body.md` and never from the raw `<D>/description.md`",
         "apply the Secrets rule of Wave 4 to it",
@@ -517,15 +518,19 @@ def _evidence_problems() -> list[str]:
 
 def _comment_problems() -> list[str]:
     problems = []
-    text = build_comment("protect-master", "the description")
-    source = source_line("protect-master", "the description")
+    text = build_comment("the description")
+    source = source_line("the description")
     if not text.rstrip().endswith(COMMENT_MARKER) or source not in text:
         problems.append("the comment ends with the marker and carries the source line")
+    secret = "password hunter2 fails"
+    leaked = [w for w in ("hunter2", "fails") if w in build_comment(secret)]
+    if leaked or "<slug>" in text or "<8 hex>" in text:
+        problems.append("the source line carries no word of the description")
     if comment_action([{"id": 5, "body": text}], source) != ("PATCH", 5):
         problems.append("a re-run edits the earlier comment")
     if comment_action([], source) != ("POST", None):
         problems.append("a first run posts the comment")
-    other = build_comment("protect-master", "another description")
+    other = build_comment("another description")
     if comment_action([{"id": 5, "body": other}], source) != ("POST", None):
         problems.append("a comment of another description is not edited")
     return problems
@@ -718,7 +723,7 @@ def _synthetic_strings() -> dict[str, str]:
             ],
             unjudged=[44],
         ),
-        "related comment": build_comment("protect-master", _description()),
+        "related comment": build_comment(_description()),
     }
     for name, out in {
         "duplicate outcome": decide([DUP], False),

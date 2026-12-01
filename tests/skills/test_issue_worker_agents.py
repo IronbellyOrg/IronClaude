@@ -714,6 +714,26 @@ _UNTRUSTED_RULE = (
 )
 
 
+_NO_ISSUE_READING_RULE = (
+    "- **No issue reading in create mode.** In create mode you never read an issue "
+    "yourself: no `gh issue view <N> --repo <R>`, no `gh issue list --repo <R>` and "
+    "no `gh api repos/<R>/issues/<M>` call. The lookup scripts fetch the candidates, "
+    "and only the judging agents of Wave 1b, which have no Bash tool, read their text."
+)
+
+
+@pytest.mark.parametrize("name", sorted(WORKERS))
+def test_worker_never_reads_an_issue_itself_in_create_mode(name, tmp_path):
+    rules = section_lines(_agent_text(name).splitlines(), "## Rules")
+    assert rules.count(_NO_ISSUE_READING_RULE) == 1
+    copy = tmp_path / f"{name}.md"
+    copy.write_text(
+        _agent_text(name).replace(_NO_ISSUE_READING_RULE + "\n", ""), encoding="utf-8"
+    )
+    cut = section_lines(copy.read_text(encoding="utf-8").splitlines(), "## Rules")
+    assert cut.count(_NO_ISSUE_READING_RULE) == 0
+
+
 def untrusted_rule_problems(text: str) -> list[str]:
     """The Rules section must carry the fetched-text rule exactly once."""
     rules = section_lines(text.splitlines(), "## Rules")

@@ -8,6 +8,6 @@ What this issue already covers:
 
 <one or two sentences>
 
-Source: /sc:issue --create <slug> <8 hex>
+Source: /sc:issue --create <16 hex>
 
 <!-- sc:issue:create-related -->

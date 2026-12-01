@@ -250,3 +250,21 @@ def test_the_docs_name_each_judge_with_its_model_and_depth():
 def test_the_workers_no_longer_have_a_judgement_job():
     for name in sorted(WORKERS):
         assert "Related-issue judgement" not in _text(name)
+
+
+def test_every_judge_spawn_is_wrapped_by_the_checkout_guard():
+    """Write cannot be limited to a path, so a detective check wraps each judge run."""
+    create = (SKILL_DIR / "refs/create.md").read_text(encoding="utf-8")
+    skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    assert 'scripts/judge_guard.py" snapshot --out <D>/judge-before.json' in create
+    assert (
+        'scripts/judge_guard.py" check --before <D>/judge-before.json '
+        "--allowed <D>/related-issues.md"
+    ) in create
+    assert "STOP `E-JUDGE-WROTE-ELSEWHERE`" in create
+    assert "`E-JUDGE-WROTE-ELSEWHERE`" in skill and "scripts/judge_guard.py" in skill
+    assert (SKILL_DIR / "scripts/judge_guard.py").is_file()
+    for name in JUDGES:
+        text = _text(name)
+        assert "takes a snapshot of the checkout before you run" in text
+        assert "discards your output and stops" in text
