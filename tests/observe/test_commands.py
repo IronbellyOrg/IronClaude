@@ -553,10 +553,10 @@ def test_ctrl_c_during_a_read_quits_quietly_and_cleans_up(fake_clock, tmp_path):
 
 def test_the_screen_follows_the_terminal_size_on_every_redraw(fake_clock, tmp_path):
     sizes = iter([(160, 40), (116, 30), (80, 24)] + [(80, 24)] * 100)
-    collector = Collector(FixtureSource("base"), fake_clock, interval=0.005)
-    keys = ScriptedKeys(
-        [text_key("j"), text_key("j")], gate=lambda: collector.latest().cycle >= 1
-    )
+    source = Collector(FixtureSource("base"), fake_clock)
+    collector = FakeCollector([source.run_once()])
+    # Draw the initial frame before either key, independent of collector scheduling.
+    keys = ScriptedKeys([None, text_key("j"), text_key("j")])
     screen = FakeScreen()
     run_loop(
         collector,
