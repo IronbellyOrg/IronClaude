@@ -225,7 +225,7 @@ from pathlib import Path
 
 from superclaude.cli.issue_watch import audit, cycle
 
-MAX_LINES = 20000  # at most this many lines are read from each cron-log file
+MAX_LINES = 20000  # at most this many lines (plus one character) are read from each cron-log file
 
 
 def text_lines(path):
@@ -233,7 +233,7 @@ def text_lines(path):
     try:
         with open(path, encoding="utf-8", errors="replace") as handle:
             lines = [t.rstrip("\n") for t in islice(handle, MAX_LINES)]
-            return lines, handle.readline() != ""
+            return lines, handle.read(1) != ""  # one more character, not another line
     except FileNotFoundError:
         return None, False
 
@@ -611,6 +611,7 @@ out=$(superclaude issue-watch status) || echo "issue watcher needs attention: $o
 
   ```bash
   for f in ~/.config/superclaude/issue-watch.d/*.json; do
+    [ -e "$f" ] || continue  # no file matches: the pattern stays literal, so check nothing
     superclaude issue-watch status --config "$f" > /dev/null || echo "issue watcher needs attention: $f"
   done
   ```
