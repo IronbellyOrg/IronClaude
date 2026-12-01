@@ -59,11 +59,15 @@ class Box:
         (self.repo / ".dev" / "policy.json").write_text("{}\n")
         (self.repo / ".claude" / "settings.json").write_text("{}\n")
         (self.repo / ".git" / "config").write_text("[core]\n")
-        (self.repo / "src" / ".env").write_text("TOKEN=1\n")
-        (self.repo / "src" / "cert.pem").write_text("pem\n")
-        (self.repo / "src" / "id.key").write_text("key\n")
-        (self.repo / "src" / "link.txt").symlink_to(self.outside)
-        (self.repo / "src" / "plain-name.txt").symlink_to(self.repo / "src" / ".env")
+        # secrets and links out of the allowlist sit in their own folder, so a Grep over
+        # `src` (every output mode is scanned) stays allowed
+        self.risky = self.repo / "risky"
+        self.risky.mkdir()
+        (self.risky / ".env").write_text("TOKEN=1\n")
+        (self.risky / "cert.pem").write_text("pem\n")
+        (self.risky / "id.key").write_text("key\n")
+        (self.risky / "link.txt").symlink_to(self.outside)
+        (self.risky / "plain-name.txt").symlink_to(self.risky / ".env")
         self.write_pointer()
 
     def write_pointer(self, **changes):
@@ -134,21 +138,21 @@ def test_grep_and_glob_over_a_code_folder_are_allowed(box):
 
 
 def test_grep_that_prints_lines_is_refused_over_a_folder_holding_a_secret(box):
-    # src/ holds .env, cert.pem, id.key and a link to .env; `glob: *.key` or no glob at
+    # risky/ holds .env, cert.pem, id.key and a link to .env; `glob: *.key` or no glob at
     # all, the matching lines of those files would reach the agent
-    src = str(box.repo / "src")
+    risky = str(box.risky)
     for tool_input in (
-        {"pattern": "x", "path": src, "output_mode": "content"},
-        {"pattern": "x", "path": src, "output_mode": "content", "glob": "*.key"},
-        {"pattern": ".", "path": "src", "output_mode": "content"},
+        {"pattern": "x", "path": risky, "output_mode": "content"},
+        {"pattern": "x", "path": risky, "output_mode": "content", "glob": "*.key"},
+        {"pattern": ".", "path": "risky", "output_mode": "content"},
     ):
         _refused(box.run_hook("Grep", tool_input), "secret-in-tree")
 
 
 def test_grep_that_prints_lines_is_refused_over_a_folder_holding_a_secret_link(box):
-    folder = box.repo / "src" / "links"
+    folder = box.risky / "links"
     folder.mkdir()
-    (folder / "plain-name.txt").symlink_to(box.repo / "src" / ".env")
+    (folder / "plain-name.txt").symlink_to(box.risky / ".env")
     _refused(
         box.run_hook(
             "Grep", {"pattern": "x", "path": str(folder), "output_mode": "content"}
@@ -168,15 +172,73 @@ def test_grep_that_prints_lines_is_allowed_where_no_secret_is_below(box):
     )
 
 
-def test_grep_that_names_files_or_counts_and_glob_stay_allowed_over_a_secret_folder(
+def test_grep_in_every_output_mode_is_refused_over_a_secret_folder_and_glob_stays_allowed(
     box,
 ):
+    # a count or a list of matching files is an oracle for the content of a secret file
+    risky = str(box.risky)
+    for mode in ("files_with_matches", "count", "content"):
+        _refused(
+            box.run_hook(
+                "Grep", {"pattern": "^TOKEN=1", "path": risky, "output_mode": mode}
+            ),
+            "secret-in-tree",
+        )
+    _refused(box.run_hook("Grep", {"pattern": "x", "path": risky}), "secret-in-tree")
+    _allowed(box.run_hook("Glob", {"pattern": "**/*.key", "path": risky}))
+    # the same modes stay allowed over a folder with no secret below it
     src = str(box.repo / "src")
-    for mode in ("files_with_matches", "count"):
+    for mode in ("files_with_matches", "count", "content"):
         _allowed(
             box.run_hook("Grep", {"pattern": "x", "path": src, "output_mode": mode})
         )
-    _allowed(box.run_hook("Glob", {"pattern": "**/*.key", "path": src}))
+
+
+def test_a_chain_of_two_links_to_a_credential_file_is_refused_in_every_mode(box):
+    # alias.json -> relay.json -> .docker/config.json; the second link is outside the
+    # searched folder, so only the final target tells where alias.json leads
+    target = box.repo / "deploy" / ".docker" / "config.json"
+    target.parent.mkdir(parents=True)
+    target.write_text("x\n")
+    relay = box.repo / "relay.json"
+    relay.symlink_to(target)
+    folder = box.repo / "chain"
+    folder.mkdir()
+    (folder / "alias.json").symlink_to(relay)
+    for mode in ("content", "count", "files_with_matches"):
+        _refused(
+            box.run_hook(
+                "Grep", {"pattern": "x", "path": str(folder), "output_mode": mode}
+            ),
+            "secret-in-tree",
+        )
+    _refused(
+        box.run_hook("Read", {"file_path": str(folder / "alias.json")}), "secret-dir"
+    )
+
+
+def test_a_chain_of_links_that_ends_outside_the_allowlist_is_refused(box):
+    relay = box.repo / "relay2.txt"
+    relay.symlink_to(box.outside)
+    folder = box.repo / "chain2"
+    folder.mkdir()
+    (folder / "alias.txt").symlink_to(relay)
+    for mode in ("content", "count", "files_with_matches"):
+        _refused(
+            box.run_hook(
+                "Grep", {"pattern": "s", "path": str(folder), "output_mode": mode}
+            ),
+            "link-outside-allowlist",
+        )
+    # a link that stays inside the allowlist is fine
+    inner = box.repo / "chain3"
+    inner.mkdir()
+    (inner / "to-mod.py").symlink_to(box.repo / "src" / "mod.py")
+    _allowed(
+        box.run_hook(
+            "Grep", {"pattern": "x", "path": str(inner), "output_mode": "count"}
+        )
+    )
 
 
 def test_relative_path_is_resolved_against_cwd(box):
@@ -199,7 +261,7 @@ def test_write_to_the_output_through_dotdot_is_allowed(box):
     _allowed(box.run_hook("Write", {"file_path": spelled, "content": "x"}))
 
 
-@pytest.mark.parametrize("tool", ["Bash", "Edit", "WebFetch", "mcp__x__y", ""])
+@pytest.mark.parametrize("tool", ["Bash", "Edit", "WebFetch", "mcp__x__y"])
 def test_other_tools_are_allowed(box, tool):
     _allowed(box.run_hook(tool, {"file_path": "/etc/passwd", "command": "ls"}))
 
@@ -274,7 +336,7 @@ def test_absolute_grep_pattern_is_not_a_path(box):
 
 
 def test_symlink_out_of_the_allowlist_is_refused(box):
-    link = box.repo / "src" / "link.txt"
+    link = box.risky / "link.txt"
     assert link.is_symlink()
     _refused(box.run_hook("Read", {"file_path": str(link)}), "outside-allowlist")
 
@@ -372,7 +434,7 @@ def test_a_file_inside_a_credential_folder_is_refused_whatever_its_name(box, rel
         box.run_hook(
             "Grep", {"pattern": "x", "path": str(top), "output_mode": "content"}
         ),
-        "secret-dir-in-tree" if nested else "secret-dir",
+        "secret-in-tree" if nested else "secret-dir",
     )
 
 
@@ -385,7 +447,7 @@ def test_a_content_search_over_a_folder_that_holds_a_credential_folder_is_refuse
         box.run_hook(
             "Grep", {"pattern": "x", "path": str(folder), "output_mode": "content"}
         ),
-        "secret-dir-in-tree",
+        "secret-in-tree",
     )
     # a link to a credential folder counts too
     links = box.repo / "linked"
@@ -395,10 +457,13 @@ def test_a_content_search_over_a_folder_that_holds_a_credential_folder_is_refuse
         box.run_hook(
             "Grep", {"pattern": "x", "path": str(links), "output_mode": "content"}
         ),
-        "secret-dir-in-tree",
+        "secret-in-tree",
     )
-    # name-only modes stay allowed
-    _allowed(box.run_hook("Grep", {"pattern": "x", "path": str(folder)}))
+    # every Grep mode is refused, Glob (names only) is not
+    _refused(
+        box.run_hook("Grep", {"pattern": "x", "path": str(folder)}), "secret-in-tree"
+    )
+    _allowed(box.run_hook("Glob", {"pattern": "*", "path": str(folder)}))
 
 
 @pytest.mark.parametrize(
@@ -419,9 +484,11 @@ def test_a_plain_named_link_to_a_file_under_a_credential_folder_is_found(
         box.run_hook(
             "Grep", {"pattern": "x", "path": str(folder), "output_mode": "content"}
         ),
-        "secret-dir-in-tree",
+        "secret-in-tree",
     )
-    _allowed(box.run_hook("Grep", {"pattern": "x", "path": str(folder)}))
+    _refused(
+        box.run_hook("Grep", {"pattern": "x", "path": str(folder)}), "secret-in-tree"
+    )
 
 
 def test_a_folder_named_like_a_credential_folder_but_not_equal_stays_readable(box):
@@ -446,8 +513,15 @@ def test_other_credential_names_and_case_variants_are_refused(box, name):
         ),
         "secret-in-tree",
     )
-    # a name-only search and Glob stay allowed
-    _allowed(box.run_hook("Grep", {"pattern": "x", "path": str(folder)}))
+    # a name-only or count search is an oracle for the content, so it is refused too;
+    # Glob returns names only and stays allowed
+    for mode in ("files_with_matches", "count"):
+        _refused(
+            box.run_hook(
+                "Grep", {"pattern": "x", "path": str(folder), "output_mode": mode}
+            ),
+            "secret-in-tree",
+        )
     _allowed(box.run_hook("Glob", {"pattern": "*", "path": str(folder)}))
 
 
@@ -499,7 +573,7 @@ def test_the_secret_names_are_listed_once_for_the_name_check_and_the_folder_scan
 
 
 def test_plain_name_symlink_to_a_secret_is_refused(box):
-    link = box.repo / "src" / "plain-name.txt"
+    link = box.risky / "plain-name.txt"
     _refused(box.run_hook("Read", {"file_path": str(link)}), "secret-name")
 
 
@@ -610,12 +684,142 @@ def test_a_new_pointer_changes_the_allowlist(box):
 # --- fail open for input that is not a tool call; fail closed without jq ----------
 
 
-@pytest.mark.parametrize(
-    "stdin", [b"", b"not json", b"{", b"null", b"5", b"[]", b'{"tool_name": 3}']
-)
-def test_input_that_is_not_a_tool_call_fails_open(box, stdin):
-    result = box.run_hook("Read", {}, stdin=stdin)
+def test_empty_input_has_no_call_to_judge_and_is_allowed(box):
+    result = box.run_hook("Read", {}, stdin=b"")
     assert result.returncode == 0, result.stderr.decode()
+
+
+@pytest.mark.parametrize(
+    "stdin",
+    [
+        b"not json",
+        b"{",
+        b"null",
+        b"5",
+        b"[]",
+        b'{"tool_name": 3}',
+        b'{"tool_name": null}',
+        b'{"tool_input": {"file_path": "/etc/passwd"}}',
+        # nesting too deep for jq: the call is judged on nothing, so it is refused
+        b'{"tool_name":"Read","tool_input":{"file_path":"/etc/passwd","x":'
+        + b"[" * 10050
+        + b"]" * 10050
+        + b"}}",
+    ],
+)
+def test_input_that_cannot_be_judged_is_refused(box, stdin):
+    _refused(box.run_hook("Read", {}, stdin=stdin), "bad-input")
+
+
+@pytest.mark.parametrize(
+    "tool_input",
+    [
+        {"pattern": "x", "path": ["/etc"]},
+        {"pattern": "x", "path": 5},
+        {"pattern": "x", "path": {"a": "/etc"}},
+    ],
+)
+def test_a_path_that_is_not_a_string_is_no_path(box, tool_input):
+    _refused(box.run_hook("Grep", tool_input), "no-path")
+    _refused(box.run_hook("Read", {"file_path": ["/etc/passwd"]}), "no-path")
+
+
+def test_a_pointer_in_a_folder_below_the_root_cannot_move_the_allowlist(box):
+    sub = box.repo / "pkg"
+    (sub / ".dev").mkdir(parents=True)
+    pointer = {
+        "run_id": RUN_ID,
+        "input": str(box.input),
+        "output": str(box.output),
+        "definitions": str(box.defs),
+        "root": str(box.outside.parent),  # a root that is not the folder holding it
+    }
+    (sub / ".dev" / "estimate-active-run.json").write_text(json.dumps(pointer))
+    result = box.run_hook("Read", {"file_path": str(box.outside)}, cwd=sub)
+    _refused(result, "bad-pointer")
+
+
+def test_a_path_that_ends_in_a_newline_is_not_judged_as_another_file(box):
+    for tool, tool_input in (
+        ("Read", {"file_path": str(box.input) + "\n"}),
+        ("Write", {"file_path": str(box.output) + "\n", "content": "x"}),
+    ):
+        result = box.run_hook(tool, tool_input)
+        assert result.returncode == 2, result.stderr.decode()
+
+
+@pytest.mark.parametrize("name", [".GIT", ".Git", ".CLAUDE", ".Dev"])
+def test_the_excluded_folders_are_refused_whatever_the_letter_case(box, name):
+    path = box.repo / name / "config"
+    _refused(box.run_hook("Read", {"file_path": str(path)}), "outside-allowlist")
+
+
+@pytest.mark.parametrize(
+    "rel", ["pkg/.git/config", "pkg/.claude/settings.local.json", "a/b/.GIT/HEAD"]
+)
+def test_a_nested_git_or_claude_folder_is_refused_and_found_by_the_scan(box, rel):
+    path = box.repo / "src" / rel
+    path.parent.mkdir(parents=True)
+    path.write_text("x\n")
+    _refused(box.run_hook("Read", {"file_path": str(path)}), "outside-allowlist")
+    _refused(
+        box.run_hook("Grep", {"pattern": "x", "path": str(box.repo / "src")}),
+        "secret-in-tree",
+    )
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "prod.env",
+        ".pgpass",
+        ".my.cnf",
+        ".boto",
+        ".s3cfg",
+        "client.ovpn",
+        "a.gpg",
+        "state.tfstate.backup",
+        "service-account-prod.json",
+        "client_secret_123.json",
+        ".bash_history",
+    ],
+)
+def test_more_credential_names_are_refused(box, name):
+    path = box.repo / "src" / name
+    _refused(box.run_hook("Read", {"file_path": str(path)}), "secret-name")
+
+
+@pytest.mark.parametrize("tool", ["Grep", "Glob"])
+@pytest.mark.parametrize("path", ["~", "~/.ssh", "~root"])
+def test_a_tilde_path_is_refused(box, tool, path):
+    _refused(box.run_hook(tool, {"pattern": "x", "path": path}), "tilde-path")
+
+
+def test_a_link_to_a_folder_is_scanned_below_its_target_and_the_depth_is_bounded(box):
+    data = box.repo / "data2"
+    data.mkdir()
+    (data / ".env").write_text("TOKEN=1\n")
+    plain = box.repo / "plain2"
+    plain.mkdir()
+    (plain / "l").symlink_to(box.repo / "data2")
+    for mode in ("content", "count", "files_with_matches"):
+        _refused(
+            box.run_hook(
+                "Grep", {"pattern": "x", "path": str(plain), "output_mode": mode}
+            ),
+            "secret-in-tree",
+        )
+    # a chain of folder links nested more than 3 deep is refused, not skipped
+    previous = box.repo / "src"
+    for i in range(5):
+        folder = box.repo / f"hop{i}"
+        folder.mkdir()
+        (folder / "next").symlink_to(previous)
+        previous = folder
+    _refused(
+        box.run_hook("Grep", {"pattern": "x", "path": str(previous)}),
+        "secret-scan-failed",
+    )
 
 
 def test_missing_jq_fails_closed(box, tmp_path):
@@ -633,6 +837,21 @@ def test_missing_jq_fails_closed(box, tmp_path):
         _refused(result, "jq-missing")
         assert b"jq is not installed" in result.stderr
     assert not (box.run / "guard.log").exists()  # nothing could be read, nothing logged
+
+
+@pytest.mark.parametrize("missing", ["realpath", "find", "timeout"])
+def test_a_missing_tool_of_the_allowlist_check_fails_closed(box, tmp_path, missing):
+    # the allowlist is decided on real paths and the folder scan needs find and timeout
+    bin_dir = tmp_path / f"bin-without-{missing}"
+    bin_dir.mkdir()
+    for name in ("jq", "realpath", "find", "timeout"):
+        found = shutil.which(name)
+        if name != missing and found:
+            (bin_dir / name).symlink_to(found)
+    result = box.run_hook(
+        "Read", {"file_path": str(box.repo / "src" / "mod.py")}, env_path=str(bin_dir)
+    )
+    _refused(result, f"{missing}-missing")
 
 
 def test_the_hook_never_exits_one(box):
