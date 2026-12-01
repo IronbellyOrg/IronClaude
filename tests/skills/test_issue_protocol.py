@@ -2183,10 +2183,18 @@ def test_launch_prompt_allows_only_the_criteria_append_as_a_shell_step():
     assert "The one shell step you may run is the criteria `append`" in common
     assert (
         "`uv run --no-project python <script> append --criteria "
-        ".dev/issues/<N>/criteria.md --to <file>`" in common
+        ".dev/issues/<N>/criteria.md --to '<file>'`" in common
     )
-    assert "a design document under `.dev/` in this worktree" in common
-    assert "run exactly that with the Bash tool" in common
+    # the target path is one of two fixed shapes, quoted, and checked before the run
+    assert (
+        "`.dev/issues/<N>/design-spec.md` or `.dev/brainstorms/<dir>/design-spec.md`"
+        in common
+    )
+    assert "only of letters, digits, `.`, `_` and `-`" in common
+    assert "neither `.` nor `..`" in common
+    assert "never run the command when the path does not match" in common
+    assert "inside single quotes" in common
+    assert "Run exactly that with the Bash tool" in common
     assert "Any other step that is not a slash command is not run" in common
     # no blanket rule that sends every `uv run` step to Bash
     assert "starts with `uv run`" not in common
