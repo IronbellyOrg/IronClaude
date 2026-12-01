@@ -1,0 +1,3 @@
+c8bf0374cfd63cd6e02624947770a19c38244e55
+A1 r1-1 F1.1 note src/superclaude/skills/sc-issue-protocol/SKILL.md:35 ac=scope n,n,n,n the inventory row says claim Wave 5 chains and the plan gate carry and cite the criteria; chains.md and the plan gate get that text in Tasks 6 and 8 (the reviewer's false-claim yes failed its Read-back: the anchor is the claim itself, not contradicting text)
+A1 r1-1 F1.2 note tests/skills/test_issue_orca_worktree.py:2851 ac=T5.AC3 n,n,n,n test_ws_tracked_settings_file_is_not_modified fails because the user's global git ignore lists .claude/settings.local.json; unrelated to this diff
