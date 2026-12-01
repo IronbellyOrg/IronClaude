@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -24,6 +25,9 @@ OWNER = "IronbellyOrg"
 KNOWN_POSITIVE = ("IronbellyOrg/IronClaude", 721)
 MARKER = "sc:issue:claim"
 SEARCH_CAP = 1000
+REPO_LIST_LIMIT = (
+    200  # repositories asked of `gh repo list`; a longer list would be cut
+)
 SEARCH_PAUSE_SECONDS = 2.5  # the search API allows 30 requests a minute
 
 
@@ -84,9 +88,35 @@ class Gh:
 
 def list_repositories(gh):
     data = gh.json(
-        ["gh", "repo", "list", OWNER, "--limit", "200", "--json", "nameWithOwner"]
+        [
+            "gh",
+            "repo",
+            "list",
+            OWNER,
+            "--limit",
+            str(REPO_LIST_LIMIT),
+            "--json",
+            "nameWithOwner",
+        ]
     )
     return sorted(r["nameWithOwner"] for r in data)
+
+
+def repository_list_cap(repos):
+    """``{"limit", "reached"}``: the CLI lists at most ``REPO_LIST_LIMIT`` repositories
+    and does not say whether more exist, so a full list may have been cut."""
+    return {"limit": REPO_LIST_LIMIT, "reached": len(repos) >= REPO_LIST_LIMIT}
+
+
+def cap_warning(result):
+    """One line for the operator when the repository list was cut, else None."""
+    cap = result.get("repository_list_cap") or {}
+    if not cap.get("reached"):
+        return None
+    return (
+        f"warning: the owner's repository list reached its limit of {cap['limit']}; "
+        "later repositories were not surveyed and the inventory may be incomplete"
+    )
 
 
 def search_claims(gh, repo):
@@ -239,6 +269,7 @@ def run(runner=_run_gh, sleeper=time.sleep, now=_now, root=visibility.ROOT, boun
         "complexity_endpoint": endpoint,
         "claim_marker": MARKER,
         "search_form": "gh search issues sc:issue:claim --match comments --repo <owner>/<repo> --json number,state --limit 1000",
+        "repository_list_cap": repository_list_cap(repos),
         "in_scope": in_scope,
         "out_of_scope": [
             {"repository": e["repository"], "claim_issues": 0}
@@ -285,3 +316,5 @@ if __name__ == "__main__":
         f"unreadable: {len(result['unreadable'])}, recall check: {result['recall_check']}, "
         f"complexity endpoint: {result['complexity_endpoint']}"
     )
+    if cap_warning(result):
+        print(cap_warning(result), file=sys.stderr)

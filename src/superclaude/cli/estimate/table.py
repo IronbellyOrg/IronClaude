@@ -69,9 +69,10 @@ LABELS = {
     "overhead_share": "overhead share (overhead / active hours)",
 }
 NO_PATHS = "no-paths"  # a claim with no linked merged pull request and no flag label has no structural word
-# The class of the records with no issue type. It is not None (the pooled row's key) and no
-# issue type of a claim can equal it: a Type line has no parentheses.
-NO_TYPE = "(no type)"
+# The ``issue_type`` key of the class of the records with no issue type. It is JSON false: not
+# None (the key of the pooled row) and not a string, so no issue type named in GitHub, whatever
+# its spelling, can equal it, and the lookup (which compares strings) never reads it.
+NO_TYPE = False
 
 
 def structural_class(r):
@@ -252,6 +253,23 @@ def ratios(classes, words):
     return out
 
 
+def group_records(family, recs):
+    """The records of each class of a family, keyed ``(issue type key, word)``.
+
+    The key is the issue type, ``NO_TYPE`` for a record with no issue type, or None for
+    the pooled row of the word (every record of it). Everything that groups records
+    like the table does (the baseline tool too) calls this one function.
+    """
+    groups = {}
+    for r in recs:
+        issue_type, word = family["class_of"](r)
+        key = NO_TYPE if issue_type is None else issue_type
+        groups.setdefault((key, word), []).append(r)
+        if word in family["words"]:
+            groups.setdefault((None, word), []).append(r)
+    return groups
+
+
 def family_table(family, recs, thresholds):
     """The classes of one family and the ratios between them.
 
@@ -260,21 +278,14 @@ def family_table(family, recs, thresholds):
     every record of that word, whatever its type (the lookup's all-types fallback). A
     word outside the family's own words (``no-paths``) is not pooled.
     """
-    groups = {}
+    groups = group_records(family, recs)
     words = family["words"]
-    for r in recs:
-        issue_type, word = family["class_of"](r)
-        groups.setdefault(
-            (NO_TYPE if issue_type is None else issue_type, word), []
-        ).append(r)
-        if word in words:
-            groups.setdefault((None, word), []).append(r)
 
     def order(key):
         issue_type, word = key
         return (
             issue_type is None,
-            issue_type == NO_TYPE,
+            issue_type is NO_TYPE,
             issue_type or "",
             words.index(word) if word in words else len(words),
             word or "",

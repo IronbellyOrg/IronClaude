@@ -7,9 +7,10 @@
 #
 # Decision contract (same as block-bare-python.sh):
 #   allow -> exit 0; block -> one line on stderr naming the rule + exit 2; never exit 1.
-#   Fail open (exit 0): jq missing, input empty or not valid JSON, or a tool that is
-#   not Read, Grep, Glob or Write. Every other doubt refuses: the hook only runs
-#   while the estimate agent runs, so a missing pointer file refuses every call.
+#   Fail closed (exit 2): jq missing (rule `jq-missing`: nothing can be checked without
+#   it). Fail open (exit 0): input empty or not valid JSON, or a tool that is not Read,
+#   Grep, Glob or Write. Every other doubt refuses: the hook only runs while the
+#   estimate agent runs, so a missing pointer file refuses every call.
 #
 # The run: the filter script of the skill writes the pointer file
 # `<repo>/.dev/estimate-active-run.json` (JSON: run_id, input, output, definitions,
@@ -84,9 +85,12 @@
 
 set -u
 
+# Fail closed: without jq no call can be checked against the allowlist, so every call the
+# hook sees (it is registered for Read, Grep, Glob and Write only) is refused. No decision
+# log is written (the pointer file cannot be read without jq).
 if ! command -v jq >/dev/null 2>&1; then
-    echo "estimate-agent-guard: jq not found; allowing the call (fail open)." >&2
-    exit 0
+    echo "ESTIMATE GUARD BLOCK (jq-missing): jq is not installed, so this call cannot be checked and is refused; install jq, or run the claim without the estimator." >&2
+    exit 2
 fi
 
 INPUT="$(cat 2>/dev/null || true)"

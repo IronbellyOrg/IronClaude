@@ -160,9 +160,7 @@ def pairs_of(recs, figs, basis, idle=None):
 def class_groups(family, recs, thresholds):
     """(label, records) of each class of a family, in the order of table.py."""
     classes = tb.family_table(family, recs, thresholds)[0]
-    groups = {}
-    for r in recs:
-        groups.setdefault(family["class_of"](r), []).append(r)
+    groups = tb.group_records(family, recs)  # the table's own grouping: typed, no type, pooled
     return [(tb.label(c), groups[(c["issue_type"], c["complexity"])]) for c in classes]
 
 

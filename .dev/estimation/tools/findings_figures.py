@@ -407,7 +407,7 @@ def class_rows(table, floors):
                     new = [report[0], report[1], s["n"], tb.flag(s["n"], floors), p50, p75, lower, n_lower,
                            "-" if r is None else tb.flag(r["n_lower"], floors), "-" if r is None else small, ratio,
                            "-" if r is None else tb.flag(small, floors)]
-                    out.append((tb.family_label(f), issue_type or "no type", [str(x) for x in report], new))
+                    out.append((tb.family_label(f), tb.type_label(issue_type), [str(x) for x in report], new))
     return out
 
 

@@ -390,6 +390,25 @@ def test_class_order_is_fixed_with_no_type_last_and_complexity_words_in_order(tm
     ]
 
 
+def test_the_no_type_key_cannot_collide_with_any_issue_type_name(tmp_path):
+    # a real type that happens to be spelled like a placeholder is a class of its own
+    recs = [
+        rec(1, "(no type)", "simple"),
+        rec(2, "no type", "simple"),
+        rec(3, None, "simple"),
+        rec(4, "Bug", "simple"),
+    ]
+    _, table = built(tmp_path, recs)
+    by = classes(table)
+    assert tb.NO_TYPE is False  # JSON false: not a string, not null
+    assert by[("(no type)", "simple")]["n_records"] == 1
+    assert by[("no type", "simple")]["n_records"] == 1
+    assert by[(tb.NO_TYPE, "simple")]["n_records"] == 1  # only the untyped record
+    assert by[(None, "simple")]["n_records"] == 4  # the pooled row holds all four
+    assert tb.type_label(tb.NO_TYPE) == "no type" and tb.type_label(None) == "all types"
+    assert tb.type_label("(no type)") == "(no type)"
+
+
 def test_the_pooled_row_of_a_word_holds_every_record_of_it_and_no_type_is_a_class(
     tmp_path,
 ):

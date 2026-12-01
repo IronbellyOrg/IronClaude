@@ -461,6 +461,13 @@ def test_a_path_is_normalized_before_the_ignore_list_and_the_prefixes(tmp_path):
     assert escaped["entries"] == ["core"] and escaped["count"] == 1
 
 
+def test_the_no_type_class_row_is_never_read_for_any_issue_type():
+    # the table marks the records with no type by JSON false; it matches no type name
+    for issue_type in ("(no type)", "no type", "false", "Feature", "", None):
+        assert not el._same_type(False, issue_type)
+        assert not el._same_type(None, issue_type)
+
+
 def test_pieces_are_one_change(tmp_path):
     result = _classify(tmp_path, ["src/pkg/alpha/a.py"], ["docs/other.md"])
     assert result["entries"] == ["alpha", "documentation"] and result["count"] == 2

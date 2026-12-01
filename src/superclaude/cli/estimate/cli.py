@@ -38,6 +38,9 @@ def survey_command() -> None:
         f"recall check: {result['recall_check']}, "
         f"complexity endpoint: {result['complexity_endpoint']}"
     )
+    warning = survey.cap_warning(result)
+    if warning:
+        click.echo(warning, err=True)
 
 
 @estimate_group.command("acquire")

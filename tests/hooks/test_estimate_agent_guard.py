@@ -413,7 +413,7 @@ def test_a_new_pointer_changes_the_allowlist(box):
     _refused(box.run_hook("Write", {"file_path": str(box.output)}), "write-not-output")
 
 
-# --- fail open ------------------------------------------------------------------
+# --- fail open for input that is not a tool call; fail closed without jq ----------
 
 
 @pytest.mark.parametrize(
@@ -424,12 +424,21 @@ def test_input_that_is_not_a_tool_call_fails_open(box, stdin):
     assert result.returncode == 0, result.stderr.decode()
 
 
-def test_missing_jq_fails_open(box, tmp_path):
+def test_missing_jq_fails_closed(box, tmp_path):
+    # without jq nothing can be checked, so every call is refused (it used to be allowed)
     empty_bin = tmp_path / "empty-bin"
     empty_bin.mkdir()
-    result = box.run_hook("Read", {"file_path": "/etc/passwd"}, env_path=str(empty_bin))
-    assert result.returncode == 0
-    assert b"jq not found" in result.stderr
+    for tool, tool_input in (
+        ("Read", {"file_path": "/etc/passwd"}),
+        ("Read", {"file_path": str(box.repo / "src" / ".env")}),
+        ("Grep", {"pattern": "x", "path": str(box.repo / "src")}),
+        ("Glob", {"pattern": "*", "path": str(box.repo / "src")}),
+        ("Write", {"file_path": str(box.output), "content": "x"}),
+    ):
+        result = box.run_hook(tool, tool_input, env_path=str(empty_bin))
+        _refused(result, "jq-missing")
+        assert b"jq is not installed" in result.stderr
+    assert not (box.run / "guard.log").exists()  # nothing could be read, nothing logged
 
 
 def test_the_hook_never_exits_one(box):

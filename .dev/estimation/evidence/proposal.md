@@ -39,16 +39,16 @@ Snapshot identifier: `4ee616f7a807`. Proposal version: 1. The raw pages behind i
 | File of the snapshot | SHA-256 |
 | --- | --- |
 | `dataset/4ee616f7a807/dataset.jsonl` | 816b71584fd58c5f742a8d2c7efe9f9ebc2b8ecb5ee4a3ebbd27cccab1e75a10 |
-| `dataset/4ee616f7a807/table.json` | 682e3743336a7f6ebc18de92ca7dd2b52268d6fa0ee4e1793cf650f59be02312 |
-| `dataset/4ee616f7a807/table-report.md` | 16a5412ea4b8f283ab9bdb67566ba4d05299f893cb505cf0816bb14bc0edcf6f |
+| `dataset/4ee616f7a807/table.json` | 79c311319cc72d9f833dbf3e486ba5907a2da069d8d7aebfbf481a3530eb2471 |
+| `dataset/4ee616f7a807/table-report.md` | fbc0169add506c4ae4704d351e5ccda3d7378db4e67205d925b276be366dea87 |
 | `dataset/4ee616f7a807/manifest.json` | a7e864a648114d5e5872fe3f5ff3dbbc8bdec1116163a32c19cbe4b1bd4c67a7 |
 
 The proposal also quotes two evidence documents. Their hashes are listed too, so that a changed quote is noticed:
 
 | Evidence document | SHA-256 |
 | --- | --- |
-| `evidence/findings.md` | 2aae9182615c0e2b1f5883ad76c03f487fbecb3c0f8efbd5f2dadd7f07ffcb9b |
-| `evidence/baseline-arm0.md` | eae369c899fd59557c7831aeaaaa5a67b59349bc78812db302da015bc6235244 |
+| `evidence/findings.md` | 43b802f9ddb90cf5a36895743d5c39d1d1ea4cb467c77a88182ba2bf08c6b1ea |
+| `evidence/baseline-arm0.md` | a7d43d4380e92658bc5647fde56104f4a54e6e3ab9298c1ffe6c1bf7eebab0b6 |
 
 ## What the evidence shows and does not show
 
@@ -96,18 +96,21 @@ Source: `dataset/4ee616f7a807/table-report.md`, section "Sample sizes and thin c
 | no type / simple | 5 | 0 | 0 | 5 | thin at 10, 15 | n only | n only | thin at 10, 15 |
 | no type / medium | 8 | 1 | 8 | 8 | thin at 10, 15 | n only | thin at 10, 15 | thin at 10, 15 |
 | no type / complex | 12 | 1 | 11 | 12 | thin at 15 | n only | thin at 15 | thin at 15 |
+| all types / simple | 10 | 0 | 5 | 10 | thin at 15 | n only | thin at 10, 15 | thin at 15 |
+| all types / medium | 19 | 3 | 19 | 19 | not thin | thin at 5, 10, 15 | not thin | not thin |
+| all types / complex | 26 | 4 | 24 | 26 | not thin | thin at 5, 10, 15 | not thin | not thin |
 
 The classes that are thin at each floor, for working time and for elapsed hours at close (the lists for elapsed hours at merge are in `table-report.md`):
 
 - Thin at floor 5 (illustration of owner value O-3; thin means n below the floor):
-  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
+  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex; all types / simple; all types / medium; all types / complex
   - by n of elapsed hours at close: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Task / simple; Task / medium
 - Thin at floor 10 (illustration of owner value O-3; thin means n below the floor):
-  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
+  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex; all types / simple; all types / medium; all types / complex
   - by n of elapsed hours at close: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Task / simple; Task / medium; no type / simple; no type / medium
 - Thin at floor 15 (illustration of owner value O-3; thin means n below the floor):
-  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
-  - by n of elapsed hours at close: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
+  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex; all types / simple; all types / medium; all types / complex
+  - by n of elapsed hours at close: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex; all types / simple
 
 The key issue type plus complex or not complex:
 
@@ -124,20 +127,22 @@ Source: `dataset/4ee616f7a807/table-report.md`, section "Sample sizes and thin c
 | no type / not-complex | 7 | 0 | 5 | 7 | thin at 10, 15 | n only | thin at 10, 15 | thin at 10, 15 |
 | no type / complex | 14 | 1 | 14 | 14 | thin at 15 | n only | thin at 15 | thin at 15 |
 | no type / no-paths | 4 | 1 | 0 | 4 | thin at 5, 10, 15 | n only | n only | thin at 5, 10, 15 |
+| all types / not-complex | 12 | 1 | 10 | 12 | thin at 15 | n only | thin at 15 | thin at 15 |
+| all types / complex | 38 | 5 | 38 | 38 | not thin | thin at 10, 15 | not thin | not thin |
 
 - Thin at floor 5 (illustration of owner value O-3; thin means n below the floor):
-  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
+  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths; all types / not-complex
   - by n of elapsed hours at close: Bug / not-complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / no-paths
 - Thin at floor 10 (illustration of owner value O-3; thin means n below the floor):
-  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
+  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths; all types / not-complex; all types / complex
   - by n of elapsed hours at close: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / no-paths
 - Thin at floor 15 (illustration of owner value O-3; thin means n below the floor):
-  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
-  - by n of elapsed hours at close: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
+  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths; all types / not-complex; all types / complex
+  - by n of elapsed hours at close: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths; all types / not-complex
 
-In plain words: Working time exists for very few records: no class reaches even the lowest floor by n of working time, so every class is thin for working time at every floor. Elapsed time exists for more records; the tables show where it is still thin.
+In plain words: Working time exists for few records; the tables show which classes reach each floor. Elapsed time exists for more records; the tables show where it is still thin.
 
-- The class with the most records that have measured working time is Feature / complex of the key issue type plus complex or not complex. n 3; source dataset/4ee616f7a807/table-report.md; thin status at the floors 5, 10 and 15: thin at 5, 10, 15.
+- The class with the most records that have measured working time is all types / complex of the key issue type plus complex or not complex. n 5; source dataset/4ee616f7a807/table-report.md; thin status at the floors 5, 10 and 15: thin at 10, 15.
 
 ### Source coverage
 
@@ -225,7 +230,7 @@ Source: `dataset/4ee616f7a807/dataset.jsonl`, the field `claim_estimate_hours` a
   - Coverage of the p25 to p75 range for any arm. Arm zero states no range, and the other arms do not exist yet.
   - Any acceptance decision. The margin M, the confusion cap, the minimum evaluable coverage and the primary T are owner values that Clay has not set.
 
-- On this data no class reaches the lowest floor by n of working time, so the working-time figure cannot be filled for any class. The records that have working time are recent and from this host, not a random sample of all claims.
+- On this data at least one class reaches the lowest floor by n of working time; the tables show which. The records that have working time are recent and from this host, not a random sample of all claims.
 - Elapsed hours are an upper bound of effort. They include waiting, and the close of an issue can lag the work.
 - The overhead split rests on an assumption that cannot be checked without reading message content, which is not allowed. The caveats are listed in the section on the standard allowance.
 - The label names that carry the security and data-migration flag are UNVERIFIED, so the structural word of the draft registry rests on an assumption about them.
@@ -301,6 +306,14 @@ Source: `dataset/4ee616f7a807/table-report.md`, section "How time varies with co
 | no type / complex | elapsed hours at merge | 11 | thin at 15 | 12.732 | 21.577 |
 | no type / complex | elapsed hours at close | 12 | thin at 15 | 16.370 | 49.972 |
 | no type / complex | active hours, idle 900 s | 1 | n only | n only | n only |
+| all types / simple | elapsed hours at merge | 5 | thin at 10, 15 | 10.577 | 14.634 |
+| all types / simple | elapsed hours at close | 10 | thin at 15 | 6.664 | 10.578 |
+| all types / medium | elapsed hours at merge | 19 | not thin | 8.681 | 17.784 |
+| all types / medium | elapsed hours at close | 19 | not thin | 10.464 | 17.784 |
+| all types / medium | active hours, idle 900 s | 3 | thin at 5, 10, 15 | 5.080 | 5.080 |
+| all types / complex | elapsed hours at merge | 24 | not thin | 15.301 | 24.772 |
+| all types / complex | elapsed hours at close | 26 | not thin | 16.370 | 43.804 |
+| all types / complex | active hours, idle 900 s | 4 | thin at 5, 10, 15 | 1.646 | 6.737 |
 
 Source: `dataset/4ee616f7a807/table-report.md`, section "How time varies with complexity", key issue type plus complex or not complex.
 
@@ -327,6 +340,12 @@ Source: `dataset/4ee616f7a807/table-report.md`, section "How time varies with co
 | no type / complex | active hours, idle 900 s | 1 | n only | n only | n only |
 | no type / no-paths | elapsed hours at close | 4 | thin at 5, 10, 15 | 0.495 | 8.697 |
 | no type / no-paths | active hours, idle 900 s | 1 | n only | n only | n only |
+| all types / not-complex | elapsed hours at merge | 10 | thin at 15 | 15.928 | 18.067 |
+| all types / not-complex | elapsed hours at close | 12 | thin at 15 | 10.464 | 27.566 |
+| all types / not-complex | active hours, idle 900 s | 1 | n only | n only | n only |
+| all types / complex | elapsed hours at merge | 38 | not thin | 10.651 | 21.577 |
+| all types / complex | elapsed hours at close | 38 | not thin | 13.761 | 24.261 |
+| all types / complex | active hours, idle 900 s | 5 | thin at 10, 15 | 5.080 | 6.737 |
 
 Working time at every idle threshold, for the classes that are not n only (the key issue type plus recorded complexity word has none; the other key has the rows below):
 
@@ -337,6 +356,9 @@ Source: `dataset/4ee616f7a807/table-report.md`, section "How time varies with co
 | Feature / complex | active hours, idle 300 s | 3 | thin at 5, 10, 15 | 4.861 | 4.861 |
 | Feature / complex | active hours, idle 900 s | 3 | thin at 5, 10, 15 | 6.737 | 6.737 |
 | Feature / complex | active hours, idle 1800 s | 3 | thin at 5, 10, 15 | 7.339 | 7.339 |
+| all types / complex | active hours, idle 300 s | 5 | thin at 10, 15 | 4.337 | 4.861 |
+| all types / complex | active hours, idle 900 s | 5 | thin at 10, 15 | 5.080 | 6.737 |
+| all types / complex | active hours, idle 1800 s | 5 | thin at 10, 15 | 5.580 | 7.339 |
 
 The step ratio is the median of a class divided by the median of the next-lower complexity class of the same issue type. It is a ratio of two small samples and is thin when the smaller n is below a floor. These are all the ratios that can be printed, with both n:
 
@@ -351,6 +373,13 @@ Source: `dataset/4ee616f7a807/table-report.md`, section "How time varies with co
 | no type / medium | elapsed hours at close | 8 | thin at 10, 15 | simple | 5 | thin at 10, 15 | 5 | 9.239 | thin at 10, 15 |
 | no type / complex | elapsed hours at merge | 11 | thin at 15 | medium | 8 | thin at 10, 15 | 8 | 1.567 | thin at 10, 15 |
 | no type / complex | elapsed hours at close | 12 | thin at 15 | medium | 8 | thin at 10, 15 | 8 | 2.014 | thin at 10, 15 |
+| all types / medium | elapsed hours at merge | 19 | not thin | simple | 5 | thin at 10, 15 | 5 | 0.821 | thin at 10, 15 |
+| all types / medium | elapsed hours at close | 19 | not thin | simple | 10 | thin at 15 | 10 | 1.570 | thin at 15 |
+| all types / complex | elapsed hours at merge | 24 | not thin | medium | 19 | not thin | 19 | 1.763 | not thin |
+| all types / complex | elapsed hours at close | 26 | not thin | medium | 19 | not thin | 19 | 1.564 | not thin |
+| all types / complex | active hours, idle 300 s | 4 | thin at 5, 10, 15 | medium | 3 | thin at 5, 10, 15 | 3 | 0.337 | thin at 5, 10, 15 |
+| all types / complex | active hours, idle 900 s | 4 | thin at 5, 10, 15 | medium | 3 | thin at 5, 10, 15 | 3 | 0.324 | thin at 5, 10, 15 |
+| all types / complex | active hours, idle 1800 s | 4 | thin at 5, 10, 15 | medium | 3 | thin at 5, 10, 15 | 3 | 0.332 | thin at 5, 10, 15 |
 
 Source: `dataset/4ee616f7a807/table-report.md`, section "How time varies with complexity", key issue type plus complex or not complex.
 
@@ -360,12 +389,14 @@ Source: `dataset/4ee616f7a807/table-report.md`, section "How time varies with co
 | Bug / complex | elapsed hours at close | 5 | thin at 10, 15 | not-complex | 3 | thin at 5, 10, 15 | 3 | 0.400 | thin at 5, 10, 15 |
 | no type / complex | elapsed hours at merge | 14 | thin at 15 | not-complex | 5 | thin at 10, 15 | 5 | 0.521 | thin at 10, 15 |
 | no type / complex | elapsed hours at close | 14 | thin at 15 | not-complex | 7 | thin at 10, 15 | 7 | 1.319 | thin at 10, 15 |
+| all types / complex | elapsed hours at merge | 38 | not thin | not-complex | 10 | thin at 15 | 10 | 0.669 | thin at 15 |
+| all types / complex | elapsed hours at close | 38 | not thin | not-complex | 12 | thin at 15 | 12 | 1.315 | thin at 15 |
 
-Some step ratios are below one: in those classes the next higher complexity word has a shorter median time than the word below it, so a higher word does not reliably mean a longer time on this data. Every ratio that can be printed is thin at the highest floor, so none of them is enough to say how much longer a more complex class takes.
+Some step ratios are below one: in those classes the next higher complexity word has a shorter median time than the word below it, so a higher word does not reliably mean a longer time on this data. Some ratios reach the highest floor.
 
 In plain words:
 
-- The claim would project the working time of the class of the claim plus the standard allowance. On this data no class reaches the lowest floor by n of working time, so the working-time figure cannot be filled for any class. The class with the most records that have measured working time is Feature / complex of the key issue type plus complex or not complex. n 3; source dataset/4ee616f7a807/table-report.md; thin status at the floors 5, 10 and 15: thin at 5, 10, 15.
+- The claim would project the working time of the class of the claim plus the standard allowance. On this data at least one class reaches the lowest floor by n of working time; the tables show which. The class with the most records that have measured working time is all types / complex of the key issue type plus complex or not complex. n 5; source dataset/4ee616f7a807/table-report.md; thin status at the floors 5, 10 and 15: thin at 10, 15.
 - Elapsed hours exist for more classes and show the spread, but they include waiting, so they overstate effort.
 - A step ratio is printed only where both classes have more than the n-only number of records; where one of them is n only, no ratio is printed.
 - The full per-class tables, with the other idle thresholds and every figure kind, are in `findings.md` and `table-report.md`.
@@ -414,6 +445,12 @@ Source: `dataset/4ee616f7a807/table.json`, over the records with complete covera
 | issue type plus recorded complexity word | Feature / complex | 900 | 2 | n only | n only | n only | n only |
 | issue type plus recorded complexity word | no type / medium | 900 | 1 | n only | n only | n only | n only |
 | issue type plus recorded complexity word | no type / complex | 900 | 1 | n only | n only | n only | n only |
+| issue type plus recorded complexity word | all types / medium | 300 | 3 | 1.233 (0.294) | 4.655 (1.073) | 0.000 (0.000) | thin at 5, 10, 15 |
+| issue type plus recorded complexity word | all types / medium | 900 | 3 | 0.752 (0.146) | 4.488 (0.884) | 0.000 (0.000) | thin at 5, 10, 15 |
+| issue type plus recorded complexity word | all types / medium | 1800 | 3 | 0.363 (0.060) | 4.238 (0.760) | 0.000 (0.000) | thin at 5, 10, 15 |
+| issue type plus recorded complexity word | all types / complex | 300 | 4 | 0.402 (0.043) | 8.462 (0.849) | 0.000 (0.000) | thin at 5, 10, 15 |
+| issue type plus recorded complexity word | all types / complex | 900 | 4 | 0.011 (0.002) | 8.296 (0.763) | 0.000 (0.000) | thin at 5, 10, 15 |
+| issue type plus recorded complexity word | all types / complex | 1800 | 4 | 0.000 (0.000) | 8.046 (0.693) | 0.000 (0.000) | thin at 5, 10, 15 |
 | issue type plus complex or not complex | Bug / not-complex | 900 | 1 | n only | n only | n only | n only |
 | issue type plus complex or not complex | Bug / complex | 900 | 1 | n only | n only | n only | n only |
 | issue type plus complex or not complex | Feature / complex | 300 | 3 | 1.024 (0.274) | 12.204 (0.849) | 0.259 (0.035) | thin at 5, 10, 15 |
@@ -421,6 +458,10 @@ Source: `dataset/4ee616f7a807/table.json`, over the records with complete covera
 | issue type plus complex or not complex | Feature / complex | 1800 | 3 | 0.000 (0.000) | 11.371 (0.693) | 0.000 (0.000) | thin at 5, 10, 15 |
 | issue type plus complex or not complex | no type / complex | 900 | 1 | n only | n only | n only | n only |
 | issue type plus complex or not complex | no type / no-paths | 900 | 1 | n only | n only | n only | n only |
+| issue type plus complex or not complex | all types / not-complex | 900 | 1 | n only | n only | n only | n only |
+| issue type plus complex or not complex | all types / complex | 300 | 5 | 1.024 (0.279) | 4.655 (0.849) | 0.000 (0.000) | thin at 10, 15 |
+| issue type plus complex or not complex | all types / complex | 900 | 5 | 0.208 (0.118) | 4.488 (0.763) | 0.000 (0.000) | thin at 10, 15 |
+| issue type plus complex or not complex | all types / complex | 1800 | 5 | 0.000 (0.000) | 4.238 (0.693) | 0.000 (0.000) | thin at 10, 15 |
 
 The computed illustration of the allowance, by the rule stored in `policy.json`:
 
@@ -478,10 +519,12 @@ Each entry has the question, why it matters, what each answer does, a recommenda
   - No floor set: every class is thin and no class figure can become a headline.
 - Recommendation: Needs Clay. The data of this phase shows what each floor would leave, but it does not say which floor is right. The floors 5, 10 and 15 are an illustration, and an earlier fixed value was withdrawn as hard-coded.
 - Data from this phase:
-  - The class with the most records that have measured working time is Feature / complex of the key issue type plus complex or not complex. n 3; source dataset/4ee616f7a807/table-report.md; thin status at the floors 5, 10 and 15: thin at 5, 10, 15.
+  - The class with the most records that have measured working time is all types / complex of the key issue type plus complex or not complex. n 5; source dataset/4ee616f7a807/table-report.md; thin status at the floors 5, 10 and 15: thin at 10, 15.
   - Public records with authoritative active hours, the sample behind every active hours figure: 7. n 7; source dataset/4ee616f7a807/dataset.jsonl; thin status at the floors 5, 10 and 15: thin at 10, 15.
-  - Key issue type plus recorded complexity word: no class reaches the floor 15 by n of elapsed hours at close.
+  - all types / medium of the key issue type plus recorded complexity word has records with elapsed hours at close at the floor 15 or above. n 19; source dataset/4ee616f7a807/table-report.md; thin status at the floors 5, 10 and 15: not thin.
+  - all types / complex of the key issue type plus recorded complexity word has records with elapsed hours at close at the floor 15 or above. n 26; source dataset/4ee616f7a807/table-report.md; thin status at the floors 5, 10 and 15: not thin.
   - Feature / complex of the key issue type plus complex or not complex has records with elapsed hours at close at the floor 15 or above. n 16; source dataset/4ee616f7a807/table-report.md; thin status at the floors 5, 10 and 15: not thin.
+  - all types / complex of the key issue type plus complex or not complex has records with elapsed hours at close at the floor 15 or above. n 38; source dataset/4ee616f7a807/table-report.md; thin status at the floors 5, 10 and 15: not thin.
   - The thin status of every class at each floor is in the tables of the section "What the evidence shows and does not show".
 
 ### O-4: Does complexity lose its hour bands, with Complex becoming structural?
@@ -531,7 +574,7 @@ Each entry has the question, why it matters, what each answer does, a recommenda
   - (b) A conservative clause, with its own case for bugs: a claim with no usable class is routed by that clause.
 - Recommendation: Needs Clay. The data of this phase only shows how often such a clause would apply, below; it does not say whether to have one. For reference, the debate requires such a clause, if wanted, to be its own Launch level rule clause that you approve.
 - Data from this phase:
-  - On the data of this phase no class reaches the lowest floor by n of working time, so a clause for thin classes would apply to every claim until more records exist.
+  - On the data of this phase at least one class reaches the lowest floor by n of working time, so a clause for thin classes would not apply to that class.
   - Public records with authoritative active hours, the sample behind every active hours figure: 7. n 7; source dataset/4ee616f7a807/dataset.jsonl; thin status at the floors 5, 10 and 15: thin at 10, 15.
 
 ### O-8: Which evaluation is primary?
@@ -767,10 +810,10 @@ Each entry has the question, why it matters, what each answer does, a recommenda
   - One class median per complexity class: the projection of a class is the median working time of that class plus the allowance. It needs enough records in each class.
   - The class median scaled by the step ratio from the simplest class: the projection starts from the simplest class and multiplies by the step ratios. It needs the simplest class and each step ratio to rest on enough records.
   - Keep the model's number and show the class figure beside it: the headline stays the model's, and the class figure is information only.
-- Recommendation: Recommended (not a decision): one class median per complexity class where n reaches the floor, else show the class figure beside the model's number. On the data of this phase no class reaches the lowest floor by n of working time, so the recommended rule would show the class figure beside the model's number for every class.
+- Recommendation: Recommended (not a decision): one class median per complexity class where n reaches the floor, else show the class figure beside the model's number. On the data of this phase at least one class reaches the lowest floor by n of working time, so the first branch of the recommended rule would apply to it.
 - Data from this phase:
-  - The class with the most records that have measured working time is Feature / complex of the key issue type plus complex or not complex. n 3; source dataset/4ee616f7a807/table-report.md; thin status at the floors 5, 10 and 15: thin at 5, 10, 15.
-  - Some step ratios are below one: in those classes the next higher complexity word has a shorter median time than the word below it, so a higher word does not reliably mean a longer time on this data. Every ratio that can be printed is thin at the highest floor, so none of them is enough to say how much longer a more complex class takes.
+  - The class with the most records that have measured working time is all types / complex of the key issue type plus complex or not complex. n 5; source dataset/4ee616f7a807/table-report.md; thin status at the floors 5, 10 and 15: thin at 10, 15.
+  - Some step ratios are below one: in those classes the next higher complexity word has a shorter median time than the word below it, so a higher word does not reliably mean a longer time on this data. Some ratios reach the highest floor.
 
 ## How to approve
 

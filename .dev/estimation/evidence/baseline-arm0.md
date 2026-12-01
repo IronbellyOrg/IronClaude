@@ -60,6 +60,12 @@ Source: `dataset/4ee616f7a807/dataset.jsonl`, the field `claim_estimate_hours` a
 | no type / medium | elapsed hours at close | 8 | thin at 10, 15 | 0.572 | 62.5 | 87.5 | -0.422 |
 | no type / complex | elapsed hours at merge | 11 | thin at 15 | 1.643 | 27.3 | 81.8 | 1.643 |
 | no type / complex | elapsed hours at close | 12 | thin at 15 | 1.536 | 25.0 | 58.3 | -0.868 |
+| all types / simple | elapsed hours at merge | 5 | thin at 10, 15 | 2.286 | 0.0 | 40.0 | -2.286 |
+| all types / simple | elapsed hours at close | 10 | thin at 15 | 1.700 | 10.0 | 50.0 | -1.700 |
+| all types / medium | elapsed hours at merge | 19 | not thin | 1.020 | 47.4 | 73.7 | -0.023 |
+| all types / medium | elapsed hours at close | 19 | not thin | 0.994 | 52.6 | 78.9 | -0.023 |
+| all types / complex | elapsed hours at merge | 24 | not thin | 0.957 | 50.0 | 83.3 | 0.618 |
+| all types / complex | elapsed hours at close | 26 | not thin | 1.031 | 46.2 | 73.1 | 0.354 |
 
 Rows with no record that has a measured value, so no row is printed: no type / simple on elapsed hours at merge. n 5; source dataset/4ee616f7a807/dataset.jsonl; thin status at the floors 5, 10 and 15: thin at 10, 15.
 
@@ -85,6 +91,10 @@ Source: `dataset/4ee616f7a807/dataset.jsonl`, the field `claim_estimate_hours` a
 | no type / complex | elapsed hours at merge | 14 | thin at 15 | 1.544 | 35.7 | 78.6 | 1.544 |
 | no type / complex | elapsed hours at close | 14 | thin at 15 | 1.031 | 42.9 | 64.3 | -0.312 |
 | no type / no-paths | elapsed hours at close | 4 | thin at 5, 10, 15 | 1.536 | 25.0 | 50.0 | -1.536 |
+| all types / not-complex | elapsed hours at merge | 10 | thin at 15 | 0.994 | 50.0 | 80.0 | -0.596 |
+| all types / not-complex | elapsed hours at close | 12 | thin at 15 | 1.153 | 33.3 | 75.0 | -0.994 |
+| all types / complex | elapsed hours at merge | 38 | not thin | 1.172 | 42.1 | 73.7 | 0.467 |
+| all types / complex | elapsed hours at close | 38 | not thin | 1.031 | 47.4 | 71.1 | 0.199 |
 
 Rows with no record that has a measured value, so no row is printed: Feature / no-paths on elapsed hours at merge; no type / no-paths on elapsed hours at merge. n 5; source dataset/4ee616f7a807/dataset.jsonl; thin status at the floors 5, 10 and 15: thin at 10, 15.
 
@@ -140,8 +150,20 @@ Source: `dataset/4ee616f7a807/dataset.jsonl`, the field `claim_estimate_hours` a
 | no type / complex | 900 | active hours plus overhead | 1 | n only | n only | n only | n only | n only |
 | no type / complex | 1800 | active hours | 1 | n only | n only | n only | n only | n only |
 | no type / complex | 1800 | active hours plus overhead | 1 | n only | n only | n only | n only | n only |
+| all types / medium | 300 | active hours | 3 | thin at 5, 10, 15 | 0.901 | 66.7 | 100.0 | 0.901 |
+| all types / medium | 300 | active hours plus overhead | 3 | thin at 5, 10, 15 | 0.829 | 66.7 | 66.7 | -0.466 |
+| all types / medium | 900 | active hours | 3 | thin at 5, 10, 15 | 0.655 | 100.0 | 100.0 | 0.655 |
+| all types / medium | 900 | active hours plus overhead | 3 | thin at 5, 10, 15 | 0.819 | 66.7 | 66.7 | -0.480 |
+| all types / medium | 1800 | active hours | 3 | thin at 5, 10, 15 | 0.520 | 100.0 | 100.0 | 0.520 |
+| all types / medium | 1800 | active hours plus overhead | 3 | thin at 5, 10, 15 | 0.819 | 66.7 | 66.7 | -0.480 |
+| all types / complex | 300 | active hours | 4 | thin at 5, 10, 15 | 1.889 | 0.0 | 50.0 | 1.889 |
+| all types / complex | 300 | active hours plus overhead | 4 | thin at 5, 10, 15 | 0.530 | 50.0 | 75.0 | -0.249 |
+| all types / complex | 900 | active hours | 4 | thin at 5, 10, 15 | 1.418 | 0.0 | 50.0 | 1.418 |
+| all types / complex | 900 | active hours plus overhead | 4 | thin at 5, 10, 15 | 0.521 | 50.0 | 75.0 | -0.253 |
+| all types / complex | 1800 | active hours | 4 | thin at 5, 10, 15 | 1.294 | 0.0 | 50.0 | 1.294 |
+| all types / complex | 1800 | active hours plus overhead | 4 | thin at 5, 10, 15 | 0.521 | 50.0 | 75.0 | -0.253 |
 
-Rows with no record that has a measured value, so no row is printed: Bug / simple on active hours; Bug / simple on active hours plus overhead; Feature / simple on active hours; Feature / simple on active hours plus overhead; Task / simple on active hours; Task / simple on active hours plus overhead; Task / medium on active hours; Task / medium on active hours plus overhead; no type / simple on active hours; no type / simple on active hours plus overhead. n 11; source dataset/4ee616f7a807/dataset.jsonl; thin status at the floors 5, 10 and 15: thin at 15.
+Rows with no record that has a measured value, so no row is printed: Bug / simple on active hours; Bug / simple on active hours plus overhead; Feature / simple on active hours; Feature / simple on active hours plus overhead; Task / simple on active hours; Task / simple on active hours plus overhead; Task / medium on active hours; Task / medium on active hours plus overhead; no type / simple on active hours; no type / simple on active hours plus overhead; all types / simple on active hours; all types / simple on active hours plus overhead. n 11; source dataset/4ee616f7a807/dataset.jsonl; thin status at the floors 5, 10 and 15: thin at 15.
 
 ### By issue type plus complex or not complex
 
@@ -179,6 +201,18 @@ Source: `dataset/4ee616f7a807/dataset.jsonl`, the field `claim_estimate_hours` a
 | no type / no-paths | 900 | active hours plus overhead | 1 | n only | n only | n only | n only | n only |
 | no type / no-paths | 1800 | active hours | 1 | n only | n only | n only | n only | n only |
 | no type / no-paths | 1800 | active hours plus overhead | 1 | n only | n only | n only | n only | n only |
+| all types / not-complex | 300 | active hours | 1 | n only | n only | n only | n only | n only |
+| all types / not-complex | 300 | active hours plus overhead | 1 | n only | n only | n only | n only | n only |
+| all types / not-complex | 900 | active hours | 1 | n only | n only | n only | n only | n only |
+| all types / not-complex | 900 | active hours plus overhead | 1 | n only | n only | n only | n only | n only |
+| all types / not-complex | 1800 | active hours | 1 | n only | n only | n only | n only | n only |
+| all types / not-complex | 1800 | active hours plus overhead | 1 | n only | n only | n only | n only | n only |
+| all types / complex | 300 | active hours | 5 | thin at 10, 15 | 1.477 | 20.0 | 80.0 | 1.477 |
+| all types / complex | 300 | active hours plus overhead | 5 | thin at 10, 15 | 0.530 | 80.0 | 80.0 | 0.530 |
+| all types / complex | 900 | active hours | 5 | thin at 10, 15 | 1.362 | 40.0 | 80.0 | 1.362 |
+| all types / complex | 900 | active hours plus overhead | 5 | thin at 10, 15 | 0.521 | 80.0 | 80.0 | 0.521 |
+| all types / complex | 1800 | active hours | 5 | thin at 10, 15 | 1.285 | 40.0 | 80.0 | 1.285 |
+| all types / complex | 1800 | active hours plus overhead | 5 | thin at 10, 15 | 0.521 | 80.0 | 80.0 | 0.521 |
 
 Rows with no record that has a measured value, so no row is printed: Feature / not-complex on active hours; Feature / not-complex on active hours plus overhead; Feature / no-paths on active hours; Feature / no-paths on active hours plus overhead; Task / complex on active hours; Task / complex on active hours plus overhead; no type / not-complex on active hours; no type / not-complex on active hours plus overhead. n 13; source dataset/4ee616f7a807/dataset.jsonl; thin status at the floors 5, 10 and 15: thin at 15.
 
@@ -281,6 +315,8 @@ Source: `dataset/4ee616f7a807/dataset.jsonl`, the rows of the tables above with 
 | issue type plus complex or not complex | no type / complex | active hours plus overhead | 1 | n only |
 | issue type plus complex or not complex | no type / no-paths | active hours | 1 | n only |
 | issue type plus complex or not complex | no type / no-paths | active hours plus overhead | 1 | n only |
+| issue type plus complex or not complex | all types / not-complex | active hours | 1 | n only |
+| issue type plus complex or not complex | all types / not-complex | active hours plus overhead | 1 | n only |
 
 ## What cannot be compared yet
 

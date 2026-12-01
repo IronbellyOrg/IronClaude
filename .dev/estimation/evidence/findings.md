@@ -316,16 +316,16 @@ Source: `dataset/4ee616f7a807/table.json` (field `ratios` of each class key), su
 
 | Class key | Figure | n step ratios | Count n only | Count thin at 5, 10, 15 | Count thin at 10, 15 | Count thin at 15 | Count not thin | Thin status of n step ratios (floors 5, 10 and 15) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| issue type plus recorded complexity word | elapsed hours at merge | 7 | 4 | 1 | 2 | 0 | 0 | thin at 10, 15 |
-| issue type plus recorded complexity word | elapsed hours at close | 7 | 3 | 1 | 3 | 0 | 0 | thin at 10, 15 |
-| issue type plus recorded complexity word | active hours, idle 300 s | 7 | 7 | 0 | 0 | 0 | 0 | thin at 10, 15 |
-| issue type plus recorded complexity word | active hours, idle 900 s | 7 | 7 | 0 | 0 | 0 | 0 | thin at 10, 15 |
-| issue type plus recorded complexity word | active hours, idle 1800 s | 7 | 7 | 0 | 0 | 0 | 0 | thin at 10, 15 |
-| issue type plus complex or not complex | elapsed hours at merge | 3 | 1 | 1 | 1 | 0 | 0 | thin at 5, 10, 15 |
-| issue type plus complex or not complex | elapsed hours at close | 3 | 1 | 1 | 1 | 0 | 0 | thin at 5, 10, 15 |
-| issue type plus complex or not complex | active hours, idle 300 s | 3 | 3 | 0 | 0 | 0 | 0 | thin at 5, 10, 15 |
-| issue type plus complex or not complex | active hours, idle 900 s | 3 | 3 | 0 | 0 | 0 | 0 | thin at 5, 10, 15 |
-| issue type plus complex or not complex | active hours, idle 1800 s | 3 | 3 | 0 | 0 | 0 | 0 | thin at 5, 10, 15 |
+| issue type plus recorded complexity word | elapsed hours at merge | 9 | 4 | 1 | 3 | 0 | 1 | thin at 10, 15 |
+| issue type plus recorded complexity word | elapsed hours at close | 9 | 3 | 1 | 3 | 1 | 1 | thin at 10, 15 |
+| issue type plus recorded complexity word | active hours, idle 300 s | 9 | 8 | 1 | 0 | 0 | 0 | thin at 10, 15 |
+| issue type plus recorded complexity word | active hours, idle 900 s | 9 | 8 | 1 | 0 | 0 | 0 | thin at 10, 15 |
+| issue type plus recorded complexity word | active hours, idle 1800 s | 9 | 8 | 1 | 0 | 0 | 0 | thin at 10, 15 |
+| issue type plus complex or not complex | elapsed hours at merge | 4 | 1 | 1 | 1 | 1 | 0 | thin at 5, 10, 15 |
+| issue type plus complex or not complex | elapsed hours at close | 4 | 1 | 1 | 1 | 1 | 0 | thin at 5, 10, 15 |
+| issue type plus complex or not complex | active hours, idle 300 s | 4 | 4 | 0 | 0 | 0 | 0 | thin at 5, 10, 15 |
+| issue type plus complex or not complex | active hours, idle 900 s | 4 | 4 | 0 | 0 | 0 | 0 | thin at 5, 10, 15 |
+| issue type plus complex or not complex | active hours, idle 1800 s | 4 | 4 | 0 | 0 | 0 | 0 | thin at 5, 10, 15 |
 
 Classes with too few records to say anything about the figure (n of 2 or less, printed as n only):
 
@@ -344,6 +344,7 @@ Source: `dataset/4ee616f7a807/table.json`, the n of each class and measure.
 | issue type plus recorded complexity word | no type / simple | active hours (complete coverage) | 0 | n only |
 | issue type plus recorded complexity word | no type / medium | active hours (complete coverage) | 1 | n only |
 | issue type plus recorded complexity word | no type / complex | active hours (complete coverage) | 1 | n only |
+| issue type plus recorded complexity word | all types / simple | active hours (complete coverage) | 0 | n only |
 | issue type plus recorded complexity word | Bug / simple | elapsed hours at merge | 1 | n only |
 | issue type plus recorded complexity word | Feature / simple | elapsed hours at merge | 2 | n only |
 | issue type plus recorded complexity word | Task / simple | elapsed hours at merge | 2 | n only |
@@ -361,6 +362,7 @@ Source: `dataset/4ee616f7a807/table.json`, the n of each class and measure.
 | issue type plus complex or not complex | no type / not-complex | active hours (complete coverage) | 0 | n only |
 | issue type plus complex or not complex | no type / complex | active hours (complete coverage) | 1 | n only |
 | issue type plus complex or not complex | no type / no-paths | active hours (complete coverage) | 1 | n only |
+| issue type plus complex or not complex | all types / not-complex | active hours (complete coverage) | 1 | n only |
 | issue type plus complex or not complex | Feature / not-complex | elapsed hours at merge | 2 | n only |
 | issue type plus complex or not complex | Feature / no-paths | elapsed hours at merge | 0 | n only |
 | issue type plus complex or not complex | no type / no-paths | elapsed hours at merge | 0 | n only |
@@ -454,6 +456,28 @@ Source: `dataset/4ee616f7a807/table-report.md`, section "How time varies with co
 | complex | active hours, idle 900 s | 1 | n only | n only | n only | medium | 1 | n only | 1 | n only | n only |
 | complex | active hours, idle 1800 s | 1 | n only | n only | n only | medium | 1 | n only | 1 | n only | n only |
 
+#### all types
+
+Source: `dataset/4ee616f7a807/table-report.md`, section "How time varies with complexity" (the figures and ratios), and `dataset/4ee616f7a807/table.json` (the n behind each thin status), class table under the heading above.
+
+| Complexity | Figure | n | Thin status of n (floors 5, 10 and 15) | p50 | p75 | Lower class | n of lower class | Thin status of n of lower class (floors 5, 10 and 15) | n of ratio (smaller of the two n) | Ratio p50 / lower p50 | Thin status of n of ratio (floors 5, 10 and 15) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| simple | elapsed hours at merge | 5 | thin at 10, 15 | 10.577 | 14.634 | - | - | - | - | - | - |
+| simple | elapsed hours at close | 10 | thin at 15 | 6.664 | 10.578 | - | - | - | - | - | - |
+| simple | active hours, idle 300 s | 0 | n only | n only | n only | - | - | - | - | - | - |
+| simple | active hours, idle 900 s | 0 | n only | n only | n only | - | - | - | - | - | - |
+| simple | active hours, idle 1800 s | 0 | n only | n only | n only | - | - | - | - | - | - |
+| medium | elapsed hours at merge | 19 | not thin | 8.681 | 17.784 | simple | 5 | thin at 10, 15 | 5 | 0.821 | thin at 10, 15 |
+| medium | elapsed hours at close | 19 | not thin | 10.464 | 17.784 | simple | 10 | thin at 15 | 10 | 1.570 | thin at 15 |
+| medium | active hours, idle 300 s | 3 | thin at 5, 10, 15 | 4.284 | 4.284 | simple | 0 | n only | 0 | n only | n only |
+| medium | active hours, idle 900 s | 3 | thin at 5, 10, 15 | 5.080 | 5.080 | simple | 0 | n only | 0 | n only | n only |
+| medium | active hours, idle 1800 s | 3 | thin at 5, 10, 15 | 5.580 | 5.580 | simple | 0 | n only | 0 | n only | n only |
+| complex | elapsed hours at merge | 24 | not thin | 15.301 | 24.772 | medium | 19 | not thin | 19 | 1.763 | not thin |
+| complex | elapsed hours at close | 26 | not thin | 16.370 | 43.804 | medium | 19 | not thin | 19 | 1.564 | not thin |
+| complex | active hours, idle 300 s | 4 | thin at 5, 10, 15 | 1.442 | 4.861 | medium | 3 | thin at 5, 10, 15 | 3 | 0.337 | thin at 5, 10, 15 |
+| complex | active hours, idle 900 s | 4 | thin at 5, 10, 15 | 1.646 | 6.737 | medium | 3 | thin at 5, 10, 15 | 3 | 0.324 | thin at 5, 10, 15 |
+| complex | active hours, idle 1800 s | 4 | thin at 5, 10, 15 | 1.854 | 7.339 | medium | 3 | thin at 5, 10, 15 | 3 | 0.332 | thin at 5, 10, 15 |
+
 ### issue type plus complex or not complex
 
 #### Bug
@@ -529,6 +553,23 @@ Source: `dataset/4ee616f7a807/table-report.md`, section "How time varies with co
 | no-paths | active hours, idle 900 s | 1 | n only | n only | n only | - | - | - | - | - | - |
 | no-paths | active hours, idle 1800 s | 1 | n only | n only | n only | - | - | - | - | - | - |
 
+#### all types
+
+Source: `dataset/4ee616f7a807/table-report.md`, section "How time varies with complexity" (the figures and ratios), and `dataset/4ee616f7a807/table.json` (the n behind each thin status), class table under the heading above.
+
+| Complexity | Figure | n | Thin status of n (floors 5, 10 and 15) | p50 | p75 | Lower class | n of lower class | Thin status of n of lower class (floors 5, 10 and 15) | n of ratio (smaller of the two n) | Ratio p50 / lower p50 | Thin status of n of ratio (floors 5, 10 and 15) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| not-complex | elapsed hours at merge | 10 | thin at 15 | 15.928 | 18.067 | - | - | - | - | - | - |
+| not-complex | elapsed hours at close | 12 | thin at 15 | 10.464 | 27.566 | - | - | - | - | - | - |
+| not-complex | active hours, idle 300 s | 1 | n only | n only | n only | - | - | - | - | - | - |
+| not-complex | active hours, idle 900 s | 1 | n only | n only | n only | - | - | - | - | - | - |
+| not-complex | active hours, idle 1800 s | 1 | n only | n only | n only | - | - | - | - | - | - |
+| complex | elapsed hours at merge | 38 | not thin | 10.651 | 21.577 | not-complex | 10 | thin at 15 | 10 | 0.669 | thin at 15 |
+| complex | elapsed hours at close | 38 | not thin | 13.761 | 24.261 | not-complex | 12 | thin at 15 | 12 | 1.315 | thin at 15 |
+| complex | active hours, idle 300 s | 5 | thin at 10, 15 | 4.337 | 4.861 | not-complex | 1 | n only | 1 | n only | n only |
+| complex | active hours, idle 900 s | 5 | thin at 10, 15 | 5.080 | 6.737 | not-complex | 1 | n only | 1 | n only | n only |
+| complex | active hours, idle 1800 s | 5 | thin at 10, 15 | 5.580 | 7.339 | not-complex | 1 | n only | 1 | n only | n only |
+
 ## Overhead on top of working time
 
 Overhead is time outside active time. It has three components: waiting for a human reply, interruptions, and downtime between sessions. A fourth bucket, other idle time, is not overhead and is shown only beside it. Overhead is measured separately and never folded into the active-time figures. The standard allowance that a projection would add for it is an owner value (A-5, the standard allowance); this file computes an illustration and does not choose it. Source: `dataset/4ee616f7a807/table.json` and `dataset/4ee616f7a807/table-report.md` (section "Overhead on top of working time"), computed from `dataset/4ee616f7a807/dataset.jsonl`. The interruption bound used by the split is 7200 seconds, an illustration of owner value A-4.
@@ -577,6 +618,12 @@ Source: `dataset/4ee616f7a807/table.json`, over the records with complete covera
 | issue type plus recorded complexity word | no type / complex | 300 | 1 | n only | n only | n only | n only |
 | issue type plus recorded complexity word | no type / complex | 900 | 1 | n only | n only | n only | n only |
 | issue type plus recorded complexity word | no type / complex | 1800 | 1 | n only | n only | n only | n only |
+| issue type plus recorded complexity word | all types / medium | 300 | 3 | 1.233 (0.294) | 4.655 (1.073) | 0.000 (0.000) | thin at 5, 10, 15 |
+| issue type plus recorded complexity word | all types / medium | 900 | 3 | 0.752 (0.146) | 4.488 (0.884) | 0.000 (0.000) | thin at 5, 10, 15 |
+| issue type plus recorded complexity word | all types / medium | 1800 | 3 | 0.363 (0.060) | 4.238 (0.760) | 0.000 (0.000) | thin at 5, 10, 15 |
+| issue type plus recorded complexity word | all types / complex | 300 | 4 | 0.402 (0.043) | 8.462 (0.849) | 0.000 (0.000) | thin at 5, 10, 15 |
+| issue type plus recorded complexity word | all types / complex | 900 | 4 | 0.011 (0.002) | 8.296 (0.763) | 0.000 (0.000) | thin at 5, 10, 15 |
+| issue type plus recorded complexity word | all types / complex | 1800 | 4 | 0.000 (0.000) | 8.046 (0.693) | 0.000 (0.000) | thin at 5, 10, 15 |
 | issue type plus complex or not complex | Bug / not-complex | 300 | 1 | n only | n only | n only | n only |
 | issue type plus complex or not complex | Bug / not-complex | 900 | 1 | n only | n only | n only | n only |
 | issue type plus complex or not complex | Bug / not-complex | 1800 | 1 | n only | n only | n only | n only |
@@ -592,6 +639,12 @@ Source: `dataset/4ee616f7a807/table.json`, over the records with complete covera
 | issue type plus complex or not complex | no type / no-paths | 300 | 1 | n only | n only | n only | n only |
 | issue type plus complex or not complex | no type / no-paths | 900 | 1 | n only | n only | n only | n only |
 | issue type plus complex or not complex | no type / no-paths | 1800 | 1 | n only | n only | n only | n only |
+| issue type plus complex or not complex | all types / not-complex | 300 | 1 | n only | n only | n only | n only |
+| issue type plus complex or not complex | all types / not-complex | 900 | 1 | n only | n only | n only | n only |
+| issue type plus complex or not complex | all types / not-complex | 1800 | 1 | n only | n only | n only | n only |
+| issue type plus complex or not complex | all types / complex | 300 | 5 | 1.024 (0.279) | 4.655 (0.849) | 0.000 (0.000) | thin at 10, 15 |
+| issue type plus complex or not complex | all types / complex | 900 | 5 | 0.208 (0.118) | 4.488 (0.763) | 0.000 (0.000) | thin at 10, 15 |
+| issue type plus complex or not complex | all types / complex | 1800 | 5 | 0.000 (0.000) | 4.238 (0.693) | 0.000 (0.000) | thin at 10, 15 |
 
 Illustration of the standard allowance (owner value A-5), computed by the rule stored in `policy.json`: At idle 900 s, over the records with complete coverage, the medians of the share of active hours are, rounded by the rule stored in policy.json: downtime 0 percent, human wait 10 percent, interruption 90 percent, overhead 120 percent. This is computed, not chosen. n 7; source dataset/4ee616f7a807/table.json; thin status at the floors 5, 10 and 15: thin at 10, 15. Both this illustration and the pooled figures above rest on few records.
 
@@ -684,19 +737,22 @@ Source: `dataset/4ee616f7a807/table-report.md`, section "Sample sizes and thin c
 | no type / simple | 5 | 0 | 0 | 5 | thin at 10, 15 | n only | n only | thin at 10, 15 |
 | no type / medium | 8 | 1 | 8 | 8 | thin at 10, 15 | n only | thin at 10, 15 | thin at 10, 15 |
 | no type / complex | 12 | 1 | 11 | 12 | thin at 15 | n only | thin at 15 | thin at 15 |
+| all types / simple | 10 | 0 | 5 | 10 | thin at 15 | n only | thin at 10, 15 | thin at 15 |
+| all types / medium | 19 | 3 | 19 | 19 | not thin | thin at 5, 10, 15 | not thin | not thin |
+| all types / complex | 26 | 4 | 24 | 26 | not thin | thin at 5, 10, 15 | not thin | not thin |
 
 - Thin at floor 5 (illustration of owner value O-3; thin means n below the floor):
-  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
+  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex; all types / simple; all types / medium; all types / complex
   - by n of elapsed hours at merge: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Task / simple; Task / medium; no type / simple
   - by n of elapsed hours at close: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Task / simple; Task / medium
 - Thin at floor 10 (illustration of owner value O-3; thin means n below the floor):
-  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
-  - by n of elapsed hours at merge: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Task / simple; Task / medium; no type / simple; no type / medium
+  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex; all types / simple; all types / medium; all types / complex
+  - by n of elapsed hours at merge: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Task / simple; Task / medium; no type / simple; no type / medium; all types / simple
   - by n of elapsed hours at close: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Task / simple; Task / medium; no type / simple; no type / medium
 - Thin at floor 15 (illustration of owner value O-3; thin means n below the floor):
-  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
-  - by n of elapsed hours at merge: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
-  - by n of elapsed hours at close: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
+  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex; all types / simple; all types / medium; all types / complex
+  - by n of elapsed hours at merge: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex; all types / simple
+  - by n of elapsed hours at close: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex; all types / simple
 - Classes named `n only` are listed with their n in the table of classes with too few records, in the section on how projected time varies with complexity.
 
 #### issue type plus complex or not complex
@@ -714,19 +770,21 @@ Source: `dataset/4ee616f7a807/table-report.md`, section "Sample sizes and thin c
 | no type / not-complex | 7 | 0 | 5 | 7 | thin at 10, 15 | n only | thin at 10, 15 | thin at 10, 15 |
 | no type / complex | 14 | 1 | 14 | 14 | thin at 15 | n only | thin at 15 | thin at 15 |
 | no type / no-paths | 4 | 1 | 0 | 4 | thin at 5, 10, 15 | n only | n only | thin at 5, 10, 15 |
+| all types / not-complex | 12 | 1 | 10 | 12 | thin at 15 | n only | thin at 15 | thin at 15 |
+| all types / complex | 38 | 5 | 38 | 38 | not thin | thin at 10, 15 | not thin | not thin |
 
 - Thin at floor 5 (illustration of owner value O-3; thin means n below the floor):
-  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
+  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths; all types / not-complex
   - by n of elapsed hours at merge: Bug / not-complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / no-paths
   - by n of elapsed hours at close: Bug / not-complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / no-paths
 - Thin at floor 10 (illustration of owner value O-3; thin means n below the floor):
-  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
+  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths; all types / not-complex; all types / complex
   - by n of elapsed hours at merge: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / no-paths
   - by n of elapsed hours at close: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / no-paths
 - Thin at floor 15 (illustration of owner value O-3; thin means n below the floor):
-  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
-  - by n of elapsed hours at merge: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
-  - by n of elapsed hours at close: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
+  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths; all types / not-complex; all types / complex
+  - by n of elapsed hours at merge: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths; all types / not-complex
+  - by n of elapsed hours at close: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths; all types / not-complex
 - Classes named `n only` are listed with their n in the table of classes with too few records, in the section on how projected time varies with complexity.
 
 ### Owner values the figures depend on

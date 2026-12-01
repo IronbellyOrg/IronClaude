@@ -226,6 +226,43 @@ def test_search_cap_is_flagged(tmp_path):
     assert entry(doc, "IronbellyOrg/priv")["cap_reached"] is False
 
 
+def test_the_repository_list_cap_is_recorded_and_not_reached_for_a_short_list(tmp_path):
+    doc, *_ = run_survey(make_world(), tmp_path)
+    assert doc["repository_list_cap"] == {"limit": 200, "reached": False}
+    assert survey.cap_warning(doc) is None
+
+
+def test_a_full_repository_list_is_recorded_as_cut_and_warned_about():
+    full = [f"IronbellyOrg/r{i}" for i in range(survey.REPO_LIST_LIMIT)]
+    cap = survey.repository_list_cap(full)
+    assert cap == {"limit": 200, "reached": True}
+    assert survey.repository_list_cap(full[:-1])["reached"] is False
+    line = survey.cap_warning({"repository_list_cap": cap})
+    assert "limit of 200" in line and "may be incomplete" in line
+
+
+def test_the_survey_command_prints_the_cap_warning(monkeypatch):
+    from click.testing import CliRunner
+
+    from superclaude.cli.main import main
+
+    doc = {
+        "in_scope": ["a"],
+        "out_of_scope": [],
+        "unreadable": [],
+        "recall_check": "found",
+        "complexity_endpoint": "VERIFIED",
+        "repository_list_cap": {"limit": 200, "reached": True},
+    }
+    monkeypatch.setattr(survey, "run", lambda: doc)
+    result = CliRunner().invoke(main, ["estimate", "survey"])
+    assert result.exit_code == 0, result.output
+    assert "reached its limit of 200" in result.output
+    doc["repository_list_cap"]["reached"] = False
+    quiet = CliRunner().invoke(main, ["estimate", "survey"])
+    assert "limit of" not in quiet.output
+
+
 def test_unreadable_repository_is_listed_with_its_error(tmp_path):
     doc, _, gh, sleeps = run_survey(
         make_world(), tmp_path, fail=["IronbellyOrg/priv"], bound=3
