@@ -346,8 +346,10 @@ check_tree_for_secrets() {
     for d in "${EXCLUDED_DIRS[@]}"; do
         dnames+=(-o -iname "$d")
     done
-    hit="$(timeout 10 find "$1" \( \( -type f \( -false "${names[@]}" \) \) -o \
-        \( -type d \( -false "${dnames[@]}" \) \) \) -print -quit 2>/dev/null)"
+    # a link is judged by its own name here (a link named .aws or .env that leads to an
+    # ordinary folder or file is refused), and by its final target in the loop below
+    hit="$(timeout 10 find "$1" \( \( \( -type f -o -type l \) \( -false "${names[@]}" \) \) -o \
+        \( \( -type d -o -type l \) \( -false "${dnames[@]}" \) \) \) -print -quit 2>/dev/null)"
     rc=$?
     if [ -n "$hit" ]; then
         refuse "secret-in-tree" "$TOOL over $1 would reach $hit (a secret name or a credential folder, see SECRET_GLOBS and SECRET_DIRS); name a narrower folder"

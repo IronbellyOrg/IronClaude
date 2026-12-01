@@ -46,6 +46,7 @@ RECORD_KEYS = {
     "class_key",
     "check",
     "isolation",
+    "agent_copy",
     "status",
 }
 SET_OWNERS = OWNERS | {"allowance_form": "share_per_component", "allowance": SHARES}
@@ -150,6 +151,46 @@ def test_isolation_instruction_only_is_recorded_when_given(tmp_path):
     assert _record(out)["isolation"] == "instruction-only"
 
 
+def test_the_agent_copy_is_recorded_and_named_in_the_basis(tmp_path):
+    labels = {
+        "user": "; agent copy: user-level",
+        "project": "; agent copy: project, identical to the shipped source",
+    }
+    for copy, suffix in labels.items():
+        env = _write_env(tmp_path / f"env-{copy}")
+        out = tmp_path / f"run-{copy}"
+        result = _apply(env, out, agent_copy=copy)
+        record = _record(out)
+        assert record["agent_copy"] == copy
+        assert result["basis"].endswith(suffix) and record["basis"] == result["basis"]
+        assert suffix in (env.summary).read_text(encoding="utf-8")
+
+
+def test_without_an_agent_copy_the_basis_and_the_record_name_none(tmp_path):
+    env = _write_env(tmp_path / "env")
+    out = tmp_path / "run"
+    result = _apply(env, out)
+    assert _record(out)["agent_copy"] == ""
+    assert "agent copy" not in result["basis"]
+
+
+def test_the_agent_copy_is_added_to_a_failure_basis_when_an_agent_ran(tmp_path):
+    env = _write_env(tmp_path / "env")
+    env.validated.write_text(
+        json.dumps({"valid": False, "pieces": [], "total": None, "cause": "bad file"})
+    )
+    out = tmp_path / "run"
+    result = _apply(env, out, agent_copy="user")
+    assert result["basis"].startswith("estimate job: ")
+    assert result["basis"].endswith("bad file; agent copy: user-level")
+
+
+def test_an_unknown_agent_copy_is_a_bad_invocation(tmp_path):
+    env = _write_env(tmp_path / "env")
+    done = _run(tmp_path, *_cli_args(env, "--agent-copy", "plugin"))
+    assert done.returncode == 2
+
+
 def test_run_agent_run_id_and_session_mode_names_are_recorded(tmp_path):
     env = _write_env(tmp_path / "env")
     out = tmp_path / "run"
@@ -246,7 +287,7 @@ def test_the_record_is_sorted_two_space_json_with_a_trailing_newline(tmp_path):
     text = (out / "result.json").read_text(encoding="utf-8")
     assert text.endswith("}\n") and not text.endswith("\n\n")
     assert text == json.dumps(json.loads(text), sort_keys=True, indent=2) + "\n"
-    assert text.startswith('{\n  "agent_run_id"')
+    assert text.startswith('{\n  "agent_copy"')
 
 
 def test_the_run_folder_is_created_when_it_is_missing(tmp_path):

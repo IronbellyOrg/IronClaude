@@ -152,6 +152,23 @@ def page_hashes(folder, kind, prefix):
     return out
 
 
+def claim_page_hash(folder, number, comment_id):
+    """sha256 of the stored comments page (or size-split chunk) that holds comment ``comment_id``.
+
+    The claim's source hash must cover the page the claim is on, not the first page of the
+    issue; the first page's hash is the fallback only when no page holds the comment.
+    """
+    pages = page_hashes(folder, "comments", f"comments-{number}-")
+    for locator, digest in pages:
+        name = locator.split("/", 1)[1]
+        items = acquire.load_pages(
+            folder, "comments", name
+        )  # one exact page, hash checked
+        if any(c.get("id") == comment_id for c in items):
+            return digest
+    return pages[0][1]
+
+
 def reject(entry_list, repo, number, kind, reason, detail, locator, policy):
     allowed = policy["rejection_reasons" if kind == "rejected" else "exclusion_reasons"]
     if reason not in allowed:
@@ -383,9 +400,7 @@ def build_record(
         {
             "kind": "claim_comment",
             "locator": comment_locator,
-            "content_hash": page_hashes(folder, "comments", f"comments-{number}-")[0][
-                1
-            ],
+            "content_hash": claim_page_hash(folder, number, first["id"]),
         },
     )
     sources.insert(

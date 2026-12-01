@@ -7,6 +7,11 @@ the exact total of the design (sections 3.5 and 4) are tested code, not prose.
 The subcommand ``apply`` (last section of this text) writes the summary lines.
 
 Usage:
+    estimate_lookup.py preflight --root <repo root> [--home <dir>] [--jq <path of jq>]
+        Print one JSON line ``{"run": bool, "copy": "user"|"project"|"", "cause": ...}``:
+        whether the estimate agent may run (its guard hook installed, ``--jq`` the output
+        of ``command -v jq``, and the user-level agent file or a project copy identical to
+        the shipped source as the copy that would be used). Nothing is written.
     estimate_lookup.py validate-breakdown --in <run output>
         Read the estimate agent's file and print one JSON line:
         ``{"valid": bool, "pieces": [...], "total": "<decimal>", "cause": ...}``
@@ -21,7 +26,7 @@ Usage:
             --classified <file> --table <path> --constants <path>
             --repo <owner/repo> --root <repo root> [--phase-override <n>]
             [--out <run folder>] [--agent-run-id <id>] [--modes <names>]
-            [--isolation guarded|instruction-only]
+            [--isolation guarded|instruction-only] [--agent-copy user|project]
         Look the class up in the reference table and write the estimate block of
         the summary file; with ``--out`` also write the shadow record
         ``<run folder>/result.json``; print one JSON line (see ``apply`` below).
@@ -116,7 +121,11 @@ only file written, and ``result.json`` when ``--out`` is given.
     injected into the estimate agent, from the comma list of ``--modes``, default
     an empty list), ``working_time``, ``overhead`` (the three components apart),
     ``step_ratio``, ``allowance_state``, ``projected_hours``, ``thin``, ``level``,
-    ``class_key``, ``check``, ``isolation`` and ``status``. ``--isolation`` is
+    ``class_key``, ``check``, ``isolation``, ``agent_copy`` and ``status``.
+    ``--agent-copy`` (``user`` or ``project``, default empty: no agent ran) names the
+    copy of the estimate agent that ran, the user-level agent file or a project copy
+    identical to the shipped source; it is stored in the record and added to the
+    ``Estimate basis:`` line as ``; agent copy: <label>``. ``--isolation`` is
     ``guarded`` (default) or ``instruction-only`` (the guard hook did not run, so
     the run is excluded from the primary evaluation); any other value is a bad
     invocation (exit 2). The record is written once per run folder and never
@@ -698,6 +707,12 @@ _TYPE_FULL_LINE = re.compile(r"^- Type:.*$", re.MULTILINE)
 # The shadow record (design section 7): ``result.json`` of a run folder.
 RECORD_NAME = "result.json"
 ISOLATIONS = ("guarded", "instruction-only")
+# The copy of the estimate agent that ran: the user-level agent file, or a project copy that
+# is byte-identical to the shipped source (the claim checks that before it spawns).
+AGENT_COPIES = {
+    "user": "user-level",
+    "project": "project, identical to the shipped source",
+}
 RECORD_RESULT_KEYS = (
     "basis",
     "working_time",
@@ -1482,6 +1497,12 @@ def _headline(
     return text, headline
 
 
+def _with_copy(basis: str, agent_copy: str) -> str:
+    """``basis`` plus the copy of the estimate agent that ran (nothing when none is named)."""
+    label = AGENT_COPIES.get(agent_copy)
+    return basis if label is None else f"{basis}; agent copy: {label}"
+
+
 def _apply(
     summary: str,
     validated_data: object,
@@ -1491,8 +1512,13 @@ def _apply(
     repo: str,
     root: str,
     phase_override: int | None = None,
+    agent_copy: str = "",
 ) -> dict:
-    """Write the estimate block of ``summary`` and return the result."""
+    """Write the estimate block of ``summary`` and return the result.
+
+    ``agent_copy`` (``user`` or ``project``, empty when no agent ran) names the copy of the
+    estimate agent that ran; it is added to the ``Estimate basis:`` line.
+    """
     constants_text, block = load_constants(constants)
     phase = _phase(block, phase_override)
     try:
@@ -1513,7 +1539,7 @@ def _apply(
     usable, word, hint = _usable_word(classified_data)
     if pieces is None or total is None or not usable:
         cause = cause or "the classified result is unusable"
-        outcome["basis"] = f"estimate job: {cause}"
+        outcome["basis"] = _with_copy(f"estimate job: {cause}", agent_copy)
         block_text = _block(phase, None, None, outcome["basis"], None)
         return _finish(summary, text, block_text, outcome)
 
@@ -1523,6 +1549,7 @@ def _apply(
     basis = state["basis"]
     if phase == 3 and headline["source"] == "total" and state["evaluated"]:
         basis = f"{NO_ADOPTED}; {basis}"
+    basis = _with_copy(basis, agent_copy)
     projected = state["projected"]
     outcome.update(
         headline=headline,
@@ -1579,6 +1606,7 @@ def build_record(
     agent_run_id: str,
     modes: list[str],
     isolation: str,
+    agent_copy: str = "",
 ) -> dict:
     """The shadow record of one run (design section 7): the fields of ``result.json``."""
     pieces, total, _cause = _usable_breakdown(validated_data)
@@ -1600,6 +1628,7 @@ def build_record(
         agent_run_id=agent_run_id,
         modes=list(modes),
         isolation=isolation,
+        agent_copy=agent_copy,
     )
     return record
 
@@ -1636,6 +1665,7 @@ def apply_estimate(
     agent_run_id: str = "",
     modes: tuple[str, ...] | list[str] = (),
     isolation: str = "guarded",
+    agent_copy: str = "",
 ) -> dict:
     """Write the estimate block of ``summary``; with ``out`` also the shadow record.
 
@@ -1653,6 +1683,7 @@ def apply_estimate(
         repo,
         root,
         phase_override,
+        agent_copy,
     )
     if out is None:
         return result
@@ -1669,6 +1700,7 @@ def apply_estimate(
         agent_run_id,
         list(modes),
         isolation,
+        agent_copy,
     )
     problem = write_record(out, record)
     return result if problem is None else dict(result, record_error=problem)
@@ -1689,6 +1721,7 @@ def cmd_apply(args: argparse.Namespace) -> int:
         agent_run_id=args.agent_run_id,
         modes=[m.strip() for m in args.modes.split(",") if m.strip()],
         isolation=args.isolation,
+        agent_copy=args.agent_copy,
     )
     print(json.dumps(result))
     return 0
@@ -1719,6 +1752,66 @@ def labels_from_issue(path: str | None) -> list[str]:
     ]
 
 
+AGENT_FILE = "issue-estimator.md"
+
+
+def _is_executable_file(path: Path) -> bool:
+    try:
+        return path.is_file() and bool(path.stat().st_mode & 0o111)
+    except OSError:
+        return False
+
+
+def preflight(root: str, home: str | None = None, jq: str = "") -> dict:
+    """Decide whether the estimate agent may run, and which copy of it would.
+
+    The agent reads an issue text written by other people, so it runs only where its guard
+    hook is sure to run: the guard hook script is installed and executable and ``jq`` is
+    on the PATH; and the copy Claude Code would use is either
+
+    * the user-level agent file (``~/.claude/agents/issue-estimator.md``), and no project
+      copy exists (a project copy would be used instead of it), or
+    * a project copy (``<root>/.claude/agents/issue-estimator.md``) that is byte-identical
+      to the shipped source copy in the checkout (the mirror of a trusted checkout).
+
+    Anything else (a project copy that differs or has no shipped source beside it, only a
+    plugin copy, or no copy) is a skip with a cause. Returns ``{"run": bool, "copy":
+    "user" | "project" | "", "cause": None | str}``; nothing is written.
+    """
+    home_dir = Path(home) if home else Path.home()
+    base = Path(root)
+    user = home_dir / ".claude" / "agents" / AGENT_FILE
+    hook = home_dir / ".claude" / "hooks" / "estimate-agent-guard.sh"
+    project = base / ".claude" / "agents" / AGENT_FILE
+    # the shipped source of the agent, in a checkout of this project only
+    shipped = base / "src" / ("super" + "claude") / "agents" / AGENT_FILE
+
+    def skip(cause: str) -> dict:
+        # `apply` adds the prefix "estimate job: " to the cause
+        return {"run": False, "copy": "", "cause": cause}
+
+    if not _is_executable_file(hook) or not jq or not _is_executable_file(Path(jq)):
+        return skip("guard hook not installed")
+    try:
+        if project.is_file():
+            if shipped.is_file() and project.read_bytes() == shipped.read_bytes():
+                return {"run": True, "copy": "project", "cause": None}
+            return skip(
+                "not run, a project copy of the estimator differs from the shipped "
+                "source (or has none beside it) and would be used"
+            )
+        if user.is_file():
+            return {"run": True, "copy": "user", "cause": None}
+    except OSError as exc:
+        return skip(f"not run, cannot read the estimator copies: {exc.strerror or exc}")
+    return skip("not run, the estimator is not installed as a user-level agent")
+
+
+def cmd_preflight(args: argparse.Namespace) -> int:
+    print(json.dumps(preflight(args.root, args.home, args.jq)))
+    return 0
+
+
 def cmd_classify(args: argparse.Namespace) -> int:
     labels = labels_from_issue(args.issue)
     result = classify_file(
@@ -1731,6 +1824,14 @@ def cmd_classify(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
+    pre = commands.add_parser(
+        "preflight",
+        help="decide whether the estimate agent may run and which copy would",
+    )
+    pre.add_argument("--root", required=True, metavar="REPO_ROOT")
+    pre.add_argument("--home", default=None, metavar="HOME_DIR")
+    pre.add_argument("--jq", default="", metavar="PATH_OF_JQ")
+    pre.set_defaults(func=cmd_preflight)
     validate = commands.add_parser(
         "validate-breakdown",
         help="check the estimate agent's breakdown and total it exactly",
@@ -1765,6 +1866,7 @@ def build_parser() -> argparse.ArgumentParser:
     apply.add_argument("--agent-run-id", default="", metavar="ID")
     apply.add_argument("--modes", default="", metavar="NAMES")
     apply.add_argument("--isolation", choices=ISOLATIONS, default="guarded")
+    apply.add_argument("--agent-copy", choices=tuple(AGENT_COPIES), default="")
     apply.set_defaults(func=cmd_apply)
     return parser
 

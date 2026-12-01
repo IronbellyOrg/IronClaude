@@ -795,6 +795,31 @@ def test_a_tilde_path_is_refused(box, tool, path):
     _refused(box.run_hook(tool, {"pattern": "x", "path": path}), "tilde-path")
 
 
+@pytest.mark.parametrize("link_name", [".aws", ".SSH", ".docker", ".env", "id_rsa"])
+def test_a_link_with_a_credential_name_is_refused_even_when_it_leads_to_an_ordinary_target(
+    box, link_name
+):
+    ordinary = box.repo / "ordinary"
+    ordinary.mkdir()
+    (ordinary / "a.py").write_text("x = 1\n")
+    folder = box.repo / "aliases"
+    folder.mkdir()
+    target = ordinary if link_name.startswith((".aws", ".ssh", ".docker")) else None
+    (folder / link_name).symlink_to(target or ordinary / "a.py")
+    for mode in ("content", "count", "files_with_matches"):
+        _refused(
+            box.run_hook(
+                "Grep", {"pattern": "x", "path": str(folder), "output_mode": mode}
+            ),
+            "secret-in-tree",
+        )
+    # a link with an ordinary name to the same target is fine
+    ok = box.repo / "aliases2"
+    ok.mkdir()
+    (ok / "ordinary-link").symlink_to(ordinary)
+    _allowed(box.run_hook("Grep", {"pattern": "x", "path": str(ok)}))
+
+
 def test_a_link_to_a_folder_is_scanned_below_its_target_and_the_depth_is_bounded(box):
     data = box.repo / "data2"
     data.mkdir()

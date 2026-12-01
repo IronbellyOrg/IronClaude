@@ -392,6 +392,40 @@ def test_summary_file_cross_check(tmp_path):
     )
 
 
+def two_page_comments(tmp_path, claim_text=None):
+    """Issue 1 with its discussion on page 1 and the claim comment on page 2."""
+    folder = simple(tmp_path)
+    store = acquire.Store(tmp_path / "estimation", {REPO: "public"})
+    store.put(REPO, "comments", "comments-1-p001", [claim(5, body="just chatting")])
+    store.put(
+        REPO,
+        "comments",
+        "comments-1-p002",
+        [claim(11, body=claim_text) if claim_text else claim(11)],
+    )
+    return folder
+
+
+def test_the_claim_source_hashes_the_page_that_holds_the_claim_comment(tmp_path):
+    folder = two_page_comments(tmp_path)
+    rec = run(folder, [1])["records"][0]
+    source = next(s for s in rec["sources"] if s["kind"] == "claim_comment")
+    page2 = (folder / "comments" / "comments-1-p002.json.sha256").read_text().strip()
+    page1 = (folder / "comments" / "comments-1-p001.json.sha256").read_text().strip()
+    assert source["content_hash"] == page2 and source["content_hash"] != page1
+    assert source["locator"] == "comments/comments-1-p*.json#11"
+
+
+def test_editing_the_claim_page_changes_the_claim_source_hash(tmp_path):
+    def claim_source(path, text=None):
+        rec = run(two_page_comments(path, text), [1])["records"][0]
+        return next(s for s in rec["sources"] if s["kind"] == "claim_comment")
+
+    before = claim_source(tmp_path / "a")
+    after = claim_source(tmp_path / "b", claim_body() + "\nA later edit.")
+    assert before["content_hash"] != after["content_hash"]
+
+
 def test_every_source_carries_a_content_hash(tmp_path):
     rec = run(simple(tmp_path), [1])["records"][0]
     assert rec["sources"] and all(len(s["content_hash"]) == 64 for s in rec["sources"])
