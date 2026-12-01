@@ -1,0 +1,2 @@
+command: grep -rn "Sonnet" src/superclaude/skills/sc-cleanup-audit-protocol src/superclaude/commands/cleanup-audit.md
+matches: 0

@@ -345,13 +345,21 @@ def test_issue_chains_use_the_default_brainstorm_models() -> None:
 
 
 def test_cleanup_audit_docs_match_the_audit_scanner_pin() -> None:
-    """audit-scanner names tier 1b, so the cleanup-audit docs do not say Haiku."""
+    """audit-scanner names tier 1b, so the cleanup-audit docs name neither Haiku nor Sonnet.
+
+    The audit agents' model is set in their agent files, so the docs do not repeat it.
+    """
     assert _frontmatter_model(SRC / "agents/audit-scanner.md") == "claude-gw-tier1b"
     files = [
         *sorted((SRC / "skills/sc-cleanup-audit-protocol").rglob("*.md")),
         SRC / "commands/cleanup-audit.md",
     ]
-    assert [_rel(p) for p in files if "Haiku" in p.read_text(encoding="utf-8")] == []
+    named = [
+        _rel(p)
+        for p in files
+        if any(model in p.read_text(encoding="utf-8") for model in ("Haiku", "Sonnet"))
+    ]
+    assert named == [], f"cleanup-audit docs that name a model: {named}"
 
 
 RETRY_REFS = (
