@@ -1,0 +1,13 @@
+{
+  "fixture_notice": "Synthetic table-test input, not an approved estimation policy.",
+  "idle_thresholds_seconds": {"illustration": [300, 900, 1800]},
+  "range_quantiles": {"illustration": ["p25", "p50", "p75"]},
+  "sample_floor": {"illustration": [5, 10, 15]},
+  "class_keys": {
+    "evidence_only": ["issue_type", "claimed_complexity"],
+    "draft_registry": ["issue_type", "complex_or_not_complex"]
+  },
+  "standard_allowance": {
+    "illustration_rule": "Use the median shares at idle 900 seconds, rounded to the nearest five percentage points; no illustration: fewer than 5 records."
+  }
+}

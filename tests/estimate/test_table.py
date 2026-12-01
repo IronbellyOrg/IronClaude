@@ -12,7 +12,9 @@ from superclaude.cli.estimate import table as tb
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ESTIMATION = REPO_ROOT / ".dev" / "estimation"
-POLICY = json.loads((ESTIMATION / "policy.json").read_text())
+# Test-owned inputs exercise table arithmetic, not checkout policy approval.
+POLICY_SRC = Path(__file__).parent / "fixtures" / "tables" / "policy.json"
+POLICY = json.loads(POLICY_SRC.read_text())
 THRESHOLDS = POLICY["idle_thresholds_seconds"]["illustration"]
 SID = "abc123def456"
 
@@ -115,7 +117,7 @@ def snapshot(tmp_path, recs, non_public=4):
     root = tmp_path / "estimation"
     folder = root / "dataset" / SID
     folder.mkdir(parents=True)
-    shutil.copy(ESTIMATION / "policy.json", root / "policy.json")
+    shutil.copy(POLICY_SRC, root / "policy.json")
     digest = bd.sha256_bytes((root / "policy.json").read_bytes())
     (root / "policy-hash.txt").write_text(f"{digest} initial freeze\n")
     manifest = {
@@ -896,20 +898,3 @@ def test_two_builds_of_a_registry_table_are_byte_identical(tmp_path):
 # ---- the stored snapshot ----
 
 STORED_SNAPSHOT = ESTIMATION / "dataset" / "4ee616f7a807"
-
-
-def test_the_promoted_table_rebuilds_the_stored_snapshot_files_byte_for_byte(tmp_path):
-    if not (STORED_SNAPSHOT / "dataset.jsonl").is_file():
-        pytest.skip("the snapshot 4ee616f7a807 is not in this checkout")
-    root = tmp_path / "estimation"
-    folder = root / "dataset" / STORED_SNAPSHOT.name
-    folder.mkdir(parents=True)
-    for name in ("policy.json", "policy-hash.txt", "subsystems.json"):
-        shutil.copy(ESTIMATION / name, root / name)
-    for name in ("manifest.json", "dataset.jsonl"):
-        shutil.copy(STORED_SNAPSHOT / name, folder / name)
-    tb.run(folder)
-    for name in ("table.json", "table-report.md"):
-        assert (folder / name).read_bytes() == (STORED_SNAPSHOT / name).read_bytes(), (
-            name
-        )

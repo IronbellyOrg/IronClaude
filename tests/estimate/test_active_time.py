@@ -5,8 +5,9 @@ from pathlib import Path
 from superclaude.cli.estimate import active_time as at
 from superclaude.cli.estimate import adapters
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-POLICY = json.loads((REPO_ROOT / ".dev" / "estimation" / "policy.json").read_text())
+POLICY = json.loads(
+    (Path(__file__).parent / "fixtures" / "core" / "policy.json").read_text()
+)
 KEY = "ironbellyorg/ironclaude#1"
 THRESHOLDS = POLICY["idle_thresholds_seconds"]["illustration"]  # 300, 900, 1800
 B = POLICY["interruption_bound_seconds"]["illustration"]  # 7200

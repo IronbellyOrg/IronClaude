@@ -2,17 +2,17 @@
 
 ``dataset/4af79006e845/raw/`` is ignored by git; ``raw-manifest.json`` lists every file
 under it with its size and sha256. Regenerate the manifest with
-``uv run python tests/estimate/test_raw_manifest.py``.
+an independently reviewed acquisition process, not this read-only check.
 """
 
 import hashlib
 import json
 from pathlib import Path
 
-import pytest
+from acceptance.estimate.inputs import evidence_root
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SNAPSHOT = REPO_ROOT / ".dev" / "estimation" / "dataset" / "4af79006e845"
+SNAPSHOT = evidence_root() / "dataset" / "4af79006e845"
 RAW = SNAPSHOT / "raw"
 MANIFEST = SNAPSHOT / "raw-manifest.json"
 
@@ -42,7 +42,6 @@ def test_the_manifest_is_deterministic_and_sorted_by_path():
     assert json.dumps(json.loads(text), indent=2, sort_keys=True) + "\n" == text
 
 
-@pytest.mark.skipif(not RAW.is_dir(), reason="the stored raw data is not present")
 def test_the_manifest_lists_exactly_the_raw_files_with_their_sizes_and_hashes():
     listed = {e["path"]: e for e in json.loads(MANIFEST.read_text("utf-8"))["files"]}
     present = {e["path"]: e for e in json.loads(build_manifest(RAW))["files"]}
@@ -50,7 +49,3 @@ def test_the_manifest_lists_exactly_the_raw_files_with_their_sizes_and_hashes():
     assert sorted(set(present) - set(listed)) == [], "present but not listed"
     assert [p for p in present if listed[p] != present[p]] == [], "size or hash differs"
     assert MANIFEST.read_text(encoding="utf-8") == build_manifest(RAW)
-
-
-if __name__ == "__main__":
-    MANIFEST.write_text(build_manifest(RAW), encoding="utf-8")
