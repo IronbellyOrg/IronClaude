@@ -83,7 +83,7 @@ These are observations from issue #915 part 2, made through the agent-file route
 
 ### Effort limits observed on 2026-12-01
 
-Thirty agent-file calls, one per model and effort level, each with `model: <picker id>` and `effort: <level>` in the agent file and no per-call `model`. Models that share a tier were never called at the same time, so a swap to another model of the tier could not be hidden. Evidence: `.dev/research/915-effort-limits-20261201/` (the probe agent files, the call order with start times, and the proxy log window).
+Thirty agent-file calls, one per model and effort level, each with `model: <picker id>` and `effort: <level>` in the agent file and no per-call `model`. Models that share a tier were never called at the same time, so a swap to another model of the tier could not be hidden. Evidence in `.dev/research/915-effort-limits-20261201/`: `probe-agents/` (the 30 agent files), `call-order.txt` (start time of each round), `proxy-window.txt` (the proxy log lines of the probes, saved as `.txt` because the repository ignores `*.log`) and `agent-call-results.txt` (the one failed call).
 
 | Picker ID | Tier in this workspace | low | medium | high | xhigh | max |
 |---|---|---|---|---|---|---|
