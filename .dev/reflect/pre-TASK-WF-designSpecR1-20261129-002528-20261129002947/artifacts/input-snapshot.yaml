@@ -1,0 +1,17 @@
+input_tree_sha256: 056c12e86cbc88d854e7e0f330f93330ea5e3f3b2e930a5bca27f98d3a35ea1f
+file_list:
+  - path: .dev/brainstorms/20261128-211731-claim-estimate-evidence/merged-requirements.md
+    sha256: 3463c20212c86a5ad4e3123133c4cd82f8e07d2e5fbd726e795036408daa0ad9
+  - path: .dev/tasks/done/TASK-WF-writeTheP0LivePl-20261103-215902/artifacts/lc1-session-analysis-hb.py
+    sha256: 1f79493037e25a0e0c0e916943f699e4c8442f19161c30180dabf30c10a5de9f
+  - path: .dev/tasks/to-do/TASK-WF-designSpecR1-20261129-002528/TASK-WF-designSpecR1-20261129-002528.md
+    sha256: 936702e3037161af6c412f698681472fb74aa74577e2625be5e5ea5c8bf2e417
+  - path: .dev/tasks/to-do/TASK-WF-designSpecR1-20261129-002528/source.md
+    sha256: ddf011a6c45f641fbf8899ee2d9ef651a1a1d0afb7cef03efeea58c03e408f6f
+  - path: src/superclaude/cli/issue_watch/audit.py
+    sha256: b55d2b09a1c9fe5eb95e192a12da8b3c25da701f9e2b810f1b14f9545f26f328
+  - path: src/superclaude/cli/issue_watch/cycle.py
+    sha256: 51429c44abcbd846b7829882d8a188a79e4fb28705a210ab8151ebad53059e6d
+  - path: src/superclaude/pr_submit/models.py
+    sha256: 58118b1eeab9d2333a08de41e11e51d821db5876071fb5d498efa5767a56656d
+file_count: 7

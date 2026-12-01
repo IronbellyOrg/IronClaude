@@ -1,0 +1,13 @@
+{
+  "ambiguous_repository_names": [],
+  "attributed_sessions_per_repository": {
+    "ironbellyorg/coder": 2,
+    "ironbellyorg/ironclaude": 65,
+    "ironbellyorg/ironflow": 1
+  },
+  "intervals": 176501,
+  "issues_with_attributed_sessions": 40,
+  "oldest_transcript_timestamp": "2026-04-23T23:48:37.970000+00:00",
+  "subagent_files": 2919,
+  "transcript_files": 311
+}

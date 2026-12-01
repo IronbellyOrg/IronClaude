@@ -1,0 +1,30 @@
+uv run pytest tests/skills/test_issue_estimate_filter.py tests/skills/test_issue_estimate_lookup.py tests/skills/test_issue_estimate_apply.py tests/skills/test_issue_protocol.py tests/skills/test_worker_contract.py tests/skills/test_model_alias_policy.py -q -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-721
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 1278 items
+
+tests/skills/test_issue_estimate_filter.py ............................................................................................
+ESTIMATE FILTER PRECISION (fixture set: issue 721 body, its review comment, findings comment, MASKED_LINES and KEPT_LINES)
+  lines that should survive: 72; survived: 72 (precision 100.0%)
+  lines that should be masked: 45; masked: 45 (recall 100.0%)
+  masked-pattern fixture lines that survived: 0
+  requirement lines lost: 0
+............
+tests/skills/test_issue_estimate_lookup.py ...............................................................................................CROSS-CHECK compared=50 differences=0
+.CROSS-CHECK no-linked-pr records=5
+....
+tests/skills/test_issue_estimate_apply.py ..............................................................................................................................................
+tests/skills/test_issue_protocol.py ...................................................usage: orca_worktree.py prompt [-h] --template TEMPLATE --level
+                               {worktree,full} [--submit]
+                               [--stage {research,spec,plan,debug}] --number
+                               NUMBER --repo REPO [--source SOURCE] --out OUT
+orca_worktree.py prompt: error: argument --stage: invalid choice: 'ready' (choose from 'research', 'spec', 'plan', 'debug')
+...............................................................................................................................................................
+tests/skills/test_worker_contract.py .....................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+tests/skills/test_model_alias_policy.py .............
+
+============================= 1278 passed in 9.16s =============================

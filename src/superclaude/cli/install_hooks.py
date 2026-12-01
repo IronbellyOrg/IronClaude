@@ -96,6 +96,10 @@ _FRESHNESS_SCRIPTS = [
     "launch-level-pre-push.sh",
     # PostToolUse(Bash) Run-ledger appender; not registered in hooks.json, Coder#545 registers it
     "run-ledger-record.sh",
+    # PreToolUse(Read|Grep|Glob|Write) guard of the `issue-estimator` agent. It is
+    # declared in that agent's frontmatter (command ~/.claude/hooks/...), never
+    # registered in settings.json, so it only runs while that agent runs.
+    "estimate-agent-guard.sh",
 ]
 _LEGACY_SCRIPTS = ["session-init.sh"]
 

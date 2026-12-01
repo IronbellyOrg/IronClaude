@@ -1,0 +1,3 @@
+14b6f4900c9da3d3bc44a8d95115a2e9a8c46dbe
+A1 r1-1 F1.1 minor .dev/estimation/tools/active_time.py:54 ac=T8.AC5 n,n,n,n the six-decimal hour values do not add up exactly in hours (9 of 21 live checks differ by millionths of an hour); the identity holds in whole seconds and is stated only in the active_time.py docstring; Task 10 and Task 12 must compare in whole seconds (active_time.to_seconds)
+A1 r1-1 F1.2 minor .dev/estimation/tools/build_dataset.py:121 ac=scope n,n,n,n a missing interval file is treated as no intervals without a warning (every record becomes unavailable); the live build had the file

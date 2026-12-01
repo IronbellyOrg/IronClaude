@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-designSpecR1-20261129-002528
+plan_path: ./TASK-WF-designSpecR1-20261129-002528.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261128-211731-claim-estimate-evidence/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-designSpecR1-20261129-002528-20261129002947/REPORT.md
+unresolved:
+  - "Review verdict FAIL: 5 Blocking findings are open after the escalate route (a regenerate already ran, so no second one is allowed): C-002 (the repository-name, GET and mutation checks cover only some modules that call gh), C-004 (no saved policy hash and no re-freeze rule), C-005 (Task 1 acceptance and Constraint line 26 force an illustration value for owner decision O-9), C-006 (the repository derivation misses worded worktree folders issue-<N>-<words>), X-001 (the planted-path test of Task 11 cannot fail). Details and fixes: the reflect report above. /sc:implement refuses this package until they are repaired."
+  - "Phases P1 to P3 are deferred by design (FR-66: nothing under src/ before Clay approves the proposal). A second /sc:workflow run on source.md plans them after approval."
+  - "Open owner decisions O-1 to O-21 and the added ones stay with Clay; the plan stores none of them."
+  - "SUPERSEDED by TASK-WF-designSpecR1-20261129-012209: do not run /sc:implement on this package."
+review_verdict: FAIL
+open_blockers: ["C-002", "C-004", "C-005", "C-006", "X-001"]
+fix_cycles: 0
+supersedes: TASK-WF-designSpec-20261128-231131
+remediation_route: regenerate
+finding_counts: {"blocking": 5, "label_high": 3, "medium": 6, "note": 2}
+superseded_by: TASK-WF-designSpecR1-20261129-012209

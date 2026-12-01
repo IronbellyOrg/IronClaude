@@ -1,0 +1,120 @@
+contract_version: "1.9.0"
+status: partial   # inline blind calibration and inline evidence check (no separate agents); REPORT.md refused by the Write tool, text is in REPORT.txt. Verdict on the plan: FAIL (4 blocking findings)
+mode: pre
+tier_reached: 1
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-estimatorPlanSou-20261201-010852-20261201012000/REPORT.txt   # REPORT.md name refused for a subagent; identical text
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-estimatorPlanSou-20261201-010852-20261201012000/audit.log
+confidence_calibrated: 0.80
+escalation_rule_matched: null   # --tier 1 pin; rules 4 and 6 and the parsed-sparse pre-filter would each have escalated (artifacts/tier_decision.yaml)
+onboarding_ran: false
+
+coverage_pct: null
+coverage_pct_union: 0.9474   # 36 of 38 rows have a task; 21 of 38 (0.5526) fully covered with a passing acceptance line
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-007, INF-013]
+best_practice_grade: 4
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+third_party_api_grounding: []
+third_party_api_verified: false
+verification_ran: false
+verification_invocations: 0
+verification_failures: 0
+verification_regressions_detected: 0
+verification_skip_reason: tool-unavailable   # pre mode; read-only probes were run by hand and are listed in REPORT.txt
+runtime_surface_requirements: []
+runtime_surface_sweep_ran: false
+runtime_surface_ledger_path: null
+runtime_surface_unreached: 0
+runtime_surface_degraded: false
+unreached_surfaces: []
+reachability_gate_ran: false
+reachability_ledger_path: null
+reachability_requirements_scanned: 0
+reachability_unreachable: 0
+reachability_unproven: 0
+reachability_real_boot_ran: false
+reachability_skip_reason: spec-and-tasklist-absent   # not applicable in pre mode
+reuse_sweep_ran: false
+reuse_audit_path: null
+reuse_miss_blocking: 0
+reuse_miss_advisory: 0
+reuse_verdict_count_by_type: {reuse_by_import: 0, mirror_shape: 0, extract_shared: 0, distinct: 0}
+reuse_grounding_gap_count: 0
+neighbour_search_sampled: false
+neighbour_search_degraded: false
+max_overlap_score: null
+
+input_sha256:
+  tasklist: 8e4e3cbb97e8a16aa6f234cc8ee2476799924e7364fc56549247364ad90575a0
+  spec: c86e369b508ba3b2d0ad40548503bbed66801ff62348f10a775d922d1eeb9597
+input_tree_sha256: see artifacts/input-snapshot.yaml
+input_tree_file_count: 4
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-estimatorPlanSou-20261201-010852-20261201012000/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+citations_total: 46
+citations_revalidated: 46
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 3
+citation_budget_policy: full_reread
+evidence_validator_ran: false   # inline re-read by the orchestrator; forces partial
+
+reviewer_cards: []
+adversarial_artifacts_dir: null
+adversarial_convergence_score: null
+adversarial_unavailable: false
+merge_method: null
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: degraded
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 4, label_high: 2, medium: 6, note: 5}
+
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false

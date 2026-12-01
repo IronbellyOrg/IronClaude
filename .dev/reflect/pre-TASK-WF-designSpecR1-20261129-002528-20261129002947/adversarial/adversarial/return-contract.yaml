@@ -1,0 +1,20 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-designSpecR1-20261129-002528-20261129002947/adversarial/merged-output.md"
+  convergence_score: 0.9565         # diff-point agreement 22 of 23 after round 2 (15 of 23 after round 1); C-008 settled by the orchestrator as Note
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-designSpecR1-20261129-002528-20261129002947/adversarial/adversarial"
+  status: "partial"                 # convergence gate BLOCKED_BY_INVARIANTS: 3 HIGH invariant findings unaddressed; round 3 not run (depth standard)
+  base_variant: "opus:qa (reviewer-2 card)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-003, category: guard_conditions, assumption: "the survey count and the acquisition, taken hours apart, are one moment for the population guard", severity: HIGH}
+    - {id: INV-010, category: sufficiency_challenge, assumption: "a saved policy hash alone fixes the policy; no re-freeze rule exists for a deliberate correction", severity: HIGH}
+    - {id: INV-011, category: sufficiency_challenge, assumption: "correcting the Task 1 acceptance line alone settles the illustration value; Constraint P:26 still forces one", severity: HIGH}
+  depth: standard
+  rounds_run: 2
+  round_2_5_invariant_probe: run
+  position_bias_check: run          # two judge passes in opposite order; 9 of 60 verdicts disagreed and were resolved in base-selection.md
+  scores_estimated: true
+  debate_agents: {advocates: [haiku, opus], judges: [sonnet, sonnet], fault_finder: opus, merge_executor: sonnet}

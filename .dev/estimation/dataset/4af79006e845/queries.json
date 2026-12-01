@@ -1,0 +1,28 @@
+{
+ "IronbellyOrg/IronClaude": {
+  "claim_edits": [
+   "gh api graphql -f query=query { repository(owner: \"IronbellyOrg\", name: \"IronClaude\") { nameWithOwner } node(id: \"<id>\") { ... on IssueComment { databaseId userContentEdits(first: 100) { nodes { createdAt editedAt deletedAt diff } pageInfo { hasNextPage endCursor } } } } }"
+  ],
+  "comments": [
+   "gh api repos/<repo>/issues/<n>/comments --method GET -f per_page=100 -f page=<p>"
+  ],
+  "issues": [
+   "gh api repos/<repo>/issues --method GET -f per_page=100 -f page=<p> -f state=closed"
+  ],
+  "pull_commits": [
+   "gh api repos/<repo>/pulls/<n>/commits --method GET -f per_page=100 -f page=<p>"
+  ],
+  "pull_detail": [
+   "gh api repos/<repo>/pulls/<n> --method GET"
+  ],
+  "pull_files": [
+   "gh api repos/<repo>/pulls/<n>/files --method GET -f per_page=100 -f page=<p>"
+  ],
+  "pulls": [
+   "gh api repos/<repo>/pulls --method GET -f per_page=100 -f page=<p> -f state=closed"
+  ],
+  "timeline": [
+   "gh api repos/<repo>/issues/<n>/timeline --method GET -f per_page=100 -f page=<p>"
+  ]
+ }
+}

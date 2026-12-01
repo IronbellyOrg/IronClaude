@@ -1,0 +1,483 @@
+{
+  "draft_notice": "DRAFT PROPOSAL for the repository IronbellyOrg/IronClaude. Clay reviews this file; nothing here is approved. The granularity of the registry decides routes: the structural word of a claim is complex when two or more entries are touched, so merging two entries into one makes fewer claims complex and splitting one makes more. No complexity cutoff, band or floor is chosen in this file; the entries below follow the layout of the repository as it is today and were not tuned to any figure.",
+  "repository": "IronbellyOrg/IronClaude",
+  "ignore": [
+    ".dev/",
+    ".claude/"
+  ],
+  "entries": [
+    {
+      "name": "issue-claims",
+      "capability": "Claims, creates and closes out GitHub issues (/sc:issue and /sc:closeout) and writes the issue summary and the launch prompt.",
+      "boundary": "The claim comment marker sc:issue:claim, the files under .dev/issues/<N>/ and the Orca worktree launch call.",
+      "prefixes": [
+        "src/superclaude/skills/sc-issue-protocol/",
+        "src/superclaude/skills/sc-closeout-protocol/",
+        "src/superclaude/commands/issue.md",
+        "src/superclaude/commands/closeout.md",
+        "src/superclaude/agents/issue-worker-",
+        "src/superclaude/cli/issue_pipeline/",
+        "tests/issue_pipeline/",
+        "tests/skills/test_issue_",
+        "tests/skills/test_closeout_protocol.py",
+        "tests/skills/test_clickup_claim.py",
+        "tests/commands/test_issue_command.py",
+        "tests/commands/test_closeout_command.py"
+      ]
+    },
+    {
+      "name": "issue-watcher",
+      "capability": "Watches issues for the trigger label and launches the claim pipeline per Project Status stage.",
+      "boundary": "The watcher audit records (approved_at, launched, claimed events) and the per-stage prompts.",
+      "prefixes": [
+        "src/superclaude/cli/issue_watch/",
+        "tests/issue_watch/"
+      ]
+    },
+    {
+      "name": "pr-review-monitor",
+      "capability": "Opens a pull request on the fork and runs the review auto-remediation monitor (/sc:pr-submit).",
+      "boundary": "The pull request monitor log and the review reply and resolve calls.",
+      "prefixes": [
+        "src/superclaude/pr_submit/",
+        "src/superclaude/skills/sc-pr-submit-protocol/",
+        "src/superclaude/commands/pr-submit.md",
+        "tests/pr_submit/"
+      ]
+    },
+    {
+      "name": "reflect-audit",
+      "capability": "Tiered reflection of a plan or finished work against its spec, with reviewer ensemble and write-back (/sc:reflect).",
+      "boundary": "The reflect verdict and contract files and the reviewer isolation rules.",
+      "prefixes": [
+        "src/superclaude/cli/reflect/",
+        "src/superclaude/skills/sc-reflect-protocol/",
+        "src/superclaude/commands/reflect.md",
+        "src/superclaude/agents/reflect-reviewer.md",
+        "tests/cli/reflect/",
+        "tests/skills/test_reflect_",
+        "scripts/reflect_"
+      ]
+    },
+    {
+      "name": "troubleshooting",
+      "capability": "Tiered debugging with hypothesis cards, calibration and an evidence validator (/sc:troubleshoot).",
+      "boundary": "The troubleshoot report and hypothesis card files.",
+      "prefixes": [
+        "src/superclaude/skills/sc-troubleshoot-protocol/",
+        "src/superclaude/commands/troubleshoot.md",
+        "src/superclaude/agents/troubleshoot-analyst.md",
+        "src/superclaude/agents/confidence-calibrator.md",
+        "src/superclaude/agents/evidence-validator.md",
+        "tests/troubleshoot/"
+      ]
+    },
+    {
+      "name": "workflow-and-implementation",
+      "capability": "Turns a spec into a phased plan and executes it (/sc:workflow, /sc:implement, /sc:task, tasklists and roadmaps).",
+      "boundary": "The plan package under .dev/tasks/, its progress ledger and the per-task acceptance criteria.",
+      "prefixes": [
+        "src/superclaude/skills/sc-workflow-protocol/",
+        "src/superclaude/skills/sc-implement-protocol/",
+        "src/superclaude/skills/sc-task-protocol/",
+        "src/superclaude/skills/sc-tasklist-protocol/",
+        "src/superclaude/skills/sc-roadmap-protocol/",
+        "src/superclaude/skills/sc-validate-roadmap-protocol/",
+        "src/superclaude/commands/workflow.md",
+        "src/superclaude/commands/implement.md",
+        "src/superclaude/commands/task.md",
+        "src/superclaude/agents/implement-retry-adviser.md",
+        "src/superclaude/agents/workflow-reviser.md",
+        "src/superclaude/templates/workflow/",
+        "plugins/superclaude/skills/sc-workflow-protocol/",
+        "plugins/superclaude/skills/sc-implement-protocol/",
+        "plugins/superclaude/agents/implement-retry-adviser.md",
+        "plugins/superclaude/agents/workflow-reviser.md",
+        "tests/skills/test_implement_",
+        "tests/skills/test_workflow_",
+        "tests/skills/test_task_workspace_",
+        "tests/commands/test_workflow_command.py"
+      ]
+    },
+    {
+      "name": "pipeline-engine",
+      "capability": "The shared step executor and the analysis passes (guards, invariants, data flow, conflicts) that CLI pipelines run on.",
+      "boundary": "The step, gate and deliverable models in src/superclaude/cli/pipeline/.",
+      "prefixes": [
+        "src/superclaude/cli/pipeline/",
+        "tests/pipeline/"
+      ]
+    },
+    {
+      "name": "repo-audit",
+      "capability": "Multi-pass read-only repository audit that produces cleanup recommendations (/sc:cleanup-audit).",
+      "boundary": "The audit batch reports and the final audit report.",
+      "prefixes": [
+        "src/superclaude/cli/audit/",
+        "src/superclaude/skills/sc-cleanup-audit-protocol/",
+        "src/superclaude/commands/cleanup-audit.md",
+        "src/superclaude/agents/audit-",
+        "tests/audit/",
+        "tests/audit-trail/"
+      ]
+    },
+    {
+      "name": "cli-eval",
+      "capability": "Authors and runs cliEval suites that exercise the CLI in isolated homes (/sc:cli-eval).",
+      "boundary": "The suite manifests, the isolated HOME rules and the run summary schema.",
+      "prefixes": [
+        "src/superclaude/cli/eval/",
+        "src/superclaude/skills/sc-cli-eval-protocol/",
+        "src/superclaude/commands/cli-eval.md",
+        "src/superclaude/agents/eval-",
+        "tests/cli/eval/"
+      ]
+    },
+    {
+      "name": "review-and-swarm",
+      "capability": "Multi-model code review: the swarm CLI and wizard, bare reviews and the Auggie review.",
+      "boundary": "The review brief, the severity rule and the swarm run artefacts.",
+      "prefixes": [
+        "src/superclaude/cli/swarm/",
+        "src/superclaude/cli/review/",
+        "src/superclaude/skills/sc-swarm-wizard-protocol/",
+        "src/superclaude/skills/sc-bare-review/",
+        "src/superclaude/skills/sc-auggie-review-protocol/",
+        "src/superclaude/commands/swarm-wizard.md",
+        "src/superclaude/commands/auggie-review.md",
+        "src/superclaude/agents/auggie-reviewer.md",
+        "tests/swarm/",
+        "tests/review/",
+        "tests/skills/test_review_",
+        "tests/commands/test_auggie_review_",
+        "scripts/swarm_env_readiness.sh",
+        "scripts/run_swarm_real_e2e.sh"
+      ]
+    },
+    {
+      "name": "observe-and-sweep",
+      "capability": "Reads Orca runs and sessions and reports their state (the observer, the sweep and the run ledger).",
+      "boundary": "The observer snapshot schema and the sweep report.",
+      "prefixes": [
+        "src/superclaude/cli/observe/",
+        "src/superclaude/cli/sweep/",
+        "src/superclaude/skills/sc-sweep-protocol/",
+        "src/superclaude/commands/sweep.md",
+        "tests/observe/",
+        "tests/sweep/",
+        "tests/run_ledger/",
+        "tests/commands/test_sweep_command.py"
+      ]
+    },
+    {
+      "name": "recommend-routing",
+      "capability": "Chooses which command, skill or agent a goal should go to (/sc:recommend and the routing guide).",
+      "boundary": "The routing table in HOW-WE-WORK.md and the recommend prompt contract.",
+      "prefixes": [
+        "src/superclaude/cli/recommend/",
+        "src/superclaude/skills/sc-recommend/",
+        "plugins/superclaude/skills/sc-recommend/",
+        "src/superclaude/commands/recommend.md",
+        "src/superclaude/core/HOW-WE-WORK.md",
+        "tests/recommend/",
+        "tests/core/test_how_we_work_",
+        "tests/skills/test_sc_recommend_",
+        "tests/commands/test_routing_plugin_parity.py"
+      ]
+    },
+    {
+      "name": "code-graph",
+      "capability": "Code graph readiness, dependents and impact reports (/sc:graph, /sc:impact) and the codegraph installer.",
+      "boundary": "The code graph index state and the CODEGRAPH guide.",
+      "prefixes": [
+        "src/superclaude/skills/sc-graph-protocol/",
+        "src/superclaude/skills/sc-impact-protocol/",
+        "src/superclaude/commands/graph.md",
+        "src/superclaude/commands/impact.md",
+        "src/superclaude/cli/install_codegraph.py",
+        "src/superclaude/core/CODEGRAPH.md",
+        "tests/cli/test_install_codegraph.py",
+        "tests/cli/test_codegraph_",
+        "tests/core/test_codegraph_guide.py",
+        "tests/commands/test_graph_command.py",
+        "tests/commands/test_impact_command.py",
+        "tests/skills/test_codegraph_adoption.py"
+      ]
+    },
+    {
+      "name": "git-guards",
+      "capability": "Git commit and push guards and the git protocol (/sc:git, pre-commit checks, the vcs helper).",
+      "boundary": "The commit message check, the hook refusal contract and the branch rules.",
+      "prefixes": [
+        "src/superclaude/skills/sc-git-protocol/",
+        "plugins/superclaude/skills/sc-git-protocol/",
+        "src/superclaude/commands/git.md",
+        "commands/sc-git.md",
+        "scripts/precommit_",
+        "tests/vcs/",
+        "tests/test_precommit_evidence_exclusions.py",
+        "tests/skills/test_git_protocol.py",
+        "tests/commands/test_git_command.py"
+      ]
+    },
+    {
+      "name": "worktree-cleanup",
+      "capability": "Lists worktrees, saves finished work and removes the ones that are safe to remove (/sc:worktrees).",
+      "boundary": "The worktree keep-or-remove verdicts and the evidence copy.",
+      "prefixes": [
+        "scripts/worktree_cleanup",
+        "src/superclaude/commands/worktrees.md",
+        "tests/worktree_cleanup/"
+      ]
+    },
+    {
+      "name": "merged-pr-log",
+      "capability": "Writes the log of merged pull requests.",
+      "boundary": "The merged pull request log file and its Orca automation.",
+      "prefixes": [
+        "scripts/merged_pr_log",
+        "tests/merged_pr_log/"
+      ]
+    },
+    {
+      "name": "repo-governance",
+      "capability": "Branch protection rulesets, CI workflows, and the issue and pull request templates of the repository.",
+      "boundary": "The ruleset JSON files, the workflow files and the templates under .github/.",
+      "prefixes": [
+        ".github/",
+        "scripts/apply_org_rulesets.py",
+        "tests/org_rulesets/",
+        "tests/docs/test_branch_protection_rulesets.py"
+      ]
+    },
+    {
+      "name": "session-hooks",
+      "capability": "Hooks that run inside a Claude Code session (freshness, launch level guard, bare python block, Auggie first).",
+      "boundary": "The hooks.json registration and each hook's stdin and stdout contract.",
+      "prefixes": [
+        "src/superclaude/hooks/",
+        "plugins/superclaude/hooks/",
+        "src/superclaude/cli/install_hooks.py",
+        "tests/hooks/",
+        "tests/cli/test_install_hooks.py"
+      ]
+    },
+    {
+      "name": "pm-agent-library",
+      "capability": "The Python library and pytest plugin: confidence check, self check, reflexion, token budget and parallel execution.",
+      "boundary": "The public functions of pm_agent and execution and the pytest plugin entry point.",
+      "prefixes": [
+        "src/superclaude/pm_agent/",
+        "src/superclaude/execution/",
+        "src/superclaude/contracts/",
+        "src/superclaude/tools/",
+        "src/superclaude/pytest_plugin.py",
+        "src/superclaude/skills/confidence-check/",
+        "plugins/superclaude/skills/confidence-check/",
+        "skills/confidence-check/",
+        "tests/unit/test_confidence.py",
+        "tests/unit/test_reflexion",
+        "tests/unit/test_self_check.py",
+        "tests/unit/test_token_budget.py",
+        "tests/contracts/",
+        "tests/integration/"
+      ]
+    },
+    {
+      "name": "installer-and-cli",
+      "capability": "The superclaude command line, the installer of core files, commands, agents, skills and the packaging of the plugin.",
+      "boundary": "The CLI groups, the install targets under ~/.claude/ and pyproject.toml.",
+      "prefixes": [
+        "src/superclaude/cli/",
+        "src/superclaude/__init__.py",
+        "src/superclaude/__version__.py",
+        "src/superclaude/scripts/",
+        "plugins/superclaude/scripts/",
+        "plugins/superclaude/__init__.py",
+        "scripts/build_superclaude_plugin.py",
+        "scripts/verify_deps.py",
+        "scripts/dependency_baseline.txt",
+        "scripts/cleanup.sh",
+        "scripts/githubhttps.sh",
+        "scripts/gen_retired_install_data.py",
+        "tests/cli/",
+        "tests/unit/",
+        "tests/conftest.py",
+        "tests/__init__.py",
+        "pyproject.toml",
+        "uv.lock",
+        "Makefile",
+        "update.sh",
+        "VERSION",
+        "package.json",
+        ".mcp.json"
+      ]
+    },
+    {
+      "name": "skill-and-command-library",
+      "capability": "The remaining skills, slash commands and agent definitions that no entry above owns.",
+      "boundary": "One SKILL.md, command file or agent file each, installed to ~/.claude/.",
+      "prefixes": [
+        "src/superclaude/skills/",
+        "src/superclaude/commands/",
+        "src/superclaude/agents/",
+        "src/superclaude/templates/",
+        "plugins/superclaude/skills/",
+        "plugins/superclaude/commands/",
+        "plugins/superclaude/agents/",
+        "skills/",
+        "commands/",
+        "agents/",
+        "tests/skills/",
+        "tests/commands/",
+        "tests/agents/"
+      ]
+    },
+    {
+      "name": "framework-core-docs",
+      "capability": "The framework text that is installed into every session: core rules, modes, MCP guides, output styles and examples.",
+      "boundary": "The files that superclaude install copies to ~/.claude/ as core files.",
+      "prefixes": [
+        "src/superclaude/core/",
+        "src/superclaude/rules/",
+        "src/superclaude/modes/",
+        "src/superclaude/mcp/",
+        "src/superclaude/output-styles/",
+        "src/superclaude/examples/",
+        "plugins/superclaude/core/",
+        "plugins/superclaude/rules/",
+        "plugins/superclaude/modes/",
+        "plugins/superclaude/mcp/",
+        "plugins/superclaude/examples/",
+        "tests/core/",
+        "CLAUDE.md",
+        "AGENTS.md",
+        "KNOWLEDGE.md"
+      ]
+    },
+    {
+      "name": "documentation",
+      "capability": "User guides, developer guides, design notes, references and the release notes.",
+      "boundary": "Prose under docs/ and the top-level project documents.",
+      "prefixes": [
+        "docs/",
+        "tests/docs/",
+        "README.md",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "NOTICE",
+        "LICENSE",
+        "PROJECT_INDEX"
+      ]
+    }
+  ],
+  "restates": [
+    {
+      "prefix": "CHANGELOG.md",
+      "sources": [
+        "src/superclaude/",
+        "plugins/superclaude/",
+        "scripts/"
+      ],
+      "entry": "documentation"
+    },
+    {
+      "prefix": "docs/user-guide/commands.md",
+      "sources": [
+        "src/superclaude/commands/",
+        "src/superclaude/skills/"
+      ],
+      "entry": "skill-and-command-library"
+    },
+    {
+      "prefix": "docs/user-guide/flags.md",
+      "sources": [
+        "src/superclaude/commands/",
+        "src/superclaude/core/"
+      ],
+      "entry": "skill-and-command-library"
+    },
+    {
+      "prefix": "docs/user-guide/agents.md",
+      "sources": [
+        "src/superclaude/agents/"
+      ],
+      "entry": "skill-and-command-library"
+    },
+    {
+      "prefix": "docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md",
+      "sources": [
+        "src/superclaude/commands/",
+        "src/superclaude/skills/",
+        "src/superclaude/agents/"
+      ],
+      "entry": "skill-and-command-library"
+    },
+    {
+      "prefix": "docs/reference/model-aliases.md",
+      "sources": [
+        "src/superclaude/cli/"
+      ],
+      "entry": "installer-and-cli"
+    },
+    {
+      "prefix": "docs/designs/sc-issue",
+      "sources": [
+        "src/superclaude/skills/sc-issue-protocol/",
+        "src/superclaude/cli/issue_pipeline/"
+      ],
+      "entry": "issue-claims"
+    },
+    {
+      "prefix": "docs/designs/sc-closeout.md",
+      "sources": [
+        "src/superclaude/skills/sc-closeout-protocol/"
+      ],
+      "entry": "issue-claims"
+    },
+    {
+      "prefix": "docs/designs/issue-pipeline",
+      "sources": [
+        "src/superclaude/cli/issue_pipeline/",
+        "src/superclaude/skills/sc-issue-protocol/"
+      ],
+      "entry": "issue-claims"
+    },
+    {
+      "prefix": "docs/designs/issue-watcher",
+      "sources": [
+        "src/superclaude/cli/issue_watch/"
+      ],
+      "entry": "issue-watcher"
+    },
+    {
+      "prefix": "docs/memory/reflect/",
+      "sources": [
+        "src/superclaude/cli/reflect/",
+        "src/superclaude/skills/sc-reflect-protocol/"
+      ],
+      "entry": "reflect-audit"
+    },
+    {
+      "prefix": "docs/guides/reflect-cli-tools-guide.md",
+      "sources": [
+        "src/superclaude/cli/reflect/"
+      ],
+      "entry": "reflect-audit"
+    },
+    {
+      "prefix": "docs/user-guide/eval-pipeline.md",
+      "sources": [
+        "src/superclaude/cli/eval/"
+      ],
+      "entry": "cli-eval"
+    },
+    {
+      "prefix": "docs/user-guide/observer.md",
+      "sources": [
+        "src/superclaude/cli/observe/"
+      ],
+      "entry": "observe-and-sweep"
+    }
+  ]
+}

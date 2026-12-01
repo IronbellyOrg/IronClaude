@@ -1,0 +1,114 @@
+contract_version: "1.9.0"
+status: partial   # forced by citations_dropped 2 (evidence gate) and by the REPORT.md write refusal; verdict on the plan: FAIL (4 blocking findings)
+mode: pre
+tier_reached: 1
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-estimatorPlanSou-20261201-003358-20261201010000/REPORT.md   # NOT WRITTEN: the Write tool refused this name for a subagent; the report text is in the final message of the run. The Tier 1 card t1-card.md and the artifacts folder are on disk.
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-estimatorPlanSou-20261201-003358-20261201010000/audit.log
+confidence_calibrated: 0.81
+escalation_rule_matched: null   # --tier 1 pin; rules 4, 5, 6 and the parsed-sparse pre-filter would each have escalated (artifacts/tier_decision.yaml)
+onboarding_ran: false
+
+# UC-1
+coverage_pct: null                  # parsed-only: 0 labelled ids
+coverage_pct_union: 0.7381
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-001, INF-005, INF-025, INF-027, INF-030, INF-032, INF-035, INF-037, INF-039, INF-040, INF-042]
+best_practice_grade: 4              # round(5 * 0.81); the five-dimension mean after blind calibration
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+# UC-2 fields: not applicable in pre mode
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+third_party_api_grounding: []
+third_party_api_verified: false
+verification_ran: false
+verification_invocations: 0
+verification_failures: 0
+verification_regressions_detected: 0
+verification_skip_reason: null
+
+input_sha256:
+  tasklist: e5331cce728fca3015c483511dc5ab64159a888ac352678a954e23429737ec09
+  spec: b50826461d49dfba7e2047af325572e77fc32a03068043b03d4bb42fa7f9d579
+input_tree_sha256: 8f11f070e7aee102f3b2429f10b080538c93906c9b42428b71be02994930e5d7
+input_tree_file_count: 5
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-estimatorPlanSou-20261201-003358-20261201010000/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+citations_total: 152            # 110 in the findings draft + 42 inferred rows; 2 of the 110 are shell commands passed through by policy
+citations_revalidated: 150      # every file citation and every row re-Read by the evidence-validator
+citations_dropped: 2            # visibility.py line, and the Task 11 statement of F-N1; both corrected in the report text
+citations_dropped_extrapolated: 0
+citations_inferred: 1           # the F-M6 environment-variable statement is tagged [INFERRED]
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+reviewer_cards: []
+adversarial_artifacts_dir: null
+adversarial_convergence_score: null
+adversarial_unavailable: false
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 4, label_high: 6, medium: 9, note: 3}
+
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+
+# telemetry (non-stable)
+telemetry:
+  tier_flags: "--tier 1 (explicit pin; the default is auto). The heterogeneous Tier 2 ensemble was out of budget for this run."
+  tier_pin_overrode: [parsed-sparse pre-filter, rule 4, rule 5, rule 6, calibrator ESCALATE recommendation]
+  degraded_components: []
+  report_write_blocked: true
+  report_write_blocked_reason: "Write refused REPORT.md ('Subagents should return findings as text, not write report files'); not worked around"
+  memory_hits: 2
+  memory_misses: 0
+  memory_retention_actions: 0
+  coverage_matcher: {inferred_rows: 42, matched: 31, unmapped: 11, S_dev_density: 0.2619, threshold: 0.6}
+  plan_citations_checked: 30
+  calibration_dimensions: {citation_grounding: 0.88, coverage_completeness: 0.80, deviation_classification_clarity: 0.75, risk_surface_coverage: 0.85, recommendation_actionability: 0.78}

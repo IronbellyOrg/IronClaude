@@ -1,0 +1,3 @@
+$ grep -n 'Launch level rule' src/superclaude/skills/sc-issue-protocol/refs/claim.md | cut -c1-80
+95:3. Launch level rule: Resolve the level `<L>`. When `--pipeline` was given, `
+$ git diff <task 16 start tree> -- tests/skills/test_issue_protocol.py: lines changed by this task

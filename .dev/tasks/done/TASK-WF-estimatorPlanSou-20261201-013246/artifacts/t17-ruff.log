@@ -1,0 +1,4 @@
+uv run ruff check --no-cache src/superclaude/cli/estimate/collect.py src/superclaude/cli/estimate/cli.py tests/estimate/test_collect.py tests/estimate/test_gh_calls.py tests/cli/test_estimate_registered.py
+All checks passed!
+uv run ruff format --no-cache --check src/superclaude/cli/estimate/collect.py src/superclaude/cli/estimate/cli.py tests/estimate/test_collect.py tests/estimate/test_gh_calls.py tests/cli/test_estimate_registered.py
+5 files already formatted

@@ -1,0 +1,2 @@
+uv run superclaude estimate build-table --snapshot .dev/estimation/dataset/4ee616f7a807 --source-commit 44e87731900b9f092110659e434603a23dafc869
+(run from the repository root; --out and --definitions take their defaults: src/superclaude/skills/sc-issue-protocol/data/estimate-table.json and src/superclaude/skills/sc-issue-protocol/refs/estimate.md)

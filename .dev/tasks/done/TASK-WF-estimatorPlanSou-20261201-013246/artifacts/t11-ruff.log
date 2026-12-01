@@ -1,0 +1,4 @@
+$ uv run ruff check --no-cache src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py tests/skills/test_issue_estimate_record.py
+All checks passed!
+$ uv run ruff format --check --no-cache (same two files)
+2 files already formatted

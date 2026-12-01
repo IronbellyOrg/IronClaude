@@ -1,0 +1,10 @@
+Tier 1 card (single agent, grounded). Findings are in REPORT.txt; this card lists the order in which they were reached and the evidence commands.
+
+1. Import graph: grep of `from tools import` (including inside functions) over .dev/estimation/tools/*.py. Result: visibility, adapters, classify_paths, scope_check have no sibling import; survey -> visibility; acquire -> visibility, survey; records -> acquire; active_time -> adapters, records; build_dataset -> active_time, records, visibility; transcripts -> adapters, build_dataset, visibility; table -> active_time, build_dataset, classify_paths, records; rebuild -> acquire, build_dataset, classify_paths, table, visibility. Plan order T1..T4 satisfies every edge.
+2. Test cross-imports: test_gh_calls -> conftest, test_survey, test_acquire, visibility (all T1); test_build_dataset -> test_records (T2), test_classify_paths.first_snapshot (T3 split), rebuild (T4); test_classify_paths -> per_claim, rebuild, test_records. Order holds.
+3. test_classify_paths split: read in full. first_snapshot :341-353; per_claim group :365-469; no test calls rebuild without per_claim (N1).
+4. Stay-behind tests import `tests.estimate...`: probe (a throw-away test in a package dir) -> ModuleNotFoundError (B1).
+5. scope_check.py: run today -> "baseline file missing"; allowed places read at :35-37 (B2).
+6. dataset.jsonl via jq: 5 records no-linked-pr/null, 50 paths (B3).
+7. refs/estimate.md edits in T6, T17, T18 against definitions_sha256 in T7 (B4); FR-67 text at merged-requirements.md:616.
+8. Remaining findings from reading Tasks 10 to 15 against FR-15..FR-46 (matrix in artifacts/coverage-matrix.txt).

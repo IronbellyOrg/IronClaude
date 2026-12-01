@@ -105,6 +105,7 @@ def fake_source_hooks(tmp_path, monkeypatch):
         "launch-level-guard.sh",
         "launch-level-pre-push.sh",
         "run-ledger-record.sh",
+        "estimate-agent-guard.sh",
     ]:
         (scripts_pkg / name).write_text("#!/usr/bin/env bash\nexit 0\n")
     (legacy_scripts_pkg / "session-init.sh").write_text("#!/usr/bin/env bash\nexit 0\n")
@@ -905,6 +906,28 @@ def test_install_hooks_installs_and_registers_require_orca_worktree_agent(
     ok, message = install_hooks()
     assert ok, message
     _assert_require_orca_worktree_agent_installed(fake_home / ".claude")
+
+
+def test_estimate_agent_guard_is_listed_executable_and_installed(tmp_path, monkeypatch):
+    from superclaude.cli import install_hooks as install_module
+
+    root = Path(__file__).resolve().parents[2]
+    source = root / "src/superclaude/hooks/scripts/estimate-agent-guard.sh"
+    assert "estimate-agent-guard.sh" in install_module._FRESHNESS_SCRIPTS
+    assert os.access(source, os.X_OK)
+
+    fake_home = tmp_path / "home"
+    fake_home.mkdir()
+    monkeypatch.setenv("HOME", str(fake_home))
+    ok, message = install_hooks()
+    assert ok, message
+    installed = fake_home / ".claude" / "hooks" / "estimate-agent-guard.sh"
+    assert installed.is_file()
+    assert os.access(installed, os.X_OK)
+    assert installed.read_bytes() == source.read_bytes()
+    # The agent file declares the hook; settings.json never registers it.
+    settings = (fake_home / ".claude" / "settings.json").read_text()
+    assert "estimate-agent-guard" not in settings
 
 
 _LAUNCH_IDENTITY_HOOK = "~/.claude/hooks/launch-job-identity.sh"

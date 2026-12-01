@@ -1,0 +1,878 @@
+{
+  "claim_marker": "sc:issue:claim",
+  "complexity_endpoint": "VERIFIED",
+  "in_scope": [
+    "IronbellyOrg/Coder",
+    "IronbellyOrg/IronClaude",
+    "IronbellyOrg/IronFlow"
+  ],
+  "out_of_scope": [
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/CPA-Manager-Plus"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/ClaudeCodeCodeAudit"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/Communitai"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/DevOps"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/ElectronLauncher"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/Evals"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/Financials"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/GFCodeAnalyzer"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/GameCompKPI"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/IBAssetFactory"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/IBOpenCode"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/IB_ReportingPlatform"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/InfraDocs"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/Iroborus"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/IronFlowBacklog"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/IronHands"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/IronHands-CLI"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/IronHandsDev"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/IronOps"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/IronOrca"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/IronOrchestrator"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/IronbellyOrg_Coder"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/IronbellyStudios-Site"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/Ironbrain"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/Ironeye"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/Ironhands-CLI_dev"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/Octodive"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/TUIBBS"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/TUIBBS-scp"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/ai-devops-mcp"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/chiba-gf-code"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/chiba-integration"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/chiba-source"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/click2dev"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/cloudbrain"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/coder_orca"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/gameframe-source"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/ironboros-slackbot"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/irondots"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/ironops-marketplace"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/ironrelay"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/llm-workflows"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/orchestrator-sandbox"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/proj-management-clickup-integration"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/recruiting-tailscale"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/ruleset-scratch-test"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/run-evidence"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/shrapnel-backend"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/shrapnel-frontend"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/shrapnel-gov"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/shrapnel-sds-ui"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/teamtailor"
+    },
+    {
+      "claim_issues": 0,
+      "repository": "IronbellyOrg/tracel3t"
+    }
+  ],
+  "owner": "IronbellyOrg",
+  "read_time": "2026-11-30T18:06:24Z",
+  "recall_check": "found",
+  "repositories": [
+    {
+      "cap_reached": false,
+      "claim_issue_numbers": [],
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/CPA-Manager-Plus",
+      "typed_closed_issues": 0,
+      "visibility": "public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/ClaudeCodeCodeAudit",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 12,
+      "claim_issues_closed": 8,
+      "closed_issues": 92,
+      "complexity_field_filled": 4,
+      "repository": "IronbellyOrg/Coder",
+      "typed_closed_issues": 9,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/Communitai",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/DevOps",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/ElectronLauncher",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/Evals",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/Financials",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/GFCodeAnalyzer",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/GameCompKPI",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/IBAssetFactory",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/IBOpenCode",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/IB_ReportingPlatform",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/InfraDocs",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/Iroborus",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issue_numbers": [
+        289,
+        290,
+        315,
+        326,
+        331,
+        346,
+        352,
+        361,
+        365,
+        375,
+        379,
+        384,
+        389,
+        390,
+        393,
+        394,
+        407,
+        438,
+        440,
+        441,
+        443,
+        444,
+        450,
+        452,
+        454,
+        462,
+        463,
+        472,
+        473,
+        504,
+        512,
+        517,
+        571,
+        593,
+        594,
+        595,
+        596,
+        597,
+        599,
+        606,
+        610,
+        624,
+        638,
+        642,
+        643,
+        644,
+        645,
+        647,
+        651,
+        655,
+        668,
+        669,
+        676,
+        679,
+        687,
+        698,
+        703,
+        712,
+        713,
+        714,
+        715,
+        737,
+        751,
+        758,
+        764,
+        765,
+        779,
+        780,
+        826,
+        827,
+        829,
+        834,
+        838,
+        841,
+        842,
+        848,
+        879,
+        922,
+        926
+      ],
+      "claim_issues": 92,
+      "claim_issues_closed": 79,
+      "closed_issues": 198,
+      "complexity_field_filled": 79,
+      "repository": "IronbellyOrg/IronClaude",
+      "typed_closed_issues": 67,
+      "visibility": "public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 1,
+      "claim_issues_closed": 1,
+      "closed_issues": 1,
+      "complexity_field_filled": 1,
+      "repository": "IronbellyOrg/IronFlow",
+      "typed_closed_issues": 1,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/IronFlowBacklog",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/IronHands",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issue_numbers": [],
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/IronHands-CLI",
+      "typed_closed_issues": 0,
+      "visibility": "public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/IronHandsDev",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/IronOps",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issue_numbers": [],
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 1,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/IronOrca",
+      "typed_closed_issues": 1,
+      "visibility": "public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/IronOrchestrator",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/IronbellyOrg_Coder",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/IronbellyStudios-Site",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 1,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/Ironbrain",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/Ironeye",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/Ironhands-CLI_dev",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/Octodive",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 1,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/TUIBBS",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/TUIBBS-scp",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/ai-devops-mcp",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/chiba-gf-code",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/chiba-integration",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/chiba-source",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/click2dev",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/cloudbrain",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issue_numbers": [],
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/coder_orca",
+      "typed_closed_issues": 0,
+      "visibility": "public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/gameframe-source",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/ironboros-slackbot",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issue_numbers": [],
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/irondots",
+      "typed_closed_issues": 0,
+      "visibility": "public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issue_numbers": [],
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/ironops-marketplace",
+      "typed_closed_issues": 0,
+      "visibility": "public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/ironrelay",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/llm-workflows",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/orchestrator-sandbox",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/proj-management-clickup-integration",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/recruiting-tailscale",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/ruleset-scratch-test",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/run-evidence",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/shrapnel-backend",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/shrapnel-frontend",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/shrapnel-gov",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/shrapnel-sds-ui",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/teamtailor",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    },
+    {
+      "cap_reached": false,
+      "claim_issues": 0,
+      "claim_issues_closed": 0,
+      "closed_issues": 0,
+      "complexity_field_filled": null,
+      "repository": "IronbellyOrg/tracel3t",
+      "typed_closed_issues": 0,
+      "visibility": "non_public"
+    }
+  ],
+  "schema_version": "1",
+  "search_form": "gh search issues sc:issue:claim --match comments --repo <owner>/<repo> --json number,state --limit 1000",
+  "unreadable": []
+}

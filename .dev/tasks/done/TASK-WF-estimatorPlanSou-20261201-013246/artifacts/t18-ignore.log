@@ -1,0 +1,18 @@
+git check-ignore -v <paths>
+--- ignored expected: .dev/estimation/local
+.dev/estimation/.gitignore:1:local/	.dev/estimation/local
+exit=0
+--- ignored expected: .dev/estimation/shadow
+.dev/estimation/.gitignore:2:shadow/	.dev/estimation/shadow
+exit=0
+--- ignored expected: .dev/estimation/dataset/4af79006e845/raw
+.dev/estimation/.gitignore:3:dataset/*/raw/	.dev/estimation/dataset/4af79006e845/raw
+exit=0
+--- not ignored expected (exit 1, nothing printed): .dev/estimation/dataset/4af79006e845/raw-manifest.json
+exit=1
+--- not ignored expected (exit 1, nothing printed): .dev/estimation/dataset/4ee616f7a807/table.json
+exit=1
+--- not ignored expected (exit 1, nothing printed): .dev/estimation/evidence/estimator-status.md
+exit=1
+--- not ignored expected (exit 1, nothing printed): .dev/estimation/tools/conftest.py
+exit=1

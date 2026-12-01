@@ -1,0 +1,517 @@
+"""Behavioral tests for estimate-agent-guard.sh (issue 721, FR-42 and FR-43).
+
+The hook is the PreToolUse(Read|Grep|Glob|Write) guard declared in the frontmatter
+of the `issue-estimator` agent. Each case runs the real script with a JSON payload
+on stdin, like tests/hooks/test_block_bare_python.py, against a fixture repository
+and a pointer file `.dev/estimate-active-run.json` under tmp_path. The field names
+of the tool input (`file_path` for Read and Write, `path` and `pattern` for Grep
+and Glob) are the ones of the Claude Code hooks reference read on 2026-12-01.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+HOOK = (
+    Path(__file__).resolve().parents[2]
+    / "src"
+    / "superclaude"
+    / "hooks"
+    / "scripts"
+    / "estimate-agent-guard.sh"
+)
+BASH = shutil.which("bash") or "/bin/bash"
+RUN_ID = "20261201T010203Z-a1b2c3"
+
+
+class Box:
+    """A fixture repository with an active estimate run."""
+
+    def __init__(self, base: Path):
+        self.base = base
+        self.repo = base / "repo"
+        self.run = self.repo / ".dev" / "issues" / "721" / "estimate" / RUN_ID
+        self.input = self.run / "input.md"
+        self.output = self.run / "output.md"
+        self.defs = base / "skill" / "refs" / "estimate.md"
+        self.outside = base / "outside" / "secret.txt"
+        for folder in (
+            self.run,
+            self.defs.parent,
+            self.outside.parent,
+            self.repo / "src" / "sub",
+            self.repo / ".claude",
+            self.repo / ".git",
+        ):
+            folder.mkdir(parents=True, exist_ok=True)
+        self.input.write_text("# facts\n")
+        self.defs.write_text("# definitions\n")
+        self.outside.write_text("secret\n")
+        (self.repo / "src" / "mod.py").write_text("x = 1\n")
+        (self.repo / "src" / "sub" / "deep.py").write_text("y = 2\n")
+        (self.repo / ".dev" / "policy.json").write_text("{}\n")
+        (self.repo / ".claude" / "settings.json").write_text("{}\n")
+        (self.repo / ".git" / "config").write_text("[core]\n")
+        (self.repo / "src" / ".env").write_text("TOKEN=1\n")
+        (self.repo / "src" / "cert.pem").write_text("pem\n")
+        (self.repo / "src" / "id.key").write_text("key\n")
+        (self.repo / "src" / "link.txt").symlink_to(self.outside)
+        (self.repo / "src" / "plain-name.txt").symlink_to(self.repo / "src" / ".env")
+        self.write_pointer()
+
+    def write_pointer(self, **changes):
+        record = {
+            "run_id": RUN_ID,
+            "input": str(self.input),
+            "output": str(self.output),
+            "definitions": str(self.defs),
+            "root": str(self.repo),
+        }
+        record.update(changes)
+        pointer = self.repo / ".dev" / "estimate-active-run.json"
+        pointer.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+
+    def run_hook(self, tool, tool_input, cwd=None, env_path=None, stdin=None):
+        payload = {
+            "hook_event_name": "PreToolUse",
+            "tool_name": tool,
+            "tool_input": tool_input,
+            "cwd": str(cwd if cwd is not None else self.repo),
+        }
+        data = stdin if stdin is not None else json.dumps(payload).encode()
+        env = os.environ.copy()
+        env["HOME"] = str(self.base / "home")
+        if env_path is not None:
+            env["PATH"] = env_path
+        return subprocess.run(
+            [BASH, str(HOOK)], input=data, capture_output=True, env=env, timeout=10
+        )
+
+
+@pytest.fixture
+def box(tmp_path):
+    return Box(tmp_path)
+
+
+def _allowed(result):
+    assert result.returncode == 0, result.stderr.decode()
+    assert result.stderr == b""
+
+
+def _refused(result, rule):
+    assert result.returncode == 2, (result.returncode, result.stderr.decode())
+    lines = result.stderr.decode().splitlines()
+    assert len(lines) == 1
+    assert lines[0].startswith("ESTIMATE GUARD BLOCK (" + rule + ")"), lines[0]
+
+
+# --- allowed calls --------------------------------------------------------------
+
+
+def test_read_of_the_run_input_is_allowed(box):
+    _allowed(box.run_hook("Read", {"file_path": str(box.input)}))
+
+
+def test_read_of_the_definitions_file_is_allowed(box):
+    _allowed(box.run_hook("Read", {"file_path": str(box.defs)}))
+
+
+def test_read_of_a_code_file_under_the_root_is_allowed(box):
+    _allowed(box.run_hook("Read", {"file_path": str(box.repo / "src" / "mod.py")}))
+
+
+def test_grep_and_glob_over_a_code_folder_are_allowed(box):
+    src = str(box.repo / "src")
+    _allowed(box.run_hook("Grep", {"pattern": "def main", "path": src}))
+    _allowed(box.run_hook("Glob", {"pattern": "**/*.py", "path": src}))
+
+
+def test_relative_path_is_resolved_against_cwd(box):
+    _allowed(box.run_hook("Grep", {"pattern": "x", "path": "src"}))
+    _allowed(box.run_hook("Read", {"file_path": "mod.py"}, cwd=box.repo / "src"))
+
+
+def test_pointer_is_found_in_a_parent_of_cwd(box):
+    sub = box.repo / "src" / "sub"
+    _allowed(box.run_hook("Read", {"file_path": str(sub / "deep.py")}, cwd=sub))
+
+
+def test_write_to_the_run_output_is_allowed(box):
+    _allowed(box.run_hook("Write", {"file_path": str(box.output), "content": "x"}))
+
+
+def test_write_to_the_output_through_dotdot_is_allowed(box):
+    spelled = str(box.run / "sub" / ".." / "output.md")
+    (box.run / "sub").mkdir()
+    _allowed(box.run_hook("Write", {"file_path": spelled, "content": "x"}))
+
+
+@pytest.mark.parametrize("tool", ["Bash", "Edit", "WebFetch", "mcp__x__y", ""])
+def test_other_tools_are_allowed(box, tool):
+    _allowed(box.run_hook(tool, {"file_path": "/etc/passwd", "command": "ls"}))
+
+
+# --- refused reads --------------------------------------------------------------
+
+
+def test_read_outside_the_allowlist_is_refused(box):
+    _refused(box.run_hook("Read", {"file_path": str(box.outside)}), "outside-allowlist")
+    _refused(box.run_hook("Read", {"file_path": "/etc/passwd"}), "outside-allowlist")
+
+
+def test_read_under_dev_other_than_the_input_is_refused(box):
+    policy = box.repo / ".dev" / "policy.json"
+    _refused(box.run_hook("Read", {"file_path": str(policy)}), "outside-allowlist")
+    other = box.run / "other.md"
+    other.write_text("another file of the run\n")
+    _refused(box.run_hook("Read", {"file_path": str(other)}), "outside-allowlist")
+    pointer = box.repo / ".dev" / "estimate-active-run.json"
+    _refused(box.run_hook("Read", {"file_path": str(pointer)}), "outside-allowlist")
+    _refused(
+        box.run_hook("Grep", {"pattern": "x", "path": str(box.run)}),
+        "outside-allowlist",
+    )
+
+
+def test_read_under_claude_and_git_is_refused(box):
+    for rel in (".claude/settings.json", ".git/config"):
+        result = box.run_hook("Read", {"file_path": str(box.repo / rel)})
+        _refused(result, "outside-allowlist")
+
+
+def test_read_of_the_root_folder_itself_is_refused(box):
+    _refused(
+        box.run_hook("Grep", {"pattern": "x", "path": str(box.repo)}), "root-folder"
+    )
+    _refused(
+        box.run_hook("Glob", {"pattern": "*.py", "path": str(box.repo)}), "root-folder"
+    )
+
+
+@pytest.mark.parametrize("tool_input", [{}, {"file_path": ""}, {"offset": 3}])
+def test_read_with_no_path_is_refused(box, tool_input):
+    _refused(box.run_hook("Read", tool_input), "no-path")
+
+
+@pytest.mark.parametrize("tool", ["Grep", "Glob"])
+@pytest.mark.parametrize("path", [None, ""])
+def test_grep_and_glob_with_no_path_are_refused(box, tool, path):
+    tool_input = {"pattern": "main"} if path is None else {"pattern": "m", "path": path}
+    _refused(box.run_hook(tool, tool_input), "no-path")
+
+
+@pytest.mark.parametrize("tool", ["Grep", "Glob"])
+@pytest.mark.parametrize("pattern", ["../x", "src/../../x", "a/..", "**/../*.py"])
+def test_pattern_with_dotdot_is_refused(box, tool, pattern):
+    src = str(box.repo / "src")
+    _refused(box.run_hook(tool, {"pattern": pattern, "path": src}), "pattern-dotdot")
+
+
+@pytest.mark.parametrize("pattern", ["/etc/*", "/", "~/.ssh/*", "~"])
+def test_glob_pattern_absolute_or_tilde_is_refused(box, pattern):
+    src = str(box.repo / "src")
+    result = box.run_hook("Glob", {"pattern": pattern, "path": src})
+    _refused(result, "glob-pattern-absolute")
+
+
+def test_absolute_grep_pattern_is_not_a_path(box):
+    # A Grep pattern is a regular expression, so only a Glob pattern is a path.
+    src = str(box.repo / "src")
+    _allowed(box.run_hook("Grep", {"pattern": "/etc/passwd", "path": src}))
+
+
+def test_symlink_out_of_the_allowlist_is_refused(box):
+    link = box.repo / "src" / "link.txt"
+    assert link.is_symlink()
+    _refused(box.run_hook("Read", {"file_path": str(link)}), "outside-allowlist")
+
+
+def test_symlink_folder_out_of_the_allowlist_is_refused(box):
+    folder = box.repo / "src" / "outfolder"
+    folder.symlink_to(box.outside.parent)
+    _refused(
+        box.run_hook("Read", {"file_path": str(folder / "secret.txt")}),
+        "outside-allowlist",
+    )
+    _refused(
+        box.run_hook("Grep", {"pattern": "s", "path": str(folder)}), "outside-allowlist"
+    )
+
+
+def test_symlink_into_dev_is_refused(box):
+    link = box.repo / "src" / "to-policy.json"
+    link.symlink_to(box.repo / ".dev" / "policy.json")
+    _refused(box.run_hook("Read", {"file_path": str(link)}), "outside-allowlist")
+
+
+@pytest.mark.parametrize("name", [".env", "cert.pem", "id.key"])
+def test_secret_looking_names_are_refused(box, name):
+    path = box.repo / "src" / name
+    _refused(box.run_hook("Read", {"file_path": str(path)}), "secret-name")
+    _refused(box.run_hook("Grep", {"pattern": "x", "path": str(path)}), "secret-name")
+
+
+def test_plain_name_symlink_to_a_secret_is_refused(box):
+    link = box.repo / "src" / "plain-name.txt"
+    _refused(box.run_hook("Read", {"file_path": str(link)}), "secret-name")
+
+
+def test_env_variant_name_is_refused(box):
+    variant = box.repo / "src" / ".env.local"
+    variant.write_text("x\n")
+    _refused(box.run_hook("Read", {"file_path": str(variant)}), "secret-name")
+
+
+# --- writes ---------------------------------------------------------------------
+
+
+def test_write_to_any_other_path_is_refused(box):
+    for path in (
+        box.repo / "src" / "mod.py",
+        box.repo / "src" / "new.py",
+        box.run / "other.md",
+        box.input,
+        box.defs,
+        box.outside,
+        Path("/tmp/anything.md"),
+    ):
+        result = box.run_hook("Write", {"file_path": str(path), "content": "x"})
+        _refused(result, "write-not-output")
+
+
+def test_write_through_a_symlink_out_is_refused(box):
+    link = box.run / "output-link.md"
+    link.symlink_to(box.outside)
+    _refused(
+        box.run_hook("Write", {"file_path": str(link), "content": "x"}),
+        "write-not-output",
+    )
+
+
+def test_write_with_dotdot_that_lands_elsewhere_is_refused(box):
+    spelled = str(box.run / ".." / "output.md")
+    result = box.run_hook("Write", {"file_path": spelled, "content": "x"})
+    _refused(result, "write-not-output")
+
+
+@pytest.mark.parametrize("tool_input", [{}, {"file_path": ""}, {"content": "x"}])
+def test_write_with_no_path_is_refused(box, tool_input):
+    _refused(box.run_hook("Write", tool_input), "write-no-path")
+
+
+def test_write_of_a_secret_name_is_refused(box):
+    result = box.run_hook(
+        "Write", {"file_path": str(box.repo / ".env"), "content": "x"}
+    )
+    _refused(result, "secret-name")
+
+
+# --- the pointer file -----------------------------------------------------------
+
+
+def test_absent_pointer_refuses_every_call_of_the_four_tools(box, tmp_path):
+    (box.repo / ".dev" / "estimate-active-run.json").unlink()
+    code = str(box.repo / "src" / "mod.py")
+    calls = [
+        ("Read", {"file_path": code}),
+        ("Grep", {"pattern": "x", "path": str(box.repo / "src")}),
+        ("Glob", {"pattern": "*.py", "path": str(box.repo / "src")}),
+        ("Write", {"file_path": str(box.output), "content": "x"}),
+    ]
+    for tool, tool_input in calls:
+        result = box.run_hook(tool, tool_input)
+        _refused(result, "no-active-run")
+        assert "estimate-active-run.json" in result.stderr.decode()
+
+
+def test_pointer_in_an_unrelated_folder_is_not_used(box, tmp_path):
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    result = box.run_hook("Read", {"file_path": str(box.input)}, cwd=elsewhere)
+    _refused(result, "no-active-run")
+
+
+@pytest.mark.parametrize("missing", ["input", "output", "definitions", "root"])
+def test_pointer_without_a_field_refuses(box, missing):
+    pointer = box.repo / ".dev" / "estimate-active-run.json"
+    record = json.loads(pointer.read_text())
+    del record[missing]
+    pointer.write_text(json.dumps(record))
+    _refused(box.run_hook("Read", {"file_path": str(box.input)}), "bad-pointer")
+
+
+def test_pointer_that_is_not_json_refuses(box):
+    (box.repo / ".dev" / "estimate-active-run.json").write_text("not json")
+    _refused(box.run_hook("Read", {"file_path": str(box.input)}), "bad-pointer")
+
+
+def test_a_new_pointer_changes_the_allowlist(box):
+    other = box.run.parent / "RUN2"
+    other.mkdir()
+    (other / "input.md").write_text("x")
+    box.write_pointer(
+        run_id="RUN2",
+        input=str(other / "input.md"),
+        output=str(other / "output.md"),
+    )
+    _refused(box.run_hook("Read", {"file_path": str(box.input)}), "outside-allowlist")
+    _allowed(box.run_hook("Read", {"file_path": str(other / "input.md")}))
+    _allowed(box.run_hook("Write", {"file_path": str(other / "output.md")}))
+    _refused(box.run_hook("Write", {"file_path": str(box.output)}), "write-not-output")
+
+
+# --- fail open ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "stdin", [b"", b"not json", b"{", b"null", b"5", b"[]", b'{"tool_name": 3}']
+)
+def test_input_that_is_not_a_tool_call_fails_open(box, stdin):
+    result = box.run_hook("Read", {}, stdin=stdin)
+    assert result.returncode == 0, result.stderr.decode()
+
+
+def test_missing_jq_fails_open(box, tmp_path):
+    empty_bin = tmp_path / "empty-bin"
+    empty_bin.mkdir()
+    result = box.run_hook("Read", {"file_path": "/etc/passwd"}, env_path=str(empty_bin))
+    assert result.returncode == 0
+    assert b"jq not found" in result.stderr
+
+
+def test_the_hook_never_exits_one(box):
+    cases = [
+        ("Read", {"file_path": str(box.outside)}),
+        ("Read", {}),
+        ("Grep", {"pattern": "x"}),
+        ("Write", {"file_path": "/tmp/x"}),
+        ("Bash", {"command": "ls"}),
+    ]
+    for tool, tool_input in cases:
+        assert box.run_hook(tool, tool_input).returncode in (0, 2)
+
+
+def test_script_is_executable_and_strict():
+    assert os.access(HOOK, os.X_OK)
+    text = HOOK.read_text()
+    assert text.startswith("#!/usr/bin/env bash\n")
+    assert "\nset -u\n" in text
+
+
+# --- the decision log guard.log -------------------------------------------------
+
+LOG_LINE = (
+    r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z (Read|Grep|Glob|Write) (allow|deny) \S.* \S+"
+)
+
+
+def _log_lines(box):
+    log = box.run / "guard.log"
+    return log.read_text().splitlines() if log.exists() else []
+
+
+def test_an_allowed_call_appends_one_allow_line(box):
+    _allowed(box.run_hook("Read", {"file_path": str(box.input)}))
+    lines = _log_lines(box)
+    assert len(lines) == 1
+    assert re.fullmatch(LOG_LINE, lines[0]), lines[0]
+    assert lines[0].split(" ")[1:] == ["Read", "allow", str(box.input), "ok"]
+
+
+def test_a_denied_call_appends_one_deny_line_with_the_rule(box):
+    result = box.run_hook("Read", {"file_path": str(box.outside)})
+    _refused(result, "outside-allowlist")
+    lines = _log_lines(box)
+    assert len(lines) == 1
+    assert lines[0].split(" ")[1:] == [
+        "Read",
+        "deny",
+        str(box.outside),
+        "outside-allowlist",
+    ]
+
+
+def test_two_calls_append_two_lines_in_order(box):
+    _allowed(box.run_hook("Write", {"file_path": str(box.output), "content": "x"}))
+    _refused(box.run_hook("Glob", {"pattern": "../x", "path": "src"}), "pattern-dotdot")
+    lines = _log_lines(box)
+    assert [line.split(" ")[1:3] for line in lines] == [
+        ["Write", "allow"],
+        ["Glob", "deny"],
+    ]
+    assert lines[1].split(" ")[3:] == ["src", "pattern-dotdot"]
+
+
+def test_grep_subject_is_the_path_else_the_pattern_else_a_dash(box):
+    _refused(box.run_hook("Grep", {"pattern": "main"}), "no-path")
+    _refused(box.run_hook("Read", {}), "no-path")
+    _allowed(box.run_hook("Grep", {"pattern": "x", "path": str(box.repo / "src")}))
+    subjects = [line.split(" ")[3] for line in _log_lines(box)]
+    assert subjects == ["main", "-", str(box.repo / "src")]
+
+
+def test_control_characters_in_the_subject_are_replaced(box):
+    name = str(box.repo / "src" / "a\nb\tc.py")
+    _allowed(box.run_hook("Read", {"file_path": name}))
+    lines = _log_lines(box)
+    assert len(lines) == 1
+    assert lines[0].split(" ")[3] == str(box.repo / "src" / "a?b?c.py")
+
+
+def test_a_bad_pointer_with_an_output_field_is_still_logged(box):
+    box.write_pointer(definitions="")
+    _refused(box.run_hook("Read", {"file_path": str(box.input)}), "bad-pointer")
+    assert _log_lines(box)[0].split(" ")[2:] == ["deny", str(box.input), "bad-pointer"]
+
+
+def test_a_log_that_cannot_be_written_changes_no_decision(box):
+    (box.run / "guard.log").mkdir()  # appending to a folder fails
+    allowed = box.run_hook("Read", {"file_path": str(box.input)})
+    assert (allowed.returncode, allowed.stderr) == (0, b"")
+    _refused(box.run_hook("Read", {"file_path": str(box.outside)}), "outside-allowlist")
+
+
+def test_a_missing_run_folder_changes_no_decision(box):
+    gone = box.repo / "src" / "no-such-folder" / "output.md"
+    box.write_pointer(output=str(gone))
+    allowed = box.run_hook("Write", {"file_path": str(gone), "content": "x"})
+    assert (allowed.returncode, allowed.stderr) == (0, b"")
+    _refused(box.run_hook("Write", {"file_path": str(box.input)}), "write-not-output")
+    assert not gone.parent.exists()
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root ignores folder permissions")
+def test_a_read_only_run_folder_changes_no_decision(box):
+    box.run.chmod(0o500)
+    try:
+        allowed = box.run_hook("Read", {"file_path": str(box.input)})
+        assert (allowed.returncode, allowed.stderr) == (0, b"")
+        _refused(
+            box.run_hook("Read", {"file_path": str(box.outside)}), "outside-allowlist"
+        )
+        assert not (box.run / "guard.log").exists()
+    finally:
+        box.run.chmod(0o700)
+
+
+def test_no_pointer_file_means_no_guard_log_anywhere(box, tmp_path):
+    (box.repo / ".dev" / "estimate-active-run.json").unlink()
+    _refused(box.run_hook("Read", {"file_path": str(box.input)}), "no-active-run")
+    _refused(box.run_hook("Write", {"file_path": str(box.output)}), "no-active-run")
+    assert list(tmp_path.rglob("guard.log")) == []
+
+
+def test_nothing_is_logged_when_the_hook_fails_open(box, tmp_path):
+    box.run_hook("Read", {}, stdin=b"not json")
+    box.run_hook("Bash", {"command": "ls"})
+    empty_bin = tmp_path / "empty-bin"
+    empty_bin.mkdir()
+    box.run_hook("Read", {"file_path": str(box.input)}, env_path=str(empty_bin))
+    assert list(tmp_path.rglob("guard.log")) == []

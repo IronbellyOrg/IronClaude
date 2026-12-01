@@ -30,6 +30,7 @@ ISSUE_WORKER_PINS = {
     "src/superclaude/agents/issue-worker-t3.md": "claude-gw-tier2b",
     "src/superclaude/agents/issue-worker-t2.md": "claude-gw-tier2",
     "src/superclaude/agents/issue-worker-t1.md": "claude-gw-tier1b",
+    "src/superclaude/agents/issue-estimator.md": "claude-gw-tier2",
 }
 
 # Owner exceptions are separate from issue workers and override generic allowance.
