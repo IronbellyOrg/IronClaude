@@ -585,6 +585,19 @@ RULE_PHRASES = {
         None,
         ["| path:<existing worktree>>"],
     ),
+    # Run rule (issue 755): one Orca Run per project
+    "run-rule": (
+        None,
+        [
+            "One Run per project is the policy",
+            "Before any `task-create` or `worker-start`, and before any `run-create`, the coordinator runs `orca orchestration run-current` and `orca orchestration run-list`",
+            "it runs `run-create` only when the person's instruction in its live conversation names that step",
+            "it never makes a new Run to get past an error such as `consumer_fenced`",
+            "A second Run is made only on the owner's decision given in chat",
+            "A rollover to a new Run never happens while the old Run has open workers",
+            "A worker or launched agent never runs `run-create` or `run-use`",
+        ],
+    ),
 }
 
 GUARD_LINE = (
