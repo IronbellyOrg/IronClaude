@@ -56,9 +56,12 @@
 
 ### Related issue candidates
 
-- Searches run: <count>
-- Candidates found: <count>, fetched: <count>, shortlisted: <count>
+<!-- The counts are the lines `fetch_candidates.py` printed; the rows are the list `candidate_overlap.py` printed. Never copy an issue title or body here: you did not read one. -->
 
-| Issue | Title | State | URL | Id | Found by | Shared terms | Body fetched |
-|---|---|---|---|---|---|---|---|
-| #<number> | <title> | <state> | <url> | <numeric id> | <the search that returned it> | <terms shared with the description> | <yes \| not fetched> |
+- Searches run: <count>
+- Candidates found: <count>, bodies fetched: <count>, not fetched: <count>, fetches failed: <count>, shortlisted: <count>
+- Check did not run: <the reason the script printed, or delete this line>
+
+| Issue | State | Id | Found by | Score | Shared terms | Shortlisted |
+|---|---|---|---|---|---|---|
+| #<number> | <OPEN \| CLOSED \| UNKNOWN> | <numeric id> | <number of the search that returned it> | <score> | <terms shared with the description> | <yes \| no> |

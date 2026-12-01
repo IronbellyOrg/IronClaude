@@ -11,15 +11,17 @@ Usage:
     candidate_overlap.py --new <description file> --candidates <candidates json> [--limit N]
 
 The candidates file is a JSON list of objects with ``number``, ``title``,
-``state``, ``url``, ``id`` and ``body``. One JSON list is printed, best first,
-holding for every candidate ``number``, ``score``, ``shared_terms`` (sorted) and
-``shortlisted`` (true when the candidate's title plus body share at least three
+``state``, ``url``, ``id``, ``found_by`` and ``body``. One JSON list is printed,
+best first, holding for every candidate ``number``, ``state`` (OPEN, CLOSED or
+UNKNOWN), ``id``, ``found_by``, ``score``, ``shared_terms`` (sorted; words of the
+description only) and ``shortlisted``. It never prints a title or a body, so a
+model that holds a shell can run it without reading other people's text.
+``shortlisted`` is true when the candidate's title plus body share at least three
 distinct terms with the description and at least half of the description's
 distinctive terms, so long bodies that share only common words are not read; a
 description with fewer than three distinctive terms needs all of them, so a short
-request can still reach the judge). The heading line of templates/description.md is
-dropped from the description before its terms are taken.
-``--limit`` cuts the list.
+request can still reach the judge. The heading line of templates/description.md is
+dropped from the description before its terms are taken. ``--limit`` cuts the list.
 
 Exit 2 with a one-line message on a missing or unreadable file or invalid JSON.
 
@@ -71,6 +73,27 @@ def terms(text: str) -> set[str]:
     }
 
 
+def ranked_terms(text: str) -> list[str]:
+    """The distinctive words of a text, most frequent first, then longest, then A to Z."""
+    wanted = terms(text)
+    counts: dict[str, int] = {}
+    for word in _WORD.findall(text.lower()):
+        if word in wanted:
+            counts[word] = counts.get(word, 0) + 1
+    return sorted(counts, key=lambda w: (-counts[w], -len(w), w))
+
+
+def _int(value: object) -> int | None:
+    """An integer field of a candidate, or None for anything else."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _state(value: object) -> str:
+    """OPEN or CLOSED, else UNKNOWN: a fixed word, never text of the candidate."""
+    word = value.upper() if isinstance(value, str) else ""
+    return word if word in ("OPEN", "CLOSED") else "UNKNOWN"
+
+
 def without_heading(description: str) -> str:
     """The description without the first line when it is the template's heading."""
     return _TEMPLATE_HEADING.sub("", description, count=1)
@@ -91,9 +114,14 @@ def screen(
         shared = sorted(
             wanted & terms(f"{cand.get('title', '')} {cand.get('body', '')}")
         )
+        # Only numbers, a fixed state word and terms of the description are printed:
+        # never a title, a body or any other text of the candidate.
         rows.append(
             {
-                "number": cand.get("number"),
+                "number": _int(cand.get("number")),
+                "state": _state(cand.get("state")),
+                "id": _int(cand.get("id")),
+                "found_by": _int(cand.get("found_by")),
                 "score": len(shared),
                 "shared_terms": shared,
                 "shortlisted": len(shared) >= needed,

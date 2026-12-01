@@ -92,7 +92,7 @@ Coordinator handoff for `--pipeline none`: the claim leaves its files in the che
 
 **Will:**
 - Resolve the repository from the `origin` remote only.
-- Spawn tier-pinned worker agents for every lookup, accuracy check and draft.
+- Spawn tier-pinned worker agents for every lookup, accuracy check and draft, and Bash-free judging agents for the related-issue check of `--create`.
 - Write every artifact under `.dev/issues/` from a template.
 - On claim: assign the issue, assign the ClickUp task when `CLICKUP_API_TOKEN` and `CLICKUP_WORKSPACE_ID` are set, post or update the accuracy-check and claim comments and, unless `--pipeline none`, create or reuse the Orca worktree `issue-<N>` and launch one agent in it at the chosen level (`--pipeline none` stops after the comments, with no worktree). Nothing is ever merged.
 - On create: set the issue type and the Complexity field, apply only the mode label that already exists in the repo, and list everything it could not set.

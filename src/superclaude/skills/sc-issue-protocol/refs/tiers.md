@@ -10,9 +10,21 @@ Workers are the agent files `~/.claude/agents/issue-worker-t3.md`, `~/.claude/ag
 
 | Tier | Picker ID pinned in agent frontmatter | Agent | Used for |
 |---|---|---|---|
-| T3 | `claude-gw-tier2b` | `issue-worker-t3` | the first lookup on every claim and create (B13), including the create related-issue lookup; the quick-depth related-issue judgement (create Wave 1b); quick-depth issue body |
-| T2 | `claude-gw-tier2` | `issue-worker-t2` | accuracy check and summary on simple and medium claims; flag choice at quick depth when a flag is missing; validation of user-given flags at standard depth; the standard-depth related-issue judgement (create Wave 1b); standard-depth body. Next-step chains for simple work (B14) |
-| T1 | `claude-gw-tier1b` | `issue-worker-t1` | accuracy check and summary on complex claims; flag choice at standard and deep depth when a flag is missing; the independent flag variant for the deep adversarial check; the deep-depth related-issue judgement (create Wave 1b); deep body. Next-step chains for medium and complex work (B14) |
+| T3 | `claude-gw-tier2b` | `issue-worker-t3` | the first lookup on every claim and create (B13), including the create related-issue scripts (it runs them and records their counts; it never reads an issue body); quick-depth issue body |
+| T2 | `claude-gw-tier2` | `issue-worker-t2` | accuracy check and summary on simple and medium claims; flag choice at quick depth when a flag is missing; validation of user-given flags at standard depth; standard-depth body. Next-step chains for simple work (B14) |
+| T1 | `claude-gw-tier1b` | `issue-worker-t1` | accuracy check and summary on complex claims; flag choice at standard and deep depth when a flag is missing; the independent flag variant for the deep adversarial check; deep body. Next-step chains for medium and complex work (B14) |
+
+## Judging agents without Bash (create Wave 1b)
+
+The related-issue judgement reads issue text written by other people, so it never runs on a worker that holds the Bash tool. It runs on three Bash-free agents (`tools: Read, Grep, Glob, Write`) that keep the depth-to-model mapping of the workers:
+
+| Depth | Picker ID pinned in agent frontmatter | Agent | Judging budget |
+|---|---|---|---|
+| quick | `claude-gw-tier2b` (with `effort: low`) | `issue-judge-t3` | 5 |
+| standard | `claude-gw-tier2` | `issue-judge-t2` | 10 |
+| deep | `claude-gw-tier1b` | `issue-judge-t1` | 15 |
+
+The judges follow the same spawn rule (`subagent_type` only, never the `model` parameter) and the same T1 -> T2 fallback (`issue-judge-t1` retries once as `issue-judge-t2`, below). A judge writes only `related-issues.md`.
 
 Picker IDs are written without the `[1m]` context suffix (default D19). The worker name `issue-worker-t3` is a label, not the ccsession tier: since the 2026-11-12 owner decision (issue 488) it is pinned to ccsession Tier 2b (GPT-6.1 Terra first), the model order it had before Tier 3 was cut to GLM-5.3 and Qwen3.8 Max.
 
@@ -25,7 +37,7 @@ Verified against the Claude Code subagent docs (`https://code.claude.com/docs/en
 3. Frontmatter `model:` accepts an alias, a full model ID (the same values as the `--model` flag) or `inherit`.
 4. The `haiku` alias follows `ANTHROPIC_DEFAULT_HAIKU_MODEL`. Inside a ccsession tier workspace the launcher sets that variable to `claude-gw-tier2` when the owner may use tier2 (`docs/reference/model-aliases.md`); otherwise, and outside a tier workspace, it follows the inherited `ANTHROPIC_DEFAULT_HAIKU_MODEL`. Either way, "spawn with haiku" does not guarantee the T3 tier.
 
-So each tier has its own agent file whose `model:` is the picker ID, and the spawn passes only `subagent_type`. The only fallback is from `issue-worker-t1` to `issue-worker-t2` (below): it switches to a sibling agent file with its own pin, so it never uses an alias and never needs the `model` parameter.
+So each tier has its own agent file whose `model:` is the picker ID, and the spawn passes only `subagent_type`. The only fallback is from `issue-worker-t1` to `issue-worker-t2`, and from `issue-judge-t1` to `issue-judge-t2` (below): it switches to a sibling agent file with its own pin, so it never uses an alias and never needs the `model` parameter.
 
 An installed mod whose `agent.spawn` hook sets a model overrides the pin (same docs page). The skill does not try to detect this; if a worker is served by the wrong model, look there first.
 
@@ -33,17 +45,19 @@ An installed mod whose `agent.spawn` hook sets a model overrides the pin (same d
 
 ## T1 -> T2 fallback
 
-Users in the Coder role Member see only tiers 2 to 4, so the ccsession proxy answers a request for `claude-gw-tier1b` with HTTP 400 `invalid_request_error` (message starts `ccsession tier1b:`). If a spawn of `issue-worker-t1` fails because its picker ID (`claude-gw-tier1b`) is not served to this user (the API error says the tier is not available or allowed, or the picker ID is not served), retry the same job exactly once with `subagent_type: issue-worker-t2`: same job, same inputs, same output paths, and still no `model` parameter. The spawn prompt of the retry names the line below and the files to put it in. If that run succeeds, continue as normal. The file the T2 worker writes says in its first lines:
+Users in the Coder role Member see only tiers 2 to 4, so the ccsession proxy answers a request for `claude-gw-tier1b` with HTTP 400 `invalid_request_error` (message starts `ccsession tier1b:`). If a spawn of `issue-worker-t1` fails because its picker ID (`claude-gw-tier1b`) is not served to this user (the API error says the tier is not available or allowed, or the picker ID is not served), retry the same job exactly once with `subagent_type: issue-worker-t2` (for a failed `issue-judge-t1` spawn, `subagent_type: issue-judge-t2`): same job, same inputs, same output paths, and still no `model` parameter. The spawn prompt of the retry names the line below and the files to put it in. If that run succeeds, continue as normal. The file the T2 worker writes says in its first lines:
 
 ```text
 Handled by issue-worker-t2 (tier 2): tier1b is not available to this user.
 ```
 
+The T2 judge writes the same line with its own name (`Handled by issue-judge-t2 (tier 2): tier1b is not available to this user.`) in `related-issues.md`.
+
 In claim mode the line is also shown in the posted accuracy-check comment (optional line of `templates/accuracy-check-comment.md`) and in `issue-summary.md`; in create mode it goes in `related-issues.md` (the judgement), `flags.md` or `draft-notes.md`, whichever file the job writes. The fallback runs once per job and only for T1. There is no fallback for T3 or T2.
 
 ## `E-TIER-UNAVAILABLE` (default D4)
 
-If a spawn of `issue-worker-t3` or `issue-worker-t2` fails because its picker ID is not served (for example, outside a ccsession tier workspace), or the T2 fallback run itself is not served, STOP `E-TIER-UNAVAILABLE`, naming the agent file and the picker ID, for example:
+If a spawn of `issue-worker-t3`, `issue-worker-t2`, `issue-judge-t3` or `issue-judge-t2` fails because its picker ID is not served (for example, outside a ccsession tier workspace), or the T2 fallback run itself is not served, STOP `E-TIER-UNAVAILABLE`, naming the agent file and the picker ID, for example:
 
 ```text
 E-TIER-UNAVAILABLE: ~/.claude/agents/issue-worker-t3.md pins claude-gw-tier2b, which this session cannot serve.
@@ -51,7 +65,7 @@ E-TIER-UNAVAILABLE: ~/.claude/agents/issue-worker-t3.md pins claude-gw-tier2b, w
 
 There is no alias fallback (no retry with the `haiku`, `sonnet` or `opus` alias): a fallback to `haiku` follows `ANTHROPIC_DEFAULT_HAIKU_MODEL` and can land on a model of another tier or family than the pin, which defeats B13.
 
-Within the scope of `tests/skills/test_model_alias_policy.py`, the issue workers are the files that pin a picker ID in frontmatter `model:`; the other agent, skill and command files that have a frontmatter `model:` line name an alias (`docs/reference/model-aliases.md`).
+Within the scope of `tests/skills/test_model_alias_policy.py`, the issue workers and the issue judges are the files that pin a picker ID in frontmatter `model:`; the other agent, skill and command files that have a frontmatter `model:` line name an alias (`docs/reference/model-aliases.md`).
 
 ## Next-step tier (defaults D6 and D25)
 
