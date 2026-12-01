@@ -225,18 +225,78 @@ def test_no_row_runs_implement_commit_push_or_submit_and_every_command_is_unatte
                 assert "--handoff none" in line
 
 
-def test_the_brief_has_no_level_slot() -> None:
-    """The brief is used only at level none: it names no level and offers no level argument."""
+def test_the_brief_has_a_level_argument_that_defaults_to_none_and_no_level_placeholder() -> (
+    None
+):
     import inspect
 
-    assert list(inspect.signature(brief.build).parameters) == [
-        "issue",
-        "stage",
-        "route",
-        "nonce",
-    ]
+    params = inspect.signature(brief.build).parameters
+    assert list(params) == ["issue", "stage", "route", "nonce", "level"]
+    assert params["level"].default == "none"
     assert "{LEVEL}" not in TEMPLATE.read_text()
     assert "--pipeline" not in brief.build(452, "plan")
+
+
+GOVERNED_LEVELS = ("worktree", "full", "full-submit")
+LAUNCH_PATH = ".dev/issues/452/launch-prompt.md"
+
+
+@pytest.mark.parametrize("level", GOVERNED_LEVELS)
+@pytest.mark.parametrize("stage", brief.GOVERNED_STAGES)
+def test_a_governed_row_points_at_the_launch_prompt_and_runs_nothing(
+    level: str, stage: str
+) -> None:
+    text = brief.build(452, stage, None, NONCE, level)
+    lines = text.splitlines()
+    assert [ln for ln in lines if MARKER_RE.search(ln)] == [
+        f"Launch marker: [sc-launch:v1:{NONCE}]"
+    ]
+    assert len(MARKER_RE.findall(text)) == 1
+    assert not [ln for ln in lines if ln.startswith("Command:")]
+    assert LAUNCH_PATH in text
+    for token in ("/sc:implement", "/task", "git commit", "git push", "/sc:pr-submit"):
+        assert token not in text, (level, stage, token)
+
+
+def test_the_governed_stages_are_the_four_stages_plus_implement() -> None:
+    assert brief.GOVERNED_STAGES == (*brief.STAGES, "implement")
+
+
+@pytest.mark.parametrize("level", GOVERNED_LEVELS)
+def test_a_governed_brief_without_a_nonce_is_refused(level: str) -> None:
+    with pytest.raises(brief.BriefRefused) as err:
+        brief.build(452, "implement", None, None, level)
+    assert err.value.reason == "no-nonce"
+
+
+@pytest.mark.parametrize("level", GOVERNED_LEVELS)
+def test_a_governed_brief_refuses_a_route(level: str) -> None:
+    with pytest.raises(brief.BriefRefused) as err:
+        brief.build(452, "spec", "design", NONCE, level)
+    assert err.value.reason == "bad-route"
+
+
+@pytest.mark.parametrize("level", ["auto", "", "FULL", "full ", None, 5])
+def test_an_unknown_level_is_refused(level: object) -> None:
+    with pytest.raises(brief.BriefRefused) as err:
+        brief.build(452, "plan", None, NONCE, level)
+    assert err.value.reason == "bad-level"
+
+
+@pytest.mark.parametrize("level", GOVERNED_LEVELS)
+@pytest.mark.parametrize("stage", ["ready", "PLAN", "", None, "plan; x"])
+def test_a_governed_brief_refuses_a_stage_outside_the_governed_set(
+    level: str, stage: object
+) -> None:
+    with pytest.raises(brief.BriefRefused) as err:
+        brief.build(452, stage, None, NONCE, level)
+    assert err.value.reason == "bad-stage"
+
+
+def test_level_none_still_refuses_implement() -> None:
+    with pytest.raises(brief.BriefRefused) as err:
+        brief.build(452, "implement", None, NONCE)
+    assert err.value.reason == "bad-stage"
 
 
 def test_the_brief_says_a_relaunch_needs_the_status_moved_back() -> None:

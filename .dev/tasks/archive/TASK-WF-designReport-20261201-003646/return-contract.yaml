@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-designReport-20261201-003646
+plan_path: ./TASK-WF-designReport-20261201-003646.md
+source_path: ./source.md
+source_origin: .dev/issues/949/worker-design/design-report.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-4/re-review-card.md
+unresolved:
+  - "F1 (Blocking, open after the last repair): tests/commands/test_issue_command.py:229 and 235-236 pin text that Task 14 rewrites in commands/issue.md and are named nowhere in the plan (see nested/reflect-4/re-review-card.md)"
+  - "F2 (Blocking, open after the last repair): test_issue_protocol.py:604-609 (test_st9 launch-result.json lines in claim.md:130 and SKILL.md:136) is not named in the Task 12 or Task 13 edit lists"
+  - "SUPERSEDED by TASK-WF-designReport-20261201-011053: do not run /sc:implement on this package."
+supersedes: TASK-WF-designReport-20261201-000734
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 1}
+review_verdict: FAIL
+open_blockers: ["F1", "F2"]
+fix_cycles: 1
+superseded_by: TASK-WF-designReport-20261201-011053

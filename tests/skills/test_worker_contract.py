@@ -3917,7 +3917,13 @@ def test_the_duties_name_the_status_to_command_table_and_the_brief_at_level_none
         "`/sc:troubleshoot` without `--fix`",
     ):
         assert command in duties, command
-    assert "level `none` only" in duties and "no brief has a level slot" in duties
+    assert "Status to command (level `none` only)" in duties
+    assert "starts a worker only for a `none` claim" in duties
+    assert "no brief row exists for it" in duties
+    # the other levels are started by the coordinator through the Handoff duty
+    assert "no brief has a level slot" not in duties
+    assert "the coordinator starts no worker for them" not in duties
+    assert "through the Handoff duty below" in duties
     assert "needs the owner to move the Status back to an allowed value" in duties
 
 
