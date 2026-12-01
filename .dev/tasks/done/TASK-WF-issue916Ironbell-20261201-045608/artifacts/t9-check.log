@@ -1,0 +1,6 @@
+$ grep -n -E "owns (the agent-file )?migration|remaining migration|migrating the production agents" docs/reference/model-aliases.md
+rc=1
+$ grep -n "test_every_agent_has_an_explicit_model_outcome" docs/reference/model-aliases.md
+33:- Skill and command `model:` frontmatter remains `opus`, `sonnet`, `haiku` or
+$ added lines with an undated native model id (claude-(opus|sonnet|haiku|fable)-N)
+matches rc=1

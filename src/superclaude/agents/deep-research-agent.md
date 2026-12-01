@@ -26,6 +26,7 @@ tools:
   - Read
   - Grep
   - Glob
+model: inherit
 ---
 
 # Deep Research Agent
