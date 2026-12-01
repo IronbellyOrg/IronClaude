@@ -30,6 +30,51 @@ COMPARE_TAIL = [
     "factors exact 27 / 35  within1 34 / 35",
 ]
 
+# The per-item rows the evidence page publishes for the blind run, as compare.py
+# prints them in its JSON block: item -> (blind scores, blind sum, original scores,
+# original sum, blind band, script band, reference band).
+BLIND_ROWS = {
+    "323": ([3, 2, 2, 2, 1, 2, 3], 15, [3, 3, 3, 2, 0, 2, 3], 16)
+    + ("Complex", "Complex", "Complex"),
+    "545": ([1, 1, 0, 0, 1, 0, 0], 3, [1, 3, 0, 0, 1, 0, 0], 5)
+    + ("Trivial", "Simple", "Simple"),
+    "826": ([1, 2, 1, 2, 3, 2, 2], 13, [1, 2, 1, 2, 3, 2, 2], 13)
+    + ("Medium", "Medium", "Complex"),
+    "463": ([2, 1, 3, 1, 0, 0, 2], 9, [2, 1, 3, 1, 0, 0, 2], 9)
+    + ("Medium", "Medium", "Simple"),
+    "703": ([2, 2, 0, 1, 2, 0, 1], 8, [2, 3, 1, 1, 3, 1, 1], 12)
+    + ("Medium", "Medium", "Medium"),
+}
+
+# Holdout batch 1 (the evidence page's batch 1 table). The script prints no per-item
+# row for these five, so the scores file is pinned instead; their bands and tallies are
+# covered by the all-12 block below.
+BATCH1_SCORES = {
+    "290": [2, 2, 2, 2, 0, 3, 2],
+    "320": [3, 3, 3, 2, 2, 0, 0],
+    "324": [2, 1, 3, 2, 0, 1, 2],
+    "375": [2, 0, 3, 2, 0, 1, 2],
+    "387": [2, 1, 2, 2, 2, 0, 1],
+}
+
+# The per-item rows compare-all12.py prints for holdout batch 2 before its summary.
+BATCH2_ROWS = [
+    "438 feature new [2, 2, 2, 2, 2, 1, 2] 13 Medium | orig [2, 2, 2, 2, 2, 0, 2] 12 "
+    "Medium | ref Complex | eq 6 w1 7 diffs [0, 0, 0, 0, 0, 1, 0]",
+    "551 decision new [2, 2, 2, 2, 1, 3, 3] 15 Complex | orig [2, 2, 2, 2, 1, 3, 3] 15 "
+    "Complex | ref Complex | eq 7 w1 7 diffs [0, 0, 0, 0, 0, 0, 0]",
+    "571 decision new [3, 3, 2, 2, 3, 3, 2] 18 Complex | orig [2, 3, 2, 3, 3, 3, 3] 19 "
+    "Complex | ref Complex | eq 4 w1 7 diffs [1, 0, 0, -1, 0, 0, -1]",
+    "573 question new [2, 3, 1, 1, 2, 0, 1] 10 Medium | orig [2, 3, 2, 1, 2, 1, 1] 12 "
+    "Medium | ref Simple | eq 5 w1 7 diffs [0, 0, -1, 0, 0, -1, 0]",
+    "607 bug new [3, 2, 2, 2, 0, 1, 1] 11 Medium | orig [3, 3, 1, 2, 0, 0, 2] 11 "
+    "Medium | ref Medium | eq 3 w1 7 diffs [0, -1, 1, 0, 0, 1, -1]",
+    "610 task new [0, 1, 2, 1, 3, 0, 2] 9 Medium | orig [0, 2, 0, 0, 1, 0, 1] 4 "
+    "Simple | ref Medium | eq 2 w1 5 diffs [0, -1, 2, 1, 2, 0, 1]",
+    "926 feature new [2, 3, 2, 2, 1, 1, 1] 12 Medium | orig [2, 3, 2, 2, 1, 1, 1] 12 "
+    "Medium | ref Complex | eq 7 w1 7 diffs [0, 0, 0, 0, 0, 0, 0]",
+]
+
 ALL12_BLOCK = [
     "== all 12 (n=12)",
     " new=script strict 11  trivial=simple 11  within1 12",
@@ -90,7 +135,24 @@ def test_compare_prints_the_quoted_blind_figures():
         CHANGED.format(name="compare.py")
     )
     items, _ = json.JSONDecoder().raw_decode(result.stdout)
-    assert {o["item"] for o in items} == {"323", "545", "826", "463", "703"}
+    rows = {
+        o["item"]: (
+            o["blind"],
+            o["blind_sum"],
+            o["orig"],
+            o["orig_sum"],
+            o["blind_band"],
+            o["script_band"],
+            o["reference_band"],
+        )
+        for o in items
+    }
+    assert rows == BLIND_ROWS, CHANGED.format(name="compare.py (per-item rows)")
+
+
+def test_batch1_scores_file_matches_the_published_table():
+    scores = json.loads((RESCORE / "scores-holdout.json").read_text(encoding="utf-8"))
+    assert scores == BATCH1_SCORES, CHANGED.format(name="scores-holdout.json")
 
 
 def test_compare_all12_prints_the_quoted_holdout_figures():
@@ -98,3 +160,6 @@ def test_compare_all12_prints_the_quoted_holdout_figures():
     assert ALL12_BLOCK[0] in lines, CHANGED.format(name="compare-all12.py")
     start = lines.index(ALL12_BLOCK[0])
     assert lines[start:] == ALL12_BLOCK, CHANGED.format(name="compare-all12.py")
+    assert lines[: len(BATCH2_ROWS)] == BATCH2_ROWS, CHANGED.format(
+        name="compare-all12.py (batch 2 rows)"
+    )
