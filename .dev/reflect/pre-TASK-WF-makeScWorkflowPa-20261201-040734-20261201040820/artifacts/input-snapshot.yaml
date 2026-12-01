@@ -1,0 +1,9 @@
+input_tree_sha256: 3a6417c76852018c4d363079376151189c43f4b2c529ffb4520b195903daf4c9
+file_list:
+  - path: TASK-WF-makeScWorkflowPa-20261201-040734.md
+    sha256: da3ac244ed327e859485251d043ddb81341a608caad5778d618408111428e5f0
+  - path: artifacts/codegraph-grounding.md
+    sha256: 48a23d926460cbf3c02e8994d3b05054b38a04306c086d68c5caaa0741e87fca
+  - path: source.md
+    sha256: 92320d639d26fc7f17c8169945259a8152905e9d41ec04df7730b38a011cbcee
+file_count: 3
