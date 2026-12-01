@@ -236,6 +236,23 @@ def test_tiers_file_table_matches_the_complexity_framework():
         assert condition in framework
 
 
+def test_tiers_file_keeps_the_breadth_coupling_and_full_posting_rules():
+    """Review findings of PR 1032: the shipped text must not drop these framework rules."""
+    text = (_CORE / "ISSUE-TIERS.md").read_text(encoding="utf-8")
+    breadth = next(line for line in text.splitlines() if line.startswith("| Breadth |"))
+    assert "for a decision or a question" in breadth
+    assert "read or compared" in breadth
+    coupling = next(
+        line for line in text.splitlines() if line.startswith("| Coupling |")
+    )
+    assert "1: one linked issue or pull request, no shared files" in coupling
+    assert (
+        "2: two or three links, or a file shared with an open pull request" in coupling
+    )
+    assert "post that second copy as the first comment" in text
+    assert "gh issue comment <number> --body-file <the cards copy>" in text
+
+
 def test_claude_md_has_exactly_one_issue_rule_line():
     all_lines = _CLAUDE.read_text(encoding="utf-8").splitlines()
     hits = [i for i, line in enumerate(all_lines) if "gh issue create" in line]

@@ -9,10 +9,10 @@ Score each decision of the issue on its own with the seven factors below, 0 to 3
 | Factor | What it measures | 0 | 3 |
 |---|---|---|---|
 | Size | Hours of active work, summed per piece | up to 1 hour | over 16 hours |
-| Breadth | Areas of the repository the work edits, adds, moves or deletes files in (tests, `.dev/` and root files never count) | no area | four or more areas |
+| Breadth | Areas of the repository the work edits, adds, moves or deletes files in; for a decision or a question, the areas whose files must be read or compared to reach the decision or the answer (tests, `.dev/` and root files never count) | no area | four or more areas |
 | Unknowns | Share of causes, answers or methods not yet verified | everything verified | over three quarters unverified, or nobody knows how to find out |
 | Consequence | Harm if the work is wrong, and how hard it is to undo | a revert undoes it and touches nobody else | loses data, opens a security hole, spends real money or cannot be undone (1: rework for the doer or a reviewer; 2: reaches other people, is hard to undo, or is a small outward action or spend) |
-| Coupling | Links to other work: blocked-by links, overlapping issues and pull requests | stands alone | four or more links, blocked by unfinished work, or a fixed order with other work |
+| Coupling | Links to other work: blocked-by links, overlapping issues and pull requests | stands alone | four or more links, blocked by unfinished work, or a fixed order with other work (1: one linked issue or pull request, no shared files; 2: two or three links, or a file shared with an open pull request) |
 | Authority | Who must decide beyond the normal review | the doer decides | the owner and another person or outside party must agree, or the decision changes a rule that binds others (1: one named person outside the review; 2: the owner chooses or approves) |
 | Options | Credible alternatives and how close they are | one credible way | four or more ways, or close ways that cannot be compared without a trial (1: two ways, one clearly better; 2: two or three close ways) |
 
@@ -33,4 +33,4 @@ The cutoffs are provisional: they were fitted on 24 labelled issues and Lite is 
 
 ## How to use the template
 
-Copy the file to a temporary file, fill every section in the copy, and run `gh issue create --title "<title>" --body-file <the copy>`. Never edit the installed template. Nothing is posted, pushed or merged without the owner's typed go in chat.
+Copy the file to a temporary file, fill every section in the copy, and run `gh issue create --title "<title>" --body-file <the copy>`. Never edit the installed template. For the Full tier the file holds two parts: put Part 1 (the issue body) in the copy you pass to `gh issue create`, put Part 2 (the decision-cards comment) in a second copy, and post that second copy as the first comment on the new issue with `gh issue comment <number> --body-file <the cards copy>`. Nothing is posted, pushed or merged without the owner's typed go in chat.
