@@ -97,7 +97,7 @@ without `pipx` it stops at that first command (exit 127). Install pipx with
 
 `superclaude install --force` runs these steps in order:
 
-1. Refreshes the framework files in `~/.claude/`: 12 core files, 35 commands,
+1. Refreshes the framework files in `~/.claude/`: 15 core files, 35 commands,
    48 agents, 35 skills, hooks, templates, rules and output styles, and merges
    its hook entries into `~/.claude/settings.json`. A command, rule,
    output-style, core, agent or template file that differs from the shipped one

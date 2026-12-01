@@ -118,13 +118,13 @@ The Click group is `issue_watch_group`, exposed as `superclaude issue-watch`. Ev
 | Verb | Flags | Lock | Writes | External calls | Exit codes it can return |
 |---|---|---|---|---|---|
 | `once` | `--dry-run`, `--config <path>` | Non-blocking `flock`, whole cycle | `dispatch.json` (not in dry-run), `audit.jsonl`, `dry-run.json` (dry-run only) | `gh`, `git`, Orca probe, Orca launch (not in dry-run) | 0, 2, 3, 4, 5, 6, 7, 75 |
-| `status` | `--json`, `--config <path>` | None (read-only) | None; no file's mtime changes (FR-021) | None | 0 healthy, 1 unhealthy (age above 900 s or no qualifying cycle), 2 config invalid, 6 store unreadable |
+| `status` | `--json`, `--config <path>` | None (read-only) | None; no file's mtime changes (FR-021) | None | 0 healthy, 1 unhealthy (age above 900 s, no qualifying cycle, or three bad cycles in a row), 2 config invalid, 6 store unreadable |
 | `check-config` | `--config <path>` | None | None | None | 0 valid, 2 invalid or platform unsupported or network-FS `state_dir` |
 | `init-state` | `--config <path>` | Creates it | Creates `state_dir` (0700), `dispatch.json` (0600), `lock` (0600) | None | 0 created, 2 config or platform, 6 a store already exists or the directory is unwritable |
 | `reset <N> --forfeit-guarantee` | `--config <path>` | Non-blocking `flock` | Removes entry N; appends its `consumed_at` to `consumed_log`; one audit line | None | 0 done, 2 usage (entry not `abandoned`/`unknown`, or flag missing), 6 store, 75 lock held |
 | `reset --rate-limit` | `--config <path>` | Non-blocking `flock` | Clears `next_permitted_at`; one audit line | None | 0, 6, 75 |
 
-`reset` with both `<N>` and `--rate-limit`, or with neither, is a usage error (exit 2). `reset <N>` without `--forfeit-guarantee` is a usage error. `reset <N> --forfeit-guarantee` prints, on success, that issue N may now be launched a second time. `status` exit 1 is this design's choice (the spec defines status content, not its code); it lets the FU-4 alert run `status` directly.
+`reset` with both `<N>` and `--rate-limit`, or with neither, is a usage error (exit 2). `reset <N>` without `--forfeit-guarantee` is a usage error. `reset <N> --forfeit-guarantee` prints, on success, that issue N may now be launched a second time. `status` exit 1 is this design's choice (the spec defines status content, not its code): it means the last completed cycle is too old, none completed, or three bad cycles ended in a row (section 10.2), so the FU-4 alert is a poller that runs `status` and alerts on a non-zero exit.
 
 ### 4.2 Configuration file (FR-027)
 
@@ -227,8 +227,8 @@ Unknown keys are rejected (exit 2), so a typo such as `enable` cannot silently l
 | `predicates.py` | Frozen dataclasses (`Login`, `DiscoveredIssue`, `LabelEvent`, `IssueSnapshot`, `ProjectItem`, `MarkerEvidence`, `EditEvidence`); pure functions for each Section 3 definition; `CLAIM_MARKER`; `is_intended_owner`; `approval_of(events, ...) -> ApprovalResult`; `eligibility_order(...)` | Any I/O or clock read; every time is a parameter |
 | `record.py` | `Store` Protocol; `FileStore` (load, validate, migrate, save); `Lock` (open with `O_NOFOLLOW`, `flock`, inode check); `Entry` and `StoreDoc` dataclasses; one function per section 7 transition row; `sweep(store, now)`; `day_cap_count(store, now)`; `disabled_present(state_dir)`; `init_state(state_dir, now)` | Run commands; read the wall clock |
 | `launch.py` | `ORCA_AGENT` constant; `build_claim_prompt(n)`; `find_orca(runner, which)`; `parse_origin(url)`; `check_origin(runner, worktree, timeout)`; `Launcher` Protocol; `OrcaLauncher.launch(...) -> LaunchOutcome` | Write state (it returns an outcome; the cycle writes) |
-| `audit.py` | `AuditLog.append(line)` (one `os.write` on an `O_APPEND` fd), `AuditLog.rotate_if_needed()` (called only by a lock holder), `stderr_fallback(line)`; the `REASONS` frozenset with kind and exit per reason; line builders `cycle_line(...)`, `decision_line(...)`, `warning_line(...)` | Contain issue text (the builders accept only typed scalar fields) |
-| `cycle.py` | `Config` and `load_config`; `validate_approvers`; `Clock` Protocol and `SystemClock`; `Deadline` (240 s, 5 s floor, 120 s launch cutoff); `run_cycle(deps, dry_run) -> CycleResult`; `resolve_exit`; `status_report(store, audit, now)`; the NFR-013 reducer `slo_numbers(lines, store, now)` | Call `subprocess` directly |
+| `audit.py` | `AuditLog.append(line)` (one `os.write` on an `O_APPEND` fd), `AuditLog.rotate_if_needed()` (called only by a lock holder), `AuditLog.read_tail(budget_bytes) -> AuditTail` (a read-only, lock-free tail reader over `audit.jsonl` and `audit.jsonl.1`, bounded by `STATUS_TAIL_BYTES`), `stderr_fallback(line)`; the `REASONS` frozenset with kind and exit per reason; line builders `cycle_line(...)`, `decision_line(...)`, `warning_line(...)` | Contain issue text (the builders accept only typed scalar fields) |
+| `cycle.py` | `Config` and `load_config`; `validate_approvers`; `Clock` Protocol and `SystemClock`; `Deadline` (240 s, 5 s floor, 120 s launch cutoff); `run_cycle(deps, dry_run) -> CycleResult`; `resolve_exit`; `status_report(store, audit, now)`; the pure reducers `classify_cycle`, `cycle_streak` (the three-bad-cycles rule of `status`), `shadow_acceptance` (the W6 shadow-run check) and the NFR-013 reducer `slo_numbers(lines, store, now)` | Call `subprocess` directly |
 | `cli.py` | `issue_watch_group` and its verbs; builds the real `Deps` (runner, store, launcher, clock); prints `status`; translates `CycleResult.exit_code` to `sys.exit` | Business logic |
 
 `slo_numbers` lives in `cycle.py` because NFR-014 fixes the module list; it is a pure reducer and needs no extra verb (the spec asks for "a helper", not a command).
@@ -730,7 +730,7 @@ Stderr fallback (`audit.stderr_fallback(reason, exit)`): one JSON line with `kin
 
 ### 10.2 `status` output
 
-`status` reads `dispatch.json` with a plain `open(..., "rb")` (no lock, no write), stats `DISABLED`, and reads nothing else. Exit 0 when healthy, 1 when unhealthy (age above 900 s or never completed), 6 when the store is unreadable.
+`status` reads local files only, with plain `open(..., "rb")` (no lock, no write): `dispatch.json`, the `DISABLED` mtime, the kept launch prompts beside the store, and the tail of `audit.jsonl` (and `audit.jsonl.1` with the remaining budget) through `AuditLog.read_tail`, at most 256 KiB in total (`STATUS_TAIL_BYTES`). The audit read creates, renames and touches no file. Exit 0 when healthy and no alert; 1 when unhealthy (age above 900 s or never completed) or when three bad cycles ended in a row; 2 when the configuration is invalid; 6 when the store is unreadable. Exits 2 and 6 are unchanged: the store is read first, so exit 6 wins over the audit rule.
 
 `status --json` fields:
 
@@ -744,12 +744,26 @@ Stderr fallback (`audit.stderr_fallback(reason, exit)`): one JSON line with `kin
 | `day_cap_used` | int | `record.day_cap_count(doc, now)` |
 | `stale` | list of `{issue, state, last_reason, updated_at}` | `unknown` or `abandoned` `pending_orphan` older than 24 h |
 | `retry` | list of `{issue, operation_id, cwd, argv}` | `unknown` entries with an `operation_id` |
+| `cycle_streak` | object: `count` (0 to 3), `alert` (bool), `last_bad_reason` (an audit reason, `unknown_reason` or null), `window_complete` (bool), `skipped_lines` (int), `unknown_exits` (int), `evidence` (`complete`, `error`, `missing`, `limited` or `short`) and, only after a read error, `read_error` (`audit_unreadable`) | the audit tail, through `cycle.cycle_streak` |
 
 `retry[].argv` is the original 12-element launch argv with `--retry-launch <operation_id>` inserted before `--json`, rebuilt from the entry, `ORCA_AGENT` and `build_claim_prompt(issue)`; the text form prints it with `shlex.join`. This follows `orca agent launch --help` ("re-issue the same command ... with --retry-launch"), which differs from the spec's shorter form (section 3, C20). The `<orca>` element is the first `_ORCA_CLIS` name on PATH, resolved with `shutil.which` and no probe, so `status` stays read-only.
 
+`cycle_streak` is the FU-4 rule: `alert` is true when the newest three counted `cycle` lines of the audit tail ended in a bad exit with no good cycle in between. `cycle.classify_cycle` sorts each `cycle` line, in this order:
+
+| Order | Line | Class |
+|---|---|---|
+| 1 | `dry_run` is true | neutral: a dry run neither raises nor clears |
+| 2 | `exit` is 3, 4, 5, 6 or 7 (`ALERT_EXITS`) | bad |
+| 3 | `exit` is 0 and `reason` is `cycle_complete` | good: only a completed cycle clears a run |
+| 4 | `exit` is 0 with any other reason (`disabled`, `not_enabled`, ...) | neutral: a planned stop cannot clear an alert |
+| 5 | `exit` is 1, 2 or 75 | neutral by default (exit 2 can hide a 3 or 4 of the same cycle, because `resolve_exit` keeps one exit per cycle; the owner may add 2 to `ALERT_EXITS`) |
+| 6 | any other integer | neutral, counted in `unknown_exits` |
+
+A line whose `exit` is not exactly an integer, or whose `dry_run` is not exactly a boolean, is counted in `skipped_lines` and decides nothing. The walk goes from the newest line to the oldest and ends at the first good line or the third bad line; `count` stops at 3, and there is no time window (the 900 s age rule is the only time guard). An undecided window never raises the alert: `evidence` says why (`missing`: no audit evidence; `limited`: the budget cut the window; `short`: everything readable was read and it was not enough; `error`: an unreadable log). The rule is level-triggered and `status` stores nothing: a run cleared by one good cycle is forgotten, so the poller must run `status` at least once per cycle period (at most one cycle period apart) or it can miss an alert that a later good cycle cleared. Cycles the rule cannot see (exit 1 `cycle_crashed` and the exit 2 and exit 6 paths that write only to stderr) are covered by the age rule, not by this one.
+
 ### 10.3 SLO helper
 
-`cycle.slo_numbers(lines: Iterable[dict], doc: StoreDoc, now) -> SloNumbers` reduces `audit.jsonl.4` to `audit.jsonl` (oldest first) plus the store to NFR-013's four numbers: (a) p95 of the `launched` decision `ts` minus its `approved_at`; (b) share of exit-0 cycle lines over 7 days, excluding `disabled`, `not_enabled` and `dry_run`; (c) share of `launched` entries that reached `claimed` before `lease_expires_at`; (d) count of `stale` entries. It is a library function with a fixture test, not a verb (no verb was specified).
+`cycle.slo_numbers(lines: Iterable[dict], doc: StoreDoc, now) -> SloNumbers` reduces `audit.jsonl.4` to `audit.jsonl` (oldest first) plus the store to NFR-013's four numbers: (a) p95 of the `launched` decision `ts` minus its `approved_at`; (b) share of exit-0 cycle lines over 7 days, excluding `disabled`, `not_enabled` and `dry_run`; (c) share of `launched` entries that reached `claimed` before `lease_expires_at`; (d) count of `stale` entries. It is a library function with a fixture test, not a verb (no verb was specified). The W12 caller, when it is built, takes its input from the shared reader `AuditLog.read_tail` (section 10.2), which opens only `audit.jsonl` and `audit.jsonl.1`; reaching `audit.jsonl.2` to `.4` and a budget above `STATUS_TAIL_BYTES` is part of that change. Design constraint DC-1: the race argument of the reader needs a budget below `ROTATE_BYTES`, so the W12 caller, which will use a larger budget, must first add a handle-identity comparison (`st_dev` and `st_ino` of the two open handles) or an equivalent guard.
 
 ## 11. Files to create or change
 
@@ -860,7 +874,7 @@ The implementer records each UNVERIFIED answer in the matching `_assumed_shape` 
 | FU-1 | Live test; replace every `_assumed_shape` fixture; trace Orca's default agent arguments | before any cron entry |
 | FU-2 | Cron `"0 */5 * * * *"` (six fields, seconds first) | after FU-1 and the shadow run |
 | FU-3 | Fine-grained token scope | when the owner moves off the CLI login |
-| FU-4 | Alerting after three bad cycles | sink chosen |
+| FU-4 | Alerting after three bad cycles | built: exit-code sink; transport left to the operator |
 | FU-5 | ETag conditional reads | call budget pressure |
 | FU-6 | Per-actor permission checks in launched sessions | after #722 gives agents their own login |
 | FU-7 | Revisit D1 and D2 (D2 was revised twice: 2026-11-14 claim at its default level, then 2026-11-17 claim-only again, with a coordinator handoff) | spec section 2 conditions |
