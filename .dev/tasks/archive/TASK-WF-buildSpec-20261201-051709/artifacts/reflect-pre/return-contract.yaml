@@ -1,0 +1,23 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-899/.dev/tasks/to-do/TASK-WF-buildSpec-20261201-051709/artifacts/reflect-pre/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-899/.dev/tasks/to-do/TASK-WF-buildSpec-20261201-051709/artifacts/reflect-pre/audit.log
+escalation_rule_matched: 4
+coverage_pct: null
+coverage_pct_union: 0.8857
+coverage_degraded: parsed-sparse
+unmapped_requirements_union: [INF-005, INF-016, INF-023, INF-024]
+reuse_sweep_ran: false
+evidence_validator_ran: false
+merge_method: orchestrator-manual
+adversarial_unavailable: true
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+input_tree_sha256: f5ef54c5b87750a7c5f954001dc37db3b26d4a8c16cbb425ed4d121fff027a19
+input_tree_file_count: 26
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-899/.dev/tasks/to-do/TASK-WF-buildSpec-20261201-051709/artifacts/reflect-pre/artifacts/input-snapshot.yaml
+input_drift_detected: false
+finding_counts: {blocking: 3, label_high: 0, medium: 8, note: 3}
+reduced_run_note: "Tier 1 card, blind calibration, adversarial merge and evidence-validator were not run; see REPORT.md"
