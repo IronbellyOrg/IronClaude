@@ -29,7 +29,7 @@ PAYLOAD = {
 def _bin(tmp_path: Path, with_jq: bool = True) -> Path:
     bindir = tmp_path / "bin"
     bindir.mkdir(exist_ok=True)
-    for tool in ["cat", "stat", "mv", "mkdir"] + (["jq"] if with_jq else []):
+    for tool in ["cat", "stat", "mv", "mkdir", "rmdir"] + (["jq"] if with_jq else []):
         found = shutil.which(tool)
         assert found, tool
         (bindir / tool).symlink_to(found)
@@ -355,6 +355,43 @@ def test_log_rotates_at_one_mebibyte_and_keeps_one_prior_file(tmp_path):
     (state / "decisions.jsonl.1").write_text("stale\n")
     _run(tmp_path)
     assert (state / "decisions.jsonl.1").read_text() == old
+    assert len(_rows(tmp_path)) == 1
+
+
+def _big_log(tmp_path):
+    state = _state(tmp_path)
+    state.mkdir(parents=True)
+    old = '{"old":"' + "a" * (1048576 - 11) + '"}\n'
+    assert len(old) == 1048576
+    (state / "decisions.jsonl").write_text(old)
+    return state, old
+
+
+def test_rotation_leaves_no_lock_folder(tmp_path):
+    state, _ = _big_log(tmp_path)
+    _run(tmp_path)
+    assert not (state / "decisions.jsonl.lock").exists()
+
+
+def test_rotation_is_skipped_while_another_session_holds_the_lock(tmp_path):
+    state, old = _big_log(tmp_path)
+    (state / "decisions.jsonl.lock").mkdir()
+    _run(tmp_path)
+    assert not (state / "decisions.jsonl.1").exists()
+    log = (state / "decisions.jsonl").read_text()
+    assert log.startswith(old) and log.count("\n") == 2
+
+
+def test_stale_lock_is_cleared_and_rotation_happens_on_the_next_stop(tmp_path):
+    state, old = _big_log(tmp_path)
+    lock = state / "decisions.jsonl.lock"
+    lock.mkdir()
+    os.utime(lock, (1, 1))
+    _run(tmp_path)
+    assert not lock.exists()
+    assert not (state / "decisions.jsonl.1").exists()
+    _run(tmp_path)
+    assert (state / "decisions.jsonl.1").read_text().startswith(old)
     assert len(_rows(tmp_path)) == 1
 
 

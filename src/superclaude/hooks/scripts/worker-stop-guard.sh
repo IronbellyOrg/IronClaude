@@ -162,6 +162,28 @@ wsg_env_names() {
 
 # 6. The decision log: one JSON line per handled Stop, appended under the state
 #    folder. Every write is guarded; a failure is ignored and the stop is allowed.
+# Rotation takes a lock folder (mkdir is atomic) and checks the size again inside it, so
+# two sessions that stop together cannot both move the log and lose the archive. A lock
+# older than 60 s was left by a killed session: it is cleared and rotation waits for the
+# next stop. While a lock is held the log simply keeps growing.
+wsg_rotate() {
+    local log=$1 lock="$1.lock" size now stamp
+    if ! mkdir "$lock" 2>/dev/null; then
+        printf -v now '%(%s)T' -1
+        stamp=$(stat -c %Y "$lock" 2>/dev/null) || return 0
+        if [[ $stamp =~ ^[0-9]+$ ]] && [ $((now - stamp)) -gt 60 ]; then
+            rmdir "$lock" 2>/dev/null
+        fi
+        return 0
+    fi
+    size=$(stat -c %s "$log" 2>/dev/null) || size=
+    if [[ $size =~ ^[0-9]+$ ]] && [ "$size" -ge 1048576 ]; then
+        mv -f -- "$log" "$log.1"
+    fi
+    rmdir "$lock" 2>/dev/null
+    return 0
+}
+
 wsg_append() {
     local row=$1 dir=$WSG_STATE_DIR log size
     [ -n "$row" ] || return 0
@@ -174,7 +196,7 @@ wsg_append() {
         [ -f "$log" ] || return 0
         size=$(stat -c %s "$log" 2>/dev/null) || size=
         if [[ $size =~ ^[0-9]+$ ]] && [ "$size" -ge 1048576 ]; then
-            mv -f -- "$log" "$log.1" || return 0
+            wsg_rotate "$log"
         fi
     fi
     printf '%s\n' "$row" >>"$log" || true
