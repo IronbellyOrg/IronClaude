@@ -1,0 +1,8 @@
+## child agent-a9bd1da8cc0c5bc2b.jsonl
+{"t":"2026-12-01T04:25:10.043Z","type":"api-request","model":null}
+{"t":"2026-12-01T04:25:11.571Z","type":"assistant","model":"gpt-6.1-sol"}
+# parent
+{"t":"2026-12-01T04:25:09.535Z","model":"claude-sonnet-5-5","tool":"Agent"}
+{"t":"2026-12-01T04:25:10.983Z","model":"claude-sonnet-5-5","tool":""}
+{"t":"2026-12-01T04:25:13.760Z","model":"claude-sonnet-5-5","tool":""}
+{"description":"Route test OK","subagent_type":"routes915-nomodel","prompt":"say OK","model":"haiku"}

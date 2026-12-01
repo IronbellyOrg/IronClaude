@@ -1,0 +1,25 @@
+# children (one block per agent file)
+## agent-a6fff46a7f09e5ead.jsonl
+{"t":"2026-12-01T04:20:09.505Z","type":"api-request","model":null}
+{"t":"2026-12-01T04:20:11.922Z","type":"assistant","model":"muse-wonder-1.0"}
+{"t":"2026-12-01T04:20:11.939Z","type":"assistant","model":"muse-wonder-1.0"}
+## agent-ac3e995276546a1e9.jsonl
+{"t":"2026-12-01T04:20:14.269Z","type":"api-request","model":null}
+{"t":"2026-12-01T04:20:15.745Z","type":"assistant","model":"gpt-6.1-terra"}
+## agent-ac51aa3cf1e997101.jsonl
+{"t":"2026-12-01T04:20:04.308Z","type":"api-request","model":null}
+{"t":"2026-12-01T04:20:07.106Z","type":"assistant","model":"muse-ember-1.0"}
+{"t":"2026-12-01T04:20:07.107Z","type":"assistant","model":"muse-ember-1.0"}
+# parent assistant turns
+{"t":"2026-12-01T04:20:03.782Z","model":"claude-sonnet-5-5","tool":"Agent"}
+{"t":"2026-12-01T04:20:06.296Z","model":"claude-sonnet-5-5","tool":""}
+{"t":"2026-12-01T04:20:06.302Z","model":"claude-sonnet-5-5","tool":""}
+{"t":"2026-12-01T04:20:09.093Z","model":"claude-sonnet-5-5","tool":"Agent"}
+{"t":"2026-12-01T04:20:10.742Z","model":"claude-sonnet-5-5","tool":""}
+{"t":"2026-12-01T04:20:13.811Z","model":"claude-sonnet-5-5","tool":"Agent"}
+{"t":"2026-12-01T04:20:15.276Z","model":"claude-sonnet-5-5","tool":""}
+{"t":"2026-12-01T04:20:17.366Z","model":"claude-sonnet-5-5","tool":""}
+# agent call inputs
+{"description":"Route test opus","prompt":"say OK","subagent_type":"routes915-nomodel","model":"opus"}
+{"description":"Route test sonnet","prompt":"say OK","subagent_type":"routes915-nomodel","model":"sonnet"}
+{"description":"Route test haiku","prompt":"say OK","subagent_type":"routes915-nomodel","model":"haiku"}

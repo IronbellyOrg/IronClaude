@@ -1,0 +1,26 @@
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Tier 1b: Claude Sonnet 5.5, GPT 6.1 Sol, Muse Wonder Full 1.0 with high effort · API Usage Billing
+ ▝▝   ▝▝   ~/workspaces/worktrees/IronClaude/issue-915
+❯ Make exactly one Agent tool call with subagent_type routes915-nomodel and prompt 'say OK'. Do not pass a model
+  parameter. Then reply with the single word DONE.
+● routes915-nomodel(Route test no model)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+● DONE
+  ┌────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Status │                                                 Result                                                  │
+  ├────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ DONE   │ Launched the routes915-nomodel agent with the prompt "say OK" and no model parameter. It is running in  │
+  │        │ the background.                                                                                         │
+  ├────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ NEXT   │ None.                                                                                                   │
+  └────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+✻ Waiting for 1 background agent to finish
+● Agent "Route test no model" finished · 2s
+● DONE
+✻ Brewed for 8s · done 4:19 AM
+● lite  $1.48  last $0.22  7s                                                         Review  Audit  Board  Details [-]
+                                                                                                         120387 tokens
+────────────────────────────────────────────────────────────────────────────────────────────────── routes-override-915 ─
+❯ what did the agent say
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · /tasks to see subagents
