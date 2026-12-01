@@ -244,7 +244,7 @@ fi
 SECRET_GLOBS=('.env*' '*.pem' '*.key' '.npmrc' '.netrc' '_netrc' '.pypirc'
     '.git-credentials' '.htpasswd' 'id_rsa*' 'id_dsa*' 'id_ecdsa*' 'id_ed25519*'
     '*.p12' '*.pfx' '*.keystore' '*.jks' '*.secret' '*.secrets'
-    '.dockercfg' 'kubeconfig*' '*.kdbx' '*.tfstate' '*.tfstate.backup' '*.tfvars'
+    '.dockercfg' 'kubeconfig*' '*.kdbx' '*.tfstate' '*.tfstate.backup' '*.tfvars' '*.tfvars.json'
     '.vault-token' '*.env' '.pgpass' '.my.cnf' '.boto' '.s3cfg' '*.ovpn' '*.gpg'
     '.bash_history' 'service-account*.json' 'client_secret*.json' 'auth.json')
 

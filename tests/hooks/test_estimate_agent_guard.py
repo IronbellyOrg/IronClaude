@@ -784,6 +784,9 @@ def test_a_nested_git_or_claude_folder_is_refused_and_found_by_the_scan(box, rel
         ".bash_history",
         "auth.json",
         "Auth.JSON",
+        "prod.tfvars.json",
+        "prod.auto.tfvars.json",
+        "prod.auto.tfvars",
     ],
 )
 def test_more_credential_names_are_refused(box, name):

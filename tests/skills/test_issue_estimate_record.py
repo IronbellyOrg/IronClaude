@@ -151,6 +151,34 @@ def test_isolation_instruction_only_is_recorded_when_given(tmp_path):
     assert _record(out)["isolation"] == "instruction-only"
 
 
+def test_an_existing_record_is_never_replaced_by_different_content(tmp_path):
+    out = tmp_path / "run"
+    first = {"run": "r1", "total": "6"}
+    assert el.write_record(str(out), first) is None
+    before = (out / "result.json").read_bytes()
+    # the same bytes again are fine (a retry of the same inputs)
+    assert el.write_record(str(out), dict(first)) is None
+    assert (out / "result.json").read_bytes() == before
+    # different content is refused and the original stays
+    problem = el.write_record(str(out), {"run": "r1", "total": "9"})
+    assert problem is not None and "never replaced" in problem
+    assert (out / "result.json").read_bytes() == before
+    assert not (out / "result.json.tmp").exists()
+
+
+def test_a_second_apply_with_a_failure_fallback_keeps_the_first_record(tmp_path):
+    env = _write_env(tmp_path / "env")
+    out = tmp_path / "run"
+    _apply(env, out)
+    before = (out / "result.json").read_bytes()
+    env.validated.write_text(
+        json.dumps({"valid": False, "pieces": [], "total": None, "cause": "late"})
+    )
+    result = _apply(env, out)
+    assert "never replaced" in result["record_error"]
+    assert (out / "result.json").read_bytes() == before
+
+
 def test_the_agent_copy_is_recorded_and_named_in_the_basis(tmp_path):
     labels = {
         "user": "; agent copy: user-level",

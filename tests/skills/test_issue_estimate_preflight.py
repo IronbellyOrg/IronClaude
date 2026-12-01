@@ -156,6 +156,12 @@ BAD_COPIES = {
         "tools: Read, Grep, Glob, Write\n", ""
     ),
     "a matcher that misses a tool": AGENT.replace("Read|Grep|Glob|Write", "Read|Grep"),
+    "a matcher with all four names inside longer ones": AGENT.replace(
+        "Read|Grep|Glob|Write", "NotRead|Grep|Glob|Write"
+    ),
+    "a fake guard script elsewhere": AGENT.replace(
+        "~/.claude/hooks/estimate-agent-guard.sh", "/tmp/fake-estimate-agent-guard.sh"
+    ),
     "front matter never closed": AGENT.replace("---\nbody\n", "body\n"),
     "a permission mode key": AGENT.replace(
         "tools:", "permissionMode: bypassPermissions\ntools:"

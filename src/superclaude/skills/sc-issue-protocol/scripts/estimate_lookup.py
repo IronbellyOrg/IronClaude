@@ -1637,16 +1637,26 @@ def build_record(
 def write_record(out: str, record: dict) -> str | None:
     """Write ``<out>/result.json`` (sorted keys, 2-space indent, trailing newline).
 
-    The same inputs give the same bytes, so a second run rewrites the same file.
+    The same inputs give the same bytes, so a second run with them leaves the same file. A
+    record that already exists with other bytes is never replaced (a shadow record is
+    immutable, one per run folder): the cause says so and the file is left as it is.
     Returns None, or the cause when the file cannot be written.
     """
     data = json.dumps(record, sort_keys=True, indent=2) + "\n"
     folder = Path(out)
+    target = folder / RECORD_NAME
     scratch = folder / (RECORD_NAME + ".tmp")
     try:
+        if target.is_file():
+            if target.read_bytes() == data.encode("utf-8"):
+                return None
+            return (
+                f"the record {target} exists with different content; "
+                "a shadow record is never replaced"
+            )
         folder.mkdir(parents=True, exist_ok=True)
         scratch.write_bytes(data.encode("utf-8"))
-        scratch.replace(folder / RECORD_NAME)
+        scratch.replace(target)
     except OSError as exc:
         return f"cannot write the record {folder / RECORD_NAME}: {exc}"
     return None
