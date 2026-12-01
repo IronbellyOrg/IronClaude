@@ -15,7 +15,12 @@ ruling row is required: the unfilled template is not a reply.
 With ``--scout`` the shortlisted candidates are read from the ``Shortlisted`` column
 of ``### Related issue candidates``: a ruling about any other issue number is
 refused (a crafted issue must not steer a dependency write to an unrelated issue),
-and each shortlisted candidate, up to the budget, needs its ruling. With
+and each shortlisted candidate, up to the budget, needs its ruling. The shortlist is
+read best score first; when it is longer than the depth's budget the judged
+candidates must be its first ones. One ruling per issue number: a second row for the
+same issue is refused. Every line of ``## Dependencies`` must name a shortlisted
+issue that has a completed ruling of the same kind (Blocks or Blocked by) in the
+rulings table, so a dependency write cannot target an issue the judge did not rule. With
 ``--description`` every quote about the new description must occur in it, and with
 ``--candidates`` every quote about the existing issue must occur in that issue's
 title or body (compared without case and with the whitespace collapsed), so a
@@ -69,9 +74,17 @@ def _norm(text: str) -> str:
     return " ".join(text.lower().split())
 
 
-def shortlist_of(scout_text: str) -> set[int]:
-    """Numbers of the rows marked shortlisted under the candidates heading of scout.md."""
-    numbers: set[int] = set()
+def _score(cells: list[str]) -> float:
+    """The Score cell (fifth column) of a candidate row, 0 when it is not a number."""
+    try:
+        return float(cells[4]) if len(cells) > 4 else 0.0
+    except ValueError:
+        return 0.0
+
+
+def shortlist_of(scout_text: str) -> list[int]:
+    """Shortlisted numbers of scout.md, best score first (table order breaks ties)."""
+    rows: list[tuple[float, int, int]] = []
     inside = False
     for line in scout_text.splitlines():
         stripped = line.strip()
@@ -82,18 +95,25 @@ def shortlist_of(scout_text: str) -> set[int]:
             cells = _cells(stripped)
             if len(cells) >= 2 and re.fullmatch(r"#\d+", cells[0]):
                 if cells[-1].strip().lower() == "yes":
-                    numbers.add(int(cells[0][1:]))
-    return numbers
+                    rows.append((-_score(cells), len(rows), int(cells[0][1:])))
+    return [number for _, _, number in sorted(rows)]
+
+
+DEPENDENCY_RE = re.compile(r"(Blocked by|Blocks) #(\d+)(?::.*)?")
 
 
 def problems_of(
     text: str,
     depth: str,
-    shortlist: set[int] | None = None,
+    shortlist: list[int] | set[int] | None = None,
     description: str | None = None,
     candidates: dict[int, str] | None = None,
 ) -> list[tuple[int, str]]:
+    """Problems of a reply. A ``shortlist`` given as a list is best score first, so the
+    judged candidates must be its first ones; a set only fixes membership."""
     found: list[tuple[int, str]] = []
+    ranked = list(shortlist) if isinstance(shortlist, (list, tuple)) else None
+    members = set(shortlist) if shortlist is not None else None
     if len(text) > MAX_CHARS:
         found.append((0, f"the file is longer than {MAX_CHARS} characters"))
     lines = text.splitlines()
@@ -122,23 +142,39 @@ def problems_of(
     norm_description = _norm(description) if description is not None else None
     ruled = 0
     ruled_numbers: set[int] = set()
+    kind_of: dict[int, str] = {}
     unjudged: set[int] = set()
+    dependencies: list[tuple[int, str, int]] = []
     completed = 0
     in_rulings = False
     in_unjudged = False
+    in_dependencies = False
     for number, line in enumerate(lines, start=1):
         stripped = line.strip()
         if stripped in SECTIONS:
             in_rulings = stripped == "## Rulings"
             in_unjudged = stripped == "## Unjudged"
+            in_dependencies = stripped == "## Dependencies"
             continue
+        if in_dependencies and stripped and not stripped.startswith("<!--"):
+            entry = stripped.removeprefix("- ").strip("`").strip()
+            match = DEPENDENCY_RE.fullmatch(entry)
+            if entry != "None" and not match:
+                found.append(
+                    (
+                        number,
+                        "a dependency line is not 'Blocked by #<M>' or 'Blocks #<M>'",
+                    )
+                )
+            elif match:
+                dependencies.append((number, match[1], int(match[2])))
         if in_unjudged and stripped and not stripped.startswith("<!--"):
             match = re.fullmatch(r"unjudged: #(\d+)", stripped)
             if stripped != "None" and not match:
                 found.append((number, "an unjudged line is not 'unjudged: #<M>'"))
             elif match:
                 unjudged.add(int(match[1]))
-                if shortlist is not None and int(match[1]) not in shortlist:
+                if members is not None and int(match[1]) not in members:
                     found.append((number, "an unjudged candidate is not shortlisted"))
         if not (in_rulings and stripped.startswith("|")):
             continue
@@ -160,9 +196,13 @@ def problems_of(
         completed += 1
         issue_number = int(issue[1:]) if issue != "None" else None
         if issue_number is not None:
+            if issue_number in ruled_numbers:
+                found.append((number, "a second ruling about the same issue"))
+                continue
             ruled += 1
             ruled_numbers.add(issue_number)
-            if shortlist is not None and issue_number not in shortlist:
+            kind_of[issue_number] = kind
+            if members is not None and issue_number not in members:
                 found.append(
                     (number, "the ruling is about an issue that is not shortlisted")
                 )
@@ -189,8 +229,29 @@ def problems_of(
         )
     if completed == 0:
         found.append((0, "the file holds no completed ruling row"))
-    elif shortlist is not None:
-        missing = shortlist - ruled_numbers - unjudged
+    for number, kind, target in dependencies:
+        if members is not None and target not in members:
+            found.append(
+                (number, "the dependency names an issue that is not shortlisted")
+            )
+        elif kind_of.get(target) != kind:
+            found.append(
+                (
+                    number,
+                    f"the dependency has no completed {kind} ruling for that issue",
+                )
+            )
+    if completed and members is not None:
+        if ranked is not None and len(ranked) > BUDGET[depth]:
+            best = set(ranked[: BUDGET[depth]])
+            if ruled_numbers != best:
+                found.append(
+                    (
+                        0,
+                        "the judged candidates are not the best-scored shortlisted ones",
+                    )
+                )
+        missing = members - ruled_numbers - unjudged
         if missing:
             found.append(
                 (

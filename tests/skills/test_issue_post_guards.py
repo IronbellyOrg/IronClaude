@@ -292,7 +292,7 @@ def test_the_command_line_reads_the_scout_description_and_candidates(tmp_path, c
     ]
     assert check.main(full) == 0
     assert capsys.readouterr().out == "related-issues check: ok\n"
-    assert check.shortlist_of(scout.read_text(encoding="utf-8")) == {702, 438, 771}
+    assert check.shortlist_of(scout.read_text(encoding="utf-8")) == [702, 438, 771]
     desc.write_text("something else entirely", encoding="utf-8")
     assert check.main(full) == 1
     assert "the quote of the new description is not in it" in capsys.readouterr().out
@@ -360,3 +360,112 @@ def test_a_scanner_with_no_patterns_would_pass_a_secret(tmp_path, capsys, monkey
     """The check can fail: with the patterns removed the same text is not caught."""
     monkeypatch.setattr(scan, "_COMPILED", {})
     assert _scan(tmp_path, "password: hunter2\n", capsys)[0] == 0
+
+
+# --- the dependency section, repeated rulings and the best-score-first order ----------
+
+
+def _reply(rows: str, dependencies: str = "None", unjudged: str = "None") -> str:
+    return f"""# Related issues
+
+## Rulings
+
+| Issue | Kind | Why | Evidence in the new description | Evidence in the existing issue |
+|---|---|---|---|---|
+{rows}
+## Recommendation
+
+None
+
+## Dependencies
+
+{dependencies}
+
+## Unjudged
+
+{unjudged}
+"""
+
+
+def _row(number, kind="Related", new='"a"', old='"b"'):
+    return f"| #{number} | {kind} | why | {new} | {old} |\n"
+
+
+def _reasons(text, depth="standard", shortlist=None):
+    return [r for _, r in check.problems_of(text, depth, shortlist)]
+
+
+def test_a_dependency_with_only_a_none_ruling_is_refused():
+    """The reply the review reproduced: Blocks #9999 beside a single None ruling."""
+    text = _reply(_row(702, "None", "", ""), "Blocks #9999: it depends on this one")
+    assert _reasons(text, shortlist=[702]) == [
+        "the dependency names an issue that is not shortlisted"
+    ]
+    assert _reasons(text) == [
+        "the dependency has no completed Blocks ruling for that issue"
+    ]
+
+
+def test_a_dependency_must_match_a_ruling_of_the_same_kind():
+    blocks = _reply(_row(702, "Blocks"), "Blocks #702: #702 would depend on this")
+    assert _reasons(blocks, shortlist=[702]) == []
+    blocked = _reply(_row(702, "Blocked by"), "- Blocked by #702: needs it first")
+    assert _reasons(blocked, shortlist=[702]) == []
+    wrong = _reply(_row(702, "Blocked by"), "Blocks #702: the wrong direction")
+    assert _reasons(wrong, shortlist=[702]) == [
+        "the dependency has no completed Blocks ruling for that issue"
+    ]
+    related = _reply(_row(702, "Related"), "Blocked by #702: not a dependency ruling")
+    assert _reasons(related, shortlist=[702]) == [
+        "the dependency has no completed Blocked by ruling for that issue"
+    ]
+
+
+def test_a_malformed_dependency_line_is_refused():
+    text = _reply(_row(702, "Blocks"), "it blocks #702, maybe")
+    assert _reasons(text, shortlist=[702]) == [
+        "a dependency line is not 'Blocked by #<M>' or 'Blocks #<M>'"
+    ]
+    assert _reasons(_reply(_row(702), "None"), shortlist=[702]) == []
+
+
+def test_a_second_ruling_for_the_same_issue_is_refused_and_not_counted():
+    text = _reply(_row(702) + _row(702, "Duplicate") + _row(5))
+    assert _reasons(text, "quick", [702, 5]) == ["a second ruling about the same issue"]
+    # the repeated row does not use up the budget: 5 distinct rulings still fit quick
+    rows = _row(1) + _row(1) + _row(1) + "".join(_row(n) for n in range(2, 6))
+    assert (
+        _reasons(_reply(rows), "quick") == ["a second ruling about the same issue"] * 2
+    )
+
+
+def test_the_judged_candidates_must_be_the_best_scored_ones_when_the_list_is_long():
+    ranked = [1, 2, 3, 4, 5, 6, 7]
+    best = "".join(_row(n) for n in (1, 2, 3, 4, 5))
+    ok = _reply(best, unjudged="unjudged: #6\nunjudged: #7")
+    assert _reasons(ok, "quick", ranked) == []
+    skipped_best = "".join(_row(n) for n in (3, 4, 5, 6, 7))
+    bad = _reply(skipped_best, unjudged="unjudged: #1\nunjudged: #2")
+    assert _reasons(bad, "quick", ranked) == [
+        "the judged candidates are not the best-scored shortlisted ones"
+    ]
+    # a set only fixes membership: the same reply is not an order violation
+    assert (
+        "the judged candidates are not the best-scored shortlisted ones"
+        not in _reasons(bad, "quick", set(ranked))
+    )
+    # a list no longer than the budget needs no order
+    assert _reasons(_reply("".join(_row(n) for n in (2, 1))), "quick", [1, 2]) == []
+
+
+def test_the_shortlist_is_read_best_score_first(tmp_path):
+    scout = (
+        "### Related issue candidates\n\n"
+        "| Issue | State | Id | Found by | Score | Shared terms | Shortlisted |\n"
+        "|---|---|---|---|---|---|---|\n"
+        "| #8 | OPEN | 1 | 1 | 3 | a | yes |\n"
+        "| #9 | OPEN | 2 | 1 | 7 | a | yes |\n"
+        "| #4 | OPEN | 3 | 1 | 7 | a | yes |\n"
+        "| #2 | OPEN | 4 | 1 | 9 | a | no |\n"
+    )
+    assert check.shortlist_of(scout) == [9, 4, 8]
