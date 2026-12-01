@@ -1,0 +1,15 @@
+search of the whole document (line:text, cut) for: filed, none is filed, proposed as text only, not filed, nothing in it, posted
+5:**Status: an evaluation and a recommendation. Nothing is built or changed by it.** No live Jev call and no paid model run was made to write it, and nothing was posted to GitHub to write it. The foll
+26:| `src/superclaude/cli/review/data/` | Eleven JSON files: `review-default.json`, `review-tiers.default.json` and nine panel templates (`classic`, `live7`, `wonsol`, and six `reflect-*` ones). Every
+87:**No live Jev call and no paid model run happened for this issue, and none may happen without Clay's go.** Everything below is a design. Nothing in it has been run or built, and no live Jev call an
+151:### Follow-up issues (filed)
+153:These issues were filed on 2026-12-01, one per arm worth testing; the issue number of each follows its entry.
+155:1. **"Complexity evaluator: build the scripts baseline (arm 0) and measure it on the labelled set"** Build the bucket rules that turn the script facts into seven scores, run them on the labelled s
+156:2. **"Complexity evaluator: test a small model as evidence gatherer (arm 1)"** Run the fixed questions through the small model Clay names, on the fit items first and the holdout items once, and ap
+157:3. **"Complexity evaluator: test Jev on the typed factor questions (arm 2) against the precision gate"** Write the typed questions once, run them only with Clay's yes, key, budget and go, and read
+158:4. **"Complexity evaluator: combinations (arms 3a and 3b)"** Only if arm 1 or arm 2 is kept. Two small runs (3a needs a kept arm 2, 3b needs arm 1 to compare with) and the person's reading of 5 ex
+
+issue numbers named:       1 (995);      1 issue 991;      1 issue 993;      1 issue 994;      1 issues 991, 993, 994, 995 and 996;
+D2-c open and nothing wired: 66:### The decision that remains open (D2-c);68:The owner answered decision D2 on issue 923 with `D2-c` on 2026-11-30: where the evaluator lives is decided after thi;75:Until the owner answers, nothing here is wired into any caller. Issue 996 carries candidate C when the owner says yes;160:Issue 996 moves the facts script into the package as the `superclaude complexity` command (candidate C of part one).;
+dash chars in added lines: 0
+gh calls: none (numbers from the task text; titles read from the local .dev/issues/<N>/description.md)

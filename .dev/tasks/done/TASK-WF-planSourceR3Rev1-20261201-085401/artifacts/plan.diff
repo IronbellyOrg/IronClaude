@@ -1,0 +1,28 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-planSourceR3Rev1-20261201-084417
++slug: TASK-WF-planSourceR3Rev1-20261201-085401
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-01"
+@@ -40,14 +40,14 @@
+ - `proxy-lines-a.txt`: the 20 `gpt-6.1-sol` lines of the first holdout batch, from `/tmp/impl923/holdout/proxy-lines.txt`.
+ - `proxy-lines-b.txt`: the 25 `gpt-6.1-sol` lines of the second batch, taken with `grep 'gpt-6.1-sol'` from `/tmp/impl923/holdout/window-b.txt` (the window of proxy log lines 19080 to 19172).
+ - `hashes.txt`: sha256 of every file above, in `sha256sum` format, written with `sha256sum` run in the folder.
+-Then run `git add .dev/issues/923`. Leave `.dev/issues/923/blind-rescore.md`, `.dev/issues/923/holdout-rescore.md` and `.dev/issues/923/breadth-fix.md` unchanged.
++Before staging, run `git diff --quiet -- .dev/issues/923/blind-rescore.md .dev/issues/923/holdout-rescore.md .dev/issues/923/breadth-fix.md` and require exit code 0: the three records are staged new files, so a nonzero exit means this task changed one of them (N1). Then run `git add .dev/issues/923`. Leave `.dev/issues/923/blind-rescore.md`, `.dev/issues/923/holdout-rescore.md` and `.dev/issues/923/breadth-fix.md` unchanged.
+ 
+ Acceptance criteria:
+ - `.dev/issues/923/rescore/` holds the 12 files named above (4 inputs, 3 score files, 2 scripts, 2 proxy-line files and `hashes.txt`), and `cd .dev/issues/923/rescore && sha256sum -c hashes.txt` prints OK for every other file; the sha256 of `framework.md`, `items-blind.json`, `items-holdout-a.json` and `items-holdout-b.json` equal the four values above.
+ - `proxy-lines-a.txt` has 20 lines and `proxy-lines-b.txt` has 25 lines, all containing `gpt-6.1-sol`, with no line naming another model.
+ - From the repository root, `uv run python .dev/issues/923/rescore/compare.py` prints the six summary lines of its end (`blind=script 4 / 5`, `blind=reference 2 / 5`, `script=reference 3 / 5`, `blind within1 of reference 5 / 5`, `blind within1 of script 5 / 5` and `factors exact 27 / 35  within1 34 / 35`).
+ - From the repository root, `uv run python .dev/issues/923/rescore/compare-all12.py` prints, in its `all 12` block, `new=script strict 11`, `new=label strict 7`, `script=label 6` and `factors equal 58 / 84  within1 80 / 84`.
+-- `git diff --name-only HEAD` lists no path under `scripts/`, `tests/`, `src/` or `.claude/`, and the three local records are byte-identical to their staged versions.
++- `git diff --name-only HEAD` lists no path under `scripts/`, `tests/`, `src/` or `.claude/`, and the `git diff --quiet` check of the three local records, run before `git add`, exited 0 (N1).
+ 
+ ## Task 2: Write the evidence page docs/reference/complexity-rescore-evidence.md
+ 

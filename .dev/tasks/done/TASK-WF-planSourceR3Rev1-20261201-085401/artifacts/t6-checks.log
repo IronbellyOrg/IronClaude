@@ -1,0 +1,18 @@
+5 items, so about 35 factor labels: 0
+about 119 factor labels: 1
+framework asks for 5 and does not name them: 0
+Which 5 items to re-score: 0
+dash chars in lines added since start: 0
+hunks since start: 3
+every line that contains re-score, Re-score or re-scored (line:text, cut):
+106:3. **The labels are one agent's.** The reference bands were written by one agent and nobody else has checked them. The blind re-scores were done: 5 fit item
+108:5. **A precision gate before Jev.** Jev is not enabled for any consumer until a use passes a precision gate against independent labels (operations guide lin
+132:- **Arm 2 is kept only if it beats arm 0 by the margin and also passes the precision gate (gate 5).** The gate is read on the factors Jev scored with a sett
+147:| Whether the 17 re-scored items (see [complexity-rescore-evidence.md](./complexity-rescore-evidence.md)) count as independent labels for the precision gate
+155:1. **"Complexity evaluator: build the scripts baseline (arm 0) and measure it on the labelled set"** Build the bucket rules that turn the script facts into 
+gh calls: none
+git diff HEAD -- docs/reference/complexity-evaluator-evaluation.md removed lines:
+-3. **The labels are one agent's.** The reference bands were written by one agent and nobo
+-5. **A precision gate before Jev.** Jev is not enabled for any consumer until a use passe
+-| 0. Scripts baseline | The input fields only (gate 9): `areas_named`, `referenced_issues
+-| Which 5 items to re-score, and the re-scoring itself by Clay or a reviewer, blind | all
