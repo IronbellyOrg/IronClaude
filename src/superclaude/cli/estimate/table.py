@@ -69,6 +69,9 @@ LABELS = {
     "overhead_share": "overhead share (overhead / active hours)",
 }
 NO_PATHS = "no-paths"  # a claim with no linked merged pull request and no flag label has no structural word
+# The class of the records with no issue type. It is not None (the pooled row's key) and no
+# issue type of a claim can equal it: a Type line has no parentheses.
+NO_TYPE = "(no type)"
 
 
 def structural_class(r):
@@ -250,15 +253,28 @@ def ratios(classes, words):
 
 
 def family_table(family, recs, thresholds):
+    """The classes of one family and the ratios between them.
+
+    A class row has an issue type; the records with no issue type form the class
+    ``NO_TYPE``. A row with ``issue_type`` None is the pooled row of a complexity word:
+    every record of that word, whatever its type (the lookup's all-types fallback). A
+    word outside the family's own words (``no-paths``) is not pooled.
+    """
     groups = {}
-    for r in recs:
-        groups.setdefault(family["class_of"](r), []).append(r)
     words = family["words"]
+    for r in recs:
+        issue_type, word = family["class_of"](r)
+        groups.setdefault(
+            (NO_TYPE if issue_type is None else issue_type, word), []
+        ).append(r)
+        if word in words:
+            groups.setdefault((None, word), []).append(r)
 
     def order(key):
         issue_type, word = key
         return (
             issue_type is None,
+            issue_type == NO_TYPE,
             issue_type or "",
             words.index(word) if word in words else len(words),
             word or "",
@@ -367,8 +383,12 @@ def flag(n, floors):
     return "thin at " + ", ".join(below) if below else "not thin"
 
 
+def type_label(issue_type):
+    return {None: "all types", NO_TYPE: "no type"}.get(issue_type, issue_type)
+
+
 def label(c):
-    return f"{c['issue_type'] or 'no type'} / {c['complexity'] or 'none'}"
+    return f"{type_label(c['issue_type'])} / {c['complexity'] or 'none'}"
 
 
 def figure_label(name, idle):
@@ -502,7 +522,7 @@ def complexity_section(table):
                         ]
                     )
             lines += [
-                f"#### {issue_type or 'no type'}",
+                f"#### {type_label(issue_type)}",
                 "",
                 *md(
                     [

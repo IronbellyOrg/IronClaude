@@ -439,6 +439,41 @@ def test_a_pull_request_linked_only_by_its_branch_is_found(tmp_path):
     assert not any(c[2] in (f"{base}/pulls/10", f"{base}/pulls/11") for c in gh.calls)
 
 
+def test_the_closed_pull_request_list_is_read_once_per_run_and_repository(tmp_path):
+    base = f"repos/{REPO}"
+    gh = GhHarness()
+    gh.add(
+        lambda a: a[2] in (f"{base}/issues/5", f"{base}/issues/6"),
+        payload={"state": "closed", "closed_at": "2026-12-01T10:00:30Z"},
+    )
+    gh.add(lambda a: a[2].endswith("/timeline"), payload=[])
+    gh.add(lambda a: a[2] == f"{base}/pulls", payload=[])
+    main_co = tmp_path / "main"
+    make_record(main_co, 5, "run-a")
+    make_record(main_co, 6, "run-b")
+    _, result = gather(tmp_path, {main_co: URL}, main_co, unavailable(), gh)
+    assert result["new"] == 2
+    assert sum(1 for c in gh.calls if c[2] == f"{base}/pulls") == 1
+
+
+def test_a_failed_closed_pull_request_list_is_read_again_by_the_next_record(tmp_path):
+    base = f"repos/{REPO}"
+    gh = GhHarness()
+    gh.add(
+        lambda a: a[2] in (f"{base}/issues/5", f"{base}/issues/6"),
+        payload={"state": "closed", "closed_at": "2026-12-01T10:00:30Z"},
+    )
+    gh.add(lambda a: a[2].endswith("/timeline"), payload=[])
+    gh.add(lambda a: a[2] == f"{base}/pulls", rc=1, payload="HTTP 502")
+    main_co = tmp_path / "main"
+    make_record(main_co, 5, "run-a")
+    make_record(main_co, 6, "run-b")
+    _, result = gather(tmp_path, {main_co: URL}, main_co, unavailable(), gh)
+    assert sum("merged paths not read" in line for line in result["lines"]) == 2
+    # nothing was cached: each record asked again
+    assert sum(1 for c in gh.calls if c[2] == f"{base}/pulls") >= 2
+
+
 def test_a_cross_reference_from_another_repository_is_not_a_candidate():
     events = [
         {  # same number, another repository (full_name)

@@ -172,11 +172,13 @@ def _cross_referenced_pulls(repo, events):
     return found
 
 
-def read_merged(gh, repo, number):
+def read_merged(gh, repo, number, closed_cache=None):
     """Return ``(extra keys or None, note)`` for issue ``number`` of ``repo``.
 
     ``None`` with an empty note means the issue is open. Raises ``CollectError`` or a
-    survey error when a read fails or is incomplete.
+    survey error when a read fails or is incomplete. ``closed_cache`` is a dict the
+    caller keeps for one run: the list of closed pull requests of a repository is read
+    once and shared by every record of it (a failed read is never stored).
     """
     issue = gh.json(["gh", "api", f"repos/{repo}/issues/{number}", "--method", "GET"])
     if not isinstance(issue, dict):
@@ -188,12 +190,15 @@ def read_merged(gh, repo, number):
     # A pull request linked only by an `issue-<N>` branch or a closing keyword has no
     # timeline cross reference: find it in the list of merged pull requests, the way
     # the dataset builder does (acquire.link_candidates).
-    closed = _pages(gh, f"repos/{repo}/pulls", ("-f", "state=closed"))
-    merged = {
-        p["number"]: p
-        for p in closed
-        if p.get("merged_at") and isinstance(p.get("number"), int)
-    }
+    cache = {} if closed_cache is None else closed_cache
+    if repo not in cache:
+        closed = _pages(gh, f"repos/{repo}/pulls", ("-f", "state=closed"))
+        cache[repo] = {
+            p["number"]: p
+            for p in closed
+            if p.get("merged_at") and isinstance(p.get("number"), int)
+        }
+    merged = cache[repo]
     candidates = timeline_prs | set(
         acquire.link_candidates(repo, [number], merged, {})[number]
     )
@@ -287,6 +292,7 @@ def run(
     gh = survey.Gh(runner, sleeper, _bound(root) if bound is None else bound)
     lines = []
     counts = {"new": 0, "unchanged": 0, "kept": 0, "skipped": 0}
+    closed_cache = {}  # repository -> its merged pull requests, read once per run
     for checkout in _checkouts(extra_checkouts, git, orca, lines, counts):
         found = _find_records(checkout)
         if not found:
@@ -308,7 +314,14 @@ def run(
             name = f"{origin.lower().replace('/', '-')}-{number}-{run_id}.json"
             lines.append(
                 _collect_one(
-                    result_file, shadow / name, name, origin, int(number), gh, clock
+                    result_file,
+                    shadow / name,
+                    name,
+                    origin,
+                    int(number),
+                    gh,
+                    clock,
+                    closed_cache,
                 )
             )
             kind = lines[-1].split(" ", 1)[0]
@@ -320,7 +333,7 @@ def run(
     return {"lines": lines, **counts}
 
 
-def _collect_one(source_file, dest, name, origin, number, gh, clock):
+def _collect_one(source_file, dest, name, origin, number, gh, clock, closed_cache=None):
     """Copy one record to ``dest`` unless it exists; return its report line."""
     source = source_file.read_bytes()
     if dest.exists():
@@ -336,7 +349,7 @@ def _collect_one(source_file, dest, name, origin, number, gh, clock):
             note = f"merged paths not read: repository is not under {survey.OWNER}"
         else:
             try:
-                extra, note = read_merged(gh, origin, number)
+                extra, note = read_merged(gh, origin, number, closed_cache)
             except (survey.SurveyError, CollectError, ValueError, TypeError) as exc:
                 extra, note = None, f"merged paths not read: {exc}"[:200]
             if extra:

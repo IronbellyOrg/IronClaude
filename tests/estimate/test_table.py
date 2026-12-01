@@ -351,7 +351,7 @@ def test_only_complete_records_enter_the_active_and_overhead_figures(tmp_path):
 
 def test_close_only_records_have_the_close_end_but_not_the_merge_end(tmp_path):
     _, table = built(tmp_path)
-    c = classes(table)[(None, "complex")]
+    c = classes(table)[(tb.NO_TYPE, "complex")]
     assert c["elapsed_merge_hours"]["n"] == 0 and c["elapsed_close_hours"][
         "p50"
     ] == dec(9)
@@ -383,8 +383,38 @@ def test_class_order_is_fixed_with_no_type_last_and_complexity_words_in_order(tm
         ("Feature", "simple"),
         ("Feature", "complex"),
         ("Feature", None),
-        (None, "simple"),
+        (tb.NO_TYPE, "simple"),  # the records with no type: after the typed classes
+        (None, "simple"),  # then the pooled rows, one per complexity word
+        (None, "medium"),
+        (None, "complex"),
     ]
+
+
+def test_the_pooled_row_of_a_word_holds_every_record_of_it_and_no_type_is_a_class(
+    tmp_path,
+):
+    # two Feature, two Bug and one untyped record of the same word: five eligible records
+    recs = [
+        rec(1, "Feature", "simple"),
+        rec(2, "Feature", "simple"),
+        rec(3, "Bug", "simple"),
+        rec(4, "Bug", "simple"),
+        rec(5, None, "simple"),
+        rec(6, "Feature", "medium"),
+    ]
+    folder, table = built(tmp_path, recs)
+    by = classes(table)
+    assert by[(None, "simple")]["n_records"] == 5  # the all-types row
+    assert by[(tb.NO_TYPE, "simple")]["n_records"] == 1  # only the untyped record
+    assert by[("Feature", "simple")]["n_records"] == 2
+    assert by[(None, "medium")]["n_records"] == 1
+    # the pooled rows take part in the ratios, so the lookup's pooled step ratio exists
+    ratios = {
+        (r["issue_type"], r["complexity"]) for r in table["families"][0]["ratios"]
+    }
+    assert (None, "medium") in ratios
+    report = (folder / "table-report.md").read_text()
+    assert "all types / simple" in report and "no type / simple" in report
 
 
 # ---- the allowance illustration ----
@@ -726,7 +756,9 @@ def test_the_registry_rows_hold_n_and_the_same_figures_as_the_other_family(tmp_p
         ("Feature", "not-complex"),
         ("Feature", "complex"),
         ("Bug", "not-complex"),
-        (None, "no-paths"),
+        (tb.NO_TYPE, "no-paths"),
+        (None, "not-complex"),  # the pooled rows: every record of the word
+        (None, "complex"),
     }
     simple = by[
         ("Feature", "not-complex")
@@ -759,7 +791,7 @@ def test_a_claim_with_no_pull_request_and_no_flag_is_its_own_class_and_a_flag_al
     _, table = built(tmp_path, registry_population())
     by = classes(table, 1)
     assert (
-        by[(None, "no-paths")]["n_records"] == 1
+        by[(tb.NO_TYPE, "no-paths")]["n_records"] == 1
     )  # record 12: no linked pull request, no flag
     assert (
         by[("Feature", "complex")]["n_records"] == 8
@@ -767,17 +799,18 @@ def test_a_claim_with_no_pull_request_and_no_flag_is_its_own_class_and_a_flag_al
     ratios = {
         (r["issue_type"], r["complexity"]) for r in table["families"][1]["ratios"]
     }
-    assert (None, "no-paths") not in ratios and (
+    assert (tb.NO_TYPE, "no-paths") not in ratios and (None, "no-paths") not in ratios
+    assert (
         "Feature",
         "complex",
-    ) in ratios  # the extra class takes no ratio
+    ) in ratios  # the extra class takes no ratio and no pooled row
     flagged = registry_population()
     flagged[11]["subsystems"] = sub(
         0, ("security",), "no-linked-pr"
     )  # a flag alone is complex even with no pull request
     _, table = built(tmp_path / "other", flagged)
-    assert classes(table, 1)[(None, "complex")]["n_records"] == 1 and (
-        None,
+    assert classes(table, 1)[(tb.NO_TYPE, "complex")]["n_records"] == 1 and (
+        tb.NO_TYPE,
         "no-paths",
     ) not in classes(table, 1)
 

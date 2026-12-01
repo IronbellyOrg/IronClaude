@@ -517,7 +517,7 @@ def test_the_rebuild_table_has_the_registry_rows_with_n_and_two_builds_are_byte_
     registry = table["families"][1]
     assert [
         (c["issue_type"], c["complexity"], c["n_records"]) for c in registry["classes"]
-    ] == [("Feature", "complex", 1)]
+    ] == [("Feature", "complex", 1), (None, "complex", 1)]  # typed row, then pooled row
     assert (
         "### issue type plus complex or not complex"
         in (folder / "table-report.md").read_text()

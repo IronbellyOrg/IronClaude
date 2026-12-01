@@ -21,21 +21,24 @@ Every quantile is the nearest-rank element floor((n-1)p) of the sorted list, for
 | no type / simple | 5 | 0 | 0 | 5 |
 | no type / medium | 8 | 1 | 8 | 8 |
 | no type / complex | 12 | 1 | 11 | 12 |
+| all types / simple | 10 | 0 | 5 | 10 |
+| all types / medium | 19 | 3 | 19 | 19 |
+| all types / complex | 26 | 4 | 24 | 26 |
 
 - Thin at floor 5 (illustration of owner value O-3; thin means n below the floor):
-  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
+  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex; all types / simple; all types / medium; all types / complex
   - by n of elapsed hours at merge: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Task / simple; Task / medium; no type / simple
   - by n of elapsed hours at close: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Task / simple; Task / medium
 - Thin at floor 10 (illustration of owner value O-3; thin means n below the floor):
-  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
-  - by n of elapsed hours at merge: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Task / simple; Task / medium; no type / simple; no type / medium
+  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex; all types / simple; all types / medium; all types / complex
+  - by n of elapsed hours at merge: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Task / simple; Task / medium; no type / simple; no type / medium; all types / simple
   - by n of elapsed hours at close: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Task / simple; Task / medium; no type / simple; no type / medium
 - Thin at floor 15 (illustration of owner value O-3; thin means n below the floor):
-  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
-  - by n of elapsed hours at merge: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
-  - by n of elapsed hours at close: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
+  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex; all types / simple; all types / medium; all types / complex
+  - by n of elapsed hours at merge: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex; all types / simple
+  - by n of elapsed hours at close: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex; all types / simple
 - Classes named `n only` (n of 2 or less; no quantiles are printed for them):
-  - by n of active hours (complete coverage): Bug / simple (n 0); Bug / medium (n 1); Bug / complex (n 1); Feature / simple (n 0); Feature / medium (n 1); Feature / complex (n 2); Task / simple (n 0); Task / medium (n 0); no type / simple (n 0); no type / medium (n 1); no type / complex (n 1)
+  - by n of active hours (complete coverage): Bug / simple (n 0); Bug / medium (n 1); Bug / complex (n 1); Feature / simple (n 0); Feature / medium (n 1); Feature / complex (n 2); Task / simple (n 0); Task / medium (n 0); no type / simple (n 0); no type / medium (n 1); no type / complex (n 1); all types / simple (n 0)
   - by n of elapsed hours at merge: Bug / simple (n 1); Feature / simple (n 2); Task / simple (n 2); Task / medium (n 1); no type / simple (n 0)
   - by n of elapsed hours at close: Bug / simple (n 1); Feature / simple (n 2); Task / simple (n 2); Task / medium (n 1)
 
@@ -52,21 +55,23 @@ Every quantile is the nearest-rank element floor((n-1)p) of the sorted list, for
 | no type / not-complex | 7 | 0 | 5 | 7 |
 | no type / complex | 14 | 1 | 14 | 14 |
 | no type / no-paths | 4 | 1 | 0 | 4 |
+| all types / not-complex | 12 | 1 | 10 | 12 |
+| all types / complex | 38 | 5 | 38 | 38 |
 
 - Thin at floor 5 (illustration of owner value O-3; thin means n below the floor):
-  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
+  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths; all types / not-complex
   - by n of elapsed hours at merge: Bug / not-complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / no-paths
   - by n of elapsed hours at close: Bug / not-complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / no-paths
 - Thin at floor 10 (illustration of owner value O-3; thin means n below the floor):
-  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
+  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths; all types / not-complex; all types / complex
   - by n of elapsed hours at merge: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / no-paths
   - by n of elapsed hours at close: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / no-paths
 - Thin at floor 15 (illustration of owner value O-3; thin means n below the floor):
-  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
-  - by n of elapsed hours at merge: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
-  - by n of elapsed hours at close: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
+  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths; all types / not-complex; all types / complex
+  - by n of elapsed hours at merge: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths; all types / not-complex
+  - by n of elapsed hours at close: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths; all types / not-complex
 - Classes named `n only` (n of 2 or less; no quantiles are printed for them):
-  - by n of active hours (complete coverage): Bug / not-complex (n 1); Bug / complex (n 1); Feature / not-complex (n 0); Feature / no-paths (n 0); Task / complex (n 0); no type / not-complex (n 0); no type / complex (n 1); no type / no-paths (n 1)
+  - by n of active hours (complete coverage): Bug / not-complex (n 1); Bug / complex (n 1); Feature / not-complex (n 0); Feature / no-paths (n 0); Task / complex (n 0); no type / not-complex (n 0); no type / complex (n 1); no type / no-paths (n 1); all types / not-complex (n 1)
   - by n of elapsed hours at merge: Feature / not-complex (n 2); Feature / no-paths (n 0); no type / no-paths (n 0)
   - by n of elapsed hours at close: Feature / not-complex (n 2); Feature / no-paths (n 1)
 
@@ -131,6 +136,21 @@ Every quantile is the nearest-rank element floor((n-1)p) of the sorted list, for
 | no type / complex | active hours, idle 300 s | 1 | n only | - | - | - | - |
 | no type / complex | active hours, idle 900 s | 1 | n only | - | - | - | - |
 | no type / complex | active hours, idle 1800 s | 1 | n only | - | - | - | - |
+| all types / simple | elapsed hours at merge | 5 | 9.745 | 10.577 | 14.634 | 6.663 | 46.667 |
+| all types / simple | elapsed hours at close | 10 | 0.880 | 6.664 | 10.578 | 0.040 | 54.358 |
+| all types / simple | active hours, idle 300 s | 0 | n only | - | - | - | - |
+| all types / simple | active hours, idle 900 s | 0 | n only | - | - | - | - |
+| all types / simple | active hours, idle 1800 s | 0 | n only | - | - | - | - |
+| all types / medium | elapsed hours at merge | 19 | 4.035 | 8.681 | 17.784 | 0.800 | 36.930 |
+| all types / medium | elapsed hours at close | 19 | 4.035 | 10.464 | 17.784 | 0.800 | 38.403 |
+| all types / medium | active hours, idle 300 s | 3 | 3.479 | 4.284 | 4.284 | 3.479 | 4.337 |
+| all types / medium | active hours, idle 900 s | 3 | 4.054 | 5.080 | 5.080 | 4.054 | 5.154 |
+| all types / medium | active hours, idle 1800 s | 3 | 4.534 | 5.580 | 5.580 | 4.534 | 6.043 |
+| all types / complex | elapsed hours at merge | 24 | 7.076 | 15.301 | 24.772 | 1.854 | 49.972 |
+| all types / complex | elapsed hours at close | 26 | 8.697 | 16.370 | 43.804 | 1.855 | 373.069 |
+| all types / complex | active hours, idle 300 s | 4 | 0.234 | 1.442 | 4.861 | 0.234 | 14.372 |
+| all types / complex | active hours, idle 900 s | 4 | 0.401 | 1.646 | 6.737 | 0.401 | 15.566 |
+| all types / complex | active hours, idle 1800 s | 4 | 0.651 | 1.854 | 7.339 | 0.651 | 16.419 |
 
 ### issue type plus complex or not complex
 
@@ -181,6 +201,16 @@ Every quantile is the nearest-rank element floor((n-1)p) of the sorted list, for
 | no type / no-paths | active hours, idle 300 s | 1 | n only | - | - | - | - |
 | no type / no-paths | active hours, idle 900 s | 1 | n only | - | - | - | - |
 | no type / no-paths | active hours, idle 1800 s | 1 | n only | - | - | - | - |
+| all types / not-complex | elapsed hours at merge | 10 | 5.674 | 15.928 | 18.067 | 3.946 | 46.667 |
+| all types / not-complex | elapsed hours at close | 12 | 3.947 | 10.464 | 27.566 | 0.880 | 373.069 |
+| all types / not-complex | active hours, idle 300 s | 1 | n only | - | - | - | - |
+| all types / not-complex | active hours, idle 900 s | 1 | n only | - | - | - | - |
+| all types / not-complex | active hours, idle 1800 s | 1 | n only | - | - | - | - |
+| all types / complex | elapsed hours at merge | 38 | 6.548 | 10.651 | 21.577 | 0.800 | 49.972 |
+| all types / complex | elapsed hours at close | 38 | 6.664 | 13.761 | 24.261 | 0.800 | 239.838 |
+| all types / complex | active hours, idle 300 s | 5 | 3.479 | 4.337 | 4.861 | 1.442 | 14.372 |
+| all types / complex | active hours, idle 900 s | 5 | 4.054 | 5.080 | 6.737 | 1.646 | 15.566 |
+| all types / complex | active hours, idle 1800 s | 5 | 4.534 | 5.580 | 7.339 | 1.854 | 16.419 |
 
 ## How time varies with complexity
 
@@ -263,6 +293,26 @@ Each row gives the p50 and p75 of one figure of a complexity class beside n, and
 | complex | active hours, idle 900 s | 1 | n only | n only | medium | 1 | n only | n only |
 | complex | active hours, idle 1800 s | 1 | n only | n only | medium | 1 | n only | n only |
 
+#### all types
+
+| Complexity | Figure | n | p50 | p75 | Lower class | n of lower class | Ratio p50 / lower p50 | Thin |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| simple | elapsed hours at merge | 5 | 10.577 | 14.634 | - | - | - | thin at 10, 15 |
+| simple | elapsed hours at close | 10 | 6.664 | 10.578 | - | - | - | thin at 15 |
+| simple | active hours, idle 300 s | 0 | n only | n only | - | - | - | n only |
+| simple | active hours, idle 900 s | 0 | n only | n only | - | - | - | n only |
+| simple | active hours, idle 1800 s | 0 | n only | n only | - | - | - | n only |
+| medium | elapsed hours at merge | 19 | 8.681 | 17.784 | simple | 5 | 0.821 | thin at 10, 15 |
+| medium | elapsed hours at close | 19 | 10.464 | 17.784 | simple | 10 | 1.570 | thin at 15 |
+| medium | active hours, idle 300 s | 3 | 4.284 | 4.284 | simple | 0 | n only | n only |
+| medium | active hours, idle 900 s | 3 | 5.080 | 5.080 | simple | 0 | n only | n only |
+| medium | active hours, idle 1800 s | 3 | 5.580 | 5.580 | simple | 0 | n only | n only |
+| complex | elapsed hours at merge | 24 | 15.301 | 24.772 | medium | 19 | 1.763 | not thin |
+| complex | elapsed hours at close | 26 | 16.370 | 43.804 | medium | 19 | 1.564 | not thin |
+| complex | active hours, idle 300 s | 4 | 1.442 | 4.861 | medium | 3 | 0.337 | thin at 5, 10, 15 |
+| complex | active hours, idle 900 s | 4 | 1.646 | 6.737 | medium | 3 | 0.324 | thin at 5, 10, 15 |
+| complex | active hours, idle 1800 s | 4 | 1.854 | 7.339 | medium | 3 | 0.332 | thin at 5, 10, 15 |
+
 ### issue type plus complex or not complex
 
 #### Bug
@@ -329,6 +379,21 @@ Each row gives the p50 and p75 of one figure of a complexity class beside n, and
 | no-paths | active hours, idle 300 s | 1 | n only | n only | - | - | - | n only |
 | no-paths | active hours, idle 900 s | 1 | n only | n only | - | - | - | n only |
 | no-paths | active hours, idle 1800 s | 1 | n only | n only | - | - | - | n only |
+
+#### all types
+
+| Complexity | Figure | n | p50 | p75 | Lower class | n of lower class | Ratio p50 / lower p50 | Thin |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| not-complex | elapsed hours at merge | 10 | 15.928 | 18.067 | - | - | - | thin at 15 |
+| not-complex | elapsed hours at close | 12 | 10.464 | 27.566 | - | - | - | thin at 15 |
+| not-complex | active hours, idle 300 s | 1 | n only | n only | - | - | - | n only |
+| not-complex | active hours, idle 900 s | 1 | n only | n only | - | - | - | n only |
+| not-complex | active hours, idle 1800 s | 1 | n only | n only | - | - | - | n only |
+| complex | elapsed hours at merge | 38 | 10.651 | 21.577 | not-complex | 10 | 0.669 | thin at 15 |
+| complex | elapsed hours at close | 38 | 13.761 | 24.261 | not-complex | 12 | 1.315 | thin at 15 |
+| complex | active hours, idle 300 s | 5 | 4.337 | 4.861 | not-complex | 1 | n only | n only |
+| complex | active hours, idle 900 s | 5 | 5.080 | 6.737 | not-complex | 1 | n only | n only |
+| complex | active hours, idle 1800 s | 5 | 5.580 | 7.339 | not-complex | 1 | n only | n only |
 
 ## Overhead on top of working time
 
@@ -428,8 +493,38 @@ Overhead is time outside active time: waiting for a human reply, interruptions a
 | no type / complex | 1800 | downtime hours | 1 | n only | - | - | - | - |
 | no type / complex | 1800 | overhead hours | 1 | n only | - | - | - | - |
 | no type / complex | 1800 | overhead share (overhead / active hours) | 1 | n only | - | - | - | - |
+| all types / medium | 300 | human wait hours | 3 | 1.024 | 1.233 | 1.233 | 1.024 | 2.055 |
+| all types / medium | 300 | interruption hours | 3 | 0.000 | 4.655 | 4.655 | 0.000 | 6.011 |
+| all types / medium | 300 | downtime hours | 3 | 0.000 | 0.000 | 0.000 | 0.000 | 25.316 |
+| all types / medium | 300 | overhead hours | 3 | 1.024 | 6.710 | 6.710 | 1.024 | 32.560 |
+| all types / medium | 300 | overhead share (overhead / active hours) | 3 | 0.294 | 1.547 | 1.547 | 0.294 | 7.601 |
+| all types / medium | 900 | human wait hours | 3 | 0.480 | 0.752 | 0.752 | 0.480 | 1.588 |
+| all types / medium | 900 | interruption hours | 3 | 0.000 | 4.488 | 4.488 | 0.000 | 5.844 |
+| all types / medium | 900 | downtime hours | 3 | 0.000 | 0.000 | 0.000 | 0.000 | 25.149 |
+| all types / medium | 900 | overhead hours | 3 | 0.480 | 6.076 | 6.076 | 0.480 | 31.746 |
+| all types / medium | 900 | overhead share (overhead / active hours) | 3 | 0.118 | 1.196 | 1.196 | 0.118 | 6.159 |
+| all types / medium | 1800 | human wait hours | 3 | 0.000 | 0.363 | 0.363 | 0.000 | 1.338 |
+| all types / medium | 1800 | interruption hours | 3 | 0.000 | 4.238 | 4.238 | 0.000 | 5.594 |
+| all types / medium | 1800 | downtime hours | 3 | 0.000 | 0.000 | 0.000 | 0.000 | 24.899 |
+| all types / medium | 1800 | overhead hours | 3 | 0.000 | 5.576 | 5.576 | 0.000 | 30.857 |
+| all types / medium | 1800 | overhead share (overhead / active hours) | 3 | 0.000 | 0.999 | 0.999 | 0.000 | 5.106 |
+| all types / complex | 300 | human wait hours | 4 | 0.000 | 0.402 | 0.618 | 0.000 | 1.330 |
+| all types / complex | 300 | interruption hours | 4 | 0.000 | 8.462 | 12.204 | 0.000 | 14.941 |
+| all types / complex | 300 | downtime hours | 4 | 0.000 | 0.000 | 0.259 | 0.000 | 0.502 |
+| all types / complex | 300 | overhead hours | 4 | 0.402 | 8.462 | 13.324 | 0.402 | 16.530 |
+| all types / complex | 300 | overhead share (overhead / active hours) | 4 | 0.279 | 0.927 | 3.401 | 0.279 | 36.181 |
+| all types / complex | 900 | human wait hours | 4 | 0.000 | 0.011 | 0.103 | 0.000 | 0.208 |
+| all types / complex | 900 | interruption hours | 4 | 0.000 | 8.296 | 11.871 | 0.000 | 14.608 |
+| all types / complex | 900 | downtime hours | 4 | 0.000 | 0.000 | 0.092 | 0.000 | 0.335 |
+| all types / complex | 900 | overhead hours | 4 | 0.208 | 8.296 | 12.309 | 0.208 | 14.711 |
+| all types / complex | 900 | overhead share (overhead / active hours) | 4 | 0.127 | 0.791 | 2.184 | 0.127 | 20.710 |
+| all types / complex | 1800 | human wait hours | 4 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| all types / complex | 1800 | interruption hours | 4 | 0.000 | 8.046 | 11.371 | 0.000 | 14.108 |
+| all types / complex | 1800 | downtime hours | 4 | 0.000 | 0.000 | 0.000 | 0.000 | 0.085 |
+| all types / complex | 1800 | overhead hours | 4 | 0.000 | 8.046 | 11.456 | 0.000 | 14.108 |
+| all types / complex | 1800 | overhead share (overhead / active hours) | 4 | 0.000 | 0.698 | 1.922 | 0.000 | 12.367 |
 
-No record with complete coverage (n 0): Bug / simple; Feature / simple; Task / simple; Task / medium; no type / simple
+No record with complete coverage (n 0): Bug / simple; Feature / simple; Task / simple; Task / medium; no type / simple; all types / simple
 
 ### issue type plus complex or not complex
 
@@ -510,6 +605,36 @@ No record with complete coverage (n 0): Bug / simple; Feature / simple; Task / s
 | no type / no-paths | 1800 | downtime hours | 1 | n only | - | - | - | - |
 | no type / no-paths | 1800 | overhead hours | 1 | n only | - | - | - | - |
 | no type / no-paths | 1800 | overhead share (overhead / active hours) | 1 | n only | - | - | - | - |
+| all types / not-complex | 300 | human wait hours | 1 | n only | - | - | - | - |
+| all types / not-complex | 300 | interruption hours | 1 | n only | - | - | - | - |
+| all types / not-complex | 300 | downtime hours | 1 | n only | - | - | - | - |
+| all types / not-complex | 300 | overhead hours | 1 | n only | - | - | - | - |
+| all types / not-complex | 300 | overhead share (overhead / active hours) | 1 | n only | - | - | - | - |
+| all types / not-complex | 900 | human wait hours | 1 | n only | - | - | - | - |
+| all types / not-complex | 900 | interruption hours | 1 | n only | - | - | - | - |
+| all types / not-complex | 900 | downtime hours | 1 | n only | - | - | - | - |
+| all types / not-complex | 900 | overhead hours | 1 | n only | - | - | - | - |
+| all types / not-complex | 900 | overhead share (overhead / active hours) | 1 | n only | - | - | - | - |
+| all types / not-complex | 1800 | human wait hours | 1 | n only | - | - | - | - |
+| all types / not-complex | 1800 | interruption hours | 1 | n only | - | - | - | - |
+| all types / not-complex | 1800 | downtime hours | 1 | n only | - | - | - | - |
+| all types / not-complex | 1800 | overhead hours | 1 | n only | - | - | - | - |
+| all types / not-complex | 1800 | overhead share (overhead / active hours) | 1 | n only | - | - | - | - |
+| all types / complex | 300 | human wait hours | 5 | 0.618 | 1.024 | 1.330 | 0.402 | 2.055 |
+| all types / complex | 300 | interruption hours | 5 | 0.000 | 4.655 | 12.204 | 0.000 | 14.941 |
+| all types / complex | 300 | downtime hours | 5 | 0.000 | 0.000 | 0.259 | 0.000 | 0.502 |
+| all types / complex | 300 | overhead hours | 5 | 1.024 | 6.710 | 13.324 | 0.402 | 16.530 |
+| all types / complex | 300 | overhead share (overhead / active hours) | 5 | 0.294 | 0.927 | 1.547 | 0.279 | 3.401 |
+| all types / complex | 900 | human wait hours | 5 | 0.103 | 0.208 | 0.480 | 0.011 | 1.588 |
+| all types / complex | 900 | interruption hours | 5 | 0.000 | 4.488 | 11.871 | 0.000 | 14.608 |
+| all types / complex | 900 | downtime hours | 5 | 0.000 | 0.000 | 0.092 | 0.000 | 0.335 |
+| all types / complex | 900 | overhead hours | 5 | 0.480 | 6.076 | 12.309 | 0.208 | 14.711 |
+| all types / complex | 900 | overhead share (overhead / active hours) | 5 | 0.127 | 0.791 | 1.196 | 0.118 | 2.184 |
+| all types / complex | 1800 | human wait hours | 5 | 0.000 | 0.000 | 0.000 | 0.000 | 1.338 |
+| all types / complex | 1800 | interruption hours | 5 | 0.000 | 4.238 | 11.371 | 0.000 | 14.108 |
+| all types / complex | 1800 | downtime hours | 5 | 0.000 | 0.000 | 0.000 | 0.000 | 0.085 |
+| all types / complex | 1800 | overhead hours | 5 | 0.000 | 5.576 | 11.456 | 0.000 | 14.108 |
+| all types / complex | 1800 | overhead share (overhead / active hours) | 5 | 0.000 | 0.698 | 0.999 | 0.000 | 1.922 |
 
 No record with complete coverage (n 0): Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex
 
