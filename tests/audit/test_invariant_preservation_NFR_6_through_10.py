@@ -79,7 +79,9 @@ class TestCompositeFixtureWiring:
             "NFR-CONV.9",
             "NFR-CONV.10",
         }
-        assert labels == expected, f"composite must name retained invariants; got {labels}"
+        assert labels == expected, (
+            f"composite must name retained invariants; got {labels}"
+        )
 
     def test_all_detector_fixtures_resolvable(self):
         """Each invariant's source-of-truth fixture path exists on disk."""
@@ -93,6 +95,7 @@ class TestCompositeFixtureWiring:
             RF_QA_SRC,
         ):
             assert fixture.is_file(), f"missing detector fixture: {fixture}"
+
 
 # ---------------------------------------------------------------------------
 # Invariant 1 — NFR-CONV.6 self-contained-item.

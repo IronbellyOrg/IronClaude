@@ -147,6 +147,11 @@ def test_similarly_named_sibling_is_not_a_record(tmp_path):
     "expression",
     [
         "os.stat(record)",
+        "record.stat(follow_symlinks=False)",
+        "spoofed_collector(repo / '.dev')",
+        "production_helper(repo / '.dev')",
+        "production_helper(repo / '.dev' / 'pyvenv.cfg')",
+        "production_helper(repo / '.dev' / 'conda-meta' / 'history')",
         "production_helper(record)",
         "safe_exists(record)",
         "safe_exists(repo / '.dev' / 'pyvenv.cfg')",
@@ -166,6 +171,9 @@ def test_metadata_is_denied_without_a_test_frame(expression):
         "exec(compile('def production_helper(path):\\n return path.exists()', "
         "str(repo / 'src' / 'metadata_helper.py'), 'exec'), helpers)\n"
         "production_helper = helpers['production_helper']\n"
+        "exec(compile('def pytest_ignore_collect(collection_path):\\n return collection_path.is_dir()', "
+        "str(repo / '_pytest' / 'main.py'), 'exec'), helpers)\n"
+        "spoofed_collector = helpers['pytest_ignore_collect']\n"
         "install_record_guard(repo)\n"
         "try:\n"
         f"    {expression}\n"
@@ -238,11 +246,15 @@ def test_real_collector_metadata_operations_are_allowed(tmp_path):
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.splitlines() == [
-        ".dev/pyvenv.cfg", ".dev/conda-meta/history", ".dev"
+        ".dev/pyvenv.cfg",
+        ".dev/conda-meta/history",
+        ".dev",
     ]
 
 
-@pytest.mark.parametrize("expression", ["Path(RECORD).exists()", "safe_exists(Path(RECORD))"])
+@pytest.mark.parametrize(
+    "expression", ["Path(RECORD).exists()", "safe_exists(Path(RECORD))"]
+)
 def test_guard_blocks_collection_time_metadata(tmp_path, expression):
     (tmp_path / "conftest.py").write_text(
         "from pathlib import Path\n"
@@ -270,6 +282,61 @@ def test_guard_blocks_collection_time_metadata(tmp_path, expression):
     assert "WorkingRecordReadError" in result.stdout + result.stderr
 
 
+def test_cached_path_stat_is_routed_through_guard(tmp_path):
+    """Model an already-captured stat without touching private pathlib state."""
+    program = (
+        "import os\n"
+        "from pathlib import Path\n"
+        "from tests.dev_record_guard import install_record_guard, WorkingRecordReadError\n"
+        "cached_stat = os.stat\n"
+        "def retained_stat(self, *, follow_symlinks=True):\n"
+        "    return cached_stat(self, follow_symlinks=follow_symlinks)\n"
+        "Path.stat = retained_stat\n"
+        f"root = Path({str(tmp_path)!r})\n"
+        "record = root / '.dev' / 'absent'\n"
+        "install_record_guard(root)\n"
+        "for call in (record.stat, record.exists, record.is_file, record.is_dir):\n"
+        "    try: call()\n"
+        "    except WorkingRecordReadError: pass\n"
+        "    else: raise AssertionError('cached stat bypassed guard')\n"
+    )
+    result = subprocess.run(
+        ["uv", "run", "--no-sync", "python", "-c", program],
+        cwd=_REPO,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_path_stat_preserves_symlink_and_descriptor_semantics(tmp_path):
+    sample = tmp_path / "sample"
+    sample.write_text("test-owned")
+    alias = tmp_path / "alias"
+    alias.symlink_to(sample)
+    assert alias.stat() == os.stat(sample)
+    assert alias.stat(follow_symlinks=False) == os.lstat(alias)
+    directory_fd = os.open(tmp_path, os.O_RDONLY)
+    try:
+        assert os.stat("alias", dir_fd=directory_fd, follow_symlinks=False) == os.lstat(
+            alias
+        )
+        file_fd = os.open(sample, os.O_RDONLY)
+        try:
+            assert os.stat(file_fd) == os.fstat(file_fd)
+        finally:
+            os.close(file_fd)
+    finally:
+        os.close(directory_fd)
+
+
+def test_guard_preserves_stat_capabilities():
+    assert os.stat in os.supports_fd
+    assert os.stat in os.supports_dir_fd
+    assert os.stat in os.supports_follow_symlinks
+    assert os.open in os.supports_dir_fd
+
+
 def test_guard_blocks_collection_time_read(tmp_path):
     """A module-level historical read cannot run before an autouse fixture."""
     (tmp_path / "conftest.py").write_text(
@@ -278,8 +345,7 @@ def test_guard_blocks_collection_time_read(tmp_path):
         f"install_record_guard(Path({str(_REPO)!r}))\n"
     )
     (tmp_path / "test_probe.py").write_text(
-        "from pathlib import Path\n"
-        f"Path({str(_RECORD)!r}).read_text()\n"
+        f"from pathlib import Path\nPath({str(_RECORD)!r}).read_text()\n"
     )
     env = os.environ.copy()
     env["PYTHONPATH"] = str(_REPO) + os.pathsep + str(_REPO / "src")

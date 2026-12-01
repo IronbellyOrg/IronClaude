@@ -50,7 +50,7 @@ def check_record_read(event: str, args: tuple, records_root: Path) -> None:
     lexical_target = Path(os.path.abspath(os.fsdecode(path)))
     target = Path(os.path.realpath(lexical_target))
     if lexical_target.is_relative_to(records_root) or target.is_relative_to(
-        records_root.resolve()
+        Path(os.path.realpath(records_root))
     ):
         raise WorkingRecordReadError(
             f"Tests must not read checkout working records: {event} {target}. "
@@ -85,7 +85,7 @@ def install_record_guard(repo_root: Path) -> None:
             # Only the real collector's exact hidden-root bookkeeping is exempt.
             # Skip known pathlib adapters, never arbitrary pytest/test frames.
             frame = sys._getframe(1)
-            adapters = (Path.stat.__code__, Path.is_file.__code__, Path.is_dir.__code__)
+            adapters = (path_stat.__code__, Path.is_file.__code__, Path.is_dir.__code__)
             while frame is not None and frame.f_code in adapters:
                 frame = frame.f_back
             collector = sys.modules.get("_pytest.main")
@@ -99,7 +99,11 @@ def install_record_guard(repo_root: Path) -> None:
             if frame.f_code is collector._in_venv.__code__:
                 caller = frame.f_back
                 if not (
-                    target in (records_root / "pyvenv.cfg", records_root / "conda-meta/history")
+                    target
+                    in (
+                        records_root / "pyvenv.cfg",
+                        records_root / "conda-meta/history",
+                    )
                     and frame.f_locals.get("path") == records_root
                     and caller is not None
                     and caller.f_code is collector.pytest_ignore_collect.__code__
@@ -114,6 +118,11 @@ def install_record_guard(repo_root: Path) -> None:
                 raise
         return original_stat(path, *args, **kwargs)
 
+    def path_stat(self, *, follow_symlinks=True):
+        # Python 3.10 pathlib retains os.stat in its accessor at import time.
+        # Use the public method so predicates reach the same checked syscall.
+        return stat(self, follow_symlinks=follow_symlinks)
+
     def open_fd(path, flags, mode=0o777, *, dir_fd=None):
         # The open audit event omits dir_fd. Supply an absolute equivalent so
         # scratch '.dev' reads/cleanup cannot be mistaken for checkout reads.
@@ -123,9 +132,14 @@ def install_record_guard(repo_root: Path) -> None:
 
     sys.addaudithook(audit)
     os.stat = stat
+    Path.stat = path_stat
     os.open = open_fd
     # Preserve the platform capability probes used by shutil and other callers.
-    for capabilities in (os.supports_dir_fd, os.supports_fd, os.supports_follow_symlinks):
+    for capabilities in (
+        os.supports_dir_fd,
+        os.supports_fd,
+        os.supports_follow_symlinks,
+    ):
         for original, wrapped in ((original_stat, stat), (original_open, open_fd)):
             if original in capabilities:
                 capabilities.add(wrapped)

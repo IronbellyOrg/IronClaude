@@ -30,7 +30,10 @@ def check_yaml_list_len_eq(assertion: dict, base_dir: Path) -> tuple[bool, str]:
     except KeyError:
         return False, f"count field {count_field!r} missing"
     except (TypeError, ValueError):
-        return False, f"count field {count_field!r} not an integer: {data.get(count_field)!r}"
+        return (
+            False,
+            f"count field {count_field!r} not an integer: {data.get(count_field)!r}",
+        )
     actual = len(items)
     if actual == expected:
         return True, f"len({list_field}) == {count_field} == {actual}"

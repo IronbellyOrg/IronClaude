@@ -626,7 +626,9 @@ def test_frozen_command_fixture_matches_current_inventory():
     """Compare the test-owned frozen inventory to shipped commands, not old reports."""
     commands = _data()["commands"]
     names = {c["name"] for c in commands}
-    assert {c["name"] for c in commands if c["history"].startswith("Retired")} == _RETIRED
+    assert {
+        c["name"] for c in commands if c["history"].startswith("Retired")
+    } == _RETIRED
     active = {c["name"] for c in commands if c["history"].startswith("Active")}
     assert (len(active), len(names - active)) == (43, 4)
     shipped = {p.stem for p in _COMMANDS.glob("*.md") if p.name != "README.md"}
