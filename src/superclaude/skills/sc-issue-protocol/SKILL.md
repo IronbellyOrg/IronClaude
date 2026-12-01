@@ -35,6 +35,7 @@ For issues filed through `/sc:issue --create`, its four templates replace the `I
 | `scripts/orca_worktree.py` | claim Wave 0 (`preflight`), Wave 5 (`prompt`), Wave 7 (`worktree`) and Wave 8 (`launch`): the only file that calls `orca` |
 | `scripts/fetch_candidates.py` | create Wave 1: runs the read-only searches and body GETs for the related-issue check itself, writes `<D>/candidates.json` and prints counts only, never a title or a body |
 | `scripts/validate_related_issues.py` | create Wave 1b: checks the text a judging agent returned (shape, quotes, 200-character limit, budget, secret-like text) before the orchestrator uses the saved `related-issues.md`; prints problem lines, never file text |
+| `scripts/find_related_comment.py` | create Wave 5 step 0: finds our earlier related comment on the chosen issue by author, marker and `Source:` line and prints only its id or `none`, never comment text |
 | `scripts/comment_scan.py` | create Wave 5 step 0: scans `related-comment.md` for secret-like text before it is posted; prints kinds, never text |
 | `scripts/candidate_overlap.py` | create Wave 1: scores the fetched candidate issues against the description and shortlists them for the Wave 1b judge; prints no issue text and never assigns a kind |
 | `templates/scout-report.md` | `scout.md` (both modes) |
