@@ -1,6 +1,6 @@
 # Model aliases and ccsession tiers
 
-This page describes the model environment checked on 2026-11-29. The selection policy and agent-file route shipped in [PR #935](https://github.com/IronbellyOrg/IronClaude/pull/935) for issue #915 are current. [Issue #916](https://github.com/IronbellyOrg/IronClaude/issues/916) still owns the agent-file migration; this page does not claim that migration is complete.
+This page describes the model environment checked on 2026-11-29. The selection policy and agent-file route shipped in [PR #935](https://github.com/IronbellyOrg/IronClaude/pull/935) for issue #915 are current. [Issue #916](https://github.com/IronbellyOrg/IronClaude/issues/916) gave the 32 agents that had no model line an explicit `model: inherit` and moved the 12 agents that said `model: sonnet` to `claude-gw-tier1b`, the tier the `sonnet` alias resolves to in a tier workspace. [Issue #932](https://github.com/IronbellyOrg/IronClaude/issues/932) is done ([PR #983](https://github.com/IronbellyOrg/IronClaude/pull/983)): the proxy serves a request made for an agent from any tier whatever the person's role, while the person's own `/model` choice keeps the role limit.
 
 ## The mapping
 
@@ -20,7 +20,7 @@ The existing [launcher tests](../../tests/unit/test_ccsession_tiers.py) cover fu
 
 ## Tier requests, named IDs and review seats
 
-A tier request selects a configured ordered fallback list. See [current tier contents and windows](../../src/superclaude/skills/ccsession-tag/MODEL-TIERS.md#1-tiers-at-a-glance) rather than a second copy of model names here. Tier settings and access can differ by workspace; packaged data alone is not proof of live availability.
+A tier request selects a configured ordered fallback list. See [current tier contents and windows](../../src/superclaude/skills/ccsession-tag/MODEL-TIERS.md#1-tiers-at-a-glance) rather than a second copy of model names here. Tier settings and access can differ by workspace; packaged data alone is not proof of live availability. An agent file may name a tier outside the owner's role: the shim serves a request made for an agent from any tier (it is marked by the `x-claude-code-agent-id` header), while the picker, the start tier and the person's own `/model` choice keep the role limit.
 
 Named picker IDs select a model to try first, not a guaranteed backend. In [models.py](../../src/superclaude/skills/ccsession-tag/models.py), `gateway_alias` creates a lowercase `claude-gw-` name from a non-native model ID, sanitizing other punctuation to hyphens. `assign_aliases` adds `-2`, `-3` and so on for collisions in input order. Native Claude/Anthropic IDs retain their native spelling in the picker. Picker visibility is broader than what repository agent frontmatter may name; the policy below is the authority for that boundary.
 
@@ -30,24 +30,24 @@ Named picker IDs select a model to try first, not a guaranteed backend. In [mode
 
 The [model-policy test](../../tests/skills/test_model_alias_policy.py) enforces these boundaries:
 
-- Skill and command `model:` frontmatter remains `opus`, `sonnet`, `haiku` or `inherit`. Existing per-call alias exceptions stay. A missing model field is still skipped; issue #916 owns migration, not this documentation change.
+- Skill and command `model:` frontmatter remains `opus`, `sonnet`, `haiku` or `inherit`. Existing per-call alias exceptions stay. A skill or command with no model field is still skipped. Every agent file except `README.md` states one explicit `model:` value: `inherit` for the 32 agents that had no line before issue #916, enforced by `test_every_agent_has_an_explicit_model_outcome`. The 12 agents that said `model: sonnet` now say `claude-gw-tier1b`, the tier the `sonnet` alias resolves to in a tier workspace; issue #932 (role tier limits must not apply to models named in agent files) is done in PR #983. Each plugin agent copy under `plugins/superclaude/agents/` carries the same `model:` value as its source, enforced by `test_plugin_agent_copies_carry_their_sources_model_line`. Outside a tier workspace `sonnet` follows Claude Code's own default while `claude-gw-tier1b` names a gateway tier; how those 12 agents run there is UNVERIFIED.
 - Ordinary agent frontmatter may also use a known tier picker ID or the picker ID of **any gateway model, whether or not it is in a tier** (owner decision of 2026-11-30, below), optionally ending in one `[1m]`. A picker ID is `claude-gw-` plus a lowercase slug of letters, digits, `.` and `-` (the spelling `gateway_alias` produces). Unknown tier-shaped names (`claude-gw-tier99`, `claude-gw-tier5a`), image-generation entries, malformed names, a doubled suffix and raw native IDs fail. Exact worker and owner pins below take precedence and do not gain this allowance.
 - Known tier names come from packaged [ccsession-models.json](../../src/superclaude/skills/ccsession-tag/ccsession-models.json). The repository cannot list every model the gateway serves, so for a model name the test checks the spelling, not existence: `claude-gw-made-up-1.0` passes the test and is simply not served. The tier models of the packaged review data (through `assign_aliases`) are the curated set the tests use for examples. Review seats and display metadata add nothing. This static allowance establishes neither workspace access nor gateway availability.
 - **A model outside every tier has no tier fallback chain.** `named_fallback` returns nothing for it, so the proxy forwards the request as sent: if the gateway does not serve that model to the user, the request fails with the gateway's own error and no other model answers. A tier ID or a tier model keeps its fallback chain (see "Named requests, failover and evaluation attribution").
 - `MODEL_ID_LOCATIONS` permits tier and named gateway text in `src/superclaude/agents/` and `src/superclaude/cli/review/data/`. Its `src/superclaude/cli/eval/slots/` entry is an **UNVERIFIED conditional reserve**, only if slot data later ships there; the folder need not exist. No shipped eval framework is inferred from that reserve.
 - The text scanner covers the existing `agents`, `commands`, `skills`, `cli`, `hooks` and `core` subtrees and listed text suffixes. Gateway-ID text outside approved folders or retained launcher/protocol exceptions fails; trailing-slash folder boundaries reject neighboring names such as `data.json` and `slots-extra/`.
-- Existing Python native-ID selection, Markdown native-ID model-flag, reflect alias/default, cleanup-audit pin and issue-chain alias guards remain unchanged.
+- Existing Python native-ID selection, Markdown native-ID model-flag, reflect alias/default and issue-chain alias guards remain unchanged. The cleanup-audit pin guard now expects `audit-scanner` to say `claude-gw-tier1b`.
 
 ### Allow-list
 
-- `issue-worker-t3` pins `claude-gw-tier2b`, `issue-worker-t2` pins `claude-gw-tier2` and `issue-worker-t1` pins `claude-gw-tier1b` in their [agent definitions](../../src/superclaude/agents/). The worker names are protocol labels, not ccsession tier numbers. The third worker's existing `effort: low` exception remains; no new effort-compatibility proof is claimed.
+- `issue-worker-t3` pins `claude-gw-tier2b`, `issue-worker-t2` pins `claude-gw-tier2` and `issue-worker-t1` pins `claude-gw-tier1b` in their [agent definitions](../../src/superclaude/agents/). The worker names are protocol labels, not ccsession tier numbers. The third worker's existing `effort: low` exception remains; no new effort-compatibility proof is claimed. The three Bash-free judging agents of `/sc:issue --create` (`issue-judge-t3`, `issue-judge-t2`, `issue-judge-t1`) carry the same three pins (`claude-gw-tier2b` with `effort: low`, `claude-gw-tier2`, `claude-gw-tier1b`) and the same T1 to T2 retry.
 - The [issue-worker tier rules](../../src/superclaude/skills/sc-issue-protocol/refs/tiers.md#t1---t2-fallback) allow exactly one retry from unavailable `issue-worker-t1` to sibling `issue-worker-t2`, with the same job/inputs/output paths and no per-call model override. There is no fallback for T2 or T3. If T2/T3 or the T2 fallback cannot be served, the protocol stops with `E-TIER-UNAVAILABLE`. **There is no alias fallback**; switching sibling definitions is different from substituting an alias.
 - `OWNER_MODEL_PINS` keeps `auggie-reviewer` and `eval-suite-author` at exactly `opus`; changing either to another alias or ID fails. Each entry has an existence check. `sc-bare-review` keeps `sonnet`. No production model field changes here.
 - `TIER_TEXT_ALLOWED` retains the issue-protocol and ccsession-tag text exceptions. This is not permission for ID-valued skill or command frontmatter.
 
 ### Owner decisions (2026-11-27 and 2026-11-30)
 
-These short quotes record the decisions, not new approvals. PR #935 shipped the selection policy; issue #916's remaining migration is separate.
+These short quotes record the decisions, not new approvals. PR #935 shipped the selection policy; the move of the 12 `sonnet` agents to `claude-gw-tier1b` (issue #916) followed once issue #932 was done (PR #983) and is separate.
 
 | Decision | Recorded owner answer and current boundary |
 |---|---|
@@ -56,12 +56,12 @@ These short quotes record the decisions, not new approvals. PR #935 shipped the 
 | [D6: owner pins](https://github.com/IronbellyOrg/IronClaude/issues/915#issuecomment-7228132969) | "b: keep `opus` as owner-approved exceptions." Applies to `auggie-reviewer` and `eval-suite-author`. |
 | [D7: bare review](https://github.com/IronbellyOrg/IronClaude/issues/915#issuecomment-7228132969) | "Follow the caller." `sc-bare-review` retains its `sonnet` alias. |
 | [D10: issue workers](https://github.com/IronbellyOrg/IronClaude/issues/915#issuecomment-7228132969) | "Keep the pin map." The three exact worker pins and unavailable-tier stop stay. |
-| [D12: per-call exceptions](https://github.com/IronbellyOrg/IronClaude/issues/915#issuecomment-7229502249) | "Accept as exceptions." Existing per-call aliases in `sc-recommend` and `sc-adversarial-protocol` remain exceptions until the Agent model list widens. Whether the adversarial protocol's "opus or sonnet" prose is a real launch value remains **UNVERIFIED**. |
+| [D12: per-call exceptions](https://github.com/IronbellyOrg/IronClaude/issues/915#issuecomment-7229502249) | "Accept as exceptions." Existing per-call aliases in `sc-recommend` and `sc-adversarial-protocol` remain exceptions until the Agent model list widens. Whether the adversarial protocol's "opus or sonnet" prose is a real launch value remains **UNVERIFIED**. On 2026-12-01 the supervising session relayed in chat that D12 also covers the two per-call sites of `sc-reflect-protocol`, which the D12 comment does not name: section 7.1 starts `reflect-reviewer` with a per-call model class from its rotation table, and section 11.3 picks a model class for `confidence-calibrator` by a rule. They stay as listed exceptions and the reflect protocol is unchanged. In a tier workspace a `sonnet` per-call alias resolves to `claude-gw-tier1b[1m]` (see the mapping above), so the two sites do not bypass tier 1b when they pick `sonnet`. Whether the literal Agent-call argument for `confidence-calibrator` is written anywhere remains **UNVERIFIED**. |
 | A model in no tier (2026-11-30, no GitHub comment) | Clay, Mon 30 Nov 2026, 6:17 PM Central, relayed by the supervising session in chat: "YES, an agent file may use a model that is in no tier." Applies to ordinary agent files in `src/superclaude/agents/`; skills, commands, pinned agents and per-call IDs are unchanged. |
 
 ## Agent-call limit and agent-file route
 
-The exposed Agent-call `model` parameter takes the aliases `sonnet`, `opus`, `haiku` or `fable`.
+The exposed Agent-call `model` parameter takes the aliases `sonnet`, `opus`, `haiku` or `fable`. An agent call can still reach a tier or named model by three other routes (inherit, session override, launch-time alias targets); see "Routes for agent calls" below.
 
 On 2026-11-30 an Agent call with `model: "claude-gw-tier2"` was refused before any agent started, with `InputValidationError: Invalid option: expected one of "sonnet"|"opus"|"haiku"|"fable"`. A tier ID or a named ID therefore cannot ride on a per-call `model`, and per-call IDs stay alias-only. This enum does not expand the repository's alias-only skill/command frontmatter policy.
 
@@ -124,6 +124,50 @@ Evidence files are in the plan package `TASK-WF-issue915Part2-20261130-212020`, 
 
 Historical [issue #384](https://github.com/IronbellyOrg/IronClaude/issues/384) alias-frontmatter and command-line probes still do not prove current Agent-call backend identity.
 
+## Routes for agent calls
+
+The Agent tool's `model` parameter takes only `sonnet`, `opus`, `haiku` or `fable`, yet an agent call can reach any gateway model. There are four routes. The first three were run on 2026-12-01 in a fresh session started in an Orca terminal (no headless `claude -p`, no direct HTTP); the agent-file route was run on 2026-11-30 (pull request 960), and its evidence is in "What was observed on 2026-11-30". Launch commands, the proxy log windows and transcript extracts are in `.dev/research/915-agent-routes-20261201/` (`README.md` lists every file). The gateway's own record is the proxy log `~/.cache/ccsession/proxy.log`: `REQUEST alias=<picker id> -> real=<native id>`, `RESPONSE backend served model=<native id>` and, for a tier member, `TIER ... -> <native id>; answered status=200`.
+
+| Route | How a session sets it | What answered the agent call | Gateway record |
+|---|---|---|---|
+| Inherit | `ccsession <topic> --model <name>`, then an Agent call with no `model`, to an agent whose `model:` is `inherit` or absent | The session's own model | `RESPONSE ... served model=muse-ember-1.0` |
+| Session override | `CLAUDE_CODE_SUBAGENT_MODEL=<picker id> ccsession <topic>` | That picker ID, while the parent stays on its tier | `REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0`, `TIER tier2b: ... -> muse-wonder-1.0` |
+| Per-call alias | Agent call with `model: opus`, `sonnet` or `haiku`; the target of each alias is set at launch | The model the alias variable names | By default `TIER tier2: T2Model01 -> gpt-6.1-sol` for `haiku` |
+| Agent file | `model: <picker id>` in an agent file (see above, pull request 960) | That picker ID | see "What was observed on 2026-11-30" |
+
+**Inherit.** `ccsession routes-inherit-915 --model muse-ember-1.0` started a session on `muse-ember-1.0`, a model in no tier that no other session used (zero `ember` lines in the current log file before). It made one Agent call to a scratch agent with `model: inherit` and one to a scratch agent with no `model` line; neither call had a `model` argument. The child's own transcript records its request start and its answer (04:17:55.815 to 04:17:57.739, and 04:18:38.360 to 04:18:41.652), and both answers name `muse-ember-1.0`. The log holds a `served model=muse-ember-1.0` line in each of those seconds and no `TIER` line, because the model is in no tier. The parent also runs on `muse-ember-1.0`, so the log alone cannot tell parent lines from child lines; the child's transcript times do.
+
+**Session override.** `CLAUDE_CODE_SUBAGENT_MODEL=claude-gw-muse-wonder-1.0 ccsession routes-override-915` started on the default tier of this owner (tier1b). One Agent call, no `model` argument, to an agent with no `model` line. The child's request started at 04:19:18.145; the log shows `REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0` at 04:19:18 and, at 04:19:20, `served model=muse-wonder-1.0` with `TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200`. The parent's own turns in the same seconds stayed on `claude-sonnet-5-5` (`TIER tier1b: T1bModel01`). Not tested: how `CLAUDE_CODE_SUBAGENT_MODEL` ranks against a per-call `model` argument.
+
+**Per-call alias.** In a tier workspace `ccsession` exports the three alias variables itself (see "The mapping"), so a value set in the shell is thrown away: a session started with `ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-gw-muse-ember-1.0` answered a `model: haiku` call with `gpt-6.1-sol` (`TIER tier2: T2Model01 -> gpt-6.1-sol` at 04:25:11), the same as the default. A launch can still point the three aliases at three chosen gateway models, by passing a `--settings` argument after the topic, whose `env` block Claude Code applies after the launcher's exports:
+
+```text
+ccsession routes-alias-915 --settings '{"env":{"ANTHROPIC_DEFAULT_OPUS_MODEL":"claude-gw-muse-ember-1.0","ANTHROPIC_DEFAULT_SONNET_MODEL":"claude-gw-muse-wonder-1.0","ANTHROPIC_DEFAULT_HAIKU_MODEL":"claude-gw-gpt-6.1-terra"}}'
+```
+
+One session, three calls in a row, each to the same scratch agent with only `model` changed:
+
+| Call `model` | Child request to answer | Gateway record |
+|---|---|---|
+| `opus` | 04:20:04.308 to 04:20:07.106, `muse-ember-1.0` | `REQUEST alias=claude-gw-muse-ember-1.0 -> real=muse-ember-1.0`, then `served model=muse-ember-1.0` |
+| `sonnet` | 04:20:09.505 to 04:20:11.922, `muse-wonder-1.0` | `REQUEST alias=claude-gw-muse-wonder-1.0`, then `served model=muse-wonder-1.0`, `TIER tier2b: T2bModel04` |
+| `haiku` | 04:20:14.269 to 04:20:15.745, `gpt-6.1-terra` | `REQUEST alias=claude-gw-gpt-6.1-terra`, then `served model=gpt-6.1-terra`, `TIER tier2b: T2bModel01` |
+
+The parent stayed on `claude-sonnet-5-5`. This changes only that session. It does not change the repository's alias-only rule for skill, command and per-call values, and the `--settings` value replaces the tier requests for the whole session, so the three aliases then carry no tier failover chain unless the chosen model is itself in a tier.
+
+**Limits of this evidence.** The proxy log has no request id and is shared with other sessions, so each call was matched by the child's own transcript times (its request start and answer), not by proximity alone. The child's transcript model field is the front end's record of the reply and is not backend proof; the log lines are. Each of the three routes run on 2026-12-01 was run once. Another log reader or another gateway state may differ. An earlier, supervising-session observation on 2026-12-01 at 04:14:30Z (`model: haiku` served by `gpt-6.1-sol`, `TIER tier2: T2Model01 -> gpt-6.1-sol` at 04:14:31) agrees with the default row.
+
+### Context window of a tier or named request
+
+The context limit of a request is configured policy, not a tested backend maximum (context limits were not tested here):
+
+- A tier request (`claude-gw-tier2`, or the `opus`, `sonnet` and `haiku` defaults) has its tier's window, `T<N>_WINDOW`; for example tier2 is 500,000 and tier1b is 850,000 (`models.py:model_window`, [MODEL-TIERS.md](../../src/superclaude/skills/ccsession-tag/MODEL-TIERS.md#1-tiers-at-a-glance)). The proxy skips a model of the tier whose own window is smaller than the tier's (`_forward_tier`, "Context eligibility" below).
+- A named model that is in a tier takes the window of the first tier slot that names it (`model_window`). `ccsession --model` uses that number.
+- A model in no tier gets **200,000** (`model_window` returns `not in any tier`, and `ccsession` prints a warning), or 1,000,000 only if the picker's `one_million_context` list names it. It is not an unlimited fallback. For a model in no tier the proxy forwards the request as sent and makes no window check.
+- The `[1m]` suffix is part of the request string. For a native Claude name, `ccsession --model` adds it only when the window is above 200,000. It does not raise any window.
+
+`tests/unit/test_ccsession_tiers.py` (`test_named_model_window_comes_from_its_tier_slot`) already pins the tier-slot, 200,000 and 1,000,000 cases, so the policy test in `tests/skills/test_model_alias_policy.py` adds nothing for windows.
+
 ## Named requests, failover and evaluation attribution
 
 A **named ID is not a pin**. In [local-gateway-alias-proxy.py](../../src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py), `named_fallback` chooses the allowed tier where the requested native model has the best position, breaking ties by tier number and suffix. It tries that model first, then the other unique models in that tier. Production accepts silent failover.
@@ -147,7 +191,7 @@ The proxy logs `REQUEST alias=... -> real=...` on alias resolution. It separatel
 
 ## Role-eval pilot (issue 915, 2026-11-30)
 
-This is a small pilot of the agent-file route, not a model ranking and not a choice of a final model configuration. The Decide module of the review engine (issue #917) is not built, so the pilot used a stand-in for its first role, the grader. The full model matrix and the Decide module remain for [issue #917](https://github.com/IronbellyOrg/IronClaude/issues/917); migrating the production agents remains for [issue #916](https://github.com/IronbellyOrg/IronClaude/issues/916).
+This is a small pilot of the agent-file route, not a model ranking and not a choice of a final model configuration. The Decide module of the review engine (issue #917) is not built, so the pilot used a stand-in for its first role, the grader. The full model matrix and the Decide module remain for [issue #917](https://github.com/IronbellyOrg/IronClaude/issues/917); the move of the 12 `sonnet` production agents to `claude-gw-tier1b` was made under [issue #916](https://github.com/IronbellyOrg/IronClaude/issues/916) once issue #932 was done (PR #983).
 
 - **Models (4).** The `sonnet` alias baseline (a tier request that resolves to `claude-sonnet-5-5`), `claude-gw-gpt-6.1-sol` (native `gpt-6.1-sol`), `claude-gw-gpt-6.1-terra` (native `gpt-6.1-terra`) and `claude-gw-muse-wonder-1.0` (native `muse-wonder-1.0`). They are the baseline plus the three models the earlier, unscored pilot tried (Sol, Terra and Wonder), all served through tiers of this workspace. The other stage-one models the owner listed (Ember, GLM, Qwen and the judge panels) are left to the Decide eval.
 - **Role.** The grader: given a synthetic decision card and nine fixed questions, answer `PASS` or `FAIL` for each. Two synthetic cards (one well formed with one planted defect, one flawed on purpose), 18 gold answers written before any call. Cards, questions, gold answers and the scorer are in the plan package `TASK-WF-issue915Part2-20261130-212020` (`artifacts/pilot/`).

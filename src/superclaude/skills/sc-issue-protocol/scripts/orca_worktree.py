@@ -482,6 +482,8 @@ def copy_issue_dir(
             rel = src_file.relative_to(source)
             if rel.as_posix() in (RECORD_NAME, LAUNCH_RESULT_NAME):
                 continue
+            if rel.parts[0] == "handoff" and len(rel.parts) > 1:
+                continue
             dst_file = dest / rel
             bad = first_symlink(root, dst_file.parent)
             if bad is not None:
@@ -850,6 +852,11 @@ LEVEL_BLOCKS = {
 }
 
 
+def _whole_number(value: object) -> bool:
+    """A whole number of at least 1; a ``bool`` is not one."""
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 1
+
+
 def render_prompt(
     template: str,
     level: str,
@@ -857,8 +864,10 @@ def render_prompt(
     number: int,
     repo: str,
     stage: str | None = None,
+    round_no: int = 1,
+    prior_prs: tuple[int, ...] = (),
 ) -> str:
-    """Keep ``common``, the level block, ``submit``, the stage block and ``result``.
+    """Keep ``common``, the level block, ``round``, ``submit``, the stage block and ``result``.
 
     The stage block is the stage's own (``research`` or ``spec``); ``plan`` is the
     ``plan`` block at level ``worktree`` (stop at the tasklist) and ``planfull`` at
@@ -871,21 +880,51 @@ def render_prompt(
     Markers and every other block are dropped. ``<N>`` becomes the issue number and
     ``<R>`` the origin repository (validated as ``owner/repo`` by the argument
     parser, so it carries no markup).
+
+    From round 2 on, the ``round`` block follows the level block: ``<ROUND>`` becomes
+    ``round_no`` and ``<PRS>`` the ``prior_prs`` in the order given (``#21, #15``);
+    both are replaced only inside that block. A call without these arguments renders
+    exactly as before. ``round_no`` is a whole number of at least 1 with no upper
+    bound; round 1 takes no ``prior_prs`` and round 2 or more takes at least one, each
+    a whole number of at least 1 and none repeated. Anything else raises
+    ``ValueError`` with a fixed detail (``bad round`` or ``bad prior pull requests``)
+    that never repeats the input. A caller passes ``round_no`` of 2 or more only after
+    the person has re-approved the next round (the "Re-approval" rule of the C9 spec);
+    the loop that enforces that rule is not here.
     """
     if stage is not None and stage not in STAGES:
         raise ValueError(f"unknown stage: {stage}")
+    if not _whole_number(round_no):
+        raise ValueError("bad round")
+    if (
+        not isinstance(prior_prs, (tuple, list))
+        or not all(_whole_number(pr) for pr in prior_prs)
+        or len(set(prior_prs)) != len(prior_prs)
+        or (round_no == 1) != (len(prior_prs) == 0)
+    ):
+        raise ValueError("bad prior pull requests")
     parts = BLOCK_MARKER.split(template)  # [preamble, name, body, name, body, ...]
     blocks = dict(zip(parts[1::2], parts[2::2]))
     stage_block = (
         [] if stage is None else [LEVEL_BLOCKS.get(stage, {}).get(level, stage)]
     )
     wanted = (
-        ["common", level] + (["submit"] if submit else []) + stage_block + ["result"]
+        ["common", level]
+        + (["round"] if round_no >= 2 else [])
+        + (["submit"] if submit else [])
+        + stage_block
+        + ["result"]
     )
     missing = [name for name in wanted if name not in blocks]
     if missing:
         raise ValueError(f"template has no block: {', '.join(missing)}")
-    text = "\n\n".join(blocks[name].strip() for name in wanted) + "\n"
+    bodies = {name: blocks[name].strip() for name in wanted}
+    if "round" in bodies:
+        prs = ", ".join(f"#{pr}" for pr in prior_prs)
+        bodies["round"] = (
+            bodies["round"].replace("<ROUND>", str(round_no)).replace("<PRS>", prs)
+        )
+    text = "\n\n".join(bodies[name] for name in wanted) + "\n"
     return text.replace("<N>", str(number)).replace("<R>", repo)
 
 
@@ -906,7 +945,14 @@ def cmd_prompt(args: argparse.Namespace) -> int:
     try:
         template = Path(args.template).read_text(encoding="utf-8")
         text = render_prompt(
-            template, args.level, args.submit, args.number, args.repo, args.stage
+            template,
+            args.level,
+            args.submit,
+            args.number,
+            args.repo,
+            args.stage,
+            args.round,
+            tuple(args.prior_pr or ()),
         )
         atomic_write_text(Path(args.out), text)
     except (OSError, ValueError) as exc:
@@ -1823,6 +1869,86 @@ def stale_prompt(source: Path, wt: Path, number: int) -> str | None:
     )
 
 
+def check_enforcement(
+    wt: str,
+) -> tuple[dict | None, tuple[str, str], list[tuple[str, str]]]:
+    """The enforcement block shared by ``launch`` and ``enforce``.
+
+    Returns (refusal, l2, l2_notes). ``refusal`` is a ready launch_result dict
+    when the IR-4 preflight failed (enforcement_hook "missing") or, with
+    IR7_REFUSE on, when the L2 hook is not owned (enforcement_hook "installed");
+    else None. ``l2`` is the (state, reason) answer of l2_status after
+    install_l2; ``l2_notes`` holds the W-L2-ABSENT note when it is not owned.
+    """
+    absent = enforcement_preflight(wt)
+    if absent:
+        note = (
+            "W-ENFORCEMENT-ABSENT",
+            "the launch-level guard would not be effective: "
+            + "; ".join(absent)
+            + ". This check verified the claim process only (its "
+            "HOME, PATH, environment and the settings files on "
+            "disk), not the environment the agent would run in",
+        )
+        return (
+            launch_result("failed", [note], enforcement_hook="missing"),
+            ("", ""),
+            [],
+        )
+    # Source §3.2 steps 4-6: claim the L2 hook (its answer is advisory), re-check
+    # it read-only (that answer is the one reported), and warn when it is not
+    # owned. With IR7_REFUSE on, the same note refuses here instead.
+    install_l2(wt)
+    l2, l2_reason = l2_status(wt)
+    l2_notes = [("W-L2-ABSENT", L2_ABSENT_WHY + l2_reason)] if l2 != "owned" else []
+    if IR7_REFUSE and l2_notes:
+        return (
+            launch_result("failed", l2_notes, enforcement_hook="installed"),
+            (l2, l2_reason),
+            l2_notes,
+        )
+    return None, (l2, l2_reason), l2_notes
+
+
+def cmd_enforce(args: argparse.Namespace) -> int:
+    """Check (and install) the enforcement layers for the issue worktree; start nothing.
+
+    Writes no pending record, no launch entry and no launch-result.json.
+    """
+    main_common = git_common_dir()
+    wt = guarded_record_path(Path(args.source), main_common) if main_common else None
+    if wt is None:
+        result = launch_result(
+            "failed", [("W-LAUNCH-FAILED", "no usable worktree record")]
+        )
+        layers = None
+    else:
+        # The same stale-prompt refusal as launch (the handoff worker reads this
+        # worktree copy), then the enforcement layers.
+        stale = stale_prompt(Path(args.source), Path(wt), args.number)
+        if stale:
+            refused, l2, l2_notes = (
+                launch_result("failed", [("W-LAUNCH-FAILED", stale)]),
+                None,
+                [],
+            )
+        else:
+            refused, l2, l2_notes = check_enforcement(wt)
+        if refused:
+            result, layers = refused, None
+        else:
+            result = launch_result("ok", l2_notes)
+            layers = session_report(wt, l2)[1]
+    return emit(
+        {
+            "status": result["status"],
+            "warning": result["warning"],
+            "detail": result["detail"],
+            "layers": layers,
+        }
+    )
+
+
 def cmd_launch(args: argparse.Namespace) -> int:
     source, number = Path(args.source), args.number
     failed = "W-LAUNCH-FAILED"
@@ -1859,39 +1985,13 @@ def cmd_launch(args: argparse.Namespace) -> int:
     if stale:
         return finish(launch_result("failed", [(failed, stale)]))
     # Order: the already-launched and stale-prompt checks above come first, the
-    # IR-4 preflight next, and only then publish_pending, so a refusal leaves no
-    # launch record and starts no agent. enforcement_hook in the result means:
-    # "installed" the preflight passed, "missing" it failed and the launch was
-    # refused, null (the launch_result default) no preflight ran.
-    absent = enforcement_preflight(wt)
-    if absent:
-        return finish(
-            launch_result(
-                "failed",
-                [
-                    (
-                        "W-ENFORCEMENT-ABSENT",
-                        "the launch-level guard would not be effective: "
-                        + "; ".join(absent)
-                        + ". This check verified the claim process only (its "
-                        "HOME, PATH, environment and the settings files on "
-                        "disk), not the environment the agent would run in",
-                    )
-                ],
-                enforcement_hook="missing",
-            )
-        )
+    # enforcement helper next, and only then publish_pending, so a refusal leaves
+    # no launch record and starts no agent.
+    refused, (l2, l2_reason), l2_notes = check_enforcement(wt)
+    if refused:
+        return finish(refused)
     hook = "installed"
     notes: list[tuple[str, str]] = []
-    # Source §3.2 steps 4-6, before publish_pending: claim the L2 hook (its
-    # answer is advisory), re-check it read-only (that answer is the one the
-    # launch reports), and warn when it is not owned. With IR7_REFUSE on, the
-    # same note refuses here instead, before any launch record or agent exists.
-    install_l2(wt)
-    l2, l2_reason = l2_status(wt)
-    l2_notes = [("W-L2-ABSENT", L2_ABSENT_WHY + l2_reason)] if l2 != "owned" else []
-    if IR7_REFUSE and l2_notes:
-        return finish(launch_result("failed", l2_notes, enforcement_hook=hook))
     word = "full-submit" if args.submit else args.level
     try:
         nonce, pending = publish_pending(word)
@@ -2009,6 +2109,8 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--level", required=True, choices=["worktree", "full"])
     pr.add_argument("--submit", action="store_true")
     pr.add_argument("--stage", choices=list(STAGES))
+    pr.add_argument("--round", type=issue_number, default=1)
+    pr.add_argument("--prior-pr", type=issue_number, action="append")
     pr.add_argument("--number", required=True, type=issue_number)
     pr.add_argument("--repo", required=True, type=repo_name)
     pr.add_argument("--source", help="issue folder; keeps the prompt of a live launch")
@@ -2028,6 +2130,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--level", required=True, choices=["worktree", "full", "full-submit"]
     )
     pe.set_defaults(func=cmd_pending)
+    en = sub.add_parser(
+        "enforce",
+        help="check the launch-level guard for the issue worktree; start no agent",
+    )
+    en.add_argument("--number", required=True, type=issue_number)
+    en.add_argument("--source", required=True)
+    en.add_argument(
+        "--level", required=True, choices=["worktree", "full", "full-submit"]
+    )
+    en.set_defaults(func=cmd_enforce)
     return parser
 
 

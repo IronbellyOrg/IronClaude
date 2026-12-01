@@ -1,0 +1,16 @@
+# Expected outcomes for pre-issue-criteria-cited fixture (UC-1, issue 899).
+mode: "pre"
+use_case: "UC-1"
+parsed_requirements: 4
+coverage_pct: 1.0
+match_method_by_id:
+  REQ-4242001: "exact"
+  REQ-4242002: "exact"
+  REQ-4242003: "exact"
+  REQ-4242004: "exact"
+unmapped_requirements: []
+inferred_rows:
+  - {quote: "The export must log skipped rows daily.", containment: 0.6, matched: true}
+  - {quote: "The export must notify the administrator by email on failure.", containment_below: 0.6, matched: false}
+citation_rate: 1.0
+coverage_degraded: null

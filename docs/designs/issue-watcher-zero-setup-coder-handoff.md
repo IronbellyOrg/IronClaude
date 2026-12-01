@@ -63,3 +63,5 @@ The launch-level guard is text-only, and the launch account is also an approver,
 ## 8. Hosts must install guard version 2
 
 The launch-level guard version stamp is 2. Each host runs `superclaude install --force` once after receiving the build; until then the hook script on the host is version 1.
+
+> **Amended 2026-12-01 (issue 949):** where this record says the claim launches or starts the agent for `worktree` or `full`, the claim now writes a handoff record and the project's primary coordinator starts the one work agent with `worker-start`; see the amendment in `docs/designs/sc-issue-claim-pipeline-flag.md` section 19. Level `none` is unchanged.

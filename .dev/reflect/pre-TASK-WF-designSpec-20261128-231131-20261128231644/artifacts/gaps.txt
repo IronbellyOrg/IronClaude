@@ -1,0 +1,18 @@
+## Grounding Gaps
+
+The evidence validator re-read 178 of the 179 distinct citations and dropped 2. Both are removed from the findings below and restated within what the evidence supports. This section is the record of the drops; there is no `grounding-gaps.yaml` (these are dropped citations, not unclassifiable findings), so `needs_human_decision` stays false.
+
+### Gap G-01
+
+- **Hunk ref:** M-01 evidence cell, the first version cited the ref files of the main checkout (`refs/heads/clayphi/issue-721` and `refs/remotes/origin/integration`) as both reading 44e87731900b
+- **Evidence missing:** the loose ref `refs/remotes/origin/integration` was moved to 42d9639bb by a fetch from another session before validation, so the cited ref no longer reads 44e8773; this worktree's `git rev-parse origin/integration` printed 42d9639bb when re-checked.
+- **Why not classifiable:** the claim "HEAD equals `origin/integration`" was true at review time and stale at validation time.
+- **Next evidence needed:** none; M-01 now rests on the recorded command output at review time (both refs 44e877319, tracked diff 0 files) and notes the move, which is itself a live case of invariant finding INV-001 (a).
+
+### Gap G-02
+
+- **Hunk ref:** INV-001 (c), the citation `.gitignore:127` ".claude/*"
+- **Evidence missing:** line 127 supports that `.claude/*` is ignored, but not that the `.claude/` prong "can never fire": line 128 is `!.claude/settings.json`, so that tracked file can change and show in `git diff`.
+- **Why not classifiable:** the claim was stronger than its quote.
+- **Next evidence needed:** none; the claim is restated as "new files under `.claude/` are invisible; the prong fires only for a change to `settings.json`" with the citation `.gitignore:127-128`.
+

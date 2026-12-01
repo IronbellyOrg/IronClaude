@@ -831,6 +831,29 @@ def test_fo16_launch_result_file_is_never_copied_into_the_worktree(
     assert not (dest / "launch-result.json.prev").exists()
 
 
+def test_handoff_folder_is_never_copied_into_the_worktree(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = add_worktree(git_repo, "issue-302", "ironbelly/issue-302")
+    (issue_dir / "worktree.json").write_text(
+        json.dumps({"path": str(wt), "status": "created"})
+    )
+    (issue_dir / "issue-summary.md").write_text("summary\n")
+    (issue_dir / "handoff.md").write_text("top-level file\n")
+    (issue_dir / "handoff/by-dispatch").mkdir(parents=True)
+    (issue_dir / "handoff/abc.json").write_text("{}\n")
+    (issue_dir / "handoff/lock").write_text("")
+    (issue_dir / "handoff/by-dispatch/x").write_text("abc\n")
+    fake_orca.respond("worktree-list", {"stdout": listing(main_row(git_repo), row(wt))})
+    data = run_wt(fake_orca, git_repo, issue_dir)
+    assert data["status"] == "reused"
+    dest = wt / ".dev/issues/302"
+    assert not (dest / "handoff").exists()
+    assert (dest / "issue-summary.md").read_text() == "summary\n"
+    assert (dest / "next-steps.md").exists()
+    assert (dest / "handoff.md").read_text() == "top-level file\n"
+
+
 def test_fo17_missing_base_ref_means_no_create(
     fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
 ) -> None:
@@ -1992,6 +2015,88 @@ def test_ir7_l2_absent_warns_and_the_launch_proceeds(
     assert {p.name: p.read_bytes() for p in hooks.iterdir()} == before
 
 
+# --- enforce: the shared enforcement block without a launch ------------------
+
+
+def run_enforce(
+    fake: FakeOrca, git_repo: Path, source: Path, level: str = "full"
+) -> dict:
+    args = ["enforce", "--number", str(NUMBER), "--source", str(source)]
+    args += ["--level", level]
+    return run_json(*args, env=fake.env(SC_ORCA_SHIM_INTERVAL="0"), cwd=git_repo)
+
+
+def folder_bytes(root: Path) -> dict[str, bytes]:
+    return {
+        str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file()
+    }
+
+
+@pytest.mark.parametrize("level", ["worktree", "full", "full-submit"])
+def test_enforce_ok_changes_nothing_and_starts_no_agent(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path, level: str
+) -> None:
+    launch_scene(fake_orca, git_repo, issue_dir)
+    before = folder_bytes(issue_dir)
+    data = run_enforce(fake_orca, git_repo, issue_dir, level)
+    assert data["status"] == "ok"
+    assert set(data) == {"status", "warning", "detail", "layers"}
+    assert data["layers"][0].startswith("L1 guard: effective")
+    assert folder_bytes(issue_dir) == before
+    assert not (issue_dir / "launch-result.json").exists()
+    pend = pending_dir(fake_orca)
+    assert not pend.exists() or not list(pend.iterdir())
+    assert launch_calls(fake_orca) == []
+
+
+def test_enforce_names_w_l2_absent_exactly_when_l2_is_not_owned(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    launch_scene(fake_orca, git_repo, issue_dir)
+    data = run_enforce(fake_orca, git_repo, issue_dir)
+    owned = data["layers"][1].startswith("L2 pre-push: owned ")
+    assert owned == (data["warning"] is None)
+    assert data["status"] == "ok"  # IR7_REFUSE is off: never a refusal for it
+    if not owned:
+        assert data["warning"] == "W-L2-ABSENT"
+
+
+def test_enforce_fails_with_w_enforcement_absent_and_names_the_condition(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    launch_scene(fake_orca, git_repo, issue_dir, hook=None)
+    before = folder_bytes(issue_dir)
+    data = run_enforce(fake_orca, git_repo, issue_dir)
+    assert data["status"] == "failed"
+    assert data["warning"] == "W-ENFORCEMENT-ABSENT"
+    assert "launch-level-guard.sh is not installed" in data["detail"]
+    assert data["layers"] is None
+    assert folder_bytes(issue_dir) == before
+    assert launch_calls(fake_orca) == []
+
+
+def test_enforce_refuses_a_worktree_prompt_that_differs_from_the_source(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    (wt / ".dev/issues/302/launch-prompt.md").write_text("an older prompt\n")
+    before = folder_bytes(issue_dir)
+    data = run_enforce(fake_orca, git_repo, issue_dir)
+    assert data["status"] == "failed" and data["warning"] == "W-LAUNCH-FAILED"
+    assert set(data) == {"status", "warning", "detail", "layers"}
+    assert "not the launch prompt rendered for this claim" in data["detail"]
+    assert data["layers"] is None
+    assert folder_bytes(issue_dir) == before
+    assert launch_calls(fake_orca) == []
+
+
+def test_enforce_without_a_worktree_record_fails(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    data = run_enforce(fake_orca, git_repo, issue_dir)
+    assert data["status"] == "failed" and data["warning"] == "W-LAUNCH-FAILED"
+
+
 # --- IR-4 preflight: one refusal per failing condition ------------------------
 
 
@@ -2501,6 +2606,27 @@ def test_pr425_round2_prompt_of_a_live_launch_is_kept(
     data = run_prompt(issue_dir, out, git_repo, fake_orca.env())
     assert data["status"] == "kept"
     assert out.read_text() == "the prompt the running agent read\n"
+
+
+def test_c9_handback_round_two_renders_past_a_kept_prompt(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    launch_scene(fake_orca, git_repo, issue_dir)
+    assert run_launch(fake_orca, git_repo, issue_dir)["status"] == "launched"
+    first = issue_dir / "launch-prompt.md"
+    first.write_text("the prompt the running agent read\n")
+    assert run_prompt(issue_dir, first, git_repo, fake_orca.env())["status"] == "kept"
+    # a hand-back round goes to its own file, so the keep rule does not apply
+    second = issue_dir / "launch-prompt-round-2.md"
+    args = ["prompt", "--template", str(TEMPLATE), "--level", "worktree"]
+    args += ["--number", "302", "--repo", REPO, "--source", str(issue_dir)]
+    args += ["--round", "2", "--prior-pr", "15", "--out", str(second)]
+    data = run_json(*args, env=fake_orca.env(), cwd=git_repo)
+    assert data["status"] == "written"
+    assert "Round 2 for issue 302" in second.read_text()
+    assert first.read_text() == "the prompt the running agent read\n"
+    # the same round file asked for again is kept
+    assert run_json(*args, env=fake_orca.env(), cwd=git_repo)["status"] == "kept"
 
 
 def test_pr425_round2_prompt_is_rendered_again_for_a_replacement_worktree(

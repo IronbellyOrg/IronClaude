@@ -1,0 +1,10 @@
+selected_tier: 2
+fired_rule_number: 6   # C=0.60 < 0.85; also forced by the parsed-sparse table-wide pre-filter (Step 1B.2b)
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 5
+per_signal_breakdown: {scope_size: 1, task_count: 1, blast_radius: 1, spec_density: 1, ambiguity_signals: 1}
+escalation_reason: "T1 calibrated confidence 0.60; Tier-1 stop forbidden by the parsed-sparse pre-filter (0 parsed ids, 13 inferred rows)"
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null

@@ -4,7 +4,7 @@ You are the agent for this one story. Follow this file from top to bottom, in th
 
 This story file lives in the IronClaude repository, not in `IronbellyOrg/Coder`: your worktree has no copy of it. Your lead gave you the path of the file in the lead's IronClaude checkout; read it from there. Commands below that name `IronbellyOrg/Coder` run in your worktree of that repository.
 
-Epic E4B (swill-ib, addendum to Iteration 3): The pin-bump record, the command front-matter check, the pve5 test fixtures and three verify-and-close chores (Coder#544, IronOps#3 and InfraDocs#26) are done, each in its own repository, with nothing that waits on a condition, on Iteration 3 work of another person or on Ironeye.
+Epic E4B (swill-ib, addendum to Iteration 3): The pin-bump record, the command front-matter check and the verify-and-close chore Coder#544 are done, each in its own repository, with nothing that waits on a condition, on Iteration 3 work of another person or on Ironeye.
 Feature: E4B-F2 Worker safety: launch guard, worktree boundary and unattended running. Story E4B-F2-S1, number 2 in the epic's order.
 
 ## This story

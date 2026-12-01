@@ -1,0 +1,27 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-designReport-20261130-204955
+plan_path: ./TASK-WF-designReport-20261130-204955.md
+source_path: ./source.md
+source_origin: .dev/issues/949/worker-design/design-report.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/REPORT.md
+unresolved:
+  - "M-F1 (Blocking): existing tests pin the old claim and contract wording; no task updates them (see reflect-2 REPORT.md)"
+  - "M-F2 (Blocking): the plugin mirror of the launch-level guard must stay byte-identical; Constraints exclude plugins/"
+  - "M-F3 (Blocking): Task 4 acceptance 1 (AC-10) is ambiguous about which call reaches intent-exists"
+  - "M-F4 (Blocking): handoff-create has no flags for worktree status, first_tab and warnings"
+  - "M-F5 (Blocking): Task 13 edit list leaves SKILL.md lines that still say the claim launches"
+  - "M-F6 (Blocking): Task 13 acceptance 1 depends on Task 18's later test"
+  - "M-F7 (Blocking): Task 1 requires a non-empty worktree_key for ready, but a created worktree has a null match key"
+  - "SUPERSEDED by TASK-WF-designReport-20261201-000734: do not run /sc:implement on this package."
+review_verdict: FAIL
+open_blockers: ["M-F1", "M-F2", "M-F3", "M-F4", "M-F5", "M-F6", "M-F7"]
+supersedes: TASK-WF-designReport-20261130-195848
+remediation_route: regenerate
+finding_counts: {"blocking": 7, "label_high": 0, "medium": 7, "note": 2}
+superseded_by: TASK-WF-designReport-20261201-000734

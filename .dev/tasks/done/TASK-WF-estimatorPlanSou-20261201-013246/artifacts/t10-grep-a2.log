@@ -1,0 +1,3 @@
+$ grep -rn 'src/superclaude' src/superclaude/{commands,skills,agents,core,hooks} | wc -l
+HIT COUNT: 105
+HITS IN estimate_lookup.py: 0

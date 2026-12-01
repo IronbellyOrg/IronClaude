@@ -1,0 +1,33 @@
+t1_card:
+  calibrated_confidence: 0.62
+  self_reported: 0.85
+  calibrator_class: opus
+  dimensions: {citation_grounding: 0.85, coverage_completeness: 0.85, deviation_classification_clarity: 0.30, risk_surface_coverage: 0.60, recommendation_actionability: 0.50}
+  escalation_recommendation: escalate_t2
+  notes: "Calibrator found the Task 7 insert-point note overstated (plan line 91 cites line 186 as the function's location, not an insert line); 'only test asserting sonnet' rests on the grounding artifact, not re-checked."
+reviewer_cards:
+  - card: reviewer-cards/reviewer-1-card.md
+    reviewer_class: sonnet
+    calibrator_class: opus
+    calibrated: 0.60
+    dimensions: {citation_grounding: 0.70, coverage_completeness: 0.55, deviation_classification_clarity: 0.45, risk_surface_coverage: 0.70, recommendation_actionability: 0.60}
+    per_finding: {F1: 0.70, F2: 0.60, F3: 0.50, F4: 0.60, F5: 0.65, F6: 0.35}
+    grade_disagreements: "F1 agree Blocking; F2 Medium but plan (line 21) narrowed scope, not the spec; F3 Medium, consumer-unknown tag misapplied; F4 Note at most; F6 Note, premise mostly false (every plugin copy ends with other keys: category:, disallowedTools:)"
+  - card: reviewer-cards/reviewer-2-card.md
+    reviewer_class: haiku
+    calibrator_class: opus
+    calibrated: 0.73
+    dimensions: {citation_grounding: 0.85, coverage_completeness: 0.80, deviation_classification_clarity: 0.55, risk_surface_coverage: 0.65, recommendation_actionability: 0.80}
+    per_finding: {F1: 0.45, F2: 0.30, F3: 0.90}
+    grade_disagreements: "F1 Medium (close call: no plugin README exists; None vs None would pass); F2 Medium (retry.md lines belong to implement-retry-adviser, not one of the 12); missed by the card: Task 8 grep cannot match docs line 50 ('waiting for')"
+  - card: reviewer-cards/reviewer-3-card.md
+    reviewer_class: opus
+    calibrator_class: opus
+    calibrated: 0.82
+    dimensions: {citation_grounding: 0.90, coverage_completeness: 0.80, deviation_classification_clarity: 0.78, risk_surface_coverage: 0.85, recommendation_actionability: 0.75}
+    per_finding: {F1: 0.85, F2: 0.75, F3: 0.65, F4: 0.60, F5: 0.80, F6: 0.80, F7: 0.75, F8: 0.65, F9: 0.65}
+    grade_disagreements: none
+calibrator_diversity: degraded   # all three model classes sit in the reviewer pool; calibrators ran as opus
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+executor_class_resolved: false

@@ -1,0 +1,9 @@
+input_tree_sha256: 2606beb263d9f7bd0d7597f4b29766feddbce7bbfba85ae7fa8252c3c88db563
+file_list:
+  - path: TASK-WF-addAVerboseFlagT-20261201-040459.md
+    sha256: c4c4f995500642661f386ac976ba0a58454c21f494524acf580436a1f36ec2dc
+  - path: artifacts/codegraph-grounding.md
+    sha256: b95f9c6c0eb4c6a3578eb52dd719b4337c569634ad762f5419a12ecfd1c57719
+  - path: source.md
+    sha256: 2b7497f29200ef719da0fc758b59685760fdfeb7ce0bd5767c3e43ef8797411f
+file_count: 3

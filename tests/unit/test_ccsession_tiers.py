@@ -950,7 +950,12 @@ def shim(tmp_path: Path):
     gateway.close()
 
 
-def _ask(base: str, model: str, extra: dict | None = None):
+def _ask(
+    base: str,
+    model: str,
+    extra: dict | None = None,
+    headers: dict | None = None,
+):
     body = {
         "model": model,
         "max_tokens": 10,
@@ -961,7 +966,11 @@ def _ask(base: str, model: str, extra: dict | None = None):
     req = urllib.request.Request(
         f"{base}/v1/messages",
         data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json", "x-api-key": "test"},
+        headers={
+            "Content-Type": "application/json",
+            "x-api-key": "test",
+            **(headers or {}),
+        },
         method="POST",
     )
     try:
@@ -3560,6 +3569,95 @@ def test_shim_gives_members_tiers_2_to_4_and_no_models(shim) -> None:
     assert ids == ["claude-gw-tier2[1m]", "claude-gw-tier3[1m]", "claude-gw-tier4[1m]"]
     status, body = _ask(base, "claude-gw-tier1a")
     assert status == 400 and b"tier1a is not available to bruno" in body
+
+
+# Issue 932: the role limit is for the person's own choices. Claude Code sets
+# x-claude-code-agent-id on every request an agent makes (and on no other), so
+# the shim serves such a request from any defined tier.
+AGENT = {"x-claude-code-agent-id": "a1b2c3d4e5f60718"}
+AGENT_AUDIT = "agent request (x-claude-code-agent-id); role limit not applied"
+
+
+def _model_ids(base: str) -> list[str]:
+    listing = json.loads(urllib.request.urlopen(f"{base}/v1/models", timeout=5).read())
+    return [m["id"] for m in listing["data"]]
+
+
+def test_agent_request_is_served_from_a_tier_outside_the_role(shim) -> None:
+    gateway, start, log = shim
+    base = start(RULES_BLOCK, CODER_WORKSPACE_OWNER_NAME="bruno")
+    # The person's own request, with no marker, an empty one or a blank one,
+    # keeps the limit and never reaches the gateway.
+    for headers in (
+        None,
+        {"x-claude-code-agent-id": ""},
+        {"x-claude-code-agent-id": " "},
+    ):
+        status, body = _ask(base, "claude-gw-tier1a", headers=headers)
+        assert status == 400 and b"tier1a is not available to bruno" in body
+    assert gateway.models_called() == []
+    assert AGENT_AUDIT not in log.read_text()
+    # The same request made for an agent is served by tier 1a's first model.
+    assert _ask(base, "claude-gw-tier1a", headers=AGENT)[0] == 200
+    assert gateway.models_called() == ["claude-opus-5-5"]
+    assert log.read_text().count(AGENT_AUDIT) == 1
+    # An agent request inside the role is served as before and writes no line.
+    assert _ask(base, "claude-gw-tier3", headers=AGENT)[0] == 200
+    assert gateway.models_called()[-1] == "glm-5.3"
+    assert log.read_text().count(AGENT_AUDIT) == 1
+    # The picker and the health report are not widened by agent traffic.
+    assert _model_ids(base) == [
+        "claude-gw-tier2[1m]",
+        "claude-gw-tier3[1m]",
+        "claude-gw-tier4[1m]",
+    ]
+    health = json.loads(
+        urllib.request.urlopen(f"{base}/__ccsession_shim", timeout=5).read()
+    )
+    assert list(health["tiers"]) == ["tier2", "tier3", "tier4"]
+
+
+def test_agent_request_for_a_named_model_outside_the_role_uses_its_tier(shim) -> None:
+    gateway, start, _ = shim
+    base = start(RULES_BLOCK, CODER_WORKSPACE_OWNER_NAME="bruno")
+    # claude-opus-5-5 is the first model of tier 1a and no Member tier lists it.
+    # Its gateway answer is a switch error: only a request routed through tier
+    # 1a's list moves on to the next model, so this tells the two paths apart.
+    gateway.script["claude-opus-5-5"] = [COOLING]
+    # The person's own request is forwarded unchanged: the 429 comes back.
+    status, body = _ask(base, "claude-opus-5-5")
+    assert status == 429 and b"cooling down" in body
+    assert gateway.models_called() == ["claude-opus-5-5"]
+    # The same request made for an agent fails over inside tier 1a's list.
+    assert _ask(base, "claude-opus-5-5", headers=AGENT)[0] == 200
+    assert gateway.models_called()[1:] == ["claude-opus-5-5", "claude-sonnet-5-5"]
+
+
+@pytest.mark.parametrize("headers", [None, AGENT], ids=["person", "agent"])
+def test_model_in_an_allowed_tier_keeps_its_in_role_failover(shim, headers) -> None:
+    gateway, start, log = shim
+    base = start(RULES_BLOCK, CODER_WORKSPACE_OWNER_NAME="bruno")
+    # gpt-6.1-sol is in tier 2 (a Member tier, position 5) and in tier 1b (not a
+    # Member tier, position 1). Tier 1b would win a search over every tier, so
+    # the failover model tells the routes apart: tier 2's next model is
+    # muse-spark-1.3, tier 1b's is claude-sonnet-5-5. An agent request must
+    # stay in the role when an allowed tier lists the model, as the person's own
+    # request does.
+    gateway.script["gpt-6.1-sol"] = [COOLING]
+    assert _ask(base, "gpt-6.1-sol", headers=headers)[0] == 200
+    assert gateway.models_called() == ["gpt-6.1-sol", "muse-spark-1.3"]
+    assert AGENT_AUDIT not in log.read_text()
+
+
+def test_agent_request_with_a_broken_owner_entry_gets_the_same_400(shim) -> None:
+    gateway, start, _ = shim
+    base = start(
+        TIER_BLOCK + 'export CCSESSION_ACCESS="bob=tier7"\n',
+        CODER_WORKSPACE_OWNER_NAME="bob",
+    )
+    status, body = _ask(base, "claude-gw-tier2", headers=AGENT)
+    assert status == 400 and b"tier7 is not a defined tier" in body
+    assert gateway.models_called() == []
 
 
 def test_shim_offers_and_routes_only_the_owners_tiers(shim, tmp_path) -> None:

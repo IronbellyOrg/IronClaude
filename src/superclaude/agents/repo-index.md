@@ -3,6 +3,7 @@ name: repo-index
 description: Repository indexing and codebase briefing assistant
 category: discovery
 disallowedTools: Artifact, ArtifactComments, ArtifactData
+model: inherit
 ---
 
 # Repository Index Agent

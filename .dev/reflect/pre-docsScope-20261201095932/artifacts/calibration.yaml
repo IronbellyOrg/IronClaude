@@ -1,0 +1,11 @@
+t1_card:
+  calibrated_confidence: 0.60
+  self_assessed: 0.80
+  dimensions: {citation_grounding: 0.80, coverage_completeness: 0.70, deviation_classification_clarity: 0.60, risk_surface_coverage: 0.50, recommendation_actionability: 0.40}
+  calibrator_model_class: opus
+  recommendation: escalate
+reviewer_cards:
+  reviewer-1: {persona: analyzer, model_class: sonnet, calibrated_confidence: 0.86, false_citations: 0}
+  reviewer-2: {persona: qa, model_class: haiku, calibrated_confidence: 0.80, false_citations: 0}
+  reviewer-3: {persona: refactorer, model_class: opus, calibrated_confidence: 0.85, false_citations: 0}
+calibrator_diversity: degraded   # all three aliases are used by reviewers; calibrators ran as opus

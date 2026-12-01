@@ -1,0 +1,17 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueCloseoutCoo-20261201-135522
+plan_path: ./TASK-WF-issueCloseoutCoo-20261201-135522.md
+source_path: ./source.md
+source_origin: file
+strategy: systematic
+depth: standard
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-771/.dev/reflect/pre-issueCloseoutCoo-20261201134522/REPORT.md
+handoff_status: skipped
+unresolved:
+  - "Round 1 review ran without the adversarial debate and the evidence-validator agent (reply size caps cut three reviewer replies); the three blockers were verified on disk and the repaired plan passed the re-review of refs/remediation.md with 0 Blocking. Six Medium findings are follow-up candidates only: R3-1, R3-2, R3-3, R3-4, A-2 (folded into the repair) and the checks-read condition (folded)."
+supersedes: TASK-WF-issueCloseoutCoo-20261201-134126
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 2, "medium": 6, "note": 0}
+fix_cycles: 1

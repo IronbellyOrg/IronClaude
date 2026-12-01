@@ -1,0 +1,9 @@
+uv run pytest tests/hooks/test_estimate_agent_guard.py tests/skills/test_issue_estimate_constants.py tests/skills/test_issue_protocol.py tests/estimate/test_estimate_table.py tests/skills/test_issue_estimate_apply.py -q -p no:cacheprovider
+........................................................................ [ 60%]
+..............................                                           [ 66%]
+tests/estimate/test_estimate_table.py ..................                 [ 70%]
+tests/skills/test_issue_estimate_apply.py .............................. [ 76%]
+........................................................................ [ 91%]
+........................................                                 [100%]
+
+============================= 476 passed in 10.38s =============================

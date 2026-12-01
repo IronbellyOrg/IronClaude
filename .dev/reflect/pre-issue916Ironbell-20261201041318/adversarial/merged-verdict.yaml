@@ -1,0 +1,20 @@
+# Copied from adversarial/adversarial/return-contract.yaml and adversarial/merged-card.md (no value invented).
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+convergence_status: BLOCKED_BY_INVARIANTS
+base_variant: "opus:refactorer"
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+  - reviewer-cards/reviewer-3-card.md
+merged_output_path: adversarial/merged-card.md
+artifacts_dir: adversarial/adversarial
+status: partial
+unresolved_conflicts: 0
+merged_findings:
+  - {id: M1, grade: blocking, summary: "Task 1 requires a false caller-override inventory (merge-executor, implement-retry-adviser, troubleshoot-analyst)"}
+  - {id: M2, grade: medium, summary: "Task 11 test run leaves out tests that read the changed agent files"}
+  - {id: M3, grade: medium, summary: "Plan's local checks skip the CI ruff format check"}
+  - {id: M4, grade: note, summary: "Depends-on lines incomplete for Tasks 6, 8, 9"}
+  - {id: M5, grade: note, summary: "Task 9 pointers into docs/reference/model-aliases.md"}

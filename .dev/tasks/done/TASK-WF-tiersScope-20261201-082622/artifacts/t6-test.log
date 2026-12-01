@@ -1,0 +1,19 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-916
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 170 items
+
+tests/commands/test_help_text_fixes.py .................                 [ 10%]
+tests/skills/test_review_severity_rule.py .............................. [ 27%]
+.............................                                            [ 44%]
+tests/skills/test_task_workspace_lifecycle.py .......................... [ 60%]
+...............................................                          [ 87%]
+tests/agents/test_codegraph_rosters.py ..........                        [ 93%]
+tests/agents/test_tavily_tool_parity.py ......                           [ 97%]
+tests/agents/test_workflow_reviser_readonly.py .....                     [100%]
+
+============================= 170 passed in 4.68s ==============================
+rc=0

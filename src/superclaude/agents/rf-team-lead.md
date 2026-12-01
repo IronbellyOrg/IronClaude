@@ -30,6 +30,7 @@ tools:
   - AskUserQuestion
   - EnterPlanMode
   - ExitPlanMode
+model: inherit
 ---
 
 # RF Team Lead

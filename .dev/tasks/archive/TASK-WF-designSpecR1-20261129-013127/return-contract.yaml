@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-designSpecR1-20261129-013127
+plan_path: ./TASK-WF-designSpecR1-20261129-013127.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261128-211731-claim-estimate-evidence/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-013127/artifacts/re-review-2.md
+unresolved:
+  - "Review verdict FAIL: 1 Blocking (Safety) finding is open after the 2 fix cycles the loop allows (M-1). Task 11 (plan lines 155 and 161) writes the committed file `.dev/estimation/evidence/registry-per-claim.md` with one row for every completed claim of every in-scope repository, non-public ones included, while the Constraint at line 23 allows only counts and distributions to be committed for a non-public repository and the pull request goes to a public repository. Fix: rows for public repositories only in the committed file; rows of non-public repositories under `.dev/estimation/local/`; counts only in the committed file. The text is older than this repair (it is unchanged from the earlier plans) and the two earlier reviews missed it. `/sc:implement` refuses this package until it is repaired."
+  - "Open Medium findings, not blockers: M-2 (the Task 5 guard reads `local/pending/survey-local.json`, but the Task 11 rebuild finds it in the first snapshot's local folder), N-4 (Task 1's acceptance says the next build makes a new snapshot, which only Task 6 can show), N-5 (the gh-call test has no failing control case), and the earlier Medium findings C-001, C-010, C-011 and C-012 of the second reflect run, left alone by design. Details: `./artifacts/re-review-2.md`, `./artifacts/re-review-1.md` and the reflect report `.dev/reflect/pre-TASK-WF-designSpecR1-20261129-002528-20261129002947/REPORT.md`."
+  - "Phases P1 to P3 are deferred by design (FR-66: nothing under src/ before Clay approves the proposal). A second /sc:workflow run on source.md plans them after approval."
+  - "Open owner decisions O-1 to O-21 and the added ones stay with Clay; the plan stores none of them. Ownership of the per-claim table (M-1) and the scope of repositories (O-15) interact: decide O-15 first if it changes which repositories appear."
+  - "SUPERSEDED by TASK-WF-designSpecR1-20261129-030501: do not run /sc:implement on this package."
+review_verdict: FAIL
+open_blockers: ["M-1"]
+fix_cycles: 2
+supersedes: TASK-WF-designSpecR1-20261129-012209
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 3, "note": 0}
+superseded_by: TASK-WF-designSpecR1-20261129-030501

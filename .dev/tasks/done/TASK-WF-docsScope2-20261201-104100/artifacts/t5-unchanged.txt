@@ -1,0 +1,6 @@
+git diff --stat -- src/superclaude/skills/sc-reflect-protocol/SKILL.md (output follows, empty = unchanged):
+[end]
+git diff --stat HEAD -- src/superclaude/agents plugins/superclaude (output follows, empty = unchanged):
+[end]
+git status --short -- src/superclaude/agents plugins/superclaude src/superclaude/skills/sc-reflect-protocol (output follows):
+[end]

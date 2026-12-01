@@ -1,0 +1,12 @@
+phrases: 10 (heading phrase first: No outward action from a worker; local commits only by grant )
+RAISES for removal of 'waits 1, then 2, then 3, then 4 seconds' -> WC-9: missing phrase 'waits 1, then 2, then 3, then 4 seconds'
+RAISES for removal of 'about 10 seconds' -> WC-9: missing phrase 'about 10 seconds'
+RAISES for removal of 'actual path' -> WC-9: missing phrase 'actual path'
+RAISES for removal of 'age from its modification time' -> WC-9: missing phrase 'age from its modification time'
+RAISES for removal of 'never deletes, moves or edits the lock' -> WC-9: missing phrase 'never deletes, moves or edits the lock'
+RAISES for removal of 'checks again after each wait' -> WC-9: missing phrase 'checks again after each wait'
+RAISES for removal of 'as soon as the lock is gone' -> WC-9: missing phrase 'as soon as the lock is gone'
+RAISES for removal of 'not raised for long hooks' -> WC-9: missing phrase 'not raised for long hooks'
+RAISES for removal of 'no environment change is added to Orca calls' -> WC-9: missing phrase 'no environment change is added to Orca calls'
+mutations that did not raise: 0
+rc=0

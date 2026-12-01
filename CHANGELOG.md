@@ -4,6 +4,23 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Issue templates: three tiers by complexity, rule 10 picks the tier, and four rewritten `/sc:issue` templates (issue 921)
+
+- Rule 10 of the distributed `CLAUDE.md` now picks the issue template by tier, not by a count of decisions. The new core file `ISSUE-TIERS.md` carries the seven factors and the tier table from `docs/reference/complexity-framework.md` (None needs no template). Lite is `ISSUE-HANDOFF.md` or `ISSUE-BACKLOG.md` (both now hold the same Lite body with a Priority line, and keep their four headings); Standard is the new `ISSUE-STANDARD.md`; Full is the new `ISSUE-FULL.md` (an issue body plus the decision-cards comment, with a fill guide that keeps "Done when" inside the first 20,000 characters). Each ends with a neutral marker line (`issue-template: lite`, `standard`, `full`, `decision-cards`) and names no repository.
+- The four `/sc:issue --create` templates are rewritten (tagged facts, a Re-check line for bugs, allowed files with a diff estimate, a stop-and-ask sentence, drawback and rollback, and a test plan whose first item fails without the change), and `refs/create.md` carries the matching Priority, Fix approach and Test plan wording. Both bug templates now start their commands with `/sc:troubleshoot`, ask for a failing test first, share a `Root Cause (from /sc:analyze)` section, add `Acceptance Criteria`, and no longer assume the repository in the Version line; the complex bug template lost its separate root-cause heading.
+- `SKILL.md`, `commands/issue.md` and the pinned sentence in `tests/commands/test_issue_command.py` now say the same new thing about rule 10. New tests pin the markers, the repository-name and watcher-marker bans, the plan block and the tier text. Nothing reads the complexity score yet (issue 923 and its consumers), and the two unknown-value phrases (`Not known yet` and `N/A: <reason>`) stay as they were.
+
+### ccsession: agent requests are served outside the role tier limit (#932)
+
+- The shim now serves a request made for an agent (Claude Code marks every agent request with the header `x-claude-code-agent-id`) from any defined tier or named model, whatever the person's Coder role, so an agent file may name a tier such as `claude-gw-tier1b` that a Member cannot pick. The person's own requests, the `/model` picker and the start tier keep the role limit and still get HTTP 400 `... is not available to ...`. The header is not authentication: a person can also send it, which adds no exposure beyond an agent file naming the tier. The tier lists in `MODEL-TIERS.md` now give the Member tiers as 2, 2b, 3 and 4. The shim writes one log line when it serves an agent request outside the role. An agent that names a model one of the person's own tiers lists keeps that tier's failover list; tiers outside the role are used only for a model none of the person's tiers lists.
+
+### /sc:issue: a claim carries the issue's acceptance criteria into the plan (issue 899)
+
+- `/sc:issue --claim` now writes the issue's acceptance criteria into `issue-summary.md` as one `sc:issue:criteria` block of `REQ-<issue><ddd>` bullets, through the new script `scripts/issue_criteria.py` (`extract`, `append`, `verify`). A failure is one warning line, never a stop.
+- Plans made from an issue cite those IDs on `Covers:` lines (plan template rule) and the workflow schema-min gate checks it. The `/sc:design` steps of the claim chains now write a file (`--output`) and receive the block through `append`, whichever chain `/sc:recommend` picks. Only the feature chains carry the block: bug plans built through `/sc:troubleshoot` do not yet (follow-up #973).
+- `/sc:reflect` is unchanged (contract stays 1.9.0): its existing `ID_REGEX` already reads the new IDs; a doc note and a pin test were added, plus six eval cases.
+- Issue 898 (the depth word on workflow's reflect call) and the follow-up issues #973, #974 and #975 are separate.
+
 ### ccsession: a failed profile lookup is no longer reported as an unknown profile (#879)
 
 - `ccsession --profile` now stops with exit 1 and a "profile lookup failed" message when the lookup helper fails with any exit code other than 0 or 3, instead of printing an unknown-profile error and a profile list. An unknown profile, its text and its exit 2 are unchanged.

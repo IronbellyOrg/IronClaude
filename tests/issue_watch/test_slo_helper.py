@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from superclaude.cli.issue_watch import cycle, record
+from superclaude.cli.issue_watch import audit, cycle, record
 from superclaude.cli.issue_watch.predicates import format_utc
 
 NOW = datetime(2026, 11, 7, 12, 0, 0, tzinfo=timezone.utc)
@@ -421,3 +421,20 @@ def test_the_four_numbers_from_one_rotated_fixture_log(tmp_path):
     # A generator of the same lines gives the same result: the input is one pass.
     again = cycle.slo_numbers(iter(_read_log(tmp_path)), _doc(*_stale_entries()), NOW)
     assert again == slo
+
+
+def test_read_tail_lines_feed_slo_numbers_like_hand_parsed_lines(tmp_path):
+    """Shape compatibility for W12: the reader's lines reduce like hand-parsed ones."""
+    ordered = sorted(_cycle_lines(), key=lambda ln: ln["ts"])
+    half = len(ordered) // 2
+    _write_rotated(
+        tmp_path, [ordered[:half], ordered[half:]]
+    )  # .1 and the current file
+    doc = _doc(*_stale_entries())
+
+    tail = audit.AuditLog(tmp_path).read_tail()
+
+    assert tail.skipped == 0 and tail.read_error is None
+    assert cycle.slo_numbers(tail.lines, doc, NOW) == cycle.slo_numbers(
+        _read_log(tmp_path), doc, NOW
+    )

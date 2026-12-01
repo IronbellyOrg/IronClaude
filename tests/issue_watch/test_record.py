@@ -1593,7 +1593,7 @@ def test_ac10_day_cap_counts_every_state_plus_consumed_log__fr024():
     assert sorted(e.state for e in doc.entries.values()) == sorted(
         [*WINDOW_STATES, "failed"]
     )
-    assert record.day_cap_count(doc, NOW_B) == 6  # at 6 the next issue skips day_cap
+    assert record.day_cap_count(doc, NOW_B) == 6
     after_seventh = record.mark_pending(doc, 30, CTX, NOW_B)
     assert record.day_cap_count(after_seventh, NOW_B) == 7
     assert record.day_cap_count(doc, NOW_B) == 6  # the input document is unchanged
@@ -1629,7 +1629,7 @@ def test_ac10_reset_keeps_the_day_cap_count_through_consumed_log__fr024_fr026(
     assert victim in before.entries and before.consumed_log == (at(1),)
 
 
-def test_ac10_reset_then_a_new_issue_still_hits_the_cap__fr024_fr026():
+def test_ac10_reset_then_a_new_issue_adds_one_to_the_day_cap_count__fr024_fr026():
     after = record.reset_entry(six_in_window(), 10, NOW_B)
     assert record.day_cap_count(record.mark_pending(after, 30, CTX, NOW_B), NOW_B) == 7
 

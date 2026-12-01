@@ -1,0 +1,4 @@
+99ec3a5db77cb2e799100f0101efe02949e4f917
+A1 r1-1 F1.1 note docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:712 ac=scope n,n,n,n WC-10 citation `:46` on line 712 now points at the lock bullet (WC-10 is at contract line 48); left alone on purpose, it belongs to another rule (inherited).
+A1 r1-1 F1.2 note docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:715 ac=scope n,n,n,n WC-5 is cited as `:59` here and on lines 292 and 325, but the WC-5 line is at contract line 62; outside the two lines Task 5 covers (inherited).
+A1 r1-1 F1.3 note docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:712 ac=scope n,n,n,n WC-2 `:31`, WC-8 `:40`, WC-4 `:32-39` on line 712 and WC-11 `:47` on line 714 are already one or two lines off; other rules, left alone (inherited).

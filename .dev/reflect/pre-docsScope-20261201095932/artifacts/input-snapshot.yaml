@@ -1,0 +1,7 @@
+input_tree_sha256: 79f9cc0790e0d92a684afe893b5b8fca389479ce98ece5e96637fb0e932f6a72
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-docsScope-20261201-095750/TASK-WF-docsScope-20261201-095750.md
+    sha256: fea58ee7fd75ba70b8951ba3b06be8be4d98e26e0b0c6d2c706aabae50c5bfd8
+  - path: .dev/tasks/to-do/TASK-WF-docsScope-20261201-095750/source.md
+    sha256: b8a10b7054ad4eb3713b1d4467613cc444e3f413259640e504b7bda71cc0c84a
+file_count: 2

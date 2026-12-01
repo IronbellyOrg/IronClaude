@@ -1,0 +1,106 @@
+{
+  "schema_version": "1",
+  "gap_rule": {
+    "rule": "min(gap, T)",
+    "meaning": "each gap between consecutive events adds at most T seconds of active time; T is an idle threshold"
+  },
+  "idle_thresholds_seconds": {
+    "id": "O-1",
+    "owner_value": true,
+    "illustration": [300, 900, 1800],
+    "note": "5, 15 and 30 minutes, the research example in the requirements; reported side by side, never chosen"
+  },
+  "clock_start": {
+    "events_in_precedence_order": [
+      "claim_comment",
+      "first_commit_of_linked_pull_request",
+      "first_attributed_transcript_event",
+      "watcher_and_worker_events_where_a_source_exists"
+    ],
+    "rule": "the earliest listed event is the start; the order only breaks ties"
+  },
+  "clock_end": {
+    "id": "O-2",
+    "owner_value": true,
+    "illustration": "merge of the last linked pull request, with the close time recorded beside it",
+    "close_only_issues": "issues with no linked merged pull request are their own population"
+  },
+  "pull_request_link_channels": [
+    "closing_reference",
+    "branch_named_issue_N",
+    "closing_keyword_in_body"
+  ],
+  "class_keys": {
+    "evidence_only": ["issue_type", "recorded_complexity_word"],
+    "draft_registry": ["issue_type", "complex_or_not_complex"]
+  },
+  "range_quantiles": {
+    "id": "O-6",
+    "owner_value": true,
+    "illustration": ["p25", "p50", "p75"],
+    "computation": "nearest rank: element floor((n-1)p) of the sorted list"
+  },
+  "sample_floor": {
+    "id": "O-3",
+    "owner_value": true,
+    "illustration": [5, 10, 15],
+    "note": "thin status is shown at each of these, labelled illustration; no single floor is applied"
+  },
+  "simple_medium_band_hours": {
+    "id": "O-5",
+    "owner_value": true,
+    "illustration": 4,
+    "note": "one advocate recommends 4 hours; shown for reference only"
+  },
+  "acquisition_retry_bound": {
+    "id": "O-18",
+    "owner_value": true,
+    "illustration": 3
+  },
+  "interruption_bound_seconds": {
+    "id": "A-4",
+    "owner_value": true,
+    "illustration": 7200,
+    "note": "a gap longer than this is an interruption, not a wait for a human reply"
+  },
+  "standard_allowance": {
+    "id": "A-5",
+    "owner_value": true,
+    "illustration": null,
+    "illustration_rule": "median, over records with complete coverage, of overhead hours divided by active hours, per component, rounded to the nearest 5 percentage points, at the middle idle threshold; no illustration when fewer than 5 records qualify",
+    "reason": "no source proposes a value"
+  },
+  "acceptance_margin": {
+    "id": "O-9",
+    "owner_value": true,
+    "illustration": null,
+    "reason": "no source proposes a value"
+  },
+  "confusion_cap": {
+    "id": "O-9",
+    "owner_value": true,
+    "illustration": null,
+    "reason": "no source proposes a value"
+  },
+  "minimum_evaluable_coverage": {
+    "id": "O-9",
+    "owner_value": true,
+    "illustration": null,
+    "reason": "no source proposes a value"
+  },
+  "exclusion_reasons": [
+    "no-claim-comment",
+    "not-planned",
+    "duplicate",
+    "no-completion-evidence",
+    "outside-in-scope-repositories"
+  ],
+  "rejection_reasons": [
+    "invalid-json",
+    "impossible-event-order",
+    "conflicting-identity",
+    "negative-duration",
+    "non-finite-value",
+    "claim-estimate-unparseable"
+  ]
+}

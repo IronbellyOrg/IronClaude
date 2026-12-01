@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-designReport-20261201-000734
+plan_path: ./TASK-WF-designReport-20261201-000734.md
+source_path: ./source.md
+source_origin: .dev/issues/949/worker-design/design-report.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-3/re-review-card.md
+unresolved:
+  - "M-F1 (Blocking, open after the second and last repair): the test-edit lists in Tasks 12, 13 and 15 still miss tests that pin the old claim wording: test_issue_protocol.py:612-621, 667-694, 888, 891-895, 924-925 and 660 (see nested/reflect-3/re-review-card.md, finding N-1). The fix stays inside the two allowed test files."
+  - "SUPERSEDED by TASK-WF-designReport-20261201-003646: do not run /sc:implement on this package."
+supersedes: TASK-WF-designReport-20261130-204955
+remediation_route: surgical
+finding_counts: {"blocking": 7, "label_high": 0, "medium": 7, "note": 2}
+review_verdict: FAIL
+open_blockers: ["M-F1"]
+fix_cycles: 1
+superseded_by: TASK-WF-designReport-20261201-003646

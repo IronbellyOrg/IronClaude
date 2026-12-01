@@ -30,6 +30,12 @@ ISSUE_WORKER_PINS = {
     "src/superclaude/agents/issue-worker-t3.md": "claude-gw-tier2b",
     "src/superclaude/agents/issue-worker-t2.md": "claude-gw-tier2",
     "src/superclaude/agents/issue-worker-t1.md": "claude-gw-tier1b",
+    "src/superclaude/agents/issue-estimator.md": "claude-gw-tier2",
+    # The Bash-free judging agents of /sc:issue --create (issue 963) keep the same
+    # depth-to-model mapping as the workers.
+    "src/superclaude/agents/issue-judge-t3.md": "claude-gw-tier2b",
+    "src/superclaude/agents/issue-judge-t2.md": "claude-gw-tier2",
+    "src/superclaude/agents/issue-judge-t1.md": "claude-gw-tier1b",
 }
 
 # Owner exceptions are separate from issue workers and override generic allowance.
@@ -177,6 +183,45 @@ def test_frontmatter_model_is_an_alias_when_present() -> None:
     assert bad == []
 
 
+# D3 (issue 915): the owner requires one explicit model outcome per agent file.
+def test_every_agent_has_an_explicit_model_outcome() -> None:
+    """Every agent file states one ``model:`` value (owner decision D3, issue #915).
+
+    A file with no line silently inherits the caller's model. An explicit ``inherit``
+    (or an alias, tier id or pin) makes the choice visible, so an eval can tell a
+    deliberate inherit from a forgotten line. ``README.md`` is an index, not an agent.
+    """
+    missing = [
+        _rel(path)
+        for path in sorted((SRC / "agents").glob("*.md"))
+        if path.name != "README.md" and not _frontmatter_model(path)
+    ]
+    assert missing == [], f"agent files with no model line: {missing}"
+
+
+# Issue 916: the plugin agent copies mirror their source's model line.
+def test_plugin_agent_copies_carry_their_sources_model_line() -> None:
+    """Every plugin agent copy states the same ``model:`` value as its source (issue #916).
+
+    The plugin ships these copies on their own, so a copy that drifts from its source
+    would run on another model. ``README.md`` is an index, not an agent.
+    """
+    folder = ROOT / "plugins" / "superclaude" / "agents"
+    copies = [path for path in sorted(folder.glob("*.md")) if path.name != "README.md"]
+    assert copies, f"no plugin agent copies found under {_rel(folder)}"
+    bad = []
+    for path in copies:
+        source = SRC / "agents" / path.name
+        if not source.is_file():
+            bad.append(f"{_rel(path)}: no source file {_rel(source)}")
+        elif _frontmatter_model(path) != _frontmatter_model(source):
+            bad.append(
+                f"{_rel(path)}: model {_frontmatter_model(path)!r}, "
+                f"source says {_frontmatter_model(source)!r}"
+            )
+    assert bad == [], f"plugin agent copies that differ from their source: {bad}"
+
+
 def test_agent_effort_is_one_its_named_model_accepts() -> None:
     """An agent naming a model in REFUSED_EFFORTS sets an effort that model serves."""
     bad = []
@@ -300,13 +345,21 @@ def test_issue_chains_use_the_default_brainstorm_models() -> None:
 
 
 def test_cleanup_audit_docs_match_the_audit_scanner_pin() -> None:
-    """audit-scanner pins sonnet, so the cleanup-audit docs do not say Haiku."""
-    assert _frontmatter_model(SRC / "agents/audit-scanner.md") == "sonnet"
+    """audit-scanner names tier 1b, so the cleanup-audit docs name neither Haiku nor Sonnet.
+
+    The audit agents' model is set in their agent files, so the docs do not repeat it.
+    """
+    assert _frontmatter_model(SRC / "agents/audit-scanner.md") == "claude-gw-tier1b"
     files = [
         *sorted((SRC / "skills/sc-cleanup-audit-protocol").rglob("*.md")),
         SRC / "commands/cleanup-audit.md",
     ]
-    assert [_rel(p) for p in files if "Haiku" in p.read_text(encoding="utf-8")] == []
+    named = [
+        _rel(p)
+        for p in files
+        if any(model in p.read_text(encoding="utf-8") for model in ("Haiku", "Sonnet"))
+    ]
+    assert named == [], f"cleanup-audit docs that name a model: {named}"
 
 
 RETRY_REFS = (

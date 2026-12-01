@@ -1,0 +1,9 @@
+# child
+{"t":"2026-12-01T04:19:18.145Z","type":"api-request","model":null}
+{"t":"2026-12-01T04:19:20.372Z","type":"assistant","model":"muse-wonder-1.0"}
+{"t":"2026-12-01T04:19:20.389Z","type":"assistant","model":"muse-wonder-1.0"}
+# parent assistant turns
+{"t":"2026-12-01T04:19:17.596Z","model":"claude-sonnet-5-5","tool":"Agent"}
+{"t":"2026-12-01T04:19:19.009Z","model":"claude-sonnet-5-5","tool":""}
+{"t":"2026-12-01T04:19:22.519Z","model":"claude-sonnet-5-5","tool":""}
+{"t":"2026-12-01T04:19:22.522Z","model":"claude-sonnet-5-5","tool":""}

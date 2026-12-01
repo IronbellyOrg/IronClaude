@@ -1,0 +1,68 @@
+{
+  "excluded": 229,
+  "extractor_version": "build_dataset-1/records-1",
+  "gap_rule": "min(gap, T)",
+  "idle_thresholds_seconds": [
+    300,
+    900,
+    1800
+  ],
+  "included": 62,
+  "policy_line": "449217e2938f42861f2bdaddd2d27a6ea727891c6227e606f7707f12fa3be780 initial freeze",
+  "policy_sha256": "449217e2938f42861f2bdaddd2d27a6ea727891c6227e606f7707f12fa3be780",
+  "queries": {
+    "IronbellyOrg/IronClaude": {
+      "claim_edits": [
+        "gh api graphql -f query=query { repository(owner: \"IronbellyOrg\", name: \"IronClaude\") { nameWithOwner } node(id: \"<id>\") { ... on IssueComment { databaseId userContentEdits(first: 100) { nodes { createdAt editedAt deletedAt diff } pageInfo { hasNextPage endCursor } } } } }"
+      ],
+      "comments": [
+        "gh api repos/<repo>/issues/<n>/comments --method GET -f per_page=100 -f page=<p>"
+      ],
+      "issues": [
+        "gh api repos/<repo>/issues --method GET -f per_page=100 -f page=<p> -f state=closed"
+      ],
+      "pull_commits": [
+        "gh api repos/<repo>/pulls/<n>/commits --method GET -f per_page=100 -f page=<p>"
+      ],
+      "pull_detail": [
+        "gh api repos/<repo>/pulls/<n> --method GET"
+      ],
+      "pull_files": [
+        "gh api repos/<repo>/pulls/<n>/files --method GET -f per_page=100 -f page=<p>"
+      ],
+      "pulls": [
+        "gh api repos/<repo>/pulls --method GET -f per_page=100 -f page=<p> -f state=closed"
+      ],
+      "timeline": [
+        "gh api repos/<repo>/issues/<n>/timeline --method GET -f per_page=100 -f page=<p>"
+      ]
+    }
+  },
+  "raw_data_captured": "2026-11-30",
+  "registry_sha256": null,
+  "repositories": [
+    {
+      "claimed_acquired_not_listed": 0,
+      "excluded": 143,
+      "included": 55,
+      "repository": "IronbellyOrg/IronClaude",
+      "visibility": "public"
+    },
+    {
+      "claimed_acquired_not_listed": 0,
+      "excluded": 86,
+      "included": 7,
+      "repository": "(non-public repositories, aggregate)",
+      "visibility": "non_public"
+    }
+  ],
+  "schema_version": "1",
+  "snapshot_id": "4af79006e845",
+  "source_hashes": {
+    "issue-summaries/IronbellyOrg/IronClaude": "7df0f3cafc4a3c31072b83fa32c62d4239ac75a068ae4e8ca09a64b2e0e5391c",
+    "raw/IronbellyOrg/IronClaude": "966c00563dff35efe5b03c57b96338dd13195c3b3b6a6b188dff783d58d65ab1",
+    "survey-local.json": "1ae0fc77fb5330db96a391bc43ac61a9154c64662850d712c141f753fff80130",
+    "survey.json": "748f2ce2aff4b8cec3e47e4bf83a19d27bdb92609815f14f8cf08298b68e80a2"
+  },
+  "transcript_interval_sha256": "46db00f5b1d75ceb8deb39e363d21d87ac5ece2198d02221aaf2da78df2848ff"
+}

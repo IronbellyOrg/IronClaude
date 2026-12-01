@@ -1,0 +1,54 @@
+$ uv run --no-project python src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py apply --summary /tmp/impl721/t11/summary.md --run t11-record --validated /tmp/impl721/t11/validated.json --classified /tmp/impl721/t11/classified.json --table src/superclaude/skills/sc-issue-protocol/data/estimate-table.json --constants src/superclaude/skills/sc-issue-protocol/refs/estimate.md --repo IronbellyOrg/IronClaude --root /home/coder/workspaces/worktrees/IronClaude/issue-721 --out /tmp/impl721/t11/run --agent-run-id agent-t11 --modes pragmatic,ponytail --isolation instruction-only
+{"status": "ok", "phase": 1, "class_key": {"issue_type": "Feature", "complexity": "complex"}, "thin": true, "working_time": null, "overhead": null, "step_ratio": null, "projected_hours": null, "allowance_state": {"state": "not set", "form": null, "value": null, "added_hours": null, "cause": null}, "basis": "thin evidence (class Feature, complex, n=16, snapshot 2026-11-30 44e8773); owner values not set: floor, primary_idle_s, clock_end; allowance not set", "check": null, "headline": {"source": "unchanged", "hours": null, "complexity": null}, "level": null}
+exit 0
+--- /tmp/impl721/t11/run/result.json ---
+{
+  "agent_run_id": "agent-t11",
+  "allowance_state": {
+    "added_hours": null,
+    "cause": null,
+    "form": null,
+    "state": "not set",
+    "value": null
+  },
+  "basis": "thin evidence (class Feature, complex, n=16, snapshot 2026-11-30 44e8773); owner values not set: floor, primary_idle_s, clock_end; allowance not set",
+  "check": null,
+  "class_key": {
+    "complexity": "complex",
+    "issue_type": "Feature"
+  },
+  "entries": [
+    "installer-and-cli",
+    "issue-claims"
+  ],
+  "headline": {
+    "complexity": "- Complexity: medium (rubric: `refs/claim.md`)",
+    "effort_estimate": "- Effort estimate: 6 hours",
+    "source": "unchanged",
+    "type": "- Type: feature"
+  },
+  "isolation": "instruction-only",
+  "level": null,
+  "modes": [
+    "pragmatic",
+    "ponytail"
+  ],
+  "overhead": null,
+  "phase": 1,
+  "predicted_paths": [
+    "src/superclaude/cli/estimate/table.py",
+    "src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py",
+    "tests/skills/test_issue_estimate_apply.py"
+  ],
+  "projected_hours": null,
+  "run": "t11-record",
+  "status": "ok",
+  "step_ratio": null,
+  "thin": true,
+  "total": "6",
+  "working_time": null
+}
+--- second run, same inputs: sha256 before/after ---
+232f81917e23fb8fe8eb4ed73fd70c0e0d936f7ee82109f4175d2c0805b84b7f  /tmp/impl721/t11/run/result.json
+232f81917e23fb8fe8eb4ed73fd70c0e0d936f7ee82109f4175d2c0805b84b7f  /tmp/impl721/t11/run/result.json
+result.json

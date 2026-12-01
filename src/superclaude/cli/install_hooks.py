@@ -94,8 +94,14 @@ _FRESHNESS_SCRIPTS = [
     # L2 git pre-push hook source; installed into a worktree's hooks/pre-push
     # by the Orca launcher, never registered in settings.json.
     "launch-level-pre-push.sh",
-    # PostToolUse(Bash) Run-ledger appender; not registered in hooks.json, Coder#545 registers it
+    # PostToolUse(Bash) Run-ledger appender; not registered in hooks.json; a separate change registers it
     "run-ledger-record.sh",
+    # PreToolUse(Read|Grep|Glob|Write) guard of the `issue-estimator` agent. It is
+    # declared in that agent's frontmatter (command ~/.claude/hooks/...), never
+    # registered in settings.json, so it only runs while that agent runs.
+    "estimate-agent-guard.sh",
+    # Stop hook of issue 950: log-only, silent, always exit 0.
+    "worker-stop-guard.sh",
 ]
 _LEGACY_SCRIPTS = ["session-init.sh"]
 

@@ -1,0 +1,21 @@
+uv run python src/superclaude/skills/sc-issue-protocol/scripts/estimate_filter.py --issue <issue.json> --scout <scout.md> --run probe-a2 --claim-folder <tmp>/claim --root <tmp>/root  (body: 10 previously unmasked forms, then 4 keep-lines)
+{"status": "ok", "input": "/tmp/t12probe.Tm6OuW/claim/estimate/probe-a2/input.md", "output": "/tmp/t12probe.Tm6OuW/claim/estimate/probe-a2/output.md", "kept_lines": 4, "masked_lines": 10, "dropped_comments": 0, "pointer": "/tmp/t12probe.Tm6OuW/root/.dev/estimate-active-run.json", "replaced_pointer": null}
+--- input.md issue body section
+## Issue body
+
+[masked line]
+[masked line]
+[masked line]
+[masked line]
+[masked line]
+[masked line]
+[masked line]
+[masked line]
+[masked line]
+[masked line]
+the hours figure is written with no per-piece breakdown
+Explain what the `complexity` field means in the rubric.
+The `effort_estimate` key is read by the launch rule only.
+Working hours of the reviewer are not recorded.
+
+## Comments

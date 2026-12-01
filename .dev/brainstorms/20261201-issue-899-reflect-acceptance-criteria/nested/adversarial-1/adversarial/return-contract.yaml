@@ -1,0 +1,19 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261201-issue-899-reflect-acceptance-criteria/nested/adversarial-1/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/brainstorms/20261201-issue-899-reflect-acceptance-criteria/nested/adversarial-1/adversarial/"
+  status: "success"
+  base_variant: "haiku:backend"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: "INV-014", category: "guard_conditions", assumption: "everything under a criteria heading is a required criterion", severity: "HIGH", resolved_by: "section end rule in merged-output.md 5.2 rule 2 (orchestrator ruling)"}
+    - {id: "INV-029", category: "interaction_effects", assumption: "default chain rows carry the block", severity: "HIGH", resolved_by: "carry rule applied to the final next-steps.md chain (merged-output.md 5.4, 5.5)"}
+    - {id: "INV-031", category: "interaction_effects", assumption: "the citation rule is followed", severity: "HIGH", resolved_by: "schema-min gate line (merged-output.md 5.6)"}
+    - {id: "INV-035", category: "sufficiency_challenge", assumption: "a cited ID means a delivered criterion", severity: "HIGH", resolved_by: "IDs only on Covers lines, deceptive-plan evals, advisory view, follow-up 2 (merged-output.md 5.6, 8, 9)"}
+notes:
+  - "Convergence: 24 of 24 debate points had a majority after Round 2 (23 of 24 after Round 1). C-010 has one dissent (advocate 3 wants the bug-plan carry built now)."
+  - "The four HIGH items of the invariant probe were resolved by orchestrator ruling in refactor-plan.md, not by a further debate round."
+  - "Deviations: advocate statements are kept as files under debate/ instead of inside debate-transcript.md; Round 2 resumed the same advocate agents; the qualitative scoring used two sonnet evaluators and the orchestrator reconciled 3 verdict differences; the quantitative layer saturated (quant-score.txt)."

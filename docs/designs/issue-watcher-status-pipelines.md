@@ -146,7 +146,7 @@ Stated limits:
 
 ### 14.2 Re-arm of a `claimed` entry (B1, B2, B3, F-04)
 
-A person's move to Implement re-arms an issue whose store entry is `claimed` (`record.mark_claimed`, line 654), when that person is an approver (the actor rule below). `record.rearm` removes the entry exactly as `record.reset_entry` (line 706) does: a non-null `consumed_at` moves to `consumed_log`, so `day_cap_count` (line 699) is the same before and after and repeated runs of one issue cannot exceed `DAY_CAP = 6` (`cycle.py:36`). It also records `rearmed[n] = now`. It accepts only state `claimed`; any other state raises `TransitionError`.
+A person's move to Implement re-arms an issue whose store entry is `claimed` (`record.mark_claimed`, line 654), when that person is an approver (the actor rule below). `record.rearm` removes the entry exactly as `record.reset_entry` (line 706) does: a non-null `consumed_at` moves to `consumed_log`, so `day_cap_count` (line 699) is the same before and after and repeated runs of one issue cannot exceed `DAY_CAP = 50` (`cycle.py:36`). It also records `rearmed[n] = now`. It accepts only state `claimed`; any other state raises `TransitionError`.
 
 Reason for `rearmed`: the marker check of `_examine` (`_hit`, `cycle.py:972` and `:1009`; the call at `:992` takes `pending_at`, not the approval time, and is unchanged) asks whether a claim marker is newer than the approval. The first run's claim marker is newer than the approval, so without a floor the re-armed issue would look already claimed (B1). The two approval-time calls use `max(approved_at, rearmed[n])` as their floor: the first run's marker no longer counts and a marker posted after the re-arm does.
 
@@ -213,3 +213,5 @@ The TAMPER pattern of `launch-level-guard.sh` names the `advance` verb beside `c
 The dispatch store `SCHEMA_VERSION` (`record.py:31`) becomes 2 with a migration that adds two empty maps (`seen_status`, `rearmed`). The dry-run file checks the same constant at `record.py:820` and `:856`; it keeps its own version 1 through a separate constant `DRY_RUN_SCHEMA_VERSION`, so an older dry-run file stays valid. The config version at `cycle.py:54` stays 1. The watcher adds one Project read for each `claimed` entry per cycle, at most `MAX_CANDIDATES` (10) reads of the `CALL_CAP` of 35 (`github.py:49`); the existing budget refusal ends an issue with `budget_exhausted`.
 
 Stated limit, **dry run**: a dry run on a store no real cycle has seen shows `implement_source_unknown`, because the store holds no `seen_status` yet. Dry run and real run agree only for the same store state.
+
+> **Amended 2026-12-01 (issue 949):** where this record says the claim launches or starts the agent for `worktree` or `full`, the claim now writes a handoff record and the project's primary coordinator starts the one work agent with `worker-start`; see the amendment in `docs/designs/sc-issue-claim-pipeline-flag.md` section 19. Level `none` is unchanged.

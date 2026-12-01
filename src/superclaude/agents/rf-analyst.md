@@ -25,6 +25,7 @@ tools:
   - TaskUpdate
   - TaskList
   - AskUserQuestion
+model: inherit
 ---
 
 # RF Analyst

@@ -1,0 +1,6 @@
+d79cc5bbbd7c1bf29ee659755c8193497f1a29d4
+A5 r5-1 F5.1 note .dev/estimation/evidence/source-survey.md:26 ac=T9.AC1 y,n,n,n (anchor failed Read-back) the Orca section uses completedAt and never mentions worker_done or the orca orchestration inbox; the task brief names worker_done times, AC1 does not
+A5 r5-2 F6.1 note .dev/estimation/evidence/source-survey.md:26 ac=T9.AC1 n,n,n,n the Orca section reads completedAt and does not use the orca orchestration inbox worker_done messages the brief names; no survey conclusion changes (re-review: the worker_done range sits inside the dispatch range and the messages carry no issue key)
+superseded A1 r1-1 F1.8 minor .dev/estimation/evidence/source-survey.md:31 ac=scope n,n,n,n the survey did not name dispatch.json (STORE_FILE, record.py:281) as the launched and claimed store; fixed in the repair (dispatch.json entries: 0 in all three folders)
+superseded A2 r1-2 F2.8 minor .dev/estimation/evidence/source-survey.md:17 ac=T9.AC1 n,n,n,n each dispatch carries the lastHeartbeatAt key, but 12 of the 53 hold null (41 carry a time)
+superseded A4 r4-2 F4.5 note /tmp/snap_priv.txt:1 ac=scope n,n,n,n world-readable /tmp leftovers of a superseded script (hold issue numbers of the 7 non-public and 55 public records); not written by the current diff

@@ -1,0 +1,1 @@
+first launch at 2026-12-01T04:20:45Z failed: /opt/nvm/.../bin/claude not found (symlink recreated 04:24 by a Claude Code update); relaunched below

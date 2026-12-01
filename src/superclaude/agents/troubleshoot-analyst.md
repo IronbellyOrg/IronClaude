@@ -4,6 +4,7 @@ description: Read-only diagnostic worker for sc:troubleshoot. Applies the assign
 category: quality
 tools: Read, Grep, Glob, mcp__litellm__augment_code-augment_code_search, mcp__auggie__codebase-retrieval, mcp__codegraph__codegraph_search, mcp__codegraph__codegraph_node, mcp__codegraph__codegraph_callers, mcp__codegraph__codegraph_impact
 permissionMode: plan
+model: inherit
 ---
 
 # Troubleshoot Analyst

@@ -1,0 +1,8 @@
+uv run superclaude estimate build-table --snapshot .dev/estimation/dataset/4ee616f7a807 --source-commit 44e87731900b9f092110659e434603a23dafc869 --out /tmp/t7-a.json (twice to /tmp/t7-a.json and /tmp/t7-b.json, then cmp)
+wrote /tmp/t7-a.json: snapshot 2026-11-30, 20 classes
+wrote /tmp/t7-b.json: snapshot 2026-11-30, 20 classes
+cmp: identical
+--- shipped build
+uv run superclaude estimate build-table --snapshot .dev/estimation/dataset/4ee616f7a807 --source-commit 44e87731900b9f092110659e434603a23dafc869
+wrote src/superclaude/skills/sc-issue-protocol/data/estimate-table.json: snapshot 2026-11-30, 20 classes
+cmp shipped vs run: identical

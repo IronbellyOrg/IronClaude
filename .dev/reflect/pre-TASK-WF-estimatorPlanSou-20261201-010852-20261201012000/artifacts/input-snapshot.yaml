@@ -1,0 +1,11 @@
+input_tree_sha256: not computed as one hash in this run; the four file hashes below are the snapshot (taken 2026-12-01T01:25:03Z, unchanged at the end of the run: the plan and source were only read)
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-estimatorPlanSou-20261201-010852/TASK-WF-estimatorPlanSou-20261201-010852.md
+    sha256: 8e4e3cbb97e8a16aa6f234cc8ee2476799924e7364fc56549247364ad90575a0
+  - path: .dev/tasks/to-do/TASK-WF-estimatorPlanSou-20261201-010852/source.md
+    sha256: c86e369b508ba3b2d0ad40548503bbed66801ff62348f10a775d922d1eeb9597
+  - path: .dev/tasks/done/TASK-WF-designSpecR1-20261129-033303/source.md
+    sha256: 168a28bd24dec25a9343104ff6e53f5a5ffc15e8ee03a9d223d1787415ad8d2d
+  - path: .dev/brainstorms/20261128-211731-claim-estimate-evidence/merged-requirements.md
+    sha256: 3463c20212c86a5ad4e3123133c4cd82f8e07d2e5fbd726e795036408daa0ad9
+file_count: 4

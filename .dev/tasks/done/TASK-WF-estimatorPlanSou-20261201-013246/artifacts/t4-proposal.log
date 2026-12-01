@@ -1,0 +1,9 @@
+$ for each SHA-256 listed in .dev/estimation/evidence/proposal.md: sha256sum of the file must equal it; then uv run python -I .dev/estimation/tools/proposal_figures.py check
+MATCH dataset/4ee616f7a807/dataset.jsonl 816b71584fd58c5f742a8d2c7efe9f9ebc2b8ecb5ee4a3ebbd27cccab1e75a10
+MATCH dataset/4ee616f7a807/table.json 682e3743336a7f6ebc18de92ca7dd2b52268d6fa0ee4e1793cf650f59be02312
+MATCH dataset/4ee616f7a807/table-report.md 16a5412ea4b8f283ab9bdb67566ba4d05299f893cb505cf0816bb14bc0edcf6f
+MATCH dataset/4ee616f7a807/manifest.json a7e864a648114d5e5872fe3f5ff3dbbc8bdec1116163a32c19cbe4b1bd4c67a7
+MATCH evidence/findings.md 2aae9182615c0e2b1f5883ad76c03f487fbecb3c0f8efbd5f2dadd7f07ffcb9b
+MATCH evidence/baseline-arm0.md eae369c899fd59557c7831aeaaaa5a67b59349bc78812db302da015bc6235244
+fail=0 listed=6
+machine check: 0 problems

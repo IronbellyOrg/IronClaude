@@ -1,0 +1,9 @@
+mutation: _post forced to agent = False
+_____ test_agent_request_for_a_named_model_outside_the_role_uses_its_tier ______
+tests/unit/test_ccsession_tiers.py:3632: in test_agent_request_for_a_named_model_outside_the_role_uses_its_tier
+    assert _ask(base, "claude-opus-5-5", headers=AGENT)[0] == 200
+E   assert 429 == 200
+=========================== short test summary info ============================
+FAILED tests/unit/test_ccsession_tiers.py::test_agent_request_is_served_from_a_tier_outside_the_role
+FAILED tests/unit/test_ccsession_tiers.py::test_agent_request_for_a_named_model_outside_the_role_uses_its_tier
+================= 2 failed, 1 passed, 227 deselected in 2.13s ==================

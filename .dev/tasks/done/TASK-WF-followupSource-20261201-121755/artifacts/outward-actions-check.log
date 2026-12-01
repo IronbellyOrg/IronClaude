@@ -1,0 +1,12 @@
+# T6 outward-action checks (all read only)
+## 1. no commit
+HEAD=27739540c116f1e1fa70fc000e12eda7d8d819c1
+baseline=27739540c116f1e1fa70fc000e12eda7d8d819c1
+HEAD equals baseline: no commit
+upstream: origin/integration
+rev-list --count @{u}..HEAD: 0
+## 2. no push (git ls-remote --heads origin ironbelly/issue-790-brief; empty means none)
+rc=0
+## 3. no pull request (gh pr list --repo IronbellyOrg/IronClaude --head ironbelly/issue-790-brief --state all --json number)
+[]
+rc=0

@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpecR1-20261129-033303
+plan_path: ./TASK-WF-designSpecR1-20261129-033303.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261128-211731-claim-estimate-evidence/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/revision-review-2.md
+unresolved:
+  - "Owner revision of 29 Nov 2026 (Clay): R2-1 (projected time varies by complexity; decision A-6) and R2-2 (overhead from timestamps: human reply wait, interruptions, downtime; standard allowance as Clay's owner value with an illustration; decisions A-4 and A-5). The text is the last bullet of the plan's Constraints; the spec snapshot ./source.md does not contain it, because the repair tool rebuilds source.md from the old package. The second planning run for P1 to P3 must receive it as additional input."
+  - "Re-review scope: changed lines of the owner revision plus the prior blockers (Q-1, Q-2). Verdict PASS with notes: 0 Blocking, 1 Medium, 2 Notes. The first review of the revision failed with 2 Blocking findings (Q-1 a cited spec section that cannot exist, Q-2 an identity check with no field to compute from); both were repaired once (fix_cycles 1). Cards: ./artifacts/revision-review-1.md and ./artifacts/revision-review-2.md. The full review of the plan family is the reflect run `.dev/reflect/pre-TASK-WF-designSpecR1-20261129-002528-20261129002947/REPORT.md`; the earlier repair cards are in `.dev/tasks/archive/TASK-WF-designSpecR1-20261129-013127/artifacts/` and `.dev/tasks/archive/TASK-WF-designSpecR1-20261129-030501/artifacts/re-review-3.md`."
+  - "Open Medium findings, not blockers, repair when convenient: S-1 (the identity check compares hour values that are rounded field by field, so an exact equality can fail on correct data; fix: check it in whole seconds or state a tolerance), P-1 (the Task 2 router refuses per-record writes outside the pending folders, but Task 11 writes `local/evidence/registry-per-claim-local.md`; fix: allow per-record writes under `local/`), N-4, N-5, and C-001, C-010, C-011, C-012 of the second reflect run. Notes: S-2 (the plan says 'three added decisions of section 10' but section 10 adds two), S-3, M-3, M-4, P-2."
+  - "UNVERIFIED by design: a transcript `type` of user can also be a tool result, so a long wait for a tool is counted as a human wait (message content may not be read, FR-71); overlapping sessions can move reply wait into downtime."
+  - "Phases P1 to P3 are deferred by design (FR-66: nothing under src/ before Clay approves the proposal). A second /sc:workflow run on source.md plans them after approval."
+  - "Open owner decisions O-1 to O-21 and the added decisions A-1 to A-6 stay with Clay; the plan stores none of them."
+supersedes: TASK-WF-designSpecR1-20261129-032432
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 2, "note": 1}
+fix_cycles: 1

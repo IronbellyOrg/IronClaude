@@ -1,0 +1,3 @@
+84b8eb6698886bd09ed7779447986dd96de6e1d8 tree=none
+AC marks: AC1 unmet (F1.1), AC2 met, AC3 met, AC4 met
+F1.1 ac=T5.AC1 at=src/superclaude/skills/sc-issue-protocol/refs/create.md:20 anchor="Spawn `issue-worker-t3` with the job "create lookup", `<R>`, the description's keywords and `<D>`." chk=n,y,n,n family=depth-not-passed fix=add the depth to the Wave 1 spawn inputs, and the depth and its judging budget to the Wave 1b spawn inputs: line 22 tells the worker to run "the depth's number of searches (quick 3, standard 5, deep 8)" and "the depth's" fetch cap, but the spawn lists its inputs without the depth, so the worker cannot pick the budget by following the text as written; the Wave 1b spawn has the same gap for the body budget.

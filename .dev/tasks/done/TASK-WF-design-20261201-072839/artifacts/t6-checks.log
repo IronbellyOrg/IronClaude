@@ -1,0 +1,38 @@
+=== new round tests (expected red) ===
+E   TypeError: render_prompt() got an unexpected keyword argument 'round_no'
+/home/coder/workspaces/worktrees/IronClaude/issue-790/tests/skills/test_launch_prompt_handoff.py:118: TypeError: render_prompt() got an unexpected keyword argument 'round_no'
+E   TypeError: render_prompt() got an unexpected keyword argument 'round_no'
+/home/coder/workspaces/worktrees/IronClaude/issue-790/tests/skills/test_launch_prompt_handoff.py:118: TypeError: render_prompt() got an unexpected keyword argument 'round_no'
+E   TypeError: render_prompt() got an unexpected keyword argument 'round_no'
+/home/coder/workspaces/worktrees/IronClaude/issue-790/tests/skills/test_launch_prompt_handoff.py:118: TypeError: render_prompt() got an unexpected keyword argument 'round_no'
+E   TypeError: render_prompt() got an unexpected keyword argument 'round_no'
+/home/coder/workspaces/worktrees/IronClaude/issue-790/tests/skills/test_launch_prompt_handoff.py:269: TypeError: render_prompt() got an unexpected keyword argument 'round_no'
+E   TypeError: render_prompt() got an unexpected keyword argument 'round_no'
+/home/coder/workspaces/worktrees/IronClaude/issue-790/tests/skills/test_launch_prompt_handoff.py:118: TypeError: render_prompt() got an unexpected keyword argument 'round_no'
+E   TypeError: render_prompt() got an unexpected keyword argument 'round_no'
+/home/coder/workspaces/worktrees/IronClaude/issue-790/tests/skills/test_launch_prompt_handoff.py:118: TypeError: render_prompt() got an unexpected keyword argument 'round_no'
+E   TypeError: render_prompt() got an unexpected keyword argument 'round_no'
+/home/coder/workspaces/worktrees/IronClaude/issue-790/tests/skills/test_launch_prompt_handoff.py:118: TypeError: render_prompt() got an unexpected keyword argument 'round_no'
+E   TypeError: render_prompt() got an unexpected keyword argument 'round_no'
+/home/coder/workspaces/worktrees/IronClaude/issue-790/tests/skills/test_launch_prompt_handoff.py:118: TypeError: render_prompt() got an unexpected keyword argument 'round_no'
+E   TypeError: render_prompt() got an unexpected keyword argument 'round_no'
+/home/coder/workspaces/worktrees/IronClaude/issue-790/tests/skills/test_launch_prompt_handoff.py:118: TypeError: render_prompt() got an unexpected keyword argument 'round_no'
+E   assert 'round' in {'common': '\nYou were started by `/sc:issue --claim <N>` in this worktree. Read `.dev/issues/<N>/issue-summary.md` an... `/sc:pr-submit --monitor 3 --head <branch> --title "..." --body "..."` through the Ski
+/home/coder/workspaces/worktrees/IronClaude/issue-790/tests/skills/test_launch_prompt_handoff.py:378: assert 'round' in {'common': '\nYou were started by `/sc:issue --claim <N>` in this worktree. Read `.dev/issues/<N>/issue-summar
+E   AssertionError: usage: orca_worktree.py [-h] {preflight,worktree,prompt,launch,pending} ...
+/home/coder/workspaces/worktrees/IronClaude/issue-790/tests/skills/test_issue_orca_worktree.py:161: AssertionError: usage: orca_worktree.py [-h] {preflight,worktree,prompt,launch,pending} ...
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_block_order_is_pinned
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_handback_round_one_has_no_round_block
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_handback_round_two_carries_round_prs_path_and_override
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_handback_bad_round_inputs_are_refused
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_handback_prior_prs_keep_the_given_order
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_handback_prompt_has_only_template_characters
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_handback_prompt_has_no_pr_tokens_outside_submit
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_step_one_is_unchanged_and_the_override_is_round_only[None]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_step_one_is_unchanged_and_the_override_is_round_only[plan]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_round_slots_occur_only_in_the_round_block
+FAILED tests/skills/test_issue_orca_worktree.py::test_c9_handback_round_two_renders_past_a_kept_prompt
+====================== 11 failed, 262 deselected in 1.38s ======================
+=== earlier tests that must still pass ===
+====================== 42 passed, 10 deselected in 1.13s =======================
+====================== 1 passed, 220 deselected in 0.62s =======================

@@ -1,0 +1,9 @@
+$ git diff --cached --name-only | grep -E "^\.claude/" (expect none)
+rc=1
+$ git diff --cached --name-only -- src/superclaude/agents plugins/superclaude/agents | wc -l (expect 33)
+33
+$ git diff --cached --numstat -- src/superclaude/agents plugins/superclaude/agents (each 1 0)
+     33 1 0
+$ git diff --cached --name-only | grep -vE "^(src/superclaude/agents/|plugins/superclaude/agents/|\.dev/)"
+docs/reference/model-aliases.md
+tests/skills/test_model_alias_policy.py

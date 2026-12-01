@@ -1,0 +1,63 @@
+$ make sync-dev
+✅ Sync complete.
+   Skills:    28 directories
+   Agents:    49 files
+   Commands:  36 files
+   Hooks:     18 files
+   Templates: 52 files
+rc=0
+$ make verify-sync
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+rc=0
+$ make lint
+  Errors:   0
+  Warnings: 4
+  ✅ PASS — architecture policy compliant (4 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+rc=0
+$ grep -rn 'src/superclaude' src/superclaude/commands src/superclaude/skills src/superclaude/agents src/superclaude/core src/superclaude/hooks   (hits now / hits in the committed tree / hit lines not in the committed tree)
+now=105 head=105
+new hit lines:
+end of new hit lines
+$ uv run ruff format --check tests/skills/test_launch_prompt_handoff.py tests/skills/test_issue_orca_worktree.py tests/skills/test_worker_contract.py tests/skills/test_issue_protocol.py src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+5 files already formatted
+rc=0
+$ git status --short -- src tests
+ M src/superclaude/core/WORKER-CONTRACT.md
+ M src/superclaude/skills/sc-issue-protocol/SKILL.md
+ M src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+ M src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md
+ M tests/skills/test_issue_orca_worktree.py
+ M tests/skills/test_issue_protocol.py
+ M tests/skills/test_worker_contract.py
+?? tests/skills/test_launch_prompt_handoff.py
+$ git status --short (paths under .claude/ that are staged or tracked-modified)
+none
+$ uv run pytest -q -rA -p no:cacheprovider tests/skills/test_issue_protocol.py
+============================= 216 passed in 1.68s ==============================
+rc=0
+$ uv run pytest -q -rA -p no:cacheprovider tests/skills/test_issue_orca_worktree.py
+============================= 221 passed in 55.61s =============================
+rc=0
+$ uv run pytest -q -rA -p no:cacheprovider tests/skills/test_worker_contract.py
+============================= 819 passed in 1.96s ==============================
+rc=0
+$ uv run pytest -q -rA -p no:cacheprovider tests/issue_pipeline/test_brief.py
+============================== 75 passed in 1.48s ==============================
+rc=0
+$ uv run pytest -q -rA -p no:cacheprovider tests/skills/test_closeout_protocol.py
+======================= 244 passed in 136.58s (0:02:16) ========================
+rc=0
+$ uv run pytest -q -rA -p no:cacheprovider tests/skills/test_launch_prompt_handoff.py
+============================== 52 passed in 3.12s ==============================
+rc=0
+baseline passed ids: 1574; passed ids now: 1627
+baseline ids that no longer pass (missing, failed or skipped):
+end of list

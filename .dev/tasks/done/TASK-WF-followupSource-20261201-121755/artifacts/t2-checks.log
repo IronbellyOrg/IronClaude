@@ -1,0 +1,21 @@
+$ uv run pytest -q -p no:cacheprovider tests/issue_pipeline tests/hooks/test_launch_level_guard_worker.py
+........................................................................ [ 93%]
+.................................................                        [100%]
+
+============================= 758 passed in 14.95s =============================
+$ uv run pytest -q -p no:cacheprovider tests/issue_pipeline/test_brief.py -k 'marker or refuses_a_route or no_marker or handoff or issue_line or gate_line or sequence'
+tests/issue_pipeline/test_brief.py ....................................  [100%]
+
+====================== 36 passed, 106 deselected in 0.41s ======================
+$ ruff
+All checks passed!
+14 files already formatted
+levels carrying the handoff lines (Issue line count / Regression gate count):
+worktree 0 0
+full 0 0
+full-submit 1 1
+none research None 0 0
+none spec design 0 0
+none spec brainstorm 0 0
+none plan None 0 0
+none debug None 0 0

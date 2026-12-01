@@ -1,0 +1,14 @@
+changed files (git diff --name-only HEAD), first the docs and non-.dev lines, then counts:
+docs/reference/README.md
+docs/reference/complexity-evaluator-evaluation.md
+docs/reference/complexity-framework.md
+docs/reference/complexity-rescore-evidence.md
+.dev/issues/923 files: 18
+.dev/tasks files: 58
+listed under scripts/ tests/ src/ .claude/: 0
+listed outside the allowed set: 0
+full suite summary line: 1141:= 3 failed, 28476 passed, 83 skipped, 2 xfailed, 9 warnings in 1665.80s (0:27:45) =
+failed ids:
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified

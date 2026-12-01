@@ -1,0 +1,13 @@
+{"wave":0,"step":"0.1","timestamp":"2026-12-01T05:23:51Z","outcome":"ok","evidence_ref":"../../source.md","note":"mode pre (explicit --mode pre); defaults for every other flag"}
+{"wave":0,"step":"0.2","timestamp":"2026-12-01T05:23:51Z","outcome":"ok","evidence_ref":"../../TASK-WF-buildSpec-20261201-051709.md"}
+{"wave":0,"step":"0.3","timestamp":"2026-12-01T05:23:51Z","outcome":"ok","evidence_ref":"/home/coder/.claude/skills/sc-adversarial-protocol/SKILL.md"}
+{"wave":0,"step":"0.4","timestamp":"2026-12-01T05:23:51Z","outcome":"ok","evidence_ref":"artifacts/input-snapshot.yaml","note":"Output root pinned to <pkg>/artifacts/reflect-pre; it does not contain any input file."}
+{"wave":0,"step":"0.5","timestamp":"2026-12-01T05:24:53Z","outcome":"ok","evidence_ref":null,"aliases":["claude-gw-tier1a[1m]","claude-gw-tier1b[1m]","claude-gw-tier2[1m]"],"note":"three distinct env aliases: opus, sonnet, haiku classes"}
+{"wave":0,"step":"0.6","timestamp":"2026-12-01T05:24:53Z","outcome":"warn","evidence_ref":null,"note":"Picker tier IDs do not prove backend vendor diversity; vendor heterogeneity unresolved (warn-only)."}
+{"wave":0,"step":"0.7","timestamp":"2026-12-01T05:24:53Z","outcome":"skip","evidence_ref":null,"note":"No local reflect memory store for this plan."}
+{"wave":0,"step":"0.8","timestamp":"2026-12-01T05:24:53Z","outcome":"ok","evidence_ref":"audit.log"}
+{"wave":1,"step":"1A","timestamp":"2026-12-01T05:24:53Z","outcome":"ok","evidence_ref":"../codegraph-grounding.md","note":"Reused the workflow grounding record (index fresh, 70 pending references). Changed files are Markdown plus one new Python script; Grep/Read floor used."}
+{"wave":1,"step":"1B","timestamp":"2026-12-01T05:24:53Z","outcome":"ok","evidence_ref":"coverage.json","note":"parsed 5 (all incidental example tokens), inferred 35, matched 31, coverage_degraded parsed-sparse, density 0.1143"}
+{"wave":2,"step":"2","timestamp":"2026-12-01T05:25:04Z","outcome":"ok","evidence_ref":"artifacts/tier_decision.yaml","note":"Tier 2, rule 4 + parsed-sparse prefilter; Tier 1 card skipped (prefilter forbids Tier-1 stop)"}
+{"wave":3,"step":"3B","timestamp":"2026-12-01T05:30:36Z","outcome":"ok","evidence_ref":"reviewer-briefs/","note":"3 reviewers (opus, sonnet, haiku aliases) in parallel"}
+{"wave":5,"step":"5","timestamp":"2026-12-01T05:30:36Z","outcome":"warn","evidence_ref":"REPORT.md","note":"reduced run: no calibration, adversarial merge or evidence-validator agent; orchestrator verified the 3 blocking findings by hand"}

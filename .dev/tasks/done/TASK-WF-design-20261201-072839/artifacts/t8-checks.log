@@ -1,0 +1,17 @@
+=== ruff ===
+1 file left unchanged
+All checks passed!
+=== no-round renders equal to the before render ===
+24 renders equal to t8-before-render.txt: True
+=== files ===
+tests/skills/test_issue_protocol.py: ============================= 216 passed in 0.68s ==============================
+tests/skills/test_issue_orca_worktree.py: ======================== 1 failed, 220 passed in 54.51s ========================
+FAILED tests/skills/test_issue_orca_worktree.py::test_c9_handback_round_two_renders_past_a_kept_prompt
+tests/skills/test_worker_contract.py: ============================= 819 passed in 1.66s ==============================
+tests/issue_pipeline/test_brief.py: ============================== 75 passed in 1.06s ==============================
+tests/skills/test_launch_prompt_handoff.py: ========================= 1 failed, 51 passed in 1.82s =========================
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_handback_bad_round_inputs_are_refused
+=== T10 failure point ===
+tests/skills/test_launch_prompt_handoff.py F                             [100%]
+tests/skills/test_launch_prompt_handoff.py:316: in test_c9_handback_bad_round_inputs_are_refused
+E   SystemExit: 2

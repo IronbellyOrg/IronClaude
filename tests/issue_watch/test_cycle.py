@@ -3150,13 +3150,13 @@ _DAY = timedelta(hours=24)
 @pytest.mark.parametrize(
     "times",
     [
-        [CYCLE_NOW - _HOUR] * 6,
-        [CYCLE_NOW - _HOUR] * 5 + [CYCLE_NOW - _DAY + timedelta(seconds=1)],
-        [CYCLE_NOW] * 6,
+        [CYCLE_NOW - _HOUR] * 50,
+        [CYCLE_NOW - _HOUR] * 49 + [CYCLE_NOW - _DAY + timedelta(seconds=1)],
+        [CYCLE_NOW] * 50,
     ],
-    ids=["six_in_the_last_day", "oldest_one_second_inside_the_window", "six_now"],
+    ids=["fifty_in_the_last_day", "oldest_one_second_inside_the_window", "fifty_now"],
 )
-def test_six_launches_in_the_rolling_day_skip_day_cap__fr024(
+def test_fifty_launches_in_the_rolling_day_skip_day_cap__fr024(
     tmp_path, tmp_state, gh_world, times
 ):
     world = gh_world()
@@ -3173,14 +3173,25 @@ def test_six_launches_in_the_rolling_day_skip_day_cap__fr024(
     assert _the_cycle_line(lines)["gh_calls"] == 2
 
 
+def test_forty_nine_launches_in_the_rolling_day_still_allow_one_more__fr024(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9)
+    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 49)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert (res.exit_code, res.launched_issue) == (0, 9)  # 49 inside the window
+    assert len(deps.launcher.calls) == 1
+
+
 def test_the_day_cap_window_is_half_open_at_24_hours__fr024(
     tmp_path, tmp_state, gh_world
 ):
     world = gh_world()
     world.issue(9)
-    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 5 + [CYCLE_NOW - _DAY])
+    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 49 + [CYCLE_NOW - _DAY])
     res, deps = _run(tmp_path, tmp_state, world)
-    assert (res.exit_code, res.launched_issue) == (0, 9)  # 5 inside the window
+    assert (res.exit_code, res.launched_issue) == (0, 9)  # 49 inside the window
     assert len(deps.launcher.calls) == 1
 
 
@@ -3189,7 +3200,7 @@ def test_the_consumed_log_counts_toward_the_day_cap__fr024(
 ):
     world = gh_world()
     world.issue(9)
-    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 5)
+    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 49)
     _seed_doc(tmp_state, consumed_log=(CYCLE_NOW - 2 * _HOUR,))
     res, deps = _run(tmp_path, tmp_state, world)
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "day_cap")]
@@ -4392,32 +4403,35 @@ def test_a_dry_run_shadow_rotates_and_simulates_the_day_cap__fr019_fr024(
     tmp_path, tmp_state, gh_world
 ):
     world = gh_world()
-    world.issues_from(range(1, 8))
+    world.issues_from(range(1, 52))
     store_file = tmp_state.state_dir / "dispatch.json"
     before = store_file.read_bytes()
     t0 = CYCLE_NOW
     would = []
-    for _ in range(7):
+    for _ in range(51):
         res, deps = _run(tmp_path, tmp_state, world, dry_run=True)
         would.append(res.would_launch)
         assert deps.launcher.calls == []
         world.clock.advance(60)
-    assert would == [1, 2, 3, 4, 5, 6, None]  # the 7th is the day cap
+    assert would == [*range(1, 51), None]  # the 51st is the day cap
     assert store_file.read_bytes() == before
     lines = _lines_of(tmp_state, res)
-    assert _decisions(lines) == [(n, "day_cap") for n in (7, 1, 2, 3, 4, 5, 6)]
+    # The 10-candidate budget: the capped cycle examines the issue not yet considered
+    # (51), then the least recently considered ones (1 to 9), all skipped on the cap.
+    assert _decisions(lines) == [(n, "day_cap") for n in (51, *range(1, 10))]
     shadow = json.loads((tmp_state.state_dir / "dry-run.json").read_text("utf-8"))
     assert shadow["shadow_launches"] == [
-        format_utc(t0 + timedelta(seconds=60 * k)) for k in range(6)
+        format_utc(t0 + timedelta(seconds=60 * k)) for k in range(50)
     ]
 
     # The oldest shadow launch leaves the half-open window at exactly 24 hours.
-    world.clock.advance(24 * 3600 - 7 * 60 - 1)
+    world.clock.advance(24 * 3600 - 51 * 60 - 1)
     capped, _ = _run(tmp_path, tmp_state, world, dry_run=True)
     assert capped.would_launch is None
     world.clock.advance(1)
     freed, _ = _run(tmp_path, tmp_state, world, dry_run=True)
-    assert freed.would_launch == 1
+    # The capped cycle above examined 10 to 19, so the next cycle starts at 20.
+    assert freed.would_launch == 20
     assert _lines_of(tmp_state, freed)
 
 
@@ -4515,7 +4529,7 @@ def test_a_failed_entry_is_retried_after_the_backoff_and_the_third_failure_aband
 # ``check_line_kinds`` (DF-41) via ``_lines_of``.
 # ==============================================================================
 
-_HALF_HOUR = 30 * 60
+_QUARTER_HOUR = 15 * 60
 
 
 def _numbered_launches(call_number: int) -> cycle.launch.LaunchOutcome:
@@ -4623,10 +4637,10 @@ def test_fifty_cycles(tmp_path, tmp_state, gh_world):
     assert sorted(n for n, e in entries.items() if e.launches == 1) == sorted(numbers)
     # The world really exercised the paths that could launch twice.
     assert {"launched", "unknown", "abandoned", "claimed"} <= seen_states
-    # FR-024: no rolling 24 h window holds more than 6 launches.
+    # FR-024: no rolling 24 h window holds more than 50 launches.
     for start in launch_times:
         inside = [t for t in launch_times if start <= t < start + timedelta(hours=24)]
-        assert len(inside) <= 6
+        assert len(inside) <= 50
     assert world.clock.now() - CYCLE_NOW > timedelta(hours=24)
 
 
@@ -4635,13 +4649,13 @@ def test_fifty_cycles(tmp_path, tmp_state, gh_world):
 # ==============================================================================
 
 
-@pytest.mark.parametrize("count", [1, 2, 6, 7, 50, 99])
+@pytest.mark.parametrize("count", [1, 2, 49, 50, 51, 99])
 def test_acceptance_property(tmp_path, tmp_state, gh_world, count):
-    """AC-10, FR-016, FR-024: one launch per cycle and six per rolling day."""
+    """AC-10, FR-016, FR-024: one launch per cycle and fifty per rolling day."""
     world = gh_world()
     world.issues_from(range(1, count + 1))
     launcher = FakeLauncher(_numbered_launches)
-    capped = min(count, 6)
+    capped = min(count, 50)
 
     def one_cycle():
         before = len(launcher.calls)
@@ -4655,12 +4669,13 @@ def test_acceptance_property(tmp_path, tmp_state, gh_world, count):
                 launcher.calls[-1][2]
                 == f"/sc:issue --claim {res.launched_issue} --pipeline none --stage research"
             )
-        world.clock.advance(_HALF_HOUR)
+        world.clock.advance(_QUARTER_HOUR)
         return res, lines
 
-    # 48 cycles, one every 30 minutes: the first launch is 23.5 h old at the end.
+    # 96 cycles, one every 15 minutes: more than 50 launch opportunities fit in the
+    # day, and the first launch is 23.75 h old at the end.
     day_capped: set[int] = set()
-    for k in range(48):
+    for k in range(96):
         res, lines = one_cycle()
         assert res.launched_issue == (k + 1 if k < capped else None)
         day_capped |= {n for n, why in _decisions(lines) if why == "day_cap"}
@@ -4670,14 +4685,15 @@ def test_acceptance_property(tmp_path, tmp_state, gh_world, count):
     assert day_capped == set(range(capped + 1, count + 1))
 
     # Exactly 24 h after the first launch the oldest leaves the window, and each
-    # later cycle frees one more slot: one more issue launches per cycle. The cap
-    # is 6 per rolling 24 h, so the second day launches min(N - 6, 6) of the rest
-    # and the others wait (for N > 12 the rest needs further days).
-    second_day = min(count - capped, 6)
-    for k in range(48):
-        res, _ = one_cycle()
-        assert (res.launched_issue is not None) == (k < second_day)
-        assert len(launcher.calls) == capped + min(k + 1, second_day)
+    # later cycle frees one more slot. The cap is 50 per rolling 24 h, so the second
+    # day launches min(N - 50, 50) of the rest and the others wait (for N > 100 the
+    # rest needs further days). A cycle examines at most 10 candidates, least
+    # recently considered first, and the 50 already dispatched ones take part in that
+    # rotation, so a freed slot may be used a few cycles late: assert the day's total,
+    # not the cycle of each launch.
+    second_day = min(count - capped, 50)
+    for _ in range(96):
+        one_cycle()
     numbers = _prompt_numbers(launcher)
     assert len(numbers) == capped + second_day
     assert len(set(numbers)) == len(numbers)  # each issue at most once
@@ -4686,7 +4702,7 @@ def test_acceptance_property(tmp_path, tmp_state, gh_world, count):
     entries = tmp_state.load().entries
     assert sorted(entries) == sorted(numbers)
     assert {e.launches for e in entries.values()} == {1}
-    if count <= 12:
+    if count <= 100:
         assert sorted(numbers) == list(range(1, count + 1))  # all N launched
 
 
@@ -5548,13 +5564,13 @@ def test_the_rearm_leaves_the_day_cap_count_unchanged__b3(
 ):
     world = _world(gh_world)
     _claimed_run(tmp_state)
-    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 4)
-    assert record.day_cap_count(tmp_state.load(), CYCLE_NOW) == 5
+    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 48)
+    assert record.day_cap_count(tmp_state.load(), CYCLE_NOW) == 49
     res, _ = _run(tmp_path, tmp_state, world)
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
     doc = tmp_state.load()
     assert _PENDING_AT in doc.consumed_log  # the first run still counts, once
-    assert record.day_cap_count(doc, CYCLE_NOW) == 6  # 5 before plus the new launch
+    assert record.day_cap_count(doc, CYCLE_NOW) == 50  # 49 before plus the new launch
 
 
 def test_a_full_day_cap_ends_day_cap_and_the_rearm_is_undone__b3(
@@ -5562,14 +5578,14 @@ def test_a_full_day_cap_ends_day_cap_and_the_rearm_is_undone__b3(
 ):
     world = _world(gh_world)
     seeded = _claimed_run(tmp_state)
-    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 5)
+    _day_cap_entries(tmp_state, [CYCLE_NOW - _HOUR] * 49)
     before = tmp_state.load()
-    assert record.day_cap_count(before, CYCLE_NOW) == 6
+    assert record.day_cap_count(before, CYCLE_NOW) == 50
     res, deps = _run(tmp_path, tmp_state, world)
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "day_cap")]
     assert deps.launcher.calls == []
     after = _untouched(tmp_state, seeded, before)
-    assert record.day_cap_count(after, CYCLE_NOW) == 6
+    assert record.day_cap_count(after, CYCLE_NOW) == 50
 
 
 # -- the source check ---------------------------------------------------------
@@ -6099,3 +6115,434 @@ def test_a_dry_run_on_a_store_no_real_cycle_has_seen_shows_the_unknown_source__a
     assert res.would_launch is None
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "implement_source_unknown")]
     assert deps.launcher.calls == []
+
+
+# -- classify_cycle and cycle_streak (issue 816, W8) ---------------------------------
+# The expected values below are literals worked out from design 6.1 and 6.2 and the
+# edge-case matrix E1 to E28 of the requirements; none is computed by the code under
+# test and none is read from ``audit.REASON_TABLE``.
+
+_STREAK_FILES = ("audit.jsonl",)
+_DEFAULT_REASON = {
+    0: "cycle_complete",
+    1: "cycle_crashed",
+    2: "config_invalid",
+    3: "gh_timeout",
+    4: "truncated",
+    5: "rate_limited",
+    6: "state_dir_unwritable",
+    7: "spawn_error",
+    75: "lock_held",
+    99: "gh_timeout",
+}
+
+
+def _cyc(code, reason=None, *, dry_run=False) -> dict:
+    """A minimal ``cycle`` line: only the keys the reducer reads."""
+    return {
+        "kind": "cycle",
+        "exit": code,
+        "reason": _DEFAULT_REASON[code] if reason is None else reason,
+        "dry_run": dry_run,
+    }
+
+
+def _streak(lines, **facts) -> dict:
+    facts.setdefault("files_read", _STREAK_FILES)
+    return cycle.cycle_streak(lines, **facts).as_json()
+
+
+@pytest.mark.parametrize(
+    ("reason", "code", "expected"),
+    [
+        ("config_invalid", 2, "neutral"),
+        ("approvers_invalid", 2, "neutral"),
+        ("platform_unsupported", 2, "neutral"),
+        ("worktree_invalid", 2, "neutral"),
+        ("origin_mismatch", 2, "neutral"),
+        ("orca_not_found", 2, "neutral"),
+        ("account_id_mismatch", 2, "neutral"),
+        ("store_invalid", 6, "bad"),
+        ("store_missing", 6, "bad"),
+        ("lock_missing", 6, "bad"),
+        ("lock_invalid", 6, "bad"),
+        ("state_dir_unwritable", 6, "bad"),
+        ("login_invalid", 3, "bad"),
+        ("gh_auth_failed", 3, "bad"),
+        ("gh_timeout", 3, "bad"),
+        ("gh_non_json", 3, "bad"),
+        ("project_read_failed", 3, "bad"),
+        ("truncated", 4, "bad"),
+        ("discovery_duplicate", 4, "bad"),
+        ("rate_limited", 5, "bad"),
+        ("rate_limit_clamped", 5, "bad"),
+        ("prompt_invalid", 7, "bad"),
+        ("revalidation_transient", 7, "bad"),
+        ("spawn_error", 7, "bad"),
+        ("launch_unknown", 7, "bad"),
+        ("lock_held", 75, "neutral"),
+        ("cycle_crashed", 1, "neutral"),
+        ("cycle_complete", 0, "good"),
+        ("disabled", 0, "neutral"),
+        ("disabled_mid_cycle", 0, "neutral"),
+        ("not_enabled", 0, "neutral"),
+        ("not_a_known_reason", 0, "neutral"),
+    ],
+)
+def test_classify_cycle_covers_every_exit_and_exit_0_reason(reason, code, expected):
+    assert cycle.classify_cycle(_cyc(code, reason)) == expected
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        (_cyc(3, dry_run=True), "neutral"),  # a dry run neither raises nor clears
+        (_cyc(0, dry_run=True), "neutral"),
+        (_cyc(99), "neutral"),  # outside the table: neither good nor bad
+        (_cyc(True), None),  # a bool is not an exit code (E18)
+        (_cyc(3, dry_run="false"), None),  # a string is not a bool (E20)
+        (_cyc(3, dry_run=None), None),
+        (_cyc("3", "gh_timeout"), None),
+        ({"kind": "cycle", "reason": "gh_timeout", "dry_run": False}, None),
+    ],
+)
+def test_classify_cycle_dry_runs_and_malformed_lines(line, expected):
+    assert cycle.classify_cycle(line) == expected
+
+
+def test_alert_exits_and_the_exit_values_of_the_reason_table_are_pinned():
+    assert cycle.ALERT_EXITS == frozenset({3, 4, 5, 6, 7})
+    assert cycle.ALERT_EXITS <= frozenset(range(1, 8))
+    assert cycle.STREAK_THRESHOLD == 3
+    exits = {exit_code for _kind, exit_code in audit.REASON_TABLE.values()}
+    # A new reason with a new exit value fails here until it is classified.
+    assert exits <= {0, 1, 2, 3, 4, 5, 6, 7, 75}
+
+
+def _streak_expect(count, evidence, *, alert=False, reason=None, skipped=0, unknown=0):
+    return {
+        "count": count,
+        "alert": alert,
+        "last_bad_reason": reason,
+        "window_complete": evidence == "complete",
+        "skipped_lines": skipped,
+        "unknown_exits": unknown,
+        "evidence": evidence,
+    }
+
+
+_NOT_ENABLED = _cyc(0, "not_enabled")
+_FUTURE_KIND = {"kind": "note", "reason": "re-approved", "dry_run": False}
+
+
+@pytest.mark.parametrize(
+    ("lines", "facts", "expected"),
+    [
+        pytest.param(
+            [], {"files_read": ()}, _streak_expect(0, "missing"), id="E1-empty"
+        ),
+        pytest.param([_cyc(0)], {}, _streak_expect(0, "complete"), id="E2-one-good"),
+        pytest.param(
+            [_cyc(5)],
+            {},
+            _streak_expect(1, "short", reason="rate_limited"),
+            id="E3-one-bad",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(4), _cyc(0)],
+            {},
+            _streak_expect(0, "complete"),
+            id="E4-cleared",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(4), _cyc(5)],
+            {},
+            _streak_expect(3, "complete", alert=True, reason="rate_limited"),
+            id="E5-alert",
+        ),
+        pytest.param(
+            [_cyc(3), _FUTURE_KIND, _cyc(4), _FUTURE_KIND, _cyc(5)],
+            {},
+            _streak_expect(3, "complete", alert=True, reason="rate_limited"),
+            id="E8-other-kinds-ignored",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(75), _cyc(4), _cyc(75), _cyc(5)],
+            {},
+            _streak_expect(3, "complete", alert=True, reason="rate_limited"),
+            id="E9-75-neutral",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(1), _cyc(4), _cyc(2), _cyc(5)],
+            {},
+            _streak_expect(3, "complete", alert=True, reason="rate_limited"),
+            id="E10-1-and-2-neutral",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(3), _cyc(0)],
+            {},
+            _streak_expect(0, "complete"),
+            id="E11-good",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(3), _cyc(3), _cyc(0), _cyc(4), _cyc(5)],
+            {},
+            _streak_expect(2, "complete", reason="rate_limited"),
+            id="E12-cleared-then-two",
+        ),
+        pytest.param(
+            [_cyc(5), _cyc(4), _cyc(3)],
+            {"files_read": ("audit.jsonl.1", "audit.jsonl")},
+            _streak_expect(3, "complete", alert=True, reason="gh_timeout"),
+            id="E13-across-the-file-boundary",
+        ),
+        pytest.param(
+            [_cyc(4), _cyc(3)],
+            {},
+            _streak_expect(2, "short", reason="gh_timeout"),
+            id="E14-two-bad-and-nothing-older",
+        ),
+        pytest.param(
+            [_cyc(3, dry_run=True)] * 3,
+            {},
+            _streak_expect(0, "short"),
+            id="E16-dry-run-bad-excluded",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(4), _cyc(0, dry_run=True)],
+            {},
+            _streak_expect(2, "short", reason="truncated"),
+            id="E17-dry-run-cannot-clear",
+        ),
+        pytest.param(
+            [_cyc(True)],
+            {},
+            _streak_expect(0, "short", skipped=1),
+            id="E18-bool-exit",
+        ),
+        pytest.param(
+            [_cyc(99)],
+            {},
+            _streak_expect(0, "short", unknown=1),
+            id="E19-unknown-exit",
+        ),
+        pytest.param(
+            [_cyc(3, dry_run="false")],
+            {},
+            _streak_expect(0, "short", skipped=1),
+            id="E20-string-dry-run",
+        ),
+        pytest.param(
+            [_cyc(6)],
+            {},
+            _streak_expect(1, "short", reason="state_dir_unwritable"),
+            id="E26-exit-6-counts",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(4), _cyc(5), _NOT_ENABLED],
+            {},
+            _streak_expect(3, "complete", alert=True, reason="rate_limited"),
+            id="E27-planned-stop-cannot-clear",
+        ),
+        pytest.param(
+            [_cyc(4), _cyc(5), _cyc(3), _cyc(75), _cyc(75)],
+            {"files_read": ("audit.jsonl.1", "audit.jsonl")},
+            _streak_expect(3, "complete", alert=True, reason="gh_timeout"),
+            id="E28-neutral-exits-do-not-decide",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(4), _cyc(5), _cyc(0)],
+            {},
+            _streak_expect(0, "complete"),
+            id="three-bad-then-one-good-clears",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(4)],
+            {"exhausted": True},
+            _streak_expect(2, "limited", reason="truncated"),
+            id="two-bad-with-a-cut-window-is-limited",
+        ),
+        pytest.param(
+            [_cyc(3, "not_in_the_table")],
+            {},
+            _streak_expect(1, "short", reason="unknown_reason"),
+            id="bad-line-with-an-unknown-reason",
+        ),
+        pytest.param(
+            [_cyc(3, ["unhashable"])],
+            {},
+            _streak_expect(1, "short", reason="unknown_reason"),
+            id="bad-line-with-a-non-string-reason",
+        ),
+        pytest.param(
+            [_cyc(0)],
+            {"skipped": 4, "files_read": ()},
+            _streak_expect(0, "complete", skipped=4),
+            id="reader-skips-are-carried",
+        ),
+    ],
+)
+def test_cycle_streak_table(lines, facts, expected):
+    assert _streak(lines, **facts) == expected
+
+
+def test_a_decided_window_wins_over_a_read_error():
+    streak = _streak([_cyc(3), _cyc(4), _cyc(5)], read_error="audit_unreadable")
+    assert streak["evidence"] == "complete"
+    assert streak["alert"] is True
+    assert streak["read_error"] == "audit_unreadable"
+
+
+def test_an_undecided_window_with_a_read_error_is_an_error_and_never_alerts():
+    streak = _streak([_cyc(3), _cyc(4)], read_error="audit_unreadable")
+    assert streak["evidence"] == "error"
+    assert streak["alert"] is False
+
+
+def test_as_json_holds_only_ints_bools_and_closed_tokens():
+    plain = _streak([_cyc(3)])
+    assert "read_error" not in plain
+    for key, value in plain.items():
+        assert isinstance(value, (int, bool, str, type(None))), key
+    assert set(plain) == {
+        "count",
+        "alert",
+        "last_bad_reason",
+        "window_complete",
+        "skipped_lines",
+        "unknown_exits",
+        "evidence",
+    }
+    assert _streak([], files_read=(), read_error="audit_unreadable")["read_error"] == (
+        "audit_unreadable"
+    )
+
+
+# -- the cycle_streak key of status_report ------------------------------------------
+
+_DEFAULT_STREAK = {
+    "count": 0,
+    "alert": False,
+    "last_bad_reason": None,
+    "window_complete": False,
+    "skipped_lines": 0,
+    "unknown_exits": 0,
+    "evidence": "missing",
+}
+
+
+def _status_store(tmp_state):
+    """The store of ``tmp_state`` with a cycle completed at ``FIXED_NOW``."""
+    tmp_state.save(replace(tmp_state.load(), last_completed_cycle_at=FIXED_NOW))
+    return tmp_state
+
+
+def _bad_audit_line(i: int, code: int, reason: str) -> dict:
+    return audit.cycle_line(
+        ts="2026-11-07T12:00:00Z",
+        host="test-host",
+        login="owner-login",
+        cycle_id=f"{i:032x}",
+        dry_run=False,
+        exit_code=code,
+        reason=reason,
+        gh_calls=1,
+        duration_ms=1,
+    )
+
+
+def test_status_report_cycle_streak_default_without_an_audit_log(tmp_state):
+    store = _status_store(tmp_state)
+    report = cycle.status_report(store, None, FIXED_NOW + timedelta(seconds=120))
+    assert report["cycle_streak"] == _DEFAULT_STREAK
+
+
+def test_status_report_cycle_streak_default_for_a_state_dir_with_no_audit_file(
+    tmp_state,
+):
+    store = _status_store(tmp_state)
+    log = audit.AuditLog(tmp_state.state_dir)
+    report = cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
+    assert report["cycle_streak"] == _DEFAULT_STREAK
+    assert "read_error" not in report["cycle_streak"]
+    assert not (tmp_state.state_dir / "audit.jsonl").exists()  # a read creates nothing
+
+
+def test_status_report_cycle_streak_counts_three_bad_lines_and_keeps_healthy(
+    tmp_state,
+):
+    store = _status_store(tmp_state)
+    log = audit.AuditLog(tmp_state.state_dir)
+    for i, (code, reason) in enumerate(
+        [(3, "gh_timeout"), (5, "rate_limited"), (7, "spawn_error")], start=1
+    ):
+        log.append(_bad_audit_line(i, code, reason))
+    report = cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
+    assert report["healthy"] is True  # age 120 s: the age rule is unchanged
+    assert report["cycle_streak"] == {
+        "count": 3,
+        "alert": True,
+        "last_bad_reason": "spawn_error",  # the reason of the newest bad line
+        "window_complete": True,
+        "skipped_lines": 0,
+        "unknown_exits": 0,
+        "evidence": "complete",
+    }
+
+
+def test_status_report_reads_the_store_first_so_a_store_error_wins(
+    tmp_path, monkeypatch
+):
+    def forbidden(self, **kwargs):
+        raise AssertionError("the audit log must not be read when the store fails")
+
+    monkeypatch.setattr(audit.AuditLog, "read_tail", forbidden)
+    log = audit.AuditLog(tmp_path / "state")
+    with pytest.raises(record.StoreError):
+        cycle.status_report(record.FileStore(tmp_path / "state"), log, FIXED_NOW)
+
+
+def test_status_report_contains_an_injected_permission_error_on_the_audit_open(
+    tmp_state, monkeypatch
+):
+    store = _status_store(tmp_state)
+    log = audit.AuditLog(tmp_state.state_dir)
+    log.append(_bad_audit_line(1, 3, "gh_timeout"))
+
+    def denied(*args, **kwargs):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(audit, "open", denied, raising=False)
+    report = cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
+    assert report["cycle_streak"]["evidence"] == "error"
+    assert report["cycle_streak"]["read_error"] == "audit_unreadable"
+    assert report["cycle_streak"]["alert"] is False
+
+
+def test_status_report_contains_an_oserror_raised_by_read_tail_itself(
+    tmp_state, monkeypatch
+):
+    store = _status_store(tmp_state)
+
+    def denied(self, **kwargs):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(audit.AuditLog, "read_tail", denied)
+    log = audit.AuditLog(tmp_state.state_dir)
+    report = cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
+    assert report["cycle_streak"]["evidence"] == "error"
+    assert report["cycle_streak"]["read_error"] == "audit_unreadable"
+    assert report["cycle_streak"]["alert"] is False
+
+
+def test_status_report_does_not_hide_a_programming_error_in_the_audit_read(
+    tmp_state, monkeypatch
+):
+    store = _status_store(tmp_state)
+
+    def broken(self, **kwargs):
+        raise RuntimeError("a bug")
+
+    monkeypatch.setattr(audit.AuditLog, "read_tail", broken)
+    with pytest.raises(RuntimeError):
+        cycle.status_report(store, audit.AuditLog(tmp_state.state_dir), FIXED_NOW)

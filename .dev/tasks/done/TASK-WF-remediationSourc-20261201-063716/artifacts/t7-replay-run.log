@@ -1,0 +1,29 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-970/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-970
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 6 items
+
+.dev/tasks/to-do/TASK-WF-remediationSourc-20261201-063716/artifacts/t7-replay.py::test_replay_of_the_pr_964_verdict[old-tests_file] 
+RESULT script=old case=tests_file table_bytes=45651 code=1 line='ISSUE escalated n=915 links=closing why=no_verdict note=none' stderr='settle: verdict refused: PR #964 is cited with a file the evidence does not list: tests/skills/test_model_alias_policy.py' fake_writes=[]
+PASSED
+.dev/tasks/to-do/TASK-WF-remediationSourc-20261201-063716/artifacts/t7-replay.py::test_replay_of_the_pr_964_verdict[old-docs_file] 
+RESULT script=old case=docs_file table_bytes=45651 code=1 line='ISSUE escalated n=915 links=closing why=no_verdict note=none' stderr='settle: verdict refused: PR #964 is cited with a file the evidence does not list: docs/reference/model-aliases.md' fake_writes=[]
+PASSED
+.dev/tasks/to-do/TASK-WF-remediationSourc-20261201-063716/artifacts/t7-replay.py::test_replay_of_the_pr_964_verdict[old-both_files] 
+RESULT script=old case=both_files table_bytes=45651 code=1 line='ISSUE escalated n=915 links=closing why=no_verdict note=none' stderr='settle: verdict refused: PR #964 is cited with a file the evidence does not list: tests/skills/test_model_alias_policy.py' fake_writes=[]
+PASSED
+.dev/tasks/to-do/TASK-WF-remediationSourc-20261201-063716/artifacts/t7-replay.py::test_replay_of_the_pr_964_verdict[fixed-tests_file] 
+RESULT script=fixed case=tests_file table_bytes=45651 code=0 line='ISSUE settled n=915 links=closing how=left_open note=posted remaining=3' stderr='' fake_writes=[('issue', 'comment')]
+PASSED
+.dev/tasks/to-do/TASK-WF-remediationSourc-20261201-063716/artifacts/t7-replay.py::test_replay_of_the_pr_964_verdict[fixed-docs_file] 
+RESULT script=fixed case=docs_file table_bytes=45651 code=0 line='ISSUE settled n=915 links=closing how=left_open note=posted remaining=3' stderr='' fake_writes=[('issue', 'comment')]
+PASSED
+.dev/tasks/to-do/TASK-WF-remediationSourc-20261201-063716/artifacts/t7-replay.py::test_replay_of_the_pr_964_verdict[fixed-both_files] 
+RESULT script=fixed case=both_files table_bytes=45651 code=0 line='ISSUE settled n=915 links=closing how=left_open note=posted remaining=3' stderr='' fake_writes=[('issue', 'comment')]
+PASSED
+
+============================== 6 passed in 1.77s ===============================
+rc=0

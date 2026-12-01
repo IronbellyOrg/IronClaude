@@ -1,0 +1,18 @@
+$ (cwd = empty scratch dir) uv run --project <repo> python -I .dev/estimation/tools/table.py   # no argument: usage line proves the stub reaches table main
+usage: table.py <snapshot folder>
+exit=1
+$ uv run python -I .dev/estimation/tools/table.py <scratch>/estimation/dataset/4ee616f7a807   # script mode on a scratch copy; then cmp with the stored files
+table of snapshot 4ee616f7a807: 55 records, 7 with authoritative active hours
+exit=0
+IDENTICAL table.json
+IDENTICAL table-report.md
+$ (cwd = empty scratch dir) uv run --project <repo> python -I .dev/estimation/tools/build_dataset.py   # expected stop: policy.json is missing in the empty dir, proving the stub reaches build_dataset main
+    raise PolicyMismatch(f"{policy_path} is missing; the build refuses to run")
+__main__.PolicyMismatch: .dev/estimation/policy.json is missing; the build refuses to run
+exit=1
+$ (cwd = empty scratch dir, HOME = empty dir) uv run --project <repo> python -I .dev/estimation/tools/transcripts.py   # reaches transcripts main
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+  File "/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/pathlib.py", line 1119, in open
+    return self._accessor.open(self, mode, buffering, encoding, errors,
+FileNotFoundError: [Errno 2] No such file or directory: '.dev/estimation/dataset/pending/survey.json'
+exit=1

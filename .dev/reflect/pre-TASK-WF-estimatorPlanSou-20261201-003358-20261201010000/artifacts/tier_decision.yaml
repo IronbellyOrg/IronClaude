@@ -1,0 +1,22 @@
+selected_tier: 1
+fired_rule_number: null
+tier_pin: "--tier 1 (explicit pin, section 5.1 hard override; default is --tier auto)"
+coverage_degraded: parsed-sparse          # Step 1B.2b: inferred 42 > parsed 0; table-wide pre-filter that would have forced Tier 2, overridden by the pin with a loud WARN
+surface_unreached: null
+calibrated_confidence: 0.81               # blind calibration by confidence-calibrator (opus class), card path only
+would_have_fired:                         # recorded for audit; none of these routes the run because of the pin
+  - {rule: 4, condition: "S_domains >= 3 (code, tests, docs, config)", escalate: true}
+  - {rule: 5, condition: "S_dev_density 0.2619 > 0.20", escalate: true}
+  - {rule: 6, condition: "C 0.81 < 0.85", escalate: true}
+  - {rule: pre-filter, condition: "coverage_degraded parsed-sparse", escalate: true}
+composite_score: 9
+per_signal_breakdown:
+  scope_size: 2          # 15 tasks, well over 10 files touched in the plan
+  task_count: 2
+  blast_radius: 2        # CLI group, installer, hook, agent, skill refs, tests
+  spec_density: 2        # 0 labelled ids, 42 inferred requirement rows
+  ambiguity_signals: 1   # 11 matcher-unmapped rows, 4 owner-value decisions open
+escalation_reason: "Tier 2 was out of budget for this run; --tier 1 pins the run at Tier 1. Four independent rules and the parse-density pre-filter all point to Tier 2; the run is therefore weaker against self-confirmation than a default run."
+t2_engine_requested: null
+t2_engine_effective: null
+panel_fallback_reason: null
