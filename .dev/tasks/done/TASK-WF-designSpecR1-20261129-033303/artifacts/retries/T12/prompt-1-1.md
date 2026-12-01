@@ -1,0 +1,2062 @@
+32614b38d8e308894dc096c9375fbe9cd8bbb80e
+Review one task for spec compliance.
+
+Task brief: ## Task 12: Write the findings with their caveats
+
+Depends on: Task 9, Task 11
+
+Create `.dev/estimation/evidence/findings.md` from the dataset and table of the snapshot built in Task 11. It reports, each with its n, its source and its caveats: the share of claims whose recorded complexity equals the scout's first guess (read from `.dev/issues/*/scout.md` and `issue-summary.md` of this checkout; the sample is local to this checkout and says so), how many recorded estimates exceed the claim-to-close wall-clock time and under which assumptions that bound holds, how recorded estimates cluster (the distinct values and their counts), how many estimates are at or under 16 hours for features and how the recorded complexity word and the hours disagree for features (the two-sided 16-hour table of requirement FR-53, with elapsed and active hours where active hours exist), how many records have authoritative active hours, and how the claim-time figures differ from the figures the debate advocates quoted in `.dev/brainstorms/20261128-211731-claim-estimate-evidence/merged-requirements.md` section 3 (each difference is listed, none is hidden). It also has two sections: "How projected time varies with complexity" (the per-class figures and the step ratios of `table-report.md`, each with n, source file and thin status at the floors 5, 10 and 15, and the plain statement of which classes have too few records to say) (R2-1) and "Overhead on top of working time" (each component per class with n, the share of the working time, the identity check result on the snapshot, and the UNVERIFIED caveat defined in Task 8, which also states that when sessions overlap, a gap in one session that contains an event of another session is counted as a gap between sessions (downtime), so downtime can be overstated and human wait understated for such records) (R2-2, Q-3). A final section lists every UNVERIFIED source, every class that is thin at each illustration floor, and every owner value that the figures depend on.
+
+Acceptance criteria:
+- T12.AC1: Every figure in `findings.md` states n and the file or table it was computed from, and states its thin status at the illustration floors 5, 10 and 15 (owner value O-3); no single floor is applied.
+- T12.AC2: The 16-hour table shows, for features, the estimate side against the measured side at each threshold where active hours exist, and says plainly where it cannot be filled.
+- T12.AC3: The comparison with the quoted figures lists each figure of the merged requirements' evidence table that was recounted, the new value, and whether it matches.
+- T12.AC4: The section "How projected time varies with complexity" gives, for each class, the figures and step ratios of `table-report.md` with n, source file and thin status at the floors 5, 10 and 15, and names every class with too few records to say (R2-1).
+- T12.AC5: The section "Overhead on top of working time" gives each component per class with n, its share of the working time, the identity check result on the snapshot (computed from `dataset.jsonl`: for each record, `event_span_hours` against the five other fields, active hours and the four bucket fields, at each threshold; a record with null `event_span_hours` is not checked) (Q-2) and the UNVERIFIED caveat (R2-2).
+Global constraints: ## Constraints
+
+- This plan covers phase P0 only (section 1 and build steps 1 to 3 of ./source.md). Phases P1, P2 and P3 (build steps 4 to 9: the lookup script, filter, estimate agent, guard hook, Wave 4 and Wave 5 edits, the switch commit, adoption, and the promotion of the P0 tools into `src/superclaude/cli/estimate/`) are deferred on purpose, not dropped. The source (section 1, requirement FR-66) forbids any change under `src/` before Clay approves the snapshot and the proposal, and `/sc:implement` cannot wait for an approval. After Clay approves, a second `/sc:workflow` run on ./source.md, with the approval recorded and with the owner revision of 29 Nov 2026 (the last Constraint below) as additional input, plans P1 to P3 (Q-1).
+- Every file this plan creates lands under `.dev/estimation/` (tools, tests, policy, registry draft, pre-registration draft, dataset, evidence) or under this package's `./artifacts/`. The only other paths that may change are written by the review tooling, not by a task: `.dev/reflect/` and `docs/memory/reflect/`. No file under `src/`, `tests/`, `plugins/`, `docs/` (except `docs/memory/reflect/`) or `.claude/` changes.
+- Tools are stdlib-only Python 3.10 run with `uv run python <script>`. Tests live beside the tools under `.dev/estimation/tools/` and run with `uv run pytest .dev/estimation/tools -q` (the project's `testpaths` is `tests`, so `make test` does not collect them). Step 1 of section 8 of ./source.md names `tests/estimate/`; this plan departs from it for the reason just given, and Task 14 lists the departure as a decision for Clay.
+- GitHub access is read-only. Every `gh` call names its repository explicitly (`--repo <owner>/<repo>` or a `repos/<owner>/<repo>/...` path), with two exceptions: `gh repo list IronbellyOrg`, which names the owner, and `gh api graphql`, whose query text names the owner and the repository. Every `gh api repos/...` call carries `--method GET`. No GraphQL text contains `mutation`. No write, no comment, no label, no issue-field change. Only `IronbellyOrg` repositories are queried; no repository of `SuperClaude-Org` is touched.
+- Private data stays local. `gh` lists `IronbellyOrg/IronClaude` as PUBLIC while the project instructions call it a private fork; the plan trusts `gh` and treats any repository that is not PUBLIC as private. Per-record data, raw JSON and transcript-derived figures of a non-public repository are written only under `.dev/estimation/local/`, which an added `.dev/estimation/.gitignore` excludes; committed outputs for such repositories hold counts and distributions only.
+- No transcript body, prompt text, tool output or credential is read into any stored file; only timestamps, session identifiers, `cwd`, `gitBranch` and `type` values are used (requirement FR-71) (Q-4).
+- Effort is active working time, never wall-clock time; wall-clock figures are reported only as labelled upper bounds. A projection is working time plus an allowance for overhead (human reply wait, interruptions, downtime); the overhead is measured separately and never folded into the active-time figures, and the allowance is Clay's owner value (R2-2).
+- No value that Clay owns (idle threshold, thin-evidence floor, simple versus medium band, range quantile, acceptance margin, confusion cap, minimum evaluable coverage, clock end, retry bound, interruption bound (A-4), standard allowance (A-5)) is chosen. Each is stored in `policy.json` as an object that holds its illustration value next to `"owner_value": true`, and is reported at the illustration value or at several values, labelled as illustration; the acceptance margin, the confusion cap, the minimum evaluable coverage (owner decision O-9) and the standard allowance (A-5) have no illustration chosen here: each is stored with `"owner_value": true`, `illustration: null` and a `reason` ("no source proposes a value") (C-005); the standard allowance also holds an `illustration_rule` (its one `reason` is the one just named) (Q-5), and its illustration is computed by Task 10 from the measured data and shown in the proposal, not chosen here (R2-2). No acceptance line of any task fixes such a value.
+- Every stored file ends with exactly one newline and has no trailing spaces, and every stored page is under 1000 KB, so the repository's pre-commit hooks leave it unchanged after its hash is written.
+- No live Jev call and no external model service is used in any step.
+- The pull request goes to the fork only through `/sc:pr-submit --monitor 3`; nothing is merged; nothing under `.claude/` or `.dev/issues/` is staged.
+- Owner revision of 29 Nov 2026 (Clay): R2-1, the evidence and the proposal show how projected time varies by complexity (per-class figures, and the decision on how the claim estimate scales with complexity, added decision A-6, a proposal decision); R2-2, the evidence phase measures from session timestamps only separate overhead components (time waiting for a human reply, interruptions, downtime between sessions), reported per class with sample sizes, and the proposal states a standard allowance for them, Clay's owner value with an illustration (added decision A-5; the interruption bound is added decision A-4), so that a projection is working time plus that allowance. The spec snapshot ./source.md does not contain this revision; this bullet and Tasks 7, 8, 10, 12, 13 and 14 are its record (Q-1).
+Start sha: 32614b38d8e308894dc096c9375fbe9cd8bbb80e
+Diff against the start snapshot: diff --git a/.dev/estimation/evidence/findings.md b/.dev/estimation/evidence/findings.md
+new file mode 100644
+index 000000000..939622cda
+--- /dev/null
++++ b/.dev/estimation/evidence/findings.md
+@@ -0,0 +1,646 @@
++# Findings of the claim-estimate evidence phase
++
++This file reports what the dataset of snapshot `4ee616f7a807` says about how long finished claims took and how the recorded claim estimates relate to that time. It is evidence for Clay, not a decision. Nothing here chooses an owner value: thresholds, floors, the interruption bound and the allowance are shown as illustrations from `policy.json`, side by side.
++
++Every number in this file was written by `.dev/estimation/tools/findings_figures.py` from the snapshot files and the local scout files, and saved in `.dev/estimation/evidence/findings-figures.json`; this text is filled in from that file by the same script, and a machine check fails on any number that the saved figures do not hold.
++
++```text
++uv run python -I .dev/estimation/tools/findings_figures.py figures
++uv run python -I .dev/estimation/tools/findings_figures.py render
++uv run python -I .dev/estimation/tools/findings_figures.py check
++```
++
++## Scope and how to read the figures
++
++- Population: 55 records of public repositories; 7 records of non-public repositories are held back, so that no per-record figure of them is stored here. The raw pages were captured on 2026-11-30. Every class figure in this file uses the public records only. Non-public repositories appear only as counts.
++- The sample of scout and summary files is local to this checkout. It holds only the issues whose claim or creation ran from this checkout, so it is not a sample of all claims.
++- Every figure states n (the number of records behind it), the file or table it was computed from, and its thin status at the illustration floors 5, 10 and 15. A figure is "thin at" the floors that its n is below. "not thin" means n reaches all three floors. "n only" means n is 2 or less, and no quantile is printed for it. The floors are an illustration of owner value O-3 (the sample floor). No single floor is applied.
++- Idle thresholds (300, 900, 1800 seconds) are an illustration of owner value O-1 (the idle threshold). Active hours are working time. Elapsed hours are wall-clock time, an upper bound of effort, never effort.
++- p25, p50 and p75 are the quarter point, the median and the three-quarter point of the sorted values, by the nearest-rank rule. UNVERIFIED means that this host could not check the item, with the command tried recorded in the survey. A claim is "completed" when its issue was closed as completed and it carries a claim comment.
++
++Checks that the inputs are the ones the manifest names:
++
++- The raw pages the snapshot was built from (`dataset/4af79006e845/raw/`) match the hash in the manifest: yes.
++- Rebuilding `table.json` from `dataset.jsonl` gives the stored file byte for byte: yes.
++- Rendering `table-report.md` from `table.json` gives the stored file byte for byte: yes.
++- The issue list of the snapshot the source survey counted (`4af79006e845`) equals the issue list of this snapshot: yes.
++
++## Records with authoritative active hours
++
++Authoritative active hours exist only where session transcripts cover the whole window from the start to the end of the claim. Coverage is complete when the attributed sessions reach from within the smallest idle threshold of the start to within the same threshold of the end. It is partial when sessions cover only some of the window, and unavailable when there are none. Partial and unavailable records keep no active hours; no elapsed time, zero or session lifetime is put in their place. Transcripts exist only for work done on this host and kept on it, so the records with active hours are a recent, host-specific subset and not a random sample of all claims.
++
++Source: `dataset/4ee616f7a807/dataset.jsonl` (field `active_coverage`), counted over the 55 public records.
++
++| Transcript coverage | n records | Percent of public records | Thin status (floors 5, 10 and 15) |
++| --- | --- | --- | --- |
++| complete | 7 | 12.7 | thin at 10, 15 |
++| partial | 16 | 29.1 | not thin |
++| unavailable | 32 | 58.2 | not thin |
++
++- Authoritative active hours exist for 7 of 55 public records (12.7 percent). n 7; source dataset/4ee616f7a807/dataset.jsonl; thin status at the floors 5, 10 and 15: thin at 10, 15.
++- Elapsed time only (no authoritative active hours): 48 public records. n 48; source dataset/4ee616f7a807/table.json; thin status at the floors 5, 10 and 15: not thin.
++- Elapsed hours at the merge end exist for 48 records (source dataset/4ee616f7a807/table.json, field `counts`; thin status at the floors 5, 10 and 15: not thin) and at the close end for 55 records (thin status: not thin).
++- Non-public repositories, counts only: 7 records, of which 0 have complete coverage, 1 partial and 6 unavailable (source: the local dataset, which is never committed).
++
++## Recorded complexity against the scout's first guess
++
++The scout is the first lookup worker of a claim. Its first guess of complexity is written before the accuracy worker writes the recorded word in the summary. Equality between the two is consistent with anchoring on the scout's guess, but it does not prove it: the summary worker reads the scout, and the two may agree because the issue is plainly simple or plainly complex.
++
++Source: `.dev/issues/*/scout.md` and `.dev/issues/*/issue-summary.md` of this checkout (the sample is local to this checkout), and `dataset/4ee616f7a807/dataset.jsonl` for the claim comment word. 45 scout files are present; 24 are claim scouts, 24 of them carry a first guess of complexity; 25 summary files are present; 24 issues have both a first guess and a summary word.
++
++| Comparison | n | Equal | Percent equal | Thin status (floors 5, 10 and 15) |
++| --- | --- | --- | --- | --- |
++| Summary complexity equals scout first guess, all pairs | 24 | 23 | 95.8 | not thin |
++| Summary complexity equals scout first guess, throwaway live checks | 14 | 14 | 100.0 | thin at 15 |
++| Summary complexity equals scout first guess, other claims | 10 | 9 | 90.0 | thin at 15 |
++| Claim comment word (dataset) equals scout first guess | 7 | 6 | 85.7 | thin at 10, 15 |
++| Claim comment word (dataset) equals summary word | 7 | 7 | 100.0 | thin at 10, 15 |
++
++A claim is a throwaway live check when its scout or summary names the test folder of the live checks or the word throwaway: 14 of 24.
++
++## Recorded estimates against the claim-to-close wall-clock time
++
++An estimate above the wall-clock window cannot be elapsed working time of that window, but only if these assumptions hold. They are assumptions, not findings:
++
++- There was no unrecorded work before the window starts. The first window starts at the claim comment. The third window starts at the earliest known start (claim comment, first commit of a linked pull request or first attributed session event) and so allows for work before the claim.
++- The hours meant elapsed agent working time and not human-equivalent time. If a claim estimate means human-equivalent hours, the comparison is between two different quantities.
++- The end of the window (the close of the issue, or the merge of the last linked pull request) marks the end of the work. Close can lag the work, and an issue can be closed long after its pull request merged.
++- Parallel agents break the bound only for summed agent-hours, never for the union of active time. The wall-clock window is a union, so it is the right bound for the union.
++- The first claim comment holds the estimate. A re-claim or an edit is not followed.
++
++Source: `dataset/4ee616f7a807/dataset.jsonl`, fields `claim_estimate_hours`, `claim_created_at`, `start_at`, `closed_at`, `end_at`, `end_kind`; counted in whole seconds (an estimate is above the window when its seconds are more).
++
++| Window | Recorded complexity | n with a window | Estimate above the window | Percent | Estimate above twice the window | Thin status (floors 5, 10 and 15) |
++| --- | --- | --- | --- | --- | --- | --- |
++| claim comment to the close of the issue | simple | 10 | 4 | 40.0 | 3 | thin at 15 |
++| claim comment to the close of the issue | medium | 19 | 10 | 52.6 | 5 | not thin |
++| claim comment to the close of the issue | complex | 26 | 15 | 57.7 | 8 | not thin |
++| claim comment to the close of the issue | all | 55 | 29 | 52.7 | 16 | not thin |
++| claim comment to the merge of the last linked pull request | simple | 5 | 0 | 0.0 | 0 | thin at 10, 15 |
++| claim comment to the merge of the last linked pull request | medium | 19 | 9 | 47.4 | 5 | not thin |
++| claim comment to the merge of the last linked pull request | complex | 24 | 16 | 66.7 | 11 | not thin |
++| claim comment to the merge of the last linked pull request | all | 48 | 25 | 52.1 | 16 | not thin |
++| earliest known start to the clock end | simple | 8 | 2 | 25.0 | 1 | thin at 10, 15 |
++| earliest known start to the clock end | medium | 19 | 9 | 47.4 | 5 | not thin |
++| earliest known start to the clock end | complex | 26 | 17 | 65.4 | 12 | not thin |
++| earliest known start to the clock end | all | 53 | 28 | 52.8 | 18 | not thin |
++
++- claim comment to the close of the issue: left out of the counts because the record has no numeric estimate (a range) 0, no end of that kind 0, a window of zero or less seconds 0.
++- claim comment to the merge of the last linked pull request: left out of the counts because the record has no numeric estimate (a range) 0, no end of that kind 7, a window of zero or less seconds 0.
++- earliest known start to the clock end: left out of the counts because the record has no numeric estimate (a range) 0, no end of that kind 2, a window of zero or less seconds 0.
++
++- Cross-check: the dataset flag `estimate-exceeds-wallclock` (claim comment to close) is set on 29 of 55 records; this count of the same window is 29 of 55.
++- Records whose start is before their claim comment (flag `pre-claim`): 20 of 55. n 20; source dataset/4ee616f7a807/dataset.jsonl; thin status at the floors 5, 10 and 15: not thin.
++- Claim comments that were edited: 1; claims that were claimed again: 1. The first claim comment is the one read (n 55).
++
++## How recorded estimates cluster
++
++The table shows which hour values were recorded and how often. It shows the clustering only; it does not show why a value was chosen.
++
++Source: `dataset/4ee616f7a807/dataset.jsonl`, field `claim_estimate_hours`. 17 distinct values over 55 numeric estimates; 0 records hold a range and are not in the table. n 55; source dataset/4ee616f7a807/dataset.jsonl; thin status at the floors 5, 10 and 15: not thin.
++
++| Estimate (hours) | n records | Recorded simple | Recorded medium | Recorded complex | Other or none |
++| --- | --- | --- | --- | --- | --- |
++| 0.5 | 2 | 2 | 0 | 0 | 0 |
++| 2 | 3 | 3 | 0 | 0 | 0 |
++| 3 | 6 | 5 | 0 | 1 | 0 |
++| 6 | 4 | 0 | 4 | 0 | 0 |
++| 8 | 11 | 0 | 11 | 0 | 0 |
++| 10 | 1 | 0 | 0 | 1 | 0 |
++| 12 | 7 | 0 | 4 | 3 | 0 |
++| 14 | 1 | 0 | 0 | 1 | 0 |
++| 18 | 4 | 0 | 0 | 4 | 0 |
++| 20 | 2 | 0 | 0 | 2 | 0 |
++| 24 | 3 | 0 | 0 | 3 | 0 |
++| 30 | 3 | 0 | 0 | 3 | 0 |
++| 32 | 1 | 0 | 0 | 1 | 0 |
++| 38 | 1 | 0 | 0 | 1 | 0 |
++| 40 | 3 | 0 | 0 | 3 | 0 |
++| 48 | 2 | 0 | 0 | 2 | 0 |
++| 56 | 1 | 0 | 0 | 1 | 0 |
++
++- The most common value is 8 hours, 11 of 55 records (20.0 percent).
++- Recorded simple: 3 distinct values, 0.5, 2, 3 hours (n 10; thin status: thin at 15).
++- Recorded medium: 3 distinct values, 6, 8, 12 hours (n 19; thin status: not thin).
++- Recorded complex: 13 distinct values, 3, 10, 12, 14, 18, 20, 24, 30, 32, 38, 40, 48, 56 hours (n 26; thin status: not thin).
++
++## Features at the 16-hour line
++
++The 16-hour line is today's launch rule. It is shown as a fact of that rule, not as a proposal. The cutoff is an owner decision (O-10, the cutoff of the launch rule). Only records whose GitHub issue type is Feature are counted as features. The measured side of the two-sided table is the union of active hours at each idle threshold, which exists only for features with complete coverage; where no feature qualifies the table says that it cannot be filled. Elapsed hours are an upper bound of effort and are shown beside it, labelled so, for the features that have both numbers.
++
++Source: `dataset/4ee616f7a807/dataset.jsonl`, records whose issue type is Feature (19 records; 25 public records have no issue type and cannot be told apart as features, so they are not in these tables).
++
++- Features with a numeric estimate: 19; at or under 16 hours: 11 (57.9 percent); over: 8. n 19; source dataset/4ee616f7a807/dataset.jsonl; thin status at the floors 5, 10 and 15: not thin.
++
++| Recorded complexity word (features) | Estimate at or under 16 hours | Estimate over 16 hours | n | Thin status (floors 5, 10 and 15) |
++| --- | --- | --- | --- | --- |
++| simple | 2 | 0 | 2 | n only |
++| medium | 6 | 0 | 6 | thin at 10, 15 |
++| complex | 3 | 8 | 11 | thin at 15 |
++
++- The word and the hours disagree when a feature is recorded complex with an estimate at or under 16 hours, or recorded simple or medium with an estimate over 16 hours: 3 of 19 features (15.8 percent). n 19; source dataset/4ee616f7a807/dataset.jsonl; thin status at the floors 5, 10 and 15: not thin.
++- Simple or medium features with an estimate over 16 hours: 0; the largest estimate of a simple or medium feature is 12 hours.
++
++Two-sided table at the 16-hour line, estimate side against measured side (union of active hours at each idle threshold; features with authoritative active hours: 3):
++
++- Idle 300 s (n 3; source dataset/4ee616f7a807/dataset.jsonl; thin status at the floors 5, 10 and 15: thin at 5, 10, 15):
++
++| Estimate side \ measured active hours | at or under 16 hours | over 16 hours |
++| --- | --- | --- |
++| estimate at or under 16 hours | 1 | 0 |
++| estimate over 16 hours | 2 | 0 |
++
++- Idle 900 s (n 3; source dataset/4ee616f7a807/dataset.jsonl; thin status at the floors 5, 10 and 15: thin at 5, 10, 15):
++
++| Estimate side \ measured active hours | at or under 16 hours | over 16 hours |
++| --- | --- | --- |
++| estimate at or under 16 hours | 1 | 0 |
++| estimate over 16 hours | 2 | 0 |
++
++- Idle 1800 s (n 3; source dataset/4ee616f7a807/dataset.jsonl; thin status at the floors 5, 10 and 15: thin at 5, 10, 15):
++
++| Estimate side \ measured active hours | at or under 16 hours | over 16 hours |
++| --- | --- | --- |
++| estimate at or under 16 hours | 1 | 0 |
++| estimate over 16 hours | 1 | 1 |
++
++The features with authoritative active hours, one row each (n 3):
++
++| Recorded word | Estimate (hours) | Elapsed hours, start to clock end | Active hours, idle 300 s | Active hours, idle 900 s | Active hours, idle 1800 s |
++| --- | --- | --- | --- | --- | --- |
++| complex | 40 | 27.947 | 14.372 | 15.566 | 16.419 |
++| medium | 8 | 4.567 | 3.479 | 4.054 | 4.534 |
++| complex | 18 | 21.561 | 4.861 | 6.737 | 7.339 |
++
++Estimate side against elapsed hours, for the features that have both numbers (elapsed hours are an upper bound):
++
++- Estimate side against elapsed hours at merge (an upper bound of effort, not effort; n 18; source dataset/4ee616f7a807/dataset.jsonl; thin status at the floors 5, 10 and 15: not thin):
++
++| Estimate side \ elapsed hours at merge | at or under 16 hours | over 16 hours |
++| --- | --- | --- |
++| estimate at or under 16 hours | 9 | 2 |
++| estimate over 16 hours | 1 | 6 |
++
++- Estimate side against elapsed hours at close (an upper bound of effort, not effort; n 19; source dataset/4ee616f7a807/dataset.jsonl; thin status at the floors 5, 10 and 15: not thin):
++
++| Estimate side \ elapsed hours at close | at or under 16 hours | over 16 hours |
++| --- | --- | --- |
++| estimate at or under 16 hours | 9 | 2 |
++| estimate over 16 hours | 2 | 6 |
++
++## Comparison with the figures the debate advocates quoted
++
++The evidence section (the third section) of the merged requirements quotes figures counted on 2026-11-28 by the debate advocates. Each quoted figure that this snapshot can recount is listed with its new value and whether it matches. A difference is listed and not hidden. 82 lines were listed: 19 match, 2 give the same finding on a larger population, 42 differ, 10 have no like-for-like quoted counterpart and 9 could not be recounted. Source of every new value: the file named in the Source column; the quoted values are read from the third section of `.dev/brainstorms/20261128-211731-claim-estimate-evidence/merged-requirements.md` (each phrase is searched in that file before it is used).
++
++The recount covers 55 completed claims; the quoted figures count the claims known on the day they were written. The raw pages were captured on 2026-11-30. 7 of the 198 closed issues were closed after the day of the quoted counts (2026-11-28). A larger population explains a larger count. A difference that it cannot explain is a difference of definition or of data, and the Note column names the cause when it is known. The first column is the identifier of the row of the quoted evidence table that the figure comes from (for example E-5 is the row about the scout's guess). The matches column reads: yes (same text), same finding (the counts differ because the population grew, but the statement holds), no (different value), not comparable (the quote and the recount count different things) or not recounted (this step cannot recount it; the reason is given).
++
++| Quoted figure | What | Quoted value | New value | Matches | n of the new figure | Thin status (floors 5, 10 and 15) | Source | Note |
++| --- | --- | --- | --- | --- | --- | --- | --- | --- |
++| E-1 | closed issues | 191 | 198 | no | 198 | not thin | raw issue pages of snapshot 4af79006e845 |  |
++| E-1 | completed | 109 | 116 | no | 198 | not thin | raw issue pages of snapshot 4af79006e845 |  |
++| E-1 | not planned | 81 | 81 | yes | 198 | not thin | raw issue pages of snapshot 4af79006e845 |  |
++| E-1 | duplicate | 1 | 1 | yes | 198 | not thin | raw issue pages of snapshot 4af79006e845 |  |
++| E-1 | issue type Feature | 45 | 46 | no | 198 | not thin | raw issue pages of snapshot 4af79006e845 |  |
++| E-1 | issue type Bug | 13 | 14 | no | 198 | not thin | raw issue pages of snapshot 4af79006e845 |  |
++| E-1 | issue type Task | 3 | 4 | no | 198 | not thin | raw issue pages of snapshot 4af79006e845 |  |
++| E-1 | issue type Test | 3 | 3 | yes | 198 | not thin | raw issue pages of snapshot 4af79006e845 |  |
++| E-1 | issue type no type | 127 | 131 | no | 198 | not thin | raw issue pages of snapshot 4af79006e845 |  |
++| E-1 | issue type carry a type | 64 | 67 | no | 198 | not thin | raw issue pages of snapshot 4af79006e845 |  |
++| E-2 | closed issues with the Complexity field set (stored value, any time) | 73 | 79 | no | 198 | not thin | raw issue pages of snapshot 4af79006e845 | the dataset keeps the create-time value only when the timeline proves it |
++| E-2 | of them completed | 46 | 52 | no | 79 | not thin | raw issue pages of snapshot 4af79006e845 |  |
++| E-2 | completed claims whose create-time field is proven by the timeline | - | 15 | not comparable | 55 | not thin | dataset/4ee616f7a807/dataset.jsonl | no quoted figure of this kind |
++| E-3 | closed issues carrying a claim comment | 87 | 79 | not comparable | 198 | not thin | raw issue pages of snapshot 4af79006e845 | the quoted count is over issues of every state; open issues are not in the raw pages |
++| E-3 | date of the first claim comment | 2026-11-04 | 2026-11-04 | yes | 81 | not thin | raw issue pages of snapshot 4af79006e845 |  |
++| E-4 | completed claims (population) | 51 | 55 | no | 55 | not thin | dataset/4ee616f7a807/dataset.jsonl | claims closed after the quoted count are included |
++| E-4 | first claim comment says complex | 24 | 26 | no | 55 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-4 | first claim comment says medium | 19 | 19 | yes | 55 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-4 | first claim comment says simple | 8 | 10 | no | 55 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-4 | claim comments edited (the quote says one) | 1 | 1 | yes | 55 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-5 | claims where both files parse | 24 | 24 | yes | 24 | not thin | local scout and summary files |  |
++| E-5 | summary equals scout | 23 | 23 | yes | 24 | not thin | local scout and summary files |  |
++| E-5 | issues where they differ | 512 | 512 | yes | 24 | not thin | local scout and summary files |  |
++| E-5 | throwaway live checks | 14 | 14 | yes | 24 | not thin | local scout and summary files |  |
++| E-5 | other claims | 10 | 10 | yes | 10 | thin at 15 | local scout and summary files |  |
++| E-5 | other claims where summary equals scout | 9 | 9 | yes | 10 | thin at 15 | local scout and summary files |  |
++| E-6 | completed claims recorded complex | 24 | 26 | no | 26 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-6 | of them with an estimate at or under 16 hours | 5 | 6 | no | 26 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-6 | issue and hours of those claims | 390 10, 512 12, 571 3, 638 14, 826 12 | 390 10, 512 12, 571 3, 638 14, 826 12, 879 12 | no | 6 | thin at 10, 15 | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-7 | completed claims that carry the field (stored value, any time) | 30 | 33 | no | 33 | not thin | raw issue pages of snapshot 4af79006e845 |  |
++| E-7 | field and claim disagree | 8 | 7 | no | 33 | not thin | raw issue pages of snapshot 4af79006e845 |  |
++| E-7 | of those, claim rated higher | 7 | 7 | yes | 7 | thin at 10, 15 | raw issue pages of snapshot 4af79006e845 |  |
++| E-7 | same, with the field proven at create by the timeline: carry the field | - | 15 | not comparable | 15 | not thin | dataset/4ee616f7a807/dataset.jsonl | stricter definition |
++| E-7 | same, proven: disagree | - | 4 | not comparable | 15 | not thin | dataset/4ee616f7a807/dataset.jsonl | stricter definition |
++| E-7 | same, proven: of those, claim rated higher | - | 4 | not comparable | 4 | thin at 5, 10, 15 | dataset/4ee616f7a807/dataset.jsonl | stricter definition |
++| E-7 | hours from claim to close of the claim for issue 504 | 4.3 | 4.3 | yes | 1 | n only | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-7 | hours from claim to close of the claim for issue 764 | 1.8 | 1.8 | yes | 1 | n only | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-8 | simple: claims; smallest to largest estimate (hours) | 26; 0.1 to 4 | 10; 0.5 to 3 | not comparable | 10 | thin at 15 | dataset/4ee616f7a807/dataset.jsonl | the quote counts every claim, open issues included; this counts completed claims |
++| E-8 | medium: claims; smallest to largest estimate (hours) | 24; 6 to 16 | 19; 6 to 12 | not comparable | 19 | not thin | dataset/4ee616f7a807/dataset.jsonl | the quote counts every claim, open issues included; this counts completed claims |
++| E-8 | complex: claims; smallest to largest estimate (hours) | 35; 3 to 56 | 26; 3 to 56 | not comparable | 26 | not thin | dataset/4ee616f7a807/dataset.jsonl | the quote counts every claim, open issues included; this counts completed claims |
++| E-8 | completed simple or medium claims with an estimate above 12 hours | 0 | 0 | yes | 29 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-9 | medium estimates (n) | 18 | 19 | no | 19 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-9 | distinct medium values | 6, 8, 12 | 6, 8, 12 | yes | 19 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-9 | medium estimates that are exactly 8 | 10 | 11 | no | 19 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-10 | estimate above claim-to-close time, all | 28 of 51 | 29 of 55 | no | 55 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-10 | same, recorded complex | 14 of 24 | 15 of 26 | no | 26 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-10 | same, recorded medium | 10 of 18 | 10 of 19 | no | 19 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-10 | same, recorded simple | 4 of 9 | 4 of 10 | no | 10 | thin at 15 | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-10 | same, claim to last linked merge | 28 of 46 | 25 of 48 | no | 48 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-10 | estimate above twice the claim-to-close time | 15 of 51 | 16 of 55 | no | 55 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-10 | the count without two scratch probes | 26 of 49 | - | not recounted | - | - | - | the probes are named by hand in the quote; no rule here selects them |
++| E-11 | claim-to-close hours, complex | p50 16.2, p25 8.7, p75 43.8, max 373.1, n 24 | p50 16.2, p25 8.7, p75 43.8, max 373.1, n 26 | no | 26 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-11 | claim-to-close hours, medium | p50 8.0, p25 3.9, p75 13.6, n 18 | p50 8.7, p25 3.9, p75 15.9, n 19 | no | 19 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-11 | claim-to-close hours, simple | p50 2.0, p25 0.6, p75 10.5, n 9 | p50 6.5, p25 0.6, p75 10.5, n 10 | no | 10 | thin at 15 | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-11 | the two issues closed together, long after their claims: seconds apart; days after their claims | 2; 10 | 2; 9.9, 10.0 | no | 2 | n only | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-12 | claims linked through a closing reference | 25 | 29 | no | 55 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-12 | claims linked through a branch named for the issue | 40 | 44 | no | 55 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-12 | claims linked through a closing keyword in the body | 24 | 29 | no | 55 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-12 | claims linked by at least one channel | 46 | 50 | no | 55 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-12 | merged pull requests listed in the raw index | 567 | 580 | no | 580 | not thin | raw issue pages of snapshot 4af79006e845 | the quote counts since a date the raw index does not state |
++| E-13 | session transcript files on this host (the quote counts by modification time) | 130 | 311 | no | 311 | not thin | local transcript coverage file | different counting method; not reconciled |
++| E-13 | issues with at least one attributed session (quote: attribution unverified) | - | 40 | not comparable | 40 | not thin | local transcript coverage file |  |
++| E-13 | claims made on or after the quoted oldest transcript date | 29 | 33 | no | 55 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-14 | summary files in this checkout | 25 or 24 | 25 | same finding | 25 | not thin | local files | the quoted counts differ from each other; the new count equals one of them |
++| E-16 | linked claims (population) | 46 | 50 | no | 50 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-16 | claims with two or more top folders, all paths | 46 of 46 | 50 of 50 | same finding | 50 | not thin | dataset/4ee616f7a807/dataset.jsonl | every linked claim in both counts |
++| E-16 | same, `.dev/` and `.claude/` excluded | 41 of 46 | 45 of 50 | no | 50 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-17 | linked claims with a `.dev/` path | 41 of 46 | 45 of 50 | no | 50 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-17 | `.dev/` paths of all merged paths (paths counted once per claim) | 6826 of 7603 | 7105 of 7916 | no | 7916 | not thin | dataset/4ee616f7a807/dataset.jsonl | the quote does not say how paths of shared pull requests are counted |
++| E-18 | completed complex claims that map to one entry (draft registry, not the quoted proxy) | 315, 361, 390, 450, 606, 838 | 450 | no | 1 | n only | dataset/4ee616f7a807/dataset.jsonl | a different registry |
++| E-19 | linked pull requests with 100 or more acquired paths | 17 of 58 | 17 of 63 | no | 63 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-19 | most paths of one pull request | 2831 | 2831 | yes | 63 | not thin | dataset/4ee616f7a807/dataset.jsonl |  |
++| E-19 | linked pull requests flagged as truncated | - | 0 | not comparable | 63 | not thin | dataset/4ee616f7a807/dataset.jsonl | no quoted figure of this kind |
++| E-23 | binary floating point sum of 4.4, 5.7, 5.3 and 0.6 | 16.000000000000004 | 16.000000000000004 | yes | 1 | n only | computed here |  |
++| E-12 | merged pull requests that carry a closing-issue reference | - | - | not recounted | - | - | - | needs GitHub's own link records; this step runs no GitHub call |
++| E-15 | counts of tracked files under three folders | - | - | not recounted | - | - | - | repository file counts, not claim-time figures |
++| E-20 | edit history of one issue | - | - | not recounted | - | - | - | read through GitHub; this step runs no GitHub call |
++| E-21 | readers of the hours line in code | - | - | not recounted | - | - | - | a code search, not a dataset figure |
++| E-22 | size labels of the repository | - | - | not recounted | - | - | - | the repository label list is not in the raw pages, which hold closed issues only |
++| E-24 | subagent documentation | - | - | not recounted | - | - | - | a web page of another product; this step has no network |
++| E-25 | a review comment on one open issue | - | - | not recounted | - | - | - | open issues are not in the raw pages |
++| E-26 | files that restate the launch rule | - | - | not recounted | - | - | - | a text search of files, not a dataset figure |
++
++## How projected time varies with complexity
++
++This section gives, for each class, the per-class figures and the step ratios of the class table. Source: `dataset/4ee616f7a807/table-report.md`, section "How time varies with complexity", computed from `dataset/4ee616f7a807/table.json`, which is computed from `dataset/4ee616f7a807/dataset.jsonl`. The report is rendered again here from `table.json` and is byte-identical to the stored file. n is the number of records behind each figure; a step ratio is thin at a floor when the smaller of its two n is below it; the floors are 5, 10 and 15.
++
++A step ratio is the p50 of a class divided by the p50 of the next-lower complexity class of the same issue type. It is a ratio of two small samples, and it is thin when the smaller of the two n is below a floor. The summary of how many step ratios sit at each thin status:
++
++| Class key | Figure | Step ratios | n only | thin at 5, 10, 15 | thin at 10, 15 | thin at 15 | not thin |
++| --- | --- | --- | --- | --- | --- | --- | --- |
++| issue type plus recorded complexity word | elapsed hours at merge | 7 | 4 | 1 | 2 | 0 | 0 |
++| issue type plus recorded complexity word | elapsed hours at close | 7 | 3 | 1 | 3 | 0 | 0 |
++| issue type plus recorded complexity word | active hours, idle 300 s | 7 | 7 | 0 | 0 | 0 | 0 |
++| issue type plus recorded complexity word | active hours, idle 900 s | 7 | 7 | 0 | 0 | 0 | 0 |
++| issue type plus recorded complexity word | active hours, idle 1800 s | 7 | 7 | 0 | 0 | 0 | 0 |
++| issue type plus complex or not complex | elapsed hours at merge | 3 | 1 | 1 | 1 | 0 | 0 |
++| issue type plus complex or not complex | elapsed hours at close | 3 | 1 | 1 | 1 | 0 | 0 |
++| issue type plus complex or not complex | active hours, idle 300 s | 3 | 3 | 0 | 0 | 0 | 0 |
++| issue type plus complex or not complex | active hours, idle 900 s | 3 | 3 | 0 | 0 | 0 | 0 |
++| issue type plus complex or not complex | active hours, idle 1800 s | 3 | 3 | 0 | 0 | 0 | 0 |
++
++Classes with too few records to say anything about the figure (n of 2 or less, printed as n only):
++
++- Class key issue type plus recorded complexity word:
++  - too few records to say (n of 2 or less), by n of active hours (complete coverage): Bug / simple (n 0); Bug / medium (n 1); Bug / complex (n 1); Feature / simple (n 0); Feature / medium (n 1); Feature / complex (n 2); Task / simple (n 0); Task / medium (n 0); no type / simple (n 0); no type / medium (n 1); no type / complex (n 1)
++  - too few records to say (n of 2 or less), by n of elapsed hours at merge: Bug / simple (n 1); Feature / simple (n 2); Task / simple (n 2); Task / medium (n 1); no type / simple (n 0)
++  - too few records to say (n of 2 or less), by n of elapsed hours at close: Bug / simple (n 1); Feature / simple (n 2); Task / simple (n 2); Task / medium (n 1)
++- Class key issue type plus complex or not complex:
++  - too few records to say (n of 2 or less), by n of active hours (complete coverage): Bug / not-complex (n 1); Bug / complex (n 1); Feature / not-complex (n 0); Feature / no-paths (n 0); Task / complex (n 0); no type / not-complex (n 0); no type / complex (n 1); no type / no-paths (n 1)
++  - too few records to say (n of 2 or less), by n of elapsed hours at merge: Feature / not-complex (n 2); Feature / no-paths (n 0); no type / no-paths (n 0)
++  - too few records to say (n of 2 or less), by n of elapsed hours at close: Feature / not-complex (n 2); Feature / no-paths (n 1)
++
++The full per-class figures follow, copied from the report. Each row holds n, the p50 and p75, the lower class with its n, the ratio, and the thin status at the floors 5, 10 and 15.
++
++### issue type plus recorded complexity word
++
++#### Bug
++
++| Complexity | Figure | n | p50 | p75 | Lower class | n of lower class | Ratio p50 / lower p50 | Thin |
++| --- | --- | --- | --- | --- | --- | --- | --- | --- |
++| simple | elapsed hours at merge | 1 | n only | n only | - | - | - | n only |
++| simple | elapsed hours at close | 1 | n only | n only | - | - | - | n only |
++| simple | active hours, idle 300 s | 0 | n only | n only | - | - | - | n only |
++| simple | active hours, idle 900 s | 0 | n only | n only | - | - | - | n only |
++| simple | active hours, idle 1800 s | 0 | n only | n only | - | - | - | n only |
++| medium | elapsed hours at merge | 4 | 15.928 | 35.773 | simple | 1 | n only | n only |
++| medium | elapsed hours at close | 4 | 15.929 | 36.931 | simple | 1 | n only | n only |
++| medium | active hours, idle 300 s | 1 | n only | n only | simple | 0 | n only | n only |
++| medium | active hours, idle 900 s | 1 | n only | n only | simple | 0 | n only | n only |
++| medium | active hours, idle 1800 s | 1 | n only | n only | simple | 0 | n only | n only |
++| complex | elapsed hours at merge | 3 | 10.651 | 10.651 | medium | 4 | 0.669 | thin at 5, 10, 15 |
++| complex | elapsed hours at close | 3 | 14.755 | 14.755 | medium | 4 | 0.926 | thin at 5, 10, 15 |
++| complex | active hours, idle 300 s | 1 | n only | n only | medium | 1 | n only | n only |
++| complex | active hours, idle 900 s | 1 | n only | n only | medium | 1 | n only | n only |
++| complex | active hours, idle 1800 s | 1 | n only | n only | medium | 1 | n only | n only |
++
++#### Feature
++
++| Complexity | Figure | n | p50 | p75 | Lower class | n of lower class | Ratio p50 / lower p50 | Thin |
++| --- | --- | --- | --- | --- | --- | --- | --- | --- |
++| simple | elapsed hours at merge | 2 | n only | n only | - | - | - | n only |
++| simple | elapsed hours at close | 2 | n only | n only | - | - | - | n only |
++| simple | active hours, idle 300 s | 0 | n only | n only | - | - | - | n only |
++| simple | active hours, idle 900 s | 0 | n only | n only | - | - | - | n only |
++| simple | active hours, idle 1800 s | 0 | n only | n only | - | - | - | n only |
++| medium | elapsed hours at merge | 6 | 5.674 | 8.681 | simple | 2 | n only | n only |
++| medium | elapsed hours at close | 6 | 8.681 | 10.464 | simple | 2 | n only | n only |
++| medium | active hours, idle 300 s | 1 | n only | n only | simple | 0 | n only | n only |
++| medium | active hours, idle 900 s | 1 | n only | n only | simple | 0 | n only | n only |
++| medium | active hours, idle 1800 s | 1 | n only | n only | simple | 0 | n only | n only |
++| complex | elapsed hours at merge | 10 | 19.551 | 24.731 | medium | 6 | 3.445 | thin at 10, 15 |
++| complex | elapsed hours at close | 11 | 16.378 | 24.261 | medium | 6 | 1.887 | thin at 10, 15 |
++| complex | active hours, idle 300 s | 2 | n only | n only | medium | 1 | n only | n only |
++| complex | active hours, idle 900 s | 2 | n only | n only | medium | 1 | n only | n only |
++| complex | active hours, idle 1800 s | 2 | n only | n only | medium | 1 | n only | n only |
++
++#### Task
++
++| Complexity | Figure | n | p50 | p75 | Lower class | n of lower class | Ratio p50 / lower p50 | Thin |
++| --- | --- | --- | --- | --- | --- | --- | --- | --- |
++| simple | elapsed hours at merge | 2 | n only | n only | - | - | - | n only |
++| simple | elapsed hours at close | 2 | n only | n only | - | - | - | n only |
++| simple | active hours, idle 300 s | 0 | n only | n only | - | - | - | n only |
++| simple | active hours, idle 900 s | 0 | n only | n only | - | - | - | n only |
++| simple | active hours, idle 1800 s | 0 | n only | n only | - | - | - | n only |
++| medium | elapsed hours at merge | 1 | n only | n only | simple | 2 | n only | n only |
++| medium | elapsed hours at close | 1 | n only | n only | simple | 2 | n only | n only |
++| medium | active hours, idle 300 s | 0 | n only | n only | simple | 0 | n only | n only |
++| medium | active hours, idle 900 s | 0 | n only | n only | simple | 0 | n only | n only |
++| medium | active hours, idle 1800 s | 0 | n only | n only | simple | 0 | n only | n only |
++
++#### no type
++
++| Complexity | Figure | n | p50 | p75 | Lower class | n of lower class | Ratio p50 / lower p50 | Thin |
++| --- | --- | --- | --- | --- | --- | --- | --- | --- |
++| simple | elapsed hours at merge | 0 | n only | n only | - | - | - | n only |
++| simple | elapsed hours at close | 5 | 0.880 | 0.880 | - | - | - | thin at 10, 15 |
++| simple | active hours, idle 300 s | 0 | n only | n only | - | - | - | n only |
++| simple | active hours, idle 900 s | 0 | n only | n only | - | - | - | n only |
++| simple | active hours, idle 1800 s | 0 | n only | n only | - | - | - | n only |
++| medium | elapsed hours at merge | 8 | 8.128 | 11.188 | simple | 0 | n only | n only |
++| medium | elapsed hours at close | 8 | 8.128 | 13.761 | simple | 5 | 9.239 | thin at 10, 15 |
++| medium | active hours, idle 300 s | 1 | n only | n only | simple | 0 | n only | n only |
++| medium | active hours, idle 900 s | 1 | n only | n only | simple | 0 | n only | n only |
++| medium | active hours, idle 1800 s | 1 | n only | n only | simple | 0 | n only | n only |
++| complex | elapsed hours at merge | 11 | 12.732 | 21.577 | medium | 8 | 1.567 | thin at 10, 15 |
++| complex | elapsed hours at close | 12 | 16.370 | 49.972 | medium | 8 | 2.014 | thin at 10, 15 |
++| complex | active hours, idle 300 s | 1 | n only | n only | medium | 1 | n only | n only |
++| complex | active hours, idle 900 s | 1 | n only | n only | medium | 1 | n only | n only |
++| complex | active hours, idle 1800 s | 1 | n only | n only | medium | 1 | n only | n only |
++
++### issue type plus complex or not complex
++
++#### Bug
++
++| Complexity | Figure | n | p50 | p75 | Lower class | n of lower class | Ratio p50 / lower p50 | Thin |
++| --- | --- | --- | --- | --- | --- | --- | --- | --- |
++| not-complex | elapsed hours at merge | 3 | 36.930 | 36.930 | - | - | - | thin at 5, 10, 15 |
++| not-complex | elapsed hours at close | 3 | 36.931 | 36.931 | - | - | - | thin at 5, 10, 15 |
++| not-complex | active hours, idle 300 s | 1 | n only | n only | - | - | - | n only |
++| not-complex | active hours, idle 900 s | 1 | n only | n only | - | - | - | n only |
++| not-complex | active hours, idle 1800 s | 1 | n only | n only | - | - | - | n only |
++| complex | elapsed hours at merge | 5 | 10.651 | 24.772 | not-complex | 3 | 0.288 | thin at 5, 10, 15 |
++| complex | elapsed hours at close | 5 | 14.755 | 24.772 | not-complex | 3 | 0.400 | thin at 5, 10, 15 |
++| complex | active hours, idle 300 s | 1 | n only | n only | not-complex | 1 | n only | n only |
++| complex | active hours, idle 900 s | 1 | n only | n only | not-complex | 1 | n only | n only |
++| complex | active hours, idle 1800 s | 1 | n only | n only | not-complex | 1 | n only | n only |
++
++#### Feature
++
++| Complexity | Figure | n | p50 | p75 | Lower class | n of lower class | Ratio p50 / lower p50 | Thin |
++| --- | --- | --- | --- | --- | --- | --- | --- | --- |
++| not-complex | elapsed hours at merge | 2 | n only | n only | - | - | - | n only |
++| not-complex | elapsed hours at close | 2 | n only | n only | - | - | - | n only |
++| not-complex | active hours, idle 300 s | 0 | n only | n only | - | - | - | n only |
++| not-complex | active hours, idle 900 s | 0 | n only | n only | - | - | - | n only |
++| not-complex | active hours, idle 1800 s | 0 | n only | n only | - | - | - | n only |
++| complex | elapsed hours at merge | 16 | 15.301 | 27.293 | not-complex | 2 | n only | n only |
++| complex | elapsed hours at close | 16 | 15.487 | 23.191 | not-complex | 2 | n only | n only |
++| complex | active hours, idle 300 s | 3 | 4.861 | 4.861 | not-complex | 0 | n only | n only |
++| complex | active hours, idle 900 s | 3 | 6.737 | 6.737 | not-complex | 0 | n only | n only |
++| complex | active hours, idle 1800 s | 3 | 7.339 | 7.339 | not-complex | 0 | n only | n only |
++| no-paths | elapsed hours at merge | 0 | n only | n only | - | - | - | n only |
++| no-paths | elapsed hours at close | 1 | n only | n only | - | - | - | n only |
++| no-paths | active hours, idle 300 s | 0 | n only | n only | - | - | - | n only |
++| no-paths | active hours, idle 900 s | 0 | n only | n only | - | - | - | n only |
++| no-paths | active hours, idle 1800 s | 0 | n only | n only | - | - | - | n only |
++
++#### Task
++
++| Complexity | Figure | n | p50 | p75 | Lower class | n of lower class | Ratio p50 / lower p50 | Thin |
++| --- | --- | --- | --- | --- | --- | --- | --- | --- |
++| complex | elapsed hours at merge | 3 | 9.745 | 9.745 | - | - | - | thin at 5, 10, 15 |
++| complex | elapsed hours at close | 3 | 9.745 | 9.745 | - | - | - | thin at 5, 10, 15 |
++| complex | active hours, idle 300 s | 0 | n only | n only | - | - | - | n only |
++| complex | active hours, idle 900 s | 0 | n only | n only | - | - | - | n only |
++| complex | active hours, idle 1800 s | 0 | n only | n only | - | - | - | n only |
++
++#### no type
++
++| Complexity | Figure | n | p50 | p75 | Lower class | n of lower class | Ratio p50 / lower p50 | Thin |
++| --- | --- | --- | --- | --- | --- | --- | --- | --- |
++| not-complex | elapsed hours at merge | 5 | 17.784 | 18.067 | - | - | - | thin at 10, 15 |
++| not-complex | elapsed hours at close | 7 | 8.128 | 17.784 | - | - | - | thin at 10, 15 |
++| not-complex | active hours, idle 300 s | 0 | n only | n only | - | - | - | n only |
++| not-complex | active hours, idle 900 s | 0 | n only | n only | - | - | - | n only |
++| not-complex | active hours, idle 1800 s | 0 | n only | n only | - | - | - | n only |
++| complex | elapsed hours at merge | 14 | 9.267 | 12.732 | not-complex | 5 | 0.521 | thin at 10, 15 |
++| complex | elapsed hours at close | 14 | 10.720 | 43.810 | not-complex | 7 | 1.319 | thin at 10, 15 |
++| complex | active hours, idle 300 s | 1 | n only | n only | not-complex | 0 | n only | n only |
++| complex | active hours, idle 900 s | 1 | n only | n only | not-complex | 0 | n only | n only |
++| complex | active hours, idle 1800 s | 1 | n only | n only | not-complex | 0 | n only | n only |
++| no-paths | elapsed hours at merge | 0 | n only | n only | - | - | - | n only |
++| no-paths | elapsed hours at close | 4 | 0.495 | 8.697 | - | - | - | thin at 5, 10, 15 |
++| no-paths | active hours, idle 300 s | 1 | n only | n only | - | - | - | n only |
++| no-paths | active hours, idle 900 s | 1 | n only | n only | - | - | - | n only |
++| no-paths | active hours, idle 1800 s | 1 | n only | n only | - | - | - | n only |
++
++## Overhead on top of working time
++
++Overhead is time outside active time. It has three components: waiting for a human reply, interruptions, and downtime between sessions. A fourth bucket, other idle time, is not overhead and is shown only beside it. Overhead is measured separately and never folded into the active-time figures. The standard allowance that a projection would add for it is an owner value (A-5, the standard allowance); this file computes an illustration and does not choose it. Source: `dataset/4ee616f7a807/table.json` and `dataset/4ee616f7a807/table-report.md` (section "Overhead on top of working time"), computed from `dataset/4ee616f7a807/dataset.jsonl`; the records are the 7 public records with complete coverage. The interruption bound used by the split is 7200 seconds, an illustration of owner value A-4.
++
++The overhead is measured only on the 7 public records whose coverage is complete. The first table pools them, in whole seconds. A share is the hours of the component divided by the active hours. The result is reported as measured: the shares are above one hundred percent because interruption gaps (gaps longer than the interruption bound) are long next to active time, and it is not smoothed. Largest pooled component: idle 300 s: interruption (140.2 percent of active hours); idle 900 s: interruption (116.7 percent of active hours); idle 1800 s: interruption (102.2 percent of active hours).
++
++| Idle seconds | n records | Active hours (sum) | Human wait (share of active) | Interruption (share of active) | Downtime (share of active) | Overhead (share of active) | Other idle time, not overhead (share of active) | Thin status (floors 5, 10 and 15) |
++| --- | --- | --- | --- | --- | --- | --- | --- | --- |
++| 300 | 7 | 33.008 | 6.662 (20.2 percent) | 46.273 (140.2 percent) | 26.076 (79.0 percent) | 79.012 (239.4 percent) | 0.442 (1.3 percent) | thin at 10, 15 |
++| 900 | 7 | 38.637 | 3.142 (8.1 percent) | 45.107 (116.7 percent) | 25.576 (66.2 percent) | 73.825 (191.1 percent) | 0.000 (0.0 percent) | thin at 10, 15 |
++| 1800 | 7 | 42.420 | 1.701 (4.0 percent) | 43.357 (102.2 percent) | 24.984 (58.9 percent) | 70.042 (165.1 percent) | 0.000 (0.0 percent) | thin at 10, 15 |
++
++The spread of the overhead share (overhead hours divided by active hours) over single records:
++
++| Idle seconds | n with active hours above zero | p25 | p50 | p75 | min | max | Records with overhead above active hours | Records where interruption is the largest component | Thin status (floors 5, 10 and 15) |
++| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
++| 300 | 7 | 0.294 | 1.547 | 3.401 | 0.279 | 36.181 | 4 | 4 | thin at 10, 15 |
++| 900 | 7 | 0.127 | 1.196 | 2.184 | 0.118 | 20.710 | 4 | 4 | thin at 10, 15 |
++| 1800 | 7 | 0.000 | 0.999 | 1.922 | 0.000 | 12.367 | 3 | 4 | thin at 10, 15 |
++
++Each component per class, as the p50 in hours and, in brackets, the p50 share of active hours (a share of one half means half of the active hours). A class with n of 2 or less is n only. Source: `table.json` of the snapshot, over the records with complete coverage.
++
++| Class key | Class | Idle seconds | n records | Human wait: p50 hours (p50 share of active hours) | Interruption: p50 hours (p50 share) | Downtime: p50 hours (p50 share) | Thin status (floors 5, 10 and 15) |
++| --- | --- | --- | --- | --- | --- | --- | --- |
++| issue type plus recorded complexity word | Bug / medium | 300 | 1 | n only | n only | n only | n only |
++| issue type plus recorded complexity word | Bug / medium | 900 | 1 | n only | n only | n only | n only |
++| issue type plus recorded complexity word | Bug / medium | 1800 | 1 | n only | n only | n only | n only |
++| issue type plus recorded complexity word | Bug / complex | 300 | 1 | n only | n only | n only | n only |
++| issue type plus recorded complexity word | Bug / complex | 900 | 1 | n only | n only | n only | n only |
++| issue type plus recorded complexity word | Bug / complex | 1800 | 1 | n only | n only | n only | n only |
++| issue type plus recorded complexity word | Feature / medium | 300 | 1 | n only | n only | n only | n only |
++| issue type plus recorded complexity word | Feature / medium | 900 | 1 | n only | n only | n only | n only |
++| issue type plus recorded complexity word | Feature / medium | 1800 | 1 | n only | n only | n only | n only |
++| issue type plus recorded complexity word | Feature / complex | 300 | 2 | n only | n only | n only | n only |
++| issue type plus recorded complexity word | Feature / complex | 900 | 2 | n only | n only | n only | n only |
++| issue type plus recorded complexity word | Feature / complex | 1800 | 2 | n only | n only | n only | n only |
++| issue type plus recorded complexity word | no type / medium | 300 | 1 | n only | n only | n only | n only |
++| issue type plus recorded complexity word | no type / medium | 900 | 1 | n only | n only | n only | n only |
++| issue type plus recorded complexity word | no type / medium | 1800 | 1 | n only | n only | n only | n only |
++| issue type plus recorded complexity word | no type / complex | 300 | 1 | n only | n only | n only | n only |
++| issue type plus recorded complexity word | no type / complex | 900 | 1 | n only | n only | n only | n only |
++| issue type plus recorded complexity word | no type / complex | 1800 | 1 | n only | n only | n only | n only |
++| issue type plus complex or not complex | Bug / not-complex | 300 | 1 | n only | n only | n only | n only |
++| issue type plus complex or not complex | Bug / not-complex | 900 | 1 | n only | n only | n only | n only |
++| issue type plus complex or not complex | Bug / not-complex | 1800 | 1 | n only | n only | n only | n only |
++| issue type plus complex or not complex | Bug / complex | 300 | 1 | n only | n only | n only | n only |
++| issue type plus complex or not complex | Bug / complex | 900 | 1 | n only | n only | n only | n only |
++| issue type plus complex or not complex | Bug / complex | 1800 | 1 | n only | n only | n only | n only |
++| issue type plus complex or not complex | Feature / complex | 300 | 3 | 1.024 (0.274) | 12.204 (0.849) | 0.259 (0.035) | thin at 5, 10, 15 |
++| issue type plus complex or not complex | Feature / complex | 900 | 3 | 0.103 (0.007) | 11.871 (0.763) | 0.092 (0.014) | thin at 5, 10, 15 |
++| issue type plus complex or not complex | Feature / complex | 1800 | 3 | 0.000 (0.000) | 11.371 (0.693) | 0.000 (0.000) | thin at 5, 10, 15 |
++| issue type plus complex or not complex | no type / complex | 300 | 1 | n only | n only | n only | n only |
++| issue type plus complex or not complex | no type / complex | 900 | 1 | n only | n only | n only | n only |
++| issue type plus complex or not complex | no type / complex | 1800 | 1 | n only | n only | n only | n only |
++| issue type plus complex or not complex | no type / no-paths | 300 | 1 | n only | n only | n only | n only |
++| issue type plus complex or not complex | no type / no-paths | 900 | 1 | n only | n only | n only | n only |
++| issue type plus complex or not complex | no type / no-paths | 1800 | 1 | n only | n only | n only | n only |
++
++Illustration of the standard allowance (owner value A-5), computed by the rule stored in `policy.json`: At idle 900 s, over n 7 records with complete coverage, the medians of the share of active hours are, rounded to the nearest 5 percentage points by the rule stored in policy.json: downtime 0 percent, human wait 10 percent, interruption 90 percent, overhead 120 percent. This is computed, not chosen; thin status at the floors 5, 10 and 15: thin at 10, 15. Both this illustration and the pooled figures above rest on few records.
++
++### Identity check
++
++Computed from `dataset/4ee616f7a807/dataset.jsonl` (55 public records): for each record whose `event_span_hours` is not null, the span is compared with active hours plus the four bucket fields (human wait, interruption, downtime, other idle) at each idle threshold, in whole seconds (`to_seconds`).
++
++- Records checked: 7; records with a null `event_span_hours`, not checked: 48; records with at least one failure: 0. n 7; thin status at the floors 5, 10 and 15: thin at 10, 15.
++
++| Idle seconds | Records checked | Records where the sum differs from the span |
++| --- | --- | --- |
++| 300 | 7 | 0 |
++| 900 | 7 | 0 |
++| 1800 | 7 | 0 |
++
++- Non-public repositories, counts only: 0 records checked, 7 not checked (null span), 0 with a failure.
++
++### Caveats of the overhead figures
++
++- UNVERIFIED: a line of type user can also be a tool result, so a long wait for a tool is counted as a human wait. The two cannot be told apart without reading message content, which is not allowed.
++- When sessions overlap, a gap in one session that contains an event of another session is counted as a gap between sessions (downtime). So downtime can be overstated and human wait understated for such records.
++- The interruption bound (7200 seconds) is an illustration of owner value A-4 (the interruption bound). A different bound moves time between interruption and human wait.
++- Only records with complete coverage have overhead figures. They are recent and host-specific, and the overhead share is above one hundred percent in the pooled figures, so the figures say how large the measured overhead was on these records and not what a standard allowance should be.
++
++## UNVERIFIED sources, thin classes and owner values
++
++### UNVERIFIED sources
++
++The source survey (`.dev/estimation/evidence/source-survey.md`) lists these sources as UNVERIFIED, each with the command tried and its output:
++
++- Orca servers on other hosts.
++- Pull-request monitor logs in `orca-port-evidence` folders (5 files) and under `.local/state` (1 file).
++- Pull-request monitor logs on other machines.
++- Coverage of the 7 non-public snapshot records by plan ledgers and by <non-public repository> monitor logs.
++
++Also UNVERIFIED: the label names that carry the security and data-migration flag, in `evidence/registry-per-claim.md`, section "Source of the security and data-migration flag (UNVERIFIED)". The overhead split rests on the UNVERIFIED assumption about tool results given above. The quoted figures that were not recounted are listed in the comparison table with the reason.
++
++Coverage of the other time sources, copied from the survey (its counts were taken from the snapshot the survey names, which holds the same issues as this one):
++
++| Source | Reachable | History depth | Snapshot issues covered | Identifies an issue |
++|---|---|---|---|---|
++| Orca worker records | yes (local runtime) | dispatches 2026-10-26 15:42:07 to 2026-11-20 02:47:17; runs created 2026-10-20T15:04:44Z to 2026-11-25T14:44:03Z | 3 of 55 IronClaude (by worktree folder or task text), 0 of 7 non-public | no (a worktree folder name and free task text) |
++| Issue-watcher audit records | yes (3 state folders) | 2026-11-25T14:40:04Z, when the first watcher store was created, to 2026-11-30T21:29:10Z, the last line read | 2 of 55 IronClaude, 0 of 7 non-public | yes (`issue` field of audit lines, 4 issues) |
++| Pull-request monitor run logs | yes (46 files within 8 directory levels) | folder stamps 20261023 to 20261130 on 29 of the 46 files; event timestamps 2026-11-24T18:21:52.834089+00:00 to 2026-11-30T07:52:11.983877+00:00 in the IronClaude files | 16 of 55 IronClaude by worktree folder name; 0 of 7 non-public | no (a pull request number; the folder `issue-<N>` that holds the file names an issue) |
++| Plan ledgers `progress.md` under `.dev/tasks/done/` | yes | `created:` times 2026-10-23T19:01:39Z to 2026-11-26T18:49:55Z | 41 of 55 IronClaude and 1 of 7 non-public by a text mention | no |
++
++### Classes that are thin at each illustration floor
++
++Source: `table-report.md` of the snapshot, section "Sample sizes and thin classes". Each list names the classes whose n is below the floor, by the n of active hours, of elapsed hours at merge and of elapsed hours at close. Classes named n only have n of 2 or less.
++
++#### issue type plus recorded complexity word
++
++| Class | Records | n active hours | n elapsed at merge | n elapsed at close |
++| --- | --- | --- | --- | --- |
++| Bug / simple | 1 | 0 | 1 | 1 |
++| Bug / medium | 4 | 1 | 4 | 4 |
++| Bug / complex | 3 | 1 | 3 | 3 |
++| Feature / simple | 2 | 0 | 2 | 2 |
++| Feature / medium | 6 | 1 | 6 | 6 |
++| Feature / complex | 11 | 2 | 10 | 11 |
++| Task / simple | 2 | 0 | 2 | 2 |
++| Task / medium | 1 | 0 | 1 | 1 |
++| no type / simple | 5 | 0 | 0 | 5 |
++| no type / medium | 8 | 1 | 8 | 8 |
++| no type / complex | 12 | 1 | 11 | 12 |
++
++- Thin at floor 5 (illustration of owner value O-3; thin means n below the floor):
++  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
++  - by n of elapsed hours at merge: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Task / simple; Task / medium; no type / simple
++  - by n of elapsed hours at close: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Task / simple; Task / medium
++- Thin at floor 10 (illustration of owner value O-3; thin means n below the floor):
++  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
++  - by n of elapsed hours at merge: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Task / simple; Task / medium; no type / simple; no type / medium
++  - by n of elapsed hours at close: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Task / simple; Task / medium; no type / simple; no type / medium
++- Thin at floor 15 (illustration of owner value O-3; thin means n below the floor):
++  - by n of active hours (complete coverage): Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
++  - by n of elapsed hours at merge: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
++  - by n of elapsed hours at close: Bug / simple; Bug / medium; Bug / complex; Feature / simple; Feature / medium; Feature / complex; Task / simple; Task / medium; no type / simple; no type / medium; no type / complex
++- Classes named `n only` (n of 2 or less; no quantiles are printed for them):
++  - by n of active hours (complete coverage): Bug / simple (n 0); Bug / medium (n 1); Bug / complex (n 1); Feature / simple (n 0); Feature / medium (n 1); Feature / complex (n 2); Task / simple (n 0); Task / medium (n 0); no type / simple (n 0); no type / medium (n 1); no type / complex (n 1)
++  - by n of elapsed hours at merge: Bug / simple (n 1); Feature / simple (n 2); Task / simple (n 2); Task / medium (n 1); no type / simple (n 0)
++  - by n of elapsed hours at close: Bug / simple (n 1); Feature / simple (n 2); Task / simple (n 2); Task / medium (n 1)
++
++#### issue type plus complex or not complex
++
++| Class | Records | n active hours | n elapsed at merge | n elapsed at close |
++| --- | --- | --- | --- | --- |
++| Bug / not-complex | 3 | 1 | 3 | 3 |
++| Bug / complex | 5 | 1 | 5 | 5 |
++| Feature / not-complex | 2 | 0 | 2 | 2 |
++| Feature / complex | 16 | 3 | 16 | 16 |
++| Feature / no-paths | 1 | 0 | 0 | 1 |
++| Task / complex | 3 | 0 | 3 | 3 |
++| no type / not-complex | 7 | 0 | 5 | 7 |
++| no type / complex | 14 | 1 | 14 | 14 |
++| no type / no-paths | 4 | 1 | 0 | 4 |
++
++- Thin at floor 5 (illustration of owner value O-3; thin means n below the floor):
++  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
++  - by n of elapsed hours at merge: Bug / not-complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / no-paths
++  - by n of elapsed hours at close: Bug / not-complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / no-paths
++- Thin at floor 10 (illustration of owner value O-3; thin means n below the floor):
++  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
++  - by n of elapsed hours at merge: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / no-paths
++  - by n of elapsed hours at close: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / no-paths
++- Thin at floor 15 (illustration of owner value O-3; thin means n below the floor):
++  - by n of active hours (complete coverage): Bug / not-complex; Bug / complex; Feature / not-complex; Feature / complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
++  - by n of elapsed hours at merge: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
++  - by n of elapsed hours at close: Bug / not-complex; Bug / complex; Feature / not-complex; Feature / no-paths; Task / complex; no type / not-complex; no type / complex; no type / no-paths
++- Classes named `n only` (n of 2 or less; no quantiles are printed for them):
++  - by n of active hours (complete coverage): Bug / not-complex (n 1); Bug / complex (n 1); Feature / not-complex (n 0); Feature / no-paths (n 0); Task / complex (n 0); no type / not-complex (n 0); no type / complex (n 1); no type / no-paths (n 1)
++  - by n of elapsed hours at merge: Feature / not-complex (n 2); Feature / no-paths (n 0); no type / no-paths (n 0)
++  - by n of elapsed hours at close: Feature / not-complex (n 2); Feature / no-paths (n 1)
++
++### Owner values the figures depend on
++
++None of these is chosen here. Each is read from `policy.json` and shown as an illustration.
++
++| Owner value | Stored as in policy.json | Illustration shown | Figures that depend on it |
++| --- | --- | --- | --- |
++| O-1 | idle_thresholds_seconds | [300, 900, 1800] | active hours, the overhead split, the two-sided table at the line, the identity check |
++| O-2 | clock_end | "merge of the last linked pull request, with the close time recorded beside it" | elapsed hours at merge and at close, and the windows of the wall-clock bound |
++| O-6 | range_quantiles | ["p25", "p50", "p75"] | the p25, p50 and p75 columns of every class table |
++| O-3 | sample_floor | [5, 10, 15] | every thin status |
++| O-5 | simple_medium_band_hours | 4 | no figure here |
++| O-18 | acquisition_retry_bound | 3 | no figure here |
++| A-4 | interruption_bound_seconds | 7200 | the split of the time over the idle threshold into interruption and human wait |
++| A-5 | standard_allowance | none chosen | the computed illustration of the allowance |
++| O-9 | acceptance_margin | none chosen | no figure here (no illustration exists) |
++| O-9 | confusion_cap | none chosen | no figure here (no illustration exists) |
++| O-9 | minimum_evaluable_coverage | none chosen | no figure here (no illustration exists) |
++| O-10 | the cutoff of the launch rule (not in policy.json) | 16 hours is today's rule, shown as a fact, not proposed | the two-sided table at the line |
+diff --git a/.dev/estimation/tools/findings_figures.py b/.dev/estimation/tools/findings_figures.py
+new file mode 100644
+index 000000000..04f9519cf
+--- /dev/null
++++ b/.dev/estimation/tools/findings_figures.py
+@@ -0,0 +1,952 @@
++"""Compute every figure of ``evidence/findings.md`` from a finalized snapshot and write the findings from them.
++
++Run from the repository root (three steps; each prints one line):
++
++    uv run python -I .dev/estimation/tools/findings_figures.py figures   # writes evidence/findings-figures.json
++    uv run python -I .dev/estimation/tools/findings_figures.py render    # writes evidence/findings.md from that json
++    uv run python -I .dev/estimation/tools/findings_figures.py check     # machine check of findings.md
++
++``figures`` reads only: the public ``dataset.jsonl``, ``table.json``, ``table-report.md`` and ``manifest.json`` of the
++snapshot; the raw pages the snapshot was built from (their tree hash is checked against the manifest); the local scout and
++summary files of this checkout (``.dev/issues``); ``policy.json``; the two evidence files of the earlier steps; and the
++quoted figures of ``merged-requirements.md`` section 3. It reads the local dataset of non-public repositories for counts
++only and writes no per-record figure of it. Every number in the json is formatted here, so the markdown holds no number
++that was typed by hand: ``findings_template.txt`` holds prose without digits and ``{{name}}`` placeholders that
++``render`` fills from the json, and ``check`` fails on any number token of ``findings.md`` that is not in the json.
++"""
++from __future__ import annotations
++
++import json
++import re
++import sys
++from collections import Counter
++from decimal import ROUND_HALF_UP, Decimal
++from pathlib import Path
++
++try:
++    from tools import acquire, active_time, build_dataset, records
++    from tools import table as tb
++except ImportError:  # run as a script
++    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
++    from tools import acquire, active_time, build_dataset, records
++    from tools import table as tb
++
++SNAPSHOT = "4ee616f7a807"
++REPO = "IronbellyOrg/IronClaude"
++RAW_FOLDER = "IronbellyOrg__IronClaude"
++REQUIREMENTS = ".dev/brainstorms/20261128-211731-claim-estimate-evidence/merged-requirements.md"
++LINE_HOURS = 16  # today's launch rule line; a fact of the rule, not a value chosen here (the cutoff is an owner decision)
++WORDS = ("simple", "medium", "complex")
++BUCKETS = active_time.BUCKETS
++COMPONENTS = ("human_wait", "interruption", "downtime")
++TEMPLATE = "findings_template.txt"
++FIGURES_FILE = "findings-figures.json"
++FINDINGS_FILE = "findings.md"
++NUMBER = re.compile(r"(?<![\w.\-])\d+(?:\.\d+)?(?![\w\-])")  # a standalone number; not part of a name, date, id or range
++QUOTE_NUMBER = re.compile(r"(?<![\w.])\d+(?:\.\d+)?")
++PLACEHOLDER = re.compile(r"\{\{([a-z0-9_]+)\}\}")
++OLD_SNAPSHOT_DATASET_FLAG = "estimate-exceeds-wallclock"
++
++
++# ---- small helpers ----
++
++def hours_dec(seconds):
++    return (Decimal(seconds) / Decimal(3600)).quantize(Decimal("0.000001"))
++
++
++def seconds_of(hours):
++    return active_time.to_seconds(Decimal(hours))
++
++
++def pct(part, whole):
++    """A percentage with one decimal (halves go up); the word 'percent' is added by the caller."""
++    if not whole:
++        return "-"
++    return str((Decimal(part) * 100 / Decimal(whole)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
++
++
++def ofn(part, whole):
++    return f"{part} of {whole}"
++
++
++def one(value):
++    """Hours with one decimal, the way the quoted figures are printed."""
++    return format(Decimal(value).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP), "f")
++
++
++def plain(value):
++    """A number without trailing zeros (8, 0.5, 12)."""
++    value = Decimal(value)
++    return format(value.quantize(Decimal(1)) if value == value.to_integral_value() else value.normalize(), "f")
++
++
++def status(n, floors):
++    return tb.flag(n, floors)
++
++
++def floors_text(floors):
++    return ", ".join(str(f) for f in floors[:-1]) + f" and {floors[-1]}"
++
++
++def table_lines(headers, rows):
++    return tb.md(headers, rows)
++
++
++def word_of(rec):
++    return rec["claim_complexity"] if rec["claim_complexity"] in WORDS else "other"
++
++
++def type_label(rec):
++    return rec["issue_type"] or "no type"
++
++
++def load_json(path):
++    return json.loads(Path(path).read_text(encoding="utf-8"), parse_float=Decimal)
++
++
++# ---- counting rules (hand-checked in test_findings_figures.py) ----
++
++def wall_seconds(rec, kind):
++    """The wall-clock window of a record in whole seconds, or None when it has no end of that kind.
++
++    ``close``: claim comment to the close of the issue; ``merge``: claim comment to the merge of the last linked pull
++    request (only when that is the clock end); ``start``: the resolved start (claim, first commit or first transcript
++    event) to the clock end.
++    """
++    if kind == "close":
++        a, b = rec["claim_created_at"], rec["closed_at"]
++    elif kind == "merge":
++        a, b = rec["claim_created_at"], rec["end_at"] if rec["end_kind"] == "last-linked-pr-merge" else None
++    elif kind == "start":
++        a, b = rec["start_at"], rec["end_at"]
++    else:
++        raise ValueError(kind)
++    if not a or not b:
++        return None
++    return int((records.ts(b) - records.ts(a)).total_seconds())
++
++
++def estimate_seconds(rec):
++    hours = rec["claim_estimate_hours"]
++    return None if hours is None else seconds_of(hours)
++
++
++def exceed_counts(recs, kind):
++    """Per recorded word and in total: records with a positive window, estimate above it, estimate above twice it.
++
++    A record with no numeric estimate (a range), no end of that kind, or a window of zero or less seconds is counted
++    apart and is in none of the three counts.
++    """
++    out = {w: {"n": 0, "above": 0, "twice": 0} for w in (*WORDS, "other", "all")}
++    apart = {"no_estimate": 0, "no_end": 0, "not_positive": 0}
++    for r in recs:
++        est = estimate_seconds(r)
++        if est is None:
++            apart["no_estimate"] += 1
++            continue
++        window = wall_seconds(r, kind)
++        if window is None:
++            apart["no_end"] += 1
++            continue
++        if window <= 0:
++            apart["not_positive"] += 1
++            continue
++        for key in (word_of(r), "all"):
++            out[key]["n"] += 1
++            out[key]["above"] += est > window
++            out[key]["twice"] += est > 2 * window
++    return out, apart
++
++
++def clusters(recs):
++    """Distinct numeric estimates with their counts, in total and per recorded word; ranges are counted apart."""
++    values = {}
++    ranges = 0
++    for r in recs:
++        if r["claim_estimate_hours"] is None:
++            ranges += 1
++            continue
++        key = Decimal(r["claim_estimate_hours"]).normalize()
++        cell = values.setdefault(key, Counter())
++        cell["all"] += 1
++        cell[word_of(r)] += 1
++    return dict(sorted(values.items())), ranges
++
++
++def side(hours_value, line=LINE_HOURS):
++    """'under' for at or under the line, else 'over' (compared in whole seconds)."""
++    return "under" if seconds_of(hours_value) <= line * 3600 else "over"
++
++
++def two_sided(rows, estimate_of, measured_of, line=LINE_HOURS):
++    """2 by 2 counts of estimate side against measured side for the rows that have both numbers."""
++    cells = Counter()
++    for r in rows:
++        e, m = estimate_of(r), measured_of(r)
++        if e is None or m is None:
++            continue
++        cells[(side(e, line), side(m, line))] += 1
++    return cells
++
++
++def identity_check(recs, thresholds):
++    """event_span_hours against active hours plus the four bucket fields, in whole seconds, at each threshold.
++
++    A record with null event_span_hours is not checked. Returns counts and the thresholds that failed per record.
++    """
++    checked, failed, null_span = 0, [], 0
++    per_threshold = {t: {"checked": 0, "failed": 0} for t in thresholds}
++    for r in recs:
++        if r["event_span_hours"] is None:
++            null_span += 1
++            continue
++        checked += 1
++        span = active_time.to_seconds(r["event_span_hours"])
++        bad = False
++        for t in thresholds:
++            total = active_time.to_seconds(tb.entry(r["active_hours_by_threshold"], t)["union_hours"])
++            total += sum(active_time.to_seconds(tb.entry(r[f"{b}_hours_by_threshold"], t)["hours"]) for b in BUCKETS)
++            per_threshold[t]["checked"] += 1
++            if total != span:
++                per_threshold[t]["failed"] += 1
++                bad = True
++        if bad:
++            failed.append(r["record_key"])
++    return {"records": len(recs), "checked": checked, "null_span": null_span, "failed_records": len(failed),
++            "per_threshold": per_threshold}
++
++
++def pooled_overhead(complete, thresholds):
++    """Sums in whole seconds over complete-coverage records, per threshold, with the per-record share spread."""
++    out = []
++    for t in thresholds:
++        sums = Counter()
++        shares, above, interruption_largest = [], 0, 0
++        for r in complete:
++            active = active_time.to_seconds(tb.entry(r["active_hours_by_threshold"], t)["union_hours"])
++            part = {b: active_time.to_seconds(tb.entry(r[f"{b}_hours_by_threshold"], t)["hours"]) for b in BUCKETS}
++            overhead = sum(part[c] for c in COMPONENTS)
++            sums["active"] += active
++            sums["overhead"] += overhead
++            sums["span"] += active_time.to_seconds(r["event_span_hours"])
++            for b in BUCKETS:
++                sums[b] += part[b]
++            if active:
++                shares.append((Decimal(overhead) / Decimal(active)).quantize(tb.Q))
++            above += overhead > active
++            interruption_largest += part["interruption"] > max(part["human_wait"], part["downtime"])
++        out.append({"idle_seconds": t, "n": len(complete), "sums": dict(sums), "shares": tb.stats(shares),
++                    "n_shares": len(shares), "above_active": above, "interruption_largest": interruption_largest})
++    return out
++
++
++# ---- reading the inputs ----
++
++def parse_scout(text):
++    mode = re.search(r"^- Mode:\s*(\w+)", text, re.M)
++    issue = re.search(r"^- Issue:\s*#(\d+)", text, re.M)
++    start = text.find("### First guesses")
++    guess = re.compile(r"^- Complexity:\s*(simple|medium|complex)\b", re.M | re.I).search(text, start) if start >= 0 else None
++    return {"mode": mode.group(1) if mode else None, "issue": int(issue.group(1)) if issue else None,
++            "guess": guess.group(1).lower() if guess else None, "marker": bool(re.search(r"ob-442|throwaway", text, re.I))}
++
++
++def parse_summary(text):
++    issue = re.search(r"^- Issue:\s*\S*/issues/(\d+)", text, re.M)
++    word = re.search(r"^- Complexity:\s*(simple|medium|complex)\b", text, re.M | re.I)
++    return {"issue": int(issue.group(1)) if issue else None, "word": word.group(1).lower() if word else None,
++            "marker": bool(re.search(r"ob-442|throwaway", text, re.I))}
++
++
++def read_local_sample(issues_dir):
++    scouts = [parse_scout(p.read_text(encoding="utf-8")) for p in sorted(Path(issues_dir).glob("*/scout.md"))]
++    summaries = [parse_summary(p.read_text(encoding="utf-8")) for p in sorted(Path(issues_dir).glob("*/issue-summary.md"))]
++    return scouts, summaries
++
++
++def pair_up(scouts, summaries):
++    """One entry per issue whose claim scout has a first guess and whose summary has a complexity word."""
++    by_summary = {s["issue"]: s for s in summaries if s["issue"] is not None and s["word"]}
++    pairs = []
++    for sc in scouts:
++        if sc["mode"] == "claim" and sc["guess"] and sc["issue"] in by_summary:
++            sm = by_summary[sc["issue"]]
++            pairs.append({"issue": sc["issue"], "guess": sc["guess"], "word": sm["word"],
++                          "throwaway": sc["marker"] or sm["marker"]})
++    return pairs
++
++
++def section_of(text, title):
++    """The lines under ``## <title>`` of a report, up to the next ``## `` heading (heading line left out)."""
++    lines = text.splitlines()
++    start = next(i for i, ln in enumerate(lines) if ln == f"## {title}") + 1
++    end = next((i for i in range(start, len(lines)) if lines[i].startswith("## ")), len(lines))
++    return lines[start:end]
++
++
++def trim(lines):
++    while lines and not lines[0].strip():
++        lines = lines[1:]
++    while lines and not lines[-1].strip():
++        lines = lines[:-1]
++    return lines
++
++
++def quoted_numbers(requirements_text, needle):
++    """The numbers of a phrase quoted from section 3 of the merged requirements; the phrase must be in that text."""
++    if needle not in requirements_text:
++        raise ValueError(f"quoted phrase not found in the merged requirements: {needle!r}")
++    return [Decimal(m.group(0)) for m in QUOTE_NUMBER.finditer(needle)]
++
++
++def top_folder(path):
++    return path.split("/", 1)[0] if "/" in path else "(root)"
++
++
++# ---- the figures ----
++
++def compute(root, snapshot=SNAPSHOT):
++    root = Path(root).resolve()
++    repo_root = root.parents[1]
++    folder = root / "dataset" / snapshot
++    manifest = load_json(folder / "manifest.json")
++    policy, _, _ = build_dataset.check_policy(root)
++    recs = tb.load(folder / "dataset.jsonl")
++    table = load_json(folder / "table.json")
++    report_text = (folder / "table-report.md").read_text(encoding="utf-8")
++    floors = list(policy["sample_floor"]["illustration"])
++    thresholds = list(policy["idle_thresholds_seconds"]["illustration"])
++    bound = policy["interruption_bound_seconds"]["illustration"]
++    ftext = floors_text(floors)
++    text = {}
++    ds = f"dataset/{snapshot}/dataset.jsonl"
++    tj = f"dataset/{snapshot}/table.json"
++    tr = f"dataset/{snapshot}/table-report.md"
++
++    def basis(n, source):
++        return f"n {n}; source {source}; thin status at the floors {ftext}: {status(n, floors)}."
++
++    # integrity of the inputs
++    raw = root / "dataset" / manifest["input_snapshot"] / "raw" / RAW_FOLDER
++    raw_ok = build_dataset.tree_hash(raw) == manifest["source_hashes"][f"raw/{REPO}"]
++    rebuilt = build_dataset.dumps(tb.build_table(recs, policy, manifest)) + "\n"
++    table_ok = rebuilt == (folder / "table.json").read_text(encoding="utf-8")
++    report_ok = tb.render(table) == report_text
++    first_ids = {r["issue_number"] for r in tb.load(root / "dataset" / manifest["input_snapshot"] / "dataset.jsonl")}
++    same_issues = first_ids == {r["issue_number"] for r in recs}
++    local_path = root / "local" / snapshot / "dataset.jsonl"
++    local_recs = tb.load(local_path) if local_path.is_file() else []
++    text["integrity"] = "\n".join([
++        f"- The raw pages the snapshot was built from (`dataset/{manifest['input_snapshot']}/raw/`) match the hash in the manifest: {'yes' if raw_ok else 'NO'}.",
++        f"- Rebuilding `table.json` from `dataset.jsonl` gives the stored file byte for byte: {'yes' if table_ok else 'NO'}.",
++        f"- Rendering `table-report.md` from `table.json` gives the stored file byte for byte: {'yes' if report_ok else 'NO'}.",
++        f"- The issue list of the snapshot the source survey counted (`{manifest['input_snapshot']}`) equals the issue list of this snapshot: {'yes' if same_issues else 'NO'}.",
++    ])
++    if not (raw_ok and table_ok and report_ok):
++        raise ValueError("an input of the findings does not match its stored hash or its table")
++
++    # introduction
++    complete = [r for r in recs if r["active_coverage"] == "complete"]
++    counts = Counter(r["active_coverage"] for r in recs)
++    scouts, summaries = read_local_sample(repo_root / ".dev" / "issues")
++    text["snapshot"] = snapshot
++    text["floors"] = ftext
++    text["thresholds"] = ", ".join(str(t) for t in thresholds)
++    text["line_hours"] = str(LINE_HOURS)
++    text["bound_seconds"] = str(bound)
++    text["raw_captured"] = manifest["raw_data_captured"]
++    text["intro_counts"] = (f"{len(recs)} records of public repositories; {manifest_non_public(manifest)} records of "
++                            "non-public repositories are held back, so that no per-record figure of them is stored here.")
++
++    # coverage
++    non_public_counts = Counter(r["active_coverage"] for r in local_recs)
++    cov_rows = [[k, counts.get(k, 0), pct(counts.get(k, 0), len(recs)), status(counts.get(k, 0), floors)]
++                for k in ("complete", "partial", "unavailable")]
++    text["coverage"] = "\n".join([
++        f"Source: `{ds}` (field `active_coverage`), counted over the {len(recs)} public records.", "",
++        *table_lines(["Transcript coverage", "n records", "Percent of public records", "Thin status (floors " + ftext + ")"], cov_rows), "",
++        f"- Authoritative active hours exist for {ofn(counts['complete'], len(recs))} public records ({pct(counts['complete'], len(recs))} percent). "
++        + basis(counts["complete"], ds),
++        f"- Elapsed time only (no authoritative active hours): {tb_counts(table)['elapsed_only']} public records. "
++        + basis(tb_counts(table)["elapsed_only"], tj),
++        f"- Elapsed hours at the merge end exist for {tb_counts(table)['elapsed_merge']} records (source {tj}, field `counts`; thin status at the "
++        f"floors {ftext}: {status(tb_counts(table)['elapsed_merge'], floors)}) and at the close end for {tb_counts(table)['elapsed_close']} records "
++        f"(thin status: {status(tb_counts(table)['elapsed_close'], floors)}).",
++        f"- Non-public repositories, counts only: {len(local_recs)} records, of which {non_public_counts.get('complete', 0)} have complete coverage, "
++        f"{non_public_counts.get('partial', 0)} partial and {non_public_counts.get('unavailable', 0)} unavailable (source: the local dataset, which is never committed).",
++    ])
++
++    # scout against recorded complexity
++    pairs = pair_up(scouts, summaries)
++    claim_scouts = [s for s in scouts if s["mode"] == "claim"]
++    guessed = [s for s in claim_scouts if s["guess"]]
++    groups = {"all pairs": pairs, "throwaway live checks": [p for p in pairs if p["throwaway"]],
++              "other claims": [p for p in pairs if not p["throwaway"]]}
++    by_issue = {r["issue_number"]: r for r in recs}
++    joined = [dict(p, claim=by_issue[p["issue"]]["claim_complexity"]) for p in pairs if p["issue"] in by_issue]
++    scout_rows = []
++    for name, group in groups.items():
++        eq = sum(p["guess"] == p["word"] for p in group)
++        scout_rows.append([f"Summary complexity equals scout first guess, {name}", len(group), eq, pct(eq, len(group)), status(len(group), floors)])
++    eq_claim = sum(p["guess"] == p["claim"] for p in joined)
++    eq_sum_claim = sum(p["word"] == p["claim"] for p in joined)
++    scout_rows.append(["Claim comment word (dataset) equals scout first guess", len(joined), eq_claim, pct(eq_claim, len(joined)), status(len(joined), floors)])
++    scout_rows.append(["Claim comment word (dataset) equals summary word", len(joined), eq_sum_claim, pct(eq_sum_claim, len(joined)), status(len(joined), floors)])
++    text["scout"] = "\n".join([
++        "Source: `.dev/issues/*/scout.md` and `.dev/issues/*/issue-summary.md` of this checkout (the sample is local to this checkout), "
++        f"and `{ds}` for the claim comment word. {len(scouts)} scout files are present; {len(claim_scouts)} are claim scouts, "
++        f"{len(guessed)} of them carry a first guess of complexity; {len(summaries)} summary files are present; {len(pairs)} issues have both "
++        "a first guess and a summary word.", "",
++        *table_lines(["Comparison", "n", "Equal", "Percent equal", "Thin status (floors " + ftext + ")"], scout_rows), "",
++        f"A claim is a throwaway live check when its scout or summary names the test folder of the live checks or the word throwaway: {len(groups['throwaway live checks'])} of {len(pairs)}.",
++    ])
++    scout_data = {"pairs": len(pairs), "equal": sum(p["guess"] == p["word"] for p in pairs),
++                  "differ_issues": sorted(p["issue"] for p in pairs if p["guess"] != p["word"]),
++                  "throwaway": len(groups["throwaway live checks"]),
++                  "throwaway_equal": sum(p["guess"] == p["word"] for p in groups["throwaway live checks"]),
++                  "real": len(groups["other claims"]), "real_equal": sum(p["guess"] == p["word"] for p in groups["other claims"]),
++                  "summary_files": len(summaries)}
++
++    # estimates against the wall clock
++    windows = (("close", "claim comment to the close of the issue"), ("merge", "claim comment to the merge of the last linked pull request"),
++               ("start", "earliest known start to the clock end"))
++    wall_rows, apart_lines, exceed = [], [], {}
++    for kind, label in windows:
++        res, apart = exceed_counts(recs, kind)
++        exceed[kind] = res
++        for w in (*WORDS, "all"):
++            c = res[w]
++            wall_rows.append([label, w, c["n"], c["above"], pct(c["above"], c["n"]), c["twice"], status(c["n"], floors)])
++        apart_lines.append(f"- {label}: left out of the counts because the record has no numeric estimate (a range) {apart['no_estimate']}, "
++                           f"no end of that kind {apart['no_end']}, a window of zero or less seconds {apart['not_positive']}.")
++    flagged = sum(OLD_SNAPSHOT_DATASET_FLAG in r["quality_flags"] for r in recs)
++    pre_claim = sum("pre-claim" in r["quality_flags"] for r in recs)
++    edited = sum("claim-comment-edited" in r["quality_flags"] for r in recs)
++    re_claimed = sum("re-claim" in r["quality_flags"] for r in recs)
++    text["wallclock"] = "\n".join([
++        f"Source: `{ds}`, fields `claim_estimate_hours`, `claim_created_at`, `start_at`, `closed_at`, `end_at`, `end_kind`; counted in whole "
++        "seconds (an estimate is above the window when its seconds are more).", "",
++        *table_lines(["Window", "Recorded complexity", "n with a window", "Estimate above the window", "Percent", "Estimate above twice the window",
++                      "Thin status (floors " + ftext + ")"], wall_rows), "",
++        *apart_lines, "",
++        f"- Cross-check: the dataset flag `{OLD_SNAPSHOT_DATASET_FLAG}` (claim comment to close) is set on {flagged} of {len(recs)} records; "
++        f"this count of the same window is {exceed['close']['all']['above']} of {exceed['close']['all']['n']}.",
++        f"- Records whose start is before their claim comment (flag `pre-claim`): {pre_claim} of {len(recs)}. {basis(pre_claim, ds)}",
++        f"- Claim comments that were edited: {edited}; claims that were claimed again: {re_claimed}. The first claim comment is the one read (n {len(recs)}).",
++    ])
++
++    # clusters
++    values, ranges = clusters(recs)
++    rows = [[plain(v), c["all"], c["simple"], c["medium"], c["complex"], c["other"]] for v, c in values.items()]
++    top_value, top_cell = max(values.items(), key=lambda kv: (kv[1]["all"], -kv[0]))
++    by_word_values = {w: sorted({v for v, c in values.items() if c[w]}) for w in WORDS}
++    numeric = sum(c["all"] for c in values.values())
++    text["clusters"] = "\n".join([
++        f"Source: `{ds}`, field `claim_estimate_hours`. {len(values)} distinct values over {numeric} numeric estimates; {ranges} records hold a range and are not in the table. "
++        + basis(numeric, ds), "",
++        *table_lines(["Estimate (hours)", "n records", "Recorded simple", "Recorded medium", "Recorded complex", "Other or none"], rows), "",
++        f"- The most common value is {plain(top_value)} hours, {top_cell['all']} of {numeric} records ({pct(top_cell['all'], numeric)} percent).",
++        *[f"- Recorded {w}: {len(by_word_values[w])} distinct values, " + ", ".join(plain(v) for v in by_word_values[w]) + f" hours (n {sum(values[v][w] for v in values)}; thin status: {status(sum(values[v][w] for v in values), floors)})." for w in WORDS],
++    ])
++
++    # features at the 16-hour line
++    feats = [r for r in recs if r["issue_type"] == "Feature"]
++    untyped = sum(r["issue_type"] is None for r in recs)
++    cross = Counter()
++    for r in feats:
++        if r["claim_estimate_hours"] is not None:
++            cross[(word_of(r), side(r["claim_estimate_hours"]))] += 1
++    n_est = sum(cross.values())
++    under_total = sum(v for (w, s), v in cross.items() if s == "under")
++    disagree = cross[("complex", "under")] + sum(cross[(w, "over")] for w in ("simple", "medium"))
++    cross_rows = [[w, cross[(w, "under")], cross[(w, "over")], cross[(w, "under")] + cross[(w, "over")],
++                   status(cross[(w, "under")] + cross[(w, "over")], floors)] for w in WORDS]
++    feature_complete = [r for r in feats if r["active_coverage"] == "complete"]
++    two_lines = []
++    for t in thresholds:
++        cells = two_sided(feature_complete, lambda r: r["claim_estimate_hours"],
++                          lambda r, t=t: tb.entry(r["active_hours_by_threshold"], t)["union_hours"])
++        n = sum(cells.values())
++        if n == 0:
++            two_lines.append(f"- Idle {t} s: the table cannot be filled, because no feature has authoritative active hours (n 0).")
++            continue
++        two_lines += [f"- Idle {t} s (n {n}; source {ds}; thin status at the floors {ftext}: {status(n, floors)}):", "",
++                      *table_lines(["Estimate side \\ measured active hours", f"at or under {LINE_HOURS} hours", f"over {LINE_HOURS} hours"],
++                                   [[f"estimate at or under {LINE_HOURS} hours", cells[("under", "under")], cells[("under", "over")]],
++                                    [f"estimate over {LINE_HOURS} hours", cells[("over", "under")], cells[("over", "over")]]]), ""]
++    elapsed_lines = []
++    for label, measured in (("elapsed hours at merge", lambda r: r["elapsed_hours"] if r["end_kind"] == "last-linked-pr-merge" else None),
++                            ("elapsed hours at close", lambda r: records.hours_between(r["start_at"], r["closed_at"]) if r["closed_at"] else None)):
++        cells = two_sided(feats, lambda r: r["claim_estimate_hours"], measured)
++        n = sum(cells.values())
++        elapsed_lines += [f"- Estimate side against {label} (an upper bound of effort, not effort; n {n}; source {ds}; thin status at the floors {ftext}: {status(n, floors)}):", "",
++                          *table_lines(["Estimate side \\ " + label, f"at or under {LINE_HOURS} hours", f"over {LINE_HOURS} hours"],
++                                       [[f"estimate at or under {LINE_HOURS} hours", cells[("under", "under")], cells[("under", "over")]],
++                                        [f"estimate over {LINE_HOURS} hours", cells[("over", "under")], cells[("over", "over")]]]), ""]
++    feature_active = table_lines(
++        ["Recorded word", "Estimate (hours)", "Elapsed hours, start to clock end", *(f"Active hours, idle {t} s" for t in thresholds)],
++        [[word_of(r), plain(r["claim_estimate_hours"]), tb.fmt(r["elapsed_hours"]),
++          *(tb.fmt(tb.entry(r["active_hours_by_threshold"], t)["union_hours"]) for t in thresholds)] for r in feature_complete])
++    sm_over = sum(cross[(w, "over")] for w in ("simple", "medium"))
++    max_sm = max((Decimal(r["claim_estimate_hours"]) for r in feats if word_of(r) in ("simple", "medium") and r["claim_estimate_hours"] is not None), default=None)
++    text["features"] = "\n".join([
++        f"Source: `{ds}`, records whose issue type is Feature ({len(feats)} records; {untyped} public records have no issue type and cannot be told apart as features, so they are not in these tables).", "",
++        f"- Features with a numeric estimate: {n_est}; at or under {LINE_HOURS} hours: {under_total} ({pct(under_total, n_est)} percent); over: {n_est - under_total}. " + basis(n_est, ds), "",
++        *table_lines(["Recorded complexity word (features)", f"Estimate at or under {LINE_HOURS} hours", f"Estimate over {LINE_HOURS} hours", "n", "Thin status (floors " + ftext + ")"], cross_rows), "",
++        f"- The word and the hours disagree when a feature is recorded complex with an estimate at or under {LINE_HOURS} hours, or recorded simple or medium with an estimate over {LINE_HOURS} hours: "
++        f"{disagree} of {n_est} features ({pct(disagree, n_est)} percent). {basis(n_est, ds)}",
++        f"- Simple or medium features with an estimate over {LINE_HOURS} hours: {sm_over}; the largest estimate of a simple or medium feature is {plain(max_sm) if max_sm is not None else 'none'} hours.", "",
++        f"Two-sided table at the {LINE_HOURS}-hour line, estimate side against measured side (union of active hours at each idle threshold; features with authoritative active hours: {len(feature_complete)}):", "",
++        *two_lines,
++        *(["The features with authoritative active hours, one row each (n " + str(len(feature_complete)) + "):", "", *feature_active, ""] if feature_complete else []),
++        "Estimate side against elapsed hours, for the features that have both numbers (elapsed hours are an upper bound):", "", *elapsed_lines,
++    ])
++
++    # comparison with the quoted figures
++    requirements = (repo_root / REQUIREMENTS).read_text(encoding="utf-8")
++    rows = []
++    q = lambda needle: quoted_numbers(requirements, needle)  # noqa: E731
++
++    def add(key, name, quoted, new, n, source="", note="", verdict=None):
++        """One comparison line; the verdict is yes or no by exact text unless the caller names another."""
++        if verdict is None:
++            verdict = "not comparable" if str(quoted) == "-" else "yes" if str(quoted) == str(new) else "no"
++        rows.append([key, name, quoted, new, verdict, n, status(n, floors) if isinstance(n, int) else "-", source, note])
++        return verdict
++
++    def not_recounted(key, what, reason):
++        rows.append([key, what, "-", "-", "not recounted", "-", "-", "-", reason])
++
++    raw_issues = acquire.load_pages(raw, "issues")
++    closed = [i for i in raw_issues if "pull_request" not in i and i["state"] == "closed"]
++    reasons = Counter(i["state_reason"] for i in closed)
++    types = Counter((i.get("type") or {}).get("name") for i in closed)
++    raw_src = f"raw issue pages of snapshot {manifest['input_snapshot']}"
++    a = q("191 closed issues: 109 completed, 81 not planned, 1 duplicate")
++    new = [len(closed), reasons["completed"], reasons["not_planned"], reasons["duplicate"]]
++    for name, qv, nv in zip(("closed issues", "completed", "not planned", "duplicate"), a, new):
++        add("E-1", name, plain(qv), nv, len(closed), raw_src)
++    b = q("45 Feature, 13 Bug, 3 Task, 3 Test, 127 with no type; 64 carry a type")
++    typed = len(closed) - types[None]
++    for name, qv, nv in zip(("Feature", "Bug", "Task", "Test", "no type", "carry a type"), b,
++                            (types["Feature"], types["Bug"], types["Task"], types["Test"], types[None], typed)):
++        add("E-1", f"issue type {name}", plain(qv), nv, len(closed), raw_src)
++    e2 = q("set on 73 closed issues, 46 of them completed")
++    stored = [i for i in closed if any(v.get("issue_field_name") == "Complexity" for v in (i.get("issue_field_values") or []))]
++    add("E-2", "closed issues with the Complexity field set (stored value, any time)", plain(e2[0]), len(stored), len(closed), raw_src,
++        "the dataset keeps the create-time value only when the timeline proves it")
++    add("E-2", "of them completed", plain(e2[1]), sum(i["state_reason"] == "completed" for i in stored), len(stored), raw_src)
++    proven = sum(r["create_time_complexity"] is not None for r in recs)
++    rows.append(["E-2", "completed claims whose create-time field is proven by the timeline", "-", proven, "not comparable", len(recs), status(len(recs), floors), ds, "no quoted figure of this kind"])
++    e3 = q("87 issues carry a claim comment")
++    index = load_json(raw / "index" / "index.json")
++    add("E-3", "closed issues carrying a claim comment", plain(e3[0]), len(index["claimed_issues"]), len(closed), raw_src,
++        "the quoted count is over issues of every state; open issues are not in the raw pages", verdict="not comparable")
++    claim_times = sorted(c["created_at"] for c in acquire.load_pages(raw, "comments") if acquire.MARKER in (c.get("body") or ""))
++    first_claim = claim_times[0][:10]
++    needle3 = "the first is dated 2026-11-04"
++    if needle3 not in requirements:
++        raise ValueError("quoted first claim date not found")
++    add("E-3", "date of the first claim comment", "2026-11-04", first_claim, len(claim_times), raw_src)
++    word_counts = Counter(word_of(r) for r in recs)
++    e4_first = q("24 complex, 19 medium, 8 simple")
++    e4_total = q("51 claimed issues closed as completed")
++    add("E-4", "completed claims (population)", plain(e4_total[0]), len(recs), len(recs), ds, "claims closed after the quoted count are included")
++    for name, qv in zip(("complex", "medium", "simple"), e4_first):
++        add("E-4", f"first claim comment says {name}", plain(qv), word_counts[name], len(recs), ds)
++    if "One claim comment in 51 was edited" not in requirements:
++        raise ValueError("quoted edited-claim phrase not found")
++    add("E-4", "claim comments edited (the quote says one)", "1", edited, len(recs), ds)
++    e5a = q("equals the scout's in 23 (only #512 differs)")
++    e5b = q("14 of the 24 are throwaway live checks")
++    e5c = q("on the 10 real claims it is 9 of 10")
++    add("E-5", "claims where both files parse", plain(q("In the 24 local claims where both files parse")[0]), scout_data["pairs"], scout_data["pairs"], "local scout and summary files")
++    add("E-5", "summary equals scout", plain(e5a[0]), scout_data["equal"], scout_data["pairs"], "local scout and summary files")
++    add("E-5", "issues where they differ", plain(e5a[1]), ", ".join(str(i) for i in scout_data["differ_issues"]) or "none", scout_data["pairs"], "local scout and summary files")
++    add("E-5", "throwaway live checks", plain(e5b[0]), scout_data["throwaway"], scout_data["pairs"], "local scout and summary files")
++    add("E-5", "other claims", plain(e5c[0]), scout_data["real"], scout_data["real"], "local scout and summary files")
++    add("E-5", "other claims where summary equals scout", plain(e5c[1]), scout_data["real_equal"], scout_data["real"], "local scout and summary files")
++    e6 = q("Of the 24 completed claims labelled complex, 5 carry estimates of 16 hours or less: #390 10, #512 12, #571 3, #638 14, #826 12")
++    complex_recs = [r for r in recs if word_of(r) == "complex"]
++    low = [r for r in complex_recs if r["claim_estimate_hours"] is not None and seconds_of(r["claim_estimate_hours"]) <= LINE_HOURS * 3600]
++    add("E-6", "completed claims recorded complex", plain(e6[0]), len(complex_recs), len(complex_recs), ds)
++    add("E-6", f"of them with an estimate at or under {LINE_HOURS} hours", plain(e6[1]), len(low), len(complex_recs), ds)
++    quoted_pairs = {int(e6[i]): Decimal(e6[i + 1]) for i in range(3, len(e6), 2)}
++    new_pairs = {r["issue_number"]: Decimal(r["claim_estimate_hours"]) for r in low}
++    add("E-6", "issue and hours of those claims", ", ".join(f"{k} {plain(v)}" for k, v in sorted(quoted_pairs.items())),
++        ", ".join(f"{k} {plain(v)}" for k, v in sorted(new_pairs.items())), len(low), ds)
++    cts = [r for r in recs if r["create_time_complexity"] is not None]
++    e7 = q("Of 30 completed claims that also carry the create-time field, 8 disagree with the claim, and 7 of those 8 are rated higher at claim. #504 and #764 had the field Simple and the claim complex at 18 hours; they closed 4.3 and 1.8 wall-clock hours after the claim")
++    order = {w: i for i, w in enumerate(WORDS)}
++    stored_by_issue = {i["number"]: next((v["single_select_option"]["name"].lower() for v in i.get("issue_field_values") or []
++                                          if v.get("issue_field_name") == "Complexity"), None) for i in closed}
++    with_stored = [r for r in recs if stored_by_issue.get(r["issue_number"])]
++    dis_stored = [r for r in with_stored if stored_by_issue[r["issue_number"]] != word_of(r)]
++    hi_stored = [r for r in dis_stored if order.get(word_of(r), -1) > order.get(stored_by_issue[r["issue_number"]], -1)]
++    dis_proven = [r for r in cts if r["create_time_complexity"] != word_of(r)]
++    hi_proven = [r for r in dis_proven if order.get(word_of(r), -1) > order.get(r["create_time_complexity"], -1)]
++    add("E-7", "completed claims that carry the field (stored value, any time)", plain(e7[0]), len(with_stored), len(with_stored), raw_src)
++    add("E-7", "field and claim disagree", plain(e7[1]), len(dis_stored), len(with_stored), raw_src)
++    add("E-7", "of those, claim rated higher", plain(e7[2]), len(hi_stored), len(dis_stored), raw_src)
++    add("E-7", "same, with the field proven at create by the timeline: carry the field", "-", len(cts), len(cts), ds, "stricter definition")
++    add("E-7", "same, proven: disagree", "-", len(dis_proven), len(cts), ds, "stricter definition")
++    add("E-7", "same, proven: of those, claim rated higher", "-", len(hi_proven), len(dis_proven), ds, "stricter definition")
++    for number, new_hours in ((int(e7[4]), e7[7]), (int(e7[5]), e7[8])):
++        r = by_issue.get(number)
++        got = "not in the dataset" if r is None else (one(hours_dec(wall_seconds(r, "close"))) if wall_seconds(r, "close") is not None else "-")
++        add("E-7", f"hours from claim to close of the claim for issue {number}", plain(new_hours), got, 1, ds)
++    e8 = {w: q(n) for w, n in (("simple", "simple 26 claims (0.1-4 h)"), ("medium", "medium 24 (6-16 h)"), ("complex", "complex 35 (3-56 h)"))}
++    for w in WORDS:
++        ests = [Decimal(r["claim_estimate_hours"]) for r in recs if word_of(r) == w and r["claim_estimate_hours"] is not None]
++        st = tb.stats(ests)
++        qv = e8[w]
++        add("E-8", f"{w}: claims; smallest to largest estimate (hours)",
++            f"{plain(qv[0])}; {plain(qv[1])} to {plain(qv[2])}", f"{st['n']}; {plain(st['min'])} to {plain(st['max'])}", st["n"], ds,
++            "the quote counts every claim, open issues included; this counts completed claims", verdict="not comparable")
++    e8b = q("No simple or medium completed claim was estimated above 12 hours")
++    sm = [Decimal(r["claim_estimate_hours"]) for r in recs if word_of(r) in ("simple", "medium") and r["claim_estimate_hours"] is not None]
++    add("E-8", "completed simple or medium claims with an estimate above 12 hours", "0", sum(v > e8b[0] for v in sm), len(sm), ds)
++    e9 = q("The 18 medium estimates take only the values 6, 8 and 12, and 10 of them are exactly 8")
++    med = Counter(Decimal(r["claim_estimate_hours"]).normalize() for r in recs if word_of(r) == "medium" and r["claim_estimate_hours"] is not None)
++    add("E-9", "medium estimates (n)", plain(e9[0]), sum(med.values()), sum(med.values()), ds)
++    add("E-9", "distinct medium values", ", ".join(plain(x) for x in e9[1:4]), ", ".join(plain(v) for v in sorted(med)), sum(med.values()), ds)
++    add("E-9", "medium estimates that are exactly 8", plain(e9[4]), med[Decimal(8)], sum(med.values()), ds)
++    e10 = q("28 of 51 completed claims estimated more hours than passed between claim comment and close (complex 14 of 24, medium 10 of 18, simple 4 of 9)")
++    cl = exceed["close"]
++    add("E-10", "estimate above claim-to-close time, all", f"{plain(e10[0])} of {plain(e10[1])}", ofn(cl["all"]["above"], cl["all"]["n"]), cl["all"]["n"], ds)
++    for i, w in enumerate(("complex", "medium", "simple")):
++        add("E-10", f"same, recorded {w}", f"{plain(e10[2 + 2 * i])} of {plain(e10[3 + 2 * i])}", ofn(cl[w]["above"], cl[w]["n"]), cl[w]["n"], ds)
++    e10b = q("With the last linked merge as the end: 28 of 46")
++    mg = exceed["merge"]
++    add("E-10", "same, claim to last linked merge", f"{plain(e10b[0])} of {plain(e10b[1])}", ofn(mg["all"]["above"], mg["all"]["n"]), mg["all"]["n"], ds)
++    e10c = q("15 of 51 exceed twice the window")
++    add("E-10", "estimate above twice the claim-to-close time", f"{plain(e10c[0])} of {plain(e10c[1])}", ofn(cl["all"]["twice"], cl["all"]["n"]), cl["all"]["n"], ds)
++    e10d = q("Without two scratch probes (#452, #365): 26 of 49")
++    rows.append(["E-10", "the count without two scratch probes", f"{plain(e10d[2])} of {plain(e10d[3])}", "-", "not recounted", "-", "-", "-",
++                 "the probes are named by hand in the quote; no rule here selects them"])
++    e11 = {w: q(n) for w, n in (("complex", "complex median 16.2 h (p25 8.7, p75 43.8, max 373.1, n 24)"),
++                                ("medium", "medium 8.0 h (p25 3.9, p75 13.6, n 18)"), ("simple", "simple 2.0 h (p25 0.6, p75 10.5, n 9)"))}
++    for w in ("complex", "medium", "simple"):
++        hs = [hours_dec(wall_seconds(r, "close")) for r in recs if word_of(r) == w and wall_seconds(r, "close") is not None and wall_seconds(r, "close") > 0 and r["claim_estimate_hours"] is not None]
++        st = tb.stats(hs)
++        qv = e11[w]
++        quoted_text = f"p50 {one(qv[0])}, p25 {one(qv[1])}, p75 {one(qv[2])}" + (f", max {one(qv[3])}" if w == "complex" else "") + f", n {plain(qv[-1])}"
++        new_text = f"p50 {one(st['p50'])}, p25 {one(st['p25'])}, p75 {one(st['p75'])}" + (f", max {one(st['max'])}" if w == "complex" else "") + f", n {st['n']}"
++        add("E-11", f"claim-to-close hours, {w}", quoted_text, new_text, st["n"], ds)
++    e11b = q("#346 and #394 closed two seconds apart, ten days after their claims")
++    lag = [r for r in recs if r["issue_number"] in (int(e11b[0]), int(e11b[1]))]
++    gap = abs(int((records.ts(lag[0]["closed_at"]) - records.ts(lag[1]["closed_at"])).total_seconds())) if len(lag) == 2 else None
++    days = sorted(Decimal(wall_seconds(r, "close")) / 86400 for r in lag if wall_seconds(r, "close") is not None)
++    add("E-11", "the two issues closed together, long after their claims: seconds apart; days after their claims", "2; 10",
++        "-" if gap is None else f"{gap}; {', '.join(one(x) for x in days)}", len(lag), ds)
++    e12 = q("Of the 51 completed claims: 25 have a closing reference, 40 a branch named `issue-<N>`, 24 a closing keyword in the body; 46 have at least one of the three. 46 of the 51 link a merged pull request")
++    chan = Counter()
++    for r in recs:
++        for c in {c for p in r["merged_prs"] for c in p["link_channel"]}:
++            chan[c] += 1
++    linked = [r for r in recs if r["merged_prs"]]
++    for name, key, qv in (("closing reference", "closing_reference", e12[1]), ("branch named for the issue", "branch", e12[2]), ("closing keyword in the body", "closing_keyword", e12[3])):
++        add("E-12", f"claims linked through a {name}", plain(qv), chan[key], len(recs), ds)
++    add("E-12", "claims linked by at least one channel", plain(e12[4]), len(linked), len(recs), ds)
++    add("E-12", "merged pull requests listed in the raw index", plain(q("567 merged pull requests since")[0]), index["merged_pull_requests_listed"], index["merged_pull_requests_listed"], raw_src,
++        "the quote counts since a date the raw index does not state")
++    e13a = q("130 session transcripts on this host")
++    coverage_path = root / "local" / manifest["input_snapshot"] / "transcript-coverage.json"
++    interval_path = root / "local" / manifest["input_snapshot"] / "transcript-intervals.jsonl"
++    # the coverage counts are used only when the interval file they belong to is the one the manifest hashed
++    coverage = (json.loads(coverage_path.read_text(encoding="utf-8")) if coverage_path.is_file() and interval_path.is_file()
++                and build_dataset.file_hash(interval_path) == manifest["transcript_interval_sha256"] else None)
++    if coverage is not None:
++        add("E-13", "session transcript files on this host (the quote counts by modification time)", plain(e13a[0]), coverage["transcript_files"], coverage["transcript_files"], "local transcript coverage file",
++            "different counting method; not reconciled")
++        add("E-13", "issues with at least one attributed session (quote: attribution unverified)", "-", coverage["issues_with_attributed_sessions"], coverage["issues_with_attributed_sessions"], "local transcript coverage file", "")
++    e13b = q("29 of the 51 completed claims were claimed on or after that date")
++    after = sum(r["claim_created_at"] >= "2026-11-16" for r in recs)
++    add("E-13", "claims made on or after the quoted oldest transcript date", plain(e13b[0]), after, len(recs), ds)
++    e14 = q("25 `.dev/issues/*/issue-summary.md` files in this checkout by one count, 24 past summaries by another")
++    add("E-14", "summary files in this checkout", f"{plain(e14[0])} or {plain(e14[1])}", len(summaries), len(summaries), "local files",
++        "the quoted counts differ from each other; the new count equals one of them" if len(summaries) in e14 else "the quoted counts differ from each other",
++        verdict="same finding" if len(summaries) in e14 else "no")
++    e16 = q("every one of the 46 linked completed claims counts 2 or more top folders; with `.dev/` and `.claude/` excluded, 41 of 46 still do")
++    paths_of = lambda r: sorted({p for pr in r["merged_prs"] for p in pr["changed_paths"]})  # noqa: E731
++    two_all = sum(len({top_folder(p) for p in paths_of(r)}) >= 2 for r in linked)
++    two_ex = sum(len({top_folder(p) for p in paths_of(r)} - {".dev", ".claude"}) >= 2 for r in linked)
++    add("E-16", "linked claims (population)", plain(e16[0]), len(linked), len(linked), ds)
++    add("E-16", "claims with two or more top folders, all paths", f"{plain(e16[0])} of {plain(e16[0])}", ofn(two_all, len(linked)), len(linked), ds,
++        "every linked claim in both counts", verdict="same finding" if two_all == len(linked) else "no")
++    add("E-16", "same, `.dev/` and `.claude/` excluded", f"{plain(e16[2])} of {plain(e16[0])}", ofn(two_ex, len(linked)), len(linked), ds)
++    e17 = q("`.dev/` paths appear in 41 of 46 linked claims and make up 6826 of 7603 merged paths")
++    dev_claims = sum(any(p.startswith(".dev/") for p in paths_of(r)) for r in linked)
++    all_paths = sum(len(paths_of(r)) for r in linked)
++    dev_paths = sum(p.startswith(".dev/") for r in linked for p in paths_of(r))
++    add("E-17", "linked claims with a `.dev/` path", f"{plain(e17[0])} of {plain(e17[1])}", ofn(dev_claims, len(linked)), len(linked), ds)
++    add("E-17", "`.dev/` paths of all merged paths (paths counted once per claim)", f"{plain(e17[2])} of {plain(e17[3])}", ofn(dev_paths, all_paths), all_paths, ds, "the quote does not say how paths of shared pull requests are counted")
++    e18 = q("Completed complex claims that map to one entry under the lenient proxy: #315, #361, #390, #450, #606, #838")
++    one_entry = sorted(r["issue_number"] for r in recs if word_of(r) == "complex" and r["subsystems"]["entry_count"] == 1)
++    add("E-18", "completed complex claims that map to one entry (draft registry, not the quoted proxy)", ", ".join(plain(x) for x in e18), ", ".join(str(x) for x in one_entry), len(one_entry), ds, "a different registry")
++    e19 = q("17 of 58 linked pull requests return 100 or more files")
++    e19b = q("the largest pull request has 2831 files")
++    prs = {pr["number"]: len(pr["changed_paths"]) for r in recs for pr in r["merged_prs"]}
++    big = sum(v >= 100 for v in prs.values())
++    add("E-19", "linked pull requests with 100 or more acquired paths", f"{plain(e19[0])} of {plain(e19[1])}", ofn(big, len(prs)), len(prs), ds)
++    add("E-19", "most paths of one pull request", plain(e19b[0]), max(prs.values()), len(prs), ds)
++    truncated = len({p["number"] for r in recs for p in r["subsystems"]["prs"] if p["files_truncated"]})
++    rows.append(["E-19", "linked pull requests flagged as truncated", "-", truncated, "not comparable", len(prs), status(len(prs), floors), ds, "no quoted figure of this kind"])
++    float_sum = 4.4 + 5.7 + 5.3 + 0.6
++    add("E-23", "binary floating point sum of 4.4, 5.7, 5.3 and 0.6", "16.000000000000004", repr(float_sum), 1, "computed here")
++    not_recounted("E-12", "merged pull requests that carry a closing-issue reference", "needs GitHub's own link records; this step runs no GitHub call")
++    not_recounted("E-15", "counts of tracked files under three folders", "repository file counts, not claim-time figures")
++    not_recounted("E-20", "edit history of one issue", "read through GitHub; this step runs no GitHub call")
++    not_recounted("E-21", "readers of the hours line in code", "a code search, not a dataset figure")
++    not_recounted("E-22", "size labels of the repository", "the repository label list is not in the raw pages, which hold closed issues only")
++    not_recounted("E-24", "subagent documentation", "a web page of another product; this step has no network")
++    not_recounted("E-25", "a review comment on one open issue", "open issues are not in the raw pages")
++    not_recounted("E-26", "files that restate the launch rule", "a text search of files, not a dataset figure")
++    text["quoted_table"] = "\n".join(table_lines(["Quoted figure", "What", "Quoted value", "New value", "Matches", "n of the new figure", f"Thin status (floors {ftext})", "Source", "Note"], rows))
++    matches = Counter(r[4] for r in rows)
++    text["quoted_summary"] = (f"{len(rows)} lines were listed: {matches['yes']} match, {matches['same finding']} give the same finding on a larger population, "
++                              f"{matches['no']} differ, {matches['not comparable']} have no like-for-like quoted counterpart and {matches['not recounted']} could not be recounted. "
++                              f"Source of every new value: the file named in the Source column; the quoted values are read from the third section of `{REQUIREMENTS}` "
++                              "(each phrase is searched in that file before it is used).")
++    text["quoted_population"] = (f"The recount covers {len(recs)} completed claims; the quoted figures count the claims known on the day they were written. "
++                                 f"The raw pages were captured on {manifest['raw_data_captured']}.")
++    closed_late = sum(i["closed_at"][:10] > "2026-11-28" for i in closed)
++    text["quoted_late"] = f"{closed_late} of the {len(closed)} closed issues were closed after the day of the quoted counts (2026-11-28)."
++
++    # how projected time varies with complexity
++    complexity_lines = trim(section_of(report_text, "How time varies with complexity"))
++    complexity_lines = complexity_lines[next(i for i, ln in enumerate(complexity_lines) if ln.startswith("### ")):]  # drop the report's own intro
++    sample_lines = trim(section_of(report_text, "Sample sizes and thin classes"))
++    few = []
++    for fam in table["families"]:
++        measures = (("active hours (complete coverage)", lambda c: c["by_threshold"][0]["active_hours"]["n"]),
++                    ("elapsed hours at merge", lambda c: c["elapsed_merge_hours"]["n"]),
++                    ("elapsed hours at close", lambda c: c["elapsed_close_hours"]["n"]))
++        few.append(f"- Class key {tb.family_label(fam)}:")
++        for name, m in measures:
++            lows = [f"{tb.label(c)} (n {m(c)})" for c in fam["classes"] if m(c) <= tb.N_ONLY]
++            few.append(f"  - too few records to say (n of {tb.N_ONLY} or less), by n of {name}: " + ("; ".join(lows) or "none"))
++    categories = ["n only", *("thin at " + ", ".join(str(f) for f in floors[i:]) for i in range(len(floors))), "not thin"]
++    ratio_rows = []
++    for fam in table["families"]:
++        by_figure = {}
++        for r in fam["ratios"]:
++            by_figure.setdefault((r["figure"], r["idle_seconds"]), []).append(tb.flag(min(r["n"], r["n_lower"]), floors))
++        for (figure, idle), flags in by_figure.items():
++            tally = Counter(flags)
++            ratio_rows.append([tb.family_label(fam), tb.figure_label(figure, idle), len(flags), *(tally[c] for c in categories)])
++    text["ratio_summary"] = "\n".join(table_lines(["Class key", "Figure", "Step ratios", *categories], ratio_rows))
++    text["n_only"] = str(tb.N_ONLY)
++    text["complexity_table"] = "\n".join(complexity_lines)
++    text["complexity_few"] = "\n".join(few)
++    text["complexity_source"] = (f"Source: `{tr}`, section \"How time varies with complexity\", computed from `{tj}`, which is computed from `{ds}`. "
++                                 f"The report is rendered again here from `table.json` and is byte-identical to the stored file. n is the number of records "
++                                 f"behind each figure; a step ratio is thin at a floor when the smaller of its two n is below it; the floors are {ftext}.")
++
++    # overhead
++    pool = pooled_overhead(complete, thresholds)
++    pool_rows = []
++    for p in pool:
++        s = p["sums"]
++        row = [p["idle_seconds"], p["n"], hours_text(s["active"])]
++        row += [f"{hours_text(s[c])} ({pct(s[c], s['active'])} percent)" for c in COMPONENTS]
++        row += [f"{hours_text(s['overhead'])} ({pct(s['overhead'], s['active'])} percent)", f"{hours_text(s['other_idle'])} ({pct(s['other_idle'], s['active'])} percent)", status(p["n"], floors)]
++        pool_rows.append(row)
++    dominant = []
++    for p in pool:
++        s = p["sums"]
++        name = max(COMPONENTS, key=lambda c: s[c])
++        dominant.append(f"idle {p['idle_seconds']} s: {name.replace('_', ' ')} ({pct(s[name], s['active'])} percent of active hours)")
++    text["overhead_dominant"] = "; ".join(dominant)
++    text["overhead_n"] = str(len(complete))
++    spread_rows = []
++    for p in pool:
++        st = p["shares"]
++        spread_rows.append([p["idle_seconds"], p["n_shares"], *tb.cells(st), p["above_active"], p["interruption_largest"], status(p["n"], floors)])
++    class_rows = []
++    for fam in table["families"]:
++        for c in fam["classes"]:
++            for e in c["by_threshold"]:
++                if e["active_hours"]["n"] == 0:
++                    continue
++                n_class = e["active_hours"]["n"]
++
++                def cell(comp, e=e, n_class=n_class):
++                    hrs, shr = e[f"{comp}_hours"], e[f"{comp}_share"]
++                    return "n only" if n_class <= tb.N_ONLY or shr["n"] <= tb.N_ONLY else f"{tb.fmt(hrs['p50'])} ({tb.fmt(shr['p50'])})"
++
++                class_rows.append([tb.family_label(fam), tb.label(c), e["idle_seconds"], n_class, *(cell(comp) for comp in COMPONENTS), status(n_class, floors)])
++    ident = identity_check(recs, thresholds)
++    ident_local = identity_check(local_recs, thresholds) if local_recs else None
++    allow = table["allowance_illustration"]
++    allow_line = (f"{allow['text']} (n {allow['n']} at idle {allow['idle_seconds']} s)." if "text" in allow else
++                  f"At idle {allow['idle_seconds']} s, over n {allow['n']} records with complete coverage, the medians of the share of active hours are, rounded to the nearest 5 percentage points by the rule stored in policy.json: "
++                  + ", ".join(f"{k.replace('_', ' ')} {v} percent" for k, v in allow["percent"].items()) + f". This is computed, not chosen; thin status at the floors {ftext}: {status(allow['n'], floors)}.")
++    id_rows = [[t, v["checked"], v["failed"]] for t, v in ident["per_threshold"].items()]
++    text["overhead_pooled"] = "\n".join(table_lines(
++        ["Idle seconds", "n records", "Active hours (sum)", "Human wait (share of active)", "Interruption (share of active)", "Downtime (share of active)",
++         "Overhead (share of active)", "Other idle time, not overhead (share of active)", f"Thin status (floors {ftext})"], pool_rows))
++    text["overhead_spread"] = "\n".join(table_lines(
++        ["Idle seconds", "n with active hours above zero", "p25", "p50", "p75", "min", "max", "Records with overhead above active hours", "Records where interruption is the largest component", f"Thin status (floors {ftext})"], spread_rows))
++    text["overhead_class"] = "\n".join(table_lines(
++        ["Class key", "Class", "Idle seconds", "n records", "Human wait: p50 hours (p50 share of active hours)",
++         "Interruption: p50 hours (p50 share)", "Downtime: p50 hours (p50 share)", f"Thin status (floors {ftext})"], class_rows))
++    text["overhead_allowance"] = allow_line
++    text["identity"] = "\n".join([
++        f"Computed from `{ds}` ({ident['records']} public records): for each record whose `event_span_hours` is not null, the span is compared with active hours plus the four bucket fields (human wait, interruption, downtime, other idle) at each idle threshold, in whole seconds (`to_seconds`).", "",
++        f"- Records checked: {ident['checked']}; records with a null `event_span_hours`, not checked: {ident['null_span']}; records with at least one failure: {ident['failed_records']}. n {ident['checked']}; thin status at the floors {ftext}: {status(ident['checked'], floors)}.", "",
++        *table_lines(["Idle seconds", "Records checked", "Records where the sum differs from the span"], id_rows),
++    ] + (["", f"- Non-public repositories, counts only: {ident_local['checked']} records checked, {ident_local['null_span']} not checked (null span), {ident_local['failed_records']} with a failure."] if ident_local else []))
++    text["overhead_source"] = (f"Source: `{tj}` and `{tr}` (section \"Overhead on top of working time\"), computed from `{ds}`; the records are the {len(complete)} public records with complete coverage. "
++                               f"The interruption bound used by the split is {bound} seconds, an illustration of owner value A-4.")
++
++    # sources, thin classes, owner values
++    survey_text = (root / "evidence" / "source-survey.md").read_text(encoding="utf-8")
++    unver = [ln for ln in section_of(survey_text, "UNVERIFIED sources") if ln.startswith("- **")]
++    unver_titles = [re.match(r"- \*\*(.+?)\*\*", ln).group(1) for ln in unver]
++    cov_start = next(i for i, ln in enumerate(survey_text.splitlines()) if ln.startswith("| Source |"))
++    cov_table = []
++    for ln in survey_text.splitlines()[cov_start:]:
++        if not ln.startswith("|"):
++            break
++        cov_table.append(ln)
++    registry_text = (root / "evidence" / "registry-per-claim.md").read_text(encoding="utf-8")
++    label_heading = "Source of the security and data-migration flag (UNVERIFIED)"
++    if label_heading not in registry_text:
++        raise ValueError("registry-per-claim.md lost the UNVERIFIED label heading")
++    text["unverified_sources"] = "\n".join(f"- {t}" for t in unver_titles)
++    text["unverified_registry"] = f"`evidence/registry-per-claim.md`, section \"{label_heading}\"."
++    text["source_coverage"] = "\n".join(cov_table)
++    text["thin_classes"] = "\n".join("#" + ln if ln.startswith("#") else ln for ln in sample_lines)
++    used_by = {
++        "idle_thresholds_seconds": "active hours, the overhead split, the two-sided table at the line, the identity check",
++        "clock_end": "elapsed hours at merge and at close, and the windows of the wall-clock bound",
++        "range_quantiles": "the p25, p50 and p75 columns of every class table",
++        "sample_floor": "every thin status",
++        "simple_medium_band_hours": "no figure here",
++        "acquisition_retry_bound": "no figure here",
++        "interruption_bound_seconds": "the split of the time over the idle threshold into interruption and human wait",
++        "standard_allowance": "the computed illustration of the allowance",
++        "acceptance_margin": "no figure here (no illustration exists)",
++        "confusion_cap": "no figure here (no illustration exists)",
++        "minimum_evaluable_coverage": "no figure here (no illustration exists)",
++    }
++    owner = []
++    for key, val in policy.items():
++        if isinstance(val, dict) and val.get("owner_value"):
++            ill = val.get("illustration")
++            owner.append([val["id"], key, "none chosen" if ill is None else json.dumps(ill), used_by.get(key, "not classified")])
++    if "O-10" not in requirements:
++        raise ValueError("the cutoff decision O-10 is not named in the requirements")
++    owner.append(["O-10", "the cutoff of the launch rule (not in policy.json)", f"{LINE_HOURS} hours is today's rule, shown as a fact, not proposed", "the two-sided table at the line"])
++    text["owner_values"] = "\n".join(table_lines(["Owner value", "Stored as in policy.json", "Illustration shown", "Figures that depend on it"], owner))
++    meta = {"snapshot_id": snapshot, "extractor": "findings_figures-1", "dataset": ds, "table": tj, "report": tr,
++            "floors": floors, "thresholds": thresholds, "line_hours": LINE_HOURS, "interruption_bound_seconds": bound,
++            "records_public": len(recs), "records_non_public": len(local_recs)}
++    return {"meta": meta, "text": text}
++
++
++def manifest_non_public(manifest):
++    return sum(r["included"] for r in manifest["repositories"] if r["visibility"] != "public")
++
++
++def tb_counts(table):
++    return table["counts"]
++
++
++def hours_text(seconds):
++    return tb.fmt(hours_dec(seconds))
++
++
++# ---- render and check ----
++
++def render(figures, template_text):
++    text = figures["text"]
++    missing = sorted(set(PLACEHOLDER.findall(template_text)) - set(text))
++    if missing:
++        raise ValueError(f"placeholders without a figure: {missing}")
++    body = PLACEHOLDER.sub(lambda m: text[m.group(1)], template_text)
++    body = "\n".join(ln.rstrip() for ln in body.splitlines())
++    return re.sub(r"\n{3,}", "\n\n", body).rstrip("\n") + "\n"
++
++
++def number_tokens(text):
++    return set(NUMBER.findall(text))
++
++
++def strings_of(obj):
++    if isinstance(obj, str):
++        yield obj
++    elif isinstance(obj, dict):
++        for k, v in obj.items():
++            yield from strings_of(k)
++            yield from strings_of(v)
++    elif isinstance(obj, (list, tuple)):
++        for v in obj:
++            yield from strings_of(v)
++    elif isinstance(obj, (int, Decimal)) and not isinstance(obj, bool):
++        yield str(obj)
++
++
++def outside_fences(text):
++    keep, fenced = [], False
++    for ln in text.splitlines():
++        if ln.startswith("```"):
++            fenced = not fenced
++            continue
++        if not fenced:
++            keep.append(ln)
++    return "\n".join(keep)
++
++
++def check(findings_text, figures, template_text=None):
++    """Problems found: number tokens of the findings outside fenced blocks that are not in the saved figures, and form faults."""
++    problems = []
++    known = set()
++    for s in strings_of(figures):
++        known |= number_tokens(s)
++    for tok in sorted(number_tokens(outside_fences(findings_text)) - known, key=lambda t: (len(t), t)):
++        problems.append(f"number not in the figures output: {tok}")
++    if template_text is not None:
++        stripped = PLACEHOLDER.sub("", template_text)
++        for tok in sorted(number_tokens(outside_fences(stripped))):
++            problems.append(f"number typed in the template: {tok}")
++    if "—" in findings_text:
++        problems.append("an em dash")
++    if any(ln != ln.rstrip() for ln in findings_text.splitlines()):
++        problems.append("trailing spaces")
++    if not findings_text.endswith("\n") or findings_text.endswith("\n\n"):
++        problems.append("the file does not end with exactly one newline")
++    if PLACEHOLDER.search(findings_text):
++        problems.append("an unfilled placeholder")
++    if len(findings_text.encode("utf-8")) >= 1000 * 1024:
++        problems.append("page of 1000 KB or more")
++    return problems
++
++
++def main(argv):
++    root = Path(__file__).resolve().parents[1]
++    evidence = root / "evidence"
++    if len(argv) < 2 or argv[1] not in ("figures", "render", "check"):
++        sys.exit("usage: findings_figures.py figures|render|check")
++    if argv[1] == "figures":
++        figures = compute(root)
++        (evidence / FIGURES_FILE).write_text(json.dumps(figures, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
++        print(f"figures of snapshot {figures['meta']['snapshot_id']}: {len(figures['text'])} named values written to evidence/{FIGURES_FILE}")
++        return 0
++    figures = json.loads((evidence / FIGURES_FILE).read_text(encoding="utf-8"))
++    template = (Path(__file__).resolve().parent / TEMPLATE).read_text(encoding="utf-8")
++    if argv[1] == "render":
++        (evidence / FINDINGS_FILE).write_text(render(figures, template), encoding="utf-8")
++        print(f"findings written to evidence/{FINDINGS_FILE}")
++        return 0
++    problems = check((evidence / FINDINGS_FILE).read_text(encoding="utf-8"), figures, template)
++    unused = sorted(set(figures["text"]) - set(PLACEHOLDER.findall(template)))
++    print(f"machine check: {len(problems)} problems; {len(unused)} figure values unused by the template" + (f" ({', '.join(unused)})" if unused else ""))
++    for p in problems:
++        print(f"  {p}")
++    return 1 if problems else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main(sys.argv))
+diff --git a/.dev/estimation/tools/test_findings_figures.py b/.dev/estimation/tools/test_findings_figures.py
+new file mode 100644
+index 000000000..8723d0369
+--- /dev/null
++++ b/.dev/estimation/tools/test_findings_figures.py
+@@ -0,0 +1,247 @@
++import json
++from collections import Counter
++from decimal import Decimal
++from pathlib import Path
++
++import pytest
++
++from tools import active_time
++from tools import findings_figures as ff
++from tools import table as tb
++
++ESTIMATION = Path(__file__).resolve().parents[1]
++D = Decimal
++
++
++def rec(word="medium", estimate=2, claim="2026-01-01T00:00:00Z", close="2026-01-01T02:00:00Z", end=None, end_kind="close",
++        start=None, itype="Feature"):
++    """A record with only the fields the counting rules read; estimate None is a range."""
++    return {"record_key": "r", "claim_complexity": word, "claim_estimate_hours": None if estimate is None else D(str(estimate)),
++            "claim_created_at": claim, "closed_at": close, "end_at": end or close, "end_kind": end_kind,
++            "start_at": start or claim, "issue_type": itype}
++
++
++# ---- the wall-clock bound ----
++
++def test_wall_seconds_kinds():
++    r = rec(close="2026-01-01T03:00:00Z", end="2026-01-01T02:00:00Z", end_kind="last-linked-pr-merge", start="2025-12-31T23:00:00Z")
++    assert ff.wall_seconds(r, "close") == 3 * 3600
++    assert ff.wall_seconds(r, "merge") == 2 * 3600
++    assert ff.wall_seconds(r, "start") == 3 * 3600  # 23:00 the day before to 02:00
++    assert ff.wall_seconds(rec(), "merge") is None  # the end is the close, not a merge
++    assert ff.wall_seconds(rec(end_kind="ambiguous-link") | {"end_at": None}, "start") is None
++
++
++def test_estimate_above_window_is_decided_in_whole_seconds():
++    window = 7200
++    cases = {"2": False,          # equal to the window: not above
++             "2.0001": False,     # 7200.36 s, floors to 7200 in whole seconds
++             "2.000278": True,    # 7201.0008 s, 7201 s
++             "3": True}
++    for hours, expected in cases.items():
++        counts, apart = ff.exceed_counts([rec(estimate=hours)], "close")
++        assert counts["all"]["n"] == 1 and apart == {"no_estimate": 0, "no_end": 0, "not_positive": 0}
++        assert (counts["all"]["above"] == 1) is expected, (hours, window)
++
++
++def test_exceed_counts_by_word_twice_and_left_out_records():
++    recs = [rec("simple", 3),                                   # 3 h over a 2 h window: above, not twice
++            rec("simple", 2),                                   # equal: not above
++            rec("complex", 5),                                  # 5 h over 2 h: above and twice (5 > 4)
++            rec("complex", 4),                                  # 4 h over 2 h: above, not twice (4 = 4)
++            rec("medium", None),                                # a range: counted apart
++            rec("medium", 1, close="2026-01-01T00:00:00Z"),     # window of zero seconds: counted apart
++            rec("medium", 1, close="2025-12-31T00:00:00Z")]     # close before the claim: counted apart
++    counts, apart = ff.exceed_counts(recs, "close")
++    assert counts["simple"] == {"n": 2, "above": 1, "twice": 0}
++    assert counts["complex"] == {"n": 2, "above": 2, "twice": 1}
++    assert counts["medium"] == {"n": 0, "above": 0, "twice": 0}
++    assert counts["all"] == {"n": 4, "above": 3, "twice": 1}
++    assert apart == {"no_estimate": 1, "no_end": 0, "not_positive": 2}
++
++
++def test_merge_window_leaves_out_records_without_a_merge_end():
++    merged = rec(estimate=3, end="2026-01-01T01:00:00Z", end_kind="last-linked-pr-merge")
++    counts, apart = ff.exceed_counts([merged, rec(estimate=3)], "merge")
++    assert counts["all"] == {"n": 1, "above": 1, "twice": 1} and apart["no_end"] == 1
++
++
++# ---- clusters and the 16-hour table ----
++
++def test_clusters_count_values_per_word_and_ranges_apart():
++    recs = [rec("medium", "8"), rec("medium", "8.0"), rec("simple", "0.5"), rec("complex", 12), rec("medium", None), rec("weird", 12)]
++    values, ranges = ff.clusters(recs)
++    assert ranges == 1
++    assert list(values) == [D("0.5"), D(8), D(12)]
++    assert values[D(8)] == Counter({"all": 2, "medium": 2})
++    assert values[D(12)] == Counter({"all": 2, "complex": 1, "other": 1})
++    assert ff.plain(D("8.0")) == "8" and ff.plain(D("0.50")) == "0.5" and ff.plain(D(12)) == "12"
++
++
++def test_side_of_the_line_is_whole_seconds():
++    assert ff.side(D(16)) == "under"           # exactly at the line counts as at or under
++    assert ff.side(D("16.0001")) == "under"    # 57600.36 s floors to 57600
++    assert ff.side(D("16.000278")) == "over"   # 57601 s
++    assert ff.side(D("15.9")) == "under"
++
++
++def test_two_sided_table_counts_each_cell_and_skips_missing_numbers():
++    rows = [{"e": 8, "m": 3}, {"e": 8, "m": 20}, {"e": 40, "m": 3}, {"e": 40, "m": 17}, {"e": 16, "m": 16}, {"e": None, "m": 5}, {"e": 8, "m": None}]
++    cells = ff.two_sided(rows, lambda r: None if r["e"] is None else D(r["e"]), lambda r: None if r["m"] is None else D(r["m"]))
++    assert cells == Counter({("under", "under"): 2, ("under", "over"): 1, ("over", "under"): 1, ("over", "over"): 1})
++    assert ff.two_sided([], lambda r: r, lambda r: r) == Counter()
++
++
++# ---- the identity check and overhead sums ----
++
++def sec_hours(s):
++    return active_time.hours(s)
++
++
++def complete(span, union, human, interruption, downtime, other, cap=300):
++    def entry(field, value):
++        return [{"idle_seconds": cap, field: sec_hours(value) if value is not None else None}]
++    return {"record_key": "x", "event_span_hours": None if span is None else sec_hours(span),
++            "active_hours_by_threshold": [{"idle_seconds": cap, "union_hours": sec_hours(union), "summed_hours": sec_hours(union)}],
++            "human_wait_hours_by_threshold": entry("hours", human), "interruption_hours_by_threshold": entry("hours", interruption),
++            "downtime_hours_by_threshold": entry("hours", downtime), "other_idle_hours_by_threshold": entry("hours", other)}
++
++
++def test_identity_check_holds_in_whole_seconds_despite_rounded_hours():
++    # 1111 + 1234 + 2345 + 1311 + 321 = 6322 s; each hours value is rounded to six decimals, the comparison is in seconds
++    good = complete(6322, 1111, 1234, 2345, 1311, 321)
++    off_by_one = complete(6322, 1111, 1234, 2345, 1311, 322)
++    null_span = complete(None, 1, 1, 1, 1, 1)
++    out = ff.identity_check([good, off_by_one, null_span], [300])
++    assert out["records"] == 3 and out["checked"] == 2 and out["null_span"] == 1 and out["failed_records"] == 1
++    assert out["per_threshold"][300] == {"checked": 2, "failed": 1}
++    assert ff.identity_check([good], [300])["failed_records"] == 0
++
++
++def test_identity_check_fails_when_one_bucket_is_dropped():
++    r = complete(6000, 1000, 2000, 1500, 1000, 500)
++    assert ff.identity_check([r], [300])["failed_records"] == 0
++    r["other_idle_hours_by_threshold"] = [{"idle_seconds": 300, "hours": sec_hours(0)}]
++    assert ff.identity_check([r], [300])["failed_records"] == 1
++
++
++def test_pooled_overhead_sums_in_seconds_and_counts_shares_above_one():
++    a = complete(10000, 1000, 2000, 4000, 3000, 0)   # overhead 9000 over active 1000: share 9, interruption largest
++    b = complete(6000, 4000, 1000, 500, 500, 0)      # overhead 2000 over active 4000: share 0.5, human wait largest
++    out = ff.pooled_overhead([a, b], [300])[0]
++    assert out["sums"]["active"] == 5000 and out["sums"]["overhead"] == 11000
++    assert out["sums"]["human_wait"] == 3000 and out["sums"]["interruption"] == 4500 and out["sums"]["downtime"] == 3500
++    assert out["above_active"] == 1 and out["interruption_largest"] == 1 and out["n_shares"] == 2
++    assert out["shares"]["min"] == D("0.5") and out["shares"]["max"] == D(9)
++    assert ff.pct(11000, 5000) == "220.0" and ff.pct(1, 3) == "33.3" and ff.pct(1, 0) == "-"
++
++
++# ---- reading the local sample ----
++
++SCOUT = """# Scout report
++
++- Mode: claim
++- Repo: IronbellyOrg/IronClaude
++
++## Claim
++
++- Issue: #339
++
++### First guesses
++
++- Complexity: Complex: reasons
++- Type: feature
++"""
++
++
++def test_parse_scout_and_summary_and_pairing():
++    sc = ff.parse_scout(SCOUT)
++    assert sc == {"mode": "claim", "issue": 339, "guess": "complex", "marker": False}
++    assert ff.parse_scout(SCOUT.replace("- Mode: claim", "- Mode: create"))["mode"] == "create"
++    assert ff.parse_scout("- Mode: claim\n- Issue: #5\n### First guesses\n\n- Type: bug\n")["guess"] is None
++    assert ff.parse_scout(SCOUT + "\nfile ob-442/T1.txt\n")["marker"] is True
++    sm = ff.parse_summary("- Issue: https://github.com/IronbellyOrg/IronClaude/issues/339\n- Complexity: simple (rubric)\n")
++    assert sm == {"issue": 339, "word": "simple", "marker": False}
++    pairs = ff.pair_up([sc, dict(sc, issue=7, mode="create"), dict(sc, issue=8)], [sm, dict(sm, issue=7), dict(sm, issue=9)])
++    assert pairs == [{"issue": 339, "guess": "complex", "word": "simple", "throwaway": False}]
++
++
++def test_parse_scout_ignores_a_complexity_line_before_the_first_guesses():
++    text = "- Mode: claim\n- Issue: #1\n- Complexity: simple\n### First guesses\n\n- Complexity: medium: x\n"
++    assert ff.parse_scout(text)["guess"] == "medium"
++
++
++# ---- quoted figures, number check and rendering ----
++
++def test_quoted_numbers_are_read_from_the_phrase_and_the_phrase_must_exist():
++    text = "table: complex median 16.2 h (p25 8.7, p75 43.8, max 373.1, n 24); #346 and #394"
++    assert ff.quoted_numbers(text, "complex median 16.2 h (p25 8.7, p75 43.8, max 373.1, n 24)") == [D("16.2"), D("8.7"), D("43.8"), D("373.1"), D(24)]
++    assert ff.quoted_numbers(text, "#346 and #394") == [D(346), D(394)]
++    with pytest.raises(ValueError):
++        ff.quoted_numbers(text, "medium 8.0 h")
++
++
++def test_number_tokens_skip_names_dates_ranges_and_codes():
++    tokens = ff.number_tokens("n 24, 3.5 hours, 1800 s, 5, 10 and 15. Date 2026-11-28, snapshot 4ee616f7a807, owner value O-3, E-10, p25, 16-hour, 3x")
++    assert tokens == {"24", "3.5", "1800", "5", "10", "15"}
++
++
++def test_check_reports_a_typed_number_and_form_faults():
++    figures = {"meta": {"floors": [5, 10, 15]}, "text": {"a": "n 24 and 0.213"}}
++    assert ff.check("n 24 and 0.213 at floors 5, 10 and 15\n", figures) == []
++    assert ff.check("n 25\n", figures) == ["number not in the figures output: 25"]
++    assert ff.check("```text\nn 99\n```\nn 24\n", figures) == []
++    problems = ff.check("a — b \nline\n\n", figures)
++    assert "an em dash" in problems and "trailing spaces" in problems
++    assert "the file does not end with exactly one newline" in problems
++    assert ff.check("{{open}}\n", figures) == ["an unfilled placeholder"]
++    assert ff.check("fine\n", figures, template_text="prose with 7 typed {{a}}\n") == ["number typed in the template: 7"]
++
++
++def test_render_fills_placeholders_and_refuses_unknown_ones():
++    figures = {"text": {"a": "one", "b": "x\n\n\n\ny   "}}
++    assert ff.render(figures, "{{a}} and {{b}}\n\n\n") == "one and x\n\ny\n"
++    with pytest.raises(ValueError):
++        ff.render(figures, "{{missing}}")
++
++
++def test_strings_of_walks_text_and_numbers_but_not_booleans():
++    got = list(ff.strings_of({"k": ["a", 5, D("1.5"), True, {"z": "q"}]}))
++    assert got == ["k", "a", "5", "1.5", "z", "q"]
++
++
++def test_section_of_and_trim():
++    text = "## A\n\nx\n\n## B\n\ny\n\n"
++    assert ff.trim(ff.section_of(text, "A")) == ["x"]
++    assert ff.trim(ff.section_of(text, "B")) == ["y"]
++    assert ff.top_folder("a/b/c.py") == "a" and ff.top_folder("README.md") == "(root)"
++
++
++# ---- the committed files agree with each other ----
++
++FINDINGS = ESTIMATION / "evidence" / ff.FINDINGS_FILE
++FIGURES = ESTIMATION / "evidence" / ff.FIGURES_FILE
++TEMPLATE = Path(ff.__file__).resolve().parent / ff.TEMPLATE
++
++
++@pytest.mark.skipif(not (FINDINGS.is_file() and FIGURES.is_file()), reason="findings not generated yet")
++def test_committed_findings_pass_the_machine_check_and_match_the_template():
++    figures = json.loads(FIGURES.read_text(encoding="utf-8"))
++    findings = FINDINGS.read_text(encoding="utf-8")
++    assert ff.check(findings, figures, TEMPLATE.read_text(encoding="utf-8")) == []
++    assert ff.render(figures, TEMPLATE.read_text(encoding="utf-8")) == findings
++    assert "non-public" in findings and "Overhead on top of working time" in findings
++    assert "How projected time varies with complexity" in findings
++
++
++@pytest.mark.skipif(not (ESTIMATION / "local" / ff.SNAPSHOT / "dataset.jsonl").is_file(), reason="local files are not in this checkout")
++def test_saved_figures_equal_a_fresh_computation():
++    fresh = ff.compute(ESTIMATION)
++    saved = json.loads(FIGURES.read_text(encoding="utf-8"))
++    assert json.loads(json.dumps(fresh, ensure_ascii=False)) == saved
++
++
++def test_table_flag_text_is_the_one_the_findings_use():
++    assert ff.status(2, [5, 10, 15]) == tb.flag(2, [5, 10, 15]) == "n only"
++    assert ff.status(7, [5, 10, 15]) == "thin at 10, 15"
++    assert ff.floors_text([5, 10, 15]) == "5, 10 and 15"
+diff --git a/.dev/estimation/tools/findings_template.txt b/.dev/estimation/tools/findings_template.txt
+new file mode 100644
+index 000000000..80a309b67
+--- /dev/null
++++ b/.dev/estimation/tools/findings_template.txt
+@@ -0,0 +1,138 @@
++# Findings of the claim-estimate evidence phase
++
++This file reports what the dataset of snapshot `{{snapshot}}` says about how long finished claims took and how the recorded claim estimates relate to that time. It is evidence for Clay, not a decision. Nothing here chooses an owner value: thresholds, floors, the interruption bound and the allowance are shown as illustrations from `policy.json`, side by side.
++
++Every number in this file was written by `.dev/estimation/tools/findings_figures.py` from the snapshot files and the local scout files, and saved in `.dev/estimation/evidence/findings-figures.json`; this text is filled in from that file by the same script, and a machine check fails on any number that the saved figures do not hold.
++
++```text
++uv run python -I .dev/estimation/tools/findings_figures.py figures
++uv run python -I .dev/estimation/tools/findings_figures.py render
++uv run python -I .dev/estimation/tools/findings_figures.py check
++```
++
++## Scope and how to read the figures
++
++- Population: {{intro_counts}} The raw pages were captured on {{raw_captured}}. Every class figure in this file uses the public records only. Non-public repositories appear only as counts.
++- The sample of scout and summary files is local to this checkout. It holds only the issues whose claim or creation ran from this checkout, so it is not a sample of all claims.
++- Every figure states n (the number of records behind it), the file or table it was computed from, and its thin status at the illustration floors {{floors}}. A figure is "thin at" the floors that its n is below. "not thin" means n reaches all three floors. "n only" means n is {{n_only}} or less, and no quantile is printed for it. The floors are an illustration of owner value O-3 (the sample floor). No single floor is applied.
++- Idle thresholds ({{thresholds}} seconds) are an illustration of owner value O-1 (the idle threshold). Active hours are working time. Elapsed hours are wall-clock time, an upper bound of effort, never effort.
++- p25, p50 and p75 are the quarter point, the median and the three-quarter point of the sorted values, by the nearest-rank rule. UNVERIFIED means that this host could not check the item, with the command tried recorded in the survey. A claim is "completed" when its issue was closed as completed and it carries a claim comment.
++
++Checks that the inputs are the ones the manifest names:
++
++{{integrity}}
++
++## Records with authoritative active hours
++
++Authoritative active hours exist only where session transcripts cover the whole window from the start to the end of the claim. Coverage is complete when the attributed sessions reach from within the smallest idle threshold of the start to within the same threshold of the end. It is partial when sessions cover only some of the window, and unavailable when there are none. Partial and unavailable records keep no active hours; no elapsed time, zero or session lifetime is put in their place. Transcripts exist only for work done on this host and kept on it, so the records with active hours are a recent, host-specific subset and not a random sample of all claims.
++
++{{coverage}}
++
++## Recorded complexity against the scout's first guess
++
++The scout is the first lookup worker of a claim. Its first guess of complexity is written before the accuracy worker writes the recorded word in the summary. Equality between the two is consistent with anchoring on the scout's guess, but it does not prove it: the summary worker reads the scout, and the two may agree because the issue is plainly simple or plainly complex.
++
++{{scout}}
++
++## Recorded estimates against the claim-to-close wall-clock time
++
++An estimate above the wall-clock window cannot be elapsed working time of that window, but only if these assumptions hold. They are assumptions, not findings:
++
++- There was no unrecorded work before the window starts. The first window starts at the claim comment. The third window starts at the earliest known start (claim comment, first commit of a linked pull request or first attributed session event) and so allows for work before the claim.
++- The hours meant elapsed agent working time and not human-equivalent time. If a claim estimate means human-equivalent hours, the comparison is between two different quantities.
++- The end of the window (the close of the issue, or the merge of the last linked pull request) marks the end of the work. Close can lag the work, and an issue can be closed long after its pull request merged.
++- Parallel agents break the bound only for summed agent-hours, never for the union of active time. The wall-clock window is a union, so it is the right bound for the union.
++- The first claim comment holds the estimate. A re-claim or an edit is not followed.
++
++{{wallclock}}
++
++## How recorded estimates cluster
++
++The table shows which hour values were recorded and how often. It shows the clustering only; it does not show why a value was chosen.
++
++{{clusters}}
++
++## Features at the {{line_hours}}-hour line
++
++The {{line_hours}}-hour line is today's launch rule. It is shown as a fact of that rule, not as a proposal. The cutoff is an owner decision (O-10, the cutoff of the launch rule). Only records whose GitHub issue type is Feature are counted as features. The measured side of the two-sided table is the union of active hours at each idle threshold, which exists only for features with complete coverage; where no feature qualifies the table says that it cannot be filled. Elapsed hours are an upper bound of effort and are shown beside it, labelled so, for the features that have both numbers.
++
++{{features}}
++
++## Comparison with the figures the debate advocates quoted
++
++The evidence section (the third section) of the merged requirements quotes figures counted on 2026-11-28 by the debate advocates. Each quoted figure that this snapshot can recount is listed with its new value and whether it matches. A difference is listed and not hidden. {{quoted_summary}}
++
++{{quoted_population}} {{quoted_late}} A larger population explains a larger count. A difference that it cannot explain is a difference of definition or of data, and the Note column names the cause when it is known. The first column is the identifier of the row of the quoted evidence table that the figure comes from (for example E-5 is the row about the scout's guess). The matches column reads: yes (same text), same finding (the counts differ because the population grew, but the statement holds), no (different value), not comparable (the quote and the recount count different things) or not recounted (this step cannot recount it; the reason is given).
++
++{{quoted_table}}
++
++## How projected time varies with complexity
++
++This section gives, for each class, the per-class figures and the step ratios of the class table. {{complexity_source}}
++
++A step ratio is the p50 of a class divided by the p50 of the next-lower complexity class of the same issue type. It is a ratio of two small samples, and it is thin when the smaller of the two n is below a floor. The summary of how many step ratios sit at each thin status:
++
++{{ratio_summary}}
++
++Classes with too few records to say anything about the figure (n of {{n_only}} or less, printed as n only):
++
++{{complexity_few}}
++
++The full per-class figures follow, copied from the report. Each row holds n, the p50 and p75, the lower class with its n, the ratio, and the thin status at the floors {{floors}}.
++
++{{complexity_table}}
++
++## Overhead on top of working time
++
++Overhead is time outside active time. It has three components: waiting for a human reply, interruptions, and downtime between sessions. A fourth bucket, other idle time, is not overhead and is shown only beside it. Overhead is measured separately and never folded into the active-time figures. The standard allowance that a projection would add for it is an owner value (A-5, the standard allowance); this file computes an illustration and does not choose it. {{overhead_source}}
++
++The overhead is measured only on the {{overhead_n}} public records whose coverage is complete. The first table pools them, in whole seconds. A share is the hours of the component divided by the active hours. The result is reported as measured: the shares are above one hundred percent because interruption gaps (gaps longer than the interruption bound) are long next to active time, and it is not smoothed. Largest pooled component: {{overhead_dominant}}.
++
++{{overhead_pooled}}
++
++The spread of the overhead share (overhead hours divided by active hours) over single records:
++
++{{overhead_spread}}
++
++Each component per class, as the p50 in hours and, in brackets, the p50 share of active hours (a share of one half means half of the active hours). A class with n of {{n_only}} or less is n only. Source: `table.json` of the snapshot, over the records with complete coverage.
++
++{{overhead_class}}
++
++Illustration of the standard allowance (owner value A-5), computed by the rule stored in `policy.json`: {{overhead_allowance}} Both this illustration and the pooled figures above rest on few records.
++
++### Identity check
++
++{{identity}}
++
++### Caveats of the overhead figures
++
++- UNVERIFIED: a line of type user can also be a tool result, so a long wait for a tool is counted as a human wait. The two cannot be told apart without reading message content, which is not allowed.
++- When sessions overlap, a gap in one session that contains an event of another session is counted as a gap between sessions (downtime). So downtime can be overstated and human wait understated for such records.
++- The interruption bound ({{bound_seconds}} seconds) is an illustration of owner value A-4 (the interruption bound). A different bound moves time between interruption and human wait.
++- Only records with complete coverage have overhead figures. They are recent and host-specific, and the overhead share is above one hundred percent in the pooled figures, so the figures say how large the measured overhead was on these records and not what a standard allowance should be.
++
++## UNVERIFIED sources, thin classes and owner values
++
++### UNVERIFIED sources
++
++The source survey (`.dev/estimation/evidence/source-survey.md`) lists these sources as UNVERIFIED, each with the command tried and its output:
++
++{{unverified_sources}}
++
++Also UNVERIFIED: the label names that carry the security and data-migration flag, in {{unverified_registry}} The overhead split rests on the UNVERIFIED assumption about tool results given above. The quoted figures that were not recounted are listed in the comparison table with the reason.
++
++Coverage of the other time sources, copied from the survey (its counts were taken from the snapshot the survey names, which holds the same issues as this one):
++
++{{source_coverage}}
++
++### Classes that are thin at each illustration floor
++
++Source: `table-report.md` of the snapshot, section "Sample sizes and thin classes". Each list names the classes whose n is below the floor, by the n of active hours, of elapsed hours at merge and of elapsed hours at close. Classes named n only have n of {{n_only}} or less.
++
++{{thin_classes}}
++
++### Owner values the figures depend on
++
++None of these is chosen here. Each is read from `policy.json` and shown as an illustration.
++
++{{owner_values}}
+
+Delta diff from the previous reviewed tree (empty on the first review): 
+Earlier blocking findings of this start (empty on the first review): 
+Saved-probe re-check hit locations (may be empty): 
+
+Do not trust the implementer's report.
+
+First mark each earlier blocking finding resolved, open or regressed from the diff. Then, for each AC, mark it met or unmet. Require citations: every AC you mark, met or unmet, carries a `path:line` or `Ti.ACk@path:line` citation, and an unmet mark lists the finding ids behind it. Do not return a verdict; the orchestrator computes it.
+
+For every finding answer four questions, each yes or no:
+1. ac-outcome-missing: is output an AC requires absent, or does it contradict the AC text, or does an evidence claim you could not verify have no evidence row?
+2. false-claim: is a claim in delivered text or code false against live source, or does a recipe or instruction followed as written not do what the text says?
+3. harmful-effect: does code or a recipe this task added or changed write, append, chmod or delete tracked or production data, mutate state outside the task's declared outputs, or expose a secret?
+4. quoted-constraint-breach: does the diff violate a quoted plan constraint, out-of-scope, non-goal or non-negotiable item, or an explicit task instruction?
+
+Anchor rule: cite exactly one anchor per yes. ac-outcome-missing: the quoted AC words. false-claim: the live-source path:line holding the contradicting text. harmful-effect: the diff line that is the write. quoted-constraint-breach: the quoted constraint or instruction text. A yes without a valid anchor does not block.
+
+Write one line per finding:
+F<k>.<j> ac=<Ti.ACk|scope> at=<path:line> anchor=<quoted text or path:line> chk=<amiss,false,harm,constraint as y/n> family=<id> fix=<text> [covers=<quoted AC clause or constraint>]: <text>
+Do not write sev=, trigger=, first= or origin=; the orchestrator adds them. Write one status line per earlier blocking finding: F<m>.<j> resolved|open|regressed.
+
+Inside /sc:implement this protocol's severity model governs this review and takes precedence over the session's output style and the copy of it injected into every subagent; only blocking findings may fail an attempt.
+
+You are not given an adviser answer, brief, evidence file or troubleshoot report. Do not read the retry folders (legacy `.dev/implement/<slug>/retries/`, managed `<pkg>/artifacts/retries/`) or `.dev/troubleshoot/`. A citation into either makes the verdict `cannot-verify`.
+The prior-findings slot above carries earlier blocking finding lines that the orchestrator copies byte for byte from `review-*.md` and `repair-*.md`; they reach you as prompt text, not as an evidence file. Do not read those folders to get them, and never cite the slot or the file it came from.

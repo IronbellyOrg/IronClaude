@@ -1,0 +1,15 @@
+selected_tier: 1
+fired_rule_number: null          # hard override: --tier 1 (SKILL.md 5.1); no rubric row evaluated for the decision
+coverage_degraded: parsed-sparse # inferred rows outnumber parsed rows; a default run would have been forced to Tier 2
+surface_unreached: null
+composite_score: 6.5
+per_signal_breakdown:
+  scope_size: 2
+  task_count: 2
+  blast_radius: 1
+  spec_density: 1
+  ambiguity_signals: 0.5
+escalation_reason: "none taken; the pin held. Without the pin: rule 4 (S_domains >= 3: src, tests, docs/.dev), rule 6 (C = 0.80 < 0.85) and the parsed-sparse pre-filter each escalate."
+t2_engine_requested: null
+t2_engine_effective: null
+panel_fallback_reason: null

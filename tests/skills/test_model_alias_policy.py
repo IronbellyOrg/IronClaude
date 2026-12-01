@@ -30,6 +30,7 @@ ISSUE_WORKER_PINS = {
     "src/superclaude/agents/issue-worker-t3.md": "claude-gw-tier2b",
     "src/superclaude/agents/issue-worker-t2.md": "claude-gw-tier2",
     "src/superclaude/agents/issue-worker-t1.md": "claude-gw-tier1b",
+    "src/superclaude/agents/issue-estimator.md": "claude-gw-tier2",
     # The Bash-free judging agents of /sc:issue --create (issue 963) keep the same
     # depth-to-model mapping as the workers.
     "src/superclaude/agents/issue-judge-t3.md": "claude-gw-tier2b",

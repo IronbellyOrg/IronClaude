@@ -1,0 +1,3 @@
+uv run ruff check --no-cache tests/hooks/test_estimate_agent_guard.py && uv run ruff format --check --no-cache tests/hooks/test_estimate_agent_guard.py
+All checks passed!
+1 file already formatted

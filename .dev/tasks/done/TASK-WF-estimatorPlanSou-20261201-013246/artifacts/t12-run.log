@@ -1,0 +1,163 @@
+uv run --no-project python /home/coder/workspaces/worktrees/IronClaude/issue-721/src/superclaude/skills/sc-issue-protocol/scripts/estimate_filter.py --issue /tmp/impl721/t12-scratch/issue.json --scout /tmp/impl721/t12-scratch/scout.md --run 20261201T013246Z-a1b2c3 --claim-folder /tmp/impl721/t12-scratch/claim --root /tmp/impl721/t12-scratch/repo --registry /tmp/impl721/t12-scratch/registry.json
+--- run 1 stdout
+{"status": "ok", "input": "/tmp/impl721/t12-scratch/claim/estimate/20261201T013246Z-a1b2c3/input.md", "output": "/tmp/impl721/t12-scratch/claim/estimate/20261201T013246Z-a1b2c3/output.md", "kept_lines": 49, "masked_lines": 8, "dropped_comments": 2, "pointer": "/tmp/impl721/t12-scratch/repo/.dev/estimate-active-run.json", "replaced_pointer": null}
+exit=0
+--- pointer after run 1 (/tmp/impl721/t12-scratch/repo/.dev/estimate-active-run.json)
+{
+  "definitions": "/home/coder/workspaces/worktrees/IronClaude/issue-721/src/superclaude/skills/sc-issue-protocol/refs/estimate.md",
+  "input": "/tmp/impl721/t12-scratch/claim/estimate/20261201T013246Z-a1b2c3/input.md",
+  "output": "/tmp/impl721/t12-scratch/claim/estimate/20261201T013246Z-a1b2c3/output.md",
+  "root": "/tmp/impl721/t12-scratch/repo",
+  "run_id": "20261201T013246Z-a1b2c3"
+}
+--- run 2 stdout (second run in the same checkout, run id 20261201T020000Z-d4e5f6)
+{"status": "ok", "input": "/tmp/impl721/t12-scratch/claim/estimate/20261201T020000Z-d4e5f6/input.md", "output": "/tmp/impl721/t12-scratch/claim/estimate/20261201T020000Z-d4e5f6/output.md", "kept_lines": 49, "masked_lines": 8, "dropped_comments": 2, "pointer": "/tmp/impl721/t12-scratch/repo/.dev/estimate-active-run.json", "replaced_pointer": "20261201T013246Z-a1b2c3"}
+exit=0
+--- pointer after run 2
+{
+  "definitions": "/home/coder/workspaces/worktrees/IronClaude/issue-721/src/superclaude/skills/sc-issue-protocol/refs/estimate.md",
+  "input": "/tmp/impl721/t12-scratch/claim/estimate/20261201T020000Z-d4e5f6/input.md",
+  "output": "/tmp/impl721/t12-scratch/claim/estimate/20261201T020000Z-d4e5f6/output.md",
+  "root": "/tmp/impl721/t12-scratch/repo",
+  "run_id": "20261201T020000Z-d4e5f6"
+}
+--- files under claim/estimate
+/tmp/impl721/t12-scratch/claim/estimate:
+20261201T013246Z-a1b2c3
+20261201T020000Z-d4e5f6
+
+/tmp/impl721/t12-scratch/claim/estimate/20261201T013246Z-a1b2c3:
+input.md
+
+/tmp/impl721/t12-scratch/claim/estimate/20261201T020000Z-d4e5f6:
+input.md
+--- cmp of the two input.md files
+BYTE-IDENTICAL
+--- input.md of run 2 (/tmp/impl721/t12-scratch/claim/estimate/20261201T020000Z-d4e5f6/input.md)
+# [FEATURE] Refactor the claim pipeline to accurately estimate time and complexity
+
+## Issue body
+
+## Feature Summary
+
+Refactor the `/sc:issue --claim` pipeline so its effort and complexity estimates are grounded, informed by research and by parallel tests against actual agent working time.
+
+## Problem Statement
+
+[masked line]
+
+- The hours figure is written with no per-piece breakdown, so nothing can be checked.
+- The detail worker is told the first lookup's complexity guess, so its estimate is anchored on it.
+- The rule "more than one subsystem" in `refs/claim.md` is undefined, and it fired on a single folder.
+[masked line]
+
+## User Story
+
+As someone claiming an issue, I want a grounded effort and complexity estimate so that the launch level reflects the work involved.
+
+## Proposed Solution
+
+First, research how similar effort and complexity estimation problems have been handled with Jev, the TypeSafe System One decision model (typed questions answered with calibrated probabilities). Then brainstorm a series of parallel back-tests that compare past issue completions and implementations with the active working time they actually took. Use the findings to refactor the claim estimate and complexity process, including the rubric and the launch-level rule that depends on it.
+
+## Acceptance Criteria
+
+- [ ] Research documents relevant Jev use cases and informs a series of parallel back-test designs against past issue implementations.
+- [ ] Back-tests compare estimates with **active working time**, the time from the start to the finish of the agent's work, excluding idle periods such as waiting for a person, holds and sleep. Wall-clock elapsed time is not used, because it contains a lot of idle time.
+- [ ] The research records where active time can be recorded or reconstructed. Session or transcript timestamps and Orca worker dispatch and `worker_done` times are possible leads, not established data sources.
+- [ ] The refactored pipeline requires a per-piece hours breakdown, removes the anchoring on the first guess, defines "subsystem", and evaluates its effect on the launch-level decision on both sides of the 16-hour line.
+
+## Out of Scope
+
+Not known yet.
+
+## Components Affected
+
+Paths in `IronbellyOrg/IronClaude` on `master` (verified to exist through the GitHub contents API; the skill's folder holds `SKILL.md`, `refs/`, `scripts/` and `templates/`):
+
+- `src/superclaude/skills/sc-issue-protocol/refs/claim.md`: the Wave 4 effort and complexity rubric and the Wave 5 launch-level rule.
+- `src/superclaude/skills/sc-issue-protocol/refs/create.md`: Wave 2 maps create depth to the Complexity field.
+- `src/superclaude/skills/sc-issue-protocol/SKILL.md`: overview of both modes.
+- The claim detail workers `issue-worker-t1` and `issue-worker-t2` under `src/superclaude/agents/` (path not verified).
+
+## Related Issues/PRs
+
+None.
+
+## Priority
+
+Medium: planned feature that improves claim estimates and the launch decision (Priority rule set: a planned feature).
+
+## Fix approach
+
+Repo: IronbellyOrg/IronClaude. Base branch: `master` (the repository's default branch).
+
+Commands, in order: `/sc:research` (Jev use cases), `/sc:brainstorm` (parallel back-test designs), `/sc:workflow`, `/sc:implement`, `/sc:pr-submit --monitor 3`.
+
+Steps, in order:
+
+- Step 1: Research Jev and active-time evidence for the estimation problem in `refs/claim.md`; then brainstorm parallel historical back-tests and a measurement method that excludes idle time.
+- Step 2: Plan and implement the evidence-backed changes to `refs/claim.md`, the claim detail workers and, if the findings warrant it, the create-depth rule in `refs/create.md`; align the `SKILL.md` overview. Submit the change for review.
+
+## Test plan
+
+- Tests to add or change: **Assumption:** extend the existing issue-protocol tests, if there are any (not verified), to cover independent sizing, per-piece effort, subsystem classification and the 16-hour launch boundary; use the agreed historical back-tests to compare estimates with measured active work.
+- Regression gate: **Assumption:** the repository's full test suite, lint and sync checks, using the commands documented in that checkout.
+- How a reviewer verifies: review the Jev research, the parallel back-test designs and the active-time evidence; run the documented test, lint and sync commands and confirm they pass, including both sides of the 16-hour boundary.
+
+[masked line]
+
+[masked line]
+
+[masked line]
+[masked line]
+
+## Comments
+
+### Comment 1
+
+## Backlog review, 2026-11-24
+
+Read-only review of this issue against the current source and its history (automated analysis, then an independent evidence review that passed).
+
+- **State:** still-relevant
+[masked line]
+- **Priority:** P2
+
+#### Concrete next steps
+These are remaining backlog recommendations, not changes performed or authorization to launch experiments.
+
+1. Research Jev use cases for grounded estimation, then identify which historical session, transcript or Orca records can support active working time. Treat dispatch-to-completion duration as wall-clock evidence only until idle, owner waits, holds and sleep can be excluded; document missing data rather than inventing active hours. No source of reliable active-time data was established by this review.
+2. Brainstorm parallel historical back-test designs from that evidence. Freeze the task sample, independent estimate inputs, per-piece work categories, idle-exclusion method and comparison measures before measuring results; include examples on both sides of the 16-hour boundary and single-folder changes. Distinguish designs from observed runs.
+3. Plan and implement the supported estimate changes together: require a per-piece hours breakdown in the summary, prevent the detail estimator from receiving the first complexity guess while preserving factual scout evidence, define subsystem, and evaluate whether the current launch rule should change. Do not choose a replacement cutoff or install Jev solely on this static review.
+5. Extend the existing issue-protocol tests for independent inputs, per-piece totals, subsystem examples, and 16-hour/either-side routing cases. Preserve explicit pipeline overrides and invalid-input fallback unless the approved design changes them.
+
+- [#636, choose the default claim pipeline from issue type/complexity/hours](https://github.com/IronbellyOrg/IronClaude/pull/636), MERGED: it is background for the 16-hour decision, not completion of #721.
+
+### Comment 2
+
+The full findings file for this issue is at https://github.com/IronbellyOrg/IronClaude/blob/05ef7aac089e545ac78c7bf098df05bef6f5c8ed/.dev/issuecleanup/g5/721/findings.md. It is part of PR 861.
+
+## Merged pull requests
+
+- #931 | Add addendum epic and stories | 2026-11-28T21:10:33Z | none
+- #856 | Release integration into master | 2026-11-26T04:28:32Z | src/superclaude/skills/sc-issue-protocol/SKILL.md, refs/claim.md
+- #852 | Ask only on supported create contradiction | 2026-11-26T11:28:07Z | src/superclaude/agents/issue-worker-t1.md, tests/skills/test_issue_protocol.py
+- #777 | [masked line] | 2026-11-27T10:00:00Z | src/superclaude/cli/main.py
+
+## Commits
+
+- 5e9195405 | src/superclaude/skills/sc-issue-protocol/SKILL.md, refs/claim.md
+- 9421d87dd | src/superclaude/skills/sc-issue-protocol/SKILL.md, refs/claim.md
+- 4e35750e7 | src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+--- data problem: missing scout file (exit 0, failed result, no run folder)
+{"status": "failed", "cause": "cannot read scout file /tmp/impl721/t12-scratch/absent.md: No such file or directory"}
+exit=0
+20261201T013246Z-a1b2c3
+20261201T020000Z-d4e5f6
+--- bad invocation (unsafe run id, exit 2)
+usage: estimate_filter.py [-h] --issue ISSUE_JSON --scout SCOUT_MD --run
+                          RUN_ID --claim-folder D --root REPO_ROOT
+                          [--registry REGISTRY_JSON]
+                          [--definitions ESTIMATE_MD]
+estimate_filter.py: error: --run '../x' is not a safe folder name
+exit=2

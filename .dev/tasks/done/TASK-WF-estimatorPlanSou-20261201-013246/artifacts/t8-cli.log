@@ -1,0 +1,10 @@
+$ uv run --no-project python src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py validate-breakdown --in <good.md>
+{"valid": true, "pieces": [{"id": "a1", "kind": "code", "hours": "4.4", "paths": ["src/a.py", "src/b.py"], "text": "parser"}, {"id": "a2", "kind": "test", "hours": "5.7", "paths": ["tests/t.py"], "text": "tests"}, {"id": "a3", "kind": "docs", "hours": "5.3", "paths": ["docs/a.md"], "text": "docs"}, {"id": "a4", "kind": "config", "hours": "0.6", "paths": [], "text": "wire"}], "total": "16", "cause": null}
+exit=0
+$ uv run --no-project python src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py validate-breakdown --in <bad.md>
+{"valid": false, "pieces": [{"id": "a1", "kind": "code", "hours": "4.4", "paths": ["src/a.py"], "text": "parser"}], "total": "4.4", "cause": "total does not equal the sum of the pieces: Total line 9, sum 4.4"}
+exit=0
+$ uv run --no-project python src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py no-such-command
+usage: estimate_lookup.py [-h] {validate-breakdown} ...
+estimate_lookup.py: error: argument command: invalid choice: 'no-such-command' (choose from 'validate-breakdown')
+exit=2

@@ -1,0 +1,27 @@
+## Grounding Gaps
+
+The evidence validator re-read all 60 distinct citations and dropped 3 (`artifacts/evidence-validation.md`). Each is restated below within what the evidence supports, and the restated text is what the sections above now say. This section is the record of the drops; there is no `grounding-gaps.yaml` (these are dropped citations, not unclassifiable findings), so `needs_human_decision` stays false.
+
+### Gap G-01
+
+- **Hunk ref:** Recommendation R-01, the File bullet "Task 4 acceptance at lines 75 and 52".
+- **Evidence missing:** P:52 is the acceptance of Task 2 (the visibility gate), not of Task 4.
+- **Why not classifiable:** a wrong task label on a true line number.
+- **Next evidence needed:** none; restated as "Task 2 acceptance at line 52; Task 4 acceptance at line 75".
+
+### Gap G-02
+
+- **Hunk ref:** Finding C-010, the evidence cell "P:131 names the earlier snapshot and P:192 names the later one".
+- **Evidence missing:** P:192 says only that the proposal names "the snapshot identifier it was built from"; it does not say "later".
+- **Why not classifiable:** the claim was stronger than its quote.
+- **Next evidence needed:** none; restated as "P:131 names the snapshot finalized in Task 8 and P:192 names the snapshot the proposal was built from".
+
+### Gap G-03
+
+- **Hunk ref:** INV-007, the citation retry.md:211 for "never deletes ignored `local/`".
+- **Evidence missing:** retry.md:211 is exclusion rule 6 (`.dev/` paths not named in `files=`) and says nothing about ignored files.
+- **Why not classifiable:** the claim rests on retry.md:214 alone.
+- **Next evidence needed:** none; restated as "never deletes a path that is ignored and absent from both snapshots (retry.md:214)".
+
+Other statements the validator corrected without dropping a citation (INF-065 coverage wording, "silently rejected", "ambiguous", the label "acceptance" on two body lines, the list of n for INV-005) are restated in the sections above and listed in `artifacts/evidence-validation.md`.
+

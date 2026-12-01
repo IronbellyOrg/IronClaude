@@ -1,0 +1,679 @@
+{
+ "summary": {
+  "parsed_total": 0,
+  "parsed_ids": [],
+  "inferred_count": 42,
+  "coverage_pct": null,
+  "coverage_pct_union": 0.7381,
+  "matched_count": 31,
+  "total_count": 42,
+  "unmapped_requirements_union": [
+   "INF-001",
+   "INF-005",
+   "INF-025",
+   "INF-027",
+   "INF-030",
+   "INF-032",
+   "INF-035",
+   "INF-037",
+   "INF-039",
+   "INF-040",
+   "INF-042"
+  ],
+  "S_dev_density": 0.2619,
+  "task_count": 15,
+  "coverage_degraded": "parsed-sparse"
+ },
+ "matrix": [
+  {
+   "requirement_id": "INF-001",
+   "source": "inferred",
+   "line": 14,
+   "quote": "Nothing in this plan merges to `master` or `integration`.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.2,
+   "best_task": 10,
+   "runner_up": [
+    0.2,
+    12
+   ]
+  },
+  {
+   "requirement_id": "INF-002",
+   "source": "inferred",
+   "line": 18,
+   "quote": "The estimate the claim computes and records is looked up per class (issue type plus complexity), so a more complex class gives a larger projection.",
+   "matched_task_ids": [
+    8
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.667,
+   "best_task": 8,
+   "runner_up": [
+    0.533,
+    5
+   ]
+  },
+  {
+   "requirement_id": "INF-003",
+   "source": "inferred",
+   "line": 18,
+   "quote": "The class figures and their step ratios come from the evidence table.",
+   "matched_task_ids": [
+    5
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.714,
+   "best_task": 5,
+   "runner_up": [
+    0.571,
+    15
+   ]
+  },
+  {
+   "requirement_id": "INF-004",
+   "source": "inferred",
+   "line": 19,
+   "quote": "the projection allows for human reply wait, interruptions and downtime, measured separately (they are three components in the evidence)",
+   "matched_task_ids": [
+    8
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.667,
+   "best_task": 8,
+   "runner_up": [
+    0.25,
+    5
+   ]
+  },
+  {
+   "requirement_id": "INF-005",
+   "source": "inferred",
+   "line": 19,
+   "quote": "the standard allowance is an owner value that Clay can change without a code change: stored in one constants block, null until Clay sets it, never chosen by the build",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.588,
+   "best_task": 8,
+   "runner_up": [
+    0.529,
+    4
+   ]
+  },
+  {
+   "requirement_id": "INF-006",
+   "source": "inferred",
+   "line": 23,
+   "quote": "sections 2 to 9; read it, it is the specification",
+   "matched_task_ids": [
+    11
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.8,
+   "best_task": 11,
+   "runner_up": [
+    0.6,
+    9
+   ]
+  },
+  {
+   "requirement_id": "INF-007",
+   "source": "inferred",
+   "line": 29,
+   "quote": "validate-breakdown, classify, apply; stdlib only, Python 3.10, JSON on stdout",
+   "matched_task_ids": [
+    6
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.7,
+   "best_task": 6,
+   "runner_up": [
+    0.5,
+    11
+   ]
+  },
+  {
+   "requirement_id": "INF-008",
+   "source": "inferred",
+   "line": 29,
+   "quote": "the phase 2 and phase 3 headline logic of section 3.5 is built and tested but not used while the constants block says phase 1",
+   "matched_task_ids": [
+    8
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": 8,
+   "runner_up": [
+    0.571,
+    4
+   ]
+  },
+  {
+   "requirement_id": "INF-009",
+   "source": "inferred",
+   "line": 29,
+   "quote": "and `scripts/estimate_filter.py`",
+   "matched_task_ids": [
+    9
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": 9,
+   "runner_up": [
+    0.75,
+    1
+   ]
+  },
+  {
+   "requirement_id": "INF-010",
+   "source": "inferred",
+   "line": 30,
+   "quote": "definitions of subsystem, complexity and time basis, and the one machine-read constants block with `phase: 1`, `floor: null`, `registry_path`, `table_path`, `primary_idle_s: null`, `band_simple_medium_h: null`",
+   "matched_task_ids": [
+    4
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": 4,
+   "runner_up": [
+    0.625,
+    8
+   ]
+  },
+  {
+   "requirement_id": "INF-011",
+   "source": "inferred",
+   "line": 30,
+   "quote": "this plan adds to that block the owner value for the standard allowance of R2-2: `allowance_form: null` and `allowance: null`, meaning no allowance is applied until Clay sets it",
+   "matched_task_ids": [
+    8
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.625,
+   "best_task": 8,
+   "runner_up": [
+    0.625,
+    15
+   ]
+  },
+  {
+   "requirement_id": "INF-012",
+   "source": "inferred",
+   "line": 31,
+   "quote": "the aggregate-only reference table built from the snapshot `4ee616f7a807` (public repositories only, counts and quantiles per class with n, no per-record data, no issue numbers)",
+   "matched_task_ids": [
+    5
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.625,
+   "best_task": 5,
+   "runner_up": [
+    0.375,
+    7
+   ]
+  },
+  {
+   "requirement_id": "INF-013",
+   "source": "inferred",
+   "line": 31,
+   "quote": "carrying the per-class working time (active hours and elapsed hours at both clock ends), the overhead components per class (human wait, interruption, downtime, kept apart) and the class step ratios",
+   "matched_task_ids": [
+    5
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.895,
+   "best_task": 5,
+   "runner_up": [
+    0.737,
+    8
+   ]
+  },
+  {
+   "requirement_id": "INF-014",
+   "source": "inferred",
+   "line": 31,
+   "quote": "the `Estimate basis:` forms of section 3.5 of the design, extended so the basis names the class, its n and the allowance state (none set, or form and value)",
+   "matched_task_ids": [
+    8
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.882,
+   "best_task": 8,
+   "runner_up": [
+    0.647,
+    4
+   ]
+  },
+  {
+   "requirement_id": "INF-015",
+   "source": "inferred",
+   "line": 32,
+   "quote": "The draft registry placed where the design says (`.dev/estimation/subsystems.json`, a proposal that Clay reviews with the per-claim table `registry-per-claim.md`; nothing routes by it in phase 1).",
+   "matched_task_ids": [
+    4
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.684,
+   "best_task": 4,
+   "runner_up": [
+    0.632,
+    15
+   ]
+  },
+  {
+   "requirement_id": "INF-016",
+   "source": "inferred",
+   "line": 33,
+   "quote": "new agent, tier pin equal to `issue-worker-t2`, tools Read, Grep, Glob, Write, no Bash",
+   "matched_task_ids": [
+    10
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.929,
+   "best_task": 10,
+   "runner_up": [
+    0.429,
+    4
+   ]
+  },
+  {
+   "requirement_id": "INF-017",
+   "source": "inferred",
+   "line": 33,
+   "quote": "the guard hook `src/superclaude/hooks/scripts/estimate-agent-guard.sh` with its install entry",
+   "matched_task_ids": [
+    11
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": 11,
+   "runner_up": [
+    0.636,
+    15
+   ]
+  },
+  {
+   "requirement_id": "INF-018",
+   "source": "inferred",
+   "line": 33,
+   "quote": "the first act of that step is to read the hook input reference to fix the UNVERIFIED field names of the design (section 10) and to check whether a frontmatter hook runs under `bypassPermissions`",
+   "matched_task_ids": [
+    11
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.789,
+   "best_task": 11,
+   "runner_up": [
+    0.421,
+    9
+   ]
+  },
+  {
+   "requirement_id": "INF-019",
+   "source": "inferred",
+   "line": 33,
+   "quote": "design decision DD-3 (record `isolation: instruction-only` when the guard cannot run) applies",
+   "matched_task_ids": [
+    11
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.909,
+   "best_task": 11,
+   "runner_up": [
+    0.727,
+    14
+   ]
+  },
+  {
+   "requirement_id": "INF-020",
+   "source": "inferred",
+   "line": 34,
+   "quote": "`refs/claim.md` Wave 4 (step 4b: filter, spawn the estimate agent, `validate-breakdown`, `classify`, `apply`, shadow record; a failure never stops the claim)",
+   "matched_task_ids": [
+    12
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.95,
+   "best_task": 12,
+   "runner_up": [
+    0.45,
+    8
+   ]
+  },
+  {
+   "requirement_id": "INF-021",
+   "source": "inferred",
+   "line": 34,
+   "quote": "Wave 5 step 3 (add the label \"Launch level rule\" at its start, keep every pinned sentence and the order)",
+   "matched_task_ids": [
+    13
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": 13,
+   "runner_up": [
+    0.571,
+    12
+   ]
+  },
+  {
+   "requirement_id": "INF-022",
+   "source": "inferred",
+   "line": 34,
+   "quote": "`tests/skills/test_issue_protocol.py:895-927` must stay unedited and green (FR-46)",
+   "matched_task_ids": [
+    12
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.769,
+   "best_task": 12,
+   "runner_up": [
+    0.692,
+    13
+   ]
+  },
+  {
+   "requirement_id": "INF-023",
+   "source": "inferred",
+   "line": 35,
+   "quote": "the promotion of the P0 tools into the package `src/superclaude/cli/estimate/` behind one new command group `superclaude estimate` registered in `src/superclaude/cli/main.py` (build-dataset, build-table, backtest, collect); the P0 tests move with the code.",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.625,
+   "best_task": 3,
+   "runner_up": [
+    0.583,
+    2
+   ]
+  },
+  {
+   "requirement_id": "INF-024",
+   "source": "inferred",
+   "line": 35,
+   "quote": "Shadow records go to `.dev/estimation/shadow/`, which this plan adds to the estimation `.gitignore` until Clay decides whether they are tracked (the design names that as Clay's call).",
+   "matched_task_ids": [
+    14
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.882,
+   "best_task": 14,
+   "runner_up": [
+    0.471,
+    15
+   ]
+  },
+  {
+   "requirement_id": "INF-025",
+   "source": "inferred",
+   "line": 36,
+   "quote": "unit tests under `tests/skills/test_issue_estimate_*.py` for FR-15 to FR-23 and FR-27 to FR-31, FR-37 to FR-44 including one real spawn if the host allows it, FR-25, FR-26, FR-46 fixtures",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.458,
+   "best_task": 4,
+   "runner_up": [
+    0.458,
+    10
+   ]
+  },
+  {
+   "requirement_id": "INF-026",
+   "source": "inferred",
+   "line": 36,
+   "quote": "every step ends with `make sync-dev` and `make verify-sync`, and `grep -rn 'src/superclaude' src/superclaude/{commands,skills,agents,core,hooks}` is checked against the allowed list",
+   "matched_task_ids": [
+    12
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.684,
+   "best_task": 12,
+   "runner_up": [
+    0.632,
+    10
+   ]
+  },
+  {
+   "requirement_id": "INF-027",
+   "source": "inferred",
+   "line": 38,
+   "quote": "Out of scope, blocked, and to be listed in the plan as deferred on purpose (not dropped):",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.429,
+   "best_task": 15,
+   "runner_up": [
+    0.286,
+    2
+   ]
+  },
+  {
+   "requirement_id": "INF-028",
+   "source": "inferred",
+   "line": 40,
+   "quote": "The plan must name this as the single blocker and record what unblocks it.",
+   "matched_task_ids": [
+    15
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": 15,
+   "runner_up": [
+    0.333,
+    1
+   ]
+  },
+  {
+   "requirement_id": "INF-029",
+   "source": "inferred",
+   "line": 40,
+   "quote": "FR-48 also needs Clay's approval of a before-and-after route table, which this plan produces the inputs for but does not decide.",
+   "matched_task_ids": [
+    15
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.786,
+   "best_task": 15,
+   "runner_up": [
+    0.286,
+    3
+   ]
+  },
+  {
+   "requirement_id": "INF-030",
+   "source": "inferred",
+   "line": 41,
+   "quote": "P3 adoption: it needs prospective shadow records that do not exist yet",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.5,
+   "best_task": 15,
+   "runner_up": [
+    0.25,
+    4
+   ]
+  },
+  {
+   "requirement_id": "INF-031",
+   "source": "inferred",
+   "line": 45,
+   "quote": "The estimate agent is not trusted for complexity; the registry decides it (structural word: `complex` when two or more registry entries are touched or a security or data-migration label is present).",
+   "matched_task_ids": [
+    7
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.667,
+   "best_task": 7,
+   "runner_up": [
+    0.389,
+    5
+   ]
+  },
+  {
+   "requirement_id": "INF-032",
+   "source": "inferred",
+   "line": 47,
+   "quote": "so the allowance is reported as measured and stays an owner value, never a default",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.5,
+   "best_task": 4,
+   "runner_up": [
+    0.5,
+    8
+   ]
+  },
+  {
+   "requirement_id": "INF-033",
+   "source": "inferred",
+   "line": 48,
+   "quote": "are the only numbers the table and the new documents may copy",
+   "matched_task_ids": [
+    5
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6,
+   "best_task": 5,
+   "runner_up": [
+    0.4,
+    2
+   ]
+  },
+  {
+   "requirement_id": "INF-034",
+   "source": "inferred",
+   "line": 48,
+   "quote": "thin classes (n of 2 or less are `n only`) must be marked, and no single floor is applied: the floor is an owner value stored as `null` (every class thin) until Clay sets it",
+   "matched_task_ids": [
+    8
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.647,
+   "best_task": 8,
+   "runner_up": [
+    0.588,
+    5
+   ]
+  },
+  {
+   "requirement_id": "INF-035",
+   "source": "inferred",
+   "line": 49,
+   "quote": "Non-public repositories (<non-public repository> is private) contribute counts only; the table holds public data only.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.5,
+   "best_task": 5,
+   "runner_up": [
+    0.4,
+    4
+   ]
+  },
+  {
+   "requirement_id": "INF-036",
+   "source": "inferred",
+   "line": 53,
+   "quote": "Installed primitives never name `src/superclaude/...` paths",
+   "matched_task_ids": [
+    7
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.714,
+   "best_task": 7,
+   "runner_up": [
+    0.714,
+    9
+   ]
+  },
+  {
+   "requirement_id": "INF-037",
+   "source": "inferred",
+   "line": 53,
+   "quote": "never stage `.claude/` contents (only `.claude/settings.json` is tracked)",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.429,
+   "best_task": 9,
+   "runner_up": [
+    0.429,
+    14
+   ]
+  },
+  {
+   "requirement_id": "INF-038",
+   "source": "inferred",
+   "line": 54,
+   "quote": "Python only through `uv run`; scripts that a claim runs are stdlib only",
+   "matched_task_ids": [
+    1
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.75,
+   "best_task": 1,
+   "runner_up": [
+    0.625,
+    11
+   ]
+  },
+  {
+   "requirement_id": "INF-039",
+   "source": "inferred",
+   "line": 55,
+   "quote": "Work stays on the feature branch `clayphi/issue-721`; no push to `master` or `integration`",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.2,
+   "best_task": 4,
+   "runner_up": [
+    0.2,
+    9
+   ]
+  },
+  {
+   "requirement_id": "INF-040",
+   "source": "inferred",
+   "line": 55,
+   "quote": "`--issue` and `--pr` Orca link flags are never used",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.429,
+   "best_task": 4,
+   "runner_up": [
+    0.429,
+    8
+   ]
+  },
+  {
+   "requirement_id": "INF-041",
+   "source": "inferred",
+   "line": 56,
+   "quote": "each is stored as `null` or as a labelled illustration in the constants block or the pre-registration draft",
+   "matched_task_ids": [
+    15
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.778,
+   "best_task": 15,
+   "runner_up": [
+    0.333,
+    4
+   ]
+  },
+  {
+   "requirement_id": "INF-042",
+   "source": "inferred",
+   "line": 57,
+   "quote": "`.dev/tasks/` is always staged; `.dev/estimation/local/` is never committed.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.5,
+   "best_task": 15,
+   "runner_up": [
+    0.375,
+    1
+   ]
+  }
+ ]
+}
