@@ -1,0 +1,22 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-771
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 207 items
+
+tests/core/test_claude_md_routing_block.py ......                        [  2%]
+tests/core/test_claude_md_worktree_rule.py .....                         [  5%]
+tests/core/test_codegraph_guide.py ...............                       [ 12%]
+tests/core/test_default_branch_agreement.py .                            [ 13%]
+tests/core/test_how_we_work_routing_table.py ........................... [ 26%]
+...................................                                      [ 42%]
+tests/core/test_how_we_work_worktree_policy.py ......................... [ 55%]
+........................................................................ [ 89%]
+.........                                                                [ 94%]
+tests/core/test_orca_session_launch_guidance.py .....                    [ 96%]
+tests/core/test_research_config.py ....                                  [ 98%]
+tests/core/test_research_routing_rule.py ...                             [100%]
+
+============================= 207 passed in 1.48s ==============================

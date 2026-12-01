@@ -4324,3 +4324,286 @@ def test_the_adoption_bullet_reads_claim_status_and_keeps_stage_status_for_the_p
     b = _bullet("- **Adopt from sources")
     assert "claim-status --repo <the issue's repo> <N>" in b
     assert "`stage-status` stays for the plan-hash approval only" in b
+
+
+# --- Post-merge finish (issue 771) ---
+
+
+def _post_merge_block() -> str:
+    lines = _duties().splitlines()
+    starts = [
+        i for i, ln in enumerate(lines) if ln.startswith("- **Post-merge finish.**")
+    ]
+    assert len(starts) == 1
+    block = [lines[starts[0]]]
+    for ln in lines[starts[0] + 1 :]:
+        if ln.startswith("- **"):
+            break
+        block.append(ln)
+    return "\n".join(block)
+
+
+_PM_ORDER = (
+    "the Lessons comment or no reusable lesson",
+    "is not pinned in Orca",
+    "`/sc:worktrees list` for that worktree",
+    "Archive and then delete worktree",
+    "After the yes it runs `/sc:worktrees archive <worktree>`",
+    "It then runs exactly `/sc:worktrees retire <worktree> --apply`",
+)
+
+_PM_PHRASES = {
+    "saved_number": [
+        "before and independent of `complete` and of the rename of `result.md` to `result.done`",
+        "`result.done` keeps that line and is the fallback when the run note holds no number",
+        "a `none` line never replaces a saved number",
+    ],
+    "notice": [
+        "The notice keys on the saved number, never on `result.md`",
+        "for a saved number with no notice-sent mark",
+        "shows an idle, empty prompt on the idle-prompt probe and",
+        "--json name,state,bucket",
+        "and sets the notice-sent mark",
+        "so this notice and the merge check stay dormant",
+        "shows at least one check and every bucket",
+        "The merge check below runs first at each wake, and no notice is sent for a number that has a merge-asked mark or whose merge check did not read `OPEN` at this wake",
+    ],
+    "tokens": [
+        "branch-landed.sh once, with <PR> as its argument",
+        "`MERGED` is the only token that leads to a question",
+        "`OPEN` reports nothing and sets no mark",
+        "`CLOSED` and `NONE` tell the person once",
+        "`UNKNOWN` reports nothing, sets no mark and is retried at the next wake",
+        "or, when it holds none, whose `result.done` names one",
+        "and set the mark",
+        "The token wins over the person's word",
+        "the coordinator reports the difference and starts nothing",
+    ],
+    "ask_and_mark": [
+        "Only the person's yes in chat starts `/sc:closeout <PR>`",
+        "under that issue's grant row",
+        "with no grant row for that issue it runs nothing and tells the person",
+        "keyed by pull request number, never by issue alone",
+        "A later completion for the same issue replaces the saved number",
+        "and sets the mark for that number",
+        "that has no merge-asked mark for that number",
+    ],
+    "not_done": [
+        "`issue.handback: remaining`",
+        "`<worktree>/.dev/issues/<N>/remaining.md`",
+        "run `/sc:workflow` for the unmet criteria, then run `/sc:implement` on the plan it writes without stopping for a separate plan approval",
+        "still exists in `orca worktree list`",
+        "when either check fails it tells the person and sends nothing",
+        "idle-prompt probe",
+        "never carries issue text",
+        "so a repeated closeout result sends nothing more",
+        "It creates no Task and starts no worker, and it never uses `continue.md`",
+    ],
+    "exception_limits": [
+        "is itself the plan approval for this one instruction",
+        "once per closeout result",
+        "it never covers another plan, another issue, a frozen plan, or any push, merge or pull request",
+    ],
+    "cleanup": [
+        "sets a cleanup-pending mark in the run note and",
+        "it tells the person what to do",
+        "the Lessons comment or no reusable lesson",
+        "is not pinned in Orca",
+        "asks nothing until it is fixed",
+        "never unpins and never works around the check",
+        "At every later wake, for an issue with a cleanup-pending mark",
+        "`/sc:worktrees list` for that worktree, which only reads",
+        "Archive and then delete worktree",
+        "Asking clears the cleanup-pending mark",
+        "Only the person's yes in chat for that exact worktree allows either command",
+        "any other answer, or none, keeps the worktree and runs neither",
+        "Archive publishes to the evidence repository, so it never runs before the yes",
+        "goes on only when archive printed a `VERIFIED` line or `nothing to save`",
+        "any other archive result (an error, a failed check against GitHub) stops the run and removes nothing",
+        "never `prune`, never another flag",
+        "A `left_open` result asks nothing about cleanup and sets no cleanup-pending mark",
+    ],
+}
+
+
+def _pm_problems(block: str) -> list:
+    problems = [
+        rule
+        for rule, phrases in _PM_PHRASES.items()
+        if any(p not in block for p in phrases)
+    ]
+    positions = [block.find(m) for m in _PM_ORDER]
+    if -1 in positions or positions != sorted(positions):
+        problems.append("order")
+    return problems
+
+
+_PM_ALL = [(rule, p) for rule, phrases in _PM_PHRASES.items() for p in phrases]
+
+
+def test_post_merge_finish_states_every_rule():
+    assert _pm_problems(_post_merge_block()) == []
+
+
+@pytest.mark.parametrize(
+    "rule,phrase",
+    _PM_ALL,
+    ids=[f"{rule}-{i}" for i, (rule, _) in enumerate(_PM_ALL)],
+)
+def test_post_merge_phrase_deletion_is_detected(rule, phrase):
+    block = _post_merge_block()
+    assert phrase in block
+    assert _pm_problems(block.replace(phrase, ""))
+
+
+def test_post_merge_finish_follows_the_completion_bullet():
+    lines = _duties().splitlines()
+    i = next(n for n, ln in enumerate(lines) if ln.startswith("- **Completion.**"))
+    assert lines[i + 1].startswith("- **Post-merge finish.**")
+
+
+def test_post_merge_finish_has_no_terminal_send_text_and_adds_no_task():
+    # The only typing into an agent is the not-done instruction, sent through the
+    # same send as the existing continuation bullet, so the block names no send verb.
+    block = _post_merge_block()
+    assert "terminal send" not in block
+    pos = block.find("continue.md")
+    assert pos != -1 and block.count("continue.md") == 1
+    assert block[:pos].endswith("it never uses `")
+    assert "run note" in block and "grant row" in block
+
+
+def test_never_bullet_carries_the_post_merge_limits():
+    b = _bullet("- **Never:**")
+    assert "start closeout or cleanup without the person's yes" in b
+    assert "send a not-done instruction with issue text in it" in b
+    assert "except the one instruction of the Post-merge finish duty" in b
+
+
+def test_both_commands_stay_on_the_never_as_worker_list():
+    text = _contract()
+    line = next(
+        ln for ln in text.splitlines() if ln.startswith("- **Never-as-worker list**")
+    )
+    assert "/sc:closeout" in line and "/sc:worktrees" in line
+    assert "stay on the never-as-worker list" in _post_merge_block()
+    assert "it never covers a merge" in text
+
+
+_PM_MUTATIONS = [
+    (
+        "keyed by pull request number, never by issue alone",
+        "keyed by issue",
+    ),
+    (
+        "`result.done` keeps that line and is the fallback when the run note holds no number",
+        "",
+    ),
+    (
+        "it never covers another plan, another issue, a frozen plan, or any push, merge or pull request",
+        "it also covers any other plan",
+    ),
+    ("After the yes it runs", "Before it asks, it runs"),
+    (
+        "After the yes it runs `/sc:worktrees archive <worktree>`",
+        "After the yes it runs `/sc:worktrees retire <worktree> --apply`",
+    ),
+    (
+        "any other answer, or none, keeps the worktree and runs neither",
+        "any other answer runs archive",
+    ),
+    (" or `nothing to save`", ""),
+    ("stops the run and removes nothing", "goes on to retire"),
+    ("never unpins and never works around the check", "unpins when it must"),
+    ("asks nothing until it is fixed", "asks anyway"),
+    (
+        "At every later wake, for an issue with a cleanup-pending mark",
+        "At no later wake",
+    ),
+    ("the Lessons comment or no reusable lesson", "the issue"),
+    (
+        "The notice keys on the saved number, never on `result.md`",
+        "The notice keys on `result.md`",
+    ),
+    ("and sets the notice-sent mark", ""),
+    ("--json name,state,bucket", ""),
+    (
+        "the coordinator reports the difference and starts nothing",
+        "the coordinator starts nothing",
+    ),
+    ("when either check fails it tells the person and sends nothing", ""),
+    ("and sets the mark for that number", ""),
+    ("that has no merge-asked mark for that number", ""),
+    ("and set the mark", ""),
+    ("sets a cleanup-pending mark in the run note and", ""),
+    ("it tells the person what to do", ""),
+    ("at least one check", "zero checks"),
+]
+
+
+@pytest.mark.parametrize(
+    "old,new",
+    _PM_MUTATIONS,
+    ids=[f"mutation-{i}" for i in range(len(_PM_MUTATIONS))],
+)
+def test_post_merge_mutations_fail(old, new):
+    block = _post_merge_block()
+    assert old in block
+    assert _pm_problems(block.replace(old, new))
+
+
+_PM_WALKTHROUGH = {
+    "one notice at the first idle and green wake": [
+        "for a saved number with no notice-sent mark",
+        "and sets the notice-sent mark",
+        "before and independent of `complete`",
+    ],
+    "failing or pending checks send none": [
+        "--json name,state,bucket",
+        "a check that is not green is tried again at the next wake",
+    ],
+    "completion and merge on different wakes": [
+        "`result.done` keeps that line and is the fallback",
+        "`OPEN` reports nothing and sets no mark",
+        "`MERGED` is the only token that leads to a question",
+        "and sets the mark for that number",
+    ],
+    "closed without a merge ends in one report": [
+        "`CLOSED` and `NONE` tell the person once",
+        "`MERGED` is the only token that leads to a question",
+    ],
+    "a not-done result writes remaining.md and sends once": [
+        "`<worktree>/.dev/issues/<N>/remaining.md`",
+        "so a repeated closeout result sends nothing more",
+    ],
+    "two pull requests for one unfinished issue": [
+        "keyed by pull request number, never by issue alone",
+        "A later completion for the same issue replaces the saved number",
+    ],
+    "a missing worktree or busy agent sends nothing": [
+        "when either check fails it tells the person and sends nothing",
+    ],
+    "a missing grant row stops before closeout": [
+        "with no grant row for that issue it runs nothing and tells the person",
+    ],
+    "no or silence keeps the worktree": [
+        "any other answer, or none, keeps the worktree and runs neither",
+    ],
+    "a pinned worktree gets a notice, then one question after the unpin": [
+        "asks nothing until it is fixed",
+        "At every later wake, for an issue with a cleanup-pending mark",
+        "Asking clears the cleanup-pending mark",
+    ],
+    "nothing to archive still reaches retire": [
+        "or `nothing to save`",
+        "It then runs exactly `/sc:worktrees retire <worktree> --apply`",
+    ],
+    "a yes for one worktree never covers another": ["for that exact worktree"],
+}
+
+
+@pytest.mark.parametrize("case", list(_PM_WALKTHROUGH))
+def test_walkthrough_cases_are_covered_by_phrases(case):
+    block = _post_merge_block()
+    for phrase in _PM_WALKTHROUGH[case]:
+        assert phrase in block, (case, phrase)
