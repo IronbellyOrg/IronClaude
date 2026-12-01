@@ -1010,6 +1010,17 @@ def test_feature_simple_row_plans_directly_from_the_summary():
     assert "`/sc:implement <plan path printed by step 1>`" in row
 
 
+def test_every_bug_row_plans_and_no_row_pairs_quick_depth_with_fix():
+    """Review finding of PR 1044: the simple-bug row must agree with the bug templates' plan route."""
+    rows = chain_rows(_text(REFS / "chains.md"))
+    for label in ("| Bug, simple |", "| Bug, medium |", "| Bug, complex |"):
+        row = next(r for r in rows if r.startswith(label))
+        assert "--fix" in row, label
+        assert "`/sc:implement <plan path printed by step 1>`" in row, label
+    for row in rows:
+        assert not ("--depth quick" in row and "--fix" in row), row
+
+
 def test_default_level_is_full_and_only_worktree_waits_for_a_person():
     skill = _text(SKILL)
     assert "`full` also implements without a commit or a push" in skill
