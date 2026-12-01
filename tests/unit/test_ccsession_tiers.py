@@ -3633,6 +3633,22 @@ def test_agent_request_for_a_named_model_outside_the_role_uses_its_tier(shim) ->
     assert gateway.models_called()[1:] == ["claude-opus-5-5", "claude-sonnet-5-5"]
 
 
+@pytest.mark.parametrize("headers", [None, AGENT], ids=["person", "agent"])
+def test_model_in_an_allowed_tier_keeps_its_in_role_failover(shim, headers) -> None:
+    gateway, start, log = shim
+    base = start(RULES_BLOCK, CODER_WORKSPACE_OWNER_NAME="bruno")
+    # gpt-6.1-sol is in tier 2 (a Member tier, position 5) and in tier 1b (not a
+    # Member tier, position 1). Tier 1b would win a search over every tier, so
+    # the failover model tells the routes apart: tier 2's next model is
+    # muse-spark-1.3, tier 1b's is claude-sonnet-5-5. An agent request must
+    # stay in the role when an allowed tier lists the model, as the person's own
+    # request does.
+    gateway.script["gpt-6.1-sol"] = [COOLING]
+    assert _ask(base, "gpt-6.1-sol", headers=headers)[0] == 200
+    assert gateway.models_called() == ["gpt-6.1-sol", "muse-spark-1.3"]
+    assert AGENT_AUDIT not in log.read_text()
+
+
 def test_agent_request_with_a_broken_owner_entry_gets_the_same_400(shim) -> None:
     gateway, start, _ = shim
     base = start(

@@ -443,25 +443,27 @@ def switch_reason(status, body_text):
 def named_fallback(model, agent=False):
     """The best-position allowed tier, reordered with the requested model first.
 
-    An agent request (issue 932) looks in every defined tier, not only the
-    owner's (curation(agent=True)).
+    An agent request (issue 932) looks in the owner's tiers first and in every
+    defined tier (curation(agent=True)) only when none of them lists the model,
+    so a model the owner can use keeps its in-role failover list.
     """
-    candidates = []
-    for name, tier in curation(agent)["tiers"].items():
-        number = re.fullmatch(r"tier(\d+)([a-z]?)", name)
-        for position, entry in enumerate(tier["models"]):
-            if entry[1] == model:
-                candidates.append(
-                    ((position, int(number[1]), number[2]), name, tier, entry)
-                )
-    if not candidates:
-        return None
-    _, name, tier, first = min(candidates, key=lambda item: item[0])
-    entries = [first]
-    for entry in tier["models"]:
-        if entry[1] not in {m for _, m, _ in entries}:
-            entries.append(entry)
-    return name, {**tier, "window": first[2], "models": entries}
+    for wide in (False, True)[: 1 + bool(agent)]:
+        candidates = []
+        for name, tier in curation(wide)["tiers"].items():
+            number = re.fullmatch(r"tier(\d+)([a-z]?)", name)
+            for position, entry in enumerate(tier["models"]):
+                if entry[1] == model:
+                    candidates.append(
+                        ((position, int(number[1]), number[2]), name, tier, entry)
+                    )
+        if candidates:
+            _, name, tier, first = min(candidates, key=lambda item: item[0])
+            entries = [first]
+            for entry in tier["models"]:
+                if entry[1] not in {m for _, m, _ in entries}:
+                    entries.append(entry)
+            return name, {**tier, "window": first[2], "models": entries}
+    return None
 
 
 def retry_after_seconds(value):
