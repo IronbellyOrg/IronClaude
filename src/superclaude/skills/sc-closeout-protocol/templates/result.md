@@ -9,7 +9,7 @@ closeout:
   merge_commit: <first 7 characters or null>
   match: same | differs | unchecked | null
   pr_links_issue: closing | refs | none | null
-  audit: not_run | clear how=<not_closing or done> | flagged remaining=<k> | escalated why=<issue_lookup_failed, no_verdict, unclear, merge_differs, no_issue_named, several_issues or not_an_issue>
+  audit: not_run | clear how=<not_closing or done> | flagged remaining=<k> | escalated why=<issue_lookup_failed, no_verdict, unclear, merge_differs, not_merged, no_issue_named, several_issues or not_an_issue>
   issue:
     number: <number or null>
     status: <settled | already_final | none_found | escalated | null>
