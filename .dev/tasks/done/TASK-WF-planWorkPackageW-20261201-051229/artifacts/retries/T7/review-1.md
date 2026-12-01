@@ -1,0 +1,2 @@
+483c85eee8c35eaca5293714cae5ab030a2a56d4 999736e552ecbad1b5778e01b793b61103214f0f
+F1.1 sev=blocking trigger=B4 ac=T7.AC3 at=.dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-051229/artifacts/t7-run.log:37 anchor="`uv run pytest tests/cli tests/hooks` passes (without xdist)" chk=amiss:y,false:n,harm:n,constraint:n family=ac3-full-run-failures first=1-1 origin=this-start fix=Run the two tests with ruff available and record a baseline: The run exits 1 with two failures in tests/cli/eval/test_claude_process_adapter.py.

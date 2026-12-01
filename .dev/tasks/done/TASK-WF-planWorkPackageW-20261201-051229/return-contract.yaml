@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-planWorkPackageW-20261201-051229
+plan_path: ./TASK-WF-planWorkPackageW-20261201-051229.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-950/.dev/issues/950/worker-plan-w1/nested/reflect-1/REPORT.md
+unresolved:
+  - "reflect_status records the re-review (scope: changed lines plus prior blockers; B1, B2, B3 resolved, no new blocker); the first reflect run of this plan ended partial (an artifact of the run changed after the snapshot, and 2 report citations were dropped and corrected)."
+  - "Owner point M1: the source says the hook logs would-block decisions; W1 cannot decide one (K4 to K8 belong to W2 to W4), so every W1 row is allow; stated in the plan Constraints."
+  - "Open Medium findings, not repaired: M2 (throwaway-copy check not observable from the diff), M3 (baseline claim in Task 7 unsupported), M4 (tests/unit/test_cli_install.py not in Task 7's run)."
+  - "Owner points in the plan Constraints: whether the hook belongs in the plugins mirror; whether an eval HOME can inherit ORCA_TERMINAL_HANDLE."
+supersedes: TASK-WF-planWorkPackageW-20261201-045225
+remediation_route: surgical
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 1}
+fix_cycles: 1
+review_verdict: PASS
+review_evidence: .dev/issues/950/worker-plan-w1/nested/reflect-1/rereview/card.md
+coordinator_note: "2026-12-01 coordinator updated finding_counts from the re-review card (0 Blocking after one repair); the worker had left the first review counts. Medium findings M1 to M4 stand, not repaired."
