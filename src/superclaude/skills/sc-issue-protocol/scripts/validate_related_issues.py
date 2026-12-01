@@ -2,24 +2,35 @@
 """Check the text a judging agent returned before it is used (issue 963 review).
 
     validate_related_issues.py --file <related-issues.md> --depth quick|standard|deep
-                               [--shortlisted <n>]
+        [--scout <scout.md>] [--description <description.md>]
+        [--candidates <candidates.json>]
 
 The judging agents have no Write tool: the orchestrator saves their reply as
 ``related-issues.md`` and runs this check on it. It verifies the shape of the file
 (the four sections, one ruling row per candidate with a known kind, the quotes each
 kind needs, at most 200 characters per quote, no more rulings than the depth's
 budget, the ``unjudged`` lines) and refuses secret-like text. At least one completed
-ruling row is required (the unfilled template is not a reply), and with
-``--shortlisted <n>`` each shortlisted candidate, up to the budget, needs its ruling. It prints one summary
-line, then one ``line <n>: <reason>`` line per problem, and never prints file text.
-Exit 0 means ok, 1 means problems, 2 means the file could not be read. Standard
-library only.
+ruling row is required: the unfilled template is not a reply.
+
+With ``--scout`` the shortlisted candidates are read from the ``Shortlisted`` column
+of ``### Related issue candidates``: a ruling about any other issue number is
+refused (a crafted issue must not steer a dependency write to an unrelated issue),
+and each shortlisted candidate, up to the budget, needs its ruling. With
+``--description`` every quote about the new description must occur in it, and with
+``--candidates`` every quote about the existing issue must occur in that issue's
+title or body (compared without case and with the whitespace collapsed), so a
+fabricated quote is refused.
+
+It prints one summary line, then one ``line <n>: <reason>`` line per problem, and
+never prints file text. Exit 0 means ok, 1 means problems, 2 means a file could not
+be read. Standard library only.
 """
 
 from __future__ import annotations
 
 import argparse
 import importlib.util
+import json
 import re
 import sys
 from pathlib import Path
@@ -54,8 +65,33 @@ def _quote(cell: str) -> str:
     return cell.strip().strip('"').strip()
 
 
+def _norm(text: str) -> str:
+    return " ".join(text.lower().split())
+
+
+def shortlist_of(scout_text: str) -> set[int]:
+    """Numbers of the rows marked shortlisted under the candidates heading of scout.md."""
+    numbers: set[int] = set()
+    inside = False
+    for line in scout_text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            inside = stripped == "### Related issue candidates"
+            continue
+        if inside and stripped.startswith("|"):
+            cells = _cells(stripped)
+            if len(cells) >= 2 and re.fullmatch(r"#\d+", cells[0]):
+                if cells[-1].strip().lower() == "yes":
+                    numbers.add(int(cells[0][1:]))
+    return numbers
+
+
 def problems_of(
-    text: str, depth: str, shortlisted: int | None = None
+    text: str,
+    depth: str,
+    shortlist: set[int] | None = None,
+    description: str | None = None,
+    candidates: dict[int, str] | None = None,
 ) -> list[tuple[int, str]]:
     found: list[tuple[int, str]] = []
     if len(text) > MAX_CHARS:
@@ -65,6 +101,8 @@ def problems_of(
     if not body:
         return [(0, "the file is empty")]
     start = 1 if body[0][1].strip() == MARKER else 0
+    if start >= len(body):
+        return [(0, "the file holds only the fallback marker line")]
     if body[start][1].strip() != "# Related issues":
         found.append((body[start][0], "the first heading is not '# Related issues'"))
     positions = {}
@@ -81,7 +119,10 @@ def problems_of(
     kinds = _scan_kinds(text)
     if kinds:
         found.append((0, "secret-like text (" + ", ".join(kinds) + ")"))
+    norm_description = _norm(description) if description is not None else None
     ruled = 0
+    ruled_numbers: set[int] = set()
+    unjudged: set[int] = set()
     completed = 0
     in_rulings = False
     in_unjudged = False
@@ -92,8 +133,13 @@ def problems_of(
             in_unjudged = stripped == "## Unjudged"
             continue
         if in_unjudged and stripped and not stripped.startswith("<!--"):
-            if stripped != "None" and not re.fullmatch(r"unjudged: #\d+", stripped):
+            match = re.fullmatch(r"unjudged: #(\d+)", stripped)
+            if stripped != "None" and not match:
                 found.append((number, "an unjudged line is not 'unjudged: #<M>'"))
+            elif match:
+                unjudged.add(int(match[1]))
+                if shortlist is not None and int(match[1]) not in shortlist:
+                    found.append((number, "an unjudged candidate is not shortlisted"))
         if not (in_rulings and stripped.startswith("|")):
             continue
         cells = _cells(stripped)
@@ -112,8 +158,14 @@ def problems_of(
             found.append((number, "the issue cell is not '#<number>'"))
             continue
         completed += 1
-        if issue != "None":
+        issue_number = int(issue[1:]) if issue != "None" else None
+        if issue_number is not None:
             ruled += 1
+            ruled_numbers.add(issue_number)
+            if shortlist is not None and issue_number not in shortlist:
+                found.append(
+                    (number, "the ruling is about an issue that is not shortlisted")
+                )
         if len(why) > MAX_WHY:
             found.append((number, f"the Why cell is longer than {MAX_WHY} characters"))
         quotes = [_quote(new_quote), _quote(old_quote)]
@@ -124,36 +176,62 @@ def problems_of(
             found.append((number, f"{kind} needs a quote from both texts"))
         if kind == "Related" and not any(have):
             found.append((number, "Related needs one quote naming the shared area"))
+        if norm_description is not None and quotes[0]:
+            if _norm(quotes[0]) not in norm_description:
+                found.append((number, "the quote of the new description is not in it"))
+        if candidates is not None and quotes[1] and issue_number is not None:
+            source = candidates.get(issue_number)
+            if source is None or _norm(quotes[1]) not in _norm(source):
+                found.append((number, "the quote of the existing issue is not in it"))
     if ruled > BUDGET[depth]:
         found.append(
             (0, f"{ruled} rulings exceed the {depth} budget of {BUDGET[depth]}")
         )
     if completed == 0:
         found.append((0, "the file holds no completed ruling row"))
-    elif shortlisted is not None:
-        expected = min(shortlisted, BUDGET[depth])
-        if ruled < expected:
-            found.append((0, f"{ruled} rulings for {expected} shortlisted candidates"))
+    elif shortlist is not None:
+        missing = shortlist - ruled_numbers - unjudged
+        if missing:
+            found.append(
+                (
+                    0,
+                    f"{len(missing)} shortlisted candidates have no ruling and are not listed as unjudged",
+                )
+            )
+        if unjudged and ruled < BUDGET[depth]:
+            found.append(
+                (0, "a candidate is unjudged before the judging budget is used")
+            )
     return found
+
+
+def _read(path: str) -> str:
+    return Path(path).read_text(encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--file", required=True)
     parser.add_argument("--depth", required=True, choices=sorted(BUDGET))
-    parser.add_argument(
-        "--shortlisted",
-        type=int,
-        default=None,
-        help="number of shortlisted candidates in scout.md; each (up to the budget) needs a ruling",
-    )
+    parser.add_argument("--scout")
+    parser.add_argument("--description")
+    parser.add_argument("--candidates")
     args = parser.parse_args(argv)
     try:
-        text = Path(args.file).read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        print("related-issues check: could not read the file")
+        text = _read(args.file)
+        shortlist = shortlist_of(_read(args.scout)) if args.scout else None
+        description = _read(args.description) if args.description else None
+        candidates = None
+        if args.candidates:
+            records = json.loads(_read(args.candidates))
+            candidates = {
+                int(r["number"]): f"{r.get('title', '')}\n{r.get('body', '')}"
+                for r in records
+            }
+    except (OSError, UnicodeDecodeError, ValueError, KeyError, TypeError):
+        print("related-issues check: could not read a file")
         return 2
-    found = problems_of(text, args.depth, args.shortlisted)
+    found = problems_of(text, args.depth, shortlist, description, candidates)
     if not found:
         print("related-issues check: ok")
         return 0
