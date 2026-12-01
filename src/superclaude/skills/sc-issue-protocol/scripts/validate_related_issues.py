@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Check the text a judging agent returned before it is used (issue 963 review).
+
+    validate_related_issues.py --file <related-issues.md> --depth quick|standard|deep
+
+The judging agents have no Write tool: the orchestrator saves their reply as
+``related-issues.md`` and runs this check on it. It verifies the shape of the file
+(the four sections, one ruling row per candidate with a known kind, the quotes each
+kind needs, at most 200 characters per quote, no more rulings than the depth's
+budget, the ``unjudged`` lines) and refuses secret-like text. It prints one summary
+line, then one ``line <n>: <reason>`` line per problem, and never prints file text.
+Exit 0 means ok, 1 means problems, 2 means the file could not be read. Standard
+library only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import re
+import sys
+from pathlib import Path
+
+BUDGET = {"quick": 5, "standard": 10, "deep": 15}
+KINDS = ("Duplicate", "Overlap", "Related", "Blocked by", "Blocks", "None")
+TWO_QUOTES = ("Duplicate", "Overlap", "Blocked by", "Blocks")
+SECTIONS = ("## Rulings", "## Recommendation", "## Dependencies", "## Unjudged")
+MAX_QUOTE = 200
+MAX_WHY = 400
+MAX_CHARS = 30000
+MARKER = "Handled by issue-judge-t2 (tier 2): tier1b is not available to this user."
+
+
+def _scan_kinds(text: str) -> list[str]:
+    """Secret-like kinds of the sibling comment_scan.py, or [] when it is absent."""
+    path = Path(__file__).with_name("comment_scan.py")
+    if not path.is_file():
+        return []
+    spec = importlib.util.spec_from_file_location("comment_scan", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.kinds_found(text)
+
+
+def _cells(line: str) -> list[str]:
+    parts = re.split(r"(?<!\\)\|", line.strip())
+    return [p.strip() for p in parts[1:-1]]
+
+
+def _quote(cell: str) -> str:
+    return cell.strip().strip('"').strip()
+
+
+def problems_of(text: str, depth: str) -> list[tuple[int, str]]:
+    found: list[tuple[int, str]] = []
+    if len(text) > MAX_CHARS:
+        found.append((0, f"the file is longer than {MAX_CHARS} characters"))
+    lines = text.splitlines()
+    body = [(i + 1, ln) for i, ln in enumerate(lines) if ln.strip()]
+    if not body:
+        return [(0, "the file is empty")]
+    start = 1 if body[0][1].strip() == MARKER else 0
+    if body[start][1].strip() != "# Related issues":
+        found.append((body[start][0], "the first heading is not '# Related issues'"))
+    positions = {}
+    for number, line in body:
+        if line.strip() in SECTIONS:
+            positions[line.strip()] = number
+    for name in SECTIONS:
+        if name not in positions:
+            found.append((0, f"the section '{name}' is missing"))
+    if list(positions.values()) != sorted(positions.values()):
+        found.append((0, "the sections are out of order"))
+    if "```" in text:
+        found.append((0, "the file holds a code fence"))
+    kinds = _scan_kinds(text)
+    if kinds:
+        found.append((0, "secret-like text (" + ", ".join(kinds) + ")"))
+    ruled = 0
+    in_rulings = False
+    in_unjudged = False
+    for number, line in enumerate(lines, start=1):
+        stripped = line.strip()
+        if stripped in SECTIONS:
+            in_rulings = stripped == "## Rulings"
+            in_unjudged = stripped == "## Unjudged"
+            continue
+        if in_unjudged and stripped and not stripped.startswith("<!--"):
+            if stripped != "None" and not re.fullmatch(r"unjudged: #\d+", stripped):
+                found.append((number, "an unjudged line is not 'unjudged: #<M>'"))
+        if not (in_rulings and stripped.startswith("|")):
+            continue
+        cells = _cells(stripped)
+        if cells and (cells[0] == "Issue" or set("".join(cells)) <= set("-: ")):
+            continue
+        if len(cells) != 5:
+            found.append((number, "a ruling row does not have five cells"))
+            continue
+        issue, kind, why, new_quote, old_quote = cells
+        if issue.startswith("#<") or kind.startswith("<"):
+            continue  # an unfilled template row is ignored; a file of only these fails
+        if kind not in KINDS:
+            found.append((number, "the kind is not one of the six kinds"))
+            continue
+        if not (re.fullmatch(r"#\d+", issue) or (kind == "None" and issue == "None")):
+            found.append((number, "the issue cell is not '#<number>'"))
+            continue
+        if issue != "None":
+            ruled += 1
+        if len(why) > MAX_WHY:
+            found.append((number, f"the Why cell is longer than {MAX_WHY} characters"))
+        quotes = [_quote(new_quote), _quote(old_quote)]
+        if any(len(q) > MAX_QUOTE for q in quotes):
+            found.append((number, f"a quote is longer than {MAX_QUOTE} characters"))
+        have = [bool(q) for q in quotes]
+        if kind in TWO_QUOTES and not all(have):
+            found.append((number, f"{kind} needs a quote from both texts"))
+        if kind == "Related" and not any(have):
+            found.append((number, "Related needs one quote naming the shared area"))
+    if ruled > BUDGET[depth]:
+        found.append(
+            (0, f"{ruled} rulings exceed the {depth} budget of {BUDGET[depth]}")
+        )
+    return found
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--file", required=True)
+    parser.add_argument("--depth", required=True, choices=sorted(BUDGET))
+    args = parser.parse_args(argv)
+    try:
+        text = Path(args.file).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        print("related-issues check: could not read the file")
+        return 2
+    found = problems_of(text, args.depth)
+    if not found:
+        print("related-issues check: ok")
+        return 0
+    print(f"related-issues check: {len(found)} problem(s)")
+    for number, reason in found[:20]:
+        print(f"line {number}: {reason}" if number else f"file: {reason}")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

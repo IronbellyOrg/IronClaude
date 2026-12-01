@@ -40,10 +40,19 @@ JUDGES = {
         "at most fifteen",
     ),
 }
-JUDGE_TOOLS = ["Read", "Grep", "Glob", "Write"]
-# Tools that give a model a shell, the network or a way to change a file it was not
-# told to write. A judge holds none of them.
-FORBIDDEN_TOOLS = ("Bash", "Edit", "NotebookEdit", "WebFetch", "WebSearch", "Task")
+JUDGE_TOOLS = ["Read", "Grep", "Glob"]
+# Tools that give a model a shell, the network or a way to change a file. A judge
+# holds none of them: Write cannot be limited to one path, so the judge returns the
+# text of related-issues.md and the orchestrator saves and validates it.
+FORBIDDEN_TOOLS = (
+    "Bash",
+    "Write",
+    "Edit",
+    "NotebookEdit",
+    "WebFetch",
+    "WebSearch",
+    "Task",
+)
 
 # The one rule sentence the judges and the workers share (the workers add the quotes
 # clause too; test_issue_worker_agents.py pins theirs).
@@ -111,23 +120,23 @@ def test_judge_has_no_bash_and_no_other_shell_or_network_tool(name):
 def test_tool_check_fails_when_a_judge_gets_a_shell_back(name, tool, tmp_path):
     """The check can fail: a copy whose tools line lists Bash (or the like) is caught."""
     text = _text(name)
-    old = "tools: Read, Grep, Glob, Write\n"
+    old = "tools: Read, Grep, Glob\n"
     assert text.count(old) == 1
     copy = tmp_path / f"{name}.md"
-    copy.write_text(text.replace(old, f"tools: Read, Grep, Glob, Write, {tool}\n"))
+    copy.write_text(text.replace(old, f"tools: Read, Grep, Glob, {tool}\n"))
     assert judge_tool_problems(copy.read_text(encoding="utf-8")) == [f"lists {tool}"]
 
 
 def test_tool_check_fails_on_an_mcp_tool_and_on_a_missing_tool(tmp_path):
     text = _text("issue-judge-t2")
-    old = "tools: Read, Grep, Glob, Write\n"
+    old = "tools: Read, Grep, Glob\n"
     with_mcp = text.replace(
         old, old.rstrip() + ", mcp__litellm__Tavily-tavily_search\n"
     )
     assert judge_tool_problems(with_mcp) == ["lists mcp__litellm__Tavily-tavily_search"]
-    without_write = text.replace(old, "tools: Read, Grep, Glob\n")
+    without_write = text.replace(old, "tools: Read, Grep\n")
     assert judge_tool_problems(without_write) == [
-        "tools are ['Read', 'Grep', 'Glob'], not ['Read', 'Grep', 'Glob', 'Write']"
+        "tools are ['Read', 'Grep'], not ['Read', 'Grep', 'Glob']"
     ]
     assert judge_tool_problems(text.replace(old, "")) == ["no tools line"]
 
@@ -181,15 +190,17 @@ def test_fetched_text_check_fails_when_the_rule_is_removed(name, tmp_path):
 
 
 @pytest.mark.parametrize("name", sorted(JUDGES))
-def test_judge_writes_only_related_issues_and_says_why_it_has_no_shell(name):
+def test_judge_returns_the_file_text_and_says_why_it_has_no_shell_and_no_write(name):
     text = _text(name)
     assert "## Why you have no shell" in text
-    assert "Writing only `<D>/related-issues.md`." in text
+    assert "## Your reply is the file" in text
+    assert "You write no file: you hold no Write tool." in text
     assert "You never edit source code or any other file." in text
-    assert "Return only the path of the file you wrote" in text
+    assert "Return only the text of `related-issues.md`, and nothing else." in text
+    assert "Return only the path of the file you wrote" not in text
     assert "~/.claude/skills/sc-issue-protocol/templates/related-issues.md" in text
-    # The writing rule names one file: related-issues.md and nothing else.
-    rule = next(ln for ln in text.splitlines() if ln.startswith("- **Writing only"))
+    # The only file the text names as its output is related-issues.md.
+    rule = next(ln for ln in text.splitlines() if ln.startswith("- **Reply only"))
     named = {
         token.rsplit("/", 1)[-1]
         for span in re.findall(r"`([^`\n]+)`", rule)
@@ -209,7 +220,8 @@ def test_judge_has_its_depth_budget_and_quote_limit(name):
         in text
     )
     assert (
-        "With no shortlisted candidate still write the file, with a `None` row." in text
+        "With no shortlisted candidate still return the file, with a `None` row."
+        in text
     )
 
 
@@ -252,19 +264,23 @@ def test_the_workers_no_longer_have_a_judgement_job():
         assert "Related-issue judgement" not in _text(name)
 
 
-def test_every_judge_spawn_is_wrapped_by_the_checkout_guard():
-    """Write cannot be limited to a path, so a detective check wraps each judge run."""
+def test_the_orchestrator_saves_and_validates_the_judge_reply():
+    """A Write tool cannot be limited to a path, so the orchestrator writes the file."""
     create = (SKILL_DIR / "refs/create.md").read_text(encoding="utf-8")
     skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
-    assert 'scripts/judge_guard.py" snapshot --out <D>/judge-before.json' in create
     assert (
-        'scripts/judge_guard.py" check --before <D>/judge-before.json '
-        "--allowed <D>/related-issues.md"
+        'scripts/validate_related_issues.py" --file <D>/related-issues.md '
+        "--depth <depth>"
     ) in create
-    assert "STOP `E-JUDGE-WROTE-ELSEWHERE`" in create
-    assert "`E-JUDGE-WROTE-ELSEWHERE`" in skill and "scripts/judge_guard.py" in skill
-    assert (SKILL_DIR / "scripts/judge_guard.py").is_file()
+    assert "saves that reply, unchanged, as `<D>/related-issues.md`" in create
+    assert "STOP `E-RELATED-INVALID`" in create
+    assert (
+        "`E-RELATED-INVALID`" in skill and "scripts/validate_related_issues.py" in skill
+    )
+    assert (SKILL_DIR / "scripts/validate_related_issues.py").is_file()
+    assert not (SKILL_DIR / "scripts/judge_guard.py").exists()
+    assert "judge_guard" not in create and "judge_guard" not in skill
     for name in JUDGES:
         text = _text(name)
-        assert "takes a snapshot of the checkout before you run" in text
-        assert "discards your output and stops" in text
+        assert "saves your reply, unchanged, as `<D>/related-issues.md`" in text
+        assert "validate_related_issues.py" in text

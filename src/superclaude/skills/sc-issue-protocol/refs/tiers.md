@@ -16,7 +16,7 @@ Workers are the agent files `~/.claude/agents/issue-worker-t3.md`, `~/.claude/ag
 
 ## Judging agents without Bash (create Wave 1b)
 
-The related-issue judgement reads issue text written by other people, so it never runs on a worker that holds the Bash tool. It runs on three Bash-free agents (`tools: Read, Grep, Glob, Write`) that keep the depth-to-model mapping of the workers:
+The related-issue judgement reads issue text written by other people, so it never runs on a worker that holds the Bash tool. It runs on three Bash-free agents (`tools: Read, Grep, Glob`: no Bash and no Write, because a Write tool cannot be limited to one path) that keep the depth-to-model mapping of the workers:
 
 | Depth | Picker ID pinned in agent frontmatter | Agent | Judging budget |
 |---|---|---|---|
@@ -24,7 +24,7 @@ The related-issue judgement reads issue text written by other people, so it neve
 | standard | `claude-gw-tier2` | `issue-judge-t2` | 10 |
 | deep | `claude-gw-tier1b` | `issue-judge-t1` | 15 |
 
-The judges follow the same spawn rule (`subagent_type` only, never the `model` parameter) and the same T1 -> T2 fallback (`issue-judge-t1` retries once as `issue-judge-t2`, below). A judge writes only `related-issues.md`.
+The judges follow the same spawn rule (`subagent_type` only, never the `model` parameter) and the same T1 -> T2 fallback (`issue-judge-t1` retries once as `issue-judge-t2`, below). A judge writes no file: its reply is the text of `related-issues.md`, which the orchestrator saves and validates (`refs/create.md`, Wave 1b).
 
 Picker IDs are written without the `[1m]` context suffix (default D19). The worker name `issue-worker-t3` is a label, not the ccsession tier: since the 2026-11-12 owner decision (issue 488) it is pinned to ccsession Tier 2b (GPT-6.1 Terra first), the model order it had before Tier 3 was cut to GLM-5.3 and Qwen3.8 Max.
 

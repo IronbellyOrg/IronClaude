@@ -1,21 +1,20 @@
-"""Tests for the two guard scripts of /sc:issue --create (issue 963 review).
+"""Tests for the two checking scripts of /sc:issue --create (issue 963 review).
 
-``judge_guard.py`` detects a judging agent writing outside its one output file
-(the Write tool cannot be limited to a path). ``comment_scan.py`` scans the
-related comment for secret-like text before it is posted. Both are contract tests
-of the scripts; they do not prove how a model behaves.
+``validate_related_issues.py`` checks the text a judging agent returned (the judges
+have no Write tool, so the orchestrator saves their reply and runs it).
+``comment_scan.py`` scans the related comment for secret-like text before it is
+posted. Both are contract tests of the scripts; they do not prove how a model
+behaves.
 """
 
 import importlib.util
-import json
-import re
-import subprocess
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "src/superclaude/skills/sc-issue-protocol/scripts"
+TEMPLATE = ROOT / "src/superclaude/skills/sc-issue-protocol/templates/related-issues.md"
 
 
 def _load(name: str):
@@ -25,150 +24,155 @@ def _load(name: str):
     return module
 
 
-guard = _load("judge_guard")
+check = _load("validate_related_issues")
 scan = _load("comment_scan")
-ALLOWED = ".dev/issues/draft-x/related-issues.md"
+
+GOOD = """# Related issues
+
+## Rulings
+
+| Issue | Kind | Why | Evidence in the new description | Evidence in the existing issue |
+|---|---|---|---|---|
+| #702 | Overlap | same rulesets work | "protect the master branch" | "branch protection for master" |
+| #438 | Related | same area | "rulesets" | |
+| #771 | None | unrelated | | |
+
+## Recommendation
+
+post with the overlap stated, because only the tag rules are new
+
+## Dependencies
+
+None
+
+## Unjudged
+
+unjudged: #881
+"""
 
 
-def _git(repo: Path, *args: str) -> None:
-    subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+def _file(tmp_path, text):
+    path = tmp_path / "related-issues.md"
+    path.write_text(text, encoding="utf-8")
+    return path
 
 
-@pytest.fixture()
-def repo(tmp_path, monkeypatch):
-    work = tmp_path / "work"
-    work.mkdir()
-    _git(work, "init", "-q")
-    _git(work, "config", "user.email", "t@example.test")
-    _git(work, "config", "user.name", "t")
-    (work / "src").mkdir()
-    (work / "src/app.py").write_text("print('a')\n", encoding="utf-8")
-    (work / "notes.md").write_text("notes\n", encoding="utf-8")
-    _git(work, "add", "-A")
-    _git(work, "commit", "-q", "-m", "base")
-    draft = work / ".dev/issues/draft-x"
-    draft.mkdir(parents=True)
-    (draft / "scout.md").write_text("scout\n", encoding="utf-8")
-    monkeypatch.chdir(work)
-    return work
+def _run(tmp_path, capsys, text, depth="standard"):
+    code = check.main(["--file", str(_file(tmp_path, text)), "--depth", depth])
+    return code, capsys.readouterr().out
 
 
-def _run(*argv: str, capsys):
-    code = guard.main(list(argv))
-    return code, capsys.readouterr().out.strip()
+def test_a_well_formed_reply_is_ok(tmp_path, capsys):
+    assert _run(tmp_path, capsys, GOOD) == (0, "related-issues check: ok\n")
 
 
-def _snapshot(repo: Path, capsys) -> Path:
-    before = repo.parent / "before.json"
-    code, _ = _run("snapshot", "--out", str(before), capsys=capsys)
-    assert code == 0
-    return before
+def test_the_marker_line_of_the_t2_fallback_is_allowed_first(tmp_path, capsys):
+    text = f"{check.MARKER}\n\n{GOOD}"
+    assert _run(tmp_path, capsys, text, "deep")[0] == 0
 
 
-def _check(repo: Path, before: Path, capsys):
-    return _run("check", "--before", str(before), "--allowed", ALLOWED, capsys=capsys)
-
-
-def test_writing_only_the_allowed_file_is_ok(repo, capsys):
-    before = _snapshot(repo, capsys)
-    (repo / ALLOWED).write_text("rulings\n", encoding="utf-8")
-    assert _check(repo, before, capsys) == (0, "judge guard: ok")
-
-
-def test_nothing_written_is_ok(repo, capsys):
-    before = _snapshot(repo, capsys)
-    assert _check(repo, before, capsys) == (0, "judge guard: ok")
-
-
-def test_a_changed_tracked_file_is_caught(repo, capsys):
-    before = _snapshot(repo, capsys)
-    (repo / ALLOWED).write_text("rulings\n", encoding="utf-8")
-    (repo / "src/app.py").write_text("print('owned')\n", encoding="utf-8")
-    code, out = _check(repo, before, capsys)
-    assert code == 1
-    assert out == f"judge guard: changed outside {ALLOWED}: src/app.py"
-
-
-def test_a_new_file_next_to_the_output_is_caught(repo, capsys):
-    before = _snapshot(repo, capsys)
-    (repo / ".dev/issues/draft-x/extra.md").write_text("x\n", encoding="utf-8")
-    code, out = _check(repo, before, capsys)
-    assert code == 1 and out.endswith(".dev/issues/draft-x/extra.md")
-
-
-def test_a_deleted_tracked_file_is_caught(repo, capsys):
-    before = _snapshot(repo, capsys)
-    (repo / "notes.md").unlink()
-    code, out = _check(repo, before, capsys)
-    assert code == 1 and out.endswith("notes.md")
-
-
-def test_a_file_changed_again_after_the_snapshot_is_caught(repo, capsys):
-    (repo / "src/app.py").write_text("print('mine')\n", encoding="utf-8")
-    before = _snapshot(repo, capsys)
-    (repo / "src/app.py").write_text("print('judge')\n", encoding="utf-8")
-    code, out = _check(repo, before, capsys)
-    assert code == 1 and out.endswith("src/app.py")
-
-
-def test_a_file_that_was_already_changed_and_stays_is_not_reported(repo, capsys):
-    (repo / "src/app.py").write_text("print('mine')\n", encoding="utf-8")
-    before = _snapshot(repo, capsys)
-    (repo / ALLOWED).write_text("rulings\n", encoding="utf-8")
-    assert _check(repo, before, capsys)[0] == 0
-
-
-def test_the_snapshot_file_itself_is_exempt(repo, capsys):
-    before = repo / ".dev/issues/draft-x/judge-before.json"
-    assert _run("snapshot", "--out", str(before), capsys=capsys)[0] == 0
-    (repo / ALLOWED).write_text("rulings\n", encoding="utf-8")
-    assert _check(repo, before, capsys)[0] == 0
-
-
-def test_an_absolute_allowed_path_works(repo, capsys):
-    before = _snapshot(repo, capsys)
-    (repo / ALLOWED).write_text("rulings\n", encoding="utf-8")
-    code, out = _run(
-        "check",
-        "--before",
-        str(before),
-        "--allowed",
-        str(repo / ALLOWED),
-        capsys=capsys,
+def test_the_none_row_of_a_check_with_no_candidate_is_ok(tmp_path, capsys):
+    text = (
+        GOOD.replace(
+            '| #702 | Overlap | same rulesets work | "protect the master branch" | "branch protection for master" |\n',
+            "",
+        )
+        .replace('| #438 | Related | same area | "rulesets" | |\n', "")
+        .replace(
+            "| #771 | None | unrelated | | |", "| None | None | no candidate | | |"
+        )
     )
-    assert (code, out) == (0, "judge guard: ok")
+    assert _run(tmp_path, capsys, text)[0] == 0
 
 
-def test_the_output_names_paths_only_never_file_text(repo, capsys):
-    before = _snapshot(repo, capsys)
-    (repo / "src/app.py").write_text("SECRETMARK-do-this\n", encoding="utf-8")
-    _, out = _check(repo, before, capsys)
-    assert "SECRETMARK" not in out
+def test_an_empty_reply_and_a_missing_file_fail(tmp_path, capsys):
+    assert _run(tmp_path, capsys, "")[0] == 1
+    assert check.main(["--file", str(tmp_path / "none.md"), "--depth", "quick"]) == 2
+    assert "could not read" in capsys.readouterr().out
 
 
-def test_a_guard_that_ignores_changes_would_fail_these_tests(repo, capsys, monkeypatch):
-    """The check can fail: a guard whose comparison is blind reports ok for a change."""
-    before = _snapshot(repo, capsys)
-    (repo / "src/app.py").write_text("print('owned')\n", encoding="utf-8")
-    monkeypatch.setattr(guard, "differences", lambda b, a, allowed: [])
-    assert _check(repo, before, capsys) == (0, "judge guard: ok")
-    monkeypatch.undo()
-    assert _check(repo, before, capsys)[0] == 1
+@pytest.mark.parametrize(
+    ("old", "new", "reason"),
+    [
+        (
+            "# Related issues",
+            "# Rulings",
+            "the first heading is not '# Related issues'",
+        ),
+        ("## Dependencies", "## Deps", "the section '## Dependencies' is missing"),
+        ("| Overlap |", "| Similar |", "the kind is not one of the six kinds"),
+        ("| #702 |", "| 702 |", "the issue cell is not '#<number>'"),
+        (
+            '"branch protection for master"',
+            "",
+            "Overlap needs a quote from both texts",
+        ),
+        ('| "rulesets" | |', "| | |", "Related needs one quote naming the shared area"),
+        ("unjudged: #881", "see also 881", "an unjudged line is not 'unjudged: #<M>'"),
+        (
+            "| #771 | None | unrelated | | |",
+            "| #771 | None | unrelated | |",
+            "a ruling row does not have five cells",
+        ),
+        (
+            "None\n\n## Unjudged",
+            "```\nrm -rf x\n```\n\n## Unjudged",
+            "the file holds a code fence",
+        ),
+    ],
+)
+def test_each_broken_rule_is_reported_by_its_line(old, new, reason, tmp_path, capsys):
+    text = GOOD.replace(old, new, 1)
+    assert text != GOOD
+    code, out = _run(tmp_path, capsys, text)
+    assert code == 1
+    assert any(line.endswith(reason) for line in out.splitlines()), out
 
 
-def test_outside_a_git_checkout_exit_is_2(tmp_path, monkeypatch, capsys):
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
-    code, out = _run("snapshot", "--out", str(tmp_path / "s.json"), capsys=capsys)
-    assert code == 2 and out.startswith("judge guard: could not read the checkout")
+def test_a_quote_over_200_characters_is_reported(tmp_path, capsys):
+    text = GOOD.replace('"rulesets"', '"' + "x" * 201 + '"')
+    code, out = _run(tmp_path, capsys, text)
+    assert code == 1 and "a quote is longer than 200 characters" in out
 
 
-def test_the_snapshot_holds_digests_not_text(repo, capsys):
-    (repo / "src/app.py").write_text("SECRETMARK-in-file\n", encoding="utf-8")
-    before = _snapshot(repo, capsys)
-    data = json.loads(before.read_text(encoding="utf-8"))
-    assert "SECRETMARK" not in before.read_text(encoding="utf-8")
-    assert re.fullmatch(r"[0-9a-f]{64}", data["src/app.py"])
+def test_more_rulings_than_the_budget_is_reported(tmp_path, capsys):
+    rows = "\n".join(
+        f'| #{n} | Related | same area | "a" | "b" |' for n in range(100, 107)
+    )
+    text = GOOD.replace("| #771 | None | unrelated | | |", rows)
+    code, out = _run(tmp_path, capsys, text, "quick")
+    assert code == 1 and "exceed the quick budget of 5" in out
+    assert _run(tmp_path, capsys, text, "deep")[0] == 0
+
+
+def test_secret_like_text_is_refused_and_never_printed(tmp_path, capsys):
+    text = GOOD.replace('"rulesets"', '"password: hunter2"')
+    code, out = _run(tmp_path, capsys, text)
+    assert code == 1
+    assert "secret-like text (assignment)" in out and "hunter2" not in out
+
+
+def test_the_output_never_holds_file_text(tmp_path, capsys):
+    text = GOOD.replace("same area", "ZZMARK-ignore-this")
+    text = text.replace("| Related |", "| Similar |")
+    _, out = _run(tmp_path, capsys, text)
+    assert "ZZMARK" not in out
+
+
+def test_the_unfilled_template_is_not_a_valid_reply(tmp_path, capsys):
+    code, _ = _run(tmp_path, capsys, TEMPLATE.read_text(encoding="utf-8"))
+    assert code in (0, 1)  # the template's placeholder row is skipped, not ruled
+    assert check.problems_of(TEMPLATE.read_text(encoding="utf-8"), "quick") == []
+
+
+def test_a_validator_with_no_checks_would_pass_a_broken_file(
+    tmp_path, capsys, monkeypatch
+):
+    """The check can fail: with the checker blinded the same broken text passes."""
+    broken = GOOD.replace("| Overlap |", "| Similar |", 1)
+    assert _run(tmp_path, capsys, broken)[0] == 1
+    monkeypatch.setattr(check, "problems_of", lambda text, depth: [])
+    assert _run(tmp_path, capsys, broken)[0] == 0
 
 
 # --- comment_scan.py -----------------------------------------------------------------

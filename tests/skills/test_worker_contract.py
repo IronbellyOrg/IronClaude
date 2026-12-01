@@ -3434,36 +3434,36 @@ WRITE_VERB_CLASSIFICATION = {
         "prose or a GET: every gh call passes --repo; the lookup worker's gh api calls are read-only GETs of repos/<R>/ paths and the one allowed orgs/ path; it makes no write",
     ),
     (
-        'src/superclaude/agents/issue-worker-t1.md',
-        'gh api',
-        '- **No issue reading in create mode.** In create mode you never read an issue yourself: no `gh issue view <N> --repo <R>`, no `gh issue list --repo <R>` and no `gh api repos/<R>/issues/<M>` call. The lookup scripts fetch the candidates, and only the judging agents of Wave 1b, which have no Bash tool, read their text.',
+        "src/superclaude/agents/issue-worker-t1.md",
+        "gh api",
+        "- **No issue reading in create mode.** In create mode you never read an issue yourself: no `gh issue view <N> --repo <R>`, no `gh issue list --repo <R>` and no `gh api repos/<R>/issues/<M>` call. The lookup scripts fetch the candidates, and only the judging agents of Wave 1b, which have no Bash tool, read their text.",
     ): (
-        'read-only',
+        "read-only",
         "prose or a GET: every gh call passes --repo; the lookup worker's gh api calls are read-only GETs of repos/<R>/ paths and the one allowed orgs/ path; it makes no write",
     ),
     (
-        'src/superclaude/agents/issue-worker-t2.md',
-        'gh api',
-        '- **No issue reading in create mode.** In create mode you never read an issue yourself: no `gh issue view <N> --repo <R>`, no `gh issue list --repo <R>` and no `gh api repos/<R>/issues/<M>` call. The lookup scripts fetch the candidates, and only the judging agents of Wave 1b, which have no Bash tool, read their text.',
+        "src/superclaude/agents/issue-worker-t2.md",
+        "gh api",
+        "- **No issue reading in create mode.** In create mode you never read an issue yourself: no `gh issue view <N> --repo <R>`, no `gh issue list --repo <R>` and no `gh api repos/<R>/issues/<M>` call. The lookup scripts fetch the candidates, and only the judging agents of Wave 1b, which have no Bash tool, read their text.",
     ): (
-        'read-only',
+        "read-only",
         "prose or a GET: every gh call passes --repo; the lookup worker's gh api calls are read-only GETs of repos/<R>/ paths and the one allowed orgs/ path; it makes no write",
     ),
     (
-        'src/superclaude/agents/issue-worker-t3.md',
-        'gh api',
-        '- **No issue reading in create mode.** In create mode you never read an issue yourself: no `gh issue view <N> --repo <R>`, no `gh issue list --repo <R>` and no `gh api repos/<R>/issues/<M>` call. The lookup scripts fetch the candidates, and only the judging agents of Wave 1b, which have no Bash tool, read their text.',
+        "src/superclaude/agents/issue-worker-t3.md",
+        "gh api",
+        "- **No issue reading in create mode.** In create mode you never read an issue yourself: no `gh issue view <N> --repo <R>`, no `gh issue list --repo <R>` and no `gh api repos/<R>/issues/<M>` call. The lookup scripts fetch the candidates, and only the judging agents of Wave 1b, which have no Bash tool, read their text.",
     ): (
-        'read-only',
+        "read-only",
         "prose or a GET: every gh call passes --repo; the lookup worker's gh api calls are read-only GETs of repos/<R>/ paths and the one allowed orgs/ path; it makes no write",
     ),
     (
-        'src/superclaude/skills/sc-issue-protocol/refs/create.md',
-        'gh api',
+        "src/superclaude/skills/sc-issue-protocol/refs/create.md",
+        "gh api",
         '0. No issue is created when Wave 4 ended with a Duplicate stop or with the choice "comment on #<M> instead" (an unattended Overlap that follows a "comment on #<M> instead" recommendation counts as that choice). Branch stop (a Duplicate stop, chosen or by the no-person default): post nothing, create no issue, keep `<D>` as the draft directory, print the Duplicate issue numbers with their states and the line `nothing posted`, and finish with STOP `E-DUPLICATE`. Branch comment (the chosen "comment on #<M> instead" for the one issue the person named, or the unattended Overlap recommendation): fill `<D>/related-comment.md` from `templates/related-comment.md`, taking its details from the drafted `<D>/issue-body.md` and never from the raw `<D>/description.md`, and apply the Secrets rule of Wave 4 to it (the comment never carries a key, token, password, credential or connection string); scan the complete comment with `uv run --no-project python "<skill base>/scripts/comment_scan.py" --file <D>/related-comment.md` (it prints `comment scan: ok` or the kinds of secret-like text it found, never the text), rewrite the details without the flagged text and scan again when it exits 1, and when the second scan still exits 1 post nothing and finish with STOP `E-COMMENT-SECRET`; find this user\'s earlier comment on #<M> with a read-only `gh api --paginate repos/<R>/issues/<M>/comments` GET (search every returned page before deciding that none is found), matched by the marker `<!-- sc:issue:create-related -->` and by the `Source:` line (the first 16 hex characters of the sha256 of the text of `<D>/description.md` and nothing else: no slug and no word of the description, because the description may begin with a credential; never the draft directory name, which changes at each run); edit it with `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<D>/related-comment.md` when one is found, otherwise post it with `gh issue comment <M> --repo <R> --body-file <D>/related-comment.md`; create no issue, print the comment URL, keep `<D>`, and finish with STOP `E-COMMENT-INSTEAD`. A comment that fails to post or to edit is STOP `E-POST-FAILED`. Steps 1 to 8 run only when no such branch applies.',
     ): (
-        'never-worker',
-        '/sc:issue is on the never-as-worker list; its type, field, comment and dependency writes run only in the coordinator or person session',
+        "never-worker",
+        "/sc:issue is on the never-as-worker list; its type, field, comment and dependency writes run only in the coordinator or person session",
     ),
     # /sc:closeout (issue 668): every `gh pr` and `gh api` line of its two scripts. All are
     # plain reads (GET); the writes of the skill are `gh issue comment`, `gh issue close`
