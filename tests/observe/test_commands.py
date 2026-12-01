@@ -751,32 +751,12 @@ def test_help_states_the_one_run_rule_the_disclosure_and_that_run_use_is_never_r
     assert "one named Run" in flat
 
 
-def test_the_guard_is_true_only_with_a_cited_owner_record_that_exists():
-    text = Path(commands.__file__).read_text(encoding="utf-8")
-    found = re.findall(r"^QUESTION_GATE_PASSED = (True|False)(.*)$", text, re.M)
-    assert len(found) == 1 and (found[0][0] == "True") is commands.QUESTION_GATE_PASSED
-    if commands.QUESTION_GATE_PASSED:  # no True without a cited, existing owner record
-        record = re.search(r"owner record: (\S+)", found[0][1])
-        assert record, "the guard is True but no owner record is cited"
-        root = Path(__file__).resolve().parents[2]
-        assert (root / record.group(1)).is_file()
-    assert "release-gates.md" in text and "Task 18" in text
+# Historical owner-record and release-gate assertions run together in
+# acceptance/observe_owner/test_gates.py with explicit external authentic evidence.
+# Ordinary command tests do not establish owner approval.
 
 
 # -- R3: the QUESTION-LINK guard and the link switch on both Collector paths (T65) -----------------------
-
-
-def test_the_link_guard_is_true_only_with_the_recorded_gate_pass():
-    text = Path(commands.__file__).read_text(encoding="utf-8")
-    found = re.findall(r"^QUESTION_LINK_PASSED = (True|False)(.*)$", text, re.M)
-    assert len(found) == 1 and (found[0][0] == "True") is commands.QUESTION_LINK_PASSED
-    if commands.QUESTION_LINK_PASSED:  # no True without the recorded gate section
-        gates = Path(__file__).resolve().parents[2] / (
-            ".dev/issues/409/bmad/spec-orca-observer/release-gates.md"
-        )
-        body = gates.read_text(encoding="utf-8")
-        assert "## QUESTION-LINK" in body and "QUESTION-LINK: passed" in body
-        assert "release-gates.md" in found[0][1] and "QUESTION-LINK" in found[0][1]
 
 
 def _spy_collectors(monkeypatch):

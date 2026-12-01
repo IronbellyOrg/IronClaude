@@ -20,6 +20,12 @@ OTHER_HEAD = "0f5fef56e1abf1958708473f2004c5627a0a163d"
 REPO = "acme/widgets"
 
 
+@pytest.fixture(autouse=True)
+def isolated_contract_root(tmp_path, monkeypatch):
+    """Exercise real implicit contract detection without checkout-local overrides."""
+    monkeypatch.chdir(tmp_path)
+
+
 def rest_item(number=55):
     return {
         "id": number,

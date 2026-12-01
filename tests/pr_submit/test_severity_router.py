@@ -25,6 +25,12 @@ from superclaude.pr_submit import (
 from superclaude.pr_submit.fsm import is_groundable
 
 
+@pytest.fixture(autouse=True)
+def isolated_contract_root(tmp_path, monkeypatch):
+    """Keep implicit contract detection on a test-owned, override-free root."""
+    monkeypatch.chdir(tmp_path)
+
+
 def _f(**kw) -> Finding:
     base = dict(path="src/x.py", line=1, body="b", in_diff=True)
     base.update(kw)
