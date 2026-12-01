@@ -1274,11 +1274,12 @@ PRINTF_PIPE = re.compile(
     r"""printf\b(?:[^|'"]|'[^']*'|"[^"]*")*\|\s*"""
     r"""(?P<reader>(?:[^|;&)'"]|'[^']*'|"[^"]*")*)"""
 )
+# Every GNU grep 3.11 option that takes a value (from `grep --help`).
 GREP_SHORT_WITH_VALUE = "efmABCdD"
 GREP_LONG_WITH_VALUE = {
     "regexp", "file", "max-count", "after-context", "before-context", "context",
     "directories", "devices", "exclude", "exclude-from", "exclude-dir", "include",
-    "binary-files", "label",
+    "binary-files", "label", "group-separator",
 }  # fmt: skip
 HEAD_COUNT = re.compile(r"-[nc]|-[0-9]|--(?:lines|bytes)(?:=|$)")
 
@@ -1331,6 +1332,17 @@ def early_exit_pipes(text: str) -> list[tuple[int, str]]:
     ]
 
 
+def test_grep_value_options_cover_the_installed_grep() -> None:
+    """The value-option list of the scan holds every long option of this grep."""
+    grep = shutil.which("grep")
+    assert grep is not None
+    out = subprocess.run([grep, "--help"], capture_output=True, text=True, check=False)
+    names = set(re.findall(r"--([a-z-]+)=[A-Z]", out.stdout + out.stderr))
+    if not names:
+        pytest.skip("this grep does not list its value options")
+    assert names <= GREP_LONG_WITH_VALUE, sorted(names - GREP_LONG_WITH_VALUE)
+
+
 def test_settle_script_has_no_early_exit_pipe_from_printf() -> None:
     """Pins the fix of issue 970: the input reaches the reader by here-string."""
     for old in (
@@ -1347,6 +1359,7 @@ def test_settle_script_has_no_early_exit_pipe_from_printf() -> None:
         """if printf '%s\\n' "$t" | grep --regexp=x -q; then""",
         """if printf '%s\\n' "$t" | grep -m1 -q x; then""",
         """if printf '%s\\n' "$t" | grep -A 2 -q x; then""",
+        """if printf '%s\\n' "$t" | grep --group-separator=- -q x; then""",
         """printf '%s' "$c" | awk -F'\\t' -v l="$a" '$1 == l {print $2; exit}'""",
         """w=$(printf '%s\\n' "$o" | head -n 1 | awk '{print $1}')""",
     ):
@@ -1361,6 +1374,8 @@ def test_settle_script_has_no_early_exit_pipe_from_printf() -> None:
         """n=$(printf '%s\\n' "$t" | grep -Fx -- -q "$f")""",
         """n=$(printf '%s\\n' "$t" | grep -e -q -- "$f")""",
         """n=$(printf '%s\\n' "$t" | grep -e q -c "$f")""",
+        """n=$(printf '%s\\n' "$t" | grep --group-separator -q x)""",
+        """n=$(printf '%s\\n' "$t" | grep --label -q x)""",
         """# printf '%s\\n' "$t" | grep -Fxq -- "$x" """,
     ):
         assert not early_exit_pipes(fine), fine
