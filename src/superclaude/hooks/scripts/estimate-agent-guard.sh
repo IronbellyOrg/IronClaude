@@ -266,14 +266,15 @@ check_tree_for_secrets() {
         refuse "secret-in-tree" "$TOOL with output_mode content over $1 would print lines of $hit (a secret name, see SECRET_GLOBS); name a narrower folder or leave out output_mode content"
     fi
     [ "$rc" -eq 0 ] || refuse "secret-scan-failed" "could not scan $1 for secret-named files (exit $rc); name a narrower folder"
-    # a credential folder (or a link to one) inside the folder
+    # a credential folder, or a link to it or to a file under it, inside the folder
     local -a dnames=()
     local d
     for d in "${SECRET_DIRS[@]}"; do
         case "$d" in
-            */*) dnames+=(-o -ipath "*/$d" -o -ilname "*/$d" -o -ilname "$d") ;;
-            *) dnames+=(-o -iname "$d" -o -ilname "*/$d" -o -ilname "$d") ;;
+            */*) dnames+=(-o -ipath "*/$d") ;;
+            *) dnames+=(-o -iname "$d") ;;
         esac
+        dnames+=(-o -ilname "*/$d" -o -ilname "$d" -o -ilname "*/$d/*" -o -ilname "$d/*")
     done
     hit="$(timeout 10 find "$1" \( -type d -o -type l \) \( -false "${dnames[@]}" \) \
         -print -quit 2>/dev/null)"

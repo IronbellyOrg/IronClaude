@@ -401,6 +401,29 @@ def test_a_content_search_over_a_folder_that_holds_a_credential_folder_is_refuse
     _allowed(box.run_hook("Grep", {"pattern": "x", "path": str(folder)}))
 
 
+@pytest.mark.parametrize(
+    "rel", [".docker/config.json", ".config/gh/hosts.yml", ".kube/config"]
+)
+@pytest.mark.parametrize("relative", [False, True])
+def test_a_plain_named_link_to_a_file_under_a_credential_folder_is_found(
+    box, rel, relative
+):
+    target = box.repo / "deploy" / rel
+    target.parent.mkdir(parents=True)
+    target.write_text("x\n")
+    folder = box.repo / "linked-file"
+    folder.mkdir()
+    link = folder / "alias.json"
+    link.symlink_to(os.path.relpath(target, folder) if relative else target)
+    _refused(
+        box.run_hook(
+            "Grep", {"pattern": "x", "path": str(folder), "output_mode": "content"}
+        ),
+        "secret-dir-in-tree",
+    )
+    _allowed(box.run_hook("Grep", {"pattern": "x", "path": str(folder)}))
+
+
 def test_a_folder_named_like_a_credential_folder_but_not_equal_stays_readable(box):
     path = box.repo / "src" / "docker-notes" / "config.json"
     path.parent.mkdir()
