@@ -1,0 +1,44 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261201-082915
++slug: TASK-WF-issueSummary-20261201-085242
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-01"
+@@ -25,7 +25,7 @@
+ 
+ ## Task 1: Replace the immediate index-lock block in WC-9 with a bounded wait
+ 
+-In `src/superclaude/core/WORKER-CONTRACT.md`, WC-9 (the bullet list starting at the line `- **WC-9. No outward action from a worker; local commits only by grant.**`), the last sentence of the last sub-bullet reads `A worker that finds `index.lock` in its worktree reports `blocked` with the path.` Remove that sentence from the sub-bullet about `/sc:implement`'s private-index snapshots and add one new sub-bullet directly after it, still inside WC-9, that states these requirements in plain words:
++In `src/superclaude/core/WORKER-CONTRACT.md`, WC-9 (the bullet list starting at the line `- **WC-9. No outward action from a worker; local commits only by grant.**`), the last sentence of the last sub-bullet reads `A worker that finds `index.lock` in its worktree reports `blocked` with the path.` Remove that sentence from the sub-bullet about `/sc:implement`'s private-index snapshots and add one new sub-bullet directly before that sub-bullet, still inside WC-9, so the private-index sub-bullet stays the last sub-bullet of WC-9, that states these requirements in plain words:
+ 
+ - A worker that finds `index.lock` in its worktree does not report `blocked` at once. It waits 1, then 2, then 3, then 4 seconds (about 10 seconds in all), checks again after each wait and carries on as soon as the lock is gone.
+ - If the lock is still there after the fourth wait, the worker reports `blocked` with the lock's actual path (the path git itself reports for that worktree; a linked worktree keeps its index outside a literal `.git/` folder) and its age taken from the file's modification time. The age is a hint and not proof that a writer crashed.
+@@ -34,8 +34,8 @@
+ Leave the line carrying the heading phrase `No outward action from a worker; local commits only by grant` intact, because the contract test looks for `WC-9` on that same line.
+ 
+ Acceptance criteria:
+-- `src/superclaude/core/WORKER-CONTRACT.md` contains, inside WC-9, the exact phrases `waits 1, then 2, then 3, then 4 seconds`, `about 10 seconds`, `actual path`, `age from its modification time` and `never deletes, moves or edits the lock`, and no longer contains the sentence `reports `blocked` with the path.`
+-- WC-9's existing sub-bullets on the local-commit grant, `git add`, `--no-verify` and the private-index refs are unchanged, and the WC-5 line that maps `blocked` to `--outcome failed` is unchanged.
++- `src/superclaude/core/WORKER-CONTRACT.md` contains, inside WC-9, the exact phrases `waits 1, then 2, then 3, then 4 seconds`, `about 10 seconds`, `actual path`, `age from its modification time`, `never deletes, moves or edits the lock`, `checks again after each wait`, `as soon as the lock is gone`, `not raised for long hooks` and `no environment change is added to Orca calls`, and no longer contains the sentence `reports `blocked` with the path.`
++- WC-9's existing sub-bullets on the local-commit grant, `git add` and `--no-verify` are unchanged, the private-index sub-bullet loses only its last sentence (the old `index.lock` sentence) and stays the last sub-bullet of WC-9, and the WC-5 line that maps `blocked` to `--outcome failed` is unchanged.
+ - `uv run pytest tests/skills/test_worker_contract.py` still passes after this task alone.
+ 
+ ## Phase 2: Regression coverage
+@@ -44,10 +44,10 @@
+ 
+ Depends on: Task 1
+ 
+-In `tests/skills/test_worker_contract.py`, extend the `"WC-9"` entry of the `RULE_PHRASES` table (currently `("WC-9", ["No outward action from a worker; local commits only by grant"])`, near line 124). Keep the existing heading phrase first, because `_check_rule` requires the first phrase on the line that carries `WC-9`, and append the five phrases from Task 1 after it. The existing parametrized tests `test_contract_states_rule` and `test_rule_check_fails_when_rule_removed` already run every entry of that table, so the new phrases get both a positive check and a mutation-negative check without new test code.
++In `tests/skills/test_worker_contract.py`, extend the `"WC-9"` entry of the `RULE_PHRASES` table (currently `("WC-9", ["No outward action from a worker; local commits only by grant"])`, near line 124). Keep the existing heading phrase first, because `_check_rule` requires the first phrase on the line that carries `WC-9`, and append every phrase listed in Task 1's acceptance criteria (nine in all) after it. The existing parametrized tests `test_contract_states_rule` and `test_rule_check_fails_when_rule_removed` already run every entry of that table, so the new phrases get both a positive check and a mutation-negative check without new test code.
+ 
+ Acceptance criteria:
+-- `RULE_PHRASES["WC-9"]` lists the heading phrase first and the five new phrases after it, each written exactly as it appears in `src/superclaude/core/WORKER-CONTRACT.md`.
++- `RULE_PHRASES["WC-9"]` lists the heading phrase first and the nine phrases from Task 1's acceptance criteria after it, each written exactly as it appears in `src/superclaude/core/WORKER-CONTRACT.md`.
+ - `uv run pytest tests/skills/test_worker_contract.py -k "WC-9"` passes, including `test_rule_check_fails_when_rule_removed[WC-9]`.
+ - Removing any one new phrase from a copy of the contract makes `_check_rule(text, "WC-9")` raise `AssertionError`.
+ 
