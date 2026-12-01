@@ -146,7 +146,7 @@ Stated limits:
 
 ### 14.2 Re-arm of a `claimed` entry (B1, B2, B3, F-04)
 
-A person's move to Implement re-arms an issue whose store entry is `claimed` (`record.mark_claimed`, line 654), when that person is an approver (the actor rule below). `record.rearm` removes the entry exactly as `record.reset_entry` (line 706) does: a non-null `consumed_at` moves to `consumed_log`, so `day_cap_count` (line 699) is the same before and after and repeated runs of one issue cannot exceed `DAY_CAP = 6` (`cycle.py:36`). It also records `rearmed[n] = now`. It accepts only state `claimed`; any other state raises `TransitionError`.
+A person's move to Implement re-arms an issue whose store entry is `claimed` (`record.mark_claimed`, line 654), when that person is an approver (the actor rule below). `record.rearm` removes the entry exactly as `record.reset_entry` (line 706) does: a non-null `consumed_at` moves to `consumed_log`, so `day_cap_count` (line 699) is the same before and after and repeated runs of one issue cannot exceed `DAY_CAP = 50` (`cycle.py:36`). It also records `rearmed[n] = now`. It accepts only state `claimed`; any other state raises `TransitionError`.
 
 Reason for `rearmed`: the marker check of `_examine` (`_hit`, `cycle.py:972` and `:1009`; the call at `:992` takes `pending_at`, not the approval time, and is unchanged) asks whether a claim marker is newer than the approval. The first run's claim marker is newer than the approval, so without a floor the re-armed issue would look already claimed (B1). The two approval-time calls use `max(approved_at, rearmed[n])` as their floor: the first run's marker no longer counts and a marker posted after the re-arm does.
 
