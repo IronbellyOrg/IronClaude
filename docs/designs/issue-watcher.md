@@ -377,7 +377,7 @@ Dry-run differences: step 1 ignores `enabled`; steps 7, 12 and 13 compute but do
 | Candidate ordering | n | min(n, 10) | `max_candidates` 10 |
 | Local checks | k | k' (minus `already_dispatched`, `in_backoff`, `day_cap`) | 0 calls |
 | GitHub checks | k' | eligible set E, examined until the first eligible | 31 calls (35 minus 4 reserved) |
-| Launch | first of E | 0 or 1 | `max_launches_per_cycle` 1; day cap 6 per rolling 24 h |
+| Launch | first of E | 0 or 1 | `max_launches_per_cycle` 1; day cap 50 per rolling 24 h |
 | Re-read | 1 | 0 or 1 | 4 reserved calls |
 
 Calls per cycle:
@@ -504,7 +504,7 @@ Every function takes the document and `now` and returns a new `StoreDoc` (no in-
 |---|---|---|
 | Lease (reporting only) | 60 min after `launched` | expired iff now >= `lease_expires_at` |
 | `failed` backoff | 10 min after `updated_at` | elapsed iff now >= `updated_at` + 10 min |
-| Day cap | 6 in (now − 24 h, now] | count `t` with now − 24 h < t <= now over every entry's `consumed_at` and `consumed_log` |
+| Day cap | 50 in (now − 24 h, now] | count `t` with now − 24 h < t <= now over every entry's `consumed_at` and `consumed_log` |
 | `consumed_log` pruning | drop t <= now − 24 h | done in every saving cycle and in `reset` |
 | Marker window | at or after `pending_at` − 300 s; else after the current `approved_at` | `marker_time >= pending_at - 300s` |
 | Clock skew warning | \|local now − `Date` header\| > 60 s | one `clock_skew` warning line |
@@ -791,7 +791,7 @@ No test runs a real `gh`, `orca`, `git` or network call. Every external effect g
 | `test_crash_injection.py` | per C1 to C5, run, crash, rerun: total fresh launches per issue ≤ 1 (NFR-005) |
 | `test_concurrency.py` | two `multiprocessing` processes on one `tmp_path` store: one exits 75 `lock_held`, one launch total |
 | `test_cycle.py::test_fifty_cycles` | 50 cycles over a changing fixture: `launches` never exceeds 1 per issue |
-| `test_cycle.py::test_acceptance_property` | for N in {1, 2, 6, 7, 50, 99}: at most 1 launch per cycle; after 24 h of cycles exactly min(N, 6) launched and the rest `day_cap`; after +24 h one more per cycle |
+| `test_cycle.py::test_acceptance_property` | for N in {1, 2, 49, 50, 51, 99}: at most 1 launch per cycle; after 24 h of cycles exactly min(N, 50) launched and the rest `day_cap`; after +24 h the freed slots launch min(N − 50, 50) more |
 | `test_no_shell.py` | AST: no `shell=True`, no `os.system`, no `subprocess` outside `runner.py` |
 | `test_no_text.py` | hostile titles, bodies and stderr (`PWNED-TITLE`) never appear in audit, store, prompt or stdout |
 | `test_module_boundaries.py` | AST import graph matches section 5.3; no module named `select` |
@@ -820,7 +820,7 @@ The Python floor is 3.10 (`pyproject.toml:16`, CI `test.yml:22`): no `tomllib`, 
 | `max_candidates` | 10 | OD-11 (alternatives 5, 8); at r = 4 the call cap already limits k to 8 (section 6.3), so 10 is a ceiling |
 | call cap | 35, 3 reserved | worst cycle 37 calls, 8.88% of 5,000 an hour |
 | page cap per read | 5 | 500 events or comments; beyond is `events_incomplete` |
-| day cap | 6 per rolling 24 h | bounds sessions the owner must review |
+| day cap | 50 per rolling 24 h | bounds sessions the owner must review |
 | `max_attempts`, backoff | 3, 10 min | transient Orca faults clear within minutes |
 | lease | 60 min | a claim normally lands within minutes; reporting only |
 | timeouts | gh 20 s, probe 10 s, git 10 s, Orca 120 s, deadline 240 s | fits the 300 s cadence (section 8.5) |
