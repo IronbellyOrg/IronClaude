@@ -32,6 +32,7 @@ WSG_INPUT=$(cat)
 # 3. Mode resolver (requirements lines 213 to 226). First hit wins:
 #    file holding off; the variable; the file with log or enforce; log.
 #    An invalid or unreadable value is log, never off and never enforce.
+#    A variable that is set but empty counts as unset (owner decision, issue 950 PR 981).
 WSG_STATE_DIR="$HOME/.claude/state/worker-stop"
 WSG_MODE_FILE="$WSG_STATE_DIR/mode"
 WSG_MODE=log
@@ -162,17 +163,21 @@ wsg_env_names() {
 
 # 6. The decision log: one JSON line per handled Stop, appended under the state
 #    folder. Every write is guarded; a failure is ignored and the stop is allowed.
-# Rotation takes a lock folder (mkdir is atomic) and checks the size again inside it, so
-# two sessions that stop together cannot both move the log and lose the archive. A lock
-# older than 60 s was left by a killed session: it is cleared and rotation waits for the
-# next stop. While a lock is held the log simply keeps growing.
+# Rotation takes a lock and checks the size again inside it, so two sessions that stop
+# together cannot both move the log and lose the archive. The lock is a symbolic link
+# whose target is the holder's process id (ln -s is atomic and the id is in place at
+# once). A lock is cleared only when its holder process no longer exists: a holder that
+# is merely paused, however long, keeps its lock. Whoever finds a lock, live or cleared,
+# skips rotation for that stop and the log keeps growing until the next one.
+# shortcut: a dead holder's id reused by another process keeps the lock until that
+# process ends, and only Linux (/proc) clears locks; upgrade when rotation must not wait.
 wsg_rotate() {
-    local log=$1 lock="$1.lock" size now stamp
-    if ! mkdir "$lock" 2>/dev/null; then
-        printf -v now '%(%s)T' -1
-        stamp=$(stat -c %Y "$lock" 2>/dev/null) || return 0
-        if [[ $stamp =~ ^[0-9]+$ ]] && [ $((now - stamp)) -gt 60 ]; then
-            rmdir "$lock" 2>/dev/null
+    local log=$1 lock="$1.lock" size holder
+    if ! ln -s "$$" "$lock" 2>/dev/null; then
+        holder=$(readlink "$lock" 2>/dev/null) || return 0
+        if [[ $holder =~ ^[0-9]+$ ]] && [ -d /proc/self ] && [ ! -e "/proc/$holder" ] &&
+            ! kill -0 "$holder" 2>/dev/null; then
+            [ "$(readlink "$lock" 2>/dev/null)" = "$holder" ] && rm -f -- "$lock"
         fi
         return 0
     fi
@@ -180,7 +185,7 @@ wsg_rotate() {
     if [[ $size =~ ^[0-9]+$ ]] && [ "$size" -ge 1048576 ]; then
         mv -f -- "$log" "$log.1"
     fi
-    rmdir "$lock" 2>/dev/null
+    rm -f -- "$lock"
     return 0
 }
 

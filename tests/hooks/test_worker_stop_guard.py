@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import signal
 import subprocess
 from pathlib import Path
 
@@ -29,7 +30,9 @@ PAYLOAD = {
 def _bin(tmp_path: Path, with_jq: bool = True) -> Path:
     bindir = tmp_path / "bin"
     bindir.mkdir(exist_ok=True)
-    for tool in ["cat", "stat", "mv", "mkdir", "rmdir"] + (["jq"] if with_jq else []):
+    for tool in ["cat", "stat", "mv", "mkdir", "ln", "readlink", "rm"] + (
+        ["jq"] if with_jq else []
+    ):
         found = shutil.which(tool)
         assert found, tool
         (bindir / tool).symlink_to(found)
@@ -162,6 +165,9 @@ def test_overlong_mode_line_starting_with_off_is_not_off(tmp_path):
         ("bogus", None, "log", "file", "mode_invalid"),
         ("OFF", None, "log", "file", "mode_invalid"),
         (None, "bogus", "log", "env", "mode_invalid"),
+        # a variable that is set but empty counts as unset (owner decision, PR 981)
+        (None, "", "log", "default", "ok"),
+        ("enforce", "", "enforce", "file", "ok"),
     ],
 )
 def test_mode_resolution(tmp_path, file_value, var, mode, source, reason):
@@ -367,28 +373,45 @@ def _big_log(tmp_path):
     return state, old
 
 
-def test_rotation_leaves_no_lock_folder(tmp_path):
+def test_rotation_leaves_no_lock_behind(tmp_path):
     state, _ = _big_log(tmp_path)
     _run(tmp_path)
-    assert not (state / "decisions.jsonl.lock").exists()
+    assert (state / "decisions.jsonl.1").exists()
+    assert not os.path.lexists(state / "decisions.jsonl.lock")
 
 
-def test_rotation_is_skipped_while_another_session_holds_the_lock(tmp_path):
-    state, old = _big_log(tmp_path)
-    (state / "decisions.jsonl.lock").mkdir()
-    _run(tmp_path)
-    assert not (state / "decisions.jsonl.1").exists()
-    log = (state / "decisions.jsonl").read_text()
-    assert log.startswith(old) and log.count("\n") == 2
-
-
-def test_stale_lock_is_cleared_and_rotation_happens_on_the_next_stop(tmp_path):
+@pytest.mark.parametrize("paused", [False, True])
+def test_a_live_holder_keeps_its_lock_even_when_old_or_paused(tmp_path, paused):
     state, old = _big_log(tmp_path)
     lock = state / "decisions.jsonl.lock"
-    lock.mkdir()
-    os.utime(lock, (1, 1))
+    holder = subprocess.Popen(["sleep", "60"])
+    try:
+        if paused:
+            os.kill(holder.pid, signal.SIGSTOP)
+        os.symlink(str(holder.pid), lock)
+        os.utime(lock, (1, 1), follow_symlinks=False)  # held for far over 60 s
+        _run(tmp_path)
+        _run(tmp_path)
+        assert os.readlink(lock) == str(holder.pid)
+        assert not (state / "decisions.jsonl.1").exists()
+        log = (state / "decisions.jsonl").read_text()
+        assert log.startswith(old) and log.count("\n") == 3
+    finally:
+        os.kill(holder.pid, signal.SIGCONT)
+        holder.kill()
+        holder.wait()
+
+
+def test_a_lock_of_a_dead_holder_is_cleared_and_rotation_waits_for_the_next_stop(
+    tmp_path,
+):
+    state, old = _big_log(tmp_path)
+    lock = state / "decisions.jsonl.lock"
+    gone = subprocess.Popen(["true"])
+    gone.wait()
+    os.symlink(str(gone.pid), lock)
     _run(tmp_path)
-    assert not lock.exists()
+    assert not os.path.lexists(lock)
     assert not (state / "decisions.jsonl.1").exists()
     _run(tmp_path)
     assert (state / "decisions.jsonl.1").read_text().startswith(old)
