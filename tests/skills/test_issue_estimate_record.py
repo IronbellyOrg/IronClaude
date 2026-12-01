@@ -154,7 +154,7 @@ def test_isolation_instruction_only_is_recorded_when_given(tmp_path):
 def test_the_agent_copy_is_recorded_and_named_in_the_basis(tmp_path):
     labels = {
         "user": "; agent copy: user-level",
-        "project": "; agent copy: project, identical to the shipped source",
+        "project": "; agent copy: project, identical to a vetted copy",
     }
     for copy, suffix in labels.items():
         env = _write_env(tmp_path / f"env-{copy}")

@@ -246,7 +246,7 @@ SECRET_GLOBS=('.env*' '*.pem' '*.key' '.npmrc' '.netrc' '_netrc' '.pypirc'
     '*.p12' '*.pfx' '*.keystore' '*.jks' '*.secret' '*.secrets'
     '.dockercfg' 'kubeconfig*' '*.kdbx' '*.tfstate' '*.tfstate.backup' '*.tfvars'
     '.vault-token' '*.env' '.pgpass' '.my.cnf' '.boto' '.s3cfg' '*.ovpn' '*.gpg'
-    '.bash_history' 'service-account*.json' 'client_secret*.json')
+    '.bash_history' 'service-account*.json' 'client_secret*.json' 'auth.json')
 
 # Folders that are never readable, at any depth below the root (not only the root's own):
 # the repository metadata and the Claude Code settings (tokens in remote URLs, local

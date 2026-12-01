@@ -708,10 +708,11 @@ _TYPE_FULL_LINE = re.compile(r"^- Type:.*$", re.MULTILINE)
 RECORD_NAME = "result.json"
 ISOLATIONS = ("guarded", "instruction-only")
 # The copy of the estimate agent that ran: the user-level agent file, or a project copy that
-# is byte-identical to the shipped source (the claim checks that before it spawns).
+# is byte-identical to the user-level file or to the shipped source (``preflight`` checks that
+# before the spawn).
 AGENT_COPIES = {
     "user": "user-level",
-    "project": "project, identical to the shipped source",
+    "project": "project, identical to a vetted copy",
 }
 RECORD_RESULT_KEYS = (
     "basis",
@@ -1767,23 +1768,26 @@ def preflight(root: str, home: str | None = None, jq: str = "") -> dict:
 
     The agent reads an issue text written by other people, so it runs only where its guard
     hook is sure to run: the guard hook script is installed and executable and ``jq`` is
-    on the PATH; and the copy Claude Code would use is either
+    on the PATH; the copy Claude Code would use is
 
-    * the user-level agent file (``~/.claude/agents/issue-estimator.md``), and no project
+    * the user-level agent file (``~/.claude/agents/issue-estimator.md``), when no project
       copy exists (a project copy would be used instead of it), or
     * a project copy (``<root>/.claude/agents/issue-estimator.md``) that is byte-identical
-      to the shipped source copy in the checkout (the mirror of a trusted checkout).
+      to the user-level file, or, as an in-checkout fallback, to the shipped source copy
+      of the agent in a checkout of this project (the mirror of a trusted checkout);
 
-    Anything else (a project copy that differs or has no shipped source beside it, only a
-    plugin copy, or no copy) is a skip with a cause. Returns ``{"run": bool, "copy":
-    "user" | "project" | "", "cause": None | str}``; nothing is written.
+    and that copy declares the guard (``declares_guard``). Anything else (a project copy
+    that differs from both, only a plugin copy, no copy, a copy without the guard) is a
+    skip with a cause. Returns ``{"run": bool, "copy": "user" | "project" | "", "cause":
+    None | str}``; nothing is written.
     """
     home_dir = Path(home) if home else Path.home()
     base = Path(root)
     user = home_dir / ".claude" / "agents" / AGENT_FILE
     hook = home_dir / ".claude" / "hooks" / "estimate-agent-guard.sh"
     project = base / ".claude" / "agents" / AGENT_FILE
-    # the shipped source of the agent, in a checkout of this project only
+    # in-checkout fallback only: the shipped source of the agent, present in a checkout of
+    # this project and absent in every other repository
     shipped = base / "src" / ("super" + "claude") / "agents" / AGENT_FILE
 
     def skip(cause: str) -> dict:
@@ -1794,17 +1798,82 @@ def preflight(root: str, home: str | None = None, jq: str = "") -> dict:
         return skip("guard hook not installed")
     try:
         if project.is_file():
-            if shipped.is_file() and project.read_bytes() == shipped.read_bytes():
-                return {"run": True, "copy": "project", "cause": None}
-            return skip(
-                "not run, a project copy of the estimator differs from the shipped "
-                "source (or has none beside it) and would be used"
+            data = project.read_bytes()
+            same = any(
+                other.is_file() and other.read_bytes() == data
+                for other in (user, shipped)
             )
-        if user.is_file():
-            return {"run": True, "copy": "user", "cause": None}
+            if not same:
+                return skip(
+                    "not run, a project copy of the estimator differs from the "
+                    "user-level file and from the shipped source and would be used"
+                )
+            chosen, copy = project, "project"
+        elif user.is_file():
+            chosen, copy = user, "user"
+        else:
+            return skip("not run, the estimator is not installed as a user-level agent")
+        if not declares_guard(chosen.read_text(encoding="utf-8", errors="replace")):
+            return skip(
+                "not run, the estimator copy does not declare the guard hook with "
+                "the four tools Read, Grep, Glob and Write only"
+            )
     except OSError as exc:
         return skip(f"not run, cannot read the estimator copies: {exc.strerror or exc}")
-    return skip("not run, the estimator is not installed as a user-level agent")
+    return {"run": True, "copy": copy, "cause": None}
+
+
+GUARD_TOOLS = {"Read", "Grep", "Glob", "Write"}
+# the front matter keys of the shipped agent file; any other key is refused
+GUARD_KEYS = {"name", "description", "category", "tools", "model", "hooks"}
+
+
+def declares_guard(text: str) -> bool:
+    """True when the front matter of an agent file declares the guard hook and no other tool.
+
+    The front matter must list exactly tools from Read, Grep, Glob and Write (an agent with a
+    shell or another tool would not be held by the guard), a ``PreToolUse`` hook whose matcher
+    names all four, the guard script as its command, and no key beyond ``GUARD_KEYS`` (so no
+    ``permissionMode``, ``mcpServers`` or ``skills``).
+    """
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return False
+    try:
+        end = next(i for i, line in enumerate(lines[1:], 1) if line.strip() == "---")
+    except StopIteration:
+        return False
+    head = lines[1:end]
+    # no front matter key that grants more than the guarded tools (``permissionMode``,
+    # ``mcpServers``, ``skills`` and the like): a copy with an extra key is not vetted
+    keys = {
+        line.split(":", 1)[0].strip()
+        for line in head
+        if line and not line[0].isspace() and ":" in line and not line.startswith("#")
+    }
+    if not keys <= GUARD_KEYS:
+        return False
+    tools = [
+        {t.strip() for t in line.split(":", 1)[1].split(",") if t.strip()}
+        for line in head
+        if line.startswith("tools:")
+    ]
+    if len(tools) != 1 or not tools[0] or not tools[0] <= GUARD_TOOLS:
+        return False
+    # a list item of the hooks block reads ``- matcher: "..."``
+    matchers = [
+        line for line in head if line.strip().lstrip("- ").startswith("matcher:")
+    ]
+    return (
+        any(line.strip() == "PreToolUse:" for line in head)
+        and len(matchers) == 1
+        and all(name in matchers[0] for name in GUARD_TOOLS)
+        and any(
+            line.strip().startswith("command:")
+            and line.strip().endswith("estimate-agent-guard.sh")
+            for line in head
+        )
+    )
 
 
 def cmd_preflight(args: argparse.Namespace) -> int:
