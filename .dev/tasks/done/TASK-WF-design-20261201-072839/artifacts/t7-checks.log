@@ -1,0 +1,28 @@
+=== structure ===
+block count: 14
+order: ['common', 'worktree', 'full', 'round', 'submit', 'research', 'spec', 'plan', 'planfull', 'implementworktree', 'implementfull', 'debugworktree', 'debugfull', 'result']
+header names round block: True
+header holds ROUND or PRS slot: False
+round block forbidden tokens: []
+round block slots: ['<N>', '<ROUND>', '<PRS>']
+worktree block keeps literal: True
+LAUNCH_BLOCKS count: 14 equals template order: True
+=== no-round renders equal to the before render ===
+24 renders equal to t7-before-render.txt: True
+=== files ===
+tests/skills/test_issue_protocol.py: ============================= 216 passed in 0.58s ==============================
+tests/skills/test_issue_orca_worktree.py: ======================== 1 failed, 220 passed in 50.05s ========================
+FAILED tests/skills/test_issue_orca_worktree.py::test_c9_handback_round_two_renders_past_a_kept_prompt
+tests/skills/test_worker_contract.py: ============================= 819 passed in 1.78s ==============================
+tests/issue_pipeline/test_brief.py: ============================== 75 passed in 1.02s ==============================
+=== new file: only the round tests red ===
+      1 FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_block_order_is_pinned
+      1 FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_handback_bad_round_inputs_are_refused
+      1 FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_handback_prior_prs_keep_the_given_order
+      1 FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_handback_prompt_has_no_pr_tokens_outside_submit
+      1 FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_handback_prompt_has_only_template_characters
+      1 FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_handback_round_one_has_no_round_block
+      1 FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_handback_round_two_carries_round_prs_path_and_override
+      1 FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_round_slots_occur_only_in_the_round_block
+      2 FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_step_one_is_unchanged_and_the_override_is_round_only
+      1 tests/skills/test_launch_prompt_handoff.py: ======================== 10 failed, 42 passed in 1.78s =========================

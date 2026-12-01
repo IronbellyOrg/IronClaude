@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261201-081956-issue-818-permission-mode/adversarial/merged-output.md"
+  convergence_score: 0.889
+  artifacts_dir: ".dev/brainstorms/20261201-081956-issue-818-permission-mode/adversarial/adversarial/"
+  status: "success"
+  base_variant: "opus:architect"
+  unresolved_conflicts: 2   # C-007 (delivery route), C-003 sub-point (settings-only bypass); both carried as owner decisions D-1 and D-2
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []   # INV-001 and INV-002 (HIGH) were verified and addressed by RP-01 and RP-02; 10 MEDIUM findings carried into the plan or the open decisions

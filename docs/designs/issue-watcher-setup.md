@@ -212,7 +212,7 @@ Compare these with what you expect, for each issue you prepared in section 6:
 
 - An issue you prepared correctly shows `launched` in a dry-run decision line, with the `approver_id` of the approver you used.
 - An issue you prepared wrongly shows the skip reason that names the mistake. It helps to prepare one deliberately wrong issue, for example one approved by an account that is not in the approvers file (which gives `not_approved`), to see that the watcher refuses it.
-- At most one issue is reported as would-launch per cycle, and the candidates after it are not examined in that cycle. At most 6 would-launch decisions are made in any 24 hours; after that the reason is `day_cap`. A dry run records no launch for an issue, so the same issue may be reported as would-launch again in a later cycle (each report counts toward the day cap); judge by the first.
+- At most one issue is reported as would-launch per cycle, and the candidates after it are not examined in that cycle. At most 50 would-launch decisions are made in any 24 hours; after that the reason is `day_cap`. A dry run records no launch for an issue, so the same issue may be reported as would-launch again in a later cycle (each report counts toward the day cap); judge by the first.
 - `status` reflects real cycles only. Until the first real cycle, `status` reports no completed cycle and exits 1. That is expected during the shadow run and is not an error.
 
 You can also check the shadow run with a script. `cycle.shadow_acceptance` reduces the audit lines of the run and the log your scheduler writes to one verdict, `pass`, `fail` or `inconclusive`, with counts and closed codes only (no issue title, body or log text is ever printed). In this check a *named reason* means that every `cycle` line carries a `reason` that is one of the names of section 10. The verdict is `fail` when a `cycle` line has a reason that is not a named one (`unknown_reason`), and when the cron log holds a line of the shape the stderr fallback writes (a JSON object with exactly `kind`, `ts`, `host`, `exit` and `reason`: `stderr_fallback_seen`). It is `inconclusive`, never `pass`, when no cron log was given (`no_cron_log`), when there is no `cycle` line at all (`empty_selection`) or when the audit lines were cut by the read budget (`truncated_coverage`). Dry-run `cycle` lines count here, because the shadow run consists of them. The verdict is advice for your own review: it does not decide how long the shadow run lasts and it switches nothing on. Run this from a checkout of the repository, or with the Python that has `superclaude` installed in place of `uv run python`; replace the two paths with your `state_dir` and your scheduler's log:
@@ -262,7 +262,7 @@ grep '"kind": "cycle"' ~/.local/state/superclaude/issue-watch/audit.jsonl | grep
 
 No output means every cycle ended with exit 0. Each line printed is a cycle that did not: look its `reason` up in section 10 and fix the cause first. An exit 75 line (`lock_held`) is harmless on its own. Then read the `warning` lines (`clock_skew`, `discovery_count` and `dry_run_shadow_reset`, explained in section 10) and repeat the comparison of section 7 for every issue you prepared.
 
-The timeouts, the day cap of 6 launches in 24 hours, the 60-minute lease and the limit of 10 candidates per cycle are fixed in the code, not in the configuration file. The design lists them as proposals for you to confirm after the shadow run. If one of them has to change, that is a code change, not a configuration edit.
+The timeouts, the day cap of 50 launches in 24 hours, the 60-minute lease and the limit of 10 candidates per cycle are fixed in the code, not in the configuration file. The design lists them as proposals for you to confirm after the shadow run. If one of them has to change, that is a code change, not a configuration edit.
 
 ### 8.2 Two-process lock test
 
@@ -394,7 +394,7 @@ The audit log accepts only the 59 names below (`REASON_TABLE` in the package's `
 | 0 | decision, skip | `assigned_other` | The assignee set is not exactly the watcher's login |
 | 0 | decision, skip | `already_dispatched` | The store holds an entry for the issue that blocks a launch |
 | 0 | decision, skip | `in_backoff` | An earlier attempt `failed`; the watcher waits 10 minutes |
-| 0 | decision, skip | `day_cap` | 6 launches already count in the last 24 hours |
+| 0 | decision, skip | `day_cap` | 50 launches already count in the last 24 hours |
 | 0 | decision, skip | `budget_exhausted` | The limit of 35 `gh` calls per cycle or the cycle's time ran out; the issue is not marked as examined and is tried again |
 | 0 | decision, skip | `revalidation_failed` | The re-read just before the launch found a change: the issue closed, a label gone, another assignee, the approval voided or replaced, or the Project check failed |
 | 0 | decision, skip | `marker_unreadable` | The issue's comments, where a claim marker would be, could not be read |
@@ -471,7 +471,7 @@ Three facts help when you read it:
 | `disabled_since` | UTC string or null | The time the `DISABLED` file was last touched |
 | `next_permitted_at` | UTC string or null | The end of a rate-limit wait |
 | `counts` | object | The number of entries in each state |
-| `day_cap_used` | int | Launches that count in the last 24 hours, out of 6 |
+| `day_cap_used` | int | Launches that count in the last 24 hours, out of 50 |
 | `stale` | list of `{issue, state, last_reason, updated_at}` | `unknown` entries, and `abandoned` entries with the reason `pending_orphan`, that are older than 24 hours |
 | `retry` | list of `{issue, operation_id, cwd, argv}` | `unknown` entries that carry an operation id, with the command to retry them (section 11) |
 | `cycle_streak` | object | The three-bad-cycles rule: `count` (0 to 3), `alert` (bool), `last_bad_reason`, `window_complete`, `skipped_lines`, `unknown_exits`, `evidence` (`complete`, `error`, `missing`, `limited` or `short`) and, only after a read error, `read_error` |
@@ -623,7 +623,7 @@ These rules hold from the moment `enabled` is `true`:
 - **Run one enabled workspace per GitHub login** (OD-8 of the design). The local record cannot see another workspace, so two enabled workspaces on one login could launch the same issue twice. Every audit line carries `host`, so a double enablement shows up as lines from two hosts for one `login`. Every workspace also multiplies the GitHub calls. By the design's proposed figures, one workspace makes 2 calls in an idle cycle (24 an hour, 0.48% of the 5,000-an-hour limit) and at most 37 in a busy one.
 - **Leave an approved issue alone.** Any edit to the title or body, or a comment by someone other than the watcher's login, made at or after the approval time makes the issue `edited_after_approval`, and anyone who can comment can cause that (risk R17). The issue waits until you set the `Approved` field again: clear it, wait a few seconds, and set it to `Yes` as one of the approvers (section 5).
 - **Change the approvers file deliberately.** It is the only list of who can approve. After each edit, run `check-config` and compare the modification time and the count with your notes (section 3; risk R10).
-- **Expect sessions to stay open.** A launched session runs until it ends (risk R7 of the design). The watcher starts at most one session per cycle and at most 6 in 24 hours, so look at the open sessions now and then. Since 2026-11-17 each of those claim sessions ends after its comments at level `none` (the only level that launches while the ship gate is closed) and the coordinator, not the watcher, starts the worker in worktree `issue-<N>` (before that date the claim started a governed agent of its own at the default `worktree` level, superseded). Risk to monitor: the watcher's caps count only its own launches, not the workers a coordinator starts, so the number of open sessions can be higher than the caps suggest (see `docs/designs/issue-pipeline-fu1.md`).
+- **Expect sessions to stay open.** A launched session runs until it ends (risk R7 of the design). The watcher starts at most one session per cycle and at most 50 in 24 hours, so look at the open sessions now and then. Since 2026-11-17 each of those claim sessions ends after its comments at level `none` (the only level that launches while the ship gate is closed) and the coordinator, not the watcher, starts the worker in worktree `issue-<N>` (before that date the claim started a governed agent of its own at the default `worktree` level, superseded). Risk to monitor: the watcher's caps count only its own launches, not the workers a coordinator starts, so the number of open sessions can be higher than the caps suggest (see `docs/designs/issue-pipeline-fu1.md`).
 - **Check `status` regularly.** It lists `stale` entries (section 11) and shows the day cap used.
 
 To remove the trigger label from a claimed issue (42 here):

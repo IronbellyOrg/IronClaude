@@ -1,0 +1,5 @@
+$ uv run python -I .dev/estimation/tools/findings_figures.py check; uv run python -I .dev/estimation/tools/proposal_figures.py check
+machine check: 0 problems; 0 figure values unused by the template
+exit=0
+machine check: 0 problems
+exit=0

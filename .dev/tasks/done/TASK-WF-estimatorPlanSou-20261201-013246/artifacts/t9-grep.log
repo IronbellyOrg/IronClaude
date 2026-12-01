@@ -1,0 +1,5 @@
+$ grep -rn 'src/superclaude' src/superclaude/{commands,skills,agents,core,hooks} | wc -l
+before (measured before the edits): 105
+after: 105
+script hits (must be 0):
+0

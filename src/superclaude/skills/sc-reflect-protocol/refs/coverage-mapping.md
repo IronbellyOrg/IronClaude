@@ -218,6 +218,8 @@ Capture groups:
 - `SPEC-\d+` — alternate spec form (e.g., `SPEC-12`)
 - `T-\d+` — tasklist task identifier (e.g., `T-100`)
 
+Specs made from a GitHub issue can carry one `sc:issue:criteria` block written by `/sc:issue`. Its `REQ-<issue><ddd>` bullets are ordinary parsed IDs under this regex; no rule in this file changes for them, and the block's marker line holds no ID-shaped token.
+
 IDs are extracted from headings, list items, and inline prose. Code
 blocks (fenced ` ``` ` regions) are skipped to avoid false positives
 from example snippets.

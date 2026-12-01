@@ -2,6 +2,7 @@
 name: deep-research
 description: Adaptive research specialist for external knowledge gathering
 category: analysis
+model: inherit
 ---
 
 # Deep Research Agent

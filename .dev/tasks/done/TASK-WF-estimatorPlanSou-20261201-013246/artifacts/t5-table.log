@@ -1,0 +1,19 @@
+$ uv run superclaude estimate table <scratch>/estimation/dataset/4ee616f7a807   (run twice; scratch holds no table files before run 1; they are deleted before run 2)
+### run 1
+exit code: 0
+table of snapshot 4ee616f7a807: 55 records, 7 with authoritative active hours
+682e3743336a7f6ebc18de92ca7dd2b52268d6fa0ee4e1793cf650f59be02312  <scratch>/estimation/dataset/4ee616f7a807/table.json
+16a5412ea4b8f283ab9bdb67566ba4d05299f893cb505cf0816bb14bc0edcf6f  <scratch>/estimation/dataset/4ee616f7a807/table-report.md
+### run 2
+exit code: 0
+table of snapshot 4ee616f7a807: 55 records, 7 with authoritative active hours
+682e3743336a7f6ebc18de92ca7dd2b52268d6fa0ee4e1793cf650f59be02312  <scratch>/estimation/dataset/4ee616f7a807/table.json
+16a5412ea4b8f283ab9bdb67566ba4d05299f893cb505cf0816bb14bc0edcf6f  <scratch>/estimation/dataset/4ee616f7a807/table-report.md
+### comparison
+printed result identical: yes
+table.json run1 == run2: byte-identical
+table-report.md run1 == run2: byte-identical
+table.json == stored: byte-identical
+table-report.md == stored: byte-identical
+682e3743336a7f6ebc18de92ca7dd2b52268d6fa0ee4e1793cf650f59be02312  .dev/estimation/dataset/4ee616f7a807/table.json
+16a5412ea4b8f283ab9bdb67566ba4d05299f893cb505cf0816bb14bc0edcf6f  .dev/estimation/dataset/4ee616f7a807/table-report.md

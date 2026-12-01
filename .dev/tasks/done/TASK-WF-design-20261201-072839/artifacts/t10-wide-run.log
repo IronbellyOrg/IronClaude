@@ -1,0 +1,4 @@
+$ uv run pytest -q -p no:cacheprovider tests/skills tests/commands tests/hooks
+FAILED tests/skills/test_api_error_recovery_run.py::test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message
+====== 1 failed, 8275 passed, 10 skipped, 2 xfailed in 940.69s (0:15:40) =======
+rc=1

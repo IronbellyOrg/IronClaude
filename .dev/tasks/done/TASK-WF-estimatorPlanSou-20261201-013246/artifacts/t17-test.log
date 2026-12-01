@@ -1,0 +1,16 @@
+PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/estimate tests/cli/test_estimate_registered.py -q -p no:cacheprovider
+tests/estimate/test_build_dataset.py ........................            [ 21%]
+tests/estimate/test_classify_paths.py .................................. [ 32%]
+.....                                                                    [ 34%]
+tests/estimate/test_collect.py ...................                       [ 40%]
+tests/estimate/test_estimate_table.py ..................                 [ 46%]
+tests/estimate/test_gh_calls.py ............................             [ 55%]
+tests/estimate/test_raw_manifest.py ..                                   [ 56%]
+tests/estimate/test_records.py ....................................      [ 67%]
+tests/estimate/test_survey.py ...........                                [ 71%]
+tests/estimate/test_table.py ..................................          [ 82%]
+tests/estimate/test_transcripts.py ...................                   [ 88%]
+tests/estimate/test_visibility.py ..........................             [ 97%]
+tests/cli/test_estimate_registered.py .........                          [100%]
+
+============================= 308 passed in 7.02s ==============================

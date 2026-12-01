@@ -1,0 +1,2 @@
+**Citation keys used in the tables below:** `P:N` and `plan:N` = line N of `.dev/tasks/to-do/TASK-WF-designSpec-20261128-231131/TASK-WF-designSpec-20261128-231131.md`; `S:N` and `spec:N` = line N of `.dev/tasks/to-do/TASK-WF-designSpec-20261128-231131/source.md`; `R:N` and `merged-requirements.md:N` = line N of `.dev/brainstorms/20261128-211731-claim-estimate-evidence/merged-requirements.md`; `qa.md:N` = line N of `~/.claude/skills/sc-implement-protocol/refs/qa.md`. A path written out in full is cited as written.
+

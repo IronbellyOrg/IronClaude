@@ -1,0 +1,2 @@
+5a1f9c470456a34568e6f62c359fa5d095bf0bc2
+A1 r1-1 F1.1 note ./artifacts/t6-build-plugin.log:14 ac=T6.AC2 n,n,n,n The heading at log line 14 names "the dev copy folder" but the find call listed only src, plugins and dist. The reviewer's false-claim answer was yes, but its anchor (line 1 of the dev mirror copy) holds no contradicting text, so the Read-back failed and the finding is a note. A correction line was appended at log line 24; nothing above it was edited.

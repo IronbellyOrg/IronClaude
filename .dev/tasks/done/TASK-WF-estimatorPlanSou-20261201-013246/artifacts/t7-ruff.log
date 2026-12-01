@@ -1,0 +1,4 @@
+uv run ruff check --no-cache src/superclaude/cli/estimate tests/estimate && uv run ruff format --check --no-cache <t7 files>
+All checks passed!
+2 files already formatted
+1 file already formatted

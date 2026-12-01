@@ -3,7 +3,7 @@ name: eval-docs-loader
 description: Loads the CURRENT cliEval pipeline documentation, contracts, and CLI flag surface from source and returns a citation-bearing digest. Used by /sc:cli-eval as the mandatory fresh-context gate before either the create or run pipeline acts, so the skill never reasons from a stale or hardcoded flag list / schema field.
 category: analysis
 tools: Read, Grep, Glob, mcp__litellm__augment_code-augment_code_search, mcp__auggie__codebase-retrieval
-model: sonnet
+model: claude-gw-tier1b
 ---
 
 # Eval Docs Loader

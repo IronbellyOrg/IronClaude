@@ -1,0 +1,341 @@
+{
+  "stopwords": [
+    "a",
+    "also",
+    "an",
+    "and",
+    "are",
+    "as",
+    "at",
+    "be",
+    "been",
+    "being",
+    "but",
+    "by",
+    "can",
+    "could",
+    "did",
+    "do",
+    "does",
+    "for",
+    "from",
+    "had",
+    "has",
+    "have",
+    "if",
+    "in",
+    "into",
+    "is",
+    "it",
+    "its",
+    "may",
+    "might",
+    "must",
+    "no",
+    "not",
+    "of",
+    "on",
+    "only",
+    "or",
+    "shall",
+    "should",
+    "such",
+    "than",
+    "that",
+    "the",
+    "then",
+    "these",
+    "this",
+    "those",
+    "to",
+    "was",
+    "were",
+    "when",
+    "where",
+    "whether",
+    "will",
+    "with",
+    "without",
+    "would"
+  ],
+  "parsed": 5,
+  "parsed_rows": [
+    {
+      "id": "R-6",
+      "line": 41,
+      "task": 1
+    },
+    {
+      "id": "T-1000",
+      "line": 41,
+      "task": 4
+    },
+    {
+      "id": "R-1",
+      "line": 41,
+      "task": 1
+    },
+    {
+      "id": "REQ-899001",
+      "line": 76,
+      "task": 1
+    },
+    {
+      "id": "REQ-899003",
+      "line": 76,
+      "task": 8
+    }
+  ],
+  "inferred": 35,
+  "matched": 31,
+  "coverage_degraded": "parsed-sparse",
+  "coverage_pct_union": 0.8857,
+  "S_dev_density": 0.1143,
+  "rows": [
+    {
+      "id": "INF-001",
+      "quote": "Do NOT build the three follow-up issues",
+      "line": 6,
+      "task": 3,
+      "ratio": 0.6
+    },
+    {
+      "id": "INF-002",
+      "quote": "Do NOT edit workflow's reflect call or Waves 0 and 2",
+      "line": 7,
+      "task": 3,
+      "ratio": 0.75
+    },
+    {
+      "id": "INF-003",
+      "quote": "Do not change reflect's `SKILL.md`, contract (stays 1.9.0), rubric or parser.",
+      "line": 10,
+      "task": 11,
+      "ratio": 0.6667
+    },
+    {
+      "id": "INF-004",
+      "quote": "After the edits run `make sync-dev` and `make verify-sync`.",
+      "line": 8,
+      "task": 11,
+      "ratio": 0.7143
+    },
+    {
+      "id": "INF-005",
+      "quote": "Installed primitives must not name `src/superclaude/` paths",
+      "line": 9,
+      "task": null,
+      "ratio": 0.5
+    },
+    {
+      "id": "INF-006",
+      "quote": "`body_sha256` is the SHA-256 of the UTF-8 bytes of the decoded issue body",
+      "line": 25,
+      "task": 3,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-007",
+      "quote": "`items_sha256` is the SHA-256 of the rendered bullet lines joined with `\\n`",
+      "line": 26,
+      "task": 3,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-008",
+      "quote": "With zero items the block is the two marker lines only",
+      "line": 27,
+      "task": 3,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-009",
+      "quote": "more than 999 items is an error",
+      "line": 30,
+      "task": 3,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-010",
+      "quote": "Nested items fold into their parent, joined with `; `",
+      "line": 38,
+      "task": 3,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-011",
+      "quote": "A sentence that merely contains such a word is kept.",
+      "line": 39,
+      "task": 3,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-012",
+      "quote": "the first is kept and ordinals stay contiguous",
+      "line": 40,
+      "task": 3,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-013",
+      "quote": "the hyphen of every token that `ID_REGEX` matches",
+      "line": 41,
+      "task": 3,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-014",
+      "quote": "on any failure it removes an earlier `--out` file, so no stale criteria survive",
+      "line": 51,
+      "task": 3,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-015",
+      "quote": "`append` refuses (exit 3, nothing written) a criteria file whose bullets do not match its own marker",
+      "line": 55,
+      "task": 3,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-016",
+      "quote": "the step fails open and never stops a claim or a chain",
+      "line": 57,
+      "task": null,
+      "ratio": 0.5714
+    },
+    {
+      "id": "INF-017",
+      "quote": "A failure is one warning line in the final output, never a STOP",
+      "line": 62,
+      "task": 5,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-018",
+      "quote": "every `/sc:design` step gets `--output <design file>`",
+      "line": 63,
+      "task": 6,
+      "ratio": 0.8571
+    },
+    {
+      "id": "INF-019",
+      "quote": "the row count stays 6",
+      "line": 69,
+      "task": 6,
+      "ratio": 0.75
+    },
+    {
+      "id": "INF-020",
+      "quote": "The append replaces any block already in the design file",
+      "line": 70,
+      "task": 6,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-021",
+      "quote": "put the IDs a task delivers on one `Covers:` line in that task's body",
+      "line": 76,
+      "task": 8,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-022",
+      "quote": "every `REQ-` ID that block defines appears on a `Covers:` line inside a `## Task N:` body",
+      "line": 77,
+      "task": 8,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-023",
+      "quote": "reflect never reads the summary's `Complexity:` or `Effort estimate:` lines",
+      "line": 92,
+      "task": null,
+      "ratio": 0.5556
+    },
+    {
+      "id": "INF-024",
+      "quote": "no field is added or redefined",
+      "line": 150,
+      "task": null,
+      "ratio": 0.3333
+    },
+    {
+      "id": "INF-025",
+      "quote": "pins the `ID_REGEX` line",
+      "line": 153,
+      "task": 1,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-026",
+      "quote": "the two `plugins/superclaude/skills/sc-workflow-protocol/refs/` files equal their `src/` copies",
+      "line": 156,
+      "task": 9,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-027",
+      "quote": "`pre-issue-criteria-cited`: a summary-shaped spec with a block",
+      "line": 159,
+      "task": 10,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-028",
+      "quote": "`pre-issue-criteria-uncited`: the same spec with no `Covers:` lines",
+      "line": 160,
+      "task": 10,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-029",
+      "quote": "`pre-issue-criteria-id-only`: `Covers:` lines name every ID",
+      "line": 161,
+      "task": 10,
+      "ratio": 0.875
+    },
+    {
+      "id": "INF-030",
+      "quote": "`pre-issue-criteria-id-in-constraints`: an ID only under Constraints",
+      "line": 162,
+      "task": 10,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-031",
+      "quote": "`pre-issue-criteria-escalation`: valid, cited criteria",
+      "line": 163,
+      "task": 10,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-032",
+      "quote": "`pre-no-block-invariance`: the existing `pre-trivial-coverage-gap` input rerun",
+      "line": 164,
+      "task": 10,
+      "ratio": 1.0
+    },
+    {
+      "id": "INF-033",
+      "quote": "stage `src/`, `plugins/` and `tests/` only, never `.claude/`",
+      "line": 176,
+      "task": 6,
+      "ratio": 0.6667
+    },
+    {
+      "id": "INF-034",
+      "quote": "No carry is needed where the plan is made from the summary itself",
+      "line": 71,
+      "task": 6,
+      "ratio": 0.6667
+    },
+    {
+      "id": "INF-035",
+      "quote": "A re-claim (allowed and idempotent, `:43`) rewrites the summary from its template and appends again",
+      "line": 62,
+      "task": 5,
+      "ratio": 0.7
+    }
+  ]
+}

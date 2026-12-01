@@ -1,0 +1,3 @@
+tests/skills/test_worker_contract.py::test_wc9_index_lock_wording_is_bounded_wait PASSED [ 50%]
+tests/skills/test_worker_contract.py::test_wc9_lock_check_fails_when_old_sentence_returns PASSED [100%]
+====================== 2 passed, 827 deselected in 0.26s =======================

@@ -1,0 +1,15 @@
+$ uv run python -I .dev/estimation/tools/findings_figures.py check
+machine check: 0 problems; 0 figure values unused by the template
+exit=0
+$ uv run python -I .dev/estimation/tools/proposal_figures.py check
+machine check: 0 problems
+exit=0
+$ uv run python -I .dev/estimation/tools/backtest_baseline.py check
+machine check: 0 problems
+exit=0
+$ uv run python -I .dev/estimation/tools/rebuild.py   # stub keeps script mode: no argument prints the usage line
+usage: rebuild.py <first snapshot id>
+exit=1
+$ uv run python -I .dev/estimation/tools/rebuild.py nosuchid   # a missing snapshot is refused by the package module
+    raise RebuildError(
+__main__.RebuildError: .dev/estimation/dataset/nosuchid is not a finished snapshot (manifest.json or survey.json missing)

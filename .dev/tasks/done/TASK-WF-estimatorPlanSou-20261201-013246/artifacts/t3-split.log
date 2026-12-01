@@ -1,0 +1,20 @@
+$ uv run pytest .dev/estimation/tools/test_classify_paths.py --collect-only -q -p no:cacheprovider   # run on the start tree, before the split
+========================= 46 tests collected in 0.91s ==========================
+$ uv run pytest tests/estimate/test_classify_paths.py --collect-only -q -p no:cacheprovider   # after: moved file
+========================= 37 tests collected in 0.96s ==========================
+$ uv run pytest .dev/estimation/tools/test_classify_paths.py --collect-only -q -p no:cacheprovider   # after: file that stays
+========================== 9 tests collected in 0.96s ==========================
+RESULT: before 46 = moved 37 + staying 9 = 46; the sorted list of test function names (parametrized cases included) is identical before and after (diff of the two collected name lists is empty)
+$ grep -n "^def first_snapshot\|^def live_snapshot\|^def skill_dir\|^def registry\|^SAMPLE =\|^PLAIN =\|^REG =" tests/estimate/test_classify_paths.py .dev/estimation/tools/test_classify_paths.py
+tests/estimate/test_classify_paths.py:18:PLAIN = {
+tests/estimate/test_classify_paths.py:26:SAMPLE = {
+tests/estimate/test_classify_paths.py:70:def registry(**over):
+tests/estimate/test_classify_paths.py:76:REG = registry()
+tests/estimate/test_classify_paths.py:512:def live_snapshot():
+tests/estimate/test_classify_paths.py:567:def first_snapshot(
+.dev/estimation/tools/test_classify_paths.py:18:def skill_dir(tmp_path):
+$ grep -n "rebuild\|per_claim" tests/estimate/test_classify_paths.py   # nothing in the moved file
+grep_exit=1
+
+## A2 fix: the two cases that call neither rebuild nor per_claim moved
+moved file: ========================= 39 tests collected in 0.92s ==========================; staying file: ========================== 7 tests collected in 0.93s ========================== (46 collected before the split: 39 + 7)

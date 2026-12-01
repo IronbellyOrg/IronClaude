@@ -1,0 +1,3 @@
+c079273fff3c9d5be88199c1d7e171b6c74e1417
+A1 r1-1 F1.2 minor .dev/estimation/tools/transcripts.py:139 ac=scope n,n,n,n the registered transcript adapter calls scan() on the live transcripts, not on the hashed interval file; Task 8 reads the interval file and must not use adapters.collect for transcripts
+A1 r1-1 F1.3 minor .dev/estimation/tools/transcripts.py:117 ac=scope n,n,n,n intervals are formed only between user and assistant lines; 2558 of 4034 timestamped lines of the largest issue-721 transcript are other types and are dropped, which lowers active time at each threshold; the choice serves the human-wait measure; list as a departure for Clay in Task 14

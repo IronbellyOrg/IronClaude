@@ -1,0 +1,7 @@
+input_tree_sha256: d45ebe73549e2e36be8461d09b469a1f63680ecb65513625110bff4b0e3c848d
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-tiersScope-20261201-064958/TASK-WF-tiersScope-20261201-064958.md
+    sha256: 5d1932bd3e712f3b29a91235e51e98f2758cd2f570f6368348270652a447cdb1
+  - path: .dev/tasks/to-do/TASK-WF-tiersScope-20261201-064958/source.md
+    sha256: b2c96107b55c2187085889486e30aa4f8c12f434955efa5d7cb752918b8c0d16
+file_count: 2

@@ -1,0 +1,9 @@
+Blind calibration (inline fallback; calibration: inline-fallback; the calibrator agent was not spawned, so calibrator_diversity is degraded and the number is the orchestrator's own re-grade of the finding list without the working notes).
+
+Five dimensions, 0.00-1.00 (refs/reflection-rubric.md):
+- Citation grounding: 0.88 (46 checked, 2 off by one line; one cited line holds but its description is false; 3 claims tagged [INFERRED])
+- Coverage completeness: 0.79 (36 of 38 rows have a task; 21 fully covered)
+- Deviation-classification clarity: 0.80 (the four blockers are each an acceptance line that cannot pass or a missing requirement; the grade follows that rule)
+- Risk surface coverage: 0.74 (no Tier 2 reviewers; no second reader of the sys.path finding; steps 5-7 of the design read only through the plan)
+- Recommendation actionability: 0.80 (each finding names task, file or line, and a correction)
+Mean C = 0.80. Below 0.85, so a default run escalates (rule 6); the --tier 1 pin held and the report says so.

@@ -1,0 +1,17 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-buildSpec-20261201-053039
+plan_path: ./TASK-WF-buildSpec-20261201-053039.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261201-issue-899-reflect-acceptance-criteria/build-spec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # advisory; first review found 3 blocking findings, repaired surgically (1 fix cycle); re-review of the changed lines: all 3 resolved, no new blocking finding. First-review report: archived package artifacts/reflect-pre/REPORT.md (a reduced run: no calibration, adversarial merge or evidence-validator agent)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-899/.dev/tasks/archive/TASK-WF-buildSpec-20261201-051709/artifacts/reflect-pre/REPORT.md
+unresolved: []
+supersedes: TASK-WF-buildSpec-20261201-051709
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 8, "note": 3}
+fix_cycles: 1

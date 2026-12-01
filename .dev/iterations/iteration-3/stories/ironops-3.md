@@ -4,15 +4,15 @@ You are the agent for this one story. Follow this file from top to bottom, in th
 
 This story file lives in the IronClaude repository, not in `IronbellyOrg/IronOps`: your worktree has no copy of it. Your lead gave you the path of the file in the lead's IronClaude checkout; read it from there. Commands below that name `IronbellyOrg/IronOps` run in your worktree of that repository.
 
-Epic E4B (swill-ib, addendum to Iteration 3): The pin-bump record, the command front-matter check, the pve5 test fixtures and three verify-and-close chores (Coder#544, IronOps#3 and InfraDocs#26) are done, each in its own repository, with nothing that waits on a condition, on Iteration 3 work of another person or on Ironeye.
-Feature: E4B-F4 Proxmox infrastructure and the claude-pve wrapper. Story E4B-F4-S1, number 4 in the epic's order.
+Epic E1B (Ryan, addendum to Iteration 3): IronOps#3 and InfraDocs#26 are closed with their evidence and IronOps#5 (the pve5 collector test fixtures) is fixed in a merged pull request, in the two repositories only the ironbelly account can push to, with nothing that waits on a condition or on Iteration 3 work of another person.
+Feature: E1B-F1 Proxmox infrastructure and the claude-pve wrapper. Story E1B-F1-S1, number 1 in the epic's order.
 
 ## This story
 
 - **Issue:** [IronOps#3](https://github.com/IronbellyOrg/IronOps/issues/3) Split cross-repository test dependencies after InfraDocs→IronOps migration
-- **Feature:** E4B-F4 Proxmox infrastructure and the claude-pve wrapper
+- **Feature:** E1B-F1 Proxmox infrastructure and the claude-pve wrapper
 - **Priority:** Low; **complexity:** not set; **kind:** test; **size:** XS
-- **Lane:** E4B-L3, story 1 of 1 (IronOps#3)
+- **Lane:** E1B-L1, story 1 of 1 (IronOps#3)
 - **Start when:** now.
 - **Plan approval:** no (see Route).
 - **When it is done** (merged and closed out, or closed by its Route): it is the last story in its lane.
@@ -29,8 +29,8 @@ Append this block, word for word, to `.dev/issues/3/issue-summary.md` in step 4 
 
 These are decisions made on other issues that this story must honor. They are not new requirements; where one conflicts with the issue text, follow the decision and say so in the pull request or the closing comment. A line that says an owner holds or approves something is not approval to do it.
 
-- IronOps#5 (swill-ib, Iteration 3): its 10 collector failures were split out of this issue, and the checked-in pve5 profiles are now IronOps copies of InfraDocs evidence, so its fix stays in test fixtures and does not edit those profiles.
-- InfraDocs#25 (Leandro, Iteration 4): it still assumes the wrapper source is in InfraDocs, while this migration moved tooling to IronOps (import commit `35e8d8a`), so that code goes to IronOps and only evidence records stay in InfraDocs.
+- IronOps#5 (Ryan, Iteration 3): its 10 collector failures were split out of this issue, and the checked-in pve5 profiles are now IronOps copies of InfraDocs evidence, so its fix stays in test fixtures and does not edit those profiles.
+- InfraDocs#25 (Ryan, Iteration 4): it still assumes the wrapper source is in InfraDocs, while this migration moved tooling to IronOps (import commit `35e8d8a`), so that code goes to IronOps and only evidence records stay in InfraDocs.
 
 ## Expected route
 

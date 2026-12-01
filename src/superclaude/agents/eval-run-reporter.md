@@ -3,7 +3,7 @@ name: eval-run-reporter
 description: Parses cliEval run artifacts (summary.json is the source of truth; summary.md the operator table) after a monitored `superclaude eval run`, maps the per-eval status enum and process exit code to a faithful operator report, and surfaces where FAILED per-eval HOMEs were preserved for forensics. Used by /sc:cli-eval run as the results stage. Treats any non-zero exit / FAIL / ERRORED / TIMEOUT as a surfaced result, never a silent pass.
 category: analysis
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: claude-gw-tier1b
 ---
 
 # Eval Run Reporter

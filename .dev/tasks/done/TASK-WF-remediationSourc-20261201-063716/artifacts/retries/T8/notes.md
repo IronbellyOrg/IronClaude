@@ -1,0 +1,2 @@
+25aab1b49ae8c9fe861a1cb44489e894a973995c
+A2 r2-1 F2.1 note ./artifacts/t8-gates.log:42 ac=scope n,n,n,n To get the clean whole-suite run the workspace venv got ruff reinstalled at the pinned 0.15.20 and the suite ran with the global git config switched off. Both are disclosed in t8-gates.log and t8-pr-body.md. In this workspace's default setup the git-ignore test still fails; it also fails on the base copy.

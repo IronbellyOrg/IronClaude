@@ -1,0 +1,10 @@
+# each updated citation vs the cited contract line (first 95 chars)
+:42  - **WC-9. No outward action from a worker; local commits only by grant.** Under `--unattended` 
+:43    - The only git write a brief may authorize is the worker session's end-of-Task local commit, 
+:44    - The worker then reads coordinator follow-ups, refuses on a detached HEAD, the default branc
+:45    - Outside that grant a worker never runs `git add` (including `git add .dev/tasks`), never co
+:46    - A worker that finds `index.lock` in its worktree does not report `blocked` at once. It wait
+:47    - `/sc:implement`'s private-index snapshots, its `refs/superclaude/implement/` refs and its r
+:62  - **WC-5. Outcome mapping.** The worker sends `worker_done` exactly once from its own top-level
+# WC-9 spans 42-47; next rule WC-10 starts at:
+48:- **WC-10. Liveness during 

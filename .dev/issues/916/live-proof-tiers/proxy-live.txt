@@ -1,0 +1,24 @@
+2026-12-01T09:20:19 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T09:20:19 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T09:20:22 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T09:20:22 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T09:20:22 TIER tier1b: agent request (x-claude-code-agent-id); role limit not applied
+2026-12-01T09:20:23 RESPONSE backend served model=claude-sonnet-5-5
+2026-12-01T09:20:23 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-12-01T09:20:25 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T09:20:25 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T09:20:25 TIER tier1b: agent request (x-claude-code-agent-id); role limit not applied
+2026-12-01T09:20:27 RESPONSE backend served model=claude-sonnet-5-5
+2026-12-01T09:20:27 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-12-01T09:20:27 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T09:20:27 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T09:20:27 TIER tier1b: agent request (x-claude-code-agent-id); role limit not applied
+2026-12-01T09:20:28 RESPONSE backend served model=claude-sonnet-5-5
+2026-12-01T09:20:28 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-12-01T09:20:31 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T09:20:31 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T09:20:35 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T09:20:35 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T09:20:36 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T09:20:36 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T09:20:45 TIER tier1b: cannot route (tier1b is not available to clay (available: tier2, tier2b, tier3, tier4))

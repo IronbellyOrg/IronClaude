@@ -1,0 +1,2 @@
+$ uv run pytest tests/skills/test_issue_protocol.py tests/skills/test_worker_contract.py tests/skills/test_model_alias_policy.py tests/skills/test_issue_estimate_constants.py -q -p no:cacheprovider   # after the A2 fix
+============================= 954 passed in 4.67s ==============================

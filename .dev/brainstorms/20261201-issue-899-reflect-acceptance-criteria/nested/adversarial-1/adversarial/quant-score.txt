@@ -1,0 +1,4 @@
+variant | RC | IC | SR | DC | SC | quant
+variant-1-opus-architect.md | 1.00 | 0.98 | 1.00 | 0.86 | 0.90 | 0.959
+variant-2-opus-analyzer.md | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.000
+variant-3-haiku-backend.md | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.000

@@ -1,0 +1,3 @@
+git status --porcelain (paths under .claude/ other than settings.json)
+hits=0
+(lines above: all .claude paths changed, if any)

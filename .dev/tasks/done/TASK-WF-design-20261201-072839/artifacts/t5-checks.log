@@ -1,0 +1,8 @@
+=== T17 ===
+======================= 1 passed, 41 deselected in 0.05s =======================
+=== files ===
+tests/skills/test_issue_protocol.py: ============================= 216 passed in 0.60s ==============================
+tests/skills/test_launch_prompt_handoff.py: ============================== 42 passed in 1.05s ==============================
+tests/skills/test_issue_orca_worktree.py: ============================= 220 passed in 50.37s =============================
+tests/skills/test_worker_contract.py: ============================= 819 passed in 1.59s ==============================
+tests/issue_pipeline/test_brief.py: ============================== 75 passed in 0.95s ==============================

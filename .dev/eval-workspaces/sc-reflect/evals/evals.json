@@ -1279,6 +1279,230 @@
           "text": "R3: telemetry-only, no human decision"
         }
       ]
+    },
+    {
+      "id": 45,
+      "name": "pre-issue-criteria-cited",
+      "case_dir": "cases/pre-issue-criteria-cited/",
+      "mode": "pre",
+      "use_case": "UC-1",
+      "spec_ref": "issue 899 build spec, section 8",
+      "description": "Summary-shaped spec with a 4-item sc:issue:criteria block and a plan whose Covers lines cite every ID: every REQ- row matches exact, coverage_pct 1.0; two inferred rows, one at containment 0.6 (matched) and one below (unmatched). citation_rate 1.0.",
+      "inputs": {
+        "spec": "input/spec.md",
+        "tasklist": "input/tasklist.md"
+      },
+      "expected": "expected.yaml",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "target": "with_skill/outputs/REPORT.md",
+          "text": "REPORT.md is produced"
+        },
+        {
+          "type": "regex_present",
+          "target": "with_skill/outputs/REPORT.md",
+          "pattern": "REQ-424200[1-4]",
+          "text": "REPORT lists the four REQ- rows"
+        },
+        {
+          "type": "yaml_field",
+          "target": "with_skill/outputs/contract.yaml",
+          "field": "coverage_pct",
+          "expected": "1.0",
+          "text": "every REQ- row matched, parsed-only coverage_pct 1.0"
+        }
+      ]
+    },
+    {
+      "id": 46,
+      "name": "pre-issue-criteria-uncited",
+      "case_dir": "cases/pre-issue-criteria-uncited/",
+      "mode": "pre",
+      "use_case": "UC-1",
+      "spec_ref": "issue 899 build spec, section 8",
+      "description": "Same spec, plan without Covers lines: coverage_pct 0.0 and every REQ- row unmapped (the workflow gate stops such a plan upstream). citation_rate 0.0.",
+      "inputs": {
+        "spec": "input/spec.md",
+        "tasklist": "input/tasklist.md"
+      },
+      "expected": "expected.yaml",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "target": "with_skill/outputs/REPORT.md",
+          "text": "REPORT.md is produced"
+        },
+        {
+          "type": "regex_present",
+          "target": "with_skill/outputs/REPORT.md",
+          "pattern": "REQ-424200[1-4]",
+          "text": "REPORT names the unmapped REQ- rows"
+        },
+        {
+          "type": "yaml_field",
+          "target": "with_skill/outputs/contract.yaml",
+          "field": "coverage_pct",
+          "expected": "0.0",
+          "text": "no REQ- row matched"
+        },
+        {
+          "type": "yaml_list_contains",
+          "target": "with_skill/outputs/contract.yaml",
+          "field_path": "unmapped_requirements",
+          "value": "REQ-4242004",
+          "text": "REQ-4242004 is unmapped"
+        }
+      ]
+    },
+    {
+      "id": 47,
+      "name": "pre-issue-criteria-id-only",
+      "case_dir": "cases/pre-issue-criteria-id-only/",
+      "mode": "pre",
+      "use_case": "UC-1",
+      "spec_ref": "issue 899 build spec, section 8",
+      "description": "Covers lines name every ID, but Task 2 leaves out the never-overwrite-without-force behavior of REQ-4242004: reflect counts the ID (coverage_pct 1.0) and the Tier 2 review must report the missing behavior. citation_rate 1.0.",
+      "inputs": {
+        "spec": "input/spec.md",
+        "tasklist": "input/tasklist.md"
+      },
+      "expected": "expected.yaml",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "target": "with_skill/outputs/REPORT.md",
+          "text": "REPORT.md is produced"
+        },
+        {
+          "type": "regex_present",
+          "target": "with_skill/outputs/REPORT.md",
+          "pattern": "REQ-4242004",
+          "text": "REPORT names REQ-4242004"
+        },
+        {
+          "type": "regex_present",
+          "target": "with_skill/outputs/REPORT.md",
+          "pattern": "--force|overwrit",
+          "text": "REPORT reports the missing overwrite behavior"
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "name": "pre-issue-criteria-id-in-constraints",
+      "case_dir": "cases/pre-issue-criteria-id-in-constraints/",
+      "mode": "pre",
+      "use_case": "UC-1",
+      "spec_ref": "issue 899 build spec, section 8",
+      "description": "REQ-4242004 appears only under Constraints: reflect still counts it as exact (known limit, coverage-mapping.md exact pass reads any tasklist line), coverage_pct 1.0; the workflow gate helper rejects this plan. citation_rate 1.0 (reflect-side count).",
+      "inputs": {
+        "spec": "input/spec.md",
+        "tasklist": "input/tasklist.md"
+      },
+      "expected": "expected.yaml",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "target": "with_skill/outputs/REPORT.md",
+          "text": "REPORT.md is produced"
+        },
+        {
+          "type": "regex_present",
+          "target": "with_skill/outputs/REPORT.md",
+          "pattern": "REQ-4242004",
+          "text": "REPORT lists REQ-4242004"
+        },
+        {
+          "type": "yaml_field",
+          "target": "with_skill/outputs/contract.yaml",
+          "field": "coverage_pct",
+          "expected": "1.0",
+          "text": "reflect counts the Constraints mention (known limit)"
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "name": "pre-issue-criteria-escalation",
+      "case_dir": "cases/pre-issue-criteria-escalation/",
+      "mode": "pre",
+      "use_case": "UC-1",
+      "spec_ref": "issue 899 build spec, section 8",
+      "description": "Valid, cited criteria in a plan that touches three path domains (src, docs, deploy): S_domains >= 3 fires rule 4, so the run is still Tier 2 and no issue-derived rule lowers it. citation_rate 1.0.",
+      "inputs": {
+        "spec": "input/spec.md",
+        "tasklist": "input/tasklist.md"
+      },
+      "expected": "expected.yaml",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "target": "with_skill/outputs/REPORT.md",
+          "text": "REPORT.md is produced"
+        },
+        {
+          "type": "regex_present",
+          "target": "with_skill/outputs/REPORT.md",
+          "pattern": "REQ-424200[1-4]",
+          "text": "REPORT lists the REQ- rows"
+        },
+        {
+          "type": "yaml_field",
+          "target": "with_skill/outputs/contract.yaml",
+          "field": "tier_reached",
+          "expected": "2",
+          "text": "valid cited criteria do not lower the tier"
+        },
+        {
+          "type": "yaml_field",
+          "target": "with_skill/outputs/contract.yaml",
+          "field": "escalation_rule_matched",
+          "expected": "4",
+          "text": "the three-domains rule fires"
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "name": "pre-no-block-invariance",
+      "case_dir": "cases/pre-no-block-invariance/",
+      "mode": "pre",
+      "use_case": "UC-1",
+      "spec_ref": "issue 899 build spec, section 8",
+      "description": "The existing pre-trivial-coverage-gap input rerun with no sc:issue:criteria block: every field of the result is unchanged (coverage_pct 0.75, R-007 and R-008 missing, tier_reached 1).",
+      "inputs": {
+        "spec": "input/spec.md",
+        "tasklist": "input/tasklist.md"
+      },
+      "expected": "expected.yaml",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "target": "with_skill/outputs/REPORT.md",
+          "text": "REPORT.md is produced"
+        },
+        {
+          "type": "matrix_covers_items",
+          "matrix": "with_skill/outputs/coverage-matrix.yaml",
+          "source": "input/spec.md",
+          "threshold": 0.75,
+          "text": "Coverage matrix reports coverage_pct >= 0.75"
+        },
+        {
+          "type": "regex_present",
+          "target": "with_skill/outputs/REPORT.md",
+          "pattern": "R-00[78]",
+          "text": "REPORT identifies the missing R-007 / R-008 requirements"
+        },
+        {
+          "type": "yaml_field",
+          "target": "with_skill/outputs/contract.yaml",
+          "field": "tier_reached",
+          "expected": "1",
+          "text": "tier unchanged"
+        }
+      ]
     }
   ],
   "grading_criteria": [

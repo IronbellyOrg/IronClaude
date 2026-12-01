@@ -1,0 +1,6 @@
+SWEEP refs/superclaude/implement/TASK-WF-designSpecR1-20261129-033303/retry/T9/sweep-3-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+DELETED .dev/estimation/evidence/source-survey-commands.sh
+DELETED .dev/estimation/evidence/source-survey.md
+DONE
+exit=0
