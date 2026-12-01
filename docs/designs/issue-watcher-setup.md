@@ -712,3 +712,5 @@ To approve an issue, a person in the approvers file sets the issue field `Approv
 Check a host without changing anything: `superclaude issue-watch run-all --dry-run`. A real sweep (without `--dry-run`) exits 75 when another sweep is running; a dry run takes no lock and never does.
 
 The manual commands of sections 2 to 5 remain valid as a fallback: write the config and approvers file by hand, run `superclaude issue-watch check-config` and `init-state`, create the trigger label with `gh label create`, and approve with the `Approved` field (not a label). Leave `labels.approval` out of the config: the loader rejects it. A hand-written config is left alone by the generator.
+
+> **Amended 2026-12-01 (issue 949):** where this record says the claim launches or starts the agent for `worktree` or `full`, the claim now writes a handoff record and the project's primary coordinator starts the one work agent with `worker-start`; see the amendment in `docs/designs/sc-issue-claim-pipeline-flag.md` section 19. Level `none` is unchanged.

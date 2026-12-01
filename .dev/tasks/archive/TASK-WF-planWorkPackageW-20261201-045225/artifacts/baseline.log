@@ -1,0 +1,30 @@
+== A: tests/cli/test_install_hooks.py tests/cli/eval/test_hook_adapter.py
+tests/cli/eval/test_hook_adapter.py ............                         [100%]
+
+============================= 62 passed in 16.57s ==============================
+== B: ruff
+All checks passed!
+24 files already formatted
+== C: tools
+/usr/bin/jq
+/usr/bin/stat
+/usr/bin/head
+GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)
+== D: tests/hooks per file durations (60s cap each)
+0s tests/hooks/test_auggie_first.py :: ============================== 7 passed in 0.13s ===============================
+1s tests/hooks/test_auggie_flag_clear_mcp_prefix.py :: ============================== 8 passed in 0.13s ===============================
+2s tests/hooks/test_block_bare_python.py :: ============================= 130 passed in 1.73s ==============================
+0s tests/hooks/test_freshness_pre_edit_create_case.py :: ============================== 3 passed in 0.15s ===============================
+1s tests/hooks/test_freshness_subagent_start_policy.py :: ============================== 5 passed in 0.29s ===============================
+37s tests/hooks/test_launch_job_identity.py :: ============================= 151 passed in 36.99s =============================
+60s tests/hooks/test_launch_level_guard.py :: ...................................................................
+3s tests/hooks/test_launch_level_guard_l2_tokens.py :: ============================= 139 passed in 2.69s ==============================
+0s tests/hooks/test_launch_level_guard_registration.py :: ============================== 12 passed in 0.12s ==============================
+2s tests/hooks/test_launch_level_guard_with_identity.py :: ============================== 6 passed in 1.18s ===============================
+8s tests/hooks/test_launch_level_guard_worker.py :: ============================= 139 passed in 7.84s ==============================
+1s tests/hooks/test_launch_level_observations.py :: ======================== 14 passed, 7 skipped in 0.46s =========================
+60s tests/hooks/test_launch_level_pre_push.py :: .......................................
+1s tests/hooks/test_launch_level_pre_push_records.py :: ============================== 25 passed in 0.93s ==============================
+0s tests/hooks/test_ob_ctx_check.py :: ============================== 19 passed in 0.07s ==============================
+1s tests/hooks/test_require_orca_worktree_agent.py :: ============================== 60 passed in 0.69s ==============================
+1s tests/hooks/test_require_orca_worktree_agent_governed.py :: ============================== 1 passed in 0.04s ===============================

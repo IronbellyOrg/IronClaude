@@ -1,0 +1,3 @@
+2fb3e5b3acae6b30b72cedd7de82434d7fd67130
+A1 r1-1 F1.1 minor src/superclaude/core/WORKER-CONTRACT.md:314 ac=scope amiss=n,false=n,harm=n,constraint=n H3, H5, H7, H9 and H10 show `handoff-mark` without the folder, `--issue` and `--handoff-id` that cli.py:279 requires; same shorthand as the source, no AC asks for the full form
+A1 r1-1 F1.2 minor src/superclaude/core/WORKER-CONTRACT.md:314 ac=scope amiss=n,false=n,harm=n,constraint=n H9 says `handoff-mark --to coordinator-agent-started` with the Dispatch id but does not name `--set execution.dispatch_id` and `--set execution.run_id`; handoff.py:593-594 refuses the move with dispatch-missing without them

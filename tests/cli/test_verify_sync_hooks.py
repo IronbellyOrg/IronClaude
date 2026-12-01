@@ -161,6 +161,15 @@ def test_V3_missing_from_freshness_scripts():  # noqa: N802 — V1-V7 are releas
     assert "auggie-flag-clear.sh" in result.stdout
 
 
+def test_worker_stop_guard_missing_from_freshness_scripts():
+    """Issue 950: dropping worker-stop-guard.sh from _FRESHNESS_SCRIPTS makes verify-sync fail."""
+    with _temporarily_mutate_freshness_list(remove=("worker-stop-guard.sh",)):
+        result = _run_verify_sync()
+    assert result.returncode != 0
+    assert "MISSING from _FRESHNESS_SCRIPTS" in result.stdout
+    assert "worker-stop-guard.sh" in result.stdout
+
+
 def test_V4_stale_in_freshness_scripts():  # noqa: N802 — V1-V7 are release-spec §9 scenario IDs
     """V4 (release-spec §9): add a fake entry 'ghost-hook.sh' to _FRESHNESS_SCRIPTS → verify-sync reports STALE-installer error."""
     with _temporarily_mutate_freshness_list(add=("ghost-hook.sh",)):

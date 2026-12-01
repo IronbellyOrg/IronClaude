@@ -482,6 +482,8 @@ def copy_issue_dir(
             rel = src_file.relative_to(source)
             if rel.as_posix() in (RECORD_NAME, LAUNCH_RESULT_NAME):
                 continue
+            if rel.parts[0] == "handoff" and len(rel.parts) > 1:
+                continue
             dst_file = dest / rel
             bad = first_symlink(root, dst_file.parent)
             if bad is not None:
@@ -1823,6 +1825,86 @@ def stale_prompt(source: Path, wt: Path, number: int) -> str | None:
     )
 
 
+def check_enforcement(
+    wt: str,
+) -> tuple[dict | None, tuple[str, str], list[tuple[str, str]]]:
+    """The enforcement block shared by ``launch`` and ``enforce``.
+
+    Returns (refusal, l2, l2_notes). ``refusal`` is a ready launch_result dict
+    when the IR-4 preflight failed (enforcement_hook "missing") or, with
+    IR7_REFUSE on, when the L2 hook is not owned (enforcement_hook "installed");
+    else None. ``l2`` is the (state, reason) answer of l2_status after
+    install_l2; ``l2_notes`` holds the W-L2-ABSENT note when it is not owned.
+    """
+    absent = enforcement_preflight(wt)
+    if absent:
+        note = (
+            "W-ENFORCEMENT-ABSENT",
+            "the launch-level guard would not be effective: "
+            + "; ".join(absent)
+            + ". This check verified the claim process only (its "
+            "HOME, PATH, environment and the settings files on "
+            "disk), not the environment the agent would run in",
+        )
+        return (
+            launch_result("failed", [note], enforcement_hook="missing"),
+            ("", ""),
+            [],
+        )
+    # Source §3.2 steps 4-6: claim the L2 hook (its answer is advisory), re-check
+    # it read-only (that answer is the one reported), and warn when it is not
+    # owned. With IR7_REFUSE on, the same note refuses here instead.
+    install_l2(wt)
+    l2, l2_reason = l2_status(wt)
+    l2_notes = [("W-L2-ABSENT", L2_ABSENT_WHY + l2_reason)] if l2 != "owned" else []
+    if IR7_REFUSE and l2_notes:
+        return (
+            launch_result("failed", l2_notes, enforcement_hook="installed"),
+            (l2, l2_reason),
+            l2_notes,
+        )
+    return None, (l2, l2_reason), l2_notes
+
+
+def cmd_enforce(args: argparse.Namespace) -> int:
+    """Check (and install) the enforcement layers for the issue worktree; start nothing.
+
+    Writes no pending record, no launch entry and no launch-result.json.
+    """
+    main_common = git_common_dir()
+    wt = guarded_record_path(Path(args.source), main_common) if main_common else None
+    if wt is None:
+        result = launch_result(
+            "failed", [("W-LAUNCH-FAILED", "no usable worktree record")]
+        )
+        layers = None
+    else:
+        # The same stale-prompt refusal as launch (the handoff worker reads this
+        # worktree copy), then the enforcement layers.
+        stale = stale_prompt(Path(args.source), Path(wt), args.number)
+        if stale:
+            refused, l2, l2_notes = (
+                launch_result("failed", [("W-LAUNCH-FAILED", stale)]),
+                None,
+                [],
+            )
+        else:
+            refused, l2, l2_notes = check_enforcement(wt)
+        if refused:
+            result, layers = refused, None
+        else:
+            result = launch_result("ok", l2_notes)
+            layers = session_report(wt, l2)[1]
+    return emit(
+        {
+            "status": result["status"],
+            "warning": result["warning"],
+            "detail": result["detail"],
+            "layers": layers,
+        }
+    )
+
+
 def cmd_launch(args: argparse.Namespace) -> int:
     source, number = Path(args.source), args.number
     failed = "W-LAUNCH-FAILED"
@@ -1859,39 +1941,13 @@ def cmd_launch(args: argparse.Namespace) -> int:
     if stale:
         return finish(launch_result("failed", [(failed, stale)]))
     # Order: the already-launched and stale-prompt checks above come first, the
-    # IR-4 preflight next, and only then publish_pending, so a refusal leaves no
-    # launch record and starts no agent. enforcement_hook in the result means:
-    # "installed" the preflight passed, "missing" it failed and the launch was
-    # refused, null (the launch_result default) no preflight ran.
-    absent = enforcement_preflight(wt)
-    if absent:
-        return finish(
-            launch_result(
-                "failed",
-                [
-                    (
-                        "W-ENFORCEMENT-ABSENT",
-                        "the launch-level guard would not be effective: "
-                        + "; ".join(absent)
-                        + ". This check verified the claim process only (its "
-                        "HOME, PATH, environment and the settings files on "
-                        "disk), not the environment the agent would run in",
-                    )
-                ],
-                enforcement_hook="missing",
-            )
-        )
+    # enforcement helper next, and only then publish_pending, so a refusal leaves
+    # no launch record and starts no agent.
+    refused, (l2, l2_reason), l2_notes = check_enforcement(wt)
+    if refused:
+        return finish(refused)
     hook = "installed"
     notes: list[tuple[str, str]] = []
-    # Source §3.2 steps 4-6, before publish_pending: claim the L2 hook (its
-    # answer is advisory), re-check it read-only (that answer is the one the
-    # launch reports), and warn when it is not owned. With IR7_REFUSE on, the
-    # same note refuses here instead, before any launch record or agent exists.
-    install_l2(wt)
-    l2, l2_reason = l2_status(wt)
-    l2_notes = [("W-L2-ABSENT", L2_ABSENT_WHY + l2_reason)] if l2 != "owned" else []
-    if IR7_REFUSE and l2_notes:
-        return finish(launch_result("failed", l2_notes, enforcement_hook=hook))
     word = "full-submit" if args.submit else args.level
     try:
         nonce, pending = publish_pending(word)
@@ -2028,6 +2084,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--level", required=True, choices=["worktree", "full", "full-submit"]
     )
     pe.set_defaults(func=cmd_pending)
+    en = sub.add_parser(
+        "enforce",
+        help="check the launch-level guard for the issue worktree; start no agent",
+    )
+    en.add_argument("--number", required=True, type=issue_number)
+    en.add_argument("--source", required=True)
+    en.add_argument(
+        "--level", required=True, choices=["worktree", "full", "full-submit"]
+    )
+    en.set_defaults(func=cmd_enforce)
     return parser
 
 

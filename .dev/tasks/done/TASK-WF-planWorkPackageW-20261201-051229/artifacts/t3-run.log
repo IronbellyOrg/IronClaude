@@ -1,0 +1,20 @@
+== 1 hooks.json: Stop list and other events equal HEAD
+[{"hooks":[{"type":"command","command":"~/.claude/hooks/worker-stop-guard.sh","timeout":5}]}]
+true
+== 2 freshness list
+1
+-rwxr-xr-x
+== 3 pytest install_hooks
+
+tests/cli/test_install_hooks.py ........................................ [ 80%]
+..........                                                               [100%]
+
+============================== 50 passed in 1.25s ==============================
+== 4 named tests and hook adapter
+tests/cli/test_install_hooks.py ......                                   [ 33%]
+tests/cli/eval/test_hook_adapter.py ............                         [100%]
+
+====================== 18 passed, 44 deselected in 1.36s =======================
+== 5 ruff
+All checks passed!
+2 files already formatted

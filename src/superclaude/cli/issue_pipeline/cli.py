@@ -6,7 +6,9 @@ verb prints file or GitHub text.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -22,6 +24,7 @@ from . import (
     approval_record,
     claim_status,
     complete,
+    handoff,
     plan_hash,
     reads,
     release,
@@ -131,6 +134,180 @@ def adopt_mark_command(
             approvals_dir, issue, stage, state, dispatch_id
         )
     )
+
+
+# --- handoff: the claim's durable record for the coordinator ----------------------
+
+_HANDOFF_DIR = click.argument("issue_dir", type=click.Path())
+
+
+def _check_issue_dir(issue_dir: str, issue: int) -> None:
+    """The claim issue folder's basename must be the issue number."""
+    if os.path.basename(os.path.normpath(issue_dir)) != str(issue):
+        raise handoff.HandoffError("issue-dir-mismatch")
+
+
+def _input_entry(name: str, path: str | None, required: bool) -> dict[str, str]:
+    """``{path, sha256}`` of one input file; an absent input is allowed only when not required."""
+    if path is None:
+        if required:
+            raise handoff.HandoffError("input-missing")
+        return {"path": name, "sha256": hashlib.sha256(b"").hexdigest()}
+    try:
+        data = Path(path).read_bytes()
+    except OSError:
+        raise handoff.HandoffError("input-unreadable") from None
+    return {
+        "path": os.path.abspath(path),
+        "sha256": hashlib.sha256(data).hexdigest(),
+    }
+
+
+@issue_pipeline_group.command("handoff-create")
+@_HANDOFF_DIR
+@_ISSUE
+@click.option("--repo", required=True, help="owner/name.")
+@_STAGE
+@click.option("--level", required=True, help="worktree, full or full-submit.")
+@click.option(
+    "--submit", is_flag=True, help="With level full: the level is full-submit."
+)
+@click.option("--outcome", required=True, help="ready, blocked or failed.")
+@click.option("--reason", default=None, help="Closed code; required unless ready.")
+@click.option("--path", "worktree_path", default=None, help="Required when ready.")
+@click.option("--branch", default=None, help="Required when ready.")
+@click.option(
+    "--match-key", default=None, help="Omitted when the worktree was newly created."
+)
+@click.option("--claim-started-at", default=None, help="UTC time; required when ready.")
+@click.option("--claim-terminal", default=None)
+@click.option("--claim-session", default=None)
+@click.option("--first-tab", default="unknown", show_default=True)
+@click.option("--worktree-status", default="none", show_default=True)
+@click.option("--warning", "warnings", multiple=True)
+@click.option("--launch-prompt", default=None, type=click.Path())
+@click.option("--next-steps", default=None, type=click.Path())
+@click.option("--issue-summary", default=None, type=click.Path())
+def handoff_create_command(
+    issue_dir: str,
+    issue: int,
+    repo: str,
+    stage: str,
+    level: str,
+    submit: bool,
+    outcome: str,
+    reason: str | None,
+    worktree_path: str | None,
+    branch: str | None,
+    match_key: str | None,
+    claim_started_at: str | None,
+    claim_terminal: str | None,
+    claim_session: str | None,
+    first_tab: str,
+    worktree_status: str,
+    warnings: tuple[str, ...],
+    launch_prompt: str | None,
+    next_steps: str | None,
+    issue_summary: str | None,
+) -> None:
+    """Write the handoff record of ISSUE_DIR (the claim's issue folder); never replaces one."""
+
+    def action() -> dict[str, Any]:
+        _check_issue_dir(issue_dir, issue)
+        ready = outcome == "ready"
+        if ready and not (worktree_path and branch and claim_started_at):
+            raise handoff.HandoffError("ready-fields-missing")
+        eff_level = level
+        if submit:
+            if level not in ("full", "full-submit"):
+                raise handoff.HandoffError("bad-level")
+            eff_level = "full-submit"
+        paths = {
+            "launch-prompt.md": launch_prompt,
+            "next-steps.md": next_steps,
+            "issue-summary.md": issue_summary,
+        }
+        return handoff.create(
+            issue_dir,
+            {
+                "repo": repo,
+                "issue": issue,
+                "stage": stage,
+                "level": eff_level,
+                "outcome": outcome,
+                "reason": reason,
+                "worktree_path": worktree_path,
+                "worktree_key": match_key,
+                "branch": branch,
+                "claim": {
+                    "operation_id": None,
+                    "session_id": claim_session,
+                    "terminal": claim_terminal,
+                    # a failed or blocked claim may have no start time: use now
+                    "started_at": claim_started_at or approval_record._now(),
+                },
+                "inputs": {
+                    name: _input_entry(name, p, ready) for name, p in paths.items()
+                },
+                "worktree": {
+                    "status": worktree_status,
+                    "first_tab": first_tab,
+                    "warnings": list(warnings),
+                },
+            },
+        )
+
+    _run_record(action)
+
+
+@issue_pipeline_group.command("handoff-show")
+@_HANDOFF_DIR
+@_ISSUE
+def handoff_show_command(issue_dir: str, issue: int) -> None:
+    """Print every handoff record of ISSUE_DIR with its inputs, outcome, level and state."""
+
+    def action() -> dict[str, Any]:
+        _check_issue_dir(issue_dir, issue)
+        return {"handoffs": handoff.read_all(issue_dir)}
+
+    _run_record(action)
+
+
+@issue_pipeline_group.command("handoff-mark")
+@_HANDOFF_DIR
+@_ISSUE
+@click.option("--handoff-id", required=True)
+@click.option("--expect-revision", type=click.IntRange(min=1), required=True)
+@click.option(
+    "--to", "to_state", default=None, help="The next state; omit to write --set only."
+)
+@click.option(
+    "--set",
+    "set_pairs",
+    multiple=True,
+    help="key=value, one of the closed progress keys (repeat).",
+)
+def handoff_mark_command(
+    issue_dir: str,
+    issue: int,
+    handoff_id: str,
+    expect_revision: int,
+    to_state: str | None,
+    set_pairs: tuple[str, ...],
+) -> None:
+    """Move one handoff record forward and/or write its closed progress keys."""
+
+    def action() -> dict[str, Any]:
+        _check_issue_dir(issue_dir, issue)
+        sets: dict[str, Any] = {}
+        for pair in set_pairs:
+            key, sep, value = pair.partition("=")
+            if not sep or not key or key in sets:
+                raise handoff.HandoffError("bad-set")
+            sets[key] = value
+        return handoff.mark(issue_dir, handoff_id, expect_revision, to_state, sets)
+
+    _run_record(action)
 
 
 @issue_pipeline_group.command("record-create")
