@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-promoteStoprules-20261201-203236
+plan_path: ./TASK-WF-promoteStoprules-20261201-203236.md
+source_path: ./source.md
+source_origin: .dev/issues/877/promote-stoprule-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # re-review of the repaired plan: scoped PASS (changed lines plus prior blockers); the first review (3 blocking) is in the report below
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-877/.dev/reflect/pre-promoteStoprules-20261201200318/REPORT.md
+unresolved:
+  - "Medium and Note findings of the first review (7 Medium, 4 Note) and the re-review follow-ups (1 Medium: ./artifacts/pr-body.md is written by Tasks 2, 4 and 6, so every task must append and never overwrite; 3 Notes) were not repaired, by rule. See the first review's REPORT.md and artifacts/prior-findings.md."
+supersedes: TASK-WF-promoteStoprules-20261201-200120
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 7, "note": 4}
+fix_cycles: 1
