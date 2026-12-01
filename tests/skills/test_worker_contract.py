@@ -4366,7 +4366,7 @@ _PM_PHRASES = {
         "and sets the notice-sent mark",
         "so this notice and the merge check stay dormant",
         "shows at least one check and every bucket",
-        "No notice is sent for a number whose merge check already read",
+        "The merge check below runs first at each wake, and no notice is sent for a number that has a merge-asked mark or whose merge check did not read `OPEN` at this wake",
     ],
     "tokens": [
         "branch-landed.sh once, with <PR> as its argument",
