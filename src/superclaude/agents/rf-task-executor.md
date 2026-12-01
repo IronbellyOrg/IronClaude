@@ -28,6 +28,7 @@ tools:
   - TaskList
   - Skill
   - AskUserQuestion
+model: inherit
 ---
 
 # RF Task Executor

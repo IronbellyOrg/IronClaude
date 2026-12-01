@@ -1,0 +1,22 @@
+$ make sync-dev
+   Agents:    49 files
+   Commands:  36 files
+   Hooks:     18 files
+   Templates: 52 files
+rc=0
+$ make verify-sync
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+rc=0
+$ make lint
+Running linter...
+uv run ruff check .
+All checks passed!
+rc=0
+$ uv run ruff format --check src/ tests/
+
+6 files would be reformatted, 1604 files already formatted

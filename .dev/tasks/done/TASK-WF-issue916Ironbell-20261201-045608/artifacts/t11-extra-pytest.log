@@ -1,0 +1,5 @@
+$ uv run pytest tests/audit tests/troubleshoot tests/unit/test_cli_install.py -q
+    fixturefunc = resolve_fixture_function(fixturedef, request)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+====================== 1595 passed, 2 warnings in 25.25s =======================

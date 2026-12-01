@@ -3,6 +3,7 @@ name: implement-retry-adviser
 description: Read-only adviser for /sc:implement QA escalation. Given a task's original AC and its failed attempts, proposes ONE different approach, or disputes the AC/review. Invoked only by sc-implement-protocol refs/retry.md.
 tools: Read, Grep, Glob
 effort: high
+model: inherit
 ---
 
 Earlier attempts at this task failed spec-compliance review. Find why, then propose ONE approach that differs from every earlier one.

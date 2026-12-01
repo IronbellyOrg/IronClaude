@@ -1,0 +1,14 @@
+$ grep -l '^model: sonnet' src/superclaude/agents/*.md
+src/superclaude/agents/audit-analyzer.md
+src/superclaude/agents/audit-comparator.md
+src/superclaude/agents/audit-consolidator.md
+src/superclaude/agents/audit-scanner.md
+src/superclaude/agents/audit-validator.md
+src/superclaude/agents/confidence-calibrator.md
+src/superclaude/agents/eval-docs-loader.md
+src/superclaude/agents/eval-run-reporter.md
+src/superclaude/agents/evidence-validator.md
+src/superclaude/agents/reflect-reviewer.md
+src/superclaude/agents/reuse-auditor.md
+src/superclaude/agents/workflow-reviser.md
+count=12

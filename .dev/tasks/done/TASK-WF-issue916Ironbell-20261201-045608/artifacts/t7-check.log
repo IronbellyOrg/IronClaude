@@ -1,0 +1,2 @@
+$ cmp src/superclaude/agents/implement-retry-adviser.md plugins/superclaude/agents/implement-retry-adviser.md
+rc=0

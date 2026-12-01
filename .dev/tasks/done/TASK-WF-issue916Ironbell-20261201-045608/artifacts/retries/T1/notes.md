@@ -1,0 +1,3 @@
+8d8341b929f795c7e592b74072425fb6e87f298a
+A1 r1-1 F1.1 note .dev/issues/916/caller-override-inventory.md:21 ac=T1.AC2 amiss:n,false:n,harm:n,constraint:n reviewer said the CLI claim 'four hits are Orca --agent' misses subagent_type='Explore' strings in src/superclaude/cli/eval/suites/real.yaml (none names one of the 32); its anchor (sc-adversarial SKILL.md:471) does not hold that text, so the yes failed its read-back
+A1 r1-1 F1.2 note .dev/issues/916/caller-override-inventory.md:25 ac=scope amiss:n,false:n,harm:n,constraint:n optional extra line: sc-adversarial-protocol SKILL.md:468-471 carries advisory text 'Model: Highest-capability (opus preferred)' for debate-orchestrator; no dispatch block passes it per call
