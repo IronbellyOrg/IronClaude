@@ -1681,6 +1681,7 @@ def test_script_imports_only_the_standard_library_and_no_network_module():
         "decimal",
         "hashlib",
         "json",
+        "posixpath",
         "re",
         "sys",
         "pathlib",

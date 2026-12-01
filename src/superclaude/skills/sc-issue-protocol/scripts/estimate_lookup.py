@@ -275,6 +275,7 @@ import argparse
 import decimal
 import hashlib
 import json
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -344,6 +345,10 @@ def parse_piece(line: str, number: int) -> tuple[dict | None, str | None]:
     Returns ``(piece, None)`` or ``(None, cause)``; the piece's hours are a
     ``Decimal`` until ``parse_breakdown`` formats them.
     """
+    if BEGIN_MARKER in line or END_MARKER in line:
+        return None, (
+            f"line {number}: a piece line must not contain the estimate block markers"
+        )
     fields = _FIELD_SEPARATOR.split(line[len("- ") :].strip(), maxsplit=4)
     if len(fields) != 5:
         return None, (
@@ -556,10 +561,22 @@ def read_registry_path(constants_file: str) -> tuple[str | None, str | None]:
     return path, None
 
 
+def normalize_path(path: str) -> str:
+    """``path`` without ``.`` and ``..`` segments or doubled slashes.
+
+    A trailing slash is kept, so a folder still matches a prefix rule that ends
+    in a slash.
+    """
+    clean = posixpath.normpath(path)
+    return clean + "/" if path.endswith("/") and not clean.endswith("/") else clean
+
+
 def bucket(path: str, registry: dict) -> tuple[str, str | None, list | None]:
     """``("ignored", None, None)``, ``("mapped", name, sources or None)`` or
     ``("unmapped", "unmapped:<top folder>", None)``: ignore list first, then the
-    longest matching prefix."""
+    longest matching prefix. The path is normalized first, so
+    ``src/x/../../.dev/y`` is the ignored ``.dev/y``."""
+    path = normalize_path(path)
     if path.startswith(registry["ignore"]):
         return "ignored", None, None
     best = None
@@ -580,6 +597,7 @@ def classify_paths(paths: list[str], registry: dict) -> dict:
     """
     entries: set[str] = set()
     labels: set[str] = set()
+    paths = [normalize_path(p) for p in paths]
     for path in paths:
         kind, name, sources = bucket(path, registry)
         if kind == "unmapped":
@@ -1190,6 +1208,16 @@ def _usable_breakdown(data: object) -> tuple[list | None, decimal.Decimal | None
             or not isinstance(piece.get("paths"), list)
             or not all(isinstance(p, str) for p in piece["paths"])
             or not isinstance(piece.get("text"), str)
+            or any(
+                marker in value
+                for marker in (BEGIN_MARKER, END_MARKER)
+                for value in (
+                    piece["id"],
+                    piece["kind"],
+                    piece["text"],
+                    *piece["paths"],
+                )
+            )
         ):
             return None, None, "validated result holds a malformed piece"
         total = _EXACT.add(total, decimal.Decimal(hours))

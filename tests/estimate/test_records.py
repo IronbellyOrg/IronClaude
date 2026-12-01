@@ -221,6 +221,32 @@ def test_closing_reference_needs_the_timeline_and_the_close_time(tmp_path):
     assert rec["merged_prs"] == [] and "close-only" in rec["quality_flags"]
 
 
+@pytest.mark.parametrize(
+    "source, linked",
+    [
+        ({"repository": {"full_name": "Other/repo"}}, False),
+        ({"repository_url": "https://api.github.com/repos/Other/repo"}, False),
+        ({"repository": {"full_name": REPO.lower()}}, True),
+        ({}, True),  # names no repository: counts as this one
+    ],
+)
+def test_closing_reference_ignores_a_cross_reference_of_another_repository(
+    tmp_path, source, linked
+):
+    # pull request 22 of THIS repository merged 30 s before the close and has no other
+    # link; the timeline's number 22 comes from the repository named in `source`
+    pulls = [pr(22, merged="2026-01-01T23:59:30Z", ref="plain")]
+    event = {
+        "event": "cross-referenced",
+        "source": {"issue": {"number": 22, "pull_request": {}, **source}},
+    }
+    folder = make_raw(
+        tmp_path, [issue(1)], {1: [claim(11)]}, pulls, timeline={1: [event]}
+    )
+    rec = run(folder, [1])["records"][0]
+    assert [p["number"] for p in rec["merged_prs"]] == ([22] if linked else [])
+
+
 def test_close_only_issue_is_its_own_population(tmp_path):
     rec = run(make_raw(tmp_path, [issue(1)], {1: [claim(11)]}), [1])["records"][0]
     assert (

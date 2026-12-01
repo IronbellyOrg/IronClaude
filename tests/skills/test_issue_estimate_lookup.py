@@ -129,6 +129,33 @@ def test_text_may_contain_a_pipe():
     assert result["pieces"][0]["text"] == "a | b"
 
 
+@pytest.mark.parametrize("marker", [el.BEGIN_MARKER, el.END_MARKER])
+@pytest.mark.parametrize("where", ["text", "paths"])
+def test_a_piece_may_not_contain_an_estimate_block_marker(marker, where):
+    # a marker in a piece would be written into the block and break every later apply
+    line = {
+        "text": f"- a | code | 2 hours | x.py | fix {marker} done",
+        "paths": f"- a | code | 2 hours | x.py, {marker} | fix it",
+    }[where]
+    result = _validate(_breakdown([line], "- Total: 2 hours"))
+    assert result["valid"] is False
+    assert "estimate block markers" in result["cause"] and "line" in result["cause"]
+
+
+def test_a_validated_result_with_a_marker_in_a_piece_is_not_usable():
+    piece = {"id": "a", "kind": "code", "hours": "2", "paths": ["x.py"], "text": "t"}
+    data = {"valid": True, "pieces": [piece], "total": "2", "cause": None}
+    assert el._usable_breakdown(data)[2] == ""
+    for field, value in (
+        ("text", f"x {el.END_MARKER}"),
+        ("paths", [el.BEGIN_MARKER]),
+        ("id", el.END_MARKER),
+    ):
+        bad = {**piece, field: value}
+        got = el._usable_breakdown({**data, "pieces": [bad]})
+        assert got[0] is None and "malformed piece" in got[2], field
+
+
 # --- total ---------------------------------------------------------------------
 
 
@@ -416,6 +443,22 @@ def test_ignore_list_is_applied_first_and_adds_nothing(tmp_path):
     result = _classify(tmp_path, [".dev/tasks/x.md", ".claude/skills/y.md"])
     assert result["entries"] == [] and result["count"] == 0
     assert result["word"] == "not-complex" and result["basis_hint"] is None
+
+
+def test_a_path_is_normalized_before_the_ignore_list_and_the_prefixes(tmp_path):
+    registry = el.build_registry(_registry_data())
+    # three `..` climb out of src/pkg/alpha/: the real path is the ignored `.dev/x`
+    assert el.bucket("src/pkg/alpha/../../../.dev/x", registry) == (
+        "ignored",
+        None,
+        None,
+    )
+    assert el.bucket("./src/pkg/alpha/a.py", registry)[:2] == ("mapped", "alpha")
+    assert el.bucket("src/pkg//alpha/a.py", registry)[:2] == ("mapped", "alpha")
+    assert el.bucket("src/pkg/alpha/", registry)[:2] == ("mapped", "alpha")  # a folder
+    assert el.bucket("src/../../x.py", registry) == ("unmapped", "unmapped:..", None)
+    escaped = _classify(tmp_path, ["src/pkg/alpha/../../../.dev/x", "src/pkg/b.py"])
+    assert escaped["entries"] == ["core"] and escaped["count"] == 1
 
 
 def test_pieces_are_one_change(tmp_path):
@@ -861,6 +904,7 @@ def test_script_is_stdlib_only():
         "decimal",
         "hashlib",
         "json",
+        "posixpath",
         "re",
         "sys",
         "pathlib",

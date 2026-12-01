@@ -24,7 +24,9 @@
 #     and `<root>/.git/`. The root folder itself is refused for Read, Grep and Glob:
 #     a search over it would walk `.dev/` and `.claude/`; name a folder under it.
 #   - never a path whose base name starts with `.env` or ends in `.pem` or `.key`
-#     (checked on the path as written and on the resolved path).
+#     (checked on the path as written and on the resolved path). A Grep with
+#     `output_mode: content` over a folder is also refused when the folder holds such a
+#     file or a link to one anywhere below it (rule `secret-in-tree`).
 # Rules: Read, Grep and Glob with no path are refused (Grep and Glob: `path` missing
 # or empty); a Grep or Glob `pattern` that contains `..` is refused (a Grep pattern is
 # a regular expression, so a regex such as `a..b` is refused too); a Glob `pattern`
@@ -195,6 +197,23 @@ check_path() {
     fi
 }
 
+# A Grep that prints matching lines (`output_mode: content`) over a folder would print
+# lines of a secret file inside it, so a folder that holds a file with a secret name, or a
+# link to one, is refused: name a narrower folder or the file. The other Grep modes and
+# Glob return names or counts, never file contents. The scan has a time limit and a
+# failed scan refuses.
+check_tree_for_secrets() {
+    local hit rc
+    hit="$(timeout 10 find "$1" \( -name '.env*' -o -name '*.pem' -o -name '*.key' \
+        -o -lname '.env*' -o -lname '*/.env*' -o -lname '*.pem' -o -lname '*.key' \) \
+        -print -quit 2>/dev/null)"
+    rc=$?
+    if [ -n "$hit" ]; then
+        refuse "secret-in-tree" "$TOOL with output_mode content over $1 would print lines of $hit (a secret name: .env*, *.pem, *.key); name a narrower folder or leave out output_mode content"
+    fi
+    [ "$rc" -eq 0 ] || refuse "secret-scan-failed" "could not scan $1 for secret-named files (exit $rc); name a narrower folder"
+}
+
 if [ "$TOOL" = "Write" ]; then
     RAW="$(field '.tool_input.file_path')"
     [ -n "$RAW" ] || refuse "write-no-path" "Write has no file_path"
@@ -231,6 +250,12 @@ case "$RESOLVED" in
     "$R_ROOT")
         refuse "root-folder" "name a folder or file under $R_ROOT, not the root itself (it holds .dev/ and .claude/)"
         ;;
-    "$R_ROOT/"*) allow ;;
+    "$R_ROOT/"*)
+        if [ "$TOOL" = "Grep" ] && [ "$(field '.tool_input.output_mode')" = "content" ] &&
+            [ -d "$RESOLVED" ]; then
+            check_tree_for_secrets "$RESOLVED"
+        fi
+        allow
+        ;;
 esac
 refuse "outside-allowlist" "$RAW resolves to $RESOLVED, outside the run's input file, the definitions file and the code roots"

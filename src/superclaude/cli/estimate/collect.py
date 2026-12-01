@@ -9,7 +9,10 @@ in, in each extra checkout named by the caller and in each worktree path listed 
 A shadow file is never overwritten, never edited and never deleted. When the issue
 is closed and the file is new, the actual merged paths are added to the copied JSON
 (``merged_paths``, ``merged_prs``, ``merged_paths_read_at``) from read-only GitHub
-calls (``--method GET``, repository named). A GitHub read that fails leaves the
+calls (``--method GET``, repository named). The pull requests considered are the
+timeline cross references of this repository plus the merged pull requests linked by
+an ``issue-<N>`` branch or a closing keyword (the list of closed pull requests, as the
+dataset builder reads it). A GitHub read that fails leaves the
 record as copied and the reason is reported; it never fails the run.
 
 Everything else is read-only too: ``git rev-parse --show-toplevel``, ``git -C
@@ -130,7 +133,7 @@ def _same_record(existing, source):
     return {k: v for k, v in old.items() if k not in MERGED_KEYS} == new
 
 
-def _pages(gh, path):
+def _pages(gh, path, extra=()):
     items = []
     for page in range(1, MAX_PAGES + 1):
         data = gh.json(
@@ -140,6 +143,7 @@ def _pages(gh, path):
                 path,
                 "--method",
                 "GET",
+                *extra,
                 "-f",
                 f"per_page={PER_PAGE}",
                 "-f",
@@ -158,12 +162,11 @@ def _cross_referenced_pulls(repo, events):
     found = set()
     for event in events:
         issue = (event.get("source") or {}).get("issue") or {}
-        origin = (issue.get("repository") or {}).get("full_name") or repo
         if (
             event.get("event") == "cross-referenced"
             and "pull_request" in issue
             and isinstance(issue.get("number"), int)
-            and origin.lower() == repo.lower()
+            and acquire.is_local_issue(issue, repo)
         ):
             found.add(issue["number"])
     return found
@@ -181,7 +184,19 @@ def read_merged(gh, repo, number):
     if issue.get("state") != "closed":
         return None, ""
     events = _pages(gh, f"repos/{repo}/issues/{number}/timeline")
-    candidates = _cross_referenced_pulls(repo, events)
+    timeline_prs = _cross_referenced_pulls(repo, events)
+    # A pull request linked only by an `issue-<N>` branch or a closing keyword has no
+    # timeline cross reference: find it in the list of merged pull requests, the way
+    # the dataset builder does (acquire.link_candidates).
+    closed = _pages(gh, f"repos/{repo}/pulls", ("-f", "state=closed"))
+    merged = {
+        p["number"]: p
+        for p in closed
+        if p.get("merged_at") and isinstance(p.get("number"), int)
+    }
+    candidates = timeline_prs | set(
+        acquire.link_candidates(repo, [number], merged, {})[number]
+    )
     prs, paths = [], set()
     for pr_number in sorted(candidates):
         pr = gh.json(
@@ -191,7 +206,7 @@ def read_merged(gh, repo, number):
             continue
         pr = {**pr, "number": pr_number}
         if not records.link_channels(
-            number, repo, pr, issue.get("closed_at"), candidates
+            number, repo, pr, issue.get("closed_at"), timeline_prs
         ):
             continue
         files = _pages(gh, f"repos/{repo}/pulls/{pr_number}/files")

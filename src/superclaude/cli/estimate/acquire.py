@@ -362,8 +362,7 @@ class Acquirer:
                 for e in events
                 if e.get("event") == "cross-referenced"
                 and "pull_request" in e.get("source", {}).get("issue", {})
-                and e["source"]["issue"].get("repository", {}).get("full_name", repo)
-                == repo
+                and is_local_issue(e["source"]["issue"], repo)
             }
         candidates = link_candidates(repo, sorted(claimed), merged, timeline_prs)
         details = {pr: self.acquire_pull_request(repo, pr) for pr in sorted(merged)}
@@ -442,6 +441,22 @@ class Acquirer:
             if not info["hasNextPage"]:
                 return pages
             after = info["endCursor"]
+
+
+def is_local_issue(issue, repo):
+    """True when a timeline source ``issue`` belongs to ``repo``.
+
+    The repository is its ``repository.full_name``, else the tail of its
+    ``repository_url``; one that names no repository counts as local. A pull request
+    number of another repository must never be matched against the local ones.
+    """
+    repository = issue.get("repository") or {}
+    origin = (
+        repository.get("full_name")
+        or (issue.get("repository_url") or "").split("/repos/")[-1]
+        or repo
+    )
+    return origin.lower() == repo.lower()
 
 
 def link_candidates(repo, claimed_numbers, merged, timeline_prs):

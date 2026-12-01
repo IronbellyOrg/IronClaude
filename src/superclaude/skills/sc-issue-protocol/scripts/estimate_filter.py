@@ -104,6 +104,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -298,10 +299,9 @@ def clean_paths(cell: str, ignore: tuple[str, ...]) -> list[str]:
         found = [p for p in found if not re.search(r"\s", p)]
     paths: list[str] = []
     for path in found:
-        shown = path
-        while shown.startswith("./"):
-            shown = shown[2:]
-        if not shown or any(shown.startswith(prefix) for prefix in ignore):
+        # Test the normalized path, so `src/x/../../.dev/y` is the ignored `.dev/y`.
+        shown = posixpath.normpath(path) + ("/" if path.endswith("/") else "")
+        if shown in (".", "./") or any(shown.startswith(prefix) for prefix in ignore):
             continue
         if path not in paths:
             paths.append(path)

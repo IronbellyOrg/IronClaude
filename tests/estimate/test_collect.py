@@ -129,6 +129,18 @@ def closed_issue_gh(files=None, changed_files=2):
     )
     gh.add(is_path(f"{base}/issues/5/timeline"), payload=timeline)
     gh.add(
+        is_path(f"{base}/pulls"),  # the list of closed pull requests
+        payload=[
+            {
+                "number": 7,
+                "merged_at": "2026-12-01T10:00:00Z",
+                "body": "Closes #5",
+                "head": {"ref": "x"},
+            },
+            {"number": 8, "merged_at": None, "body": "#5", "head": {"ref": "y"}},
+        ],
+    )
+    gh.add(
         is_path(f"{base}/pulls/7"),
         payload={
             "merged_at": "2026-12-01T10:00:00Z",
@@ -371,10 +383,96 @@ def test_a_closed_issue_without_a_linked_merged_pull_request_stays_plain(tmp_pat
     gh = GhHarness()
     gh.add(lambda a: a[2].endswith("/issues/5"), payload={"state": "closed"})
     gh.add(lambda a: a[2].endswith("/timeline"), payload=[])
+    gh.add(lambda a: a[2].endswith("/pulls"), payload=[])
     shadow, result = gather(tmp_path, {main_co: URL}, main_co, unavailable(), gh)
     name = "ironbellyorg-ironclaude-5-run-a.json"
     assert (shadow / name).read_text() == text
     assert "no linked merged pull request" in result["lines"][-2]
+
+
+def test_a_pull_request_linked_only_by_its_branch_is_found(tmp_path):
+    """Issue 5 has no timeline cross reference; pull request 9 is on branch issue-5."""
+    base = f"repos/{REPO}"
+    listed = [
+        {
+            "number": 9,
+            "merged_at": "2026-12-01T09:00:00Z",
+            "head": {"ref": "clayphi/issue-5-x"},
+            "body": "",
+        },
+        {  # another issue (50), only mentioned
+            "number": 10,
+            "merged_at": "2026-12-01T09:30:00Z",
+            "head": {"ref": "clayphi/issue-50-x"},
+            "body": "mentions #5",
+        },
+        {  # right branch but never merged
+            "number": 11,
+            "merged_at": None,
+            "head": {"ref": "clayphi/issue-5-y"},
+            "body": "",
+        },
+    ]
+    gh = GhHarness()
+    gh.add(
+        lambda a: a[2] == f"{base}/issues/5",
+        payload={"state": "closed", "closed_at": "2026-12-01T10:00:30Z"},
+    )
+    gh.add(lambda a: a[2] == f"{base}/issues/5/timeline", payload=[])
+    gh.add(lambda a: a[2] == f"{base}/pulls", payload=listed)
+    gh.add(
+        lambda a: a[2] == f"{base}/pulls/9",
+        payload={**listed[0], "changed_files": 1},
+    )
+    gh.add(
+        lambda a: a[2] == f"{base}/pulls/9/files", payload=[{"filename": "src/c.py"}]
+    )
+    main_co = tmp_path / "main"
+    make_record(main_co, 5, "run-a")
+    shadow, _ = gather(tmp_path, {main_co: URL}, main_co, unavailable(), gh)
+    saved = json.loads((shadow / "ironbellyorg-ironclaude-5-run-a.json").read_text())
+    assert saved["merged_prs"] == [9]
+    assert saved["merged_paths"] == ["src/c.py"]
+    # the closed list is asked for as a GET naming the repository and state=closed
+    listing = next(c for c in gh.calls if c[2] == f"{base}/pulls")
+    assert "GET" in listing and "state=closed" in listing
+    assert not any(c[2] in (f"{base}/pulls/10", f"{base}/pulls/11") for c in gh.calls)
+
+
+def test_a_cross_reference_from_another_repository_is_not_a_candidate():
+    events = [
+        {  # same number, another repository (full_name)
+            "event": "cross-referenced",
+            "source": {
+                "issue": {
+                    "number": 7,
+                    "pull_request": {},
+                    "repository": {"full_name": "Other/repo"},
+                }
+            },
+        },
+        {  # another repository, named by its URL only
+            "event": "cross-referenced",
+            "source": {
+                "issue": {
+                    "number": 8,
+                    "pull_request": {},
+                    "repository_url": "https://api.github.com/repos/Other/repo",
+                }
+            },
+        },
+        {  # this repository, in another letter case
+            "event": "cross-referenced",
+            "source": {
+                "issue": {
+                    "number": 9,
+                    "pull_request": {},
+                    "repository": {"full_name": REPO.lower()},
+                }
+            },
+        },
+    ]
+    assert collect._cross_referenced_pulls(REPO, events) == {9}
 
 
 def test_a_repository_of_another_owner_is_copied_without_any_gh_read(tmp_path):

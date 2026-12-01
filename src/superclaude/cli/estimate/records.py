@@ -327,6 +327,7 @@ def build_record(
         for e in timeline
         if e.get("event") == "cross-referenced"
         and "pull_request" in (e.get("source") or {}).get("issue", {})
+        and acquire.is_local_issue(e["source"]["issue"], repo)
     }
     assignees = {
         (e.get("assignee") or {}).get("login")

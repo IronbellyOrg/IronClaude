@@ -133,6 +133,52 @@ def test_grep_and_glob_over_a_code_folder_are_allowed(box):
     _allowed(box.run_hook("Glob", {"pattern": "**/*.py", "path": src}))
 
 
+def test_grep_that_prints_lines_is_refused_over_a_folder_holding_a_secret(box):
+    # src/ holds .env, cert.pem, id.key and a link to .env; `glob: *.key` or no glob at
+    # all, the matching lines of those files would reach the agent
+    src = str(box.repo / "src")
+    for tool_input in (
+        {"pattern": "x", "path": src, "output_mode": "content"},
+        {"pattern": "x", "path": src, "output_mode": "content", "glob": "*.key"},
+        {"pattern": ".", "path": "src", "output_mode": "content"},
+    ):
+        _refused(box.run_hook("Grep", tool_input), "secret-in-tree")
+
+
+def test_grep_that_prints_lines_is_refused_over_a_folder_holding_a_secret_link(box):
+    folder = box.repo / "src" / "links"
+    folder.mkdir()
+    (folder / "plain-name.txt").symlink_to(box.repo / "src" / ".env")
+    _refused(
+        box.run_hook(
+            "Grep", {"pattern": "x", "path": str(folder), "output_mode": "content"}
+        ),
+        "secret-in-tree",
+    )
+
+
+def test_grep_that_prints_lines_is_allowed_where_no_secret_is_below(box):
+    sub = str(box.repo / "src" / "sub")
+    _allowed(
+        box.run_hook("Grep", {"pattern": "y", "path": sub, "output_mode": "content"})
+    )
+    file = str(box.repo / "src" / "mod.py")
+    _allowed(
+        box.run_hook("Grep", {"pattern": "x", "path": file, "output_mode": "content"})
+    )
+
+
+def test_grep_that_names_files_or_counts_and_glob_stay_allowed_over_a_secret_folder(
+    box,
+):
+    src = str(box.repo / "src")
+    for mode in ("files_with_matches", "count"):
+        _allowed(
+            box.run_hook("Grep", {"pattern": "x", "path": src, "output_mode": mode})
+        )
+    _allowed(box.run_hook("Glob", {"pattern": "**/*.key", "path": src}))
+
+
 def test_relative_path_is_resolved_against_cwd(box):
     _allowed(box.run_hook("Grep", {"pattern": "x", "path": "src"}))
     _allowed(box.run_hook("Read", {"file_path": "mod.py"}, cwd=box.repo / "src"))

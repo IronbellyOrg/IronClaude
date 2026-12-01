@@ -575,6 +575,16 @@ def test_registry_ignore_is_a_plain_prefix(box):
     assert "docs/generated/report.md" in text
 
 
+def test_ignored_prefix_is_tested_on_the_normalized_path():
+    ignore = (".dev/", ".claude/")
+    cell = (
+        "`src/superclaude/skills/sc-issue-protocol/../../../../.dev/x.md`, "
+        "`./.dev/y.md`, `.dev/`, `./`, `src/a.py`, `src//b.py`, `docs/`"
+    )
+    # `..` that lands in .dev/ and a plain ./ or .dev/ are dropped; the rest is kept as written
+    assert ef.clean_paths(cell, ignore) == ["src/a.py", "src//b.py", "docs/"]
+
+
 def test_scout_with_no_tables_gives_empty_fact_sections(box):
     box.run(scout="# Scout report\n\nNothing known yet.\n")
     text = box.input_text()
