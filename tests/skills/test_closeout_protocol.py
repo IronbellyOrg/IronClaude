@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -1262,25 +1263,71 @@ def test_settle_script_source_scan() -> None:
 
 
 # A printf piped straight into a reader that can quit early: grep with a quiet
-# flag anywhere among its options (short, --quiet or --silent), head with any
-# count (a digit, a variable, --lines=N), or awk whose program holds exit. Under
-# pipefail the writer then dies of SIGPIPE (status 141) and the pipeline reads
-# as failed. Quoted text in the printf arguments may hold a pipe character, and
-# an option after the `--` terminator is a pattern, not a flag.
-EARLY_EXIT_PIPE = re.compile(
-    r"""printf\b(?:[^|'"]|'[^']*'|"[^"]*")*\|\s*(?:"""
-    r"grep\b(?:(?!\s--(?:\s|$))[^|;&])*?\s(?:-[A-Za-z]*q[A-Za-z]*|--quiet|--silent)"
-    r"(?=[\s;)&|]|$)"
-    r"|head\s+(?:-[nc]\s*\S+|-[0-9]+|--(?:lines|bytes)(?:=|\s+)\S+)"
-    r"|awk\b[^|]*\bexit\b)"
+# flag (short, --quiet or --silent), head with any count (a digit, a variable,
+# --lines=N), or awk whose program holds exit. Under pipefail the writer then
+# dies of SIGPIPE (status 141) and the pipeline reads as failed. The grep
+# options are walked token by token: an option that takes a value (-e, -m,
+# --regexp and the like) consumes the next token, and a bare `--` ends the
+# options, so a pattern such as `-q` is not read as a flag. Quoted text in the
+# printf arguments may hold a pipe character.
+PRINTF_PIPE = re.compile(
+    r"""printf\b(?:[^|'"]|'[^']*'|"[^"]*")*\|\s*"""
+    r"""(?P<reader>(?:[^|;&)'"]|'[^']*'|"[^"]*")*)"""
 )
+GREP_SHORT_WITH_VALUE = "efmABCdD"
+GREP_LONG_WITH_VALUE = {
+    "regexp", "file", "max-count", "after-context", "before-context", "context",
+    "directories", "devices", "exclude", "exclude-from", "exclude-dir", "include",
+    "binary-files", "label",
+}  # fmt: skip
+HEAD_COUNT = re.compile(r"-[nc]|-[0-9]|--(?:lines|bytes)(?:=|$)")
+
+
+def grep_quits_early(words: list[str]) -> bool:
+    """True when the options before the first bare `--` hold a quiet flag."""
+    i = 1
+    while i < len(words):
+        word = words[i]
+        if word == "--":
+            return False
+        if word.startswith("--"):
+            name = word[2:].split("=")[0]
+            if name in ("quiet", "silent"):
+                return True
+            if name in GREP_LONG_WITH_VALUE and "=" not in word:
+                i += 1
+        elif word.startswith("-") and len(word) > 1:
+            for pos, letter in enumerate(word[1:], 1):
+                if letter == "q":
+                    return True
+                if letter in GREP_SHORT_WITH_VALUE:
+                    if pos == len(word) - 1:
+                        i += 1
+                    break
+        i += 1
+    return False
+
+
+def reader_quits_early(reader: str) -> bool:
+    try:
+        words = shlex.split(reader)
+    except ValueError:
+        words = reader.split()
+    if not words:
+        return False
+    if words[0] in ("grep", "egrep", "fgrep"):
+        return grep_quits_early(words)
+    if words[0] == "head":
+        return any(HEAD_COUNT.match(word) for word in words[1:])
+    return words[0] == "awk" and re.search(r"\bexit\b", reader) is not None
 
 
 def early_exit_pipes(text: str) -> list[tuple[int, str]]:
     return [
         (n, line.strip())
         for n, line in enumerate(text.splitlines(), 1)
-        if not line.lstrip().startswith("#") and EARLY_EXIT_PIPE.search(line)
+        if not line.lstrip().startswith("#")
+        and any(reader_quits_early(m["reader"]) for m in PRINTF_PIPE.finditer(line))
     ]
 
 
@@ -1296,6 +1343,10 @@ def test_settle_script_has_no_early_exit_pipe_from_printf() -> None:
         """w=$(printf '%s\\n' "$o" | head -n "$limit")""",
         """w=$(printf '%s\\n' "$o" | head --lines=3)""",
         """if printf '%s|%s\\n' "$a" "$b" | grep -q x; then""",
+        """if printf '%s\\n' "$t" | grep -e -- -q; then""",
+        """if printf '%s\\n' "$t" | grep --regexp=x -q; then""",
+        """if printf '%s\\n' "$t" | grep -m1 -q x; then""",
+        """if printf '%s\\n' "$t" | grep -A 2 -q x; then""",
         """printf '%s' "$c" | awk -F'\\t' -v l="$a" '$1 == l {print $2; exit}'""",
         """w=$(printf '%s\\n' "$o" | head -n 1 | awk '{print $1}')""",
     ):
@@ -1308,6 +1359,8 @@ def test_settle_script_has_no_early_exit_pipe_from_printf() -> None:
         """n=$(printf '%s\\n' "$t" | grep -v -- "$x")""",
         """n=$(printf '%s\\n' "$t" | grep -F -- -q)""",
         """n=$(printf '%s\\n' "$t" | grep -Fx -- -q "$f")""",
+        """n=$(printf '%s\\n' "$t" | grep -e -q -- "$f")""",
+        """n=$(printf '%s\\n' "$t" | grep -e q -c "$f")""",
         """# printf '%s\\n' "$t" | grep -Fxq -- "$x" """,
     ):
         assert not early_exit_pipes(fine), fine
