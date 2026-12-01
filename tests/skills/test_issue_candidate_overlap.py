@@ -114,6 +114,36 @@ def test_sharing_three_common_terms_of_a_long_description_is_not_enough():
     assert row["score"] == 3 and row["shortlisted"] is False
 
 
+def _short_candidate(number: int, text: str) -> dict:
+    return {
+        "number": number,
+        "title": text,
+        "state": "OPEN",
+        "url": "u",
+        "id": number,
+        "body": text,
+    }
+
+
+def test_a_short_description_reaches_the_judge_when_a_candidate_repeats_it():
+    """Fewer than three distinctive terms must not make every candidate unreachable."""
+    description = "Fix login timeout"
+    rows = overlap.screen(description, [_short_candidate(1, description)])
+    assert rows[0]["score"] == 2 and rows[0]["shortlisted"] is True
+
+
+def test_a_short_description_needs_all_of_its_own_terms():
+    rows = overlap.screen(
+        "Fix login timeout", [_short_candidate(1, "Fix login page layout")]
+    )
+    assert rows[0]["score"] == 1 and rows[0]["shortlisted"] is False
+
+
+def test_a_description_with_no_distinctive_term_shortlists_nothing():
+    rows = overlap.screen("fix it", [_short_candidate(1, "fix it now")])
+    assert rows[0]["score"] == 0 and rows[0]["shortlisted"] is False
+
+
 def test_limit_keeps_the_highest_scores():
     full = overlap.screen(_description(), _candidates())
     cut = overlap.screen(_description(), _candidates(), limit=3)

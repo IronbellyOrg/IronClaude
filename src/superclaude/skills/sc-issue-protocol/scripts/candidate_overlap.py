@@ -15,7 +15,9 @@ The candidates file is a JSON list of objects with ``number``, ``title``,
 holding for every candidate ``number``, ``score``, ``shared_terms`` (sorted) and
 ``shortlisted`` (true when the candidate's title plus body share at least three
 distinct terms with the description and at least half of the description's
-distinctive terms, so long bodies that share only common words are not read).
+distinctive terms, so long bodies that share only common words are not read; a
+description with fewer than three distinctive terms needs all of them, so a short
+request can still reach the judge).
 ``--limit`` cuts the list.
 
 Exit 2 with a one-line message on a missing or unreadable file or invalid JSON.
@@ -67,7 +69,11 @@ def screen(
 ) -> list[dict]:
     """Score every candidate against the description, best first."""
     wanted = terms(description)
-    needed = max(MIN_SHARED, math.ceil(COVERAGE * len(wanted)))
+    # A short description cannot share MIN_SHARED terms, so it needs all of its own
+    # terms instead; a description with none can shortlist nothing (needed is 1).
+    needed = max(
+        1, min(max(MIN_SHARED, math.ceil(COVERAGE * len(wanted))), len(wanted))
+    )
     rows = []
     for cand in candidates:
         shared = sorted(
