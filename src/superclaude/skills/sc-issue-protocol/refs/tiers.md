@@ -10,9 +10,9 @@ Workers are the agent files `~/.claude/agents/issue-worker-t3.md`, `~/.claude/ag
 
 | Tier | Picker ID pinned in agent frontmatter | Agent | Used for |
 |---|---|---|---|
-| T3 | `claude-gw-tier2b` | `issue-worker-t3` | the first lookup on every claim and create (B13); quick-depth issue body |
-| T2 | `claude-gw-tier2` | `issue-worker-t2` | accuracy check and summary on simple and medium claims; flag choice at quick depth when a flag is missing; validation of user-given flags at standard depth; standard-depth body. Next-step chains for simple work (B14) |
-| T1 | `claude-gw-tier1b` | `issue-worker-t1` | accuracy check and summary on complex claims; flag choice at standard and deep depth when a flag is missing; the independent flag variant for the deep adversarial check; deep body. Next-step chains for medium and complex work (B14) |
+| T3 | `claude-gw-tier2b` | `issue-worker-t3` | the first lookup on every claim and create (B13), including the create related-issue lookup; the quick-depth related-issue judgement (create Wave 1b); quick-depth issue body |
+| T2 | `claude-gw-tier2` | `issue-worker-t2` | accuracy check and summary on simple and medium claims; flag choice at quick depth when a flag is missing; validation of user-given flags at standard depth; the standard-depth related-issue judgement (create Wave 1b); standard-depth body. Next-step chains for simple work (B14) |
+| T1 | `claude-gw-tier1b` | `issue-worker-t1` | accuracy check and summary on complex claims; flag choice at standard and deep depth when a flag is missing; the independent flag variant for the deep adversarial check; the deep-depth related-issue judgement (create Wave 1b); deep body. Next-step chains for medium and complex work (B14) |
 
 Picker IDs are written without the `[1m]` context suffix (default D19). The worker name `issue-worker-t3` is a label, not the ccsession tier: since the 2026-11-12 owner decision (issue 488) it is pinned to ccsession Tier 2b (GPT-6.1 Terra first), the model order it had before Tier 3 was cut to GLM-5.3 and Qwen3.8 Max.
 
@@ -39,7 +39,7 @@ Users in the Coder role Member see only tiers 2 to 4, so the ccsession proxy ans
 Handled by issue-worker-t2 (tier 2): tier1b is not available to this user.
 ```
 
-In claim mode the line is also shown in the posted accuracy-check comment (optional line of `templates/accuracy-check-comment.md`) and in `issue-summary.md`; in create mode it goes in `flags.md` or `draft-notes.md`, whichever file the job writes. The fallback runs once per job and only for T1. There is no fallback for T3 or T2.
+In claim mode the line is also shown in the posted accuracy-check comment (optional line of `templates/accuracy-check-comment.md`) and in `issue-summary.md`; in create mode it goes in `related-issues.md` (the judgement), `flags.md` or `draft-notes.md`, whichever file the job writes. The fallback runs once per job and only for T1. There is no fallback for T3 or T2.
 
 ## `E-TIER-UNAVAILABLE` (default D4)
 

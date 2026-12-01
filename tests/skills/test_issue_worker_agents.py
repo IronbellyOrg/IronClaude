@@ -237,7 +237,8 @@ def test_scan_helper_flags_mentions_without_repo(text, missing):
 SKILL = ROOT / "src/superclaude/skills/sc-issue-protocol/SKILL.md"
 _TOOL_INPUT_HEADING = "## Your files are tool inputs, not reports"
 _TOOL_INPUT_PARAGRAPH = (
-    "The files you write under `.dev/issues/` (`scout.md`, `accuracy-check.md`, "
+    "The files you write under `.dev/issues/` (`scout.md`, `candidates.json`, "
+    "`related-issues.md`, `accuracy-check.md`, "
     "`issue-summary.md`, the reports under `analysis/` such as "
     "`analysis/analyze-<scope>.md`, `flags.md`, `flags-t1.md`, `issue-body.md`, "
     "`draft-notes.md`) are input files for the orchestrator's next tool calls "
@@ -262,6 +263,8 @@ _SPAWN_PROMPT_LINE = (
 )
 _WORKER_FILES = (
     "scout.md",
+    "candidates.json",
+    "related-issues.md",
     "accuracy-check.md",
     "issue-summary.md",
     "analysis/analyze-<scope>.md",
@@ -557,3 +560,133 @@ def test_plan_rule_check_fails_when_the_carve_out_is_removed(name, tmp_path):
     mutated.write_text(text.replace(_PLAN_CARVE_OUT, "applies to all sections"))
     problems = plan_rule_problems(mutated.read_text(encoding="utf-8"))
     assert problems == ['"No invented facts" does not carve out the plan sections']
+
+
+# --- the related-issue jobs and their read-only boundary (issue 963) ----------------
+
+_JUDGEMENT_JOB = re.compile(
+    r"^\d+\. \*\*Related-issue judgement at (?:quick|standard|deep) depth "
+    r"\(create Wave 1b\)\.\*\*"
+)
+_JUDGEMENT_BUDGET = {
+    "issue-worker-t3": "at most five",
+    "issue-worker-t2": "at most ten",
+    "issue-worker-t1": "at most fifteen",
+}
+_JUDGEMENT_NEEDLES = (
+    "`<D>/candidates.json`",
+    "`<D>/related-issues.md`",
+    "`## Unjudged`",
+    "With no shortlisted candidate still write the file",
+)
+
+
+def judgement_job_problems(name: str, text: str) -> list[str]:
+    """Problems with a worker's related-issue judgement job (create Wave 1b)."""
+    line = next((ln for ln in text.splitlines() if _JUDGEMENT_JOB.match(ln)), "")
+    if not line:
+        return ["no related-issue judgement job"]
+    needles = (_JUDGEMENT_BUDGET[name], *_JUDGEMENT_NEEDLES)
+    return [
+        f"the judgement job lacks {needle!r}"
+        for needle in needles
+        if needle not in line
+    ]
+
+
+_LOOKUP_NEEDLES = (
+    'gh issue list --repo <R> --state all --search "<terms>"',
+    "--json number,title,state,url --limit 30",
+    "quick 3, standard 5, deep 8",
+    "quick 15, standard 30, deep 45",
+    "read-only `gh api repos/<R>/issues/<M>` GET calls",
+    "candidate_overlap.py",
+    "`check did not run: <reason>`",
+)
+
+
+def t3_lookup_problems(text: str) -> list[str]:
+    """Problems with the T3 create lookup: several searches, capped read-only fetches."""
+    line = next(
+        (ln for ln in text.splitlines() if ln.startswith("2. **Create lookup")), ""
+    )
+    return [
+        f"the create lookup lacks {needle!r}"
+        for needle in _LOOKUP_NEEDLES
+        if needle not in line
+    ]
+
+
+def _agent_text(name: str) -> str:
+    return (AGENTS / f"{name}.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("name", sorted(WORKERS))
+def test_worker_has_its_related_issue_judgement_job(name):
+    assert judgement_job_problems(name, _agent_text(name)) == []
+
+
+@pytest.mark.parametrize("name", sorted(WORKERS))
+def test_judgement_check_fails_when_the_budget_or_a_rule_is_removed(name, tmp_path):
+    text = _agent_text(name)
+    for needle in (_JUDGEMENT_BUDGET[name], *_JUDGEMENT_NEEDLES):
+        assert text.count(needle) >= 1, needle
+        copy = tmp_path / f"{name}.md"
+        copy.write_text(text.replace(needle, "removed"), encoding="utf-8")
+        problems = judgement_job_problems(name, copy.read_text(encoding="utf-8"))
+        assert problems == [f"the judgement job lacks {needle!r}"]
+
+
+def test_t3_create_lookup_runs_several_capped_read_only_searches():
+    assert t3_lookup_problems(_agent_text("issue-worker-t3")) == []
+
+
+@pytest.mark.parametrize("needle", _LOOKUP_NEEDLES)
+def test_t3_lookup_check_fails_when_a_rule_is_removed(needle, tmp_path):
+    copy = tmp_path / "issue-worker-t3.md"
+    copy.write_text(
+        _agent_text("issue-worker-t3").replace(needle, "removed"), encoding="utf-8"
+    )
+    problems = t3_lookup_problems(copy.read_text(encoding="utf-8"))
+    assert problems == [f"the create lookup lacks {needle!r}"]
+
+
+_ORCHESTRATOR_ONLY = (
+    "-X POST",
+    "-X PATCH",
+    "dependencies/blocked_by",
+    "related-comment.md",
+    "gh issue comment <M>",
+)
+
+
+def orchestrator_only_leaks(text: str) -> list[str]:
+    """Write commands and files that only the orchestrator may name as its own."""
+    return [needle for needle in _ORCHESTRATOR_ONLY if needle in text]
+
+
+@pytest.mark.parametrize("name", sorted(WORKERS))
+def test_worker_text_names_no_dependency_or_comment_write(name):
+    assert orchestrator_only_leaks(_agent_text(name)) == []
+
+
+def test_write_boundary_check_fails_on_a_worker_that_posts_a_dependency(tmp_path):
+    copy = tmp_path / "issue-worker-t2.md"
+    copy.write_text(
+        _agent_text("issue-worker-t2")
+        + "\nRun `gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by`.\n",
+        encoding="utf-8",
+    )
+    leaks = orchestrator_only_leaks(copy.read_text(encoding="utf-8"))
+    assert leaks == ["-X POST", "dependencies/blocked_by"]
+
+
+def test_repo_scan_fails_on_a_judgement_job_that_drops_repo(tmp_path):
+    copy = tmp_path / "issue-worker-t1.md"
+    copy.write_text(
+        _agent_text("issue-worker-t1") + "\nRead the body with `gh issue view 5`.\n",
+        encoding="utf-8",
+    )
+    assert gh_lines_missing_repo(copy.read_text(encoding="utf-8")) == [
+        "gh issue view 5"
+    ]

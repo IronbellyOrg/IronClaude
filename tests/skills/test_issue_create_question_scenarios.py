@@ -8,14 +8,24 @@ never evidence of model behavior.
 """
 
 import re
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
+from tests.skills.test_issue_create_kinds import (
+    BLOCKED,
+    BLOCKS,
+    DUP,
+    OVER,
+    REL,
+    decide,
+)
 from tests.skills.test_issue_protocol import (
     CONFLICT_CATEGORIES,
     REFS,
     TEMPLATES,
+    _mutated,
     _text,
     headings,
     prompt_rule_section,
@@ -483,3 +493,60 @@ def test_secret_exception_check_fails_when_a_file_loses_the_exception(where, nee
     else:
         template = template.replace(needle, "removed")
     assert secret_exception_problems(ref, template) == [f"{where} lacks {needle!r}"]
+
+
+# --- the related-issue rulings join the same single question (issue 963) -------------
+
+JOINED_RULE_PHRASES = [
+    "A Duplicate or Overlap ruling joins that same single question",
+    "which then names every ruling",
+    "A comment goes to exactly one existing issue per run.",
+]
+
+
+def joined_question_problems(ref: str) -> list[str]:
+    """Problems with the sentences that fold the rulings into the one question."""
+    section = prompt_rule_section(ref)
+    return [
+        f"prompt rule section lacks {phrase!r}"
+        for phrase in JOINED_RULE_PHRASES
+        if phrase not in section
+    ]
+
+
+def test_a_duplicate_and_a_contradiction_ask_one_question_naming_both():
+    out = decide([DUP], True, contradiction=True)
+    assert out.questions == 1
+    assert out.named == ["#723 Duplicate (closed)", "contradiction"]
+    assert questions_for(build_notes([], [REVERSED])) == 1
+    assert joined_question_problems(_text(CREATE_REF)) == []
+
+
+def test_an_overlap_alone_asks_one_question():
+    out = decide([OVER], True, recommendation="post with the overlap stated")
+    assert (out.questions, out.named) == (1, ["#702 Overlap"])
+    assert questions_for(build_notes([], [])) == 0
+
+
+def test_additions_only_still_ask_zero_questions():
+    assert decide([], True).questions == 0
+    assert decide([REL, BLOCKED, BLOCKS], True).questions == 0
+    assert questions_for(build_notes(ADDITIONS, [])) == 0
+
+
+def test_two_overlaps_and_a_duplicate_still_ask_once_and_comment_on_one_issue():
+    second = replace(OVER, issue=703, score=10)
+    out = decide([DUP, OVER, second], True, answer="comment on #723 instead")
+    assert out.questions == 1
+    assert out.named == ["#723 Duplicate (closed)", "#702 Overlap", "#703 Overlap"]
+    assert out.comment_on == 723 and out.issues_created == 0
+
+
+@pytest.mark.parametrize("phrase", JOINED_RULE_PHRASES)
+def test_joined_question_check_fails_when_a_sentence_is_removed(phrase, tmp_path):
+    ref = _text(CREATE_REF)
+    section = prompt_rule_section(ref)
+    cut = ref.replace(section, section.replace(phrase, "removed"))
+    assert joined_question_problems(_mutated(tmp_path, "create.md", cut)) == [
+        f"prompt rule section lacks {phrase!r}"
+    ]

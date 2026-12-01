@@ -26,13 +26,14 @@ For issues filed through `/sc:issue --create`, its four templates replace the `I
 | Path (skill-relative) | Loaded or used |
 |---|---|
 | `refs/claim.md` | at the start of claim mode: Waves 0-8 in detail, the effort and complexity rubric, marker handling |
-| `refs/create.md` | at the start of create mode: Waves 0-5, flag-settling table, depth-to-worker table, contradiction prompt rule, the Priority rule set and the three required plan sections |
+| `refs/create.md` | at the start of create mode: Waves 0-5 with the related-issue lookup and Wave 1b, flag-settling table, depth-to-worker table, contradiction prompt rule, the Priority rule set and the three required plan sections |
 | `refs/chains.md` | claim Wave 5: the six default next-step chains and the `/sc:recommend` goal format |
 | `refs/labels.md` | create Wave 5: the mode labels, the issue type and Complexity field rules, the output lines and the maintainer's one-time label creation lines |
 | `refs/tiers.md` | before the first worker spawn of either mode: tier map, pinning rule, `E-TIER-UNAVAILABLE` |
 | `scripts/origin_repo.py` | Wave 0 of both modes: prints `owner/repo` from `origin`; with `--claim` also checks the claim argument against it |
 | `scripts/clickup_claim.py` | claim Wave 3: assigns the matching ClickUp task |
 | `scripts/orca_worktree.py` | claim Wave 0 (`preflight`), Wave 5 (`prompt`), Wave 7 (`worktree`) and Wave 8 (`launch`): the only file that calls `orca` |
+| `scripts/candidate_overlap.py` | create Wave 1: scores the fetched candidate issues against the description and shortlists them for the Wave 1b judge; never assigns a kind |
 | `templates/scout-report.md` | `scout.md` (both modes) |
 | `templates/accuracy-check-comment.md` | `accuracy-check.md` (claim, posted) |
 | `templates/issue-summary.md` | `issue-summary.md` (claim) |
@@ -48,6 +49,8 @@ For issues filed through `/sc:issue --create`, its four templates replace the `I
 | `templates/issue-bug-complex.md` | `issue-body.md` (create, bug, deep; ends with the required Priority, Fix approach and Test plan sections) |
 | `templates/draft-notes.md` | `draft-notes.md` (create) |
 | `templates/create-review-comment.md` | `create-review.md` (create, posted when needed) |
+| `templates/related-issues.md` | `related-issues.md` (create, Wave 1b: one ruling per judged candidate) |
+| `templates/related-comment.md` | `related-comment.md` (create, posted or edited on an existing issue when the person chose to comment there) |
 
 Every output file starts as a copy of its template (stub first) and is filled in place. `clickup.json` has no template: it is the script's machine output (default D15).
 
@@ -71,9 +74,9 @@ Every spawn prompt names each exact path the job must write under `.dev/issues/`
 
 - `<R>` is the `origin` repo, printed by `uv run --no-project python "<skill base>/scripts/origin_repo.py"`. Nothing else is consulted: not `gh repo set-default`, not gh's fork-parent default, not a `--repo` flag (B10). There is no `--repo` option on the command.
 - Every GitHub CLI call on issues, pull requests or labels passes `--repo <R>`; every `gh api` path is `user` or spells `repos/<R>/...`, never a brace placeholder. The one exception is the T3 lookup worker's read-only GET of `orgs/<owner of R>/issue-fields` (`<owner>` is the part of `<R>` before the slash; no other `orgs/` path is allowed, and the orchestrator and the T1 and T2 workers keep the old rule).
-- The orchestrator (this skill) is the only place that writes to GitHub or ClickUp: `gh issue edit <N> --repo <R> --add-assignee @me`, `gh issue comment <N> --repo <R> --body-file <file>`, `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, `gh issue create --repo <R> ...` (create mode adds `--type <name>`), `gh api -X POST repos/<R>/issues/<N>/issue-field-values --input <file>` and `scripts/clickup_claim.py`. Workers never write to either.
+- The orchestrator (this skill) is the only place that writes to GitHub or ClickUp: `gh issue edit <N> --repo <R> --add-assignee @me`, `gh issue comment <N> --repo <R> --body-file <file>`, `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, `gh issue create --repo <R> ...` (create mode adds `--type <name>`), `gh api -X POST repos/<R>/issues/<N>/issue-field-values --input <file>`, `gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>` (create mode, Wave 5 step 6a; `gh issue comment <M> --repo <R>` also reaches an existing issue in create Wave 5 step 0) and `scripts/clickup_claim.py`. Workers never write to either.
 - `git fetch origin` is the only fetch; no other remote is added or fetched.
-- Posts go up directly (B1); the full body or comment is never shown for approval. The only user prompt is one question for a supported contradiction of the user's own description, instruction or flag, never for added material (`refs/create.md`, default D14).
+- Posts go up directly (B1); the full body or comment is never shown for approval. The only user prompt is one combined question, for a supported contradiction of the user's own description, instruction or flag, for a Duplicate ruling or for an Overlap ruling, never for added material (`refs/create.md`, default D14).
 - `.dev/issues/` is never staged or committed by this skill (default D24).
 - `CLICKUP_API_TOKEN` is never printed, echoed or inlined.
 
@@ -96,11 +99,12 @@ Load `refs/claim.md` now. `<N>` is the issue number, `<D>` = `.dev/issues/<N>/`.
 Load `refs/create.md` now. `<D>` = `.dev/issues/draft-<YYYYMMDD-HHMMSS>-<slug>/` until the issue exists, then `.dev/issues/<N>/` (default D10).
 
 1. **Wave 0, prerequisites.** `uv run --no-project python "<skill base>/scripts/origin_repo.py"` resolves `<R>` (STOP `E-NO-ORIGIN`); `gh auth status` (else STOP `E-GH-AUTH`); create `<D>`; write `<D>/description.md` from `templates/description.md`.
-2. **Wave 1, lookup.** Load `refs/tiers.md`. Spawn `issue-worker-t3` first (B13): repo labels, repo issue types, the Complexity field of the organization and possible duplicates into `<D>/scout.md`.
+2. **Wave 1, lookup.** Load `refs/tiers.md`. Spawn `issue-worker-t3` first (B13): repo labels, repo issue types, the Complexity field of the organization and the related-issue candidates into `<D>/scout.md`: several searches (quick 3, standard 5, deep 8), the bodies of the hits fetched up to a cap, and a shortlist from `scripts/candidate_overlap.py`; the spawn passes the depth.
+2a. **Wave 1b, judge the related issues.** The depth's worker (`issue-worker-t3` at quick, `issue-worker-t2` at standard, `issue-worker-t1` at deep with the T1 to T2 fallback) reads the shortlisted bodies up to the depth's budget (quick 5, standard 10, deep 15) and writes `<D>/related-issues.md`: one ruling per candidate (Duplicate, Overlap, Related, Blocked by, Blocks or None), each backed by quotes from both texts. The check runs at every depth.
 3. **Wave 2, settle the flags** by the depth table of `refs/create.md`; complexity follows depth and the `Issue type` row follows from the mode and the area; the result goes to `<D>/flags.md` from `templates/flags-decision.md`. Deep with all flags given runs `Skill sc:adversarial-protocol` with `--compare <D>/flags-user.md,<D>/flags-t1.md --depth quick`.
 4. **Wave 3, pick the template**: mode selects feature or bug; `quick`/`standard` select the simple template, `deep` the complex one.
-5. **Wave 4, draft the body** with the depth's worker into `<D>/issue-body.md` and `<D>/draft-notes.md`. At every depth the worker fills `## Priority`, `## Fix approach` and `## Test plan` from the `/sc:analyze` pass and never writes "Not known yet" there (rules in `refs/create.md`). Ask no question when `draft-notes.md` holds only additions or nothing; ask one combined question only for a supported contradiction of the user's own description, instruction or flag.
-6. **Wave 5, post.** Load `refs/labels.md`. Apply only the mode label, and only when it exists in `<R>`; `gh issue create --repo <R> --title "[FEATURE] <title>"` or `"[BUG] <title>"` with `--body-file <D>/issue-body.md` and `--type "<name>"` when the wanted issue type is listed in `scout.md` (failure STOP `E-CREATE-FAILED`); rename `<D>` to `.dev/issues/<N>/`; read the issue type back; set the Complexity field with the POST of `refs/labels.md` (`gh api -X POST repos/<R>/issues/<N>/issue-field-values --input .dev/issues/<N>/complexity-field.json`); post the pushback comment from `templates/create-review-comment.md` when Wave 2 found a disagreement at standard or deep. Print the issue URL, the directory, the labels not applied, every `not set` line, one `kept without approval: <item>` line for every retained addition and the question outcome. A failed type or field never stops the run once the issue exists. No ClickUp call (B6).
+5. **Wave 4, draft the body** with the depth's worker into `<D>/issue-body.md` and `<D>/draft-notes.md`. At every depth the worker fills `## Priority`, `## Fix approach` and `## Test plan` from the `/sc:analyze` pass and never writes "Not known yet" there (rules in `refs/create.md`). Ask no question when `draft-notes.md` holds only additions or nothing and `related-issues.md` holds no Duplicate or Overlap ruling; ask one combined question only for a supported contradiction of the user's own description, instruction or flag, a Duplicate ruling or an Overlap ruling.
+6. **Wave 5, post.** Load `refs/labels.md`. Step 0 first: a Duplicate stop posts nothing and ends with STOP `E-DUPLICATE`; the chosen "comment on #<M> instead" posts or edits `related-comment.md` on #<M>, creates no issue and ends with STOP `E-COMMENT-INSTEAD`. Otherwise apply only the mode label, and only when it exists in `<R>`; `gh issue create --repo <R> --title "[FEATURE] <title>"` or `"[BUG] <title>"` with `--body-file <D>/issue-body.md` and `--type "<name>"` when the wanted issue type is listed in `scout.md` (failure STOP `E-CREATE-FAILED`); rename `<D>` to `.dev/issues/<N>/`; read the issue type back; set the Complexity field with the POST of `refs/labels.md` (`gh api -X POST repos/<R>/issues/<N>/issue-field-values --input .dev/issues/<N>/complexity-field.json`); record each Blocked by and Blocks pair with the dependency POSTs of step 6a (`refs/create.md`); post the pushback comment from `templates/create-review-comment.md` when Wave 2 found a disagreement at standard or deep. Print the issue URL, the directory, the labels not applied, every `not set` line, one `kept without approval: <item>` line for every retained addition and the question outcome, the `related:`, `dependency recorded:`, `unjudged:` and `check did not run:` lines. A failed type, field or dependency never stops the run once the issue exists. No ClickUp call (B6).
 
 ## Return contract
 
@@ -139,12 +143,16 @@ For `--pipeline none` no worktree is created: `worktree_status` is `not_requeste
 
 Coordinator handoff for `--pipeline none`: the claim leaves its files in the checkout that ran it. When a coordinator owns the issue, it runs the `worktree` step of `orca_worktree.py` (the repository, the issue number, the base branch and that folder as its arguments) and then `worker-start --worktree path:<the printed path>`. The script creates the worktree with no agent, because it must copy `.dev/issues/<N>/` into the worktree before any agent starts (a create that carries an agent would start that agent before the copy), and it closes the plain first tab Orca opens, so the coordinator must run `worker-start` straight after it, which supplies the agent. If the coordinator is down or stops between the script and `worker-start`, the worktree stays empty, with no agent and no terminal, and nothing runs in it. On its next wake the coordinator finds its adoption row still `reserved`: a start may or may not have happened, so it never starts again by itself. It reads `worker-list`; a worker in that worktree settles the row as `started` with its Dispatch id, and with no worker the row stays for a person to settle. A later worktree step for the same issue reuses the existing worktree through the script's reuse lookup (marker, record, basename, branch) instead of creating a second `issue-<N>`. A person sees such a worktree in `orca worktree ps` with an empty `agents` list and can start the coordinator or remove the worktree with `orca worktree rm`.
 
-Create mode adds these three fields after the claim block (claim mode prints none of them; on a STOP the fields that do not apply are `null`):
+Create mode adds these seven fields after the claim block (claim mode prints none of them; on a STOP the fields that do not apply are `null`):
 
 ```yaml
 issue_type: <name of the issue type read back from the issue, or null>
 complexity_field: <option name read back from the issue, or null>
 classification_missing: [<each "not set" line without its prefix>, ...]
+duplicate_of: [<issue numbers of the Duplicate rulings, or empty>]
+overlap_with: [<issue numbers of the Overlap rulings, or empty>]
+related_comment_url: <url of the related comment posted or edited on an existing issue, or null>
+dependencies_recorded: [<each recorded pair as "#<A> blocked by #<B>" (#<A> the blocked issue), or empty>]
 ```
 
 On a STOP, also print the STOP code and its message.
@@ -165,7 +173,7 @@ On a STOP, also print the STOP code and its message.
 | Number or URL is a pull request | STOP `E-NOT-AN-ISSUE` |
 | An open GitHub "blocked by" issue (Wave 2 blocker check) | STOP `E-BLOCKED` naming each open blocker by number and link, no writes |
 | The "blocked by" list cannot be read (Wave 2 blocker check) | Continue as today; the final output says `Blocker check: could not run (<reason>)` |
-| `issue-worker-t1` spawn fails because `claude-gw-tier1b` is not served to this user | Retry the same job once with `issue-worker-t2` (T1 -> T2 fallback); the T2 file says `Handled by issue-worker-t2 (tier 2): tier1b is not available to this user.` and the accuracy-check comment and `issue-summary.md` (claim) or `flags.md` or `draft-notes.md` (create) show it |
+| `issue-worker-t1` spawn fails because `claude-gw-tier1b` is not served to this user | Retry the same job once with `issue-worker-t2` (T1 -> T2 fallback); the T2 file says `Handled by issue-worker-t2 (tier 2): tier1b is not available to this user.` and the accuracy-check comment and `issue-summary.md` (claim) or `related-issues.md`, `flags.md` or `draft-notes.md` (create) show it |
 | `issue-worker-t3` or `issue-worker-t2` spawn fails because its picker ID is not served, or the T2 fallback run is not served | STOP `E-TIER-UNAVAILABLE` naming the agent file and picker ID; no alias fallback |
 | Worker returns no file, or an empty one | Retry that worker once; then STOP `E-WORKER-NO-OUTPUT` with the path expected |
 | `gh issue edit <N> --repo <R> --add-assignee @me` fails | STOP `E-ASSIGN-FAILED` before ClickUp and before any comment |
@@ -176,6 +184,9 @@ On a STOP, also print the STOP code and its message.
 | The mode label is missing in the repo | Skip it; list it as `not applied: label missing in repo: <name>` in the final output |
 | The wanted issue type is missing in the repo, the lookup failed, or the type is not applied after create | Create the issue without `--type` or keep it as created; continue and list `not set: issue type <name>: <reason>` in the final output |
 | The Complexity field or its option is missing, the lookup failed, the POST fails or the value is not applied after create | Keep the issue; continue and list `not set: field Complexity <value>: <reason>` in the final output |
+| A Duplicate ruling and a stop (chosen, or nobody to answer) | STOP `E-DUPLICATE`; nothing is posted and no issue is created |
+| The chosen "comment on #<M> instead" | The related comment is posted or edited on #<M>, no issue is created, STOP `E-COMMENT-INSTEAD`; a comment that fails to post is STOP `E-POST-FAILED` |
+| A Blocked by or Blocks write is refused, not supported or not applied after create | Keep the issue; continue and list `not set: dependency <blocked-by or blocks> #<M>: <reason>` in the final output; the pair stays named in the body |
 | codegraph or auggie unavailable for `/sc:analyze` | The worker continues on Grep, Glob and Read and records it in its file |
 
 ## Will

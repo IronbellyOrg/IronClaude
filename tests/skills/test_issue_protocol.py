@@ -665,6 +665,7 @@ def _yaml_keys(block: str) -> list[str]:
 
 
 def test_st10_claim_return_contract_has_the_ten_fields_and_keeps_the_old_ones():
+    """The claim keys stay; create mode adds the three classification keys and the four related-issue keys."""
     skill = _text(SKILL)
     section = skill.split("## Return contract", 1)[1].split("## Error handling", 1)[0]
     blocks = re.findall(r"```yaml\n(.*?)```", section, re.S)
@@ -696,9 +697,13 @@ def test_st10_claim_return_contract_has_the_ten_fields_and_keeps_the_old_ones():
         "issue_type",
         "complexity_field",
         "classification_missing",
+        "duplicate_of",
+        "overlap_with",
+        "related_comment_url",
+        "dependencies_recorded",
     ]
     assert "create mode prints none of them" in section
-    assert "Create mode adds these three fields after the claim block" in section
+    assert "Create mode adds these seven fields after the claim block" in section
 
 
 def test_st11_no_source_tree_path_in_the_command_file():
@@ -1072,11 +1077,17 @@ def test_create_md_uses_the_output_line_prefixes_and_the_type_and_field_reasons(
         assert needle in text, needle
 
 
+# The old heading is built from fragments, so no whole copy sits in tests/.
+OLD_CANDIDATE_HEADING = "### Possible" + " duplicates"
+
+
 def test_t3_lookup_scout_template_and_flags_cover_issue_types_and_the_complexity_field():
     t3 = _text(AGENT_T3)
     assert "issue-types" in t3 and "issue-fields" in t3
     scout = _text(TEMPLATES / "scout-report.md")
     assert "### Repo issue types" in scout and "### Complexity field" in scout
+    assert "### Related issue candidates" in scout
+    assert OLD_CANDIDATE_HEADING not in scout
     flags = _text(TEMPLATES / "flags-decision.md")
     assert "| Issue type | <Feature | Bug | Test> |" in flags
     assert "<Simple | Medium | Complex>" in flags
@@ -1738,3 +1749,266 @@ def test_create_secrets_rule_is_in_the_ref_and_the_template():
         assert "never copies anything that looks like a secret" in text
         assert "~/.env" in text
         assert "so the contradiction question is asked" in text
+
+
+# --- related-issue check on create (issue 963) -------------------------------------
+# Static contract tests of the text, in the style of the checks above: each helper
+# lists the problems of the text it is given, and each mutated copy in tmp_path
+# must produce exactly the one problem its removed rule names.
+
+# The em and en dash are built with chr() so that no dash sits in this file.
+DASHES = (chr(0x2014), chr(0x2013))
+SECRET_MARKERS = ("ghp_", "github_pat_", "BEGIN PRIVATE KEY", "AKIA")
+
+# (label, text that must sit in refs/create.md)
+CREATE_RELATED_RULES = [
+    ("the search count per depth", "quick 3, standard 5, deep 8"),
+    (
+        "the worker running several searches",
+        "The worker runs the depth's number of searches",
+    ),
+    (
+        "the wider search limit",
+        '--search "<terms>" --json number,title,state,url --limit 30',
+    ),
+    ("the body-fetch caps", "quick 15, standard 30, deep 45"),
+    ("the body read through a GET", "`gh api repos/<R>/issues/<M>` GET"),
+    ("the judging budgets", "quick 5, standard 10, deep 15"),
+    ("the Wave 1b heading", "## Wave 1b: judge the related issues"),
+    (
+        "the every-depth statement",
+        "The check runs at every depth: quick does not skip it.",
+    ),
+    (
+        "the Duplicate kind rule",
+        "- Duplicate: the existing issue already asks for the same outcome.",
+    ),
+    (
+        "the Overlap kind rule",
+        "- Overlap: part of the new issue is already covered by the existing one.",
+    ),
+    ("the Related kind rule", "- Related: same area, no shared work."),
+    (
+        "the Blocked by kind rule",
+        "- Blocked by: the new issue cannot be done until the existing one is done.",
+    ),
+    (
+        "the Blocks kind rule",
+        "- Blocks: an existing issue would depend on the new one.",
+    ),
+    ("the None kind rule", "- None: not related; it is left out of the body."),
+    (
+        "the evidence rule",
+        "Evidence rule: Duplicate, Overlap, Blocked by and Blocks need a short quote "
+        "from the new description and a short quote from the existing issue.",
+    ),
+    ("the title-only ban", "Title similarity alone is never evidence."),
+    ("the comment marker", "<!-- sc:issue:create-related -->"),
+    ("the Blocked by dependency write", "For a Blocked by pair write"),
+    ("the Blocks dependency write", "For a Blocks pair read"),
+    (
+        "the dependency path of the new issue",
+        "repos/<R>/issues/<N>/dependencies/blocked_by",
+    ),
+    (
+        "the dependency path of the existing issue",
+        "repos/<R>/issues/<M>/dependencies/blocked_by",
+    ),
+    ("the Duplicate stop code", "E-DUPLICATE"),
+    ("the comment stop code", "E-COMMENT-INSTEAD"),
+]
+# Lines that tests and other files pin by their first words: new steps are added as
+# step 0 and step 6a, so these keep their numbers.
+CREATE_STEP_PREFIXES = (
+    "0. No issue is created",
+    "6a. Dependencies",
+    "7. Standard or deep",
+    "8. Print the issue URL",
+)
+
+
+def create_related_problems(ref: str, skill: str) -> list[str]:
+    """Problems with the multi-search lookup, Wave 1b, Wave 5 and the numbering."""
+    problems = [
+        f"refs/create.md lacks {label}"
+        for label, needle in CREATE_RELATED_RULES
+        if needle not in ref
+    ]
+    if re.search(r"--limit 10\b", ref):
+        problems.append("refs/create.md still searches once with --limit 10")
+    for prefix in CREATE_STEP_PREFIXES:
+        if not line_starting(ref, prefix):
+            problems.append(f"refs/create.md has no line starting {prefix!r}")
+    if "Wave 5 step 7" not in ref:
+        problems.append("refs/create.md no longer names 'Wave 5 step 7'")
+    positions = [
+        ref.find("\n" + p)
+        for p in ("6. Complexity field", "6a. Dependencies", "7. Standard or deep")
+    ]
+    if -1 not in positions and positions != sorted(positions):
+        problems.append("step 6a does not sit between step 6 and step 7")
+    if not line_starting(skill, "6. **Wave 5, post.**"):
+        problems.append("SKILL.md has no line starting '6. **Wave 5, post.**'")
+    for code in ("E-DUPLICATE", "E-COMMENT-INSTEAD"):
+        if code not in skill:
+            problems.append(f"SKILL.md lacks {code}")
+    return problems
+
+
+def test_create_ref_searches_many_times_judges_at_every_depth_and_keeps_its_numbering():
+    assert create_related_problems(_text(REFS / "create.md"), _text(SKILL)) == []
+
+
+@pytest.mark.parametrize(
+    "label,needle",
+    CREATE_RELATED_RULES,
+    ids=[label for label, _ in CREATE_RELATED_RULES],
+)
+def test_related_check_fails_when_a_rule_is_removed(label, needle, tmp_path):
+    ref, skill = _text(REFS / "create.md"), _text(SKILL)
+    cut = _mutated(tmp_path, "create.md", ref.replace(needle, "removed"))
+    assert create_related_problems(cut, skill) == [f"refs/create.md lacks {label}"]
+
+
+def test_related_check_fails_when_the_single_search_returns(tmp_path):
+    ref, skill = _text(REFS / "create.md"), _text(SKILL)
+    back = ref + "\nSearch once with `--limit 10`.\n"
+    problems = create_related_problems(_mutated(tmp_path, "create.md", back), skill)
+    assert problems == ["refs/create.md still searches once with --limit 10"]
+
+
+@pytest.mark.parametrize("prefix", CREATE_STEP_PREFIXES)
+def test_related_check_fails_when_a_pinned_step_is_renumbered(prefix, tmp_path):
+    ref, skill = _text(REFS / "create.md"), _text(SKILL)
+    cut = ref.replace("\n" + prefix, "\n9. Renumbered")
+    problems = create_related_problems(_mutated(tmp_path, "create.md", cut), skill)
+    assert problems == [f"refs/create.md has no line starting {prefix!r}"]
+
+
+def test_related_check_fails_when_the_step_7_pointer_changes(tmp_path):
+    ref, skill = _text(REFS / "create.md"), _text(SKILL)
+    cut = ref.replace("Wave 5 step 7", "Wave 5 step 9")
+    problems = create_related_problems(_mutated(tmp_path, "create.md", cut), skill)
+    assert problems == ["refs/create.md no longer names 'Wave 5 step 7'"]
+
+
+def test_related_check_fails_when_step_6a_moves_after_step_7(tmp_path):
+    ref, skill = _text(REFS / "create.md"), _text(SKILL)
+    lines = ref.splitlines()
+    i = next(n for n, ln in enumerate(lines) if ln.startswith("6a. Dependencies"))
+    j = next(n for n, ln in enumerate(lines) if ln.startswith("7. Standard or deep"))
+    lines[i], lines[j] = lines[j], lines[i]
+    cut = _mutated(tmp_path, "create.md", "\n".join(lines))
+    assert create_related_problems(cut, skill) == [
+        "step 6a does not sit between step 6 and step 7"
+    ]
+
+
+def test_related_check_fails_when_the_skill_step_is_renumbered(tmp_path):
+    ref, skill = _text(REFS / "create.md"), _text(SKILL)
+    cut = skill.replace("\n6. **Wave 5, post.**", "\n7. **Wave 5, post.**")
+    problems = create_related_problems(ref, _mutated(tmp_path, "SKILL.md", cut))
+    assert problems == ["SKILL.md has no line starting '6. **Wave 5, post.**'"]
+
+
+@pytest.mark.parametrize("code", ["E-DUPLICATE", "E-COMMENT-INSTEAD"])
+def test_related_check_fails_when_the_skill_loses_a_stop_code(code, tmp_path):
+    ref, skill = _text(REFS / "create.md"), _text(SKILL)
+    cut = _mutated(tmp_path, "SKILL.md", skill.replace(code, "E-REMOVED"))
+    assert create_related_problems(ref, cut) == [f"SKILL.md lacks {code}"]
+
+
+# The three workers name related-issues.md and share one "files you write" paragraph.
+FILES_PARAGRAPH_START = "The files you write under `.dev/issues/`"
+
+
+def worker_related_problems(texts: dict[str, str]) -> list[str]:
+    problems = [
+        f"{name} does not name related-issues.md"
+        for name, text in texts.items()
+        if "related-issues.md" not in text
+    ]
+    paragraphs = {
+        name: next(
+            (p for p in text.split("\n\n") if p.startswith(FILES_PARAGRAPH_START)), ""
+        )
+        for name, text in texts.items()
+    }
+    if len(set(paragraphs.values())) != 1:
+        problems.append("the three worker files-you-write paragraphs differ")
+    for name, paragraph in paragraphs.items():
+        for needle in ("candidates.json", "related-issues.md"):
+            if needle not in paragraph:
+                problems.append(f"{name} paragraph lacks {needle}")
+    return problems
+
+
+def _worker_texts() -> dict[str, str]:
+    return {path.stem: _text(path) for path in AGENTS}
+
+
+def test_workers_name_related_issues_and_share_one_files_paragraph():
+    assert worker_related_problems(_worker_texts()) == []
+
+
+def test_worker_check_fails_when_a_worker_stops_naming_related_issues(tmp_path):
+    texts = _worker_texts()
+    texts["issue-worker-t1"] = _mutated(
+        tmp_path,
+        "t1.md",
+        texts["issue-worker-t1"].replace("related-issues.md", "removed.md"),
+    )
+    problems = worker_related_problems(texts)
+    assert "issue-worker-t1 does not name related-issues.md" in problems
+    assert "the three worker files-you-write paragraphs differ" in problems
+
+
+def test_worker_check_fails_when_one_paragraph_drifts(tmp_path):
+    texts = _worker_texts()
+    texts["issue-worker-t2"] = _mutated(
+        tmp_path,
+        "t2.md",
+        texts["issue-worker-t2"].replace("`candidates.json`, ", "", 1),
+    )
+    assert worker_related_problems(texts) == [
+        "the three worker files-you-write paragraphs differ",
+        "issue-worker-t2 paragraph lacks candidates.json",
+    ]
+
+
+# Nothing create writes or posts carries a dash or a secret-like token.
+CREATE_TEXT_FILES = {
+    "refs/create.md": REFS / "create.md",
+    "templates/related-issues.md": TEMPLATES / "related-issues.md",
+    "templates/related-comment.md": TEMPLATES / "related-comment.md",
+    "commands/issue.md": COMMANDS / "issue.md",
+    **{f"agents/{path.name}": path for path in AGENTS},
+}
+
+
+def dash_and_secret_problems(name: str, text: str) -> list[str]:
+    problems = []
+    if any(dash in text for dash in DASHES):
+        problems.append(f"{name} holds an em or en dash")
+    problems += [f"{name} holds {m!r}" for m in SECRET_MARKERS if m in text]
+    return problems
+
+
+@pytest.mark.parametrize("name", sorted(CREATE_TEXT_FILES))
+def test_create_files_hold_no_dash_and_no_secret_like_text(name):
+    assert dash_and_secret_problems(name, _text(CREATE_TEXT_FILES[name])) == []
+
+
+@pytest.mark.parametrize("name", sorted(CREATE_TEXT_FILES))
+def test_dash_and_secret_check_fails_on_a_mutated_copy(name, tmp_path):
+    text = _text(CREATE_TEXT_FILES[name])
+    with_dash = _mutated(tmp_path, "dash.md", text + "\nA " + DASHES[0] + " dash.\n")
+    assert dash_and_secret_problems(name, with_dash) == [
+        f"{name} holds an em or en dash"
+    ]
+    with_secret = _mutated(
+        tmp_path, "secret.md", text + "\n" + SECRET_MARKERS[0] + "x\n"
+    )
+    assert dash_and_secret_problems(name, with_secret) == [
+        f"{name} holds {SECRET_MARKERS[0]!r}"
+    ]

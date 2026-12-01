@@ -1,0 +1,3 @@
+Protect master and integration with GitHub rules (parked; allowed by the plan, no paid plan needed)
+
+The `master` branch of IronbellyOrg/IronClaude has no protection: nothing stops anyone with write access from merging a change with no second look, or from deleting or rewriting the branch. Checked on 2026-11-22: branch protection returns 404, the rulesets list is empty, and there is no `CODEOWNERS` file. Clay's PR 700 (63 files) was merged by its author 21 minutes after opening, with no owner review, and PR 684 was merged by its author after 2 h 29 min. The plan's review rule (decision D16, requirements FR-75 to FR-78, owner item OA-5) needs a server-side setting that only the repository admin can make.

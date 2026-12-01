@@ -54,8 +54,11 @@
 - Options: <option names separated by commas, or "none">
 - Lookup: <ok | lookup failed: <reason>>
 
-### Possible duplicates
+### Related issue candidates
 
-| Issue | Title | State | URL |
-|---|---|---|---|
-| #<number> | <title> | <state> | <url> |
+- Searches run: <count>
+- Candidates found: <count>, fetched: <count>, shortlisted: <count>
+
+| Issue | Title | State | URL | Id | Found by | Shared terms | Body fetched |
+|---|---|---|---|---|---|---|---|
+| #<number> | <title> | <state> | <url> | <numeric id> | <the search that returned it> | <terms shared with the description> | <yes \| not fetched> |
