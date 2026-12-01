@@ -1,0 +1,16 @@
+## grep 'reads nothing else' docs/designs/issue-watcher.md (expect none)
+0
+## grep cycle_streak / DC-1 / FU-4 / read_tail in docs/designs/issue-watcher.md
+230:| `audit.py` | `AuditLog.append(line)` (one `os.write` on an `O_APPEND` fd), `AuditLog.rotate_if_needed()`
+231:| `cycle.py` | `Config` and `load_config`; `validate_approvers`; `Clock` Protocol and `SystemClock`; `Dead
+733:`status` reads local files only, with plain `open(..., "rb")` (no lock, no write): `dispatch.json`, the `D
+747:| `cycle_streak` | object: `count` (0 to 3), `alert` (bool), `last_bad_reason` (an audit reason, `unknown_
+751:`cycle_streak` is the FU-4 rule: `alert` is true when the newest three counted `cycle` lines of the audit 
+766:`cycle.slo_numbers(lines: Iterable[dict], doc: StoreDoc, now) -> SloNumbers` reduces `audit.jsonl.4` to `a
+877:| FU-4 | Alerting after three bad cycles | built: exit-code sink; transport left to the operator |
+## uv run pytest tests/issue_watch/ -q
+
+============================ 3495 passed in 21.32s =============================
+## make lint
+uv run ruff check .
+All checks passed!

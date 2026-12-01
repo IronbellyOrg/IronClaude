@@ -1,0 +1,20 @@
+## make sync-dev (creates the gitignored .claude/ mirrors; no tracked file changes)
+done
+## tests/audit and tests/cli/test_verify_sync_hooks.py, after sync-dev
+====================== 1105 passed, 2 warnings in 11.08s =======================
+## the 3 remaining failures of the full run (all outside issue_watch)
+test_ruff_flags_synthetic_anthropic_import_under_cli_eval and test_ruff_passes_on_real_adapter_module in tests/cli/eval/test_claude_process_adapter.py run <venv>/bin/python -m ruff; the venv holds a ruff package: 0  (0 means none; ruff works as a command: ruff 0.17.3)
+test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message in tests/skills/test_api_error_recovery_run.py: the real CLI made 0 of the 1 expected scripted requests (assert 0 == 1)
+## tests/issue_watch/ (the tests of this plan)
+============================ 3495 passed in 19.51s =============================
+## make lint
+All checks passed!
+## uv run ruff format --check src/ tests/ : files that would be reformatted
+src/superclaude/examples/release-spec-template.md
+src/superclaude/skills/sc-cleanup-audit-protocol/rules/dynamic-use-checklist.md
+src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+src/superclaude/skills/sc-reflect-protocol/refs/grader-extensions.md
+src/superclaude/skills/sc-validate-tests-protocol/SKILL.md
+src/superclaude/templates/documents/release-spec-template.md
+## git diff --stat of those files against the start of this run (empty means I did not touch them)
+(end)

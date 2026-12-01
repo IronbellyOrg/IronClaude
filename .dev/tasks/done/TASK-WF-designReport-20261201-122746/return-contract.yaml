@@ -1,0 +1,22 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designReport-20261201-114648
+remediation_route: surgical
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 8}
+fix_cycles: 1
+status: success
+slug: TASK-WF-designReport-20261201-122746
+plan_path: ./TASK-WF-designReport-20261201-122746.md
+source_path: ./source.md
+source_origin: .dev/issues/816/worker-spec-design/design-report.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # re-review of the repaired plan: PASS, scope changed lines plus prior blockers (fix cycle 1 of 2)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-816/.dev/issues/816/worker-plan/nested/reflect-1/rereview-1-card.md
+unresolved:
+  - "Review 1 (full, 3 reviewers, REPORT.md in the same nested/reflect-1 folder) found 3 Blocking (repaired), 4 Medium and 8 Note (not repaired by rule); the Medium findings M-1 to M-4 stay open as follow-up candidates."
+  - "Evidence validator dropped 3 of 30 citations in review 1, so that reflect run is partial; reviewer 2 model identity unverified."
+  - "The grounding note of the archived package is at .dev/tasks/archive/TASK-WF-designReport-20261201-114648/artifacts/codegraph-grounding.md; the new package has no copy."
+review_verdict: PASS
+coordinator_note: "2026-12-01 coordinator set finding_counts and review_verdict from rereview-1-card.md (open Blocking 0); fix_cycles 1 stands."

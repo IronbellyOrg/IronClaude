@@ -1,0 +1,44 @@
+## make install: done (ruff ruff 0.15.20)
+## make sync-dev
+   Commands:  36 files
+   Hooks:     19 files
+   Templates: 52 files
+exit=0
+## make verify-sync
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+exit=0
+## grep 'that rule is not built' (expect 0)
+0
+## grep 'reads only the local store' (expect 0)
+0
+## grep complete derivation
+244:complete = not tail.exhausted and tail.read_error is None
+## grep complete= argument
+245:print(cycle.shadow_acceptance(tail.lines, cron, complete=complete))
+## grep 24-hour minimum / blocks switch-on (expect 0)
+0
+## tests/issue_watch/
+tests/issue_watch/test_slo_helper.py ......................              [100%]
+
+============================ 3495 passed in 21.34s =============================
+## make lint
+Running linter...
+uv run ruff check .
+All checks passed!
+exit=0
+## uv run ruff format --check src/ tests/
+1114 files already formatted
+exit=0
+## make test (full run, 29 min)
+FAILED tests/skills/test_api_error_recovery_run.py::test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message
+= 1 failed, 28563 passed, 58 skipped, 2 xfailed, 9 warnings in 1747.34s (0:29:07) =
+make: *** [Makefile:15: test] Error 1
+exit=2
+## the one failure is outside issue_watch; it runs the real claude CLI against a scripted server (see /tmp/t7c-make-test.out)
+## OWNER-ACCEPTED EXCEPTION to T7.AC5 (owner ruling, chat, 2026-12-01 19:36)
+Accepted as a known failure outside this change: tests/skills/test_api_error_recovery_run.py::test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message (the real claude CLI made 0 of the 1 expected scripted requests).
+The owner will update the environment and try again later. Everything else in T7.AC5 is green in this log: make lint, ruff format --check, tests/issue_watch/ (3495 passed), and make test = 1 failed, 28563 passed (the one failure above).

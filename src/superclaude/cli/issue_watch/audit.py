@@ -12,6 +12,7 @@ clock for a decision.
 
 from __future__ import annotations
 
+import contextlib
 import datetime
 import json
 import os
@@ -19,8 +20,9 @@ import re
 import socket
 import sys
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import IO, Any, NamedTuple
 
 # Closed reason table: name -> (kind, exit).
 REASON_TABLE: dict[str, tuple[str, int]] = {
@@ -114,6 +116,12 @@ REASONS = frozenset(REASON_TABLE)
 ROTATE_BYTES = 5 * 1024 * 1024
 _ROTATIONS = 4
 
+# Read budget of ``AuditLog.read_tail`` for ``status``: bytes read in total, across
+# the current file and ``.1``. Unmeasured; tune after the FU-1 live numbers. It must
+# stay below ``ROTATE_BYTES`` (a pin test checks it): the reader's race argument
+# depends on it (design section 5.4).
+STATUS_TAIL_BYTES = 256 * 1024
+
 
 def _fsync_dir(path: Path) -> None:
     fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
@@ -126,6 +134,77 @@ def _fsync_dir(path: Path) -> None:
 def _encode(line: dict) -> bytes:
     text = json.dumps(line, sort_keys=True, ensure_ascii=True)
     return (text + "\n").encode("ascii")
+
+
+@dataclass(frozen=True)
+class AuditTail:
+    """What ``AuditLog.read_tail`` found.
+
+    ``lines`` holds the parsed audit lines of every ``kind``, oldest first.
+    ``skipped`` counts damaged complete lines only, never the partial first line
+    of a budget cut. ``files_read`` names the files (basenames, oldest first)
+    from which at least one byte was read; ``()`` means no audit evidence at all.
+    ``exhausted`` is true when the budget stopped the reader before the start of a
+    file it was allowed to read. ``read_error`` is ``"audit_unreadable"`` after an
+    ``OSError`` other than a missing file, else ``None``.
+    """
+
+    lines: tuple[dict, ...]
+    skipped: int
+    files_read: tuple[str, ...]
+    exhausted: bool
+    read_error: str | None
+
+
+class _Slice(NamedTuple):
+    lines: list[bytes]
+    consumed: int
+    reached_start: bool
+    dropped_first: bool
+
+
+def _tail_raw_lines(handle: IO[bytes], size: int, budget: int) -> _Slice:
+    """Return the complete raw lines of the last ``budget`` bytes of one open file.
+
+    The first byte of a window that does not start the file is a look-behind byte
+    and is charged to the budget: when it is a newline the first line starts at the
+    second byte, otherwise the first line is partial and is dropped (never counted
+    as damage). A final piece without a newline may be an append in flight and is
+    dropped as well. No JSON is parsed here.
+    """
+    n = min(size, budget)
+    start = size - n
+    handle.seek(start)
+    data = handle.read(n)
+    consumed = len(data)
+    dropped_first = False
+    if start > 0:
+        if data[:1] == b"\n":
+            data = data[1:]
+        else:
+            newline = data.find(b"\n")
+            data = b"" if newline < 0 else data[newline + 1 :]
+            dropped_first = True
+    pieces = data.split(b"\n")
+    pieces.pop()  # empty after a final newline, else a torn last line (not counted)
+    return _Slice(pieces, consumed, start == 0, dropped_first)
+
+
+def _parse_tail_lines(raw: list[bytes]) -> tuple[list[dict], int]:
+    """Parse complete raw lines; count each damaged one instead of raising."""
+    lines: list[dict] = []
+    skipped = 0
+    for piece in raw:
+        try:
+            value = json.loads(piece.decode("ascii"))
+        except (UnicodeError, ValueError, RecursionError):
+            skipped += 1
+            continue
+        if not isinstance(value, dict) or not isinstance(value.get("kind"), str):
+            skipped += 1
+            continue
+        lines.append(value)
+    return lines, skipped
 
 
 class AuditLog:
@@ -162,6 +241,74 @@ class AuditLog:
                 pass
         os.replace(base, f"{base}.1")
         _fsync_dir(self.state_dir)
+
+    def read_tail(self, *, budget_bytes: int = STATUS_TAIL_BYTES) -> AuditTail:
+        """Read the newest audit lines within ``budget_bytes`` bytes in total.
+
+        Read-only and lock-free: plain ``open(..., "rb")``, sizes from ``fstat`` on
+        the open handle, never ``O_CREAT``, ``append`` or ``rotate_if_needed``.
+        ``audit.jsonl.1`` is joined only when the current file was read from its
+        start and budget remains, so a gap is never bridged. Files ``.2`` to ``.4``
+        are never opened. ``OSError`` becomes ``read_error``; a damaged line is
+        counted in ``skipped``.
+        """
+        remaining = budget_bytes
+        names: list[str] = []
+        raw_current: list[bytes] = []
+        raw_older: list[bytes] = []
+        read_error: str | None = None
+        exhausted = False
+        with contextlib.ExitStack() as stack:
+            try:
+                current = stack.enter_context(open(self.path, "rb"))
+            except FileNotFoundError:
+                current = None
+            except OSError:
+                return AuditTail((), 0, (), False, "audit_unreadable")
+            reached_start = True  # a missing current file has nothing newer
+            if current is not None:
+                try:
+                    size = os.fstat(current.fileno()).st_size
+                    sl = _tail_raw_lines(current, size, remaining)
+                except OSError:
+                    return AuditTail((), 0, (), False, "audit_unreadable")
+                raw_current = sl.lines
+                remaining -= sl.consumed
+                reached_start = sl.reached_start
+                if sl.consumed > 0:
+                    names.append(self.path.name)
+                if not reached_start or remaining <= 0:
+                    exhausted = True  # conservative when no budget is left for .1
+            if reached_start and remaining > 0:
+                older_path = self.path.with_name(self.path.name + ".1")
+                try:
+                    older = stack.enter_context(open(older_path, "rb"))
+                except FileNotFoundError:
+                    older = None
+                except OSError:
+                    older = None
+                    read_error = "audit_unreadable"
+                if older is not None:
+                    try:
+                        size = os.fstat(older.fileno()).st_size
+                        osl = _tail_raw_lines(older, size, remaining)
+                    except OSError:
+                        read_error = "audit_unreadable"
+                    else:
+                        raw_older = osl.lines
+                        if osl.consumed > 0:
+                            names.insert(0, older_path.name)
+                        if not osl.reached_start:
+                            exhausted = True
+        older_lines, skipped_older = _parse_tail_lines(raw_older)
+        current_lines, skipped_current = _parse_tail_lines(raw_current)
+        return AuditTail(
+            tuple(older_lines + current_lines),
+            skipped_older + skipped_current,
+            tuple(names),
+            exhausted,
+            read_error,
+        )
 
 
 _COMMON = frozenset({"kind", "ts", "host", "login", "cycle_id", "dry_run", "reason"})

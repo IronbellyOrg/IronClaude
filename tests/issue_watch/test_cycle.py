@@ -6099,3 +6099,434 @@ def test_a_dry_run_on_a_store_no_real_cycle_has_seen_shows_the_unknown_source__a
     assert res.would_launch is None
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "implement_source_unknown")]
     assert deps.launcher.calls == []
+
+
+# -- classify_cycle and cycle_streak (issue 816, W8) ---------------------------------
+# The expected values below are literals worked out from design 6.1 and 6.2 and the
+# edge-case matrix E1 to E28 of the requirements; none is computed by the code under
+# test and none is read from ``audit.REASON_TABLE``.
+
+_STREAK_FILES = ("audit.jsonl",)
+_DEFAULT_REASON = {
+    0: "cycle_complete",
+    1: "cycle_crashed",
+    2: "config_invalid",
+    3: "gh_timeout",
+    4: "truncated",
+    5: "rate_limited",
+    6: "state_dir_unwritable",
+    7: "spawn_error",
+    75: "lock_held",
+    99: "gh_timeout",
+}
+
+
+def _cyc(code, reason=None, *, dry_run=False) -> dict:
+    """A minimal ``cycle`` line: only the keys the reducer reads."""
+    return {
+        "kind": "cycle",
+        "exit": code,
+        "reason": _DEFAULT_REASON[code] if reason is None else reason,
+        "dry_run": dry_run,
+    }
+
+
+def _streak(lines, **facts) -> dict:
+    facts.setdefault("files_read", _STREAK_FILES)
+    return cycle.cycle_streak(lines, **facts).as_json()
+
+
+@pytest.mark.parametrize(
+    ("reason", "code", "expected"),
+    [
+        ("config_invalid", 2, "neutral"),
+        ("approvers_invalid", 2, "neutral"),
+        ("platform_unsupported", 2, "neutral"),
+        ("worktree_invalid", 2, "neutral"),
+        ("origin_mismatch", 2, "neutral"),
+        ("orca_not_found", 2, "neutral"),
+        ("account_id_mismatch", 2, "neutral"),
+        ("store_invalid", 6, "bad"),
+        ("store_missing", 6, "bad"),
+        ("lock_missing", 6, "bad"),
+        ("lock_invalid", 6, "bad"),
+        ("state_dir_unwritable", 6, "bad"),
+        ("login_invalid", 3, "bad"),
+        ("gh_auth_failed", 3, "bad"),
+        ("gh_timeout", 3, "bad"),
+        ("gh_non_json", 3, "bad"),
+        ("project_read_failed", 3, "bad"),
+        ("truncated", 4, "bad"),
+        ("discovery_duplicate", 4, "bad"),
+        ("rate_limited", 5, "bad"),
+        ("rate_limit_clamped", 5, "bad"),
+        ("prompt_invalid", 7, "bad"),
+        ("revalidation_transient", 7, "bad"),
+        ("spawn_error", 7, "bad"),
+        ("launch_unknown", 7, "bad"),
+        ("lock_held", 75, "neutral"),
+        ("cycle_crashed", 1, "neutral"),
+        ("cycle_complete", 0, "good"),
+        ("disabled", 0, "neutral"),
+        ("disabled_mid_cycle", 0, "neutral"),
+        ("not_enabled", 0, "neutral"),
+        ("not_a_known_reason", 0, "neutral"),
+    ],
+)
+def test_classify_cycle_covers_every_exit_and_exit_0_reason(reason, code, expected):
+    assert cycle.classify_cycle(_cyc(code, reason)) == expected
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        (_cyc(3, dry_run=True), "neutral"),  # a dry run neither raises nor clears
+        (_cyc(0, dry_run=True), "neutral"),
+        (_cyc(99), "neutral"),  # outside the table: neither good nor bad
+        (_cyc(True), None),  # a bool is not an exit code (E18)
+        (_cyc(3, dry_run="false"), None),  # a string is not a bool (E20)
+        (_cyc(3, dry_run=None), None),
+        (_cyc("3", "gh_timeout"), None),
+        ({"kind": "cycle", "reason": "gh_timeout", "dry_run": False}, None),
+    ],
+)
+def test_classify_cycle_dry_runs_and_malformed_lines(line, expected):
+    assert cycle.classify_cycle(line) == expected
+
+
+def test_alert_exits_and_the_exit_values_of_the_reason_table_are_pinned():
+    assert cycle.ALERT_EXITS == frozenset({3, 4, 5, 6, 7})
+    assert cycle.ALERT_EXITS <= frozenset(range(1, 8))
+    assert cycle.STREAK_THRESHOLD == 3
+    exits = {exit_code for _kind, exit_code in audit.REASON_TABLE.values()}
+    # A new reason with a new exit value fails here until it is classified.
+    assert exits <= {0, 1, 2, 3, 4, 5, 6, 7, 75}
+
+
+def _streak_expect(count, evidence, *, alert=False, reason=None, skipped=0, unknown=0):
+    return {
+        "count": count,
+        "alert": alert,
+        "last_bad_reason": reason,
+        "window_complete": evidence == "complete",
+        "skipped_lines": skipped,
+        "unknown_exits": unknown,
+        "evidence": evidence,
+    }
+
+
+_NOT_ENABLED = _cyc(0, "not_enabled")
+_FUTURE_KIND = {"kind": "note", "reason": "re-approved", "dry_run": False}
+
+
+@pytest.mark.parametrize(
+    ("lines", "facts", "expected"),
+    [
+        pytest.param(
+            [], {"files_read": ()}, _streak_expect(0, "missing"), id="E1-empty"
+        ),
+        pytest.param([_cyc(0)], {}, _streak_expect(0, "complete"), id="E2-one-good"),
+        pytest.param(
+            [_cyc(5)],
+            {},
+            _streak_expect(1, "short", reason="rate_limited"),
+            id="E3-one-bad",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(4), _cyc(0)],
+            {},
+            _streak_expect(0, "complete"),
+            id="E4-cleared",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(4), _cyc(5)],
+            {},
+            _streak_expect(3, "complete", alert=True, reason="rate_limited"),
+            id="E5-alert",
+        ),
+        pytest.param(
+            [_cyc(3), _FUTURE_KIND, _cyc(4), _FUTURE_KIND, _cyc(5)],
+            {},
+            _streak_expect(3, "complete", alert=True, reason="rate_limited"),
+            id="E8-other-kinds-ignored",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(75), _cyc(4), _cyc(75), _cyc(5)],
+            {},
+            _streak_expect(3, "complete", alert=True, reason="rate_limited"),
+            id="E9-75-neutral",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(1), _cyc(4), _cyc(2), _cyc(5)],
+            {},
+            _streak_expect(3, "complete", alert=True, reason="rate_limited"),
+            id="E10-1-and-2-neutral",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(3), _cyc(0)],
+            {},
+            _streak_expect(0, "complete"),
+            id="E11-good",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(3), _cyc(3), _cyc(0), _cyc(4), _cyc(5)],
+            {},
+            _streak_expect(2, "complete", reason="rate_limited"),
+            id="E12-cleared-then-two",
+        ),
+        pytest.param(
+            [_cyc(5), _cyc(4), _cyc(3)],
+            {"files_read": ("audit.jsonl.1", "audit.jsonl")},
+            _streak_expect(3, "complete", alert=True, reason="gh_timeout"),
+            id="E13-across-the-file-boundary",
+        ),
+        pytest.param(
+            [_cyc(4), _cyc(3)],
+            {},
+            _streak_expect(2, "short", reason="gh_timeout"),
+            id="E14-two-bad-and-nothing-older",
+        ),
+        pytest.param(
+            [_cyc(3, dry_run=True)] * 3,
+            {},
+            _streak_expect(0, "short"),
+            id="E16-dry-run-bad-excluded",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(4), _cyc(0, dry_run=True)],
+            {},
+            _streak_expect(2, "short", reason="truncated"),
+            id="E17-dry-run-cannot-clear",
+        ),
+        pytest.param(
+            [_cyc(True)],
+            {},
+            _streak_expect(0, "short", skipped=1),
+            id="E18-bool-exit",
+        ),
+        pytest.param(
+            [_cyc(99)],
+            {},
+            _streak_expect(0, "short", unknown=1),
+            id="E19-unknown-exit",
+        ),
+        pytest.param(
+            [_cyc(3, dry_run="false")],
+            {},
+            _streak_expect(0, "short", skipped=1),
+            id="E20-string-dry-run",
+        ),
+        pytest.param(
+            [_cyc(6)],
+            {},
+            _streak_expect(1, "short", reason="state_dir_unwritable"),
+            id="E26-exit-6-counts",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(4), _cyc(5), _NOT_ENABLED],
+            {},
+            _streak_expect(3, "complete", alert=True, reason="rate_limited"),
+            id="E27-planned-stop-cannot-clear",
+        ),
+        pytest.param(
+            [_cyc(4), _cyc(5), _cyc(3), _cyc(75), _cyc(75)],
+            {"files_read": ("audit.jsonl.1", "audit.jsonl")},
+            _streak_expect(3, "complete", alert=True, reason="gh_timeout"),
+            id="E28-neutral-exits-do-not-decide",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(4), _cyc(5), _cyc(0)],
+            {},
+            _streak_expect(0, "complete"),
+            id="three-bad-then-one-good-clears",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(4)],
+            {"exhausted": True},
+            _streak_expect(2, "limited", reason="truncated"),
+            id="two-bad-with-a-cut-window-is-limited",
+        ),
+        pytest.param(
+            [_cyc(3, "not_in_the_table")],
+            {},
+            _streak_expect(1, "short", reason="unknown_reason"),
+            id="bad-line-with-an-unknown-reason",
+        ),
+        pytest.param(
+            [_cyc(3, ["unhashable"])],
+            {},
+            _streak_expect(1, "short", reason="unknown_reason"),
+            id="bad-line-with-a-non-string-reason",
+        ),
+        pytest.param(
+            [_cyc(0)],
+            {"skipped": 4, "files_read": ()},
+            _streak_expect(0, "complete", skipped=4),
+            id="reader-skips-are-carried",
+        ),
+    ],
+)
+def test_cycle_streak_table(lines, facts, expected):
+    assert _streak(lines, **facts) == expected
+
+
+def test_a_decided_window_wins_over_a_read_error():
+    streak = _streak([_cyc(3), _cyc(4), _cyc(5)], read_error="audit_unreadable")
+    assert streak["evidence"] == "complete"
+    assert streak["alert"] is True
+    assert streak["read_error"] == "audit_unreadable"
+
+
+def test_an_undecided_window_with_a_read_error_is_an_error_and_never_alerts():
+    streak = _streak([_cyc(3), _cyc(4)], read_error="audit_unreadable")
+    assert streak["evidence"] == "error"
+    assert streak["alert"] is False
+
+
+def test_as_json_holds_only_ints_bools_and_closed_tokens():
+    plain = _streak([_cyc(3)])
+    assert "read_error" not in plain
+    for key, value in plain.items():
+        assert isinstance(value, (int, bool, str, type(None))), key
+    assert set(plain) == {
+        "count",
+        "alert",
+        "last_bad_reason",
+        "window_complete",
+        "skipped_lines",
+        "unknown_exits",
+        "evidence",
+    }
+    assert _streak([], files_read=(), read_error="audit_unreadable")["read_error"] == (
+        "audit_unreadable"
+    )
+
+
+# -- the cycle_streak key of status_report ------------------------------------------
+
+_DEFAULT_STREAK = {
+    "count": 0,
+    "alert": False,
+    "last_bad_reason": None,
+    "window_complete": False,
+    "skipped_lines": 0,
+    "unknown_exits": 0,
+    "evidence": "missing",
+}
+
+
+def _status_store(tmp_state):
+    """The store of ``tmp_state`` with a cycle completed at ``FIXED_NOW``."""
+    tmp_state.save(replace(tmp_state.load(), last_completed_cycle_at=FIXED_NOW))
+    return tmp_state
+
+
+def _bad_audit_line(i: int, code: int, reason: str) -> dict:
+    return audit.cycle_line(
+        ts="2026-11-07T12:00:00Z",
+        host="test-host",
+        login="owner-login",
+        cycle_id=f"{i:032x}",
+        dry_run=False,
+        exit_code=code,
+        reason=reason,
+        gh_calls=1,
+        duration_ms=1,
+    )
+
+
+def test_status_report_cycle_streak_default_without_an_audit_log(tmp_state):
+    store = _status_store(tmp_state)
+    report = cycle.status_report(store, None, FIXED_NOW + timedelta(seconds=120))
+    assert report["cycle_streak"] == _DEFAULT_STREAK
+
+
+def test_status_report_cycle_streak_default_for_a_state_dir_with_no_audit_file(
+    tmp_state,
+):
+    store = _status_store(tmp_state)
+    log = audit.AuditLog(tmp_state.state_dir)
+    report = cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
+    assert report["cycle_streak"] == _DEFAULT_STREAK
+    assert "read_error" not in report["cycle_streak"]
+    assert not (tmp_state.state_dir / "audit.jsonl").exists()  # a read creates nothing
+
+
+def test_status_report_cycle_streak_counts_three_bad_lines_and_keeps_healthy(
+    tmp_state,
+):
+    store = _status_store(tmp_state)
+    log = audit.AuditLog(tmp_state.state_dir)
+    for i, (code, reason) in enumerate(
+        [(3, "gh_timeout"), (5, "rate_limited"), (7, "spawn_error")], start=1
+    ):
+        log.append(_bad_audit_line(i, code, reason))
+    report = cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
+    assert report["healthy"] is True  # age 120 s: the age rule is unchanged
+    assert report["cycle_streak"] == {
+        "count": 3,
+        "alert": True,
+        "last_bad_reason": "spawn_error",  # the reason of the newest bad line
+        "window_complete": True,
+        "skipped_lines": 0,
+        "unknown_exits": 0,
+        "evidence": "complete",
+    }
+
+
+def test_status_report_reads_the_store_first_so_a_store_error_wins(
+    tmp_path, monkeypatch
+):
+    def forbidden(self, **kwargs):
+        raise AssertionError("the audit log must not be read when the store fails")
+
+    monkeypatch.setattr(audit.AuditLog, "read_tail", forbidden)
+    log = audit.AuditLog(tmp_path / "state")
+    with pytest.raises(record.StoreError):
+        cycle.status_report(record.FileStore(tmp_path / "state"), log, FIXED_NOW)
+
+
+def test_status_report_contains_an_injected_permission_error_on_the_audit_open(
+    tmp_state, monkeypatch
+):
+    store = _status_store(tmp_state)
+    log = audit.AuditLog(tmp_state.state_dir)
+    log.append(_bad_audit_line(1, 3, "gh_timeout"))
+
+    def denied(*args, **kwargs):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(audit, "open", denied, raising=False)
+    report = cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
+    assert report["cycle_streak"]["evidence"] == "error"
+    assert report["cycle_streak"]["read_error"] == "audit_unreadable"
+    assert report["cycle_streak"]["alert"] is False
+
+
+def test_status_report_contains_an_oserror_raised_by_read_tail_itself(
+    tmp_state, monkeypatch
+):
+    store = _status_store(tmp_state)
+
+    def denied(self, **kwargs):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(audit.AuditLog, "read_tail", denied)
+    log = audit.AuditLog(tmp_state.state_dir)
+    report = cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
+    assert report["cycle_streak"]["evidence"] == "error"
+    assert report["cycle_streak"]["read_error"] == "audit_unreadable"
+    assert report["cycle_streak"]["alert"] is False
+
+
+def test_status_report_does_not_hide_a_programming_error_in_the_audit_read(
+    tmp_state, monkeypatch
+):
+    store = _status_store(tmp_state)
+
+    def broken(self, **kwargs):
+        raise RuntimeError("a bug")
+
+    monkeypatch.setattr(audit.AuditLog, "read_tail", broken)
+    with pytest.raises(RuntimeError):
+        cycle.status_report(store, audit.AuditLog(tmp_state.state_dir), FIXED_NOW)
