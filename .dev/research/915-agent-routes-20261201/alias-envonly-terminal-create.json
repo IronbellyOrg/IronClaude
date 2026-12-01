@@ -1,0 +1,23 @@
+{
+  "id": "3cf311e1-808e-42c5-8c84-b55a8cf58644",
+  "ok": true,
+  "result": {
+    "terminal": {
+      "processId": 107821,
+      "handle": "term_441dad41-10d8-4698-b2f5-8087fcfe2131",
+      "tabId": "74423499-63be-4da5-b407-0be007c58c57",
+      "paneKey": "74423499-63be-4da5-b407-0be007c58c57:41c6eae8-566f-4b39-96e6-6b7525697f56",
+      "ptyId": "e8e07d51-c261-4936-815e-06aeceeb5bf8::/home/coder/workspaces/worktrees/IronClaude/issue-915@@6faa79b0",
+      "worktreeId": "e8e07d51-c261-4936-815e-06aeceeb5bf8::/home/coder/workspaces/worktrees/IronClaude/issue-915",
+      "title": "routes-alias-envonly",
+      "executionHostId": "local",
+      "incarnationId": "39634035-6a48-4048-a103-068d16d20170",
+      "hostPlatform": "linux",
+      "surface": "background",
+      "warning": "Terminal term_441dad41-10d8-4698-b2f5-8087fcfe2131 is running, but Orca could not make it discoverable. Run `orca terminal focus --terminal term_441dad41-10d8-4698-b2f5-8087fcfe2131` to reveal and focus it."
+    }
+  },
+  "_meta": {
+    "runtimeId": "fa9761ab-d1b5-4b72-a30f-03e961375537"
+  }
+}

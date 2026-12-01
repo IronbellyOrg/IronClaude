@@ -77,8 +77,10 @@ and 4 only.
 Windows are configured policy, not measured backend maxima. The inspected predecessor slots use
 850K in Tier 2 and 900K in Tiers 2b/3 (Grok remains 500K). Named launch takes the first matching
 slot in tier order; named failover chooses the best list position, so these paths can use different
-slots. The replacement profiles and picker large-context settings retain 1,000,000. A new named ID
-outside the deployed slots uses that large-context fallback, not proof of backend support.
+slots. The replacement profiles and picker large-context settings retain 1,000,000. A model in no
+tier gets 1,000,000 only if the picker's `one_million_context` list names it; otherwise
+`models.py:model_window` returns the 200,000 default (`not in any tier`), and `ccsession --model`
+prints a warning. Neither is proof of backend support (pinned by `tests/unit/test_ccsession_tiers.py`).
 
 On 2026-11-30 the raw gateway catalog listed exact `glm-5.4` and `qwen4-max`; a tiny direct request
 to each returned HTTP 200 with the matching response `model`. Catalog/detail responses exposed no

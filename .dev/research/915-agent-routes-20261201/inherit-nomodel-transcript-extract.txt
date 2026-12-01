@@ -1,0 +1,9 @@
+# nomodel child
+{"t":"2026-12-01T04:18:38.360Z","type":"api-request","model":null}
+{"t":"2026-12-01T04:18:41.652Z","type":"assistant","model":"muse-ember-1.0"}
+{"t":"2026-12-01T04:18:41.653Z","type":"assistant","model":"muse-ember-1.0"}
+# parent
+{"t":"2026-12-01T04:18:40.506Z","model":"muse-ember-1.0","tool":""}
+{"t":"2026-12-01T04:18:40.509Z","model":"muse-ember-1.0","tool":""}
+{"t":"2026-12-01T04:18:43.603Z","model":"muse-ember-1.0","tool":""}
+{"t":"2026-12-01T04:18:43.605Z","model":"muse-ember-1.0","tool":""}

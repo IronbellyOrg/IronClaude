@@ -1,0 +1,29 @@
+✻ Waiting for 1 background agent to finish
+● Agent "Route test sonnet" finished · 2s
+● routes915-nomodel(Route test haiku) GPT 6.1 Terra
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+● Call 2 (sonnet) finished and returned "OK". Call 3 (haiku) is now running. I'll reply DONE once it finishes.
+  ┌────────┬────────────────────────────────────────────────────────┐
+  │ Status │                         Result                         │
+  ├────────┼────────────────────────────────────────────────────────┤
+  │ DONE   │ Call 2 (sonnet) returned "OK". Started call 3 (haiku). │
+  ├────────┼────────────────────────────────────────────────────────┤
+  │ NEXT   │ When call 3 finishes, reply DONE.                      │
+  └────────┴────────────────────────────────────────────────────────┘
+✻ Waiting for 1 background agent to finish
+● Agent "Route test haiku" finished · 1s
+● DONE
+  ┌────────┬───────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Status │                                              Result                                               │
+  ├────────┼───────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ DONE   │ All three calls to routes915-nomodel ran one at a time (opus, sonnet, haiku). Each returned "OK". │
+  ├────────┼───────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ NEXT   │ None.                                                                                             │
+  └────────┴───────────────────────────────────────────────────────────────────────────────────────────────────┘
+✻ Sautéed for 16s · done 4:20 AM
+● lite  $2.06  last $0.22  14s                                                        Review  Audit  Board  Details [-]
+                                                                                                         123185 tokens
+───────────────────────────────────────────────────────────────────────────────────────────────────── routes-alias-915 ─
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · /tasks to see subagents
