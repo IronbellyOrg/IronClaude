@@ -1,0 +1,14 @@
+## python -m ruff in the project environment (what the failing tests call)
+/home/coder/workspaces/worktrees/IronClaude/issue-916/.venv/bin/python3: No module named ruff
+## ruff via uv run (what make lint uses)
+ruff 0.17.3
+## did this change touch anything under src/superclaude/cli/eval or that test file?
+rc=1 (1 = no)
+## failing summary of the wide run
+554:FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+555:FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+556:= 2 failed, 9854 passed, 33 skipped, 2 xfailed, 7 warnings in 415.50s (0:06:55) =
+## the same two tests with ruff present as a module (uv run --with ruff)
+tests/cli/eval/test_claude_process_adapter.py .............              [100%]
+
+============================== 13 passed in 4.33s ==============================

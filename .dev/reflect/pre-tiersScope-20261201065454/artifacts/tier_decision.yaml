@@ -1,0 +1,10 @@
+selected_tier: 2
+fired_rule_number: 6   # C=0.62 < 0.85; also table-wide pre-filter coverage_degraded: parsed-sparse forbids any T1 stop
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 5
+per_signal_breakdown: {scope_size: 2, task_count: 2, blast_radius: 0, spec_density: 0, ambiguity_signals: 1}
+escalation_reason: "Spec has no labeled ids (inferred 17 > parsed 0); T1 card calibrated 0.62 by a blind opus calibrator"
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null

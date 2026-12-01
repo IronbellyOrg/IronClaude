@@ -26,4 +26,4 @@ The other 29 of the 32 (including every `rf-*` agent, `deep-research`, `deep-res
 
 ## Residual risk
 
-`CLAUDE_CODE_SUBAGENT_MODEL` and its `_FORCE` form override every agent's model at runtime and cannot be inventoried from the repository. `docs/reference/model-aliases.md:72` records that it was not set in the parent session on 2026-11-30. Installed model-setting spawn hooks on a user's machine are also outside this inventory.
+`CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (set together with `CLAUDE_CODE_SUBAGENT_MODEL`) overrides every agent file's `model:` line and any per-call model at runtime, and cannot be inventoried from the repository; `CLAUDE_CODE_SUBAGENT_MODEL` alone ranks below an agent file's `model:` line (`src/superclaude/skills/sc-issue-protocol/refs/tiers.md:35`). `docs/reference/model-aliases.md:72` records that it was not set in the parent session on 2026-11-30. Installed model-setting spawn hooks on a user's machine are also outside this inventory.
