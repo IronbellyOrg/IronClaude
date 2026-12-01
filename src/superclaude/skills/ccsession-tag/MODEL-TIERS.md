@@ -71,8 +71,11 @@ Tier names match the Coder env slots (`T0Model01` is Tier 0, `T1aModel01` is Tie
 number with an optional letter. Prices are USD per million tokens (input / cached input / output).
 Who starts where and which tiers they see come from `CCSESSION_TIER_RULES` in the same Coder env
 file (see the README's "Per-user tiers"): anyone with a Coder role above Member starts on Tier 1b
-(Coder issue 445, release `20261104-1`; Tier 1a before that) with every tier and each model listed in the picker; a Member starts on Tier 2 and sees Tiers 2, 3
-and 4 only.
+(Coder issue 445, release `20261104-1`; Tier 1a before that) with every tier and each model listed in the picker; a Member starts on Tier 2 and sees Tiers 2, 2b, 3
+and 4 only. That limit applies to the person's own choices (the picker, the start tier, `/model` and
+`--tier`). A request made for an agent is served from any tier whatever the person's role, so an agent
+file may name a tier the person cannot pick (issue 932). Claude Code marks every agent request with the
+header `x-claude-code-agent-id`; the picker and the start tier are unchanged.
 
 Windows are configured policy, not measured backend maxima. The inspected predecessor slots use
 850K in Tier 2 and 900K in Tiers 2b/3 (Grok remains 500K). Named launch takes the first matching

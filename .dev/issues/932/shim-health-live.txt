@@ -1,0 +1,12 @@
+{
+  "service": "ccsession-gateway-alias-proxy",
+  "port": 4500,
+  "tier_mode": true,
+  "tiers": [
+    "tier2",
+    "tier2b",
+    "tier3",
+    "tier4"
+  ],
+  "show_all": false
+}

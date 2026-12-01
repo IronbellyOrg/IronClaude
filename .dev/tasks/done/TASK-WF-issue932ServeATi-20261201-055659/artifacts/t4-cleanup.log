@@ -1,0 +1,11 @@
+# cleanup checks (2026-12-01T06:18:30Z)
+ls .claude/agents/zz-932-tier1b-probe.md:
+ls: cannot access '.claude/agents/zz-932-tier1b-probe.md': No such file or directory
+git status --short, lines naming .claude:
+0
+curl port 4500 (shim):
+000
+processes started from this worktree's proxy copy:
+0
+orca terminals titled 932-live-proof:
+0
