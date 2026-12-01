@@ -1,0 +1,17 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261201-085242
+plan_path: ./TASK-WF-issueSummary-20261201-085242.md
+source_path: ./source.md
+source_origin: .dev/issues/446/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # first review of the replaced plan (FAIL, 2 blocking); the repair was re-reviewed on changed lines plus prior blockers: both resolved, 0 blocking
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-446/.dev/reflect/pre-issueSummary-20261201083116/REPORT.md
+unresolved: []
+supersedes: TASK-WF-issueSummary-20261201-082915
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 1, "note": 5}
+fix_cycles: 1

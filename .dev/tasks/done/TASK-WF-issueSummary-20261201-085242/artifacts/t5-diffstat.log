@@ -1,0 +1,4 @@
+ ...SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md |  4 +-
+ src/superclaude/core/WORKER-CONTRACT.md            |  3 +-
+ tests/skills/test_worker_contract.py               | 56 +++++++++++++++++++++-
+ 3 files changed, 59 insertions(+), 4 deletions(-)
