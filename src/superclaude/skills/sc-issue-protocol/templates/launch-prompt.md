@@ -13,7 +13,7 @@ model, assembles the file, so a block cannot be paraphrased away.
 <!-- block:common -->
 You were started by `/sc:issue --claim <N>` in this worktree. Read `.dev/issues/<N>/issue-summary.md` and `.dev/issues/<N>/next-steps.md` first.
 
-Run each step of `next-steps.md`, in order, by invoking its command through the Skill tool in this session. Never read a command file and carry it out by hand, and never run a step inside a subagent.
+Run each step of `next-steps.md`, in order. A step that is a slash command is run by invoking its command through the Skill tool in this session. Never read a command file and carry it out by hand, and never run a step inside a subagent. A step that is a shell command (it starts with `uv run`, such as the criteria `append` step of a design chain) is run with the Bash tool, exactly as written.
 
 `next-steps.md` names the model tier it was written for on its first line. If this session runs on a lower tier, say so in your first message and carry on.
 
