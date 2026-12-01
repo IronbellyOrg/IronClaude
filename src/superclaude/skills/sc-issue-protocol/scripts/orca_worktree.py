@@ -852,6 +852,11 @@ LEVEL_BLOCKS = {
 }
 
 
+def _whole_number(value: object) -> bool:
+    """A whole number of at least 1; a ``bool`` is not one."""
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 1
+
+
 def render_prompt(
     template: str,
     level: str,
@@ -859,8 +864,10 @@ def render_prompt(
     number: int,
     repo: str,
     stage: str | None = None,
+    round_no: int = 1,
+    prior_prs: tuple[int, ...] = (),
 ) -> str:
-    """Keep ``common``, the level block, ``submit``, the stage block and ``result``.
+    """Keep ``common``, the level block, ``round``, ``submit``, the stage block and ``result``.
 
     The stage block is the stage's own (``research`` or ``spec``); ``plan`` is the
     ``plan`` block at level ``worktree`` (stop at the tasklist) and ``planfull`` at
@@ -873,21 +880,51 @@ def render_prompt(
     Markers and every other block are dropped. ``<N>`` becomes the issue number and
     ``<R>`` the origin repository (validated as ``owner/repo`` by the argument
     parser, so it carries no markup).
+
+    From round 2 on, the ``round`` block follows the level block: ``<ROUND>`` becomes
+    ``round_no`` and ``<PRS>`` the ``prior_prs`` in the order given (``#21, #15``);
+    both are replaced only inside that block. A call without these arguments renders
+    exactly as before. ``round_no`` is a whole number of at least 1 with no upper
+    bound; round 1 takes no ``prior_prs`` and round 2 or more takes at least one, each
+    a whole number of at least 1 and none repeated. Anything else raises
+    ``ValueError`` with a fixed detail (``bad round`` or ``bad prior pull requests``)
+    that never repeats the input. A caller passes ``round_no`` of 2 or more only after
+    the person has re-approved the next round (the "Re-approval" rule of the C9 spec);
+    the loop that enforces that rule is not here.
     """
     if stage is not None and stage not in STAGES:
         raise ValueError(f"unknown stage: {stage}")
+    if not _whole_number(round_no):
+        raise ValueError("bad round")
+    if (
+        not isinstance(prior_prs, (tuple, list))
+        or not all(_whole_number(pr) for pr in prior_prs)
+        or len(set(prior_prs)) != len(prior_prs)
+        or (round_no == 1) != (len(prior_prs) == 0)
+    ):
+        raise ValueError("bad prior pull requests")
     parts = BLOCK_MARKER.split(template)  # [preamble, name, body, name, body, ...]
     blocks = dict(zip(parts[1::2], parts[2::2]))
     stage_block = (
         [] if stage is None else [LEVEL_BLOCKS.get(stage, {}).get(level, stage)]
     )
     wanted = (
-        ["common", level] + (["submit"] if submit else []) + stage_block + ["result"]
+        ["common", level]
+        + (["round"] if round_no >= 2 else [])
+        + (["submit"] if submit else [])
+        + stage_block
+        + ["result"]
     )
     missing = [name for name in wanted if name not in blocks]
     if missing:
         raise ValueError(f"template has no block: {', '.join(missing)}")
-    text = "\n\n".join(blocks[name].strip() for name in wanted) + "\n"
+    bodies = {name: blocks[name].strip() for name in wanted}
+    if "round" in bodies:
+        prs = ", ".join(f"#{pr}" for pr in prior_prs)
+        bodies["round"] = (
+            bodies["round"].replace("<ROUND>", str(round_no)).replace("<PRS>", prs)
+        )
+    text = "\n\n".join(bodies[name] for name in wanted) + "\n"
     return text.replace("<N>", str(number)).replace("<R>", repo)
 
 
@@ -908,7 +945,14 @@ def cmd_prompt(args: argparse.Namespace) -> int:
     try:
         template = Path(args.template).read_text(encoding="utf-8")
         text = render_prompt(
-            template, args.level, args.submit, args.number, args.repo, args.stage
+            template,
+            args.level,
+            args.submit,
+            args.number,
+            args.repo,
+            args.stage,
+            args.round,
+            tuple(args.prior_pr or ()),
         )
         atomic_write_text(Path(args.out), text)
     except (OSError, ValueError) as exc:
@@ -2065,6 +2109,8 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--level", required=True, choices=["worktree", "full"])
     pr.add_argument("--submit", action="store_true")
     pr.add_argument("--stage", choices=list(STAGES))
+    pr.add_argument("--round", type=issue_number, default=1)
+    pr.add_argument("--prior-pr", type=issue_number, action="append")
     pr.add_argument("--number", required=True, type=issue_number)
     pr.add_argument("--repo", required=True, type=repo_name)
     pr.add_argument("--source", help="issue folder; keeps the prompt of a live launch")
