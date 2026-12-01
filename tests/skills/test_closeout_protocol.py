@@ -1265,10 +1265,12 @@ def test_settle_script_source_scan() -> None:
 # flag anywhere among its options (short, --quiet or --silent), head with any
 # count (a digit, a variable, --lines=N), or awk whose program holds exit. Under
 # pipefail the writer then dies of SIGPIPE (status 141) and the pipeline reads
-# as failed. Quoted text in the printf arguments may hold a pipe character.
+# as failed. Quoted text in the printf arguments may hold a pipe character, and
+# an option after the `--` terminator is a pattern, not a flag.
 EARLY_EXIT_PIPE = re.compile(
     r"""printf\b(?:[^|'"]|'[^']*'|"[^"]*")*\|\s*(?:"""
-    r"grep\b[^|;&]*?\s(?:-[A-Za-z]*q[A-Za-z]*|--quiet|--silent)(?=[\s;)&|]|$)"
+    r"grep\b(?:(?!\s--(?:\s|$))[^|;&])*?\s(?:-[A-Za-z]*q[A-Za-z]*|--quiet|--silent)"
+    r"(?=[\s;)&|]|$)"
     r"|head\s+(?:-[nc]\s*\S+|-[0-9]+|--(?:lines|bytes)(?:=|\s+)\S+)"
     r"|awk\b[^|]*\bexit\b)"
 )
@@ -1304,6 +1306,8 @@ def test_settle_script_has_no_early_exit_pipe_from_printf() -> None:
         """if ! grep -Fxq -- "$x" <<<"$t"; then""",
         """n=$(printf '%s\\n' "$t" | grep --count -- "$x")""",
         """n=$(printf '%s\\n' "$t" | grep -v -- "$x")""",
+        """n=$(printf '%s\\n' "$t" | grep -F -- -q)""",
+        """n=$(printf '%s\\n' "$t" | grep -Fx -- -q "$f")""",
         """# printf '%s\\n' "$t" | grep -Fxq -- "$x" """,
     ):
         assert not early_exit_pipes(fine), fine
