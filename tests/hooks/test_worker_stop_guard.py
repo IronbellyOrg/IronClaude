@@ -128,9 +128,25 @@ def test_agent_id_writes_nothing(tmp_path):
     assert not (_state(tmp_path) / "decisions.jsonl").exists()
 
 
+@pytest.mark.parametrize("agent_id", [0, {}, [], False, None, ""])
+def test_non_string_or_empty_agent_id_is_logged(tmp_path, agent_id):
+    _run(tmp_path, {**PAYLOAD, "agent_id": agent_id})
+    assert len(_rows(tmp_path)) == 1
+
+
 def test_file_off_beats_env_enforce_and_writes_nothing(tmp_path):
     _run(tmp_path, var="enforce", mode_file="off")
     assert not (_state(tmp_path) / "decisions.jsonl").exists()
+
+
+def test_overlong_mode_line_starting_with_off_is_not_off(tmp_path):
+    _run(tmp_path, var="enforce", mode_file="off" + " " * 70 + "junk")
+    (row,) = _rows(tmp_path)
+    assert (row["mode"], row["mode_source"]) == ("enforce", "env")
+    (tmp_path / "second").mkdir()
+    _run(tmp_path / "second", mode_file="off" + " " * 70 + "junk")
+    (row2,) = _rows(tmp_path / "second")
+    assert (row2["mode"], row2["reason_code"]) == ("log", "mode_invalid")
 
 
 # --- mode resolution ---------------------------------------------------------

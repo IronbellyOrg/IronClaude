@@ -46,7 +46,9 @@ wsg_read_mode_file() {
         WSG_FILE_STATE=unreadable
     elif [ -e "$WSG_MODE_FILE" ]; then
         if [ -f "$WSG_MODE_FILE" ] && [ -r "$WSG_MODE_FILE" ]; then
-            IFS= read -r -n 64 line <"$WSG_MODE_FILE" || true
+            IFS= read -r -n 65 line <"$WSG_MODE_FILE" || true
+            # A first line longer than 64 characters is not a mode: never read a prefix of it.
+            [ "${#line}" -le 64 ] || line='?'
             line=${line%"${line##*[![:space:]]}"}
             WSG_FILE_VALUE=$line
             WSG_FILE_STATE=ok
@@ -107,7 +109,7 @@ if [ "$WSG_HAVE_JQ" = 1 ]; then
         WSG_PAYLOAD_OK=1
         WSG_FIELDS=$(printf '%s' "$WSG_INPUT" | jq -r '[
             (.stop_hook_active | if type == "boolean" then tostring else "bad" end),
-            ((.agent_id // "") | if . == "" then "no" else "yes" end)
+            (.agent_id | if type == "string" and . != "" then "yes" else "no" end)
         ] | join(" ")')
         WSG_STOP_ACTIVE=${WSG_FIELDS%% *}
         WSG_AGENT=${WSG_FIELDS##* }
