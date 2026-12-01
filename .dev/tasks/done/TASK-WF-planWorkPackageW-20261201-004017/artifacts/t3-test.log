@@ -1,0 +1,12 @@
+
+tests/skills/test_worker_contract.py ..                                  [100%]
+
+====================== 2 passed, 808 deselected in 0.32s =======================
+---
+.......................................................                  [100%]
+
+============================= 810 passed in 1.43s ==============================
+---
+All checks passed!
+task1 reverted rejected
+task2 reverted rejected

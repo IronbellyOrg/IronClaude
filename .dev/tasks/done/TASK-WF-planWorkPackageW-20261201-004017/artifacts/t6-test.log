@@ -1,0 +1,27 @@
+tests/skills/test_worker_contract.py ..                                  [100%]
+
+====================== 2 passed, 814 deselected in 0.19s =======================
+---
+.................                                                        [100%]
+
+======================== 946 passed, 2 xfailed in 2.68s ========================
+---
+All checks passed!
+---
+L1 only -> L1, then L2 rejected: S13 response must start with L1 only
+orchestration send added rejected: S13 response must not name 'orca orchestration'
+WC-7 phrase removed rejected: WC-7: missing phrase 'Run at the top level, never inside a subagent'
+--- changed files
+src/superclaude/core/WORKER-CONTRACT.md
+tests/skills/test_worker_contract.py
+--- hunks in contract
+@@ -133,0 +134 @@ These are the v1 liveness rules. Every time and cap below is a starting value, n
+@@ -307 +308 @@ For N input Tasks feeding one merge Task (for example N `/sc:troubleshoot` worke
+--- protected lines vs HEAD
+unchanged: ^- \*\*WC-7\. Run at the top level
+unchanged: ^- \*\*Messages carry no
+launch-level-guard.sh unchanged
+ M src/superclaude/core/WORKER-CONTRACT.md
+ M tests/skills/test_worker_contract.py
+?? .dev/issues/950/
+?? .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-004017/
