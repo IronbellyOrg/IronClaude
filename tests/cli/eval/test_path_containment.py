@@ -197,12 +197,13 @@ class TestScratchRootAllowlist:
     — or one whose symlink target escapes the allowlist — fails."""
 
     def test_raises_when_scratch_root_outside_default_allowlist(
-        self, scratch_root: Path
+        self, scratch_root: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """A default :class:`EvalConfig` does not allow random tmp paths;
         passing it explicitly proves the canonical allowlist refuses
         ``tmp_path``-derived scratch roots."""
 
+        monkeypatch.chdir(scratch_root.parent)
         home = _materialize_home(scratch_root)
         with pytest.raises(HomeContainmentViolation) as exc_info:
             containment_guard(

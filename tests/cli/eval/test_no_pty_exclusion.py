@@ -286,6 +286,8 @@ def test_run_one_runs_tagged_spec_when_no_pty_flag_absent() -> None:
 
 def test_eval_run_no_pty_skips_real_suite_end_to_end(
     allowlisted_output_dir: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """End-to-end ``eval run --no-pty`` on real.yaml reports SKIPPED only.
 
@@ -324,6 +326,8 @@ def test_eval_run_no_pty_skips_real_suite_end_to_end(
             "the run helpers."
         )
 
+    # Keep the production defaults, resolving their relative entry in scratch.
+    monkeypatch.chdir(tmp_path)
     output_dir = allowlisted_output_dir / "run"
     output_dir.mkdir(parents=True, exist_ok=True)
 

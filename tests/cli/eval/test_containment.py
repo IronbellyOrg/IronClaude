@@ -89,6 +89,12 @@ _DEV_EVAL_RUNS_ROOT = Path(".dev/eval-runs")
 """Canonical M1 repo-relative scratch root the default config ships."""
 
 
+@pytest.fixture(autouse=True)
+def isolated_default_cwd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Resolve the unchanged relative default in a test-owned working tree."""
+    monkeypatch.chdir(tmp_path)
+
+
 @pytest.fixture
 def tmp_eval_runs_subdir() -> Path:
     """Per-test sub-directory under ``/tmp/eval-runs`` for TEST-002 slice 1.
