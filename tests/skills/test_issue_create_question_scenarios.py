@@ -535,7 +535,7 @@ def test_additions_only_still_ask_zero_questions():
 
 
 def test_two_overlaps_and_a_duplicate_still_ask_once_and_comment_on_one_issue():
-    second = replace(OVER, issue=703, score=10)
+    second = replace(OVER, issue=703)
     out = decide([DUP, OVER, second], True, answer="comment on #723 instead")
     assert out.questions == 1
     assert out.named == ["#723 Duplicate (closed)", "#702 Overlap", "#703 Overlap"]

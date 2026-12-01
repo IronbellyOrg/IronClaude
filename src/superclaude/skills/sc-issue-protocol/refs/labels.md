@@ -57,7 +57,7 @@ not set: dependency <blocked-by | blocks> #<M>: <write failed (<error>) | not ap
 related: #<M> (<Duplicate | Overlap | Related | Blocked by | Blocks>)
 dependency recorded: #<A> blocked by #<B>
 now blocks claiming #<M>
-unjudged: #<M>
+related check: <I> issues read, <F> flagged, <F> judged
 check did not run: <reason>
 ```
 

@@ -15,17 +15,17 @@ Workers are the agent files `~/.claude/agents/issue-worker-t3.md`, `~/.claude/ag
 | T1 | `claude-gw-tier1b` | `issue-worker-t1` | accuracy check and summary on complex claims; flag choice at standard and deep depth when a flag is missing; the independent flag variant for the deep adversarial check; deep body. Next-step chains for medium and complex work (B14) |
 | T2 | `claude-gw-tier2` | `issue-estimator` | the estimate job of claim Wave 4, step 4b. No fallback: a spawn failure is recorded as `estimate job: <failure cause>`, is never `E-TIER-UNAVAILABLE` and never stops the claim |
 
-## Judging agents without Bash (create Wave 1b)
+## Screening and judging agents without Bash (create Waves 1a and 1b)
 
-The related-issue judgement reads issue text written by other people, so it never runs on a worker that holds the Bash tool. It runs on three Bash-free agents (`tools: Read, Grep, Glob`: no Bash and no Write, because a Write tool cannot be limited to one path) that keep the depth-to-model mapping of the workers:
+The related-issue screen and judgement read issue text written by other people, so they never run on a worker that holds the Bash tool. They run on three Bash-free agents (`tools: Read, Grep, Glob`: no Bash and no Write, because a Write tool cannot be limited to one path) that keep the depth-to-model mapping of the workers. Every issue is screened and every flagged issue is judged at every depth; the depth sets only the model:
 
-| Depth | Picker ID pinned in agent frontmatter | Agent | Judging budget |
-|---|---|---|---|
-| quick | `claude-gw-tier2b` (with `effort: low`) | `issue-judge-t3` | 5 |
-| standard | `claude-gw-tier2` | `issue-judge-t2` | 10 |
-| deep | `claude-gw-tier1b` | `issue-judge-t1` | 15 |
+| Depth | Picker ID pinned in agent frontmatter | Agent |
+|---|---|---|
+| quick | `claude-gw-tier2b` (with `effort: low`) | `issue-judge-t3` |
+| standard | `claude-gw-tier2` | `issue-judge-t2` |
+| deep | `claude-gw-tier1b` | `issue-judge-t1` |
 
-The judges follow the same spawn rule (`subagent_type` only, never the `model` parameter) and the same T1 -> T2 fallback (`issue-judge-t1` retries once as `issue-judge-t2`, below). A judge writes no file: its reply is the text of `related-issues.md`, which the orchestrator saves and validates (`refs/create.md`, Wave 1b).
+The same agent runs both jobs: "related-issue screen" (one spawn per index part, Wave 1a) and "related-issue judgement" (one spawn per judge group, Wave 1b). They follow the same spawn rule (`subagent_type` only, never the `model` parameter) and the same T1 -> T2 fallback (`issue-judge-t1` retries once as `issue-judge-t2`, below). They write no file: each reply is text that the orchestrator saves and checks with a script (`refs/create.md`, Waves 1a and 1b).
 
 Picker IDs are written without the `[1m]` context suffix (default D19). The worker name `issue-worker-t3` is a label, not the ccsession tier: since the 2026-11-12 owner decision (issue 488) it is pinned to ccsession Tier 2b (GPT-6.1 Terra first), the model order it had before Tier 3 was cut to GLM-5.3 and Qwen3.8 Max.
 
@@ -52,9 +52,9 @@ Users in the Coder role Member see only tiers 2 to 4, so the ccsession proxy ans
 Handled by issue-worker-t2 (tier 2): tier1b is not available to this user.
 ```
 
-The T2 judge writes the same line with its own name (`Handled by issue-judge-t2 (tier 2): tier1b is not available to this user.`) in `related-issues.md`.
+The T2 judge writes the same line with its own name (`Handled by issue-judge-t2 (tier 2): tier1b is not available to this user.`) as the first line of its screen or judgement reply; `merge_related_issues.py` carries it to the top of `related-issues.md`.
 
-In claim mode the line is also shown in the posted accuracy-check comment (optional line of `templates/accuracy-check-comment.md`) and in `issue-summary.md`; in create mode it goes in `related-issues.md` (the judgement), `flags.md` or `draft-notes.md`, whichever file the job writes. The fallback runs once per job and only for T1. There is no fallback for T3 or T2.
+In claim mode the line is also shown in the posted accuracy-check comment (optional line of `templates/accuracy-check-comment.md`) and in `issue-summary.md`; in create mode it goes in `related-issues.md` (the screen and the judgement), `flags.md` or `draft-notes.md`, whichever file the job writes. The fallback runs once per job and only for T1. There is no fallback for T3 or T2.
 
 ## `E-TIER-UNAVAILABLE` (default D4)
 

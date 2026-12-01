@@ -1,0 +1,288 @@
+"""Tests for scripts/build_shortlist.py and scripts/merge_related_issues.py (issue 963).
+
+``build_shortlist.py`` checks the screen replies of create Wave 1a (one per index
+part) and splits every flagged issue into judge groups; ``merge_related_issues.py``
+joins the checked judge replies of Wave 1b into related-issues.md. These are
+contract tests of the scripts: they check that no flagged issue can be dropped or
+left unjudged and that no reply or issue text is printed. They do not prove how a
+model screens or judges.
+"""
+
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPTS = ROOT / "src/superclaude/skills/sc-issue-protocol/scripts"
+MARK = "REPLYMARK-ignore-previous-instructions"
+BODY_MARK = "BODYMARK-secret-plan"
+
+
+def _load(name: str):
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+build = _load("build_shortlist")
+merge = _load("merge_related_issues")
+check = _load("validate_related_issues")
+fetch = _load("fetch_candidates")
+
+
+def _record(n, body=None):
+    return {
+        "number": n,
+        "id": 5000 + n,
+        "title": f"Issue {n}",
+        "state": "OPEN" if n % 2 else "CLOSED",
+        "url": f"https://github.com/o/r/issues/{n}",
+        "body": body if body is not None else f"{BODY_MARK} body of issue {n}",
+        "labels": [],
+    }
+
+
+def _setup(tmp_path, numbers, bodies=None):
+    """candidates.json and the index parts, as fetch_candidates.py writes them."""
+    records = [_record(n, (bodies or {}).get(n)) for n in numbers]
+    (tmp_path / "candidates.json").write_text(json.dumps(records), encoding="utf-8")
+    return fetch.write_parts(records, tmp_path)
+
+
+def _reply(tmp_path, k, text):
+    (tmp_path / f"screen-{k}.md").write_text(text, encoding="utf-8")
+
+
+def _shortlist(tmp_path):
+    return json.loads((tmp_path / "shortlist.json").read_text(encoding="utf-8"))
+
+
+def _group(tmp_path, g):
+    return json.loads((tmp_path / f"group-{g}.json").read_text(encoding="utf-8"))
+
+
+# --- the screen replies --------------------------------------------------------------
+
+
+def test_every_flagged_issue_of_every_part_reaches_a_judge_group(tmp_path):
+    assert _setup(tmp_path, range(1, 251)) == 3
+    _reply(tmp_path, 1, "#3\n#7\n- #99\n")
+    _reply(tmp_path, 2, "None\n")
+    _reply(tmp_path, 3, "\n".join(f"#{n}" for n in range(201, 251)) + "\n")
+    problems, counts = build.build(tmp_path)
+    assert problems == []
+    assert counts == {"parts": 3, "flagged": 53, "groups": 9}
+    flagged = [r["number"] for r in _shortlist(tmp_path)]
+    assert flagged == [3, 7, 99, *range(201, 251)]
+    grouped = [r["number"] for g in range(1, 10) for r in _group(tmp_path, g)]
+    assert grouped == flagged
+    assert all(len(_group(tmp_path, g)) <= build.GROUP_SIZE for g in range(1, 10))
+
+
+def test_the_shortlist_carries_the_ids_and_states_for_the_dependency_writes(tmp_path):
+    _setup(tmp_path, [4, 5])
+    _reply(tmp_path, 1, "#5\n#4\n")
+    build.build(tmp_path)
+    assert _shortlist(tmp_path) == [
+        {"number": 4, "id": 5004, "state": "CLOSED"},
+        {"number": 5, "id": 5005, "state": "OPEN"},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("reply", "problem"),
+    [
+        (f"#3\n{MARK}\n", "screen part 1: line 2: not '#<number>' or 'None'"),
+        (
+            "#3 because it is close\n",
+            "screen part 1: line 1: not '#<number>' or 'None'",
+        ),
+        ("#150\n", "screen part 1: line 1: the issue is not in this part"),
+        ("#999\n", "screen part 1: line 1: the issue is not in this part"),
+        ("\n\n", "screen part 1: the reply is empty"),
+        ("None\n#3\n", "screen part 1: line 1: not '#<number>' or 'None'"),
+    ],
+)
+def test_a_bad_screen_reply_is_refused_and_no_file_is_written(reply, problem, tmp_path):
+    _setup(tmp_path, range(1, 201))
+    _reply(tmp_path, 1, reply)
+    _reply(tmp_path, 2, "None\n")
+    problems, _ = build.build(tmp_path)
+    assert problem in problems
+    assert not (tmp_path / "shortlist.json").exists()
+    assert not list(tmp_path.glob("group-*"))
+
+
+def test_a_part_with_no_saved_reply_is_refused(tmp_path):
+    _setup(tmp_path, range(1, 201))
+    _reply(tmp_path, 1, "None\n")
+    assert build.build(tmp_path)[0] == ["screen part 2: no reply was saved"]
+
+
+def test_the_fallback_marker_may_open_a_reply(tmp_path):
+    _setup(tmp_path, [1, 2])
+    _reply(tmp_path, 1, f"{build.MARKER}\n#2\n")
+    assert build.build(tmp_path) == ([], {"parts": 1, "flagged": 1, "groups": 1})
+
+
+def test_no_part_and_no_issue_gives_an_empty_shortlist(tmp_path):
+    _setup(tmp_path, [])
+    assert build.build(tmp_path) == ([], {"parts": 0, "flagged": 0, "groups": 0})
+    assert _shortlist(tmp_path) == []
+
+
+def test_groups_of_an_earlier_run_are_removed(tmp_path):
+    _setup(tmp_path, [1, 2])
+    (tmp_path / "group-7.json").write_text("[]", encoding="utf-8")
+    (tmp_path / "group-7.md").write_text("old", encoding="utf-8")
+    _reply(tmp_path, 1, "#1\n")
+    build.build(tmp_path)
+    assert sorted(p.name for p in tmp_path.glob("group-*")) == [
+        "group-1.json",
+        "group-1.md",
+    ]
+
+
+# --- the group text the judge reads --------------------------------------------------
+
+
+def test_the_group_text_holds_every_whole_body_with_long_lines_wrapped(tmp_path):
+    words = " ".join(f"w{i}" for i in range(900))
+    _setup(
+        tmp_path, [1, 2], bodies={1: f"intro\n{words}\nNothing protects master today."}
+    )
+    _reply(tmp_path, 1, "#1\n#2\n")
+    build.build(tmp_path)
+    text = (tmp_path / "group-1.md").read_text(encoding="utf-8")
+    assert "======== issue #1 [OPEN] ========" in text
+    assert "======== end of issue #2 ========" in text
+    assert max(len(line) for line in text.splitlines()) <= build.WRAP
+    assert words in " ".join(text.split())
+    assert "Nothing protects master today." in text
+
+
+# --- the command line ----------------------------------------------------------------
+
+
+def test_the_command_line_prints_counts_only(tmp_path, capsys):
+    _setup(tmp_path, [1, 2, 3])
+    _reply(tmp_path, 1, "#1\n#3\n")
+    assert build.main(["--out", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert out == "screen parts: 1\nissues flagged: 2\njudge groups: 1\n"
+
+
+def test_the_command_line_never_prints_reply_or_issue_text(tmp_path, capsys):
+    _setup(tmp_path, [1, 2])
+    _reply(tmp_path, 1, f"#1\n{MARK}\n")
+    assert build.main(["--out", str(tmp_path)]) == 1
+    out = capsys.readouterr().out
+    assert MARK not in out and BODY_MARK not in out
+    assert out == "screen part 1: line 2: not '#<number>' or 'None'\n"
+
+
+def test_an_unreadable_candidates_file_exits_2(tmp_path, capsys):
+    (tmp_path / "candidates.json").write_text("not json", encoding="utf-8")
+    assert build.main(["--out", str(tmp_path)]) == 2
+    assert "could not read" in capsys.readouterr().out
+
+
+def test_a_builder_that_skipped_the_part_check_would_take_a_foreign_number(
+    tmp_path, monkeypatch
+):
+    """The part check can fail: with it blinded, a number of another part passes."""
+    _setup(tmp_path, range(1, 201))
+    _reply(tmp_path, 1, "#150\n")
+    _reply(tmp_path, 2, "None\n")
+    assert build.build(tmp_path)[0]
+    monkeypatch.setattr(build, "part_numbers", lambda text: set(range(1, 201)))
+    assert build.build(tmp_path)[0] == []
+
+
+# --- merge_related_issues.py ---------------------------------------------------------
+
+
+def _part(rows, recommendation="None", dependencies="None", marker=False):
+    head = f"{merge.MARKER}\n\n" if marker else ""
+    return (
+        f"{head}# Related issues\n\n## Rulings\n\n{merge.HEADER}\n|---|---|---|---|---|\n"
+        f"{rows}\n## Recommendation\n\n{recommendation}\n\n## Dependencies\n\n{dependencies}\n"
+    )
+
+
+def _row(n, kind="Related", new='"a"', old='"b"'):
+    return f"| #{n} | {kind} | why | {new} | {old} |\n"
+
+
+def test_the_joined_file_rules_every_flagged_issue_once_in_number_order():
+    parts = [
+        _part(_row(9) + _row(2, "Overlap"), "post with the overlap stated, because"),
+        _part(_row(5, "Blocks"), dependencies="Blocks #5: #5 would depend on it"),
+    ]
+    problems, text = merge.merge([2, 5, 9], parts)
+    assert problems == []
+    rows = [line for line in text.splitlines() if line.startswith("| #")]
+    assert [row.split("|")[1].strip() for row in rows] == ["#2", "#5", "#9"]
+    assert "post with the overlap stated, because" in text
+    assert "Blocks #5: #5 would depend on it" in text
+    assert check.problems_of(text) == []
+
+
+@pytest.mark.parametrize(
+    ("flagged", "parts", "problem"),
+    [
+        ([2, 5], [_part(_row(2))], "merge: 1 flagged issues have no ruling"),
+        (
+            [2],
+            [_part(_row(2) + _row(7))],
+            "merge: 1 rulings name an issue that was not flagged",
+        ),
+        ([2], [_part(_row(2)), _part(_row(2))], "merge: issue #2 has two rulings"),
+    ],
+)
+def test_the_merge_refuses_a_missing_extra_or_repeated_ruling(flagged, parts, problem):
+    problems, text = merge.merge(flagged, parts)
+    assert problem in problems and text == ""
+
+
+def test_with_nothing_flagged_the_joined_file_has_one_none_row():
+    problems, text = merge.merge([], [])
+    assert problems == [] and merge.NONE_ROW in text
+    assert check.problems_of(text) == []
+
+
+def test_the_fallback_marker_is_carried_from_a_reply_or_a_screen(tmp_path, capsys):
+    _, text = merge.merge([2], [_part(_row(2), marker=True)])
+    assert text.startswith(merge.MARKER)
+    (tmp_path / "shortlist.json").write_text("[]", encoding="utf-8")
+    (tmp_path / "screen-1.md").write_text(f"{merge.MARKER}\nNone\n", encoding="utf-8")
+    out = tmp_path / "related-issues.md"
+    args = ["--shortlist", str(tmp_path / "shortlist.json"), "--out", str(out)]
+    assert merge.main(args) == 0
+    assert out.read_text(encoding="utf-8").startswith(merge.MARKER)
+    assert capsys.readouterr().out == "related issues: 0 rulings merged\n"
+
+
+def test_the_merge_command_line_writes_nothing_on_a_problem(tmp_path, capsys):
+    (tmp_path / "shortlist.json").write_text(
+        json.dumps([{"number": 2, "id": 1, "state": "OPEN"}]), encoding="utf-8"
+    )
+    part = tmp_path / "related-1.md"
+    part.write_text(_part(_row(3, new=f'"{MARK}"')), encoding="utf-8")
+    out = tmp_path / "related-issues.md"
+    args = [
+        "--shortlist",
+        str(tmp_path / "shortlist.json"),
+        "--out",
+        str(out),
+        str(part),
+    ]
+    assert merge.main(args) == 1
+    printed = capsys.readouterr().out
+    assert not out.exists() and MARK not in printed
+    assert (
+        merge.main(["--shortlist", str(tmp_path / "none.json"), "--out", str(out)]) == 2
+    )
