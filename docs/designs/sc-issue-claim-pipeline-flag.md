@@ -468,3 +468,19 @@ Augment and Codex reviewed PR 425; eight findings were verified against the code
 - **M-4.** Do Task 3 before Tasks 7 and 9.
 - **M-6 [Tasks 1, 2].** `run()` marks a timeout apart from a nonzero exit; a create that times out is followed by the second list; add a create-timeout case.
 - **Minor.** Add the Orca dependency (P1) to the plan's Constraints reading; run `uv run ruff format --check` on the script and its test in every task that edits them; add `tests/docs` to Task 9's test run; the new `HOW-WE-WORK.md` row is ASCII only; create each level of `$HOME/.claude/state/launch-level/pending` with mode `0700` (extend LA-2); name `launched_at` as the `already_launched` time field; do not use a `-k` filter that matches the module name.
+
+## 19. Amendment: coordinator-owned handoff (issue 949, 2026-12-01)
+
+**Amended 2026-12-01 (issue 949):** rule B17 (the claim launches the agent through `orca agent launch --surface terminal`) no longer holds for `--pipeline worktree` and `full`. After Wave 7 the claim writes one durable handoff record with `superclaude issue-pipeline handoff-create` and ends; the project's primary coordinator reads it, runs `adopt-create`, `pending` and `enforce`, and starts the only work agent with `worker-start`, so every governed claim has a Task and a Dispatch id. `--pipeline none` is unchanged. Level `full --submit` is built but refused by the coordinator until the owner approves contract amendment A5. The `launch` subcommand of `orca_worktree.py` stays as a retired manual path. No existing rule above is reworded.
+
+Deviations of the plan from the handoff design:
+
+- The start intent is created by `handoff-mark --to start-reserved` itself, after every check passed, never by the coordinator (the design's step H7 names no verb for it).
+- A `failed` or `blocked` handoff can move from `handed-off` to `settled` by a person's decision; the design's state table has no such row. Such a record never starts.
+
+Facts that stay unverified (nothing assumes them):
+
+1. Whether the launch-level guard accepts a coordinator-started agent at stage `implement` and at level `full-submit`.
+2. Where a claim session obtains its own terminal handle (until known, the claim closure is recorded as `blocked` with reason `claim-handle-unknown`).
+3. Whether a claim can read the watcher's `dispatch.json`.
+4. Which worktree holds the claim session that step H4 counts (the design puts the claim in the Coordinator worktree, while step H4 counts agents in the issue worktree).
