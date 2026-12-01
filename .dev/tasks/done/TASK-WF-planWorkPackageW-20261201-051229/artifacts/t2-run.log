@@ -1,0 +1,50 @@
+== 1 valid payload, markers, enforce
+rc=0
+1
+{"version":1,"time":"2026-12-01T05:23:33Z","session_id":"sess-1","payload_session_id":"sess-1","task_id":null,"dispatch_id":null,"mode":"enforce","mode_source":"env","mode_file_mtime":null,"signals":{"identity":"unknown","settled":"unknown","fenced":"unknown","pending_ask":"unknown","interrupt":"unknown"},"decision":"allow","reason_code":"ok","blocks":null,"elapsed_ms":6,"orca_exit":null,"ask_message_id":null,"env_session_id":"csess-9","hook_event_name":"Stop","payload_keys":["hook_event_name","last_assistant_message","session_id","stop_hook_active","transcript_path"],"orca_on_path":"no","env_orca":["ORCA_AGENT_HOOK_TOKEN","ORCA_TERMINAL_HANDLE"],"env_claude_code":["CLAUDE_CODE_FOO","CLAUDE_CODE_SESSION_ID"]}
+markers in log: 0
+modes dir/log: 700 700
+600 600
+== 2 field set check
+ask_message_id,blocks,decision,dispatch_id,elapsed_ms,env_claude_code,env_orca,env_session_id,hook_event_name,mode,mode_file_mtime,mode_source,orca_exit,orca_on_path,payload_keys,payload_session_id,reason_code,session_id,signals,task_id,time,version
+true
+row checks ok
+== 3 two more stops, then malformed and missing field
+rc=0
+rc=0
+rc=0
+["ok",["hook_event_name","last_assistant_message","session_id","stop_hook_active","transcript_path"],"sess-1"]
+["ok",["hook_event_name","last_assistant_message","session_id","stop_hook_active","transcript_path"],"sess-1"]
+["payload_malformed",[],null]
+["payload_malformed",["session_id"],"x"]
+== 4 rotation
+rc=0
+new log lines: 1 ; prior size: 1048576 ; files: decisions.jsonl decisions.jsonl.1 
+== 5 symlinks
+rc=0
+victim dir: []
+rc=0
+victim file: [keep]
+== 6 no jq
+rc=0
+{"version":1,"time":"2026-12-01T05:23:33Z","mode":"log","mode_source":"default","decision":"allow","reason_code":"jq_missing","orca_on_path":"no"}
+rc=0 (no handle, no jq) tree: []
+== 7 state is a regular file
+rc=0
+== 8 mode file untouched, mode_invalid
+rc=0
+mode file unchanged
+["mode_invalid","log","file",1796102613]
+== 9 script text
+182:    WSG_ROW=$(printf '{"version":1,"time":"%s","mode":"%s","mode_source":"%s","decision":"allow","reason_code":"jq_missing","orca_on_path":"%s"}' \
+220:            orca_exit: null,
+225:            orca_on_path: $orca,
+226:            env_orca: $eo,
+0
+0
+bash -n ok
+== 10 trailing newline in id, key and event name
+rc=0
+[null,null,["hook_event_name","ok","session_id","stop_hook_active"]]
+rc=0
+["abc","Stop",["hook_event_name","ok","session_id","stop_hook_active"]]

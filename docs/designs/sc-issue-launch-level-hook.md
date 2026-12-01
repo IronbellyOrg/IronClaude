@@ -651,3 +651,5 @@ The owner's subsequent authorization covers the missing launcher/harness identit
 - LIM-1 (Monitor commands read `ordinary`; seen live, not closed), LIM-2 (a `setsid` child reads `ordinary`; seen live, not closed) and LIM-3 (a killed supervisor gives `unknown`; covered only by `test_real_git_killed_supervisor_is_unknown_not_proven_human`). They stay documented limits (§19.3), not built coverage.
 
 Pending launch records are not pruned: a person removes old state files (owner decision O-15).
+
+> **Amended 2026-12-01 (issue 949):** where this record says the claim launches or starts the agent for `worktree` or `full`, the claim now writes a handoff record and the project's primary coordinator starts the one work agent with `worker-start`; see the amendment in `docs/designs/sc-issue-claim-pipeline-flag.md` section 19. Level `none` is unchanged.

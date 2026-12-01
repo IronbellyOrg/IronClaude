@@ -1,0 +1,54 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-planWorkPackageW-20261201-045225
++slug: TASK-WF-planWorkPackageW-20261201-051229
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-01"
+@@ -20,7 +20,7 @@
+ - Out of scope, named by the owner: W0 (fixtures), W2 (identity, K4 and K5), W3 (delivery, K6 and exceptions E5 to E7), W4 (state store, cap, block causes, emitter, K8, K9, K11, and the `cap_reached` row writer), W8 (the sweep read), W10 (direct send), the StopFailure retry hook, and the allow row E9 of owner answer 5. Also out of scope: `plugins/superclaude/hooks/`, `src/superclaude/core/WORKER-CONTRACT.md` and `src/superclaude/hooks/scripts/launch-level-guard.sh`, which stay byte for byte unchanged.
+ - Log-only means: the script writes nothing to stdout, exits 0 on every path, makes no Orca call and sends no Orca message (it may only test whether `orca` is on `PATH` with `command -v`, never run it), and never blocks, even when the resolved mode is `enforce`. The mode is resolved and logged only. A mode file holding `off` beats an environment value `enforce` (owner answer 6; `merged-requirements.md:394`). Only the owner flips to `enforce` (answer 1).
+ - The only writes the script makes are under `~/.claude/state/worker-stop/`: `decisions.jsonl` and one rotated prior file. It never writes the mode file and never touches `~/.claude/state/launch-level/`. A Stop with no `ORCA_TERMINAL_HANDLE`, with `stop_hook_active` true, with an `agent_id`, or with mode `off` writes nothing, and the state folder is not created.
+-- The log holds names only: payload field names and the names of `ORCA_*` and `CLAUDE_CODE_*` environment variables, never their values, and no transcript text, token or report content (requirements line 243).
++- The log holds names only: payload field names and the names of `ORCA_*` and `CLAUDE_CODE_*` environment variables, never their values, with one exception (B3): the validated value of `CLAUDE_CODE_SESSION_ID` in `env_session_id`; and no transcript text, token or report content (requirements line 243).
+ - Differences from the design report, stated so the owner can reject them. First, the coordinator's brief says the hook "logs would-block decisions"; W1 has no identity or delivery resolver (K4 to K8 belong to W2, W3 and W4), so it cannot decide a would-block: every W1 row has decision `allow` and the five signals `unknown`, and the `would-block` value of the `decision` field first appears with W4. Second, there is no dispatch ID in W1, so the per-event-key rule of design section 5 is not built: one row is written per handled Stop. Third, the closed reason codes of design section 4.2 have no code for a missing `jq`; W1 adds `jq_missing`. Fourth, the design names no file for the rotated prior log; W1 uses `decisions.jsonl.1`. Fifth, the handle test runs before the mode test and the mode test before the payload test (the design lists the payload tests first); the observable result is the same, and the common non-worker Stop spends no process start.
+ - Open points for the owner, not decided here: whether the new hook belongs in the checked-in subset mirror `plugins/superclaude/hooks/` (the design's file list does not name it; which check, if any, requires it is UNVERIFIED); and whether a per-eval HOME can inherit `ORCA_TERMINAL_HANDLE`: `deploy_hooks_to` installs the hook into every eval HOME and `src/superclaude/cli/eval` has no `ORCA_` reference, so an eval started from an Orca terminal would log into its own eval HOME (design report line 210 says eval HOMEs are unaffected; UNVERIFIED).
+ - Run Python through `uv run`. Do not run the verify-sync tests under xdist (`tests/cli/test_verify_sync_hooks.py:1-30`). The executor does not stage `.dev/tasks`; the coordinator does.
+@@ -38,7 +38,7 @@
+ Acceptance criteria:
+ - The file exists at that path with git mode 100755, first line `#!/bin/bash`, the `worker-stop-guard-version: 1` line in the first 10 lines, and `bash -n` on it succeeds.
+ - The script text contains neither `launch-level` nor `orca orchestration`, and never runs `orca` (the only `orca` token it may hold is in a `command -v` test added by Task 2).
+-- Run with a temporary `HOME`, `jq` present and empty `ORCA_TERMINAL_HANDLE`: exit 0, empty stdout, and `$HOME/.claude/state` does not exist afterwards. The same for `ORCA_TERMINAL_HANDLE=term_x` with `stop_hook_active` true, with `agent_id` set, and with a mode file holding `off` while `SUPERCLAUDE_WORKER_STOP_GUARD=enforce`.
++- Run with a temporary `HOME`, `jq` present and empty `ORCA_TERMINAL_HANDLE`: exit 0, empty stdout, and `$HOME/.claude/state` does not exist afterwards. The same for `ORCA_TERMINAL_HANDLE=term_x` with `stop_hook_active` true and with `agent_id` set. With a mode file holding `off` while `SUPERCLAUDE_WORKER_STOP_GUARD=enforce` (B2): exit 0, empty stdout, no `decisions.jsonl` exists afterwards, nothing new was created under `$HOME/.claude/state`, and the mode file is unchanged.
+ - An unreadable mode file, a file holding `OFF` or `bogus`, and an invalid variable value all resolve to `log`, never to `off` and never to `enforce`.
+ - `src/superclaude/hooks/scripts/launch-level-guard.sh` is unchanged.
+ 
+@@ -56,7 +56,7 @@
+ 
+ Acceptance criteria:
+ - With a handle, mode `log` and a valid payload (`session_id`, `transcript_path`, `stop_hook_active` false, `hook_event_name` `Stop`), one run appends exactly one line that parses as JSON with every field named above; `decision` is `allow`, all five signals are `unknown`, `payload_keys` equals the payload's field names, and stdout is empty with exit 0.
+-- No payload value other than `session_id` and `hook_event_name` and no environment variable value appears anywhere in the log: a test run with `transcript_path` set to a marker string and `ORCA_AGENT_HOOK_TOKEN` set to a marker string finds neither marker in the log.
++- No payload value other than `session_id` and `hook_event_name`, and no environment variable value other than the validated `CLAUDE_CODE_SESSION_ID` value in `env_session_id` (B3), appears anywhere in the log: a test run with `transcript_path` set to a marker string and `ORCA_AGENT_HOOK_TOKEN` set to a marker string finds neither marker in the log.
+ - Mode `enforce` (variable) with a would-be worker stop still prints nothing and exits 0.
+ - A log of 1048576 bytes or more is moved to `decisions.jsonl.1` and the new `decisions.jsonl` holds one row; a symbolic-linked log file or folder causes no write and exit 0.
+ - The script text holds no call of `orca` other than `command -v orca`, and the text `launch-level` is still absent.
+@@ -69,13 +69,13 @@
+ 
+ Three edits. In `src/superclaude/hooks/hooks.json` add a top-level event `Stop` after `SubagentStop` (which ends at line 190) holding one registration with no matcher: type `command`, command `~/.claude/hooks/worker-stop-guard.sh`, timeout 5, with no `async` and no `onFailure` key. In `src/superclaude/cli/install_hooks.py` append `"worker-stop-guard.sh"` to `_FRESHNESS_SCRIPTS` after `"run-ledger-record.sh"` (line 98, the list ends at line 99), with a comment that it is the issue 950 `Stop` hook, log-only, silent and exit 0. `_merge_settings` (line 303) and `_copy_scripts` (line 256) need no change: the merge loops over every event key of the source file (line 386) and treats a registration as framework-owned by its command string only (lines 128 to 134).
+ 
+-In `tests/cli/test_install_hooks.py`, function `test_launch_identity_real_install_preserves_policies_and_is_idempotent` (line 961): the assertion at line 999, `settings["hooks"]["Stop"] == [user_stop]`, fails once `Stop` is registered. Replace it with three assertions: the first entry of `settings["hooks"]["Stop"]` equals `user_stop`; exactly one registration of that list has the command `~/.claude/hooks/worker-stop-guard.sh`; the list has length 2. The loop already runs twice for `force` false and true and compares the second settings with the first, so idempotence stays pinned.
++In `tests/cli/test_install_hooks.py`, function `test_launch_identity_real_install_preserves_policies_and_is_idempotent` (line 961): the assertion at line 999, `settings["hooks"]["Stop"] == [user_stop]`, fails once `Stop` is registered. Replace it with three assertions: the first entry of `settings["hooks"]["Stop"]` equals `user_stop`; exactly one registration of that list has the command `~/.claude/hooks/worker-stop-guard.sh`; the list has length 2. The loop already runs twice for `force` false and true and compares the second settings with the first, so idempotence stays pinned. (B1) The fixture `fake_source_hooks` (lines 89 to 108) writes 18 stub scripts and has none for the new script, so `_copy_scripts` would report "source missing" and `install_hooks` would return False for the 16 tests that take it: add `"worker-stop-guard.sh"` to its list of stub names right after `"run-ledger-record.sh"`. This fixture edit and the line 999 assertion are the only edits to existing test code in the file.
+ 
+ Acceptance criteria:
+ - `hooks.json` parses; its `Stop` list holds exactly the one registration above; every other event key of the parsed file equals the same key at `HEAD`.
+ - `_FRESHNESS_SCRIPTS` contains `worker-stop-guard.sh` once, and the file `src/superclaude/hooks/scripts/worker-stop-guard.sh` exists, so `_copy_scripts` reports no missing source.
+ - `uv run pytest tests/cli/test_install_hooks.py` passes with the rewritten assertion for both `force` values.
+-- The tests that touch `Stop` or iterate real source events keep passing without edit: `test_case_3_unrelated_events_preserved` (line 188; asserts only index 0 of the user entry against the fake source), `test_launch_level_guard_real_install_registers_both_events_and_is_idempotent` (line 1145; asserts `hooks["Stop"][0] == user_stop` at line 1184 and `reg in hooks[event]` for every real event at line 1189), and `tests/cli/eval/test_hook_adapter.py`, whose SHA256 test at line 129 compares the deployed `hooks.json` with the source file.
++- The tests that touch `Stop`, iterate real source events or use `fake_source_hooks` keep passing with their bodies unedited (B1: the fixture list gains the one name): `test_case_3_unrelated_events_preserved` (line 188; asserts only index 0 of the user entry against the fake source), `test_launch_level_guard_real_install_registers_both_events_and_is_idempotent` (line 1145; asserts `hooks["Stop"][0] == user_stop` at line 1184 and `reg in hooks[event]` for every real event at line 1189), and `tests/cli/eval/test_hook_adapter.py`, whose SHA256 test at line 129 compares the deployed `hooks.json` with the source file.
+ - `uv run ruff check src/superclaude/cli/install_hooks.py tests/cli/test_install_hooks.py` reports nothing.
+ 
+ ## Phase 3: Pin the behaviour of the script

@@ -226,14 +226,15 @@ def test_st3_will_not_names_what_the_command_never_runs_itself():
         assert token in will_not
     assert "Pass an Orca link flag" in will_not
     assert "Merge anything" in will_not
-    assert "the launched agent may" in will_not
+    assert "the coordinator-started agent may" in will_not
 
 
 def test_claim_outputs_and_examples_cover_the_new_flags():
     text = _text()
     claim_row = next(ln for ln in text.splitlines() if ln.startswith("| claim |"))
     assert "launch-prompt.md" in claim_row and "worktree.json" in claim_row
-    assert "launch-result.json" in claim_row
+    assert "launch-result.json" in claim_row and "handoff/<id>.json" in claim_row
+    assert "retired manual `launch` path" in claim_row
     for example in (
         "/sc:issue --claim 302 --pipeline none",
         "/sc:issue --claim 302 --pipeline full",

@@ -571,9 +571,10 @@ def test_st9_prompt_is_written_before_wave_7_and_wave_8_skips_none():
         claim.index("## Wave 5") < claim.index("## Wave 7") < claim.index("## Wave 8")
     )
     assert "Runs only when `--pipeline` is not `none`" in wave8
-    assert "`created` or `reused`" in wave8
-    assert "never attempted for a `failed` worktree" in wave8
-    assert 'orca_worktree.py" launch --number <N> --source <D> --level <L>' in wave8
+    assert "`--outcome failed --reason" in wave8
+    assert "superclaude issue-pipeline handoff-create <D> --issue <N>" in wave8
+    assert "the claim runs no `launch`" in wave8 and "no `pending`" in wave8
+    assert 'orca_worktree.py" launch' not in wave8
     assert "never a STOP" in wave8 or "never a STOP" in claim.split("## Wave 8", 1)[1]
 
 
@@ -588,8 +589,9 @@ def test_st9_final_output_lists_the_launch_results_and_every_launch_code():
     claim = _text(REFS / "claim.md")
     final = claim.split("## Final output", 1)[1]
     for text in (
-        "`launched`",
-        "`already_launched`",
+        "`written`",
+        "`already`",
+        "`blocked`",
         "`--pipeline none`",
         "never merges",
     ):
@@ -611,16 +613,17 @@ def test_st9_launch_result_file_is_documented_for_launched_and_failed():
         assert any("`launched`" in ln and "`failed`" in ln for ln in lines), path
 
 
-def test_st9_final_output_prints_the_hand_command_the_remedy_line_promises():
+def test_st9_final_output_prints_the_handoff_warnings():
     claim = _text(REFS / "claim.md")
-    assert "the hand command is printed" in claim.split("## Wave 8", 1)[1]
+    assert "the claim launches no agent" in claim.split("## Final output", 1)[1]
     warnings_item = next(
         ln
         for ln in claim.split("## Final output", 1)[1].splitlines()
         if "Every warning" in ln
     )
-    assert "`hand_command`" in warnings_item and "`W-LAUNCH-FAILED`" in warnings_item
-    assert "not governed by the enforcement hook" in warnings_item
+    assert "each warning stored in the handoff" in warnings_item
+    assert "`W-FIRST-TAB-LEFT`" in warnings_item
+    assert "retired manual path" in warnings_item
 
 
 def test_pipeline_none_creates_no_worktree_and_wave_7_skips_it():
@@ -660,6 +663,8 @@ def test_pipeline_none_return_contract_has_null_worktree_fields():
     command = _text(COMMANDS / "issue.md")
     assert "Every value creates the worktree" not in command
     assert "`none` creates no worktree and launches no agent" in command
+    assert "`worktree` and `full` create the worktree and write a handoff" in command
+    assert "the coordinator starts the agent in it" in command
 
 
 def _yaml_keys(block: str) -> list[str]:
@@ -691,9 +696,9 @@ def test_st10_claim_return_contract_has_the_ten_fields_and_keeps_the_old_ones():
         "worktree_branch",
         "worktree_match_key",
         "worktree_warning",
-        "launch_status",
-        "launch_warning",
-        "enforcement_hook",
+        "handoff_status",
+        "handoff_state",
+        "handoff_warning",
     ]
     assert _yaml_keys(blocks[2]) == [
         "issue_type",
@@ -726,7 +731,10 @@ def test_skill_will_and_will_not_match_the_command_file():
     assert "Merge anything." in will_not and "Pass an Orca link flag" in will_not
     assert "Run any next-step command" not in skill
     assert "Stop a claim after writing `next-steps.md`" not in skill
-    assert "launch one agent" in skill.split("## Will Not", 1)[0].split("## Will", 1)[1]
+    will = skill.split("## Will Not", 1)[0].split("## Will", 1)[1]
+    assert "write one handoff for the coordinator" in will
+    assert "the coordinator, not the claim, starts the work agent" in will
+    assert "launch one agent" not in skill
 
 
 # --- templates ------------------------------------------------------------------
@@ -892,14 +900,15 @@ def test_default_level_is_full_and_only_worktree_waits_for_a_person():
     claim = _text(REFS / "claim.md")
     wave5 = _wave(claim, 5)
     assert "(explicit)" in wave5 and "(default: " in wave5 and "16 hours" in wave5
-    assert "`<L>` is the same level as in Wave 5." in _wave(claim, 8)
+    assert "`<L>` is the same level as in Wave 5" in _wave(claim, 8)
     next_steps = _text(TEMPLATES / "next-steps.md")
     assert "at level `full`" in next_steps and "default level `full`" not in next_steps
-    launched = next(ln for ln in claim.splitlines() if "- `launched`:" in ln)
-    before, rest = launched.split("For `worktree`:", 1)
+    written = next(ln for ln in claim.splitlines() if "- `written`:" in ln)
+    before, rest = written.split("For `worktree`:", 1)
     worktree, full = rest.split("For `full`:", 1)
-    assert "run the printed implement command" in worktree
-    assert "run the printed implement command" not in before + full
+    assert "waits for a person" in worktree
+    assert "waits for a person" not in before + full
+    assert "stops after implementation" in full
 
 
 def test_default_level_rule_is_bug_full_complex_feature_worktree():
@@ -928,9 +937,9 @@ def test_default_level_rule_is_bug_full_complex_feature_worktree():
     assert "Hold one line and print nothing yet" in rule
     assert "Print one line" not in rule
     lines = claim.splitlines()
-    launched = next(ln for ln in lines if "- `launched`:" in ln)
-    assert "Print the `Level:` line of Wave 5 with this result." in launched
-    already = next(ln for ln in lines if "- `already_launched`:" in ln)
+    written = next(ln for ln in lines if "- `written`:" in ln)
+    assert "Print the `Level:` line of Wave 5 with this result." in written
+    already = next(ln for ln in lines if "- `already`:" in ln)
     assert "`Level: <stored level> (stored)`" in already
     assert "the stored level wins" in already
     failed = next(ln for ln in lines if ln.lstrip().startswith("- Failed worktree"))
@@ -1373,13 +1382,13 @@ def test_locator_blocks_when_the_summary_is_past_the_first_five_lines(tmp_path):
     assert locate_tasklist(tmp_path, 9) == ("blocked", None)
 
 
-def test_already_launched_writes_continue_md_into_the_worktree_not_the_claim_checkout(
+def test_an_open_handoff_writes_continue_md_into_the_worktree_not_the_claim_checkout(
     tmp_path,
 ):
     wave8 = _wave(_text(REFS / "claim.md"), 8)
     for needle in (
-        "reports `already_launched` and the stage is `implement`",
-        "launch nothing",
+        "a handoff for the issue is already open and the stage is `implement`",
+        "create no new handoff",
         "`continue.md`",
         "`continue: implement`",
         "`<wt>/.dev/issues/<N>/continue.md`",
@@ -1404,7 +1413,7 @@ def test_already_launched_writes_continue_md_into_the_worktree_not_the_claim_che
 
 def test_the_skill_documents_the_implement_already_launched_file():
     skill = _text(SKILL)
-    assert "`launch_status: already_launched` with `--stage implement`" in skill
+    assert "`handoff_status: already` or `blocked` with `--stage implement`" in skill
     assert "`<worktree>/.dev/issues/<N>/continue.md`" in skill
 
 

@@ -96,6 +96,8 @@ _FRESHNESS_SCRIPTS = [
     "launch-level-pre-push.sh",
     # PostToolUse(Bash) Run-ledger appender; not registered in hooks.json, Coder#545 registers it
     "run-ledger-record.sh",
+    # Stop hook of issue 950: log-only, silent, always exit 0.
+    "worker-stop-guard.sh",
 ]
 _LEGACY_SCRIPTS = ["session-init.sh"]
 

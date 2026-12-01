@@ -366,6 +366,36 @@ def test_a_brief_built_with_a_pending_nonce_binds_the_worker_and_one_without_doe
     assert not (_store(other / "home") / "sessions" / SID).exists()
 
 
+@pytest.mark.parametrize("level", ["full", "full-submit"])
+def test_a_governed_implement_brief_binds_the_worker_at_the_pending_level(
+    tmp_path, level
+):
+    import json
+    import os
+    import subprocess
+    import sys
+
+    from superclaude.cli.issue_pipeline import brief
+    from tests.skills.test_issue_orca_worktree import SCRIPT
+
+    home = tmp_path / "home"
+    home.mkdir()
+    env = dict(os.environ, HOME=str(home))
+    out = subprocess.run(
+        [sys.executable, str(SCRIPT), "pending", "--level", level],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=True,
+    ).stdout
+    nonce = json.loads(out)["nonce"]
+    governed = brief.build(9, "implement", None, nonce, level)
+    assert _allowed(_run(_prompt(governed), tmp_path))
+    bound = (_store(home) / "sessions" / SID).read_text()
+    assert bound == level
+    _assert_bound(tmp_path, SID, level)
+
+
 # --- plan Task 13: `issue-pipeline complete` is the coordinator's alone ----------
 
 COMPLETE_PY = "src/superclaude/cli/issue_pipeline/complete.py"
@@ -470,3 +500,34 @@ def test_stage_status_stays_unclassified_for_a_bound_worker(tmp_path):
             tmp_path,
         )
     )
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "superclaude issue-pipeline handoff-create .dev/issues/12/handoff",
+        "uv run superclaude issue-pipeline handoff-create .dev/issues/12/handoff",
+        "superclaude issue-pipeline handoff-mark .dev/issues/12/handoff --state settled",
+        "cd /tmp && superclaude issue-pipeline handoff-mark x",
+    ],
+)
+def test_a_bound_worker_cannot_run_the_handoff_write_verbs(tmp_path, command):
+    _bind_worker(tmp_path)
+    _assert_decision(
+        _run(_bash(command), tmp_path), tmp_path, "LL-TAMPER", "W", text=True
+    )
+
+
+def test_a_bound_worker_may_still_run_handoff_show(tmp_path):
+    _bind_worker(tmp_path)
+    assert _allowed(
+        _run(
+            _bash("superclaude issue-pipeline handoff-show .dev/issues/12/handoff"),
+            tmp_path,
+        )
+    )
+
+
+def test_an_unbound_session_may_run_handoff_create(tmp_path):
+    command = "superclaude issue-pipeline handoff-create .dev/issues/12/handoff"
+    assert _allowed(_run(_bash(command), tmp_path))
