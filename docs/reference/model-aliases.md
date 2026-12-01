@@ -126,7 +126,7 @@ Historical [issue #384](https://github.com/IronbellyOrg/IronClaude/issues/384) a
 
 ## Routes for agent calls
 
-The Agent tool's `model` parameter takes only `sonnet`, `opus`, `haiku` or `fable`, yet an agent call can reach any gateway model. There are four routes. Each was run on 2026-12-01 in a fresh session started in an Orca terminal (no headless `claude -p`, no direct HTTP). Launch commands, the proxy log windows and transcript extracts are in `.dev/research/915-agent-routes-20261201/` (`README.md` lists every file). The gateway's own record is the proxy log `~/.cache/ccsession/proxy.log`: `REQUEST alias=<picker id> -> real=<native id>`, `RESPONSE backend served model=<native id>` and, for a tier member, `TIER ... -> <native id>; answered status=200`.
+The Agent tool's `model` parameter takes only `sonnet`, `opus`, `haiku` or `fable`, yet an agent call can reach any gateway model. There are four routes. The first three were run on 2026-12-01 in a fresh session started in an Orca terminal (no headless `claude -p`, no direct HTTP); the agent-file route was run on 2026-11-30 (pull request 960), and its evidence is in "What was observed on 2026-11-30". Launch commands, the proxy log windows and transcript extracts are in `.dev/research/915-agent-routes-20261201/` (`README.md` lists every file). The gateway's own record is the proxy log `~/.cache/ccsession/proxy.log`: `REQUEST alias=<picker id> -> real=<native id>`, `RESPONSE backend served model=<native id>` and, for a tier member, `TIER ... -> <native id>; answered status=200`.
 
 | Route | How a session sets it | What answered the agent call | Gateway record |
 |---|---|---|---|
@@ -155,7 +155,7 @@ One session, three calls in a row, each to the same scratch agent with only `mod
 
 The parent stayed on `claude-sonnet-5-5`. This changes only that session. It does not change the repository's alias-only rule for skill, command and per-call values, and the `--settings` value replaces the tier requests for the whole session, so the three aliases then carry no tier failover chain unless the chosen model is itself in a tier.
 
-**Limits of this evidence.** The proxy log has no request id and is shared with other sessions, so each call was matched by the child's own transcript times (its request start and answer), not by proximity alone. The child's transcript model field is the front end's record of the reply and is not backend proof; the log lines are. Each route was run once. Another log reader or another gateway state may differ. An earlier, supervising-session observation on 2026-12-01 at 04:14:30Z (`model: haiku` served by `gpt-6.1-sol`, `TIER tier2: T2Model01 -> gpt-6.1-sol` at 04:14:31) agrees with the default row.
+**Limits of this evidence.** The proxy log has no request id and is shared with other sessions, so each call was matched by the child's own transcript times (its request start and answer), not by proximity alone. The child's transcript model field is the front end's record of the reply and is not backend proof; the log lines are. Each of the three routes run on 2026-12-01 was run once. Another log reader or another gateway state may differ. An earlier, supervising-session observation on 2026-12-01 at 04:14:30Z (`model: haiku` served by `gpt-6.1-sol`, `TIER tier2: T2Model01 -> gpt-6.1-sol` at 04:14:31) agrees with the default row.
 
 ### Context window of a tier or named request
 
