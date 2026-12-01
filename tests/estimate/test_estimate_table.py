@@ -131,7 +131,12 @@ def test_no_class_is_marked_thin(built):
     assert not re.search(r"thin", built.read_text(encoding="utf-8"))
 
 
-FORBIDDEN = [r"#\d", "record_key", "Coder", "IronFlow", r"\.dev/estimation/local"]
+FORBIDDEN = [
+    r"#\d",
+    "record_key",
+    r"IronbellyOrg(?:/|__)(?!IronClaude(?![A-Za-z0-9_.-]))",  # any other repository
+    r"\.dev/estimation/local",
+]
 
 
 @needs_snapshot

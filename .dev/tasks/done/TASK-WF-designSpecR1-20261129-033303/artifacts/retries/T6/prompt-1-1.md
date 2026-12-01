@@ -520,7 +520,7 @@ index 000000000..d5ee5cafa
 +      "claimed_acquired_not_listed": 0,
 +      "excluded": 85,
 +      "included": 7,
-+      "repository": "IronbellyOrg/Coder",
++      "repository": "<non-public repository>",
 +      "visibility": "non_public"
 +    },
 +    {
@@ -534,16 +534,16 @@ index 000000000..d5ee5cafa
 +      "claimed_acquired_not_listed": 0,
 +      "excluded": 1,
 +      "included": 0,
-+      "repository": "IronbellyOrg/IronFlow",
++      "repository": "<non-public repository>",
 +      "visibility": "non_public"
 +    }
 +  ],
 +  "schema_version": "1",
 +  "snapshot_id": null,
 +  "source_hashes": {
-+    "raw/IronbellyOrg/Coder": "d77e64566e5b53e729e75e93f60d0a34054abf1fb56b8f6bc569c84d58935208",
++    "raw/<non-public repository>": "d77e64566e5b53e729e75e93f60d0a34054abf1fb56b8f6bc569c84d58935208",
 +    "raw/IronbellyOrg/IronClaude": "966c00563dff35efe5b03c57b96338dd13195c3b3b6a6b188dff783d58d65ab1",
-+    "raw/IronbellyOrg/IronFlow": "70c20868ac5dc4a1f224ff11234979a4708ab716db84c5d0d158afe0d2ae7f6b",
++    "raw/<non-public repository>": "70c20868ac5dc4a1f224ff11234979a4708ab716db84c5d0d158afe0d2ae7f6b",
 +    "survey-local.json": "1ae0fc77fb5330db96a391bc43ac61a9154c64662850d712c141f753fff80130",
 +    "survey.json": "7edd4a3bb6ecd3b2bcb42a06541b20224d7331653c7939790b65a0259bd70a1c"
 +  },

@@ -5,7 +5,11 @@ import pytest
 
 from superclaude.cli.estimate import adapters, transcripts
 
-REPOS = ["IronbellyOrg/IronClaude", "IronbellyOrg/Coder", "IronbellyOrg/IronFlow"]
+REPOS = [
+    "IronbellyOrg/IronClaude",
+    "IronbellyOrg/PrivateOne",
+    "IronbellyOrg/PrivateTwo",
+]
 MARKER = "SECRET-MESSAGE-SENTENCE-XYZ"
 WT = "/home/coder/workspaces/worktrees"
 
@@ -95,8 +99,8 @@ def test_a_session_started_in_a_subfolder_of_the_worktree_is_attributed(tmp_path
 
 
 def test_a_worded_worktree_folder_is_attributed_to_its_issue(tmp_path):
-    write(tmp_path, "-p", "a.jsonl", two_events(f"{WT}/Coder/issue-834-clean"))
-    assert keys(tmp_path)[0] == ["ironbellyorg/coder#834"]
+    write(tmp_path, "-p", "a.jsonl", two_events(f"{WT}/PrivateOne/issue-834-clean"))
+    assert keys(tmp_path)[0] == ["ironbellyorg/privateone#834"]
 
 
 def test_issue_72_is_not_issue_721(tmp_path):
@@ -114,8 +118,11 @@ def test_issue_72_is_not_issue_721(tmp_path):
 
 def test_two_repositories_that_share_an_issue_number_are_kept_apart(tmp_path):
     write(tmp_path, "-p", "a.jsonl", two_events(f"{WT}/IronClaude/issue-5"))
-    write(tmp_path, "-q", "b.jsonl", two_events(f"{WT}/Coder/issue-5"))
-    assert keys(tmp_path)[0] == ["ironbellyorg/coder#5", "ironbellyorg/ironclaude#5"]
+    write(tmp_path, "-q", "b.jsonl", two_events(f"{WT}/PrivateOne/issue-5"))
+    assert keys(tmp_path)[0] == [
+        "ironbellyorg/ironclaude#5",
+        "ironbellyorg/privateone#5",
+    ]
 
 
 def test_an_ambiguous_repository_name_is_not_attributed_and_is_recorded(tmp_path):
@@ -290,12 +297,14 @@ def test_the_first_run_prints_the_coverage_figures_and_writes_them_under_local(
         ],
         sub=None,
     )
-    write(projects, "-p", "b.jsonl", two_events(f"{WT}/Coder/issue-5", session="s2"))
+    write(
+        projects, "-p", "b.jsonl", two_events(f"{WT}/PrivateOne/issue-5", session="s2")
+    )
     write(
         projects,
         "-p",
         "agent-1.jsonl",
-        two_events(f"{WT}/Coder/issue-5", session="s2"),
+        two_events(f"{WT}/PrivateOne/issue-5", session="s2"),
         sub="s2",
     )
     root = tmp_path / "estimation"
@@ -311,7 +320,7 @@ def test_the_first_run_prints_the_coverage_figures_and_writes_them_under_local(
     assert (stored["transcript_files"], stored["subagent_files"]) == (2, 1)
     assert stored["issues_with_attributed_sessions"] == 2
     assert stored["attributed_sessions_per_repository"] == {
-        "ironbellyorg/coder": 1,
+        "ironbellyorg/privateone": 1,
         "ironbellyorg/ironclaude": 1,
     }
     data = (root / "local" / "pending" / "transcript-intervals.jsonl").read_bytes()

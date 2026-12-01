@@ -39,7 +39,7 @@ Verdict: FAIL. M-1 is an open Blocking finding.
 
 counts: blocking=1 label_high=0 medium=1 note=2
 
-Orchestrator check after the review (not part of the reviewer's card): a read-only `gh repo list IronbellyOrg` shows 40 of the first 40 listed repositories PRIVATE, and `IronbellyOrg/IronClaude`, where the pull request goes, is PUBLIC (CLAUDE.md and the gh view of the first session), so M-1 is live whenever a non-public repository holds claims (transcript folders exist for IronFlow issue 5 and Coder issues 533 and 536; UNVERIFIED whether they hold claim comments).
+Orchestrator check after the review (not part of the reviewer's card): a read-only `gh repo list IronbellyOrg` shows 40 of the first 40 listed repositories PRIVATE, and `IronbellyOrg/IronClaude`, where the pull request goes, is PUBLIC (CLAUDE.md and the gh view of the first session), so M-1 is live whenever a non-public repository holds claims (transcript folders exist for <non-public repository> issue 5 and <non-public repository> issues 533 and 536; UNVERIFIED whether they hold claim comments).
 
 ## Findings block
 ```findings-v1

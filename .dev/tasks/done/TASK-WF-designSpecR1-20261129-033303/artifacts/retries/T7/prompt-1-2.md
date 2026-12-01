@@ -287,7 +287,7 @@ index 000000000..7ebf96d49
 +
 +from tools import adapters, transcripts
 +
-+REPOS = ["IronbellyOrg/IronClaude", "IronbellyOrg/Coder", "IronbellyOrg/IronFlow"]
++REPOS = ["IronbellyOrg/IronClaude", "<non-public repository>", "<non-public repository>"]
 +MARKER = "SECRET-MESSAGE-SENTENCE-XYZ"
 +WT = "/home/coder/workspaces/worktrees"
 +
@@ -344,8 +344,8 @@ index 000000000..7ebf96d49
 +
 +
 +def test_a_worded_worktree_folder_is_attributed_to_its_issue(tmp_path):
-+    write(tmp_path, "-p", "a.jsonl", two_events(f"{WT}/Coder/issue-834-clean"))
-+    assert keys(tmp_path)[0] == ["ironbellyorg/coder#834"]
++    write(tmp_path, "-p", "a.jsonl", two_events(f"{WT}/<non-public repository>/issue-834-clean"))
++    assert keys(tmp_path)[0] == ["<non-public repository>#834"]
 +
 +
 +def test_issue_72_is_not_issue_721(tmp_path):
@@ -358,8 +358,8 @@ index 000000000..7ebf96d49
 +
 +def test_two_repositories_that_share_an_issue_number_are_kept_apart(tmp_path):
 +    write(tmp_path, "-p", "a.jsonl", two_events(f"{WT}/IronClaude/issue-5"))
-+    write(tmp_path, "-q", "b.jsonl", two_events(f"{WT}/Coder/issue-5"))
-+    assert keys(tmp_path)[0] == ["ironbellyorg/coder#5", "ironbellyorg/ironclaude#5"]
++    write(tmp_path, "-q", "b.jsonl", two_events(f"{WT}/<non-public repository>/issue-5"))
++    assert keys(tmp_path)[0] == ["<non-public repository>#5", "ironbellyorg/ironclaude#5"]
 +
 +
 +def test_an_ambiguous_repository_name_is_not_attributed_and_is_recorded(tmp_path):
@@ -465,8 +465,8 @@ index 000000000..7ebf96d49
 +    projects = tmp_path / "projects"
 +    write(projects, "-p", "a.jsonl", [line("2025-12-01T09:00:00Z", "user", f"{WT}/IronClaude/issue-721"),
 +                                       line("2025-12-01T09:10:00Z", "assistant")], sub=None)
-+    write(projects, "-p", "b.jsonl", two_events(f"{WT}/Coder/issue-5", session="s2"))
-+    write(projects, "-p", "agent-1.jsonl", two_events(f"{WT}/Coder/issue-5", session="s2"), sub="s2")
++    write(projects, "-p", "b.jsonl", two_events(f"{WT}/<non-public repository>/issue-5", session="s2"))
++    write(projects, "-p", "agent-1.jsonl", two_events(f"{WT}/<non-public repository>/issue-5", session="s2"), sub="s2")
 +    root = tmp_path / "estimation"
 +    (root / "dataset" / "pending").mkdir(parents=True)
 +    (root / "dataset" / "pending" / "survey.json").write_text(json.dumps({"in_scope": REPOS}))
@@ -475,7 +475,7 @@ index 000000000..7ebf96d49
 +    assert stored["oldest_transcript_timestamp"] == "2025-12-01T09:00:00Z"
 +    assert (stored["transcript_files"], stored["subagent_files"]) == (2, 1)
 +    assert stored["issues_with_attributed_sessions"] == 2
-+    assert stored["attributed_sessions_per_repository"] == {"ironbellyorg/coder": 1, "ironbellyorg/ironclaude": 1}
++    assert stored["attributed_sessions_per_repository"] == {"<non-public repository>": 1, "ironbellyorg/ironclaude": 1}
 +    data = (root / "local" / "pending" / "transcript-intervals.jsonl").read_bytes()
 +    assert data.endswith(b"\n") and not data.endswith(b"\n\n")
 +    assert all(not ln.endswith((b" ", b"\t")) for ln in data.split(b"\n"))
@@ -527,7 +527,7 @@ index 000000000..f5e103f07
 +transcript_files: 311
 +subagent_files: 2919
 +issues_with_attributed_sessions: 40
-+attributed_sessions_per_repository: {'ironbellyorg/coder': 2, 'ironbellyorg/ironclaude': 65, 'ironbellyorg/ironflow': 1}
++attributed_sessions_per_repository: {'<non-public repository>': 2, 'ironbellyorg/ironclaude': 65, '<non-public repository>': 1}
 +ambiguous_repository_names: []
 +intervals: 176501
 diff --git a/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/t7-coverage.json b/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/t7-coverage.json
@@ -539,9 +539,9 @@ index 000000000..282a89eb5
 +{
 +  "ambiguous_repository_names": [],
 +  "attributed_sessions_per_repository": {
-+    "ironbellyorg/coder": 2,
++    "<non-public repository>": 2,
 +    "ironbellyorg/ironclaude": 65,
-+    "ironbellyorg/ironflow": 1
++    "<non-public repository>": 1
 +  },
 +  "intervals": 176501,
 +  "issues_with_attributed_sessions": 40,
@@ -634,7 +634,7 @@ index 37d9ca218..000000000
 -
 -from tools import adapters, transcripts
 -
--REPOS = ["IronbellyOrg/IronClaude", "IronbellyOrg/Coder", "IronbellyOrg/IronFlow"]
+-REPOS = ["IronbellyOrg/IronClaude", "<non-public repository>", "<non-public repository>"]
 -MARKER = "SECRET-MESSAGE-SENTENCE-XYZ"
 -WT = "/home/coder/workspaces/worktrees"
 -
@@ -691,8 +691,8 @@ index 37d9ca218..000000000
 -
 -
 -def test_a_worded_worktree_folder_is_attributed_to_its_issue(tmp_path):
--    write(tmp_path, "-p", "a.jsonl", two_events(f"{WT}/Coder/issue-834-clean"))
--    assert keys(tmp_path)[0] == ["ironbellyorg/coder#834"]
+-    write(tmp_path, "-p", "a.jsonl", two_events(f"{WT}/<non-public repository>/issue-834-clean"))
+-    assert keys(tmp_path)[0] == ["<non-public repository>#834"]
 -
 -
 -def test_issue_72_is_not_issue_721(tmp_path):
@@ -705,8 +705,8 @@ index 37d9ca218..000000000
 -
 -def test_two_repositories_that_share_an_issue_number_are_kept_apart(tmp_path):
 -    write(tmp_path, "-p", "a.jsonl", two_events(f"{WT}/IronClaude/issue-5"))
--    write(tmp_path, "-q", "b.jsonl", two_events(f"{WT}/Coder/issue-5"))
--    assert keys(tmp_path)[0] == ["ironbellyorg/coder#5", "ironbellyorg/ironclaude#5"]
+-    write(tmp_path, "-q", "b.jsonl", two_events(f"{WT}/<non-public repository>/issue-5"))
+-    assert keys(tmp_path)[0] == ["<non-public repository>#5", "ironbellyorg/ironclaude#5"]
 -
 -
 -def test_an_ambiguous_repository_name_is_not_attributed_and_is_recorded(tmp_path):
@@ -804,8 +804,8 @@ index 37d9ca218..000000000
 -    projects = tmp_path / "projects"
 -    write(projects, "-p", "a.jsonl", [line("2025-12-01T09:00:00Z", "user", f"{WT}/IronClaude/issue-721"),
 -                                       line("2025-12-01T09:10:00Z", "assistant")], sub=None)
--    write(projects, "-p", "b.jsonl", two_events(f"{WT}/Coder/issue-5", session="s2"))
--    write(projects, "-p", "agent-1.jsonl", two_events(f"{WT}/Coder/issue-5", session="s2"), sub="s2")
+-    write(projects, "-p", "b.jsonl", two_events(f"{WT}/<non-public repository>/issue-5", session="s2"))
+-    write(projects, "-p", "agent-1.jsonl", two_events(f"{WT}/<non-public repository>/issue-5", session="s2"), sub="s2")
 -    root = tmp_path / "estimation"
 -    (root / "dataset" / "pending").mkdir(parents=True)
 -    (root / "dataset" / "pending" / "survey.json").write_text(json.dumps({"in_scope": REPOS}))
@@ -814,7 +814,7 @@ index 37d9ca218..000000000
 -    assert stored["oldest_transcript_timestamp"] == "2025-12-01T09:00:00Z"
 -    assert (stored["transcript_files"], stored["subagent_files"]) == (2, 1)
 -    assert stored["issues_with_attributed_sessions"] == 2
--    assert stored["attributed_sessions_per_repository"] == {"ironbellyorg/coder": 1, "ironbellyorg/ironclaude": 1}
+-    assert stored["attributed_sessions_per_repository"] == {"<non-public repository>": 1, "ironbellyorg/ironclaude": 1}
 -    data = (root / "local" / "pending" / "transcript-intervals.jsonl").read_bytes()
 -    assert data.endswith(b"\n") and not data.endswith(b"\n\n")
 -    assert all(not ln.endswith((b" ", b"\t")) for ln in data.split(b"\n"))
@@ -1011,9 +1011,9 @@ index bb16d1a90..000000000
 -{
 -  "ambiguous_repository_names": [],
 -  "attributed_sessions_per_repository": {
--    "ironbellyorg/coder": 2,
+-    "<non-public repository>": 2,
 -    "ironbellyorg/ironclaude": 65,
--    "ironbellyorg/ironflow": 1
+-    "<non-public repository>": 1
 -  },
 -  "intervals": 176428,
 -  "issues_with_attributed_sessions": 40,
@@ -1031,7 +1031,7 @@ index 7f40b1f9e..000000000
 -transcript_files: 316
 -subagent_files: 2918
 -issues_with_attributed_sessions: 40
--attributed_sessions_per_repository: {'ironbellyorg/coder': 2, 'ironbellyorg/ironclaude': 65, 'ironbellyorg/ironflow': 1}
+-attributed_sessions_per_repository: {'<non-public repository>': 2, 'ironbellyorg/ironclaude': 65, '<non-public repository>': 1}
 -ambiguous_repository_names: []
 -intervals: 176428
 diff --git a/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/t7-test.log b/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/t7-test.log

@@ -107,7 +107,7 @@ Add `build-table` to `src/superclaude/cli/estimate/cli.py` and a module `src/sup
 
 Acceptance criteria:
 - `uv run superclaude estimate build-table --snapshot .dev/estimation/dataset/4ee616f7a807 --source-commit <hash> --out <path>` run twice gives byte-identical files, and a test in `tests/estimate/test_estimate_table.py` compares every figure of at least five classes with the same figure in `.dev/estimation/dataset/4ee616f7a807/table.json` (skipped when the snapshot is absent).
-- A test greps the written file and finds no `#` followed by a digit, no `record_key`, no `Coder`, no `IronFlow` and no path of `.dev/estimation/local/`, and asserts the header has exactly the fields above.
+- A test greps the written file and finds no `#` followed by a digit, no `record_key`, no `<non-public repository>`, no `<non-public repository>` and no path of `.dev/estimation/local/`, and asserts the header has exactly the fields above.
 - A test changes only the constants block of a copy of `refs/estimate.md` (for example `floor` to 5) and shows `definitions_sha256` unchanged, then changes a definition sentence and shows it changed.
 - `tests/skills/test_issue_protocol.py:941-983` still pass with the `data/` file present, and `make sync-dev`, `make verify-sync` and the `grep -rn 'src/superclaude'` check pass.
 

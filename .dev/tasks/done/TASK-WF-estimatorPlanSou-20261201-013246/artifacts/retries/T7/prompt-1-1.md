@@ -9,7 +9,7 @@ Add `build-table` to `src/superclaude/cli/estimate/cli.py` and a module `src/sup
 
 Acceptance criteria:
 - T7.AC1: `uv run superclaude estimate build-table --snapshot .dev/estimation/dataset/4ee616f7a807 --source-commit <hash> --out <path>` run twice gives byte-identical files, and a test in `tests/estimate/test_estimate_table.py` compares every figure of at least five classes with the same figure in `.dev/estimation/dataset/4ee616f7a807/table.json` (skipped when the snapshot is absent).
-- T7.AC2: A test greps the written file and finds no `#` followed by a digit, no `record_key`, no `Coder`, no `IronFlow` and no path of `.dev/estimation/local/`, and asserts the header has exactly the fields above.
+- T7.AC2: A test greps the written file and finds no `#` followed by a digit, no `record_key`, no `<non-public repository>`, no `<non-public repository>` and no path of `.dev/estimation/local/`, and asserts the header has exactly the fields above.
 - T7.AC3: A test changes only the constants block of a copy of `refs/estimate.md` (for example `floor` to 5) and shows `definitions_sha256` unchanged, then changes a definition sentence and shows it changed.
 - T7.AC4: A test in `tests/estimate/test_estimate_table.py` (no skip except when the registry file `.dev/estimation/subsystems.json` is absent) reads the SHIPPED `data/estimate-table.json`, the shipped `refs/estimate.md` and the registry and fails when `registry_sha256` or `definitions_sha256` of the shipped table differs from the files (requirement FR-67).
 - T7.AC5: `tests/skills/test_issue_protocol.py:941-983` still pass with the `data/` file present, and `make sync-dev`, `make verify-sync` and the `grep -rn 'src/superclaude'` check pass.
@@ -124,7 +124,7 @@ index 000000000..d72cfa6cf
 +CONSTANTS_KEY = "estimate_constants"
 +FENCE = "```"
 +# Nothing here may reach the shipped file: record, issue number, non-public repository, local data.
-+FORBIDDEN = re.compile(r"#\d|record_key|Coder|IronFlow|\.dev/estimation/local")
++FORBIDDEN = re.compile(r"#\d|record_key|<non-public repository>|<non-public repository>|\.dev/estimation/local")
 +
 +
 +class EstimateTableError(Exception):
@@ -360,7 +360,7 @@ index 000000000..2c3f2162a
 +    assert not re.search(r"thin", built.read_text(encoding="utf-8"))
 +
 +
-+FORBIDDEN = [r"#\d", "record_key", "Coder", "IronFlow", r"\.dev/estimation/local"]
++FORBIDDEN = [r"#\d", "record_key", "<non-public repository>", "<non-public repository>", r"\.dev/estimation/local"]
 +
 +
 +@needs_snapshot

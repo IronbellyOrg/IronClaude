@@ -581,7 +581,7 @@ index 000000000..9e62cee5e
 +- Orca servers on other hosts.
 +- Pull-request monitor logs in `orca-port-evidence` folders (5 files) and under `.local/state` (1 file).
 +- Pull-request monitor logs on other machines.
-+- Coverage of the 7 non-public snapshot records by plan ledgers and by Coder monitor logs.
++- Coverage of the 7 non-public snapshot records by plan ledgers and by <non-public repository> monitor logs.
 +
 +Also UNVERIFIED: the label names that carry the security and data-migration flag, in `evidence/registry-per-claim.md`, section "Source of the security and data-migration flag (UNVERIFIED)". The overhead split rests on the UNVERIFIED assumption about tool results given above. The quoted figures that were not recounted are listed in the comparison table with the reason.
 +
@@ -2590,7 +2590,7 @@ index 939622cda..000000000
 -- Orca servers on other hosts.
 -- Pull-request monitor logs in `orca-port-evidence` folders (5 files) and under `.local/state` (1 file).
 -- Pull-request monitor logs on other machines.
--- Coverage of the 7 non-public snapshot records by plan ledgers and by Coder monitor logs.
+-- Coverage of the 7 non-public snapshot records by plan ledgers and by <non-public repository> monitor logs.
 -
 -Also UNVERIFIED: the label names that carry the security and data-migration flag, in `evidence/registry-per-claim.md`, section "Source of the security and data-migration flag (UNVERIFIED)". The overhead split rests on the UNVERIFIED assumption about tool results given above. The quoted figures that were not recounted are listed in the comparison table with the reason.
 -

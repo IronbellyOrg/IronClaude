@@ -123,6 +123,19 @@ def rebuild(
             and manifest["transcript_interval_sha256"]
             == first["transcript_interval_sha256"]
         )
+        # the hashes of the non-public raw folders are in manifest-local.json, never committed
+        first_local = local_in / "manifest-local.json"
+        new_local = (
+            visibility.pending_root(visibility.NON_PUBLIC, root) / "manifest-local.json"
+        )
+        if first_local.is_file() and new_local.is_file():
+            before = json.loads(first_local.read_text(encoding="utf-8")).get(
+                "source_hashes"
+            )
+            after = json.loads(new_local.read_text(encoding="utf-8")).get(
+                "source_hashes"
+            )
+            same = same and (before is None or before == after)
         if not same:
             raise RebuildError(
                 "the inputs read for the rebuild differ from the hashes of the first snapshot"

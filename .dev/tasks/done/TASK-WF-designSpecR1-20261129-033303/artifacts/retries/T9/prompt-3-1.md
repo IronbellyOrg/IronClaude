@@ -93,11 +93,11 @@ index 000000000..7d8448863
 +
 +## Issue-watcher audit records
 +
-+- **Reachable:** yes. `src/superclaude/cli/issue_watch/audit.py` (`AuditLog`, line 125; `_ROTATIONS = 4`, line 109) appends `<state_dir>/audit.jsonl` and keeps rotations `.1` to `.4`; `cycle.py` writes the `decision` lines (`approved_at`, line 657-680) and `record.py` keeps the launched and claimed entries in `<state_dir>/dispatch.json` (`STORE_FILE`, line 281; `mark_launched` line 580, `mark_claimed` line 654). State folders on this host: `~/.local/state/superclaude/issue-watch/{IronClaude,Coder,IronOrca}/`.
-+- **History depth:** the watcher stores were created on 2026-11-25 (`dispatch.json` `created_at` 14:40:16Z for IronClaude, 14:40:11Z for Coder, 14:40:04Z for IronOrca), so no older history ever existed. The oldest IronClaude line is in `audit.jsonl.1` at 2026-11-25T14:40:17Z; only one rotation (`.1`) has happened.
-+- **Issue coverage count:** the `decision` lines (12,751 in the IronClaude files at the time of the run, with 7,371 `cycle` lines) name 4 distinct IronClaude issues (326, 409, 517, 837); 2 are among the 55 snapshot issues (326, 517). They record skips (`assigned_other` 12,627, `approval_before_init` 124), none has an `approved_at`, no line says `launched` or `claimed`, and `dispatch.json` holds 0 entries in all three folders. The Coder folder names no issue (0 of the 7 non-public records).
++- **Reachable:** yes. `src/superclaude/cli/issue_watch/audit.py` (`AuditLog`, line 125; `_ROTATIONS = 4`, line 109) appends `<state_dir>/audit.jsonl` and keeps rotations `.1` to `.4`; `cycle.py` writes the `decision` lines (`approved_at`, line 657-680) and `record.py` keeps the launched and claimed entries in `<state_dir>/dispatch.json` (`STORE_FILE`, line 281; `mark_launched` line 580, `mark_claimed` line 654). State folders on this host: `~/.local/state/superclaude/issue-watch/{IronClaude,<non-public repository>,IronOrca}/`.
++- **History depth:** the watcher stores were created on 2026-11-25 (`dispatch.json` `created_at` 14:40:16Z for IronClaude, 14:40:11Z for <non-public repository>, 14:40:04Z for IronOrca), so no older history ever existed. The oldest IronClaude line is in `audit.jsonl.1` at 2026-11-25T14:40:17Z; only one rotation (`.1`) has happened.
++- **Issue coverage count:** the `decision` lines (12,751 in the IronClaude files at the time of the run, with 7,371 `cycle` lines) name 4 distinct IronClaude issues (326, 409, 517, 837); 2 are among the 55 snapshot issues (326, 517). They record skips (`assigned_other` 12,627, `approval_before_init` 124), none has an `approved_at`, no line says `launched` or `claimed`, and `dispatch.json` holds 0 entries in all three folders. The <non-public repository> folder names no issue (0 of the 7 non-public records).
 +- **Identifies an issue:** yes, in the `issue` field of `decision` lines, for 4 issues. It holds no launch or claim time for any snapshot issue.
-+- **Commands run** (`A=$HOME/.local/state/superclaude/issue-watch`; the five `wc`, `head`, `tail` and `jq` lines with `$r` run for `r` in IronClaude, Coder, IronOrca):
++- **Commands run** (`A=$HOME/.local/state/superclaude/issue-watch`; the five `wc`, `head`, `tail` and `jq` lines with `$r` run for `r` in IronClaude, <non-public repository>, IronOrca):
 +
 +```text
 +grep -n -E "_ROTATIONS|class AuditLog|def append" src/superclaude/cli/issue_watch/audit.py    # source-survey-commands.sh:52
@@ -116,16 +116,16 @@ index 000000000..7d8448863
 +comm -12 $W/watch-issues.txt $W/pub.txt | paste -sd" " -    # source-survey-commands.sh:67
 +cat $A/IronClaude/audit.jsonl* | jq -r "select(.kind == \"decision\") | .reason" | sort | uniq -c | sed "s/^ *//" | paste -sd";" -    # source-survey-commands.sh:68
 +cat $A/IronClaude/audit.jsonl* | jq -r "select(.approved_at != null) | .ts" | wc -l    # source-survey-commands.sh:69
-+cat $A/IronClaude/audit.jsonl* $A/Coder/audit.jsonl* | grep -c "\"launched\""    # source-survey-commands.sh:70
-+cat $A/IronClaude/audit.jsonl* $A/Coder/audit.jsonl* | grep -c "\"claimed\""    # source-survey-commands.sh:71
-+cat $A/Coder/audit.jsonl* | jq -r "select(.issue != null) | .issue" | sort -un | wc -l    # source-survey-commands.sh:72
++cat $A/IronClaude/audit.jsonl* $A/<non-public repository>/audit.jsonl* | grep -c "\"launched\""    # source-survey-commands.sh:70
++cat $A/IronClaude/audit.jsonl* $A/<non-public repository>/audit.jsonl* | grep -c "\"claimed\""    # source-survey-commands.sh:71
++cat $A/<non-public repository>/audit.jsonl* | jq -r "select(.issue != null) | .issue" | sort -un | wc -l    # source-survey-commands.sh:72
 +```
 +
 +## Pull-request monitor run logs
 +
-+- **Reachable:** yes. `src/superclaude/pr_submit/run_log.py` writes `monitor-run-<PR>.jsonl` (line 88) into the default folder `<base>/.dev/pr-monitor/pr-<N>-<YYYYMMDDHHMMSS>/` (`default_output_dir`, lines 400-413), and `models.py` defines the event types. 46 such files exist under `/home/coder`: 31 in IronClaude folders (1 in the main checkout, 30 in IronClaude worktrees, 27 of those in folders named `issue-<N>…`), 9 in Coder folders, 5 in `orca-port-evidence` and 1 in `~/.local/state/pr-monitor/pr-12/`.
++- **Reachable:** yes. `src/superclaude/pr_submit/run_log.py` writes `monitor-run-<PR>.jsonl` (line 88) into the default folder `<base>/.dev/pr-monitor/pr-<N>-<YYYYMMDDHHMMSS>/` (`default_output_dir`, lines 400-413), and `models.py` defines the event types. 46 such files exist under `/home/coder`: 31 in IronClaude folders (1 in the main checkout, 30 in IronClaude worktrees, 27 of those in folders named `issue-<N>…`), 9 in <non-public repository> folders, 5 in `orca-port-evidence` and 1 in `~/.local/state/pr-monitor/pr-12/`.
 +- **History depth:** 29 of the 46 folders carry a stamp in the form `pr-<N>-<YYYYMMDD…>`; those stamps run from 20261023 to 20261130 (the shape command lists every folder name with digits turned into 9: 12 are `pr-<N>-<14 digits>`, 10 are `pr-<N>-<8 digits>T<6 digits>Z`, 7 have another stamp form; the other 17 have no stamp in that form, 8 of them named just `pr-monitor` and 5 with a prefix such as `coder-pr-<N>-<14 digits>`). The first and last event `timestamp` of the IronClaude logs are 2026-11-24T18:21:52Z and 2026-11-30T07:52:11Z (a log without a `timestamp` key is not counted there). The events (401 `poll_result`, 55 `rereview_requested`, 51 `reply_posted`, 47 `thread_resolved`) mark the review-and-merge phase of a pull request, not the working time before it.
-+- **Issue coverage count:** the file names a pull request number. The 27 worktree folders named `issue-<N>…` hold 19 distinct IronClaude issue numbers, 16 of them among the 55 snapshot issues. The 9 Coder files name 2 distinct pull request numbers and none is a pull request linked to the 7 non-public snapshot records (0 of 7).
++- **Issue coverage count:** the file names a pull request number. The 27 worktree folders named `issue-<N>…` hold 19 distinct IronClaude issue numbers, 16 of them among the 55 snapshot issues. The 9 <non-public repository> files name 2 distinct pull request numbers and none is a pull request linked to the 7 non-public snapshot records (0 of 7).
 +- **Identifies an issue:** no; the field is `pr_number`. The issue is reached through the linked pull request, which the dataset records already hold.
 +- **Commands run** (`W` as above):
 +
@@ -147,7 +147,7 @@ index 000000000..7d8448863
 +for p in $(grep "/IronClaude/" $W/prmon.txt); do jq -r ".timestamp // empty" $p | sort | sed -n "1p;\$p"; done | sort | sed -n "1p;\$p" | paste -sd" " -    # source-survey-commands.sh:89
 +for p in $(grep "/IronClaude/" $W/prmon.txt); do jq -r ".event_type" $p; done | sort | uniq -c | sort -rn | head -4 | sed "s/^ *//" | paste -sd";" -    # source-survey-commands.sh:90
 +jq -r ".merged_prs[].number" $E/local/$SID/dataset.jsonl | sort -u > $W/priv-prs.txt    # source-survey-commands.sh:91
-+for p in $(grep "/Coder/" $W/prmon.txt); do jq -r ".pr_number" $p | sort -u; done | sort -u > $W/coder-prs.txt    # source-survey-commands.sh:92
++for p in $(grep "/<non-public repository>/" $W/prmon.txt); do jq -r ".pr_number" $p | sort -u; done | sort -u > $W/coder-prs.txt    # source-survey-commands.sh:92
 +wc -l < $W/coder-prs.txt    # source-survey-commands.sh:93
 +comm -12 $W/coder-prs.txt $W/priv-prs.txt | wc -l    # source-survey-commands.sh:94
 +for p in $(grep "/orca-port-evidence/" $W/prmon.txt); do jq -r ".pr_number" $p | sort -u; done | sort -un | wc -l    # source-survey-commands.sh:95
@@ -159,7 +159,7 @@ index 000000000..7d8448863
 +
 +- **Reachable:** yes. 112 `progress.md` files in 113 folders under `.dev/tasks/done/`.
 +- **History depth:** the header of each ledger holds a `created:` time, from 2026-10-23T19:01:39Z to 2026-11-26T18:49:55Z. Only 1 task line in all the ledgers holds a date-time, so a ledger gives a creation time, not task durations.
-+- **Issue coverage count:** a ledger holds no issue number in a field. By text, 41 of the 55 IronClaude snapshot issues are named (`#<N>` or `issue <N>`) in the plan or source of a done package, and 1 of the 7 non-public ones is named as `Coder#<N>`, `IronFlow#<N>` (or the `/issues/<N>` and `/pull/<N>` forms). These are mentions, not identifications.
++- **Issue coverage count:** a ledger holds no issue number in a field. By text, 41 of the 55 IronClaude snapshot issues are named (`#<N>` or `issue <N>`) in the plan or source of a done package, and 1 of the 7 non-public ones is named as `<non-public repository>#<N>`, `<non-public repository>#<N>` (or the `/issues/<N>` and `/pull/<N>` forms). These are mentions, not identifications.
 +- **Identifies an issue:** no.
 +- **Commands run:**
 +
@@ -169,7 +169,7 @@ index 000000000..7d8448863
 +for f in .dev/tasks/done/*/progress.md; do head -1 $f | grep -oE "created: [0-9T:Z-]+"; done | sort | sed -n "1p;\$p" | paste -sd" " -    # source-survey-commands.sh:102
 +grep -hE "^T[0-9A-Za-z.-]+: " .dev/tasks/done/*/progress.md | grep -cE "[0-9]{4}-[0-9]{2}-[0-9]{2}T"    # source-survey-commands.sh:103
 +n=0; for N in $(cat $W/pub.txt); do grep -lE "(#|issue[ -])$N([^0-9]|\$)" .dev/tasks/done/*/source.md .dev/tasks/done/*/TASK-*.md 2>/dev/null | head -1 | grep -q . && n=$((n+1)); done; echo $n    # source-survey-commands.sh:104
-+n=0; for N in $(cat $W/priv.txt); do grep -lE "(Coder|IronFlow)(#|/issues/|/pull/)$N([^0-9]|\$)" .dev/tasks/done/*/source.md .dev/tasks/done/*/TASK-*.md 2>/dev/null | head -1 | grep -q . && n=$((n+1)); done; echo $n    # source-survey-commands.sh:105
++n=0; for N in $(cat $W/priv.txt); do grep -lE "(<non-public repository>|<non-public repository>)(#|/issues/|/pull/)$N([^0-9]|\$)" .dev/tasks/done/*/source.md .dev/tasks/done/*/TASK-*.md 2>/dev/null | head -1 | grep -q . && n=$((n+1)); done; echo $n    # source-survey-commands.sh:105
 +```
 +
 +## UNVERIFIED sources
@@ -186,8 +186,8 @@ index 000000000..7d8448863
 +- **Pull-request monitor logs on other machines.**
 +  - Command tried: `find /home/coder -maxdepth 8 -name "monitor-run-*.jsonl" -not -path "*/node_modules/*" | sort > $W/prmon.txt`
 +  - Output: `46` files (the line count of `$W/prmon.txt`); the search covers this host only.
-+- **Coverage of the 7 non-public snapshot records by plan ledgers and by Coder monitor logs.** The ledger figure is a text match only, and the monitor figure rests on 2 pull request numbers.
-+  - Command tried: `n=0; for N in $(cat $W/priv.txt); do grep -lE "(Coder|IronFlow)(#|/issues/|/pull/)$N([^0-9]|\$)" .dev/tasks/done/*/source.md .dev/tasks/done/*/TASK-*.md 2>/dev/null | head -1 | grep -q . && n=$((n+1)); done; echo $n`
++- **Coverage of the 7 non-public snapshot records by plan ledgers and by <non-public repository> monitor logs.** The ledger figure is a text match only, and the monitor figure rests on 2 pull request numbers.
++  - Command tried: `n=0; for N in $(cat $W/priv.txt); do grep -lE "(<non-public repository>|<non-public repository>)(#|/issues/|/pull/)$N([^0-9]|\$)" .dev/tasks/done/*/source.md .dev/tasks/done/*/TASK-*.md 2>/dev/null | head -1 | grep -q . && n=$((n+1)); done; echo $n`
 +  - Output: `1`
 +  - Command tried: `comm -12 $W/coder-prs.txt $W/priv-prs.txt | wc -l`
 +  - Output: `0`
@@ -252,7 +252,7 @@ index 000000000..d86d61111
 +c 'grep -n -E "approved_at|decision_line" src/superclaude/cli/issue_watch/cycle.py | head -5'
 +c 'grep -n -E "STORE_FILE|def mark_claimed|def mark_launched" src/superclaude/cli/issue_watch/record.py'
 +c 'find ~ -maxdepth 6 -name "audit.jsonl*" -path "*issue-watch*" | sort'
-+for r in IronClaude Coder IronOrca; do
++for r in IronClaude <non-public repository> IronOrca; do
 +  c "wc -l < $A/$r/audit.jsonl"
 +  c "head -1 $A/$r/audit.jsonl | jq -r .ts"
 +  c "tail -1 $A/$r/audit.jsonl | jq -r .ts"
@@ -266,9 +266,9 @@ index 000000000..d86d61111
 +c 'comm -12 $W/watch-issues.txt $W/pub.txt | paste -sd" " -'
 +c 'cat $A/IronClaude/audit.jsonl* | jq -r "select(.kind == \"decision\") | .reason" | sort | uniq -c | sed "s/^ *//" | paste -sd";" -'
 +c 'cat $A/IronClaude/audit.jsonl* | jq -r "select(.approved_at != null) | .ts" | wc -l'
-+c 'cat $A/IronClaude/audit.jsonl* $A/Coder/audit.jsonl* | grep -c "\"launched\""'
-+c 'cat $A/IronClaude/audit.jsonl* $A/Coder/audit.jsonl* | grep -c "\"claimed\""'
-+c 'cat $A/Coder/audit.jsonl* | jq -r "select(.issue != null) | .issue" | sort -un | wc -l'
++c 'cat $A/IronClaude/audit.jsonl* $A/<non-public repository>/audit.jsonl* | grep -c "\"launched\""'
++c 'cat $A/IronClaude/audit.jsonl* $A/<non-public repository>/audit.jsonl* | grep -c "\"claimed\""'
++c 'cat $A/<non-public repository>/audit.jsonl* | jq -r "select(.issue != null) | .issue" | sort -un | wc -l'
 +
 +echo "## pull-request monitor run logs"
 +c 'grep -n -E "monitor-run-|pr-.*YYYYMMDD|def default_output_dir" src/superclaude/pr_submit/run_log.py'
@@ -288,7 +288,7 @@ index 000000000..d86d61111
 +c 'for p in $(grep "/IronClaude/" $W/prmon.txt); do jq -r ".timestamp // empty" $p | sort | sed -n "1p;\$p"; done | sort | sed -n "1p;\$p" | paste -sd" " -'
 +c 'for p in $(grep "/IronClaude/" $W/prmon.txt); do jq -r ".event_type" $p; done | sort | uniq -c | sort -rn | head -4 | sed "s/^ *//" | paste -sd";" -'
 +c 'jq -r ".merged_prs[].number" $E/local/$SID/dataset.jsonl | sort -u > $W/priv-prs.txt'
-+c 'for p in $(grep "/Coder/" $W/prmon.txt); do jq -r ".pr_number" $p | sort -u; done | sort -u > $W/coder-prs.txt'
++c 'for p in $(grep "/<non-public repository>/" $W/prmon.txt); do jq -r ".pr_number" $p | sort -u; done | sort -u > $W/coder-prs.txt'
 +c 'wc -l < $W/coder-prs.txt'
 +c 'comm -12 $W/coder-prs.txt $W/priv-prs.txt | wc -l'
 +c 'for p in $(grep "/orca-port-evidence/" $W/prmon.txt); do jq -r ".pr_number" $p | sort -u; done | sort -un | wc -l'
@@ -301,7 +301,7 @@ index 000000000..d86d61111
 +c 'for f in .dev/tasks/done/*/progress.md; do head -1 $f | grep -oE "created: [0-9T:Z-]+"; done | sort | sed -n "1p;\$p" | paste -sd" " -'
 +c 'grep -hE "^T[0-9A-Za-z.-]+: " .dev/tasks/done/*/progress.md | grep -cE "[0-9]{4}-[0-9]{2}-[0-9]{2}T"'
 +c 'n=0; for N in $(cat $W/pub.txt); do grep -lE "(#|issue[ -])$N([^0-9]|\$)" .dev/tasks/done/*/source.md .dev/tasks/done/*/TASK-*.md 2>/dev/null | head -1 | grep -q . && n=$((n+1)); done; echo $n'
-+c 'n=0; for N in $(cat $W/priv.txt); do grep -lE "(Coder|IronFlow)(#|/issues/|/pull/)$N([^0-9]|\$)" .dev/tasks/done/*/source.md .dev/tasks/done/*/TASK-*.md 2>/dev/null | head -1 | grep -q . && n=$((n+1)); done; echo $n'
++c 'n=0; for N in $(cat $W/priv.txt); do grep -lE "(<non-public repository>|<non-public repository>)(#|/issues/|/pull/)$N([^0-9]|\$)" .dev/tasks/done/*/source.md .dev/tasks/done/*/TASK-*.md 2>/dev/null | head -1 | grep -q . && n=$((n+1)); done; echo $n'
 diff --git a/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/t9-survey-commands.out b/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/t9-survey-commands.out
 new file mode 100644
 index 000000000..40c89168f
@@ -388,7 +388,7 @@ index 000000000..40c89168f
 +654:def mark_claimed(
 +773:    for path in (state_dir / STORE_FILE, lock_path):
 +CMD: find ~ -maxdepth 6 -name "audit.jsonl*" -path "*issue-watch*" | sort
-+/home/coder/.local/state/superclaude/issue-watch/Coder/audit.jsonl
++/home/coder/.local/state/superclaude/issue-watch/<non-public repository>/audit.jsonl
 +/home/coder/.local/state/superclaude/issue-watch/IronClaude/audit.jsonl
 +/home/coder/.local/state/superclaude/issue-watch/IronClaude/audit.jsonl.1
 +/home/coder/.local/state/superclaude/issue-watch/IronOrca/audit.jsonl
@@ -402,15 +402,15 @@ index 000000000..40c89168f
 +2026-11-25T14:40:16Z
 +CMD: jq '.entries | length' /home/coder/.local/state/superclaude/issue-watch/IronClaude/dispatch.json
 +0
-+CMD: wc -l < /home/coder/.local/state/superclaude/issue-watch/Coder/audit.jsonl
++CMD: wc -l < /home/coder/.local/state/superclaude/issue-watch/<non-public repository>/audit.jsonl
 +7380
-+CMD: head -1 /home/coder/.local/state/superclaude/issue-watch/Coder/audit.jsonl | jq -r .ts
++CMD: head -1 /home/coder/.local/state/superclaude/issue-watch/<non-public repository>/audit.jsonl | jq -r .ts
 +2026-11-25T14:40:12Z
-+CMD: tail -1 /home/coder/.local/state/superclaude/issue-watch/Coder/audit.jsonl | jq -r .ts
++CMD: tail -1 /home/coder/.local/state/superclaude/issue-watch/<non-public repository>/audit.jsonl | jq -r .ts
 +2026-11-30T20:53:03Z
-+CMD: jq -r .created_at /home/coder/.local/state/superclaude/issue-watch/Coder/dispatch.json
++CMD: jq -r .created_at /home/coder/.local/state/superclaude/issue-watch/<non-public repository>/dispatch.json
 +2026-11-25T14:40:11Z
-+CMD: jq '.entries | length' /home/coder/.local/state/superclaude/issue-watch/Coder/dispatch.json
++CMD: jq '.entries | length' /home/coder/.local/state/superclaude/issue-watch/<non-public repository>/dispatch.json
 +0
 +CMD: wc -l < /home/coder/.local/state/superclaude/issue-watch/IronOrca/audit.jsonl
 +7371
@@ -435,11 +435,11 @@ index 000000000..40c89168f
 +124 approval_before_init;12633 assigned_other
 +CMD: cat $A/IronClaude/audit.jsonl* | jq -r "select(.approved_at != null) | .ts" | wc -l
 +0
-+CMD: cat $A/IronClaude/audit.jsonl* $A/Coder/audit.jsonl* | grep -c "\"launched\""
++CMD: cat $A/IronClaude/audit.jsonl* $A/<non-public repository>/audit.jsonl* | grep -c "\"launched\""
 +0
-+CMD: cat $A/IronClaude/audit.jsonl* $A/Coder/audit.jsonl* | grep -c "\"claimed\""
++CMD: cat $A/IronClaude/audit.jsonl* $A/<non-public repository>/audit.jsonl* | grep -c "\"claimed\""
 +0
-+CMD: cat $A/Coder/audit.jsonl* | jq -r "select(.issue != null) | .issue" | sort -un | wc -l
++CMD: cat $A/<non-public repository>/audit.jsonl* | jq -r "select(.issue != null) | .issue" | sort -un | wc -l
 +0
 +## pull-request monitor run logs
 +CMD: grep -n -E "monitor-run-|pr-.*YYYYMMDD|def default_output_dir" src/superclaude/pr_submit/run_log.py
@@ -455,7 +455,7 @@ index 000000000..40c89168f
 +CMD: wc -l < $W/prmon.txt
 +46
 +CMD: sed -E "s#^/home/coder/workspaces/(worktrees/)?([^/]+)/.*#\2#; s#^/home/coder/\.local/.*#.local/state#" $W/prmon.txt | sort | uniq -c | sed "s/^ *//" | paste -sd";" -
-+1 .local/state;9 Coder;31 IronClaude;5 orca-port-evidence
++1 .local/state;9 <non-public repository>;31 IronClaude;5 orca-port-evidence
 +CMD: grep -c "/worktrees/IronClaude/" $W/prmon.txt
 +30
 +CMD: grep -cE "/worktrees/IronClaude/issue-[0-9]+[^/]*/" $W/prmon.txt
@@ -477,7 +477,7 @@ index 000000000..40c89168f
 +CMD: for p in $(grep "/IronClaude/" $W/prmon.txt); do jq -r ".event_type" $p; done | sort | uniq -c | sort -rn | head -4 | sed "s/^ *//" | paste -sd";" -
 +401 poll_result;55 rereview_requested;51 reply_posted;47 thread_resolved
 +CMD: jq -r ".merged_prs[].number" $E/local/$SID/dataset.jsonl | sort -u > $W/priv-prs.txt
-+CMD: for p in $(grep "/Coder/" $W/prmon.txt); do jq -r ".pr_number" $p | sort -u; done | sort -u > $W/coder-prs.txt
++CMD: for p in $(grep "/<non-public repository>/" $W/prmon.txt); do jq -r ".pr_number" $p | sort -u; done | sort -u > $W/coder-prs.txt
 +CMD: wc -l < $W/coder-prs.txt
 +2
 +CMD: comm -12 $W/coder-prs.txt $W/priv-prs.txt | wc -l
@@ -499,7 +499,7 @@ index 000000000..40c89168f
 +1
 +CMD: n=0; for N in $(cat $W/pub.txt); do grep -lE "(#|issue[ -])$N([^0-9]|\$)" .dev/tasks/done/*/source.md .dev/tasks/done/*/TASK-*.md 2>/dev/null | head -1 | grep -q . && n=$((n+1)); done; echo $n
 +41
-+CMD: n=0; for N in $(cat $W/priv.txt); do grep -lE "(Coder|IronFlow)(#|/issues/|/pull/)$N([^0-9]|\$)" .dev/tasks/done/*/source.md .dev/tasks/done/*/TASK-*.md 2>/dev/null | head -1 | grep -q . && n=$((n+1)); done; echo $n
++CMD: n=0; for N in $(cat $W/priv.txt); do grep -lE "(<non-public repository>|<non-public repository>)(#|/issues/|/pull/)$N([^0-9]|\$)" .dev/tasks/done/*/source.md .dev/tasks/done/*/TASK-*.md 2>/dev/null | head -1 | grep -q . && n=$((n+1)); done; echo $n
 +1
 
 Delta diff from the previous reviewed tree (empty on the first review): diff --git a/.dev/estimation/evidence/source-survey-commands.sh b/.dev/estimation/evidence/source-survey-commands.sh
@@ -536,7 +536,7 @@ index e6a4715de..000000000
 -
 -echo "== watcher"
 -A=$HOME/.local/state/superclaude/issue-watch
--for r in IronClaude Coder IronOrca; do
+-for r in IronClaude <non-public repository> IronOrca; do
 -  echo "$r: files $(ls $A/$r | tr '\n' ' ') audit.jsonl lines $(wc -l < $A/$r/audit.jsonl) first $(head -1 $A/$r/audit.jsonl | jq -r .ts) last $(tail -1 $A/$r/audit.jsonl | jq -r .ts) dispatch.json created_at $(jq -r .created_at $A/$r/dispatch.json) entries $(jq '.entries|length' $A/$r/dispatch.json)"
 -done
 -echo "IronClaude oldest line (audit.jsonl.1): $(head -1 $A/IronClaude/audit.jsonl.1 | jq -r .ts)"
@@ -545,8 +545,8 @@ index e6a4715de..000000000
 -echo "IronClaude issues in decision lines: $(tr '\n' ' ' < /tmp/watch-issues.txt) overlap with public snapshot: $(comm -12 /tmp/watch-issues.txt /tmp/snap_pub.txt | tr '\n' ' ')"
 -echo "IronClaude decision reasons: $(cat $A/IronClaude/audit.jsonl* | jq -r 'select(.kind=="decision")|.reason' | sort | uniq -c | tr '\n' ' ')"
 -echo "lines with approved_at: $(cat $A/IronClaude/audit.jsonl* | jq -r 'select(.approved_at!=null)|.ts' | wc -l)"
--echo "launched lines: $(cat $A/IronClaude/audit.jsonl* $A/Coder/audit.jsonl* | grep -c '"launched"') claimed lines: $(cat $A/IronClaude/audit.jsonl* $A/Coder/audit.jsonl* | grep -c '"claimed"')"
--echo "Coder issues in decision lines: $(cat $A/Coder/audit.jsonl* | jq -r 'select(.issue!=null)|.issue' | sort -un | wc -l)"
+-echo "launched lines: $(cat $A/IronClaude/audit.jsonl* $A/<non-public repository>/audit.jsonl* | grep -c '"launched"') claimed lines: $(cat $A/IronClaude/audit.jsonl* $A/<non-public repository>/audit.jsonl* | grep -c '"claimed"')"
+-echo "<non-public repository> issues in decision lines: $(cat $A/<non-public repository>/audit.jsonl* | jq -r 'select(.issue!=null)|.issue' | sort -un | wc -l)"
 -
 -echo "== pr monitor"
 -find /home/coder -maxdepth 8 -name 'monitor-run-*.jsonl' -not -path '*/node_modules/*' 2>/dev/null | sort > /tmp/prmon.txt
@@ -556,7 +556,7 @@ index e6a4715de..000000000
 -echo "folder stamp range: $(grep -oE 'pr-[0-9]+-[0-9]{8}T[0-9]{6}Z' /tmp/prmon.txt | sed -E 's/.*-//' | sort | sed -n '1p;$p' | tr '\n' ' ')"
 -grep -oE 'worktrees/IronClaude/issue-[0-9]+' /tmp/prmon.txt | sed 's/.*issue-//' | sort -un > /tmp/prmon-issues.txt
 -echo "IronClaude worktree issue numbers: $(wc -l < /tmp/prmon-issues.txt) overlap with public snapshot: $(comm -12 /tmp/prmon-issues.txt /tmp/snap_pub.txt | wc -l)"
--echo "non-public repository files (count only): $(grep -cE '/(Coder|IronFlow)/' /tmp/prmon.txt)"
+-echo "non-public repository files (count only): $(grep -cE '/(<non-public repository>|<non-public repository>)/' /tmp/prmon.txt)"
 -
 -echo "== ledgers"
 -echo "folders: $(ls .dev/tasks/done | wc -l) ledgers: $(ls .dev/tasks/done/*/progress.md | wc -l)"
@@ -603,25 +603,25 @@ index 62683a583..000000000
 -
 -## Issue-watcher audit records
 -
--- **Reachable:** yes. `src/superclaude/cli/issue_watch/audit.py` (`AuditLog`, lines 125-158; `_ROTATIONS = 4`, line 109) appends `<state_dir>/audit.jsonl` and keeps rotations `.1` to `.4`; `src/superclaude/cli/issue_watch/cycle.py` writes the `decision` lines (`approved_at`, `approval_event_id`) and `src/superclaude/cli/issue_watch/record.py` keeps the launched and claimed entries in `<state_dir>/dispatch.json` (`STORE_FILE`, line 281). State folders on this host: `~/.local/state/superclaude/issue-watch/{IronClaude,Coder,IronOrca}/`.
--- **History depth:** the watcher stores were created on 2026-11-25 (`dispatch.json` `created_at` 14:40:16Z for IronClaude, 14:40:11Z for Coder, 14:40:04Z for IronOrca), so no older history ever existed. The oldest IronClaude line is in `audit.jsonl.1` at 2026-11-25T14:40:17Z; only one rotation (`.1`) has happened.
--- **Issue coverage count:** the `decision` lines (12,725 in the IronClaude files, with 7,358 `cycle` lines) name 4 distinct IronClaude issues (326, 409, 517, 837); 2 are among the 55 snapshot issues (326, 517). They record skips (`assigned_other` 12,601, `approval_before_init` 124), none has an `approved_at`, no line says `launched` or `claimed`, and `dispatch.json` holds 0 entries in all three folders. The Coder folder names no issue (0 of the 7 non-public records).
+-- **Reachable:** yes. `src/superclaude/cli/issue_watch/audit.py` (`AuditLog`, lines 125-158; `_ROTATIONS = 4`, line 109) appends `<state_dir>/audit.jsonl` and keeps rotations `.1` to `.4`; `src/superclaude/cli/issue_watch/cycle.py` writes the `decision` lines (`approved_at`, `approval_event_id`) and `src/superclaude/cli/issue_watch/record.py` keeps the launched and claimed entries in `<state_dir>/dispatch.json` (`STORE_FILE`, line 281). State folders on this host: `~/.local/state/superclaude/issue-watch/{IronClaude,<non-public repository>,IronOrca}/`.
+-- **History depth:** the watcher stores were created on 2026-11-25 (`dispatch.json` `created_at` 14:40:16Z for IronClaude, 14:40:11Z for <non-public repository>, 14:40:04Z for IronOrca), so no older history ever existed. The oldest IronClaude line is in `audit.jsonl.1` at 2026-11-25T14:40:17Z; only one rotation (`.1`) has happened.
+-- **Issue coverage count:** the `decision` lines (12,725 in the IronClaude files, with 7,358 `cycle` lines) name 4 distinct IronClaude issues (326, 409, 517, 837); 2 are among the 55 snapshot issues (326, 517). They record skips (`assigned_other` 12,601, `approval_before_init` 124), none has an `approved_at`, no line says `launched` or `claimed`, and `dispatch.json` holds 0 entries in all three folders. The <non-public repository> folder names no issue (0 of the 7 non-public records).
 -- **Identifies an issue:** yes, in the `issue` field of `decision` lines, for 4 issues. It holds no launch or claim time for any snapshot issue.
 -- **Commands run:**
 -  - `grep -n` over `src/superclaude/cli/issue_watch/audit.py` and `cycle.py` for `approved_at|launched|claimed|audit.jsonl|state_dir`
 -  - `find ~ -maxdepth 6 \( -name 'audit.jsonl*' -o -name 'run-log*.jsonl' -o -name 'run_log*.jsonl' \)`
--  - `wc -l < $A/$r/audit.jsonl`, `head -1 $A/$r/audit.jsonl | jq -r .ts`, `tail -1 $A/$r/audit.jsonl | jq -r .ts`, `jq -r .created_at $A/$r/dispatch.json` and `jq '.entries|length' $A/$r/dispatch.json` for `r` in IronClaude, Coder, IronOrca
+-  - `wc -l < $A/$r/audit.jsonl`, `head -1 $A/$r/audit.jsonl | jq -r .ts`, `tail -1 $A/$r/audit.jsonl | jq -r .ts`, `jq -r .created_at $A/$r/dispatch.json` and `jq '.entries|length' $A/$r/dispatch.json` for `r` in IronClaude, <non-public repository>, IronOrca
 -  - `cat $A/IronClaude/audit.jsonl* | jq -r '.kind' | sort | uniq -c`
 -  - `cat $A/IronClaude/audit.jsonl* | jq -r 'select(.issue!=null)|.issue' | sort -un`
 -  - `cat $A/IronClaude/audit.jsonl* | jq -r 'select(.kind=="decision")|.reason' | sort | uniq -c`
 -  - `cat $A/IronClaude/audit.jsonl* | jq -r 'select(.approved_at!=null)|.ts' | wc -l`
--  - `cat $A/IronClaude/audit.jsonl* $A/Coder/audit.jsonl* | grep -c '"launched"'` and the same with `'"claimed"'` (both 0)
+-  - `cat $A/IronClaude/audit.jsonl* $A/<non-public repository>/audit.jsonl* | grep -c '"launched"'` and the same with `'"claimed"'` (both 0)
 -
 -## Pull-request monitor run logs
 -
--- **Reachable:** yes. `src/superclaude/pr_submit/run_log.py` (lines 82-88) writes `monitor-run-<PR>.jsonl` into `<base>/.dev/pr-monitor/pr-<N>-<stamp>/`, and `src/superclaude/pr_submit/models.py` defines the event types. 46 such files exist under `/home/coder`: 31 in IronClaude folders (1 in the main checkout, 30 in `worktrees/IronClaude/issue-<N>/`), 9 in Coder folders, 5 in `orca-port-evidence` and 1 in `~/.local/state/pr-monitor/pr-12/`.
+-- **Reachable:** yes. `src/superclaude/pr_submit/run_log.py` (lines 82-88) writes `monitor-run-<PR>.jsonl` into `<base>/.dev/pr-monitor/pr-<N>-<stamp>/`, and `src/superclaude/pr_submit/models.py` defines the event types. 46 such files exist under `/home/coder`: 31 in IronClaude folders (1 in the main checkout, 30 in `worktrees/IronClaude/issue-<N>/`), 9 in <non-public repository> folders, 5 in `orca-port-evidence` and 1 in `~/.local/state/pr-monitor/pr-12/`.
 -- **History depth:** the folder stamps run from 20261023T160247Z to 20261129T011207Z. The first and last `timestamp` of the IronClaude logs are 2026-11-24T18:21:52Z and 2026-11-30T07:52:11Z (older logs may not carry that key). The events (401 `poll_result`, `pr_created`, `monitor_armed`, `review_detected`, `terminal_clean` and others) mark the review-and-merge phase of a pull request, not the working time before it.
--- **Issue coverage count:** the file names a pull request number. The worktree folders that hold the 30 worktree files name 19 distinct IronClaude issues, 16 of them among the 55 snapshot issues. The 9 Coder files were counted only (no per-issue coverage was computed for non-public records).
+-- **Issue coverage count:** the file names a pull request number. The worktree folders that hold the 30 worktree files name 19 distinct IronClaude issues, 16 of them among the 55 snapshot issues. The 9 <non-public repository> files were counted only (no per-issue coverage was computed for non-public records).
 -- **Identifies an issue:** no; the field is `pr_number`. The issue is reached through the linked pull request, which the dataset records already hold.
 -- **Commands run:**
 -  - `grep -n -E 'RUN_LOG|run-log|\.jsonl|\.dev/|def .*path|Path\(' src/superclaude/pr_submit/run_log.py` and `grep -n -E 'class |log|\.jsonl|monitor|round|timestamp|_at\b|path' src/superclaude/pr_submit/models.py`
@@ -646,7 +646,7 @@ index 62683a583..000000000
 -
 -- **Orca task text and task-to-issue links.** Command tried: `orca orchestration task-list --json`. Output: `"code": "run_required"`, `"message": "No Run is bound. A coordinator creates one with orchestration run-create, or resumes its own with orchestration run-use --id <run_id>. No effects were applied."` Binding a run would change this session's state, so no task title or prompt was read; whether task text names an issue is UNVERIFIED.
 -- **Orca servers on other hosts.** Command tried: `orca host list`. Output: `local       this machine (d1ece4c1dc64)  linux    ->  --host local`, the only host listed. Records on a machine that is not paired with this one cannot be listed and are UNVERIFIED and not counted.
--- **Pull-request monitor logs of non-public repositories.** The 9 Coder files and the `orca-port-evidence` files were counted by name only; their events were not read, so their coverage of the 7 non-public snapshot records is UNVERIFIED.
+-- **Pull-request monitor logs of non-public repositories.** The 9 <non-public repository> files and the `orca-port-evidence` files were counted by name only; their events were not read, so their coverage of the 7 non-public snapshot records is UNVERIFIED.
 -- **Pull-request monitor logs on other machines.** Command tried: `find /home/coder -maxdepth 8 -name 'monitor-run-*.jsonl'` covers this host only; logs elsewhere are UNVERIFIED.
 diff --git a/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/t9-survey-commands.out b/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/t9-survey-commands.out
 deleted file mode 100644
@@ -678,7 +678,7 @@ index 9a6564cc9..000000000
 -Coder issues in decision lines: 0
 -== pr monitor
 -files: 46
--by repository folder:       1 /home/coder/.local/state/pr-monitor/pr-12/monitor-run-12.jsonl       9 Coder      31 IronClaude       5 orca-port-evidence 
+-by repository folder:       1 /home/coder/.local/state/pr-monitor/pr-12/monitor-run-12.jsonl       9 <non-public repository>      31 IronClaude       5 orca-port-evidence 
 -IronClaude files: 31
 -folder stamp range: 20261023T160247Z 20261129T011207Z 
 -IronClaude worktree issue numbers: 19 overlap with public snapshot: 16
@@ -700,7 +700,7 @@ F1.5 sev=blocking trigger=B1 ac=T9.AC1 at=.dev/estimation/evidence/source-survey
 F1.6 sev=blocking trigger=B2 ac=T9.AC1 at=.dev/estimation/evidence/source-survey.md:51 anchor=src/superclaude/pr_submit/run_log.py:88 chk=n,y,n,n family=pr-monitor-reachability first=A1 origin=unknown: the search patterns never match monitor-run-<PR>.jsonl
 F1.7 sev=blocking trigger=B4 ac=T9.AC2 at=.dev/estimation/evidence/source-survey.md:69 anchor="anything that cannot be read is marked UNVERIFIED with the command that was tried and its output" chk=n,n,n,y family=unverified-without-command first=A1 origin=unknown: UNVERIFIED entries with no command and output
 F2.1 sev=blocking trigger=B1 ac=T9.AC1 at=.dev/estimation/evidence/source-survey.md:35 anchor="the exact commands run" chk=y,n,n,n family=inexact-commands fix=Replace the paraphrases at lines 35 and 54 and the <file> placeholder at line 55 with the literal commands (for line 55, copy source-survey-commands.sh:59-60 word for word). Then either add the commands of lines 21, 35, 36 and 51 to source-survey-commands.sh or drop the line-5 sentence "The commands listed in each section are copied from that script" covers="the exact commands run" first=A2 origin=fix-induced: commands still not exact (line 35 "grep -n over ... cycle.py for <pattern>", line 54 "comm -12 against the snapshot issue numbers", line 55 <file>); line 5 says every command is copied from the script but those at lines 21, 35, 36 and 51 are not
-F2.2 sev=blocking trigger=B4 ac=T9.AC2 at=.dev/estimation/evidence/source-survey.md:73 anchor="anything that cannot be read is marked UNVERIFIED with the command that was tried and its output" chk=n,n,n,y family=unverified-without-command fix=For the 9 Coder logs and the 5 orca-port-evidence logs, either run a counts-only read (jq -r '.pr_number' <exact path> matched against the pull-request links in the local snapshot, committing counts only) or record the command tried and its output. Also add two unlisted gaps under the heading, each with its command and output: the non-public ledger coverage (line 61 says "No non-public record was checked") and ~/.local/state/pr-monitor/pr-12/monitor-run-12.jsonl (repository unknown, never counted) covers="anything that cannot be read is marked UNVERIFIED with the command that was tried and its output" first=A2 origin=fix-induced: the entry has no command and no output; the files are readable
+F2.2 sev=blocking trigger=B4 ac=T9.AC2 at=.dev/estimation/evidence/source-survey.md:73 anchor="anything that cannot be read is marked UNVERIFIED with the command that was tried and its output" chk=n,n,n,y family=unverified-without-command fix=For the 9 <non-public repository> logs and the 5 orca-port-evidence logs, either run a counts-only read (jq -r '.pr_number' <exact path> matched against the pull-request links in the local snapshot, committing counts only) or record the command tried and its output. Also add two unlisted gaps under the heading, each with its command and output: the non-public ledger coverage (line 61 says "No non-public record was checked") and ~/.local/state/pr-monitor/pr-12/monitor-run-12.jsonl (repository unknown, never counted) covers="anything that cannot be read is marked UNVERIFIED with the command that was tried and its output" first=A2 origin=fix-induced: the entry has no command and no output; the files are readable
 F2.3 sev=blocking trigger=B2 ac=T9.AC2 at=.dev/estimation/evidence/source-survey.md:71 anchor="orca orchestration task-list --help: Usage: orca orchestration task-list [--status <status>] [--ready] [--brief] [--run <run_id>] [--from <handle>] [--json]; orca orchestration task-list --run run_bb0ee03bac1f --json returned ok:true with 48 tasks and bound no Run" chk=n,y,n,n family=orca-task-text fix=Run orca orchestration task-list --run <id> --json for each of the 7 run ids from run-list. Count the snapshot issues named in task_title, display_name and spec (counts only), add them to the Orca coverage count at line 18 and in the table at line 9, and remove this UNVERIFIED entry first=A2 origin=fix-induced: the stated reason that binding a run would change session state is false; the --run flag reads tasks without binding (48 tasks in run_bb0ee03bac1f, 2 in run_3eaccd9871de) and they name issues 651, 655, 665, 668 and #442, #450, #649, #650, #658, #662; issue 450 is in the snapshot
 F2.4 sev=blocking trigger=B2 ac=T9.AC1 at=.dev/estimation/evidence/source-survey.md:47 anchor=src/superclaude/pr_submit/run_log.py:403 chk=n,y,n,n family=pr-monitor-history-depth fix=Read the folder dates with a pattern that accepts every stamp form present, including the default pr-<N>-<YYYYMMDDHHMMSS> and the dashed and short forms. Say how many of the 46 folders carry a stamp, correct the end date at line 47 and in the table at line 11, and cite run_log.py:400-413 for the default folder instead of lines 82-88 first=A2 origin=fix-induced: the claim that folder stamps run 20261023T160247Z to 20261129T011207Z is false; the pattern matches 10 of 46 paths; later folders exist (pr-936-20261129044622, pr-947-20261130)
 F2.5 sev=blocking trigger=B2 ac=T9.AC1 at=.dev/estimation/evidence/source-survey.md:46 anchor=/home/coder/workspaces/worktrees/IronClaude/planning-protocol/.dev/pr-monitor/pr-893-20261126T171651Z/monitor-run-893.jsonl:1 chk=n,y,n,n family=pr-monitor-folder-count fix=At line 46 say "30 in IronClaude worktrees, 27 of them in folders named issue-<N>", and at line 48 refer to the 27 files first=A2 origin=fix-induced: only 27 of the 30 worktree files are in folders named issue-<N>

@@ -665,7 +665,7 @@ index 000000000..5325b9423
 +- Orca servers on other hosts.
 +- Pull-request monitor logs in `orca-port-evidence` folders: 5 files. n 5; source .dev/estimation/evidence/source-survey.md; thin status at the floors 5, 10 and 15: thin at 10, 15. And under `.local/state`: 1 file. n 1; source .dev/estimation/evidence/source-survey.md; thin status at the floors 5, 10 and 15: n only.
 +- Pull-request monitor logs on other machines.
-+- Coverage of the non-public snapshot records by plan ledgers and by Coder monitor logs. Non-public snapshot records counted: 7. n 7; source local/4ee616f7a807/dataset.jsonl (never committed); thin status at the floors 5, 10 and 15: thin at 10, 15.
++- Coverage of the non-public snapshot records by plan ledgers and by <non-public repository> monitor logs. Non-public snapshot records counted: 7. n 7; source local/4ee616f7a807/dataset.jsonl (never committed); thin status at the floors 5, 10 and 15: thin at 10, 15.
 +
 +Also UNVERIFIED: the label names that carry the security and data-migration flag, in `evidence/registry-per-claim.md`, section "Source of the security and data-migration flag (UNVERIFIED)". The overhead split rests on the UNVERIFIED assumption about tool results given above. The quoted figures that were not recounted are listed in the comparison table with the reason.
 +
@@ -3159,7 +3159,7 @@ index 9e62cee5e..000000000
 -- Orca servers on other hosts.
 -- Pull-request monitor logs in `orca-port-evidence` folders (5 files) and under `.local/state` (1 file).
 -- Pull-request monitor logs on other machines.
--- Coverage of the 7 non-public snapshot records by plan ledgers and by Coder monitor logs.
+-- Coverage of the 7 non-public snapshot records by plan ledgers and by <non-public repository> monitor logs.
 -
 -Also UNVERIFIED: the label names that carry the security and data-migration flag, in `evidence/registry-per-claim.md`, section "Source of the security and data-migration flag (UNVERIFIED)". The overhead split rests on the UNVERIFIED assumption about tool results given above. The quoted figures that were not recounted are listed in the comparison table with the reason.
 -

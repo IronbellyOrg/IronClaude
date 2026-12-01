@@ -6,8 +6,8 @@ policy = json.loads(Path(".dev/estimation/policy.json").read_text())
 E = Path(".dev/estimation")
 FLAG = "complexity-field-not-proven-at-create"
 for repo, folder, listfile in (("IronbellyOrg/IronClaude", E/"dataset/pending/raw/IronbellyOrg__IronClaude", E/"dataset/pending/survey.json"),
-                               ("IronbellyOrg/Coder", E/"local/pending/raw/IronbellyOrg__Coder", E/"local/pending/survey-local.json"),
-                               ("IronbellyOrg/IronFlow", E/"local/pending/raw/IronbellyOrg__IronFlow", E/"local/pending/survey-local.json")):
+                               ("<non-public repository>", E/"local/pending/raw/<non-public repository>", E/"local/pending/survey-local.json"),
+                               ("<non-public repository>", E/"local/pending/raw/<non-public repository>", E/"local/pending/survey-local.json")):
     survey = json.loads(listfile.read_text())
     nums = [r for r in survey["repositories"] if r["repository"] == repo][0].get("claim_issue_numbers")
     out = records.build(repo, folder, nums, policy, summary_dir=".dev/issues" if repo.endswith("IronClaude") else None)

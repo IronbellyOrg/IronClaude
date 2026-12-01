@@ -92,7 +92,7 @@ Per-claim rows of non-public repositories are not in this file; they are in a lo
 
 | Repository | Records | Claims with a linked merged pull request | Paths mapped | Paths ignored | Paths unmapped |
 | --- | --- | --- | --- | --- | --- |
-| IronbellyOrg/Coder | 7 | 7 | 20 | 109 | 30 |
+| (non-public repositories, aggregate) | 7 | 7 | 20 | 109 | 30 |
 
 ## Per-claim table
 

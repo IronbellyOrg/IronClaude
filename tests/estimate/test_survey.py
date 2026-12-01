@@ -153,10 +153,19 @@ def entry(doc, repo):
 def test_counts_scope_and_privacy_split(tmp_path):
     doc, root, gh, _ = run_survey(make_world(), tmp_path)
     assert doc["recall_check"] == "found" and doc["complexity_endpoint"] == "VERIFIED"
-    assert doc["in_scope"] == [IC, "IronbellyOrg/priv"]
+    assert doc["in_scope"] == [IC]  # the public file names public repositories only
     assert doc["out_of_scope"] == [
         {"repository": "IronbellyOrg/empty", "claim_issues": 0}
     ]
+    assert doc["non_public"] == {
+        "claim_issues": 1,
+        "claim_issues_closed": 1,
+        "closed_issues": 1,
+        "typed_closed_issues": 1,
+        "complexity_field_filled": 1,
+        "cap_reached": False,
+        "unreadable": 0,
+    }
     ic = entry(doc, IC)
     assert (
         ic["claim_issues"],
@@ -166,24 +175,28 @@ def test_counts_scope_and_privacy_split(tmp_path):
     ) == (3, 2, 3, 2)
     assert ic["complexity_field_filled"] == 2 and ic["cap_reached"] is False
     assert ic["claim_issue_numbers"] == [700, 721]  # closed claimed issues only (N-3)
-    priv = entry(doc, "IronbellyOrg/priv")
-    assert "claim_issue_numbers" not in priv and priv["claim_issues_closed"] == 1
+    assert not [e for e in doc["repositories"] if e["repository"].endswith("/priv")]
     committed = (root / "dataset" / "pending" / "survey.json").read_text()
+    assert "priv" not in committed
     assert (
         '"read_time": "2026-11-30T12:00:00Z"' in committed
         and committed.count("read_time") == 1
     )
     local = json.loads((root / "local" / "pending" / "survey-local.json").read_text())
+    assert local["in_scope"] == ["IronbellyOrg/priv"]
     assert local["repositories"] == [
         {"repository": "IronbellyOrg/priv", "claim_issue_numbers": [9]}
     ]
+    [row] = local["entries"]
+    assert row["repository"] == "IronbellyOrg/priv" and row["claim_issues_closed"] == 1
     assert local["read_time"] == "2026-11-30T12:00:00Z"
     assert committed.endswith("}\n")
 
 
 def test_every_repository_is_listed_with_all_fields(tmp_path):
     doc, *_ = run_survey(make_world(), tmp_path)
-    assert [e["repository"] for e in doc["repositories"]] == sorted(make_world())
+    public = sorted(r for r in make_world() if not r.endswith("/priv"))
+    assert [e["repository"] for e in doc["repositories"]] == public
     for e in doc["repositories"]:
         for key in (
             "claim_issues",
@@ -223,7 +236,7 @@ def test_search_cap_is_flagged(tmp_path):
     e = entry(doc, IC)
     assert e["cap_reached"] is True and e["claim_issues"] == 1000
     assert survey.SEARCH_PAUSE_SECONDS in sleeps  # throttled before each search
-    assert entry(doc, "IronbellyOrg/priv")["cap_reached"] is False
+    assert doc["non_public"]["cap_reached"] is False
 
 
 def test_the_repository_list_cap_is_recorded_and_not_reached_for_a_short_list(tmp_path):
@@ -308,20 +321,80 @@ def test_a_non_public_repository_without_claims_or_unreadable_is_not_named_publi
     public_text = (root / "dataset" / "pending" / "survey.json").read_text()
     assert "secret-quiet" not in public_text and "secret-broken" not in public_text
     assert "HTTP 502" not in public_text  # no error text of a non-public repository
-    assert doc["non_public_not_listed"] == {"without_claims": 1, "unreadable": 1}
+    assert "priv" not in public_text  # no non-public repository is named at all
+    assert doc["non_public"]["unreadable"] == 1
+    assert doc["non_public"]["claim_issues"] == 1  # counts of the readable ones only
     assert doc["unreadable"] == [] and doc["out_of_scope"] == [
         {"repository": "IronbellyOrg/empty", "claim_issues": 0}
     ]
-    # a non-public repository that holds claims stays, with counts only (no issue numbers)
-    priv = entry(doc, "IronbellyOrg/priv")
-    assert priv["claim_issues"] == 1 and "claim_issue_numbers" not in priv
     local = json.loads((root / "local" / "pending" / "survey-local.json").read_text())
-    rows = local["not_listed_in_public"]
+    rows = local["entries"]
     assert sorted(r["repository"] for r in rows) == [
+        "IronbellyOrg/priv",
         "IronbellyOrg/secret-broken",
         "IronbellyOrg/secret-quiet",
     ]
     assert any("HTTP 502" in r.get("error", "") for r in rows)
+
+
+def test_scope_of_joins_the_public_and_the_local_survey(tmp_path):
+    doc, root, *_ = run_survey(make_world(), tmp_path)
+    local_path = root / "local" / "pending" / "survey-local.json"
+    in_scope, vis_of = survey.scope_of(doc, local_path)
+    assert in_scope == [IC, "IronbellyOrg/priv"]
+    assert vis_of[IC] == "public" and vis_of["IronbellyOrg/priv"] == "non_public"
+    # without the local file only the public repositories are in scope
+    assert survey.scope_of(doc, tmp_path / "absent.json")[0] == [IC]
+    # an older local file without `in_scope` falls back to the rows of `repositories`
+    old = tmp_path / "old.json"
+    old.write_text(json.dumps({"repositories": [{"repository": "IronbellyOrg/x"}]}))
+    assert survey.scope_of(doc, old)[0] == [IC, "IronbellyOrg/x"]
+
+
+def test_non_public_totals_add_the_readable_rows_and_count_the_unreadable():
+    rows = [
+        {
+            "claim_issues": 2,
+            "claim_issues_closed": 1,
+            "closed_issues": 5,
+            "typed_closed_issues": 3,
+            "complexity_field_filled": None,
+            "cap_reached": False,
+        },
+        {
+            "claim_issues": 1,
+            "claim_issues_closed": 1,
+            "closed_issues": 2,
+            "typed_closed_issues": 1,
+            "complexity_field_filled": 2,
+            "cap_reached": True,
+        },
+        {"error": "HTTP 502"},
+    ]
+    assert survey.non_public_totals(rows) == {
+        "claim_issues": 3,
+        "claim_issues_closed": 2,
+        "closed_issues": 7,
+        "typed_closed_issues": 4,
+        "complexity_field_filled": 2,
+        "cap_reached": True,
+        "unreadable": 1,
+    }
+    assert survey.non_public_totals([])["complexity_field_filled"] is None
+
+
+def test_the_summary_line_counts_public_and_non_public_unreadable():
+    doc = {
+        "in_scope": ["a"],
+        "out_of_scope": [],
+        "unreadable": [{"repository": "b"}],
+        "non_public": {"unreadable": 2},
+        "recall_check": "found",
+        "complexity_endpoint": "VERIFIED",
+    }
+    assert "unreadable: 1 public and 2 non-public" in survey.summary_line(doc)
+    del doc["non_public"]
+    assert "unreadable: 1 public and 0 non-public" in survey.summary_line(doc)
 
 
 def test_retry_bound_comes_from_policy(tmp_path):

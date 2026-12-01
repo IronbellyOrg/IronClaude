@@ -90,7 +90,7 @@ CMD: grep -n -E "STORE_FILE|def mark_claimed|def mark_launched" src/superclaude/
 654:def mark_claimed(
 773:    for path in (state_dir / STORE_FILE, lock_path):
 CMD: find ~ -maxdepth 6 -name "audit.jsonl*" -path "*issue-watch*" | sort
-/home/coder/.local/state/superclaude/issue-watch/Coder/audit.jsonl
+/home/coder/.local/state/superclaude/issue-watch/<non-public repository>/audit.jsonl
 /home/coder/.local/state/superclaude/issue-watch/IronClaude/audit.jsonl
 /home/coder/.local/state/superclaude/issue-watch/IronClaude/audit.jsonl.1
 /home/coder/.local/state/superclaude/issue-watch/IronOrca/audit.jsonl
@@ -104,15 +104,15 @@ CMD: jq -r .created_at /home/coder/.local/state/superclaude/issue-watch/IronClau
 2026-11-25T14:40:16Z
 CMD: jq '.entries | length' /home/coder/.local/state/superclaude/issue-watch/IronClaude/dispatch.json
 0
-CMD: wc -l < /home/coder/.local/state/superclaude/issue-watch/Coder/audit.jsonl
+CMD: wc -l < /home/coder/.local/state/superclaude/issue-watch/<non-public repository>/audit.jsonl
 7416
-CMD: head -1 /home/coder/.local/state/superclaude/issue-watch/Coder/audit.jsonl | jq -r .ts
+CMD: head -1 /home/coder/.local/state/superclaude/issue-watch/<non-public repository>/audit.jsonl | jq -r .ts
 2026-11-25T14:40:12Z
-CMD: tail -1 /home/coder/.local/state/superclaude/issue-watch/Coder/audit.jsonl | jq -r .ts
+CMD: tail -1 /home/coder/.local/state/superclaude/issue-watch/<non-public repository>/audit.jsonl | jq -r .ts
 2026-11-30T21:29:04Z
-CMD: jq -r .created_at /home/coder/.local/state/superclaude/issue-watch/Coder/dispatch.json
+CMD: jq -r .created_at /home/coder/.local/state/superclaude/issue-watch/<non-public repository>/dispatch.json
 2026-11-25T14:40:11Z
-CMD: jq '.entries | length' /home/coder/.local/state/superclaude/issue-watch/Coder/dispatch.json
+CMD: jq '.entries | length' /home/coder/.local/state/superclaude/issue-watch/<non-public repository>/dispatch.json
 0
 CMD: wc -l < /home/coder/.local/state/superclaude/issue-watch/IronOrca/audit.jsonl
 7407
@@ -145,11 +145,11 @@ CMD: cat $A/IronClaude/audit.jsonl* | jq -r "select(.kind == \"decision\") | [ha
 12829 true,false
 CMD: cat $A/IronClaude/audit.jsonl* | jq -r "select(.kind == \"decision\") | keys[]" | grep approv | sort -u | paste -sd" " -
 approval_event_id approved_at approver_id
-CMD: cat $A/IronClaude/audit.jsonl* $A/Coder/audit.jsonl* | grep -c "\"launched\""
+CMD: cat $A/IronClaude/audit.jsonl* $A/<non-public repository>/audit.jsonl* | grep -c "\"launched\""
 0
-CMD: cat $A/IronClaude/audit.jsonl* $A/Coder/audit.jsonl* | grep -c "\"claimed\""
+CMD: cat $A/IronClaude/audit.jsonl* $A/<non-public repository>/audit.jsonl* | grep -c "\"claimed\""
 0
-CMD: cat $A/Coder/audit.jsonl* | jq -r "select(.issue != null) | .issue" | sort -un | wc -l
+CMD: cat $A/<non-public repository>/audit.jsonl* | jq -r "select(.issue != null) | .issue" | sort -un | wc -l
 0
 ## pull-request monitor run logs
 CMD: grep -n -E "monitor-run-|pr-.*YYYYMMDD|def default_output_dir" src/superclaude/pr_submit/run_log.py
@@ -165,7 +165,7 @@ CMD: find /home/coder -maxdepth 8 -name "monitor-run-*.jsonl" -not -path "*/node
 CMD: wc -l < $W/prmon.txt
 46
 CMD: sed -E "s#^/home/coder/workspaces/(worktrees/)?([^/]+)/.*#\2#; s#^/home/coder/\.local/.*#.local/state#" $W/prmon.txt | sort | uniq -c | sed "s/^ *//" | paste -sd";" -
-1 .local/state;9 Coder;31 IronClaude;5 orca-port-evidence
+1 .local/state;9 <non-public repository>;31 IronClaude;5 orca-port-evidence
 CMD: grep -c "/worktrees/IronClaude/" $W/prmon.txt
 30
 CMD: grep -cE "/worktrees/IronClaude/issue-[0-9]+[^/]*/" $W/prmon.txt
@@ -193,7 +193,7 @@ CMD: for p in $(grep "/IronClaude/" $W/prmon.txt); do jq -r "(.timestamp // .ts 
 CMD: for p in $(grep "/IronClaude/" $W/prmon.txt); do jq -r "(.event_type // .event // empty)" $p; done | sort | uniq -c | sort -rn | head -4 | sed "s/^ *//" | paste -sd";" -
 401 poll_result;55 rereview_requested;51 reply_posted;47 thread_resolved
 CMD: jq -r ".merged_prs[].number" $E/local/$SID/dataset.jsonl | sort -u > $W/priv-prs.txt
-CMD: for p in $(grep "/Coder/" $W/prmon.txt); do jq -r "(.pr_number // (if (.pr | type) == \"object\" then .pr.number else .pr end)) // empty" $p; done | sort -un | wc -l
+CMD: for p in $(grep "/<non-public repository>/" $W/prmon.txt); do jq -r "(.pr_number // (if (.pr | type) == \"object\" then .pr.number else .pr end)) // empty" $p; done | sort -un | wc -l
 9
 CMD: for p in $(grep -v "/IronClaude/" $W/prmon.txt); do jq -r "(.pr_number // (if (.pr | type) == \"object\" then .pr.number else .pr end)) // empty" $p; done | sort -u > $W/other-prs.txt
 CMD: wc -l < $W/other-prs.txt
@@ -221,5 +221,5 @@ CMD: grep -hE "^T[0-9A-Za-z.-]+: " .dev/tasks/done/*/progress.md | grep -cE "[0-
 1
 CMD: n=0; for N in $(cat $W/pub.txt); do grep -lE "(#|issue[ -])$N([^0-9]|\$)" .dev/tasks/done/*/source.md .dev/tasks/done/*/TASK-*.md 2>/dev/null | head -1 | grep -q . && n=$((n+1)); done; echo $n
 41
-CMD: n=0; for N in $(cat $W/priv.txt); do grep -lE "(Coder|IronFlow)(#|/issues/|/pull/)$N([^0-9]|\$)" .dev/tasks/done/*/source.md .dev/tasks/done/*/TASK-*.md 2>/dev/null | head -1 | grep -q . && n=$((n+1)); done; echo $n
+CMD: n=0; for N in $(cat $W/priv.txt); do grep -lE "(<non-public repository>|<non-public repository>)(#|/issues/|/pull/)$N([^0-9]|\$)" .dev/tasks/done/*/source.md .dev/tasks/done/*/TASK-*.md 2>/dev/null | head -1 | grep -q . && n=$((n+1)); done; echo $n
 1

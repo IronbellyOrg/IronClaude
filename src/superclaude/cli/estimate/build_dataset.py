@@ -16,6 +16,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from superclaude.cli.estimate import active_time, records, visibility
+from superclaude.cli.estimate.survey import scope_of
 
 EXTRACTOR_VERSION = "build_dataset-1/records-1"
 CHECKOUT_REPO = "IronbellyOrg/IronClaude"  # the repository this checkout holds (its .dev/issues summaries are cross-checks)
@@ -112,6 +113,28 @@ def snapshot_id(policy_line, source_hashes, interval_hash=None, registry_hash=No
     return sha256_bytes("\n".join(parts).encode("utf-8"))[:12]
 
 
+def public_rows(repo_rows):
+    """The manifest rows of the committed file: the public repositories by name, then one
+    row without a name that adds up all the non-public ones (their rows are in
+    ``manifest-local.json``)."""
+    kept = [r for r in repo_rows if r["visibility"] == visibility.PUBLIC]
+    private = [r for r in repo_rows if r["visibility"] != visibility.PUBLIC]
+    if not private:
+        return kept
+    return [
+        *kept,
+        {
+            "repository": visibility.NON_PUBLIC_AGGREGATE,
+            "visibility": visibility.NON_PUBLIC,
+            "included": sum(r["included"] for r in private),
+            "excluded": sum(r["excluded"] for r in private),
+            "claimed_acquired_not_listed": sum(
+                r["claimed_acquired_not_listed"] for r in private
+            ),
+        },
+    ]
+
+
 def run(
     root=visibility.ROOT,
     public_in=None,
@@ -145,15 +168,17 @@ def run(
         local_in / "survey-local.json",
     )
     survey = json.loads(survey_path.read_text(encoding="utf-8"))
-    vis_of = {r["repository"]: r["visibility"] for r in survey["repositories"]}
+    # the public survey names public repositories; the non-public ones are in the local file
+    in_scope, vis_of = scope_of(survey, local_survey)
     per_side = {
         visibility.PUBLIC: {"records": [], "ledger": []},
         visibility.NON_PUBLIC: {"records": [], "ledger": []},
     }
     repo_rows, source_hashes = [], {"survey.json": file_hash(survey_path)}
+    local_hashes = {}  # the hashes that name a non-public repository stay in manifest-local.json
     if local_survey.is_file():
         source_hashes["survey-local.json"] = file_hash(local_survey)
-    for repo in survey["in_scope"]:
+    for repo in in_scope:
         vis = vis_of[repo]
         folder = (
             (public_in if vis == visibility.PUBLIC else local_in)
@@ -187,7 +212,8 @@ def run(
                 ),
             }
         )
-        source_hashes[f"raw/{repo}"] = tree_hash(folder)
+        hashes = source_hashes if vis == visibility.PUBLIC else local_hashes
+        hashes[f"raw/{repo}"] = tree_hash(folder)
         summaries = sorted(
             f"{s['locator']} {s['content_hash']}"
             for rec in out["records"]
@@ -224,7 +250,7 @@ def run(
         "raw_data_captured": (survey.get("read_time") or "")[:10] or None,
         "included": included,
         "excluded": excluded,
-        "repositories": repo_rows,
+        "repositories": public_rows(repo_rows),
         "queries": {
             r: q
             for r, q in sorted(queries.items())
@@ -264,7 +290,18 @@ def run(
     visibility.write_record(
         visibility.NON_PUBLIC,
         pending[visibility.NON_PUBLIC] / "manifest-local.json",
-        json.dumps({"queries": local_queries}, indent=2, sort_keys=True) + "\n",
+        json.dumps(
+            {
+                "queries": local_queries,
+                "repositories": [
+                    r for r in repo_rows if r["visibility"] != visibility.PUBLIC
+                ],
+                "source_hashes": dict(sorted(local_hashes.items())),
+            },
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n",
         root,
     )
     return manifest

@@ -561,7 +561,7 @@
    "requirement_id": "INF-035",
    "source": "inferred",
    "line": 49,
-   "quote": "Non-public repositories (Coder is private) contribute counts only; the table holds public data only.",
+   "quote": "Non-public repositories (<non-public repository> is private) contribute counts only; the table holds public data only.",
    "matched_task_ids": [],
    "match_method": "none",
    "best_ratio": 0.5,

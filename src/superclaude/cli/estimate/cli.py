@@ -31,13 +31,7 @@ def estimate_group() -> None:
 def survey_command() -> None:
     """Survey the owner's repositories for claim comments (read-only GitHub)."""
     result = survey.run()
-    click.echo(
-        f"in scope: {len(result['in_scope'])}, "
-        f"out of scope: {len(result['out_of_scope'])}, "
-        f"unreadable: {len(result['unreadable'])}, "
-        f"recall check: {result['recall_check']}, "
-        f"complexity endpoint: {result['complexity_endpoint']}"
-    )
+    click.echo(survey.summary_line(result))
     warning = survey.cap_warning(result)
     if warning:
         click.echo(warning, err=True)

@@ -39,7 +39,7 @@ EVIDENCE: P:35 "p25, p50 and p75 with nearest-rank computation"; P:143 "by the n
 
 ID: INV-006
 CATEGORY: collection_boundaries
-ASSUMPTION: The registry covers one repository, but the plan expects a population that can span several repositories. A record from another repository has no registry, so either `subsystems` is null (S:65) or IronClaude's prefixes are applied to that repository's paths. Then P:160 and the dataset-wide test of P:159 either fail on that repository's paths or need an exemption the plan never gives. It is UNVERIFIED whether another repository has claims; transcript folders exist for IronFlow issue 5 and Coder issues 533 and 536.
+ASSUMPTION: The registry covers one repository, but the plan expects a population that can span several repositories. A record from another repository has no registry, so either `subsystems` is null (S:65) or IronClaude's prefixes are applied to that repository's paths. Then P:160 and the dataset-wide test of P:159 either fail on that repository's paths or need an exemption the plan never gives. It is UNVERIFIED whether another repository has claims; transcript folders exist for <non-public repository> issue 5 and <non-public repository> issues 533 and 536.
 STATUS: UNADDRESSED
 SEVERITY: MEDIUM
 EVIDENCE: P:155 "a draft for the repository `IronbellyOrg/IronClaude`"; P:160 "every record of the new snapshot carries `subsystems`"; S:65 "or null with no registry"; P:112 "two repositories that share an issue number".

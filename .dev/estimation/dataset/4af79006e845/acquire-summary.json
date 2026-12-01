@@ -3,38 +3,6 @@
  "repositories": [
   {
    "files": {
-    "claim_edits": 8,
-    "comments": 53,
-    "index": 1,
-    "issues": 6,
-    "pull_commits": 371,
-    "pull_detail": 371,
-    "pull_files": 463,
-    "pulls": 5,
-    "timeline": 8
-   },
-   "items": {
-    "claim_comments": 8,
-    "claim_edits": 8,
-    "claimed_issues": 8,
-    "closed_issues": 92,
-    "comments": 140,
-    "files_truncated": 0,
-    "index": 1,
-    "issues": 526,
-    "merged_pull_requests": 371,
-    "pull_commits": 1103,
-    "pull_detail": 371,
-    "pull_files": 13848,
-    "pull_requests_expanded": 371,
-    "pulls": 434,
-    "timeline": 144
-   },
-   "repository": "IronbellyOrg/Coder",
-   "visibility": "non_public"
-  },
-  {
-   "files": {
     "claim_edits": 81,
     "comments": 177,
     "index": 1,
@@ -67,34 +35,34 @@
   },
   {
    "files": {
-    "claim_edits": 1,
-    "comments": 1,
-    "index": 1,
-    "issues": 1,
-    "pull_commits": 2,
-    "pull_detail": 2,
-    "pull_files": 2,
-    "pulls": 1,
-    "timeline": 1
+    "claim_edits": 9,
+    "comments": 54,
+    "index": 2,
+    "issues": 7,
+    "pull_commits": 373,
+    "pull_detail": 373,
+    "pull_files": 465,
+    "pulls": 6,
+    "timeline": 9
    },
    "items": {
-    "claim_comments": 1,
-    "claim_edits": 1,
-    "claimed_issues": 1,
-    "closed_issues": 1,
-    "comments": 3,
+    "claim_comments": 9,
+    "claim_edits": 9,
+    "claimed_issues": 9,
+    "closed_issues": 93,
+    "comments": 143,
     "files_truncated": 0,
-    "index": 1,
-    "issues": 3,
-    "merged_pull_requests": 2,
-    "pull_commits": 8,
-    "pull_detail": 2,
-    "pull_files": 5,
-    "pull_requests_expanded": 2,
-    "pulls": 2,
-    "timeline": 12
+    "index": 2,
+    "issues": 529,
+    "merged_pull_requests": 373,
+    "pull_commits": 1111,
+    "pull_detail": 373,
+    "pull_files": 13853,
+    "pull_requests_expanded": 373,
+    "pulls": 436,
+    "timeline": 156
    },
-   "repository": "IronbellyOrg/IronFlow",
+   "repository": "(non-public repositories, aggregate)",
    "visibility": "non_public"
   }
  ],

@@ -852,9 +852,9 @@ index 000000000..cb5beed58
 --- /dev/null
 +++ b/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/t4-acquire-run.log
 @@ -0,0 +1,4 @@
-+IronbellyOrg/Coder non_public {'claim_comments': 8, 'claim_edits': 8, 'claimed_issues': 8, 'comments': 140, 'files_truncated': 0, 'index': 1, 'issues': 526, 'merged_pull_requests_listed': 371, 'pull_commits': 34, 'pull_detail': 18, 'pull_files': 384, 'pull_requests_expanded': 18, 'pulls': 434, 'timeline': 144}
++<non-public repository> non_public {'claim_comments': 8, 'claim_edits': 8, 'claimed_issues': 8, 'comments': 140, 'files_truncated': 0, 'index': 1, 'issues': 526, 'merged_pull_requests_listed': 371, 'pull_commits': 34, 'pull_detail': 18, 'pull_files': 384, 'pull_requests_expanded': 18, 'pulls': 434, 'timeline': 144}
 +IronbellyOrg/IronClaude public {'claim_comments': 81, 'claim_edits': 81, 'claimed_issues': 79, 'comments': 711, 'files_truncated': 0, 'index': 1, 'issues': 802, 'merged_pull_requests_listed': 580, 'pull_commits': 460, 'pull_detail': 121, 'pull_files': 16320, 'pull_requests_expanded': 121, 'pulls': 604, 'timeline': 2002}
-+IronbellyOrg/IronFlow non_public {'claim_comments': 1, 'claim_edits': 1, 'claimed_issues': 1, 'comments': 3, 'files_truncated': 0, 'index': 1, 'issues': 3, 'merged_pull_requests_listed': 2, 'pull_requests_expanded': 0, 'pulls': 2, 'timeline': 12}
++<non-public repository> non_public {'claim_comments': 1, 'claim_edits': 1, 'claimed_issues': 1, 'comments': 3, 'files_truncated': 0, 'index': 1, 'issues': 3, 'merged_pull_requests_listed': 2, 'pull_requests_expanded': 0, 'pulls': 2, 'timeline': 12}
 +exit=0
 diff --git a/.dev/estimation/dataset/pending/acquire-summary.json b/.dev/estimation/dataset/pending/acquire-summary.json
 new file mode 100644
@@ -881,7 +881,7 @@ index 000000000..a8b91a457
 +    "pulls": 434,
 +    "timeline": 144
 +   },
-+   "repository": "IronbellyOrg/Coder",
++   "repository": "<non-public repository>",
 +   "visibility": "non_public"
 +  },
 +  {
@@ -918,7 +918,7 @@ index 000000000..a8b91a457
 +    "pulls": 2,
 +    "timeline": 12
 +   },
-+   "repository": "IronbellyOrg/IronFlow",
++   "repository": "<non-public repository>",
 +   "visibility": "non_public"
 +  }
 + ],

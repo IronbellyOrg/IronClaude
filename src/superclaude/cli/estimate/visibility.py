@@ -25,6 +25,9 @@ from pathlib import Path
 ROOT = Path(".dev/estimation")
 PUBLIC = "public"
 NON_PUBLIC = "non_public"
+# The one row a committed file holds for all non-public repositories together: counts
+# only, no name. The project's repository is public, so a committed file never names one.
+NON_PUBLIC_AGGREGATE = "(non-public repositories, aggregate)"
 _SNAPSHOT_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 

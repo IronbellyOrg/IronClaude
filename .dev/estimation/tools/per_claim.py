@@ -253,12 +253,15 @@ def differ_section(rows):
 
 
 def nonpublic_counts(by_repo):
-    rows = []
-    for repo, recs in sorted(by_repo.items()):
+    """One row for all non-public repositories together: counts only, no repository name
+    (the project's repository is public, so a committed file never names a non-public one)."""
+    total = [0, 0, 0, 0, 0]
+    for recs in by_repo.values():
         linked = [r for r in (claim_row(x) for x in recs) if r]
         paths, _ = repo_totals(linked)
-        rows.append([repo, len(recs), len(linked), paths["mapped"], paths["ignored"], paths["unmapped"]])
-    return rows
+        for i, n in enumerate((len(recs), len(linked), paths["mapped"], paths["ignored"], paths["unmapped"])):
+            total[i] += n
+    return [[visibility.NON_PUBLIC_AGGREGATE, *total]]
 
 
 def render(public, nonpublic, manifest, registry_hash, counts, total_issues, quoted, skill_dir, local=False):

@@ -67,7 +67,8 @@ def test_the_committed_file_holds_no_per_claim_row_of_a_non_public_repository_an
     committed, local = per_claim.generate(root, sid, skill_dir(tmp_path))
     text, local_text = committed.read_text(), local.read_text()
     assert "secretrepo#77" not in text and "issues/77" not in text and "ironbellyorg/secretrepo" not in text
-    assert "| IronbellyOrg/SecretRepo | 1 | 1 | 2 | 0 | 1 |" in text  # counts only: records, claims, mapped, ignored, unmapped
+    assert "| (non-public repositories, aggregate) | 1 | 1 | 2 | 0 | 1 |" in text  # counts only: records, claims, mapped, ignored, unmapped
+    assert "SecretRepo" not in text
     assert "| ironbellyorg/secretrepo#77 |" in local_text and "ironbellyorg/ironclaude#1 |" not in local_text
     assert committed == root / "evidence" / "registry-per-claim.md"
     assert local == root / "local" / "evidence" / "registry-per-claim-local.md"

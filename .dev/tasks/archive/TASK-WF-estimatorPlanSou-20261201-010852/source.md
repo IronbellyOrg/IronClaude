@@ -46,7 +46,7 @@ Out of scope, blocked, and to be listed in the plan as deferred on purpose (not 
 - Recorded complexity and the structural word differ in 16 of 50 public claims with a linked merged pull request (`registry-per-claim.md`).
 - Active hours exist for 7 of 55 public records; elapsed hours exist for 48 (merge end) and 55 (close end). Overhead at the 7 records is large (the pooled share is above 100 percent of working time at each idle threshold in `findings.md`), so the allowance is reported as measured and stays an owner value, never a default.
 - The figures in `proposal.md`, `findings.md`, `table-report.md` and `baseline-arm0.md` are the only numbers the table and the new documents may copy; thin classes (n of 2 or less are `n only`) must be marked, and no single floor is applied: the floor is an owner value stored as `null` (every class thin) until Clay sets it.
-- Non-public repositories (Coder is private) contribute counts only; the table holds public data only.
+- Non-public repositories (<non-public repository> is private) contribute counts only; the table holds public data only.
 
 ## Constraints
 

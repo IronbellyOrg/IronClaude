@@ -33,7 +33,7 @@
   {"id": "INF-032", "line": 47, "quote": "so the allowance is reported as measured and stays an owner value, never a default"},
   {"id": "INF-033", "line": 48, "quote": "are the only numbers the table and the new documents may copy"},
   {"id": "INF-034", "line": 48, "quote": "thin classes (n of 2 or less are `n only`) must be marked, and no single floor is applied: the floor is an owner value stored as `null` (every class thin) until Clay sets it"},
-  {"id": "INF-035", "line": 49, "quote": "Non-public repositories (Coder is private) contribute counts only; the table holds public data only."},
+  {"id": "INF-035", "line": 49, "quote": "Non-public repositories (<non-public repository> is private) contribute counts only; the table holds public data only."},
   {"id": "INF-036", "line": 53, "quote": "Installed primitives never name `src/superclaude/...` paths"},
   {"id": "INF-037", "line": 53, "quote": "never stage `.claude/` contents (only `.claude/settings.json` is tracked)"},
   {"id": "INF-038", "line": 54, "quote": "Python only through `uv run`; scripts that a claim runs are stdlib only"},

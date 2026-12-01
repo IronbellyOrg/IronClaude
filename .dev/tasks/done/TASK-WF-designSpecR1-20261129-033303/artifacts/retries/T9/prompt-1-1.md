@@ -61,9 +61,9 @@ index 000000000..6f9d96fb3
 +
 +## Issue-watcher audit records
 +
-+- **Reachable:** yes. `src/superclaude/cli/issue_watch/audit.py` writes `<state_dir>/audit.jsonl` with rotations `.1` to `.4` (the class `AuditLog`, lines 125-158); `src/superclaude/cli/issue_watch/cycle.py` writes the `decision` lines with `approved_at`, and the states `launched` and `claimed` come from its record module. On this host the state folders are `~/.local/state/superclaude/issue-watch/{IronClaude,Coder,IronOrca}/`.
-+- **History depth:** the oldest line of the IronClaude folder is in `audit.jsonl.1` at 2026-11-25T14:40:17Z; the current file starts 2026-11-30T13:48:05Z and both run to now. Only the file `.1` exists, so nothing older than 2026-11-25 is kept. Coder has 7,357 lines from 2026-11-25T14:40:12Z.
-+- **Issue coverage count:** of the line kinds, `decision` (12,711 lines in the IronClaude files) and `cycle` (7,351); only the `decision` lines carry an `issue` field. Those lines name 4 distinct IronClaude issues (2 are among the 55 snapshot issues), and none carries an `approved_at`. The Coder folder names no issue (0 of the 7 non-public snapshot records).
++- **Reachable:** yes. `src/superclaude/cli/issue_watch/audit.py` writes `<state_dir>/audit.jsonl` with rotations `.1` to `.4` (the class `AuditLog`, lines 125-158); `src/superclaude/cli/issue_watch/cycle.py` writes the `decision` lines with `approved_at`, and the states `launched` and `claimed` come from its record module. On this host the state folders are `~/.local/state/superclaude/issue-watch/{IronClaude,<non-public repository>,IronOrca}/`.
++- **History depth:** the oldest line of the IronClaude folder is in `audit.jsonl.1` at 2026-11-25T14:40:17Z; the current file starts 2026-11-30T13:48:05Z and both run to now. Only the file `.1` exists, so nothing older than 2026-11-25 is kept. <non-public repository> has 7,357 lines from 2026-11-25T14:40:12Z.
++- **Issue coverage count:** of the line kinds, `decision` (12,711 lines in the IronClaude files) and `cycle` (7,351); only the `decision` lines carry an `issue` field. Those lines name 4 distinct IronClaude issues (2 are among the 55 snapshot issues), and none carries an `approved_at`. The <non-public repository> folder names no issue (0 of the 7 non-public snapshot records).
 +- **Identifies an issue:** yes, in the `issue` field of `decision` lines, but for 4 issues only.
 +- **Commands run:**
 +  - `grep -n` over `audit.py`, `cycle.py` (field names, state folder, rotation)
@@ -102,7 +102,7 @@ index 000000000..6f9d96fb3
 +- **Orca servers on other hosts.** `orca host list` was not run; any worker records on a paired server are UNVERIFIED and not counted.
 +- **Pull-request monitor run logs.** None exist on this host (see above); a log on another machine is UNVERIFIED.
 +- **Watcher audit lines older than 2026-11-25.** The rotation keeps `.1` only; older history may have been deleted and cannot be checked.
-+- **Any launch or claim time in the watcher records.** The `decision` lines of the 4 issues record skips (`reason` `assigned_other` for #326, #409 and #837, `approval_before_init` for #517), the `approved_at` field is empty in every line, and the states `launched` and `claimed` appear in no line of the IronClaude or Coder folders (a `grep -c '"launched"'` and `grep -c '"claimed"'` over `audit.jsonl*` both print 0). Whether older, rotated lines held any is UNVERIFIED.
++- **Any launch or claim time in the watcher records.** The `decision` lines of the 4 issues record skips (`reason` `assigned_other` for #326, #409 and #837, `approval_before_init` for #517), the `approved_at` field is empty in every line, and the states `launched` and `claimed` appear in no line of the IronClaude or <non-public repository> folders (a `grep -c '"launched"'` and `grep -c '"claimed"'` over `audit.jsonl*` both print 0). Whether older, rotated lines held any is UNVERIFIED.
 diff --git a/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/t9-test.log b/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/t9-test.log
 new file mode 100644
 index 000000000..4d3f62fc9

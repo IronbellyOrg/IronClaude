@@ -80,7 +80,7 @@ Add `build-table` to `src/superclaude/cli/estimate/cli.py` and a module `src/sup
 
 Acceptance criteria:
 - `uv run superclaude estimate build-table --snapshot .dev/estimation/dataset/4ee616f7a807 --out <path>` run twice gives byte-identical files, and a test in `tests/estimate/test_estimate_table.py` compares every figure of the file with the same figure in `.dev/estimation/dataset/4ee616f7a807/table.json` for at least five classes.
-- A test greps the written file and finds no `#` followed by a digit, no `record_key`, no `Coder`, no `IronFlow` and no path of `.dev/estimation/local/`.
+- A test greps the written file and finds no `#` followed by a digit, no `record_key`, no `<non-public repository>`, no `<non-public repository>` and no path of `.dev/estimation/local/`.
 - `tests/skills/test_issue_protocol.py:941-983` (`test_no_brace_placeholder`, `test_no_source_tree_path_in_skill_files`) still pass with the new `data/` file present, and `make sync-dev` plus `make verify-sync` copy and compare `data/estimate-table.json` without a difference.
 - A test fails when `registry_sha256` or `definitions_sha256` in the file differs from the SHA-256 of `.dev/estimation/subsystems.json` or of `refs/estimate.md` (requirement FR-67).
 

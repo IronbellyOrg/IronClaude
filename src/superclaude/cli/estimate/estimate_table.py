@@ -35,8 +35,12 @@ DEFINITIONS_PATH = Path("src/superclaude/skills/sc-issue-protocol/refs/estimate.
 TABLE_PATH = Path("src/superclaude/skills/sc-issue-protocol/data/estimate-table.json")
 CONSTANTS_KEY = "estimate_constants"
 FENCE = "```"
-# Nothing here may reach the shipped file: record, issue number, non-public repository, local data.
-FORBIDDEN = re.compile(r"#\d|record_key|Coder|IronFlow|\.dev/estimation/local")
+# Nothing here may reach the shipped file: record, issue number, a repository of the
+# organization other than this project's own (a non-public one must never appear in a
+# committed file), local data.
+FORBIDDEN = re.compile(
+    r"#\d|record_key|IronbellyOrg(?:/|__)(?!IronClaude(?![A-Za-z0-9_.-]))|\.dev/estimation/local"
+)
 
 
 class EstimateTableError(Exception):

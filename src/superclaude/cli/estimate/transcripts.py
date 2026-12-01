@@ -27,6 +27,7 @@ import re
 from pathlib import Path
 
 from superclaude.cli.estimate import adapters, build_dataset, visibility
+from superclaude.cli.estimate.survey import scope_of
 
 CONVERSATION_TYPES = ("user", "assistant")
 _CWD_ISSUE = re.compile(r"^issue-(\d+)(?:-.*)?$")
@@ -178,7 +179,9 @@ def run(root=visibility.ROOT, projects=PROJECTS, survey_path=None):
     """Scan the transcripts for the in-scope repositories and write the interval and coverage files."""
     root = Path(root)
     survey_path = Path(survey_path or root / "dataset" / "pending" / "survey.json")
-    repos = json.loads(survey_path.read_text(encoding="utf-8"))["in_scope"]
+    survey = json.loads(survey_path.read_text(encoding="utf-8"))
+    # the public survey names public repositories; the non-public ones are in the local file
+    repos, _ = scope_of(survey, root / "local" / "pending" / "survey-local.json")
     intervals, coverage = scan(projects, repos)
     intervals.sort(
         key=lambda i: (

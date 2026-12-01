@@ -2,5 +2,5 @@ grep -rn 'src/superclaude' src/superclaude/{commands,skills,agents,core,hooks} (
 105
 grep -rn 'src/superclaude' src/superclaude/{commands,skills,agents,core,hooks} (after)
 105
-table grep (-cE '#[0-9]|record_key|Coder|IronFlow|estimation/local|src/superclaude' on shipped table):
+table grep (-cE '#[0-9]|record_key|<non-public repository>|<non-public repository>|estimation/local|src/superclaude' on shipped table):
 0

@@ -1222,9 +1222,9 @@ index 000000000..65819eaac
 --- /dev/null
 +++ b/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/t4-acquire-run.log
 @@ -0,0 +1,4 @@
-+IronbellyOrg/Coder non_public files per kind: {'claim_edits': 8, 'comments': 53, 'index': 1, 'issues': 6, 'pull_commits': 371, 'pull_detail': 371, 'pull_files': 463, 'pulls': 5, 'timeline': 8} items: {'claim_comments': 8, 'claim_edits': 8, 'claimed_issues': 8, 'closed_issues': 92, 'comments': 140, 'files_truncated': 0, 'index': 1, 'issues': 526, 'merged_pull_requests': 371, 'pull_commits': 1103, 'pull_detail': 371, 'pull_files': 13848, 'pull_requests_expanded': 371, 'pulls': 434, 'timeline': 144}
++<non-public repository> non_public files per kind: {'claim_edits': 8, 'comments': 53, 'index': 1, 'issues': 6, 'pull_commits': 371, 'pull_detail': 371, 'pull_files': 463, 'pulls': 5, 'timeline': 8} items: {'claim_comments': 8, 'claim_edits': 8, 'claimed_issues': 8, 'closed_issues': 92, 'comments': 140, 'files_truncated': 0, 'index': 1, 'issues': 526, 'merged_pull_requests': 371, 'pull_commits': 1103, 'pull_detail': 371, 'pull_files': 13848, 'pull_requests_expanded': 371, 'pulls': 434, 'timeline': 144}
 +IronbellyOrg/IronClaude public files per kind: {'claim_edits': 81, 'comments': 177, 'index': 1, 'issues': 10, 'pull_commits': 580, 'pull_detail': 580, 'pull_files': 1338, 'pulls': 7, 'timeline': 83} items: {'claim_comments': 81, 'claim_edits': 81, 'claimed_issues': 79, 'closed_issues': 198, 'comments': 711, 'files_truncated': 6, 'index': 1, 'issues': 802, 'merged_pull_requests': 580, 'pull_commits': 2159, 'pull_detail': 580, 'pull_files': 91906, 'pull_requests_expanded': 580, 'pulls': 604, 'timeline': 2002}
-+IronbellyOrg/IronFlow non_public files per kind: {'claim_edits': 1, 'comments': 1, 'index': 1, 'issues': 1, 'pull_commits': 2, 'pull_detail': 2, 'pull_files': 2, 'pulls': 1, 'timeline': 1} items: {'claim_comments': 1, 'claim_edits': 1, 'claimed_issues': 1, 'closed_issues': 1, 'comments': 3, 'files_truncated': 0, 'index': 1, 'issues': 3, 'merged_pull_requests': 2, 'pull_commits': 8, 'pull_detail': 2, 'pull_files': 5, 'pull_requests_expanded': 2, 'pulls': 2, 'timeline': 12}
++<non-public repository> non_public files per kind: {'claim_edits': 1, 'comments': 1, 'index': 1, 'issues': 1, 'pull_commits': 2, 'pull_detail': 2, 'pull_files': 2, 'pulls': 1, 'timeline': 1} items: {'claim_comments': 1, 'claim_edits': 1, 'claimed_issues': 1, 'closed_issues': 1, 'comments': 3, 'files_truncated': 0, 'index': 1, 'issues': 3, 'merged_pull_requests': 2, 'pull_commits': 8, 'pull_detail': 2, 'pull_files': 5, 'pull_requests_expanded': 2, 'pulls': 2, 'timeline': 12}
 +exit=0
 diff --git a/.dev/estimation/dataset/pending/acquire-summary.json b/.dev/estimation/dataset/pending/acquire-summary.json
 new file mode 100644
@@ -1264,7 +1264,7 @@ index 000000000..54bcdf13d
 +    "pulls": 434,
 +    "timeline": 144
 +   },
-+   "repository": "IronbellyOrg/Coder",
++   "repository": "<non-public repository>",
 +   "visibility": "non_public"
 +  },
 +  {
@@ -1328,7 +1328,7 @@ index 000000000..54bcdf13d
 +    "pulls": 2,
 +    "timeline": 12
 +   },
-+   "repository": "IronbellyOrg/IronFlow",
++   "repository": "<non-public repository>",
 +   "visibility": "non_public"
 +  }
 + ],
@@ -1394,7 +1394,7 @@ index a8b91a457..000000000
 -    "pulls": 434,
 -    "timeline": 144
 -   },
--   "repository": "IronbellyOrg/Coder",
+-   "repository": "<non-public repository>",
 -   "visibility": "non_public"
 -  },
 -  {
@@ -1431,7 +1431,7 @@ index a8b91a457..000000000
 -    "pulls": 2,
 -    "timeline": 12
 -   },
--   "repository": "IronbellyOrg/IronFlow",
+-   "repository": "<non-public repository>",
 -   "visibility": "non_public"
 -  }
 - ],
@@ -2255,9 +2255,9 @@ index cb5beed58..000000000
 --- a/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/t4-acquire-run.log
 +++ /dev/null
 @@ -1,4 +0,0 @@
--IronbellyOrg/Coder non_public {'claim_comments': 8, 'claim_edits': 8, 'claimed_issues': 8, 'comments': 140, 'files_truncated': 0, 'index': 1, 'issues': 526, 'merged_pull_requests_listed': 371, 'pull_commits': 34, 'pull_detail': 18, 'pull_files': 384, 'pull_requests_expanded': 18, 'pulls': 434, 'timeline': 144}
+-<non-public repository> non_public {'claim_comments': 8, 'claim_edits': 8, 'claimed_issues': 8, 'comments': 140, 'files_truncated': 0, 'index': 1, 'issues': 526, 'merged_pull_requests_listed': 371, 'pull_commits': 34, 'pull_detail': 18, 'pull_files': 384, 'pull_requests_expanded': 18, 'pulls': 434, 'timeline': 144}
 -IronbellyOrg/IronClaude public {'claim_comments': 81, 'claim_edits': 81, 'claimed_issues': 79, 'comments': 711, 'files_truncated': 0, 'index': 1, 'issues': 802, 'merged_pull_requests_listed': 580, 'pull_commits': 460, 'pull_detail': 121, 'pull_files': 16320, 'pull_requests_expanded': 121, 'pulls': 604, 'timeline': 2002}
--IronbellyOrg/IronFlow non_public {'claim_comments': 1, 'claim_edits': 1, 'claimed_issues': 1, 'comments': 3, 'files_truncated': 0, 'index': 1, 'issues': 3, 'merged_pull_requests_listed': 2, 'pull_requests_expanded': 0, 'pulls': 2, 'timeline': 12}
+-<non-public repository> non_public {'claim_comments': 1, 'claim_edits': 1, 'claimed_issues': 1, 'comments': 3, 'files_truncated': 0, 'index': 1, 'issues': 3, 'merged_pull_requests_listed': 2, 'pull_requests_expanded': 0, 'pulls': 2, 'timeline': 12}
 -exit=0
 diff --git a/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/t4-test.log b/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/t4-test.log
 deleted file mode 100644
@@ -2281,10 +2281,10 @@ index 0f8db20d0..000000000
 -============================== 78 passed in 0.50s ==============================
 -All checks passed!
 
-Earlier blocking findings of this start (empty on the first review): F1.1 sev=blocking trigger=B4 ac=scope at=.dev/estimation/tools/acquire.py:172 anchor="Per-record data, raw JSON and transcript-derived figures of a non-public repository are written only under `.dev/estimation/local/`" chk=n,n,n,y family=private-leak fix=reduce cross-references from non-public repositories in a public timeline to a redacted marker first=A1 origin=new: public IronClaude timeline pages hold full issue objects (title, body) of cross-references from non-public Coder and IronFlow
+Earlier blocking findings of this start (empty on the first review): F1.1 sev=blocking trigger=B4 ac=scope at=.dev/estimation/tools/acquire.py:172 anchor="Per-record data, raw JSON and transcript-derived figures of a non-public repository are written only under `.dev/estimation/local/`" chk=n,n,n,y family=private-leak fix=reduce cross-references from non-public repositories in a public timeline to a redacted marker first=A1 origin=new: public IronClaude timeline pages hold full issue objects (title, body) of cross-references from non-public <non-public repository> and <non-public repository>
 F1.2 sev=blocking trigger=B3 ac=scope at=.dev/estimation/tools/acquire.py:94 anchor=.dev/estimation/tools/acquire.py:94 chk=n,n,y,n family=private-leak fix=same as F1.1 first=A1 origin=new: this write puts that private content into the committable dataset/pending/raw path
 F2.1 sev=blocking trigger=B1 ac=T4.AC3 at=.dev/estimation/dataset/pending/acquire-summary.json:28 anchor="the number of files acquired per kind is printed and stored in `acquire-summary.json`" chk=y,n,n,n family=summary-counts fix=add per-kind stored file counts to each repository entry and to the printed line first=A1 origin=new: summary stores item counts, not file counts
-F3.1 sev=blocking trigger=B4 ac=scope at=.dev/estimation/tools/acquire.py:179 anchor="the commit times of each merged pull request through `gh api repos/<owner>/<repo>/pulls/<n>/commits --method GET` with pagination" chk=n,n,n,y family=pr-scope fix=fetch detail, files and commits for every merged pull request, pacing calls to the hourly limit first=A1 origin=new: only 121 of 580 (IronClaude) and 18 of 371 (Coder) merged pull requests are expanded
+F3.1 sev=blocking trigger=B4 ac=scope at=.dev/estimation/tools/acquire.py:179 anchor="the commit times of each merged pull request through `gh api repos/<owner>/<repo>/pulls/<n>/commits --method GET` with pagination" chk=n,n,n,y family=pr-scope fix=fetch detail, files and commits for every merged pull request, pacing calls to the hourly limit first=A1 origin=new: only 121 of 580 (IronClaude) and 18 of 371 (<non-public repository>) merged pull requests are expanded
 
 Saved-probe re-check hit locations (may be empty): probe-1-1 recheck (grep over acquire.py):
 18:  redacted, so private titles and bodies never reach a committed path.

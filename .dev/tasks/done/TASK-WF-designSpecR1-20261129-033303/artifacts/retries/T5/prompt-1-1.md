@@ -666,8 +666,8 @@ index 000000000..096d170dc
 +++ b/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/t5-live-check.txt
 @@ -0,0 +1,3 @@
 +IronbellyOrg/IronClaude {'repository': 'IronbellyOrg/IronClaude', 'closed_issues': 198, 'included': 55, 'excluded': 143, 'claimed_acquired_not_listed': []} {'estimate-exceeds-wallclock': 29, 'multiple-assignees': 3, 'claim-comment-edited': 1, 'close-only': 5, 'ambiguous-link': 2, 'pre-claim': 3, 'start=first-commit': 3, 're-claim': 1} {('excluded', 'no-claim-comment'): 61, ('excluded', 'not-planned'): 81, ('excluded', 'duplicate'): 1} Counter({'last-linked-pr-merge': 48, 'close': 5, 'ambiguous-link': 2})
-+IronbellyOrg/Coder {'repository': 'IronbellyOrg/Coder', 'closed_issues': 92, 'included': 7, 'excluded': 85, 'claimed_acquired_not_listed': []} {'estimate-exceeds-wallclock': 1, 'ambiguous-link': 1} {('excluded', 'no-claim-comment'): 78, ('excluded', 'not-planned'): 6, ('excluded', 'duplicate'): 1} Counter({'last-linked-pr-merge': 6, 'ambiguous-link': 1})
-+IronbellyOrg/IronFlow {'repository': 'IronbellyOrg/IronFlow', 'closed_issues': 1, 'included': 0, 'excluded': 1, 'claimed_acquired_not_listed': []} {} {('excluded', 'not-planned'): 1} Counter()
++<non-public repository> {'repository': '<non-public repository>', 'closed_issues': 92, 'included': 7, 'excluded': 85, 'claimed_acquired_not_listed': []} {'estimate-exceeds-wallclock': 1, 'ambiguous-link': 1} {('excluded', 'no-claim-comment'): 78, ('excluded', 'not-planned'): 6, ('excluded', 'duplicate'): 1} Counter({'last-linked-pr-merge': 6, 'ambiguous-link': 1})
++<non-public repository> {'repository': '<non-public repository>', 'closed_issues': 1, 'included': 0, 'excluded': 1, 'claimed_acquired_not_listed': []} {} {('excluded', 'not-planned'): 1} Counter()
 diff --git a/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/t5-live-check.py b/.dev/tasks/to-do/TASK-WF-designSpecR1-20261129-033303/artifacts/t5-live-check.py
 new file mode 100644
 index 000000000..37177bbec
@@ -681,8 +681,8 @@ index 000000000..37177bbec
 +policy = json.loads(Path(".dev/estimation/policy.json").read_text())
 +E = Path(".dev/estimation")
 +for repo, folder, listfile in (("IronbellyOrg/IronClaude", E/"dataset/pending/raw/IronbellyOrg__IronClaude", E/"dataset/pending/survey.json"),
-+                               ("IronbellyOrg/Coder", E/"local/pending/raw/IronbellyOrg__Coder", E/"local/pending/survey-local.json"),
-+                               ("IronbellyOrg/IronFlow", E/"local/pending/raw/IronbellyOrg__IronFlow", E/"local/pending/survey-local.json")):
++                               ("<non-public repository>", E/"local/pending/raw/<non-public repository>", E/"local/pending/survey-local.json"),
++                               ("<non-public repository>", E/"local/pending/raw/<non-public repository>", E/"local/pending/survey-local.json")):
 +    survey = json.loads(listfile.read_text())
 +    nums = [r for r in survey["repositories"] if r["repository"] == repo][0].get("claim_issue_numbers")
 +    out = records.build(repo, folder, nums, policy, summary_dir=".dev/issues" if repo.endswith("IronClaude") else None)

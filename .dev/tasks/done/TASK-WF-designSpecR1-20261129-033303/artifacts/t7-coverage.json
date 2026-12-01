@@ -1,9 +1,9 @@
 {
   "ambiguous_repository_names": [],
   "attributed_sessions_per_repository": {
-    "ironbellyorg/coder": 2,
+    "<non-public repository>": 2,
     "ironbellyorg/ironclaude": 65,
-    "ironbellyorg/ironflow": 1
+    "<non-public repository>": 1
   },
   "intervals": 176501,
   "issues_with_attributed_sessions": 40,

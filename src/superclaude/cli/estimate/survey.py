@@ -1,8 +1,10 @@
 """Survey the IronbellyOrg repositories for claim data (read only).
 
-Writes ``dataset/pending/survey.json`` (counts for every repository, lists only
-for public ones) and ``local/pending/survey-local.json`` (lists and read time of
-non-public repositories). Run from the repository root:
+Writes ``dataset/pending/survey.json`` (the public repositories by name, and one
+aggregate of counts for all non-public ones) and ``local/pending/survey-local.json``
+(the non-public repositories: names, rows, lists and read time). The repository of
+this project is public, so no committed file names or lists a non-public one.
+Run from the repository root:
 ``uv run python .dev/estimation/tools/survey.py``.
 
 The claim search is ``gh search issues sc:issue:claim --match comments --repo <r>``
@@ -259,20 +261,14 @@ def run(runner=_run_gh, sleeper=time.sleep, now=_now, root=visibility.ROOT, boun
             )
         entries.append(entry)
     ok = [e for e in entries if "error" not in e]
-    in_scope = [e["repository"] for e in ok if e["claim_issues"] > 0]
-    if not in_scope:
+    if not [e for e in ok if e["claim_issues"] > 0]:
         raise NoInScopeRepositories("no repository holds a claim comment")
-    # A non-public repository with no claim, or one that could not be read, has no place
-    # in the public file by name (its error text is free text, too): the public file
-    # holds only how many there are, and the local file holds the rows.
-    unlisted = [
-        e
-        for e in entries
-        if e["visibility"] != visibility.PUBLIC
-        and ("error" in e or e["claim_issues"] == 0)
-    ]
-    listed = [e for e in entries if e not in unlisted]
-    listed_ok = [e for e in listed if "error" not in e]
+    # The public file names public repositories only. A non-public repository (its name,
+    # its row, its error text) lives in the local file; the public file holds one
+    # aggregate of counts for all of them. `scope_of` joins the two files again.
+    public_entries = [e for e in entries if e["visibility"] == visibility.PUBLIC]
+    private_entries = [e for e in entries if e["visibility"] != visibility.PUBLIC]
+    public_ok = [e for e in public_entries if "error" not in e]
     doc = {
         "schema_version": "1",
         "owner": OWNER,
@@ -281,22 +277,19 @@ def run(runner=_run_gh, sleeper=time.sleep, now=_now, root=visibility.ROOT, boun
         "claim_marker": MARKER,
         "search_form": "gh search issues sc:issue:claim --match comments --repo <owner>/<repo> --json number,state --limit 1000",
         "repository_list_cap": repository_list_cap(repos),
-        "in_scope": in_scope,
+        "in_scope": [e["repository"] for e in public_ok if e["claim_issues"] > 0],
         "out_of_scope": [
             {"repository": e["repository"], "claim_issues": 0}
-            for e in listed_ok
+            for e in public_ok
             if e["claim_issues"] == 0
         ],
         "unreadable": [
             {"repository": e["repository"], "error": e["error"]}
-            for e in listed
+            for e in public_entries
             if "error" in e
         ],
-        "non_public_not_listed": {
-            "without_claims": sum("error" not in e for e in unlisted),
-            "unreadable": sum("error" in e for e in unlisted),
-        },
-        "repositories": listed,
+        "non_public": non_public_totals(private_entries),
+        "repositories": public_entries,
     }
     if stamps[visibility.PUBLIC]:
         doc["read_time"] = stamps[visibility.PUBLIC]
@@ -309,9 +302,13 @@ def run(runner=_run_gh, sleeper=time.sleep, now=_now, root=visibility.ROOT, boun
     local = {
         "schema_version": "1",
         "read_time": stamps[visibility.NON_PUBLIC],
+        "in_scope": [
+            e["repository"]
+            for e in private_entries
+            if "error" not in e and e["claim_issues"] > 0
+        ],
         "repositories": local_lists,
-        # the rows the public file leaves out (names and error texts stay on this host)
-        "not_listed_in_public": unlisted,
+        "entries": private_entries,  # the rows, with names and error texts, stay on this host
     }
     visibility.write_record(
         visibility.NON_PUBLIC,
@@ -322,16 +319,65 @@ def run(runner=_run_gh, sleeper=time.sleep, now=_now, root=visibility.ROOT, boun
     return doc
 
 
+def non_public_totals(entries):
+    """One aggregate of the counts of the non-public repositories: no name, no row, no text."""
+    ok = [e for e in entries if "error" not in e]
+    filled = [
+        e["complexity_field_filled"]
+        for e in ok
+        if e["complexity_field_filled"] is not None
+    ]
+    return {
+        "claim_issues": sum(e["claim_issues"] for e in ok),
+        "claim_issues_closed": sum(e["claim_issues_closed"] for e in ok),
+        "closed_issues": sum(e["closed_issues"] for e in ok),
+        "typed_closed_issues": sum(e["typed_closed_issues"] for e in ok),
+        "complexity_field_filled": sum(filled) if filled else None,
+        "cap_reached": any(e["cap_reached"] for e in ok),
+        "unreadable": sum("error" in e for e in entries),
+    }
+
+
+def scope_of(public_survey, local_survey_path=None):
+    """``(in-scope repositories, visibility of each)`` of a survey, public and local joined.
+
+    The public ``survey.json`` names the public repositories; the names of the
+    non-public ones with claims are in ``survey-local.json`` (``in_scope``, else the
+    rows of ``repositories``). A repository named in both is listed once.
+    """
+    vis_of = {
+        r["repository"]: r["visibility"] for r in public_survey.get("repositories", [])
+    }
+    in_scope = list(public_survey["in_scope"])
+    if local_survey_path and Path(local_survey_path).is_file():
+        local = json.loads(Path(local_survey_path).read_text(encoding="utf-8"))
+        names = local.get("in_scope")
+        if names is None:
+            names = [r["repository"] for r in local.get("repositories", [])]
+        for name in names:
+            vis_of.setdefault(name, visibility.NON_PUBLIC)
+            if name not in in_scope:
+                in_scope.append(name)
+    return in_scope, vis_of
+
+
+def summary_line(result):
+    """The one line the survey command prints; it counts the non-public repositories that could not be read."""
+    non_public = result.get("non_public") or {}
+    return (
+        f"in scope: {len(result['in_scope'])}, out of scope: {len(result['out_of_scope'])}, "
+        f"unreadable: {len(result['unreadable'])} public and {non_public.get('unreadable', 0)} non-public, "
+        f"recall check: {result['recall_check']}, "
+        f"complexity endpoint: {result['complexity_endpoint']}"
+    )
+
+
 def _dump(obj):
     return json.dumps(obj, indent=2, sort_keys=True) + "\n"
 
 
 if __name__ == "__main__":
     result = run()
-    print(
-        f"in scope: {len(result['in_scope'])}, out of scope: {len(result['out_of_scope'])}, "
-        f"unreadable: {len(result['unreadable'])}, recall check: {result['recall_check']}, "
-        f"complexity endpoint: {result['complexity_endpoint']}"
-    )
+    print(summary_line(result))
     if cap_warning(result):
         print(cap_warning(result), file=sys.stderr)

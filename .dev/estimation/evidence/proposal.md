@@ -41,13 +41,13 @@ Snapshot identifier: `4ee616f7a807`. Proposal version: 1. The raw pages behind i
 | `dataset/4ee616f7a807/dataset.jsonl` | 816b71584fd58c5f742a8d2c7efe9f9ebc2b8ecb5ee4a3ebbd27cccab1e75a10 |
 | `dataset/4ee616f7a807/table.json` | 79c311319cc72d9f833dbf3e486ba5907a2da069d8d7aebfbf481a3530eb2471 |
 | `dataset/4ee616f7a807/table-report.md` | fbc0169add506c4ae4704d351e5ccda3d7378db4e67205d925b276be366dea87 |
-| `dataset/4ee616f7a807/manifest.json` | a7e864a648114d5e5872fe3f5ff3dbbc8bdec1116163a32c19cbe4b1bd4c67a7 |
+| `dataset/4ee616f7a807/manifest.json` | 07b6d6bc927163c503f75f73856fe2962f562e2c1fd74391edf6e41a5aea49fb |
 
 The proposal also quotes two evidence documents. Their hashes are listed too, so that a changed quote is noticed:
 
 | Evidence document | SHA-256 |
 | --- | --- |
-| `evidence/findings.md` | 43b802f9ddb90cf5a36895743d5c39d1d1ea4cb467c77a88182ba2bf08c6b1ea |
+| `evidence/findings.md` | 3e67a6cfc6898c6dd3d3b2b5f12455f8f044761f1871ce4eb0d6c50b288d60f9 |
 | `evidence/baseline-arm0.md` | a7d43d4380e92658bc5647fde56104f4a54e6e3ab9298c1ffe6c1bf7eebab0b6 |
 
 ## What the evidence shows and does not show
@@ -170,7 +170,7 @@ What this phase could not read, and where a figure stays UNVERIFIED:
 - Orca servers on other hosts.
 - Pull-request monitor logs in `orca-port-evidence` folders: 5 files. n 5; source .dev/estimation/evidence/source-survey.md; thin status at the floors 5, 10 and 15: thin at 10, 15. And under `.local/state`: 1 file. n 1; source .dev/estimation/evidence/source-survey.md; thin status at the floors 5, 10 and 15: n only.
 - Pull-request monitor logs on other machines.
-- Coverage of the non-public snapshot records by plan ledgers and by Coder monitor logs. Non-public snapshot records counted: 7. n 7; source local/4ee616f7a807/dataset.jsonl (never committed); thin status at the floors 5, 10 and 15: thin at 10, 15.
+- Coverage of the non-public snapshot records by plan ledgers and by <non-public repository> monitor logs. Non-public snapshot records counted: 7. n 7; source local/4ee616f7a807/dataset.jsonl (never committed); thin status at the floors 5, 10 and 15: thin at 10, 15.
 
 Also UNVERIFIED: the label names that carry the security and data-migration flag, in `evidence/registry-per-claim.md`, section "Source of the security and data-migration flag (UNVERIFIED)". The overhead split rests on the UNVERIFIED assumption about tool results given above. The quoted figures that were not recounted are listed in the comparison table with the reason.
 

@@ -1,6 +1,6 @@
 d79cc5bbbd7c1bf29ee659755c8193497f1a29d4
 family pr-monitor-key-schema
-defect form: the survey reads pull request number, repository, timestamp and event type from one key name (pr_number, timestamp, event_type), but the 46 monitor files use several key sets (pr_number; pr as a number or as an object with repo and number; repo; timestamp or ts; event_type or event), so counts and statements about the Coder, orca-port-evidence and .local/state files are false
+defect form: the survey reads pull request number, repository, timestamp and event type from one key name (pr_number, timestamp, event_type), but the 46 monitor files use several key sets (pr_number; pr as a number or as an object with repo and number; repo; timestamp or ts; event_type or event), so counts and statements about the <non-public repository>, orca-port-evidence and .local/state files are false
 search: grep -n -E 'pr_number|name no repository|no .timestamp. key|distinct pull request numbers|event_type|\.timestamp|prmon.txt' .dev/estimation/evidence/source-survey.md .dev/estimation/evidence/source-survey-commands.sh
 before:
 .dev/estimation/evidence/source-survey.md:103:- **Issue coverage count:** the file names a pull request number. The IronClaude worktree folders named `issue-<N>` hold 19 distinct issue numbers, 16 of them among the 55 snapshot iss
@@ -14,7 +14,7 @@ before:
 .dev/estimation/evidence/source-survey.md:118:grep -oE "worktrees/IronClaude/issue-[0-9]+" $W/prmon.txt | sed "s/.*issue-//" | sort -u > $W/prmon-issues.txt    # source-survey-commands.sh:93
 .dev/estimation/evidence/source-survey.md:121:for p in $(grep "/IronClaude/" $W/prmon.txt); do jq -r ".timestamp // empty" $p | sort | sed -n "1p;\$p"; done | sort | sed -n "1p;\$p" | paste -sd" " -    # source-survey-commands.sh:
 .dev/estimation/evidence/source-survey.md:122:for p in $(grep "/IronClaude/" $W/prmon.txt); do jq -r ".event_type" $p; done | sort | uniq -c | sort -rn | head -4 | sed "s/^ *//" | paste -sd";" -    # source-survey-commands.sh:97
-.dev/estimation/evidence/source-survey.md:124:for p in $(grep "/Coder/" $W/prmon.txt); do jq -r ".pr_number" $p | sort -u; done | sort -u > $W/coder-prs.txt    # source-survey-commands.sh:99
+.dev/estimation/evidence/source-survey.md:124:for p in $(grep "/<non-public repository>/" $W/prmon.txt); do jq -r ".pr_number" $p | sort -u; done | sort -u > $W/coder-prs.txt    # source-survey-commands.sh:99
 .dev/estimation/evidence/source-survey.md:127:for p in $(grep "/orca-port-evidence/" $W/prmon.txt); do jq -r ".pr_number" $p | sort -u; done | sort -un | wc -l    # source-survey-commands.sh:102
 .dev/estimation/evidence/source-survey.md:128:for p in $(grep "/\.local/state/" $W/prmon.txt); do jq -r ".pr_number" $p | sort -u; done | paste -sd" " -    # source-survey-commands.sh:103
 .dev/estimation/evidence/source-survey.md:129:for p in $(grep "/\.local/state/" $W/prmon.txt); do jq -r ".timestamp // empty" $p | sort | sed -n "1p;\$p"; done | paste -sd" " -    # source-survey-commands.sh:104
@@ -35,7 +35,7 @@ before:
 .dev/estimation/evidence/source-survey-commands.sh:93:c 'grep -oE "worktrees/IronClaude/issue-[0-9]+" $W/prmon.txt | sed "s/.*issue-//" | sort -u > $W/prmon-issues.txt'
 .dev/estimation/evidence/source-survey-commands.sh:96:c 'for p in $(grep "/IronClaude/" $W/prmon.txt); do jq -r ".timestamp // empty" $p | sort | sed -n "1p;\$p"; done | sort | sed -n "1p;\$p" | paste -sd" " -'
 .dev/estimation/evidence/source-survey-commands.sh:97:c 'for p in $(grep "/IronClaude/" $W/prmon.txt); do jq -r ".event_type" $p; done | sort | uniq -c | sort -rn | head -4 | sed "s/^ *//" | paste -sd";" -'
-.dev/estimation/evidence/source-survey-commands.sh:99:c 'for p in $(grep "/Coder/" $W/prmon.txt); do jq -r ".pr_number" $p | sort -u; done | sort -u > $W/coder-prs.txt'
+.dev/estimation/evidence/source-survey-commands.sh:99:c 'for p in $(grep "/<non-public repository>/" $W/prmon.txt); do jq -r ".pr_number" $p | sort -u; done | sort -u > $W/coder-prs.txt'
 .dev/estimation/evidence/source-survey-commands.sh:102:c 'for p in $(grep "/orca-port-evidence/" $W/prmon.txt); do jq -r ".pr_number" $p | sort -u; done | sort -un | wc -l'
 .dev/estimation/evidence/source-survey-commands.sh:103:c 'for p in $(grep "/\.local/state/" $W/prmon.txt); do jq -r ".pr_number" $p | sort -u; done | paste -sd" " -'
 .dev/estimation/evidence/source-survey-commands.sh:104:c 'for p in $(grep "/\.local/state/" $W/prmon.txt); do jq -r ".timestamp // empty" $p | sort | sed -n "1p;\$p"; done | paste -sd" " -'

@@ -28,7 +28,13 @@ import time
 from pathlib import Path
 
 from superclaude.cli.estimate import visibility
-from superclaude.cli.estimate.survey import Gh, SurveyError, _run_gh, retry_bound
+from superclaude.cli.estimate.survey import (
+    Gh,
+    SurveyError,
+    _run_gh,
+    retry_bound,
+    scope_of,
+)
 
 MARKER = "sc:issue:claim"
 PER_PAGE = 100
@@ -499,12 +505,18 @@ def run(
     bound=None,
     survey_path=None,
     clock=time.time,
+    local_survey_path=None,
 ):
     root = Path(root)
     survey_path = Path(survey_path or root / "dataset" / "pending" / "survey.json")
+    local_survey_path = Path(
+        local_survey_path or root / "local" / "pending" / "survey-local.json"
+    )
     survey = json.loads(survey_path.read_text(encoding="utf-8"))
+    # the public file names public repositories; the non-public ones are in the local file
+    in_scope, _ = scope_of(survey, local_survey_path)
     gh = Gh(runner, sleeper, retry_bound(root) if bound is None else bound)
-    vis = {repo: visibility.classify(repo, runner) for repo in survey["in_scope"]}
+    vis = {repo: visibility.classify(repo, runner) for repo in in_scope}
     store = Store(root, vis)
     acq = Acquirer(
         gh,
@@ -513,20 +525,21 @@ def run(
         sleeper=sleeper,
         clock=clock,
     )
-    for repo in survey["in_scope"]:
+    for repo in in_scope:
         acq.acquire_repository(repo)
+    rows = [
+        {
+            "repository": repo,
+            "visibility": vis[repo],
+            "files": dict(sorted(store.files.get(repo, {}).items())),
+            "items": dict(sorted(store.items.get(repo, {}).items())),
+        }
+        for repo in in_scope
+    ]
     summary = {
         "schema_version": "1",
         "note": "files = stored page files per kind; items = entries in them (issues includes pull requests)",
-        "repositories": [
-            {
-                "repository": repo,
-                "visibility": vis[repo],
-                "files": dict(sorted(store.files.get(repo, {}).items())),
-                "items": dict(sorted(store.items.get(repo, {}).items())),
-            }
-            for repo in survey["in_scope"]
-        ],
+        "repositories": aggregate_non_public(rows),
     }
     visibility.write_record(
         visibility.PUBLIC,
@@ -543,6 +556,26 @@ def run(
             kind_vis, root / folder / "pending" / label, page_text(q), root
         )
     return summary
+
+
+def aggregate_non_public(rows):
+    """``rows`` with every non-public row folded into one row without a name.
+
+    The committed summary names public repositories only; the one aggregate row holds
+    the sums of the counts of all the non-public ones.
+    """
+    kept = [r for r in rows if r["visibility"] == visibility.PUBLIC]
+    private = [r for r in rows if r["visibility"] != visibility.PUBLIC]
+    if not private:
+        return kept
+    total = {
+        "repository": visibility.NON_PUBLIC_AGGREGATE,
+        "visibility": visibility.NON_PUBLIC,
+    }
+    for part in ("files", "items"):
+        keys = sorted({k for r in private for k in r[part]})
+        total[part] = {k: sum(r[part].get(k, 0) for r in private) for k in keys}
+    return [*kept, total]
 
 
 def _counts_only(summary):

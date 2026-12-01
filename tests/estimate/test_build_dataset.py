@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from superclaude.cli.estimate import acquire, adapters, records
+from superclaude.cli.estimate import acquire, adapters, records, visibility
 from superclaude.cli.estimate import build_dataset as bd
 from tests.estimate.test_records import REPO, claim, issue, make_raw, pr
 
@@ -272,16 +272,22 @@ def test_a_non_public_repository_writes_its_records_under_local_and_the_committe
     assert (root / "dataset/pending/rejects.jsonl").read_text() == ""
     assert "no-claim-comment" in (root / "local/pending/rejects.jsonl").read_text()
     committed = (root / "dataset/pending/manifest.json").read_text()
+    # the committed manifest names no non-public repository: one aggregate row of counts
     assert manifest["repositories"] == [
         {
-            "repository": REPO,
+            "repository": visibility.NON_PUBLIC_AGGREGATE,
             "visibility": "non_public",
             "included": 1,
             "excluded": 1,
             "claimed_acquired_not_listed": 0,
         }
     ]
+    assert REPO not in committed and f"raw/{REPO}" not in manifest["source_hashes"]
     assert "claim-comment" not in committed and manifest["queries"] == {}
+    # the named row and the private source hash stay in the git-ignored local manifest
+    local = json.loads((root / "local/pending/manifest-local.json").read_text())
+    assert [r["repository"] for r in local["repositories"]] == [REPO]
+    assert f"raw/{REPO}" in local["source_hashes"]
 
 
 def interval_file(tmp_path, rows):

@@ -18,4 +18,4 @@ before:
 103:- **Reachable:** yes. `src/superclaude/pr_submit/run_log.py` writes `monitor-run-<PR>.jsonl` (line 88) into the default folder `<base>/.dev/pr-monitor/pr-<N>-<YYYYMMDDHHMMSS>/` (`default_output_di
 104:- **History depth:** 29 of the 46 files sit in a folder whose name has a stamp in the form `pr-<N>-<8 digits>...`; those stamps run from 20261023 to 20261130. The first and last event time (read f
 164:- **Pull-request monitor logs in `orca-port-evidence` folders (5 files) and under `.local/state` (1 file).** The 5 `orca-port-evidence` files name 5 distinct pull request numbers in 2 repositories
-coupled sites: the Reachable bullet counts, the orca-port-evidence UNVERIFIED entry, and the Coder sentence in the monitor coverage bullet that also says 'not a public repository'
+coupled sites: the Reachable bullet counts, the orca-port-evidence UNVERIFIED entry, and the <non-public repository> sentence in the monitor coverage bullet that also says 'not a public repository'

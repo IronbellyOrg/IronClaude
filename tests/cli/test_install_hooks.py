@@ -870,7 +870,7 @@ def test_run_ledger_record_script_is_packaged_listed_and_mirrored():
     assert "run-ledger-record.sh" in install_hooks._FRESHNESS_SCRIPTS
     assert os.access(source, os.X_OK) and os.access(mirror, os.X_OK)
     assert source.read_bytes() == mirror.read_bytes()
-    # Coder#545 registers the hook; this change must not.
+    # A separate change registers the hook; this change must not.
     assert (
         "run-ledger-record"
         not in (root / "src/superclaude/hooks/hooks.json").read_text()
