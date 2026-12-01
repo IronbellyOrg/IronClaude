@@ -43,7 +43,7 @@ Proxy log line 24: `2026-12-01T09:20:45 TIER tier1b: cannot route (tier1b is not
 
 ## Limits
 
-- The proxy log has no request id, so a log line cannot be tied to one named agent with certainty. What the log proves is the count and order: three agent requests, each marked by the header only agents carry, each served by tier 1b. The names of the three agents come from the session screen.
+- The proxy log has no request id, so a log line cannot be tied to one named agent with certainty. What the log proves is the count and order: three agent requests, each marked by the header only agents carry, each served by tier 1b. The saved `session-screen.txt` holds only the replies `ONE`, `TWO`, `THREE` and the `/model` refusal, not the agent names, so the log does not independently bind the three requests to the three named agents. The names come from the prompt sent to the session and from the session's own tool lines read on the live screen during the run (for example `audit-scanner(Return the third reply)`), which were not saved.
 - Only three of the 12 moved agents were called (the canary pair and one audit agent). The plugin copies were not run. Calls through a role-limited person were shown for the Member rule only.
 - Tier 1b's first model here is `claude-sonnet-5-5`, the same model the `sonnet` alias resolves to for an owner with tier 1b, so this proof shows the agents are still served; it does not show a difference of model.
 

@@ -2,7 +2,7 @@
 
 Plan: .dev/tasks/to-do/TASK-WF-tiersScope-20261201-064958/TASK-WF-tiersScope-20261201-064958.md
 Spec: .dev/tasks/to-do/TASK-WF-tiersScope-20261201-064958/source.md
-Tier reached: 2 (3 reviewers: sonnet, haiku, opus; blind-calibrated; adversarial merge). coverage_degraded: parsed-sparse (0 parsed ids, 17 inferred rows).
+Tier reached: 2 (3 reviewers: sonnet, haiku, opus; blind-calibrated; adversarial merge). coverage_degraded: parsed-sparse (0 parsed ids, 19 inferred rows: 17 at the first pass, 2 added at the merge; 18 in scope, union coverage 0.944).
 Status: partial (one Blocking finding survives; the evidence validator dropped 1 citation; the merge's invariant gate is blocked by probe note INV-014).
 Merged card: adversarial/merged-card.md. Citations re-read by the evidence validator: 77 checked, 76 hold, 1 dropped.
 

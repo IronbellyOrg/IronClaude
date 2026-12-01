@@ -7,7 +7,7 @@ audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-916/.dev/refle
 confidence_calibrated: 0.62
 escalation_rule_matched: 6
 coverage_pct: null
-coverage_pct_union: 0.947
+coverage_pct_union: 0.944
 coverage_undefined: false
 coverage_degraded: parsed-sparse
 unmapped_requirements: []

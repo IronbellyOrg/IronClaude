@@ -1,7 +1,7 @@
 # Coverage matrix (UC-1, Step 1B.0)
 
 Pass 1 (regex `R-|REQ-|SPEC-|T-` ids): 0 parsed ids in source.md. parsed_count = 0.
-Pass 2 (inference): 16 in-scope inferred rows plus 1 excluded row. inferred_count (17) > parsed_count (0), so `coverage_degraded: parsed-sparse` and the Tier-1 stop is forbidden (Step 1B.2b); route to Tier 2.
+Pass 2 (inference): the first pass found 17 rows (16 in scope plus INF-017, excluded by the spec); INF-018 and INF-019 were added at Wave 3D from reviewer findings, so the table below has 19 rows: 18 in scope plus 1 excluded. inferred_count (19) > parsed_count (0), so `coverage_degraded: parsed-sparse` and the Tier-1 stop is forbidden (Step 1B.2b); route to Tier 2.
 Matching note: the deterministic content-word containment script was not run (no CLI call made); the mapping below is a manual orchestrator mapping, recorded as `degraded_components: coverage-mapping:manual`.
 
 Spec = `.dev/tasks/to-do/TASK-WF-tiersScope-20261201-064958/source.md` (every citation is a line of that file). Plan = `.dev/tasks/to-do/TASK-WF-tiersScope-20261201-064958/TASK-WF-tiersScope-20261201-064958.md`.
@@ -29,7 +29,7 @@ Spec = `.dev/tasks/to-do/TASK-WF-tiersScope-20261201-064958/source.md` (every ci
 | INF-019 | inferred (added at Wave 3D from reviewer 2 F3) | "Edit `src/superclaude/`, `plugins/superclaude/agents/`, the one test file, `docs/reference/model-aliases.md` and `.dev/issues/916/` only." | source.md:25 | Constraints bullet 3 (narrower: `src/superclaude/agents/` only) | covered |
 
 coverage_pct (parsed-only): null (0 parsed rows)
-coverage_pct_union: 18/19 in-scope rows covered = 0.947 (INF-018 partial; INF-017 excluded by the spec)
+coverage_pct_union: 17/18 in-scope rows covered = 0.944 (INF-018 partial; INF-017 excluded by the spec and not counted)
 unmapped_requirements: []
 unmapped_requirements_union: [INF-018 (partial), INF-017 (excluded by the spec)]
 S_dev_density (union, UC-1): 1/19 = 0.053 counting INF-018 as unmapped

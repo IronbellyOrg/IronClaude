@@ -2,7 +2,8 @@
 # Issue 916, second part: which callers pass a per-call `model` for one of the 12 agents moved to claude-gw-tier1b.
 # A per-call model beats the agent's frontmatter, so such a caller defeats the new line.
 # Method: plain-text match of each agent name in the five trees, keep a hit when the word "model" appears
-# within 3 lines of it. Read-only. Run from anywhere: bash .dev/issues/916/sweep-callers-tiers.sh
+# within 3 lines of it. Read-only. Run from any folder inside the checkout (it
+# changes to the checkout root through git): bash .dev/issues/916/sweep-callers-tiers.sh
 set -u -o pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 names="audit-analyzer audit-comparator audit-consolidator audit-scanner audit-validator confidence-calibrator eval-docs-loader eval-run-reporter evidence-validator reflect-reviewer reuse-auditor workflow-reviser"
