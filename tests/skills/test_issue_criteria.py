@@ -133,6 +133,14 @@ SHAPES = {
         "## Acceptance criteria\n- parent\n  - child one\n  - child two\n- sibling\n",
         ["parent; child one; child two", "sibling"],
     ),
+    "first_bullet_indented_deeper_than_the_rest": (
+        "## Acceptance criteria\n  - first (two spaces)\n- second\n- third\n",
+        ["first (two spaces)", "second", "third"],
+    ),
+    "indented_bullet_after_a_paragraph_break": (
+        "## Acceptance criteria\n- first\n\nplain paragraph\n\n  - after the break\n- last\n",
+        ["first", "after the break", "last"],
+    ),
     "fences_and_comments": (
         "## Acceptance criteria\n- real\n```\n- fenced item\n```\n"
         "<!-- - commented item -->\n<!--\n- multi-line commented\n-->\n"

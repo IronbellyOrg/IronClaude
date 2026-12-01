@@ -244,10 +244,12 @@ def _section_items(section: list[str]) -> list[str]:
         if match:
             indent = len(match.group("indent").expandtabs(4))
             text = match.group("text")
-            if indent <= base:
+            if indent <= base or current is None:
+                # no open item (section start, or after a paragraph break): a bullet
+                # indented deeper than the shallowest one still starts an item
                 current = [text]
                 items.append(current)
-            elif current is not None:
+            else:
                 current.append(text)
             blank_seen = False
             continue

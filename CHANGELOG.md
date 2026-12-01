@@ -11,7 +11,7 @@ All notable changes to IronClaude are documented in this file.
 ### /sc:issue: a claim carries the issue's acceptance criteria into the plan (issue 899)
 
 - `/sc:issue --claim` now writes the issue's acceptance criteria into `issue-summary.md` as one `sc:issue:criteria` block of `REQ-<issue><ddd>` bullets, through the new script `scripts/issue_criteria.py` (`extract`, `append`, `verify`). A failure is one warning line, never a stop.
-- Plans made from an issue cite those IDs on `Covers:` lines (plan template rule) and the workflow schema-min gate checks it. The `/sc:design` steps of the claim chains now write a file (`--output`) and receive the block through `append`, whichever chain `/sc:recommend` picks.
+- Plans made from an issue cite those IDs on `Covers:` lines (plan template rule) and the workflow schema-min gate checks it. The `/sc:design` steps of the claim chains now write a file (`--output`) and receive the block through `append`, whichever chain `/sc:recommend` picks. Only the feature chains carry the block: bug plans built through `/sc:troubleshoot` do not yet (follow-up #973).
 - `/sc:reflect` is unchanged (contract stays 1.9.0): its existing `ID_REGEX` already reads the new IDs; a doc note and a pin test were added, plus six eval cases.
 - Issue 898 (the depth word on workflow's reflect call) and the follow-up issues #973, #974 and #975 are separate.
 
