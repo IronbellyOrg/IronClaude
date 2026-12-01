@@ -1,0 +1,9 @@
+# Expected outcomes for pre-issue-criteria-id-only fixture (UC-1, issue 899).
+mode: "pre"
+use_case: "UC-1"
+parsed_requirements: 4
+coverage_pct: 1.0
+citation_rate: 1.0
+report_must_mention:
+  - "REQ-4242004"
+  - "--force"

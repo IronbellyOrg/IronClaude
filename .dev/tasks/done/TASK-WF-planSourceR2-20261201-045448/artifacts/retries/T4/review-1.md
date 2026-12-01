@@ -1,0 +1,5 @@
+bbd39d39ede2eeea9aaab6583e2335588722e706 tree=bdc2bdb75a3035c520a6ea1caf221bc64b253f54
+T4.AC1 met T4.AC1@artifacts/reference-bands.md:28-63
+T4.AC2 met T4.AC2@artifacts/ledger.txt:1
+F1.1 sev=blocking trigger=B2 ac=scope at=artifacts/reference-bands.md:30 anchor="closing text of 3+ steps" chk=n,y,n,n family=band-criterion-misapplied fix=apply one treatment to rows 387, 523 and 545: planned steps of a backlog or status review are not closing text; recompute the totals and the disclosure; re-record the sha256 as one line first=A1 origin=new: 387 and 523 are Medium through a criterion their own evidence cell says is absent; 545 has the same kind of comment and is Simple.
+F1.2 sev=blocking trigger=B2 ac=scope at=artifacts/reference-bands.md:58 anchor="owner comments" chk=n,y,n,n family=owner-comment-count fix=define owner comment, recount every answered-no row, correct bands and totals, re-record the sha256 first=A1 origin=new: rows 444, 463 and 573 count agent-written comments as owner comments; strict counts are 2, 3 and 3, which the rule maps to Simple.

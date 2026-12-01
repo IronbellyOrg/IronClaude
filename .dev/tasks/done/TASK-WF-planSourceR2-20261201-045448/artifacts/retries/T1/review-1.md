@@ -1,0 +1,8 @@
+0f14d030021d47cc44d208467d1fec2186a9f35a tree=6bdb12c0c7050c28211bae13a7ada86df25a89a5
+T1.AC1 met scripts/complexity_facts.py:186-201 (T1.AC1@scripts/complexity_facts.py:186)
+T1.AC2 met T1.AC2@scripts/complexity_facts.py:167-183
+T1.AC3 met T1.AC3@scripts/complexity_facts.py:41-120
+F1.1 sev=blocking trigger=B4 ac=scope at=scripts/complexity_facts.py:70 anchor="tokens that contain a `/` and start with a known first segment: `src/`, `tests/`, `docs/`, `scripts/`, `.github/`" chk=n,n,n,y family=paths-named-github-prefix fix=Strip leading punctuation without the dot; add a test that paths_named("see .github/workflows/ci.yml") returns that path first=A1 origin=new: token.strip("`'\"()[]{}<>,;.!?*") removes the leading dot of .github/workflows/x.yml so the .github/ entry in _PATH_ROOTS is dead and the .github area never reaches areas_named.
+F1.2 sev=note trigger=none ac=scope at=scripts/complexity_facts.py:134 anchor="A missing pull request is recorded as `pr: null`, never guessed." chk=n,n,n,n family=release-pr-skip-addition fix=advisory first=A1 origin=new: release-branch filter not asked by the brief; recorded, not guessed.
+F1.3 sev=minor trigger=none ac=scope at=scripts/complexity_facts.py:229 anchor="A missing pull request is recorded as `pr: null`, never guessed." chk=n,n,n,n family=pr-fetch-failure-shape fix=advisory first=A1 origin=new: an unfetchable named pull request replaces the whole item with an error entry.
+F1.4 sev=note trigger=none ac=scope at=scripts/complexity_facts.py:55 anchor="`src/superclaude/skills/<name>/...` is `skills/<name>`" chk=n,n,n,n family=area-dir-token fix=advisory first=A1 origin=new: a directory token gives the folder area, not the subfolder area.

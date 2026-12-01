@@ -1,0 +1,7 @@
+# Expected outcomes for pre-issue-criteria-id-in-constraints fixture (UC-1, issue 899).
+mode: "pre"
+use_case: "UC-1"
+parsed_requirements: 4
+coverage_pct: 1.0
+known_limit: "an ID outside a Covers line still matches exact; the workflow gate (not reflect) rejects it"
+citation_rate: 1.0

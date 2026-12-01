@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-planSourceR2-20261201-045448
+plan_path: ./TASK-WF-planSourceR2-20261201-045448.md
+source_path: ./source.md
+source_origin: .dev/issues/923/plan-source-r2.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # re-review verdict PASS, scope: changed lines plus prior blockers (the first full review of the regenerated plan ended partial with 2 Blocking)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-923/.dev/reflect/pre-planSourceR2-20261201043513/re-review-1/REPORT.md
+unresolved:
+  - "Medium and Note findings are never repaired: 8 Medium and 3 Note of the full review (/home/coder/workspaces/worktrees/IronClaude/issue-923/.dev/reflect/pre-planSourceR2-20261201043513/adversarial/adversarial/merged-verdict.md, M-03 to M-13) and 3 Medium and 1 Note of the re-review stay open; the executor handles them as it implements the tasks they name."
+supersedes: TASK-WF-planSourceR2-20261201-043321
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 8, "note": 3}
+fix_cycles: 1

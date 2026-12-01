@@ -1,0 +1,34 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: ".dev/brainstorms/20261201-issue-899-reflect-acceptance-criteria/seed-brief.md"
+merged_output_path: ".dev/brainstorms/20261201-issue-899-reflect-acceptance-criteria/merged-requirements.md"
+convergence_score: 1.0
+adversarial_artifacts_dir: ".dev/brainstorms/20261201-issue-899-reflect-acceptance-criteria/nested/adversarial-1/"
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - {source: codebase, quality_tier: primary}
+  - {source: research-light, quality_tier: skipped}
+  - {source: research-deep, quality_tier: skipped}
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: []
+
+worker_contract_version: "1"
+worker_status: succeeded
+command: "/sc:brainstorm <topic> --depth deep --codebase --unattended --output .dev/brainstorms/20261201-issue-899-reflect-acceptance-criteria"
+report_path: ".dev/brainstorms/20261201-issue-899-reflect-acceptance-criteria/merged-requirements.md"
+artifacts:
+  - ".dev/brainstorms/20261201-issue-899-reflect-acceptance-criteria/seed-brief.md"
+  - ".dev/brainstorms/20261201-issue-899-reflect-acceptance-criteria/decision.md"
+  - ".dev/brainstorms/20261201-issue-899-reflect-acceptance-criteria/enrichment/codebase-context.md"
+  - ".dev/brainstorms/20261201-issue-899-reflect-acceptance-criteria/enrichment/measurements.md"
+  - ".dev/brainstorms/20261201-issue-899-reflect-acceptance-criteria/enrichment/remeasure.py"
+  - ".dev/brainstorms/20261201-issue-899-reflect-acceptance-criteria/nested/adversarial-1/return-contract.yaml"
+
+# Telemetry (non-stable)
+agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',opus:analyzer:'focus on root-cause analysis and evidence-based reasoning for architecture',haiku:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'"
+notes:
+  - "Run with --depth deep --codebase --unattended --output, as issue 899 requires."
+  - "Research enrichment was skipped: under --unattended research-deep is not run and the topic names no outside library."
+  - "Protocol findings: brainstorm SKILL.md gives 350K tokens per deep proposal while refs/agent-spec-builder.md gives 35,000 (a 10x conflict; the ref scale was used because the SKILL scale would stop every deep run at the budget check); the brainstorm ref serializes agent instructions with single quotes while the adversarial skill requires double quotes (accepted either way)."
