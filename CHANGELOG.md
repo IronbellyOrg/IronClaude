@@ -8,6 +8,13 @@ All notable changes to IronClaude are documented in this file.
 
 - The shim now serves a request made for an agent (Claude Code marks every agent request with the header `x-claude-code-agent-id`) from any defined tier or named model, whatever the person's Coder role, so an agent file may name a tier such as `claude-gw-tier1b` that a Member cannot pick. The person's own requests, the `/model` picker and the start tier keep the role limit and still get HTTP 400 `... is not available to ...`. The header is not authentication: a person can also send it, which adds no exposure beyond an agent file naming the tier. The tier lists in `MODEL-TIERS.md` now give the Member tiers as 2, 2b, 3 and 4. The shim writes one log line when it serves an agent request outside the role. An agent that names a model one of the person's own tiers lists keeps that tier's failover list; tiers outside the role are used only for a model none of the person's tiers lists.
 
+### /sc:issue: a claim carries the issue's acceptance criteria into the plan (issue 899)
+
+- `/sc:issue --claim` now writes the issue's acceptance criteria into `issue-summary.md` as one `sc:issue:criteria` block of `REQ-<issue><ddd>` bullets, through the new script `scripts/issue_criteria.py` (`extract`, `append`, `verify`). A failure is one warning line, never a stop.
+- Plans made from an issue cite those IDs on `Covers:` lines (plan template rule) and the workflow schema-min gate checks it. The `/sc:design` steps of the claim chains now write a file (`--output`) and receive the block through `append`, whichever chain `/sc:recommend` picks.
+- `/sc:reflect` is unchanged (contract stays 1.9.0): its existing `ID_REGEX` already reads the new IDs; a doc note and a pin test were added, plus six eval cases.
+- Issue 898 (the depth word on workflow's reflect call) and the follow-up issues #973, #974 and #975 are separate.
+
 ### ccsession: a failed profile lookup is no longer reported as an unknown profile (#879)
 
 - `ccsession --profile` now stops with exit 1 and a "profile lookup failed" message when the lookup helper fails with any exit code other than 0 or 3, instead of printing an unknown-profile error and a profile list. An unknown profile, its text and its exit 2 are unchanged.

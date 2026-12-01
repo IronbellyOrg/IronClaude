@@ -11,6 +11,7 @@ Keep task IDs stable, order dependent tasks, and add phases only when they help 
 Each Task heading is one implementable change; acceptance criteria describe observable outcomes, not just "tests pass".
 Use plain bullets, not checkboxes or numbered steps: /sc:implement treats those as separate tasks.
 Every source requirement maps to at least one task; no requirement is silently dropped.
+When the Source holds an `sc:issue:criteria` block, put the IDs a task delivers on one `Covers:` line in that task's body, for example `Covers: REQ-899001, REQ-899003`: one full ID per token, no ranges or shortened forms. Name every block ID on at least one task's `Covers:` line. Write a block ID nowhere else (not in Goal, Constraints or a deferral note; a deferral names the item's text). Restate the criterion's key words in the task's `Acceptance criteria:` bullets.
 DO NOT invent requirements, paths, or APIs not found in the Source or the repo.
 Each Task must stand alone (its reviewer sees only that task and the Constraints): name every file and source section it needs.
 No task that only reads/loads context; fold reading into the task that uses it.
