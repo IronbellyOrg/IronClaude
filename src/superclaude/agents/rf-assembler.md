@@ -31,6 +31,7 @@ tools:
   - AskUserQuestion
   - EnterPlanMode
   - ExitPlanMode
+model: inherit
 ---
 
 # RF Assembler

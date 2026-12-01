@@ -261,3 +261,45 @@ def test_final_reflect_pre_precedes_contract_and_handoff():
     contract = _ref("return-contract.md")
     assert "reflect_status:" in contract and "reflect_report_path:" in contract
     assert "/sc:reflect --mode pre" in _CMD.read_text(encoding="utf-8")
+
+
+# --- issue 898: the workflow depth reaches the Wave 4 reflect call ----------------
+_REFLECT_CALL = "/sc:reflect --mode pre --spec <pkg>/source.md --tasklist <pkg>/<id>.md"
+
+
+def _wave4():
+    skill = (_SKILL / "SKILL.md").read_text(encoding="utf-8")
+    return skill.split("## Wave 4 — Reflect", 1)[1].split("\n## ", 1)[0]
+
+
+def _wave4_paragraph(marker):
+    (para,) = [p for p in _wave4().split("\n\n") if marker in p]
+    return para
+
+
+def test_wave_4_quick_run_passes_depth_quick_to_reflect():
+    para = _wave4_paragraph(_REFLECT_CALL)
+    depth = para.split("**Depth:**", 1)[1].split("Record reflect's", 1)[0]
+    assert "depth is `quick`" in depth
+    assert "also passes `--depth quick`" in depth
+
+
+def test_wave_4_standard_and_deep_runs_pass_no_depth_to_reflect():
+    para = _wave4_paragraph(_REFLECT_CALL)
+    depth = para.split("**Depth:**", 1)[1].split("Record reflect's", 1)[0]
+    assert "For `standard` and `deep` the call passes no `--depth`" in depth
+    # the call itself, before the Depth rule, is still flag-free apart from the pins
+    call = para.split("**Depth:**", 1)[0]
+    assert _REFLECT_CALL in call and "--depth" not in call
+    assert "no `--remediate`" in call
+
+
+def test_wave_4_unattended_call_keeps_its_flags_and_forwards_quick():
+    (line,) = [
+        ln
+        for ln in _wave4().splitlines()
+        if "nested/reflect-" in ln and "--unattended" in ln
+    ]
+    assert "--unattended --output <report-dir>/nested/reflect-<n>/" in line
+    assert "still without `--remediate`" in line
+    assert "`--depth quick` when this run's depth is `quick`" in line

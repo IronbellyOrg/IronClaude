@@ -1,0 +1,20 @@
+# Advisory plan review of the issue 898 plan. Written by the orchestrator; the call was made with an explicit --depth quick
+# (the very flag this plan makes workflow pass; until it lands the pin is applied by hand).
+selected_tier: 1
+fired_rule_number: null   # hard override, section 5.1: --depth quick
+coverage_degraded: parsed-sparse   # parsed 0 IDs, inferred rows above 0; the pin overrides the pre-filter
+surface_unreached: null
+composite_score: 1   # inline-estimate
+per_signal_breakdown:
+  scope_size: 0
+  task_count: 0
+  blast_radius: 0
+  spec_density: 1
+  ambiguity_signals: 0
+escalation_reason: "--depth quick pin overrides the parsed-sparse Tier 2 pre-filter. WARN: overridden flag/rule = coverage_degraded: parsed-sparse."
+t2_engine_requested: null
+t2_engine_effective: null
+panel_fallback_reason: null
+received_flags:
+  mode: pre
+  depth: quick

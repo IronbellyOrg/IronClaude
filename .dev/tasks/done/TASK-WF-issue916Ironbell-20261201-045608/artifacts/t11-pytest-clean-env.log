@@ -1,0 +1,4 @@
+$ XDG_CONFIG_HOME=/tmp/xdg-empty916 uv run pytest tests/skills/test_model_alias_policy.py tests/skills tests/agents tests/commands -q
+tests/commands/test_worktrees_command.py ............                    [100%]
+
+============ 3400 passed, 2 skipped, 2 xfailed in 213.53s (0:03:33) ============

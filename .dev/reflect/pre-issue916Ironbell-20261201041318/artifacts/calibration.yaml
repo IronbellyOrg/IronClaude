@@ -1,0 +1,9 @@
+t1_card: {calibrated_confidence: 0.59, self_reported: 0.82, calibrator_class: opus}
+reviewer_cards:
+  - {card: reviewer-cards/reviewer-1-card.md, reviewer_class: sonnet, calibrated: 0.80, per_finding: {F1: 0.90, F2: 0.60, F3: 0.85, F4: 0.70}}
+  - {card: reviewer-cards/reviewer-2-card.md, reviewer_class: haiku, calibrated: 0.72, per_finding: {F1: 0.90}}
+  - {card: reviewer-cards/reviewer-3-card.md, reviewer_class: opus, calibrated: 0.79, per_finding: {F1: 0.85, F2: 0.70, F3: 0.85, F4: 0.90, F5: 0.90}}
+calibrator_diversity: degraded   # all three model classes sit in the reviewer pool; calibrators ran as opus
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+executor_class_resolved: false

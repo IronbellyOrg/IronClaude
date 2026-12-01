@@ -1,0 +1,57 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-planSourceR2-20261201-043321
++slug: TASK-WF-planSourceR2-20261201-045448
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-01"
+@@ -19,7 +19,7 @@
+ - Python only through UV (`uv run pytest`, `uv run python`, `uv run ruff`). No live Jev call and no paid model run.
+ - GitHub is read-only: `gh issue view`, `gh issue list`, `gh pr view` and `gh api` GET calls on IronbellyOrg/IronClaude are allowed on any issue whatever its state (the sibling issues 721, 898, 899, 930, 921, the evidence issues 923, 520, 549, 611, 346, and the labelled items). No comment, label, edit, close or any other write. Open issues are read, never scored or relabelled; the labelled set uses closed issues only.
+ - Do not edit the claim rubric (`src/superclaude/skills/sc-issue-protocol/refs/claim.md`), the Complexity field logic (`refs/labels.md`), any issue template, or any file of the sibling issues 721, 898, 899, 930 and 921.
+-- Do not stage `.claude/` mirrors; `.dev/tasks/` is always staged. Review folders under `.dev/reflect/` stay on disk, are not staged and are not part of the change set.
++- Do not stage `.claude/` mirrors; `.dev/tasks/` is always staged, and so is `.dev/issues/923/` (M-01). Review folders under `.dev/reflect/` stay on disk, are not staged and are not part of the change set.
+ - Delivery files: `scripts/complexity_facts.py`, `tests/complexity_facts/__init__.py`, `tests/complexity_facts/test_complexity_facts.py`, `docs/reference/complexity-framework.md`, `docs/reference/complexity-evaluator-evaluation.md`, `docs/reference/README.md`. Evidence goes under `./artifacts/` of this package.
+ - The area rule is one rule, defined in Task 1 and stated in Task 5: product areas only. `src/superclaude/skills/<name>/...` is `skills/<name>`; `src/superclaude/cli/<name>/...` is `cli/<name>`; every other file under `src/superclaude/` (flat folders agents, commands, core, hooks, and the top-level files of skills and cli) is `<first folder under src/superclaude>`; `docs/...` is `docs`; `scripts/...` is `scripts`; any other first segment (for example `.github`) is its own area; paths under `tests/` are reported as `tests`, paths under `.dev/` and `plugins/` and files at the repository root as `meta`, and `tests` and `meta` never count as an area.
+ 
+@@ -60,7 +60,7 @@
+ 
+ Depends on: Task 3
+ 
+-Write `./artifacts/reference-bands.md`: one row per item with the item number, kind, the reference band (Simple, Medium or Complex), `outcome` (`done` or `answered-no`) and the outcome evidence it rests on. For a done item the evidence is the pull request size and areas from the `pr` block of `facts.json` (areas by the Task 1 rule), comment and review counts, and what the closing text says; for an item with no linked pull request it is the comment count, the referenced issues and the closing text. For an `answered-no` decision or question it is the number of options, decisions and owner comments. Mark each item `fit` or `holdout`: every third item in the order of Task 3 is `holdout` (12 items), the rest are `fit` (24). After writing the file, append its sha256 to `./artifacts/ledger.txt` with a UTC timestamp. The file is not edited afterwards.
++Write `./artifacts/reference-bands.md`: one row per item with the item number, kind, the reference band (Simple, Medium or Complex), `outcome` (`done` or `answered-no`) and the outcome evidence it rests on. For a done item the evidence is the pull request size and areas from the `pr` block of `facts.json` (areas by the Task 1 rule), comment and review counts, and what the closing text says; for an item with no linked pull request it is the comment count, the referenced issues and the closing text. For an `answered-no` decision or question it is the number of options, decisions and owner comments. The main agent reads the `pr` block and the closing text only in this task, and the bands are frozen before any scoring (M-02). Mark each item `fit` or `holdout`: every third item in the order of Task 3 is `holdout` (12 items), the rest are `fit` (24). After writing the file, append its sha256 to `./artifacts/ledger.txt` with a UTC timestamp. The file is not edited afterwards.
+ 
+ Acceptance criteria:
+ - 36 rows, each with a band, an outcome value and a non-empty evidence cell; 12 rows are `holdout`, chosen by position.
+@@ -83,10 +83,10 @@
+ 
+ Depends on: Task 4, Task 5
+ 
+-First check that the sha256 in `./artifacts/ledger.txt` still matches `./artifacts/reference-bands.md`. Then write `./artifacts/scores.md` before anything else: one row per item with the seven factor scores and a `fields used` column. Scores use only the filing-time fields of `facts.json`: number, title, type, labels, body text, body size, referenced issues and `areas_named` (Breadth is scored from `areas_named`); comment count is recorded and used only as a disclosed present-day value; the `pr` block, review counts and closing text are not read for scoring. Append the sha256 of `scores.md` to `./artifacts/ledger.txt`. Then fit the band thresholds and override rules on the 24 `fit` items against their reference bands, freeze them, and report agreement on the 12 `holdout` items without changing the thresholds. Add `band(scores)` to `scripts/complexity_facts.py` implementing the final rule (sum thresholds plus overrides, Trivial floor), and add to the framework document the sections Bands (exact thresholds, overrides, Trivial) and Labelled set (a table with columns item, kind, outcome, the seven scores, sum, computed band, reference band, split and evidence). A computed Trivial counts as agreeing with a reference Simple and is reported separately. Report agreement as counts for all items, for fit and holdout, for items with and without a closing pull request, and for the `answered-no` items, list every disagreeing row, and state that one agent made all labels, that the thresholds are provisional, that the fields are present-day values and not reconstructed filing-time evidence, and that Clay or a reviewer must re-score 5 items to within one band.
++First check that the sha256 in `./artifacts/ledger.txt` still matches `./artifacts/reference-bands.md`. Then, before anything else, the main agent writes `./artifacts/issue-inputs.json` from `facts.json` (fields number, title, type, labels, body size, referenced issues, `areas_named`) plus the raw issue body fetched with the read-only `gh issue view <N> --json body` for each of the 36 items, with no `pr` block, no closing text, no state reason and no comment count (M-02). It then hands scoring to a fresh subagent that receives only `issue-inputs.json` and the factor definitions of the framework document, and that writes `./artifacts/scores.md`: one row per item with the seven factor scores and a `fields used` column (Breadth is scored from `areas_named`). `scores.md` lists the files that scorer read; blindness is instructed, not enforced, and the framework document says so (M-02). Append the sha256 of `scores.md` to `./artifacts/ledger.txt`. Then fit the band thresholds and override rules on the 24 `fit` items against their reference bands, freeze them, and report agreement on the 12 `holdout` items without changing the thresholds. Add `band(scores)` to `scripts/complexity_facts.py` implementing the final rule (sum thresholds plus overrides, Trivial floor), and add to the framework document the sections Bands (exact thresholds, overrides, Trivial) and Labelled set (a table with columns item, kind, outcome, the seven scores, sum, computed band, reference band, split and evidence). A computed Trivial counts as agreeing with a reference Simple and is reported separately. Report agreement as counts for all items, for fit and holdout, for items with and without a closing pull request, and for the `answered-no` items, list every disagreeing row, and state that one agent made all labels, that the thresholds are provisional, that bodies may have been edited after filing (8 of the 36 were: 517, 780, 607, 523, 323, 571, 574, 575) and agreement is reported for those items separately, that referenced issues feed both the bands of items without a pull request and the scores (M-02), that the fields are present-day values and not reconstructed filing-time evidence, and that Clay or a reviewer must re-score 5 items to within one band.
+ 
+ Acceptance criteria:
+-- The ledger shows the reference-bands hash unchanged and the `scores.md` hash logged before the Bands section exists in the document; `./artifacts/scores.md` has a `fields used` column that names no `pr` field.
++- The ledger shows the reference-bands hash unchanged and the `scores.md` hash logged before the Bands section exists in the document; `./artifacts/scores.md` has a `fields used` column that names no `pr` field and lists the files the scorer read (M-02).
+ - The framework's Labelled set table has 36 rows with at least 5 per kind, and the document states the agreement counts listed above and every disagreeing row.
+ - `band` in `scripts/complexity_facts.py` returns, for every Labelled set row, the computed band the table shows.
+ 
+@@ -130,11 +130,11 @@
+ 
+ Depends on: Task 7, Task 9
+ 
+-Add one row each for `complexity-framework.md` and `complexity-evaluator-evaluation.md` to the Contracts and design notes table of `docs/reference/README.md`. Run `git add .dev/tasks` and the delivery files, then check the change set. Write nothing else outside the delivery files and this plan's package.
++Add one row each for `complexity-framework.md` and `complexity-evaluator-evaluation.md` to the Contracts and design notes table of `docs/reference/README.md`. Run `git add .dev/tasks`, `git add .dev/issues/923` and `git add` of the delivery files, then check the change set. The allowed changed files are the delivery files, the files under `.dev/tasks/` of every package whose id starts with `TASK-WF-planSource` (this plan's own package, its eventual `done/` folder, and each earlier plan of this issue in `archive/`), nothing else under `.dev/tasks/`, and `.dev/issues/923/` (M-01). Write nothing else.
+ 
+ Acceptance criteria:
+ - `docs/reference/README.md` links both documents and the links resolve.
+ - `uv run ruff check scripts/complexity_facts.py tests/complexity_facts` and `uv run ruff format --check scripts/complexity_facts.py tests/complexity_facts` pass.
+-- `git diff --cached --name-only` shows no `.claude/` path, and `git status --porcelain` lists no untracked file other than `.dev/reflect/` review folders.
+-- `git diff --name-only origin/integration...HEAD` plus `git diff --cached --name-only` list only the delivery files, the files of this plan's own package folder under `.dev/tasks/` and `.dev/issues/923/`; no file of `src/superclaude/skills/sc-issue-protocol/` is changed.
++- `git diff --cached --name-only` shows no `.claude/` path and only the allowed changed files named in the step (M-01), and `git status --porcelain` lists no untracked file other than `.dev/reflect/` review folders.
++- `git diff --name-only origin/integration...HEAD` plus `git diff --cached --name-only` list only the allowed changed files named in the step: the delivery files, the files under `.dev/tasks/` of packages whose id starts with `TASK-WF-planSource` (this plan's package, its `done/` folder, earlier plans in `archive/`) and `.dev/issues/923/` (M-01); no file of `src/superclaude/skills/sc-issue-protocol/` is changed.
+ - `uv run pytest tests/complexity_facts tests/docs -q` passes.

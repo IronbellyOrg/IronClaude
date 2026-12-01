@@ -1,0 +1,13 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: null
+confidence_calibrated: null
+S_scope: 3
+S_domains: 3
+S_dev_density: 0.1143
+escalation_reason: "parsed-sparse prefilter (inferred 35 > parsed 5) forbids a Tier-1 stop; row 4 (S_domains >= 3: Python script, protocol Markdown, tests/plugin mirrors/evals) independently selects Tier 2. Tier 1 card and blind calibration were not run because the prefilter already mandates Tier 2 (no Tier-1 verdict can stop the run)."
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null

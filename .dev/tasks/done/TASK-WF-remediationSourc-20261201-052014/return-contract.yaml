@@ -1,0 +1,15 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261201-052014
+plan_path: ./TASK-WF-remediationSourc-20261201-052014.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-coordinator-created-several-orca-runs-20261201051852/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: ./artifacts/reflect/REPORT.md
+unresolved:
+  - "reflect pre-check ran as an inline Tier 1 coverage check only; no reviewer ensemble, calibration or evidence-validator (low-effort session)"
+  - "Wave 4R remediate.py route not run: zero blocking findings, route none by inspection"

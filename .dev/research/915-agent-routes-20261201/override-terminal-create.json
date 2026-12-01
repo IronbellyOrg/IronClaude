@@ -1,0 +1,23 @@
+{
+  "id": "927a7b19-386a-498c-b84f-dcc033084bbc",
+  "ok": true,
+  "result": {
+    "terminal": {
+      "processId": 86289,
+      "handle": "term_5a93f804-376c-493c-99aa-91c0c39014a4",
+      "tabId": "31596bef-03c4-4f60-8cc2-58bd1df20679",
+      "paneKey": "31596bef-03c4-4f60-8cc2-58bd1df20679:2f9c81ca-270d-4378-acce-ec23c1c5acb9",
+      "ptyId": "e8e07d51-c261-4936-815e-06aeceeb5bf8::/home/coder/workspaces/worktrees/IronClaude/issue-915@@03e71ee6",
+      "worktreeId": "e8e07d51-c261-4936-815e-06aeceeb5bf8::/home/coder/workspaces/worktrees/IronClaude/issue-915",
+      "title": "routes-override",
+      "executionHostId": "local",
+      "incarnationId": "105e62a4-9a18-4ea7-a027-c844ac1174e3",
+      "hostPlatform": "linux",
+      "surface": "background",
+      "warning": "Terminal term_5a93f804-376c-493c-99aa-91c0c39014a4 is running, but Orca could not make it discoverable. Run `orca terminal focus --terminal term_5a93f804-376c-493c-99aa-91c0c39014a4` to reveal and focus it."
+    }
+  },
+  "_meta": {
+    "runtimeId": "fa9761ab-d1b5-4b72-a30f-03e961375537"
+  }
+}

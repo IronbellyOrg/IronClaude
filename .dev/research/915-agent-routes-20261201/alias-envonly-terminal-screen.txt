@@ -1,0 +1,29 @@
+❯ Make exactly one Agent tool call: subagent_type routes915-nomodel, prompt 'say OK', model haiku. Then reply DONE.
+● routes915-nomodel(Route test OK) Tier 2: GPT 6.1 Sol, GLM 5.3, Grok 4.7, Qwen 3.8 Max, Muse Wonder 1.0, Muse Spark 1.3
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+● DONE
+  ┌────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Status │                                                 Result                                                  │
+  ├────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ DONE   │ Launched one routes915-nomodel agent with model haiku and the prompt "say OK". It is running in the     │
+  │        │ background, and I have not seen its result.                                                             │
+  ├────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ NEXT   │ None.                                                                                                   │
+  └────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+✻ Waiting for 1 background agent to finish
+● Agent "Route test OK" finished · 2s
+● DONE
+  ┌────────┬────────────────────────────────────────────────────────────┐
+  │ Status │                           Result                           │
+  ├────────┼────────────────────────────────────────────────────────────┤
+  │ DONE   │ The routes915-nomodel agent ran on haiku and replied "OK". │
+  ├────────┼────────────────────────────────────────────────────────────┤
+  │ NEXT   │ None.                                                      │
+  └────────┴────────────────────────────────────────────────────────────┘
+✻ Churned for 6s · done 4:25 AM
+● lite  $0.89  last $0.21  6s                                                         Review  Audit  Board  Details [-]
+                                                                                                         120394 tokens
+───────────────────────────────────────────────────────────────────────────────────────────── routes-alias-envonly-915 ─
+❯ Nothing obvious follows from a one-shot route test that finished cleanly.
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · /tasks to see subagents

@@ -1,0 +1,1 @@
+ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-gw-muse-ember-1.0 ccsession routes-alias-915 --settings '{"env":{"ANTHROPIC_DEFAULT_OPUS_MODEL":"claude-gw-muse-ember-1.0","ANTHROPIC_DEFAULT_SONNET_MODEL":"claude-gw-muse-wonder-1.0","ANTHROPIC_DEFAULT_HAIKU_MODEL":"claude-gw-gpt-6.1-terra"}}'

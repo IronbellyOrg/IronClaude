@@ -27,6 +27,7 @@ Delivery files named by tasks are repo-relative and canonical (`src/…`, `tests
 - template comment and template 00 `[...]` placeholders removed
 - ≥1 `## Task N:`; every Task has `Acceptance criteria:` with ≥1 bullet
 - no checkbox (`- [ ]`, `- [x]`, `* [ ]`) or numbered (`1.`, `1)`) lines anywhere, fenced code included — `/sc:implement` enumerates them as tasks
+- when `source.md` holds an `sc:issue:criteria` block with `items` above 0, every `REQ-` ID that block defines appears on a `Covers:` line inside a `## Task N:` body, and no block ID appears on any other plan line
 
 ## Full (standard/deep)
 

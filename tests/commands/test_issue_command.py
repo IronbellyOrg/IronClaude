@@ -226,14 +226,15 @@ def test_st3_will_not_names_what_the_command_never_runs_itself():
         assert token in will_not
     assert "Pass an Orca link flag" in will_not
     assert "Merge anything" in will_not
-    assert "the launched agent may" in will_not
+    assert "the coordinator-started agent may" in will_not
 
 
 def test_claim_outputs_and_examples_cover_the_new_flags():
     text = _text()
     claim_row = next(ln for ln in text.splitlines() if ln.startswith("| claim |"))
     assert "launch-prompt.md" in claim_row and "worktree.json" in claim_row
-    assert "launch-result.json" in claim_row
+    assert "launch-result.json" in claim_row and "handoff/<id>.json" in claim_row
+    assert "retired manual `launch` path" in claim_row
     for example in (
         "/sc:issue --claim 302 --pipeline none",
         "/sc:issue --claim 302 --pipeline full",
@@ -286,8 +287,18 @@ CREATE_FILES = [
     "flags.md",
     "issue-body.md",
     "draft-notes.md",
+    "related-issues.md",
+    "related-comment.md",
     "create-review.md",
 ]
+# The three things that stop `--create` for one question (issue 963): the
+# contradiction, checked by the exception needle in `agreement_problems`, a
+# Duplicate and an Overlap.
+COMMAND_TRIGGERS = (
+    "when an existing issue is a Duplicate of the new one",
+    "or when one overlaps it (an Overlap)",
+)
+SKILL_TRIGGERS = ("for a Duplicate ruling", "for an Overlap ruling")
 
 
 def agreement_problems(command: str, skill: str) -> list[str]:
@@ -307,6 +318,15 @@ def agreement_problems(command: str, skill: str) -> list[str]:
     for where, text in (("the command", command), ("SKILL.md", skill)):
         if OLD_TRIGGER in text:
             problems.append(f"{where} still carries the old broad trigger")
+    for where, text, triggers in (
+        ("the command", command, COMMAND_TRIGGERS),
+        ("SKILL.md", skill, SKILL_TRIGGERS),
+    ):
+        problems += [
+            f"{where} lacks the trigger {trigger!r}"
+            for trigger in triggers
+            if trigger not in text
+        ]
     row = next((ln for ln in command.splitlines() if ln.startswith("| create |")), "")
     problems += [
         f"the create Outputs row lacks {name}"
@@ -328,7 +348,10 @@ def test_agreement_check_fails_when_the_contradiction_exception_is_removed(tmp_p
     problems = agreement_problems(
         copy.read_text(encoding="utf-8"), SKILL.read_text(encoding="utf-8")
     )
-    assert problems == ["the command lacks the contradiction exception"]
+    assert problems == [
+        "the command lacks the contradiction exception",
+        *[f"the command lacks the trigger {t!r}" for t in COMMAND_TRIGGERS],
+    ]
 
 
 def test_agreement_check_fails_when_the_old_trigger_returns(tmp_path):
@@ -347,3 +370,31 @@ def test_agreement_check_fails_when_the_create_row_loses_a_file(tmp_path):
         copy.read_text(encoding="utf-8"), SKILL.read_text(encoding="utf-8")
     )
     assert problems == ["the create Outputs row lacks create-review.md"]
+
+
+@pytest.mark.parametrize("name", ["related-issues.md", "related-comment.md"])
+def test_agreement_check_fails_when_the_create_row_loses_a_related_file(name, tmp_path):
+    copy = tmp_path / "issue.md"
+    copy.write_text(_text().replace(f"`{name}`", "`other.md`"))
+    problems = agreement_problems(
+        copy.read_text(encoding="utf-8"), SKILL.read_text(encoding="utf-8")
+    )
+    assert problems == [f"the create Outputs row lacks {name}"]
+
+
+@pytest.mark.parametrize("trigger", COMMAND_TRIGGERS)
+def test_agreement_check_fails_when_the_command_loses_a_trigger(trigger, tmp_path):
+    copy = tmp_path / "issue.md"
+    copy.write_text(_text().replace(trigger, "removed"))
+    problems = agreement_problems(
+        copy.read_text(encoding="utf-8"), SKILL.read_text(encoding="utf-8")
+    )
+    assert problems == [f"the command lacks the trigger {trigger!r}"]
+
+
+@pytest.mark.parametrize("trigger", SKILL_TRIGGERS)
+def test_agreement_check_fails_when_the_skill_loses_a_trigger(trigger, tmp_path):
+    copy = tmp_path / "SKILL.md"
+    copy.write_text(SKILL.read_text(encoding="utf-8").replace(trigger, "removed"))
+    problems = agreement_problems(_text(), copy.read_text(encoding="utf-8"))
+    assert problems == [f"SKILL.md lacks the trigger {trigger!r}"]

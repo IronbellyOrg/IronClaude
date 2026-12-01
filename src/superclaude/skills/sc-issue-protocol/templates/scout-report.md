@@ -54,8 +54,14 @@
 - Options: <option names separated by commas, or "none">
 - Lookup: <ok | lookup failed: <reason>>
 
-### Possible duplicates
+### Related issue candidates
 
-| Issue | Title | State | URL |
-|---|---|---|---|
-| #<number> | <title> | <state> | <url> |
+<!-- The counts are the lines `fetch_candidates.py` printed; the rows are the list `candidate_overlap.py` printed. Never copy an issue title or body here: you did not read one. -->
+
+- Searches run: <count>
+- Candidates found: <count>, bodies fetched: <count>, not fetched: <count>, fetches failed: <count>, shortlisted: <count>
+- Check did not run: <the reason the script printed, or delete this line>
+
+| Issue | State | Id | Found by | Score | Shared terms | Shortlisted |
+|---|---|---|---|---|---|---|
+| #<number> | <OPEN \| CLOSED \| UNKNOWN> | <numeric id> | <number of the search that returned it> | <score> | <terms shared with the description> | <yes \| no> |

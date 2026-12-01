@@ -1,0 +1,110 @@
+{
+  "input_tree_sha256": "f5ef54c5b87750a7c5f954001dc37db3b26d4a8c16cbb425ed4d121fff027a19",
+  "file_list": [
+    {
+      "path": ".dev/tasks/to-do/TASK-WF-buildSpec-20261201-051709/TASK-WF-buildSpec-20261201-051709.md",
+      "sha256": "54ffad46bdbab294994791a360fccbcee52abf61fa8095d899356a96f97a028a"
+    },
+    {
+      "path": ".dev/tasks/to-do/TASK-WF-buildSpec-20261201-051709/source.md",
+      "sha256": "876dfebd7261d16ae1e9ecebb95b889aee31eed9818fb614601b66e873964a1f"
+    },
+    {
+      "path": "src/superclaude/cli/reflect/panel_lint.py",
+      "sha256": "3a27439e86a075dee90287172dacde6e75d8bff4c9c1104ae32bd9792733aafb"
+    },
+    {
+      "path": "src/superclaude/commands/design.md",
+      "sha256": "212e8d78de9171d211b5c3f47626445c4b31e3c40f89e5a39fe89c6c17a23e9d"
+    },
+    {
+      "path": "src/superclaude/commands/reflect.md",
+      "sha256": "a825e9a0a3c1984a225cd74d927e868f6abf73993b77ef928bb09dbb3a473ae8"
+    },
+    {
+      "path": "src/superclaude/skills/sc-issue-protocol/SKILL.md",
+      "sha256": "eab91f4da94f377d34303e0bedde0dab81dd2089ade90a24c1c073047aefeb73"
+    },
+    {
+      "path": "src/superclaude/skills/sc-issue-protocol/refs/chains.md",
+      "sha256": "148426bd56c8163e2ea99ab8ab2cb63422c4c24256e02d1b1cf3a713c24524a1"
+    },
+    {
+      "path": "src/superclaude/skills/sc-issue-protocol/refs/claim.md",
+      "sha256": "c98cd68bd37006162f458eed08eaea5a95d5b04ec24308f81eef24c2a1dc878f"
+    },
+    {
+      "path": "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
+      "sha256": "b12ab535eaa3770e2d3781e84644ca45a2b34449bb961e47a72b92d0ed5b2f24"
+    },
+    {
+      "path": "src/superclaude/skills/sc-reflect-protocol/refs/coverage-mapping.md",
+      "sha256": "8388e18976b9b9b60bfc5142f315acc6258274eb7b9cc07c2b14b486f0e64b5c"
+    },
+    {
+      "path": "src/superclaude/skills/sc-workflow-protocol/SKILL.md",
+      "sha256": "6d3c84b60d417038d40ba30b51e06d5ee4d0016f204743f623a4715be62ffa1d"
+    },
+    {
+      "path": "src/superclaude/skills/sc-workflow-protocol/refs/00_mdtm_template_simple_task.md",
+      "sha256": "140468f947116e3a3c342830edea1f1ae99b0bc01a79c34e43775489f9564ddf"
+    },
+    {
+      "path": "src/superclaude/skills/sc-workflow-protocol/refs/quality-gates.md",
+      "sha256": "9a5a2a8e297bd79d69c8c8c5b67a88fdc000a88456a0947c29d73d3c43841a59"
+    },
+    {
+      "path": "tests/cli/reflect/test_panel_contract_lint.py",
+      "sha256": "62e860e9edaedb5c99085c747295ea157c8593a0f4fe9c3e9f0b26c48114e7c1"
+    },
+    {
+      "path": "tests/cli/reflect/test_remediation_source_template.py",
+      "sha256": "b6aa8a0d67aefa17dab0cec842d9b1eb024bb34d64034b5a527750c8a8e458f4"
+    },
+    {
+      "path": "tests/commands/test_issue_command.py",
+      "sha256": "53f5b05c54dccfc38426a5ac134673caeb9718f729b93b08fad5ec5cc7c536da"
+    },
+    {
+      "path": "tests/commands/test_workflow_command.py",
+      "sha256": "ddefe9da14d1924bba2e3181758c3444a05cbac0ebb413126536750e2b90ca10"
+    },
+    {
+      "path": "tests/issue_pipeline/test_brief.py",
+      "sha256": "76263f5fd7e2d2e137da35161e7bfffe8aaeba2ed4edd750b158dceabb5aa9e1"
+    },
+    {
+      "path": "tests/skills/test_issue_orca_worktree.py",
+      "sha256": "d23a69fb91b6b2593132af4766964fab91abc63fdeacc85e0982ade6ae7f8745"
+    },
+    {
+      "path": "tests/skills/test_issue_protocol.py",
+      "sha256": "2e47f44b4eb3cdb503bd174e3916267620d1b5ff528be0c09cb6f216503ebc98"
+    },
+    {
+      "path": "tests/skills/test_issue_t1_fallback.py",
+      "sha256": "79d9775f5ed9cb4b3177015c102c54329a1742497b22039466d8df5d78584eca"
+    },
+    {
+      "path": "tests/skills/test_issue_worker_agents.py",
+      "sha256": "88e85539c34ff5bd0933d806d48628d12398b1d6d8417ed7efc376523bf62a7b"
+    },
+    {
+      "path": "tests/skills/test_model_alias_policy.py",
+      "sha256": "c313beb2ffc52fe786bf91987feb18f84eef16e602ec9bbd72581f3fe38de3f0"
+    },
+    {
+      "path": "tests/skills/test_task_workspace_lifecycle.py",
+      "sha256": "6cd41d9bd5e884915379a82b52ff69acb9955bd07a99dcff6dd11ef36c5a48e4"
+    },
+    {
+      "path": "tests/skills/test_worker_contract.py",
+      "sha256": "c6a23df6b6d07e2090d5cfd112d1739c04b2665cc87e999015879eecba066f61"
+    },
+    {
+      "path": "tests/unit/test_cli_install.py",
+      "sha256": "16f50281421c3c89fdf76efd29542810fc5b1aec84c583f90698c68728711b98"
+    }
+  ],
+  "file_count": 26
+}
