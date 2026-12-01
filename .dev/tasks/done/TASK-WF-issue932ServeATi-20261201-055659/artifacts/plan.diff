@@ -1,0 +1,35 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue932ServeATi-20261201-055114
++slug: TASK-WF-issue932ServeATi-20261201-055659
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-01"
+@@ -27,7 +27,7 @@
+ 
+ In `src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py` make these changes and no others:
+ 
+-- `curation(agent=False)`: keep the `every` dict that `model_data.tier_access(data, tenv)` already returns; when `agent` is true return `"tiers": every`, otherwise the role-limited dict as today. Every other key (`list_models`, `access`, `tier_problem`, picker data) is unchanged.
++- `curation(agent=False)`: initialise `every = {}` next to the existing `tiers, problem, access = {}, "", None` line and build the role-limited `tiers` from it, so `every` is bound when tier mode is off or `tier_access` raises (B1); keep the `every` dict that `model_data.tier_access(data, tenv)` already returns; when `agent` is true return `"tiers": every`, otherwise the role-limited dict as today. Every other key (`list_models`, `access`, `tier_problem`, picker data) is unchanged.
+ - `named_fallback(model, agent=False)`: read `curation(agent)["tiers"]`.
+ - `Handler._forward_tier(self, name, obj, tier=None, agent=False)`: use `rules = curation(agent)`. When `agent` is true and the tier `name` is not in `rules["access"]["allowed"]`, write one `audit` line `TIER <name>: agent request (x-claude-code-agent-id); role limit not applied` before routing.
+ - `Handler._post`: compute `agent = bool((self.headers.get("x-claude-code-agent-id") or "").strip())` once after the body is read, and pass it to both `_forward_tier` calls and to `named_fallback`.
+@@ -51,12 +51,12 @@
+ 
+ - an agent request (`x-claude-code-agent-id` set) for `claude-gw-tier1a` returns 200 and `gateway.models_called()` shows tier 1a's first model; the same request without the header returns 400 with `tier1a is not available to bruno` and adds no gateway call
+ - an empty header value is not an agent request (400)
+-- an agent request for a real model that only a tier outside the role lists is served, and the same request without the header goes through the unchanged named-model path
++- an agent request for a real model that only a tier outside the role lists is served, and the same request without the header goes through the unchanged named-model path; tell the two paths apart (B2): script `gateway.script["claude-opus-5-5"] = [COOLING]` (a 429 whose body contains "are cooling down"; `claude-opus-5-5` is the first model of tier 1a, outside the Member role), then assert the agent request for `claude-opus-5-5` fails over and is answered 200 by `claude-sonnet-5-5` with `gateway.models_called()` showing both models, and that the same request without the header gets the 429 back with only `claude-opus-5-5` called
+ - after those requests the `/v1/models` ids are still `claude-gw-tier2[1m]`, `claude-gw-tier3[1m]`, `claude-gw-tier4[1m]`
+ - the audit line `agent request (x-claude-code-agent-id); role limit not applied` is in the shim log for the agent request and absent for an agent request inside the role
+ 
+ Acceptance criteria:
+-- `uv run pytest tests/unit/test_ccsession_tiers.py tests/skills/test_model_alias_policy.py` passes with the new tests included, and each new test fails when Task 1's `agent` handling in `_post` is removed.
++- `uv run pytest tests/unit/test_ccsession_tiers.py tests/skills/test_model_alias_policy.py` passes with the new tests included, and each new test that expects the agent result (B2) fails when Task 1's `agent` handling in `_post` is removed.
+ - No existing test in `tests/unit/test_ccsession_tiers.py` is changed except the `_ask` signature.
+ - `uv run ruff check tests/unit/test_ccsession_tiers.py` and `uv run ruff format --check tests/unit/test_ccsession_tiers.py` pass.
+ 

@@ -1,0 +1,14 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-932
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 167 items
+
+tests/skills/test_model_alias_policy.py ................................ [ 19%]
+........................................................................ [ 62%]
+...............................................................          [100%]
+
+============================= 167 passed in 2.59s ==============================
+rc=0

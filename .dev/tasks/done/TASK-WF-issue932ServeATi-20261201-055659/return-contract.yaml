@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issue932ServeATi-20261201-055659
+plan_path: ./TASK-WF-issue932ServeATi-20261201-055659.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-932/.dev/tasks/to-do/TASK-WF-issue932ServeATi-20261201-055659/artifacts/reflect-pre/REPORT.md
+unresolved:
+  - "Reflect ran at reduced scope: one read-only reflect-reviewer agent per review; no blind calibrator, no evidence-validator agent, no Tier 2 ensemble."
+  - "Medium follow-ups not repaired by workflow (listed in artifacts/reflect-pre/REPORT.md): M1 tie-break, M2 missing tests, M3 base integration and PR step, M4 tier 2b claim, M5 README lines 710-711 and 729-735, M6 audit line against access None."
+supersedes: TASK-WF-issue932ServeATi-20261201-055114
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 5, "note": 6}
+fix_cycles: 1

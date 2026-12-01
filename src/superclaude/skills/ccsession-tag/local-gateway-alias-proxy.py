@@ -215,17 +215,20 @@ import models as model_data  # noqa: E402
 CODE = model_data.code_digest(os.path.abspath(__file__))
 
 
-def curation():
+def curation(agent=False):
     """Return the active picker rules, tiers, and the data version.
 
     Model data and tier settings are re-read on every call, so a running shim
     picks up a new data file or a changed workspace env file without a restart.
+    `agent=True` (a request an agent made, see _post) returns every defined
+    tier instead of only the owner's: the role limit is for the person's own
+    choices (issue 932). The picker and health report never ask for it.
     """
     data, _source = model_data.load()
     picker = data["picker"]
     tenv = model_data.tier_env()
     on = model_data.tier_mode(tenv=tenv)
-    tiers, problem, access = {}, "", None
+    every, tiers, problem, access = {}, {}, "", None
     if on:
         try:
             # Only the tiers the workspace owner may use (CCSESSION_TIER_RULES).
@@ -243,7 +246,7 @@ def curation():
         "display_overrides": picker["display_overrides"],
         "version": data["version"],
         "tier_mode": on,
-        "tiers": tiers,
+        "tiers": every if agent else tiers,
         "tier_problem": problem,
         "access": access,
     }
@@ -437,10 +440,14 @@ def switch_reason(status, body_text):
     return ""
 
 
-def named_fallback(model):
-    """The best-position allowed tier, reordered with the requested model first."""
+def named_fallback(model, agent=False):
+    """The best-position allowed tier, reordered with the requested model first.
+
+    An agent request (issue 932) looks in every defined tier, not only the
+    owner's (curation(agent=True)).
+    """
     candidates = []
-    for name, tier in curation()["tiers"].items():
+    for name, tier in curation(agent)["tiers"].items():
         number = re.fullmatch(r"tier(\d+)([a-z]?)", name)
         for position, entry in enumerate(tier["models"]):
             if entry[1] == model:
@@ -699,15 +706,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         audit("WARN unknown alias (not in upstream /v1/models)")
             except (ValueError, TypeError):
                 tier_name = ""
+        # Claude Code sets this header on every request an agent makes (observed
+        # 2026-12-01, .dev/research/932-agent-origin-20261201/) and on no other.
+        # A header is not authentication: a person could send it, which gives
+        # no tier an agent file naming that tier does not already give.
+        agent = bool((self.headers.get("x-claude-code-agent-id") or "").strip())
         if tier_name:
             # Outside the parse guard: an error while routing must never send
             # the request on again under its alias name.
-            return self._forward_tier(tier_name, obj)
+            return self._forward_tier(tier_name, obj, agent=agent)
         if isinstance(obj, dict) and isinstance(obj.get("model"), str):
-            fallback = named_fallback(re.sub(r"\[1m\]$", "", obj["model"]))
+            fallback = named_fallback(re.sub(r"\[1m\]$", "", obj["model"]), agent)
             if fallback:
                 name, tier = fallback
-                return self._forward_tier(name, obj, tier=tier)
+                return self._forward_tier(name, obj, tier=tier, agent=agent)
         return self._proxy(body=body)
 
     def _refresh_models(self):
@@ -824,15 +836,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return ("unreachable", exc)
         return ("reply", conn, resp)
 
-    def _forward_tier(self, name, obj, tier=None):
-        """One list walk, shared by tier requests and allowed named models."""
-        rules = curation()
+    def _forward_tier(self, name, obj, tier=None, agent=False):
+        """One list walk, shared by tier requests and allowed named models.
+
+        `agent`: the request came from an agent, so the owner's role limit does
+        not apply (curation(agent=True) holds every defined tier).
+        """
+        rules = curation(agent)
         tier = tier if tier is not None else rules["tiers"].get(name)
         if not tier:
             why = rules["tier_problem"] or model_data.unavailable(name, rules["access"])
             audit(f"TIER {name}: cannot route ({why})")
             return self._send_error_json(
                 400, "invalid_request_error", f"ccsession {name}: {why}"
+            )
+        access = rules["access"]
+        if agent and access and name not in access["allowed"]:
+            audit(
+                f"TIER {name}: agent request (x-claude-code-agent-id); role limit not applied"
             )
         tier_window = tier["window"]
         last = None  # (status, headers, raw) of the last error seen
