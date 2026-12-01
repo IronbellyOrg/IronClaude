@@ -81,6 +81,28 @@ These are observations from issue #915 part 2, made through the agent-file route
 - **A model in no tier.** `claude-gw-muse-ember-1.0` is in no allowed tier of this workspace. It was forwarded and served by `muse-ember-1.0`, with no `TIER` line, for the user who ran the probe on 2026-11-30. This is one observation for one user, not a guarantee for other users or other gateway states.
 - **Attribution limit.** The log has no request id and is shared with other sessions. Rows were matched by time order from one call at a time, requiring exactly one `REQUEST` line in the call's window. That is consistent evidence, not proof.
 
+### Effort limits observed on 2026-12-01
+
+Thirty agent-file calls, one per model and effort level, each with `model: <picker id>` and `effort: <level>` in the agent file and no per-call `model`. Models that share a tier were never called at the same time, so a swap to another model of the tier could not be hidden. Evidence: `.dev/research/915-effort-limits-20261201/` (the probe agent files, the call order with start times, and the proxy log window).
+
+| Picker ID | Tier in this workspace | low | medium | high | xhigh | max |
+|---|---|---|---|---|---|---|
+| `claude-gw-gpt-6.1-sol` | tier2 | served | served | served | served | served |
+| `claude-gw-gpt-6.1-terra` | tier2b | served | served | served | served | served |
+| `claude-gw-muse-wonder-1.0` | tier2b | served | served | served | served | served |
+| `claude-gw-muse-ember-1.0` | none | served | served | served | served | served |
+| `claude-gw-qwen4-max` | none (tier3 not allowed here) | served | served | served | served | served |
+| `claude-gw-glm-5.4` | none (tier3 not allowed here) | served | **refused** | served | served | served |
+
+"Served" means the proxy log shows the request for that picker ID followed by `RESPONSE backend served model=<the same native model>`, and for a tier member a `TIER ... answered status=200` line; no call was answered by another model. `glm-5.4` at `medium` returned HTTP 400 to the agent call: "This model always engages in thinking and cannot be disabled; please use low, high, or max". The proxy log shows its `REQUEST` line and no served line. That refusal also shows that the agent file's `effort:` reaches the model. Its message lists low, high and max, yet `xhigh` was served; what the client sent for `xhigh` was not recorded.
+
+Consequences:
+
+- An agent file that names `claude-gw-glm-5.4` must set `effort:` to a level the model accepts. With no `effort:` line the agent inherits the caller's effort, which may be `medium`. `tests/skills/test_model_alias_policy.py` (`REFUSED_EFFORTS`) enforces this.
+- Where tier3 is allowed, the proxy treats this 400 as "rejects this thinking effort" and moves the same request to the next model of the tier without parking `glm-5.4` (`local-gateway-alias-proxy.py`, `_forward_tier`). A named `glm-5.4` request at `medium` is then answered by another model, silently. That path is read from the code, not observed here, because tier3 is not allowed in this workspace.
+- The first model of tier2b, `gpt-6.1-terra`, accepted `medium`. The `effort: low` line of `issue-worker-t3` (pinned to `claude-gw-tier2b`) is therefore no longer needed for that model; it is left unchanged here.
+- Context windows were not tested. They remain the configured windows of [MODEL-TIERS.md](../../src/superclaude/skills/ccsession-tag/MODEL-TIERS.md), and maximum supported context per model remains UNVERIFIED.
+
 ### Corrections to the route of pull request 935
 
 Pull request #935 documented the route before any run showed which model served a call. Compared with the observations above:
