@@ -566,6 +566,27 @@ def test_without_a_registry_dev_and_claude_are_still_dropped(box):
     assert "docs/generated/report.md" in facts
 
 
+def test_without_a_registry_argument_the_constants_registry_of_the_root_is_used(box):
+    """The claim passes no --registry; the filter drops what the classifier ignores."""
+    registry = box.root / ".dev" / "estimation" / "subsystems.json"
+    registry.parent.mkdir(parents=True)
+    registry.write_text(json.dumps(REGISTRY))
+    box.run(registry=False, run="r-default")
+    facts = "\n".join(
+        _pr_lines(box.input_text("r-default"))
+        + _commit_lines(box.input_text("r-default"))
+    )
+    assert "docs/generated/" not in facts  # dropped by the registry's ignore list
+    # a registry argument still wins over the default
+    other = dict(REGISTRY, ignore=[".dev/", ".claude/"])
+    box.registry.write_text(json.dumps(other))
+    box.run(run="r-arg")
+    arg_facts = "\n".join(
+        _pr_lines(box.input_text("r-arg")) + _commit_lines(box.input_text("r-arg"))
+    )
+    assert "docs/generated/" in arg_facts
+
+
 def test_registry_ignore_is_a_plain_prefix(box):
     registry = dict(REGISTRY, ignore=[".dev/", ".claude/", "tests/"])
     box.registry.write_text(json.dumps(registry))

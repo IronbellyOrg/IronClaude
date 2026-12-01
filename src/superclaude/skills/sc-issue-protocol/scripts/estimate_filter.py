@@ -65,8 +65,10 @@ Rules (the pattern list is ``MASK_PATTERNS``):
       the ``Commits on the default branch since creation`` table the commit
       and its changed paths (a commit with no path left is dropped). Paths under
       ``.dev/`` or ``.claude/`` and paths that start with an entry of the
-      registry's ``ignore`` list are dropped; with no readable ``--registry``
-      the two defaults still apply. A PR title that matches a mask pattern is
+      registry's ``ignore`` list are dropped. The registry is ``--registry``, else
+      the file at the ``registry_path`` of the constants block of the definitions
+      file (the one the classifier reads); with no readable registry the two
+      defaults still apply. A PR title that matches a mask pattern is
       replaced by ``[masked line]``. The ``### First guesses`` block, from its
       heading to the next heading, is cut before any parsing and is never read.
 
@@ -438,6 +440,34 @@ def default_definitions() -> Path:
     return Path(__file__).resolve().parent.parent / "refs" / "estimate.md"
 
 
+_FENCED_BLOCK = re.compile(r"^```[A-Za-z]*\n(.*?)^```[ \t]*$", re.DOTALL | re.MULTILINE)
+
+
+def registry_from_constants(definitions: Path, root: Path) -> str | None:
+    """The registry file named by the ``registry_path`` of the constants block, in ``root``.
+
+    The classifier resolves its registry the same way, so the filter and the classifier
+    drop the same paths. None when the block, the path or the file is missing.
+    """
+    try:
+        text = Path(definitions).read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return None
+    blocks = []
+    for match in _FENCED_BLOCK.finditer(text):
+        try:
+            data = json.loads(match.group(1))
+        except ValueError:
+            continue
+        if isinstance(data, dict) and isinstance(data.get("estimate_constants"), dict):
+            blocks.append(data["estimate_constants"])
+    path = blocks[0].get("registry_path") if len(blocks) == 1 else None
+    if not isinstance(path, str) or not path.strip():
+        return None
+    registry = root / path
+    return str(registry) if registry.is_file() else None
+
+
 def execute(args: argparse.Namespace) -> dict:
     issue, problem = _read_json(args.issue, "issue JSON")
     if problem:
@@ -457,13 +487,15 @@ def execute(args: argparse.Namespace) -> dict:
     root = Path(args.root).resolve()
     if not root.is_dir():
         return _failed(f"root {args.root} is not a folder")
-    text, stats = build_input(issue, scout_text, read_ignore(args.registry))
-    run_folder = Path(args.claim_folder).resolve() / "estimate" / args.run
-    input_path = run_folder / "input.md"
-    output_path = run_folder / "output.md"
     definitions = (
         Path(args.definitions).resolve() if args.definitions else default_definitions()
     )
+    # no --registry: the registry the classifier uses, from the constants block
+    registry = args.registry or registry_from_constants(definitions, root)
+    text, stats = build_input(issue, scout_text, read_ignore(registry))
+    run_folder = Path(args.claim_folder).resolve() / "estimate" / args.run
+    input_path = run_folder / "input.md"
+    output_path = run_folder / "output.md"
     pointer = root / POINTER_NAME
     replaced = read_previous_run(pointer)
     record = {

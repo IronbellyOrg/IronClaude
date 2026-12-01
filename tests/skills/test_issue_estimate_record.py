@@ -171,12 +171,16 @@ def test_a_second_apply_with_a_failure_fallback_keeps_the_first_record(tmp_path)
     out = tmp_path / "run"
     _apply(env, out)
     before = (out / "result.json").read_bytes()
+    summary_before = env.summary.read_bytes()
     env.validated.write_text(
         json.dumps({"valid": False, "pieces": [], "total": None, "cause": "late"})
     )
     result = _apply(env, out)
     assert "never replaced" in result["record_error"]
+    assert "the summary was left as it was" in result["record_error"]
     assert (out / "result.json").read_bytes() == before
+    # the visible summary still tells the story of the kept record
+    assert env.summary.read_bytes() == summary_before
 
 
 def test_the_agent_copy_is_recorded_and_named_in_the_basis(tmp_path):

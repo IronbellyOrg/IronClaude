@@ -1634,6 +1634,9 @@ def build_record(
     return record
 
 
+RECORD_KEPT = "a shadow record is never replaced"
+
+
 def write_record(out: str, record: dict) -> str | None:
     """Write ``<out>/result.json`` (sorted keys, 2-space indent, trailing newline).
 
@@ -1650,10 +1653,7 @@ def write_record(out: str, record: dict) -> str | None:
         if target.is_file():
             if target.read_bytes() == data.encode("utf-8"):
                 return None
-            return (
-                f"the record {target} exists with different content; "
-                "a shadow record is never replaced"
-            )
+            return f"the record {target} exists with different content; {RECORD_KEPT}"
         folder.mkdir(parents=True, exist_ok=True)
         scratch.write_bytes(data.encode("utf-8"))
         scratch.replace(target)
@@ -1685,6 +1685,14 @@ def apply_estimate(
     """
     validated_data = _read_json(validated)[0]
     classified_data = _read_json(classified)[0]
+    # a run folder that already holds a record keeps it: remember the summary as it is, so
+    # a late re-run with other inputs cannot change the summary while the record stays
+    kept_summary = None
+    if out is not None and (Path(out) / RECORD_NAME).is_file():
+        try:
+            kept_summary = Path(summary).read_bytes()
+        except OSError:
+            kept_summary = None
     result = _apply(
         summary,
         validated_data,
@@ -1714,6 +1722,12 @@ def apply_estimate(
         agent_copy,
     )
     problem = write_record(out, record)
+    if problem is not None and RECORD_KEPT in problem and kept_summary is not None:
+        try:
+            Path(summary).write_bytes(kept_summary)
+            problem += "; the summary was left as it was"
+        except OSError as exc:
+            problem += f"; the summary could not be restored: {exc}"
     return result if problem is None else dict(result, record_error=problem)
 
 
