@@ -1,0 +1,12 @@
+start 2026-12-01T00:44:54
+sol-low 2026-12-01T00:44:54
+roundA-low(terra,ember,glm) 2026-12-01T00:45:09
+roundB-low(qwen,wonder) 2026-12-01T00:45:28
+roundA-medium(sol,terra,ember,glm,qwen) 2026-12-01T00:45:44
+round(wonder-medium,sol-high,ember-high,glm-high,qwen-high) 2026-12-01T00:45:56
+round(terra-high,sol-xhigh,ember-xhigh,glm-xhigh,qwen-xhigh) 2026-12-01T00:46:07
+round(wonder-high,sol-max,ember-max,glm-max,qwen-max) 2026-12-01T00:46:18
+single(terra-xhigh) 2026-12-01T00:46:31
+single(wonder-xhigh) 2026-12-01T00:46:35
+single(terra-max) 2026-12-01T00:46:40
+single(wonder-max) 2026-12-01T00:46:45

@@ -1,0 +1,101 @@
+be9fc6ccb691b4f05f57c9170c89d5338f42e037
+Review one task for spec compliance.
+
+Task brief: ## Task 3: Document the settings write and the new warning code in the issue skill
+
+Depends on: Task 2
+
+Edit two skill files, both under `src/superclaude/skills/sc-issue-protocol/`:
+- `SKILL.md`: in the "Wave 7, worktree" step (the numbered step beginning "Wave 7, worktree", around line 91) add one sentence saying the step also writes `.claude/settings.local.json` in the worktree with Claude Code prompt suggestions switched off, as a warning-only step; and add `W-WORKER-SETTINGS-FAILED` to the list of worktree warning codes in the "Error handling" row that begins "Worktree step fails or needs attention" (around line 161).
+- `refs/claim.md`: in the Wave 7 section, add one paragraph directly after the remedy table (the line `Remedy lines of the worktree warning codes (printed in the final output below):` at line 109 ends with a colon that introduces that table, so the new paragraph must not be placed between that line and the table at line 111). The paragraph states what the file holds (the two keys), that an existing file is merged and never overwritten, that an invalid or unsafe existing file is left as it is and reported, that the file is untracked because `.claude/*` is gitignored, and that a worker already running keeps its suggestions until restarted. Also add one table row `| `W-WORKER-SETTINGS-FAILED` | fix or remove the file named in the detail by hand, then restart that worker |` to the remedy table, between the `W-WORKTREE-COPY-FAILED` row and the `W-FIRST-TAB-LEFT` row.
+
+Then run `make sync-dev` and `make verify-sync` from the worktree root so the development copies match; do not stage anything under `.claude/`.
+
+Acceptance criteria:
+- `uv run pytest tests/skills/test_issue_protocol.py -v` passes, including `test_every_worktree_warning_code_is_listed_with_a_remedy_line` (line 449), which requires every code in `WARNING_ORDER` to appear in backticks in the "Error handling" part of `SKILL.md` and as a `| `CODE` |` row in the Wave 7 table of `refs/claim.md`, and the Wave 7 assertions at lines 262-276; no existing assertion in that file is edited.
+- `make verify-sync` exits 0, and `git status --short` lists no staged or tracked-change path under `.claude/` (the sync output there is gitignored and stays unstaged).
+- No other text in either file changes: `git diff -U0` for the two files shows only the added sentence, the added paragraph, the added row and the added code in the list, and the line ending in a colon at `claim.md` line 109 is still followed directly by the table.
+Global constraints: 
+- Plan only until a person approves it: `/sc:implement` runs only after the coordinator relays the owner's approval of this plan's hash; nothing here is committed, pushed or posted, and no pull request is opened by the plan.
+- Edit only the files a task names. Never edit `~/.claude/settings.json`, the installed `~/.claude/WORKER-CONTRACT.md` (the contract source is `src/superclaude/core/WORKER-CONTRACT.md`; `superclaude install` carries it to `~/.claude`) or `src/superclaude/skills/ccsession-tag/ccsession-orca`. Task 2 proves this with a checksum taken before and after the change.
+- The file written into a worktree is `.claude/settings.local.json`. `.gitignore` line 127 (`.claude/*`, with `!.claude/settings.json` on line 128) ignores it; the planner confirmed that rule with `git check-ignore` when the plan was written, and the executor does not re-run it (Task 6 pins it inside pytest). It must never be staged. The only `.claude/` path that may ever be staged is `.claude/settings.json`; `make sync-dev` output under `.claude/` stays unstaged, and `make verify-sync` must pass before the end.
+- Decision for the approver (consumer unknown): the "stays untracked" guarantee rests on this repository's `.gitignore` rule above, and the worktree step is written for the origin repository of a claim, which is this repository. In another repository without that rule the file would be untracked but not ignored; this plan does not add an ignore check to the writer, because every existing happy-path test builds a fixture repository without that rule and would then print a warning. Task 6 pins the rule in this repository instead.
+- Keep the contract rule "send nothing when unsure" for person sessions and for any worker that still shows text in its input box: no line of `src/superclaude/core/WORKER-CONTRACT.md` is removed or reworded by this plan, and the lines holding the input veto and the idle, empty prompt gates stay byte-identical.
+- Overlap with issue 949 (open, plan approved; per the source it also edits `orca_worktree.py` in its Tasks 10 to 12, the `enforce` subcommand and Wave 8): the order is that this change goes after 949's pull request or lands in separate code that touches none of 949's lines. Here the new code is one new function placed next to `write_record`, one added call inside `finish()`, one new entry in `WARNING_ORDER`, and appended tests and docs; `cmd_launch`, `enforcement_preflight`, `read_settings` and `install_l2` are not touched. When the first version of this plan was written, `git log origin/integration..ironbelly/issue-949` was empty and 949's plan was not readable from this worktree, so the line ranges 949 will edit are UNVERIFIED; Task 1's start condition therefore asks for evidence from 949's branch before any edit. Whoever lands second rebases on `origin/integration` and re-runs the test files named in Tasks 5 and 6.
+- Workers already running when this change ships (issues 468, 942, 949 and 950) keep Claude Code's prompt suggestions until they are restarted: the file is read when a session starts, and the writer does not touch a running session. A worker started in a worktree that the worktree step did not prepare is not covered either.
+- Facts from the official documentation (read by the coordinator on 2026-11-30, quoted in `./source.md`): `promptSuggestionEnabled` is a settings key allowed in user, project, local and managed files; `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION` set to `false` takes precedence over it, with off values `0`, `false`, `no`, `off` in any casing. NOT verified: whether one switch removes both the startup example and the next-prompt suggestion, the setting's default and complete allowed values, and whether a value in the settings `env` block is read before the suggestion feature starts. The plan writes the boolean `false` for the setting and the string `"false"` for the environment entry (settings `env` values are strings; this type choice is UNVERIFIED), and no document written by this plan states the result as established: the contract bullet says the file is intended to switch suggestions off, until the live check in Task 7 has been run.
+- Decisions recorded by the planner, for the approver to accept or change: a failed or refused settings write is a warning (`W-WORKER-SETTINGS-FAILED`) and never changes the worktree `status`, matching the rule that every worktree-step failure is a warning (`src/superclaude/skills/sc-issue-protocol/SKILL.md`, Wave 7); the contract gets one bullet that states the coverage limit and does not require a coordinator to prepare other worktrees, because no step exists that prepares a worktree without an issue number and claim folder; an existing invalid or unsafe settings file is never rewritten.
+- Not in scope: the technical reference and design documents that restate the worktree warning codes (`docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md` lines 547, 1411 and 1621, and `docs/designs/sc-issue-claim-pipeline-flag.md` line 287) are not pinned by tests and are a follow-up; a new subcommand that prepares worktrees made by other paths is not built; the definition of "empty prompt" proposed by the earlier troubleshoot report for issue 942 is a separate change.
+- The live check in Task 7 needs a disposable Claude Code session and `orca terminal read`, which the launch-level guard forbids an executor session from running; Task 7 therefore writes the procedure and a person or an authorized coordinator runs it. Whether `orca agent launch` accepts a launch without `--prompt` is UNVERIFIED; Task 7 names the fallback.
+Start sha: be9fc6ccb691b4f05f57c9170c89d5338f42e037
+Diff against the start snapshot: diff --git a/src/superclaude/skills/sc-issue-protocol/SKILL.md b/src/superclaude/skills/sc-issue-protocol/SKILL.md
+index 48f775779..528096fc4 100644
+--- a/src/superclaude/skills/sc-issue-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-issue-protocol/SKILL.md
+@@ -88,7 +88,7 @@ Load `refs/claim.md` now. `<N>` is the issue number, `<D>` = `.dev/issues/<N>/`.
+ 5. **Wave 4, accuracy check and summary.** Spawn `issue-worker-t2`, or `issue-worker-t1` when `scout.md` says `complex`; it writes `<D>/accuracy-check.md`, `<D>/issue-summary.md` (effort in hours) and, when out of date, the analysis report as `<D>/analysis/analyze-<scope>.md` (`<scope>` in this file name is the last segment of the main path the issue touches). No file under `<D>/analysis/` has a name that starts with analysis, report, summary or findings.
+ 6. **Wave 5, next steps.** Load `refs/chains.md`. Without `--stage`, invoke `Skill sc-recommend` with the goal format of `refs/chains.md` and save its output verbatim to `<D>/recommend.md` from `templates/recommend-record.md`; with `--stage`, do not invoke it and write `<D>/recommend.md` as the one `Skipped: --stage <stage> ...` line (`refs/claim.md` Wave 5). Write `<D>/next-steps.md` from `templates/next-steps.md`, starting with the `/model` tier line and carrying the `Plan boundary: after step <K>` line (and, with `--stage`, the `Stage:` and `Level:` lines and the stage command as step 1, `refs/claim.md` Wave 5). This wave also sets the level `<L>`: the `--pipeline` value or, when it was omitted, the level the default rule of `refs/claim.md` picks from the issue. Unless `--pipeline none`, render `<D>/launch-prompt.md` with `orca_worktree.py prompt` (passing `--stage <stage>` when given; the script keeps the existing prompt only while a launch entry's worktree still exists).
+ 7. **Wave 6, post.** Post or edit (by marker) the accuracy-check comment and the claim comment (`templates/claim-comment.md`). Then continue with Wave 7 and Wave 8, except for `--pipeline none`, which ends the claim here (print the final output and the return contract). A STOP in Waves 0 to 6 means no Orca call after the Wave 0 check. This skill never runs a step of `next-steps.md` (B2).
+-8. **Wave 7, worktree.** Not for `--pipeline none`. `orca_worktree.py worktree --repo <R> --number <N> --base origin/<B> --source <D>` creates or reuses the worktree and copies `<D>` into it. Every failure is a warning: the claim `status` stays `success`.
++8. **Wave 7, worktree.** Not for `--pipeline none`. `orca_worktree.py worktree --repo <R> --number <N> --base origin/<B> --source <D>` creates or reuses the worktree and copies `<D>` into it. The step also writes `.claude/settings.local.json` in the worktree with Claude Code prompt suggestions switched off, as a warning-only step. Every failure is a warning: the claim `status` stays `success`.
+ 9. **Wave 8, launch.** Only when `--pipeline` is not `none` and Wave 7 `status` is `created` or `reused`: `orca_worktree.py launch --number <N> --source <D> --level <L> [--submit]` first checks that the launch-level guard would be effective (the IR-4 preflight; read only) and refuses the launch with `W-ENFORCEMENT-ABSENT` when the guard is missing or not effective (no agent starts and no launch record is written); otherwise it starts one agent in the worktree at the chosen level, behind the ccsession shim, and records the level for the enforcement hook, installs the L2 pre-push hook in the clone's shared hooks directory (`install_l2`) and adds the warning `W-L2-ABSENT` when that hook is not in effect (the launch still goes ahead: the IR-7 refusal arrives switched off in the separate last #441 commit, `IR7_REFUSE = False`, so this stays a warning). The agent, not this skill, runs the steps. Ship gate: open. OB-H1 items 1 and 5, OB-H2, OB-H3 (runs W, F and FS) and OB-CTX ran and passed on 2026-11-25, and the watcher's constant `GOVERNED_LEVELS_ALLOWED` is `True` (one boolean for all levels), so a governed claim (`--pipeline worktree` or `full`) may be used on a real issue. Still NOT observed: OB-H1 items 2, 3, 4, 6, 7, 8 and 9; `/clear`, auto mode, persistent cwd and PID reuse; Task, Workflow, RemoteTrigger and MCP push-class tools; the L2 pre-push hook's own live refusal; a real merge conflict through `/sc:pr-submit`. LIM-1 (Monitor), LIM-2 (`setsid`) and LIM-3 (killed supervisor) stay open as documented limits, and the guard can over-block (a finding, not a failure; a prompt whose first line is `/sc:implement` or `/task` approves the Skill call, whoever sends it, because the guard never reads who sent the turn, and a commit or a push is never unlocked; the three seen in run FS are in `sc-issue-launch-level-hook.md`, section 19.8, with the evidence). Every failure, a refusal included, is a warning. Then print the final output of `refs/claim.md` (worktree line, tracking note, launch result with its release instruction and L1/L2 layer status lines, every warning with its remedy line), the return contract, and STOP. `<L>` is the same level as in Wave 5.
+ 
+ ## Create mode
+@@ -158,7 +158,7 @@ On a STOP, also print the STOP code and its message.
+ | Claim URL on another repo | STOP `E-FOREIGN-REPO` |
+ | `gh auth status` fails | STOP `E-GH-AUTH` |
+ | `orca_worktree.py preflight` prints `ok: false` (Orca not installed, not running or not reachable) | STOP `E-ORCA-REQUIRED` with the script's `detail`, before any GitHub or ClickUp write |
+-| Worktree step fails or needs attention (`W-ORCA-LIST-FAILED`, `W-ORIGIN-BASE-MISSING`, `W-ORIGIN-BASE-STALE`, `W-WORKTREE-CREATE-FAILED`, `W-WORKTREE-AMBIGUOUS`, `W-WORKTREE-STALE`, `W-WORKTREE-COPY-FAILED`, `W-FIRST-TAB-LEFT`) | Warning only: the claim `status` stays `success`; print the code with its remedy line from `refs/claim.md` (`W-FIRST-TAB-LEFT`: close the plain tab in Orca by hand) |
++| Worktree step fails or needs attention (`W-ORCA-LIST-FAILED`, `W-ORIGIN-BASE-MISSING`, `W-ORIGIN-BASE-STALE`, `W-WORKTREE-CREATE-FAILED`, `W-WORKTREE-AMBIGUOUS`, `W-WORKTREE-STALE`, `W-WORKTREE-COPY-FAILED`, `W-WORKER-SETTINGS-FAILED`, `W-FIRST-TAB-LEFT`) | Warning only: the claim `status` stays `success`; print the code with its remedy line from `refs/claim.md` (`W-FIRST-TAB-LEFT`: close the plain tab in Orca by hand) |
+ | Launch step fails or needs attention (`W-LAUNCH-FAILED`, `W-LAUNCH-NOT-CCSESSION`, `W-ENFORCEMENT-ABSENT`, `W-L2-ABSENT`) | Warning only: the claim `status` stays `success`; print the code with its remedy line from `refs/claim.md`; no launch is attempted for a failed worktree or for `--pipeline none`. `W-ENFORCEMENT-ABSENT` means the launch was refused and no agent was started; `W-L2-ABSENT` means the agent was started with no L2 pre-push layer, so only the L1 guard enforces the limits |
+ | Issue closed | STOP, message "Issue #N is closed; not claimed.", no writes |
+ | Assigned to someone else | STOP, message names the assignee, no writes |
+diff --git a/src/superclaude/skills/sc-issue-protocol/refs/claim.md b/src/superclaude/skills/sc-issue-protocol/refs/claim.md
+index 2ea21ea30..ce186c155 100644
+--- a/src/superclaude/skills/sc-issue-protocol/refs/claim.md
++++ b/src/superclaude/skills/sc-issue-protocol/refs/claim.md
+@@ -117,8 +117,11 @@ Read the one JSON object it prints: `status` (`created`, `reused` or `failed`),
+ | `W-WORKTREE-AMBIGUOUS` | remove the extra worktrees, re-run |
+ | `W-WORKTREE-STALE` | `git worktree prune`, then `orca worktree rm` |
+ | `W-WORKTREE-COPY-FAILED` | copy the named files by hand |
++| `W-WORKER-SETTINGS-FAILED` | fix or remove the file named in the detail by hand, then restart that worker |
+ | `W-FIRST-TAB-LEFT` | close the plain tab in Orca by hand |
+ 
++The worktree step also writes `<wt>/.claude/settings.local.json` with two keys, `promptSuggestionEnabled` set to `false` and `env.CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION` set to `"false"`, so the input box of the worker started there is intended to show no grey suggestion text. An existing file is merged and never overwritten: every other key keeps its value. An invalid or unsafe existing file (not JSON, not an object, a symlink, tracked by git, or the main checkout) is left as it is and reported as `W-WORKER-SETTINGS-FAILED`. The file stays untracked because `.claude/*` is gitignored. A worker that is already running keeps its suggestions until it is restarted.
++
+ ## Wave 8: launch (orchestrator, no worker)
+ 
+ Runs only when `--pipeline` is not `none` and the Wave 7 `status` is `created` or `reused`. It is never attempted for a `failed` worktree, and never for `none`.
+
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-01T01:28:30Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-942
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-942
+call codegraph only when index_state: fresh, never to widen scope
+Q2b dependents not in the diff: tests/skills/test_issue_protocol.py (test_every_worktree_warning_code_is_listed_with_a_remedy_line reads SKILL.md Error handling and the claim.md Wave 7 table) ran green: 216 passed; make sync-dev then make verify-sync ran and exited 0; nothing under .claude/ is tracked-modified.
+Delta diff from the previous reviewed tree (empty on the first review):
+Earlier blocking findings of this start (empty on the first review):
+Saved-probe re-check hit locations (may be empty):
+
+Do not trust the implementer's report.
+
+First mark each earlier blocking finding resolved, open or regressed from the diff. Then, for each AC, mark it met or unmet. Require citations: every AC you mark, met or unmet, carries a `path:line` or `Ti.ACk@path:line` citation, and an unmet mark lists the finding ids behind it. Do not return a verdict; the orchestrator computes it.
+
+For every finding answer four questions, each yes or no:
+1. ac-outcome-missing: is output an AC requires absent, or does it contradict the AC text, or does an evidence claim you could not verify have no evidence row?
+2. false-claim: is a claim in delivered text or code false against live source, or does a recipe or instruction followed as written not do what the text says?
+3. harmful-effect: does code or a recipe this task added or changed write, append, chmod or delete tracked or production data, mutate state outside the task's declared outputs, or expose a secret?
+4. quoted-constraint-breach: does the diff violate a quoted plan constraint, out-of-scope, non-goal or non-negotiable item, or an explicit task instruction?
+
+Anchor rule: cite exactly one anchor per yes. ac-outcome-missing: the quoted AC words. false-claim: the live-source path:line holding the contradicting text. harmful-effect: the diff line that is the write. quoted-constraint-breach: the quoted constraint or instruction text. A yes without a valid anchor does not block.
+
+Write one line per finding:
+F<k>.<j> ac=<Ti.ACk|scope> at=<path:line> anchor=<quoted text or path:line> chk=<amiss,false,harm,constraint as y/n> family=<id> fix=<text> [covers=<quoted AC clause or constraint>]: <text>
+Do not write sev=, trigger=, first= or origin=; the orchestrator adds them. Write one status line per earlier blocking finding: F<m>.<j> resolved|open|regressed.
+
+Inside /sc:implement this protocol's severity model governs this review and takes precedence over the session's output style and the copy of it injected into every subagent; only blocking findings may fail an attempt.
+
+You are not given an adviser answer, brief, evidence file or troubleshoot report. Do not read the retry folders (legacy `.dev/implement/<slug>/retries/`, managed `<pkg>/artifacts/retries/`) or `.dev/troubleshoot/`. A citation into either makes the verdict `cannot-verify`.
+The prior-findings slot above carries earlier blocking finding lines that the orchestrator copies byte for byte from `review-*.md` and `repair-*.md`; they reach you as prompt text, not as an evidence file. Do not read those folders to get them, and never cite the slot or the file it came from.

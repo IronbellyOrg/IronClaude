@@ -1,0 +1,44 @@
+6c6
+< slug: TASK-WF-ownerDecisionC-20261130-211000
+---
+> slug: TASK-WF-ownerDecisionC-20261130-213517
+21c21
+< - The file written into a worktree is `.claude/settings.local.json`. `.gitignore` line 127 (`.claude/*`, with `!.claude/settings.json` on line 128) ignores it; `git check-ignore -v .claude/settings.local.json` printed that rule when the first version of this plan was written. It must never be staged. The only `.claude/` path that may ever be staged is `.claude/settings.json`; `make sync-dev` output under `.claude/` stays unstaged, and `make verify-sync` must pass before the end.
+---
+> - The file written into a worktree is `.claude/settings.local.json`. `.gitignore` line 127 (`.claude/*`, with `!.claude/settings.json` on line 128) ignores it; the planner confirmed that rule with `git check-ignore` when the plan was written, and the executor does not re-run it (Task 6 pins it inside pytest). It must never be staged. The only `.claude/` path that may ever be staged is `.claude/settings.json`; `make sync-dev` output under `.claude/` stays unstaged, and `make verify-sync` must pass before the end.
+40c40
+< - Function `prepare_worker_settings(wt: str) -> tuple[str, str]` returns `("written" | "unchanged" | "refused", reason)` and never raises: the whole body, including the read, the parse, the path checks, the mkdir, the write and the mode restore, sits inside one handler for `OSError`, `ValueError` (which covers `UnicodeDecodeError` and `JSONDecodeError`) and `RecursionError`, which returns `"refused"` with the error text.
+---
+> - Function `prepare_worker_settings(wt: str) -> tuple[str, str]` returns `("written" | "unchanged" | "refused", reason)` and never raises: the whole body, including the read, the parse, the path checks, the mkdir and the write, sits inside one handler for `OSError`, `ValueError` (which covers `UnicodeDecodeError` and `JSONDecodeError`) and `RecursionError`, which returns `"refused"` with the error text.
+44c44
+< - Otherwise create `.claude` when missing (`mkdir(parents=True, exist_ok=True)`), record the mode of an existing file (`stat.S_IMODE`), write `json.dumps(data, indent=2) + "\n"` with `atomic_write_text`, and, when the file existed, restore its recorded mode with `os.chmod`, because the helper always leaves a rewritten file at mode 0644 (`atomic_write_text`, line 197) and a person's file that was narrower must not be widened. Return `"written"`. A failure of the mkdir, the write or the mode restore returns `"refused"` with the error text and leaves the old file as it was (the helper removes its temp file on failure).
+---
+> - Otherwise create `.claude` when missing (`mkdir(parents=True, exist_ok=True)`), record the mode of an existing file (`stat.S_IMODE`), write `json.dumps(data, indent=2) + "\n"` with `atomic_write_text`, which gets one optional keyword argument `mode` (default 0o644, so every existing caller behaves as before) that sets the temp file's mode before `os.replace`; pass the existing file's recorded mode when the file existed, so a narrower file is never published at 0644. Return `"written"`. A failure of the mkdir or the write returns `"refused"` with the error text (the helper removes its temp file on failure).
+59c59
+< - `atomic_write_text` (callers `cmd_prompt` line 805, `record_launch` line 1662, `write_record` line 518, `write_launch_result` line 244) and `read_settings` (caller `enforcement_preflight` line 998) are unchanged, so those callers behave as before; a file written by the new function parses with `read_settings` and carries no `disableAllHooks`, so `enforcement_preflight` (lines 1045-1055) adds no failure for it.
+---
+> - `atomic_write_text` (callers `cmd_prompt` line 805, `record_launch` line 1662, `write_record` line 518, `write_launch_result` line 244) is unchanged except for the one optional `mode` argument, and `read_settings` (caller `enforcement_preflight` line 998) is unchanged, so those callers behave as before; a file written by the new function parses with `read_settings` and carries no `disableAllHooks`, so `enforcement_preflight` (lines 1045-1055) adds no failure for it.
+67c67
+< Before the first edit of this task and again after its last edit, run `sha256sum ~/.claude/settings.json ~/.claude/WORKER-CONTRACT.md` and save both outputs in `./artifacts/t2-external-checksums.md` with a `date -u` timestamp each (Task 7 adds a last reading to the same file). Do not run `superclaude install` at any point of this plan; `make sync-dev` writes only inside the repository `.claude/` folder, not `~/.claude`.
+---
+> The executor runs no checksum command and does not work around the launch-level guard: the coordinator, which is not guard-bound, takes the before reading (before `/sc:implement` is sent) and the after reading (after the worker reports done) of the two owner files and records both in `./artifacts/t2-external-checksums.md` with a `date -u` timestamp each. Do not run `superclaude install` at any point of this plan; `make sync-dev` writes only inside the repository `.claude/` folder, not `~/.claude`.
+73c73
+< - `cmd_launch` (line 1739), `enforcement_preflight` (line 998) and `read_settings` (line 957) have no diff in this task, `git diff --name-only` for the whole change does not list `src/superclaude/skills/ccsession-tag/ccsession-orca`, and `./artifacts/t2-external-checksums.md` shows identical `sha256sum` output for `~/.claude/settings.json` and `~/.claude/WORKER-CONTRACT.md` before and after, so a change to either owner file makes the check fail.
+---
+> - `cmd_launch` (line 1739), `enforcement_preflight` (line 998) and `read_settings` (line 957) have no diff in this task, `git diff --name-only` for the whole change does not list `src/superclaude/skills/ccsession-tag/ccsession-orca`, and the coordinator's before and after readings in `./artifacts/t2-external-checksums.md` show identical `sha256sum` output for the two owner files, so a change to either makes the check fail.
+117c117
+< - Mode kept: an existing file at mode 0600 is still 0600 after the write.
+---
+> - Mode kept: an existing file at mode 0600 is still 0600 after the write, and is never published at 0644: in one test that may import the script's helper, `os.replace` is patched to record the temp file's mode and raise, which shows 0600 and leaves the old file intact.
+159c159
+< - Pass and fail rules: pass when the first read (prepared) and the second read show a bare `❯` on the input row and no text after it, and the control read showed text; fail when text follows `❯` in a prepared read, and then record which of the two switches (the setting or the environment entry) was present and whether the startup example or the next-prompt suggestion appeared, which settles the open facts in the Constraints.
+---
+> - Pass and fail rules: pass when the first read (prepared) and the second read show a bare `❯` on the input row and no text after it, and the control read showed text; the second read counts as a pass only when the control's second read shows text after the prompt mark, where the control gets the same multi-step turn and is read at the same point, after a fixed wait until the input row is drawn and nothing is running; when the control's second read also shows none, record "next-prompt suggestion not exercised", which is not a pass; fail when text follows `❯` in a prepared read, and then record which of the two switches (the setting or the environment entry) was present and whether the startup example or the next-prompt suggestion appeared, which settles the open facts in the Constraints.
+165c165
+< - It requires the first screen read of the prepared session before any prompt is sent, a control read of an unprepared session, and a second read after the multi-step turn, with a pass and fail rule for each, and it says the launch-without-prompt form is UNVERIFIED and names the fallback.
+---
+> - It requires the first screen read of the prepared session before any prompt is sent, a control read of an unprepared session, and a second read after the multi-step turn (the control gets the same turn and is read at the same point; a control second read with no text is recorded as "next-prompt suggestion not exercised" and is not a pass), with a pass and fail rule for each, and it says the launch-without-prompt form is UNVERIFIED and names the fallback.
+167c167
+< - Last, after the procedure file is written, run `sha256sum ~/.claude/settings.json ~/.claude/WORKER-CONTRACT.md` once more and append the output with a `date -u` timestamp to `./artifacts/t2-external-checksums.md`; the three readings are identical, so no task of this plan changed either owner file.
+---
+> - `./artifacts/t2-external-checksums.md` holds the coordinator's before and after readings (Task 2) and they are identical, so no task of this plan changed either owner file; the executor runs no checksum command.

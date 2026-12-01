@@ -119,7 +119,10 @@ Read the one JSON object it prints: `status` (`created`, `reused` or `failed`), 
 | `W-WORKTREE-AMBIGUOUS` | remove the extra worktrees, re-run |
 | `W-WORKTREE-STALE` | `git worktree prune`, then `orca worktree rm` |
 | `W-WORKTREE-COPY-FAILED` | copy the named files by hand |
+| `W-WORKER-SETTINGS-FAILED` | fix or remove the file named in the detail by hand, then restart that worker |
 | `W-FIRST-TAB-LEFT` | close the plain tab in Orca by hand |
+
+The worktree step also writes `<wt>/.claude/settings.local.json` with two keys, `promptSuggestionEnabled` set to `false` and `env.CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION` set to `"false"`, so the input box of the worker started there is intended to show no grey suggestion text. An existing file is merged and never overwritten: every other key keeps its value. An invalid or unsafe existing file (not JSON, not an object, a symlink, tracked by git, or the main checkout) is left as it is and reported as `W-WORKER-SETTINGS-FAILED`. The file stays untracked because `.claude/*` is gitignored. A worker that is already running keeps its suggestions until it is restarted.
 
 ## Wave 8: handoff (orchestrator, no worker)
 

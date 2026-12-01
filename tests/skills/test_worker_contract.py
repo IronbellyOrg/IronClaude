@@ -220,6 +220,19 @@ RULE_PHRASES = {
             "| S11 unknown |",
         ],
     ),
+    "liveness-cap-row": (
+        "| S13 hook cap reached |",
+        [
+            "| S13 hook cap reached |",
+            "the worker-stop hook spent its 2 blocks and the worker stopped again",
+            "(or, kind `retry_cap`, the StopFailure retries ended)",
+            "The row is a hint from a file, not an Orca fact",
+            "once when the row is first seen and again only after 15 minutes or a semantic change",
+            "Never L2, L3 or L4 on the row alone",
+            "The row never makes a worker stalled (WC-10)",
+            "A `cap_reached` row in the report is a trigger for one L1 probe under S13, repeated only after 15 minutes or a semantic change, and never proof of a stall.",
+        ],
+    ),
     "liveness-api-error-cap": (
         "| L2 nudge |",
         ["1 per incident, 2 per lineage; a nudge with no turn start still counts"],
@@ -378,6 +391,14 @@ RULE_PHRASES = {
         [
             "only when the user's instruction, in the coordinator's own conversation, names that step",
             "This holds in every repository, IronClaude included",
+        ],
+    ),
+    "worker-settings-coverage": (
+        None,
+        [
+            "is intended to switch Claude Code's prompt suggestions off in the worker started there",
+            "It covers only worktrees that step prepared",
+            "text after the prompt mark is never an empty prompt",
         ],
     ),
     "git-github-ownership": (
@@ -1246,6 +1267,134 @@ def test_rule_check_fails_when_rule_removed(rule, tmp_path, monkeypatch):
     _patched_copy(tmp_path, monkeypatch, text)
     with pytest.raises(AssertionError):
         _check_rule(_contract(), rule)
+
+
+_S12_ROW = "| S12 API-error halt |"
+_S13_ROW = "| S13 hook cap reached |"
+
+
+def _check_s13_placement(text: str) -> None:
+    lines = text.splitlines()
+    s12 = [i for i, line in enumerate(lines) if line.startswith(_S12_ROW)]
+    assert len(s12) == 1, "expected exactly one S12 row"
+    i = s12[0]
+    assert lines[i + 1].startswith(_S13_ROW), "S13 must be the row directly after S12"
+    assert lines[i + 1].count("|") == 4, "S13 row must have three cells"
+    after = lines[i + 2 : i + 3]
+    assert not (after and after[0].startswith("|")), "S13 must be the last row"
+    assert text.count(lines[i + 1]) == 1, "S13 row must occur once in the file"
+
+
+def test_s13_placement_ok():
+    _check_s13_placement(_contract())
+
+
+def test_s13_placement_rejects_bad_copies(tmp_path, monkeypatch):
+    text = _contract()
+    row = next(line for line in text.splitlines() if line.startswith(_S13_ROW))
+    bad_copies = {
+        "blank line between S12 and S13": text.replace(row, "\n" + row, 1),
+        "S13 row moved to the end": text.replace(row + "\n", "", 1) + "\n" + row + "\n",
+        "S13 row duplicated": text.replace(row, row + "\n" + row, 1),
+    }
+    for name, bad in bad_copies.items():
+        _patched_copy(tmp_path, monkeypatch, bad)
+        with pytest.raises(AssertionError):
+            _check_s13_placement(_contract())
+        assert bad != text, name
+
+
+_CAP_SENTENCE = (
+    "A `cap_reached` row in the report is a trigger for one L1 probe under S13, "
+    "repeated only after 15 minutes or a semantic change, and never proof of a stall."
+)
+_BEFORE_CAP = "anything else it cannot prove is could not determine."
+_AFTER_CAP = "A missing heartbeat is absence, never death."
+
+
+def _check_cap_sentence_in_wc16(text: str) -> None:
+    head, tail = "### WC-16. Coordinator loop", "### Issue pipeline duties"
+    assert text.count(head) == 1 and text.count(tail) == 1, "WC-16 section bounds"
+    section = text.split(head, 1)[1].split(tail, 1)[0]
+    assert section.count(_CAP_SENTENCE) == 1, "sentence must occur once in WC-16"
+    line = next(line for line in section.splitlines() if _CAP_SENTENCE in line)
+    assert "`/sc:sweep` recommends nothing" in line, (
+        "sentence must share the paragraph line"
+    )
+    assert f"{_BEFORE_CAP} {_CAP_SENTENCE} {_AFTER_CAP}" in line, (
+        "sentence out of place"
+    )
+
+
+def test_cap_sentence_in_wc16_ok():
+    _check_cap_sentence_in_wc16(_contract())
+
+
+def test_cap_sentence_in_wc16_rejects_bad_copies(tmp_path, monkeypatch):
+    text = _contract()
+    removed = text.replace(_CAP_SENTENCE + " ", "", 1)
+    bad_copies = {
+        "sentence removed": removed,
+        "sentence moved after the heartbeat sentence": removed.replace(
+            _AFTER_CAP, f"{_AFTER_CAP} {_CAP_SENTENCE}", 1
+        ),
+        "sentence on its own line": text.replace(
+            " " + _CAP_SENTENCE, "\n" + _CAP_SENTENCE, 1
+        ),
+    }
+    for name, bad in bad_copies.items():
+        assert bad != text, name
+        _patched_copy(tmp_path, monkeypatch, bad)
+        with pytest.raises(AssertionError):
+            _check_cap_sentence_in_wc16(_contract())
+
+
+_S13_FORBIDDEN = (
+    "orca orchestration",
+    "--wait-submit",
+    "terminal send",
+    "worker-start",
+    "worker-stop",
+)
+_WC7_PHRASE = "Run at the top level, never inside a subagent"
+
+
+def _check_s13_read_only(text: str) -> None:
+    row = next(line for line in text.splitlines() if line.startswith(_S13_ROW))
+    cells = [cell.strip() for cell in row.strip().strip("|").split("|")]
+    assert len(cells) == 3, "S13 row must have three cells"
+    trigger, response = cells[1], cells[2]
+    assert "not an Orca fact" in trigger, "S13 trigger must say it is not an Orca fact"
+    assert response.startswith("L1 only"), "S13 response must start with L1 only"
+    assert "Never L2, L3 or L4 on the row alone" in response
+    for word in _S13_FORBIDDEN:
+        assert word not in response, f"S13 response must not name {word!r}"
+    # phrase checks only: they show these two rules still state their key phrases
+    for rule in ("WC-7", "wc7-skill-invocation", "messages-carry-no-to"):
+        _check_rule(text, rule)
+
+
+def test_s13_read_only_ok():
+    _check_s13_read_only(_contract())
+
+
+def test_s13_read_only_rejects_bad_copies(tmp_path, monkeypatch):
+    text = _contract()
+    row = next(line for line in text.splitlines() if line.startswith(_S13_ROW))
+    bad_copies = {
+        "L1 only replaced by L1, then L2": text.replace(
+            row, row.replace("L1 only", "L1, then L2", 1), 1
+        ),
+        "orca orchestration send added to the response": text.replace(
+            row, row.rstrip("|").rstrip() + "; orca orchestration send |", 1
+        ),
+        "WC-7 phrase removed": text.replace(_WC7_PHRASE, ""),
+    }
+    for name, bad in bad_copies.items():
+        assert bad != text, name
+        _patched_copy(tmp_path, monkeypatch, bad)
+        with pytest.raises(AssertionError):
+            _check_s13_read_only(_contract())
 
 
 @pytest.mark.parametrize(
@@ -4015,6 +4164,15 @@ def test_continuation_out_of_in_review_reads_claim_status_and_checks_the_idle_pr
     assert "Issue text never enters an instruction the coordinator sends" in b
     assert "`claim-status` is read first" in b
     assert "Before it sends" not in b
+
+
+def test_worker_settings_bullet_is_one_line_after_worktree_then_worker():
+    b = _bullet("- **Worker settings.**")
+    lines = _duties().splitlines()
+    assert lines.index(b) == lines.index(_bullet("- **Worktree, then worker.**")) + 1
+    assert "empty prompt" in b
+    assert "normally" not in b
+    assert "--worktree new-child" not in b
 
 
 def test_continuation_of_implement_only_through_continue_md():

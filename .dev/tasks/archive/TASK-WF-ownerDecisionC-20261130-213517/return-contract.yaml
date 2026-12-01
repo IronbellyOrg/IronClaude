@@ -1,0 +1,23 @@
+contract_version: "1.1"
+supersedes: TASK-WF-ownerDecisionC-20261130-211000
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 3, "medium": 9, "note": 6}
+review_verdict: FAIL
+open_blockers: ["N1"]
+fix_cycles: 2
+status: partial
+slug: TASK-WF-ownerDecisionC-20261130-213517
+plan_path: ./TASK-WF-ownerDecisionC-20261130-213517.md
+source_path: ./source.md
+source_origin: .dev/issues/942/owner-decision-c.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-942/.dev/reflect/pre-ownerDecisionC-20261130211708/REPORT.md
+unresolved:
+  - "Open blocking finding N1 (review 3 of 3, scope: changed lines plus prior blockers; card at ./artifacts/rereview-1/re-review-card.md): the Task 2 and Task 7 acceptance criteria require the coordinator's after checksum reading, which is taken only after the worker reports done, so the executor cannot pass those two checks when it runs them. Proposed fix: the executor checks only that the before reading exists, and the coordinator compares the readings after done as a gate."
+  - "Two earlier fix passes ran (regenerate, then surgical); the review cap of 3 reviews was reached, so the package carries review_verdict: FAIL and /sc:implement refuses it until an owner decision."
+  - "SUPERSEDED by TASK-WF-ownerDecisionC-20261201-011127: do not run /sc:implement on this package."
+superseded_by: TASK-WF-ownerDecisionC-20261201-011127
