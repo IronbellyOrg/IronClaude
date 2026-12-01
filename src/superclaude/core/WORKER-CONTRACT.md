@@ -346,6 +346,7 @@ Local commit: not authorized
 Report directory: <directory unique to this Task>
 Worktree: <shared feature worktree | child worktree created by Orca with worker-start --worktree new-child --base-branch <feature branch> --setup <skip | run (only when named in the user's instruction)> | path:<existing worktree>>
 Outward actions: none; the coordinator performs every push, PR, comment, install and paid run.
+Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.
 Command: /sc:<name> <arguments> --unattended <report-directory-flag> <other flags this command's brief rule requires>
 ```
 

@@ -296,6 +296,7 @@ LAUNCH_BLOCKS = [
     "common",
     "worktree",
     "full",
+    "round",
     "submit",
     "research",
     "spec",
