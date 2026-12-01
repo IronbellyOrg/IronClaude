@@ -1,6 +1,6 @@
 # Remediation source: issue 890 blocking-recall numerator and joint-report inputs
 
-Source report: `.dev/troubleshoot/bug-wonsol-severity-recall-numerator-20261201082802/REPORT.md`. Issue summary: `.dev/issues/890/issue-summary.md` (local-only, not in the repository: working notes kept under `.dev/issues/890/` in the checkout that claimed issue 890; `.dev/issues/` is not committed; the same facts are in this file and in the source report).
+Source report: `.dev/troubleshoot/bug-wonsol-severity-recall-numerator-20261201082802/REPORT.md`. Issue summary: `.dev/issues/890/issue-summary.md` (local-only, not in the repository: working notes kept under `.dev/issues/890/` in the checkout that claimed issue 890; `.dev/issues/890/` is not committed; the same facts are in this file and in the source report).
 
 ## Summary
 Fix the blocking-recall numerator in two archived analysis scripts, add regression tests, and document (not fabricate) the missing stronger-panel inputs. Archived figures are not rewritten without the owner's approval.
@@ -21,7 +21,7 @@ Fix the blocking-recall numerator in two archived analysis scripts, add regressi
 - No claim anywhere that the joint report was rebuilt or that the inputs are permanently lost.
 
 ## References
-Both files are local-only working notes kept under `.dev/issues/890/` in the checkout that claimed issue 890; `.dev/issues/` is not committed, so they are not in the repository.
+Both files are local-only working notes kept under `.dev/issues/890/` in the checkout that claimed issue 890; `.dev/issues/890/` is not committed, so they are not in the repository.
 - `.dev/issues/890/analysis/analyze-tasklist-review-panel.md`
 - `.dev/issues/890/accuracy-check.md`
 
