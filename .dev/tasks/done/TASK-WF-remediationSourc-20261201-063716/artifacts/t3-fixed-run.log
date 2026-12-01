@@ -1,0 +1,42 @@
+## new tests on the fixed script
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-970/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-970
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 253 items / 244 deselected / 9 selected
+
+tests/skills/test_closeout_protocol.py::test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large[target_first] PASSED [ 11%]
+tests/skills/test_closeout_protocol.py::test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large[middle_pr] PASSED [ 22%]
+tests/skills/test_closeout_protocol.py::test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large[target_and_linked] PASSED [ 33%]
+tests/skills/test_closeout_protocol.py::test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large[last_file_of_last_pr] PASSED [ 44%]
+tests/skills/test_closeout_protocol.py::test_verdict_still_refuses_an_unlisted_file_when_the_evidence_table_is_large[absent_file] PASSED [ 55%]
+tests/skills/test_closeout_protocol.py::test_verdict_still_refuses_an_unlisted_file_when_the_evidence_table_is_large[last_character_cut_off] PASSED [ 66%]
+tests/skills/test_closeout_protocol.py::test_verdict_still_refuses_an_unlisted_file_when_the_evidence_table_is_large[listed_under_another_pr] PASSED [ 77%]
+tests/skills/test_closeout_protocol.py::test_links_stay_closing_when_the_pr_body_holds_many_references[closing] PASSED [ 88%]
+tests/skills/test_closeout_protocol.py::test_links_stay_closing_when_the_pr_body_holds_many_references[refs] PASSED [100%]
+
+====================== 9 passed, 244 deselected in 16.30s ======================
+rc=0
+## whole closeout test files
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-970
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 262 items
+
+tests/skills/test_closeout_protocol.py ................................. [ 12%]
+........................................................................ [ 40%]
+........................................................................ [ 67%]
+........................................................................ [ 95%]
+....                                                                     [ 96%]
+tests/commands/test_closeout_command.py .........                        [100%]
+
+======================= 262 passed in 132.86s (0:02:12) ========================
+rc=0
+## bash -n and line 34
+bash -n: no error
+set -u -o pipefail

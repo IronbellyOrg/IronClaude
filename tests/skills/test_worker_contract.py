@@ -3702,7 +3702,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         _CLOSEOUT_SETTLE,
         "gh api",
-        "name=$(gh api \"users/$login\" --jq .name </dev/null 2>/dev/null | head -n 1 | tr -d '\\r')",
+        'name=$(gh api "users/$login" --jq .name </dev/null 2>/dev/null)',
     ): ("never-worker", _CLOSEOUT_REASON),
     (
         _CLOSEOUT_SETTLE,

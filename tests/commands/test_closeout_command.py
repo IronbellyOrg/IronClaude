@@ -3,6 +3,7 @@
 Enforcement type: STATIC (command file text).
 """
 
+import os
 import re
 from pathlib import Path
 
@@ -121,3 +122,19 @@ def test_boundaries_match_the_skill_will_do_and_will_not_do():
     assert will and will_not
     assert will == skill_will
     assert will_not == skill_will_not
+
+
+def test_closeout_has_no_plugin_mirror():
+    """The closeout skill ships through superclaude install and superclaude update.
+
+    plugins/superclaude/ is a hand-maintained partial mirror. If a mirror is ever
+    added, replace this test with a byte-parity test over scripts/settle.sh.
+    """
+    settle = ROOT / "src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh"
+    assert settle.is_file() and os.access(settle, os.X_OK)
+    skills = ROOT / "plugins/superclaude/skills"
+    assert skills.is_dir()
+    assert [p.name for p in skills.iterdir() if p.name.startswith("sc-closeout")] == []
+    commands = ROOT / "plugins/superclaude/commands"
+    assert commands.is_dir()
+    assert not (commands / "closeout.md").exists()

@@ -1,0 +1,10 @@
+tests/skills/test_closeout_protocol.py:29: error: Library stubs not installed for "yaml"  [import-untyped]
+tests/skills/test_closeout_protocol.py:29: note: Hint: "python3 -m pip install types-PyYAML"
+tests/skills/test_closeout_protocol.py:29: note: (or run "mypy --install-types" to install all missing stub packages)
+tests/skills/test_closeout_protocol.py:29: note: See https://mypy.readthedocs.io/en/stable/running_mypy.html#missing-imports
+tests/skills/test_closeout_protocol.py:633: error: Argument 1 to "write_text" of "Path" has incompatible type "str | tuple[str, str]"; expected "str"  [arg-type]
+tests/skills/test_closeout_protocol.py:1213: error: Returning Any from function declared to return "list[dict[Any, Any]]"  [no-any-return]
+tests/skills/test_closeout_protocol.py:1660: error: Argument 2 to "verdict_text" has incompatible type "**dict[str, str]"; expected "list[str] | None"  [arg-type]
+tests/skills/test_closeout_protocol.py:1744: error: Argument 1 to "write_text" of "Path" has incompatible type "Path | str"; expected "str"  [arg-type]
+Found 5 errors in 1 file (checked 2 source files)
+rc=1

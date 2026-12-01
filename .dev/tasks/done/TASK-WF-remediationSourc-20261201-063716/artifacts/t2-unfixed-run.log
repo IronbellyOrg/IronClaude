@@ -1,0 +1,47 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-970/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-970
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 253 items / 251 deselected / 2 selected
+
+tests/skills/test_closeout_protocol.py::test_links_stay_closing_when_the_pr_body_holds_many_references[closing] FAILED [ 50%]
+tests/skills/test_closeout_protocol.py::test_links_stay_closing_when_the_pr_body_holds_many_references[refs] FAILED [100%]
+
+=================================== FAILURES ===================================
+___ test_links_stay_closing_when_the_pr_body_holds_many_references[closing] ____
+tests/skills/test_closeout_protocol.py:2374: in test_links_stay_closing_when_the_pr_body_holds_many_references
+    _expect_line(res, "ISSUE", 0, links=links, how="already_closed")
+tests/skills/test_closeout_protocol.py:812: in _expect_line
+    assert got.get(key) == value, (key, line)
+E   AssertionError: ('links', 'ISSUE already_final n=12 links=none how=already_closed note=none reason=COMPLETED')
+E   assert 'none' == 'closing'
+E     
+E     - closing
+E     + none
+_____ test_links_stay_closing_when_the_pr_body_holds_many_references[refs] _____
+tests/skills/test_closeout_protocol.py:2374: in test_links_stay_closing_when_the_pr_body_holds_many_references
+    _expect_line(res, "ISSUE", 0, links=links, how="already_closed")
+tests/skills/test_closeout_protocol.py:812: in _expect_line
+    assert got.get(key) == value, (key, line)
+E   AssertionError: ('links', 'ISSUE already_final n=12 links=none how=already_closed note=none reason=COMPLETED')
+E   assert 'none' == 'refs'
+E     
+E     - refs
+E     + none
+=========================== short test summary info ============================
+FAILED tests/skills/test_closeout_protocol.py::test_links_stay_closing_when_the_pr_body_holds_many_references[closing] - AssertionError: ('links', 'ISSUE already_final n=12 links=none how=already_closed note=none reason=COMPLETED')
+assert 'none' == 'closing'
+  
+  - closing
+  + none
+FAILED tests/skills/test_closeout_protocol.py::test_links_stay_closing_when_the_pr_body_holds_many_references[refs] - AssertionError: ('links', 'ISSUE already_final n=12 links=none how=already_closed note=none reason=COMPLETED')
+assert 'none' == 'refs'
+  
+  - refs
+  + none
+====================== 2 failed, 251 deselected in 6.09s =======================
+rc=1
+
+NOTE (Task 2, unfixed settle.sh): both cases failed as predicted with links=none (body "Fixes #12" + 21000 refs expected links=closing; body "#12" + 21000 refs expected links=refs), how=already_closed, exit code 0. The prediction held, so no test adjustment was needed.
