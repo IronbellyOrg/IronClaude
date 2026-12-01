@@ -753,13 +753,62 @@ def test_main_prints_one_five_key_json_line_and_returns_zero(tmp_path, capsys):
     out = _output(tmp_path, ["src/pkg/alpha/a.py", "docs/x.md"])
     registry = _write_registry(tmp_path)
     argv = ["classify", "--in", out, "--repo", REPO, "--root", str(tmp_path)]
-    assert el.main([*argv, "--registry", registry, "--labels", "bug,security"]) == 0
+    issue = tmp_path / "issue.json"
+    issue.write_text(json.dumps({"labels": [{"name": "bug"}, {"name": "security"}]}))
+    assert el.main([*argv, "--registry", registry, "--issue", str(issue)]) == 0
     text = capsys.readouterr().out
     assert text.count("\n") == 1
     result = json.loads(text)
     assert set(result) == RESULT_KEYS
     assert result["entries"] == ["alpha", "documentation"] and result["count"] == 2
     assert result["complex"] is True and result["word"] == "complex"
+
+
+def test_labels_are_read_from_the_issue_file_and_hostile_names_are_inert(tmp_path):
+    hostile = [
+        {"name": "$(touch PWNED)"},
+        {"name": "`touch PWNED`"},
+        {"name": "a'b\"c; touch PWNED"},
+        {"name": "Security"},  # the one real flag, in another letter case
+        "not a dict",
+        {"name": 5},
+        {},
+    ]
+    issue = tmp_path / "issue.json"
+    issue.write_text(json.dumps({"labels": hostile}))
+    assert el.labels_from_issue(str(issue)) == [
+        "$(touch PWNED)",
+        "`touch PWNED`",
+        "a'b\"c; touch PWNED",
+        "Security",
+    ]
+    labels = el.labels_from_issue(str(issue))
+    result = _classify(tmp_path, ["src/pkg/alpha/a.py"], labels=labels)
+    assert result["word"] == "complex"  # only the real flag counts
+    assert not (tmp_path / "PWNED").exists()
+
+
+def test_a_missing_or_malformed_issue_file_gives_no_label(tmp_path):
+    assert el.labels_from_issue(None) == [] and el.labels_from_issue("") == []
+    assert el.labels_from_issue(str(tmp_path / "gone.json")) == []
+    for text in (
+        "not json",
+        "[]",
+        "null",
+        '{"labels": "security"}',
+        '{"labels": null}',
+    ):
+        bad = tmp_path / "bad.json"
+        bad.write_text(text)
+        assert el.labels_from_issue(str(bad)) == [], text
+
+
+def test_the_classify_command_has_no_labels_option():
+    parser = el.build_parser()
+    with pytest.raises(SystemExit):
+        parser.parse_args(
+            ["classify", "--in", "x", "--repo", "a/b", "--root", "r", "--labels", "bug"]
+        )
 
 
 def test_cli_classify_subprocess(tmp_path):

@@ -265,20 +265,63 @@ def test_the_survey_command_prints_the_cap_warning(monkeypatch):
 
 def test_unreadable_repository_is_listed_with_its_error(tmp_path):
     doc, _, gh, sleeps = run_survey(
-        make_world(), tmp_path, fail=["IronbellyOrg/priv"], bound=3
+        make_world(), tmp_path, fail=["IronbellyOrg/empty"], bound=3
     )
-    e = entry(doc, "IronbellyOrg/priv")
+    e = entry(doc, "IronbellyOrg/empty")
     assert "HTTP 502" in e["error"] and "claim_issues" not in e
     assert doc["unreadable"] == [
-        {"repository": "IronbellyOrg/priv", "error": e["error"]}
+        {"repository": "IronbellyOrg/empty", "error": e["error"]}
     ]
-    assert "IronbellyOrg/priv" not in doc["in_scope"]
+    assert "IronbellyOrg/empty" not in doc["in_scope"]
     attempts = [
         c
         for c in gh.calls
-        if c[1:3] == ["search", "issues"] and "IronbellyOrg/priv" in c
+        if c[1:3] == ["search", "issues"] and "IronbellyOrg/empty" in c
     ]
     assert len(attempts) == 3  # the retry bound
+
+
+def test_a_non_public_repository_without_claims_or_unreadable_is_not_named_publicly(
+    tmp_path,
+):
+    world = make_world(
+        {
+            "IronbellyOrg/secret-quiet": {
+                "vis": "private",
+                "claims": [],
+                "closed": {1: False},
+                "typed": set(),
+                "fields": {},
+            },
+            "IronbellyOrg/secret-broken": {
+                "vis": "private",
+                "claims": [(3, "closed")],
+                "closed": {3: True},
+                "typed": {3},
+                "fields": {3: True},
+            },
+        }
+    )
+    doc, root, *_ = run_survey(
+        world, tmp_path, fail=["IronbellyOrg/secret-broken"], bound=1
+    )
+    public_text = (root / "dataset" / "pending" / "survey.json").read_text()
+    assert "secret-quiet" not in public_text and "secret-broken" not in public_text
+    assert "HTTP 502" not in public_text  # no error text of a non-public repository
+    assert doc["non_public_not_listed"] == {"without_claims": 1, "unreadable": 1}
+    assert doc["unreadable"] == [] and doc["out_of_scope"] == [
+        {"repository": "IronbellyOrg/empty", "claim_issues": 0}
+    ]
+    # a non-public repository that holds claims stays, with counts only (no issue numbers)
+    priv = entry(doc, "IronbellyOrg/priv")
+    assert priv["claim_issues"] == 1 and "claim_issue_numbers" not in priv
+    local = json.loads((root / "local" / "pending" / "survey-local.json").read_text())
+    rows = local["not_listed_in_public"]
+    assert sorted(r["repository"] for r in rows) == [
+        "IronbellyOrg/secret-broken",
+        "IronbellyOrg/secret-quiet",
+    ]
+    assert any("HTTP 502" in r.get("error", "") for r in rows)
 
 
 def test_retry_bound_comes_from_policy(tmp_path):

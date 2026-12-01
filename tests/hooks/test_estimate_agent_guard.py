@@ -304,6 +304,104 @@ def test_secret_looking_names_are_refused(box, name):
     _refused(box.run_hook("Grep", {"pattern": "x", "path": str(path)}), "secret-name")
 
 
+MORE_SECRET_NAMES = [
+    ".npmrc",
+    ".netrc",
+    "_netrc",
+    ".pypirc",
+    ".git-credentials",
+    ".htpasswd",
+    "id_rsa",
+    "id_rsa.pub",
+    "id_dsa",
+    "id_ecdsa",
+    "id_ed25519",
+    "a.p12",
+    "a.pfx",
+    "a.keystore",
+    "a.jks",
+    "x.secret",
+    "x.secrets",
+    "credentials",
+    "credentials.json",
+    "secrets.yml",
+    # case variants
+    "Credentials.JSON",
+    ".NPMRC",
+    "ID_RSA",
+    "CERT.PEM",
+    "A.Key",
+    ".Env.Local",
+]
+
+
+@pytest.mark.parametrize("name", MORE_SECRET_NAMES)
+def test_other_credential_names_and_case_variants_are_refused(box, name):
+    folder = box.repo / "cred"
+    folder.mkdir(exist_ok=True)
+    path = folder / name
+    path.write_text("x\n")
+    _refused(box.run_hook("Read", {"file_path": str(path)}), "secret-name")
+    _refused(box.run_hook("Grep", {"pattern": "x", "path": str(path)}), "secret-name")
+    # a content-mode search over the folder would print its lines
+    _refused(
+        box.run_hook(
+            "Grep", {"pattern": "x", "path": str(folder), "output_mode": "content"}
+        ),
+        "secret-in-tree",
+    )
+    # a name-only search and Glob stay allowed
+    _allowed(box.run_hook("Grep", {"pattern": "x", "path": str(folder)}))
+    _allowed(box.run_hook("Glob", {"pattern": "*", "path": str(folder)}))
+
+
+def test_a_plain_name_link_to_another_credential_file_is_found_in_the_tree(box):
+    folder = box.repo / "links2"
+    folder.mkdir()
+    target = box.repo / "cred2" / ".npmrc"
+    target.parent.mkdir()
+    target.write_text("x\n")
+    (folder / "plain.txt").symlink_to(target)
+    _refused(
+        box.run_hook(
+            "Grep", {"pattern": "x", "path": str(folder), "output_mode": "content"}
+        ),
+        "secret-in-tree",
+    )
+
+
+def test_ordinary_code_files_with_credential_like_words_stay_readable(box):
+    folder = box.repo / "plain"
+    folder.mkdir()
+    names = [
+        "credentials.py",
+        "secrets.py",
+        "credentials_helper.py",
+        "notes.txt",
+        ".secrets.baseline",
+    ]
+    for name in names:
+        (folder / name).write_text("x = 1\n")
+        _allowed(box.run_hook("Read", {"file_path": str(folder / name)}))
+    _allowed(
+        box.run_hook(
+            "Grep", {"pattern": "x", "path": str(folder), "output_mode": "content"}
+        )
+    )
+    # a folder named like a secret is not refused for its name
+    named = box.repo / "secrets"
+    named.mkdir()
+    (named / "a.py").write_text("x = 1\n")
+    _allowed(box.run_hook("Grep", {"pattern": "x", "path": str(named)}))
+
+
+def test_the_secret_names_are_listed_once_for_the_name_check_and_the_folder_scan():
+    text = HOOK.read_text()
+    assert text.count("SECRET_GLOBS=(") == 1
+    assert "-name '*.pem'" not in text and "-lname '*.pem'" not in text
+    assert text.count('"${SECRET_GLOBS[@]}"') == 2  # secret_name and the scan
+
+
 def test_plain_name_symlink_to_a_secret_is_refused(box):
     link = box.repo / "src" / "plain-name.txt"
     _refused(box.run_hook("Read", {"file_path": str(link)}), "secret-name")

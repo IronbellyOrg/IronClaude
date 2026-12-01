@@ -11,7 +11,7 @@ Usage:
         Read the estimate agent's file and print one JSON line:
         ``{"valid": bool, "pieces": [...], "total": "<decimal>", "cause": ...}``
     estimate_lookup.py classify --in <run output> --repo <owner/repo>
-            --root <repo root> [--labels <comma list>] [--constants <path>]
+            --root <repo root> [--issue <issue.json>] [--constants <path>]
             [--registry <path>]
         Map the predicted paths of the breakdown to subsystem registry entries
         and print one JSON line:
@@ -89,8 +89,8 @@ Rules:
       listed in the output. A path of a ``restates`` link adds its entry only
       when no path of the whole change starts with a listed source.
     * ``word`` is ``complex`` when two or more entries are touched or a flag
-      label (``security`` or ``data-migration``, from ``--labels``,
-      case-insensitive) is present, else ``not-complex``. Zero predicted paths
+      label (``security`` or ``data-migration``, read from the ``labels`` of the
+      ``--issue`` file, never from the command line; case-insensitive) is present, else ``not-complex``. Zero predicted paths
       gives ``basis_hint`` ``no predicted paths`` and the same word rule, so it
       is ``not-complex`` unless a flag label is present (the package classifier
       also gives ``complex`` for a flag with no pull request). Otherwise
@@ -1699,8 +1699,28 @@ def cmd_validate_breakdown(args: argparse.Namespace) -> int:
     return 0
 
 
+def labels_from_issue(path: str | None) -> list[str]:
+    """The label names of a saved ``gh issue view --json ...labels`` file.
+
+    Label names are written by other people, so they are read here from the file and
+    never placed on a command line. A missing or malformed file, a ``labels`` value
+    that is not a list and an entry without a string ``name`` give no label.
+    """
+    if not path:
+        return []
+    data, _cause = _read_json(path)
+    labels = data.get("labels") if isinstance(data, dict) else None
+    if not isinstance(labels, list):
+        return []
+    return [
+        item["name"]
+        for item in labels
+        if isinstance(item, dict) and isinstance(item.get("name"), str)
+    ]
+
+
 def cmd_classify(args: argparse.Namespace) -> int:
-    labels = [x for x in args.labels.split(",") if x.strip()]
+    labels = labels_from_issue(args.issue)
     result = classify_file(
         args.input, args.repo, args.root, labels, args.constants, args.registry
     )
@@ -1724,7 +1744,7 @@ def build_parser() -> argparse.ArgumentParser:
     classify.add_argument("--in", dest="input", required=True, metavar="RUN_OUTPUT")
     classify.add_argument("--repo", required=True, metavar="OWNER/REPO")
     classify.add_argument("--root", required=True, metavar="REPO_ROOT")
-    classify.add_argument("--labels", default="", metavar="LIST")
+    classify.add_argument("--issue", default=None, metavar="ISSUE_JSON")
     classify.add_argument("--constants", default=None, metavar="ESTIMATE_MD")
     classify.add_argument("--registry", default=None, metavar="REGISTRY_JSON")
     classify.set_defaults(func=cmd_classify)

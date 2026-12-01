@@ -118,6 +118,16 @@ def test_step_4b_runs_after_both_files_exist_and_fixes_the_run_id_form():
     assert "only `<D>/estimate/<run-id>/output.md` of the run id" in step
 
 
+def test_step_4b_never_puts_label_names_on_a_command_line():
+    # label names are written by other people: classify reads them from issue.json
+    step = _wave(CLAIM_MD.read_text(encoding="utf-8"), 4)
+    step = step[step.index("**Step 4b") : step.index("Missing or empty file")]
+    classify = next(ln for ln in step.splitlines() if " classify " in ln)
+    assert '--issue "<D>/issue.json"' in classify
+    assert "--labels" not in step
+    assert "[--labels" not in CLAIM_MD.read_text(encoding="utf-8")
+
+
 def test_claim_mode_item_5_of_skill_md_names_step_4b():
     items = [
         ln
@@ -335,8 +345,8 @@ def _step_d(c: SimpleNamespace, isolation: str | None = None) -> dict:
         c.root,
         "--constants",
         c.env.constants,
-        "--labels",
-        "bug",
+        "--issue",
+        c.d / "issue.json",
     )
     (c.run / "classified.json").write_text(classified.stdout, encoding="utf-8")
     print(f"[classify] {classified.stdout.strip()}")

@@ -24,8 +24,11 @@
 #   - every path under the pointer's `root`, except `<root>/.dev/`, `<root>/.claude/`
 #     and `<root>/.git/`. The root folder itself is refused for Read, Grep and Glob:
 #     a search over it would walk `.dev/` and `.claude/`; name a folder under it.
-#   - never a path whose base name starts with `.env` or ends in `.pem` or `.key`
-#     (checked on the path as written and on the resolved path). A Grep with
+#   - never a path whose base name is on the list SECRET_GLOBS below (`.env*`, `*.pem`,
+#     `*.key`, `.npmrc`, `.netrc`, `.pypirc`, `id_rsa*` and the other key names,
+#     `credentials.json` and `secrets.yml` style names, and more), matched without
+#     regard to letter case (checked on the path as written and on the resolved path;
+#     a folder is never refused for its own name). A Grep with
 #     `output_mode: content` over a folder is also refused when the folder holds such a
 #     file or a link to one anywhere below it (rule `secret-in-tree`).
 # Rules: Read, Grep and Glob with no path are refused (Grep and Glob: `path` missing
@@ -184,10 +187,28 @@ if [ -z "$R_INPUT" ] || [ -z "$R_OUTPUT" ] || [ -z "$R_DEFS" ] || [ -z "$R_ROOT"
     refuse "no-realpath" "cannot resolve the run paths (GNU realpath -m is needed)"
 fi
 
+# The one list of secret names (lower case shell patterns, matched case-insensitively
+# on the base name). `secret_name` and the folder scan below both read it. A name list
+# cannot cover a credential file with an ordinary name or one inside a folder such as
+# .docker/ or .kube/: it stops the well-known ones. `credentials` and `secrets` are
+# refused with a data extension only, so code files such as credentials.py stay readable.
+SECRET_GLOBS=('.env*' '*.pem' '*.key' '.npmrc' '.netrc' '_netrc' '.pypirc'
+    '.git-credentials' '.htpasswd' 'id_rsa*' 'id_dsa*' 'id_ecdsa*' 'id_ed25519*'
+    '*.p12' '*.pfx' '*.keystore' '*.jks' '*.secret' '*.secrets')
+for _base in credentials secrets; do
+    SECRET_GLOBS+=("$_base")
+    for _ext in json yml yaml toml ini cfg conf xml txt csv env properties; do
+        SECRET_GLOBS+=("$_base.$_ext")
+    done
+done
+
 secret_name() {
-    local b
-    b="$(basename -- "$1")"
-    case "$b" in .env* | *.pem | *.key) return 0 ;; esac
+    local b g
+    [ -d "$1" ] && return 1 # a folder is not a credential file; the files in it are checked
+    b="$(basename -- "$1" | tr '[:upper:]' '[:lower:]')"
+    for g in "${SECRET_GLOBS[@]}"; do
+        case "$b" in $g) return 0 ;; esac
+    done
     return 1
 }
 
@@ -197,7 +218,7 @@ check_path() {
     RESOLVED="$(resolve "$raw")"
     [ -n "$RESOLVED" ] || refuse "$TOOL-path" "cannot resolve $raw"
     if secret_name "$raw" || secret_name "$RESOLVED"; then
-        refuse "secret-name" "$raw has a name that looks like a secret (.env*, *.pem, *.key)"
+        refuse "secret-name" "$raw has a name that looks like a secret (the list SECRET_GLOBS of the guard: .env*, *.pem, *.key, .npmrc, id_rsa*, credentials.json and others)"
     fi
 }
 
@@ -207,13 +228,17 @@ check_path() {
 # Glob return names or counts, never file contents. The scan has a time limit and a
 # failed scan refuses.
 check_tree_for_secrets() {
-    local hit rc
-    hit="$(timeout 10 find "$1" \( -name '.env*' -o -name '*.pem' -o -name '*.key' \
-        -o -lname '.env*' -o -lname '*/.env*' -o -lname '*.pem' -o -lname '*.key' \) \
+    local hit rc g
+    local -a names=()
+    # GNU find (-iname, -ilname), as for realpath -m; case-insensitive like secret_name.
+    for g in "${SECRET_GLOBS[@]}"; do
+        names+=(-o -iname "$g" -o -ilname "$g" -o -ilname "*/$g")
+    done
+    hit="$(timeout 10 find "$1" \( -type f -o -type l \) \( -false "${names[@]}" \) \
         -print -quit 2>/dev/null)"
     rc=$?
     if [ -n "$hit" ]; then
-        refuse "secret-in-tree" "$TOOL with output_mode content over $1 would print lines of $hit (a secret name: .env*, *.pem, *.key); name a narrower folder or leave out output_mode content"
+        refuse "secret-in-tree" "$TOOL with output_mode content over $1 would print lines of $hit (a secret name, see SECRET_GLOBS); name a narrower folder or leave out output_mode content"
     fi
     [ "$rc" -eq 0 ] || refuse "secret-scan-failed" "could not scan $1 for secret-named files (exit $rc); name a narrower folder"
 }

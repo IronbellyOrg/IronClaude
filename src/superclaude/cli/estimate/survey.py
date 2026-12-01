@@ -262,6 +262,17 @@ def run(runner=_run_gh, sleeper=time.sleep, now=_now, root=visibility.ROOT, boun
     in_scope = [e["repository"] for e in ok if e["claim_issues"] > 0]
     if not in_scope:
         raise NoInScopeRepositories("no repository holds a claim comment")
+    # A non-public repository with no claim, or one that could not be read, has no place
+    # in the public file by name (its error text is free text, too): the public file
+    # holds only how many there are, and the local file holds the rows.
+    unlisted = [
+        e
+        for e in entries
+        if e["visibility"] != visibility.PUBLIC
+        and ("error" in e or e["claim_issues"] == 0)
+    ]
+    listed = [e for e in entries if e not in unlisted]
+    listed_ok = [e for e in listed if "error" not in e]
     doc = {
         "schema_version": "1",
         "owner": OWNER,
@@ -273,15 +284,19 @@ def run(runner=_run_gh, sleeper=time.sleep, now=_now, root=visibility.ROOT, boun
         "in_scope": in_scope,
         "out_of_scope": [
             {"repository": e["repository"], "claim_issues": 0}
-            for e in ok
+            for e in listed_ok
             if e["claim_issues"] == 0
         ],
         "unreadable": [
             {"repository": e["repository"], "error": e["error"]}
-            for e in entries
+            for e in listed
             if "error" in e
         ],
-        "repositories": entries,
+        "non_public_not_listed": {
+            "without_claims": sum("error" not in e for e in unlisted),
+            "unreadable": sum("error" in e for e in unlisted),
+        },
+        "repositories": listed,
     }
     if stamps[visibility.PUBLIC]:
         doc["read_time"] = stamps[visibility.PUBLIC]
@@ -295,6 +310,8 @@ def run(runner=_run_gh, sleeper=time.sleep, now=_now, root=visibility.ROOT, boun
         "schema_version": "1",
         "read_time": stamps[visibility.NON_PUBLIC],
         "repositories": local_lists,
+        # the rows the public file leaves out (names and error texts stay on this host)
+        "not_listed_in_public": unlisted,
     }
     visibility.write_record(
         visibility.NON_PUBLIC,
