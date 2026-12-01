@@ -1,0 +1,8 @@
+## uv run pytest tests/issue_watch/ -q
+tests/issue_watch/test_slo_helper.py ......................              [100%]
+
+============================ 3450 passed in 22.16s =============================
+## ruff check .
+All checks passed!
+## ruff format --check on the touched files
+2 files already formatted

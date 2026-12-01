@@ -157,6 +157,13 @@ def _print_status(report: dict) -> None:
     click.echo(f"disabled since: {report['disabled_since'] or 'no'}")
     click.echo(f"next permitted at: {report['next_permitted_at'] or 'now'}")
     click.echo(f"day cap used: {report['day_cap_used']}")
+    streak = report["cycle_streak"]
+    streak_line = f"bad cycles in a row: {streak['count']}"
+    if streak["alert"]:
+        streak_line += " (alert)"
+    if streak["evidence"] != "complete":
+        streak_line += f" [evidence: {streak['evidence']}]"
+    click.echo(streak_line)
     counts = report["counts"]
     click.echo(
         "counts: " + (", ".join(f"{k}={counts[k]}" for k in sorted(counts)) or "none")
@@ -194,7 +201,11 @@ def status_command(as_json: bool, config_path: Path) -> None:
         click.echo(json.dumps(report, indent=2, sort_keys=True))
     else:
         _print_status(report)
-    sys.exit(0 if report["healthy"] else _EXIT_UNHEALTHY)
+    sys.exit(
+        _EXIT_UNHEALTHY
+        if not report["healthy"] or report["cycle_streak"]["alert"]
+        else 0
+    )
 
 
 @issue_watch_group.command("check-config")

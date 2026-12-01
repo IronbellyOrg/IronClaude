@@ -1,0 +1,230 @@
+diff --git a/src/superclaude/cli/issue_watch/cycle.py b/src/superclaude/cli/issue_watch/cycle.py
+index b43238bc7..5ea6d1a6c 100644
+--- a/src/superclaude/cli/issue_watch/cycle.py
++++ b/src/superclaude/cli/issue_watch/cycle.py
+@@ -1559,6 +1559,28 @@ def _remember_prompt(state_dir: Path, n: int, prompt: str) -> None:
+         pass
+ 
+ 
++def _streak_for(audit: audit.AuditLog | None) -> CycleStreak:
++    """Return the ``cycle_streak`` of the audit log tail; never raise for a read.
++
++    ``audit`` is ``None`` for the default streak (no evidence). ``OSError``,
++    ``ValueError`` and ``RecursionError`` become ``evidence: "error"``; any other
++    exception is a programming error and surfaces.
++    """
++    if audit is None:
++        return cycle_streak(())
++    try:
++        tail = audit.read_tail()
++    except (OSError, ValueError, RecursionError):
++        return cycle_streak((), read_error="audit_unreadable")
++    return cycle_streak(
++        tail.lines,
++        skipped=tail.skipped,
++        files_read=tail.files_read,
++        exhausted=tail.exhausted,
++        read_error=tail.read_error,
++    )
++
++
+ def status_report(
+     store: Store,
+     audit: audit.AuditLog | None,
+@@ -1575,12 +1597,16 @@ def status_report(
+     kept prompt, or one that is not a prompt the watcher could have built,
+     ``argv`` is ``None`` rather than a guessed command.
+ 
+-    Reads ``dispatch.json`` and the ``DISABLED`` mtime and nothing else: no
+-    lock, no write, no probe, no ``gh``. ``audit`` is accepted for the fixed
+-    signature and not read. Only typed scalars are returned, never issue text.
+-    An unreadable store raises ``StoreError``. The retry argv uses the first
+-    ``_ORCA_CLIS`` name ``which`` resolves; with none resolved it uses the bare
+-    first name and does not raise (OQ-50).
++    Reads local files only: ``dispatch.json``, the ``DISABLED`` mtime, the kept
++    prompts beside the store and, through ``audit.read_tail``, the bounded tail of
++    ``audit.jsonl`` and ``audit.jsonl.1`` for the ``cycle_streak`` key. No lock,
++    no write, no probe, no ``gh``; the audit read creates and changes no file.
++    ``audit`` may be ``None`` (the key then holds the default streak). Only typed
++    scalars are returned, never issue text. An unreadable store raises
++    ``StoreError`` before the audit log is touched; an unreadable audit log
++    never raises, it shows as ``cycle_streak.read_error``. The retry argv uses
++    the first ``_ORCA_CLIS`` name ``which`` resolves; with none resolved it uses
++    the bare first name and does not raise (OQ-50).
+     """
+     doc = _read_store_doc(store)
+     last = doc.last_completed_cycle_at
+@@ -1632,6 +1658,7 @@ def status_report(
+         "day_cap_used": record.day_cap_count(doc, now),
+         "stale": stale,
+         "retry": retry,
++        "cycle_streak": _streak_for(audit).as_json(),
+     }
+ 
+ 
+diff --git a/tests/issue_watch/test_cli.py b/tests/issue_watch/test_cli.py
+index e9150b31e..c72e89fb7 100644
+--- a/tests/issue_watch/test_cli.py
++++ b/tests/issue_watch/test_cli.py
+@@ -907,6 +907,7 @@ def test_status_json_has_exactly_the_design_fields(
+         "day_cap_used",
+         "stale",
+         "retry",
++        "cycle_streak",
+     }
+     assert report == {
+         "healthy": True,
+@@ -943,6 +944,15 @@ def test_status_json_has_exactly_the_design_fields(
+                 "argv": retry_argv("orca-ide", 8, _CWD, "op-8"),
+             },
+         ],
++        "cycle_streak": {  # no audit file in this fixture: the default streak
++            "count": 0,
++            "alert": False,
++            "last_bad_reason": None,
++            "window_complete": False,
++            "skipped_lines": 0,
++            "unknown_exits": 0,
++            "evidence": "missing",
++        },
+     }
+     assert runner_calls == []
+ 
+diff --git a/tests/issue_watch/test_cycle.py b/tests/issue_watch/test_cycle.py
+index 3e70911ce..92aa041f9 100644
+--- a/tests/issue_watch/test_cycle.py
++++ b/tests/issue_watch/test_cycle.py
+@@ -6400,3 +6400,133 @@ def test_as_json_holds_only_ints_bools_and_closed_tokens():
+     assert _streak([], files_read=(), read_error="audit_unreadable")["read_error"] == (
+         "audit_unreadable"
+     )
++
++
++# -- the cycle_streak key of status_report ------------------------------------------
++
++_DEFAULT_STREAK = {
++    "count": 0,
++    "alert": False,
++    "last_bad_reason": None,
++    "window_complete": False,
++    "skipped_lines": 0,
++    "unknown_exits": 0,
++    "evidence": "missing",
++}
++
++
++def _status_store(tmp_state):
++    """The store of ``tmp_state`` with a cycle completed at ``FIXED_NOW``."""
++    tmp_state.save(replace(tmp_state.load(), last_completed_cycle_at=FIXED_NOW))
++    return tmp_state
++
++
++def _bad_audit_line(i: int, code: int, reason: str) -> dict:
++    return audit.cycle_line(
++        ts="2026-11-07T12:00:00Z",
++        host="test-host",
++        login="owner-login",
++        cycle_id=f"{i:032x}",
++        dry_run=False,
++        exit_code=code,
++        reason=reason,
++        gh_calls=1,
++        duration_ms=1,
++    )
++
++
++def test_status_report_cycle_streak_default_without_an_audit_log(tmp_state):
++    store = _status_store(tmp_state)
++    report = cycle.status_report(store, None, FIXED_NOW + timedelta(seconds=120))
++    assert report["cycle_streak"] == _DEFAULT_STREAK
++
++
++def test_status_report_cycle_streak_default_for_a_state_dir_with_no_audit_file(
++    tmp_state,
++):
++    store = _status_store(tmp_state)
++    log = audit.AuditLog(tmp_state.state_dir)
++    report = cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
++    assert report["cycle_streak"] == _DEFAULT_STREAK
++    assert "read_error" not in report["cycle_streak"]
++    assert not (tmp_state.state_dir / "audit.jsonl").exists()  # a read creates nothing
++
++
++def test_status_report_cycle_streak_counts_three_bad_lines_and_keeps_healthy(
++    tmp_state,
++):
++    store = _status_store(tmp_state)
++    log = audit.AuditLog(tmp_state.state_dir)
++    for i, (code, reason) in enumerate(
++        [(3, "gh_timeout"), (5, "rate_limited"), (7, "spawn_error")], start=1
++    ):
++        log.append(_bad_audit_line(i, code, reason))
++    report = cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
++    assert report["healthy"] is True  # age 120 s: the age rule is unchanged
++    assert report["cycle_streak"] == {
++        "count": 3,
++        "alert": True,
++        "last_bad_reason": "spawn_error",  # the reason of the newest bad line
++        "window_complete": True,
++        "skipped_lines": 0,
++        "unknown_exits": 0,
++        "evidence": "complete",
++    }
++
++
++def test_status_report_reads_the_store_first_so_a_store_error_wins(
++    tmp_path, monkeypatch
++):
++    def forbidden(self, **kwargs):
++        raise AssertionError("the audit log must not be read when the store fails")
++
++    monkeypatch.setattr(audit.AuditLog, "read_tail", forbidden)
++    log = audit.AuditLog(tmp_path / "state")
++    with pytest.raises(record.StoreError):
++        cycle.status_report(record.FileStore(tmp_path / "state"), log, FIXED_NOW)
++
++
++def test_status_report_contains_an_injected_permission_error_on_the_audit_open(
++    tmp_state, monkeypatch
++):
++    store = _status_store(tmp_state)
++    log = audit.AuditLog(tmp_state.state_dir)
++    log.append(_bad_audit_line(1, 3, "gh_timeout"))
++
++    def denied(*args, **kwargs):
++        raise PermissionError("denied")
++
++    monkeypatch.setattr(audit, "open", denied, raising=False)
++    report = cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
++    assert report["cycle_streak"]["evidence"] == "error"
++    assert report["cycle_streak"]["read_error"] == "audit_unreadable"
++    assert report["cycle_streak"]["alert"] is False
++
++
++def test_status_report_contains_an_oserror_raised_by_read_tail_itself(
++    tmp_state, monkeypatch
++):
++    store = _status_store(tmp_state)
++
++    def denied(self, **kwargs):
++        raise PermissionError("denied")
++
++    monkeypatch.setattr(audit.AuditLog, "read_tail", denied)
++    log = audit.AuditLog(tmp_state.state_dir)
++    report = cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
++    assert report["cycle_streak"]["evidence"] == "error"
++    assert report["cycle_streak"]["read_error"] == "audit_unreadable"
++    assert report["cycle_streak"]["alert"] is False
++
++
++def test_status_report_does_not_hide_a_programming_error_in_the_audit_read(
++    tmp_state, monkeypatch
++):
++    store = _status_store(tmp_state)
++
++    def broken(self, **kwargs):
++        raise RuntimeError("a bug")
++
++    monkeypatch.setattr(audit.AuditLog, "read_tail", broken)
++    with pytest.raises(RuntimeError):
++        cycle.status_report(store, audit.AuditLog(tmp_state.state_dir), FIXED_NOW)
