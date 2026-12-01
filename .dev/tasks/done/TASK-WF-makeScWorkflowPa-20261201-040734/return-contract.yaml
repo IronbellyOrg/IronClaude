@@ -1,0 +1,12 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-makeScWorkflowPa-20261201-040734
+plan_path: ./TASK-WF-makeScWorkflowPa-20261201-040734.md
+source_path: ./source.md
+source_origin: inline-prompt
+strategy: systematic
+depth: quick
+reflect_status: partial
+reflect_report_path: .dev/reflect/pre-TASK-WF-makeScWorkflowPa-20261201-040734-20261201040820/REPORT.md
+unresolved:
+  - "Reflect ran at Tier 1 with an inline check only (no blind calibration, no evidence-validator agent); finding_counts blocking 0, note 1. Wave 4R route: none."
