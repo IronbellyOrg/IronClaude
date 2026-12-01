@@ -79,6 +79,13 @@ NAMED_IDS = set(
 GATEWAY_NAMED_ID = re.compile(r"claude-gw-[a-z0-9]+(?:[.-][a-z0-9]+)*")
 IMAGE_MODEL_ID = re.compile(r"claude-gw-(?:.*-)?image(?:-.*)?")
 
+# Effort levels a named gateway model refuses, from the live test of 2026-12-01
+# (issue #915: 30 agent-file calls at low, medium, high, xhigh and max; evidence in
+# .dev/research/915-effort-limits-20261201/). glm-5.4 answers "medium" with HTTP
+# 400; every other tested model served all five. An agent naming such a model must
+# set an accepted ``effort:``, because with no line it inherits the caller's effort.
+REFUSED_EFFORTS = {"claude-gw-glm-5.4": {"medium"}}
+
 
 def _gateway_id_allowed(bare: str) -> bool:
     """True for a known tier id or the picker id of any non-image gateway model."""
@@ -107,16 +114,25 @@ def _rel(path: Path) -> str:
     return path.relative_to(ROOT).as_posix()
 
 
-def _frontmatter_model(path: Path) -> str | None:
+def _frontmatter_value(path: Path, name: str) -> str | None:
     text = path.read_text(encoding="utf-8")
     if not text.startswith("---\n"):
         return None
     head = text[4:].split("\n---\n", 1)[0]
     for line in head.splitlines():
         key, _, value = line.partition(":")
-        if key.strip() == "model":
+        if key.strip() == name:
             return value.strip().strip("\"'")
     return None
+
+
+def _frontmatter_model(path: Path) -> str | None:
+    return _frontmatter_value(path, "model")
+
+
+def _effort_allowed(model: str, effort: str | None) -> bool:
+    refused = REFUSED_EFFORTS.get(model.removesuffix("[1m]"))
+    return refused is None or (effort is not None and effort not in refused)
 
 
 def _markdown_under(*dirs: str) -> list[Path]:
@@ -159,6 +175,33 @@ def test_frontmatter_model_is_an_alias_when_present() -> None:
         if not _model_allowed(_rel(path), model):
             bad.append(f"{_rel(path)}: {model!r}")
     assert bad == []
+
+
+def test_agent_effort_is_one_its_named_model_accepts() -> None:
+    """An agent naming a model in REFUSED_EFFORTS sets an effort that model serves."""
+    bad = []
+    for path in sorted((SRC / "agents").glob("*.md")):
+        model = _frontmatter_model(path)
+        effort = _frontmatter_value(path, "effort")
+        if model is not None and not _effort_allowed(model, effort):
+            bad.append(f"{_rel(path)}: {model} with effort {effort!r}")
+    assert bad == []
+
+
+@pytest.mark.parametrize(
+    ("model", "effort", "allowed"),
+    [
+        ("claude-gw-glm-5.4", None, False),
+        ("claude-gw-glm-5.4", "medium", False),
+        ("claude-gw-glm-5.4[1m]", "medium", False),
+        ("claude-gw-glm-5.4", "low", True),
+        ("claude-gw-glm-5.4", "max", True),
+        ("claude-gw-gpt-6.1-sol", None, True),
+        ("claude-gw-gpt-6.1-sol", "medium", True),
+    ],
+)
+def test_refused_effort_rule(model: str, effort: str | None, allowed: bool) -> None:
+    assert _effort_allowed(model, effort) is allowed
 
 
 def test_tier_ids_appear_only_in_allowed_paths() -> None:

@@ -1,0 +1,3 @@
+glm-5.4 at medium (agent p915-glm-medium, 2026-12-01T00:45:47Z): the Agent call failed with:
+API Error: 400 This model always engages in thinking and cannot be disabled; please use low, high, or max (error type unknown, HTTP 400, model sent to the API: claude-gw-glm-5.4)
+The other 29 calls returned their receipt text P915-<model>-<effort>.
