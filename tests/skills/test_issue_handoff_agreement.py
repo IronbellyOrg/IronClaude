@@ -109,6 +109,13 @@ def check_texts(claim: str, skill: str, contract: str) -> None:
     assert "`adopt-create`" in steps[6][1]
     assert "full-submit" not in steps[6][1]
 
+    # H4: the Dispatch the coordinator itself started is not a foreign agent.
+    h4 = steps[4][1]
+    assert "Recovery exception" in h4
+    assert "this handoff's own Dispatch" in h4
+    assert "is not foreign" in h4
+    assert "`blocked:foreign-agent` applies only to other agents" in h4
+
     # H7: handoff-mark creates the start intent; pending once per intent.
     h7 = steps[7][1]
     assert "`handoff-mark --to start-reserved" in h7

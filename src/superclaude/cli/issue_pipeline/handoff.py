@@ -392,11 +392,16 @@ def _new_record(fields: dict[str, Any]) -> dict[str, Any]:
 def _same_or_collision(
     old: dict[str, Any], new: dict[str, Any], hid: str
 ) -> dict[str, Any]:
-    """``already`` when the stored record has the new one's level and input hashes."""
+    """``already`` when the stored record has the new one's whole setup part.
 
-    def shape(d: dict[str, Any]) -> tuple[Any, Any]:
-        inputs = d["inputs"]
-        return d["level"], {k: v.get("sha256") for k, v in sorted(inputs.items())}
+    Only ``created_at`` may differ between an identical retry and the stored record.
+    """
+
+    def shape(d: dict[str, Any]) -> dict[str, Any]:
+        out = setup_part(d)
+        out.pop("created_at")
+        out["inputs"] = {k: v.get("sha256") for k, v in sorted(d["inputs"].items())}
+        return out
 
     if shape(old) != shape(new):
         return _result("blocked", None, "handoff-id-collision", hid)
@@ -407,7 +412,8 @@ def create(issue_dir: str | Path, fields: dict[str, Any]) -> dict[str, Any]:
     """Publish a new ``handed-off`` record, never replacing a file.
 
     Order of checks, under the folder lock: an identical ``handoff_id`` with the
-    same level and input hashes is ``already`` (with a different level or hash it
+    same setup part (all of it except ``created_at``; input paths are not
+    compared, only their hashes) is ``already`` (with any other difference it
     is ``blocked``, ``handoff-id-collision``, and nothing is written); any other record of the issue that is not ``settled`` is
     ``blocked`` (rule L, ``handoff-open``); else the record is written.
     """
