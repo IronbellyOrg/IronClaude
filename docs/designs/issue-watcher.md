@@ -30,7 +30,7 @@ The binding requirements are `.dev/brainstorms/20261107-064825-github-issue-watc
 | This design doc, plus `docs/designs/issue-watcher-setup.md` (label, approver and scheduler setup, operator runbook) | The Coder template and its `coder_script` cron (FU-2) |
 | `_assumed_shape` JSON fixtures standing in for unverified GitHub and Orca reply shapes | Writes to GitHub of any kind (NG-2), Project writes (NG-3) |
 
-**Deployment gate (spec section 1; T10).** No cron entry is enabled and `enabled` stays `false` until an owner-run live test (FU-1) shows the prompt running as a slash command, records the session's permission mode, and replaces every `_assumed_shape` fixture with captured replies under which `tests/issue_watch/` still passes. The owner commits that record as `docs/designs/issue-watcher-live-test.md`; neither this design nor its implementation writes it.
+**Deployment gate (spec section 1; T10).** No cron entry is enabled and `enabled` stays `false` until an owner-run live test (FU-1) shows the prompt running as a slash command, records the permission mode of each session kind it starts, and replaces every `_assumed_shape` fixture with captured replies under which `tests/issue_watch/` still passes. The agent that runs the test writes that record as `docs/designs/issue-watcher-live-test.md` from what it observed, with the owner's go given in chat; neither this design nor its implementation writes it.
 
 ## 2. Binding decisions
 
@@ -670,7 +670,7 @@ The worst case is therefore 120 s of reads, then a 120 s launch, ending at 240 s
 | T7 | `host` (`socket.gethostname()`) and `login` on every line | `audit.py` | audit schema test |
 | T8 | 0600/0700; `created_at` floor; exit 6 on damage | `record.py` | `test_record.py`, truncated and missing fixtures |
 | T9 | Only G1 to G7 forms | `github.py` | `FakeRunner` exits 99 on any other argv; NFR-002 prefix test |
-| T10 | Deployment gate; no permission flag in the argv | runbook | launch argv equality test (12 elements, no extra flag) |
+| T10 | Deployment gate; no permission flag in the argv; the mode itself is the recorded verdict per session kind (runbook section 14.1.2) | runbook | launch argv equality test (12 elements, no extra flag) |
 | T11 | Closed audit schema; stderr capped at 500 bytes and kept out of audit lines | `runner.py`, `audit.py` | `test_no_text.py` with a `PWNED-TITLE` stderr |
 | T12 | `max_candidates`, call cap, day cap, exit 4 at 100 | `cycle.py`, `record.py` | `test_cycle.py` budget and acceptance tests |
 | T13 | `lstat`, `S_ISREG`, `st_uid`, mode `& 0o022 == 0`, line regex, at least one ID | `cycle.validate_approvers` | `test_cycle.py` (0664, empty, foreign owner, login line, symlink) |
@@ -857,12 +857,12 @@ The implementer records each UNVERIFIED answer in the matching `_assumed_shape` 
 
 | Id | Item | Trigger |
 |---|---|---|
-| FU-1 | Live test; replace every `_assumed_shape` fixture | before any cron entry |
+| FU-1 | Live test; replace every `_assumed_shape` fixture; trace Orca's default agent arguments | before any cron entry |
 | FU-2 | Cron `"0 */5 * * * *"` (six fields, seconds first) | after FU-1 and the shadow run |
 | FU-3 | Fine-grained token scope | when the owner moves off the CLI login |
 | FU-4 | Alerting after three bad cycles | sink chosen |
 | FU-5 | ETag conditional reads | call budget pressure |
-| FU-6 | Launched-session permissions | before a second approver |
+| FU-6 | Per-actor permission checks in launched sessions | after #722 gives agents their own login |
 | FU-7 | Revisit D1 and D2 (D2 was revised twice: 2026-11-14 claim at its default level, then 2026-11-17 claim-only again, with a coordinator handoff) | spec section 2 conditions |
 | FU-8 | Automatic `--retry-launch` | C20 argv confirmed in FU-1 |
 | FU-9 | Approver role check (T14) | approver set grows |
