@@ -160,9 +160,68 @@ def test_the_output_never_holds_file_text(tmp_path, capsys):
 
 
 def test_the_unfilled_template_is_not_a_valid_reply(tmp_path, capsys):
-    code, _ = _run(tmp_path, capsys, TEMPLATE.read_text(encoding="utf-8"))
-    assert code in (0, 1)  # the template's placeholder row is skipped, not ruled
-    assert check.problems_of(TEMPLATE.read_text(encoding="utf-8"), "quick") == []
+    template = TEMPLATE.read_text(encoding="utf-8")
+    code, out = _run(tmp_path, capsys, template)
+    assert code == 1 and "file: the file holds no completed ruling row" in out
+    assert check.problems_of(template, "quick") == [
+        (0, "the file holds no completed ruling row")
+    ]
+    assert check.problems_of(template, "deep", shortlisted=3) == [
+        (0, "the file holds no completed ruling row")
+    ]
+
+
+def test_an_empty_rulings_table_is_not_a_valid_reply(tmp_path, capsys):
+    text = GOOD.replace(
+        '| #702 | Overlap | same rulesets work | "protect the master branch" | "branch protection for master" |\n',
+        "",
+    )
+    text = text.replace('| #438 | Related | same area | "rulesets" | |\n', "")
+    text = text.replace("| #771 | None | unrelated | | |\n", "")
+    code, out = _run(tmp_path, capsys, text)
+    assert code == 1 and "no completed ruling row" in out
+
+
+def test_every_shortlisted_candidate_up_to_the_budget_needs_a_ruling(tmp_path, capsys):
+    ok = check.main(
+        [
+            "--file",
+            str(_file(tmp_path, GOOD)),
+            "--depth",
+            "standard",
+            "--shortlisted",
+            "2",
+        ]
+    )
+    assert ok == 0 and capsys.readouterr().out == "related-issues check: ok\n"
+    short = check.main(
+        [
+            "--file",
+            str(_file(tmp_path, GOOD)),
+            "--depth",
+            "standard",
+            "--shortlisted",
+            "4",
+        ]
+    )
+    out = capsys.readouterr().out
+    assert short == 1 and "3 rulings for 4 shortlisted candidates" in out
+    # a depth's budget caps the demand: 20 shortlisted at quick depth ask for 5
+    assert check.problems_of(GOOD, "quick", shortlisted=20) == [
+        (0, "3 rulings for 5 shortlisted candidates")
+    ]
+    # a None row with no shortlisted candidate is a valid, completed reply
+    none_only = (
+        GOOD.replace(
+            '| #702 | Overlap | same rulesets work | "protect the master branch" | "branch protection for master" |\n',
+            "",
+        )
+        .replace('| #438 | Related | same area | "rulesets" | |\n', "")
+        .replace(
+            "| #771 | None | unrelated | | |", "| None | None | no candidate | | |"
+        )
+    )
+    assert check.problems_of(none_only, "quick", shortlisted=0) == []
 
 
 def test_a_validator_with_no_checks_would_pass_a_broken_file(
@@ -171,7 +230,7 @@ def test_a_validator_with_no_checks_would_pass_a_broken_file(
     """The check can fail: with the checker blinded the same broken text passes."""
     broken = GOOD.replace("| Overlap |", "| Similar |", 1)
     assert _run(tmp_path, capsys, broken)[0] == 1
-    monkeypatch.setattr(check, "problems_of", lambda text, depth: [])
+    monkeypatch.setattr(check, "problems_of", lambda text, depth, shortlisted=None: [])
     assert _run(tmp_path, capsys, broken)[0] == 0
 
 

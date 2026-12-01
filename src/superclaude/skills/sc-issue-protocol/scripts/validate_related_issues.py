@@ -2,12 +2,15 @@
 """Check the text a judging agent returned before it is used (issue 963 review).
 
     validate_related_issues.py --file <related-issues.md> --depth quick|standard|deep
+                               [--shortlisted <n>]
 
 The judging agents have no Write tool: the orchestrator saves their reply as
 ``related-issues.md`` and runs this check on it. It verifies the shape of the file
 (the four sections, one ruling row per candidate with a known kind, the quotes each
 kind needs, at most 200 characters per quote, no more rulings than the depth's
-budget, the ``unjudged`` lines) and refuses secret-like text. It prints one summary
+budget, the ``unjudged`` lines) and refuses secret-like text. At least one completed
+ruling row is required (the unfilled template is not a reply), and with
+``--shortlisted <n>`` each shortlisted candidate, up to the budget, needs its ruling. It prints one summary
 line, then one ``line <n>: <reason>`` line per problem, and never prints file text.
 Exit 0 means ok, 1 means problems, 2 means the file could not be read. Standard
 library only.
@@ -51,7 +54,9 @@ def _quote(cell: str) -> str:
     return cell.strip().strip('"').strip()
 
 
-def problems_of(text: str, depth: str) -> list[tuple[int, str]]:
+def problems_of(
+    text: str, depth: str, shortlisted: int | None = None
+) -> list[tuple[int, str]]:
     found: list[tuple[int, str]] = []
     if len(text) > MAX_CHARS:
         found.append((0, f"the file is longer than {MAX_CHARS} characters"))
@@ -77,6 +82,7 @@ def problems_of(text: str, depth: str) -> list[tuple[int, str]]:
     if kinds:
         found.append((0, "secret-like text (" + ", ".join(kinds) + ")"))
     ruled = 0
+    completed = 0
     in_rulings = False
     in_unjudged = False
     for number, line in enumerate(lines, start=1):
@@ -98,13 +104,14 @@ def problems_of(text: str, depth: str) -> list[tuple[int, str]]:
             continue
         issue, kind, why, new_quote, old_quote = cells
         if issue.startswith("#<") or kind.startswith("<"):
-            continue  # an unfilled template row is ignored; a file of only these fails
+            continue  # an unfilled template row is not a ruling (see "completed")
         if kind not in KINDS:
             found.append((number, "the kind is not one of the six kinds"))
             continue
         if not (re.fullmatch(r"#\d+", issue) or (kind == "None" and issue == "None")):
             found.append((number, "the issue cell is not '#<number>'"))
             continue
+        completed += 1
         if issue != "None":
             ruled += 1
         if len(why) > MAX_WHY:
@@ -121,6 +128,12 @@ def problems_of(text: str, depth: str) -> list[tuple[int, str]]:
         found.append(
             (0, f"{ruled} rulings exceed the {depth} budget of {BUDGET[depth]}")
         )
+    if completed == 0:
+        found.append((0, "the file holds no completed ruling row"))
+    elif shortlisted is not None:
+        expected = min(shortlisted, BUDGET[depth])
+        if ruled < expected:
+            found.append((0, f"{ruled} rulings for {expected} shortlisted candidates"))
     return found
 
 
@@ -128,13 +141,19 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--file", required=True)
     parser.add_argument("--depth", required=True, choices=sorted(BUDGET))
+    parser.add_argument(
+        "--shortlisted",
+        type=int,
+        default=None,
+        help="number of shortlisted candidates in scout.md; each (up to the budget) needs a ruling",
+    )
     args = parser.parse_args(argv)
     try:
         text = Path(args.file).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         print("related-issues check: could not read the file")
         return 2
-    found = problems_of(text, args.depth)
+    found = problems_of(text, args.depth, args.shortlisted)
     if not found:
         print("related-issues check: ok")
         return 0
