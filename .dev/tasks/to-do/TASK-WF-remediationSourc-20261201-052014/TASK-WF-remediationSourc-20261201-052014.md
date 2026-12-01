@@ -19,17 +19,19 @@ Goal: The coordinator contract states when a coordinator creates, reuses or swit
 - Change no other contract rule text; the new subsection is the only edit to `src/superclaude/core/WORKER-CONTRACT.md`.
 - Edit only `src/superclaude/`, `tests/` and `.dev/issues/755/`; never stage or hand-edit anything under `.claude/`.
 - No Orca call is made and no Run is created or switched by this plan; the `run-use` test and the owner decision on the three existing Runs stay pending.
-- The one-Run-per-project line is the recommended default and is marked in the comparison file as awaiting the owner's go.
+- The one-Run-per-project line is the recommended default and is marked in the comparison file as awaiting the owner's go. The contract text in Task 1 is written only after the owner gives that go in chat (Task 1 gate); until then the implementer stops at Task 1 and reports.
 
 ## Phase 1: State the Run rule in the contract
 
 ## Task 1: Add a `### Run rule` subsection to WORKER-CONTRACT.md
 
-Edit `src/superclaude/core/WORKER-CONTRACT.md`. Insert a new `### Run rule` subsection in section 4, directly before the `### What the coordinator owes each worker` heading, in the contract's own plain style. It states, one bullet each: one Run per project is the default; before any `task-create` or `worker-start` the coordinator runs `orca orchestration run-current` and reuses the bound Run; the coordinator runs `run-create` only when the person's instruction in its live conversation names that step, and records the reason and the new Run id in its run notes; `run-use` is run only on the person's instruction, after the old Run's inbox has been read and acked to empty, and `/sc:sweep` then covers both Runs; a worker or launched agent never runs `run-create` or `run-use` (this extends WC-13). Use no checkbox and no numbered list. Source section: "The rule text".
+Gate: do this task only after the owner has said in chat that one Run per project is the policy (the decision question is written in Task 3); without that go, stop and report instead of editing the contract.
+
+Edit `src/superclaude/core/WORKER-CONTRACT.md`. Insert a new `### Run rule` subsection in section 4, directly before the `### What the coordinator owes each worker` heading, in the contract's own plain style. It states, one bullet each: one Run per project is the default; before any `task-create` or `worker-start`, and before any `run-create`, the coordinator runs `orca orchestration run-current` and `orca orchestration run-list` and reuses the bound or an existing Run; the coordinator runs `run-create` only when the person's instruction in its live conversation names that step, and records the reason and the new Run id in its run notes; `run-use` is run only on the person's instruction, after the old Run's inbox has been read and acked to empty, and `/sc:sweep` then covers both Runs; a worker or launched agent never runs `run-create` or `run-use` (this extends WC-13). Use no checkbox and no numbered list. Source section: "The rule text".
 
 Acceptance criteria:
 - `src/superclaude/core/WORKER-CONTRACT.md` contains one `### Run rule` heading placed between WC-6 and `### What the coordinator owes each worker`.
-- The subsection names `run-current`, `run-create` and `run-use` and the phrase "one Run per project".
+- The subsection names `run-current`, `run-list`, `run-create` and `run-use` and the phrase "one Run per project", and puts the `run-current` and `run-list` checks before any `run-create`.
 - `git diff` of the file shows only added lines for this subsection; no other contract line changes.
 
 ## Phase 2: Pin the rule with a test
@@ -38,7 +40,7 @@ Acceptance criteria:
 
 Depends on: Task 1
 
-Edit `tests/skills/test_worker_contract.py`. Add a `"run-rule"` key to the `RULE_PHRASES` dict (starts at line 25) as `(None, [<phrases>])`, with phrases copied word for word from the new subsection: one that carries "one Run per project", one that carries `run-current` with "before any", one that carries `run-create` with the person's instruction, one that carries `run-use` with "acked to empty", and one that carries "never runs `run-create` or `run-use`". No new test function is needed: `test_contract_states_rule` and `test_rule_check_fails_when_rule_removed` are parametrized over every key.
+Edit `tests/skills/test_worker_contract.py`. Add a `"run-rule"` key to the `RULE_PHRASES` dict (starts at line 25) as `(None, [<phrases>])`, with phrases copied word for word from the new subsection: one that carries "one Run per project", one that carries `run-current` and `run-list` with "before any", one that carries `run-create` with the person's instruction, one that carries `run-use` with "acked to empty", and one that carries "never runs `run-create` or `run-use`". No new test function is needed: `test_contract_states_rule` and `test_rule_check_fails_when_rule_removed` are parametrized over every key.
 
 Acceptance criteria:
 - `uv run pytest tests/skills/test_worker_contract.py -q` passes with the new key.
@@ -50,10 +52,11 @@ Acceptance criteria:
 
 ## Task 3: Write the one-Run versus many-Runs comparison
 
-Create `.dev/issues/755/run-policy-comparison.md` with a short table comparing one Run per project against many Runs on: where a worker's question is read, what `consumer_fenced` does, what the sweep and the Run ledger can see, cost of switching with `run-use`, and risk of a second Run created by mistake. State the recommendation (one Run per project) and mark it as awaiting the owner's go. Facts come from `src/superclaude/core/WORKER-CONTRACT.md`, `src/superclaude/cli/sweep/ledger.py`, `src/superclaude/cli/observe/commands.py` and `.dev/issues/755/analysis/analyze-sweep.md`; anything not verified (for example whether `run-use` loses queued messages) is labelled UNVERIFIED.
+Create `.dev/issues/755/run-policy-comparison.md` with a short table comparing one Run per project against many Runs on: where a worker's question is read, what `consumer_fenced` does, what the sweep and the Run ledger can see, cost of switching with `run-use`, and risk of a second Run created by mistake. It also covers, for one Run: one inbox and one wait for every worker, the one-wait-per-inbox rule holding, a simple sweep, one `run-use` on restart; and the risks, each with a mitigation: one inbox mixing unrelated work, a fenced or stuck consumer blocking everything, shared message batches letting a slow handler delay all, per-task history and objective blurring, and a large Run being harder to close or archive. For many Runs it covers the gains (isolation, a clear per-task record) and the losses (the one-bound-Run limit leaving inboxes unread). The mitigations include a per-Task naming convention, per-task report directories, consumer recovery after a fence, and a rollover rule for when a second Run is allowed. State the recommendation (one Run per project) and mark it as awaiting the owner's go. Facts come from `src/superclaude/core/WORKER-CONTRACT.md`, `src/superclaude/cli/sweep/ledger.py`, `src/superclaude/cli/observe/commands.py` and `.dev/issues/755/analysis/analyze-sweep.md`; anything not verified (for example whether `run-use` loses queued messages) is labelled UNVERIFIED.
 
 Acceptance criteria:
 - `.dev/issues/755/run-policy-comparison.md` exists, holds the comparison table and the recommendation line, and labels each unverified cell UNVERIFIED.
+- Every risk listed for one Run has a mitigation line, and the file covers Task naming, per-task reports, consumer recovery and the rollover rule.
 - The file asks the owner exactly one decision question (one Run per project, or many) with one line per answer saying what it does.
 
 ## Phase 4: Record the pending owner items
