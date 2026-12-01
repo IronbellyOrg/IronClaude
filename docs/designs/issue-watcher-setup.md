@@ -2,7 +2,7 @@
 
 ## 0. Purpose and status
 
-This runbook is for the owner of the issue watcher. It lists, in order, the steps you do by hand to set the watcher up, test it in shadow mode and, later, switch it on. Nothing in the implementation runs any of it, and the task that built the watcher performed none of these steps, so every command here is yours to run. The design is [issue-watcher.md](issue-watcher.md). No cron entry is enabled and `enabled` stays `false` until an owner-run live test (follow-up FU-1, section 14) has passed; the agent that runs the live test writes the live-test record `docs/designs/issue-watcher-live-test.md` during FU-1 from what it observed, you give your go in chat, and the implementation does not write it. Sections 0 to 7 cover setup and the shadow run; sections 8 to 16 cover the step before cron, the kill switch, exit codes, recovery, alerting, the rules while enabled, the deployment gate, the residual risks and the rollout checklist.
+This runbook is for the owner of the issue watcher. It lists, in order, the steps you do by hand to set the watcher up, test it in shadow mode and, later, switch it on. Nothing in the implementation runs any of it, and the task that built the watcher performed none of these steps, so every step here is yours to run, except the live test (section 14), whose commands the agent that runs it executes on your go. The design is [issue-watcher.md](issue-watcher.md). No cron entry is enabled and `enabled` stays `false` until a live test (follow-up FU-1, section 14) has passed; the agent that runs the live test writes the live-test record `docs/designs/issue-watcher-live-test.md` during FU-1 from what it observed, you give your go in chat, and the implementation does not write it. Sections 0 to 7 cover setup and the shadow run; sections 8 to 16 cover the step before cron, the kill switch, exit codes, recovery, alerting, the rules while enabled, the deployment gate, the residual risks and the rollout checklist.
 
 ## 1. Pre-flight
 
@@ -717,12 +717,12 @@ None of these is built by this work.
 
 ## 16. Rollout checklist
 
-Every item below is run by the owner; nothing in the implementation runs any of it.
+Every item below is run by the owner, except the live test and its record (sections 14.1 and 8.5), which an agent runs on your go; nothing in the implementation runs any of it.
 
 - Complete the [pre-flight checks (section 1)](#1-pre-flight).
 - Create the [configuration (section 2)](#2-the-configuration-file) with `enabled: false`.
 - Prepare the [approvers file (section 3)](#3-the-approvers-file), [labels (section 4)](#4-label-setup) and [`init-state` (section 5)](#5-create-the-state-and-re-approve-earlier-issues).
-- Perform the [live test (section 14.1)](#141-the-live-test-follow-up-fu-1) using the [capture sheet (section 14.1.1)](#1411-capture-sheet), then have the agent that ran the test write the [live-test record (section 8.5)], and commit it(#85-the-live-test-record).
+- Perform the [live test (section 14.1)](#141-the-live-test-follow-up-fu-1) using the [capture sheet (section 14.1.1)](#1411-capture-sheet), then have the agent that ran the test write the [live-test record (section 8.5)](#85-the-live-test-record), and commit it.
 - Replace the fixtures with the [captured replies (section 14.1.1)](#1411-capture-sheet) and confirm `uv run pytest tests/issue_watch/` passes, as required by the [live-test gate (section 14.1)](#141-the-live-test-follow-up-fu-1).
 - Complete the [24-hour shadow run (section 7)](#7-shadow-rollout) and [review it (section 8.1)](#81-review-the-shadow-run).
 - Pass the [two-process lock test (section 8.2)](#82-two-process-lock-test).
