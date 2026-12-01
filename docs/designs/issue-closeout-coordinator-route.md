@@ -27,9 +27,9 @@ After a person merges an issue's pull request, nothing tells the coordinator wha
 
 ### D1. Who runs closeout after a merge
 
-**The coordinator runs `/sc:closeout <PR>`, in its own session, when the person says in chat that the pull request merged and names it** (for example "PR 812 merged"). That is the initiator and the only trigger.
+**The coordinator runs `/sc:closeout <PR>`, in its own session, when the person says in chat that the pull request merged, names it and asks for the closeout** (for example "PR 812 merged, run closeout"). That is the initiator and the only trigger. "PR 812 merged" alone is not enough: it does not name the closeout, so the coordinator answers that it needs the person to ask for the closeout, and runs nothing.
 
-Why this and not an automatic start: F8 shows there is no merge feed, and F6 makes closeout's writes (it closes the issue and posts a note) an outward action that needs the person's naming instruction. The person's sentence is both the trigger and that instruction, so no new permission is invented. The coordinator also needs that issue's grant row (F7); with no grant row it runs nothing and says so.
+Why this and not an automatic start: F8 shows there is no merge feed, and F6 makes closeout's writes (it closes the issue and posts a note) an outward action that needs the person's naming instruction. The person's sentence, which names the closeout, is both the trigger and that instruction (closeout closes the issue and posts one note, and the sentence asks for exactly that command), so no new permission is invented. The coordinator also needs that issue's grant row (F7); with no grant row it runs nothing and says so.
 
 The person may still type `/sc:closeout <PR>` themselves; this adds the coordinator as a second allowed caller, which F1 already permits. Nothing changes for a worker: closeout stays on the never-as-worker list.
 
@@ -78,7 +78,7 @@ Rejected: the coordinator running `list` for the person. `list` is a dry run, bu
 
 In the Issue pipeline duties of `src/superclaude/core/WORKER-CONTRACT.md`, after the Completion bullet, add one bullet **Post-merge finish** that states exactly D1 to D4:
 
-- applies only to an issue under the duties' own conditions and only when the person names the merged pull request in chat; no observation of merge state starts it;
+- applies only to an issue under the duties' own conditions and only when the person names the merged pull request in chat and asks for the closeout (a bare "merged" runs nothing); no observation of merge state starts it;
 - runs `branch-landed.sh <PR>` first and proceeds only on `MERGED`; every other token ends in a report to the person with no outward action;
 - runs `/sc:closeout <PR>` only under that issue's grant row, and never merges, pushes, closes a pull request, moves a Status or removes anything itself;
 - on `handback: remaining` copies the criteria and hand-back sentence into its run note and tells the person, starts no Task and no worker, and does not reuse `continue.md`;
@@ -114,6 +114,6 @@ Check on paper that: a merged PR with a done verdict ends in a cleanup message a
 
 These are my recommendations, not approvals. Implementation does not start until the owner answers, in chat:
 
-1. Trigger is the person's sentence naming the merged pull request (D1), with no automatic detection.
+1. Trigger is the person's sentence naming the merged pull request and asking for the closeout (D1), with no automatic detection.
 2. A not-done result becomes a note to the person with the Status move as the start signal, not a new Task (D3).
 3. Cleanup is shown to the person as text to type, with no coordinator run of `/sc:worktrees` (D4).
