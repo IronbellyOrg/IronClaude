@@ -1792,7 +1792,17 @@ def cmd_enforce(args: argparse.Namespace) -> int:
         )
         layers = None
     else:
-        refused, l2, l2_notes = check_enforcement(wt)
+        # The same stale-prompt refusal as launch (the handoff worker reads this
+        # worktree copy), then the enforcement layers.
+        stale = stale_prompt(Path(args.source), Path(wt), args.number)
+        if stale:
+            refused, l2, l2_notes = (
+                launch_result("failed", [("W-LAUNCH-FAILED", stale)]),
+                None,
+                [],
+            )
+        else:
+            refused, l2, l2_notes = check_enforcement(wt)
         if refused:
             result, layers = refused, None
         else:

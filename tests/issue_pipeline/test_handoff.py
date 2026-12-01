@@ -322,6 +322,26 @@ def test_an_identical_create_is_already_and_leaves_the_file_alone(
     assert path.read_bytes() == before
 
 
+def test_a_same_id_create_with_another_level_or_hash_is_a_collision(
+    tmp_path: Path,
+) -> None:
+    first = ho.create(tmp_path, fields())
+    path = tmp_path / "handoff" / f"{first['handoff_id']}.json"
+    before = path.read_bytes()
+    other_level = "full" if fields()["level"] != "full" else "worktree"
+    changed = fields(level=other_level)
+    res = ho.create(tmp_path, changed)
+    assert res["handoff_id"] == first["handoff_id"]
+    assert (res["status"], res["reason"]) == ("blocked", "handoff-id-collision")
+    inputs = fields()["inputs"]
+    name = sorted(inputs)[0]
+    inputs[name] = {**inputs[name], "sha256": "f" * 64}
+    res = ho.create(tmp_path, fields(inputs=inputs))
+    assert (res["status"], res["reason"]) == ("blocked", "handoff-id-collision")
+    assert path.read_bytes() == before
+    assert ho.create(tmp_path, fields())["status"] == "already"
+
+
 def test_rule_l_blocks_a_second_attempt_while_one_is_open(tmp_path: Path) -> None:
     ho.create(tmp_path, fields())
     res = ho.create(tmp_path, fields(claim=later_claim()))
@@ -481,6 +501,21 @@ def test_one_mark_carries_the_closure_and_the_reservation(tmp_path: Path) -> Non
     (rec,) = ho.read_all(tmp_path)
     assert rec["cleanup"]["claim"] == "blocked"
     assert rec["execution"]["nonce"] == NONCE
+
+
+def test_start_reserved_needs_the_nonce_and_the_start_intent_id(
+    tmp_path: Path,
+) -> None:
+    hid, path = made(tmp_path)
+    before = path.read_bytes()
+    for drop in ("execution.nonce", "execution.start_intent_id"):
+        sets = {k: v for k, v in reserve_sets().items() if k != drop}
+        assert refused_mark(tmp_path, hid, 1, "start-reserved", sets) == (
+            "execution-missing"
+        )
+    assert not intent_path(tmp_path, hid).exists()
+    assert path.read_bytes() == before
+    assert ho.mark(tmp_path, hid, 1, "start-reserved", reserve_sets())["revision"] == 2
 
 
 def test_start_reserved_needs_a_ready_outcome(tmp_path: Path) -> None:

@@ -389,11 +389,26 @@ def _new_record(fields: dict[str, Any]) -> dict[str, Any]:
     return validate_record(doc)
 
 
+def _same_or_collision(
+    old: dict[str, Any], new: dict[str, Any], hid: str
+) -> dict[str, Any]:
+    """``already`` when the stored record has the new one's level and input hashes."""
+
+    def shape(d: dict[str, Any]) -> tuple[Any, Any]:
+        inputs = d["inputs"]
+        return d["level"], {k: v.get("sha256") for k, v in sorted(inputs.items())}
+
+    if shape(old) != shape(new):
+        return _result("blocked", None, "handoff-id-collision", hid)
+    return _result("already", old, None, hid)
+
+
 def create(issue_dir: str | Path, fields: dict[str, Any]) -> dict[str, Any]:
     """Publish a new ``handed-off`` record, never replacing a file.
 
-    Order of checks, under the folder lock: an identical ``handoff_id`` is
-    ``already``; any other record of the issue that is not ``settled`` is
+    Order of checks, under the folder lock: an identical ``handoff_id`` with the
+    same level and input hashes is ``already`` (with a different level or hash it
+    is ``blocked``, ``handoff-id-collision``, and nothing is written); any other record of the issue that is not ``settled`` is
     ``blocked`` (rule L, ``handoff-open``); else the record is written.
     """
     doc = _new_record(fields)
@@ -405,7 +420,7 @@ def create(issue_dir: str | Path, fields: dict[str, Any]) -> dict[str, Any]:
     init_dir(folder)
     with _Guard(folder):
         if os.path.lexists(folder / f"{hid}.json"):
-            return _result("already", read_one(folder / f"{hid}.json"), None, hid)
+            return _same_or_collision(read_one(folder / f"{hid}.json"), doc, hid)
         if any(r["state"] != "settled" for r in read_all(base)):
             return _result("blocked", None, "handoff-open", hid)
         data = json.dumps(doc, sort_keys=True, indent=2).encode() + b"\n"
@@ -414,7 +429,7 @@ def create(issue_dir: str | Path, fields: dict[str, Any]) -> dict[str, Any]:
         except OSError:
             return _result("failed", None, "write-failed", hid)
         if not written:
-            return _result("already", read_one(folder / f"{hid}.json"), None, hid)
+            return _same_or_collision(read_one(folder / f"{hid}.json"), doc, hid)
         return _result("written", doc, None, hid)
 
 
@@ -596,6 +611,14 @@ def mark(
             )
             if new["level"] == "full-submit" and not SUBMIT_AUTHORIZED:
                 return _result("blocked", doc, "submit-not-authorized", hid)
+            if doc["state"] != target:
+                _need(
+                    bool(
+                        new["execution"]["nonce"]
+                        and new["execution"]["start_intent_id"]
+                    ),
+                    "execution-missing",
+                )
         if target == "coordinator-agent-started":
             _need(new["execution"]["dispatch_id"] is not None, "dispatch-missing")
         validate_record(new)

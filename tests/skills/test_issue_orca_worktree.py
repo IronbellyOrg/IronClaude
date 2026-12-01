@@ -2075,6 +2075,21 @@ def test_enforce_fails_with_w_enforcement_absent_and_names_the_condition(
     assert launch_calls(fake_orca) == []
 
 
+def test_enforce_refuses_a_worktree_prompt_that_differs_from_the_source(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    (wt / ".dev/issues/302/launch-prompt.md").write_text("an older prompt\n")
+    before = folder_bytes(issue_dir)
+    data = run_enforce(fake_orca, git_repo, issue_dir)
+    assert data["status"] == "failed" and data["warning"] == "W-LAUNCH-FAILED"
+    assert set(data) == {"status", "warning", "detail", "layers"}
+    assert "not the launch prompt rendered for this claim" in data["detail"]
+    assert data["layers"] is None
+    assert folder_bytes(issue_dir) == before
+    assert launch_calls(fake_orca) == []
+
+
 def test_enforce_without_a_worktree_record_fails(
     fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
 ) -> None:
