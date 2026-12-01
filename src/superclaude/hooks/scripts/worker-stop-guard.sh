@@ -163,50 +163,40 @@ wsg_env_names() {
 
 # 6. The decision log: one JSON line per handled Stop, appended under the state
 #    folder. Every write is guarded; a failure is ignored and the stop is allowed.
-# Rotation has no lock. The log is first moved to a private name (mv -n never replaces a
-# file) and only then measured: a file that is still over the limit becomes an archive
-# named decisions.jsonl.<epoch seconds>-<process id>; a small one (another session rotated
-# first and this one caught its new log) is appended back to the log, so no row is lost
-# and no small archive is ever made. Only the two newest archives are kept; deleting an
-# old one is safe to repeat, and an archive is never replaced.
-# shortcut: archives are ordered by the epoch in their name, so a clock set backwards can
-# delete a newer archive first; a session killed between the two moves leaves its private
-# file (decisions.jsonl.tmp-<id>) behind. Upgrade when exact retention matters.
-wsg_rotate() {
-    local log=$1 size now tmp="$1.tmp-$$" f i
-    local -a archives=()
-    mv -n -- "$log" "$tmp" || return 0
-    size=$(stat -c %s "$tmp" 2>/dev/null) || size=0
-    if ! [[ $size =~ ^[0-9]+$ ]] || [ "$size" -lt 1048576 ]; then
-        cat -- "$tmp" >>"$log" && rm -f -- "$tmp"
-        return 0
-    fi
-    printf -v now '%(%s)T' -1
-    mv -n -- "$tmp" "$log.$now-$$" || return 0
-    set +f
-    for f in "$log".*; do
-        [[ $f =~ \.[0-9]+(-[0-9]+)?$ ]] && archives+=("$f")
-    done
-    set -f
-    for ((i = 0; i < ${#archives[@]} - 2; i++)); do
-        rm -f -- "${archives[i]}"
-    done
-    return 0
-}
-
+# The log is a numbered series and no file is ever renamed, copied or truncated: the
+# newest file is decisions.jsonl (number 0), then decisions.jsonl.1, .2 and so on. A stop
+# appends to the highest-numbered file; when that file is at the limit it starts the next
+# number instead. Sessions that start the same number together append to the same new
+# file, and a session that opened an older file and writes late still appends to a file
+# that exists, so no row is lost. Only the newest three numbers are kept; deleting an old
+# file is safe to repeat.
+# shortcut: a writer paused across two whole 1 MiB generations would write into a deleted
+# file; upgrade if rows must survive that.
 wsg_append() {
-    local row=$1 dir=$WSG_STATE_DIR log size
+    local row=$1 dir=$WSG_STATE_DIR log size f g cur=0 i
     [ -n "$row" ] || return 0
     [ ! -L "$dir" ] || return 0
     mkdir -p "$dir" || return 0
     [ -d "$dir" ] && [ ! -L "$dir" ] || return 0
-    log="$dir/decisions.jsonl"
+    set +f
+    for f in "$dir"/decisions.jsonl.*; do
+        [[ $f =~ \.jsonl\.([0-9]{1,6})$ ]] || continue
+        g=$((10#${BASH_REMATCH[1]}))
+        [ "$g" -le "$cur" ] || cur=$g
+    done
+    set -f
+    if [ "$cur" -eq 0 ]; then log="$dir/decisions.jsonl"; else log="$dir/decisions.jsonl.$cur"; fi
     [ ! -L "$log" ] || return 0
     if [ -e "$log" ]; then
         [ -f "$log" ] || return 0
         size=$(stat -c %s "$log" 2>/dev/null) || size=
         if [[ $size =~ ^[0-9]+$ ]] && [ "$size" -ge 1048576 ]; then
-            wsg_rotate "$log"
+            cur=$((cur + 1))
+            log="$dir/decisions.jsonl.$cur"
+            [ ! -L "$log" ] || return 0
+            for ((i = cur > 8 ? cur - 8 : 0; i <= cur - 3; i++)); do
+                if [ "$i" -eq 0 ]; then rm -f -- "$dir/decisions.jsonl"; else rm -f -- "$dir/decisions.jsonl.$i"; fi
+            done
         fi
     fi
     printf '%s\n' "$row" >>"$log" || true

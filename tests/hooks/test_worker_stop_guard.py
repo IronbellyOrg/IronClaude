@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -30,7 +29,7 @@ PAYLOAD = {
 def _bin(tmp_path: Path, with_jq: bool = True) -> Path:
     bindir = tmp_path / "bin"
     bindir.mkdir(exist_ok=True)
-    for tool in ["cat", "stat", "mv", "mkdir", "rm"] + (["jq"] if with_jq else []):
+    for tool in ["cat", "stat", "mkdir", "rm"] + (["jq"] if with_jq else []):
         found = shutil.which(tool)
         assert found, tool
         (bindir / tool).symlink_to(found)
@@ -357,82 +356,70 @@ def _big_log(tmp_path):
     return state, old
 
 
-def _archives(state):
-    return sorted(p.name for p in state.glob("decisions.jsonl.*"))
+def _files(state):
+    return sorted(p.name for p in state.glob("decisions.jsonl*"))
 
 
-def test_log_rotates_at_one_mebibyte_into_a_uniquely_named_archive(tmp_path):
+def _numbered(state, n, text):
+    (state / f"decisions.jsonl.{n}").write_text(text)
+
+
+def test_a_full_log_is_never_renamed_the_next_numbered_file_starts(tmp_path):
     state, old = _big_log(tmp_path)
+    inode = (state / "decisions.jsonl").stat().st_ino
     _run(tmp_path)
-    (name,) = _archives(state)
-    assert re.fullmatch(r"decisions\.jsonl\.\d+-\d+", name)
-    assert (state / name).read_text() == old
-    assert len(_rows(tmp_path)) == 1
-
-
-def test_rotation_keeps_only_the_two_newest_archives_and_needs_no_lock(tmp_path):
-    state, old = _big_log(tmp_path)
-    for stamp in ("1000000000-1", "1000000001-1", "1000000002-1"):
-        (state / f"decisions.jsonl.{stamp}").write_text(stamp)
-    (state / "decisions.jsonl.1").write_text("legacy")
+    assert (state / "decisions.jsonl").stat().st_ino == inode
+    assert (state / "decisions.jsonl").read_text() == old
+    assert _files(state) == ["decisions.jsonl", "decisions.jsonl.1"]
+    assert len((state / "decisions.jsonl.1").read_text().splitlines()) == 1
     _run(tmp_path)
-    names = _archives(state)
-    assert len(names) == 2
-    assert "decisions.jsonl.1000000002-1" in names
-    assert any((state / n).read_text() == old for n in names)
-    assert not [n for n in names if "lock" in n]
+    assert len((state / "decisions.jsonl.1").read_text().splitlines()) == 2
 
 
-def test_a_second_full_log_gets_its_own_archive_and_replaces_none(tmp_path):
-    state, old = _big_log(tmp_path)
-    _run(tmp_path)
-    (first,) = _archives(state)
-    second_old = old.replace("old", "two")
-    (state / "decisions.jsonl").write_text(second_old)
-    _run(tmp_path)
-    names = _archives(state)
-    assert first in names and len(names) == 2
-    assert {(state / n).read_text() for n in names} == {old, second_old}
-
-
-def _rotate(tmp_path, log):
-    """Run wsg_rotate alone, as a session whose size check went stale would."""
-    text = HOOK.read_text()
-    body = text[text.index("wsg_rotate() {") :]
-    body = body[: body.index("\n}\n") + 3]
-    bindir = _bin(tmp_path)
-    return subprocess.run(
-        [
-            BASH,
-            "-c",
-            f'set -u -o pipefail; set -f; {body}\nwsg_rotate "$1"',
-            "x",
-            str(log),
-        ],
-        env={"PATH": str(bindir)},
-        capture_output=True,
-        timeout=10,
-    )
-
-
-def test_a_rotation_that_catches_a_small_new_log_appends_it_back(tmp_path):
+def test_stops_append_to_the_highest_number_in_numeric_order(tmp_path):
     state = _state(tmp_path)
     state.mkdir(parents=True)
-    log = state / "decisions.jsonl"
-    log.write_text('{"version":1}\n')
-    _rotate(tmp_path, log)
-    assert log.read_text() == '{"version":1}\n'
-    assert sorted(p.name for p in state.iterdir()) == ["decisions.jsonl"]
+    (state / "decisions.jsonl").write_text("zero\n")
+    _numbered(state, 2, "two\n")
+    _numbered(state, 10, "ten\n")
+    _run(tmp_path)
+    assert len((state / "decisions.jsonl.10").read_text().splitlines()) == 2
+    assert (state / "decisions.jsonl.2").read_text() == "two\n"
+    assert (state / "decisions.jsonl").read_text() == "zero\n"
 
 
-def test_a_rotation_with_no_log_does_nothing(tmp_path):
+def test_only_the_newest_three_numbers_are_kept(tmp_path):
     state = _state(tmp_path)
     state.mkdir(parents=True)
-    _rotate(tmp_path, state / "decisions.jsonl")
-    assert list(state.iterdir()) == []
+    (state / "decisions.jsonl").write_text("g0\n")
+    for n in (1, 2, 3):
+        _numbered(state, n, f"g{n}\n")
+    big = '{"old":"' + "a" * (1048576 - 11) + '"}\n'
+    _numbered(state, 4, big)
+    _run(tmp_path)
+    assert _files(state) == [
+        "decisions.jsonl.3",
+        "decisions.jsonl.4",
+        "decisions.jsonl.5",
+    ]
+    assert (state / "decisions.jsonl.4").read_text() == big
 
 
-def test_parallel_stops_at_the_limit_lose_no_row_and_keep_the_archive(tmp_path):
+def test_a_writer_paused_between_open_and_write_loses_no_row(tmp_path):
+    state, old = _big_log(tmp_path)
+    paused = open(state / "decisions.jsonl", "a")  # opened before any rotation
+    try:
+        _run(tmp_path)
+        _run(tmp_path)
+        paused.write('{"late":1}\n')
+        paused.flush()
+    finally:
+        paused.close()
+    assert (state / "decisions.jsonl").read_text() == old + '{"late":1}\n'
+    assert len((state / "decisions.jsonl.1").read_text().splitlines()) == 2
+
+
+def test_parallel_stops_at_the_limit_lose_no_row_and_keep_the_old_log(tmp_path):
     state, old = _big_log(tmp_path)
     bindir = _bin(tmp_path)
     procs = [
@@ -451,15 +438,14 @@ def test_parallel_stops_at_the_limit_lose_no_row_and_keep_the_archive(tmp_path):
     for proc in procs:
         proc.communicate(json.dumps(PAYLOAD).encode(), timeout=20)
         assert proc.returncode == 0
-    files = [state / "decisions.jsonl", *(state / n for n in _archives(state))]
+    assert (state / "decisions.jsonl").read_text() == old
     rows = sum(
         1
-        for f in files
-        for line in f.read_text().splitlines()
+        for name in _files(state)
+        for line in (state / name).read_text().splitlines()
         if line.startswith('{"version"')
     )
     assert rows == 8
-    assert any(f.read_text().startswith('{"old"') for f in files)
 
 
 def test_symlinked_log_file_is_not_written(tmp_path):
