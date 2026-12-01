@@ -93,7 +93,7 @@ The owner decided on 2026-12-01 that a project uses one Orca Run. Issue 755 repo
 - A second Run is made only on the owner's decision given in chat, never on the coordinator's own judgement, and not before the owner has recorded that a disposable test showed `run-use` loses no queued messages, that `/sc:closeout` and the observer handle more than one Run, and that one coordinator can hold a live wait on each Run.
 - A rollover to a new Run never happens while the old Run has open workers, because their `worker_done` and `question` messages would go to an inbox no one waits on; it is the owner's decision in chat, and two Runs are never open for new dispatches at once.
 - A fenced or stuck consumer is reported to the person at once and fixed by a `run-use` rebind, not by a new Run.
-- Each open Task title carries its issue number and is unique per issue, because `/sc:closeout` matches a Task by title when it has no dispatch id.
+- Each open Task title is exactly `<owner>/<repo>#<N>` for its issue (for this repository `IronbellyOrg/IronClaude#755`) and is unique among open Tasks, because `/sc:closeout` matches a Task by that exact title when it has no dispatch id.
 - A worker or launched agent never runs `run-create` or `run-use` (this extends WC-13).
 - This rule is a duty of the coordinator and no hook blocks a coordinator or a person from running `run-create`, so a breach is found only after the fact.
 

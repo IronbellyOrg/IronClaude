@@ -595,6 +595,7 @@ RULE_PHRASES = {
             "it never makes a new Run to get past an error such as `consumer_fenced`",
             "A second Run is made only on the owner's decision given in chat",
             "A rollover to a new Run never happens while the old Run has open workers",
+            "Each open Task title is exactly `<owner>/<repo>#<N>` for its issue",
             "A worker or launched agent never runs `run-create` or `run-use`",
         ],
     ),
