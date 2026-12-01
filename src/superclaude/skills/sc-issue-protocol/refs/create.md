@@ -81,9 +81,9 @@ The three sections `## Priority`, `## Fix approach` and `## Test plan` are the l
 
 At every depth (quick, standard and deep) the worker fills `## Priority`, `## Fix approach` and `## Test plan` from its `/sc:analyze` pass; "Not known yet" is not allowed in these three sections; where the pass leaves a gap, the worker states its assumption in the section and lists it in `draft-notes.md`; every other section keeps the "Not known yet" rule.
 
-- **Priority**: exactly one of Urgent, High, Medium or Low, a colon, then a one-line reason that names the trigger from the rule set below. Never blank.
-- **Fix approach**: the ordered steps to do the work; for each step the files or components it touches (taken from the `/sc:analyze` pass); the SC commands or skills to run in order (for example `/sc:workflow`, then `/sc:implement`, then `/sc:pr-submit --monitor 3`); and the repo and the base branch; the allowed files with an estimated diff size and one stop-and-ask sentence; and one line each for the drawback and the rollback.
-- **Test plan**: the tests to add or change (one of them fails without the change), the regression gate (each as a command), and how a reviewer verifies the result, as checkboxes that each name the command.
+- **Priority**: exactly one of Urgent, High, Medium or Low, then a one-line reason that names the trigger of the rule it follows from the rule set below. Never blank.
+- **Fix approach**: the ordered steps to do the work; for each step the files or components it touches (taken from the `/sc:analyze` pass); the SC commands or skills to run in order (for example `/sc:workflow`, then `/sc:implement`, then `/sc:pr-submit --monitor 3`); and the repo and the base branch.
+- **Test plan**: the tests to add or change, the regression gate (the full suite, lint and sync checks), and how a reviewer verifies the result.
 
 An assumption the worker makes where the pass leaves a gap goes under "New material" in `draft-notes.md`, one line per assumption, starting with "Assumption:". Assumptions are kept and never cause a question.
 

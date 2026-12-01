@@ -15,10 +15,8 @@ SKILL = ROOT / "src/superclaude/skills/sc-issue-protocol/SKILL.md"
 # Default D26, one fixed wording shared by the command file and SKILL.md (F-17).
 RULE_10_LINE = (
     "For issues filed through `/sc:issue --create`, its four templates replace the "
-    "template choice of rule 10 in the distributed `CLAUDE.md` (Lite `ISSUE-HANDOFF.md` / "
-    "`ISSUE-BACKLOG.md`, Standard `ISSUE-STANDARD.md`, Full `ISSUE-FULL.md`); rule 10 still "
-    "picks the tier by complexity and scope (`ISSUE-TIERS.md`) and governs issues filed "
-    "without `/sc:issue`."
+    "`ISSUE-HANDOFF.md` / `ISSUE-BACKLOG.md` instruction of rule 10 in the distributed "
+    "`CLAUDE.md`; rule 10 itself is unchanged and still governs issues filed without `/sc:issue`."
 )
 
 ALLOWED = {

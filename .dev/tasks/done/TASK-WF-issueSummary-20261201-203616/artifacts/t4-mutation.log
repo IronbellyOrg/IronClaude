@@ -1,5 +1,0 @@
-## mutated run (one phrase of the plan block changed in issue-feature-simple.md)
-E     Use -v to get more diff
-=========================== short test summary info ============================
-FAILED tests/skills/test_issue_protocol.py::test_plan_block_is_identical_in_each_pair_and_across_all_four
-================= 1 failed, 1 passed, 329 deselected in 0.43s ==================

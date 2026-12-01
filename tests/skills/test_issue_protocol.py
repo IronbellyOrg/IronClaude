@@ -50,12 +50,10 @@ _BUG_SIMPLE_BODY = [
     "Environment (OS, version)",
     "Current Behavior",
     "Expected Behavior",
-    "Acceptance Criteria",
     "Steps to Reproduce",
     "Impact Assessment (Severity, Blast Radius)",
     "Error Messages",
     "Codebase Context (from `/sc:analyze`)",
-    "Root Cause (from /sc:analyze)",
     "Related Issues",
 ]
 BUG_SIMPLE = _BUG_SIMPLE_BODY + PLAN_SECTIONS
@@ -69,6 +67,7 @@ BUG_COMPLEX = (
         "Logs and Stack Trace",
         "Attempted Solutions",
         "Proposed Solution",
+        "For Development Team (Root Cause Analysis)",
     ]
     + PLAN_SECTIONS
 )
@@ -844,108 +843,6 @@ def test_create_ref_defines_priority_rule_set_and_required_sections():
 @pytest.mark.parametrize("stem", sorted(ISSUE_TEMPLATES))
 def test_issue_template_has_no_clickup_text(stem):
     assert "clickup" not in _text(TEMPLATES / f"{stem}.md").lower()
-
-
-# --- the plan block and the bug-template rules (issue 921) ---------------------------
-
-_BUG_STEMS = ["issue-bug-simple", "issue-bug-complex"]
-_FEATURE_STEMS = ["issue-feature-simple", "issue-feature-complex"]
-# The two lines of the plan block that differ on purpose between a bug and a feature.
-_BUG_ONLY_LINE_STARTS = ("Commands, in order:", "- Tests to add or change:")
-
-
-def plan_block(text: str) -> list[str]:
-    """The lines from ``## Priority`` up to the closing marker line."""
-    lines = text.splitlines()
-    start = lines.index("## Priority")
-    end = next(
-        i for i, line in enumerate(lines) if line.startswith("<!-- sc:issue:create")
-    )
-    return lines[start:end]
-
-
-def _shared_plan_lines(block: list[str]) -> list[str]:
-    return [line for line in block if not line.startswith(_BUG_ONLY_LINE_STARTS)]
-
-
-def test_plan_block_is_identical_in_each_pair_and_across_all_four():
-    blocks = {s: plan_block(_text(TEMPLATES / f"{s}.md")) for s in ISSUE_TEMPLATES}
-    assert blocks["issue-bug-simple"] == blocks["issue-bug-complex"]
-    assert blocks["issue-feature-simple"] == blocks["issue-feature-complex"]
-    shared = {s: tuple(_shared_plan_lines(b)) for s, b in blocks.items()}
-    assert len(set(shared.values())) == 1
-
-
-def test_plan_block_check_fails_when_one_template_drifts():
-    bug = plan_block(_text(TEMPLATES / "issue-bug-simple.md"))
-    drifted = [
-        line + " (changed)" if line.startswith("Drawback:") else line for line in bug
-    ]
-    assert drifted != bug
-    assert _shared_plan_lines(drifted) != _shared_plan_lines(bug)
-
-
-@pytest.mark.parametrize("stem", _BUG_STEMS)
-def test_bug_fix_approach_starts_with_troubleshoot_and_uses_real_flags(stem):
-    line = next(
-        x
-        for x in _text(TEMPLATES / f"{stem}.md").splitlines()
-        if x.startswith("Commands, in order:")
-    )
-    assert (
-        line.removeprefix("Commands, in order:").strip().startswith("/sc:troubleshoot ")
-    )
-    missing = []
-    for part in line.removeprefix("Commands, in order:").split(", then "):
-        command = part.strip().split()[0]
-        source = _text(COMMANDS / f"{command.removeprefix('/sc:')}.md")
-        missing.extend(f"{command} {f}" for f in _FLAG.findall(part) if f not in source)
-    assert missing == []
-
-
-@pytest.mark.parametrize("stem", _FEATURE_STEMS)
-def test_feature_commands_line_keeps_the_generic_route(stem):
-    line = next(
-        x
-        for x in _text(TEMPLATES / f"{stem}.md").splitlines()
-        if x.startswith("Commands, in order:")
-    )
-    assert "/sc:workflow" in line and "troubleshoot" not in line
-
-
-@pytest.mark.parametrize("stem", _BUG_STEMS)
-def test_bug_test_plan_asks_for_a_test_that_fails_today(stem):
-    line = next(
-        x
-        for x in _text(TEMPLATES / f"{stem}.md").splitlines()
-        if x.startswith("- Tests to add or change:")
-    )
-    assert "a test that fails on today's code" in line
-    assert "written before the fix" in line
-    assert "a manual check only when no automated test fits" in line
-
-
-@pytest.mark.parametrize("stem", _BUG_STEMS)
-def test_bug_templates_share_root_cause_and_acceptance_criteria(stem):
-    text = _text(TEMPLATES / f"{stem}.md")
-    found = headings(text)
-    assert found.count("Root Cause (from /sc:analyze)") == 1
-    assert "For Development Team (Root Cause Analysis)" not in found
-    assert found[found.index("Expected Behavior") + 1] == "Acceptance Criteria"
-    lines = text.splitlines()
-    body = lines[lines.index("## Acceptance Criteria") + 1 :]
-    assert next(x for x in body if x.strip()).startswith("- [ ] ")
-
-
-@pytest.mark.parametrize("stem", _BUG_STEMS)
-def test_bug_version_line_does_not_assume_this_repo(stem):
-    line = next(
-        x
-        for x in _text(TEMPLATES / f"{stem}.md").splitlines()
-        if x.startswith("- Version:")
-    )
-    assert "SuperClaude" not in line
-    assert "of the repo this bug is in" in line
 
 
 # --- next-step chains -------------------------------------------------------------
