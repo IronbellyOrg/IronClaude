@@ -58,8 +58,9 @@ STOP = frozenset((_COMMON + " " + _TEMPLATE).split())
 _WORD = re.compile(r"[a-z0-9][a-z0-9_-]*")
 # Wave 0 writes the description into templates/description.md, which starts with this
 # heading line; its words (description, given, create) are not part of the request.
+# Only that first line goes: the same line elsewhere in a request stays in it.
 _TEMPLATE_HEADING = re.compile(
-    r"^#[ \t]+Description given to /sc:issue --create[ \t]*\r?$\n?", re.M
+    r"\A\s*#[ \t]+Description given to /sc:issue --create[ \t]*(?:\r?\n|\Z)"
 )
 
 
@@ -71,8 +72,8 @@ def terms(text: str) -> set[str]:
 
 
 def without_heading(description: str) -> str:
-    """The description without the heading line of templates/description.md."""
-    return _TEMPLATE_HEADING.sub("", description)
+    """The description without the first line when it is the template's heading."""
+    return _TEMPLATE_HEADING.sub("", description, count=1)
 
 
 def screen(

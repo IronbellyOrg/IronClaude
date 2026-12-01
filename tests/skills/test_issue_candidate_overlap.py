@@ -192,6 +192,16 @@ def test_only_the_heading_line_is_dropped_from_a_description():
     assert overlap.without_heading(request) == request
 
 
+def test_a_heading_line_written_inside_the_request_is_kept():
+    """Only the template's own first line goes; the same line later in a request stays."""
+    heading = "# Description given to /sc:issue --create"
+    request = f"Fix login timeout\n{heading}\nsecond line"
+    kept = overlap.without_heading(_filled_template(request))
+    assert kept.count(heading) == 1
+    assert "Fix login timeout" in kept and "second line" in kept
+    assert overlap.without_heading(heading) == ""
+
+
 def test_limit_keeps_the_highest_scores():
     full = overlap.screen(_description(), _candidates())
     cut = overlap.screen(_description(), _candidates(), limit=3)

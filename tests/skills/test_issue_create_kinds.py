@@ -332,6 +332,8 @@ KIND_RULES = {
     "Comment": [
         "the slug and the first 8 hex characters of the sha256 of the text of `<D>/description.md`",
         COMMENT_MARKER,
+        "taking its details from the drafted `<D>/issue-body.md` and never from the raw `<D>/description.md`",
+        "apply the Secrets rule of Wave 4 to it",
     ],
 }
 
