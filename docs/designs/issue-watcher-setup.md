@@ -215,33 +215,36 @@ Compare these with what you expect, for each issue you prepared in section 6:
 - At most one issue is reported as would-launch per cycle, and the candidates after it are not examined in that cycle. At most 50 would-launch decisions are made in any 24 hours; after that the reason is `day_cap`. A dry run records no launch for an issue, so the same issue may be reported as would-launch again in a later cycle (each report counts toward the day cap); judge by the first.
 - `status` reflects real cycles only. Until the first real cycle, `status` reports no completed cycle and exits 1. That is expected during the shadow run and is not an error.
 
-You can also check the shadow run with a script. `cycle.shadow_acceptance` reduces the audit lines of the run and the log your scheduler writes to one verdict, `pass`, `fail` or `inconclusive`, with counts and closed codes only (no issue title, body or log text is ever printed). In this check a *named reason* means that every `cycle` line carries a `reason` that is one of the names of section 10. The verdict is `fail` when a `cycle` line has a reason that is not a named one (`unknown_reason`), and when the cron log holds a line of the shape the stderr fallback writes (a JSON object with exactly `kind`, `ts`, `host`, `exit` and `reason`: `stderr_fallback_seen`). It is `inconclusive`, never `pass`, when no cron log was given (`no_cron_log`), when there is no `cycle` line at all (`empty_selection`) or when the audit lines were cut by the read budget (`truncated_coverage`). Dry-run `cycle` lines count here, because the shadow run consists of them. The verdict is advice for your own review: it does not decide how long the shadow run lasts and it switches nothing on. Run this from a checkout of the repository, or with the Python that has `superclaude` installed in place of `uv run python`; replace the two paths with your `state_dir` and your scheduler's log:
+You can also check the shadow run with a script. `cycle.shadow_acceptance` reduces the audit lines of the run and the log your scheduler writes to one verdict, `pass`, `fail` or `inconclusive`, with counts and closed codes only (no issue title, body or log text is ever printed). In this check a *named reason* means that every `cycle` line carries a `reason` that is one of the names of section 10. The verdict is `fail` when a `cycle` line has a reason that is not a named one (`unknown_reason`), and when the cron log holds a line of the shape the stderr fallback writes (a JSON object with exactly `kind`, `ts`, `host`, `exit` and `reason`: `stderr_fallback_seen`). It is `inconclusive`, never `pass`, when no cron log was given (`no_cron_log`), when there is no `cycle` line at all (`empty_selection`) or when the audit lines or either cron-log file were cut by a read limit (`truncated_coverage`). Dry-run `cycle` lines count here, because the shadow run consists of them. The verdict is advice for your own review: it does not decide how long the shadow run lasts and it switches nothing on. Run this from a checkout of the repository, or with the Python that has `superclaude` installed in place of `uv run python`; replace the two paths with your `state_dir` and your scheduler's log:
 
 ```bash
 uv run python -I - ~/.local/state/superclaude/issue-watch ~/.aidev/logs/issue-watch.log <<'PY'
 import sys
-from collections import deque
+from itertools import islice
 from pathlib import Path
 
 from superclaude.cli.issue_watch import audit, cycle
 
-MAX_LINES = 20000  # a fixed cap on the lines read from each cron-log file
+MAX_LINES = 20000  # at most this many lines are read from each cron-log file
 
 
 def text_lines(path):
+    """Return (lines, cut); cut is True when the file has more than MAX_LINES lines."""
     try:
         with open(path, encoding="utf-8", errors="replace") as handle:
-            return [t.rstrip("\n") for t in deque(handle, maxlen=MAX_LINES)]
+            lines = [t.rstrip("\n") for t in islice(handle, MAX_LINES)]
+            return lines, handle.readline() != ""
     except FileNotFoundError:
-        return None
+        return None, False
 
 
 state, cron_path = Path(sys.argv[1]), Path(sys.argv[2])
-older = text_lines(cron_path.with_name(cron_path.name + ".1"))
-newest = text_lines(cron_path)
+older, older_cut = text_lines(cron_path.with_name(cron_path.name + ".1"))
+newest, newest_cut = text_lines(cron_path)
 cron = None if older is None and newest is None else (older or []) + (newest or [])
 tail = audit.AuditLog(state).read_tail(budget_bytes=4 * 1024 * 1024)
-complete = not tail.exhausted and tail.read_error is None
+# a cron log cut at MAX_LINES is incomplete evidence, so it can never give a clean pass
+complete = not tail.exhausted and tail.read_error is None and not (older_cut or newest_cut)
 print(cycle.shadow_acceptance(tail.lines, cron, complete=complete))
 PY
 ```
