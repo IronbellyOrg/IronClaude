@@ -29,7 +29,9 @@ only these commands: ``git rev-parse --path-format=absolute --git-common-dir``,
 ``git fetch origin``, ``git rev-parse --verify origin/<B>``,
 ``orca worktree list``, ``orca worktree create`` (no link flag, no agent flag),
 ``git -C <wt> rev-parse --path-format=absolute --git-common-dir`` and
-``git -C <wt> ls-files .dev/issues/<N>``. Only Orca makes the worktree; this
+``git -C <wt> ls-files .dev/issues/<N>``, ``git -C <wt> ls-files --
+.claude/settings.local.json`` and ``git -C <wt> rev-parse`` (the worker settings
+check). Only Orca makes the worktree; this
 file never commits, pushes, stages or removes anything. The create has no agent
 because the claim must copy ``<D>`` into the worktree before its agent starts; a
 create without ``--agent`` makes Orca open one plain first terminal tab, so after
@@ -37,7 +39,9 @@ a successful copy of a newly created worktree it also runs ``orca terminal list
 --worktree path:<wt> --json`` and, only when that lists exactly one terminal with
 no agent, ``orca terminal close --terminal <handle> --tab --json``. Any reason it
 cannot close the tab is the non-fatal warning ``W-FIRST-TAB-LEFT``; it never
-changes ``status``, and a reused worktree gets no ``terminal`` call.
+changes ``status``, and a reused worktree gets no ``terminal`` call. The step also
+writes the worker-only ``.claude/settings.local.json`` (prompt suggestions off)
+into the worktree; a refusal is the non-fatal warning ``W-WORKER-SETTINGS-FAILED``.
 
 ``prompt --template <file> --level worktree|full [--submit] --number <N>
 --repo <owner/repo> [--source <D>] --out <file>`` renders ``launch-prompt.md`` from the four blocks of
@@ -180,13 +184,14 @@ def parse_json(text: str) -> object | None:
         return None
 
 
-def atomic_write_text(path: Path, text: str) -> None:
+def atomic_write_text(path: Path, text: str, mode: int = 0o644) -> None:
     """Write ``text`` to ``path`` through a random, exclusive temp file and a rename.
 
     A fixed temp name next to the target could be a planted symlink that a plain
     ``write_text`` would follow. ``mkstemp`` creates a fresh name with O_EXCL, and
     ``os.replace`` swaps the directory entry, so a symlink or hard link at the
-    final name is replaced, never written through.
+    final name is replaced, never written through. ``mode`` is set on the temp
+    file before the rename, so the new file is never visible at a wider mode.
     """
     fd, tmp_name = tempfile.mkstemp(
         dir=path.parent, prefix=path.name + ".", suffix=".tmp"
@@ -194,7 +199,7 @@ def atomic_write_text(path: Path, text: str) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(text)
-        os.chmod(tmp_name, 0o644)
+        os.chmod(tmp_name, mode)
         os.replace(tmp_name, path)
     except BaseException:
         Path(tmp_name).unlink(missing_ok=True)
@@ -234,6 +239,7 @@ WARNING_ORDER = [
     "W-WORKTREE-AMBIGUOUS",
     "W-WORKTREE-STALE",
     "W-WORKTREE-COPY-FAILED",
+    "W-WORKER-SETTINGS-FAILED",
     "W-ORIGIN-BASE-STALE",
     "W-FIRST-TAB-LEFT",  # cosmetic: an empty tab to close by hand, so it ranks last
 ]
@@ -535,6 +541,73 @@ def write_record(source: Path, path: str, status: str) -> None:
     atomic_write_text(source / RECORD_NAME, json.dumps(record, indent=2) + "\n")
 
 
+SETTINGS_REL = (".claude", "settings.local.json")
+SUGGESTION_ENV = "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION"
+
+
+def prepare_worker_settings(wt: str) -> tuple[str, str]:
+    """Switch Claude Code prompt suggestions off in the worker worktree ``wt``.
+
+    Merges ``promptSuggestionEnabled: false`` and ``env.CLAUDE_CODE_ENABLE_PROMPT_
+    SUGGESTION: "false"`` into ``<wt>/.claude/settings.local.json`` and returns
+    ``("written" | "unchanged" | "refused", reason)``. It never raises. It refuses,
+    and writes nothing, for a symlinked path component, a tracked file (or git
+    cannot say), the main checkout, a non-directory ``.claude``, a file that cannot
+    be read, decoded or parsed as a JSON object, and an ``env`` that is not an object.
+    """
+    target = Path(wt).joinpath(*SETTINGS_REL)
+    try:
+        bad = first_symlink(Path(wt), target)
+        if bad is not None:
+            return "refused", f"{bad} is a symlink, nothing was written through it"
+        listed = run(
+            ["git", "-C", wt, "ls-files", "--", "/".join(SETTINGS_REL)],
+        )
+        if not listed.ok or listed.out.strip():
+            return (
+                "refused",
+                f"{target} is tracked in the worktree or git could not say",
+            )
+        dirs = run(
+            [
+                "git",
+                "-C",
+                wt,
+                "rev-parse",
+                "--path-format=absolute",
+                "--absolute-git-dir",
+                "--git-common-dir",
+            ]
+        ).out.split()
+        if len(dirs) == 2 and real(dirs[0]) == real(dirs[1]):
+            return "refused", f"{wt} is the main checkout, not a worker worktree"
+        if target.parent.exists() and not target.parent.is_dir():
+            return "refused", f"{target.parent} exists and is not a directory"
+        existed = target.exists()
+        data: object = {}
+        mode = 0o644
+        if existed:
+            data = json.loads(target.read_text(encoding="utf-8"))
+            mode = stat.S_IMODE(target.stat().st_mode)
+        if not isinstance(data, dict):
+            return "refused", f"{target} is not a JSON object (fix that file)"
+        env = data.get("env", {})
+        if not isinstance(env, dict):
+            return "refused", f"{target} has an env entry that is not an object"
+        if data.get("promptSuggestionEnabled") is False and (
+            env.get(SUGGESTION_ENV) == "false"
+        ):
+            return "unchanged", ""
+        data["promptSuggestionEnabled"] = False
+        env[SUGGESTION_ENV] = "false"
+        data["env"] = env
+        target.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write_text(target, json.dumps(data, indent=2) + "\n", mode=mode)
+        return "written", ""
+    except (OSError, ValueError, RecursionError) as exc:
+        return "refused", f"{target}: {exc}"
+
+
 def finish(
     out: Outcome,
     row: dict | None,
@@ -568,6 +641,9 @@ def finish(
             return
         if named:
             out.note("W-WORKTREE-COPY-FAILED", "not copied as is: " + "; ".join(named))
+    settings_state, settings_why = prepare_worker_settings(wt)
+    if settings_state == "refused":
+        out.note("W-WORKER-SETTINGS-FAILED", settings_why)
     try:
         write_record(source, str(Path(wt).resolve()), status)
     except OSError as exc:

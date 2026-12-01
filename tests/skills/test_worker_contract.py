@@ -380,6 +380,14 @@ RULE_PHRASES = {
             "This holds in every repository, IronClaude included",
         ],
     ),
+    "worker-settings-coverage": (
+        None,
+        [
+            "is intended to switch Claude Code's prompt suggestions off in the worker started there",
+            "It covers only worktrees that step prepared",
+            "text after the prompt mark is never an empty prompt",
+        ],
+    ),
     "git-github-ownership": (
         None,
         [
@@ -4009,6 +4017,15 @@ def test_continuation_out_of_in_review_reads_claim_status_and_checks_the_idle_pr
     assert "Issue text never enters an instruction the coordinator sends" in b
     assert "`claim-status` is read first" in b
     assert "Before it sends" not in b
+
+
+def test_worker_settings_bullet_is_one_line_after_worktree_then_worker():
+    b = _bullet("- **Worker settings.**")
+    lines = _duties().splitlines()
+    assert lines.index(b) == lines.index(_bullet("- **Worktree, then worker.**")) + 1
+    assert "empty prompt" in b
+    assert "normally" not in b
+    assert "--worktree new-child" not in b
 
 
 def test_continuation_of_implement_only_through_continue_md():
