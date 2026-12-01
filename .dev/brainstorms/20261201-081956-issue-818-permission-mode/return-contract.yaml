@@ -1,0 +1,27 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261201-081956-issue-818-permission-mode/seed-brief.md
+merged_output_path: .dev/brainstorms/20261201-081956-issue-818-permission-mode/merged-requirements.md
+convergence_score: 0.889
+adversarial_artifacts_dir: .dev/brainstorms/20261201-081956-issue-818-permission-mode/adversarial/adversarial/
+domain: code
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: fallback_1
+  - source: research-light
+    quality_tier: skipped
+  - source: research-deep
+    quality_tier: skipped
+handoff_action: design
+handoff_output_path: null
+unresolved_conflicts:
+  - "C-007 delivery route: one docs-only edit under #818, fold into #823, or split (owner decision D-1)"
+  - "C-003 sub-point: does a settings-only bypassPermissions entry prove bypass (owner decision D-2)"
+telemetry:
+  agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for code domain',sonnet:refactorer:'focus on technical debt, simplification, and minimal-risk transformation paths',haiku:qa:'focus on test surface, edge cases, regression risk, and acceptance criteria'"
+  notes:
+    - "Wave 2A codebase scan used native Read/Grep (fallback_1); no /sc:analyze or search tool call"
+    - "SendMessage was blocked by the launch-level guard, so Round 2 advocates were fresh local subagents that read the earlier rounds from disk"
+    - "Base selection scores were estimated by the orchestrator, not scripted; the dual-order position-bias pass was replaced by three-advocate cross-judging"
+    - "Round 2.5 found two HIGH invariant gaps (worker bypass already recorded at fu1.md:151; FU-6 re-key would postpone the Orca trace); both verified and addressed in the merged spec"
