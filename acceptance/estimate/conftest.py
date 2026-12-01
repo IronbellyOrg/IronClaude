@@ -40,6 +40,7 @@ def pytest_configure(config):
         "subsystems.json",
         "evidence/estimator-status.md",
         "evidence/registry-per-claim.md",
+        "evidence/issue-838-summary.md",
         "dataset/4af79006e845/raw-manifest.json",
         "dataset/4af79006e845/raw",
     ]

@@ -4,8 +4,8 @@ Enforcement type: EXECUTABLE (script behavior). The script is loaded by path, as
 test_issue_estimate_lookup.py does, and the exit-code and stdout contract is also
 checked through a real subprocess. Every fixture (table, registry, constants file,
 summary) is built in ``tmp_path`` with correct hashes, so the tests do not depend
-on the untracked ``.dev/estimation/`` folder; one test runs ``apply`` against the
-shipped table and skips when the real registry is absent.
+on checkout working records. The authentic shipped-table and registry check lives
+in the explicitly invoked external-evidence acceptance suite.
 """
 
 import hashlib
@@ -29,7 +29,6 @@ _SKILL = _REPO_ROOT / "src/superclaude/skills/sc-issue-protocol"
 _SCRIPT = _SKILL / "scripts/estimate_lookup.py"
 _SHIPPED_TABLE = _SKILL / "data/estimate-table.json"
 _SHIPPED_CONSTANTS = _SKILL / "refs/estimate.md"
-_REAL_REGISTRY = _REPO_ROOT / ".dev/estimation/subsystems.json"
 _spec = importlib.util.spec_from_file_location("estimate_lookup_apply", _SCRIPT)
 el = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(el)
@@ -731,49 +730,6 @@ def test_each_missing_owner_value_is_named_and_makes_every_class_thin(
     result, _env = _class_basis(tmp_path, "Bug", "complex", owners)
     assert result["thin"] is True and result["working_time"] is None
     assert f"owner values not set: {', '.join(missing)};" in result["basis"]
-
-
-@pytest.mark.skipif(
-    not _REAL_REGISTRY.is_file(), reason="the real registry .dev/estimation is absent"
-)
-def test_every_class_of_the_shipped_table_is_thin_under_the_shipped_constants(tmp_path):
-    table = json.loads(_SHIPPED_TABLE.read_text(encoding="utf-8"))
-    family = next(
-        f for f in table["families"] if f["class_key"] == el.STRUCTURAL_FAMILY
-    )
-    cases = [
-        (c["issue_type"], c["complexity"])
-        for c in family["classes"]
-        if isinstance(c["issue_type"], str)
-        and c["complexity"] in ("complex", "not-complex")
-    ]
-    assert cases
-    out = tmp_path / "output.md"
-    out.write_text(_breakdown(4, 3))
-    validated = tmp_path / "validated.json"
-    validated.write_text(json.dumps(el.parse_breakdown(out.read_text())))
-    for issue_type, word in cases:
-        summary = tmp_path / "summary.md"
-        summary.write_text(_summary_with_type(issue_type))
-        classified = tmp_path / "classified.json"
-        classified.write_text(json.dumps(_classified(word)))
-        result = el.apply_estimate(
-            str(summary),
-            str(validated),
-            str(classified),
-            str(_SHIPPED_TABLE),
-            str(_SHIPPED_CONSTANTS),
-            "IronbellyOrg/IronClaude",
-            str(_REPO_ROOT),
-        )
-        assert result["status"] == "ok" and result["phase"] == 1
-        assert result["thin"] is True, (issue_type, word)
-        assert result["working_time"] is None and result["projected_hours"] is None
-        assert (
-            "owner values not set: floor, primary_idle_s, clock_end" in result["basis"]
-        )
-        assert not result["basis"].startswith("no table")
-        assert "p50" not in summary.read_text()
 
 
 # --- R2-1: complexity changes the projected time ----------------------------------
@@ -1640,24 +1596,6 @@ def test_cli_apply_bad_phase_override_exits_nonzero(tmp_path):
     env = _write_env(tmp_path)
     for bad in ("4", "x"):
         assert _run(tmp_path, *_cli_args(env, "--phase-override", bad)).returncode == 2
-
-
-def test_cli_apply_against_the_shipped_files_when_the_real_registry_exists(tmp_path):
-    if not _REAL_REGISTRY.is_file():
-        pytest.skip("the real registry .dev/estimation is absent")
-    env = _write_env(tmp_path)
-    args = _cli_args(env)
-    for flag, value in (
-        ("--table", str(_SHIPPED_TABLE)),
-        ("--constants", str(_SHIPPED_CONSTANTS)),
-        ("--repo", "IronbellyOrg/IronClaude"),
-        ("--root", str(_REPO_ROOT)),
-    ):
-        args[args.index(flag) + 1] = value
-    result = json.loads(_run(tmp_path, *args).stdout)
-    assert result["thin"] is True and result["projected_hours"] is None
-    assert result["working_time"] is None
-    assert "owner values not set: floor, primary_idle_s, clock_end" in result["basis"]
 
 
 # --- static checks on the script text ---------------------------------------------

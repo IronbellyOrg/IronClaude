@@ -54,6 +54,7 @@ def test_external_synthetic_layout_collects_checks_but_does_not_run_acceptance(
         "subsystems.json",
         "evidence/estimator-status.md",
         "evidence/registry-per-claim.md",
+        "evidence/issue-838-summary.md",
         "dataset/4af79006e845/raw-manifest.json",
     ] + [
         f"dataset/4ee616f7a807/{name}"
