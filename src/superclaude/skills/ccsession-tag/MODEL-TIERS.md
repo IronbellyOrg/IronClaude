@@ -32,8 +32,9 @@ One place to see which model sits in which tier, and the evals and prices that p
 
 ## Agent-file selection and failover attribution
 
-The issue #915 route uses a literal picker ID (a tier ID, or the ID of any gateway model, in a
-tier or not) in a discoverable project agent's `model:` frontmatter, then `Agent(subagent_type="<name>", prompt="...")` with no per-call
+The issue #915 route uses a literal picker ID (a tier ID, or the ID of any gateway chat model,
+in a tier or not; image-generation entries are excluded) in a discoverable project agent's
+`model:` frontmatter, then `Agent(subagent_type="<name>", prompt="...")` with no per-call
 `model` override. The exposed Agent model argument is alias-only; skill and command frontmatter
 also stays alias-only by repository policy. No headless process, generator or environment remap
 is introduced. Existing issue-worker pins and their `E-TIER-UNAVAILABLE` stop remain exact;
