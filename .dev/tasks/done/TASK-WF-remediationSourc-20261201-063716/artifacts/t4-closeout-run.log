@@ -1,0 +1,21 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-970
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 262 items
+
+tests/skills/test_closeout_protocol.py ................................. [ 12%]
+........................................................................ [ 40%]
+........................................................................ [ 67%]
+........................................................................ [ 95%]
+....                                                                     [ 96%]
+tests/commands/test_closeout_command.py .........                        [100%]
+
+======================= 262 passed in 134.41s (0:02:14) ========================
+rc=0
+
+## make sync-dev and make verify-sync
+make sync-dev: ran, exit 0
+make verify-sync: All components in sync. (exit 0)
