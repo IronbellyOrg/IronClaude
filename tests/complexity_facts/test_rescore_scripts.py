@@ -20,6 +20,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 RESCORE = ROOT / ".dev" / "issues" / "923" / "rescore"
+EXPECTED = Path(__file__).resolve().parent / "rescore_expected"
 
 COMPARE_TAIL = [
     "blind=script 4 / 5",
@@ -163,3 +164,22 @@ def test_compare_all12_prints_the_quoted_holdout_figures():
     assert lines[: len(BATCH2_ROWS)] == BATCH2_ROWS, CHANGED.format(
         name="compare-all12.py (batch 2 rows)"
     )
+
+
+@pytest.mark.parametrize(
+    ("name", "golden"),
+    [
+        ("compare.py", "compare.stdout.txt"),
+        ("compare-all12.py", "compare-all12.stdout.txt"),
+    ],
+)
+def test_full_output_matches_the_saved_output(name, golden):
+    """Everything a script prints, including the batch summaries, is pinned.
+
+    The literals above name the figures the evidence page quotes; this saved copy
+    covers every other printed line. After an intended change, regenerate it with
+    `uv run python .dev/issues/923/rescore/<script> > <golden file>` and update the
+    evidence page in the same change.
+    """
+    expected = (EXPECTED / golden).read_text(encoding="utf-8")
+    assert _run(name).stdout == expected, CHANGED.format(name=name)
