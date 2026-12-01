@@ -2,7 +2,7 @@
 name: audit-comparator
 description: "Cross-cutting comparator for repository audit Pass 3. Detects duplication, sprawl, and consolidation opportunities."
 tools: Read, Grep, Glob
-model: sonnet
+model: claude-gw-tier1b
 maxTurns: 60
 permissionMode: plan
 omitClaudeMd: true

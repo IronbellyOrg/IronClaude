@@ -2,7 +2,7 @@
 name: audit-analyzer
 description: "Deep structural auditor for repository audit Pass 2. Produces mandatory 8-field per-file profiles with evidence."
 tools: Read, Grep, Glob
-model: sonnet
+model: claude-gw-tier1b
 maxTurns: 60
 permissionMode: plan
 ---

@@ -1,5 +1,9 @@
 # Issue 916: blocker on the move of the 12 `sonnet` agents to `claude-gw-tier1b`
 
+## Resolved
+
+Date: 2026-12-01. Issue 932 is closed by pull request 983 (merged 2026-12-01T06:47Z): the proxy now serves an agent request for any tier whatever the person's role, so the blocker is gone. The 12 `sonnet` agents and the `workflow-reviser` plugin mirror now say `model: claude-gw-tier1b`, moved in this change (branch `clayphi/issue-916-tiers`). The text below is the history of the blocker.
+
 Date: 2026-12-01. Status: BLOCKED (the move is not done; the rest of issue 916 is done in this change).
 
 ## What is blocked
