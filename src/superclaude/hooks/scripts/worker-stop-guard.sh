@@ -163,29 +163,29 @@ wsg_env_names() {
 
 # 6. The decision log: one JSON line per handled Stop, appended under the state
 #    folder. Every write is guarded; a failure is ignored and the stop is allowed.
-# Rotation takes a lock and checks the size again inside it, so two sessions that stop
-# together cannot both move the log and lose the archive. The lock is a symbolic link
-# whose target is the holder's process id (ln -s is atomic and the id is in place at
-# once). A lock is cleared only when its holder process no longer exists: a holder that
-# is merely paused, however long, keeps its lock. Whoever finds a lock, live or cleared,
-# skips rotation for that stop and the log keeps growing until the next one.
-# shortcut: a dead holder's id reused by another process keeps the lock until that
-# process ends, and only Linux (/proc) clears locks; upgrade when rotation must not wait.
+# Rotation has no lock. The full log is moved to a file of its own name
+# (decisions.jsonl.<epoch seconds>-<process id>) with mv -n, which never replaces a file,
+# so two sessions that rotate together can never overwrite each other's archive; the worst
+# case is one extra small archive. Only the two newest archives are kept: older ones are
+# deleted, and the delete is safe to repeat. The log is not moved again unless it is still
+# over the limit just before the move.
+# shortcut: archives are ordered by the epoch in their name, so a clock set backwards can
+# delete a newer archive first; upgrade when exact retention matters.
 wsg_rotate() {
-    local log=$1 lock="$1.lock" size holder
-    if ! ln -s "$$" "$lock" 2>/dev/null; then
-        holder=$(readlink "$lock" 2>/dev/null) || return 0
-        if [[ $holder =~ ^[0-9]+$ ]] && [ -d /proc/self ] && [ ! -e "/proc/$holder" ] &&
-            ! kill -0 "$holder" 2>/dev/null; then
-            [ "$(readlink "$lock" 2>/dev/null)" = "$holder" ] && rm -f -- "$lock"
-        fi
-        return 0
-    fi
-    size=$(stat -c %s "$log" 2>/dev/null) || size=
-    if [[ $size =~ ^[0-9]+$ ]] && [ "$size" -ge 1048576 ]; then
-        mv -f -- "$log" "$log.1"
-    fi
-    rm -f -- "$lock"
+    local log=$1 size now f i
+    local -a archives=()
+    size=$(stat -c %s "$log" 2>/dev/null) || return 0
+    [[ $size =~ ^[0-9]+$ ]] && [ "$size" -ge 1048576 ] || return 0
+    printf -v now '%(%s)T' -1
+    mv -n -- "$log" "$log.$now-$$" || return 0
+    set +f
+    for f in "$log".*; do
+        [[ $f =~ \.[0-9]+(-[0-9]+)?$ ]] && archives+=("$f")
+    done
+    set -f
+    for ((i = 0; i < ${#archives[@]} - 2; i++)); do
+        rm -f -- "${archives[i]}"
+    done
     return 0
 }
 

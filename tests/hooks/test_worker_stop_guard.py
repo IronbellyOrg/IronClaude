@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
-import signal
 import subprocess
 from pathlib import Path
 
@@ -30,9 +30,7 @@ PAYLOAD = {
 def _bin(tmp_path: Path, with_jq: bool = True) -> Path:
     bindir = tmp_path / "bin"
     bindir.mkdir(exist_ok=True)
-    for tool in ["cat", "stat", "mv", "mkdir", "ln", "readlink", "rm"] + (
-        ["jq"] if with_jq else []
-    ):
+    for tool in ["cat", "stat", "mv", "mkdir", "rm"] + (["jq"] if with_jq else []):
         found = shutil.which(tool)
         assert found, tool
         (bindir / tool).symlink_to(found)
@@ -350,20 +348,6 @@ def test_state_folder_0700_and_log_0600(tmp_path):
 # --- rotation and write guards ------------------------------------------------
 
 
-def test_log_rotates_at_one_mebibyte_and_keeps_one_prior_file(tmp_path):
-    state = _state(tmp_path)
-    state.mkdir(parents=True)
-    head = '{"old":"'
-    tail = '"}\n'
-    old = head + "a" * (1048576 - len(head) - len(tail)) + tail
-    assert len(old) == 1048576
-    (state / "decisions.jsonl").write_text(old)
-    (state / "decisions.jsonl.1").write_text("stale\n")
-    _run(tmp_path)
-    assert (state / "decisions.jsonl.1").read_text() == old
-    assert len(_rows(tmp_path)) == 1
-
-
 def _big_log(tmp_path):
     state = _state(tmp_path)
     state.mkdir(parents=True)
@@ -373,49 +357,70 @@ def _big_log(tmp_path):
     return state, old
 
 
-def test_rotation_leaves_no_lock_behind(tmp_path):
-    state, _ = _big_log(tmp_path)
-    _run(tmp_path)
-    assert (state / "decisions.jsonl.1").exists()
-    assert not os.path.lexists(state / "decisions.jsonl.lock")
+def _archives(state):
+    return sorted(p.name for p in state.glob("decisions.jsonl.*"))
 
 
-@pytest.mark.parametrize("paused", [False, True])
-def test_a_live_holder_keeps_its_lock_even_when_old_or_paused(tmp_path, paused):
+def test_log_rotates_at_one_mebibyte_into_a_uniquely_named_archive(tmp_path):
     state, old = _big_log(tmp_path)
-    lock = state / "decisions.jsonl.lock"
-    holder = subprocess.Popen(["sleep", "60"])
-    try:
-        if paused:
-            os.kill(holder.pid, signal.SIGSTOP)
-        os.symlink(str(holder.pid), lock)
-        os.utime(lock, (1, 1), follow_symlinks=False)  # held for far over 60 s
-        _run(tmp_path)
-        _run(tmp_path)
-        assert os.readlink(lock) == str(holder.pid)
-        assert not (state / "decisions.jsonl.1").exists()
-        log = (state / "decisions.jsonl").read_text()
-        assert log.startswith(old) and log.count("\n") == 3
-    finally:
-        os.kill(holder.pid, signal.SIGCONT)
-        holder.kill()
-        holder.wait()
-
-
-def test_a_lock_of_a_dead_holder_is_cleared_and_rotation_waits_for_the_next_stop(
-    tmp_path,
-):
-    state, old = _big_log(tmp_path)
-    lock = state / "decisions.jsonl.lock"
-    gone = subprocess.Popen(["true"])
-    gone.wait()
-    os.symlink(str(gone.pid), lock)
     _run(tmp_path)
-    assert not os.path.lexists(lock)
-    assert not (state / "decisions.jsonl.1").exists()
-    _run(tmp_path)
-    assert (state / "decisions.jsonl.1").read_text().startswith(old)
+    (name,) = _archives(state)
+    assert re.fullmatch(r"decisions\.jsonl\.\d+-\d+", name)
+    assert (state / name).read_text() == old
     assert len(_rows(tmp_path)) == 1
+
+
+def test_rotation_keeps_only_the_two_newest_archives_and_needs_no_lock(tmp_path):
+    state, old = _big_log(tmp_path)
+    for stamp in ("1000000000-1", "1000000001-1", "1000000002-1"):
+        (state / f"decisions.jsonl.{stamp}").write_text(stamp)
+    (state / "decisions.jsonl.1").write_text("legacy")
+    _run(tmp_path)
+    names = _archives(state)
+    assert len(names) == 2
+    assert "decisions.jsonl.1000000002-1" in names
+    assert any((state / n).read_text() == old for n in names)
+    assert not [n for n in names if "lock" in n]
+
+
+def test_rotation_never_replaces_an_existing_archive(tmp_path):
+    state, old = _big_log(tmp_path)
+    _run(tmp_path)
+    (first,) = _archives(state)
+    # a second, stale-minded rotation of a log that is small again must not touch it
+    _run(tmp_path)
+    assert (state / first).read_text() == old
+    assert _archives(state) == [first]
+
+
+def test_parallel_stops_at_the_limit_lose_no_row_and_keep_the_archive(tmp_path):
+    state, old = _big_log(tmp_path)
+    bindir = _bin(tmp_path)
+    procs = [
+        subprocess.Popen(
+            [BASH, str(HOOK)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            env={
+                "HOME": str(tmp_path / "home"),
+                "PATH": str(bindir),
+                "ORCA_TERMINAL_HANDLE": "term_x",
+            },
+        )
+        for _ in range(8)
+    ]
+    for proc in procs:
+        proc.communicate(json.dumps(PAYLOAD).encode(), timeout=20)
+        assert proc.returncode == 0
+    files = [state / "decisions.jsonl", *(state / n for n in _archives(state))]
+    rows = sum(
+        1
+        for f in files
+        for line in f.read_text().splitlines()
+        if line.startswith('{"version"')
+    )
+    assert rows == 8
+    assert any(f.read_text().startswith('{"old"') for f in files)
 
 
 def test_symlinked_log_file_is_not_written(tmp_path):
