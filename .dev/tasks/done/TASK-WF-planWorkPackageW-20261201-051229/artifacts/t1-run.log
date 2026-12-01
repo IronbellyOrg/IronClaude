@@ -1,0 +1,27 @@
+== cases (rc, stdout, files created under HOME)
+no-handle | rc=0 | stdout=[] | tree=[]
+stop_hook_active | rc=0 | stdout=[] | tree=[]
+agent_id | rc=0 | stdout=[] | tree=[]
+file-off+env-enforce | rc=0 | stdout=[] | tree=[./.claude ./.claude/state ./.claude/state/worker-stop ./.claude/state/worker-stop/mode ]
+env-off | rc=0 | stdout=[] | tree=[]
+valid-payload | rc=0 | stdout=[] | tree=[]
+== static
+#!/bin/bash
+1
+bash -n ok
+755
+0
+0
+== mode resolution (mode source reason)
+none/none: log default 
+file OFF: log file mode_invalid
+file bogus: log file mode_invalid
+file enforce: enforce file 
+file log: log file 
+file is a dir (unreadable): log file mode_invalid
+env enforce: enforce env 
+env bogus: log env mode_invalid
+env enforce + file log: enforce env 
+env enforce + file bogus: enforce env 
+== git mode / launch guard
+launch-level-guard.sh unchanged

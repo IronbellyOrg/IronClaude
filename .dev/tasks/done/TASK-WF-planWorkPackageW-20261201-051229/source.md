@@ -1,0 +1,7 @@
+Plan work package W1 of issue 950: the log-only skeleton of the worker-stop hook, as in .dev/issues/950/worker-design/design-report.md work package table lines 247-254 (row W1) and .dev/issues/950/worker-design/design-addendum-answer4.md. Scope: K1, K2, K3, K10, the hooks.json entry, the _FRESHNESS_SCRIPTS entry, the rewritten test at tests/cli/test_install_hooks.py:999 and the registration tests; the script records, for sessions with an Orca terminal handle, the facts later packages need (payload field names, whether orca is on PATH, which ORCA_* and CLAUDE_CODE_* variables exist, elapsed time); a Stop with no handle writes nothing. The hook stays log-only: it logs would-block decisions and never blocks, never sends an Orca message, and keeps the rule that a file set to off beats an environment value enforce (owner answer 6). Exclude W4, W8, the StopFailure retry hook, the answer 5 allow row E9 and W10. Exit check: make verify-sync clean; tests/cli and tests/hooks pass; a no-handle Stop writes nothing. Plan only: no code edit, no commit, no push.
+
+## Revision 1
+
+- Replaces package: TASK-WF-planWorkPackageW-20261201-045225 (archived under .dev/tasks/archive/TASK-WF-planWorkPackageW-20261201-045225/)
+- Review report: /home/coder/workspaces/worktrees/IronClaude/issue-950/.dev/issues/950/worker-plan-w1/nested/reflect-1/REPORT.md
+- Fix map: ./artifacts/revision-log.md (diff: ./artifacts/plan.diff)
