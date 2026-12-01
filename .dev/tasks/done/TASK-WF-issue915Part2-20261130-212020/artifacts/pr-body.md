@@ -52,18 +52,19 @@ The page `docs/reference/model-aliases.md` now carries a table of what changed, 
 
 ## What changed
 
-- `docs/reference/model-aliases.md` only (no code, no tests, no skill or command frontmatter, no agent files, no `MODEL-TIERS.md`, no `review-tiers.default.json`).
+- `docs/reference/model-aliases.md` and the `ccsession-tag/MODEL-TIERS.md` paragraph that described the same route (no skill or command frontmatter, no agent files, no `review-tiers.default.json`, no proxy or launcher code).
+- Owner decision of 2026-11-30 (Clay, relayed by the supervising session): an agent file may name a model that is in no tier. `tests/skills/test_model_alias_policy.py` now accepts the picker id of any gateway model in `src/superclaude/agents/` (a lowercase `claude-gw-` slug, with or without one `[1m]`); unknown tier-shaped names, image entries, malformed names, a doubled suffix, raw native ids and aliases outside the set still fail, skills, commands and the pinned agents are unchanged, and the docs say a model in no tier has no tier fallback chain.
 - Evidence and pilot assets in the plan package `.dev/tasks/done/TASK-WF-issue915Part2-20261130-212020/` (`artifacts/probe/`, `artifacts/pilot/`, ledger `progress.md`).
 
 ## Checks
 
-`make lint`, `make verify-sync` (after `make sync-dev`; the ignored `.claude/` copies were stale) and `uv run pytest tests/skills/test_model_alias_policy.py tests/skills/test_implement_launch_alias.py` (146 passed). The pilot scorer's self-check has 22 cases (`artifacts/t-pr960-selftest.log`; `artifacts/t1-selftest.log` is the earlier 18-case run kept as history).
+`make lint`, `make verify-sync` (after `make sync-dev`; the ignored `.claude/` copies were stale) and `uv run pytest tests/skills/test_model_alias_policy.py tests/skills/test_implement_launch_alias.py` (171 passed after the owner decision; 146 before it). The pilot scorer's self-check has 22 cases (`artifacts/t-pr960-selftest.log`; `artifacts/t1-selftest.log` is the earlier 18-case run kept as history).
 
 ## What is left of #915 (this is `Refs`, not `Fixes`)
 
 - The Decide module as first consumer and the full model matrix: #917.
 - Migrating production agents to ids: #916.
-- Whether the policy test should accept a model in no tier (Ember was served, the policy test still rejects it in `src/superclaude/agents/`): owner decision, not made here.
+- (Decided 2026-11-30, done in this pull request: an agent file may name a model in no tier. The test cannot check that the gateway serves a given model, only the spelling of its picker id.)
 - A per-call route does not exist on the current Agent tool; agent files are the route.
 
 ## Decided for this work (iteration 3)

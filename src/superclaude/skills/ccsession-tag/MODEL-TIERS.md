@@ -32,21 +32,23 @@ One place to see which model sits in which tier, and the evals and prices that p
 
 ## Agent-file selection and failover attribution
 
-The issue #915 route uses a literal maintained picker ID in a discoverable project agent's
-`model:` frontmatter, then `Agent(subagent_type="<name>", prompt="...")` with no per-call
+The issue #915 route uses a literal picker ID (a tier ID, or the ID of any gateway model, in a
+tier or not) in a discoverable project agent's `model:` frontmatter, then `Agent(subagent_type="<name>", prompt="...")` with no per-call
 `model` override. The exposed Agent model argument is alias-only; skill and command frontmatter
 also stays alias-only by repository policy. No headless process, generator or environment remap
 is introduced. Existing issue-worker pins and their `E-TIER-UNAVAILABLE` stop remain exact;
 `auggie-reviewer` and `eval-suite-author` retain `opus`, and `sc-bare-review` retains `sonnet`.
-The fresh project-agent probes were undiscoverable in the running session, so live named-backend
-delivery remains unverified. A file's existence alone does not prove discovery or availability.
+On 2026-11-30 named and tier IDs written in agent files were served as requested when the files
+existed before the session started (evidence and limits: `docs/reference/model-aliases.md`).
+A file's existence alone does not prove discovery or availability.
 
 A **named ID is not a pin**. `local-gateway-alias-proxy.py:named_fallback` chooses the allowed
 tier with the requested model's best position (then tier number/suffix), tries that model first,
 then the other unique models in that tier. Production accepts silent failover. A model in no
-allowed tier reaches ordinary forwarding with no local tier fallback; that does not establish
-downstream acceptance. The agent-file probe could not observe that acceptance, which remains
-UNVERIFIED. No tier placement, window or runtime access rule changes here.
+allowed tier has no tier fallback chain and reaches ordinary forwarding (sent as asked, never
+switched to another model); one such model, `muse-ember-1.0`, was served on 2026-11-30 for one
+user, which does not establish acceptance for every user. Agent files may name such a model
+(owner decision of 2026-11-30). No tier placement, window or runtime access rule changes here.
 
 Evaluation records must separate requested picker ID, resolved native request, observed served ID
 and its source, effort/context, and outcome. Stop new scoring and mark **INVALID** when unserved,

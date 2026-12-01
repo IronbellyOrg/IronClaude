@@ -31,8 +31,9 @@ Named picker IDs select a model to try first, not a guaranteed backend. In [mode
 The [model-policy test](../../tests/skills/test_model_alias_policy.py) enforces these boundaries:
 
 - Skill and command `model:` frontmatter remains `opus`, `sonnet`, `haiku` or `inherit`. Existing per-call alias exceptions stay. A missing model field is still skipped; issue #916 owns migration, not this documentation change.
-- Ordinary agent frontmatter may also use a known tier picker ID or maintained named picker ID, optionally ending in `[1m]`. Unknown names/tiers and raw native IDs fail. Exact worker and owner pins below take precedence.
-- Known tier names come from packaged [ccsession-models.json](../../src/superclaude/skills/ccsession-tag/ccsession-models.json). Maintained named IDs come from the gateway-tier rows of packaged review data, in file order, through `assign_aliases`. Review seats, image-picker entries and display metadata do not add agent IDs. This static allowance establishes neither workspace access nor gateway availability. A model outside those rows can still be served (see "What was observed on 2026-11-30"), but the policy test rejects such an ID in `src/superclaude/agents/`; widening it is an owner decision, not made here.
+- Ordinary agent frontmatter may also use a known tier picker ID or the picker ID of **any gateway model, whether or not it is in a tier** (owner decision of 2026-11-30, below), optionally ending in one `[1m]`. A picker ID is `claude-gw-` plus a lowercase slug of letters, digits, `.` and `-` (the spelling `gateway_alias` produces). Unknown tier-shaped names (`claude-gw-tier99`, `claude-gw-tier5a`), image-generation entries, malformed names, a doubled suffix and raw native IDs fail. Exact worker and owner pins below take precedence and do not gain this allowance.
+- Known tier names come from packaged [ccsession-models.json](../../src/superclaude/skills/ccsession-tag/ccsession-models.json). The repository cannot list every model the gateway serves, so for a model name the test checks the spelling, not existence: `claude-gw-made-up-1.0` passes the test and is simply not served. The tier models of the packaged review data (through `assign_aliases`) are the curated set the tests use for examples. Review seats and display metadata add nothing. This static allowance establishes neither workspace access nor gateway availability.
+- **A model outside every tier has no tier fallback chain.** `named_fallback` returns nothing for it, so the proxy forwards the request as sent: if the gateway does not serve that model to the user, the request fails with the gateway's own error and no other model answers. A tier ID or a tier model keeps its fallback chain (see "Named requests, failover and evaluation attribution").
 - `MODEL_ID_LOCATIONS` permits tier and named gateway text in `src/superclaude/agents/` and `src/superclaude/cli/review/data/`. Its `src/superclaude/cli/eval/slots/` entry is an **UNVERIFIED conditional reserve**, only if slot data later ships there; the folder need not exist. No shipped eval framework is inferred from that reserve.
 - The text scanner covers the existing `agents`, `commands`, `skills`, `cli`, `hooks` and `core` subtrees and listed text suffixes. Gateway-ID text outside approved folders or retained launcher/protocol exceptions fails; trailing-slash folder boundaries reject neighboring names such as `data.json` and `slots-extra/`.
 - Existing Python native-ID selection, Markdown native-ID model-flag, reflect alias/default, cleanup-audit pin and issue-chain alias guards remain unchanged.
@@ -44,7 +45,7 @@ The [model-policy test](../../tests/skills/test_model_alias_policy.py) enforces 
 - `OWNER_MODEL_PINS` keeps `auggie-reviewer` and `eval-suite-author` at exactly `opus`; changing either to another alias or ID fails. Each entry has an existence check. `sc-bare-review` keeps `sonnet`. No production model field changes here.
 - `TIER_TEXT_ALLOWED` retains the issue-protocol and ccsession-tag text exceptions. This is not permission for ID-valued skill or command frontmatter.
 
-### Owner decisions of 2026-11-27
+### Owner decisions (2026-11-27 and 2026-11-30)
 
 These short quotes record the decisions, not new approvals. PR #935 shipped the selection policy; issue #916's remaining migration is separate.
 
@@ -56,6 +57,7 @@ These short quotes record the decisions, not new approvals. PR #935 shipped the 
 | [D7: bare review](https://github.com/IronbellyOrg/IronClaude/issues/915#issuecomment-7228132969) | "Follow the caller." `sc-bare-review` retains its `sonnet` alias. |
 | [D10: issue workers](https://github.com/IronbellyOrg/IronClaude/issues/915#issuecomment-7228132969) | "Keep the pin map." The three exact worker pins and unavailable-tier stop stay. |
 | [D12: per-call exceptions](https://github.com/IronbellyOrg/IronClaude/issues/915#issuecomment-7229502249) | "Accept as exceptions." Existing per-call aliases in `sc-recommend` and `sc-adversarial-protocol` remain exceptions until the Agent model list widens. Whether the adversarial protocol's "opus or sonnet" prose is a real launch value remains **UNVERIFIED**. |
+| A model in no tier (2026-11-30, no GitHub comment) | Clay, Mon 30 Nov 2026, 6:17 PM Central, relayed by the supervising session in chat: "YES, an agent file may use a model that is in no tier." Applies to ordinary agent files in `src/superclaude/agents/`; skills, commands, pinned agents and per-call IDs are unchanged. |
 
 ## Agent-call limit and agent-file route
 
@@ -95,7 +97,7 @@ Evidence files are in the plan package `TASK-WF-issue915Part2-20261130-212020`, 
 | "Check discovery and availability in the running session, not just file existence." | Confirmed on 2026-11-30: a call in the turn that wrote the file said the type was not found; the type was listed from the next turn. | `probe/in-session-sol1m.md` |
 | "optionally ending in `[1m]`" (agent frontmatter) | Confirmed for a named ID: accepted and served by `gpt-6.1-sol`. The proxy strips the suffix before it logs, so the log cannot show it. | `pilot/run2/results.md` (the `issue915-probe-sol1m` row) |
 | "The issue #915 probe could not observe excluded-tier acceptance; it remains **UNVERIFIED**." | Changed: `claude-gw-muse-ember-1.0` (in no tier) was served on 2026-11-30, one observation. | `probe/probe-evidence.md` (Fact 3, the `ember` row); `probe/smoke-proxy-window.log` |
-| "Maintained named IDs come from the gateway-tier rows of packaged review data" | Unchanged as policy, incomplete as a fact: a model outside those rows can be served, and the policy test rejects such an ID in `src/superclaude/agents/`. Widening it is an owner decision, not made here. | `probe/probe-evidence.md`; `tests/skills/test_model_alias_policy.py` (the `muse-ember-1.0` assertion) |
+| "Maintained named IDs come from the gateway-tier rows of packaged review data" | Changed: a model outside those rows can be served, and on 2026-11-30 the owner decided that an agent file may name it. The policy test now accepts any well-formed gateway picker ID in an agent file; a model in no tier has no tier fallback chain. | `probe/probe-evidence.md`; `tests/skills/test_model_alias_policy.py` (`test_agent_may_name_a_gateway_model_in_no_tier`) |
 | "A **named ID is not a pin**" and "Production accepts silent failover." | Not retested. No failover or substitution appeared in the pilot's named requests. | `pilot/run2/proxy-window.log` |
 
 Historical [issue #384](https://github.com/IronbellyOrg/IronClaude/issues/384) alias-frontmatter and command-line probes still do not prove current Agent-call backend identity.
@@ -104,7 +106,7 @@ Historical [issue #384](https://github.com/IronbellyOrg/IronClaude/issues/384) a
 
 A **named ID is not a pin**. In [local-gateway-alias-proxy.py](../../src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py), `named_fallback` chooses the allowed tier where the requested native model has the best position, breaking ties by tier number and suffix. It tries that model first, then the other unique models in that tier. Production accepts silent failover.
 
-A named request outside every allowed tier has no local tier fallback and reaches ordinary forwarding. One such request, `claude-gw-muse-ember-1.0`, was served on 2026-11-30 (see "What was observed on 2026-11-30"); that is a single observation, not proof the downstream gateway accepts it for every user. Configured membership, picker listing and an attributable successful response are separate evidence.
+A named request outside every allowed tier has no tier fallback chain and reaches ordinary forwarding: it is sent as asked and never switched to another model, so an unserved model fails with the gateway's error (`named_fallback` returning nothing, then `_proxy`, in `local-gateway-alias-proxy.py`). One such request, `claude-gw-muse-ember-1.0`, was served on 2026-11-30 (see "What was observed on 2026-11-30"); that is a single observation, not proof the downstream gateway accepts it for every user. Configured membership, picker listing and an attributable successful response are separate evidence.
 
 ### When the proxy tries another model
 
