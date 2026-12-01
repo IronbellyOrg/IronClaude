@@ -1,0 +1,34 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-ownerDecisionC-20261130-213517
++slug: TASK-WF-ownerDecisionC-20261201-011127
+ version: "1"
+ priority: Medium
+ created_date: "2026-11-30"
+@@ -64,13 +64,13 @@
+ 
+ In `src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py`, inside `finish()` (line 538), call the writer at function level, directly above the `try: write_record(...)` block and outside the `if real(str(source)) != real(str(dest)):` block that holds the copy (that block starts at line 564 and also holds the "not copied as is" note), so a claim run inside the issue worktree itself, where source equals destination, still gets the file. The call comes after the `if errors:` return, so a failed copy never reaches it. When the writer returns `refused`, call `out.note("W-WORKER-SETTINGS-FAILED", reason)`; never call `out.fail` and never change `out.status`. Add `"W-WORKER-SETTINGS-FAILED"` to `WARNING_ORDER` (line 230) directly after `"W-WORKTREE-COPY-FAILED"` and before `"W-ORIGIN-BASE-STALE"`; `Outcome.as_dict` (line 276) uses `WARNING_ORDER.index`, so an unlisted code would raise `ValueError`. In the module docstring paragraph that describes the `worktree` step (lines 23-40 at HEAD), add `git -C <wt> ls-files -- .claude/settings.local.json` and `git -C <wt> rev-parse` to the sentence that lists the only commands the step runs (lines 28-32), and add one sentence after "a reused worktree gets no `terminal` call." saying the step also writes the worker-only settings file and that a refusal is the non-fatal warning `W-WORKER-SETTINGS-FAILED`. The docstring has no code list, so nothing else there changes.
+ 
+-The executor runs no checksum command and does not work around the launch-level guard: the coordinator, which is not guard-bound, takes the before reading (before `/sc:implement` is sent) and the after reading (after the worker reports done) of the two owner files and records both in `./artifacts/t2-external-checksums.md` with a `date -u` timestamp each. Do not run `superclaude install` at any point of this plan; `make sync-dev` writes only inside the repository `.claude/` folder, not `~/.claude`.
++The executor runs no checksum command and does not work around the launch-level guard: the coordinator, which is not guard-bound, takes the before reading of the two owner files before `/sc:implement` is sent and records it in `./artifacts/t2-external-checksums.md` with a `date -u` timestamp; the coordinator takes the after reading after the worker reports done and records it in the same file, outside the plan's checks (N1). Do not run `superclaude install` at any point of this plan; `make sync-dev` writes only inside the repository `.claude/` folder, not `~/.claude`.
+ 
+ Acceptance criteria:
+ - `finish()` has two callers, `cmd_worktree` (calls at lines 676 and 737) and its inner `reuse_record` (call at line 652), so the file is prepared for a created worktree, a reused worktree and a worktree reused from the record when `orca worktree list` fails.
+ - When the copy step fails with errors (`W-WORKTREE-COPY-FAILED`, status `failed`), no settings file is written, because `finish()` returns before the call; a failed `write_record` after a successful settings write is a different path and keeps its own behaviour.
+ - The JSON keys printed by the `worktree` step are unchanged (`status`, `path`, `branch`, `match_key`, `warning`, `detail`, `tracked_files`, `tracked_known`); on the happy path `warning` stays `null`, so `test_fo18_exact_commands_and_no_forbidden_flag` in `tests/skills/test_issue_orca_worktree.py` still passes unedited, and the list of Orca calls it asserts is unchanged (the writer calls only `git`, never `orca`).
+-- `cmd_launch` (line 1739), `enforcement_preflight` (line 998) and `read_settings` (line 957) have no diff in this task, `git diff --name-only` for the whole change does not list `src/superclaude/skills/ccsession-tag/ccsession-orca`, and the coordinator's before and after readings in `./artifacts/t2-external-checksums.md` show identical `sha256sum` output for the two owner files, so a change to either makes the check fail.
++- `cmd_launch` (line 1739), `enforcement_preflight` (line 998) and `read_settings` (line 957) have no diff in this task, `git diff --name-only` for the whole change lists neither `~/.claude/settings.json` nor `src/superclaude/skills/ccsession-tag/ccsession-orca`, and the before reading file `./artifacts/t2-external-checksums.md` exists; the executor checks only these two points, and the after reading and its comparison are the coordinator's, outside the plan's checks (N1).
+ 
+ ## Phase 2: Documentation and contract
+ 
+@@ -164,5 +164,5 @@
+ - The artifact exists at `./artifacts/t7-live-check-procedure.md`, names only commands that appear in this plan, in `orca_worktree.py` lines 1826-1829, in `src/superclaude/core/WORKER-CONTRACT.md` or in the project `CLAUDE.md`, and says in its first lines that the launch-level guard forbids an executor session from running it.
+ - It requires the first screen read of the prepared session before any prompt is sent, a control read of an unprepared session, and a second read after the multi-step turn (the control gets the same turn and is read at the same point; a control second read with no text is recorded as "next-prompt suggestion not exercised" and is not a pass), with a pass and fail rule for each, and it says the launch-without-prompt form is UNVERIFIED and names the fallback.
+ - It states that workers 468, 942, 949 and 950 keep suggestions until they are restarted, and that an unprepared worktree is not covered.
+-- `./artifacts/t2-external-checksums.md` holds the coordinator's before and after readings (Task 2) and they are identical, so no task of this plan changed either owner file; the executor runs no checksum command.
++- `./artifacts/t2-external-checksums.md` exists (Task 2); the executor checks only that, and runs no checksum command. The after reading and the comparison are the coordinator's, taken after the worker reports done, outside the plan's checks (N1).
+ - It contains no numbered line and no checkbox, so the plan gate and `/sc:implement` do not read it as tasks.

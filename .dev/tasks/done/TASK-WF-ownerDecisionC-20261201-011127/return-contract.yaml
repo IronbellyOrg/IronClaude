@@ -1,0 +1,22 @@
+contract_version: "1.1"
+supersedes: TASK-WF-ownerDecisionC-20261130-213517
+remediation_route: surgical
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 2, "note": 2}
+fix_cycles: 2
+status: success
+slug: TASK-WF-ownerDecisionC-20261201-011127
+plan_path: ./TASK-WF-ownerDecisionC-20261201-011127.md
+source_path: ./source.md
+source_origin: .dev/issues/942/owner-decision-c.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-942/.dev/tasks/to-do/TASK-WF-ownerDecisionC-20261201-011127/artifacts/rereview-1/re-review-card.md
+unresolved:
+  - "Lineage: replaces TASK-WF-ownerDecisionC-20261130-213517 (plan-sha256 5582df9d6bfb0721a6d2f68797415bb0b2c446ef0dcbb59ad4c3b49e3f5cd228), reason N1; only plan lines 67, 73 and 167 changed. The re-review (scope: changed lines plus prior blocker) found N1 resolved and 0 Blocking; review marks review_verdict FAIL and open_blockers are cleared."
+  - "Open non-blocking follow-ups from the re-review (not repaired): F1 Medium (the git diff clause cannot see ~/.claude/settings.json), F2 Medium (no stated consequence if the coordinator's before and after readings differ), F3 and F4 Note."
+review_verdict: PASS
+review_evidence: .dev/tasks/to-do/TASK-WF-ownerDecisionC-20261201-011127/artifacts/rereview-1/re-review-card.md
+coordinator_note: "2026-12-01 coordinator updated finding_counts and fix_cycles from the rereview-1 card (PASS with notes, 0 Blocking); the worker had left the pre-repair count."

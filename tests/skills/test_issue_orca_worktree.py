@@ -2641,3 +2641,412 @@ def test_pending_refuses_a_level_outside_the_guard_words(home: Path) -> None:
     )
     assert proc.returncode == 2
     assert not _pending_dir(home).exists()
+
+
+# --- worker settings (issue 942) -----------------------------------------------
+
+WS_FILE = ".claude/settings.local.json"
+WS_EXPECTED = (
+    "{\n"
+    '  "promptSuggestionEnabled": false,\n'
+    '  "env": {\n'
+    '    "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION": "false"\n'
+    "  }\n"
+    "}\n"
+)
+
+
+def ws_reused(fake: FakeOrca, git_repo: Path) -> Path:
+    """A real linked worktree that Orca lists, so the step reuses it."""
+    wt = add_worktree(git_repo, "issue-302", "ironbelly/issue-302")
+    fake.respond("worktree-list", {"stdout": listing(main_row(git_repo), row(wt))})
+    return wt
+
+
+def ws_write(wt: Path, content: str | bytes, mode: int | None = None) -> Path:
+    target = wt / WS_FILE
+    target.parent.mkdir(exist_ok=True)
+    if isinstance(content, bytes):
+        target.write_bytes(content)
+    else:
+        target.write_text(content, encoding="utf-8")
+    if mode is not None:
+        target.chmod(mode)
+    return target
+
+
+def test_ws_new_file_for_a_created_worktree_without_a_claude_directory(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = created_scene(fake_orca, git_repo)
+    data = run_wt(fake_orca, git_repo, issue_dir)
+    # The fake Orca answers no terminal call, so only the cosmetic tab warning shows.
+    assert data["status"] == "created"
+    assert "W-WORKER-SETTINGS-FAILED" not in (data["warning"] or "") + data["detail"]
+    assert not (wt / WS_FILE).parent.is_symlink()
+    assert (wt / WS_FILE).read_text(encoding="utf-8") == WS_EXPECTED
+    assert git(wt, "ls-files", "--", WS_FILE) == ""  # never tracked by the step
+
+
+def test_ws_merge_keeps_other_keys_nested_env_and_order(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = ws_reused(fake_orca, git_repo)
+    ws_write(
+        wt,
+        json.dumps(
+            {
+                "permissions": {"allow": ["Bash(ls)"], "deny": []},
+                "env": {"FOO": "1", "NESTED": "x"},
+                "model": "m",
+            }
+        ),
+    )
+    data = run_wt(fake_orca, git_repo, issue_dir)
+    assert data["status"] == "reused" and data["warning"] is None
+    merged = json.loads((wt / WS_FILE).read_text(encoding="utf-8"))
+    assert merged["permissions"] == {"allow": ["Bash(ls)"], "deny": []}
+    assert merged["model"] == "m"
+    assert list(merged) == ["permissions", "env", "model", "promptSuggestionEnabled"]
+    assert list(merged["env"]) == [
+        "FOO",
+        "NESTED",
+        "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION",
+    ]
+    assert merged["promptSuggestionEnabled"] is False
+    assert merged["env"]["CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION"] == "false"
+
+
+@pytest.mark.parametrize("stored", [True, 0, "true"], ids=["true", "zero", "string"])
+def test_ws_owned_keys_are_overwritten(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path, stored: object
+) -> None:
+    wt = ws_reused(fake_orca, git_repo)
+    ws_write(
+        wt,
+        json.dumps(
+            {
+                "promptSuggestionEnabled": stored,
+                "env": {"CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION": "true"},
+            }
+        ),
+    )
+    assert run_wt(fake_orca, git_repo, issue_dir)["warning"] is None
+    assert (wt / WS_FILE).read_text(encoding="utf-8") == WS_EXPECTED
+
+
+def test_ws_second_run_changes_nothing(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = ws_reused(fake_orca, git_repo)
+    assert run_wt(fake_orca, git_repo, issue_dir)["warning"] is None
+    target = wt / WS_FILE
+    before = (target.read_bytes(), target.stat().st_ino, target.stat().st_mtime_ns)
+    data = run_wt(fake_orca, git_repo, issue_dir)
+    assert data["warning"] is None
+    after = (target.read_bytes(), target.stat().st_ino, target.stat().st_mtime_ns)
+    assert after == before
+
+
+def test_ws_existing_mode_is_kept(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = ws_reused(fake_orca, git_repo)
+    target = ws_write(wt, '{"env": {"TOKEN": "secret"}}', mode=0o600)
+    assert run_wt(fake_orca, git_repo, issue_dir)["warning"] is None
+    assert stat.S_IMODE(target.stat().st_mode) == 0o600
+    written = json.loads(target.read_text(encoding="utf-8"))
+    assert written["env"]["TOKEN"] == "secret"
+    assert written["promptSuggestionEnabled"] is False  # the write happened
+    assert written["env"]["CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION"] == "false"
+
+
+def test_ws_a_new_file_is_world_readable_like_the_other_script_files(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = ws_reused(fake_orca, git_repo)
+    assert run_wt(fake_orca, git_repo, issue_dir)["warning"] is None
+    assert stat.S_IMODE((wt / WS_FILE).stat().st_mode) == 0o644
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        b"{not json",
+        b"\xff\xfe",
+        b"[1, 2]",
+        b'{"env": [1]}',
+        b"[" * 100000 + b"]" * 100000,
+        b'{"x": NaN}',
+        b'{"x": Infinity}',
+        b'{"x": -Infinity}',
+    ],
+    ids=[
+        "invalid-json",
+        "not-utf8",
+        "array",
+        "env-not-object",
+        "too-deep",
+        "nan",
+        "infinity",
+        "minus-infinity",
+    ],
+)
+def test_ws_unusable_existing_file_is_left_as_it_is_and_reported(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path, content: bytes
+) -> None:
+    wt = ws_reused(fake_orca, git_repo)
+    target = ws_write(wt, content)
+    data = run_wt(fake_orca, git_repo, issue_dir)
+    assert data["status"] == "reused"
+    assert data["warning"] == "W-WORKER-SETTINGS-FAILED"
+    assert "settings.local.json" in data["detail"]
+    assert target.read_bytes() == content
+    assert not list((wt / ".claude").glob("*.tmp"))
+
+
+def test_ws_claude_that_is_a_regular_file_is_reported(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = ws_reused(fake_orca, git_repo)
+    (wt / ".claude").write_text("not a directory\n")
+    data = run_wt(fake_orca, git_repo, issue_dir)
+    assert data["status"] == "reused"
+    assert data["warning"] == "W-WORKER-SETTINGS-FAILED"
+    assert ".claude" in data["detail"]
+    assert (wt / ".claude").read_text() == "not a directory\n"
+
+
+def test_ws_symlinked_claude_directory_is_not_written_through(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path, tmp_path: Path
+) -> None:
+    wt = ws_reused(fake_orca, git_repo)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (wt / ".claude").symlink_to(elsewhere)
+    data = run_wt(fake_orca, git_repo, issue_dir)
+    assert data["warning"] == "W-WORKER-SETTINGS-FAILED"
+    assert list(elsewhere.iterdir()) == []
+
+
+def test_ws_symlinked_settings_file_is_not_written_through(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path, tmp_path: Path
+) -> None:
+    wt = ws_reused(fake_orca, git_repo)
+    victim = tmp_path / "victim.json"
+    victim.write_text('{"keep": true}\n')
+    (wt / ".claude").mkdir()
+    (wt / WS_FILE).symlink_to(victim)
+    data = run_wt(fake_orca, git_repo, issue_dir)
+    assert data["warning"] == "W-WORKER-SETTINGS-FAILED"
+    assert victim.read_text() == '{"keep": true}\n'
+    assert (wt / WS_FILE).is_symlink()
+
+
+def test_ws_tracked_settings_file_is_not_modified(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = ws_reused(fake_orca, git_repo)
+    target = ws_write(wt, '{"theme": "dark"}\n')
+    git(wt, "add", WS_FILE)
+    git(wt, "commit", "-m", "track local settings")
+    data = run_wt(fake_orca, git_repo, issue_dir)
+    assert data["warning"] == "W-WORKER-SETTINGS-FAILED"
+    assert "tracked" in data["detail"]
+    assert target.read_text() == '{"theme": "dark"}\n'
+
+
+def test_ws_a_record_that_points_at_the_main_checkout_gets_no_file(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    (issue_dir / "worktree.json").write_text(
+        json.dumps({"path": str(git_repo), "status": "created"})
+    )
+    fake_orca.respond("worktree-list", {"stdout": "", "stderr": "down\n", "rc": 1})
+    data = run_wt(fake_orca, git_repo, issue_dir)
+    assert data["warning"] == "W-ORCA-LIST-FAILED"
+    assert "also W-WORKER-SETTINGS-FAILED" in data["detail"]
+    assert "main checkout" in data["detail"]
+    assert not (git_repo / WS_FILE).exists()
+
+
+def test_ws_a_main_checkout_with_spaces_in_its_path_gets_no_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import importlib.util
+
+    main = tmp_path / "repo with spaces"
+    main.mkdir()
+    git(main, "init", "-q")
+    spec = importlib.util.spec_from_file_location("orca_worktree_ws_space", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, spec.name, module)  # dataclasses need it
+    spec.loader.exec_module(module)
+    outcome, reason = module.prepare_worker_settings(str(main))
+    assert outcome == "refused" and "main checkout" in reason
+    assert not (main / WS_FILE).exists()
+
+
+def test_ws_write_leaves_no_temp_file_and_replaces_the_file_by_rename(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = ws_reused(fake_orca, git_repo)
+    target = ws_write(wt, '{"other": 1}\n')
+    inode = target.stat().st_ino
+    assert run_wt(fake_orca, git_repo, issue_dir)["warning"] is None
+    assert target.stat().st_ino != inode  # a copy over the old file keeps the inode
+    assert not list((wt / ".claude").glob("settings.local.json.*.tmp"))
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root ignores directory modes")
+def test_ws_unwritable_claude_directory_is_refused_with_the_file_intact(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = ws_reused(fake_orca, git_repo)
+    target = ws_write(wt, '{"other": 1}\n')
+    (wt / ".claude").chmod(0o555)
+    try:
+        data = run_wt(fake_orca, git_repo, issue_dir)
+        assert data["warning"] == "W-WORKER-SETTINGS-FAILED"
+        assert target.read_text() == '{"other": 1}\n'
+        assert not list((wt / ".claude").glob("*.tmp"))
+    finally:
+        (wt / ".claude").chmod(0o755)
+
+
+def test_ws_a_narrow_file_is_never_published_at_a_wider_mode(
+    monkeypatch: pytest.MonkeyPatch, fake_orca: FakeOrca, git_repo: Path
+) -> None:
+    import importlib.util
+
+    wt = add_worktree(git_repo, "issue-302", "ironbelly/issue-302")
+    target = ws_write(wt, '{"env": {"TOKEN": "secret"}}\n', mode=0o600)
+    spec = importlib.util.spec_from_file_location("orca_worktree_ws", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, spec.name, module)  # dataclasses need it
+    spec.loader.exec_module(module)
+    seen: list[int] = []
+
+    def fail_replace(src: str, dst: object) -> None:
+        seen.append(stat.S_IMODE(os.stat(src).st_mode))
+        raise OSError("injected failure before the rename")
+
+    monkeypatch.setattr(module.os, "replace", fail_replace)
+    state, why = module.prepare_worker_settings(str(wt))
+    assert state == "refused" and "injected failure" in why
+    assert seen == [0o600]  # the temp file never had a wider mode
+    assert target.read_text() == '{"env": {"TOKEN": "secret"}}\n'
+    assert stat.S_IMODE(target.stat().st_mode) == 0o600
+    assert not list((wt / ".claude").glob("*.tmp"))
+
+
+def test_ws_the_file_is_also_written_when_source_is_inside_the_worktree(
+    fake_orca: FakeOrca, git_repo: Path
+) -> None:
+    wt = ws_reused(fake_orca, git_repo)
+    source = wt / ".dev/issues/302"
+    source.mkdir(parents=True)
+    (source / "next-steps.md").write_text("steps\n")
+    data = run_wt(fake_orca, git_repo, source)
+    assert data["status"] == "reused" and data["warning"] is None
+    assert (wt / WS_FILE).read_text(encoding="utf-8") == WS_EXPECTED
+
+
+def test_ws_the_file_is_written_when_the_record_is_reused_after_a_list_failure(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = add_worktree(git_repo, "issue-302", "ironbelly/issue-302")
+    (issue_dir / "worktree.json").write_text(
+        json.dumps({"path": str(wt), "status": "created"})
+    )
+    fake_orca.respond("worktree-list", {"stdout": "", "stderr": "down\n", "rc": 1})
+    data = run_wt(fake_orca, git_repo, issue_dir)
+    assert data["match_key"] == "record" and data["warning"] == "W-ORCA-LIST-FAILED"
+    assert (wt / WS_FILE).read_text(encoding="utf-8") == WS_EXPECTED
+
+
+def test_ws_the_file_exists_before_the_agent_starts_and_the_launch_accepts_it(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    fake_orca.respond("worktree-list", {"stdout": listing(main_row(git_repo), row(wt))})
+    data = run_wt(fake_orca, git_repo, issue_dir)
+    assert data["status"] == "reused" and data["warning"] is None
+    assert launch_calls(fake_orca) == []  # the worktree step starts no agent
+    # The fake agent launch runs `test -f` first, so it succeeds only when the
+    # file was already there; the IR-4 preflight reads the same file.
+    fake_orca.respond(
+        "agent-launch",
+        {"stdout": LAUNCH_OK, "effect": ["test", "-f", str(wt / WS_FILE)]},
+    )
+    launched = run_launch(fake_orca, git_repo, issue_dir)
+    assert launched["status"] == "launched", launched
+    assert "settings.local.json" not in (launched["detail"] or "")
+    assert len(launch_calls(fake_orca)) == 1
+
+
+def test_ws_the_launch_fails_when_the_file_was_not_written_before_it(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    fake_orca.respond(
+        "agent-launch",
+        {"stdout": LAUNCH_OK, "effect": ["test", "-f", str(wt / WS_FILE)]},
+    )
+    assert run_launch(fake_orca, git_repo, issue_dir)["status"] != "launched"
+
+
+def test_ws_warning_code_is_ordered_after_copy_failed_and_before_base_stale() -> None:
+    text = SCRIPT.read_text(encoding="utf-8")
+    block = text.split("WARNING_ORDER = [", 1)[1].split("]", 1)[0]
+    codes = re.findall(r'"(W-[A-Z0-9-]+)"', block)
+    assert codes.index("W-WORKER-SETTINGS-FAILED") == (
+        codes.index("W-WORKTREE-COPY-FAILED") + 1
+    )
+    assert codes.index("W-WORKER-SETTINGS-FAILED") + 1 == codes.index(
+        "W-ORIGIN-BASE-STALE"
+    )
+
+
+def test_ws_a_copy_note_and_a_settings_refusal_are_reported_together(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = ws_reused(fake_orca, git_repo)
+    dest = wt / ".dev/issues/302"
+    dest.mkdir(parents=True)
+    (dest / "next-steps.md").write_text("tracked on the branch\n")
+    git(wt, "add", ".dev/issues/302/next-steps.md")
+    git(wt, "commit", "-m", "track next-steps")
+    ws_write(wt, "{not json")
+    data = run_wt(fake_orca, git_repo, issue_dir)
+    assert data["status"] == "reused"
+    assert data["warning"] == "W-WORKTREE-COPY-FAILED"
+    assert "also W-WORKER-SETTINGS-FAILED:" in data["detail"]
+    assert "next-steps.md" in data["detail"]
+
+
+def test_ws_a_failed_copy_writes_no_settings_file(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = ws_reused(fake_orca, git_repo)
+    (wt / ".dev/issues/302").mkdir(parents=True)
+    (wt / ".dev/issues/302/analysis").write_text("a file where a directory belongs\n")
+    data = run_wt(fake_orca, git_repo, issue_dir)
+    assert data["status"] == "failed" and data["warning"] == "W-WORKTREE-COPY-FAILED"
+    assert not (wt / ".claude").exists()
+
+
+def test_ws_this_repository_ignores_the_settings_file() -> None:
+    inside = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "rev-parse", "--is-inside-work-tree"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if inside.returncode != 0:
+        pytest.skip("not a git checkout")
+    ignored = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "check-ignore", "-q", "--", WS_FILE],
+        check=False,
+    )
+    assert ignored.returncode == 0, f"{WS_FILE} is no longer gitignored"

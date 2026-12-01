@@ -1,0 +1,23 @@
+9c2ba1e7ddfcfd986c159bc8b8a037dff0286642
+family=ws-mode-vacuous defect form: a test_ws_ case whose assertions hold even when the finish() call is removed
+command: grep -n -E 'def test_ws_' tests/skills/test_issue_orca_worktree.py
+before-output:
+2678:def test_ws_new_file_for_a_created_worktree_without_a_claude_directory(
+2691:def test_ws_merge_keeps_other_keys_nested_env_and_order(
+2721:def test_ws_owned_keys_are_overwritten(
+2738:def test_ws_second_run_changes_nothing(
+2751:def test_ws_existing_mode_is_kept(
+2761:def test_ws_a_new_file_is_world_readable_like_the_other_script_files(
+2780:def test_ws_unusable_existing_file_is_left_as_it_is_and_reported(
+2793:def test_ws_claude_that_is_a_regular_file_is_reported(
+2805:def test_ws_symlinked_claude_directory_is_not_written_through(
+2817:def test_ws_symlinked_settings_file_is_not_written_through(
+2831:def test_ws_tracked_settings_file_is_not_modified(
+2844:def test_ws_a_record_that_points_at_the_main_checkout_gets_no_file(
+2858:def test_ws_write_leaves_no_temp_file_and_replaces_the_file_by_rename(
+2870:def test_ws_unwritable_claude_directory_is_refused_with_the_file_intact(
+2885:def test_ws_a_narrow_file_is_never_published_at_a_wider_mode(
+2911:def test_ws_the_file_is_also_written_when_source_is_inside_the_worktree(
+2923:def test_ws_the_file_is_written_when_the_record_is_reused_after_a_list_failure(
+coupled sites: test_ws_existing_mode_is_kept (flagged); test_ws_a_narrow_file_is_never_published_at_a_wider_mode (calls the writer directly, allowed by the task text); every other test_ws_ case failed in the mutation check (21 of 23 failed)
+after: test_ws_existing_mode_is_kept now also asserts promptSuggestionEnabled is False and the env value is "false"
