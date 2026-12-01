@@ -90,7 +90,7 @@ Repo: <owner/repo>. Base branch: <branch>.
 
 Allowed files: <repo-relative paths the change may touch>; keep the diff under <n> changed lines (an estimate). Stop and ask first if a change would leave the allowed files, needs a GitHub write, or breaks a test that pins existing wording.
 
-Commands, in order: /sc:troubleshoot "<symptom>" --scope <path>, then /sc:implement, then /sc:pr-submit --monitor 3.
+Commands, in order: /sc:troubleshoot "<symptom>" --scope <path> --fix, then /sc:implement <plan path printed by the planning step>, then /sc:pr-submit --monitor 3.
 
 Steps, in order:
 

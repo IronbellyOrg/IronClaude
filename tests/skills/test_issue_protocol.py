@@ -903,6 +903,17 @@ def test_bug_fix_approach_starts_with_troubleshoot_and_uses_real_flags(stem):
     assert missing == []
 
 
+@pytest.mark.parametrize("stem", _BUG_STEMS)
+def test_bug_fix_approach_plans_before_it_implements(stem):
+    """Review finding of PR 1032: without --fix, /sc:troubleshoot ends at a report and builds no plan."""
+    line = next(
+        x
+        for x in _text(TEMPLATES / f"{stem}.md").splitlines()
+        if x.startswith("Commands, in order:")
+    )
+    assert " --fix, then /sc:implement <plan path printed by the planning step>" in line
+
+
 @pytest.mark.parametrize("stem", _FEATURE_STEMS)
 def test_feature_commands_line_keeps_the_generic_route(stem):
     line = next(
