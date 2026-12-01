@@ -225,6 +225,7 @@ RULE_PHRASES = {
         [
             "| S13 hook cap reached |",
             "the worker-stop hook spent its 2 blocks and the worker stopped again",
+            "(or, kind `retry_cap`, the StopFailure retries ended)",
             "The row is a hint from a file, not an Orca fact",
             "once when the row is first seen and again only after 15 minutes or a semantic change",
             "Never L2, L3 or L4 on the row alone",
@@ -1309,8 +1310,12 @@ def _check_cap_sentence_in_wc16(text: str) -> None:
     section = text.split(head, 1)[1].split(tail, 1)[0]
     assert section.count(_CAP_SENTENCE) == 1, "sentence must occur once in WC-16"
     line = next(line for line in section.splitlines() if _CAP_SENTENCE in line)
-    assert "`/sc:sweep` recommends nothing" in line, "sentence must share the paragraph line"
-    assert f"{_BEFORE_CAP} {_CAP_SENTENCE} {_AFTER_CAP}" in line, "sentence out of place"
+    assert "`/sc:sweep` recommends nothing" in line, (
+        "sentence must share the paragraph line"
+    )
+    assert f"{_BEFORE_CAP} {_CAP_SENTENCE} {_AFTER_CAP}" in line, (
+        "sentence out of place"
+    )
 
 
 def test_cap_sentence_in_wc16_ok():
@@ -1325,7 +1330,9 @@ def test_cap_sentence_in_wc16_rejects_bad_copies(tmp_path, monkeypatch):
         "sentence moved after the heartbeat sentence": removed.replace(
             _AFTER_CAP, f"{_AFTER_CAP} {_CAP_SENTENCE}", 1
         ),
-        "sentence on its own line": text.replace(" " + _CAP_SENTENCE, "\n" + _CAP_SENTENCE, 1),
+        "sentence on its own line": text.replace(
+            " " + _CAP_SENTENCE, "\n" + _CAP_SENTENCE, 1
+        ),
     }
     for name, bad in bad_copies.items():
         assert bad != text, name
@@ -1334,7 +1341,13 @@ def test_cap_sentence_in_wc16_rejects_bad_copies(tmp_path, monkeypatch):
             _check_cap_sentence_in_wc16(_contract())
 
 
-_S13_FORBIDDEN = ("orca orchestration", "--wait-submit", "terminal send", "worker-start", "worker-stop")
+_S13_FORBIDDEN = (
+    "orca orchestration",
+    "--wait-submit",
+    "terminal send",
+    "worker-start",
+    "worker-stop",
+)
 _WC7_PHRASE = "Run at the top level, never inside a subagent"
 
 
@@ -1361,7 +1374,9 @@ def test_s13_read_only_rejects_bad_copies(tmp_path, monkeypatch):
     text = _contract()
     row = next(line for line in text.splitlines() if line.startswith(_S13_ROW))
     bad_copies = {
-        "L1 only replaced by L1, then L2": text.replace(row, row.replace("L1 only", "L1, then L2", 1), 1),
+        "L1 only replaced by L1, then L2": text.replace(
+            row, row.replace("L1 only", "L1, then L2", 1), 1
+        ),
         "orca orchestration send added to the response": text.replace(
             row, row.rstrip("|").rstrip() + "; orca orchestration send |", 1
         ),
