@@ -42,7 +42,7 @@ def parse(text: str) -> tuple[bool, list[str], list[str], list[str]]:
     marker = any(line.strip() == MARKER for line in text.splitlines()[:3])
     rows: list[str] = []
     sections: dict[str, list[str]] = {"rec": [], "dep": []}
-    where = None
+    where = "rows"  # a reply may start at its rulings table, with no heading above it
     for line in text.splitlines():
         stripped = line.strip()
         if stripped == "## Rulings":

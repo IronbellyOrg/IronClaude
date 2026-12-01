@@ -1778,6 +1778,10 @@ SECRET_MARKERS = ("ghp_", "github_pat_", "BEGIN PRIVATE KEY", "AKIA")
 # (label, text that must sit in refs/create.md)
 CREATE_RELATED_RULES = [
     (
+        "a None screen reply is saved, never taken for an empty one",
+        "save the word `None` as the file text, never an empty file",
+    ),
+    (
         "the read of every issue",
         "reads every issue of the repo, open and closed, with one paginated read-only GET",
     ),

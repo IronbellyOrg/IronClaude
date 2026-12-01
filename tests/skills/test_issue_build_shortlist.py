@@ -231,6 +231,16 @@ def test_the_joined_file_rules_every_flagged_issue_once_in_number_order():
     assert check.problems_of(text) == []
 
 
+def test_a_reply_that_starts_at_its_table_is_joined():
+    """Seen in the tier measurement: a judge left out the headings above its table."""
+    bare = _part(_row(4, "Overlap")).replace(
+        "# Related issues\n\n## Rulings\n\n", "", 1
+    )
+    problems, text = merge.merge([3, 4], [bare, _part(_row(3))])
+    assert problems == []
+    assert "| #4 | Overlap |" in text and check.problems_of(text) == []
+
+
 @pytest.mark.parametrize(
     ("flagged", "parts", "problem"),
     [

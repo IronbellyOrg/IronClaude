@@ -81,6 +81,53 @@ def test_a_reply_may_start_at_its_rulings_section(tmp_path, capsys):
     assert _run(tmp_path, capsys, f"{check.MARKER}\n\n{bare}")[0] == 0
     wrong = GOOD.replace("# Related issues", "## Recommendation", 1)
     assert _run(tmp_path, capsys, wrong)[0] == 1
+    # Seen in the tier measurement: a judge started its reply at the table itself.
+    table = GOOD.replace("# Related issues\n\n## Rulings\n\n", "", 1)
+    assert table.startswith("| Issue |")
+    assert _run(tmp_path, capsys, table) == (0, "related-issues check: ok\n")
+    assert _run(tmp_path, capsys, "Here are my rulings.\n\n" + table)[0] == 1
+
+
+def test_an_escaped_quote_or_an_html_entity_still_matches_the_text():
+    """Seen in the tier measurement: a judge wrote \\" inside a quote, and replies can
+    reach the orchestrator with &lt; and &gt;; both are the same words as the source."""
+    desc = 'give a "not done" result somewhere to go when <Repo> & a pipe | differ'
+    row = '| #438 | Related | same area | "a \\"not done\\" result" | |\n'
+    assert (
+        check.problems_of(
+            GOOD.replace(ROW_438, row), description=desc + " protect the master branch"
+        )
+        == []
+    )
+    row = '| #438 | Related | same area | "when &lt;Repo&gt; &amp; a pipe \\| differ" | |\n'
+    assert (
+        check.problems_of(
+            GOOD.replace(ROW_438, row), description=desc + " protect the master branch"
+        )
+        == []
+    )
+    row = '| #438 | Related | same area | "a result that is not there" | |\n'
+    assert check.problems_of(
+        GOOD.replace(ROW_438, row), description=desc + " protect the master branch"
+    )
+
+
+def test_a_dash_or_none_in_an_unused_quote_cell_is_an_empty_quote():
+    """Seen in the tier measurement: a judge filled the quote cells of a None ruling
+    with a dash; that is no quote, so it is not looked for in the texts."""
+    for filler in ("—", "-", "None", "N/A", '""'):
+        row = f"| #771 | None | unrelated | {filler} | {filler} |\n"
+        assert (
+            check.problems_of(
+                GOOD.replace(ROW_771, row),
+                description="protect the master branch, rulesets",
+            )
+            == []
+        )
+    row = '| #438 | Related | same area | "—" | |\n'
+    assert check.problems_of(
+        GOOD.replace(ROW_438, row), description="protect the master branch"
+    )
 
 
 def test_the_none_row_of_a_check_with_no_flagged_issue_is_ok(tmp_path, capsys):

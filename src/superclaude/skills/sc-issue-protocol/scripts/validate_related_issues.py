@@ -30,6 +30,7 @@ be read. Standard library only.
 from __future__ import annotations
 
 import argparse
+import html
 import importlib.util
 import json
 import re
@@ -62,12 +63,20 @@ def _cells(line: str) -> list[str]:
     return [p.strip() for p in parts[1:-1]]
 
 
+_PLACEHOLDER = re.compile(r"[-–—\s]*|none|n/a", re.I)
+
+
 def _quote(cell: str) -> str:
-    return cell.strip().strip('"').strip()
+    # A judge escapes a double quote or a pipe inside its quote: compare the plain text.
+    text = cell.strip().strip('"').strip()
+    if _PLACEHOLDER.fullmatch(text):
+        return ""  # judges fill an unused quote cell with a dash, None or N/A
+    return text.replace('\\"', '"').replace("\\|", "|")
 
 
 def _norm(text: str) -> str:
-    return " ".join(text.lower().split())
+    # The orchestrator can receive the reply with &lt; &gt; &amp; for < > &; compare both as text.
+    return " ".join(html.unescape(text).lower().split())
 
 
 def problems_of(
@@ -88,15 +97,20 @@ def problems_of(
     if start >= len(body):
         return [(0, "the file holds only the fallback marker line")]
     # The top heading carries nothing the merge needs (it writes its own), so a reply
-    # that starts at its first section is accepted; any other first line is not.
-    if body[start][1].strip() not in ("# Related issues", SECTIONS[0]):
+    # that starts at its first section, or at the rulings table itself (seen in the
+    # tier measurement), is accepted; any other first line is not.
+    table_first = body[start][1].strip().startswith("| Issue |")
+    if (
+        body[start][1].strip() not in ("# Related issues", SECTIONS[0])
+        and not table_first
+    ):
         found.append((body[start][0], "the first heading is not '# Related issues'"))
     positions = {}
     for number, line in body:
         if line.strip() in SECTIONS:
             positions[line.strip()] = number
     for name in SECTIONS:
-        if name not in positions:
+        if name not in positions and not (table_first and name == SECTIONS[0]):
             found.append((0, f"the section '{name}' is missing"))
     if list(positions.values()) != sorted(positions.values()):
         found.append((0, "the sections are out of order"))
@@ -110,7 +124,7 @@ def problems_of(
     kind_of: dict[int, str] = {}
     dependencies: list[tuple[int, str, int]] = []
     completed = 0
-    in_rulings = False
+    in_rulings = table_first
     in_dependencies = False
     for number, line in enumerate(lines, start=1):
         stripped = line.strip()
