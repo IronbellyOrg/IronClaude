@@ -191,6 +191,45 @@ def test_facts_from_marks_a_truncated_file_list():
     assert facts["pr"]["files_truncated"] is True
 
 
+def _one_file_pr(number, path="scripts/a.py", changed=1):
+    return _pr(
+        number=number,
+        changed=changed,
+        files=[{"path": path, "additions": 1, "deletions": 0}],
+    )
+
+
+def test_a_path_shared_by_two_complete_pull_requests_is_not_truncated():
+    pr = cf.facts_from(_issue(), [_one_file_pr(10), _one_file_pr(11)])["pr"]
+    assert (pr["changed_files"], pr["files_listed"]) == (2, 1)
+    assert pr["files_truncated"] is False
+
+
+def test_one_cut_pull_request_marks_the_block_truncated_even_with_a_shared_path():
+    cut = _one_file_pr(11, changed=5)
+    assert (
+        cf.facts_from(_issue(), [_one_file_pr(10), cut])["pr"]["files_truncated"]
+        is True
+    )
+    other = _one_file_pr(11, path="docs/b.md", changed=5)
+    assert (
+        cf.facts_from(_issue(), [_one_file_pr(10), other])["pr"]["files_truncated"]
+        is True
+    )
+
+
+def test_truncation_is_judged_per_pull_request_not_on_the_sum():
+    # PR 10 lists more files than it reports, so 4 distinct paths equal the 4 changed in total and a
+    # check on the sum would call this complete; PR 11 alone lists 1 of its 3 files
+    three = _pr(
+        number=10,
+        changed=1,
+        files=[{"path": f"docs/{n}.md", "additions": 1, "deletions": 0} for n in "abc"],
+    )
+    cut = _one_file_pr(11, path="scripts/x.py", changed=3)
+    assert cf.facts_from(_issue(), [three, cut])["pr"]["files_truncated"] is True
+
+
 def test_facts_from_combines_a_list_of_pull_requests():
     second = _pr(
         number=51,

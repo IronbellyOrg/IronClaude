@@ -148,7 +148,11 @@ def _pr_block(prs: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "numbers": sorted(int(pr["number"]) for pr in prs),
         "changed_files": total,
         "files_listed": len(files),
-        "files_truncated": len(files) < total,
+        # truncation is judged per pull request (its own list against its own changedFiles);
+        # files_listed counts distinct paths, so a path shared by two pull requests is not a cut list
+        "files_truncated": any(
+            int(pr.get("changedFiles") or 0) > len(pr.get("files") or []) for pr in prs
+        ),
         "areas": areas_of(files),
         "additions": sum(int(pr.get("additions") or 0) for pr in prs),
         "deletions": sum(int(pr.get("deletions") or 0) for pr in prs),
