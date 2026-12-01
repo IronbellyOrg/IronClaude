@@ -262,6 +262,9 @@ uv.lock
 # and verification artifacts in the same release directory remain tracked.
 .dev/releases/**/results/phase-*-task-*-output.txt
 
+# Active estimate-run pointer written by sc-issue-protocol's estimate_filter.py; read by the estimate guard hook, per checkout, never tracked.
+.dev/estimate-active-run.json
+
 # codegraph's per-checkout index (created by the codegraph SessionStart hook and
 # `codegraph init`). Its own .codegraph/.gitignore is `*` plus `!.gitignore`, so the
 # folder would still show as untracked and `git add -A` would commit that file.

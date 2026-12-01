@@ -1,0 +1,235 @@
+{
+  "schema": "preregistration-draft/1",
+  "status": "draft",
+  "status_note": "A draft for Clay. It is not a final pre-registration and it chooses no owner value. The measurement script prints 'draft: no verdict' and gives neither a pass nor a fail while any acceptance field has no value or this status is not 'final'. A change after measuring has started makes a new version with a reason.",
+  "snapshot": {
+    "id": "4ee616f7a807",
+    "raw_data_captured": "2026-11-30",
+    "policy_sha256": "449217e2938f42861f2bdaddd2d27a6ea727891c6227e606f7707f12fa3be780",
+    "dataset_sha256": "816b71584fd58c5f742a8d2c7efe9f9ebc2b8ecb5ee4a3ebbd27cccab1e75a10",
+    "manifest_sha256": "07b6d6bc927163c503f75f73856fe2962f562e2c1fd74391edf6e41a5aea49fb",
+    "rejects_sha256": "c680fe05d4cf297228fc5a006272aba36d82200bdfb1346da1c331cc7cf6a924"
+  },
+  "sample_rule": {
+    "population": "One record per closed issue of an in-scope repository (a repository with at least one claim comment) that carries a claim comment with a parseable effort estimate.",
+    "inclusion": [
+      "the issue is closed and was not closed as not planned or as a duplicate",
+      "the issue has a claim comment that holds the claim marker and an effort estimate in hours",
+      "the repository is in scope: the claim survey found at least one claim comment there"
+    ],
+    "exclusion_reasons_fixed_list": {
+      "excluded": [
+        "no-claim-comment",
+        "not-planned",
+        "duplicate",
+        "no-completion-evidence",
+        "outside-in-scope-repositories"
+      ],
+      "rejected": [
+        "invalid-json",
+        "impossible-event-order",
+        "conflicting-identity",
+        "negative-duration",
+        "non-finite-value",
+        "claim-estimate-unparseable"
+      ]
+    },
+    "data_cutoff": {
+      "basis": "the raw data capture date of the snapshot",
+      "value": "2026-11-30"
+    },
+    "replay_inputs": {
+      "issue_list": "dataset/4ee616f7a807/dataset.jsonl (record keys)",
+      "raw_data_hashes": {
+        "raw/IronbellyOrg/IronClaude": "966c00563dff35efe5b03c57b96338dd13195c3b3b6a6b188dff783d58d65ab1"
+      },
+      "query_text_sha256": "f3165f978a890cce9154037378d21f4396f8e8f89dfc41ff981a6cb8cd610afb",
+      "query_text": "dataset/4ee616f7a807/manifest.json, field queries"
+    },
+    "records": {
+      "included_public": 55,
+      "excluded_public": 143
+    }
+  },
+  "exclusions": {
+    "public_repositories": {
+      "list_file": "dataset/4ee616f7a807/rejects.jsonl",
+      "list_sha256": "c680fe05d4cf297228fc5a006272aba36d82200bdfb1346da1c331cc7cf6a924",
+      "counts_by_reason": {
+        "no-claim-comment": 61,
+        "not-planned": 81,
+        "duplicate": 1,
+        "no-completion-evidence": 0,
+        "outside-in-scope-repositories": 0,
+        "invalid-json": 0,
+        "impossible-event-order": 0,
+        "conflicting-identity": 0,
+        "negative-duration": 0,
+        "non-finite-value": 0,
+        "claim-estimate-unparseable": 0
+      }
+    },
+    "non_public_repositories": {
+      "counts_only": true,
+      "repositories": 1,
+      "included": 7,
+      "excluded": 86,
+      "counts_by_reason": {
+        "no-claim-comment": 78,
+        "not-planned": 7,
+        "duplicate": 1,
+        "no-completion-evidence": 0,
+        "outside-in-scope-repositories": 0,
+        "invalid-json": 0,
+        "impossible-event-order": 0,
+        "conflicting-identity": 0,
+        "negative-duration": 0,
+        "non-finite-value": 0,
+        "claim-estimate-unparseable": 0
+      }
+    }
+  },
+  "arms": [
+    {
+      "id": "arm_0_recorded_estimate",
+      "name": "the recorded claim estimate",
+      "description": "The effort hours that the claim comment states (after the switch: the estimate stored in the launch entry). It is the reference every other arm is compared with. It states no range.",
+      "can_ship": false,
+      "role": "reference"
+    },
+    {
+      "id": "arm_shipping_rule",
+      "name": "the whole shipping rule, as one arm",
+      "description": "The class rule that would ship: the p50 of the most specific class key that reaches the sample floor, then coarser keys, then the breakdown total. It is adopted for all classes or for none.",
+      "can_ship": true,
+      "role": "candidate"
+    },
+    {
+      "id": "arm_class_median_alone",
+      "name": "the class median alone",
+      "description": "The median of the class with no fallback. It is reported only and cannot ship.",
+      "can_ship": false,
+      "role": "reported only"
+    }
+  ],
+  "arms_in_requirements_not_named_here": [
+    "the breakdown total as an arm of its own",
+    "the probability form of the launch rule (reported only)"
+  ],
+  "measures": [
+    {
+      "id": "median_abs_log2_error",
+      "definition": "The nearest-rank median over records of the absolute value of log2(estimate / measured hours). Zero is a perfect estimate; one is a factor of two off."
+    },
+    {
+      "id": "share_within_2x",
+      "definition": "The share of records whose estimate and measured hours differ by at most a factor of two, inclusive."
+    },
+    {
+      "id": "share_within_4x",
+      "definition": "The share of records whose estimate and measured hours differ by at most a factor of four, inclusive."
+    },
+    {
+      "id": "signed_log2_bias",
+      "definition": "The nearest-rank median of log2(estimate / measured hours). Above zero means estimates run high; below zero means they run low."
+    },
+    {
+      "id": "coverage_p25_p75",
+      "definition": "The share of records whose measured hours lie inside the stated p25 to p75 range of the record's class. Only an arm that states a range has it; arm zero states none."
+    },
+    {
+      "id": "launch_agreement",
+      "definition": "For features only: the share whose launch level from the arm's estimate equals the launch level computed from the measured hours under today's launch rule."
+    },
+    {
+      "id": "confusion_complex_not_complex",
+      "definition": "The predicted-versus-actual table on the key complex or not-complex, with the disagreement share. On prospective records it is compared with the confusion cap; on replay it is a sensitivity row only."
+    }
+  ],
+  "measure_reporting": "Each measure is reported per arm, per class and at each idle threshold, with n and the thin status at the sample floors that policy.json shows as an illustration.",
+  "idle_thresholds": {
+    "id": "O-1",
+    "owner_value": true,
+    "illustration": [
+      300,
+      900,
+      1800
+    ],
+    "note": "5, 15 and 30 minutes, the research example in the requirements; reported side by side, never chosen"
+  },
+  "threshold_sensitivity_rule": "Every decision is computed at each idle threshold of policy.json. A decision that flips between thresholds is reported as 'threshold-sensitive', and the launch rule does not change on it.",
+  "evaluation_order": [
+    {
+      "rank": 1,
+      "evaluation": "prospective shadow records",
+      "role": "primary"
+    },
+    {
+      "rank": 2,
+      "evaluation": "rolling-origin replay of past claims",
+      "role": "secondary"
+    },
+    {
+      "rank": 3,
+      "evaluation": "leave-one-out",
+      "role": "sensitivity row of the replay"
+    }
+  ],
+  "evaluation_order_owner_decision": "O-8: the order is a recommendation that Clay decides",
+  "acceptance_rule": "An arm is adopted only if, at the primary T: its median absolute log2 error beats arm zero's by at least margin M; its bias is closer to zero than arm zero's; its launch agreement is no lower than arm zero's; the predicted-versus-actual disagreement share is at or below the confusion cap; and the number of tested issues whose class reaches the floor meets the minimum evaluable coverage. A missing field forbids a pass.",
+  "acceptance_fields": {
+    "margin_m": {
+      "id": "O-9",
+      "owner_value": true,
+      "illustration": null,
+      "value": null,
+      "reason": "no source proposes a value"
+    },
+    "confusion_cap": {
+      "id": "O-9",
+      "owner_value": true,
+      "illustration": null,
+      "value": null,
+      "reason": "no source proposes a value"
+    },
+    "minimum_evaluable_coverage": {
+      "id": "O-9",
+      "owner_value": true,
+      "illustration": null,
+      "value": null,
+      "reason": "no source proposes a value"
+    },
+    "primary_t": {
+      "id": "O-1",
+      "owner_value": true,
+      "illustration": null,
+      "value": null,
+      "reason": "no source proposes a value",
+      "choose_from": "idle_thresholds.illustration"
+    }
+  },
+  "standard_allowance": {
+    "id": "A-5",
+    "owner_value": true,
+    "illustration": null,
+    "illustration_rule": "median, over records with complete coverage, of overhead hours divided by active hours, per component, rounded to the nearest 5 percentage points, at the middle idle threshold; no illustration when fewer than 5 records qualify",
+    "reason": "no source proposes a value",
+    "value": null
+  },
+  "interruption_bound": {
+    "id": "A-4",
+    "owner_value": true,
+    "illustration": 7200,
+    "note": "a gap longer than this is an interruption, not a wait for a human reply"
+  },
+  "sample_floor": {
+    "id": "O-3",
+    "owner_value": true,
+    "illustration": [
+      5,
+      10,
+      15
+    ],
+    "note": "thin status is shown at each of these, labelled illustration; no single floor is applied"
+  }
+}

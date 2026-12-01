@@ -1,0 +1,114 @@
+grep -rn 'src/superclaude' src/superclaude/{commands,skills,agents,core,hooks}
+baseline hit count (before): 105
+after hit count: 105
+--- diff of the sorted hit lists (before vs after); empty means identical:
+diff exit=0
+--- hits in the new or changed files (refs/estimate.md, SKILL.md):
+src/superclaude/skills/sc-issue-protocol/refs/estimate.md:0
+src/superclaude/skills/sc-issue-protocol/SKILL.md:0
+--- all hits (after):
+src/superclaude/agents/README.md:18:2. Copy changes to `src/superclaude/agents/`
+src/superclaude/agents/README.md:25:Agents run in other projects after `superclaude install`, where `src/superclaude/` does not exist. Never point an agent at another primitive with a `src/superclaude
+src/superclaude/agents/audit-comparator.md:128:3. **Installed primitives never hardcode checkout paths.** A command, skill, agent, hook or core file must not tell an agent to read, verify or invoke an
+src/superclaude/agents/audit-validator.md:154:3. **Installed primitives never hardcode checkout paths.** A command, skill, agent, hook or core file must not tell an agent to read, verify or invoke ano
+src/superclaude/agents/eval-docs-loader.md:45:- `src/superclaude/cli/eval/suites/README.md` — naming rules + "what lives here" table.
+src/superclaude/agents/eval-docs-loader.md:46:- `src/superclaude/cli/eval/suites/suite.schema.json` — every field, required vs optional, enums.
+src/superclaude/agents/eval-docs-loader.md:47:- `src/superclaude/cli/eval/suites/*.yaml` — at least the two simplest manifests as templates.
+src/superclaude/agents/eval-docs-loader.md:48:- `src/superclaude/cli/eval/{loader,runner,models,run_report,commands,artifact_layout,exit_codes}.py`.
+src/superclaude/agents/eval-suite-author.md:57:- `src/superclaude/cli/eval/suites/<stem>.yaml` (+ optional fixtures / `<stem>_callbacks.py`).
+src/superclaude/agents/eval-suite-author.md:63:- Edit `.claude/` (source of truth is `src/superclaude/`; sync happens later via `make sync-dev`).
+src/superclaude/agents/evidence-validator.md:159:3. **Installed primitives never hardcode checkout paths.** A command, skill, agent, hook or core file must not tell an agent to read, verify or invoke 
+src/superclaude/agents/repo-index.md:27:     - Code: src/superclaude (42 files), pm/ (TypeScript agents)
+src/superclaude/commands/README.md:10:4. If you added a command, add its row to the routing table at the end of `src/superclaude/core/HOW-WE-WORK.md` (or to its "Other commands" table).
+src/superclaude/commands/README.md:11:5. The routing guide's canonical copy is `src/superclaude/core/HOW-WE-WORK.md`. When you change it, recopy its level-table block into `src/superclaude/core/CLAUDE
+src/superclaude/commands/README.md:12:6. Inside a command, never point at another primitive with a `src/superclaude/...` path. The installed copy is what runs in other projects, so name `~/.claude/ski
+src/superclaude/commands/README.md:3:The files in this folder are installed to `~/.claude/commands/sc/` by `superclaude install` and `superclaude update` (this README.md itself is not installed). For 
+src/superclaude/commands/auggie-review.md:121:/sc:auggie-review --snapshot src/superclaude/cli/ --focus architecture,anti-patterns
+src/superclaude/commands/auggie-review.md:38:/sc:auggie-review --snapshot src/superclaude/cli/       # Review a subtree (no diff)
+src/superclaude/commands/explain.md:55:- **Codegraph one-hop view** (code targets only, when codegraph is usable): `codegraph_search` (limit 10) to find the target symbol, then `codegraph_callers` and
+src/superclaude/commands/graph.md:16:Codegraph usage rules: read `~/.claude/CODEGRAPH.md` (in a dev checkout without an install, the labelled fallback is `src/superclaude/core/CODEGRAPH.md`).
+src/superclaude/commands/help.md:67:Find the routing guide. Try these in order and use the first that exists. Inside an IronClaude checkout (`src/superclaude/commands/` exists under `git rev-parse --s
+src/superclaude/commands/help.md:71:3. `src/superclaude/core/HOW-WE-WORK.md` under the repository root (`git rev-parse --show-toplevel`; inside an IronClaude checkout)
+src/superclaude/commands/help.md:93:- Options for one command: read its file. Installed `/sc:` commands are at `$HOME/.claude/commands/sc/<name>.md`; project-local commands are under `.claude/commands
+src/superclaude/commands/impact.md:15:Codegraph usage rules: read `~/.claude/CODEGRAPH.md` (in a dev checkout without an install, the labelled fallback is `src/superclaude/core/CODEGRAPH.md`).
+src/superclaude/commands/post-release.md:79:- Rename the protocol skill directory to bare `sc-post-release`. The protocol skill MUST live at `sc-post-release-protocol` (the Activation handoff above ta
+src/superclaude/commands/recommend.md:48:1. Reads the routing guide first (`~/.claude/HOW-WE-WORK.md`, else the skill's `refs/HOW-WE-WORK.md` in a plugin install, else `src/superclaude/core/HOW-WE-WOR
+src/superclaude/commands/spec-panel.md:220:- **Read**: Specification content analysis and parsing; `src/superclaude/examples/release-spec-template.md` — read when generating scoped release spec outp
+src/superclaude/core/HOW-WE-WORK.md:265:- **Where changes go (maintainers).** Skill, command and agent files are edited in this repository's `src/superclaude/` and tried locally with `make sync-dev`. 
+src/superclaude/hooks/README.md:16:2. Copy changes to `src/superclaude/hooks/`
+src/superclaude/hooks/scripts/freshness-file-changed.sh:9:# entry has been removed from src/superclaude/hooks/hooks.json. This script
+src/superclaude/hooks/scripts/sc-recommend-phase0.sh:51:   src/superclaude/core/HOW-WE-WORK.md under the repository root
+src/superclaude/hooks/scripts/sc-recommend-phase0.sh:53:   (src/superclaude/commands/ exists under `git rev-parse --show-toplevel`)
+src/superclaude/hooks/scripts/sc-recommend-phase0.sh:76:   - src/superclaude/commands, skills, agents, templates and
+src/superclaude/hooks/scripts/sc-recommend-phase0.sh:77:     src/superclaude/examples/*-template.md, under `git rev-parse --show-toplevel`
+src/superclaude/hooks/scripts/sc-recommend-phase0.sh:78:     (only inside an IronClaude checkout: src/superclaude/commands/ exists there)
+src/superclaude/skills/ccsession-tag/models.py:61:    "src/superclaude/skills/ccsession-tag/ccsession-models.json"
+src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:139:7. Run the codegraph readiness check once (Codegraph usage rules: read `~/.claude/CODEGRAPH.md` (in a dev checkout without an install, the
+src/superclaude/skills/sc-auggie-review-protocol/evals/evals.json:31:      "prompt": "Run /sc:auggie-review --snapshot src/superclaude/cli/ --depth quick --focus anti-patterns,architecture,quality --o
+src/superclaude/skills/sc-auggie-review-protocol/evals/evals.json:32:      "expected_output": "A REVIEW.md at /tmp/eval-snapshot/ that reviews the CLI subtree, with findings citing files inside src/su
+src/superclaude/skills/sc-bare-review/SKILL.md:80:*M8/M9 — thin caller over `superclaude swarm run --lens bare-review`. Source of truth `src/superclaude/`; run `make sync-dev` after edits — never 
+src/superclaude/skills/sc-bare-review/refs/templates/bare-review-output.md:130:- Canonical source: `src/superclaude/cli/swarm/recipes/bare_review_v1.py`
+src/superclaude/skills/sc-bare-review/refs/templates/bare-review-output.md:4:> (`src/superclaude/cli/swarm/recipes/bare_review_v1.py`) and the
+src/superclaude/skills/sc-bare-review/refs/templates/bare-review-output.md:5:> `bare-review` bundled lens (`src/superclaude/cli/swarm/lenses/bare_review.py`).
+src/superclaude/skills/sc-brainstorm-protocol/refs/handoff-routing.md:28:- codegraph first (Codegraph usage rules: read `~/.claude/CODEGRAPH.md` (in a dev checkout without an install, the labelled fal
+src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md:83:- **codegraph MCP**: import and caller tracing during Step 1 (`codegraph_callers`, `codegraph_files`), only when the guide's readiness chec
+src/superclaude/skills/sc-cli-eval-protocol/SKILL.md:100:Delegate to the `eval-suite-author` agent (Task). It authors `src/superclaude/cli/eval/suites/<stem>.yaml`
+src/superclaude/skills/sc-cli-eval-protocol/SKILL.md:113:`src/superclaude/cli/eval/suites/README.md` via the `/sc:document` command (or the `technical-writer`
+src/superclaude/skills/sc-cli-eval-protocol/SKILL.md:233:- Edit `.claude/` directly (source of truth is `src/superclaude/`; sync via `make sync-dev`).
+src/superclaude/skills/sc-cli-eval-protocol/refs/create-pipeline.md:39:`src/superclaude/cli/eval/suites/<stem>.yaml` in the house style and self-validates. Constraints it
+src/superclaude/skills/sc-cli-eval-protocol/refs/create-pipeline.md:56:- `src/superclaude/cli/eval/suites/README.md`: add a row to "What lives in this directory".
+src/superclaude/skills/sc-cli-eval-protocol/refs/eval-contracts.md:12:| `eval` subcommands + flag matrix | `src/superclaude/cli/eval/commands.py` (the `@click.group("eval")` group) |
+src/superclaude/skills/sc-cli-eval-protocol/refs/eval-contracts.md:13:| Suite manifest schema | `src/superclaude/cli/eval/suites/suite.schema.json` |
+src/superclaude/skills/sc-cli-eval-protocol/refs/eval-contracts.md:14:| Naming rules / inventory | `src/superclaude/cli/eval/suites/README.md` |
+src/superclaude/skills/sc-cli-eval-protocol/refs/eval-contracts.md:15:| House-style templates | `src/superclaude/cli/eval/suites/{eval_smoke,installer_sync_drift}.yaml` |
+src/superclaude/skills/sc-cli-eval-protocol/refs/eval-contracts.md:16:| Artifact layout + run-id | `src/superclaude/cli/eval/artifact_layout.py` |
+src/superclaude/skills/sc-cli-eval-protocol/refs/eval-contracts.md:17:| summary.json schema + status enum | `src/superclaude/cli/eval/{run_report,models}.py` |
+src/superclaude/skills/sc-cli-eval-protocol/refs/eval-contracts.md:18:| Exit codes | `src/superclaude/cli/eval/exit_codes.py` |
+src/superclaude/skills/sc-cli-eval-protocol/refs/eval-contracts.md:19:| HOME preservation | `src/superclaude/cli/eval/{runner,isolation}.py` |
+src/superclaude/skills/sc-cli-eval-protocol/refs/integration-map.md:55:- `src/superclaude/cli/eval/suites/README.md` "What lives in this directory" table.
+src/superclaude/skills/sc-cli-eval-protocol/templates/suite-manifest.yaml:3:# TEMPLATE — copy into src/superclaude/cli/eval/suites/<stem>.yaml and fill in.
+src/superclaude/skills/sc-graph-protocol/SKILL.md:17:Codegraph usage rules: read `~/.claude/CODEGRAPH.md` (in a dev checkout without an install, the labelled fallback is `src/superclaude/core/CODEGRAP
+src/superclaude/skills/sc-impact-protocol/SKILL.md:17:Codegraph usage rules: read `~/.claude/CODEGRAPH.md` (in a dev checkout without an install, the labelled fallback is `src/superclaude/core/CODEGRA
+src/superclaude/skills/sc-init-lite-protocol/SKILL.md:34:The mechanical audit is implemented as the `superclaude init-lite --context-optimized` CLI command (`src/superclaude/cli/init_lite.py`). The pr
+src/superclaude/skills/sc-post-release-protocol/SKILL.md:354:- **Skill directory MUST be named `sc-post-release-protocol`** — not the bare `sc-post-release`. The installer's `_has_corresponding_comm
+src/superclaude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh:24:# Source of truth lives in src/superclaude/; do not edit the .claude/ mirror.
+src/superclaude/skills/sc-pr-submit-protocol/scripts/reply-resolve-thread.sh:18:# Source of truth lives in src/superclaude/; do not edit the .claude/ mirror.
+src/superclaude/skills/sc-pr-submit-protocol/scripts/retrigger-review.sh:19:# Source of truth lives in src/superclaude/; do not edit the .claude/ mirror.
+src/superclaude/skills/sc-recommend/SKILL.md:105:The old skill failed because its discovery layer was a hand-curated 10-row keyword table that went stale (it failed to surface `/sc:spec-panel` even th
+src/superclaude/skills/sc-recommend/SKILL.md:121:| 7 | IronClaude source checkout | `src/superclaude/commands/*.md`, `src/superclaude/skills/*/SKILL.md`, `src/superclaude/agents/*.md`, `src/superclaud
+src/superclaude/skills/sc-recommend/SKILL.md:318:1. **Spawn the cold-path Haiku subagent.** Read `COLD_PATH_RUNBOOK` from `src/superclaude/cli/recommend/prompts.py` only inside the verified IronClaude
+src/superclaude/skills/sc-recommend/SKILL.md:41:Local mode only; skip this step when `--plugin` is set. Read the IronClaude routing guide before the cache lookup and before Phase 0. Try these location
+src/superclaude/skills/sc-recommend/SKILL.md:46:4. `src/superclaude/core/HOW-WE-WORK.md` under the repository root (`git rev-parse --show-toplevel`; only inside an IronClaude checkout).
+src/superclaude/skills/sc-recommend/SKILL.md:69:**Availability gate (run once, before step 1).** The hot path runs only inside an IronClaude checkout. Every install has the `superclaude recommend` CLI
+src/superclaude/skills/sc-recommend/SKILL.md:73:1. **Classify (ONE Haiku subagent).** Spawn exactly **one** `model: haiku` subagent via the Agent tool. Read `src/superclaude/cli/recommend/prompts.py` 
+src/superclaude/skills/sc-recommend/refs/surface-enumeration.md:17:| In-checkout research fallback | `src/superclaude/commands/*.md`, `src/superclaude/skills/*/SKILL.md`, `src/superclaude/agents/*.md`
+src/superclaude/skills/sc-reflect-protocol/SKILL.md:1275:Modeled on `.dev/eval-workspaces/sc-brainstorm/`. Same layout: `SPEC.md`, `evals/evals.json`, `iterations/iteration-N/`, `grader.py`, `aggregat
+src/superclaude/skills/sc-reflect-protocol/SKILL.md:1417:| Draft v1 SKILL.md + refs/ + agent map | Hand-authored under `src/superclaude/skills/sc-reflect-protocol/` | Initial protocol |
+src/superclaude/skills/sc-reflect-protocol/SKILL.md:1836:- Respect CLAUDE.md ABSOLUTE RULES: source-of-truth is `src/superclaude/`, never commit `.claude/` mirrors, PR target is fork only.
+src/superclaude/skills/sc-reflect-protocol/SKILL.md:1878:**The `-f` rule (CLAUDE.md ABSOLUTE).** If `git add` requires `-f` on any `.claude/` path (except `.claude/settings.json`), that `-f` is the vi
+src/superclaude/skills/sc-reflect-protocol/SKILL.md:1884:1. Edit `src/superclaude/skills/sc-reflect-protocol/SKILL.md` (and/or `src/superclaude/commands/reflect.md`).
+src/superclaude/skills/sc-reflect-protocol/SKILL.md:1890:**CI cadence.** Run `make reflect-eval-quick` (3 pilot cases, <30s) on every PR touching `src/superclaude/skills/sc-reflect-protocol/` or `src/
+src/superclaude/skills/sc-reflect-protocol/SKILL.md:22:supersedes: src/superclaude/commands/reflect.md (legacy scripted-checkpoint surface)
+src/superclaude/skills/sc-reflect-protocol/SKILL.md:491:Codegraph usage rules: read `~/.claude/CODEGRAPH.md` (in a dev checkout without an install, the labelled fallback is `src/superclaude/core/CODEG
+src/superclaude/skills/sc-reflect-protocol/refs/ops-integration.md:16:If `git add` requires `-f` on **any** `.claude/` path (except `.claude/settings.json`), STOP. The `-f` is the violation siren — 
+src/superclaude/skills/sc-reflect-protocol/refs/ops-integration.md:21:2. Move the change to `src/superclaude/` (the source-of-truth tree). For this skill that means `src/superclaude/skills/sc-reflect-
+src/superclaude/skills/sc-reflect-protocol/refs/ops-integration.md:22:3. Run `make sync-dev` to mirror `src/superclaude/` into `.claude/`.
+src/superclaude/skills/sc-reflect-protocol/refs/ops-integration.md:31:- Hand-edited paste-ready commit commands that staged `.claude/skills/...` alongside `src/superclaude/skills/...`. Doubles every d
+src/superclaude/skills/sc-reflect-protocol/refs/ops-integration.md:57:1. **Edit `src/superclaude/skills/sc-reflect-protocol/SKILL.md`** (and/or `src/superclaude/commands/reflect.md` if the command sur
+src/superclaude/skills/sc-reflect-protocol/refs/ops-integration.md:58:2. **Run `make sync-dev`** to mirror the updated `src/superclaude/{skills,agents,commands}/` tree into `.claude/`. This is the can
+src/superclaude/skills/sc-reflect-protocol/refs/ops-integration.md:68:| `make reflect-eval-quick` | **NEW (Phase 6)** | 3 pilot cases, <30s. Runs on every PR that touches `src/superclaude/skills/sc-re
+src/superclaude/skills/sc-reflect-protocol/refs/ops-integration.md:72:| `make sync-dev` | existing, Makefile:109 | Mirror `src/superclaude/{skills,agents,commands}/` → `.claude/`. Step 2 of the sync
+src/superclaude/skills/sc-reflect-protocol/refs/ops-integration.md:77:**CI policy summary.** Every PR that modifies `src/superclaude/skills/sc-reflect-protocol/**` or `src/superclaude/commands/reflect
+src/superclaude/skills/sc-reflect-protocol/refs/ops-integration.md:81:- `make verify-sync` non-zero exit → re-run `make sync-dev`. If still non-zero, inspect the diff (`git status` against `.claude/
+src/superclaude/skills/sc-reflect-protocol/refs/remediation-handoff.md:145:**One route.** `superclaude reflect run --fix` (`src/superclaude/cli/reflect/runner.py`) passes `--depth <d> --remediate`. At
+src/superclaude/skills/sc-reflect-protocol/refs/report-template.md:161:- **Evidence anchor:** src/superclaude/pm_agent/confidence.py:142
+src/superclaude/skills/sc-reflect-protocol/refs/report-template.md:169:- **Evidence anchor:** src/superclaude/pm_agent/reflexion.py:88
+src/superclaude/skills/sc-reflect-protocol/refs/report-template.md:228:- **File:** src/superclaude/pm_agent/confidence.py
+src/superclaude/skills/sc-reflect-protocol/refs/report-template.md:83:- **Location:** src/superclaude/pm_agent/confidence.py:142
+src/superclaude/skills/sc-reflect-protocol/refs/report-template.md:86:- **Evidence:** "hashlib.md5(payload).hexdigest()" (src/superclaude/pm_agent/confidence.py:142, re-Read 2026-05-27)
+src/superclaude/skills/sc-reflect-protocol/refs/reviewer-spec.md:45:Example shape — the brief contains an H2 `## Grounding hunks` heading followed by one H3 per hunk; each H3 is the `file:line-range
+src/superclaude/skills/sc-swarm-wizard-protocol/refs/cli-contract.md:4:`docs/swarm/` + `src/superclaude/cli/swarm/` and **empirically verified** against the live CLI on
+src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:197:   - Codegraph usage rules: read `~/.claude/CODEGRAPH.md` (in a dev checkout without an install, the labelled fallback is `src/superclaude/
+src/superclaude/skills/sc-troubleshoot-protocol/refs/hypothesis-card-template.md:167:- `src/superclaude/cli/eval_run.py:142` — `scratch = Path(args.scratch_root) / ...` (no `Path` import in lines 1�
+src/superclaude/skills/sc-troubleshoot-protocol/refs/hypothesis-card-template.md:169:- `git log -p src/superclaude/cli/eval_run.py` — the `Path(...)` call was introduced in commit 5a65c62, but the m
+src/superclaude/skills/sc-troubleshoot-protocol/refs/hypothesis-card-template.md:173:Add `from pathlib import Path` to the imports section of `src/superclaude/cli/eval_run.py`. Single-line addition.

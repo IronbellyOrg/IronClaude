@@ -1,0 +1,15 @@
+PROXY_BLOCKS_IDENTICAL
+dash_matches=0
+5 of 5 within one band: 0
+11 of 12: 3
+7 of 12: 1
+6 of 12: 1
+58 of 84: 2
+80 of 84: 2
+9, 10, 10, 10, 11, 11, 12, 13, 13, 13, 15, 18: 1
+0 / 3 / 0: 1
+0 / 5 / 0: 1
+0 / 2 / 2: 1
+compare-all12.py: 2
+.dev/issues/923/rescore/: 3
+no run id in the log: 1

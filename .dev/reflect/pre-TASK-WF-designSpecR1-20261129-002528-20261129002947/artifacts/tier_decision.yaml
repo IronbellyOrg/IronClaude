@@ -1,0 +1,11 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: parsed-sparse   # 81 inferred rows > 0 parsed rows; table-wide pre-filter forbids a Tier 1 stop
+surface_unreached: null
+composite_score: 9
+per_signal_breakdown: {scope_size: 2, task_count: 2, blast_radius: 1, spec_density: 2, ambiguity_signals: 2}
+escalation_reason: "coverage_degraded parsed-sparse; first escalating row is rule 4 (S_domains 4); C 0.72 below 0.85 (rule 6); S_dev_density 0.4198 above 0.20 (rule 5)"
+inputs: {C: 0.72, S_scope: 14, S_domains: 4, S_dev_density: 0.4198, coverage_pct: null, coverage_pct_union: 0.5802}
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null

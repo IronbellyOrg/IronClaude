@@ -1,0 +1,28 @@
+uv run superclaude estimate collect --help; uv run superclaude estimate --help
+Usage: superclaude estimate collect [OPTIONS]
+
+  Copy the shadow records of claims into <root>/shadow/ (never overwrites).
+
+Options:
+  --root DIRECTORY      Estimation root; records go to <root>/shadow/.
+                        [default: .dev/estimation]
+  --checkout DIRECTORY  Another checkout to read besides this one and the orca
+                        worktrees.
+  --help                Show this message and exit.
+exit=0
+Usage: superclaude estimate [OPTIONS] COMMAND [ARGS]...
+
+  Build and read the evidence behind the claim estimate.
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  acquire        Acquire the raw pages of every in-scope repository...
+  build-dataset  Build the dataset from the pending pages, then finalize...
+  build-table    Write the shipped reference table from a finalized...
+  collect        Copy the shadow records of claims into <root>/shadow/...
+  rebuild        Rebuild snapshot FIRST_SNAPSHOT_ID with the subsystem...
+  survey         Survey the owner's repositories for claim comments...
+  table          Write table.json and table-report.md into the snapshot...
+exit=0

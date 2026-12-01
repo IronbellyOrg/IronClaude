@@ -1,0 +1,21 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-tiersScope-20261201-064958
++slug: TASK-WF-tiersScope-20261201-082622
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-01"
+@@ -104,7 +104,8 @@
+ In `docs/reference/model-aliases.md` read lines 3, 33, 50 and 194 (they carry the sentences pull request 979 added: the 12 `sonnet` agents wait for issue 932). Rewrite them so they say: the 12 agents now name `claude-gw-tier1b`; issue 932 is done (pull request 983: the proxy serves an agent request for any tier whatever the person's role, while the person's own `/model` choice keeps the role limit); and `test_every_agent_has_an_explicit_model_outcome` and `test_plugin_agent_copies_carry_their_sources_model_line` enforce the model lines. Change only text this edit makes false, and add no undated native model id.
+ 
+ Acceptance criteria:
+-- `grep -nE "waits? for \[?issue #?932|until \[?issue #?932|after issue #932|keep that alias" docs/reference/model-aliases.md` prints nothing, and the page names `test_plugin_agent_copies_carry_their_sources_model_line` by its function name.
++- `grep -nE "wait(s|ing)? for \[?issue #?932|until \[?issue #?932|after issue #932|keep that alias" docs/reference/model-aliases.md` prints nothing, and the page names `test_plugin_agent_copies_carry_their_sources_model_line` by its function name.
++- Positive evidence (M1): `grep -c 'claude-gw-tier1b' docs/reference/model-aliases.md` prints more than it printed before Task 8 (record that number before editing), and `grep -nE '#983|pull request 983' docs/reference/model-aliases.md` prints at least one line, in the sentence that says issue 932 is done.
+ - `git diff` of the page adds no line containing `claude-sonnet-`, `claude-opus-`, `claude-haiku-` or `claude-fable-` followed by a digit.
+ 
+ ## Task 9: Mark the blocker resolved

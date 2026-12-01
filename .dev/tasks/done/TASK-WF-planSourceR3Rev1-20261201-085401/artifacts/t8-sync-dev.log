@@ -1,0 +1,8 @@
+🔄 Syncing src/superclaude/ → .claude/ for local development...
+✅ Sync complete.
+   Skills:    28 directories
+   Agents:    52 files
+   Commands:  36 files
+   Hooks:     19 files
+   Templates: 52 files
+make sync-dev rc=0

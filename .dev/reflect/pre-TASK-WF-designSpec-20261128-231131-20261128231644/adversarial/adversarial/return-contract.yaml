@@ -1,0 +1,23 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-designSpec-20261128-231131-20261128231644/adversarial/merged-output.md"
+  convergence_score: 1.0            # diff-point agreement 27 of 27 after round 2 (20 of 27 after round 1)
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-designSpec-20261128-231131-20261128231644/adversarial/adversarial"
+  status: "partial"                 # convergence gate BLOCKED_BY_INVARIANTS: 6 HIGH invariant findings unaddressed; round 3 not run (depth standard)
+  base_variant: "opus:qa (reviewer-2 card)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: sufficiency_challenge, assumption: "C-001 fix (saved untracked list) alone makes the Task 14 scope check correct", severity: HIGH}
+    - {id: INV-002, category: sufficiency_challenge, assumption: "table rebuild-twice test makes FR-9 hold although transcript data is live, unhashed and subject to retention", severity: HIGH}
+    - {id: INV-003, category: sufficiency_challenge, assumption: "proposal version plus recording place pins what Clay approved although the snapshot id does not change with the files", severity: HIGH}
+    - {id: INV-004, category: sufficiency_challenge, assumption: "acquiring first commits lets Task 5 set the earliest start although Task 5 runs before Task 7", severity: HIGH}
+    - {id: INV-010, category: state_variables, assumption: "one snapshot identifier names one immutable set of files from Task 6 to Task 14", severity: HIGH}
+    - {id: INV-012, category: collection_boundaries, assumption: "the transcript glob reaches every session event; subagent transcripts sit one level deeper", severity: HIGH}
+  depth: standard
+  rounds_run: 2
+  round_2_5_invariant_probe: run
+  position_bias_check: run          # two judge passes in opposite order; 7 of 60 verdicts disagreed and were resolved in base-selection.md
+  scores_estimated: true
+  debate_agents: {advocates: [haiku, opus], judges: [sonnet, sonnet], fault_finder: opus, merge_executor: sonnet}

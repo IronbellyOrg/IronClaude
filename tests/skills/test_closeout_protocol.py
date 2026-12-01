@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -1261,6 +1262,126 @@ def test_settle_script_source_scan() -> None:
         assert "--repo" in gh_line or "gh issue comment" in gh_line, gh_line
 
 
+# A printf piped straight into a reader that can quit early: grep with a quiet
+# flag (short, --quiet or --silent), head with any count (a digit, a variable,
+# --lines=N), or awk whose program holds exit. Under pipefail the writer then
+# dies of SIGPIPE (status 141) and the pipeline reads as failed. The grep
+# options are walked token by token: an option that takes a value (-e, -m,
+# --regexp and the like) consumes the next token, and a bare `--` ends the
+# options, so a pattern such as `-q` is not read as a flag. Quoted text in the
+# printf arguments may hold a pipe character.
+PRINTF_PIPE = re.compile(
+    r"""printf\b(?:[^|'"]|'[^']*'|"[^"]*")*\|\s*"""
+    r"""(?P<reader>(?:[^|;&)'"]|'[^']*'|"[^"]*")*)"""
+)
+# Every GNU grep 3.11 option that takes a value (from `grep --help`).
+GREP_SHORT_WITH_VALUE = "efmABCdD"
+GREP_LONG_WITH_VALUE = {
+    "regexp", "file", "max-count", "after-context", "before-context", "context",
+    "directories", "devices", "exclude", "exclude-from", "exclude-dir", "include",
+    "binary-files", "label", "group-separator",
+}  # fmt: skip
+HEAD_COUNT = re.compile(r"-[nc]|-[0-9]|--(?:lines|bytes)(?:=|$)")
+
+
+def grep_quits_early(words: list[str]) -> bool:
+    """True when the options before the first bare `--` hold a quiet flag."""
+    i = 1
+    while i < len(words):
+        word = words[i]
+        if word == "--":
+            return False
+        if word.startswith("--"):
+            name = word[2:].split("=")[0]
+            if name in ("quiet", "silent"):
+                return True
+            if name in GREP_LONG_WITH_VALUE and "=" not in word:
+                i += 1
+        elif word.startswith("-") and len(word) > 1:
+            for pos, letter in enumerate(word[1:], 1):
+                if letter == "q":
+                    return True
+                if letter in GREP_SHORT_WITH_VALUE:
+                    if pos == len(word) - 1:
+                        i += 1
+                    break
+        i += 1
+    return False
+
+
+def reader_quits_early(reader: str) -> bool:
+    try:
+        words = shlex.split(reader)
+    except ValueError:
+        words = reader.split()
+    if not words:
+        return False
+    if words[0] in ("grep", "egrep", "fgrep"):
+        return grep_quits_early(words)
+    if words[0] == "head":
+        return any(HEAD_COUNT.match(word) for word in words[1:])
+    return words[0] == "awk" and re.search(r"\bexit\b", reader) is not None
+
+
+def early_exit_pipes(text: str) -> list[tuple[int, str]]:
+    return [
+        (n, line.strip())
+        for n, line in enumerate(text.splitlines(), 1)
+        if not line.lstrip().startswith("#")
+        and any(reader_quits_early(m["reader"]) for m in PRINTF_PIPE.finditer(line))
+    ]
+
+
+def test_grep_value_options_cover_the_installed_grep() -> None:
+    """The value-option list of the scan holds every long option of this grep."""
+    grep = shutil.which("grep")
+    assert grep is not None
+    out = subprocess.run([grep, "--help"], capture_output=True, text=True, check=False)
+    names = set(re.findall(r"--([a-z-]+)=[A-Z]", out.stdout + out.stderr))
+    if not names:
+        pytest.skip("this grep does not list its value options")
+    assert names <= GREP_LONG_WITH_VALUE, sorted(names - GREP_LONG_WITH_VALUE)
+
+
+def test_settle_script_has_no_early_exit_pipe_from_printf() -> None:
+    """Pins the fix of issue 970: the input reaches the reader by here-string."""
+    for old in (
+        """if ! printf '%s\\n' "$t" | grep -Fxq -- "$x"; then""",
+        """if ! printf '%s\\n' "$t" | grep -F -q -- "$x"; then""",
+        """if ! printf '%s\\n' "$t" | grep -Fx --quiet -- "$x"; then""",
+        """if ! printf '%s\\n' "$t" | grep --fixed-strings -q -- "$x"; then""",
+        """if ! printf '%s\\n' "$t" | grep -e "$x" -q; then""",
+        """if printf '%s\\n' "$t" | grep --fixed-strings --silent "$x"; then""",
+        """w=$(printf '%s\\n' "$o" | head -n "$limit")""",
+        """w=$(printf '%s\\n' "$o" | head --lines=3)""",
+        """if printf '%s|%s\\n' "$a" "$b" | grep -q x; then""",
+        """if printf '%s\\n' "$t" | grep -e -- -q; then""",
+        """if printf '%s\\n' "$t" | grep --regexp=x -q; then""",
+        """if printf '%s\\n' "$t" | grep -m1 -q x; then""",
+        """if printf '%s\\n' "$t" | grep -A 2 -q x; then""",
+        """if printf '%s\\n' "$t" | grep --group-separator=- -q x; then""",
+        """printf '%s' "$c" | awk -F'\\t' -v l="$a" '$1 == l {print $2; exit}'""",
+        """w=$(printf '%s\\n' "$o" | head -n 1 | awk '{print $1}')""",
+    ):
+        assert early_exit_pipes(old), old
+    for fine in (
+        """grep -q -- "$x" "$file" || return 1""",
+        """v=$(printf '%s\\n' "$o" | awk -F'\\t' '$1 == "A" {print $2}')""",
+        """if ! grep -Fxq -- "$x" <<<"$t"; then""",
+        """n=$(printf '%s\\n' "$t" | grep --count -- "$x")""",
+        """n=$(printf '%s\\n' "$t" | grep -v -- "$x")""",
+        """n=$(printf '%s\\n' "$t" | grep -F -- -q)""",
+        """n=$(printf '%s\\n' "$t" | grep -Fx -- -q "$f")""",
+        """n=$(printf '%s\\n' "$t" | grep -e -q -- "$f")""",
+        """n=$(printf '%s\\n' "$t" | grep -e q -c "$f")""",
+        """n=$(printf '%s\\n' "$t" | grep --group-separator -q x)""",
+        """n=$(printf '%s\\n' "$t" | grep --label -q x)""",
+        """# printf '%s\\n' "$t" | grep -Fxq -- "$x" """,
+    ):
+        assert not early_exit_pipes(fine), fine
+    assert early_exit_pipes(SETTLE.read_text(encoding="utf-8")) == []
+
+
 # ---------------------------------------------------------------------------
 # Issue handling (test plan row 3)
 # ---------------------------------------------------------------------------
@@ -2278,6 +2399,100 @@ def test_verdict_with_cited_facts_that_are_in_the_evidence_passes(
     ]
     res = issue_with_verdict(scratch, verdict_text("not_done", criteria=criteria))
     _expect_line(res, "ISSUE", 0, how="left_open", note="posted")
+
+
+# -- a large evidence table must not turn a listed file into a refusal --------
+
+BIG_PRS = range(35, 44)  # nine extra pull requests: the evidence step reads ten at most
+PIPE_CAPACITY = 65536  # bytes a pipe holds before its writer waits for the reader
+
+
+def big_path(pr: int, i: int) -> str:
+    return f"pkg{pr}/" + "d" * 180 + f"/f{i:03d}.py"
+
+
+def make_big_world(s: Scratch) -> int:
+    """The shared world plus nine merged pull requests of 100 long paths each.
+
+    Returns the size in bytes of the file rows of the parsed evidence table, which
+    is larger than the pipe capacity; a tenth extra pull request would make the
+    evidence step set truncated=yes, so there are exactly nine.
+    """
+    make_world(s)
+    size = 0
+    for pr in BIG_PRS:
+        paths = tuple(big_path(pr, i) for i in range(100))
+        add_extra_pr(s, pr, state="MERGED", files=paths)
+        size += sum(len(f"F\t{pr}\t{p}\n") for p in paths)
+    assert size > PIPE_CAPACITY
+    return size
+
+
+@pytest.mark.parametrize(
+    "case",
+    ["target_first", "middle_pr", "target_and_linked", "last_file_of_last_pr"],
+)
+def test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large(
+    scratch: Scratch, case: str
+) -> None:
+    """The last case is the over-fix guard: it passes with and without the fix."""
+    make_big_world(scratch)
+    checked = list(DEFAULT_CHECKED)
+    if case == "target_first":
+        criteria = cites("PR #34: a.py")
+    elif case == "middle_pr":
+        criteria = cites(f"PR #39: {big_path(39, 0)}")
+    elif case == "target_and_linked":
+        checked = [*DEFAULT_CHECKED, "- [linked_pr] PR #36 | Delivers the second part."]
+        criteria = cites("PR #34: a.py, b.py", f"PR #36: {big_path(36, 0)}")
+    else:
+        criteria = cites(f"PR #43: {big_path(43, 99)}")
+    res = issue_with_verdict(scratch, verdict_text(checked=checked, criteria=criteria))
+    _expect_line(res, "ISSUE", 0, how="closed_now")
+    assert [tuple(c[:2]) for c in writes(scratch)] == [
+        ("issue", "comment"),
+        ("issue", "close"),
+    ]
+    assert "verdict refused" not in res.stderr
+
+
+@pytest.mark.parametrize(
+    "case", ["absent_file", "last_character_cut_off", "listed_under_another_pr"]
+)
+def test_verdict_still_refuses_an_unlisted_file_when_the_evidence_table_is_large(
+    scratch: Scratch, case: str
+) -> None:
+    """No case uses a path with a space or another unusual character."""
+    make_big_world(scratch)
+    if case == "absent_file":
+        bad = "zzz.py"
+        criteria = cites(f"PR #39: {bad}")
+    elif case == "last_character_cut_off":
+        bad = big_path(39, 0)[:-1]
+        criteria = cites(f"PR #39: {bad}")
+    else:
+        bad = big_path(39, 0)
+        criteria = cites(f"PR #40: {bad}")
+    res = issue_with_verdict(scratch, verdict_text(criteria=criteria))
+    _no_write_and_refused(res, scratch)
+    assert bad in res.stderr
+
+
+@pytest.mark.parametrize(
+    ("body", "links"),
+    [
+        ("Fixes #12\n" + "#7 " * 21000, "closing"),
+        ("#12 " + "#7 " * 21000, "refs"),
+    ],
+    ids=["closing", "refs"],
+)
+def test_links_stay_closing_when_the_pr_body_holds_many_references(
+    scratch: Scratch, body: str, links: str
+) -> None:
+    """The explicit --issue 12 keeps find_issue from escalating on the many #7 refs."""
+    make_world(scratch, state="CLOSED", closing=False, body=body)
+    res = run_issue(scratch, "--issue", "12")
+    _expect_line(res, "ISSUE", 0, links=links, how="already_closed")
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,14 @@
+## old script (the commit before this change, HEAD 2eba2d81f)
+140: if [ -z "$why" ] || ! printf '%s\n' "$known" | grep -Fxq -- "$why"; then
+285: if printf '%s\n' "$cl_nums" | grep -Fxq -- "$ISSUE_N" ||
+286: printf '%s\n' "$body_lines" | grep -Fxq -- "closing $ISSUE_N"; then
+288: elif printf '%s\n' "$body_lines" | grep -Fxq -- "refs $ISSUE_N"; then
+304: hit=$(printf '%s' "$PERM_CACHE" | awk -F'\t' -v l="$login" '$1 == l {print $2; exit}')
+572: st=$(printf '%s\n' "$table" | awk -F'\t' -v n="$num" '$1 == "H" && $2 == n {print $3; exit}')
+583: st=$(printf '%s\n' "$table" | awk -F'\t' -v n="$num" '$1 == "H" && $2 == n {print $4; exit}')
+586: if ! printf '%s\n' "$table" | grep -Fxq -- "F$TAB$num$TAB$f"; then
+595: st=$(printf '%s\n' "$table" | awk -F'\t' -v n="$n" '$1 == "H" && $2 == n {print $3; exit}')
+1044: word=$(printf '%s\n' "$out" | head -n 1 | awk '{print $1}')
+hits=10
+## fixed script (working tree)
+hits=0

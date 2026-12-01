@@ -1,0 +1,8 @@
+IronbellyOrg/IronClaude {'repository': 'IronbellyOrg/IronClaude', 'closed_issues': 198, 'included': 55, 'excluded': 143, 'claimed_acquired_not_listed': []} {'complexity-field-not-proven-at-create': 18, 'estimate-exceeds-wallclock': 29, 'multiple-assignees': 3, 'claim-comment-edited': 1, 'close-only': 5, 'ambiguous-link': 2, 'pre-claim': 3, 'start=first-commit': 3, 're-claim': 1} {('excluded', 'no-claim-comment'): 61, ('excluded', 'not-planned'): 81, ('excluded', 'duplicate'): 1} {'last-linked-pr-merge': 48, 'close': 5, 'ambiguous-link': 2}
+  create_time_complexity proven: 15 unproven (value present but not proven at create): 18
+  review's 7 + #517 now null with flag: [289, 290, 352, 393, 517, 571, 676, 698] missing from the unproven set: []
+  proven issue numbers: [504, 512, 606, 638, 647, 651, 668, 669, 687, 737, 764, 834, 848, 922, 926]
+<non-public repository> {'repository': '<non-public repository>', 'closed_issues': 92, 'included': 7, 'excluded': 85, 'claimed_acquired_not_listed': []} {'estimate-exceeds-wallclock': 1, 'ambiguous-link': 1, 'complexity-field-not-proven-at-create': 1} {('excluded', 'no-claim-comment'): 78, ('excluded', 'not-planned'): 6, ('excluded', 'duplicate'): 1} {'last-linked-pr-merge': 6, 'ambiguous-link': 1}
+  create_time_complexity proven: 1 unproven (value present but not proven at create): 1
+<non-public repository> {'repository': '<non-public repository>', 'closed_issues': 1, 'included': 0, 'excluded': 1, 'claimed_acquired_not_listed': []} {} {('excluded', 'not-planned'): 1} {}
+  create_time_complexity proven: 0 unproven (value present but not proven at create): 0

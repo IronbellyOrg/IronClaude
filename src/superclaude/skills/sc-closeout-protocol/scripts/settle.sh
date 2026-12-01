@@ -132,7 +132,7 @@ cmd_check() {
     known=$(grep -E '^\| (issue|entry|task|all three|any) \| `[a-z_]+` \|' "$SETTLE_REF" |
         sed -E 's/^\| [a-z ]+ \| `([a-z_]+)` \|.*/\1/')
     for item in ISSUE ENTRY TASK; do
-        line=$(printf '%s\n' "$input" | grep -E "^$item " | head -n 1)
+        line=$(grep -E "^$item " <<<"$input" | sed -n 1p)
         if [ -z "$line" ]; then
             printf 'CHECK_FAIL %s\n' "$item"
             exit 2
@@ -141,8 +141,8 @@ cmd_check() {
         case "$second" in
             settled | already_final | none_found) ;;
             escalated)
-                why=$(printf '%s\n' "$line" | tr ' ' '\n' | sed -n 's/^why=//p' | head -n 1)
-                if [ -z "$why" ] || ! printf '%s\n' "$known" | grep -Fxq -- "$why"; then
+                why=$(tr ' ' '\n' <<<"$line" | sed -n 's/^why=//p' | sed -n 1p)
+                if [ -z "$why" ] || ! grep -Fxq -- "$why" <<<"$known"; then
                     printf 'CHECK_FAIL %s\n' "$item"
                     exit 2
                 fi
@@ -289,10 +289,10 @@ find_issue() {
     fi
     ISSUE_N=${remaining# }
     # The link is data and decides nothing (step 2).
-    if printf '%s\n' "$cl_nums" | grep -Fxq -- "$ISSUE_N" ||
-        printf '%s\n' "$body_lines" | grep -Fxq -- "closing $ISSUE_N"; then
+    if grep -Fxq -- "$ISSUE_N" <<<"$cl_nums" ||
+        grep -Fxq -- "closing $ISSUE_N" <<<"$body_lines"; then
         LINKS=closing
-    elif printf '%s\n' "$body_lines" | grep -Fxq -- "refs $ISSUE_N"; then
+    elif grep -Fxq -- "refs $ISSUE_N" <<<"$body_lines"; then
         LINKS=refs
     else
         LINKS=none
@@ -308,7 +308,7 @@ PERM_RES=""
 perm_lookup() {
     # perm_lookup <login>: sets PERM_RES to yes, no or fail. One call per author per run.
     local login=$1 hit out rc re='^[A-Za-z0-9][]A-Za-z0-9._[-]*$'
-    hit=$(printf '%s' "$PERM_CACHE" | awk -F'\t' -v l="$login" '$1 == l {print $2; exit}')
+    hit=$(awk -F'\t' -v l="$login" '$1 == l {print $2; exit}' <<<"$PERM_CACHE")
     if [ -n "$hit" ]; then
         PERM_RES=$hit
         return 0
@@ -563,7 +563,7 @@ verdict_load() {
     out=$(awk -v WANT_ISSUE="$GH_REPO#$ISSUE_N" -v WANT_PR="$PR" "$VERDICT_AWK" "$WORK/verdict.txt")
     rc=$?
     if [ "$rc" -ne 0 ]; then
-        err=$(printf '%s\n' "$out" | grep '^ERR ' | head -n 1)
+        err=$(grep '^ERR ' <<<"$out" | sed -n 1p)
         verdict_refuse "${err#ERR }" || return 1
     fi
     table=$(awk "$EVIDENCE_TABLE_AWK" "$ev")
@@ -576,7 +576,7 @@ verdict_load() {
     # (a) every cited pull request is the target or was read; for a done verdict it merged.
     while IFS="$TAB" read -r kind rd num; do
         [ "$kind" = CRITPR ] || continue
-        st=$(printf '%s\n' "$table" | awk -F'\t' -v n="$num" '$1 == "H" && $2 == n {print $3; exit}')
+        st=$(awk -F'\t' -v n="$num" '$1 == "H" && $2 == n {print $3; exit}' <<<"$table")
         if [ -z "$st" ] && [ "$num" != "$PR" ]; then
             verdict_refuse "a criterion cites PR #$num, which the evidence does not hold" || return 1
         fi
@@ -587,10 +587,10 @@ verdict_load() {
     # (b) every cited file is one the evidence lists, unless that list is truncated.
     while IFS="$TAB" read -r kind rd num f; do
         [ "$kind" = CITE ] || continue
-        st=$(printf '%s\n' "$table" | awk -F'\t' -v n="$num" '$1 == "H" && $2 == n {print $4; exit}')
+        st=$(awk -F'\t' -v n="$num" '$1 == "H" && $2 == n {print $4; exit}' <<<"$table")
         [ -n "$st" ] || continue
         [ "$st" = yes ] && continue
-        if ! printf '%s\n' "$table" | grep -Fxq -- "F$TAB$num$TAB$f"; then
+        if ! grep -Fxq -- "F$TAB$num$TAB$f" <<<"$table"; then
             verdict_refuse "PR #$num is cited with a file the evidence does not list: $f" || return 1
         fi
     done < <(printf '%s\n' "$out" | awk -F'\t' '$1 == "CITE"')
@@ -599,7 +599,7 @@ verdict_load() {
         case "$rd" in
             target_pr | linked_pr)
                 n=${num#PR #}
-                st=$(printf '%s\n' "$table" | awk -F'\t' -v n="$n" '$1 == "H" && $2 == n {print $3; exit}')
+                st=$(awk -F'\t' -v n="$n" '$1 == "H" && $2 == n {print $3; exit}' <<<"$table")
                 if [ -z "$st" ] && [ "$n" != "$PR" ]; then
                     verdict_refuse "a $rd line names PR #$n, which the evidence does not hold" || return 1
                 fi
@@ -620,7 +620,9 @@ merger_name() {
         printf 'someone GitHub does not name'
         return 0
     fi
-    name=$(gh api "users/$login" --jq .name </dev/null 2>/dev/null | head -n 1 | tr -d '\r')
+    name=$(gh api "users/$login" --jq .name </dev/null 2>/dev/null)
+    name=${name%%$'\n'*}
+    name=${name//$'\r'/}
     case "$name" in
         '' | null) name=$login ;;
     esac
@@ -1113,7 +1115,7 @@ cmd_entry() {
     local out rc word
     out=$(superclaude orchestrator report-entry --key "$key" --closed </dev/null 2>/dev/null)
     rc=$?
-    word=$(printf '%s\n' "$out" | head -n 1 | awk '{print $1}')
+    word=$(sed -n 1p <<<"$out" | awk '{print $1}')
     if [ "$rc" -eq 0 ]; then
         case "$word" in
             moved)

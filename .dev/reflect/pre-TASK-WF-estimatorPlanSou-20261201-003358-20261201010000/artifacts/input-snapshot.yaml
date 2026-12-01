@@ -1,0 +1,13 @@
+input_tree_sha256: 8f11f070e7aee102f3b2429f10b080538c93906c9b42428b71be02994930e5d7
+file_list:
+  - path: .dev/tasks/done/TASK-WF-designSpecR1-20261129-033303/source.md
+    sha256: 168a28bd24dec25a9343104ff6e53f5a5ffc15e8ee03a9d223d1787415ad8d2d
+  - path: .dev/tasks/to-do/TASK-WF-estimatorPlanSou-20261201-003358/TASK-WF-estimatorPlanSou-20261201-003358.md
+    sha256: e5331cce728fca3015c483511dc5ab64159a888ac352678a954e23429737ec09
+  - path: .dev/tasks/to-do/TASK-WF-estimatorPlanSou-20261201-003358/artifacts/codegraph-grounding.md
+    sha256: cb9c78bf0260667d4022086410360068a6c0e161edd8e247e9425c7ed572a134
+  - path: .dev/tasks/to-do/TASK-WF-estimatorPlanSou-20261201-003358/artifacts/grounding-digest.md
+    sha256: e155a3902f3e8f6c573668fcb3cd74730e9de47007bef5513e390d64361ad539
+  - path: .dev/tasks/to-do/TASK-WF-estimatorPlanSou-20261201-003358/source.md
+    sha256: b50826461d49dfba7e2047af325572e77fc32a03068043b03d4bb42fa7f9d579
+file_count: 5

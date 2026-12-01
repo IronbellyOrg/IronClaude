@@ -1,0 +1,64 @@
+uv run pytest tests/skills/test_issue_estimate_claim_wiring.py -k "end_to_end or failure_rule or invalid_agent or idempotent" -s -q -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-721
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 13 items / 8 deselected / 5 selected
+
+tests/skills/test_issue_estimate_claim_wiring.py [estimate_filter] {"status": "ok", "input": "/tmp/pytest-of-coder/pytest-422/test_end_to_end_filter_agent_o0/claim/estimate/20261201T043000Z-a1b2c3/input.md", "output": "/tmp/pytest-of-coder/pytest-422/test_end_to_end_filter_agent_o0/claim/estimate/20261201T043000Z-a1b2c3/output.md", "kept_lines": 3, "masked_lines": 2, "dropped_comments": 1, "pointer": "/tmp/pytest-of-coder/pytest-422/test_end_to_end_filter_agent_o0/checkout/.dev/estimate-active-run.json", "replaced_pointer": null}
+[validate-breakdown] {"valid": true, "pieces": [{"id": "p1", "kind": "code", "hours": "4.4", "paths": ["src/alpha/a.py", "tests/alpha/test_a.py"], "text": "The alpha part"}, {"id": "p2", "kind": "code", "hours": "5.7", "paths": ["src/beta/b.py"], "text": "The beta part"}, {"id": "p3", "kind": "docs", "hours": "5.3", "paths": ["docs/x.md"], "text": "The document"}, {"id": "p4", "kind": "tests", "hours": "0.6", "paths": [], "text": "A manual check"}], "total": "16", "cause": null}
+[classify] {"entries": ["alpha", "beta"], "count": 2, "complex": true, "word": "complex", "basis_hint": null}
+[apply] {"status": "ok", "phase": 1, "class_key": {"issue_type": "Bug", "complexity": "complex"}, "thin": false, "working_time": {"active_hours": {"p50": 6, "n": 5, "idle_s": 900}, "elapsed_hours": {"p50": 48, "n": 5, "clock_end": "merge"}}, "overhead": {"human_wait": {"hours": {"p50": 1, "n": 5}, "share": {"p50": 0.1, "n": 5}}, "interruption": {"hours": {"p50": 2, "n": 5}, "share": {"p50": 0.2, "n": 5}}, "downtime": {"hours": {"p50": 3, "n": 5}, "share": {"p50": 0.3, "n": 5}}}, "step_ratio": {"ratio": 3, "n": 5, "n_lower": 6, "lower_complexity": "not-complex", "figure": "active_hours", "idle_s": 900}, "projected_hours": 6, "allowance_state": {"state": "not set", "form": null, "value": null, "added_hours": null, "cause": null}, "basis": "reference class Bug, complex (n=5, p50 6, snapshot 2026-11-30 44e8773); allowance not set", "check": null, "headline": {"source": "unchanged", "hours": null, "complexity": null}, "level": "exact"}
+[summary diff]
+--- issue-summary.md (before)
++++ issue-summary.md (after)
+@@ -10,9 +10,13 @@
+ <!-- estimate:begin -->
+ ## Effort breakdown (worker estimate, not measured, not used for routing)
+ 
+-<One line per piece and the Total line, written by the lookup script after the worker returns; leave this block as it is.>
++- p1 | code | 4.4 hours | src/alpha/a.py, tests/alpha/test_a.py | The alpha part
++- p2 | code | 5.7 hours | src/beta/b.py | The beta part
++- p3 | docs | 5.3 hours | docs/x.md | The document
++- p4 | tests | 0.6 hours |  | A manual check
++- Total: 16 hours
+ 
+-- Estimate basis: <written by the lookup script>
++- Estimate basis: reference class Bug, complex (n=5, p50 6, snapshot 2026-11-30 44e8773); allowance not set
+ <!-- estimate:end -->
+ 
+ ## What the issue asks for
+[result.json] {"agent_run_id": "agent-0042", "allowance_state": {"added_hours": null, "cause": null, "form": null, "state": "not set", "value": null}, "basis": "reference class Bug, complex (n=5, p50 6, snapshot 2026-11-30 44e8773); allowance not set", "check": null, "class_key": {"complexity": "complex", "issue_type": "Bug"}, "entries": ["alpha", "beta"], "headline": {"complexity": "- Complexity: medium (rubric: `refs/claim.md`)", "effort_estimate": "- Effort estimate: 6 hours", "source": "unchanged", "type": "- Type: bug"}, "isolation": "guarded", "level": "exact", "modes": ["pragmatic", "ponytail"], "overhead": {"downtime": {"hours": {"n": 5, "p50": 3}, "share": {"n": 5, "p50": 0.3}}, "human_wait": {"hours": {"n": 5, "p50": 1}, "share": {"n": 5, "p50": 0.1}}, "interruption": {"hours": {"n": 5, "p50": 2}, "share": {"n": 5, "p50": 0.2}}}, "phase": 1, "predicted_paths": ["docs/x.md", "src/alpha/a.py", "src/beta/b.py", "tests/alpha/test_a.py"], "projected_hours": 6, "run": "20261201T043000Z-a1b2c3", "status": "ok", "step_ratio": {"figure": "active_hours", "idle_s": 900, "lower_complexity": "not-complex", "n": 5, "n_lower": 6, "ratio": 3}, "thin": false, "total": "16", "working_time": {"active_hours": {"idle_s": 900, "n": 5, "p50": 6}, "elapsed_hours": {"clock_end": "merge", "n": 5, "p50": 48}}}
+.[estimate_filter] {"status": "ok", "input": "/tmp/pytest-of-coder/pytest-422/test_a_second_apply_run_is_ide0/claim/estimate/20261201T043000Z-a1b2c3/input.md", "output": "/tmp/pytest-of-coder/pytest-422/test_a_second_apply_run_is_ide0/claim/estimate/20261201T043000Z-a1b2c3/output.md", "kept_lines": 3, "masked_lines": 2, "dropped_comments": 1, "pointer": "/tmp/pytest-of-coder/pytest-422/test_a_second_apply_run_is_ide0/checkout/.dev/estimate-active-run.json", "replaced_pointer": null}
+[validate-breakdown] {"valid": true, "pieces": [{"id": "p1", "kind": "code", "hours": "4.4", "paths": ["src/alpha/a.py", "tests/alpha/test_a.py"], "text": "The alpha part"}, {"id": "p2", "kind": "code", "hours": "5.7", "paths": ["src/beta/b.py"], "text": "The beta part"}, {"id": "p3", "kind": "docs", "hours": "5.3", "paths": ["docs/x.md"], "text": "The document"}, {"id": "p4", "kind": "tests", "hours": "0.6", "paths": [], "text": "A manual check"}], "total": "16", "cause": null}
+[classify] {"entries": ["alpha", "beta"], "count": 2, "complex": true, "word": "complex", "basis_hint": null}
+[apply] {"status": "ok", "phase": 1, "class_key": {"issue_type": "Bug", "complexity": "complex"}, "thin": false, "working_time": {"active_hours": {"p50": 6, "n": 5, "idle_s": 900}, "elapsed_hours": {"p50": 48, "n": 5, "clock_end": "merge"}}, "overhead": {"human_wait": {"hours": {"p50": 1, "n": 5}, "share": {"p50": 0.1, "n": 5}}, "interruption": {"hours": {"p50": 2, "n": 5}, "share": {"p50": 0.2, "n": 5}}, "downtime": {"hours": {"p50": 3, "n": 5}, "share": {"p50": 0.3, "n": 5}}}, "step_ratio": {"ratio": 3, "n": 5, "n_lower": 6, "lower_complexity": "not-complex", "figure": "active_hours", "idle_s": 900}, "projected_hours": 6, "allowance_state": {"state": "not set", "form": null, "value": null, "added_hours": null, "cause": null}, "basis": "reference class Bug, complex (n=5, p50 6, snapshot 2026-11-30 44e8773); allowance not set", "check": null, "headline": {"source": "unchanged", "hours": null, "complexity": null}, "level": "exact"}
+[apply] {"status": "ok", "phase": 1, "class_key": {"issue_type": "Bug", "complexity": "complex"}, "thin": false, "working_time": {"active_hours": {"p50": 6, "n": 5, "idle_s": 900}, "elapsed_hours": {"p50": 48, "n": 5, "clock_end": "merge"}}, "overhead": {"human_wait": {"hours": {"p50": 1, "n": 5}, "share": {"p50": 0.1, "n": 5}}, "interruption": {"hours": {"p50": 2, "n": 5}, "share": {"p50": 0.2, "n": 5}}, "downtime": {"hours": {"p50": 3, "n": 5}, "share": {"p50": 0.3, "n": 5}}}, "step_ratio": {"ratio": 3, "n": 5, "n_lower": 6, "lower_complexity": "not-complex", "figure": "active_hours", "idle_s": 900}, "projected_hours": 6, "allowance_state": {"state": "not set", "form": null, "value": null, "added_hours": null, "cause": null}, "basis": "reference class Bug, complex (n=5, p50 6, snapshot 2026-11-30 44e8773); allowance not set", "check": null, "headline": {"source": "unchanged", "hours": null, "complexity": null}, "level": "exact"}
+.[apply] {"status": "ok", "phase": 1, "class_key": null, "thin": null, "working_time": null, "overhead": null, "step_ratio": null, "projected_hours": null, "allowance_state": null, "basis": "estimate job: validated result is not valid: the estimate agent returned no path", "check": null, "headline": {"source": "unchanged", "hours": null, "complexity": null}, "level": null}
+[summary diff]
+--- issue-summary.md (before)
++++ issue-summary.md (after)
+@@ -8,11 +8,7 @@
+ - spec-route: design — it states an acceptance criterion
+ 
+ <!-- estimate:begin -->
+-## Effort breakdown (worker estimate, not measured, not used for routing)
+-
+-<One line per piece and the Total line, written by the lookup script after the worker returns; leave this block as it is.>
+-
+-- Estimate basis: <written by the lookup script>
++- Estimate basis: estimate job: validated result is not valid: the estimate agent returned no path
+ <!-- estimate:end -->
+ 
+ ## What the issue asks for
+.[estimate_filter] {"status": "failed", "cause": "cannot read issue JSON /tmp/pytest-of-coder/pytest-422/test_failure_rule_a_failed_fil0/claim/issue.json: No such file or directory"}
+[apply] {"status": "ok", "phase": 1, "class_key": null, "thin": null, "working_time": null, "overhead": null, "step_ratio": null, "projected_hours": null, "allowance_state": null, "basis": "estimate job: validated result is not valid: cannot read issue JSON /tmp/pytest-of-coder/pytest-422/test_failure_rule_a_failed_fil0/claim/issue.json: No such file or directory", "check": null, "headline": {"source": "unchanged", "hours": null, "complexity": null}, "level": null}
+.[estimate_filter] {"status": "ok", "input": "/tmp/pytest-of-coder/pytest-422/test_an_invalid_agent_output_t0/claim/estimate/20261201T043000Z-a1b2c3/input.md", "output": "/tmp/pytest-of-coder/pytest-422/test_an_invalid_agent_output_t0/claim/estimate/20261201T043000Z-a1b2c3/output.md", "kept_lines": 3, "masked_lines": 2, "dropped_comments": 1, "pointer": "/tmp/pytest-of-coder/pytest-422/test_an_invalid_agent_output_t0/checkout/.dev/estimate-active-run.json", "replaced_pointer": null}
+[validate-breakdown] {"valid": false, "pieces": [{"id": "p1", "kind": "code", "hours": "3", "paths": ["a.py"], "text": "x"}], "total": "3", "cause": "missing Total line"}
+[classify] {"entries": [], "count": 0, "complex": false, "word": null, "basis_hint": "invalid breakdown: missing Total line"}
+[apply] {"status": "ok", "phase": 1, "class_key": null, "thin": null, "working_time": null, "overhead": null, "step_ratio": null, "projected_hours": null, "allowance_state": null, "basis": "estimate job: validated result is not valid: missing Total line", "check": null, "headline": {"source": "unchanged", "hours": null, "complexity": null}, "level": null}
+.
+
+======================= 5 passed, 8 deselected in 1.83s ========================

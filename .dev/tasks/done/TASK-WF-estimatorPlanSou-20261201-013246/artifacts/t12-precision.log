@@ -1,0 +1,24 @@
+uv run pytest tests/skills/test_issue_estimate_filter.py -k precision -q -s -p no:cacheprovider
+ESTIMATE FILTER PRECISION (fixture set: issue 721 body, its review comment and findings comment)
+  lines that should survive: 49; survived: 49 (precision 100.0%)
+  lines that should be masked: 7; masked: 7 (recall 100.0%)
+  masked-pattern fixture lines that survived: 0
+  requirement lines lost: 0
+--- full output
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-721
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 90 items / 89 deselected / 1 selected
+
+tests/skills/test_issue_estimate_filter.py 
+ESTIMATE FILTER PRECISION (fixture set: issue 721 body, its review comment and findings comment)
+  lines that should survive: 49; survived: 49 (precision 100.0%)
+  lines that should be masked: 7; masked: 7 (recall 100.0%)
+  masked-pattern fixture lines that survived: 0
+  requirement lines lost: 0
+.
+
+======================= 1 passed, 89 deselected in 0.19s =======================
