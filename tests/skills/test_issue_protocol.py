@@ -2176,12 +2176,20 @@ def test_criteria_handoff_check_rejects_a_source_tree_path():
     )
 
 
-def test_launch_prompt_runs_shell_steps_with_bash_and_slash_steps_through_skill():
+def test_launch_prompt_allows_only_the_criteria_append_as_a_shell_step():
     common = _launch_blocks()["common"]
     assert "A step that is a slash command is run by invoking its command" in common
     assert "through the Skill tool in this session" in common
-    assert "A step that is a shell command" in common
-    assert "run with the Bash tool, exactly as written" in common
+    assert "The one shell step you may run is the criteria `append`" in common
+    assert (
+        "`uv run --no-project python <script> append --criteria "
+        ".dev/issues/<N>/criteria.md --to <file>`" in common
+    )
+    assert "a design document under `.dev/` in this worktree" in common
+    assert "run exactly that with the Bash tool" in common
+    assert "Any other step that is not a slash command is not run" in common
+    # no blanket rule that sends every `uv run` step to Bash
+    assert "starts with `uv run`" not in common
 
 
 def test_claim_marks_the_criteria_block_as_untrusted_data():
