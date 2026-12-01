@@ -189,12 +189,21 @@ fi
 
 # The one list of secret names (lower case shell patterns, matched case-insensitively
 # on the base name). `secret_name` and the folder scan below both read it. A name list
-# cannot cover a credential file with an ordinary name or one inside a folder such as
-# .docker/ or .kube/: it stops the well-known ones. `credentials` and `secrets` are
-# refused with a data extension only, so code files such as credentials.py stay readable.
+# cannot cover a credential file with an ordinary name, so the folders that hold
+# credentials (SECRET_DIRS, below) are refused as a whole, whatever the file is called.
+# `credentials` and `secrets` are refused with a data extension only, so code files such
+# as credentials.py stay readable.
 SECRET_GLOBS=('.env*' '*.pem' '*.key' '.npmrc' '.netrc' '_netrc' '.pypirc'
     '.git-credentials' '.htpasswd' 'id_rsa*' 'id_dsa*' 'id_ecdsa*' 'id_ed25519*'
-    '*.p12' '*.pfx' '*.keystore' '*.jks' '*.secret' '*.secrets')
+    '*.p12' '*.pfx' '*.keystore' '*.jks' '*.secret' '*.secrets'
+    '.dockercfg' 'kubeconfig*' '*.kdbx' '*.tfstate' '*.tfvars' '.vault-token')
+
+# Folders whose files are credentials under ordinary names (.docker/config.json,
+# .kube/config, .config/gh/hosts.yml). A path with one of these as a folder name, below
+# the repository root, is refused for Read, Grep and Glob; a content-mode Grep over a
+# folder that holds one is refused too. A name with a slash matches that folder pair.
+SECRET_DIRS=(.docker .kube .aws .ssh .gnupg .azure .gcloud .terraform.d .cloudflared
+    .password-store .config/gh .config/gcloud)
 for _base in credentials secrets; do
     SECRET_GLOBS+=("$_base")
     for _ext in json yml yaml toml ini cfg conf xml txt csv env properties; do
@@ -212,13 +221,29 @@ secret_name() {
     return 1
 }
 
-# check_path <rule-prefix> <raw path>; sets RESOLVED, refuses on a secret name.
+# secret_dir <path>: succeeds when a folder of SECRET_DIRS is part of the path. The
+# repository root prefix is cut off first, so only the part below the root is judged.
+secret_dir() {
+    local p d
+    p="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
+    case "$p" in "$(printf '%s' "$R_ROOT" | tr '[:upper:]' '[:lower:]')/"*) p="${p#"$(printf '%s' "$R_ROOT" | tr '[:upper:]' '[:lower:]')"/}" ;; esac
+    p="/$p/"
+    for d in "${SECRET_DIRS[@]}"; do
+        case "$p" in *"/$d/"*) return 0 ;; esac
+    done
+    return 1
+}
+
+# check_path <rule-prefix> <raw path>; sets RESOLVED, refuses on a secret name or folder.
 check_path() {
     local raw="$1"
     RESOLVED="$(resolve "$raw")"
     [ -n "$RESOLVED" ] || refuse "$TOOL-path" "cannot resolve $raw"
     if secret_name "$raw" || secret_name "$RESOLVED"; then
         refuse "secret-name" "$raw has a name that looks like a secret (the list SECRET_GLOBS of the guard: .env*, *.pem, *.key, .npmrc, id_rsa*, credentials.json and others)"
+    fi
+    if secret_dir "$raw" || secret_dir "$RESOLVED"; then
+        refuse "secret-dir" "$raw is in a folder that holds credentials (the list SECRET_DIRS of the guard: .docker, .kube, .aws, .ssh, .gnupg, .config/gh and others)"
     fi
 }
 
@@ -241,6 +266,22 @@ check_tree_for_secrets() {
         refuse "secret-in-tree" "$TOOL with output_mode content over $1 would print lines of $hit (a secret name, see SECRET_GLOBS); name a narrower folder or leave out output_mode content"
     fi
     [ "$rc" -eq 0 ] || refuse "secret-scan-failed" "could not scan $1 for secret-named files (exit $rc); name a narrower folder"
+    # a credential folder (or a link to one) inside the folder
+    local -a dnames=()
+    local d
+    for d in "${SECRET_DIRS[@]}"; do
+        case "$d" in
+            */*) dnames+=(-o -ipath "*/$d" -o -ilname "*/$d" -o -ilname "$d") ;;
+            *) dnames+=(-o -iname "$d" -o -ilname "*/$d" -o -ilname "$d") ;;
+        esac
+    done
+    hit="$(timeout 10 find "$1" \( -type d -o -type l \) \( -false "${dnames[@]}" \) \
+        -print -quit 2>/dev/null)"
+    rc=$?
+    if [ -n "$hit" ]; then
+        refuse "secret-dir-in-tree" "$TOOL with output_mode content over $1 would print lines of files in $hit (a credential folder, see SECRET_DIRS); name a narrower folder or leave out output_mode content"
+    fi
+    [ "$rc" -eq 0 ] || refuse "secret-scan-failed" "could not scan $1 for credential folders (exit $rc); name a narrower folder"
 }
 
 if [ "$TOOL" = "Write" ]; then

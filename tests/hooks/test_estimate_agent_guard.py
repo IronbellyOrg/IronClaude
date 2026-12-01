@@ -332,7 +332,80 @@ MORE_SECRET_NAMES = [
     "CERT.PEM",
     "A.Key",
     ".Env.Local",
+    ".dockercfg",
+    "kubeconfig",
+    "kubeconfig-prod.yaml",
+    "vault.kdbx",
+    "terraform.tfstate",
+    "prod.tfvars",
+    ".vault-token",
 ]
+
+CREDENTIAL_FILES = [
+    ".docker/config.json",
+    ".kube/config",
+    ".aws/config",
+    ".ssh/config",
+    ".ssh/known_hosts",
+    ".gnupg/pubring.kbx",
+    ".config/gh/hosts.yml",
+    ".config/gcloud/application_default.json",
+    ".azure/accessTokens.json",
+    ".Docker/Config.JSON",  # case variant
+]
+
+
+@pytest.mark.parametrize("rel", CREDENTIAL_FILES)
+def test_a_file_inside_a_credential_folder_is_refused_whatever_its_name(box, rel):
+    path = box.repo / "src" / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("x\n")
+    _refused(box.run_hook("Read", {"file_path": str(path)}), "secret-dir")
+    _refused(box.run_hook("Grep", {"pattern": "x", "path": str(path)}), "secret-dir")
+    _refused(
+        box.run_hook("Glob", {"pattern": "*", "path": str(path.parent)}), "secret-dir"
+    )
+    # a content-mode search over the folder above would print its lines
+    top = box.repo / "src" / rel.split("/")[0]
+    nested = "/" in rel.removeprefix(".config/") and rel.startswith(".config/")
+    _refused(
+        box.run_hook(
+            "Grep", {"pattern": "x", "path": str(top), "output_mode": "content"}
+        ),
+        "secret-dir-in-tree" if nested else "secret-dir",
+    )
+
+
+def test_a_content_search_over_a_folder_that_holds_a_credential_folder_is_refused(box):
+    folder = box.repo / "deploy"
+    (folder / ".kube").mkdir(parents=True)
+    (folder / ".kube" / "config").write_text("x\n")
+    (folder / "main.py").write_text("x = 1\n")
+    _refused(
+        box.run_hook(
+            "Grep", {"pattern": "x", "path": str(folder), "output_mode": "content"}
+        ),
+        "secret-dir-in-tree",
+    )
+    # a link to a credential folder counts too
+    links = box.repo / "linked"
+    links.mkdir()
+    (links / "k").symlink_to(folder / ".kube")
+    _refused(
+        box.run_hook(
+            "Grep", {"pattern": "x", "path": str(links), "output_mode": "content"}
+        ),
+        "secret-dir-in-tree",
+    )
+    # name-only modes stay allowed
+    _allowed(box.run_hook("Grep", {"pattern": "x", "path": str(folder)}))
+
+
+def test_a_folder_named_like_a_credential_folder_but_not_equal_stays_readable(box):
+    path = box.repo / "src" / "docker-notes" / "config.json"
+    path.parent.mkdir()
+    path.write_text("x\n")
+    _allowed(box.run_hook("Read", {"file_path": str(path)}))
 
 
 @pytest.mark.parametrize("name", MORE_SECRET_NAMES)

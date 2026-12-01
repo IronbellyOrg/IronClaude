@@ -102,14 +102,36 @@ def file_hash(path):
     return sha256_bytes(path.read_bytes()) if path.is_file() else None
 
 
-def snapshot_id(policy_line, source_hashes, interval_hash=None, registry_hash=None):
-    """First 12 hex characters of the SHA-256 of the policy line, source hashes, interval hash and registry hash."""
+def local_sources_hash(local_hashes):
+    """One digest of the hashes of the non-public sources (None when there are none).
+
+    The committed manifest keeps no hash that names a non-public repository, but a change
+    of a non-public page must still change the snapshot identifier; the digest carries no name.
+    """
+    if not local_hashes:
+        return None
+    lines = [f"{k}={v}" for k, v in sorted(local_hashes.items())]
+    return sha256_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+
+
+def snapshot_id(
+    policy_line,
+    source_hashes,
+    interval_hash=None,
+    registry_hash=None,
+    local_hash=None,
+):
+    """First 12 hex characters of the SHA-256 of the policy line, source hashes, interval hash, registry hash and, when there are non-public sources, their digest."""
     parts = [
         policy_line,
         *[f"{k}={v}" for k, v in sorted(source_hashes.items())],
         f"intervals={interval_hash or 'none'}",
         f"registry={registry_hash or 'none'}",
     ]
+    if (
+        local_hash
+    ):  # left out when empty, so an identifier of public sources only is unchanged
+        parts.append(f"non-public-sources={local_hash}")
     return sha256_bytes("\n".join(parts).encode("utf-8"))[:12]
 
 
@@ -315,11 +337,18 @@ def finalize(root=visibility.ROOT):
     manifest = json.loads(
         (public_pending / "manifest.json").read_text(encoding="utf-8")
     )
+    local_path = local_pending / "manifest-local.json"
+    local = (
+        json.loads(local_path.read_text(encoding="utf-8"))
+        if local_path.is_file()
+        else None
+    )
     sid = snapshot_id(
         manifest["policy_line"],
         manifest["source_hashes"],
         manifest["transcript_interval_sha256"],
         manifest["registry_sha256"],
+        local_sources_hash((local or {}).get("source_hashes")),
     )
     manifest["snapshot_id"] = sid
     visibility.write_record(
@@ -328,9 +357,7 @@ def finalize(root=visibility.ROOT):
         json.dumps(manifest, indent=2, sort_keys=True) + "\n",
         root,
     )
-    local_path = local_pending / "manifest-local.json"
-    if local_path.is_file():
-        local = json.loads(local_path.read_text(encoding="utf-8"))
+    if local is not None:
         local["snapshot_id"] = sid
         visibility.write_record(
             visibility.NON_PUBLIC,

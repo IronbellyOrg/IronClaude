@@ -381,6 +381,33 @@ def test_finalize_moves_both_pending_roots_into_folders_named_by_the_identifier(
     )
 
 
+def test_a_changed_non_public_page_changes_the_identifier_and_the_public_manifest_names_nothing(
+    tmp_path,
+):
+    ids = []
+    for i, claim_id in enumerate((11, 12)):
+        root = prepare(
+            tmp_path / f"r{i}",
+            visibility="non_public",
+            comments={1: [claim(claim_id)], 2: [PLAIN]},
+        )
+        build(root)
+        committed = (root / "dataset" / "pending" / "manifest.json").read_text()
+        assert REPO not in committed and "non-public-sources" not in committed
+        ids.append(bd.finalize(root))
+    assert ids[0] != ids[1]  # the same survey, a different non-public page
+
+
+def test_the_digest_of_the_non_public_sources_is_optional_and_stable():
+    assert bd.local_sources_hash({}) is None and bd.local_sources_hash(None) is None
+    one = bd.local_sources_hash({"raw/a/b": "h1", "raw/c/d": "h2"})
+    assert one == bd.local_sources_hash({"raw/c/d": "h2", "raw/a/b": "h1"})
+    assert one != bd.local_sources_hash({"raw/a/b": "h1", "raw/c/d": "h3"})
+    base = bd.snapshot_id("p", {"survey.json": "s"}, "i", "r")
+    assert base == bd.snapshot_id("p", {"survey.json": "s"}, "i", "r", None)
+    assert base != bd.snapshot_id("p", {"survey.json": "s"}, "i", "r", one)
+
+
 def test_an_identifier_folder_that_exists_is_never_overwritten(tmp_path):
     root = prepare(tmp_path)
     build(root)
