@@ -16,7 +16,7 @@ Score each decision of the issue on its own with the seven factors below, 0 to 3
 | Authority | Who must decide beyond the normal review | the doer decides | the owner and another person or outside party must agree, or the decision changes a rule that binds others (1: one named person outside the review; 2: the owner chooses or approves) |
 | Options | Credible alternatives and how close they are | one credible way | four or more ways, or close ways that cannot be compared without a trial (1: two ways, one clearly better; 2: two or three close ways) |
 
-Size anchors: 1 is over 1 and up to 4 hours; 2 is over 4 and up to 16 hours. Breadth: 1 is one area; 2 is two or three. Unknowns: 1 is under a quarter unverified; 2 is a quarter to three quarters.
+Size anchors: 1 is over 1 and up to 4 hours; 2 is over 4 and up to 16 hours. Breadth: 1 is one area; 2 is two or three. Unknowns: 1 is under a quarter unverified; 2 is a quarter to three quarters. An area is the first folder of a path (for example `docs` or `scripts`); where one folder holds separate parts side by side (one folder per skill, module or package), each part is its own area; two files in one area count once.
 
 ## The tier
 
@@ -33,4 +33,4 @@ The cutoffs are provisional: they were fitted on 24 labelled issues and Lite is 
 
 ## How to use the template
 
-Copy the file to a temporary file, fill every section in the copy, and run `gh issue create --title "<title>" --body-file <the copy>`. Never edit the installed template. For the Full tier the file holds two parts: put Part 1 (the issue body) in the copy you pass to `gh issue create`, put Part 2 (the decision-cards comment) in a second copy, and post that second copy as the first comment on the new issue with `gh issue comment <number> --body-file <the cards copy>`. Nothing is posted, pushed or merged without the owner's typed go in chat.
+Copy the file to a temporary file, fill every section in the copy, and run `gh issue create --title "<title>" --body-file <the copy> --repo <owner/repo>`. Never edit the installed template. For the Full tier the file holds two parts: put Part 1 (the issue body) in the copy you pass to `gh issue create`, put Part 2 (the decision-cards comment) in a second copy, and post that second copy as the first comment on the new issue with `gh issue comment <number> --body-file <the cards copy> --repo <owner/repo>`. Nothing is posted, pushed or merged without the owner's typed go in chat.

@@ -1,0 +1,26 @@
+1 file left unchanged
+== edited files
+...............                                                          [100%]
+
+============================= 452 passed in 1.21s ==============================
+== medium and complex rows unchanged against the start of this plan
+ src/superclaude/skills/sc-issue-protocol/refs/chains.md | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+-| Bug, simple | `/model claude-gw-tier2` | 1. `/sc:troubles
++| Bug, simple | `/model claude-gw-tier2` | 1. `/sc:troubles
+== mutation 1: --fix removed from the simple row
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_protocol.py::test_every_bug_row_plans_and_no_row_pairs_quick_depth_with_fix
+====================== 1 failed, 333 deselected in 1.65s =======================
+== mutation 2: --depth quick put back into the simple row
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_protocol.py::test_every_bug_row_plans_and_no_row_pairs_quick_depth_with_fix
+====================== 1 failed, 333 deselected in 1.96s =======================
+restored-identical
+
+============================= 452 passed in 1.19s ==============================
+All checks passed!
+1 file already formatted
+== sync
+
+✅ All components in sync.
