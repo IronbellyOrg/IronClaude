@@ -17,7 +17,8 @@ holding for every candidate ``number``, ``score``, ``shared_terms`` (sorted) and
 distinct terms with the description and at least half of the description's
 distinctive terms, so long bodies that share only common words are not read; a
 description with fewer than three distinctive terms needs all of them, so a short
-request can still reach the judge).
+request can still reach the judge). The heading line of templates/description.md is
+dropped from the description before its terms are taken.
 ``--limit`` cuts the list.
 
 Exit 2 with a one-line message on a missing or unreadable file or invalid JSON.
@@ -55,6 +56,11 @@ _TEMPLATE = (
 STOP = frozenset((_COMMON + " " + _TEMPLATE).split())
 
 _WORD = re.compile(r"[a-z0-9][a-z0-9_-]*")
+# Wave 0 writes the description into templates/description.md, which starts with this
+# heading line; its words (description, given, create) are not part of the request.
+_TEMPLATE_HEADING = re.compile(
+    r"^#[ \t]+Description given to /sc:issue --create[ \t]*\r?$\n?", re.M
+)
 
 
 def terms(text: str) -> set[str]:
@@ -64,11 +70,16 @@ def terms(text: str) -> set[str]:
     }
 
 
+def without_heading(description: str) -> str:
+    """The description without the heading line of templates/description.md."""
+    return _TEMPLATE_HEADING.sub("", description)
+
+
 def screen(
     description: str, candidates: list[dict], limit: int | None = None
 ) -> list[dict]:
     """Score every candidate against the description, best first."""
-    wanted = terms(description)
+    wanted = terms(without_heading(description))
     # A short description cannot share MIN_SHARED terms, so it needs all of its own
     # terms instead; a description with none can shortlist nothing (needed is 1).
     needed = max(

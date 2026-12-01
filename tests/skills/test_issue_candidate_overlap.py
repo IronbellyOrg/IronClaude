@@ -144,6 +144,54 @@ def test_a_description_with_no_distinctive_term_shortlists_nothing():
     assert rows[0]["score"] == 0 and rows[0]["shortlisted"] is False
 
 
+DESCRIPTION_TEMPLATE = (
+    ROOT / "src/superclaude/skills/sc-issue-protocol/templates/description.md"
+)
+
+
+def _filled_template(request: str) -> str:
+    """templates/description.md as Wave 0 writes it: the placeholder line replaced."""
+    lines = DESCRIPTION_TEMPLATE.read_text(encoding="utf-8").splitlines()
+    placeholders = [n for n, line in enumerate(lines) if line.startswith("<The raw")]
+    assert len(placeholders) == 1, "the template's placeholder line moved"
+    lines[placeholders[0]] = request
+    return "\n".join(lines) + "\n"
+
+
+def test_the_template_heading_adds_terms_that_the_screen_must_drop():
+    """Guards the regression below against being vacuous."""
+    filled = _filled_template("Fix login timeout")
+    assert {"description", "given", "create"} <= overlap.terms(filled)
+    assert overlap.terms(overlap.without_heading(filled)) == {"login", "timeout"}
+
+
+def test_a_short_request_in_the_filled_template_shortlists_an_exact_duplicate():
+    filled = _filled_template("Fix login timeout")
+    rows = overlap.screen(filled, [_short_candidate(1, "Fix login timeout")])
+    assert rows[0]["score"] == 2 and rows[0]["shortlisted"] is True
+
+
+def test_the_filled_template_reaches_the_script_through_the_command_line(
+    tmp_path, capsys
+):
+    new = tmp_path / "description.md"
+    new.write_text(_filled_template("Fix login timeout"), encoding="utf-8")
+    cands = tmp_path / "candidates.json"
+    cands.write_text(
+        json.dumps([_short_candidate(1, "Fix login timeout")]), encoding="utf-8"
+    )
+    assert overlap.main(["--new", str(new), "--candidates", str(cands)]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert rows[0]["shortlisted"] is True
+
+
+def test_only_the_heading_line_is_dropped_from_a_description():
+    request = "Rename the description given to the create form"
+    kept = overlap.terms(overlap.without_heading(_filled_template(request)))
+    assert {"description", "given", "create"} <= kept
+    assert overlap.without_heading(request) == request
+
+
 def test_limit_keeps_the_highest_scores():
     full = overlap.screen(_description(), _candidates())
     cut = overlap.screen(_description(), _candidates(), limit=3)
