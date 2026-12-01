@@ -359,6 +359,24 @@ def test_a_same_id_create_with_another_outcome_or_worktree_is_a_collision(
     assert ho.create(tmp_path, fields())["status"] == "already"
 
 
+def test_a_same_id_create_with_another_input_path_or_claim_handle_is_a_collision(
+    tmp_path: Path,
+) -> None:
+    first = ho.create(tmp_path, fields())
+    path = tmp_path / "handoff" / f"{first['handoff_id']}.json"
+    before = path.read_bytes()
+    moved = fields()["inputs"]
+    name = sorted(moved)[0]
+    moved[name] = {**moved[name], "path": moved[name]["path"] + "-moved"}
+    other_claim = {**fields()["claim"], "terminal": "term_other"}
+    for over in ({"inputs": moved}, {"claim": other_claim}):
+        res = ho.create(tmp_path, fields(**over))
+        assert res["handoff_id"] == first["handoff_id"]
+        assert (res["status"], res["reason"]) == ("blocked", "handoff-id-collision")
+        assert path.read_bytes() == before
+    assert ho.create(tmp_path, fields())["status"] == "already"
+
+
 def test_rule_l_blocks_a_second_attempt_while_one_is_open(tmp_path: Path) -> None:
     ho.create(tmp_path, fields())
     res = ho.create(tmp_path, fields(claim=later_claim()))
