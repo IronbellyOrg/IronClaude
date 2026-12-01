@@ -1,7 +1,9 @@
 """Model selection boundaries (issues #384 and #915).
 
 Skills and commands retain alias-only frontmatter. Ordinary agents may also
-select maintained gateway picker IDs; exact owner pins take precedence.
+select a ccsession tier picker ID or the picker ID of any gateway model, whether
+or not that model is in a tier (owner decision of 2026-11-30, issue #915); exact
+owner pins take precedence.
 The data/text exceptions below do not widen skill or command frontmatter.
 See ``docs/reference/model-aliases.md``.
 
@@ -69,6 +71,26 @@ NAMED_IDS = set(
     ).values()
 )
 
+# Any gateway model may be named by an ordinary agent, in a tier or not. The
+# repository cannot list every model the gateway serves, so the rule is the shape
+# of the picker id (``gateway_alias`` in models.py: ``claude-gw-`` plus a lowercase
+# slug of ``[a-z0-9.-]``), minus two reserved families: tier-shaped names that are
+# not a known tier, and image-generation entries, which are not chat models.
+GATEWAY_NAMED_ID = re.compile(r"claude-gw-[a-z0-9]+(?:[.-][a-z0-9]+)*")
+IMAGE_MODEL_ID = re.compile(r"claude-gw-(?:.*-)?image(?:-.*)?")
+
+
+def _gateway_id_allowed(bare: str) -> bool:
+    """True for a known tier id or the picker id of any non-image gateway model."""
+    if bare in TIER_IDS:
+        return True
+    if bare.startswith("claude-gw-tier"):
+        return False  # a tier-shaped name that is not a known tier
+    if IMAGE_MODEL_ID.fullmatch(bare):
+        return False
+    return GATEWAY_NAMED_ID.fullmatch(bare) is not None
+
+
 # Residual allow-list for full model ids in Python string constants:
 # path -> reason. Empty: the only hit when this test was written was fixed.
 RESIDUAL_FULL_IDS: dict[str, str] = {}
@@ -113,8 +135,8 @@ def _model_allowed(rel: str, model: str) -> bool:
         return model == OWNER_MODEL_PINS[rel]
     if model in ALIASES:
         return True
-    return rel.startswith(MODEL_ID_LOCATIONS[0]) and (
-        model.removesuffix("[1m]") in TIER_IDS | NAMED_IDS
+    return rel.startswith(MODEL_ID_LOCATIONS[0]) and _gateway_id_allowed(
+        model.removesuffix("[1m]")
     )
 
 
@@ -304,21 +326,67 @@ def test_ordinary_agent_model_boundary(model: str, suffix: str) -> None:
 @pytest.mark.parametrize(
     "model",
     [
-        "claude-gw-tier99",
+        "claude-gw-tier99",  # tier-shaped but not a known tier
         "claude-gw-tier5a",
-        "claude-gw-made-up",
-        "claude-opus-5-5",
+        "claude-gw-tier2c",
+        "claude-gw-tier2-extra",
+        "claude-opus-5-5",  # native ids are not picker ids
         "gpt-6.1-sol",
-        "claude-gw-glm-5.3",
-        "claude-gw-qwen3.8-max",
-        "claude-gw-muse-ember-1.0",
-        "fable",
-        "claude-gw-gpt-image-2.5",
-        "claude-gw-gpt-6.1-sol[1m][1m]",
+        "muse-ember-1.0",
+        "fable",  # not in this repository's alias set
+        "claude-gw-gpt-image-2.5",  # image-generation entries are not chat models
+        "claude-gw-image",
+        "claude-gw-gpt-6.1-sol[1m][1m]",  # one suffix only
+        "claude-gw-gpt-6.1-sol[2m]",
+        "claude-gw-",  # no model name
+        "claude-gw--x",
+        "claude-gw-x-",
+        "claude-gw-.x",
+        "claude-gw-Muse-Ember-1.0",  # picker ids are lowercase
+        "claude-gw-has space",
+        "claude-gw-a_b",  # the launcher turns "_" into "-"
+        "gw-muse-ember-1.0",
+        "",
     ],
 )
 def test_unknown_or_native_agent_models_fail(model: str) -> None:
     assert not _model_allowed("src/superclaude/agents/example.md", model)
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        "claude-gw-muse-ember-1.0",  # in no tier; served on 2026-11-30 (issue #915)
+        "claude-gw-muse-spark-2.0",
+        "claude-gw-some-future-model-9",
+    ],
+)
+@pytest.mark.parametrize("suffix", ["", "[1m]"])
+def test_agent_may_name_a_gateway_model_in_no_tier(model: str, suffix: str) -> None:
+    """Owner decision of 2026-11-30: a model outside every tier is allowed in agent files."""
+    assert model not in NAMED_IDS  # the point: it is not one of the tier models
+    assert _model_allowed("src/superclaude/agents/example.md", model + suffix)
+
+
+@pytest.mark.parametrize(
+    "rel",
+    [
+        "src/superclaude/skills/example/SKILL.md",
+        "src/superclaude/commands/example.md",
+    ],
+)
+@pytest.mark.parametrize("model", ["claude-gw-muse-ember-1.0", "claude-gw-glm-5.4"])
+def test_skill_command_still_reject_a_model_in_no_tier(rel: str, model: str) -> None:
+    assert not _model_allowed(rel, model)
+    assert not _model_allowed(rel, model + "[1m]")
+
+
+@pytest.mark.parametrize(
+    "rel,pin", sorted((ISSUE_WORKER_PINS | OWNER_MODEL_PINS).items())
+)
+def test_pinned_agents_do_not_gain_the_new_allowance(rel: str, pin: str) -> None:
+    assert not _model_allowed(rel, "claude-gw-muse-ember-1.0")
+    assert _model_allowed(rel, pin)
 
 
 @pytest.mark.parametrize(
@@ -392,8 +460,11 @@ def test_named_id_authority_uses_curated_tiers_and_launcher_spelling() -> None:
         "claude-gw-muse-wonder-1.0",
         "claude-gw-muse-wonder-full-1.0",
     } <= NAMED_IDS
-    assert "claude-gw-muse-ember-1.0" not in NAMED_IDS  # review seat, not gateway tier
+    # NAMED_IDS is the curated tier models only. A model outside every tier is not
+    # in it, yet an agent file may name it (test_agent_may_name_a_gateway_model_in_no_tier).
+    assert "claude-gw-muse-ember-1.0" not in NAMED_IDS
     assert not any("image" in model for model in NAMED_IDS)
+    assert all(_gateway_id_allowed(model) for model in NAMED_IDS | TIER_IDS)
     assert _MODEL_HELPERS["assign_aliases"](["a_b", "a-b", "a_b"]) == {
         "a_b": "claude-gw-a-b",
         "a-b": "claude-gw-a-b-2",

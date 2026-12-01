@@ -1,0 +1,5 @@
+b6189314f16635cf71dfc1074b3af4d5c8abe853
+A1 r1-1 F1.1 note .dev/tasks/to-do/TASK-WF-issue915Part2-20261130-212020/artifacts/pilot/results.md:3 ac=T2.AC2 n,n,n,n The two baseline rows are VALID-WEAK, not VALID: only a served sonnet line, which the session's own traffic would also produce.
+A1 r1-1 F1.2 note src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:679 ac=scope n,n,n,n The proxy strips [1m] before logging, so the receipt row cannot show the suffix; the log proves only that gpt-6.1-sol was served and the receipt returned (Task 3 must say so).
+A1 r1-1 F1.3 minor .dev/tasks/to-do/TASK-WF-issue915Part2-20261130-212020/artifacts/pilot/run1/results.md:3 ac=scope n,n,n,n run1/results.md was regenerated with the fixed scorer and shows all rows valid; the original INVALID row is now quoted in run1/NOTE.md.
+A1 r1-1 F1.4 note .dev/tasks/to-do/TASK-WF-issue915Part2-20261130-212020/artifacts/pilot/results.md:4 ac=T2.AC2 n,n,n,n Evidence cells paraphrase the served line and show times without a date; the full lines are in run2/proxy-window.log.

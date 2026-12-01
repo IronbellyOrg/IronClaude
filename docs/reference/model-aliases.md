@@ -31,8 +31,9 @@ Named picker IDs select a model to try first, not a guaranteed backend. In [mode
 The [model-policy test](../../tests/skills/test_model_alias_policy.py) enforces these boundaries:
 
 - Skill and command `model:` frontmatter remains `opus`, `sonnet`, `haiku` or `inherit`. Existing per-call alias exceptions stay. A missing model field is still skipped; issue #916 owns migration, not this documentation change.
-- Ordinary agent frontmatter may also use a known tier picker ID or maintained named picker ID, optionally ending in `[1m]`. Unknown names/tiers and raw native IDs fail. Exact worker and owner pins below take precedence.
-- Known tier names come from packaged [ccsession-models.json](../../src/superclaude/skills/ccsession-tag/ccsession-models.json). Maintained named IDs come from the gateway-tier rows of packaged review data, in file order, through `assign_aliases`. Review seats, image-picker entries and display metadata do not add agent IDs. This static allowance establishes neither workspace access nor gateway availability.
+- Ordinary agent frontmatter may also use a known tier picker ID or the picker ID of **any gateway model, whether or not it is in a tier** (owner decision of 2026-11-30, below), optionally ending in one `[1m]`. A picker ID is `claude-gw-` plus a lowercase slug of letters, digits, `.` and `-` (the spelling `gateway_alias` produces). Unknown tier-shaped names (`claude-gw-tier99`, `claude-gw-tier5a`), image-generation entries, malformed names, a doubled suffix and raw native IDs fail. Exact worker and owner pins below take precedence and do not gain this allowance.
+- Known tier names come from packaged [ccsession-models.json](../../src/superclaude/skills/ccsession-tag/ccsession-models.json). The repository cannot list every model the gateway serves, so for a model name the test checks the spelling, not existence: `claude-gw-made-up-1.0` passes the test and is simply not served. The tier models of the packaged review data (through `assign_aliases`) are the curated set the tests use for examples. Review seats and display metadata add nothing. This static allowance establishes neither workspace access nor gateway availability.
+- **A model outside every tier has no tier fallback chain.** `named_fallback` returns nothing for it, so the proxy forwards the request as sent: if the gateway does not serve that model to the user, the request fails with the gateway's own error and no other model answers. A tier ID or a tier model keeps its fallback chain (see "Named requests, failover and evaluation attribution").
 - `MODEL_ID_LOCATIONS` permits tier and named gateway text in `src/superclaude/agents/` and `src/superclaude/cli/review/data/`. Its `src/superclaude/cli/eval/slots/` entry is an **UNVERIFIED conditional reserve**, only if slot data later ships there; the folder need not exist. No shipped eval framework is inferred from that reserve.
 - The text scanner covers the existing `agents`, `commands`, `skills`, `cli`, `hooks` and `core` subtrees and listed text suffixes. Gateway-ID text outside approved folders or retained launcher/protocol exceptions fails; trailing-slash folder boundaries reject neighboring names such as `data.json` and `slots-extra/`.
 - Existing Python native-ID selection, Markdown native-ID model-flag, reflect alias/default, cleanup-audit pin and issue-chain alias guards remain unchanged.
@@ -44,7 +45,7 @@ The [model-policy test](../../tests/skills/test_model_alias_policy.py) enforces 
 - `OWNER_MODEL_PINS` keeps `auggie-reviewer` and `eval-suite-author` at exactly `opus`; changing either to another alias or ID fails. Each entry has an existence check. `sc-bare-review` keeps `sonnet`. No production model field changes here.
 - `TIER_TEXT_ALLOWED` retains the issue-protocol and ccsession-tag text exceptions. This is not permission for ID-valued skill or command frontmatter.
 
-### Owner decisions of 2026-11-27
+### Owner decisions (2026-11-27 and 2026-11-30)
 
 These short quotes record the decisions, not new approvals. PR #935 shipped the selection policy; issue #916's remaining migration is separate.
 
@@ -56,24 +57,56 @@ These short quotes record the decisions, not new approvals. PR #935 shipped the 
 | [D7: bare review](https://github.com/IronbellyOrg/IronClaude/issues/915#issuecomment-7228132969) | "Follow the caller." `sc-bare-review` retains its `sonnet` alias. |
 | [D10: issue workers](https://github.com/IronbellyOrg/IronClaude/issues/915#issuecomment-7228132969) | "Keep the pin map." The three exact worker pins and unavailable-tier stop stay. |
 | [D12: per-call exceptions](https://github.com/IronbellyOrg/IronClaude/issues/915#issuecomment-7229502249) | "Accept as exceptions." Existing per-call aliases in `sc-recommend` and `sc-adversarial-protocol` remain exceptions until the Agent model list widens. Whether the adversarial protocol's "opus or sonnet" prose is a real launch value remains **UNVERIFIED**. |
+| A model in no tier (2026-11-30, no GitHub comment) | Clay, Mon 30 Nov 2026, 6:17 PM Central, relayed by the supervising session in chat: "YES, an agent file may use a model that is in no tier." Applies to ordinary agent files in `src/superclaude/agents/`; skills, commands, pinned agents and per-call IDs are unchanged. |
 
 ## Agent-call limit and agent-file route
 
-The exposed Agent-call `model` parameter takes the aliases `sonnet`, `opus`, `haiku` or `fable` in the 2026-11-29 schema probe. A named or tier ID is excluded by that schema; no invalid-schema call was sent. This enum does not expand the repository's alias-only skill/command frontmatter policy.
+The exposed Agent-call `model` parameter takes the aliases `sonnet`, `opus`, `haiku` or `fable`.
 
-The [subagent documentation](https://code.claude.com/docs/en/sub-agents) permits a full model ID in an agent definition. The route uses an authored project file, not generated files or remapped aliases:
+On 2026-11-30 an Agent call with `model: "claude-gw-tier2"` was refused before any agent started, with `InputValidationError: Invalid option: expected one of "sonnet"|"opus"|"haiku"|"fable"`. A tier ID or a named ID therefore cannot ride on a per-call `model`, and per-call IDs stay alias-only. This enum does not expand the repository's alias-only skill/command frontmatter policy.
 
-1. Create `.claude/agents/<name>.md` with matching `name:` and a literal maintained picker ID in `model:`, for example `model: claude-gw-tier2`. Include the normal instructions and tool limits.
-2. Once the type is discoverable, call `Agent(subagent_type="<name>", prompt="...")` **without** a `model` argument. People author the file; skills and agents select that same type. Existing alias calls are unchanged.
-3. A per-call model overrides frontmatter, so omit it for this route. Environment overrides and installed model-setting spawn hooks also need checking when diagnosing a mismatch. No environment remap or headless subprocess is part of this route.
+The [subagent documentation](https://code.claude.com/docs/en/sub-agents) permits a full model ID in an agent definition, and that is the supported route. It uses an authored project file, not generated files or remapped aliases:
 
-The route is documented, not proved to deliver a named backend. Issue #915's fresh tier/named scratch launches returned type-not-found; existing issue-worker calls demonstrated only frontend acceptance of known tier-pinned definitions. Neither establishes served identity. Check discovery and availability in the running session, not just file existence. The issue #915 pilot was unscored; no dispatcher or eval framework was built by it. Historical [issue #384](https://github.com/IronbellyOrg/IronClaude/issues/384) alias-frontmatter/command-line probes likewise do not prove current Agent-call backend identity.
+1. Create `.claude/agents/<name>.md` with matching `name:` and a literal maintained picker ID in `model:`, for example `model: claude-gw-tier2`. Include the normal instructions and tool limits. Write the file before the session starts. On 2026-11-30 a call in the turn that wrote the file said the type was not found, and the same running session listed it at its next turn (see "What was observed on 2026-11-30").
+2. Call `Agent(subagent_type="<name>", prompt="...")` **without** a `model` argument. People author the file; skills and agents select that same type. Existing alias calls are unchanged.
+3. A per-call model overrides frontmatter, so omit it for this route. Environment overrides and installed model-setting spawn hooks also need checking when diagnosing a mismatch; `CLAUDE_CODE_SUBAGENT_MODEL` was not set in the parent session on 2026-11-30, and the child sessions inherit that environment (not inspected separately; `artifacts/probe/in-session-sol1m.md`, "Further observations"). No environment remap or headless subprocess is part of this route.
+
+### What was observed on 2026-11-30
+
+These are observations from issue #915 part 2, made through the agent-file route only (no `claude -p`, no direct HTTP, no environment remap). The evidence is in the plan package `TASK-WF-issue915Part2-20261130-212020` (`artifacts/probe/` for the probes, `artifacts/pilot/` for the pilot and its proxy log windows).
+
+- **Discovery.** A call made in the same turn that wrote the file said `Agent type ... not found`. The same running session listed the new type at its next turn, and dropped the deleted types at the turn after their files were deleted (`artifacts/probe/in-session-sol1m.md`). Three fresh terminal sessions (the probe, pilot run 1 and pilot run 2), each started with `orca agent launch --surface terminal` after the files existed (launch replies, handles and a live terminal list in `artifacts/probe/launch-records.md`), found every scratch type they used and answered every call.
+- **Served model.** For each named-ID call the proxy log showed `REQUEST alias=<picker id> -> real=<native id>`, then `RESPONSE backend served model=<native id>` with the requested native model, then a `TIER ...: ... -> <native id>; answered status=200` line. Models: `gpt-6.1-sol`, `gpt-6.1-terra`, `muse-wonder-1.0`. A tier ID (`claude-gw-tier2`) was served by the first model of tier 2, `gpt-6.1-sol`. The `sonnet` alias baseline was served by `claude-sonnet-5-5`, but its log lines look the same as the session's own traffic, so it is attributed, not proved.
+- **`[1m]` suffix.** `model: claude-gw-gpt-6.1-sol[1m]` in an agent file was accepted and served by `gpt-6.1-sol`. The proxy strips the suffix before it logs, so the log cannot show that the suffix was sent; only the accepted file and the served model are evidenced.
+- **A model in no tier.** `claude-gw-muse-ember-1.0` is in no allowed tier of this workspace. It was forwarded and served by `muse-ember-1.0`, with no `TIER` line, for the user who ran the probe on 2026-11-30. This is one observation for one user, not a guarantee for other users or other gateway states.
+- **Attribution limit.** The log has no request id and is shared with other sessions. Rows were matched by time order from one call at a time, requiring exactly one `REQUEST` line in the call's window. That is consistent evidence, not proof.
+
+### Corrections to the route of pull request 935
+
+Pull request #935 documented the route before any run showed which model served a call. Compared with the observations above:
+
+Evidence files are in the plan package `TASK-WF-issue915Part2-20261130-212020`, under `artifacts/`.
+
+| Old wording (pull request #935) | New wording or result | Evidence file |
+|---|---|---|
+| "A named or tier ID is excluded by that schema" (the rest of that sentence said no schema-breaking call had been sent) | Changed: "was refused before any agent started, with `InputValidationError`". Per-call IDs stay alias-only (confirmed). | `probe/probe-evidence.md` (Fact 1) |
+| Route step 2: "Once the type is discoverable, call `Agent(subagent_type=...)` ..." | Changed: "Write the file before the session starts. On 2026-11-30 a call in the turn that wrote the file said the type was not found, and the same running session listed it at its next turn." | `probe/in-session-sol1m.md`; `probe/smoke-results.md` |
+| "The route is documented, not proved to deliver a named backend." | Changed: the route served the requested model for three named IDs, one tier ID and one `[1m]` ID, matched to the proxy log by time order only. | `pilot/run2/results.md`; `probe/smoke-proxy-window.log` |
+| "Issue #915's fresh tier/named scratch launches returned type-not-found." | Removed. The cause of part 1's not-found results was not established. On 2026-11-30 a call made in the same turn that wrote the agent file said the type was not found, and the same session listed the type at its next turn. | `probe/in-session-sol1m.md` |
+| "existing issue-worker calls demonstrated only frontend acceptance of known tier-pinned definitions. Neither establishes served identity." and "The issue #915 pilot was unscored" | Changed: in part 2 the proxy log showed the served model for each named request (time order only), and the part 2 pilot ran from a fresh session with every row VALID or, for the `sonnet` baseline, VALID-WEAK; no dispatcher or eval framework was built. | `pilot/run2/results.md` |
+| "Check discovery and availability in the running session, not just file existence." | Confirmed on 2026-11-30: a call in the turn that wrote the file said the type was not found; the type was listed from the next turn. | `probe/in-session-sol1m.md` |
+| "optionally ending in `[1m]`" (agent frontmatter) | Confirmed for a named ID: accepted and served by `gpt-6.1-sol`. The proxy strips the suffix before it logs, so the log cannot show it. | `pilot/run2/results.md` (the `issue915-probe-sol1m` row) |
+| "The issue #915 probe could not observe excluded-tier acceptance; it remains **UNVERIFIED**." | Changed: `claude-gw-muse-ember-1.0` (in no tier) was served on 2026-11-30, one observation. | `probe/probe-evidence.md` (Fact 3, the `ember` row); `probe/smoke-proxy-window.log` |
+| "Maintained named IDs come from the gateway-tier rows of packaged review data" | Changed: a model outside those rows can be served, and on 2026-11-30 the owner decided that an agent file may name it. The policy test now accepts any well-formed gateway picker ID in an agent file; a model in no tier has no tier fallback chain. | `probe/probe-evidence.md`; `tests/skills/test_model_alias_policy.py` (`test_agent_may_name_a_gateway_model_in_no_tier`) |
+| "A **named ID is not a pin**" and "Production accepts silent failover." | Not retested. No failover or substitution appeared in the pilot's named requests. | `pilot/run2/proxy-window.log` |
+
+Historical [issue #384](https://github.com/IronbellyOrg/IronClaude/issues/384) alias-frontmatter and command-line probes still do not prove current Agent-call backend identity.
 
 ## Named requests, failover and evaluation attribution
 
 A **named ID is not a pin**. In [local-gateway-alias-proxy.py](../../src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py), `named_fallback` chooses the allowed tier where the requested native model has the best position, breaking ties by tier number and suffix. It tries that model first, then the other unique models in that tier. Production accepts silent failover.
 
-A named request outside every allowed tier has no local tier fallback and reaches ordinary forwarding. This is not proof the downstream gateway accepts it. The issue #915 probe could not observe excluded-tier acceptance; it remains **UNVERIFIED**. Configured membership, picker listing and an attributable successful response are separate evidence.
+A named request outside every allowed tier has no tier fallback chain and reaches ordinary forwarding: it is sent as asked and never switched to another model, so an unserved model fails with the gateway's error (`named_fallback` returning nothing, then `_proxy`, in `local-gateway-alias-proxy.py`). One such request, `claude-gw-muse-ember-1.0`, was served on 2026-11-30 (see "What was observed on 2026-11-30"); that is a single observation, not proof the downstream gateway accepts it for every user. Configured membership, picker listing and an attributable successful response are separate evidence.
 
 ### When the proxy tries another model
 
@@ -89,6 +122,35 @@ A named request outside every allowed tier has no local tier fallback and reache
 For every evaluation attempt, retain requested picker ID, resolved native request, observed served ID and its evidence source, effort/context, and outcome separately. Stop new scoring and mark the attempt **INVALID** when unserved, substituted or served identity is unknown. A successful text reply or model self-identification does not prove which backend answered.
 
 The proxy logs `REQUEST alias=... -> real=...` on alias resolution. It separately emits `RESPONSE backend served model=...` only when a model field appears in its bounded initial response sample. There is no shared request identifier or guaranteed pairing: do not match concurrent lines by proximity. Missing metadata, a field outside the sample or absent attribution remains unknown. Frontend resolved-model telemetry is not independent backend proof. Never expose credentials or unrelated request bodies while collecting evidence.
+
+## Role-eval pilot (issue 915, 2026-11-30)
+
+This is a small pilot of the agent-file route, not a model ranking and not a choice of a final model configuration. The Decide module of the review engine (issue #917) is not built, so the pilot used a stand-in for its first role, the grader. The full model matrix and the Decide module remain for [issue #917](https://github.com/IronbellyOrg/IronClaude/issues/917); migrating the production agents remains for [issue #916](https://github.com/IronbellyOrg/IronClaude/issues/916).
+
+- **Models (4).** The `sonnet` alias baseline (a tier request that resolves to `claude-sonnet-5-5`), `claude-gw-gpt-6.1-sol` (native `gpt-6.1-sol`), `claude-gw-gpt-6.1-terra` (native `gpt-6.1-terra`) and `claude-gw-muse-wonder-1.0` (native `muse-wonder-1.0`). They are the baseline plus the three models the earlier, unscored pilot tried (Sol, Terra and Wonder), all served through tiers of this workspace. The other stage-one models the owner listed (Ember, GLM, Qwen and the judge panels) are left to the Decide eval.
+- **Role.** The grader: given a synthetic decision card and nine fixed questions, answer `PASS` or `FAIL` for each. Two synthetic cards (one well formed with one planted defect, one flawed on purpose), 18 gold answers written before any call. Cards, questions, gold answers and the scorer are in the plan package `TASK-WF-issue915Part2-20261130-212020` (`artifacts/pilot/`).
+- **Configuration (1).** Default effort and context, inherited and not set.
+- **How it ran.** Scratch agent files in `.claude/agents/`, called with `Agent(subagent_type=...)` and no `model` argument from a fresh terminal session, one call at a time. No headless `claude -p`, no direct HTTP, no environment remap.
+- **Validity rule.** A named-ID call counts only if its time window holds exactly one `REQUEST alias=... -> real=...` line for the model, a later `RESPONSE backend served model=<native>` line with the requested native model, and, for a tier member, a `TIER ... -> <native>; answered status=200` line. Anything else is INVALID, and new scoring stops. The `sonnet` baseline has no `REQUEST` line, so its rows can be at best `VALID-WEAK` (attributed, not proved).
+
+Run 1 had one INVALID row (wonder, card B) because the scorer's window ran two seconds past the call's end and also held the next call's `REQUEST` line. The window was shortened to the call's end and the whole pilot was rerun; run 1 is kept in `artifacts/pilot/run1/`.
+
+Run 2, accepted result (`artifacts/pilot/run2/`, all nine rows valid; the baseline rows are `VALID-WEAK`):
+
+| Requested ID | Expected native | Observed served ID | Evidence source | Card | Outcome | Score (of 9) |
+|---|---|---|---|---|---|---|
+| `sonnet` (baseline) | `claude-sonnet-5-5` | `claude-sonnet-5-5` | served line only | A | VALID-WEAK | 9 |
+| `claude-gw-gpt-6.1-sol` | `gpt-6.1-sol` | `gpt-6.1-sol` | REQUEST, served, TIER lines | A | VALID | 9 |
+| `claude-gw-gpt-6.1-terra` | `gpt-6.1-terra` | `gpt-6.1-terra` | REQUEST, served, TIER lines | A | VALID | 9 |
+| `claude-gw-muse-wonder-1.0` | `muse-wonder-1.0` | `muse-wonder-1.0` | REQUEST, served, TIER lines | A | VALID | 9 |
+| `sonnet` (baseline) | `claude-sonnet-5-5` | `claude-sonnet-5-5` | served line only | B | VALID-WEAK | 9 |
+| `claude-gw-gpt-6.1-sol` | `gpt-6.1-sol` | `gpt-6.1-sol` | REQUEST, served, TIER lines | B | VALID | 9 |
+| `claude-gw-gpt-6.1-terra` | `gpt-6.1-terra` | `gpt-6.1-terra` | REQUEST, served, TIER lines | B | VALID | 8 |
+| `claude-gw-muse-wonder-1.0` | `muse-wonder-1.0` | `muse-wonder-1.0` | REQUEST, served, TIER lines | B | VALID | 7 |
+
+Totals of 18: baseline 18, Sol 18, Terra 17, Wonder 16. A ninth call, to an agent file with `model: claude-gw-gpt-6.1-sol[1m]`, was served by `gpt-6.1-sol` (see "What was observed on 2026-11-30"). Effort and context were inherited, not set, for every row. The log lines with timestamps are in `artifacts/pilot/run2/proxy-window.log` and the rows in `artifacts/pilot/results.md`.
+
+Limits: 8 scored calls and one accepted run (run 1 gave 16, 17 and 17 for the baseline, Sol and Terra, and 17 for Wonder when its INVALID row was rescored with the fixed window, so differences of one or two points are noise); no request id in the log, a log shared with other sessions, and matching by time order; the baseline rows cannot be told apart from the session's own traffic; synthetic cards and a stand-in role, not the Decide module. This pilot does not choose a final model.
 
 ## Known consequences
 
