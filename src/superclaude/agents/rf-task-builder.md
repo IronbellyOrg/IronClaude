@@ -27,6 +27,7 @@ tools:
   - TaskList
   - Skill
   - AskUserQuestion
+model: inherit
 ---
 
 # RF Task Builder

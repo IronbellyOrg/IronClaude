@@ -708,7 +708,14 @@ tier order). With no matching entry, the user starts on
 `CODER_WORKSPACE_OWNER_NAME` and their roles from
 `CODER_WORKSPACE_OWNER_ROLES`, both set by the Coder template. For a limited
 user, `--help` and `/model` show only their tiers, `--tier` and `--model`
-refuse anything outside them, and the shim refuses requests for other tiers.
+refuse anything outside them, and the shim refuses the person's own requests
+for other tiers. A request made for an agent is the exception: Claude Code
+marks every agent request with the header `x-claude-code-agent-id`, and the
+shim serves such a request from any tier whatever the role, so an agent file
+may name a tier the person cannot pick (issue 932). The picker and the start
+tier are unchanged. A person can also send that header, which adds no exposure
+beyond an agent file naming the tier: the limit is advisory (see below), and an
+agent file is plain text anyone can write.
 A broken or repeated entry that applies to this user stops their launch with
 the reason, rather than opening every tier. Set it on one line with a literal
 value, `export CCSESSION_TIER_RULES="..."`, and do not name it on any other

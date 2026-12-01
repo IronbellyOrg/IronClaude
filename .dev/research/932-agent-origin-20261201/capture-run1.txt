@@ -1,0 +1,283 @@
+=== 2026-12-01T05:49:52 POST /v1/messages
+H Accept: application/json
+H Authorization: <redacted len=32>
+H Content-Type: application/json
+H User-Agent: claude-cli/2.1.333 (external, cli)
+H X-Claude-Code-Session-Id: ec797dbd-ef1b-479d-9dd2-e2bbc139678f
+H X-Stainless-Arch: x64
+H X-Stainless-Lang: js
+H X-Stainless-OS: Linux
+H X-Stainless-Package-Version: 0.128.0
+H X-Stainless-Retry-Count: 0
+H X-Stainless-Runtime: node
+H X-Stainless-Runtime-Version: v26.12.1
+H X-Stainless-Timeout: 600
+H anthropic-beta: claude-code-20250219,context-1m-2025-08-07,interleaved-thinking-2025-05-14,effort-2025-11-24
+H anthropic-dangerous-direct-browser-access: true
+H anthropic-version: 2023-06-01
+H x-app: cli
+H Connection: keep-alive
+H Host: 127.0.0.1:4400
+H Accept-Encoding: gzip, deflate, br, zstd
+H Content-Length: 331088
+B keys: max_tokens,messages,metadata,model,output_config,stream,system,thinking,tools
+B model: claude-gw-tier2
+B stream: true
+B max_tokens: 64000
+B thinking: {"type": "adaptive"}
+B output_config: {"effort": "high"}
+B metadata.user_id keys: account_uuid,device_id,session_id (values withheld)
+B system[0] len=70: x-anthropic-billing-header: cc_version=2.1.333.fb0; cc_entrypoint=cli;
+B system[1] len=57: You are Claude Code, Anthropic's official CLI for Claude.
+B system[2] len=7461: \nYou are an interactive agent that helps users according to your "Output Style", which describes how you should respond to user queries.\n\nIMPORTANT: Assist with
+B tools(56): Agent,Artifact,ArtifactComments,ArtifactData,AskUserQuestion,Bash,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterPlanMode,EnterWorktree,ExitPlanMode,ExitWorktree,Glob,Grep,ListAgents,ListMcpResourcesTool,Monitor,NotebookEdit,PushNotification,Read,ReadMcpResourceDirTool,ReadMcpResourceTool,ReportFindings,ScheduleWakeup,SendMessage,Skill,TaskStop,WaitForMcpServers,WebFetch,WebSearch,Workflow,Write,mcp__codegraph__codegraph_callees,mcp__codegraph__codegraph_callers,mcp__codegraph__codegraph_files,mcp__codegraph__codegraph_impact,mcp__codegraph__codegraph_node,mcp__codegraph__codegraph_search,mcp__codegraph__codegraph_status,mcp__litellm__augment_code-augment_code_search,mcp__litellm__context7-query-docs,mcp__litellm__context7-resolve-library-id,mcp__litellm__Tavily-tavily_crawl,mcp__litellm__Tavily-tavily_extract,mcp__litellm__Tavily-tavily_map,mcp__litellm__Tavily-tavily_research,mcp__litellm__Tavily-tavily_search,mcp__plugin_clickup_clickup__authenticate,mcp__plugin_clickup_clickup__complete_authentication,mcp__plugin_dropbox_claude_app_mcp__authenticate,mcp__plugin_dropbox_claude_app_mcp__complete_authentication,mcp__plugin_Notion_notion__authenticate,mcp__plugin_Notion_notion__complete_authentication
+B messages: 2
+B messages[0] user: <system-reminder>\nCodebase and user instructions are shown below. Be sure to adhere to these instruc | <system-reminder>\nAs you answer the user's questions, y
+=== 2026-12-01T05:49:57 POST /v1/messages
+H Accept: application/json
+H Authorization: <redacted len=32>
+H Content-Type: application/json
+H User-Agent: claude-cli/2.1.333 (external, cli)
+H X-Claude-Code-Session-Id: ec797dbd-ef1b-479d-9dd2-e2bbc139678f
+H X-Stainless-Arch: x64
+H X-Stainless-Lang: js
+H X-Stainless-OS: Linux
+H X-Stainless-Package-Version: 0.128.0
+H X-Stainless-Retry-Count: 0
+H X-Stainless-Runtime: node
+H X-Stainless-Runtime-Version: v26.12.1
+H X-Stainless-Timeout: 600
+H anthropic-beta: claude-code-20250219,context-1m-2025-08-07,interleaved-thinking-2025-05-14,effort-2025-11-24
+H anthropic-dangerous-direct-browser-access: true
+H anthropic-version: 2023-06-01
+H x-app: cli
+H Connection: keep-alive
+H Host: 127.0.0.1:4400
+H Accept-Encoding: gzip, deflate, br, zstd
+H Content-Length: 336263
+B keys: max_tokens,messages,metadata,model,output_config,stream,system,thinking,tools
+B model: claude-gw-tier2
+B stream: true
+B max_tokens: 64000
+B thinking: {"type": "adaptive"}
+B output_config: {"effort": "high"}
+B metadata.user_id keys: account_uuid,device_id,session_id (values withheld)
+B system[0] len=70: x-anthropic-billing-header: cc_version=2.1.333.fb0; cc_entrypoint=cli;
+B system[1] len=57: You are Claude Code, Anthropic's official CLI for Claude.
+B system[2] len=7461: \nYou are an interactive agent that helps users according to your "Output Style", which describes how you should respond to user queries.\n\nIMPORTANT: Assist with
+B tools(56): Agent,Artifact,ArtifactComments,ArtifactData,AskUserQuestion,Bash,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterPlanMode,EnterWorktree,ExitPlanMode,ExitWorktree,Glob,Grep,ListAgents,ListMcpResourcesTool,Monitor,NotebookEdit,PushNotification,Read,ReadMcpResourceDirTool,ReadMcpResourceTool,ReportFindings,ScheduleWakeup,SendMessage,Skill,TaskStop,WaitForMcpServers,WebFetch,WebSearch,Workflow,Write,mcp__codegraph__codegraph_callees,mcp__codegraph__codegraph_callers,mcp__codegraph__codegraph_files,mcp__codegraph__codegraph_impact,mcp__codegraph__codegraph_node,mcp__codegraph__codegraph_search,mcp__codegraph__codegraph_status,mcp__litellm__augment_code-augment_code_search,mcp__litellm__context7-query-docs,mcp__litellm__context7-resolve-library-id,mcp__litellm__Tavily-tavily_crawl,mcp__litellm__Tavily-tavily_extract,mcp__litellm__Tavily-tavily_map,mcp__litellm__Tavily-tavily_research,mcp__litellm__Tavily-tavily_search,mcp__plugin_clickup_clickup__authenticate,mcp__plugin_clickup_clickup__complete_authentication,mcp__plugin_dropbox_claude_app_mcp__authenticate,mcp__plugin_dropbox_claude_app_mcp__complete_authentication,mcp__plugin_Notion_notion__authenticate,mcp__plugin_Notion_notion__complete_authentication
+B messages: 5
+B messages[0] user: <system-reminder>\nCodebase and user instructions are shown below. Be sure to adhere to these instruc | <system-reminder>\nAs you answer the user's questions, y
+=== 2026-12-01T05:49:57 POST /v1/messages
+H Accept: application/json
+H Authorization: <redacted len=32>
+H Content-Type: application/json
+H User-Agent: claude-cli/2.1.333 (external, cli)
+H X-Claude-Code-Session-Id: ec797dbd-ef1b-479d-9dd2-e2bbc139678f
+H X-Stainless-Arch: x64
+H X-Stainless-Lang: js
+H X-Stainless-OS: Linux
+H X-Stainless-Package-Version: 0.128.0
+H X-Stainless-Retry-Count: 0
+H X-Stainless-Runtime: node
+H X-Stainless-Runtime-Version: v26.12.1
+H X-Stainless-Timeout: 600
+H anthropic-beta: claude-code-20250219,context-1m-2025-08-07,interleaved-thinking-2025-05-14,effort-2025-11-24
+H anthropic-dangerous-direct-browser-access: true
+H anthropic-version: 2023-06-01
+H x-app: cli
+H x-claude-code-agent-id: ae8e3d7608af80ea3
+H Connection: keep-alive
+H Host: 127.0.0.1:4400
+H Accept-Encoding: gzip, deflate, br, zstd
+H Content-Length: 115916
+B keys: max_tokens,messages,metadata,model,output_config,stream,system,thinking,tools
+B model: claude-gw-tier2
+B stream: true
+B max_tokens: 64000
+B thinking: {"type": "adaptive"}
+B output_config: {"effort": "high"}
+B metadata.user_id keys: account_uuid,device_id,session_id (values withheld)
+B system[0] len=91: x-anthropic-billing-header: cc_version=2.1.333.a04; cc_entrypoint=cli; cc_is_subagent=true;
+B system[1] len=62: You are a Claude agent, built on Anthropic's Claude Agent SDK.
+B system[2] len=3611: You are a file search specialist for Claude Code, Anthropic's official CLI for Claude. You excel at thoroughly navigating and exploring codebases.\n\n=== CRITICAL
+B tools(33): Bash,EnterWorktree,ExitWorktree,Glob,Grep,Monitor,Read,SendMessage,Skill,TaskStop,WebFetch,WebSearch,mcp__codegraph__codegraph_callees,mcp__codegraph__codegraph_callers,mcp__codegraph__codegraph_files,mcp__codegraph__codegraph_impact,mcp__codegraph__codegraph_node,mcp__codegraph__codegraph_search,mcp__codegraph__codegraph_status,mcp__litellm__augment_code-augment_code_search,mcp__litellm__context7-query-docs,mcp__litellm__context7-resolve-library-id,mcp__litellm__Tavily-tavily_crawl,mcp__litellm__Tavily-tavily_extract,mcp__litellm__Tavily-tavily_map,mcp__litellm__Tavily-tavily_research,mcp__litellm__Tavily-tavily_search,mcp__plugin_clickup_clickup__authenticate,mcp__plugin_clickup_clickup__complete_authentication,mcp__plugin_dropbox_claude_app_mcp__authenticate,mcp__plugin_dropbox_claude_app_mcp__complete_authentication,mcp__plugin_Notion_notion__authenticate,mcp__plugin_Notion_notion__complete_authentication
+B messages: 2
+B messages[0] user: <system-reminder>\nAttribution for git commits and pull requests you create from here on (this replac | List at most 5 file names directly in the current direct
+=== 2026-12-01T05:50:00 POST /v1/messages
+H Accept: application/json
+H Authorization: <redacted len=32>
+H Content-Type: application/json
+H User-Agent: claude-cli/2.1.333 (external, cli)
+H X-Claude-Code-Session-Id: ec797dbd-ef1b-479d-9dd2-e2bbc139678f
+H X-Stainless-Arch: x64
+H X-Stainless-Lang: js
+H X-Stainless-OS: Linux
+H X-Stainless-Package-Version: 0.128.0
+H X-Stainless-Retry-Count: 0
+H X-Stainless-Runtime: node
+H X-Stainless-Runtime-Version: v26.12.1
+H X-Stainless-Timeout: 600
+H anthropic-beta: claude-code-20250219,context-1m-2025-08-07,interleaved-thinking-2025-05-14,effort-2025-11-24
+H anthropic-dangerous-direct-browser-access: true
+H anthropic-version: 2023-06-01
+H x-app: cli
+H Connection: keep-alive
+H Host: 127.0.0.1:4400
+H Accept-Encoding: gzip, deflate, br, zstd
+H Content-Length: 341376
+B keys: max_tokens,messages,metadata,model,output_config,stream,system,thinking,tools
+B model: claude-gw-tier2
+B stream: true
+B max_tokens: 64000
+B thinking: {"type": "adaptive"}
+B output_config: {"effort": "high"}
+B metadata.user_id keys: account_uuid,device_id,session_id (values withheld)
+B system[0] len=70: x-anthropic-billing-header: cc_version=2.1.333.fb0; cc_entrypoint=cli;
+B system[1] len=57: You are Claude Code, Anthropic's official CLI for Claude.
+B system[2] len=7461: \nYou are an interactive agent that helps users according to your "Output Style", which describes how you should respond to user queries.\n\nIMPORTANT: Assist with
+B tools(56): Agent,Artifact,ArtifactComments,ArtifactData,AskUserQuestion,Bash,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterPlanMode,EnterWorktree,ExitPlanMode,ExitWorktree,Glob,Grep,ListAgents,ListMcpResourcesTool,Monitor,NotebookEdit,PushNotification,Read,ReadMcpResourceDirTool,ReadMcpResourceTool,ReportFindings,ScheduleWakeup,SendMessage,Skill,TaskStop,WaitForMcpServers,WebFetch,WebSearch,Workflow,Write,mcp__codegraph__codegraph_callees,mcp__codegraph__codegraph_callers,mcp__codegraph__codegraph_files,mcp__codegraph__codegraph_impact,mcp__codegraph__codegraph_node,mcp__codegraph__codegraph_search,mcp__codegraph__codegraph_status,mcp__litellm__augment_code-augment_code_search,mcp__litellm__context7-query-docs,mcp__litellm__context7-resolve-library-id,mcp__litellm__Tavily-tavily_crawl,mcp__litellm__Tavily-tavily_extract,mcp__litellm__Tavily-tavily_map,mcp__litellm__Tavily-tavily_research,mcp__litellm__Tavily-tavily_search,mcp__plugin_clickup_clickup__authenticate,mcp__plugin_clickup_clickup__complete_authentication,mcp__plugin_dropbox_claude_app_mcp__authenticate,mcp__plugin_dropbox_claude_app_mcp__complete_authentication,mcp__plugin_Notion_notion__authenticate,mcp__plugin_Notion_notion__complete_authentication
+B messages: 7
+B messages[0] user: <system-reminder>\nCodebase and user instructions are shown below. Be sure to adhere to these instruc | <system-reminder>\nAs you answer the user's questions, y
+=== 2026-12-01T05:50:04 POST /v1/messages
+H Accept: application/json
+H Authorization: <redacted len=32>
+H Content-Type: application/json
+H User-Agent: claude-cli/2.1.333 (external, cli)
+H X-Claude-Code-Session-Id: ec797dbd-ef1b-479d-9dd2-e2bbc139678f
+H X-Stainless-Arch: x64
+H X-Stainless-Lang: js
+H X-Stainless-OS: Linux
+H X-Stainless-Package-Version: 0.128.0
+H X-Stainless-Retry-Count: 0
+H X-Stainless-Runtime: node
+H X-Stainless-Runtime-Version: v26.12.1
+H X-Stainless-Timeout: 600
+H anthropic-beta: claude-code-20250219,context-1m-2025-08-07,interleaved-thinking-2025-05-14,effort-2025-11-24
+H anthropic-dangerous-direct-browser-access: true
+H anthropic-version: 2023-06-01
+H x-app: cli
+H x-claude-code-agent-id: ae8e3d7608af80ea3
+H Connection: keep-alive
+H Host: 127.0.0.1:4400
+H Accept-Encoding: gzip, deflate, br, zstd
+H Content-Length: 127679
+B keys: max_tokens,messages,metadata,model,output_config,stream,system,thinking,tools
+B model: claude-gw-tier2
+B stream: true
+B max_tokens: 64000
+B thinking: {"type": "adaptive"}
+B output_config: {"effort": "high"}
+B metadata.user_id keys: account_uuid,device_id,session_id (values withheld)
+B system[0] len=91: x-anthropic-billing-header: cc_version=2.1.333.a04; cc_entrypoint=cli; cc_is_subagent=true;
+B system[1] len=62: You are a Claude agent, built on Anthropic's Claude Agent SDK.
+B system[2] len=3611: You are a file search specialist for Claude Code, Anthropic's official CLI for Claude. You excel at thoroughly navigating and exploring codebases.\n\n=== CRITICAL
+B tools(33): Bash,EnterWorktree,ExitWorktree,Glob,Grep,Monitor,Read,SendMessage,Skill,TaskStop,WebFetch,WebSearch,mcp__codegraph__codegraph_callees,mcp__codegraph__codegraph_callers,mcp__codegraph__codegraph_files,mcp__codegraph__codegraph_impact,mcp__codegraph__codegraph_node,mcp__codegraph__codegraph_search,mcp__codegraph__codegraph_status,mcp__litellm__augment_code-augment_code_search,mcp__litellm__context7-query-docs,mcp__litellm__context7-resolve-library-id,mcp__litellm__Tavily-tavily_crawl,mcp__litellm__Tavily-tavily_extract,mcp__litellm__Tavily-tavily_map,mcp__litellm__Tavily-tavily_research,mcp__litellm__Tavily-tavily_search,mcp__plugin_clickup_clickup__authenticate,mcp__plugin_clickup_clickup__complete_authentication,mcp__plugin_dropbox_claude_app_mcp__authenticate,mcp__plugin_dropbox_claude_app_mcp__complete_authentication,mcp__plugin_Notion_notion__authenticate,mcp__plugin_Notion_notion__complete_authentication
+B messages: 5
+B messages[0] user: <system-reminder>\nAttribution for git commits and pull requests you create from here on (this replac | List at most 5 file names directly in the current direct
+=== 2026-12-01T05:50:07 POST /v1/messages
+H Accept: application/json
+H Authorization: <redacted len=32>
+H Content-Type: application/json
+H User-Agent: claude-cli/2.1.333 (external, cli)
+H X-Claude-Code-Session-Id: ec797dbd-ef1b-479d-9dd2-e2bbc139678f
+H X-Stainless-Arch: x64
+H X-Stainless-Lang: js
+H X-Stainless-OS: Linux
+H X-Stainless-Package-Version: 0.128.0
+H X-Stainless-Retry-Count: 0
+H X-Stainless-Runtime: node
+H X-Stainless-Runtime-Version: v26.12.1
+H X-Stainless-Timeout: 600
+H anthropic-beta: claude-code-20250219,context-1m-2025-08-07,interleaved-thinking-2025-05-14,effort-2025-11-24
+H anthropic-dangerous-direct-browser-access: true
+H anthropic-version: 2023-06-01
+H x-app: cli
+H x-claude-code-agent-id: ae8e3d7608af80ea3
+H Connection: keep-alive
+H Host: 127.0.0.1:4400
+H Accept-Encoding: gzip, deflate, br, zstd
+H Content-Length: 131538
+B keys: max_tokens,messages,metadata,model,output_config,stream,system,thinking,tools
+B model: claude-gw-tier2
+B stream: true
+B max_tokens: 64000
+B thinking: {"type": "adaptive"}
+B output_config: {"effort": "high"}
+B metadata.user_id keys: account_uuid,device_id,session_id (values withheld)
+B system[0] len=91: x-anthropic-billing-header: cc_version=2.1.333.a04; cc_entrypoint=cli; cc_is_subagent=true;
+B system[1] len=62: You are a Claude agent, built on Anthropic's Claude Agent SDK.
+B system[2] len=3611: You are a file search specialist for Claude Code, Anthropic's official CLI for Claude. You excel at thoroughly navigating and exploring codebases.\n\n=== CRITICAL
+B tools(33): Bash,EnterWorktree,ExitWorktree,Glob,Grep,Monitor,Read,SendMessage,Skill,TaskStop,WebFetch,WebSearch,mcp__codegraph__codegraph_callees,mcp__codegraph__codegraph_callers,mcp__codegraph__codegraph_files,mcp__codegraph__codegraph_impact,mcp__codegraph__codegraph_node,mcp__codegraph__codegraph_search,mcp__codegraph__codegraph_status,mcp__litellm__augment_code-augment_code_search,mcp__litellm__context7-query-docs,mcp__litellm__context7-resolve-library-id,mcp__litellm__Tavily-tavily_crawl,mcp__litellm__Tavily-tavily_extract,mcp__litellm__Tavily-tavily_map,mcp__litellm__Tavily-tavily_research,mcp__litellm__Tavily-tavily_search,mcp__plugin_clickup_clickup__authenticate,mcp__plugin_clickup_clickup__complete_authentication,mcp__plugin_dropbox_claude_app_mcp__authenticate,mcp__plugin_dropbox_claude_app_mcp__complete_authentication,mcp__plugin_Notion_notion__authenticate,mcp__plugin_Notion_notion__complete_authentication
+B messages: 7
+B messages[0] user: <system-reminder>\nAttribution for git commits and pull requests you create from here on (this replac | List at most 5 file names directly in the current direct
+=== 2026-12-01T05:50:14 POST /v1/messages
+H Accept: application/json
+H Authorization: <redacted len=32>
+H Content-Type: application/json
+H User-Agent: claude-cli/2.1.333 (external, cli)
+H X-Claude-Code-Session-Id: ec797dbd-ef1b-479d-9dd2-e2bbc139678f
+H X-Stainless-Arch: x64
+H X-Stainless-Lang: js
+H X-Stainless-OS: Linux
+H X-Stainless-Package-Version: 0.128.0
+H X-Stainless-Retry-Count: 0
+H X-Stainless-Runtime: node
+H X-Stainless-Runtime-Version: v26.12.1
+H X-Stainless-Timeout: 600
+H anthropic-beta: claude-code-20250219,context-1m-2025-08-07,interleaved-thinking-2025-05-14,effort-2025-11-24
+H anthropic-dangerous-direct-browser-access: true
+H anthropic-version: 2023-06-01
+H x-app: cli
+H Connection: keep-alive
+H Host: 127.0.0.1:4400
+H Accept-Encoding: gzip, deflate, br, zstd
+H Content-Length: 341675
+B keys: max_tokens,messages,metadata,model,output_config,stream,system,thinking,tools
+B model: claude-gw-tier2
+B stream: true
+B max_tokens: 64000
+B thinking: {"type": "adaptive"}
+B output_config: {"effort": "high"}
+B metadata.user_id keys: account_uuid,device_id,session_id (values withheld)
+B system[0] len=70: x-anthropic-billing-header: cc_version=2.1.333.fb0; cc_entrypoint=cli;
+B system[1] len=57: You are Claude Code, Anthropic's official CLI for Claude.
+B system[2] len=7461: \nYou are an interactive agent that helps users according to your "Output Style", which describes how you should respond to user queries.\n\nIMPORTANT: Assist with
+B tools(56): Agent,Artifact,ArtifactComments,ArtifactData,AskUserQuestion,Bash,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterPlanMode,EnterWorktree,ExitPlanMode,ExitWorktree,Glob,Grep,ListAgents,ListMcpResourcesTool,Monitor,NotebookEdit,PushNotification,Read,ReadMcpResourceDirTool,ReadMcpResourceTool,ReportFindings,ScheduleWakeup,SendMessage,Skill,TaskStop,WaitForMcpServers,WebFetch,WebSearch,Workflow,Write,mcp__codegraph__codegraph_callees,mcp__codegraph__codegraph_callers,mcp__codegraph__codegraph_files,mcp__codegraph__codegraph_impact,mcp__codegraph__codegraph_node,mcp__codegraph__codegraph_search,mcp__codegraph__codegraph_status,mcp__litellm__augment_code-augment_code_search,mcp__litellm__context7-query-docs,mcp__litellm__context7-resolve-library-id,mcp__litellm__Tavily-tavily_crawl,mcp__litellm__Tavily-tavily_extract,mcp__litellm__Tavily-tavily_map,mcp__litellm__Tavily-tavily_research,mcp__litellm__Tavily-tavily_search,mcp__plugin_clickup_clickup__authenticate,mcp__plugin_clickup_clickup__complete_authentication,mcp__plugin_dropbox_claude_app_mcp__authenticate,mcp__plugin_dropbox_claude_app_mcp__complete_authentication,mcp__plugin_Notion_notion__authenticate,mcp__plugin_Notion_notion__complete_authentication
+B messages: 8
+B messages[0] user: <system-reminder>\nCodebase and user instructions are shown below. Be sure to adhere to these instruc | <system-reminder>\nAs you answer the user's questions, y
+=== 2026-12-01T05:50:16 POST /v1/messages
+H Accept: application/json
+H Authorization: <redacted len=32>
+H Content-Type: application/json
+H User-Agent: claude-cli/2.1.333 (external, cli)
+H X-Claude-Code-Session-Id: ec797dbd-ef1b-479d-9dd2-e2bbc139678f
+H X-Stainless-Arch: x64
+H X-Stainless-Lang: js
+H X-Stainless-OS: Linux
+H X-Stainless-Package-Version: 0.128.0
+H X-Stainless-Retry-Count: 0
+H X-Stainless-Runtime: node
+H X-Stainless-Runtime-Version: v26.12.1
+H X-Stainless-Timeout: 600
+H anthropic-beta: claude-code-20250219,context-1m-2025-08-07,interleaved-thinking-2025-05-14,effort-2025-11-24
+H anthropic-dangerous-direct-browser-access: true
+H anthropic-version: 2023-06-01
+H x-app: cli
+H Connection: keep-alive
+H Host: 127.0.0.1:4400
+H Accept-Encoding: gzip, deflate, br, zstd
+H Content-Length: 343207
+B keys: max_tokens,messages,metadata,model,output_config,stream,system,thinking,tools
+B model: claude-gw-tier2
+B stream: true
+B max_tokens: 64000
+B thinking: {"type": "adaptive"}
+B output_config: {"effort": "high"}
+B metadata.user_id keys: account_uuid,device_id,session_id (values withheld)
+B system[0] len=70: x-anthropic-billing-header: cc_version=2.1.333.fb0; cc_entrypoint=cli;
+B system[1] len=57: You are Claude Code, Anthropic's official CLI for Claude.
+B system[2] len=7461: \nYou are an interactive agent that helps users according to your "Output Style", which describes how you should respond to user queries.\n\nIMPORTANT: Assist with
+B tools(56): Agent,Artifact,ArtifactComments,ArtifactData,AskUserQuestion,Bash,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterPlanMode,EnterWorktree,ExitPlanMode,ExitWorktree,Glob,Grep,ListAgents,ListMcpResourcesTool,Monitor,NotebookEdit,PushNotification,Read,ReadMcpResourceDirTool,ReadMcpResourceTool,ReportFindings,ScheduleWakeup,SendMessage,Skill,TaskStop,WaitForMcpServers,WebFetch,WebSearch,Workflow,Write,mcp__codegraph__codegraph_callees,mcp__codegraph__codegraph_callers,mcp__codegraph__codegraph_files,mcp__codegraph__codegraph_impact,mcp__codegraph__codegraph_node,mcp__codegraph__codegraph_search,mcp__codegraph__codegraph_status,mcp__litellm__augment_code-augment_code_search,mcp__litellm__context7-query-docs,mcp__litellm__context7-resolve-library-id,mcp__litellm__Tavily-tavily_crawl,mcp__litellm__Tavily-tavily_extract,mcp__litellm__Tavily-tavily_map,mcp__litellm__Tavily-tavily_research,mcp__litellm__Tavily-tavily_search,mcp__plugin_clickup_clickup__authenticate,mcp__plugin_clickup_clickup__complete_authentication,mcp__plugin_dropbox_claude_app_mcp__authenticate,mcp__plugin_dropbox_claude_app_mcp__complete_authentication,mcp__plugin_Notion_notion__authenticate,mcp__plugin_Notion_notion__complete_authentication
+B messages: 10
+B messages[0] user: <system-reminder>\nCodebase and user instructions are shown below. Be sure to adhere to these instruc | <system-reminder>\nAs you answer the user's questions, y

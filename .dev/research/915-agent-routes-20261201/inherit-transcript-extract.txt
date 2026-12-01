@@ -1,0 +1,13 @@
+# child (subagent) transcript extract: type, timestamp, model
+{"t":"2026-12-01T04:17:55.260Z","type":"user","model":null}
+{"t":"2026-12-01T04:17:55.815Z","type":"api-request","model":null}
+{"t":"2026-12-01T04:17:57.739Z","type":"assistant","model":"muse-ember-1.0"}
+{"t":"2026-12-01T04:17:57.742Z","type":"assistant","model":"muse-ember-1.0"}
+# parent transcript extract: assistant turns
+{"t":"2026-12-01T04:17:54.964Z","model":"muse-ember-1.0","tool":""}
+{"t":"2026-12-01T04:17:55.020Z","model":"muse-ember-1.0","tool":""}
+{"t":"2026-12-01T04:17:55.164Z","model":"muse-ember-1.0","tool":"Agent"}
+{"t":"2026-12-01T04:17:58.929Z","model":"muse-ember-1.0","tool":""}
+{"t":"2026-12-01T04:17:58.935Z","model":"muse-ember-1.0","tool":""}
+{"t":"2026-12-01T04:18:02.181Z","model":"muse-ember-1.0","tool":""}
+{"t":"2026-12-01T04:18:02.189Z","model":"muse-ember-1.0","tool":""}

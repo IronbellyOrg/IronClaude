@@ -1,0 +1,25 @@
+# Scratch run for issue 898. Written by the orchestrator at Wave 2, from the Wave 1B coverage map.
+# Waves 1C, 1D and 3 onward were NOT run (see ../run-notes.md); fields marked inline-estimate are not agent-calibrated.
+selected_tier: 2
+fired_rule_number: 8   # no escalation row 3-7 matched on measured inputs; the row-8 default STOP was overridden by the table-wide parsed-sparse pre-filter (SKILL.md section 5.3)
+coverage_degraded: parsed-sparse   # Step 1B.2b: inferred_count 2 > parsed_count 0
+surface_unreached: null
+composite_score: 2   # inline-estimate (scope 0, tasks 0, blast 0, spec_density 2, ambiguity 0)
+per_signal_breakdown:
+  scope_size: 0
+  task_count: 0
+  blast_radius: 0
+  spec_density: 2
+  ambiguity_signals: 0
+escalation_reason: "Sparse-label pre-filter: the source has 0 parsed requirement IDs and 2 inferred rows, so the Tier 1 stop is forbidden and the run goes to Tier 2. No explicit --tier 1 or --depth quick pin was passed, so nothing overrode the pre-filter."
+t2_engine_requested: null
+t2_engine_effective: null
+panel_fallback_reason: null
+
+# Flags reflect received (from the Wave 4 call text of sc-workflow-protocol: "/sc:reflect --mode pre --spec <pkg>/source.md --tasklist <pkg>/<id>.md", defaults for every other flag)
+received_flags:
+  mode: pre
+  depth: null            # not passed; reflect default is standard (~/.claude/commands/sc/reflect.md line 97)
+  depth_effective: standard
+  tier: null             # not passed; default auto
+workflow_run_depth: quick   # what /sc:workflow was given and recorded in the plan frontmatter (depth: quick)

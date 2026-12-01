@@ -1,0 +1,16 @@
+$ uv run pytest tests/skills/test_model_alias_policy.py -v -k "explicit_model_outcome or frontmatter_model"
+collecting ... collected 168 items / 166 deselected / 2 selected
+
+tests/skills/test_model_alias_policy.py::test_frontmatter_model_is_an_alias_when_present PASSED [ 50%]
+tests/skills/test_model_alias_policy.py::test_every_agent_has_an_explicit_model_outcome PASSED [100%]
+
+====================== 2 passed, 166 deselected in 0.08s =======================
+$ uv run ruff check tests/skills/test_model_alias_policy.py
+All checks passed!
+$ uv run ruff format --check tests/skills/test_model_alias_policy.py
+1 file already formatted
+$ (with the model line removed from self-review.md) uv run pytest -k explicit_model_outcome
+E   AssertionError: agent files with no model line: ['src/superclaude/agents/self-review.md']
+E     Left contains one more item: 'src/superclaude/agents/self-review.md'
+====================== 1 failed, 167 deselected in 0.12s =======================
+(file restored; hash equal)

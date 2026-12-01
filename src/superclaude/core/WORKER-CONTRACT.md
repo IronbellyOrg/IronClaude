@@ -82,6 +82,20 @@ A Task's brief cannot change after creation (Orca's `task-update` changes only `
 
 Continuing an interrupted API request within the same live, unchanged brief under **API-error continuation** below is not a replacement retry Task. It never changes the brief, reopens a settled attempt or relaxes WC-6 settlement, failed-start or restart protections.
 
+### Run rule
+
+The owner decided on 2026-12-01 that a project uses one Orca Run. Issue 755 reported that a terminal reads only the inbox of the Run it is bound to, so after a second Run a worker's question in the first Run sat unread for about 10 hours; one Run avoids that case.
+
+- One Run per project is the policy; the coordinator reuses that Run for every worker, dispatch and Task.
+- Before any `task-create` or `worker-start`, and before any `run-create`, the coordinator runs `orca orchestration run-current` and `orca orchestration run-list`. If a Run is bound, it reuses it. If none is bound and `run-list` shows exactly one Run, it binds that Run with `run-use`. If none is bound and `run-list` shows several, it stops and reports to the person. If `run-list` shows none, it runs `run-create` only when the person's instruction in its live conversation names that step, and it records the reason and the new Run id in its run notes.
+- After every restart or resume the coordinator runs `run-current` first and rebinds to the project's existing Run with `run-use`; it never makes a new Run to get past an error such as `consumer_fenced`.
+- A second Run is made only on the owner's decision given in chat, never on the coordinator's own judgement, and not before the owner has recorded that a disposable test showed `run-use` loses no queued messages, that `/sc:closeout` and the observer handle more than one Run, and that one coordinator can hold a live wait on each Run.
+- A rollover to a new Run never happens while the old Run has open workers, because their `worker_done` and `question` messages would go to an inbox no one waits on; it is the owner's decision in chat, and two Runs are never open for new dispatches at once.
+- A fenced or stuck consumer is reported to the person at once and fixed by a `run-use` rebind, not by a new Run.
+- Each open Task title carries its issue number and is unique per issue, because `/sc:closeout` matches a Task by title when it has no dispatch id.
+- A worker or launched agent never runs `run-create` or `run-use` (this extends WC-13).
+- This rule is a duty of the coordinator and no hook blocks a coordinator or a person from running `run-create`, so a breach is found only after the fact.
+
 ### What the coordinator owes each worker
 
 The contract only works if the brief carries what the command would otherwise ask a person. For each Task the coordinator's brief states:

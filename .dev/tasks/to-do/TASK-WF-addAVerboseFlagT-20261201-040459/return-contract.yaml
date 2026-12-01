@@ -1,0 +1,12 @@
+contract_version: "1.1"
+status: partial   # scratch package for issue 898: the plan generated, the reflect review stopped after Wave 2 on purpose
+slug: TASK-WF-addAVerboseFlagT-20261201-040459
+plan_path: ./TASK-WF-addAVerboseFlagT-20261201-040459.md
+source_path: ./source.md
+source_origin: inline-prompt
+strategy: systematic
+depth: quick
+reflect_status: skipped
+reflect_report_path: null
+unresolved:
+  - "Scratch run for issue 898: reflect ran Waves 0 to 2 only; its tier decision is under .dev/reflect/pre-TASK-WF-addAVerboseFlagT-20261201-040459-20261201040608/artifacts/tier_decision.yaml. Wave 4R not run (no reflect contract)."

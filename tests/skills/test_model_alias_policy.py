@@ -31,6 +31,11 @@ ISSUE_WORKER_PINS = {
     "src/superclaude/agents/issue-worker-t2.md": "claude-gw-tier2",
     "src/superclaude/agents/issue-worker-t1.md": "claude-gw-tier1b",
     "src/superclaude/agents/issue-estimator.md": "claude-gw-tier2",
+    # The Bash-free judging agents of /sc:issue --create (issue 963) keep the same
+    # depth-to-model mapping as the workers.
+    "src/superclaude/agents/issue-judge-t3.md": "claude-gw-tier2b",
+    "src/superclaude/agents/issue-judge-t2.md": "claude-gw-tier2",
+    "src/superclaude/agents/issue-judge-t1.md": "claude-gw-tier1b",
 }
 
 # Owner exceptions are separate from issue workers and override generic allowance.
@@ -176,6 +181,22 @@ def test_frontmatter_model_is_an_alias_when_present() -> None:
         if not _model_allowed(_rel(path), model):
             bad.append(f"{_rel(path)}: {model!r}")
     assert bad == []
+
+
+# D3 (issue 915): the owner requires one explicit model outcome per agent file.
+def test_every_agent_has_an_explicit_model_outcome() -> None:
+    """Every agent file states one ``model:`` value (owner decision D3, issue #915).
+
+    A file with no line silently inherits the caller's model. An explicit ``inherit``
+    (or an alias, tier id or pin) makes the choice visible, so an eval can tell a
+    deliberate inherit from a forgotten line. ``README.md`` is an index, not an agent.
+    """
+    missing = [
+        _rel(path)
+        for path in sorted((SRC / "agents").glob("*.md"))
+        if path.name != "README.md" and not _frontmatter_model(path)
+    ]
+    assert missing == [], f"agent files with no model line: {missing}"
 
 
 def test_agent_effort_is_one_its_named_model_accepts() -> None:
