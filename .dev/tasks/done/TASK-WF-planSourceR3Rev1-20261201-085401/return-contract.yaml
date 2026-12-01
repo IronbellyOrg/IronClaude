@@ -1,0 +1,18 @@
+contract_version: "1.1"
+supersedes: TASK-WF-planSourceR3Rev1-20261201-084417
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 3, "note": 2}
+fix_cycles: 1
+status: success
+slug: TASK-WF-planSourceR3Rev1-20261201-085401
+plan_path: ./TASK-WF-planSourceR3Rev1-20261201-085401.md
+source_path: ./source.md
+source_origin: .dev/issues/923/plan-source-r3-rev1.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-923/.dev/reflect/pre-planSourceR3-20261201082337/re-review-2/REPORT.md
+unresolved:
+  - "Re-review 2 scope: changed lines plus prior blocker N1 (resolved). Medium and Note findings N2 to N6 of re-review 1 were not repaired by design."

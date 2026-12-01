@@ -1,0 +1,1 @@
+git diff --quiet on the three records (run before git add): exit 0 (recorded at that time); re-run now after git add: 0

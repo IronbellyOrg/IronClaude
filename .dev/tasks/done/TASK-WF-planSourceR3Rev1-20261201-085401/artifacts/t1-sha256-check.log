@@ -1,0 +1,12 @@
+compare-all12.py: OK
+compare.py: OK
+framework.md: OK
+items-blind.json: OK
+items-holdout-a.json: OK
+items-holdout-b.json: OK
+proxy-lines-a.txt: OK
+proxy-lines-b.txt: OK
+scores-blind.json: OK
+scores-holdout-b.json: OK
+scores-holdout.json: OK
+rc=0
