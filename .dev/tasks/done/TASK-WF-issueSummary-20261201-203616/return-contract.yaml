@@ -1,0 +1,15 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261201-203616
+plan_path: ./TASK-WF-issueSummary-20261201-203616.md
+source_path: ./source.md
+source_origin: .dev/issues/921/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: ./artifacts/reflect-pre/REPORT.md
+unresolved:
+  - "reflect M1 (Medium): the last two Done-when items (staged-file list, pull request through /sc:pr-submit --monitor 3) have no task; the launch prompt carries them"
+  - "reflect M2 (Medium): Tasks 2 and 3 leave tests/skills/test_issue_protocol.py red until Task 4 lands"

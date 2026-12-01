@@ -31,13 +31,16 @@ The lists below give counts rather than every file name. Run `superclaude instal
 ├── RULES.md                        # Behavioral rules, read by skills
 ├── PRINCIPLES.md                   # Engineering principles, read by skills
 ├── CODEGRAPH.md                    # Codegraph usage guide, read by skills and agents (5.0.0)
-├── ISSUE-HANDOFF.md                # Issue template for work handed to someone else (5.0.0)
-├── ISSUE-BACKLOG.md                # Issue template for parked work (5.0.0)
+├── ISSUE-HANDOFF.md                # Lite issue template for work handed to someone else (5.0.0)
+├── ISSUE-BACKLOG.md                # Lite issue template for parked work (5.0.0)
+├── ISSUE-STANDARD.md               # Standard issue template: a table row per decision
+├── ISSUE-FULL.md                   # Full issue template: a body plus one card per decision
+├── ISSUE-TIERS.md                  # The tier rule that tells rule 10 which of the three templates to copy
 ├── RESEARCH_CONFIG.md              # Deep-research configuration
 ├── BUSINESS_SYMBOLS.md             # Business-panel symbols
 ├── BUSINESS_PANEL_EXAMPLES.md      # Business-panel examples
 ├── WORKER-CONTRACT.md              # Rules for running /sc: commands as Orca workers (read by commands and skills)
-│                                   # (12 core files in all)
+│                                   # (15 core files in all)
 ├── agents/                         # 48 agent files, e.g. backend-architect.md,
 │                                   # pm-agent.md, rf-qa.md, technical-writer.md,
 │                                   # issue-worker-t1.md (spawned by /sc:issue)
