@@ -1,0 +1,11 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: "opus:refactorer"
+source_cards: [reviewer-cards/reviewer-1-card.md, reviewer-cards/reviewer-2-card.md, reviewer-cards/reviewer-3-card.md]
+merged_card: adversarial/merged-card.md
+findings:
+  blocking: [M1, M2, M3, M4]
+  medium: [M5, M6, M7, M8, M9]
+  note: [M10, M11, M12, M13]
+invariant_gate: "BLOCKED_BY_INVARIANTS at Round 2.5 (INV-001, INV-002, INV-003 HIGH); resolved at Step 4 by rejecting the commit-task remedy (see adversarial/adversarial/invariant-probe.md 'Status after merge')"

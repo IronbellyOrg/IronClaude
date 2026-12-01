@@ -1,0 +1,4 @@
+uv run --with ruff==0.15.20 ruff format --check tests/skills/test_model_alias_policy.py:
+1 file already formatted
+uv run --with ruff==0.15.20 ruff check tests/skills/test_model_alias_policy.py:
+All checks passed!

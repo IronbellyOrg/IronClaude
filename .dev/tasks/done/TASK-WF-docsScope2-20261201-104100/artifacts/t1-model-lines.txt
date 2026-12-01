@@ -1,0 +1,6 @@
+     14 model: claude-gw-tier1b
+      2 model: claude-gw-tier2
+      2 model: claude-gw-tier2b
+     32 model: inherit
+      2 model: opus
+14 = 12 moved agents + issue-worker-t1 + issue-judge-t1

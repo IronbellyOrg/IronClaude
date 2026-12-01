@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-docsScope-20261201095932/adversarial/merged-card.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-docsScope-20261201095932/adversarial/adversarial"
+  status: "success"
+  base_variant: "opus:refactorer"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []   # INV-001..INV-003 (HIGH) were UNADDRESSED at Round 2.5 and are addressed in refactor-plan.md (commit-task remedy rejected)
