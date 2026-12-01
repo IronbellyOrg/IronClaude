@@ -4,15 +4,15 @@ You are the agent for this one story. Follow this file from top to bottom, in th
 
 This story file lives in the IronClaude repository, not in `IronbellyOrg/IronOps`: your worktree has no copy of it. Your lead gave you the path of the file in the lead's IronClaude checkout; read it from there. Commands below that name `IronbellyOrg/IronOps` run in your worktree of that repository.
 
-Epic E4B (swill-ib, addendum to Iteration 3): The pin-bump record, the command front-matter check, the pve5 test fixtures and three verify-and-close chores (Coder#544, IronOps#3 and InfraDocs#26) are done, each in its own repository, with nothing that waits on a condition, on Iteration 3 work of another person or on Ironeye.
-Feature: E4B-F4 Proxmox infrastructure and the claude-pve wrapper. Story E4B-F4-S2, number 5 in the epic's order.
+Epic E1B (Ryan, addendum to Iteration 3): IronOps#3 and InfraDocs#26 are closed with their evidence and IronOps#5 (the pve5 collector test fixtures) is fixed in a merged pull request, in the two repositories only the ironbelly account can push to, with nothing that waits on a condition or on Iteration 3 work of another person.
+Feature: E1B-F1 Proxmox infrastructure and the claude-pve wrapper. Story E1B-F1-S2, number 2 in the epic's order.
 
 ## This story
 
 - **Issue:** [IronOps#5](https://github.com/IronbellyOrg/IronOps/issues/5) pve5 collector suite: 10 failures from profiles missing a firmware field (STOR-016 gate)
-- **Feature:** E4B-F4 Proxmox infrastructure and the claude-pve wrapper
+- **Feature:** E1B-F1 Proxmox infrastructure and the claude-pve wrapper
 - **Priority:** Medium; **complexity:** not set; **kind:** test; **size:** S
-- **Lane:** E4B-L4, story 1 of 1 (IronOps#5)
+- **Lane:** E1B-L2, story 1 of 1 (IronOps#5)
 - **Start when:** now.
 - **Plan approval:** no (see Route).
 - **When it is done** (merged and closed out, or closed by its Route): it is the last story in its lane.
@@ -28,7 +28,7 @@ Append this block, word for word, to `.dev/issues/5/issue-summary.md` in step 4 
 
 These are decisions made on other issues that this story must honor. They are not new requirements; where one conflicts with the issue text, follow the decision and say so in the pull request or the closing comment. A line that says an owner holds or approves something is not approval to do it.
 
-- IronOps#3 (swill-ib, Iteration 3): the checked-in pve5 profiles and the collector are now IronOps copies of InfraDocs evidence, so this fix stays in fixtures or tests. If IronOps#3 were reverted to the two-root split, the fixture paths in this suite would change.
+- IronOps#3 (Ryan, Iteration 3): the checked-in pve5 profiles and the collector are now IronOps copies of InfraDocs evidence, so this fix stays in fixtures or tests. If IronOps#3 were reverted to the two-root split, the fixture paths in this suite would change.
 
 ## Expected route
 

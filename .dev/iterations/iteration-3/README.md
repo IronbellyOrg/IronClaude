@@ -13,7 +13,8 @@ Start only after the pull request that adds this folder to `integration` has mer
 | Clay (addendum, 28 Nov) | E2B: model ids and aliases, coordinator error recovery, claim estimate, spec-panel variants and the v5.0.0 runbook review; nine issues moved in from Iteration 4 | `epics/E2B-clay.md` | 9 | 9 |
 | Leandro | E3: Workers can run unattended within safe limits, and the repo's tests and CI can be trusted | `epics/E3-leandro.md` | 12 | 12 |
 | swill-ib | E4: Swarm runs always leave a reliable completion marker and their results, on integration | `epics/E4-swill-ib.md` | 2 | 2 |
-| swill-ib (addendum, 30 Nov) | E4B: the pin-bump record, the command front-matter check, the pve5 test fixtures and three verify-and-close chores in Coder, IronOps and InfraDocs; six issues moved in from Iteration 4 (planning run `.dev/research/release-planning-20261127/` in the IronFlow repository) | `epics/E4B-swill-ib.md` | 6 | 5 |
+| swill-ib (addendum, 30 Nov) | E4B: the pin-bump record, the command front-matter check and the Coder pin-note chore; three issues moved in from Iteration 4 (planning run `.dev/research/release-planning-20261127/` in the IronFlow repository) | `epics/E4B-swill-ib.md` | 3 | 2 |
+| Ryan (addendum, 1 Dec) | E1B: the pve5 collector test fixtures (IronOps#5) and two verify-and-close chores (IronOps#3, InfraDocs#26); moved from William because only the ironbelly account can push to IronOps and InfraDocs | `epics/E1B-ryan.md` | 3 | 3 |
 
 ## What is in this folder
 
