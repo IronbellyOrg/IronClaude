@@ -1262,11 +1262,15 @@ def test_settle_script_source_scan() -> None:
 
 
 # A printf piped straight into a reader that can quit early: grep with a quiet
-# flag, head with a line count, or awk whose program holds exit. Under pipefail
-# the writer then dies of SIGPIPE (status 141) and the pipeline reads as failed.
+# flag anywhere among its options (short, --quiet or --silent), head with any
+# count (a digit, a variable, --lines=N), or awk whose program holds exit. Under
+# pipefail the writer then dies of SIGPIPE (status 141) and the pipeline reads
+# as failed. Quoted text in the printf arguments may hold a pipe character.
 EARLY_EXIT_PIPE = re.compile(
-    r"printf\b[^|]*\|\s*(?:grep(?:\s+-[A-Za-z]+)*\s+(?:-[A-Za-z]*q[A-Za-z]*|--quiet)\b"
-    r"|head\s+-(?:n\s*)?\d|awk\b[^|]*\bexit\b)"
+    r"""printf\b(?:[^|'"]|'[^']*'|"[^"]*")*\|\s*(?:"""
+    r"grep\b[^|;&]*?\s(?:-[A-Za-z]*q[A-Za-z]*|--quiet|--silent)(?=[\s;)&|]|$)"
+    r"|head\s+(?:-[nc]\s*\S+|-[0-9]+|--(?:lines|bytes)(?:=|\s+)\S+)"
+    r"|awk\b[^|]*\bexit\b)"
 )
 
 
@@ -1284,6 +1288,12 @@ def test_settle_script_has_no_early_exit_pipe_from_printf() -> None:
         """if ! printf '%s\\n' "$t" | grep -Fxq -- "$x"; then""",
         """if ! printf '%s\\n' "$t" | grep -F -q -- "$x"; then""",
         """if ! printf '%s\\n' "$t" | grep -Fx --quiet -- "$x"; then""",
+        """if ! printf '%s\\n' "$t" | grep --fixed-strings -q -- "$x"; then""",
+        """if ! printf '%s\\n' "$t" | grep -e "$x" -q; then""",
+        """if printf '%s\\n' "$t" | grep --fixed-strings --silent "$x"; then""",
+        """w=$(printf '%s\\n' "$o" | head -n "$limit")""",
+        """w=$(printf '%s\\n' "$o" | head --lines=3)""",
+        """if printf '%s|%s\\n' "$a" "$b" | grep -q x; then""",
         """printf '%s' "$c" | awk -F'\\t' -v l="$a" '$1 == l {print $2; exit}'""",
         """w=$(printf '%s\\n' "$o" | head -n 1 | awk '{print $1}')""",
     ):
@@ -1292,6 +1302,8 @@ def test_settle_script_has_no_early_exit_pipe_from_printf() -> None:
         """grep -q -- "$x" "$file" || return 1""",
         """v=$(printf '%s\\n' "$o" | awk -F'\\t' '$1 == "A" {print $2}')""",
         """if ! grep -Fxq -- "$x" <<<"$t"; then""",
+        """n=$(printf '%s\\n' "$t" | grep --count -- "$x")""",
+        """n=$(printf '%s\\n' "$t" | grep -v -- "$x")""",
         """# printf '%s\\n' "$t" | grep -Fxq -- "$x" """,
     ):
         assert not early_exit_pipes(fine), fine
