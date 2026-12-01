@@ -3396,14 +3396,6 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/refs/create.md",
         "gh api",
-        '0. No issue is created when Wave 4 ended with a Duplicate stop or with the choice "comment on #<M> instead" (an unattended Overlap that follows a "comment on #<M> instead" recommendation counts as that choice). Branch stop (a Duplicate stop, chosen or by the no-person default): post nothing, create no issue, keep `<D>` as the draft directory, print the Duplicate issue numbers with their states and the line `nothing posted`, and finish with STOP `E-DUPLICATE`. Branch comment (the chosen "comment on #<M> instead" for the one issue the person named, or the unattended Overlap recommendation): fill `<D>/related-comment.md` from `templates/related-comment.md`; find this user\'s earlier comment on #<M> with a read-only `gh api repos/<R>/issues/<M>/comments` GET, matched by the marker `<!-- sc:issue:create-related -->` and by the `Source:` line (the slug and the first 8 hex characters of the sha256 of the text of `<D>/description.md`, never the draft directory name, which changes at each run); edit it with `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<D>/related-comment.md` when one is found, otherwise post it with `gh issue comment <M> --repo <R> --body-file <D>/related-comment.md`; create no issue, print the comment URL, keep `<D>`, and finish with STOP `E-COMMENT-INSTEAD`. A comment that fails to post or to edit is STOP `E-POST-FAILED`. Steps 1 to 8 run only when no such branch applies.',
-    ): (
-        "never-worker",
-        "/sc:issue is on the never-as-worker list; its type, field, comment and dependency writes run only in the coordinator or person session",
-    ),
-    (
-        "src/superclaude/skills/sc-issue-protocol/refs/create.md",
-        "gh api",
         '6a. Dependencies, for each Blocked by and Blocks pair of `.dev/issues/<N>/related-issues.md`. For a Blocked by pair write `.dev/issues/<N>/dependency-<M>.json` as `{"issue_id": <id of #M from scout.md>}` and run `gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input .dev/issues/<N>/dependency-<M>.json`. For a Blocks pair read the new issue\'s id with `gh api repos/<R>/issues/<N> --jq .id`, write `.dev/issues/<N>/dependency-blocks-<M>.json` as `{"issue_id": <new id>}` and POST it to `repos/<R>/issues/<M>/dependencies/blocked_by` in the same way. Read each relationship back with the GET of the same path (`gh api repos/<R>/issues/<N>/dependencies/blocked_by`, or `repos/<R>/issues/<M>/dependencies/blocked_by` for a Blocks pair). A refusal, or a read-back without the pair, remembers `not set: dependency blocked-by #<M>: <write failed (<first line of the gh error>) | not applied after create | not supported>` (`not set: dependency blocks #<M>: ...` for the reverse direction; `not supported` when the endpoint answers 404 or 410). A refused write never stops the run, and the pair stays named in the body. Every recorded Blocks write is printed with a line `now blocks claiming #<M>`, because the claim blocker check stops a claim of #<M> while the new issue is open, so a wrong ruling can be removed.',
     ): (
         "never-worker",
@@ -3440,6 +3432,14 @@ WRITE_VERB_CLASSIFICATION = {
     ): (
         "read-only",
         "prose or a GET: every gh call passes --repo; the lookup worker's gh api calls are read-only GETs of repos/<R>/ paths and the one allowed orgs/ path; it makes no write",
+    ),
+    (
+        "src/superclaude/skills/sc-issue-protocol/refs/create.md",
+        "gh api",
+        '0. No issue is created when Wave 4 ended with a Duplicate stop or with the choice "comment on #<M> instead" (an unattended Overlap that follows a "comment on #<M> instead" recommendation counts as that choice). Branch stop (a Duplicate stop, chosen or by the no-person default): post nothing, create no issue, keep `<D>` as the draft directory, print the Duplicate issue numbers with their states and the line `nothing posted`, and finish with STOP `E-DUPLICATE`. Branch comment (the chosen "comment on #<M> instead" for the one issue the person named, or the unattended Overlap recommendation): fill `<D>/related-comment.md` from `templates/related-comment.md`; find this user\'s earlier comment on #<M> with a read-only `gh api --paginate repos/<R>/issues/<M>/comments` GET (search every returned page before deciding that none is found), matched by the marker `<!-- sc:issue:create-related -->` and by the `Source:` line (the slug and the first 8 hex characters of the sha256 of the text of `<D>/description.md`, never the draft directory name, which changes at each run); edit it with `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<D>/related-comment.md` when one is found, otherwise post it with `gh issue comment <M> --repo <R> --body-file <D>/related-comment.md`; create no issue, print the comment URL, keep `<D>`, and finish with STOP `E-COMMENT-INSTEAD`. A comment that fails to post or to edit is STOP `E-POST-FAILED`. Steps 1 to 8 run only when no such branch applies.',
+    ): (
+        "never-worker",
+        "/sc:issue is on the never-as-worker list; its type, field, comment and dependency writes run only in the coordinator or person session",
     ),
     # /sc:closeout (issue 668): every `gh pr` and `gh api` line of its two scripts. All are
     # plain reads (GET); the writes of the skill are `gh issue comment`, `gh issue close`
