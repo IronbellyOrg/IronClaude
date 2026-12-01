@@ -53,7 +53,15 @@ For a single-select field, the read-back's `value` is an option id, not an optio
 not applied: label missing in repo: <name>
 not set: issue type <name>: <type missing in repo | lookup failed | not applied after create>
 not set: field Complexity <value>: <field not found in org | option not found | lookup failed | write failed (<error>) | not applied after create>
+not set: dependency <blocked-by | blocks> #<M>: <write failed (<error>) | not applied after create | not supported>
+related: #<M> (<Duplicate | Overlap | Related | Blocked by | Blocks>)
+dependency recorded: #<A> blocked by #<B>
+now blocks claiming #<M>
+unjudged: #<M>
+check did not run: <reason>
 ```
+
+In the `dependency recorded` line #<A> is the blocked issue and #<B> the blocking one: for a Blocked by pair #<A> is the new issue, for a Blocks pair #<A> is the existing issue.
 
 ## One-time creation lines for a maintainer (default D16)
 
