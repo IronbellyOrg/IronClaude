@@ -767,26 +767,26 @@ No deletion: this record deletes no branch and no worktree. The branch refs that
 
 ## Waiting for pull requests
 
-States are from `artifacts/t1-evidence.md`, read 2026-12-02T13:11:13Z. All nine target `integration`.
+States were first read at capture (`artifacts/t1-evidence.md`, 2026-12-02T13:11:13Z) and re-read on 2026-12-02 at 14:21 UTC, when `origin/integration` was `35c4a19f313c6668b3a50007a68b3c20e8d21b16`; the table shows the re-read state, and the owner approved this update in the coordinator chat on 2026-12-02 ("updating 1011 records approved"). All nine target `integration`.
 
-| Pull request | Issue and what it carries | State at capture | What it would change in this record |
+| Pull request | Issue and what it carries | State (re-read 2026-12-02T14:21Z) | What it changes in this record |
 |---|---|---|---|
-| 1075 | 1010, RP-13 none-proven retest record | OPEN: waiting for pull request 1075 | the record could cite the RP-13 retest as integrated evidence |
+| 1075 | 1010, RP-13 none-proven retest record | MERGED 2026-12-02T13:45:45Z, merge commit `e3018d46c`, now in integration | none: the RP-13 retest record (`rp-13-proven-designs-retest.md`) is in integration |
 | 1074 | 1009, RP-12 cross-caller plan package | OPEN: waiting for pull request 1074 | the plan package becomes part of integration; it is still a plan, not an implementation |
 | 1073 | 1007, RP-10 opt-in panel-engine plan package | OPEN: waiting for pull request 1073 | same as above for RP-10 |
 | 1072 | 1006, RP-9 telemetry plan package | OPEN: waiting for pull request 1072 | same as above for RP-9 |
-| 1071 | 1004, RP-7 stoprule-verification plan package | OPEN: waiting for pull request 1071 | same as above for RP-7 |
-| 1070 | 1003, RP-6 prose-fold and loop-test plan package | OPEN: waiting for pull request 1070 | same as above for RP-6 |
-| 1068 | 1002, RP-5 shared-finding-model plan package | OPEN: waiting for pull request 1068 | same as above for RP-5 |
+| 1071 | 1004, RP-7 stoprule-verification plan package | MERGED 2026-12-02T13:46:52Z, merge commit `2a662dd64`, now in integration | none: the RP-7 plan package is in integration, but a plan is not an implementation |
+| 1070 | 1003, RP-6 prose-fold and loop-test plan package | MERGED 2026-12-02T14:02:36Z, merge commit `698910b6b`, now in integration | none: the RP-6 plan package is in integration, but a plan is not an implementation |
+| 1068 | 1002, RP-5 shared-finding-model plan package | MERGED 2026-12-02T14:08:06Z, merge commit `35c4a19f3`, now in integration | none: the RP-5 plan package and its review are in integration, but a plan is not an implementation |
 | 1067 | 1001, RP-4 decision and plan record | MERGED 2026-12-02T13:08:12Z, merge commit `213dea054`, now in integration | none: RP-4's plan is in integration, but a plan is not an implementation |
 | 1064 | 1000, RP-3 tasklist-experiment inventory | MERGED 2026-12-02T13:08:07Z, merge commit `21a097990`, now in integration | none: the RP-3 inventory is in integration |
 
-Pull requests 951 and 953 move gate inputs and were OPEN at capture time; the coordinator reruns the G-A gate after those merges.
+Pull requests 951 and 953 move gate inputs and were OPEN at capture time and at the re-read; the coordinator reruns the G-A gate after those merges.
 
 This record does not claim:
 
-- that RP-4 or RP-13 evidence is integrated beyond what the table says (RP-4 is merged as a plan record; RP-13 is waiting for pull request 1075);
-- that plan-only children (RP-5, RP-6, RP-7, RP-9, RP-10, RP-12) are implemented, even after their pull requests merge;
+- that RP-4 or RP-13 evidence goes beyond what the table says (RP-4 is merged as a plan record; RP-13 is merged as a retest record, 1075);
+- that plan-only children (RP-5, RP-6, RP-7, RP-9, RP-10, RP-12) are implemented, even after their pull requests merge: RP-5, RP-6 and RP-7 are merged as plan packages (1068, 1070, 1071) and are still plans;
 - that the final baseline covers the changes in open pull requests.
 
 ## G-A baseline gate
@@ -803,6 +803,18 @@ G-A is the baseline gate defined in section 1 of the RP-1 record (`rp-1-baseline
 
 This is a fresh run, not a copy of RP-1's historical result (1325 passed, 1 skipped on `0a1a8f8de`); it has one more passing test because integration has moved since. The result does not cover the changes in the open pull requests.
 
+Re-run on current integration (owner-approved update, 2026-12-02T14:21Z): after pull requests 1068, 1070, 1071 and 1075 merged, the same five commands were run again from this branch, which holds integration commit `35c4a19f313c6668b3a50007a68b3c20e8d21b16` (no rebase needed; commits of `origin/integration` that HEAD lacks: 0). Pull requests 951 and 953 were still OPEN.
+
+| # | Command | Result on `35c4a19f3` |
+|---|---|---|
+| 1 | `make sync-dev` | exit 0 |
+| 2 | `make verify-sync` | exit 0, "All components in sync." |
+| 3 | `make lint` | exit 0, "All checks passed!" |
+| 4 | the same `uv run pytest ...` command | exit 0, 1366 passed, 1 skipped, 5 warnings; no failure, no error |
+| 5 | `grep -c "def test_" tests/cli/reflect/test_verdict_mapping.py` | exit 0, prints 38 |
+
+The re-run passes with 40 more passing tests than the first run, because integration gained tests in those merges. Its raw output is not kept in a package file (this update changes only this record); the first run's log is `artifacts/t6-ga.log`.
+
 Length: the record is far over 150 lines only because the plan requires the two full inventory blocks of section AC6 (`orca worktree list` and `git branch -a`); the rest is under 150 lines.
 
 ## Status
@@ -811,4 +823,5 @@ Length: the record is far over 150 lines only because the plan requires the two 
 - AC5: recorded as replaced by `D11-A`; no standing unification worktree.
 - AC6: recorded as completed cleanup with the inventories at capture time; no deletion.
 - AC8: recorded as replaced by `D9-A Close it now` and `D11-A`; issue 549 is CLOSED.
-- Still waiting, and not recorded as integrated: waiting for pull request 1075, waiting for pull request 1074, waiting for pull request 1073, waiting for pull request 1072, waiting for pull request 1071, waiting for pull request 1070, waiting for pull request 1068 (programme work outside AC4, AC5, AC6 and AC8), and waiting for pull request 951 and pull request 953 (open; they move gate inputs, so the G-A result is rerun after they merge).
+- Merged since capture and now in integration: 1075 (RP-13 retest record), 1071 (RP-7 plan package), 1070 (RP-6 plan package) and 1068 (RP-5 plan package); with 1067 and 1064 that is six of the nine chain pull requests. The plan packages are plans, not implementations.
+- Still waiting, and not recorded as integrated: waiting for pull request 1074, waiting for pull request 1073, waiting for pull request 1072 (programme work outside AC4, AC5, AC6 and AC8), and waiting for pull request 951 and pull request 953 (open; they move gate inputs, so the G-A result is rerun after they merge).
