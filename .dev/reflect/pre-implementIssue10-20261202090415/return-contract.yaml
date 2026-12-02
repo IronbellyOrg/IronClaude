@@ -1,0 +1,24 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 1
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1006/.dev/reflect/pre-implementIssue10-20261202090415/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1006/.dev/reflect/pre-implementIssue10-20261202090415/audit.log
+confidence_calibrated: null
+escalation_rule_matched: null
+coverage_pct: null
+coverage_pct_union: 1.0
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: []
+evidence_validator_ran: false
+citations_total: 0
+citations_dropped: 0
+merge_method: null
+adversarial_unavailable: false
+finding_counts: {blocking: 0, label_high: 0, medium: 2, note: 0}
+remediation_offered: false
+remediation_plan_path: null
+needs_human_decision: false
+degraded_components: [tier2-not-run, calibrator-inline-fallback, evidence-validator-inline, graph:stale]
