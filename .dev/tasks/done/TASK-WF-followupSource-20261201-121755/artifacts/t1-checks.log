@@ -1,0 +1,15 @@
+$ uv run pytest -q -p no:cacheprovider tests/issue_pipeline/test_brief.py tests/skills/test_launch_prompt_handoff.py tests/hooks/test_launch_level_guard_worker.py tests/issue_pipeline/test_handoff.py
+........................................................................ [ 69%]
+.................................................                        [ 82%]
+tests/issue_pipeline/test_handoff.py ................................... [ 91%]
+................................                                         [100%]
+
+============================= 385 passed in 8.70s ==============================
+baseline-head lines: 1 value: 27739540c116f1e1fa70fc000e12eda7d8d819c1
+Secrets lines per brief:
+1 1
+1 1
+git status (src tests):
+ M src/superclaude/cli/issue_pipeline/templates/worker-brief.txt
+ M tests/issue_pipeline/test_brief.py
+ M tests/skills/test_launch_prompt_handoff.py

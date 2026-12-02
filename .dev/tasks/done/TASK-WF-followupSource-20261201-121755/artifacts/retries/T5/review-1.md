@@ -1,0 +1,8 @@
+1c6a3be4781ba939d0bb5bedabb03599ce46d32a tree=none
+(recorded after the fix pass began: the reviewed tree was not pinned as r1-1 before the fix, so the origin fields below are from the parent's reading of the text, not from pinned trees)
+
+AC marks (reviewer, verbatim in substance): T5.AC1 met (test_closeout_protocol.py:3826-3850, refs/settle.md:28, settle.sh:880-896); T5.AC2 met (test_closeout_protocol.py:3323-3344, refs/result.md:18, t5-checks.log:5); T5.AC3 met (test_closeout_protocol.py:3743-3754, templates/result.md:12); T5.AC4 met (t5-checks.log:14-15); T5.AC5 met on the log (t5-checks.log:5-12).
+
+F1.1 sev=note trigger=none ac=scope at=refs/settle.md:76 anchor="for a `flagged` result the `issue.handback` sentence names the issue number and the remaining count" chk=y,n,n,n family=audit-sentence-count first=A1 origin=new: the anchor quote is task body text, not an acceptance criterion, so the ac-outcome-missing answer fails its read-back (the quoted words are not byte-present in any AC). The text defect it points at is the same as F1.2 and was fixed.
+F1.2 sev=blocking trigger=B2 ac=scope at=refs/settle.md:76 anchor=refs/settle.md:74 ("with the issue's number and the count filled in") chk=n,y,n,n family=audit-sentence-count first=A1 origin=new: the line above the sentence promises a count slot that the sentence does not have; refs/result.md:52 fills in only the issue number.
+F1.3 sev=minor trigger=none ac=scope at=SKILL.md:68 anchor=none chk=n,n,n,n family=wiring-gap first=A1 origin=new: wave 3 of the skill pointed only at the left_open hand-back, not at the flagged-audit hand-back of refs/result.md.

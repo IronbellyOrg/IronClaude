@@ -1559,6 +1559,28 @@ def _remember_prompt(state_dir: Path, n: int, prompt: str) -> None:
         pass
 
 
+def _streak_for(audit: audit.AuditLog | None) -> CycleStreak:
+    """Return the ``cycle_streak`` of the audit log tail; never raise for a read.
+
+    ``audit`` is ``None`` for the default streak (no evidence). ``OSError``,
+    ``ValueError`` and ``RecursionError`` become ``evidence: "error"``; any other
+    exception is a programming error and surfaces.
+    """
+    if audit is None:
+        return cycle_streak(())
+    try:
+        tail = audit.read_tail()
+    except (OSError, ValueError, RecursionError):
+        return cycle_streak((), read_error="audit_unreadable")
+    return cycle_streak(
+        tail.lines,
+        skipped=tail.skipped,
+        files_read=tail.files_read,
+        exhausted=tail.exhausted,
+        read_error=tail.read_error,
+    )
+
+
 def status_report(
     store: Store,
     audit: audit.AuditLog | None,
@@ -1575,12 +1597,16 @@ def status_report(
     kept prompt, or one that is not a prompt the watcher could have built,
     ``argv`` is ``None`` rather than a guessed command.
 
-    Reads ``dispatch.json`` and the ``DISABLED`` mtime and nothing else: no
-    lock, no write, no probe, no ``gh``. ``audit`` is accepted for the fixed
-    signature and not read. Only typed scalars are returned, never issue text.
-    An unreadable store raises ``StoreError``. The retry argv uses the first
-    ``_ORCA_CLIS`` name ``which`` resolves; with none resolved it uses the bare
-    first name and does not raise (OQ-50).
+    Reads local files only: ``dispatch.json``, the ``DISABLED`` mtime, the kept
+    prompts beside the store and, through ``audit.read_tail``, the bounded tail of
+    ``audit.jsonl`` and ``audit.jsonl.1`` for the ``cycle_streak`` key. No lock,
+    no write, no probe, no ``gh``; the audit read creates and changes no file.
+    ``audit`` may be ``None`` (the key then holds the default streak). Only typed
+    scalars are returned, never issue text. An unreadable store raises
+    ``StoreError`` before the audit log is touched; an unreadable audit log
+    never raises, it shows as ``cycle_streak.read_error``. The retry argv uses
+    the first ``_ORCA_CLIS`` name ``which`` resolves; with none resolved it uses
+    the bare first name and does not raise (OQ-50).
     """
     doc = _read_store_doc(store)
     last = doc.last_completed_cycle_at
@@ -1632,7 +1658,131 @@ def status_report(
         "day_cap_used": record.day_cap_count(doc, now),
         "stale": stale,
         "retry": retry,
+        "cycle_streak": _streak_for(audit).as_json(),
     }
+
+
+STREAK_THRESHOLD = 3
+
+# Exits that make a cycle "bad" for the three-in-a-row alert (design 6.1). Exits 1,
+# 2 and 75 stay neutral by default: a crashed ``once`` never reaches the audit log,
+# a config error can mask a worse exit of the same cycle, and 75 is a lock held.
+ALERT_EXITS = frozenset({3, 4, 5, 6, 7})
+_NEUTRAL_EXITS = frozenset({1, 2, 75})
+_KNOWN_EXITS = ALERT_EXITS | _NEUTRAL_EXITS | {0}
+
+
+def classify_cycle(line: dict) -> str | None:
+    """Return ``"bad"``, ``"good"``, ``"neutral"``, or ``None`` for a malformed line.
+
+    Takes a ``cycle`` line. ``None`` when ``exit`` is not exactly an ``int`` (a
+    ``bool`` is rejected) or ``dry_run`` is not exactly a ``bool``. Pure: no I/O.
+    Rules in order: a dry run is neutral; an exit in ``ALERT_EXITS`` is bad; exit 0
+    with reason ``cycle_complete`` is good, with any other reason neutral (so a
+    damaged or foreign exit-0 line can never clear an alert); every other exit is
+    neutral.
+    """
+    code, dry_run = line.get("exit"), line.get("dry_run")
+    if type(code) is not int or type(dry_run) is not bool:
+        return None
+    if dry_run:
+        return "neutral"
+    if code in ALERT_EXITS:
+        return "bad"
+    if code == 0 and line.get("reason") == "cycle_complete":
+        return "good"
+    return "neutral"
+
+
+@dataclass(frozen=True)
+class CycleStreak:
+    """Result of ``cycle_streak``: ints, bools and closed tokens only."""
+
+    count: int
+    alert: bool
+    last_bad_reason: str | None
+    window_complete: bool
+    skipped_lines: int
+    unknown_exits: int
+    evidence: str
+    read_error: str | None = None
+
+    def as_json(self) -> dict:
+        out: dict = {
+            "count": self.count,
+            "alert": self.alert,
+            "last_bad_reason": self.last_bad_reason,
+            "window_complete": self.window_complete,
+            "skipped_lines": self.skipped_lines,
+            "unknown_exits": self.unknown_exits,
+            "evidence": self.evidence,
+        }
+        if self.read_error is not None:
+            out["read_error"] = self.read_error
+        return out
+
+
+def cycle_streak(
+    lines: Iterable[dict],
+    *,
+    skipped: int = 0,
+    files_read: tuple[str, ...] = (),
+    exhausted: bool = False,
+    read_error: str | None = None,
+) -> CycleStreak:
+    """Count the bad ``cycle`` lines at the newest end of ``lines`` (oldest first).
+
+    ``skipped``, ``files_read``, ``exhausted`` and ``read_error`` are the facts of
+    an ``audit.AuditTail``. Pure: no I/O, no clock, no state. The walk goes from
+    the newest line to the oldest, passes over neutral lines, ends at the first
+    good line or at the third bad line (a decided window), and ``count`` is capped
+    at ``STREAK_THRESHOLD``. An undecided window never raises the alert.
+    """
+    classes: list[tuple[str, object]] = []
+    malformed = unknown_exits = 0
+    for ln in lines:
+        if not isinstance(ln, dict) or ln.get("kind") != "cycle":
+            continue
+        cls = classify_cycle(ln)
+        if cls is None:
+            malformed += 1
+            continue
+        if cls == "neutral" and not ln["dry_run"] and ln["exit"] not in _KNOWN_EXITS:
+            unknown_exits += 1
+        classes.append((cls, ln.get("reason")))
+    run, last_reason, decided = 0, None, False
+    for cls, reason in reversed(classes):
+        if cls == "good":
+            decided = True
+            break
+        if cls == "bad":
+            if run == 0:
+                last_reason = reason
+            run += 1
+            if run == STREAK_THRESHOLD:
+                decided = True
+                break
+    if decided:
+        evidence = "complete"
+    elif read_error is not None:
+        evidence = "error"
+    elif not files_read:
+        evidence = "missing"
+    elif exhausted:
+        evidence = "limited"
+    else:
+        evidence = "short"
+    named = isinstance(last_reason, str) and last_reason in audit.REASONS
+    return CycleStreak(
+        count=run,
+        alert=run >= STREAK_THRESHOLD,
+        last_bad_reason=(last_reason if named else "unknown_reason") if run else None,
+        window_complete=evidence == "complete",
+        skipped_lines=skipped + malformed,
+        unknown_exits=unknown_exits,
+        evidence=evidence,
+        read_error=read_error,
+    )
 
 
 @dataclass(frozen=True)
@@ -1703,4 +1853,101 @@ def slo_numbers(lines: Iterable[dict], doc: StoreDoc, now: datetime) -> SloNumbe
         cycle_exit0_share=ok_cycles / cycles if cycles else None,
         claimed_within_lease_share=reached / due if due else None,
         stale_count=sum(1 for e in doc.entries.values() if _is_stale(e, now)),
+    )
+
+
+# The closed list of W6 verdict codes, in the order of the rule table (design 7.1).
+SHADOW_CODES = (
+    "unknown_reason",
+    "stderr_fallback_seen",
+    "no_cron_log",
+    "empty_selection",
+    "truncated_coverage",
+)
+# The keys of the one JSON line ``audit.stderr_fallback`` writes.
+_STDERR_FALLBACK_KEYS = frozenset({"kind", "ts", "host", "exit", "reason"})
+
+
+@dataclass(frozen=True)
+class ShadowVerdict:
+    """The W6 verdict: ``result`` plus counts and closed codes, never any text."""
+
+    result: str  # "pass", "fail" or "inconclusive"
+    coverage: dict[str, int]
+    mismatches: dict[str, int]
+    codes: tuple[str, ...]
+
+
+def _is_stderr_fallback_line(text: object) -> bool:
+    """True when a cron-log line is the JSON object ``stderr_fallback`` writes."""
+    if not isinstance(text, str):
+        return False
+    try:
+        value = json.loads(text)
+    except (ValueError, RecursionError):
+        return False
+    return isinstance(value, dict) and set(value) == _STDERR_FALLBACK_KEYS
+
+
+def shadow_acceptance(
+    lines: Iterable[dict],
+    cron_lines: Iterable[str] | None,
+    *,
+    complete: bool = True,
+) -> ShadowVerdict:
+    """Reduce the shadow-run audit lines and the cron log to a W6 verdict.
+
+    Pure: no I/O, no clock. ``lines`` are audit lines (oldest first);
+    ``cron_lines`` are the text lines of the operator's cron log, or ``None`` when
+    none was supplied; ``complete`` says every audit source was read to the point
+    the caller needs (``not tail.exhausted and tail.read_error is None``). Unlike
+    ``cycle_streak``, dry-run ``cycle`` lines count: the shadow run consists of
+    them. A fail outranks an inconclusive, and an inconclusive is never a pass.
+    Cron text is counted and never echoed.
+    """
+    audit_lines = cycle_lines = dry_run_lines = unknown_reason = 0
+    for ln in lines:
+        if not isinstance(ln, dict):
+            continue
+        audit_lines += 1
+        if ln.get("kind") != "cycle":
+            continue
+        cycle_lines += 1
+        dry_run_lines += ln.get("dry_run") is True
+        reason = ln.get("reason")
+        if not isinstance(reason, str) or reason not in audit.REASONS:
+            unknown_reason += 1
+    cron_total = cron_fallback = 0
+    for text in cron_lines or ():
+        cron_total += 1
+        cron_fallback += _is_stderr_fallback_line(text)
+    found = {
+        "unknown_reason": unknown_reason > 0,
+        "stderr_fallback_seen": cron_fallback > 0,
+        "no_cron_log": cron_lines is None,
+        "empty_selection": cycle_lines == 0,
+        "truncated_coverage": not complete,
+    }
+    codes = tuple(code for code in SHADOW_CODES if found[code])
+    if found["unknown_reason"] or found["stderr_fallback_seen"]:
+        result = "fail"
+    elif codes:
+        result = "inconclusive"
+    else:
+        result = "pass"
+    return ShadowVerdict(
+        result=result,
+        coverage={
+            "audit_lines": audit_lines,
+            "cycle_lines": cycle_lines,
+            "dry_run_cycle_lines": dry_run_lines,
+            "cron_lines": cron_total,
+            "cron_fallback_lines": cron_fallback,
+            "cron_other_lines": cron_total - cron_fallback,
+        },
+        mismatches={
+            "unknown_reason": unknown_reason,
+            "stderr_fallback": cron_fallback,
+        },
+        codes=codes,
     )

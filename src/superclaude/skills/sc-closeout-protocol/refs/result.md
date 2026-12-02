@@ -15,6 +15,7 @@ Print one YAML block last, also after a stop. It is the only output; there is no
 | `closeout.merge_commit` | the first 7 characters of the merge commit, or `null` |
 | `closeout.match` | `same`, `differs` or `unchecked` from the `MERGED` line, else `null` |
 | `closeout.pr_links_issue` | the `links=` value of the `ISSUE` line: `closing`, `refs` or `none`; `null` when there is no `ISSUE` line |
+| `closeout.audit` | the post-merge audit of step (d): `not_run`, or the `AUDIT` line in its short form `clear how=<token>`, `flagged remaining=<k>` or `escalated why=<token>` (below) |
 | `closeout.issue` | `number`, `status`, `detail`, `note`, `handback`, `remaining_file`, `remaining`, `handback_text` (below) |
 | `closeout.entry` | `key`, `status`, `detail` |
 | `closeout.task` | `id`, `status`, `detail`, `dispatch` |
@@ -22,6 +23,8 @@ Print one YAML block last, also after a stop. It is the only output; there is no
 | `closeout.stop` | the STOP code, or `null` |
 
 `status` of an item is one of the four words `settled`, `already_final`, `none_found`, `escalated` (`refs/settle.md`). `detail` is the `how` or `why` token of its line. `issue.note` is the `note=` value of the `ISSUE` line: `posted` (this run posted the note, the done note or the not-done note), `already_there` (a note with the marker was already on the issue), `none` (no note was written or found) or `null` (the run stopped before the issue item). `task.dispatch` is the `dispatch=` value of the `TASK` line, or `null`.
+
+The `audit` field (`closeout.audit`) is not an item: it adds no `escalations` entry, never turns `complete` into `partial`, and never changes the `ISSUE` line. It is `not_run` when step (d) did not run: the `ISSUE` line has no `links=closing`, `--match differs` was passed, `evidence` printed `EVIDENCE fail why=gh_failed` (so no verdict file exists), or the run stopped before the issue item. Otherwise it is the `AUDIT` line without its first word, its `n=`, `links=` and `note=` values, so that `AUDIT clear n=12 links=closing how=done note=none` prints `clear how=done` and `AUDIT flagged n=12 links=closing how=remaining note=none remaining=2` prints `flagged remaining=2`; an escalated audit prints `escalated why=<token>`. The line shape is `AUDIT <status> n=<N> links=<closing, refs or none> how=<token> note=none` (`refs/settle.md` section 2): the `how` tokens are `not_closing`, `done` and `remaining`, and the `why` tokens are `issue_lookup_failed`, `no_verdict`, `unclear`, `merge_differs`, `no_issue_named`, `several_issues` and `not_an_issue`. A flagged audit does not reopen or edit the issue; it is reported and handed back (below).
 
 An `escalations` entry is the fixed sentence from `refs/settle.md` for its `why` token. For `why=unclear` the sentence is followed by the verdict's `unsettled:` and `question:` lines, copied as they are; they are the only text in the block that the model wrote.
 
@@ -37,14 +40,16 @@ Before printing, run `settle.sh check` with the three item lines (`ISSUE`, `ENTR
 
 Two rules apply to every item step. `--match differs` is checked first, before any read or write, so it also wins over a `done` verdict and over `--issue-open`. `--issue-open` means the issue item did not end closed, and then the entry item is `already_final` with `how=issue_open` and the report command is not run.
 
-## The hand-back (when the issue item is `settled` with `how=left_open`)
+## The hand-back (when the issue item is `settled` with `how=left_open`, or the audit is `flagged`)
 
 Copy these values with no judgment from the `ISSUE` line and from the verdict file the script already checked:
 
-- `issue.handback: remaining`. Every other issue line, a `done` and its close, an issue that was already closed, a rerun after a failed close and an escalation of any kind (`unclear` included), prints `none`; a run that stopped before the issue item prints `null`.
+- `issue.handback: remaining`. Every other issue line, a `done` and its close, an issue that was already closed, a rerun after a failed close and an escalation of any kind (`unclear` included), prints `none` (a flagged audit changes that for an already closed issue, below); a run that stopped before the issue item prints `null`.
 - `issue.remaining_file` is the path of `done-verdict.md` in the private temporary directory (the `dir=` of the `EVIDENCE` line). It is `null` when `handback` is not `remaining`.
 - `issue.remaining` has one line for each criterion whose delivered word in the verdict file is `partly` or `not_delivered`, in the order of the file, with no cap (the comment lists at most 10; the block lists all). A line is `<criterion> (delivered in part by PR #<n>)` or `<criterion> (no pull request yet)`. The number of lines equals the `remaining=<k>` value of the line. It is `[]` when `handback` is not `remaining`.
 - `issue.handback_text` is the hand-back sentence of `refs/settle.md` with the issue number filled in and nothing else changed. It is `null` when `handback` is not `remaining`.
+
+A `flagged` audit hands back too, when the issue item did not already do so (`issue.handback` would print `none`, in practice an issue that was already closed): then `issue.handback` is `remaining`, `issue.remaining_file` is the verdict file the audit read, `issue.remaining` lists the unmet criteria of that file by the same rule, and `issue.handback_text` is the audit sentence of `refs/settle.md` with the issue number and the count (`<k>` of the `AUDIT` line) filled in. `issue.status`, `issue.detail` and `issue.note` keep the values of the `ISSUE` line, so an issue that was already closed still prints `already_final` and `already_closed`. An issue that ends `left_open` and is also `flagged` keeps the hand-back of the `left_open` case and its sentence; the audit sentence is not used for it.
 
 The skill does not delete the temporary directory (the operating system's temporary space does). A caller that needs the criteria later copies them into its own state at once. The skill starts no worker, writes no plan and counts no rounds: a rerun that finds the issue still not done returns the same unmet criteria again.
 
@@ -56,6 +61,7 @@ The orchestrator may call the skill (`Skill sc:closeout-protocol`), which is the
 <S>branch-landed.sh <PR>                                                        one line, exit 0 only for MERGED
 <S>settle.sh issue <PR> [--issue N] [--match M]                                 the find pass: no --verdict, one line
 <S>settle.sh evidence <PR> --issue N                                            one line with dir=D; writes the evidence file (read only)
+<S>settle.sh audit <PR> --issue N --verdict F --dir D [--match M]               one line, an AUDIT line; writes nothing
 <S>settle.sh issue <PR> --issue N --verdict F --dir D [--what TEXT] [--match M] one line
 <S>settle.sh entry --key <key> [--issue-open] [--match M]                       one line
 <S>settle.sh task <PR> [--issue N] [--issue-done] [--dispatch ID | --title T] [--match M]  one line

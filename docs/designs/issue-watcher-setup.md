@@ -2,7 +2,7 @@
 
 ## 0. Purpose and status
 
-This runbook is for the owner of the issue watcher. It lists, in order, the steps you do by hand to set the watcher up, test it in shadow mode and, later, switch it on. Nothing in the implementation runs any of it, and the task that built the watcher performed none of these steps, so every command here is yours to run. The design is [issue-watcher.md](issue-watcher.md). No cron entry is enabled and `enabled` stays `false` until an owner-run live test (follow-up FU-1, section 14) has passed; you write the live-test record `docs/designs/issue-watcher-live-test.md` yourself during FU-1, and the implementation does not write it. Sections 0 to 7 cover setup and the shadow run; sections 8 to 16 cover the step before cron, the kill switch, exit codes, recovery, alerting, the rules while enabled, the deployment gate, the residual risks and the rollout checklist.
+This runbook is for the owner of the issue watcher. It lists, in order, the steps you do by hand to set the watcher up, test it in shadow mode and, later, switch it on. Nothing in the implementation runs any of it, and the task that built the watcher performed none of these steps, so every step here is yours to run, except the live test (section 14), whose commands the agent that runs it executes on your go. The design is [issue-watcher.md](issue-watcher.md). No cron entry is enabled and `enabled` stays `false` until a live test (follow-up FU-1, section 14) has passed; the agent that runs the live test writes the live-test record `docs/designs/issue-watcher-live-test.md` during FU-1 from what it observed, you give your go in chat, and the implementation does not write it. Sections 0 to 7 cover setup and the shadow run; sections 8 to 16 cover the step before cron, the kill switch, exit codes, recovery, alerting, the rules while enabled, the deployment gate, the residual risks and the rollout checklist.
 
 ## 1. Pre-flight
 
@@ -215,6 +215,40 @@ Compare these with what you expect, for each issue you prepared in section 6:
 - At most one issue is reported as would-launch per cycle, and the candidates after it are not examined in that cycle. At most 50 would-launch decisions are made in any 24 hours; after that the reason is `day_cap`. A dry run records no launch for an issue, so the same issue may be reported as would-launch again in a later cycle (each report counts toward the day cap); judge by the first.
 - `status` reflects real cycles only. Until the first real cycle, `status` reports no completed cycle and exits 1. That is expected during the shadow run and is not an error.
 
+You can also check the shadow run with a script. `cycle.shadow_acceptance` reduces the audit lines of the run and the log your scheduler writes to one verdict, `pass`, `fail` or `inconclusive`, with counts and closed codes only (no issue title, body or log text is ever printed). In this check a *named reason* means that every `cycle` line carries a `reason` that is one of the names of section 10. The verdict is `fail` when a `cycle` line has a reason that is not a named one (`unknown_reason`), and when the cron log holds a line of the shape the stderr fallback writes (a JSON object with exactly `kind`, `ts`, `host`, `exit` and `reason`: `stderr_fallback_seen`). It is `inconclusive`, never `pass`, when no cron log was given (`no_cron_log`), when there is no `cycle` line at all (`empty_selection`) or when the audit lines or either cron-log file were cut by a read limit (`truncated_coverage`). Dry-run `cycle` lines count here, because the shadow run consists of them. The verdict is advice for your own review: it does not decide how long the shadow run lasts and it switches nothing on. Run this from a checkout of the repository, or with the Python that has `superclaude` installed in place of `uv run python`; replace the two paths with your `state_dir` and your scheduler's log:
+
+```bash
+uv run python -I - ~/.local/state/superclaude/issue-watch ~/.aidev/logs/issue-watch.log <<'PY'
+import sys
+from itertools import islice
+from pathlib import Path
+
+from superclaude.cli.issue_watch import audit, cycle
+
+MAX_LINES = 20000  # at most this many lines (plus one character) are read from each cron-log file
+
+
+def text_lines(path):
+    """Return (lines, cut); cut is True when the file has more than MAX_LINES lines."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            lines = [t.rstrip("\n") for t in islice(handle, MAX_LINES)]
+            return lines, handle.read(1) != ""  # one more character, not another line
+    except FileNotFoundError:
+        return None, False
+
+
+state, cron_path = Path(sys.argv[1]), Path(sys.argv[2])
+older, older_cut = text_lines(cron_path.with_name(cron_path.name + ".1"))
+newest, newest_cut = text_lines(cron_path)
+cron = None if older is None and newest is None else (older or []) + (newest or [])
+tail = audit.AuditLog(state).read_tail(budget_bytes=4 * 1024 * 1024)
+# a cron log cut at MAX_LINES is incomplete evidence, so it can never give a clean pass
+complete = not tail.exhausted and tail.read_error is None and not (older_cut or newest_cut)
+print(cycle.shadow_acceptance(tail.lines, cron, complete=complete))
+PY
+```
+
 When the 24 hours are up and the lines match your expectation, you may remove `--dry-run`. Do not set `enabled: true` yet: section 8 lists what else must be done before any real cycle runs on a timer.
 
 ## 8. Before cron
@@ -263,7 +297,7 @@ Wire up the alert of section 12. No real cycle has completed yet, so `status` ex
 
 ### 8.5 The live-test record
 
-The live test (follow-up FU-1, section 14) must have passed, and its record `docs/designs/issue-watcher-live-test.md` must be committed. You write that file; the implementation does not.
+The live test (follow-up FU-1, section 14) must have passed, and its record `docs/designs/issue-watcher-live-test.md` must be written and committed. The agent that runs the live test writes that file from what it observed, and you give your go and any acceptance in chat; you write no file. The implementation does not write it.
 
 The coordinator handoff has its own first live test, run by you and recorded in `docs/designs/issue-pipeline-fu1.md` (one `RECORDED:` line for each of the preconditions a to k, and the line `RUN BY OWNER:`). It needs: a separate live-test grant for the one test issue, a reachable Orca, a named owner of the watcher worktree, and your acceptance for that one issue, given in chat and recorded by the agent (you write no file), which must cover the loss of the launch-level guard itself (the worker runs with no block on commit, push, merge, GitHub writes or `/sc:implement`; you write that issue's text). Before any other issue runs through the flow, the guard is changed for a bound worker (`docs/designs/issue-pipeline-guard-g2.md`).
 
@@ -431,7 +465,7 @@ Three facts help when you read it:
 
 ### 10.4 The status command
 
-`superclaude issue-watch status` reads `dispatch.json` and the `DISABLED` file and nothing else: it takes no lock, writes nothing and calls neither GitHub nor Orca. It exits 0 when healthy, 1 when unhealthy (the last completed cycle is more than 900 seconds old, or there is none), 2 when the configuration file is invalid and 6 when the store cannot be read. `superclaude issue-watch status --json` prints these fields:
+`superclaude issue-watch status` reads local files only: `dispatch.json`, the `DISABLED` file and the tail of the audit log (the last 256 KiB of `audit.jsonl` and `audit.jsonl.1`). It takes no lock, writes nothing and calls neither GitHub nor Orca. It exits 0 when healthy, 1 when unhealthy (the last completed cycle is more than 900 seconds old, or there is none) or when three bad cycles ended in a row (exit 3, 4, 5, 6 or 7 with no completed cycle between them; section 12), 2 when the configuration file is invalid and 6 when the store cannot be read. `superclaude issue-watch status --json` prints these fields:
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -443,6 +477,7 @@ Three facts help when you read it:
 | `day_cap_used` | int | Launches that count in the last 24 hours, out of 50 |
 | `stale` | list of `{issue, state, last_reason, updated_at}` | `unknown` entries, and `abandoned` entries with the reason `pending_orphan`, that are older than 24 hours |
 | `retry` | list of `{issue, operation_id, cwd, argv}` | `unknown` entries that carry an operation id, with the command to retry them (section 11) |
+| `cycle_streak` | object | The three-bad-cycles rule: `count` (0 to 3), `alert` (bool), `last_bad_reason`, `window_complete`, `skipped_lines`, `unknown_exits`, `evidence` (`complete`, `error`, `missing`, `limited` or `short`) and, only after a read error, `read_error` |
 
 Dry runs never count as completed cycles, so `status` reflects real cycles only. The text form prints the same facts, one per line, and the retry commands under `retry:`.
 
@@ -545,17 +580,43 @@ The new store has a new creation time, so every earlier approval is void. Set th
 
 ## 12. Alerting
 
-The watcher sends no alerts itself. The rule is: alert when `last_completed_cycle_age_seconds` is above 900 or null. 900 seconds is three missed 5-minute cycles. `superclaude issue-watch status` already applies it: it exits 1 when the rule is met and 6 when the store cannot be read, so the check can be one command whose non-zero exit raises the alert:
+The watcher sends no alerts itself. Two rules say when to alert, and `superclaude issue-watch status` applies both:
+
+- The age rule: alert when `last_completed_cycle_age_seconds` is above 900 or null. 900 seconds is three missed 5-minute cycles.
+- The three-bad-cycles rule: alert when the three newest counted cycles in the audit log each ended with exit 3, 4, 5, 6 or 7 and no completed cycle came in between (`cycle_streak.alert` in `status --json`).
+
+`status` exits 1 when either rule is met, 2 when the configuration is invalid and 6 when the store cannot be read, so the check can be one command whose non-zero exit raises the alert:
 
 ```bash
 superclaude issue-watch status > /dev/null || echo "issue watcher needs attention"
 ```
 
-The `echo` stands in for your alert. `status` reads only the local store, takes no lock and calls neither GitHub nor Orca, so it is cheap to run often. Three things to know:
+The `echo` stands in for your alert. A second form passes the `status` text into the alert, so the message shows which rule fired:
+
+```bash
+out=$(superclaude issue-watch status) || echo "issue watcher needs attention: $out"
+```
+
+`status` reads only local files (the store, the `DISABLED` file and the last 256 KiB of the audit log), takes no lock and calls neither GitHub nor Orca, so it is cheap to run often. Things to know:
 
 - A planned stop raises the alert too. A cycle that ends `disabled` or `not_enabled` does not count as completed (section 9), and neither does a dry run, so `status` is unhealthy during the shadow run and while the kill switch is on.
 - A check that runs inside the same workspace is silent when that workspace is stopped, and a stopped workspace polls nothing (risk R9 of the design). Run the check somewhere else if you need to hear about that.
-- The alert sink is follow-up FU-4 and has not been chosen. FU-4 also proposes an alert after three bad cycles in a row, meaning exit 3, 4, 5, 6 or 7. `status` does not read the audit log, so that rule is not built; until FU-4, look for such cycles yourself with the command of section 8.1.
+- The sink is the exit code of `status`, and nothing else is built (follow-up FU-4 is done in that form). The watcher writes no marker file and posts nothing; the transport that turns a non-zero exit into a message is your choice, and a monitor decides how often to repeat it, because every check made while the rule is met exits non-zero.
+- How `status` counts a cycle in the audit log. Only a cycle that ended exit 0 with the reason `cycle_complete` is good and clears a run. Exit 0 with any other reason (`disabled`, `not_enabled`) is neutral, so a planned stop cannot clear an alert. Exits 3, 4, 5, 6 and 7 are bad. Exits 1, 2 and 75 are neutral by default: exit 2 can hide a 3 or 4 of the same cycle, because a cycle writes one exit and exit 2 outranks both, and the owner may add 2 to the bad set (`ALERT_EXITS`). A dry run is neutral. A line that is damaged is counted and skipped in `status --json` as `skipped_lines`, and never changes the exit.
+- The poller must run `status` at least once per cycle period (5 minutes here). The rule is level-triggered and `status` keeps nothing: one completed cycle clears a run of bad cycles, so a slower poller can miss an alert that a later good cycle already cleared. A cleared run is not shown anywhere (owner decision OQ-I1: documented only).
+- Only `audit.jsonl` and `audit.jsonl.1` are read, and at most 256 KiB of them. After a rotation the window can be cut: `status --json` then shows `evidence` `limited` or `short`, and an undecided window never raises the alert.
+- Some cycles never reach the audit log, so the three-bad-cycles rule cannot see them. Not in `audit.jsonl`: exit 1 `cycle_crashed`, exit 2 from loading the configuration, exit 6 `state_dir_unwritable` (these three go to stderr only), any `OSError` while rotating or appending, and a cycle killed in the middle. The store stamp is saved before the audit lines are appended, so a failure to append only the audit lines can leave the age fresh. The age rule is the guard for all of these, because it needs a completed cycle in the last 900 seconds.
+- Under `run-all`, the sweep writes no `cycle` line for some repositories, and only the age rule covers them, at the pace of the sweep: `account_rate_wait` while the account waits for its rate limit (`dispatch.py` lines 400 to 401), a repository that is not enabled or whose configuration is unreadable or invalid, and a failed pre-check (`dispatch.py` lines 447 to 463), `loop_cap` when a sweep runs out of time (`dispatch.py` lines 412 to 413 and 470 to 471), and a tick dropped by `flock -n` while the previous sweep still runs (the cron entry of `issue-watcher-zero-setup-coder-handoff.md`, line 23). A child that is killed during a sweep (`dispatch.py` lines 486 to 487) is covered by the exit code of `run-all` as well: it prints `sweep: unhealthy (a child failed)` and exits 1 (`_report` in `cli.py`). The cron entry of the zero-setup handoff writes that output to a log and mails nothing, so a monitor has to read that log or the exit code of `run-all`. These line numbers were read in this checkout and move when the files change; find the code by the name beside each number.
+- Several repositories. Under zero-setup `run-all`, check each repository: run `superclaude issue-watch status --config <file>` for every `*.json` file in `<config dir>/issue-watch.d/` (not the sibling `<name>-approvers.txt` files) and raise the alert when any call exits non-zero. The default config directory is `~/.config/superclaude` (owner decision OQ-I2: the runbook loop, no new mode of `status`):
+
+  ```bash
+  for f in ~/.config/superclaude/issue-watch.d/*.json; do
+    [ -e "$f" ] || continue  # no file matches: the pattern stays literal, so check nothing
+    superclaude issue-watch status --config "$f" > /dev/null || echo "issue watcher needs attention: $f"
+  done
+  ```
+
+  A bare `status` checks only `~/.config/superclaude/issue-watch.json` and exits 2 when that file does not exist.
 
 ## 13. While enabled
 
@@ -579,16 +640,16 @@ gh issue edit 42 --repo IronbellyOrg/IronClaude --remove-label issue-watch:trigg
 
 ### 14.1 The live test (follow-up FU-1)
 
-No cron entry is enabled and `enabled` stays `false` until you have run one live test on a test issue and committed its record. The test must:
+No cron entry is enabled and `enabled` stays `false` until one live test has been run on a test issue (you give the go in chat) and its record has been written and committed. The test must:
 
 - show that a prompt that begins with `/sc:issue` runs as a slash command in the launched session; if it does not, nothing works (risk R1);
-- record the permission mode the session ran in (section 14.2);
+- record the permission mode of each session kind the test starts (section 14.1.2);
 - capture Orca's real replies for a successful launch and for an `unknown` outcome, and the real shapes of the issue events, the `lastEditedAt` field and the `projectItems` field;
 - replace every `_assumed_shape` fixture in `tests/issue_watch/` with those captured replies, with `uv run pytest tests/issue_watch/` still passing.
 
 #### 14.1.1 Capture sheet
 
-These are owner-run commands, not commands run by the implementation. Replace angle-bracket placeholders before running them; `<orca>` is the binary accepted in section 1.2. The query and projection placeholders `<EDITS_QUERY>`, `<PROJECT_ITEMS_QUERY>`, `<EVENTS_JQ>`, `<MARKER_JQ>` and `<REREAD_JQ>` mean the exact string constants of those names in `src/superclaude/cli/issue_watch/github.py`, not the placeholder text itself. For another page, use `<page>` or append `-f 'after=<cursor>'` to the GraphQL commands, as their builders do. The Project query returns all items; compare `<project id>` locally, not as an extra command argument. Capturing gaps does not waive the deployment gate above.
+These are commands for the agent that runs the live test, not commands run by the implementation. Replace angle-bracket placeholders before running them; `<orca>` is the binary accepted in section 1.2. The query and projection placeholders `<EDITS_QUERY>`, `<PROJECT_ITEMS_QUERY>`, `<EVENTS_JQ>`, `<MARKER_JQ>` and `<REREAD_JQ>` mean the exact string constants of those names in `src/superclaude/cli/issue_watch/github.py`, not the placeholder text itself. For another page, use `<page>` or append `-f 'after=<cursor>'` to the GraphQL commands, as their builders do. The Project query returns all items; compare `<project id>` locally, not as an extra command argument. Capturing gaps does not waive the deployment gate above.
 
 | Fixture file | What it stands for | Command or situation producing the reply | On demand? |
 |---|---|---|---|
@@ -607,7 +668,7 @@ These are owner-run commands, not commands run by the implementation. Replace an
 | `gh_stderr_rate_429.json` | HTTP 429 rate-limit stderr | `gh api user --include` when rate limited with HTTP 429; capture stderr | No: capture if seen; otherwise the record says it stayed assumed |
 | `gh_stderr_http_502.json` | HTTP 502 transient-failure stderr | `gh api --method GET 'repos/IronbellyOrg/IronClaude/issues/<test issue>/events' -F per_page=100 -F 'page=<page>' --jq '<EVENTS_JQ>'` during a gateway failure; capture stderr | No: capture if seen; otherwise the record says it stayed assumed |
 | `gh_stderr_scope_read_project.json` | Missing read:project scope stderr | `gh api graphql -f 'query=<PROJECT_ITEMS_QUERY>' -F 'number=<test issue>'` with a separate test credential lacking Project read access; capture stderr | With a controlled test credential, if GitHub returns this form |
-| `orca_launch_success.json` | Successful launch JSON, outcome, receipt detail and non-empty operation id | `<orca> agent launch --agent claude --worktree 'path:<worktree>' --surface terminal --prompt '/sc:issue --claim <test issue>' --json` | Yes: the single owner-run test launch |
+| `orca_launch_success.json` | Successful launch JSON, outcome, receipt detail and non-empty operation id | `<orca> agent launch --agent claude --worktree 'path:<worktree>' --surface terminal --prompt '/sc:issue --claim <test issue>' --json` | Yes: the single test launch |
 | `orca_launch_unknown.json` | Lost-reply error JSON on stderr, unknown-outcome code and error operation id | `<orca> agent launch --agent claude --worktree 'path:<worktree>' --surface terminal --prompt '/sc:issue --claim <test issue>' --json` if the launch reply is lost; preserve the actual error channel | No: capture if seen; otherwise the record says it stayed assumed |
 | `orca_launch_no_operation_id.json` | Exit-0 launch JSON with no operation id, treated as unknown | `<orca> agent launch --agent claude --worktree 'path:<worktree>' --surface terminal --prompt '/sc:issue --claim <test issue>' --json` if its exit-0 reply omits the id | No: capture if seen; otherwise the record says it stayed assumed |
 | `orca_launch_empty_operation_id.json` | Exit-0 launch JSON with an empty operation id, treated as unknown | `<orca> agent launch --agent claude --worktree 'path:<worktree>' --surface terminal --prompt '/sc:issue --claim <test issue>' --json` if its exit-0 reply has an empty id | No: capture if seen; otherwise the record says it stayed assumed |
@@ -616,35 +677,67 @@ These are owner-run commands, not commands run by the implementation. Replace an
 - Before handing a file over, replace real logins, numeric ids, node ids, issue titles, bodies and any token with placeholder values of the same type, keeping JSON numbers numeric and nulls unchanged.
 - List every fixture that was not captured in the live-test record, explicitly saying it stayed assumed; never manufacture an error reply or repeat a launch to fill the sheet.
 
-You commit the record as `docs/designs/issue-watcher-live-test.md`. The design and the implementation do not write it. The design says only "one owner-run launch on a test issue" and does not say how to run it while `enabled` is `false`. Launch it by hand with the Orca CLI while `enabled` is still `false`, and say in the record exactly how you did it. Do not run a real `once` with `enabled` set to `true` for the test: such a cycle examines up to 10 candidates and launches the first eligible one, which need not be the test issue, and the safeguards of section 8.6 (list the issues that carry both labels first, keep the kill switch of section 9 at hand) apply only once the test has passed. `enabled` changes to `true` only in section 8.6.
+The agent that runs the test writes the record as `docs/designs/issue-watcher-live-test.md` from what it observed, and you give your go in chat; you write no file (the precedent is section 6 of `docs/designs/issue-pipeline-fu1.md`). The design and the implementation do not write it. The design says only "one owner-run launch on a test issue" and does not say how to run it while `enabled` is `false`. Launch it by hand with the Orca CLI while `enabled` is still `false`, and say in the record exactly how you did it. Do not run a real `once` with `enabled` set to `true` for the test: such a cycle examines up to 10 candidates and launches the first eligible one, which need not be the test issue, and the safeguards of section 8.6 (list the issues that carry both labels first, keep the kill switch of section 9 at hand) apply only once the test has passed. `enabled` changes to `true` only in section 8.6.
+
+#### 14.1.2 Permission-mode record
+
+The live test records the permission mode of every session kind it starts, in a table in `docs/designs/issue-watcher-live-test.md`. The agent that runs the test writes the rows from what it observed. You give your go and any acceptance in chat and write no file.
+
+Session kinds: `claim` (started by the launch command, `orca agent launch --agent claude`), `worker` (started by the coordinator with `orca orchestration worker-start`), and `coordinator` (`COORD-<RepoName>`) when the test starts one. A row for one kind never covers another kind.
+
+Write one row for each session kind and each observation, with these fields:
+
+- session kind;
+- session id, or another demonstrated terminal or session association; write "unavailable" when there is none, and never infer one from timing;
+- timestamp with timezone;
+- launch method: `hand` or `poll`;
+- evidence reference: the argv line, the in-session indicator text or the raw hook value, exactly as seen;
+- acceptance reference: the line of `docs/designs/issue-pipeline-fu1.md` that covers this kind, or "none";
+- verdict.
+
+The verdict is exactly one of these:
+
+- `bypass (at launch)`: the argv of the live `claude` process (for example `ps -o args= -p <pid>`) holds the token `--dangerously-skip-permissions` or the token pair `--permission-mode bypassPermissions`, or the in-session indicator shows bypass. It says nothing about later changes.
+- `default`: only an explicit in-session observation of default mode on that session, or a raw hook payload of that session that holds `permission_mode: "default"`.
+- `other: <mode>`: an explicit other mode read from the argv or the indicator, for example `acceptEdits` or `plan`.
+- `conflict`: two sources you read disagree. Record both values and pick neither.
+- `unobserved`: no acceptable source was read. Say what was tried.
+
+Never take a verdict from a missing flag, a missing `mode=` item in the session-context envelope, the hook's fallback to `default`, an environment value, the ccsession or Orca source, the launch receipt, or the absence of prompts. Match tokens exactly: `--allow-dangerously-skip-permissions` is not bypass. Do not read the process environment, because it can carry auth tokens; both ccsession knobs (`CCSESSION_PERMISSIONS`, `CC_CLAUDE_FLAGS`) end up on the argv.
+
+A `hand` row answers only the hand launch. The watcher's own launch is a `poll` launch, which this test must not run (section 14.1). The record therefore keeps a `claim` row with launch method `poll` and verdict `unobserved` until the first real cycle after `enabled` is `true`, and says so.
+
+The worker already has a row from 2026-11-17: kind `worker`, launch method `hand`, verdict `bypass (at launch)`, cited from `docs/designs/issue-pipeline-fu1.md` section 6, line a (Orca 1.4.245, throwaway issue 452). The claim row starts as `unobserved`.
 
 ### 14.2 Permissions of the launched session
 
-The launch command carries no permission flag; a test pins it to its 12 elements with nothing extra (threat T10). So the session runs in its default, interactive mode, which keeps a human between the session and any write. That matters because the session reads text that anyone with comment access can write: the claim reads the issue's title, body and comments (risks R13 and R18). The rules are:
+The launch command carries no permission flag; a test pins it to its 12 elements with nothing extra (threat T10), and the retry command to 14. That pins the argv, not the mode. The mode comes from Orca's Claude command and its environment (when that command is `ccsession-orca`, ccsession adds `--dangerously-skip-permissions` unless `CCSESSION_PERMISSIONS=default` is set), from `CC_CLAUDE_FLAGS`, and from Claude Code settings. The worker the coordinator starts was observed with `--dangerously-skip-permissions` on 2026-11-17 (`docs/designs/issue-pipeline-fu1.md`, section 6, line a). The mode of the claim session that the watcher launches has not been read. That matters because the session reads text that anyone with comment access can write: the claim reads the issue's title, body and comments (risks R13 and R18). The rules are:
 
 - **Default: no override.** Do not add a permission flag or a default argument to the launch.
-- **A bypass mode needs your written acceptance.** Any mode that skips permission prompts is allowed only after you have accepted the risk in writing. This runbook suggests recording that acceptance in the live-test record.
+- **A bypass mode needs your acceptance.** Any mode that skips permission prompts is allowed only after you have accepted the risk, in chat. The agent records the acceptance in `docs/designs/issue-pipeline-fu1.md`, which is the one home for acceptances.
 - **Owner acceptance recorded 2026-11-14.** The owner's written words: "Yes, first test session runs with permission checks off". It names the first test session only. Since 2026-11-17 the first session is the claim, which ends after its comments (design decision D2, superseded 2026-11-14 and again 2026-11-17), and the second session is a worker the coordinator starts, with no launch-level guard for the one test issue (owner decision Q34, guard G1). This acceptance is not assumed to cover that worker or the loss of the guard: give your acceptance for both in chat, where the agent records it in `docs/designs/issue-pipeline-fu1.md`; see section 8.5.
-- **Record the mode you saw.** Owner check: the design asks to trace whether Orca applies its own default arguments to a launched agent (follow-up FU-6). Read the mode off the session in the live test and do not assume it.
-- **Do not add a second approver before FU-6.** Per-actor permission checks inside the launched session are not built.
+- **Record the mode you saw.** Read the mode off each session kind in the live test with the rule of section 14.1.2, and do not assume it. Tracing whether Orca applies its own default arguments to a launched agent is part of FU-1 (section 15.3).
+
+Before `enabled` changes to `true` (section 8.6), each session kind needs a row with launch method `hand` whose verdict is `default`, or whose verdict is `bypass (at launch)` or `other: <mode>` together with an acceptance of yours that covers that kind. `conflict` and `unobserved` in that row give no mode pass. The `poll` row of the `claim` kind cannot exist before `enabled` is `true` (section 14.1.2), so it is not part of this condition: it stays `unobserved` until the first real cycle. The claim's `hand` row is the only evidence available before enabling: it answers the hand launch only (section 14.1.2) and says nothing about the poll launch, so your go to enable is given knowing that the poll-launched mode is still unread. This is a manual condition. The automatic path (section 17) sets `enabled` to `true` after its first-run check (`src/superclaude/cli/issue_watch/first_run.py`) without reading the live-test record, so the condition binds only the hand path, and sections 14.1 and 17 disagree on when `enabled` becomes `true`. The owner decided on 2026-11-18 that switching on is automatic and that the live-test record stays an owner check before the first real cycle (`.dev/releases/backlog/issue-watcher-zero-setup/requirements.md`, lines 106 and 107). Whether to accept this gap or to ask for a check in `first_run` is an open decision of the owner; this runbook neither accepts nor fixes it.
 
 ## 15. Residual risks and follow-ups
 
-### 15.1 Residual risks R10 to R18
+### 15.1 Residual risks R10 to R19
 
-The design accepts these. Their likelihood and impact ratings are proposals in the design and are not repeated here.
+The design accepts R10 to R18. R19 (this runbook) is proposed and awaits your acceptance. Their likelihood and impact ratings are proposals in the design and are not repeated here.
 
 | Id | Risk | Mitigation or acceptance |
 |---|---|---|
 | R10 | An approver who is demoted, removed or compromised stays valid until you edit the approvers file | `check-config` prints the file's modification time and count; follow-up FU-9; accepted |
 | R11 | A restored older store allows launches that already happened | Restoring a backup of the store is unsupported |
 | R12 | Two stores on one login (two workspaces) can launch an issue twice | One enabled workspace per login; the `host` key on every audit line; the API cost multiplies by the number of workspaces |
-| R13 | Edits or comments made after the re-read reach the session | The deployment gate and the permission mode (section 14) |
+| R13 | Edits or comments made after the re-read reach the session | The deployment gate and the permission mode recorded per session kind in the live-test record (section 14.1.2) |
 | R14 | A hand claim at the same time as a launch duplicates work | Section 13: never claim a trigger-labelled issue by hand |
 | R15 | An approval removed, or `DISABLED` created, after the spawn has started cannot stop the session | Accepted; the check before the launch stops anything not yet started |
 | R16 | Clock jumps distort the lease, the backoff, the day cap and the ordering, but never the launch count | Accepted; the 300-second tolerance for claim markers and the `clock_skew` warning make a skew visible |
 | R17 | Any commenter can stall an approved issue until it is approved again | Set the `Approved` field again (section 13) |
-| R18 | The integer-only prompt keeps issue text out of the prompt but not out of the session, because the claim reads title, body and comments | The deployment gate, the permission mode and the rule "unchanged since approval"; accepted |
+| R18 | The integer-only prompt keeps issue text out of the prompt but not out of the session, because the claim reads title, body and comments | The deployment gate, the permission mode recorded per session kind in the live-test record (section 14.1.2; a verdict of `default` still runs allow-listed tools without a prompt), and the rule "unchanged since approval"; accepted |
+| R19 (this runbook) | An approval is trusted by login only: while the owner and the AI helpers share one login (#722) the watcher cannot tell a person's approval from an agent's, whatever the number of approvers (#753) | The `Approved` field is set by hand (section 13), the `approver_is_launch_account` warning of `check-config`, and the verdict of section 14.1.2; proposed, awaits your acceptance |
 
 ### 15.2 When to revisit the design
 
@@ -666,12 +759,12 @@ None of these is built by this work.
 
 | Id | Item | When |
 |---|---|---|
-| FU-1 | Live test; replace every `_assumed_shape` fixture | Before any cron entry (section 14) |
+| FU-1 | Live test; replace every `_assumed_shape` fixture; trace whether Orca applies default agent arguments to a launched agent | Before any cron entry (section 14) |
 | FU-2 | Cron entry `"0 */5 * * * *"` (six fields, seconds first), and a persisted `state_dir` if `$HOME` is not | After FU-1 and the shadow run |
 | FU-3 | Fine-grained token scope; confirm the `read:project` scope and the Project read with a workspace token. A GitHub label relay (option D) is the first fallback if workspace Project access fails | When you move off the CLI login |
-| FU-4 | Alerting on staleness, and after three bad cycles in a row; the sink is not chosen | When a sink is chosen |
+| FU-4 | Alerting on staleness, and after three bad cycles in a row: built, with the exit code of `status` as the sink; the transport is the operator's choice | Done; add a transport when you want one |
 | FU-5 | ETag conditional reads to cut the cost of unchanged reads | When the call budget is under pressure |
-| FU-6 | Per-actor permission checks in the launched session; trace whether Orca applies default agent arguments | Before a second approver |
+| FU-6 | Per-actor permission checks in the launched session | After #722 gives agents their own login |
 | FU-7 | Track the nine revisit conditions of section 15.2 | Ongoing |
 | FU-8 | Automatic retry with `--retry-launch`, after the live test records Orca's retry rule | After FU-1 confirms the retry command |
 | FU-9 | Approver role check, if the collaborator permission endpoint works with a workspace token | When the approver set grows |
@@ -685,12 +778,12 @@ None of these is built by this work.
 
 ## 16. Rollout checklist
 
-Every item below is run by the owner; nothing in the implementation runs any of it.
+Every item below is run by the owner, except the live test and its record (sections 14.1 and 8.5), which an agent runs on your go; nothing in the implementation runs any of it.
 
 - Complete the [pre-flight checks (section 1)](#1-pre-flight).
 - Create the [configuration (section 2)](#2-the-configuration-file) with `enabled: false`.
 - Prepare the [approvers file (section 3)](#3-the-approvers-file), [labels (section 4)](#4-label-setup) and [`init-state` (section 5)](#5-create-the-state-and-re-approve-earlier-issues).
-- Perform the [live test (section 14.1)](#141-the-live-test-follow-up-fu-1) using the [capture sheet (section 14.1.1)](#1411-capture-sheet), then commit the [live-test record (section 8.5)](#85-the-live-test-record).
+- Perform the [live test (section 14.1)](#141-the-live-test-follow-up-fu-1) using the [capture sheet (section 14.1.1)](#1411-capture-sheet), then have the agent that ran the test write the [live-test record (section 8.5)](#85-the-live-test-record), and commit it.
 - Replace the fixtures with the [captured replies (section 14.1.1)](#1411-capture-sheet) and confirm `uv run pytest tests/issue_watch/` passes, as required by the [live-test gate (section 14.1)](#141-the-live-test-follow-up-fu-1).
 - Complete the [24-hour shadow run (section 7)](#7-shadow-rollout) and [review it (section 8.1)](#81-review-the-shadow-run).
 - Pass the [two-process lock test (section 8.2)](#82-two-process-lock-test).

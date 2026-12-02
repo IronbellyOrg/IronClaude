@@ -1,0 +1,20 @@
+$ uv run pytest -q -p no:cacheprovider tests/skills/test_closeout_protocol.py tests/commands/test_closeout_command.py tests/skills/test_worker_contract.py
+........................................................................ [ 99%]
+..                                                                       [100%]
+
+======================= 1096 passed in 119.00s (0:01:59) =======================
+$ make sync-dev
+rc=0
+$ make verify-sync
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+rc=0
+$ src/superclaude hits in the closeout skill and command: now vs committed tree
+now: 0
+committed: 0
+$ ruff
+All checks passed!
+1 file already formatted
+git status (staged .claude paths: should be 0):
+0

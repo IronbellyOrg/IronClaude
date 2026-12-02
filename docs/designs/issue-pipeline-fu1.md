@@ -83,6 +83,7 @@ Run them in this order. For each: the step, the value to record, and what a fail
 - Step: after one throwaway start, run `ps -o pid,args -p <worker pid>`; read `CCSESSION_PERMISSIONS` and `CC_CLAUDE_FLAGS` from the worker's environment with `tr '\0' '\n' < /proc/<pid>/environ | grep -E '^(CCSESSION_PERMISSIONS|CC_CLAUDE_FLAGS)='` (values only for these two names).
 - Record: the full argv, the two variable values, the permission flag seen.
 - Failure means: if permission checks are on, the worker may stall on prompts; if the argv differs from the `ccsession-orca` flags, Decision 1's acceptance does not describe the real worker and the owner must decide again.
+- Note (2026-12-01): later runs follow section 14.1.2 of `docs/designs/issue-watcher-setup.md`: read the argv only and do not read the process environment, because it can carry auth tokens; both ccsession knobs end up on the argv.
 
 ### b. `worker-start --worktree path:<existing worktree>` leaves exactly one terminal
 

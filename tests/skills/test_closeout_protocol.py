@@ -3535,7 +3535,7 @@ def test_result_template_holds_every_field_and_parses() -> None:
         data = yaml.safe_load(text)
         assert list(data) == ["closeout"]
         closeout = data["closeout"]
-        wanted = {*top, "pr_links_issue", *nested, "escalations", "stop"}
+        wanted = {*top, "pr_links_issue", "audit", *nested, "escalations", "stop"}
         assert set(closeout) == wanted
         for key, inner in nested.items():
             assert set(closeout[key]) == set(inner), key
@@ -3548,9 +3548,16 @@ def test_result_template_holds_every_field_and_parses() -> None:
     )
     for value in ("remaining", "none", "null"):
         assert value in back_line
+    audit_line = next(
+        ln for ln in block.splitlines() if ln.strip().startswith("audit:")
+    )
+    for value in ("not_run", "clear how=", "flagged remaining=", "escalated why="):
+        assert value in audit_line
+    for token in (*AUDIT_HOW_TOKENS, *AUDIT_WHY_TOKENS):
+        assert _has_token(audit_line, token), token
     # refs/result.md describes every key of the template.
     ref = (REFS_DIR / "result.md").read_text(encoding="utf-8")
-    for key in (*top, "pr_links_issue", "escalations", "stop"):
+    for key in (*top, "pr_links_issue", "audit", "escalations", "stop"):
         assert f"`closeout.{key}`" in ref, key
     for key, inner in nested.items():
         assert f"`closeout.{key}`" in ref, key
@@ -3871,3 +3878,259 @@ def test_the_task_rule_and_the_check_results_are_written_in_the_skill_text() -> 
     assert "40 check results" in skill and "40 check results" in done_check
     assert "its check results" in done_check
     assert "--issue-done" in SETTLE.read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
+# The post-merge audit (issue 790 follow-up): `settle.sh audit` only reports
+# ---------------------------------------------------------------------------
+
+TWO_REMAINING = [
+    "- [done_when] The widget works | delivered | PR #34: a.py",
+    "- [acceptance] The widget is documented | partly | PR #34: b.py",
+    "- [acceptance] The widget is released | not_delivered | none",
+]
+
+
+def run_audit(
+    s: Scratch,
+    *args: str,
+    verdict: Path | None = None,
+    directory: Path | None = None,
+) -> Result:
+    argv = [str(PR_N), *args]
+    if verdict is not None:
+        argv += ["--verdict", str(verdict)]
+    if directory is not None:
+        argv += ["--dir", str(directory)]
+    return s.run(SETTLE, "audit", *argv)
+
+
+def audit_with_verdict(s: Scratch, text: str, *args: str) -> Result:
+    directory = get_evidence(s)
+    path = write_verdict(directory, text)
+    return run_audit(s, *args, verdict=path, directory=directory)
+
+
+@pytest.mark.parametrize("state", ["CLOSED", "OPEN"])
+def test_audit_flags_a_closing_pull_request_whose_issue_has_items_left(
+    scratch: Scratch, state: str
+) -> None:
+    make_world(scratch, state=state)
+    scratch.clear_calls()
+    res = audit_with_verdict(
+        scratch, verdict_text("not_done", criteria=TWO_REMAINING), "--issue", "12"
+    )
+    got = _expect_line(
+        res,
+        "AUDIT",
+        0,
+        n="12",
+        links="closing",
+        how="remaining",
+        note="none",
+        remaining="2",
+    )
+    assert res.line.split()[1] == "flagged" and "ISSUE" not in res.stdout
+    assert res.line.endswith("remaining=2") and got["how"] == "remaining"
+    assert writes(scratch) == []
+    _check_gh_calls_name_the_origin_repo(scratch.gh_calls())
+
+
+def test_audit_is_clear_for_a_refs_only_pull_request_without_a_verdict(
+    scratch: Scratch,
+) -> None:
+    make_world(scratch, body="Refs #12", closing=False, state="CLOSED")
+    scratch.clear_calls()
+    res = run_audit(scratch)
+    _expect_line(res, "AUDIT", 0, n="12", links="refs", how="not_closing", note="none")
+    assert res.line.split()[1] == "clear"
+    assert writes(scratch) == []
+
+
+def test_audit_is_clear_for_a_closing_pull_request_with_nothing_left(
+    scratch: Scratch,
+) -> None:
+    make_world(scratch, state="CLOSED")
+    res = audit_with_verdict(scratch, verdict_text())
+    _expect_line(res, "AUDIT", 0, links="closing", how="done", note="none")
+    assert res.line.split()[1] == "clear" and "remaining" not in res.line
+    assert writes(scratch) == []
+
+
+def test_audit_never_changes_the_issue_line_of_the_issue_step(
+    scratch: Scratch,
+) -> None:
+    make_world(scratch, state="CLOSED")
+    before = run_issue(scratch)
+    audit = audit_with_verdict(
+        scratch, verdict_text("not_done", criteria=TWO_REMAINING)
+    )
+    after = run_issue(scratch)
+    assert before.line == after.line
+    assert before.line.startswith("ISSUE already_final ")
+    assert audit.line.startswith("AUDIT flagged ")
+
+
+def test_audit_lookup_failures_print_audit_lines_not_issue_lines(
+    scratch: Scratch,
+) -> None:
+    make_world(scratch, body="", closing=False)
+    res = run_audit(scratch)
+    _expect_line(res, "AUDIT", 1, why="no_issue_named", note="none")
+    assert "ISSUE" not in res.stdout
+    make_world(scratch)
+    state = scratch.load_state()
+    state["rules"] = [{"match": "api repos/acme/widgets/issues/12", "exit": 1}]
+    scratch.save_state()
+    res = run_audit(scratch)
+    _expect_line(res, "AUDIT", 1, why="issue_lookup_failed", note="none")
+    assert res.stdout.count("\n") == 1 and writes(scratch) == []
+
+
+def test_audit_without_a_usable_verdict_escalates_and_writes_nothing(
+    scratch: Scratch,
+) -> None:
+    make_world(scratch)
+    res = run_audit(scratch)
+    _expect_line(res, "AUDIT", 1, n="12", links="closing", why="no_verdict")
+    unclear = audit_with_verdict(scratch, UNCLEAR_TEXT)
+    _expect_line(unclear, "AUDIT", 1, why="unclear", note="none")
+    assert writes(scratch) == []
+
+
+def test_audit_match_differs_wins_and_makes_no_call(scratch: Scratch) -> None:
+    make_world(scratch)
+    scratch.clear_calls()
+    res = run_audit(scratch, "--issue", "12", "--match", "differs")
+    _expect_line(res, "AUDIT", 1, why="merge_differs", n="12")
+    assert scratch.gh_calls() == []
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["audit"],
+        ["audit", "abc"],
+        ["audit", "34", "--bogus", "1"],
+        ["audit", "34", "--dir"],
+    ],
+)
+def test_audit_bad_arguments_print_settle_fail(
+    scratch: Scratch, argv: list[str]
+) -> None:
+    res = scratch.run(SETTLE, *argv)
+    assert res.code == 2 and res.line.startswith("SETTLE_FAIL "), res.stdout
+
+
+AUDIT_HOW_TOKENS = ("not_closing", "done", "remaining")
+AUDIT_WHY_TOKENS = (
+    "issue_lookup_failed",
+    "no_verdict",
+    "unclear",
+    "merge_differs",
+    "no_issue_named",
+    "several_issues",
+    "not_an_issue",
+)
+AUDIT_SENTENCE = (
+    "This pull request names the issue with a closing word, but the done-check "
+    "lists <k> criteria that are not delivered. Closeout reopened nothing and edited "
+    "nothing; the orchestrator takes the rest from here; by hand, run "
+    "`/sc:issue --plan <N>` and start a worker on what remains."
+)
+
+
+AUDIT_STATUS_WORDS = ("clear", "flagged", "escalated")
+
+
+def _has_token(text: str, token: str) -> bool:
+    return (
+        re.search(rf"(?<![A-Za-z_]){re.escape(token)}(?![A-Za-z_])", text) is not None
+    )
+
+
+def _fn_body(script: str, name: str) -> str:
+    found = re.search(rf"^{name}\(\) \{{\n(.*?)^\}}", script, re.M | re.S)
+    assert found, name
+    return found.group(1)
+
+
+def test_the_audit_tokens_and_field_are_written_in_the_skill_files() -> None:
+    files = {
+        "SKILL.md": SKILL_MD.read_text(encoding="utf-8"),
+        "refs/settle.md": (REFS_DIR / "settle.md").read_text(encoding="utf-8"),
+        "refs/result.md": (REFS_DIR / "result.md").read_text(encoding="utf-8"),
+        "templates/result.md": (TEMPLATES_DIR / "result.md").read_text(
+            encoding="utf-8"
+        ),
+    }
+    # Every closed-set token is named in each of the four files, one file at a time.
+    for name, text in files.items():
+        for token in (
+            *AUDIT_STATUS_WORDS,
+            *AUDIT_HOW_TOKENS,
+            *AUDIT_WHY_TOKENS,
+            "not_run",
+        ):
+            assert _has_token(text, token), (name, token)
+        assert "audit" in text, name
+    skill, settle = files["SKILL.md"], files["refs/settle.md"]
+    result, template = files["refs/result.md"], files["templates/result.md"]
+    for name in ("SKILL.md", "refs/settle.md", "refs/result.md"):
+        assert "`AUDIT <status> n=<N> links=" in files[name], name
+        assert "settle.sh audit" in files[name], name
+    assert "(d) The audit" in skill and "`links=closing`" in skill
+    for value in ("clear how=", "flagged remaining=", "escalated why="):
+        assert value in result and value in template, value
+    # The audit is a report only, in the skill, the reference and the script header.
+    assert "never changes the `ISSUE` line" in skill
+    assert "never changes the `ISSUE` line" in result
+    assert "writes nothing" in settle and "writes nothing" in skill
+    assert "settle.sh audit" in SETTLE.read_text(encoding="utf-8")
+    # The audit sentence is written word for word, once, in the settle reference.
+    assert settle.count(AUDIT_SENTENCE) == 1
+    assert "audit sentence of `refs/settle.md`" in result
+    # A flagged audit of an issue that ends left_open keeps the left_open hand-back.
+    assert "keeps the hand-back of the `left_open` case and its sentence" in result
+
+
+def test_the_documented_audit_tokens_are_the_ones_settle_sh_can_print() -> None:
+    script = SETTLE.read_text(encoding="utf-8")
+    audit_body = _fn_body(script, "cmd_audit")
+    for helper in ("load_pr", "find_issue", "read_issue"):
+        assert helper in audit_body, helper
+    bodies = "\n".join(
+        _fn_body(script, name)
+        for name in ("cmd_audit", "load_pr", "find_issue", "read_issue")
+    )
+    printed = re.findall(r"issue_out (\w+) (how|why)=(\w+)", bodies)
+    assert {s for s, _, _ in printed} == set(AUDIT_STATUS_WORDS)
+    assert {v for _, k, v in printed if k == "how"} == set(AUDIT_HOW_TOKENS)
+    assert {v for _, k, v in printed if k == "why"} == set(AUDIT_WHY_TOKENS)
+
+
+@pytest.mark.parametrize("state", ["CLOSED", "OPEN"])
+def test_a_flagged_audit_leaves_the_issue_line_as_an_unflagged_run_does(
+    scratch: Scratch, state: str
+) -> None:
+    issue_lines: list[str] = []
+    statuses: list[str] = []
+    for text in (verdict_text("not_done", criteria=TWO_REMAINING), verdict_text()):
+        make_world(scratch, state=state)
+        issue_lines.append(run_issue(scratch).line)
+        audit = audit_with_verdict(scratch, text)
+        issue_lines.append(run_issue(scratch).line)
+        statuses.append(audit.line.split()[1])
+        assert writes(scratch) == []
+    assert statuses == ["flagged", "clear"]
+    assert len(set(issue_lines)) == 1, issue_lines
+
+
+def test_the_audit_adds_no_pull_request_read_line_to_the_script() -> None:
+    text = SETTLE.read_text(encoding="utf-8")
+    view = 'PRJ=$(gh pr view "$PR" --repo "$GH_REPO" --json '
+    assert sum(view in line for line in text.splitlines()) == 1
+    assert "cmd_audit()" in text and "audit) cmd_audit" in text
+    audit_body = text.split("cmd_audit() {", 1)[1].split("\n}\n", 1)[0]
+    for word in ("gh ", "orca", "git "):
+        assert word not in audit_body, word
