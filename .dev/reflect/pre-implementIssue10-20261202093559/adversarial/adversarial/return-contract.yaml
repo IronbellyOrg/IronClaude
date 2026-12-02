@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-implementIssue10-20261202093559/adversarial/merged-findings.yaml"
+  convergence_score: 0.9167
+  artifacts_dir: ".dev/reflect/pre-implementIssue10-20261202093559/adversarial/adversarial"
+  status: "partial"          # completed with warnings: depth reduced to quick, rubric scoring reduced, one unresolved point (A-002)
+  base_variant: "opus:refactorer"
+  unresolved_conflicts: 1    # A-002 (three-way split)
+  fallback_mode: true        # depth reduced from standard to quick; reduced scoring (see base-selection.md)
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: [] # Round 2.5 skipped at depth quick
