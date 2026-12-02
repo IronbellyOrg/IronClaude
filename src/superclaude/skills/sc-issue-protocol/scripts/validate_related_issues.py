@@ -43,7 +43,6 @@ SECTIONS = ("## Rulings", "## Recommendation", "## Dependencies")
 MAX_QUOTE = 200
 MAX_WHY = 400
 MAX_CHARS = 30000
-MARKER = "Handled by issue-judge-t2 (tier 2): tier1b is not available to this user."
 DEPENDENCY_RE = re.compile(r"(Blocked by|Blocks) #(\d+)(?::.*)?")
 
 
@@ -63,7 +62,7 @@ def _cells(line: str) -> list[str]:
     return [p.strip() for p in parts[1:-1]]
 
 
-_PLACEHOLDER = re.compile(r"[-–—\s]*|none|n/a", re.I)
+_PLACEHOLDER = re.compile(r"[-–—\s]*|none|n/a", re.I)  # dashes, None, N/A
 
 
 def _quote(cell: str) -> str:
@@ -93,9 +92,7 @@ def problems_of(
     body = [(i + 1, ln) for i, ln in enumerate(lines) if ln.strip()]
     if not body:
         return [(0, "the file is empty")]
-    start = 1 if body[0][1].strip() == MARKER else 0
-    if start >= len(body):
-        return [(0, "the file holds only the fallback marker line")]
+    start = 0
     # The top heading carries nothing the merge needs (it writes its own), so a reply
     # that starts at its first section, or at the rulings table itself (seen in the
     # tier measurement), is accepted; any other first line is not.

@@ -263,8 +263,6 @@ def decide(
     for r in settled:
         if r.kind == "Overlap":
             out.body_lines.append(f"Overlaps #{r.issue}: {r.why}")
-        elif r.kind == "Related":
-            out.body_lines.append(f"Related #{r.issue}: {r.why}")
         elif r.kind in ("Blocked by", "Blocks"):
             out.body_lines.append(f"{r.kind} #{r.issue}: {r.why}")
             if r.kind == "Blocked by":
@@ -322,7 +320,8 @@ KIND_RULES = {
         "when more than one does, the issue is posted with every overlap stated",
     ],
     "Related": [
-        "each Related issue is linked as `#<M>` with its reason",
+        "a Related, Duplicate or None ruling adds nothing to the body",
+        "it is never put in the issue body, the related comment or the printed output",
         "Related, Blocked by, Blocks and every New material item ask nothing",
     ],
     "Blocked by": [
@@ -467,9 +466,11 @@ def _related_problems() -> list[str]:
         None,
         [],
     ):
-        problems.append("a Related ruling asks nothing and only adds the link")
-    if out.body_lines != ["Related #438: same area"]:
-        problems.append("a Related ruling adds exactly one linked line to the body")
+        problems.append("a Related ruling asks nothing and writes nothing")
+    if out.body_lines != []:
+        problems.append(
+            "a Related ruling adds nothing to the body: a loose relation is never posted"
+        )
     return problems
 
 

@@ -36,7 +36,7 @@ COMMANDS = ROOT / "src/superclaude/commands"
 TASK_SKILL = ROOT / "src/superclaude/skills/task/SKILL.md"
 AGENTS = [ROOT / f"src/superclaude/agents/issue-worker-t{n}.md" for n in (3, 2, 1)]
 # The Bash-free judging agents of create Wave 1b (issue 963).
-JUDGES = [ROOT / f"src/superclaude/agents/issue-judge-t{n}.md" for n in (3, 2, 1)]
+JUDGES = [ROOT / "src/superclaude/agents/issue-judge-t2.md"]
 
 SPAWN_RULE = "never pass the `model` parameter"
 ALLOWED_TOOLS = "Read, Glob, Grep, Write, Edit, Bash, Task, Skill, AskUserQuestion"
@@ -1811,19 +1811,15 @@ CREATE_RELATED_RULES = [
     ),
     (
         "the Bash-free screening and judging agent rule",
-        "The screening and judging agents have no Bash tool and no Write tool",
+        "an agent with no Bash tool and no Write tool",
     ),
     (
-        "the quick judge",
-        "`quick`: `issue-judge-t3`",
+        "one judge at every depth",
+        "Every screen and every judge is `issue-judge-t2`",
     ),
     (
-        "the standard judge",
-        "`standard`: `issue-judge-t2`",
-    ),
-    (
-        "the deep judge",
-        "`deep`: `issue-judge-t1`",
+        "Related is never posted",
+        "a loose relation is never posted",
     ),
     ("the Wave 1a heading", "## Wave 1a: screen every issue"),
     (
@@ -1853,8 +1849,8 @@ CREATE_RELATED_RULES = [
     ),
     (
         "the every-depth statement",
-        "The check runs at every depth: quick does not skip it, and no depth limits "
-        "how many issues are read or judged",
+        "The check runs the same way at every depth: quick does not skip it, no depth "
+        "limits how many issues are read or judged",
     ),
     (
         "the Duplicate kind rule",

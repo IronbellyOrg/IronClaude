@@ -29,11 +29,10 @@ AGENTS = ROOT / "src/superclaude/agents"
 SKILL_DIR = ROOT / "src/superclaude/skills/sc-issue-protocol"
 MODELS = ROOT / "src/superclaude/skills/ccsession-tag/ccsession-models.json"
 
-# judge -> (picker ID, ccsession tier, matching worker)
+# judge -> (picker ID, ccsession tier, worker of the same tier). One judge runs the
+# check at every depth: the 2026-12-01 measurement on all three tiers (refs/tiers.md).
 JUDGES = {
-    "issue-judge-t3": ("claude-gw-tier2b", "tier2b", "issue-worker-t3"),
     "issue-judge-t2": ("claude-gw-tier2", "tier2", "issue-worker-t2"),
-    "issue-judge-t1": ("claude-gw-tier1b", "tier1b", "issue-worker-t1"),
 }
 # The budgets of the first design: a judge that read only five, ten or fifteen issues
 # could leave the real duplicate unjudged, so none may come back.
@@ -140,13 +139,18 @@ def test_tool_check_fails_on_an_mcp_tool_and_on_a_missing_tool(tmp_path):
 
 
 @pytest.mark.parametrize("name", sorted(JUDGES))
-def test_judge_model_and_effort_match_the_worker_of_its_depth(name):
+def test_judge_model_and_effort_match_the_worker_of_its_tier(name):
     judge, _ = split_frontmatter(_path(name))
     worker_name = JUDGES[name][2]
     worker, _ = split_frontmatter(_path(worker_name))
     assert judge["model"] == worker["model"] == WORKERS[worker_name][0]
-    assert judge.get("effort") == worker.get("effort")
-    assert (judge.get("effort") == "low") is (name == "issue-judge-t3")
+    assert judge.get("effort") == worker.get("effort") is None
+
+
+def test_the_quick_and_deep_judges_are_gone():
+    """The check no longer follows the depth, so their agent files were removed."""
+    for name in ("issue-judge-t1", "issue-judge-t3"):
+        assert not _path(name).exists(), name
 
 
 @pytest.mark.parametrize("name", sorted(JUDGES))
@@ -233,11 +237,10 @@ def test_the_budget_check_fails_when_a_budget_returns(budget, tmp_path):
     assert [b for b in OLD_BUDGETS if b in text] == [budget]
 
 
-def test_only_the_t2_judge_handles_the_deep_job_when_tier1b_is_missing():
-    marker = "Handled by issue-judge-t2 (tier 2): tier1b is not available to this user."
-    assert marker in _text("issue-judge-t2")
-    assert marker not in _text("issue-judge-t1")
-    assert marker not in _text("issue-judge-t3")
+def test_the_judge_has_no_fallback_marker_and_quotes_word_for_word():
+    text = _text("issue-judge-t2")
+    assert "tier1b is not available" not in text
+    assert "word for word (never reword, add or drop a word" in text
 
 
 def test_no_agent_that_holds_bash_is_told_to_read_issue_text_files():
@@ -254,7 +257,7 @@ def test_no_agent_that_holds_bash_is_told_to_read_issue_text_files():
                 ) in line
 
 
-def test_the_docs_name_each_judge_with_its_model_and_depth():
+def test_the_docs_name_the_one_judge_with_its_model_at_every_depth():
     skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
     tiers = (SKILL_DIR / "refs/tiers.md").read_text(encoding="utf-8")
     create = (SKILL_DIR / "refs/create.md").read_text(encoding="utf-8")
@@ -262,13 +265,9 @@ def test_the_docs_name_each_judge_with_its_model_and_depth():
         assert f"| `{name}` | `{picker}` |" in skill
         assert f"`{picker}`" in tiers and f"`{name}`" in tiers
         assert f"`{name}`" in create
-    for depth, name in (
-        ("quick", "issue-judge-t3"),
-        ("standard", "issue-judge-t2"),
-        ("deep", "issue-judge-t1"),
-    ):
-        assert f"| {depth} |" in tiers and f"`{name}` |" in tiers
-        assert f"`{depth}`: `{name}`" in create
+    assert "pinned to `claude-gw-tier2` at every depth" in tiers
+    assert "Every screen and every judge is `issue-judge-t2`" in create
+    assert "the depth does not change the model" in create
     assert "no Bash tool" in create and "Bash-free" in skill
 
 

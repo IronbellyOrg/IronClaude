@@ -11,9 +11,7 @@ read: every ruling row (sorted by issue number), every recommendation line and
 every dependency line. It refuses to write when a flagged issue in
 ``shortlist.json`` has no ruling, has two, or a ruling names an issue that was not
 flagged, so the joined file always rules every flagged issue exactly once. With no
-flagged issue (and no reply) it writes the file with one ``None`` row. The fallback
-marker line of the T2 judge, found first in a reply or in a saved ``screen-<k>.md``
-next to ``--out``, is carried to the top of the joined file.
+flagged issue (and no reply) it writes the file with one ``None`` row.
 
 It prints ``related issues: <n> rulings merged`` or one ``merge: <reason>`` line per
 problem (exit 1), and never prints file text. Exit 2 when a file cannot be read.
@@ -28,7 +26,6 @@ import re
 import sys
 from pathlib import Path
 
-MARKER = "Handled by issue-judge-t2 (tier 2): tier1b is not available to this user."
 HEADER = (
     "| Issue | Kind | Why | Evidence in the new description "
     "| Evidence in the existing issue |"
@@ -37,9 +34,8 @@ NONE_ROW = "| None | None | the screen flagged no issue | | |"
 _ROW = re.compile(r"\|\s*#(\d+)\s*\|")
 
 
-def parse(text: str) -> tuple[bool, list[str], list[str], list[str]]:
-    """Marker present, ruling rows, recommendation lines and dependency lines."""
-    marker = any(line.strip() == MARKER for line in text.splitlines()[:3])
+def parse(text: str) -> tuple[list[str], list[str], list[str]]:
+    """Ruling rows, recommendation lines and dependency lines."""
     rows: list[str] = []
     sections: dict[str, list[str]] = {"rec": [], "dep": []}
     where = "rows"  # a reply may start at its rulings table, with no heading above it
@@ -63,19 +59,17 @@ def parse(text: str) -> tuple[bool, list[str], list[str], list[str]]:
             rows.append(stripped)
         elif where in sections:
             sections[where].append(stripped)
-    return marker, rows, sections["rec"], sections["dep"]
+    return rows, sections["rec"], sections["dep"]
 
 
 def merge(shortlist: list[int], parts: list[str]) -> tuple[list[str], str]:
     """Problems, and the joined text (empty when there are problems)."""
-    marker = False
     rows: dict[int, str] = {}
     recs: list[str] = []
     deps: list[str] = []
     problems: list[str] = []
     for text in parts:
-        has_marker, part_rows, part_recs, part_deps = parse(text)
-        marker = marker or has_marker
+        part_rows, part_recs, part_deps = parse(text)
         for row in part_rows:
             number = int(_ROW.match(row)[1])
             if number in rows:
@@ -94,8 +88,7 @@ def merge(shortlist: list[int], parts: list[str]) -> tuple[list[str], str]:
         )
     if problems:
         return problems, ""
-    out = [MARKER, ""] if marker else []
-    out += ["# Related issues", "", "## Rulings", "", HEADER, "|---|---|---|---|---|"]
+    out = ["# Related issues", "", "## Rulings", "", HEADER, "|---|---|---|---|---|"]
     out += [rows[n] for n in sorted(rows)] or [NONE_ROW]
     out += ["", "## Recommendation", "", *(recs or ["None"])]
     out += ["", "## Dependencies", "", *(deps or ["None"]), ""]
@@ -112,14 +105,6 @@ def main(argv: list[str] | None = None) -> int:
         records = json.loads(Path(args.shortlist).read_text(encoding="utf-8"))
         shortlist = [int(r["number"]) for r in records]
         parts = [Path(p).read_text(encoding="utf-8") for p in args.parts]
-        # A screen that fell back to T2 must show in related-issues.md even when it
-        # flagged nothing and no judge ran, so its marker line counts as a part's.
-        screens = sorted(Path(args.out).parent.glob("screen-*.md"))
-        parts += [
-            MARKER
-            for s in screens
-            if s.read_text(encoding="utf-8").lstrip().startswith(MARKER)
-        ][:1]
     except (OSError, UnicodeDecodeError, ValueError, KeyError, TypeError):
         print("merge: could not read a file")
         return 2

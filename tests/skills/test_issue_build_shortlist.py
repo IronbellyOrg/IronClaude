@@ -122,10 +122,13 @@ def test_a_part_with_no_saved_reply_is_refused(tmp_path):
     assert build.build(tmp_path)[0] == ["screen part 2: no reply was saved"]
 
 
-def test_the_fallback_marker_may_open_a_reply(tmp_path):
+def test_a_line_before_the_numbers_is_refused(tmp_path):
+    """There is no judge fallback, so no marker line may open a screen reply."""
     _setup(tmp_path, [1, 2])
-    _reply(tmp_path, 1, f"{build.MARKER}\n#2\n")
-    assert build.build(tmp_path) == ([], {"parts": 1, "flagged": 1, "groups": 1})
+    _reply(tmp_path, 1, "Handled by issue-judge-t2 (tier 2).\n#2\n")
+    assert build.build(tmp_path)[0] == [
+        "screen part 1: line 1: not '#<number>' or 'None'"
+    ]
 
 
 def test_no_part_and_no_issue_gives_an_empty_shortlist(tmp_path):
@@ -205,10 +208,9 @@ def test_a_builder_that_skipped_the_part_check_would_take_a_foreign_number(
 # --- merge_related_issues.py ---------------------------------------------------------
 
 
-def _part(rows, recommendation="None", dependencies="None", marker=False):
-    head = f"{merge.MARKER}\n\n" if marker else ""
+def _part(rows, recommendation="None", dependencies="None"):
     return (
-        f"{head}# Related issues\n\n## Rulings\n\n{merge.HEADER}\n|---|---|---|---|---|\n"
+        f"# Related issues\n\n## Rulings\n\n{merge.HEADER}\n|---|---|---|---|---|\n"
         f"{rows}\n## Recommendation\n\n{recommendation}\n\n## Dependencies\n\n{dependencies}\n"
     )
 
@@ -264,15 +266,13 @@ def test_with_nothing_flagged_the_joined_file_has_one_none_row():
     assert check.problems_of(text) == []
 
 
-def test_the_fallback_marker_is_carried_from_a_reply_or_a_screen(tmp_path, capsys):
-    _, text = merge.merge([2], [_part(_row(2), marker=True)])
-    assert text.startswith(merge.MARKER)
+def test_with_no_flagged_issue_the_command_line_writes_one_none_row(tmp_path, capsys):
     (tmp_path / "shortlist.json").write_text("[]", encoding="utf-8")
-    (tmp_path / "screen-1.md").write_text(f"{merge.MARKER}\nNone\n", encoding="utf-8")
     out = tmp_path / "related-issues.md"
     args = ["--shortlist", str(tmp_path / "shortlist.json"), "--out", str(out)]
     assert merge.main(args) == 0
-    assert out.read_text(encoding="utf-8").startswith(merge.MARKER)
+    text = out.read_text(encoding="utf-8")
+    assert text.startswith("# Related issues") and merge.NONE_ROW in text
     assert capsys.readouterr().out == "related issues: 0 rulings merged\n"
 
 

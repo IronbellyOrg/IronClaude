@@ -10,8 +10,7 @@ and joins them.
 Usage:
     build_shortlist.py --out <dir>
 
-A reply is one ``#<number>`` per line, or the single line ``None``; the first line
-may be the fallback marker of the T2 judge. Every number must be an issue of the
+A reply is one ``#<number>`` per line, or the single line ``None``. Every number must be an issue of the
 reply's own part, and every part needs its reply, so a screen cannot skip a part or
 name an issue it did not read. The flagged issues of all parts form the shortlist,
 written to ``<dir>/shortlist.json`` (``number``, ``id``, ``state``; by number). It is
@@ -35,7 +34,6 @@ from pathlib import Path
 
 GROUP_SIZE = 6
 WRAP = 1000
-MARKER = "Handled by issue-judge-t2 (tier 2): tier1b is not available to this user."
 _INDEX_LINE = re.compile(r"#(\d+) \[")
 _PICK = re.compile(r"(?:- )?#(\d+)")
 _PART = re.compile(r"index-(\d+)\.txt")
@@ -54,8 +52,6 @@ def part_numbers(text: str) -> set[int]:
 def reply_problems(text: str, allowed: set[int]) -> tuple[set[int], list[str]]:
     """The numbers a screen reply flags, and its problems (never its text)."""
     lines = [(i, ln.strip()) for i, ln in enumerate(text.splitlines(), 1) if ln.strip()]
-    if lines and lines[0][1] == MARKER:
-        lines = lines[1:]
     if not lines:
         return set(), ["the reply is empty"]
     if [ln for _, ln in lines] == ["None"]:

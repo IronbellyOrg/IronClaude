@@ -17,15 +17,11 @@ Workers are the agent files `~/.claude/agents/issue-worker-t3.md`, `~/.claude/ag
 
 ## Screening and judging agents without Bash (create Waves 1a and 1b)
 
-The related-issue screen and judgement read issue text written by other people, so they never run on a worker that holds the Bash tool. They run on three Bash-free agents (`tools: Read, Grep, Glob`: no Bash and no Write, because a Write tool cannot be limited to one path) that keep the depth-to-model mapping of the workers. Every issue is screened and every flagged issue is judged at every depth; the depth sets only the model:
+The related-issue screen and judgement read issue text written by other people, so they never run on a worker that holds the Bash tool. They run on one Bash-free agent, `issue-judge-t2` (`tools: Read, Grep, Glob`: no Bash and no Write, because a Write tool cannot be limited to one path), pinned to `claude-gw-tier2` at every depth. The depth does not change the check: every issue is screened and every flagged issue is judged by the same agent and model at quick, standard and deep.
 
-| Depth | Picker ID pinned in agent frontmatter | Agent |
-|---|---|---|
-| quick | `claude-gw-tier2b` (with `effort: low`) | `issue-judge-t3` |
-| standard | `claude-gw-tier2` | `issue-judge-t2` |
-| deep | `claude-gw-tier1b` | `issue-judge-t1` |
+Why one tier: the check was measured on all three tiers on 2026-12-01 (14 real pairs of overlapping issues of this repo, each new issue checked against the other 381; `.dev/issues/963/measure/RESULTS.md` in the issue 963 worktree). Every tier found the existing issue in every finished run. Tier 2 (`claude-gw-tier2`, GPT-6.1 Sol) named the most real overlaps as Overlap (4 of 14, against 1 of 13 for Tier 2b and 2 of 14 for Tier 1b) and never stopped a run; Tier 2b stopped one run of 14 with quotes that were not in the texts, and Tier 1b took about twice the tokens and time of Tier 2 without better rulings. A run on Tier 2 took a median of 83 s and 1.1 M input tokens (most of it the fixed start-up context of its 10 to 13 agent runs).
 
-The same agent runs both jobs: "related-issue screen" (one spawn per index part, Wave 1a) and "related-issue judgement" (one spawn per judge group, Wave 1b). They follow the same spawn rule (`subagent_type` only, never the `model` parameter) and the same T1 -> T2 fallback (`issue-judge-t1` retries once as `issue-judge-t2`, below). They write no file: each reply is text that the orchestrator saves and checks with a script (`refs/create.md`, Waves 1a and 1b).
+The agent runs both jobs: "related-issue screen" (one spawn per index part, Wave 1a) and "related-issue judgement" (one spawn per judge group, Wave 1b), with `subagent_type: issue-judge-t2` only, never the `model` parameter, and no fallback. It writes no file: each reply is text that the orchestrator saves and checks with a script (`refs/create.md`, Waves 1a and 1b).
 
 Picker IDs are written without the `[1m]` context suffix (default D19). The worker name `issue-worker-t3` is a label, not the ccsession tier: since the 2026-11-12 owner decision (issue 488) it is pinned to ccsession Tier 2b (GPT-6.1 Terra first), the model order it had before Tier 3 was cut to GLM-5.3 and Qwen3.8 Max.
 
@@ -38,7 +34,7 @@ Verified against the Claude Code subagent docs (`https://code.claude.com/docs/en
 3. Frontmatter `model:` accepts an alias, a full model ID (the same values as the `--model` flag) or `inherit`.
 4. The `haiku` alias follows `ANTHROPIC_DEFAULT_HAIKU_MODEL`. Inside a ccsession tier workspace the launcher sets that variable to `claude-gw-tier2` when the owner may use tier2 (`docs/reference/model-aliases.md`); otherwise, and outside a tier workspace, it follows the inherited `ANTHROPIC_DEFAULT_HAIKU_MODEL`. Either way, "spawn with haiku" does not guarantee the T3 tier.
 
-So each tier has its own agent file whose `model:` is the picker ID, and the spawn passes only `subagent_type`. The only fallback is from `issue-worker-t1` to `issue-worker-t2`, and from `issue-judge-t1` to `issue-judge-t2` (below): it switches to a sibling agent file with its own pin, so it never uses an alias and never needs the `model` parameter.
+So each tier has its own agent file whose `model:` is the picker ID, and the spawn passes only `subagent_type`. The only fallback is from `issue-worker-t1` to `issue-worker-t2` (below): it switches to a sibling agent file with its own pin, so it never uses an alias and never needs the `model` parameter.
 
 An installed mod whose `agent.spawn` hook sets a model overrides the pin (same docs page). The skill does not try to detect this; if a worker is served by the wrong model, look there first.
 
@@ -46,19 +42,17 @@ An installed mod whose `agent.spawn` hook sets a model overrides the pin (same d
 
 ## T1 -> T2 fallback
 
-Users in the Coder role Member see only tiers 2 to 4, so the ccsession proxy answers a request for `claude-gw-tier1b` with HTTP 400 `invalid_request_error` (message starts `ccsession tier1b:`). If a spawn of `issue-worker-t1` fails because its picker ID (`claude-gw-tier1b`) is not served to this user (the API error says the tier is not available or allowed, or the picker ID is not served), retry the same job exactly once with `subagent_type: issue-worker-t2` (for a failed `issue-judge-t1` spawn, `subagent_type: issue-judge-t2`): same job, same inputs, same output paths, and still no `model` parameter. The spawn prompt of the retry names the line below and the files to put it in. If that run succeeds, continue as normal. The file the T2 worker writes says in its first lines:
+Users in the Coder role Member see only tiers 2 to 4, so the ccsession proxy answers a request for `claude-gw-tier1b` with HTTP 400 `invalid_request_error` (message starts `ccsession tier1b:`). If a spawn of `issue-worker-t1` fails because its picker ID (`claude-gw-tier1b`) is not served to this user (the API error says the tier is not available or allowed, or the picker ID is not served), retry the same job exactly once with `subagent_type: issue-worker-t2`: same job, same inputs, same output paths, and still no `model` parameter. The spawn prompt of the retry names the line below and the files to put it in. If that run succeeds, continue as normal. The file the T2 worker writes says in its first lines:
 
 ```text
 Handled by issue-worker-t2 (tier 2): tier1b is not available to this user.
 ```
 
-The T2 judge writes the same line with its own name (`Handled by issue-judge-t2 (tier 2): tier1b is not available to this user.`) as the first line of its screen or judgement reply; `merge_related_issues.py` carries it to the top of `related-issues.md`.
-
-In claim mode the line is also shown in the posted accuracy-check comment (optional line of `templates/accuracy-check-comment.md`) and in `issue-summary.md`; in create mode it goes in `related-issues.md` (the screen and the judgement), `flags.md` or `draft-notes.md`, whichever file the job writes. The fallback runs once per job and only for T1. There is no fallback for T3 or T2.
+In claim mode the line is also shown in the posted accuracy-check comment (optional line of `templates/accuracy-check-comment.md`) and in `issue-summary.md`; in create mode it goes in `flags.md` or `draft-notes.md`, whichever file the job writes. The fallback runs once per job and only for T1. There is no fallback for T3 or T2.
 
 ## `E-TIER-UNAVAILABLE` (default D4)
 
-If a spawn of `issue-worker-t3`, `issue-worker-t2`, `issue-judge-t3` or `issue-judge-t2` fails because its picker ID is not served (for example, outside a ccsession tier workspace), or the T2 fallback run itself is not served, STOP `E-TIER-UNAVAILABLE`, naming the agent file and the picker ID, for example:
+If a spawn of `issue-worker-t3`, `issue-worker-t2` or `issue-judge-t2` fails because its picker ID is not served (for example, outside a ccsession tier workspace), or the T2 fallback run itself is not served, STOP `E-TIER-UNAVAILABLE`, naming the agent file and the picker ID, for example:
 
 ```text
 E-TIER-UNAVAILABLE: ~/.claude/agents/issue-worker-t3.md pins claude-gw-tier2b, which this session cannot serve.
@@ -66,7 +60,7 @@ E-TIER-UNAVAILABLE: ~/.claude/agents/issue-worker-t3.md pins claude-gw-tier2b, w
 
 There is no alias fallback (no retry with the `haiku`, `sonnet` or `opus` alias): a fallback to `haiku` follows `ANTHROPIC_DEFAULT_HAIKU_MODEL` and can land on a model of another tier or family than the pin, which defeats B13.
 
-`tests/skills/test_model_alias_policy.py` enforces these frontmatter `model:` rules (`docs/reference/model-aliases.md`): the three issue workers, the three issue judges and the issue estimator pin the exact picker ID of their row above; the two owner exceptions `auggie-reviewer` and `eval-suite-author` name `opus`; `audit-scanner` names `claude-gw-tier1b`; every agent file states an explicit `model:` outcome; skill and command files that have a `model:` line name an alias; and any other agent may name an alias, `inherit`, a known tier picker ID or the picker ID of any non-image gateway model. What is only true today, and is not enforced by that test: the other agents among the 12 that once said `sonnet` (`audit-analyzer`, `audit-comparator`, `audit-consolidator`, `audit-validator`, `confidence-calibrator`, `eval-docs-loader`, `eval-run-reporter`, `evidence-validator`, `reflect-reviewer`, `reuse-auditor` and `workflow-reviser`) also pin `claude-gw-tier1b`, and the remaining agent files say `inherit`.
+`tests/skills/test_model_alias_policy.py` enforces these frontmatter `model:` rules (`docs/reference/model-aliases.md`): the three issue workers, the issue judge and the issue estimator pin the exact picker ID of their row above; the two owner exceptions `auggie-reviewer` and `eval-suite-author` name `opus`; `audit-scanner` names `claude-gw-tier1b`; every agent file states an explicit `model:` outcome; skill and command files that have a `model:` line name an alias; and any other agent may name an alias, `inherit`, a known tier picker ID or the picker ID of any non-image gateway model. What is only true today, and is not enforced by that test: the other agents among the 12 that once said `sonnet` (`audit-analyzer`, `audit-comparator`, `audit-consolidator`, `audit-validator`, `confidence-calibrator`, `eval-docs-loader`, `eval-run-reporter`, `evidence-validator`, `reflect-reviewer`, `reuse-auditor` and `workflow-reviser`) also pin `claude-gw-tier1b`, and the remaining agent files say `inherit`.
 
 ## Next-step tier (defaults D6 and D25)
 

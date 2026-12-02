@@ -67,18 +67,12 @@ def test_a_well_formed_reply_is_ok(tmp_path, capsys):
     assert _run(tmp_path, capsys, GOOD) == (0, "related-issues check: ok\n")
 
 
-def test_the_marker_line_of_the_t2_fallback_is_allowed_first(tmp_path, capsys):
-    text = f"{check.MARKER}\n\n{GOOD}"
-    assert _run(tmp_path, capsys, text)[0] == 0
-
-
 def test_a_reply_may_start_at_its_rulings_section(tmp_path, capsys):
     """Judges in the dry run left out the top heading; it carries nothing the merge
     needs, so the reply is accepted, while a wrong first heading is still refused."""
     bare = GOOD.replace("# Related issues\n\n", "", 1)
     assert bare.startswith("## Rulings")
     assert _run(tmp_path, capsys, bare) == (0, "related-issues check: ok\n")
-    assert _run(tmp_path, capsys, f"{check.MARKER}\n\n{bare}")[0] == 0
     wrong = GOOD.replace("# Related issues", "## Recommendation", 1)
     assert _run(tmp_path, capsys, wrong)[0] == 1
     # Seen in the tier measurement: a judge started its reply at the table itself.
@@ -235,10 +229,7 @@ def test_an_empty_rulings_table_is_not_a_valid_reply(tmp_path, capsys):
     assert code == 1 and "no completed ruling row" in out
 
 
-def test_a_reply_with_only_the_fallback_marker_is_a_problem_not_a_crash():
-    assert check.problems_of(check.MARKER + "\n") == [
-        (0, "the file holds only the fallback marker line")
-    ]
+def test_a_blank_reply_is_a_problem_not_a_crash():
     assert check.problems_of("\n\n") == [(0, "the file is empty")]
 
 
