@@ -6176,6 +6176,7 @@ def test_an_approvers_move_after_the_launch_still_re_arms_a_claimed_implement_en
     assert len(launcher.calls) == 2
     assert 9 in tmp_state.load().rearmed
 
+
 # -- Issue 1057: a Ready claim, no stage ------------------------------------------
 
 
