@@ -1,0 +1,17 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261201-224834
+plan_path: ./TASK-WF-remediationSourc-20261201-224834.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-closeout-script-steps-do-not-20261201220240/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1030/.dev/reflect/pre-remediationSourc-20261201223933/REREVIEW-1.md
+unresolved: ["first review degraded (no blind calibration, adversarial merge or evidence-validator agent); re-review scope is changed lines plus prior blockers, verdict PASS, 0 blocking", "3 Medium findings not repaired by design: SKILL.md error-table test stays red from Task 2 to Task 6; Task 6 depends only on Task 5; exact-line row traps (variable name PRJ, duplicate keys, gh pr text in docs)"]
+supersedes: TASK-WF-remediationSourc-20261201-223554
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 3, "medium": 4, "note": 3}
+fix_cycles: 1
