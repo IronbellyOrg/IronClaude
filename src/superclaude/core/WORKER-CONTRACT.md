@@ -350,6 +350,8 @@ Receiving side: A peer coordinator receiving a non-read-only request MUST refuse
 
 ### Issue pipeline duties
 
+Rule WC-18 (peer coordinator question, read-only) applies to every duty listed in this subsection.
+
 These duties apply only to an issue that the issue watcher claimed with `/sc:issue --claim <N> --pipeline <level> --stage <stage>` (any level) and that this coordinator now owns. Each project (repository) has one coordinator, and that coordinator owns every watcher-claimed issue of its project; nothing starts for a project while its coordinator is down. The CLI verbs named here are the `superclaude issue-pipeline` group.
 
 - **Adopt from sources that exist after a `--pipeline none` claim.** Such a claim creates no worktree and writes no worktree record, so the coordinator reads only the watcher store's `claimed` entry in `dispatch.json` (read-only) and `.dev/issues/<N>/issue-summary.md` and `next-steps.md` in the checkout that ran the claim. The claim's stage and level are the `Stage:` and `Level:` lines of `next-steps.md`. The coordinator never trusts a Status it remembers: it rereads the Project item itself with a read-only Project read at each gate. For every step except the plan-hash approval of the existing plan boundary, the read of approval, assignment, labels, edits since approval and the live Status is `superclaude issue-pipeline claim-status --repo <the issue's repo> <N>` (read-only; it refuses no Status, so an approved issue at In review is accepted with its Status printed as data); `stage-status` stays for the plan-hash approval only.

@@ -711,6 +711,13 @@ RULE_PHRASES = {
             "The one exception is the read-only peer question of WC-18, which a coordinator sends to another project's open coordinator and which is not sweep-driven monitoring"
         ],
     ),
+    # The Coder launch prompt points coordinators to the "Issue pipeline duties" subsection.
+    "peer-applies-to-issue-pipeline-duties": (
+        None,
+        [
+            "Rule WC-18 (peer coordinator question, read-only) applies to every duty listed in this subsection."
+        ],
+    ),
 }
 
 GUARD_LINE = (
@@ -1435,6 +1442,16 @@ def test_peer_rule_check_fails_when_must_becomes_may(rule, tmp_path, monkeypatch
     _patched_copy(tmp_path, monkeypatch, text)
     with pytest.raises(AssertionError):
         _check_rule(_contract(), rule)
+
+
+def test_wc18_sentence_is_first_in_issue_pipeline_duties():
+    # The Coder launch prompt names this subsection, so the pointer must sit at its top.
+    text = _contract()
+    heading = "### Issue pipeline duties\n\n"
+    start = text.index(heading) + len(heading)
+    assert text[start:].startswith(
+        RULE_PHRASES["peer-applies-to-issue-pipeline-duties"][1][0]
+    )
 
 
 def test_peer_rule_section_never_says_may():
