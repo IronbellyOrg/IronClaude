@@ -15,8 +15,10 @@ One call does, in order:
    run=<approval event id> -->``, unless a comment written by the runner's own login already
    holds that exact marker (a second call for the same run posts nothing new);
 4. for ``succeeded`` only, sets the Status to the end Status of the item's current Status, and
-   only when that current Status is one of ``ALLOWED_STATUSES``; any other current Status
-   (a person moved it, say to Done) leaves the Status alone and returns
+   only when that current Status is one of the five stage Statuses (``STAGE_STATUSES``), or,
+   for a Ready claim whose caller passes ``began_at="ready"`` (issue 1057), Ready or In
+   progress; any other current Status (a person moved it, say to Done, or to Ready or In
+   progress during a stage run) leaves the Status alone and returns
    ``status_moved_by_person``.
 
 A failed, blocked or partial outcome posts the comment and never moves the Status. Every result
@@ -38,7 +40,6 @@ from pathlib import Path
 
 from superclaude.cli.issue_watch.predicates import (
     ADVANCE_MARKER_PREFIX,
-    ALLOWED_STATUSES,
     CLAIM_MARKER,
     ProjectItem,
     live_item,
@@ -62,7 +63,16 @@ END_STATUS: dict[str, str] = {
     "Plan": "In review",
     "Implement": "In review",
     "Debug": "In review",
+    "Ready": "In review",  # issue 1057: a Ready claim ends at In review too
+    "In progress": "In review",  # issue 1057: where a Ready claim is once the worker began
 }
+
+# The five stage Statuses a ``complete`` call without ``began_at`` accepts as the current
+# Status (the old ``ALLOWED_STATUSES``): a person's move to Ready or In progress during one
+# of these runs is still left alone (``status_moved_by_person``).
+STAGE_STATUSES: tuple[str, ...] = ("Research", "Spec", "Plan", "Implement", "Debug")
+# The current Statuses a ``complete`` call with ``began_at="ready"`` accepts (issue 1057).
+READY_RUN_STATUSES: tuple[str, ...] = ("Ready", "In progress")
 
 # Closed result words.
 COMPLETED = (
@@ -80,6 +90,10 @@ STAGE_MOVES: frozenset[tuple[str, str]] = frozenset(
         ("Research", "Spec"),
         ("Spec", "Plan"),
         ("Plan", "Implement"),
+        # The Ready start move (issue 1057): the coordinator makes it when the worker
+        # of a Ready claim begins. It needs the `In progress` option on the Project
+        # (`refused:status_option_missing` otherwise; no option is ever created).
+        ("Ready", "In progress"),
         ("In review", "Research"),
         ("In review", "Spec"),
         ("In review", "Plan"),
@@ -101,6 +115,7 @@ RESULT_WORDS = frozenset(
         "refused:bad_repo",
         "refused:bad_run",
         "refused:bad_stage",
+        "refused:bad_began_at",
         "refused:bad_summary",
         "refused:project_missing",
         "refused:project_ambiguous",
@@ -384,13 +399,21 @@ def complete(
     summary_path: object,
     runner: Runner,
     stage: object = None,
+    began_at: object = None,
 ) -> str:
-    """Post the run's result comment and, for ``succeeded``, move the Status; return a closed word."""
+    """Post the run's result comment and, for ``succeeded``, move the Status; return a closed word.
+
+    ``began_at`` is ``None`` for a Research, Spec, Plan, Implement or Debug run: only a
+    current Status of those five is moved. For a Ready claim (issue 1057) the coordinator
+    passes ``"ready"``: then only a current Status of Ready or In progress is moved.
+    """
     refused = _validate(repo, issue, project_id, run_id, outcome)
     if refused is not None:
         return refused
     if stage is not None and stage not in STAGES:
         return "refused:bad_stage"
+    if began_at is not None and began_at != "ready":
+        return "refused:bad_began_at"
     assert isinstance(repo, str) and isinstance(issue, int)
     assert isinstance(project_id, str) and isinstance(run_id, int)
     summary = _read_summary(summary_path)
@@ -440,7 +463,7 @@ def complete(
     current = target.current
     if current in END_STATUS.values():
         return COMPLETED  # an earlier call already moved it
-    if current not in ALLOWED_STATUSES:
+    if current not in (STAGE_STATUSES if began_at is None else READY_RUN_STATUSES):
         return STATUS_MOVED_BY_PERSON
     moved = _move(runner, project_id, target, END_STATUS[current])
     return COMPLETED if moved else "failed:status_move"

@@ -30,6 +30,7 @@ STATUS_WORDS = frozenset(
     {
         *predicates.ALLOWED_STATUSES,
         *predicates.IMPLEMENT_SOURCE_STATUSES,
+        "In progress",  # where a Ready claim is once its worker began (issue 1057)
         "Done",
     }
 )

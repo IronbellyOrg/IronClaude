@@ -5,7 +5,9 @@ These tests pin the controls of design section 9.1 that cut across modules:
 - T1, NFR-001, AC-7: the only text after ``--prompt`` is
   ``/sc:issue --claim <n> --pipeline <level> --stage <stage>`` for an ``int`` in
   1..999999999, a level of none, worktree, full or full --submit and a stage of
-  research, spec, plan or debug, whatever GitHub, the config or the login holds.
+  research, spec, plan, implement or debug, or, for a Ready claim (issue 1057), the
+  one form without a stage ``/sc:issue --claim <n> --pipeline <level>`` with a level
+  of worktree, full or full --submit, whatever GitHub, the config or the login holds.
 - T5, T9, NFR-002, NFR-003, AC-20: every argv the runner sees is one of the
   allowed forms, never names the upstream repository, ``{owner}``, a title or a
   body, and every REST path call carries ``--method GET`` (DF-28).
@@ -73,9 +75,16 @@ FORK = "IronbellyOrg/IronClaude"
 # instead of mirroring it.
 _PROMPT_RE = re.compile(
     r"/sc:issue --claim [1-9][0-9]{0,8}"
-    r" --pipeline (?:none|worktree|full(?: --submit)?)"
-    r" --stage (?:research|spec|plan|debug)"
+    r"(?: --pipeline (?:none|worktree|full(?: --submit)?)"
+    r" --stage (?:research|spec|plan|implement|debug)"
+    r"| --pipeline (?:worktree|full(?: --submit)?))"
 )
+# The no-stage forms of a Ready claim, and nothing else.
+NO_STAGE_PROMPTS = [
+    "/sc:issue --claim 9 --pipeline worktree",
+    "/sc:issue --claim 9 --pipeline full",
+    "/sc:issue --claim 9 --pipeline full --submit",
+]
 _TEXT_FIELD = re.compile(r"(?i)\b(?:title|body\w*)\b")
 _REST_PATH = re.compile(
     r"repos/IronbellyOrg/IronClaude/issues/[1-9][0-9]{0,8}(?:/(?:events|comments))?"
@@ -109,8 +118,11 @@ PROMPT_ATTACKS = [
     # the old claim prompt, without the level, is no longer a claim prompt
     "/sc:issue --claim 1",
     "/sc:issue --claim 9",
-    "/sc:issue --claim 9 --pipeline worktree",
-    "/sc:issue --claim 9 --pipeline full",
+    # a Ready claim without a stage never carries a level of none
+    "/sc:issue --claim 9 --pipeline none",
+    "/sc:issue --claim 9 --pipeline none --submit",
+    "/sc:issue --claim 9 --pipeline worktree --submit",
+    "/sc:issue --claim 9 --pipeline worktree --stage",
     "/sc:issue --claim 9 --pipeline none ",
     "/sc:issue --claim 9 --pipeline none\n",
     "/sc:issue --claim 9 --pipeline  none",
@@ -535,6 +547,11 @@ def test_prompt_regex_property(tmp_path):
     assert {"int", "str", "float", "bool", "NoneType", "list", "tuple", "dict"} <= set(
         kinds
     ), kinds
+
+    # The three no-stage prompts of a Ready claim are the only extra accepted forms.
+    for ok in NO_STAGE_PROMPTS:
+        assert is_claim_prompt(ok), ok
+        assert launch_argv(ORCA_PATH, worktree, ok)[9:] == ["--prompt", ok, "--json"]
 
     for attack in PROMPT_ATTACKS:
         with pytest.raises(ValueError):

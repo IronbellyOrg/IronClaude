@@ -1020,6 +1020,25 @@ def test_status_retry_command_is_valid_for_each_status_and_pipeline__r23(
     assert item["argv"][-3:] == ["--retry-launch", "op-9", "--json"]
 
 
+@pytest.mark.parametrize("pipeline", ["Worktree", "Full", "Full Submit"])
+def test_status_retry_command_is_valid_for_a_ready_claim_without_a_stage__i1057(
+    config, pipeline
+):
+    """Issue 1057: the kept no-stage prompt of a Ready claim gives a retry command."""
+    prompt = launch.build_claim_prompt(9, "Ready", pipeline)
+    assert " --stage " not in prompt
+    seed_store(
+        config,
+        last_completed=NOW - timedelta(seconds=60),
+        prompts={9: prompt},
+        entries=(_launched_like(9, "unknown", "launch_unknown"),),
+    )
+    report = cycle.status_report(record.FileStore(config.state_dir), None, NOW)
+    (item,) = report["retry"]
+    assert item["argv"][item["argv"].index("--prompt") + 1] == prompt
+    assert item["argv"][-3:] == ["--retry-launch", "op-9", "--json"]
+
+
 @pytest.mark.parametrize(
     "kept",
     [
