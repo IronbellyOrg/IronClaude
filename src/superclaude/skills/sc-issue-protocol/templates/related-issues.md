@@ -5,7 +5,7 @@ One row for every issue of the judge's group: every flagged issue is judged. Kin
 Duplicate: the existing issue already asks for the same outcome. Overlap: part of the new issue is already covered by the existing one. Related: same area, no shared work. Blocked by: the new issue cannot be done until the existing one is done. Blocks: an existing issue would depend on the new one.
 Evidence rule: Duplicate, Overlap, Blocked by and Blocks need a short quote from the new description AND a short quote from the existing issue. Related needs one quote naming the shared area. A ruling missing its required quotes drops to Related when it has a shared-area quote, else to None. Title similarity alone is never evidence.
 A closed candidate may be ruled Duplicate; say that it is closed in the Why cell.
-merge_related_issues.py rebuilds the joined file from each row's issue, kind and two quotes only: the Why text, the reason of the recommendation and any text after a dependency's number are dropped, so write nothing there that a later step needs. -->
+merge_related_issues.py rebuilds the joined file from each row's issue and kind, and keeps the two quotes only of a Duplicate, Overlap, Blocked by or Blocks row (a Related or None row keeps none): the Why text, the reason of the recommendation and any text after a dependency's number are dropped, so write nothing there that a later step needs. -->
 
 ## Rulings
 

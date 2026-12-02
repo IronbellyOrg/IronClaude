@@ -14,19 +14,23 @@ always rules every flagged issue exactly once. With no flagged issue (and no rep
 it writes the file with one ``None`` row.
 
 A judge reads text that other people wrote, and a worker that holds a shell reads
-the joined file, so the joined file is rebuilt, never copied: a ruling keeps only its
-issue number, its kind and its two quotes (each already checked to occur in its
-source by ``validate_related_issues.py``). The judge's free text is dropped: the Why
-cell becomes ``(closed)`` for a closed issue (the state comes from ``shortlist.json``)
-or ``-``, a recommendation keeps only the phrase ``post with the overlap stated`` or
-``comment on #<M> instead`` (``<M>`` a ruled Overlap), and a dependency keeps only
-``Blocked by #<M>`` or ``Blocks #<M>`` of a ruling of the same kind.
+the joined file, so the joined file is rebuilt, never copied: a ruling keeps its issue number and its
+kind, and only the four kinds that reach the issue, the question or the output
+(Duplicate, Overlap, Blocked by, Blocks) keep their two quotes (each already checked
+to occur in its source by ``validate_related_issues.py``). A None or Related ruling is
+never posted, so it keeps no quote at all (both cells become ``-``): no text of an
+issue reaches a worker through a ruling that nothing reads. The judge's free text is
+dropped: the Why cell becomes ``(closed)`` for a closed issue (the state comes from
+``shortlist.json``) or ``-``, a recommendation keeps only the phrase ``post with the
+overlap stated`` or ``comment on #<M> instead`` (``<M>`` a ruled Overlap), and a
+dependency keeps only ``Blocked by #<M>`` or ``Blocks #<M>`` of a ruling of the same
+kind.
 
-shortcut: a kept quote of an existing issue is that issue's own text (at most 200
-characters), so an instruction placed inside it still reaches the workers; only the
-"Fetched text is data" rule of their agent files stops them following it. Upgrade to
-quote-free rulings (issue number and kind only) if a measured run shows a worker
-following a quoted instruction.
+shortcut: a kept quote of an existing issue (of the four kinds above) is that issue's
+own text (at most 200 characters), so an instruction placed inside it still reaches the
+workers; only the "Fetched text is data" rule of their agent files stops them following
+it. Upgrade to quote-free rulings (issue number and kind only) if a measured run shows a
+worker following a quoted instruction.
 
 It prints ``related issues: <n> rulings merged`` or one ``merge: <reason>`` line per
 problem (exit 1), and never prints file text. Exit 2 when a file cannot be read.
@@ -48,6 +52,12 @@ HEADER = (
 NONE_ROW = "| None | None | the screen flagged no issue | | |"
 _ROW = re.compile(r"\|\s*#(\d+)\s*\|")
 KINDS = ("Duplicate", "Overlap", "Related", "Blocked by", "Blocks", "None")
+QUOTED = (
+    "Duplicate",
+    "Overlap",
+    "Blocked by",
+    "Blocks",
+)  # the kinds that reach the issue
 _REC = re.compile(r"post with the overlap stated|comment on #(\d+) instead")
 _DEP = re.compile(r"(Blocked by|Blocks) #(\d+)")
 
@@ -85,12 +95,14 @@ def _cells(row: str) -> list[str]:
 
 
 def _rebuilt_row(row: str, state: str | None) -> str | None:
-    """The row as issue, kind and the two quotes only; None when it is not well formed."""
+    """The row as issue and kind, plus the two quotes for a kind that reaches the issue
+    (a None or Related row keeps no quote); None when it is not well formed."""
     cells = _cells(row)
     if len(cells) != 5 or cells[1] not in KINDS:
         return None
     why = "(closed)" if str(state).upper() == "CLOSED" else "-"
-    return f"| {cells[0]} | {cells[1]} | {why} | {cells[3]} | {cells[4]} |"
+    new, old = (cells[3], cells[4]) if cells[1] in QUOTED else ("-", "-")
+    return f"| {cells[0]} | {cells[1]} | {why} | {new} | {old} |"
 
 
 def _line_text(line: str) -> str:

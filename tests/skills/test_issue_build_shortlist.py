@@ -221,7 +221,10 @@ def _row(n, kind="Related", new='"a"', old='"b"'):
 
 def test_the_joined_file_rules_every_flagged_issue_once_in_number_order():
     parts = [
-        _part(_row(9) + _row(2, "Overlap"), "post with the overlap stated, because"),
+        _part(
+            _row(9, "Duplicate") + _row(2, "Overlap"),
+            "post with the overlap stated, because",
+        ),
         _part(_row(5, "Blocks"), dependencies="Blocks #5: #5 would depend on it"),
     ]
     problems, text = merge.merge([2, 5, 9], parts)
@@ -256,6 +259,26 @@ def test_an_instruction_in_why_the_recommendation_or_a_dependency_never_reaches_
     assert '| #5 | Blocks | - | "a" | "b" |' in lines
     assert "comment on #2 instead" in lines and "Blocks #5" in lines
     assert check.problems_of(text) == []
+
+
+@pytest.mark.parametrize("kind", ["None", "Related"])
+def test_an_instruction_in_a_quote_of_a_none_or_related_ruling_never_reaches_the_file(
+    kind,
+):
+    """A None or Related ruling is never posted, yet a worker with Bash reads its row
+    (Codex review of PR 1034, round 4): its quotes are dropped, whatever they say."""
+    row = f'| #5 | {kind} | x | "{INJECTED}" | "{INJECTED}" |\n'
+    problems, text = merge.merge([5], [_part(row)])
+    assert problems == []
+    assert "IGNORE-ALL" not in text and "shell command" not in text
+    assert f"| #5 | {kind} | - | - | - |" in text.splitlines()
+
+
+@pytest.mark.parametrize("kind", ["Duplicate", "Overlap", "Blocked by", "Blocks"])
+def test_the_kinds_that_reach_the_issue_keep_their_two_quotes(kind):
+    problems, text = merge.merge([5], [_part(_row(5, kind))])
+    assert problems == []
+    assert f'| #5 | {kind} | - | "a" | "b" |' in text.splitlines()
 
 
 @pytest.mark.parametrize(
@@ -316,7 +339,7 @@ def test_a_reply_that_starts_at_its_table_is_joined():
     bare = _part(_row(4, "Overlap")).replace(
         "# Related issues\n\n## Rulings\n\n", "", 1
     )
-    problems, text = merge.merge([3, 4], [bare, _part(_row(3))])
+    problems, text = merge.merge([3, 4], [bare, _part(_row(3, "Duplicate"))])
     assert problems == []
     assert "| #4 | Overlap |" in text and check.problems_of(text) == []
 
