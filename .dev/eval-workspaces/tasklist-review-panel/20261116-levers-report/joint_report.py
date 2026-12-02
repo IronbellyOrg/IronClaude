@@ -35,12 +35,13 @@ a = ap.parse_args()
 out = Path(a.out)
 out.mkdir(parents=True, exist_ok=True)
 
-n_items, n_blk = {}, {}
+n_items, n_blk, blk_ids = {}, {}, {}
 for d in sorted(Path(a.gt).iterdir()):
     f = d / "ground-truth.json"
     if f.is_file():
         it = json.load(open(f))["items"]
         n_items[d.name], n_blk[d.name] = len(it), sum(bool(i.get("blocking_in_implement")) for i in it)
+        blk_ids[d.name] = {i["id"] for i in it if i.get("blocking_in_implement")}
 
 rules = []
 for r in a.arm_rule:
@@ -93,7 +94,7 @@ def collect(source, scoring, run_dirs, invalid_dir):
             rev = rj.get("reviewers") or {}
             m = re.search(r"-r(\d+)", run)
             rows.append(dict(source=source, arm=arm, doc=doc, rep=int(m.group(1)) if m else 0, run=run, original=is_inv or ".original" in run,
-                             found=len(s["gt_covered_any"]), blk=len(s["gt_covered_blocking"]), rows_blk=s["ledger_rows_blocking"],
+                             found=len(s["gt_covered_any"]), blk=len(set(s["gt_covered_blocking"]) & blk_ids.get(doc, set())), rows_blk=s["ledger_rows_blocking"],
                              matched=s["blocking_rows_gt_matched"], wrong=s["wrong_blockers"], rows=s["ledger_rows_total"],
                              elapsed=tj.get("panel_elapsed_s"), conc=rj.get("concurrent_panels_at_start"),
                              killed=any(v.get("killed") for v in rev.values()),
