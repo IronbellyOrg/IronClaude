@@ -189,6 +189,91 @@ def test_empty_block_completion():
     assert full == {"ok": True, "state": "complete", "findings": [], "errors": []}
 
 
+# --- grading statement: where each v1/v2 rule difference applies (findings.GRADING_STATEMENT) ---
+
+
+def test_grading_statement_names_all_four_rules_and_the_rule_3_departure():
+    st = fnd.GRADING_STATEMENT
+    for needle in (
+        "Rule 1 (anchor)",
+        "Rule 2 (prior lines)",
+        "Rule 3 (empty block)",
+        "Rule 4 (MAJOR grading)",
+        "consequence grading",
+        "Departure from RP-4 section C3",
+    ):
+        assert needle in st, needle
+
+
+def test_grading_anchor():
+    """Rule 1, core and extension: a missing anchor is accepted only with a validating citation."""
+    no_anchor = json.loads(line())
+    del no_anchor["anchor"]
+    with_cit = dict(no_anchor, citations=[CIT])
+    bad_cit = dict(no_anchor, citations=[dict(CIT, path="../x.md")])
+    for check in (
+        lambda o: fnd.parse_block(report(json.dumps(o)))["ok"],
+        lambda o: v2.parse_block(v2report(json.dumps(o)))["ok"],
+    ):
+        assert check(with_cit) is True
+        assert check(no_anchor) is False
+        assert check(bad_cit) is False
+    assert fnd.check_anchor_or_citations(with_cit) is None
+    assert v2.check_finding(with_cit, set()) is None
+
+
+def test_grading_prior_lines():
+    """Rule 2: the core accepts prior lines (round memory); findings-v2 refuses them."""
+    prior = json.dumps({"prior": "L3", "status": "open"})
+    core = fnd.parse_block(report(line(), prior))
+    assert core["ok"] is True and core["priors"] == [{"prior": "L3", "status": "open"}]
+    ext = v2.parse_block(v2report(line(), prior))
+    assert (
+        ext["ok"] is False and "does not accept prior lines" in ext["errors"][0]["msg"]
+    )
+
+
+def test_grading_empty_block():
+    """Rule 3: the core reads an empty block as no findings; findings-v2 needs observed coverage rows."""
+    core = fnd.parse_block(report())
+    assert core["ok"] is True and core["findings"] == []
+    assert v2.parse_block(v2report())["ok"] is False
+    assert (
+        v2.parse_block(v2report(), assigned_rows=[], observed_rows=["R1"])["ok"]
+        is False
+    )
+    assert (
+        v2.parse_block(v2report(), assigned_rows=["R1"], observed_rows=[])["ok"]
+        is False
+    )
+    assert (
+        v2.parse_block(v2report(), assigned_rows=["R1"], observed_rows=["R1"])["ok"]
+        is True
+    )
+    # the core takes no coverage parameter (the recorded departure from RP-4 C3 rule 3)
+    import inspect
+
+    assert list(inspect.signature(fnd.parse_block).parameters) == ["report_text"]
+
+
+def test_grading_major_blocking():
+    """Rule 4: the core lets a MAJOR finding be non-blocking; only reflect_category forces it to block."""
+    major_nonblocking = line(severity="MAJOR", blocking=False)
+    assert fnd.parse_block(report(major_nonblocking))["ok"] is True
+    obj = json.loads(major_nonblocking)
+    assert (
+        v2.check_finding(obj, set()) is None
+    )  # findings-v2 without reflect_category: same as core
+    res = v2.check_finding(dict(obj, reflect_category="contradiction"), set())
+    assert res is not None and "must be blocking" in res
+    assert (
+        v2.check_finding(
+            dict(obj, blocking=True, reflect_category="contradiction"), set()
+        )
+        is None
+    )
+
+
 @pytest.mark.parametrize(
     ("quote", "ok"),
     [

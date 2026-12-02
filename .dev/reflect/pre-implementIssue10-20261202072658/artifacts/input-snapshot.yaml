@@ -1,0 +1,9 @@
+input_tree_sha256: 8c8b4aa0dc3271f4c30b608a222b17a041996e466ef974dc0c83edd304f2b172
+file_list:
+  - path: TASK-WF-implementIssue10-20261202-072416.md
+    sha256: cc5b00162b978a0538a93dcae16c8c04b1d86de86c634c57a657357c9aee6765
+  - path: source.md
+    sha256: c6c3ca91ebdc6924ab4bfbd6ef7d4db59c4f1337b9dfacb963e87816bf982399
+file_count: 2
+# Tree root: .dev/tasks/to-do/TASK-WF-implementIssue10-20261202-072416 (the package's artifacts/ folder excluded: it holds grounding notes written by the plan run).
+# Recomputed at Wave 5 (2026-12-02): identical; input_drift_detected false.
