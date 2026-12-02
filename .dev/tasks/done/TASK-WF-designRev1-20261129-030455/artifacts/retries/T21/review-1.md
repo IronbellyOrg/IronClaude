@@ -1,0 +1,4 @@
+122b87d5314fdf11be0804307d0485352100391b 0dc34008053fad53045e52fb7fb4ba0db724db92
+# Review r1-1 of Task 21 (A1): AC1 met, AC2 met, AC3 met by the reviewer, F1.1 confirmed blocking by the parent (false-claim, anchor cli.py:214), AC4 met
+F1.1 sev=blocking trigger=B2 ac=T21.AC3 at=src/superclaude/cli/issue_watch/cli.py:214 anchor=src/superclaude/cli/issue_watch/cli.py:214 chk=n/y/n/n family=cite-line-offset fix=cite the warning block as cli.py:214 to :224 in the three places first=A1 origin=new: the draft cited the warning block as cli.py:215 to :224 while its first quoted comment line is line 214.
+F1.2 sev=note chk=n/n/n/n family=register-row-staleness: register row S-42 says title and state only while the gap 17 entry says #722 was read in full; the row also says the body was read by the gap 17 task

@@ -1,0 +1,31 @@
+## baseline
+origin/integration: 213dea054
+HEAD: 67421ff85
+merge-base --is-ancestor exit=0
+git diff --quiet (working tree vs origin/integration) exit=0
+git status --porcelain -- paths:
+(end status)
+
+## cap citations
+src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1940:    p.add_argument("--cap", type=int, default=3, help="review cap (default 3)")
+src/superclaude/commands/spec-panel-stoprule.md:269:4. **Cap**: at most 2 fix cycles (3 reviews), then escalate to the user with the open blocking findings; the report header is `review: N of 3`, where N is t
+
+## pytest
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1004
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 92 items
+
+tests/skills/test_spec_panel_stoprule.py ........................        [ 26%]
+tests/skills/test_stoprule_script.py ................................... [ 64%]
+.................................                                        [100%]
+
+============================= 92 passed in 16.01s ==============================
+pytest exit=0
+
+## record
+Run is current: based on origin/integration at 213dea054 (ancestor check exit 0, working-tree diff exit 0, no untracked product files).
+git fetch origin (re-run after review, same session) exit=0

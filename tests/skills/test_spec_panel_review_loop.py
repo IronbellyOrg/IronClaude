@@ -156,6 +156,47 @@ def test_t9_section_names_no_source_path(rel):
     assert "src/superclaude" not in _section(rel)
 
 
+PROMPT_FILES = (
+    "src/superclaude/rules/prompts/document_review_loop_prompts.md",
+    "plugins/superclaude/rules/prompts/document_review_loop_prompts.md",
+)
+RE_REVIEW_PHRASES = (
+    "the hunks changed against",
+    "plus the prior blocking findings",
+    "read-only context that cannot widen that surface",
+    "a finding outside the surface is never blocking",
+    "zero is written as 0",
+)
+FIX_MAP_PHRASES = ("the changed hunk", "declined <id>")
+
+
+def _prompt_section(rel, heading):
+    # Text from "### <heading>" up to the next "### " heading, flattened.
+    body = (_REPO / rel).read_text(encoding="utf-8")
+    start = body.index(f"### {heading}")
+    end = body.find("\n### ", start + 1)
+    return _flat(body[start : end if end != -1 else len(body)])
+
+
+@pytest.mark.parametrize("rel", PROMPT_FILES)
+def test_t11_prompt_file_carries_the_diffgate_fold(rel):
+    # Issue 1003: the shared review/revise prompts hold the same three contracts as bullets 5 and 6 above,
+    # each in the section that owns it (a move into another section must fail).
+    re_review = _prompt_section(rel, "RE-REVIEW prompt")
+    line = "`scoped PASS: changed lines + prior blockers`"
+    extension = "; <N> critical or major finding(s) deferred, demoted or withdrawn"
+    assert line in re_review
+    assert extension in re_review
+    assert re_review.index(line) < re_review.index(extension)
+    for phrase in RE_REVIEW_PHRASES:
+        assert phrase in re_review, phrase
+    revise = _prompt_section(rel, "REVISE prompt")
+    fix_map = _prompt_section(rel, "Fix map")
+    for phrase in FIX_MAP_PHRASES:
+        assert phrase in revise, phrase
+        assert phrase in fix_map, phrase
+
+
 @pytest.mark.parametrize("rel", HOW_WE_WORK)
 @pytest.mark.parametrize(
     "literal", ("--re-review", "--baseline", "save a copy of the PRD")
