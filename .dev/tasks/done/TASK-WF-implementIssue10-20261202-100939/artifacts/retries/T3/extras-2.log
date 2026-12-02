@@ -1,0 +1,19 @@
+== ruff check
+All checks passed!
+== ruff format --check
+1 file already formatted
+== pytest
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 13 items
+
+tests/review/test_review_cross_caller.py .s.....sssss.                   [100%]
+
+=========================== short test summary info ============================
+SKIPPED [1] tests/review/test_review_cross_caller.py:94: waits for issue 1007 (RP-10, the reflect panel engine): the reflect skill has no 'Panel-mode steps' block yet, only the shadow step
+SKIPPED [1] tests/review/test_review_cross_caller.py:256: waits for issue 1002 (RP-5): the joint merge of a findings-v1 and a findings-v2 report into one ledger; GRADING_STATEMENT is not on this branch yet
+SKIPPED [1] tests/review/test_review_cross_caller.py:256: waits for issue 1002 (RP-5): grading rule anchor_optional_when_citations_exist; GRADING_STATEMENT is not on this branch yet
+SKIPPED [1] tests/review/test_review_cross_caller.py:256: waits for issue 1002 (RP-5): grading rule empty_v2_block_needs_assigned_and_observed_rows; GRADING_STATEMENT is not on this branch yet
+SKIPPED [1] tests/review/test_review_cross_caller.py:256: waits for issue 1002 (RP-5): grading rule prior_lines_refused_inside_findings_v2; GRADING_STATEMENT is not on this branch yet
+SKIPPED [1] tests/review/test_review_cross_caller.py:256: waits for issue 1002 (RP-5): grading rule reflect_category_makes_major_blocking; GRADING_STATEMENT is not on this branch yet
+========================= 7 passed, 6 skipped in 0.40s =========================

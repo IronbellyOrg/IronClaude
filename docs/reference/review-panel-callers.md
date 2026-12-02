@@ -1,8 +1,8 @@
 # Review panel: caller map and entry points
 
-Checked against `origin/integration` at commit `1148b90fab69851192de71e8073d09910b3e5d26` on 2026-12-02. Line numbers drift, so every line range below sits beside a section or symbol name; reread the target when they disagree.
+Checked against `origin/integration` at commit `213dea05479e29f0ad3b5cb37dc5dabaf8ab8a56` on 2026-12-02 (after pull requests 1064 and 1067 merged). The files this page cites are unchanged since `1148b90fab`, so each cited line was reread and still holds. Line numbers drift, so every line range below sits beside a section or symbol name; reread the target when they disagree.
 
-This page shows how four callers (spec-panel, reflect shadow, workflow, cli-eval) reach the shared review helpers in `src/superclaude/cli/review/`, under which conditions, and who decides the verdict. It also explains the different meanings of "ledger" in this repository, the retired command surfaces and two optional review command modules that are named but absent. It documents; it changes no code, skill, prompt, test, finding model or default engine.
+This page shows how four callers (spec-panel, reflect shadow, workflow, cli-eval) reach the shared review helpers in `src/superclaude/cli/review/`, under which conditions, and who decides the verdict. It also explains the different meanings of "ledger" in this repository, the retired command surfaces and two optional review command modules that are named but absent. It documents, and it is checked by one test, `tests/review/test_review_cross_caller.py` (section "Cross-caller test"); it changes no code, skill, prompt, finding model or default engine.
 
 ## Shared CLI layer (`src/superclaude/cli/review/`)
 
@@ -23,9 +23,34 @@ Every row is an instruction that an agent follows, not a Python import: the kern
 | Caller | Checked chain | Condition | Who decides the verdict |
 |---|---|---|---|
 | spec-panel | `src/superclaude/commands/spec-panel.md`, section "Review-loop prompts (hard gate)" (lines 266-268) requires reading `src/superclaude/rules/prompts/document_review_loop_prompts.md`. Its section "Review panel" (line 68, text at line 70) tells the agent to run `superclaude review panel resolve`, `superclaude review merge` and `superclaude review ledger revise`. | Before any re-review and before writing or accepting a review or revise brief. If the `superclaude` command is not installed, one reviewer runs and the loop summary says so (same section). | The merged report and the ledger the scripts keep give the verdict and the Reviser brief ids (prompt, section "Review panel"). |
-| reflect shadow | `src/superclaude/skills/sc-reflect-protocol/SKILL.md`, section 4.3a "T2 engine selection" (line 309). Shadow-mode steps (line 338 onward) run `review panel resolve` (step 1, line 340), `review manifest init` and `advance`, `review cluster` and `review verify-citations` (step 6, line 345). | UC-1 only, only after the final tier is 2 (line 313), and only with `--t2-engine shadow`. The default `legacy` never calls the panel (line 311). UC-2 accepts and ignores the flag (line 311). `--depth quick`, `--tier 1`, `--no-escalate` and a T1 run stopped by the rubric never read the flag (rule D1, line 317). | The legacy Tier 2 rotation and the Wave 4 debate stay authoritative; contract 1.9.0 is unchanged (line 311, line 338). Shadow only adds measurement under `<output>/panel/` and telemetry. |
-| workflow | `src/superclaude/skills/sc-workflow-protocol/SKILL.md`, section "Wave 4 — Reflect" (line 87), invocation at line 91: `/sc:reflect --mode pre --spec <pkg>/source.md --tasklist <pkg>/<id>.md` with defaults for every other flag and no `--remediate`. | Workflow has no direct arrow to the kernel. The call reaches reflect's default engine, which is `legacy`, so it does not call the panel. When the workflow depth is `quick` the call adds `--depth quick`, so the review stays in Tier 1 and never reaches the panel (line 91). The call is advisory (line 95). | Reflect's legacy engine and its stable contract. Workflow's own `status` is never changed by findings (line 95). |
+| reflect shadow | `src/superclaude/skills/sc-reflect-protocol/SKILL.md`, section 4.3a "T2 engine selection" (line 309). Shadow-mode steps (line 338 onward) run `review panel resolve` (step 1, line 340), `review manifest init` and `advance`, `review cluster` and `review verify-citations` (step 6, line 345). | UC-1 only, only after the final tier is 2 (line 313), and only with `--t2-engine shadow`. The default `legacy` never calls the panel (line 311). The flag accepts only `legacy` and `shadow` (line 87): a `panel` engine is rejected until issue 1007 (RP-10, pull request 1073, open) merges. UC-2 accepts and ignores the flag (line 311). `--depth quick`, `--tier 1`, `--no-escalate` and a T1 run stopped by the rubric never read the flag (rule D1, line 317). | The legacy Tier 2 rotation and the Wave 4 debate stay authoritative; contract 1.9.0 is unchanged (line 311, line 338). Shadow only adds measurement under `<output>/panel/` and telemetry. |
+| workflow | `src/superclaude/skills/sc-workflow-protocol/SKILL.md`, section "Wave 4 — Reflect" (line 87), invocation at line 91: `/sc:reflect --mode pre --spec <pkg>/source.md --tasklist <pkg>/<id>.md` with defaults for every other flag and no `--remediate`. Workflow passes no explicit panel flag (owner answer D2-b); issue 520 item 4 is not covered until reflect's default changes. | Workflow has no direct arrow to the kernel. The call reaches reflect's default engine, which is `legacy`, so it does not call the panel. When the workflow depth is `quick` the call adds `--depth quick`, so the review stays in Tier 1 and never reaches the panel (line 91). The call is advisory (line 95). | Reflect's legacy engine and its stable contract. Workflow's own `status` is never changed by findings (line 95). |
 | cli-eval | `src/superclaude/skills/sc-cli-eval-protocol/SKILL.md`, section "W2 — Critique with the multi-expert panel (REUSE)" (line 81). The call is at lines 83-84: the `/sc:spec-panel` command with `@<stem>-spec.md --mode critique --focus requirements,architecture`. Line 85 only tells the agent to fold findings back, and line 86 adds the `--unattended` flags. | CREATE path only. spec-panel is command-only: there is no `sc:spec-panel` skill (lines 83-84), and under `--unattended` it runs as a command, never through the `Skill` tool (line 86). The route reaches the kernel indirectly, through the spec-panel row above. | Whatever the spec-panel route decides; cli-eval only folds the findings back into the design spec (line 85). |
+
+## Cross-caller test
+
+`tests/review/test_review_cross_caller.py` checks that the spec-panel and reflect routes reach the same shared review code. Run it with `uv run pytest tests/review/test_review_cross_caller.py -q -rs`. At the checked commit it gives 7 passed and 6 skipped.
+
+| Leg | What it checks | State |
+|---|---|---|
+| A | spec-panel resolves the `wonsol` panel template (owner decision d5) | executable |
+| B | reflect's `panel` engine resolves the same template (`wonsol`) | waits for issue 1007 (RP-10); skipped until reflect's skill has a `**Panel-mode steps` block |
+| C, spec-panel half | a findings-v1 report goes through `review merge` into a ledger | executable |
+| C, reflect half | a findings-v2 report goes through `findings_v2.parse_block` and `review cluster` | executable |
+| C-joint | both reports into one ledger | waits for issue 1002 (RP-5, pull request 1068, open) |
+| D | four grading rules: optional anchor when citations exist, prior lines refused in findings-v2, empty findings-v2 block needs assigned and observed coverage rows, `reflect_category` makes MAJOR blocking | waits for issue 1002; the cases skip until `GRADING_STATEMENT` exists. The owner ruled on 2026-12-02 ("approved to skip") to leave their outcome assertions until issue 1002 merges and the step is rerun |
+| E | workflow calls reflect with defaults and no engine flag; reflect's default engine is `legacy` | STATIC instruction-text check: it proves what the text says, not what an agent does |
+
+## Rollback
+
+To undo this issue's change, revert the edit to `docs/reference/review-panel-callers.md` and delete `tests/review/test_review_cross_caller.py`. Reverting this issue does not revert RP-5, RP-6 or RP-10 production behavior. Per route, the controls that exist in source:
+
+| Route | Control the source offers |
+|---|---|
+| spec-panel | When the `superclaude` command is not installed, one reviewer runs and the loop summary says so (fallback described in the caller table, not a switch). |
+| reflect shadow | The default `--t2-engine legacy` never calls the panel; drop the `shadow` value to return to it (SKILL.md section 4.3a). |
+| workflow | No control of its own: it passes only defaults to reflect, so it follows reflect's default engine. |
+| cli-eval | No control of its own: it reaches the kernel only through the spec-panel route. |
 
 ## Other helper routes (not panel-resolution routes)
 
