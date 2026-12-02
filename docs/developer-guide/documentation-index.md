@@ -102,6 +102,7 @@ For IronClaude, the branch model is `master` ← `integration` ← `feature/*`, 
 - [File-Based Session Memory](session-memory.md) - The markdown memory store under `<project>/.superclaude/memory/` and which commands and agents read and write it (6.0.0 removed the fallback to the old Serena folder)
 - [Review Severity and the 2-Fix-Cycle Cap](review-severity-rule.md) - How review findings are graded and why review loops stop after 2 fix cycles
 - [Release Procedure](release-procedure.md) - The steps and the G1-G9 gate for cutting a release
+- [Orca run-use Test](orca-run-use-test.md) - Isolated manual test of switching a bound terminal between Runs, with the [result record](orca-run-use-test-result.md)
 
 **Related user guides**: [Using codegraph](../user-guide/codegraph.md) and [Upgrading to IronClaude 6.0.0](../getting-started/upgrading.md).
 

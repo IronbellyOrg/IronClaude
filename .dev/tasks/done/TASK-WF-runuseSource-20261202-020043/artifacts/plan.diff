@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-runuseSource-20261202-002517
++slug: TASK-WF-runuseSource-20261202-020043
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-01"
+@@ -79,7 +79,7 @@
+ 
+ ## Task 5: Add the negative-case tests that prove each checker fails when its content is removed
+ 
+-In `tests/skills/test_run_use_procedure.py` add parametrized tests that write mutated copies into `tmp_path`, point `PROCEDURE_PATH`, `RESULT_PATH` and `CONTRACT_PATH` at them with `monkeypatch.setattr`, and assert the matching checker raises `AssertionError`: remove each required heading of the procedure one at a time; remove `env -i` from a mutating command line; add a line `orca orchestration reset --all` without `never`; remove one of the four live Run ids from the procedure; set the result verdict to `PASS` with an empty disposable runtime id; set it to `PASS` with equal runtime ids; set an unknown verdict `MAYBE`; add a live Run id to the result file; delete the `a disposable test showed` clause from a copy of the contract. Also (M-B1): remove one guard command from the `## Guard` section; put a live Run id on a line without `must not appear`; move the first `run-create` command line of `## Steps` above the `## Guard` section (F1). This follows the pattern of `test_rule_check_fails_when_rule_removed` in `tests/skills/test_worker_contract.py`.
++In `tests/skills/test_run_use_procedure.py` add parametrized tests that write mutated copies into `tmp_path`, point `PROCEDURE_PATH`, `RESULT_PATH` and `CONTRACT_PATH` at them with `monkeypatch.setattr`, and assert the matching checker raises `AssertionError`: remove each required heading of the procedure one at a time; remove `env -i` from a mutating command line; add a line `orca orchestration reset --all` without `never`; remove one of the four live Run ids from the procedure; set the result verdict to `PASS` with an empty disposable runtime id; set it to `PASS` with equal runtime ids; set an unknown verdict `MAYBE`; add a live Run id to the result file; delete the `a disposable test showed` clause from a copy of the contract. Also (M-B1): remove one guard command from the `## Guard` section; put a live Run id on a line without `must not appear`; swap the `## Guard` and `## Steps` sections so that `## Steps` comes first (F2). This follows the pattern of `test_rule_check_fails_when_rule_removed` in `tests/skills/test_worker_contract.py`.
+ 
+ Acceptance criteria:
+ - Each mutation above has its own parametrized case id, and `uv run pytest tests/skills/test_run_use_procedure.py -v` passes with every case raising `AssertionError` from the checker.

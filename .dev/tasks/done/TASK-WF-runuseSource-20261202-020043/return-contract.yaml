@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-runuseSource-20261202-020043
+plan_path: ./TASK-WF-runuseSource-20261202-020043.md
+source_path: ./source.md
+source_origin: .dev/issues/755/runuse-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-755-runuse/.dev/reflect/rereview-3-runuseSource-20261202/REPORT.md
+unresolved:
+  - "re-review (scope: changed lines plus prior blockers, plus a walk of every Task 3, 4 and 5 check) verdict PASS: 0 Blocking open. One Medium noted by that review and not repaired: F3 (Task 3 condition (c) does not say the guard commands are counted only inside ## Guard)"
+  - "3 fix cycles were run: 2 within the usual cap and a third authorised by the coordinator in chat on 2026-12-02 to repair F2; the re-review that followed is an extra fourth review"
+  - "Medium and Note findings of the first review (M-M1 to M-M5, N1 to N9) were not repaired by design"
+supersedes: TASK-WF-runuseSource-20261202-002517
+remediation_route: surgical
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 1, "note": 0}
+fix_cycles: 3
