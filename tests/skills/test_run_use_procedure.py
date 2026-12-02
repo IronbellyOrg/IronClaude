@@ -50,6 +50,7 @@ _MUTATING = re.compile(
     r"(?<![\w-])(run-create|run-use|worker-start|send|reply|serve)(?![\w-])"
 )
 _STEP_MUTATING = re.compile(r"run-create|run-use")
+_SETUP_MUTATING = re.compile(r"run-create|run-use|repo add|terminal create")
 
 
 def _need(ok: bool, message: str) -> None:
@@ -112,6 +113,15 @@ def _check_procedure(text: str) -> None:
     _need(
         max(guard_ends) < steps_start + first.start(),
         "guard commands do not come before the first run-create or run-use step",
+    )
+    # Adding the repository and creating terminals also change the runtime, so
+    # they may not come before Step 0 (the guard step) inside ## Steps.
+    step0 = steps.find("**Step 0.")
+    _need(step0 >= 0, "## Steps has no Step 0")
+    early = _SETUP_MUTATING.search(steps)
+    _need(
+        early is not None and early.start() > step0,
+        "a repo add, terminal create, run-create or run-use comes before Step 0",
     )
 
 
@@ -216,14 +226,18 @@ def _filled_result(text: str) -> str:
     """The real result file turned into a complete PASS record."""
     rows = "\n".join(f"| O{i} | cmd | out | ok |" for i in range(1, 6))
     text = re.sub(r"(?s)\| O1 .*?\| O5 [^\n]*", rows, text)
-    for old, new in (
-        ("Verdict: NOT RUN", "Verdict: PASS"),
-        ("Date:\n", "Date: 2026-12-03\n"),
-        ("Orca version:\n", "Orca version: 1.4.245\n"),
-        ("Disposable runtime id:\n", "Disposable runtime id: disposable-1\n"),
-        ("Live runtime id:\n", "Live runtime id: live-1\n"),
+    # Replace the whole header value, so the fixture does not depend on what the
+    # real result file currently holds (empty headers, or a recorded result).
+    for key, value in (
+        ("Verdict", "PASS"),
+        ("Date", "2026-12-03"),
+        ("Orca version", "1.4.245"),
+        ("Disposable runtime id", "disposable-1"),
+        ("Live runtime id", "live-1"),
     ):
-        text = text.replace(old, new, 1)
+        text = re.sub(
+            rf"^{key}:[ \t]*.*$", f"{key}: {value}", text, count=1, flags=re.MULTILINE
+        )
     return text
 
 
@@ -262,6 +276,12 @@ PROCEDURE_MUTATIONS = {
     "live-run-id-without-must-not-appear": (
         lambda t: t + "\nrun_194a4f5c4a71 is mentioned here\n",
         "on a line without 'must not appear'",
+    ),
+    "setup-before-step-0": (
+        lambda t: t.replace(
+            "## Steps\n", "## Steps\n\nenv -i $ENVV orca repo add --path x\n", 1
+        ),
+        "comes before Step 0",
     ),
     "steps-before-guard": (
         _swap_guard_and_steps,
@@ -316,6 +336,14 @@ def test_result_check_fails_when_record_is_wrong(case, tmp_path, monkeypatch):
     _point(tmp_path, monkeypatch, "RESULT_PATH", mutated)
     with pytest.raises(AssertionError, match=re.escape(message)):
         _check_result(RESULT_PATH.read_text(encoding="utf-8"))
+
+
+def test_filled_result_ignores_the_current_header_values():
+    # A maintainer who records a real result must not turn the negative cases red.
+    real = RESULT_PATH.read_text(encoding="utf-8")
+    recorded = real.replace("Disposable runtime id:\n", "Disposable runtime id: abc\n")
+    recorded = recorded.replace("Verdict: NOT RUN", "Verdict: INCONCLUSIVE")
+    assert _filled_result(recorded) == _filled_result(real)
 
 
 def test_contract_check_fails_when_clause_removed(tmp_path, monkeypatch):

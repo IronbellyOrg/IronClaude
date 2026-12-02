@@ -17,7 +17,7 @@ Why a throwaway Orca project is not enough: the help text of `run-create` says "
 - Never create, switch, close or reset a Run, worker or terminal in the live runtime or in the live coordinator Run.
 - Never touch any existing Run.
 - Never use `orchestration reset`, in any runtime (never, not even for cleanup).
-- The guard below must pass before every step that creates, switches, sends or acknowledges anything. A failed guard ends the test with the verdict `INCONCLUSIVE`.
+- The guard below must pass before every step that creates, switches, sends or acknowledges anything, and that includes adding the repository and creating the terminals (Step 0b). A failed guard ends the test with the verdict `INCONCLUSIVE`.
 - The live test is run only after the owner's say-so recorded in chat. The live run waits for the coordinator's go after `/sc:implement` has created these documents; do not start it from `/sc:implement`.
 - These Run ids belong to the live runtime. Each one must not appear in any command, output excerpt or result file of this test:
   - `run_194a4f5c4a71` must not appear (the live coordinator Run)
@@ -66,14 +66,25 @@ Live-session reads, from the live session, read-only. These two are the only `or
 
 ```bash
 orca status --json
-orca orchestration run-list --json
+out=$(orca orchestration run-list --json); printf '%s\n' "$out" | wc -l; printf '%s' "$out" | sha256sum
 ```
+
+The `run-list` read is recorded only as that line count and hash (Observation O5 and Steps 0, 8 and Cleanup); its output lists live Run ids and is never pasted anywhere.
 
 ## Steps
 
-In every step, record the exact command and the raw output in the result file. Write the handle of each terminal into a shell variable first: `COORD` for the test coordinator terminal, `W1` and `W2` for two worker terminals (made with `env -i $ENVV orca terminal create --worktree path:$T/repo --title <name> --json` after `env -i $ENVV orca repo add --path $T/repo --json`).
+In every step, record the exact command and the raw output of the disposable runtime in the result file. The one exception is a live-session read (Step 0, Step 8 and Cleanup): its raw output lists live Run ids, so it never goes into the result file. For each live-session read, record only the line count and the hash of its output, taken with `| wc -l` and `| sha256sum` on the same read, and later say whether the two hashes are identical (this is the evidence for Observation O5). The terminals are made in Step 0b, after the guard has passed: `COORD` is the test coordinator terminal, `W1` and `W2` are two worker terminals.
 
-**Step 0. Prove isolation.** Run the guard. Confirm that the runtime id differs from the live one, that the data path is under `$T`, and that the live `run-list` (read-only, from the live session) is unchanged. If this fails, stop: `INCONCLUSIVE`.
+**Step 0. Prove isolation.** Run the guard. Confirm that the runtime id differs from the live one, that the data path is under `$T`, and take the first live-session read (read-only, from the live session) as a line count and a hash, as described above. If this fails, stop: `INCONCLUSIVE`.
+
+**Step 0b. Add the repository and create the terminals.** Only after the guard of Step 0 has passed, and run the guard again right before these commands. Write each terminal handle into a shell variable (`COORD`, `W1`, `W2`):
+
+```bash
+env -i $ENVV orca repo add --path "$T/repo" --json
+env -i $ENVV orca terminal create --worktree path:"$T/repo" --title coord --json
+env -i $ENVV orca terminal create --worktree path:"$T/repo" --title worker1 --json
+env -i $ENVV orca terminal create --worktree path:"$T/repo" --title worker2 --json
+```
 
 **Step 1. Create Run A and Run B.** From `COORD`, with the guard passing:
 
@@ -138,7 +149,7 @@ Record the exact error text and code (expected shape: `consumer_fenced`; anythin
 
 **Step 7. Restart repeat.** If the second runtime restarts cleanly, stop it by its own pid (`kill "$(cat "$T/serve.pid")"`), start it again with the serve line of the isolation design, run the guard, and repeat Steps 2 to 4 once. If it does not restart cleanly, record that and go on to Cleanup.
 
-**Step 8. Read the live runtime again.** From the live session, read-only: run the two live-session reads once more and compare with Step 0.
+**Step 8. Read the live runtime again.** From the live session, read-only: run the two live-session reads once more, record the line count and the hash of each as in Step 0, and compare with Step 0.
 
 ## Observations
 
@@ -148,7 +159,7 @@ Record each as one row in the result file: command, raw output excerpt, reading.
 - **Observation O2.** Are queued messages lost? Copy the message ids and texts visible before the switch and after switching back, and say whether any batch was replayed or reordered.
 - **Observation O3.** What does `check` say right after each switch: the delivery id, the batch contents, empty or not, and which Run it reads.
 - **Observation O4.** What does a fenced caller see: the exact error text and code (for example `consumer_fenced`), and whether it changes any Run state.
-- **Observation O5.** Did anything in the live runtime change? Compare the live `run-list` read before and after, identical or not.
+- **Observation O5.** Did anything in the live runtime change? Compare the live `run-list` read before and after by line count and hash (never paste the live output), identical or not.
 
 Verdict values (the first `Verdict:` line of the result file holds exactly one):
 
@@ -168,4 +179,4 @@ kill "$(cat "$T/serve.pid")"
 rm -rf "$T"
 ```
 
-Then, from the live session, read-only, run `orca orchestration run-list --json` once more and confirm it matches the read taken before the test. Do not stop, reset or close anything else.
+Then, from the live session, read-only, run `orca orchestration run-list --json` once more, record its line count and hash, and confirm they match the read taken before the test. Do not stop, reset or close anything else.
