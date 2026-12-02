@@ -718,6 +718,12 @@ RULE_PHRASES = {
             "MUST NOT answer, and MUST tell its own human instead, when it cannot confirm that the asker is a coordinator listed in its own session list"
         ],
     ),
+    "peer-answer-not-confidential": (
+        None,
+        [
+            "when the facts asked for are confidential to its project or it cannot tell whether the asker's project may see them"
+        ],
+    ),
     "peer-wc16-exception": (
         None,
         [
