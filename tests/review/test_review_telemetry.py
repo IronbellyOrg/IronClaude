@@ -499,6 +499,11 @@ def test_malformed_optional_groups_are_rejected_naming_the_group():
         # be written as non-standard JSON and stored as NULL by SQLite
         ("token_lane", lane(usd=float("nan"))),
         ("token_lane", lane(usd=float("inf"))),
+        # integers beyond 2**53: math.isfinite and SQLite's INTEGER binding raise on 10**400
+        ("token_lane", lane(usd=10**400)),
+        ("token_lane", lane(usd=2**53 + 1)),
+        ("token_lane", lane(tokens_out=10**400)),
+        ("token_lane", lane(tokens_in=2**53 + 1)),
         ("formats", {**FORMATS, "parser": "has spaces in it"}),
         ("formats", {"finding_format": "findings-v2", "parser": None}),
     ]
@@ -514,6 +519,24 @@ def test_malformed_optional_groups_are_rejected_naming_the_group():
         )
     )
     assert errors and any("reconciliation.delta_tokens" in e for e in errors)
+
+
+def test_a_huge_number_is_an_invalid_line_and_never_crashes_validation_or_load(
+    tmp_path,
+):
+    edge = reviewer_record(token_lane=lane(usd=2**53, tokens_out=2**53))
+    assert tel.validate_record(edge) == []  # the largest accepted values
+    d = tmp_path / "t"
+    tel.append_record(d, reviewer_record())
+    path = next((d / "records").rglob("b1-r1.jsonl"))
+    huge = reviewer_record(
+        record_id="f" * 32, token_lane=lane(usd=10**400, tokens_in=10**30)
+    )
+    with open(path, "a") as fh:
+        fh.write(json.dumps(huge) + "\n")
+    counts = tel.load(d, tmp_path / "t.sqlite")  # must not raise OverflowError
+    assert counts["reviewer_runs"] == 1 and len(counts["invalid"]) == 1
+    assert "token_lane" in counts["invalid"][0]
 
 
 def test_reconcile_match():

@@ -212,8 +212,23 @@ def task_variables(
 # ---------------------------------------------------------------- validation
 
 
+# Integers stay within the range every JSON reader and SQLite's INTEGER hold exactly (2**53),
+# so a huge value cannot make validate_record or load raise instead of reporting a bad line.
+_MAX_INT = 2**53
+
+
 def _is_count(v: Any) -> bool:
-    return isinstance(v, int) and not isinstance(v, bool) and v >= 0
+    return isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= _MAX_INT
+
+
+def _is_usd(v: Any) -> bool:
+    if isinstance(v, bool):
+        return False
+    if isinstance(v, int):
+        return 0 <= v <= _MAX_INT
+    # NaN and infinity are refused: json.dumps writes them as non-standard JSON and
+    # SQLite stores NaN as NULL
+    return isinstance(v, float) and math.isfinite(v) and v >= 0
 
 
 def _is_label(v: Any) -> bool:
@@ -285,14 +300,7 @@ def _optional_group_errors(rec: dict) -> list[str]:
                 if key in sub and sub[key] is not None and not _is_count(sub[key]):
                     bad(key, "must be a non-negative integer or null")
             usd = sub.get("usd")
-            # NaN and infinity are refused: json.dumps would write them as non-standard
-            # JSON (NaN, Infinity) and SQLite stores NaN as NULL.
-            if usd is not None and (
-                isinstance(usd, bool)
-                or not isinstance(usd, (int, float))
-                or not math.isfinite(usd)
-                or usd < 0
-            ):
+            if usd is not None and not _is_usd(usd):
                 bad("usd", "must be a finite non-negative number or null")
         elif group == "reconciliation":
             before = len(errors)
@@ -300,7 +308,9 @@ def _optional_group_errors(rec: dict) -> list[str]:
                 bad("status", "must be one of " + ", ".join(RECONCILIATION_STATUSES))
             delta = sub.get("delta_tokens")
             if delta is not None and (
-                isinstance(delta, bool) or not isinstance(delta, int)
+                isinstance(delta, bool)
+                or not isinstance(delta, int)
+                or abs(delta) > 4 * _MAX_INT  # the sum of four counters
             ):
                 bad("delta_tokens", "must be an integer or null")
             # A stored result is only a claim: it must equal the recomputation.
