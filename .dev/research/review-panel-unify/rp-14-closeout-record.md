@@ -803,17 +803,17 @@ G-A is the baseline gate defined in section 1 of the RP-1 record (`rp-1-baseline
 
 This is a fresh run, not a copy of RP-1's historical result (1325 passed, 1 skipped on `0a1a8f8de`); it has one more passing test because integration has moved since. The result does not cover the changes in the open pull requests.
 
-Re-run on current integration (owner-approved update, 2026-12-02T14:21Z): after pull requests 1068, 1070, 1071 and 1075 merged, the same five commands were run again from this branch, which holds integration commit `35c4a19f313c6668b3a50007a68b3c20e8d21b16` (no rebase needed; commits of `origin/integration` that HEAD lacks: 0). Pull requests 951 and 953 were still OPEN.
+Re-run on current integration (owner-approved update, 2026-12-02T14:40Z): after pull requests 1068, 1070, 1071, 1072 and 1075 merged, the same five commands were run again from this branch, which holds integration commit `c775a95cdcb757b749961c85e91d5390e768c680` (no rebase needed; commits of `origin/integration` that HEAD lacks: 0). Pull requests 951 and 953 were still OPEN. An earlier re-run at 14:21Z on `35c4a19f3` (before 1072 merged) gave 1366 passed, 1 skipped with the same exit codes; this later run replaces it as the current result.
 
-| # | Command | Result on `35c4a19f3` |
+| # | Command | Result on `c775a95cd` |
 |---|---|---|
 | 1 | `make sync-dev` | exit 0 |
 | 2 | `make verify-sync` | exit 0, "All components in sync." |
 | 3 | `make lint` | exit 0, "All checks passed!" |
-| 4 | the same `uv run pytest ...` command | exit 0, 1366 passed, 1 skipped, 5 warnings; no failure, no error |
+| 4 | the same `uv run pytest ...` command | exit 0, 1386 passed, 1 skipped, 5 warnings; no failure, no error |
 | 5 | `grep -c "def test_" tests/cli/reflect/test_verdict_mapping.py` | exit 0, prints 38 |
 
-The re-run passes with 40 more passing tests than the first run, because integration gained tests in those merges. Its raw output is not kept in a package file (this update changes only this record); the first run's log is `artifacts/t6-ga.log`.
+The re-run passes with 60 more passing tests than the first run, because integration gained tests in those merges. Its raw output is not kept in a package file (this update changes only this record); the first run's log is `artifacts/t6-ga.log`.
 
 Length: the record is far over 150 lines only because the plan requires the two full inventory blocks of section AC6 (`orca worktree list` and `git branch -a`); the rest is under 150 lines.
 
