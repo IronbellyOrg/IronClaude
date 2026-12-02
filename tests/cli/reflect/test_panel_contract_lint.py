@@ -11,6 +11,7 @@ import yaml
 
 from superclaude.cli.reflect import panel_lint as pl
 from superclaude.cli.reflect.contract import _LOAD_BEARING_BOOL_FIELDS
+from superclaude.cli.reflect.panel_lint import CONTRACT_VERSIONS
 
 LEGACY = Path(__file__).parent / "fixtures" / "panel_lint_legacy"
 SKILL = (
@@ -176,6 +177,22 @@ def test_a_recorded_1_8_0_contract_passes_with_or_without_finding_counts(tmp_pat
     assert pl.lint_panel_contract(LEGACY, LEGACY_CONTRACT) == []
     run = make(tmp_path, mutate=lambda c: c.update(finding_counts=COUNTS))
     assert pl.lint_panel_contract(run, LEGACY_CONTRACT) == []
+
+
+def test_every_accepted_contract_version_has_a_passing_recorded_example(tmp_path):
+    exercised = set()
+    for name, mutate in (
+        ("v180", None),
+        (
+            "v190",
+            lambda c: c.update(contract_version="1.9.0", finding_counts=COUNTS),
+        ),
+    ):
+        run = make(tmp_path, mutate=mutate, name=name)
+        assert pl.lint_panel_contract(run, LEGACY_CONTRACT) == []
+        exercised.add(own(run)["contract_version"])
+    # fails when a version is added to CONTRACT_VERSIONS without an example here
+    assert exercised == set(CONTRACT_VERSIONS)
 
 
 def test_a_1_9_0_contract_with_an_unknown_key_still_fails(tmp_path):
