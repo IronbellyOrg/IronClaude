@@ -1,0 +1,5 @@
+6d09a46d5f8e2e49bbd08a92ecc780bd6f9474ad tree=dccc6947545662ffb044f45fd4e20e01dcc8516a
+T7.AC1: met .dev/tasks/to-do/TASK-WF-planTheFixForIss-20261202-184542/artifacts/coder-launch-prompt-requirements.md:15-24
+T7.AC2: unmet .dev/tasks/to-do/TASK-WF-planTheFixForIss-20261202-184542/artifacts/coder-launch-prompt-requirements.md:9 findings F1.1
+T7.AC3: met .dev/tasks/to-do/TASK-WF-planTheFixForIss-20261202-184542/artifacts/coder-launch-prompt-requirements.md:28-31
+F1.1 sev=blocking trigger=B1 ac=T7.AC2 at=.dev/tasks/to-do/TASK-WF-planTheFixForIss-20261202-184542/artifacts/coder-launch-prompt-requirements.md:9 anchor="The file states that `/usr/local/bin/coordinator-ensure` was not edited and that no file outside this repository was changed." chk=y,n,n,n family=ac-statement fix=State plainly that no file outside this repository was changed and say the /tmp scratch files are not delivery and are removed when the run ends covers="no file outside this repository was changed" first=A1 origin=new: the file states a narrower claim and concedes /tmp scratch files, so the required statement is absent.

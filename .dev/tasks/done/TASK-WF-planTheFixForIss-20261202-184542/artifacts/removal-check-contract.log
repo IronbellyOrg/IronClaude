@@ -1,0 +1,24 @@
+scope entries: 15
+normal copy: all scope pins pass: True
+caught   : scope-own-project-only: scope-own-project-only: missing phrase "A coordinator MUST read only i
+caught   : scope-inbox-own-run: scope-inbox-own-run: missing phrase 'MUST keep only inbox messages who
+caught   : scope-inbox-no-other-message: scope-inbox-no-other-message: missing phrase 'MUST NOT read, relay or 
+caught   : scope-worker-list-own-run: scope-worker-list-own-run: missing phrase 'It runs `worker-list` with 
+caught   : scope-listings-own-project: scope-listings-own-project: missing phrase "MUST keep only rows of its
+caught   : scope-repo-id-second-check: scope-repo-id-second-check: missing phrase 'The repo id is a second ch
+caught   : scope-unknown-is-foreign: scope-unknown-is-foreign: missing phrase 'A row whose project cannot b
+caught   : scope-filter-before-read: scope-filter-before-read: missing phrase "A coordinator MUST filter be
+caught   : scope-sweep-report-filtered: scope-sweep-report-filtered: missing phrase 'A coordinator MUST filter
+caught   : scope-title-not-identity: scope-title-not-identity: missing phrase 'A coordinator MUST NOT take 
+caught   : scope-foreign-ignored: scope-foreign-ignored: missing phrase 'A coordinator MUST ignore a for
+caught   : scope-no-foreign-relay: scope-no-foreign-relay: missing phrase "A coordinator MUST NOT relay a
+caught   : scope-wc18-only-exception: scope-wc18-only-exception: missing phrase "The only exception is the r
+caught   : scope-pointer-in-sweep: scope-pointer-in-sweep: missing phrase "Each of those listings is firs
+caught   : scope-pointer-in-wc16: scope-pointer-in-wc16: missing phrase "Rows of the `/sc:sweep` report 
+removal caught for 15 of 15 clauses
+--- pytest tests/skills/test_worker_contract.py
+
+============================= 1031 passed in 2.09s =============================
+--- ruff
+All checks passed!
+1 file already formatted

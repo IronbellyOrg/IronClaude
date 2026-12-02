@@ -737,6 +737,90 @@ RULE_PHRASES = {
             "Rule WC-18 (peer coordinator question, read-only) applies to every duty listed in this subsection."
         ],
     ),
+    # Project scope of every listing (issue 1094, WC-19): one entry per clause, so that
+    # test_rule_check_fails_when_rule_removed removes each clause on its own.
+    "scope-own-project-only": (
+        None,
+        ["A coordinator MUST read only its own project's sessions."],
+    ),
+    "scope-inbox-own-run": (
+        None,
+        [
+            "MUST keep only inbox messages whose `run_id` equals the Run it is bound to (`orca orchestration run-current`)"
+        ],
+    ),
+    "scope-inbox-no-other-message": (
+        None,
+        ["MUST NOT read, relay or act on any other message"],
+    ),
+    "scope-worker-list-own-run": (
+        None,
+        ["It runs `worker-list` with `--run <that Run>`."],
+    ),
+    "scope-listings-own-project": (
+        None,
+        [
+            "MUST keep only rows of its own project: rows whose worktree path is under the project's own worktree folder"
+        ],
+    ),
+    "scope-repo-id-second-check": (
+        None,
+        [
+            "The repo id is a second check and is never enough alone, because older worktrees still carry a stale project id."
+        ],
+    ),
+    "scope-unknown-is-foreign": (
+        None,
+        ["A row whose project cannot be established MUST be treated as foreign."],
+    ),
+    "scope-filter-before-read": (
+        None,
+        [
+            "A coordinator MUST filter before any screen, transcript or worker read and before any relay of a session's content."
+        ],
+    ),
+    "scope-sweep-report-filtered": (
+        None,
+        [
+            "A coordinator MUST filter the rows of the `/sc:sweep` report the same way, because its discovery of worktrees is host-wide."
+        ],
+    ),
+    "scope-title-not-identity": (
+        None,
+        [
+            "A coordinator MUST NOT take a title match such as `issue-` as proof that a session belongs to its project."
+        ],
+    ),
+    "scope-foreign-ignored": (
+        None,
+        [
+            "A coordinator MUST ignore a foreign session: it MUST NOT monitor it, relay for it, resume it or start it."
+        ],
+    ),
+    "scope-no-foreign-relay": (
+        None,
+        [
+            "A coordinator MUST NOT relay a foreign worker's question as its own project's."
+        ],
+    ),
+    "scope-wc18-only-exception": (
+        None,
+        [
+            "The only exception is the read-only peer question of WC-18, which a coordinator sends to another project's open coordinator and which reads none of that project's sessions."
+        ],
+    ),
+    "scope-pointer-in-sweep": (
+        None,
+        [
+            "Each of those listings is first filtered to the coordinator's own project (WC-19)."
+        ],
+    ),
+    "scope-pointer-in-wc16": (
+        None,
+        [
+            "Rows of the `/sc:sweep` report that belong to another project are ignored under WC-19, because the report's discovery of worktrees is host-wide."
+        ],
+    ),
 }
 
 GUARD_LINE = (
@@ -1478,6 +1562,52 @@ def test_peer_rule_section_never_says_may():
     start = text.index("### WC-18. Peer coordinator question (read-only)")
     section = text[start : text.index("### Issue pipeline duties", start)]
     assert not re.search(r"\bmay\b", section), "WC-18 must use MUST, never 'may'"
+
+
+_SCOPE_HEADING = "### WC-19. Project scope of every listing"
+_SCOPE_MUST_RULES = sorted(
+    rule
+    for rule, (_, phrases) in RULE_PHRASES.items()
+    if rule.startswith("scope-") and any("MUST" in p for p in phrases)
+)
+
+
+def _scope_section(text: str) -> str:
+    start = text.index(_SCOPE_HEADING)
+    return text[start : text.index("### WC-18. Peer coordinator question", start)]
+
+
+@pytest.mark.parametrize("rule", _SCOPE_MUST_RULES)
+def test_scope_rule_check_fails_when_must_becomes_may(rule, tmp_path, monkeypatch):
+    text = _contract()
+    for phrase in RULE_PHRASES[rule][1]:
+        text = text.replace(phrase, phrase.replace("MUST", "may"))
+    _patched_copy(tmp_path, monkeypatch, text)
+    with pytest.raises(AssertionError):
+        _check_rule(_contract(), rule)
+
+
+def test_scope_rule_section_never_says_may():
+    assert not re.search(r"\bmay\b", _scope_section(_contract())), (
+        "WC-19 must use MUST, never 'may'"
+    )
+
+
+def test_scope_rule_sits_directly_before_wc18():
+    # Placed so the WC-18 section scans (never-says-may, first sentence of the duties) are unchanged.
+    text = _contract()
+    assert text.count(_SCOPE_HEADING) == 1
+    section = _scope_section(text)
+    assert len(section.splitlines()) > 5, "WC-19 section must not be empty"
+    after = text[text.index(_SCOPE_HEADING) + len(section) :]
+    assert after.startswith("### WC-18. Peer coordinator question (read-only)")
+
+
+def test_wc3_wc13_wc17_do_not_point_to_the_scope_rule():
+    text = _contract()
+    for tag in ("**WC-3.", "**WC-13.", "**WC-17."):
+        bullet = next(ln for ln in text.splitlines() if tag in ln)
+        assert "WC-19" not in bullet, tag
 
 
 def test_wc3_wc13_wc17_stay_without_peer_route():
