@@ -7175,6 +7175,43 @@ def test_a_replay_ends_launched_then_claimed_and_no_rearm_follows(
     assert tmp_state.load().rearmed == {}
 
 
+def test_a_move_made_before_the_replay_is_consumed_by_the_replay(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    """A move later than the skew allowance but before the replay is not a new move."""
+    world = _world(gh_world, markers=[])
+    _fresh(tmp_state, "In review")
+    launcher = FakeLauncher([_lost(), launched_outcome()], retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launch_unknown")]
+    pending_at = _entry(tmp_state, 9).pending_at
+    assert pending_at is not None
+
+    move = pending_at + timedelta(seconds=cycle.SKEW_WARN_S + 30)  # before the replay
+    world.update(9, status_events=[{"created_at": move}])
+    res, _ = _again(tmp_path, tmp_state, world, launcher, 120)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_launched")]
+    launched = _entry(tmp_state, 9)
+    assert launched.retry_at is not None and launched.retry_at > move
+
+    world.update(9, markers=[_mark(launched.retry_at + timedelta(seconds=30))])
+    res, _ = _again(tmp_path, tmp_state, world, launcher, 60)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "claimed")]
+    claimed = _entry(tmp_state, 9)
+
+    res, _ = _again(tmp_path, tmp_state, world, launcher, 60)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "implement_move_not_newer")]
+    assert _entry(tmp_state, 9) == claimed
+    assert len(launcher.calls) == 1 and len(launcher.retry_calls) == 1
+    assert tmp_state.load().rearmed == {}
+
+    later = launched.retry_at + timedelta(seconds=cycle.SKEW_WARN_S + 1)
+    world.update(9, status_events=[{"created_at": later}])
+    res, _ = _again(tmp_path, tmp_state, world, launcher, 60)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]  # a later move
+    assert len(launcher.calls) == 2
+
+
 # -- M-12: a retained entry whose issue left discovery ------------------------------
 
 

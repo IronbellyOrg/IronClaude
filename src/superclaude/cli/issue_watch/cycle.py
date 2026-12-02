@@ -1067,9 +1067,11 @@ class _Cycle:
         )
         if why is not None:
             raise _Skip(why)
-        # A move that is not later than the launch is the old one the entry already
-        # consumed (issue 819), not a new approver move.
-        since = (e.pending_at or e.updated_at) + timedelta(seconds=SKEW_WARN_S)
+        # A move that is not later than the launch, or than the replay of a lost
+        # launch, is the old one the entry already consumed (issue 819), not a new
+        # approver move.
+        floor = max(t for t in (e.pending_at or e.updated_at, e.retry_at) if t)
+        since = floor + timedelta(seconds=SKEW_WARN_S)
         if not predicates.implement_move_newer(
             status_events,  # type: ignore[arg-type]
             cfg.project_id,
