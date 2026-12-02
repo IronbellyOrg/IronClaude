@@ -137,6 +137,10 @@ def merge_round(ledger: dict, doc_text: str, n: int, reviewers: Sequence[dict]) 
     Raises LedgerError, changing nothing, when no reviewer produced a valid findings block.
     A reviewer with an invalid block is skipped for clearing but its parsable findings are kept.
     """
+    if (ledger.get("digest") or {}).get("source") == "stoprule-ledger":
+        raise LedgerError(
+            "this ledger was imported from a stoprule report and does not take another round"
+        )
     expected = len(ledger["rounds"]) + 1
     if n != expected:
         raise LedgerError(
@@ -474,8 +478,9 @@ def from_stoprule(report_text: str) -> dict:
     seal-mismatch, not-finalized, unmappable-status, audit-hunk, uncovered-hunk, incomplete-verdict,
     verdict-mismatch. The full tamper check (chain links, grade replay, recomputed final and verdict
     records) stays with `stoprule.py check`; this function mirrors only the exact, short checks.
-    shortcut: the result holds one round numbered by the stoprule review, so merge_round refuses a
-    round that is not len(rounds)+1; upgrade when a stoprule loop must continue on the shared stack
+    shortcut: the result holds one round numbered by the stoprule review, so merge_round refuses
+    every round on a ledger with a stoprule digest (its round number would not follow len(rounds)+1);
+    upgrade when a stoprule loop must continue on the shared stack
     (issues 1004 or 1043).
     """
     records, fence = _stoprule_records(report_text)

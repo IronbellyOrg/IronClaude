@@ -510,5 +510,7 @@ def test_review_cap_agrees_between_stoprule_and_the_ledger(built):
 def test_an_imported_ledger_does_not_take_a_next_round(built):
     led = ldg.from_stoprule(built["text"])
     reviewer = {"reviewer_id": "r1", "model": "m", "report_path": None, "text": ""}
-    with pytest.raises(ldg.LedgerError, match="expects round 2"):
-        ldg.merge_round(led, "doc", 4, [reviewer])
+    for n in (2, 4):  # 2 is len(rounds)+1 and would sit before the imported round 3
+        with pytest.raises(ldg.LedgerError, match="imported from a stoprule report"):
+            ldg.merge_round(led, "doc", n, [reviewer])
+    assert [r["n"] for r in led["rounds"]] == [3]

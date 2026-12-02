@@ -422,9 +422,9 @@ def test_save_and_load_keep_the_digest_field(tmp_path):
     path = str(tmp_path / "with.json")
     ldg.save(led, path)
     assert ldg.load(path)["digest"] == led["digest"]
-    # a later merged round leaves the digest of the imported report in place
-    ldg.merge_round(led, SEEDED, 1, [rev("t1b-1")])
-    assert led["digest"]["sha256"] == "ab" * 32
+    # a ledger with a stoprule digest is an imported record: it takes no further round
+    with pytest.raises(ldg.LedgerError, match="imported from a stoprule report"):
+        ldg.merge_round(led, SEEDED, 1, [rev("t1b-1")])
 
 
 def _mini_stoprule_report(claims=()):
