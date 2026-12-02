@@ -1107,3 +1107,172 @@ def test_check_origin_takes_the_configured_repo_and_defaults_to_the_fork__plan_t
         assert check_origin(runner, tmp_path, 10.0) == expected  # the default repo
     else:
         assert check_origin(runner, tmp_path, 10.0, repo) == expected
+
+
+# ==============================================================================
+# Part C: the W11 replay (source section 4.5): the gate, the reply mapping and
+# ``OrcaLauncher.retry``. Every reply comes from an ``orca_retry_*`` fixture.
+# ==============================================================================
+
+
+def _retry_result(name: str, **over):
+    """The ``CommandResult`` a retry fixture describes; ``over`` edits its payload."""
+    fixture = _fixture(name)
+    payload = copy.deepcopy(fixture["payload"])
+    payload.update(over)
+    return result(stdout=json.dumps(payload), returncode=fixture["exit"])
+
+
+def test_the_retry_gate_is_closed():
+    assert launch.AUTO_RETRY_ALLOWED is False
+
+
+def test_retry_reply_paths_are_tuples_and_the_fixtures_follow_them():
+    assert isinstance(launch.RETRY_REPLY_PATHS, tuple)
+    id_path, ok_path, code_path = launch.RETRY_REPLY_PATHS
+    assert id_path == ("result", "operationId")
+    assert code_path == ("error", "code")
+    ok_reply = _fixture("orca_retry_success.json")["payload"]
+    assert launch._walk(ok_reply, id_path) == OP_ID
+    assert launch._walk(ok_reply, ok_path) is True
+    refused = _fixture("orca_retry_refused.json")["payload"]
+    assert isinstance(launch._walk(refused, code_path), str)
+
+
+def test_retry_row1_spawn_error():
+    got = launch.retry_outcome_of(result(spawn_error="FileNotFoundError"), OP_ID)
+    assert got == launch.RetryOutcome("spawn_error", "spawn_error")
+
+
+def test_retry_row2_timeout_is_unknown():
+    got = launch.retry_outcome_of(result(timed_out=True), OP_ID)
+    assert got == launch.RetryOutcome("unknown", "timeout")
+
+
+def test_retry_row3_same_id_success_is_launched():
+    got = launch.retry_outcome_of(_retry_result("orca_retry_success.json"), OP_ID)
+    assert got == launch.RetryOutcome("launched", "ok")
+
+
+def test_retry_row4_exit_zero_error_envelope_is_a_protocol_fault():
+    reply = _retry_result("orca_retry_error_envelope.json")
+    assert reply.returncode == 0
+    got = launch.retry_outcome_of(reply, OP_ID)
+    assert got == launch.RetryOutcome("protocol_fault", "error_envelope")
+
+
+def test_retry_row4_ok_false_alone_is_a_protocol_fault():
+    reply = _retry_result("orca_retry_success.json", ok=False)
+    got = launch.retry_outcome_of(reply, OP_ID)
+    assert got == launch.RetryOutcome("protocol_fault", "error_envelope")
+
+
+def test_retry_row4_error_object_with_a_matching_id_is_never_launched():
+    reply = _retry_result("orca_retry_success.json", error={"code": "x"})
+    got = launch.retry_outcome_of(reply, OP_ID)
+    assert got.kind == "protocol_fault"
+
+
+@pytest.mark.parametrize("other", ["op-test-0002", 7, "", ["op-test-0001"]])
+def test_retry_row5_a_different_id_is_a_protocol_fault(other):
+    reply = _retry_result("orca_retry_success.json", result={"operationId": other})
+    got = launch.retry_outcome_of(reply, OP_ID)
+    assert got == launch.RetryOutcome("protocol_fault", "id_mismatch")
+
+
+def test_retry_row6_non_zero_exit_with_an_error_code_is_refused():
+    reply = _retry_result("orca_retry_refused.json")
+    assert reply.returncode == 1
+    got = launch.retry_outcome_of(reply, OP_ID)
+    assert got == launch.RetryOutcome("refused", "refused")
+    assert "operation_not_found" not in repr(got)
+
+
+def test_retry_row6_needs_a_string_code():
+    reply = _retry_result("orca_retry_refused.json", error={"code": 5})
+    got = launch.retry_outcome_of(reply, OP_ID)
+    assert got == launch.RetryOutcome("unknown", "exit_nonzero")
+
+
+@pytest.mark.parametrize(
+    ("reply", "detail"),
+    [
+        (result(stdout="not json"), "non_json"),
+        (result(stdout="[1]"), "non_json"),
+        (result(stdout="", returncode=1), "non_json"),
+        (result(stdout="{}", returncode=2), "exit_nonzero"),
+        (result(stdout='{"ok": true}'), "no_envelope"),
+        (result(stdout="{}"), "no_envelope"),
+    ],
+    ids=["text", "array", "empty-exit1", "exit2-no-error", "ok-no-id", "empty-object"],
+)
+def test_retry_row7_everything_else_is_unknown(reply, detail):
+    got = launch.retry_outcome_of(reply, OP_ID)
+    assert got == launch.RetryOutcome("unknown", detail)
+
+
+def test_retry_reads_stdout_only():
+    payload = _fixture("orca_retry_success.json")["payload"]
+    reply = result(stderr=json.dumps(payload))
+    assert launch.retry_outcome_of(reply, OP_ID).kind == "unknown"
+
+
+def test_retry_recovery_text_never_changes_the_result():
+    bait = {
+        "recoveryCommand": "rm -rf /",
+        "nextSteps": ["orca agent launch --agent claude"],
+        "launchRequest": {"prompt": "x"},
+    }
+    ok = _retry_result("orca_retry_success.json", **bait)
+    assert launch.retry_outcome_of(ok, OP_ID) == launch.RetryOutcome("launched", "ok")
+    refused = _retry_result("orca_retry_refused.json", **bait)
+    assert launch.retry_outcome_of(refused, OP_ID).kind == "refused"
+    plain = result(stdout=json.dumps(bait), returncode=1)
+    assert launch.retry_outcome_of(plain, OP_ID).kind == "unknown"
+
+
+def test_retry_outcome_refuses_unknown_kind_or_detail():
+    with pytest.raises(ValueError):
+        launch.RetryOutcome("failed", "ok")
+    with pytest.raises(ValueError):
+        launch.RetryOutcome("unknown", "scraped text")
+
+
+def test_orca_launcher_retry_runs_exactly_retry_argv_in_the_stored_directory(
+    fake_runner, tmp_path
+):
+    argv = retry_argv(ORCA, tmp_path, PROMPT, OP_ID)
+    runner = fake_runner({tuple(argv): _retry_result("orca_retry_success.json")})
+    got = OrcaLauncher(runner).retry(ORCA, tmp_path, PROMPT, OP_ID, 120.0)
+    assert got == launch.RetryOutcome("launched", "ok")
+    assert runner.calls == [(tuple(argv), str(tmp_path))]
+    assert runner.timeouts == [120.0]
+    assert argv[-3:] == ["--retry-launch", OP_ID, "--json"]
+
+
+def test_orca_launcher_retry_maps_a_refusal_through_the_runner(fake_runner, tmp_path):
+    argv = retry_argv(ORCA, tmp_path, PROMPT, OP_ID)
+    runner = fake_runner({tuple(argv): _retry_result("orca_retry_refused.json")})
+    got = OrcaLauncher(runner).retry(ORCA, tmp_path, PROMPT, OP_ID, 120.0)
+    assert got == launch.RetryOutcome("refused", "refused")
+    assert len(runner.calls) == 1  # the reply's recoveryCommand was not run
+
+
+def test_orca_launcher_retry_with_bad_input_starts_nothing(fake_runner, tmp_path):
+    runner = fake_runner()
+    launcher = OrcaLauncher(runner)
+    with pytest.raises(ValueError):
+        launcher.retry(ORCA, tmp_path, "/sc:issue --claim 0", OP_ID, 120.0)
+    for bad_id in ("bad id", "a;b", "$(id)", "", "x" * 129):
+        with pytest.raises(ValueError):
+            launcher.retry(ORCA, tmp_path, PROMPT, bad_id, 120.0)
+    for timeout in (0, -1, None, True, "120"):
+        with pytest.raises(ValueError):
+            launcher.retry(ORCA, tmp_path, PROMPT, OP_ID, timeout)
+    assert runner.calls == []
+
+
+def test_the_launcher_protocol_and_both_implementations_have_retry():
+    params = ["self", "orca", "worktree", "prompt", "operation_id", "timeout"]
+    assert list(inspect.signature(launch.Launcher.retry).parameters) == params
+    assert list(inspect.signature(OrcaLauncher.retry).parameters) == params

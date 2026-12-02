@@ -1,0 +1,14 @@
+{
+  "_assumed_shape": true,
+  "source": ".dev/tasks/to-do/TASK-WF-issueWatcherW11R-20261202-071759/source.md section 4.5 row 6 (orca agent launch --retry-launch refusal): UNVERIFIED",
+  "note": "The shape is assumed, not captured: a JSON error object with a string code at error.code (the third entry of RETRY_REPLY_PATHS) on stdout with a non-zero exit. The code text is not stored. The recoveryCommand text is bait: no code path may run or store it. The owner-run live test (FU-1, U2) replaces this with a captured reply.",
+  "exit": 1,
+  "payload": {
+    "ok": false,
+    "error": {
+      "code": "operation_not_found",
+      "message": "no launch with this operation id",
+      "recoveryCommand": "orca agent launch --agent claude --prompt echo-bait"
+    }
+  }
+}

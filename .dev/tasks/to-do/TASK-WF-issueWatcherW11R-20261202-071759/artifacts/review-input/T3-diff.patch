@@ -1,0 +1,140 @@
+diff --git a/src/superclaude/cli/issue_watch/audit.py b/src/superclaude/cli/issue_watch/audit.py
+index 356077527..8e60d732a 100644
+--- a/src/superclaude/cli/issue_watch/audit.py
++++ b/src/superclaude/cli/issue_watch/audit.py
+@@ -89,6 +89,7 @@ REASON_TABLE: dict[str, tuple[str, int]] = {
+     "implement_source_invalid": ("skip", 0),
+     "implement_coordinator_move": ("skip", 0),
+     "implement_mover_unauthorized": ("skip", 0),
++    "implement_move_not_newer": ("skip", 0),
+     "implement_level_none": ("skip", 0),
+     # Entry reasons.
+     "prompt_invalid": ("entry", 7),
+diff --git a/src/superclaude/cli/issue_watch/cycle.py b/src/superclaude/cli/issue_watch/cycle.py
+index 2a32fd38c..8680b03dd 100644
+--- a/src/superclaude/cli/issue_watch/cycle.py
++++ b/src/superclaude/cli/issue_watch/cycle.py
+@@ -1057,6 +1057,15 @@ class _Cycle:
+         )
+         if why is not None:
+             raise _Skip(why)
++        # A move that is not later than the launch is the old one the entry already
++        # consumed (issue 819), not a new approver move.
++        since = (e.pending_at or e.updated_at) + timedelta(seconds=SKEW_WARN_S)
++        if not predicates.implement_move_newer(
++            status_events,  # type: ignore[arg-type]
++            cfg.project_id,
++            since,
++        ):
++            raise _Skip("implement_move_not_newer")
+         before = self.doc.rearmed.get(c.n)
+         self._set(record.rearm(self.doc, c.n, self.now()))
+         c.undo = (e, before)
+diff --git a/tests/issue_watch/test_audit.py b/tests/issue_watch/test_audit.py
+index 5210fbb92..83abe2481 100644
+--- a/tests/issue_watch/test_audit.py
++++ b/tests/issue_watch/test_audit.py
+@@ -1,6 +1,6 @@
+ """Tests for the audit log: reason table pin, line builders, writer, rotation.
+ 
+-The 65 reason names and the (kind, exit) table below are literal copies of the
++The 66 reason names and the (kind, exit) table below are literal copies of the
+ closed reason table (spec lines 330-358 plus the five proposals DF-02, DF-03,
+ DF-22 and DF-57, and the two Gate C proposals ``cycle_complete`` (exit 0) and
+ ``cycle_crashed`` (exit 1), fix findings C-2 and C-3). They are never imported
+@@ -35,7 +35,7 @@ from .conftest import FakeClock
+ MIB = 1024 * 1024
+ ROTATE_AT = 5 * MIB
+ 
+-# The 65 reason names, in the order of the reason table.
++# The 66 reason names, in the order of the reason table.
+ EXPECTED_NAMES = [
+     "config_invalid",
+     "approvers_invalid",
+@@ -86,6 +86,7 @@ EXPECTED_NAMES = [
+     "implement_source_invalid",
+     "implement_coordinator_move",
+     "implement_mover_unauthorized",
++    "implement_move_not_newer",
+     "implement_level_none",
+     "prompt_invalid",
+     "revalidation_transient",
+@@ -155,6 +156,7 @@ EXPECTED_TABLE = {
+     "implement_source_invalid": ("skip", 0),
+     "implement_coordinator_move": ("skip", 0),
+     "implement_mover_unauthorized": ("skip", 0),
++    "implement_move_not_newer": ("skip", 0),
+     "implement_level_none": ("skip", 0),
+     "prompt_invalid": ("entry", 7),
+     "revalidation_transient": ("entry", 7),
+@@ -223,12 +225,12 @@ def names_in(directory) -> list[str]:
+ # ---------------------------------------------------------------- reason table
+ 
+ 
+-def test_reasons_pin_65_names__ac14_fr020_nfr006():
+-    assert len(EXPECTED_NAMES) == 65
+-    assert len(set(EXPECTED_NAMES)) == 65
++def test_reasons_pin_66_names__ac14_fr020_nfr006():
++    assert len(EXPECTED_NAMES) == 66
++    assert len(set(EXPECTED_NAMES)) == 66
+     assert isinstance(REASONS, frozenset)
+     assert REASONS == frozenset(EXPECTED_NAMES)
+-    assert len(REASON_TABLE) == 65
++    assert len(REASON_TABLE) == 66
+     assert list(REASON_TABLE) == EXPECTED_NAMES
+ 
+ 
+diff --git a/tests/issue_watch/test_cycle.py b/tests/issue_watch/test_cycle.py
+index c3d77ce29..04c9a194d 100644
+--- a/tests/issue_watch/test_cycle.py
++++ b/tests/issue_watch/test_cycle.py
+@@ -6063,6 +6063,34 @@ def test_implement_launch_unknown_then_claimed_is_not_rearmed_by_the_same_move(
+         (9, "implement_move_not_newer")
+     ]
+     assert _entry(tmp_state, 9) == claimed
++    assert _entry(tmp_state, 9).launches == claimed.launches
++    assert tmp_state.load().rearmed == {}  # the refusal did not re-arm
++
++
++def test_an_approvers_move_after_the_launch_still_re_arms_a_claimed_implement_entry(
++    tmp_path, tmp_state, gh_world
++):
++    """The passing direction: a move later than ``pending_at`` plus the allowance re-arms."""
++    world = _world(gh_world, markers=[])
++    _fresh(tmp_state, "In review")
++    launcher = FakeLauncher(
++        lambda i: unknown_outcome() if i == 1 else launched_outcome()
++    )
++    _run(tmp_path, tmp_state, world, launcher=launcher)  # cycle 1: unknown
++    pending_at = _entry(tmp_state, 9).pending_at
++    assert pending_at is not None
++    world.update(9, markers=[_mark(pending_at + timedelta(seconds=30))])
++    world.clock.advance(60)
++    _run(tmp_path, tmp_state, world, launcher=launcher)  # cycle 2: claimed
++    assert _entry(tmp_state, 9).state == "claimed"
++
++    later = pending_at + timedelta(seconds=cycle.SKEW_WARN_S + 1)
++    world.update(9, status_events=[{"created_at": later}])
++    world.clock.advance(60)
++    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)  # cycle 3
++    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
++    assert len(launcher.calls) == 2
++    assert 9 in tmp_state.load().rearmed
+ 
+ 
+ # -- level none and the unchanged checks --------------------------------------
+diff --git a/.dev/tasks/to-do/TASK-WF-issueWatcherW11R-20261202-071759/artifacts/t3-green.log b/.dev/tasks/to-do/TASK-WF-issueWatcherW11R-20261202-071759/artifacts/t3-green.log
+new file mode 100644
+index 000000000..1e9ec9ba8
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-issueWatcherW11R-20261202-071759/artifacts/t3-green.log
+@@ -0,0 +1,9 @@
++$ uv run pytest -p no:cacheprovider tests/issue_watch/test_cycle.py -k "not_rearmed_by_the_same_move or after_the_launch_still_re_arms" -v
++tests/issue_watch/test_cycle.py::test_implement_launch_unknown_then_claimed_is_not_rearmed_by_the_same_move PASSED [ 50%]
++tests/issue_watch/test_cycle.py::test_an_approvers_move_after_the_launch_still_re_arms_a_claimed_implement_entry PASSED [100%]
++====================== 2 passed, 732 deselected in 1.04s =======================
++
++$ uv run pytest -p no:cacheprovider tests/issue_watch/test_cycle.py tests/issue_watch/test_predicates.py tests/issue_watch/test_audit.py -q
++...                                                                      [100%]
++
++============================ 1223 passed in 21.97s =============================

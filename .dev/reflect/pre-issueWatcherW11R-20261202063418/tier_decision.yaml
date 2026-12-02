@@ -1,0 +1,11 @@
+tier_decision:
+  final_tier: 2
+  fired_rules: [rule_5_low_calibrated_confidence, coverage_degraded_parsed_sparse]
+  t1_self_confidence: 0.78
+  t1_calibrated_confidence: 0.58
+  coverage_pct: 0.6667
+  coverage_pct_union: 0.75
+  S_dev_density: 0.25
+  coverage_degraded: parsed-sparse
+  executor_class_resolved: false
+  t2_engine: legacy

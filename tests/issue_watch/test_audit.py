@@ -1,10 +1,11 @@
 """Tests for the audit log: reason table pin, line builders, writer, rotation.
 
-The 66 reason names and the (kind, exit) table below are literal copies of the
+The 76 reason names and the (kind, exit) table below are literal copies of the
 closed reason table (spec lines 330-358 plus the five proposals DF-02, DF-03,
 DF-22 and DF-57, and the two Gate C proposals ``cycle_complete`` (exit 0) and
-``cycle_crashed`` (exit 1), fix findings C-2 and C-3, and ``ready_level_none``
-of issue 1057). They are never imported
+``cycle_crashed`` (exit 1), fix findings C-2 and C-3, ``ready_level_none``
+of issue 1057, and the nine W11 retry reasons of the retry design, section 5).
+They are never imported
 from the module under test and never read from the design or spec (decision
 DF-31), so adding or removing a name in ``audit.py`` fails the pin test.
 """
@@ -36,7 +37,7 @@ from .conftest import FakeClock
 MIB = 1024 * 1024
 ROTATE_AT = 5 * MIB
 
-# The 66 reason names, in the order of the reason table.
+# The 76 reason names, in the order of the reason table.
 EXPECTED_NAMES = [
     "config_invalid",
     "approvers_invalid",
@@ -87,8 +88,11 @@ EXPECTED_NAMES = [
     "implement_source_invalid",
     "implement_coordinator_move",
     "implement_mover_unauthorized",
+    "implement_move_not_newer",
     "implement_level_none",
     "ready_level_none",
+    "retry_due",
+    "retry_stage_changed",
     "prompt_invalid",
     "revalidation_transient",
     "attempts_exhausted",
@@ -98,6 +102,13 @@ EXPECTED_NAMES = [
     "claim_not_observed",
     "launched",
     "claimed",
+    "retry_started",
+    "retry_launched",
+    "retry_unknown",
+    "retry_refused",
+    "retry_protocol_fault",
+    "retry_spawn_error",
+    "retry_not_attempted",
     "re-approved",
     "discovery_count",
     "clock_skew",
@@ -157,8 +168,11 @@ EXPECTED_TABLE = {
     "implement_source_invalid": ("skip", 0),
     "implement_coordinator_move": ("skip", 0),
     "implement_mover_unauthorized": ("skip", 0),
+    "implement_move_not_newer": ("skip", 0),
     "implement_level_none": ("skip", 0),
     "ready_level_none": ("skip", 0),
+    "retry_due": ("skip", 0),
+    "retry_stage_changed": ("skip", 0),
     "prompt_invalid": ("entry", 7),
     "revalidation_transient": ("entry", 7),
     "attempts_exhausted": ("entry", 0),
@@ -168,6 +182,13 @@ EXPECTED_TABLE = {
     "claim_not_observed": ("entry", 0),
     "launched": ("entry", 0),
     "claimed": ("entry", 0),
+    "retry_started": ("entry", 0),
+    "retry_launched": ("entry", 0),
+    "retry_unknown": ("entry", 7),
+    "retry_refused": ("entry", 7),
+    "retry_protocol_fault": ("entry", 7),
+    "retry_spawn_error": ("entry", 7),
+    "retry_not_attempted": ("entry", 0),
     "re-approved": ("note", 0),
     "discovery_count": ("warning", 0),
     "clock_skew": ("warning", 0),
@@ -226,14 +247,40 @@ def names_in(directory) -> list[str]:
 # ---------------------------------------------------------------- reason table
 
 
-def test_reasons_pin_66_names__ac14_fr020_nfr006():
-    assert len(EXPECTED_NAMES) == 66
-    assert len(set(EXPECTED_NAMES)) == 66
+def test_reasons_pin_76_names__ac14_fr020_nfr006():
+    assert len(EXPECTED_NAMES) == 76
+    assert len(set(EXPECTED_NAMES)) == 76
     assert isinstance(REASONS, frozenset)
     assert REASONS == frozenset(EXPECTED_NAMES)
-    assert len(REASON_TABLE) == 66
+    assert len(REASON_TABLE) == 76
     assert list(REASON_TABLE) == EXPECTED_NAMES
     assert REASON_TABLE["ready_level_none"] == ("skip", 0)
+
+
+@pytest.mark.parametrize(
+    ("reason", "kind", "code"),
+    [
+        ("retry_started", "entry", 0),
+        ("retry_launched", "entry", 0),
+        ("retry_unknown", "entry", 7),
+        ("retry_refused", "entry", 7),
+        ("retry_protocol_fault", "entry", 7),
+        ("retry_spawn_error", "entry", 7),
+        ("retry_not_attempted", "entry", 0),
+        ("retry_due", "skip", 0),
+        ("retry_stage_changed", "skip", 0),
+    ],
+)
+def test_retry_reasons_have_their_kind_and_exit_code(reason, kind, code):
+    from superclaude.cli.issue_watch.cycle import exit_for
+
+    assert REASON_TABLE[reason] == (kind, code)
+    assert exit_for(reason) == code
+
+
+@pytest.mark.parametrize("reason", ["retry_no_prompt", "retry_id_unusable"])
+def test_status_only_retry_reasons_have_no_row(reason):
+    assert reason not in REASON_TABLE
 
 
 def test_reason_table_kind_and_exit__ac14_fr020_nfr006():

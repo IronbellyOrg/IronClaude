@@ -181,3 +181,33 @@ def test_non_dict_lines_are_ignored_and_input_is_read_once():
 def test_a_dry_run_string_is_not_counted_as_a_dry_run():
     verdict = cycle.shadow_acceptance([_cycle("not_approved", dry_run="true")], [])
     assert verdict.coverage["dry_run_cycle_lines"] == 0
+
+
+# -- issue 819: the W11 reasons a shadow run may now see ----------------------------
+
+_RETRY_WRITTEN = (
+    "retry_started",
+    "retry_launched",
+    "retry_unknown",
+    "retry_refused",
+    "retry_protocol_fault",
+    "retry_spawn_error",
+    "retry_not_attempted",
+    "retry_due",  # the dry-run decision of a replay
+    "retry_stage_changed",
+    "implement_move_not_newer",
+)
+
+
+@pytest.mark.parametrize("reason", _RETRY_WRITTEN)
+def test_every_retry_reason_the_pass_writes_is_a_named_reason(reason):
+    verdict = cycle.shadow_acceptance([_cycle(reason)], CLEAN_CRON)
+    assert verdict.result == "pass"
+    assert verdict.mismatches["unknown_reason"] == 0
+
+
+@pytest.mark.parametrize("reason", ["retry_no_prompt", "retry_id_unusable"])
+def test_a_status_only_retry_reason_is_never_a_written_reason(reason):
+    """These two are shown by ``status`` only; one in the audit log is a defect."""
+    verdict = cycle.shadow_acceptance([_cycle(reason)], CLEAN_CRON)
+    assert verdict.result == "fail" and verdict.codes == ("unknown_reason",)

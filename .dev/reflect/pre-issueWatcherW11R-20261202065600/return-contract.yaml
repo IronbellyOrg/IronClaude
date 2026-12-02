@@ -1,0 +1,23 @@
+contract_version: "1.9.0"
+skill: sc-reflect-protocol
+mode: pre
+status: partial
+reason: "Tier 2 scoped re-review completed with degraded components: executor class unresolved; merge done by hand (no sc-adversarial run); reviewer cards not individually calibrated"
+output_dir: /home/coder/workspaces/worktrees/IronClaude/issue-819/.dev/reflect/pre-issueWatcherW11R-20261202065600
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-819/.dev/reflect/pre-issueWatcherW11R-20261202065600/REPORT.md
+final_tier: 2
+t2_engine: legacy
+coverage_pct: 0.6667
+coverage_pct_union: 0.8621
+coverage_degraded: parsed-sparse
+reviewer_briefs_materialized: 3
+reviewers: [analyzer-sonnet, qa-haiku, refactorer-opus]
+merge_method: orchestrator-hand-merge
+citations_checked: 31
+citations_dropped: 0
+finding_counts:
+  blocking: 1
+  label_high: 0
+  medium: 0
+  note: 4
+degraded_components: [executor-class-unresolved, hand-merge-no-adversarial, calibration-partial, scoped-re-review]

@@ -21,7 +21,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 from uuid import uuid4
 
 from . import audit, github, launch, predicates, record
@@ -523,6 +523,28 @@ class _Skip(Exception):
         self.reason = reason
 
 
+_DEFINITE_NO = frozenset(
+    {"revalidation_failed", "assigned_other", "unassigned", "project_mismatch"}
+)
+"""Skips of ``_replay``'s revalidation that are a person's action (D-3, M-09): the
+allowance is closed. ``budget_exhausted`` and ``implement_source_*`` are not in it."""
+
+
+def _labels_after(events: Iterable[Any], present: Iterable[str]) -> set[str]:
+    """``present`` minus every label whose newest label event is ``unlabeled``.
+
+    Newest is by ``created_at``. Timestamps have one-second resolution and the API
+    gives no tie order, so on a tie ``unlabeled`` wins: the safe reading closes the
+    allowance, the other would replay with a label a person just took off.
+    """
+    newest: dict[str, tuple[Any, bool]] = {}
+    for ev in events:
+        key = (ev.created_at, ev.event == "unlabeled")
+        if ev.label not in newest or key > newest[ev.label]:
+            newest[ev.label] = key
+    return {x for x in present if not newest.get(x, (None, False))[1]}
+
+
 class _Transient(Exception):
     """A re-read call timed out or failed with a 5xx (``failed``, FR-014)."""
 
@@ -545,7 +567,7 @@ class _Cand:
     """One candidate under examination."""
 
     n: int
-    issue: DiscoveredIssue
+    issue: DiscoveredIssue | None
     entry: Entry | None
     approval: ApprovalResult | None = None
     item: predicates.ProjectItem | None = None  # the live Project item examined
@@ -596,6 +618,7 @@ class _Cycle:
         self.launched_issue: int | None = None
         self.attempted_issue: int | None = None
         self.would_launch: int | None = None
+        self.would_retry = False  # a dry-run replay report: not a shadow launch
         self.shadow: record.DryRunDoc | None = None
         self.shadow_reset = False
 
@@ -769,6 +792,7 @@ class _Cycle:
             assert self.doc is not None
             considered = self.doc.considered
         order = predicates.eligibility_order(issues, considered)[:MAX_CANDIDATES]
+        self._recover_unknown()  # W11: an old unknown entry before any new work
         self._candidates(order, by_number)
 
     def _load(self) -> None:
@@ -955,6 +979,7 @@ class _Cycle:
         self, c: _Cand, events: object, fallback: str | None = None
     ) -> ApprovalResult:
         assert self.doc is not None
+        assert c.issue is not None
         cfg = self.deps.config
         result = predicates.approval_of(
             events,  # type: ignore[arg-type]
@@ -1065,6 +1090,17 @@ class _Cycle:
         )
         if why is not None:
             raise _Skip(why)
+        # A move that is not later than the launch, or than the replay of a lost
+        # launch, is the old one the entry already consumed (issue 819), not a new
+        # approver move.
+        floor = max(t for t in (e.pending_at or e.updated_at, e.retry_at) if t)
+        since = floor + timedelta(seconds=SKEW_WARN_S)
+        if not predicates.implement_move_newer(
+            status_events,  # type: ignore[arg-type]
+            cfg.project_id,
+            since,
+        ):
+            raise _Skip("implement_move_not_newer")
         before = self.doc.rearmed.get(c.n)
         self._set(record.rearm(self.doc, c.n, self.now()))
         c.undo = (e, before)
@@ -1140,6 +1176,7 @@ class _Cycle:
             return self._reclaim(c, "in_backoff")  # OQ-36
         if self._day_cap_reached():
             raise _Skip("day_cap")
+        assert c.issue is not None
         owned, why = predicates.is_intended_owner(c.issue.assignees, self.login or "")
         if not owned:
             raise _Skip(why or "assigned_other")
@@ -1266,16 +1303,9 @@ class _Cycle:
         shown = entry.last_reason if entry.state == "abandoned" else reason
         return shown or reason, entry.state
 
-    def _launch(self, c: _Cand, approval: ApprovalResult) -> tuple[str, str | None]:
-        d, cfg = self.deps, self.deps.config
-        c.launching = True
-        if self.dry_run:  # no probe, no Orca call, nothing written (FR-019, OQ-39)
-            assert self.shadow is not None
-            self.would_launch = c.n
-            self.shadow = replace(
-                self.shadow, shadow_launches=(*self.shadow.shadow_launches, self.now())
-            )
-            return "launched", None
+    def _find_orca_or_skip(self) -> str:
+        """Find the Orca binary within the deadline, or end the step (skip or stop)."""
+        d = self.deps
         timeout = self.deadline.timeout_for(PROBE_TIMEOUT_S)
         if timeout is None:
             raise _Skip("budget_exhausted")
@@ -1293,21 +1323,54 @@ class _Cycle:
             if out_of_time:  # a deadline problem is not "orca not found"
                 raise _Skip("budget_exhausted")
             raise _Stop("orca_not_found", stamp=True)
-        try:
-            item = self._revalidate(c)
-        except _Transient:
-            return self._fail(c, "revalidation_transient")
-        try:
-            # Built from the item the re-read just confirmed, so a Status or
-            # Pipeline moved since examine can never launch the old command (R27).
-            prompt = launch.build_claim_prompt(
-                c.n, item.status_name, item.pipeline_name
+        return orca
+
+    def _approval_still_binds(self, c: _Cand, approved_at: datetime) -> str | None:
+        """Read edits and events now; the reason to close the allowance, or None.
+
+        A withdrawn or replaced approval, a trigger or approval label taken off
+        (the labels present come from these events, not a fixed set), or an edit
+        by someone else after ``approved_at``. A failed read raises (defers).
+        """
+        d, cfg = self.deps, self.deps.config
+        assert self.doc is not None and c.approval is not None
+        edits = self._val(
+            github.edits(d.runner, self.budget, c.n, self._tf, repo=cfg.repo)
+        )
+        events = self._events(c.n)
+        labels_now = _labels_after(events, (cfg.trigger_label, cfg.approval_label))
+        if cfg.trigger_label not in labels_now:
+            return "retry_not_attempted"
+        again = predicates.approval_of(
+            events,
+            labels_now=labels_now,
+            trigger_label=cfg.trigger_label,
+            approval_label=cfg.approval_label,
+            approvers=self.approvers,
+            store_created_at=self.doc.created_at,
+            excluded_ids=cfg.approval_excluded_ids,
+        )
+        if (
+            not again.approved
+            or again.approval_event_id != c.approval.approval_event_id
+            or again.approver_id != c.approval.approver_id
+        ):
+            return "retry_not_attempted"
+        if (
+            predicates.unchanged_since(
+                approved_at,
+                edits,  # type: ignore[arg-type]
+                events,
+                own_login=self.login or "",
             )
-        except ValueError:
-            return self._fail(c, "prompt_invalid")
-        if self._day_cap_reached():
-            raise _Skip("day_cap")
-        if d.store.disabled():
+            is not None
+        ):
+            return "edited_after_approval"
+        return None
+
+    def _origin_gate(self) -> None:
+        """The guards just before a launch: disabled, deadline and origin checks."""
+        if self.deps.store.disabled():
             raise _Stop("disabled_mid_cycle", stamp=True)
         # Gate C fix C-1 (design 647-649): when the 120 s cut-off has passed or
         # fewer than 5 s are left, no git call starts and the step ends with no
@@ -1324,6 +1387,33 @@ class _Cycle:
         # so the launch must not start after it (design 647).
         if not self.deadline.launch_allowed():
             raise _Skip("budget_exhausted")
+
+    def _launch(self, c: _Cand, approval: ApprovalResult) -> tuple[str, str | None]:
+        d, cfg = self.deps, self.deps.config
+        c.launching = True
+        if self.dry_run:  # no probe, no Orca call, nothing written (FR-019, OQ-39)
+            assert self.shadow is not None
+            self.would_launch = c.n
+            self.shadow = replace(
+                self.shadow, shadow_launches=(*self.shadow.shadow_launches, self.now())
+            )
+            return "launched", None
+        orca = self._find_orca_or_skip()
+        try:
+            item = self._revalidate(c)
+        except _Transient:
+            return self._fail(c, "revalidation_transient")
+        try:
+            # Built from the item the re-read just confirmed, so a Status or
+            # Pipeline moved since examine can never launch the old command (R27).
+            prompt = launch.build_claim_prompt(
+                c.n, item.status_name, item.pipeline_name
+            )
+        except ValueError:
+            return self._fail(c, "prompt_invalid")
+        if self._day_cap_reached():
+            raise _Skip("day_cap")
+        self._origin_gate()
         assert self.doc is not None and self.login is not None
         assert self.account_id is not None
         ctx = record.PendingContext(
@@ -1333,6 +1423,7 @@ class _Cycle:
             launch_cwd=str(cfg.worktree),
             launch_login=self.login,
             launch_account_id=self.account_id,
+            launch_prompt=prompt,
         )
         before_pending = self.doc  # restored whole: a partial undo fails validate
         self._set(record.mark_pending(self.doc, c.n, ctx, self.now()))
@@ -1376,6 +1467,162 @@ class _Cycle:
         self._cond("spawn_error")
         return "spawn_error", "abandoned"
 
+    # -- W11: the recovery pass (source sections 4.2 to 4.4) -----------------------
+
+    def _recover_unknown(self) -> None:
+        """Replay at most one ``unknown`` launch, once, behind the closed gate.
+
+        Returns at once while ``launch.AUTO_RETRY_ALLOWED`` is False. The work list
+        needs no GitHub read: ``record.retry_due`` is None and the entry's directory
+        is the configured worktree. Each entry's claim marker is read first (a hit is
+        T-10, no replay); the first entry that passes is the one revalidated this
+        cycle (D-2) and the pass ends after ``_replay`` whatever its result.
+        """
+        if not launch.AUTO_RETRY_ALLOWED:
+            return
+        assert self.doc is not None
+        cfg = self.deps.config
+        here = str(cfg.worktree)
+        now = self.now()
+        work = sorted(
+            n
+            for n, e in self.doc.entries.items()
+            if record.retry_due(e, now) is None and e.launch_cwd == here
+        )
+        if not work or not os.path.isdir(cfg.worktree):
+            return
+        for n in work:
+            if self.halt or self.deadline.timeout_for(GH_TIMEOUT_S) is None:
+                return
+            e = self.doc.entries[n]
+            c = _Cand(
+                n,
+                None,
+                e,
+                approval=ApprovalResult(
+                    True, None, e.approver_id, e.approval_event_id, e.approved_at
+                ),
+            )
+            c.seen_prior = self.doc.seen_status.get(n)
+            try:
+                markers = self._val(
+                    github.marker_comments(
+                        self.deps.runner,
+                        self.budget,
+                        n,
+                        self._tf,
+                        repo=cfg.repo,
+                    )
+                )
+                if self._hit(markers, e.pending_at, None, self.doc.rearmed.get(n)):
+                    self._issue_line(c, *self._claim(c, None))  # T-10, no replay
+                    continue
+            except _Skip as skip:  # an unreadable marker defers this entry only
+                self._issue_line(c, skip.reason)
+                if skip.reason == "budget_exhausted":
+                    return
+                continue
+            try:
+                self._issue_line(c, *self._replay(c))
+            except _Skip as skip:
+                self._issue_line(c, skip.reason)
+            except _Transient:
+                pass  # a transient re-read defers with no write and no line
+            return  # D-2: one revalidation per cycle, whatever the result
+
+    def _close_unspent(self, c: _Cand, shown: str) -> tuple[str, str]:
+        """T-14 ``retry_not_attempted``: close the allowance with no replay."""
+        assert self.doc is not None
+        self._set(
+            record.mark_retry_closed(self.doc, c.n, "retry_not_attempted", self.now())
+        )
+        self._save()
+        return shown, "unknown"
+
+    def _replay(self, c: _Cand) -> tuple[str, str | None]:
+        """The eleven steps of source 4.4: ``(reason, entry state or None)``.
+
+        Mirrors ``_launch``. Step 4 re-reads the edits and events and applies
+        ``unchanged_since`` against the stored ``approved_at`` (the approval's
+        content binding); the same events read also re-validates the approval (still
+        valid, same event id and approver as stored, both labels still on by the
+        newest label event of that read). A definite no (``_DEFINITE_NO``, an edit after approval, a
+        changed stage prompt)
+        spends the allowance with T-14 ``retry_not_attempted``; every other failure
+        before the write-ahead save defers and leaves the store as it was.
+        """
+        d, cfg = self.deps, self.deps.config
+        e = c.entry
+        assert self.doc is not None and e is not None
+        assert e.launch_prompt is not None and e.operation_id is not None
+        if self.dry_run:  # step 1: report only; no store, no shadow, no probe
+            self.would_launch = c.n
+            self.would_retry = True
+            self.halt = True  # as a dry-run candidate launch does: no fresh launch
+            return "retry_due", None
+        orca = self._find_orca_or_skip()  # step 2
+        try:
+            item = self._revalidate(c)  # step 3
+        except _Skip as skip:
+            if skip.reason in _DEFINITE_NO:
+                return self._close_unspent(c, "retry_not_attempted")
+            raise
+        # Step 4: the approval binds the content. A body, comment or title change
+        # after approved_at is a definite no (``/sc:issue --claim`` would read it).
+        # Unreserved reads: a transient or budget failure defers, no store write.
+        approved_at = c.approval.approved_at if c.approval is not None else None
+        if approved_at is None:
+            return self._close_unspent(c, "retry_not_attempted")
+        closed = self._approval_still_binds(c, approved_at)
+        if closed is not None:
+            return self._close_unspent(c, closed)
+        try:  # step 5: the stage the approval was for is still the stage launched
+            expected: str | None = launch.build_claim_prompt(
+                c.n, item.status_name, item.pipeline_name
+            )
+        except ValueError:
+            expected = None
+        if (
+            expected is None
+            or expected != e.launch_prompt
+            or not launch.prompt_allowed(e.launch_prompt)
+        ):
+            return self._close_unspent(c, "retry_stage_changed")
+        if (  # step 6: the ship gate may be reopened, so defer
+            not launch.GOVERNED_LEVELS_ALLOWED
+            and item.pipeline_name not in (None, "None")
+        ):
+            raise _Skip("level_gated")
+        self._origin_gate()  # step 7
+        # Step 7b: the same check again, as late as the watcher can make it. The
+        # claim reads the issue itself after Orca starts, so a change in the gap
+        # between this read and that one cannot be bound (shortcut: the window is
+        # the save plus the Orca start; close it only with a snapshot hand-off).
+        closed = self._approval_still_binds(c, approved_at)
+        if closed is not None:
+            return self._close_unspent(c, closed)
+        before = self.doc  # restored whole when the deadline passes after the save
+        self._set(record.mark_retry_closed(self.doc, c.n, "retry_started", self.now()))
+        self._save()  # step 8: durable before the replay; at most one replay ever
+        c.marked = True
+        if not self.deadline.launch_allowed():  # step 9: the retry is not spent
+            self._set(before)
+            c.marked = False
+            self._save()
+            raise _Skip("budget_exhausted")
+        outcome = d.launcher.retry(  # step 10
+            orca, cfg.worktree, e.launch_prompt, e.operation_id, LAUNCH_TIMEOUT_S
+        )
+        reason = f"retry_{outcome.kind}"  # step 11
+        self._set(record.mark_retry_outcome(self.doc, c.n, reason, self.now()))
+        self.halt = True
+        if outcome.kind == "launched":
+            self.launched_issue = c.n
+        else:
+            self.attempted_issue = c.n
+        self._cond(reason)
+        return reason, "launched" if outcome.kind == "launched" else "unknown"
+
     # -- steps 13 to 15 ----------------------------------------------------------
 
     def _commit(self) -> None:
@@ -1410,6 +1657,8 @@ class _Cycle:
 
     def _commit_shadow(self) -> None:
         shadow = self.shadow
+        if self.would_retry:  # N-01: a replay report is no shadow launch; save nothing
+            return
         if shadow is None or self.discovered is None:
             return
         launched = self.would_launch is not None
@@ -1589,6 +1838,29 @@ def _streak_for(audit: audit.AuditLog | None) -> CycleStreak:
     )
 
 
+def _last_skip_reasons(log: audit.AuditLog | None) -> dict[int, str]:
+    """Issue number to the reason of its newest ``skip`` decision in the audit tail.
+
+    Read-only; an unreadable tail reads as none (same errors as ``_streak_for``).
+    """
+    if log is None:
+        return {}
+    try:
+        tail = log.read_tail()
+    except (OSError, ValueError, RecursionError):
+        return {}
+    out: dict[int, str] = {}
+    for item in tail.lines:  # oldest first, so a later line wins
+        reason, issue = item.get("reason"), item.get("issue")
+        if (
+            item.get("kind") == "decision"
+            and type(issue) is int
+            and audit.REASON_TABLE.get(reason, ("",))[0] == "skip"
+        ):
+            out[issue] = reason
+    return out
+
+
 def status_report(
     store: Store,
     audit: audit.AuditLog | None,
@@ -1628,6 +1900,7 @@ def status_report(
     kept = _read_prompts(getattr(store, "state_dir", Path("/nonexistent")))
     stale: list[dict] = []
     retry: list[dict] = []
+    pending_items: dict[int, dict] = {}
     for n in sorted(doc.entries):
         entry = doc.entries[n]
         if _is_stale(entry, now):
@@ -1640,9 +1913,24 @@ def status_report(
                 }
             )
         if entry.state == "unknown" and entry.operation_id and entry.launch_cwd:
+            closed = entry.retry_at is not None
+            due = record.retry_due(entry, now)
+            if closed:
+                retry_state, retry_reason = "closed", entry.last_reason
+            elif due is not None:
+                retry_state, retry_reason = "not_possible", due
+            elif not launch.AUTO_RETRY_ALLOWED:
+                retry_state, retry_reason = "not_possible", "gate_closed"
+            else:
+                retry_state, retry_reason = "pending", None
             argv = None
-            prompt = (prompts or {}).get(n) or kept.get(str(n))
-            if prompt is not None and launch.prompt_allowed(prompt):
+            prompt = entry.launch_prompt or (prompts or {}).get(n) or kept.get(str(n))
+            if (
+                not closed
+                and not launch.AUTO_RETRY_ALLOWED
+                and prompt is not None
+                and launch.prompt_allowed(prompt)
+            ):
                 try:
                     argv = launch.retry_argv(
                         orca, entry.launch_cwd, prompt, entry.operation_id
@@ -1655,8 +1943,17 @@ def status_report(
                     "operation_id": entry.operation_id,
                     "cwd": entry.launch_cwd,
                     "argv": argv,
+                    "retry_state": retry_state,
+                    "retry_at": None if not closed else format_utc(entry.retry_at),
+                    "retry_reason": retry_reason,
                 }
             )
+            if retry_state == "pending":
+                pending_items[n] = retry[-1]
+    if pending_items:  # D-11: the issue's last skip reason in the audit tail
+        skips = _last_skip_reasons(audit)
+        for n, item in pending_items.items():
+            item["retry_reason"] = skips.get(n)
     return {
         "healthy": age is not None and age <= HEALTH_AGE_S,
         "last_completed_cycle_age_seconds": age,
