@@ -53,7 +53,7 @@ For a single-select field, the read-back's `value` is an option id, not an optio
 not applied: label missing in repo: <name>
 not set: issue type <name>: <type missing in repo | lookup failed | not applied after create>
 not set: field Complexity <value>: <field not found in org | option not found | lookup failed | write failed (<error>) | not applied after create>
-not set: dependency <blocked-by | blocks> #<M>: <write failed (<error>) | not applied after create | not supported>
+not set: dependency <blocked-by | blocks> #<M>: <write failed (<error>) | not applied after create | not supported | not confirmed>
 related: #<M> (<Duplicate | Overlap | Related | Blocked by | Blocks>)
 dependency recorded: #<A> blocked by #<B>
 now blocks claiming #<M>

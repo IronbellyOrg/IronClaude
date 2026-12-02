@@ -530,8 +530,18 @@ def test_an_overlap_alone_asks_one_question():
 
 def test_additions_only_still_ask_zero_questions():
     assert decide([], True).questions == 0
-    assert decide([REL, BLOCKED, BLOCKS], True).questions == 0
+    assert decide([REL], True).questions == 0
     assert questions_for(build_notes(ADDITIONS, [])) == 0
+
+
+def test_a_dependency_ruling_asks_one_question_and_records_nothing_without_the_answer():
+    """A judge reads text that other people wrote, so a Blocked by or Blocks ruling
+    never reaches the dependency write on its own (Codex review of PR 1034)."""
+    out = decide([REL, BLOCKED, BLOCKS], True)
+    assert (out.questions, out.named) == (1, ["#771 Blocked by", "#881 Blocks"])
+    assert out.writes == []
+    unattended = decide([BLOCKED, BLOCKS], False)
+    assert (unattended.questions, unattended.writes) == (0, [])
 
 
 def test_two_overlaps_and_a_duplicate_still_ask_once_and_comment_on_one_issue():

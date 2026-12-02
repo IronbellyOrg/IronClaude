@@ -67,6 +67,7 @@ OVERLAP_CHOICES = [
     "comment on #<M> instead",
 ]
 CONTRADICTION_CHOICES = ["keep my wording", "keep the draft", "edit"]
+DEPENDENCY_CHOICES = ["record the dependency", "name it in the body only"]
 POST_ANYWAY = "post anyway"
 
 
@@ -205,30 +206,41 @@ def decide(
     dependency_refused=False,
     new_number=900,
     new_id=9001,
+    confirm=(),
 ) -> Outcome:
     """Apply the Wave 4 question rule and the Wave 5 steps of refs/create.md.
 
     `answer` is the person's choice (a string from the offered choices, with the
     issue number filled in for a comment). With a person present and no answer the
-    outcome is the pending question and nothing else.
+    outcome is the pending question and nothing else. `confirm` holds the issue
+    numbers of the Blocked by and Blocks pairs the person chose to record; nobody
+    can confirm when no person is there, so an unattended run records none.
     """
     out = Outcome()
     settled = [settle(r) for r in rulings]
     dups = [r for r in settled if r.kind == "Duplicate"]
     overs = [r for r in settled if r.kind == "Overlap"]
-    if person_available and (dups or overs or contradiction):
+    deps = [r for r in settled if r.kind in ("Blocked by", "Blocks")]
+    confirmed = set(confirm) if person_available else set()
+    if person_available and (dups or overs or deps or contradiction):
         out.questions = 1
-        out.named = [
-            f"#{r.issue} {r.kind}" + (" (closed)" if r.closed else "")
-            for r in dups + overs
-        ] + (["contradiction"] if contradiction else [])
+        out.named = (
+            [
+                f"#{r.issue} {r.kind}" + (" (closed)" if r.closed else "")
+                for r in dups + overs
+            ]
+            + (["contradiction"] if contradiction else [])
+            + [f"#{r.issue} {r.kind}" for r in deps]
+        )
         if dups:
             out.choices = list(DUPLICATE_CHOICES)
         elif overs:
             out.choices = list(OVERLAP_CHOICES)
             out.shown = recommendation
-        else:
+        elif contradiction:
             out.choices = list(CONTRADICTION_CHOICES)
+        else:
+            out.choices = list(DEPENDENCY_CHOICES)
         if answer is None:
             return out
         decision = answer
@@ -271,6 +283,11 @@ def decide(
             else:
                 path = f"repos/<R>/issues/{r.issue}/dependencies/blocked_by"
                 payload, word = new_id, "blocks"
+            if r.issue not in confirmed:
+                out.printed.append(
+                    f"not set: dependency {word} #{r.issue}: not confirmed"
+                )
+                continue
             if dependency_refused:
                 out.printed.append(
                     f"not set: dependency {word} #{r.issue}: write failed (refused)"
@@ -322,7 +339,12 @@ KIND_RULES = {
     "Related": [
         "a Related, Duplicate or None ruling adds nothing to the body",
         "it is never put in the issue body, the related comment or the printed output",
-        "Related, Blocked by, Blocks and every New material item ask nothing",
+        "Related and every New material item ask nothing",
+    ],
+    "Confirmation": [
+        "A Blocked by or Blocks ruling joins the same single question",
+        "no dependency is recorded without that answer: with no person to ask, every Blocked by and Blocks pair is named in the body only",
+        "`not set: dependency <blocked-by or blocks> #<M>: not confirmed`",
     ],
     "Blocked by": [
         "For a Blocked by pair write",
@@ -475,12 +497,12 @@ def _related_problems() -> list[str]:
 
 
 def _blocked_by_problems() -> list[str]:
-    out = decide([BLOCKED], True)
+    out = decide([BLOCKED], True, answer=DEPENDENCY_CHOICES[0], confirm={771})
     expected = [("POST", "repos/<R>/issues/900/dependencies/blocked_by", 7710)]
     problems = []
-    if (out.questions, out.issues_created) != (0, 1) or out.writes != expected:
+    if (out.questions, out.issues_created) != (1, 1) or out.writes != expected:
         problems.append(
-            "Blocked by writes on the new issue with the existing issue's id"
+            "a confirmed Blocked by writes on the new issue with the existing issue's id"
         )
     if not out.body_lines or not out.body_lines[0].startswith("Blocked by #771"):
         problems.append("Blocked by names the prerequisite in the body")
@@ -488,11 +510,13 @@ def _blocked_by_problems() -> list[str]:
 
 
 def _blocks_problems() -> list[str]:
-    out = decide([BLOCKS], True)
+    out = decide([BLOCKS], True, answer=DEPENDENCY_CHOICES[0], confirm={881})
     expected = [("POST", "repos/<R>/issues/881/dependencies/blocked_by", 9001)]
     problems = []
-    if (out.questions, out.issues_created) != (0, 1) or out.writes != expected:
-        problems.append("Blocks writes on the existing issue with the new issue's id")
+    if (out.questions, out.issues_created) != (1, 1) or out.writes != expected:
+        problems.append(
+            "a confirmed Blocks writes on the existing issue with the new issue's id"
+        )
     if "now blocks claiming #881" not in out.printed:
         problems.append("a Blocks write prints the now-blocks-claiming line")
     if not out.body_lines or not out.body_lines[0].startswith("Blocks #881"):
@@ -500,8 +524,57 @@ def _blocks_problems() -> list[str]:
     return problems
 
 
+def _confirmation_problems() -> list[str]:
+    """No dependency is written on a judge's ruling alone: the person must choose it."""
+    both = [BLOCKED, BLOCKS]
+    pending = decide(both, True)
+    problems = []
+    if (pending.questions, pending.issues_created, pending.writes) != (1, 0, []):
+        problems.append(
+            "a Blocked by or Blocks ruling asks once and writes nothing yet"
+        )
+    if pending.choices != DEPENDENCY_CHOICES or pending.named != [
+        "#771 Blocked by",
+        "#881 Blocks",
+    ]:
+        problems.append(
+            "the question names each pair and offers the two dependency choices"
+        )
+    declined = decide(both, True, answer=DEPENDENCY_CHOICES[1])
+    if (declined.issues_created, declined.writes, len(declined.body_lines)) != (
+        1,
+        [],
+        2,
+    ):
+        problems.append(
+            "declining records nothing, posts, and names both pairs in the body"
+        )
+    if declined.printed != [
+        "not set: dependency blocked-by #771: not confirmed",
+        "not set: dependency blocks #881: not confirmed",
+    ]:
+        problems.append(
+            "a pair that was not confirmed reports not set: ... not confirmed"
+        )
+    one = decide(both, True, answer=DEPENDENCY_CHOICES[0], confirm={771})
+    if [w[1] for w in one.writes] != ["repos/<R>/issues/900/dependencies/blocked_by"]:
+        problems.append("only the pair the person chose is written")
+    alone = decide(both, False, confirm={771, 881})
+    if (alone.questions, alone.issues_created, alone.writes) != (0, 1, []):
+        problems.append(
+            "with no person to ask nothing is recorded, and the issue posts"
+        )
+    return problems
+
+
 def _refusal_problems() -> list[str]:
-    out = decide([BLOCKED, BLOCKS], False, dependency_refused=True)
+    out = decide(
+        [BLOCKED, BLOCKS],
+        True,
+        answer=DEPENDENCY_CHOICES[0],
+        confirm={771, 881},
+        dependency_refused=True,
+    )
     problems = []
     if (out.issues_created, out.stop_code, out.writes) != (1, None, []):
         problems.append("a refused dependency write still leaves the issue created")
@@ -561,6 +634,7 @@ SCENARIOS = {
     "Related": _related_problems,
     "Blocked by": _blocked_by_problems,
     "Blocks": _blocks_problems,
+    "Confirmation": _confirmation_problems,
     "Refusal": _refusal_problems,
     "Evidence": _evidence_problems,
     "Comment": _comment_problems,
