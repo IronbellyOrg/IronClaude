@@ -36,6 +36,7 @@ import pytest
 from click.testing import CliRunner
 
 from superclaude.cli.sweep import commands, probes, sweep_group
+from superclaude.cli.sweep.classify import NOTE_NO_CONTRACT
 from superclaude.cli.sweep.models import CLASSES
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -1172,6 +1173,11 @@ def test_a_captured_finished_worker_is_not_reported_as_working(env):
 
     assert _row(payload, row_id)["class"] != "working"
     assert payload["summary"]["counts"]["working"] == 0
+    # Issue 590: the worker settled with no contract read stays in the could-not-determine
+    # class; the JSON keeps the note that the report's separate group is built from.
+    row = _row(payload, row_id)
+    assert row["class"] == "could not determine"
+    assert NOTE_NO_CONTRACT in row["notes"]
 
 
 # =========================================================================================

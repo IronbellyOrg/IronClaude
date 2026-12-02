@@ -1,0 +1,49 @@
+# T6 checks
+## cmp mirror vs src (no output = identical)
+identical plugins/superclaude/commands/spec-panel-stoprule.md
+identical plugins/superclaude/agents/finding-grader.md
+identical plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+identical plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/canaries.json
+identical plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/rubric.md
+identical plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py
+## rubric sha256
+dbc4926c7421d51337e6963f28116d74dcbebde2deac018857882922bc6d4d61  plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/rubric.md
+## git status --short --untracked-files=all, excluding .dev/
+ M docs/designs/spec-panel-review-loop.md
+ M tests/recommend/test_routing_refresh.py
+?? docs/designs/spec-panel-stoprule.md
+?? plugins/superclaude/agents/finding-grader.md
+?? plugins/superclaude/commands/spec-panel-stoprule.md
+?? plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+?? plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/canaries.json
+?? plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/rubric.md
+?? plugins/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py
+?? src/superclaude/agents/finding-grader.md
+?? src/superclaude/commands/spec-panel-stoprule.md
+?? src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+?? src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/canaries.json
+?? src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/rubric.md
+?? src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py
+?? tests/skills/fixtures/stoprule/ctl-r1/review3-claims.jsonl
+?? tests/skills/fixtures/stoprule/ctl-r1/review3-expected.json
+?? tests/skills/fixtures/stoprule/ctl-r1/spec-v2.md
+?? tests/skills/fixtures/stoprule/ctl-r1/spec-v3.md
+?? tests/skills/fixtures/stoprule/spec-panel-armb-base.md
+?? tests/skills/test_spec_panel_stoprule.py
+?? tests/skills/test_stoprule_script.py
+## staged paths under .claude/ (must be none)
+none
+## untracked/modified paths under .claude/ (gitignored sync output)
+none
+## .dev paths in status, top folders
+.dev/issues/877
+.dev/reflect/pre-designSpec-20261128230719
+.dev/reflect/pre-promoteStoprules-20261201200318
+.dev/tasks/archive
+.dev/tasks/to-do
+## pr-body greps
+review-ledger/1: 1
+#549: 1
+plan owner: 1
+68 passed: 1
+24 passed: 1

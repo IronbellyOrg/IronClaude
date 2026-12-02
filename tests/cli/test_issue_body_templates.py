@@ -7,6 +7,7 @@ test_how_we_work_install.py::test_known_core_set_matches_shipped.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -179,6 +180,19 @@ def test_full_file_guide_and_judge_changes():
     assert text.index("## Done when") < 20_000
 
 
+def test_full_file_gates_do_not_hard_code_one_repository_make_targets():
+    """Review finding of PR 1032: other repositories have no such Makefile targets."""
+    text = (_CORE / "ISSUE-FULL.md").read_text(encoding="utf-8")
+    for phrase in ("make sync-dev", "make verify-sync", "make lint"):
+        assert phrase not in text, phrase
+    lines = text.splitlines()
+    for label in ("**L2, sync:**", "**L4, lint:**"):
+        gate = next(line for line in lines if label in line)
+        placeholder = gate.split(label, 1)[1].strip()
+        assert placeholder.startswith("{{REQUIRED."), gate
+        assert "N/A:" in placeholder, gate
+
+
 _FACTORS = (
     "Size",
     "Breadth",
@@ -253,6 +267,32 @@ def test_tiers_file_keeps_the_breadth_coupling_and_full_posting_rules():
     assert "gh issue comment <number> --body-file <the cards copy>" in text
 
 
+def test_tiers_file_defines_an_area():
+    """Review finding of PR 1032: Breadth counts areas, so the shipped text says what one is."""
+    text = (_CORE / "ISSUE-TIERS.md").read_text(encoding="utf-8")
+    sentence = (
+        "An area is the first folder of a path (for example `docs` or `scripts`); "
+        "where one folder holds separate parts side by side (one folder per skill, "
+        "module or package), each part is its own area; two files in one area count once."
+    )
+    assert text.count(sentence) == 1
+    lines = text.splitlines()
+    anchors = next(
+        i for i, line in enumerate(lines) if line.startswith("Size anchors:")
+    )
+    assert sentence in lines[anchors]
+
+
+def test_tiers_file_gh_issue_commands_name_the_repository():
+    """Review finding of PR 1032: a bare gh command in a fork checkout can pick the parent repository."""
+    text = (_CORE / "ISSUE-TIERS.md").read_text(encoding="utf-8")
+    # Only the two spans that are commands (they carry --body-file); a bare `gh issue create` is a mention.
+    commands = re.findall(r"`(gh issue (?:create|comment)[^`]*--body-file[^`]*)`", text)
+    assert len(commands) == 2, commands
+    for command in commands:
+        assert command.endswith(" --repo <owner/repo>"), command
+
+
 def test_claude_md_has_exactly_one_issue_rule_line():
     all_lines = _CLAUDE.read_text(encoding="utf-8").splitlines()
     hits = [i for i, line in enumerate(all_lines) if "gh issue create" in line]
@@ -261,6 +301,8 @@ def test_claude_md_has_exactly_one_issue_rule_line():
     assert rule.startswith("10. **Issues**")
     assert all_lines[hits[0] - 1].startswith("9. **Temporal**")
     assert '--title "<title>" --body-file <the copy>' in rule
+    # Review finding of PR 1032: name the repository, so a fork checkout never picks the parent.
+    assert '--title "<title>" --body-file <the copy> --repo <owner/repo>`' in rule
     assert "never edit the installed template" in rule
     assert "fill every section" in rule
     handoff, backlog = "~/.claude/ISSUE-HANDOFF.md", "~/.claude/ISSUE-BACKLOG.md"

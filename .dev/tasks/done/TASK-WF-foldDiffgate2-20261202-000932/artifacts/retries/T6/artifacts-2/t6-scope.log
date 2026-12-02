@@ -1,0 +1,28 @@
+MB=ca3435a9bd91feccad28811a70d9d692baa1887e (read back from .dev/tasks/to-do/TASK-WF-foldDiffgate2-20261202-000932/artifacts/base-sha.txt)
+== scratch demonstration 1: a copy of document_review_loop_prompts.md at an untracked path must be printed by the untracked half
+META git-exit=0 printed: [t6-scratch-prompts-copy.md]
+DEMO 1 OK: the untracked half can fail
+scratch file removed
+== scratch demonstration 2: a copy of the archive file inside the package must be printed by the hash half
+META find-exit=0 grep-exit=0 comm-exit=0 package-hashes=35 findings-hashes=44 printed: [d144aa097ea1558515848cc44efe6837f9f47e42db20a84fcccc68328fbaa4e1]
+DEMO 2 OK: the hash half can fail
+scratch file removed
+== tracked half: git diff --name-only against the base, minus the allow-list (must print nothing)
+META git-exit=0 printed: []
+tracked half: empty
+== untracked half: git ls-files --others --exclude-standard, minus the allow-list (must print nothing)
+META git-exit=0 printed: []
+untracked half: empty
+== hash half: package file hashes against the 64-character hashes of findings.md (must print nothing)
+META find-exit=0 grep-exit=0 comm-exit=0 package-hashes=34 findings-hashes=44 printed: []
+hash half: empty
+SCOPE CHECK OK
+staged: git add .dev/tasks
+untracked paths under .dev/tasks after staging (must be 0): 0
+== git diff --cached --name-only (only paths under .dev/tasks/ may appear; nothing under .claude/)
+      5 .dev/tasks/archive/TASK-WF-foldDiffgate-20261201-215521/...
+      5 .dev/tasks/archive/TASK-WF-foldDiffgate2-20261201-230039/...
+      8 .dev/tasks/archive/TASK-WF-foldDiffgate2-20261202-000149/...
+     40 .dev/tasks/to-do/TASK-WF-foldDiffgate2-20261202-000932/...
+paths staged outside .dev/tasks/: 0
+paths staged under .claude/: 0

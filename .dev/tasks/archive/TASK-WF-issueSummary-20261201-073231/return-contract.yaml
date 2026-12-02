@@ -1,0 +1,26 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issueSummary-20261201-072658
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 3, "note": 1}
+review_verdict: FAIL
+open_blockers: ["R3-1"]
+fix_cycles: 2
+status: partial
+slug: "TASK-WF-issueSummary-20261201-073231"
+plan_path: "./TASK-WF-issueSummary-20261201-073231.md"
+source_path: "./source.md"
+source_origin: ".dev/issues/590/issue-summary.md"
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: "/home/coder/workspaces/worktrees/IronClaude/issue-590/.dev/reflect/pre-issuesummary-20261201062942-r2/re-review-3.md"
+unresolved:
+  - "open blocker R3-1 after 2 fix cycles: Task 6 acceptance bullet 1 still requires a group-size column that the wording-not-retained branch (Task 2 line) drops; the fix is one clause in that bullet; the owner approves the edit in chat or accepts the gap; /sc:implement refuses this package while review_verdict is FAIL"
+  - "the first full review (Tier 2, adversarial merge) ended BLOCKED_BY_INVARIANTS: five HIGH invariants were checked by the coordinator and carried into the findings, not debated further; the two re-reviews were single-reviewer and scoped to changed lines plus prior blockers"
+  - "9 Medium and 10 Note findings of the full review are deliberately not repaired (Medium and Note findings never start a fix pass); see the review report"
+  - "the haiku-slot reviewer self-reported an OpenAI model; reviewer model identity is unverified"
+  - "Task 1 records the wording choice as unresolved for the owner and Task 6 needs the owner's authorization for a live sweep; both are owner decisions"
+  - "SUPERSEDED by TASK-WF-issueSummary-20261201-074621: do not run /sc:implement on this package."
+superseded_by: TASK-WF-issueSummary-20261201-074621

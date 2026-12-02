@@ -115,7 +115,7 @@ Each premise carries one authority label. **Only these may be reported as "decid
 
 **Stop and ask the owner** when: you need any of D1 to D{{N}}; a step would write to GitHub, push, merge or run a forbidden command; a diff would leave the allowed files (guardrails G-a below); {{OPTIONAL. case-specific stop conditions, for example a pinned test must change}}; or a recheck contradicts the register.
 
-**Guardrails for {{Part A, or the part that changes files}}.** (a) Allowed files: {{REQUIRED. exact repo-relative paths, or N/A: no file changes}}, plus whatever `make sync-dev` regenerates under ignored paths. (b) Keep the diff small: {{REQUIRED. what the change is, with a proposed size limit in changed lines}}; a larger diff needs the owner's word. (c) No secrets, tokens or personal data in the body, the diff or any comment.
+**Guardrails for {{Part A, or the part that changes files}}.** (a) Allowed files: {{REQUIRED. exact repo-relative paths, or N/A: no file changes}}, plus {{OPTIONAL. files the repository's sync step regenerates under ignored paths; or N/A: none}}. (b) Keep the diff small: {{REQUIRED. what the change is, with a proposed size limit in changed lines}}; a larger diff needs the owner's word. (c) No secrets, tokens or personal data in the body, the diff or any comment.
 
 **Fact register** (re-run the command; "volatile" facts change within hours). For a defect, give each of these as its own row: the symptom, the place it shows (a `path:line`), the cause when it is known, and the command that reproduces it.
 
@@ -228,9 +228,9 @@ Issue links are `https://github.com/{{owner/repo}}/issues/<n>`; {{other-repo iss
 Run in this order; each layer must pass before the next.
 
 - [ ] **L1, focused test:** `{{command for the focused test}}`
-- [ ] **L2, sync:** `make sync-dev` then `make verify-sync` report no drift
+- [ ] **L2, sync:** {{REQUIRED. the command that regenerates and verifies generated or mirrored files, and what a clean result is; or N/A: no generated files}}
 - [ ] **L3, wider tests:** `{{command for the wider test run}}`
-- [ ] **L4, lint:** `make lint`
+- [ ] **L4, lint:** {{REQUIRED. the lint or type-check command; or N/A: none configured}}
 - [ ] **L5, hygiene:** `git diff --cached --name-only` lists only the allowed files ({{names}}); nothing under `.claude/` (except `.claude/settings.json`) or `~/.claude/`
 - [ ] **L6, review:** the pull request goes through `/sc:pr-submit --monitor 3` after the owner's typed go, and its URL starts with `https://github.com/{{owner/repo of the fork}}/pull/`
 

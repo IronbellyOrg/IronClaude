@@ -903,6 +903,17 @@ def test_bug_fix_approach_starts_with_troubleshoot_and_uses_real_flags(stem):
     assert missing == []
 
 
+@pytest.mark.parametrize("stem", _BUG_STEMS)
+def test_bug_fix_approach_plans_before_it_implements(stem):
+    """Review finding of PR 1032: without --fix, /sc:troubleshoot ends at a report and builds no plan."""
+    line = next(
+        x
+        for x in _text(TEMPLATES / f"{stem}.md").splitlines()
+        if x.startswith("Commands, in order:")
+    )
+    assert " --fix, then /sc:implement <plan path printed by the planning step>" in line
+
+
 @pytest.mark.parametrize("stem", _FEATURE_STEMS)
 def test_feature_commands_line_keeps_the_generic_route(stem):
     line = next(
@@ -997,6 +1008,17 @@ def test_feature_simple_row_plans_directly_from_the_summary():
     assert "/sc:brainstorm" not in row
     assert "`/sc:workflow <S> --depth quick --handoff none`" in row
     assert "`/sc:implement <plan path printed by step 1>`" in row
+
+
+def test_every_bug_row_plans_and_no_row_pairs_quick_depth_with_fix():
+    """Review finding of PR 1044: the simple-bug row must agree with the bug templates' plan route."""
+    rows = chain_rows(_text(REFS / "chains.md"))
+    for label in ("| Bug, simple |", "| Bug, medium |", "| Bug, complex |"):
+        row = next(r for r in rows if r.startswith(label))
+        assert "--fix" in row, label
+        assert "`/sc:implement <plan path printed by step 1>`" in row, label
+    for row in rows:
+        assert not ("--depth quick" in row and "--fix" in row), row
 
 
 def test_default_level_is_full_and_only_worktree_waits_for_a_person():

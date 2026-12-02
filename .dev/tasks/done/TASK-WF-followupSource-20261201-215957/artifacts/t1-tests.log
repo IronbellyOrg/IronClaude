@@ -1,0 +1,22 @@
+== edited file
+
+tests/cli/test_issue_body_templates.py ........                          [100%]
+
+======================= 8 passed, 19 deselected in 0.60s =======================
+== mutation 1: area sentence removed
+=========================== short test summary info ============================
+FAILED tests/cli/test_issue_body_templates.py::test_tiers_file_defines_an_area
+======================= 1 failed, 26 deselected in 0.64s =======================
+== mutation 2: --repo removed from the comment command
+=========================== short test summary info ============================
+FAILED tests/cli/test_issue_body_templates.py::test_tiers_file_gh_issue_commands_name_the_repository
+======================= 1 failed, 26 deselected in 0.72s =======================
+== mutation 3: --repo removed from the create command
+=========================== short test summary info ============================
+FAILED tests/cli/test_issue_body_templates.py::test_tiers_file_gh_issue_commands_name_the_repository
+======================= 1 failed, 26 deselected in 1.12s =======================
+== restored
+restored-identical
+tests/cli/test_issue_body_templates.py ...........................       [100%]
+
+============================== 27 passed in 0.68s ==============================

@@ -3749,6 +3749,16 @@ WRITE_VERB_CLASSIFICATION = {
         "gh pr",
         'tpr=$(gh pr view "$PR" --repo "$GH_REPO" --json body,files,changedFiles,baseRefName,mergedAt,closingIssuesReferences,statusCheckRollup </dev/null 2>/dev/null) ||',
     ): ("never-worker", _CLOSEOUT_REASON),
+    (
+        _CLOSEOUT_SETTLE,
+        "gh pr",
+        'tpj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || task_out escalated why=task_lookup_failed',
+    ): ("never-worker", _CLOSEOUT_REASON),
+    (
+        _CLOSEOUT_SETTLE,
+        "gh pr",
+        'epj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || epj=""',
+    ): ("never-worker", _CLOSEOUT_REASON),
 }
 
 

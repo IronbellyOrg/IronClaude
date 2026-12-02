@@ -1,0 +1,26 @@
+# T1 checks
+## sha256 of targets (expected values are the manifest hashes in plan Task 1)
+6e2ec898e7566b443be12fbe0927e55f7112f24eac445bd58d416ab0ed7d0b36  src/superclaude/agents/finding-grader.md
+d4abb5a231287c8ca5cde17170a1cb055fcc3262e12b3150e03eabfec6c38017  src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+13bdd1ff4c749e8c1c91ca60959272e6d028990d6543c412c2d8dc3a86bca2c4  src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/canaries.json
+dbc4926c7421d51337e6963f28116d74dcbebde2deac018857882922bc6d4d61  src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/rubric.md
+0d006cf596b7f43f8632aac5dcb4316101a65d3f24d012a345cefa0cfcf867e2  src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py
+## cmp target vs archive source (no output = byte-identical)
+identical src/superclaude/agents/finding-grader.md
+identical src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+identical src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/canaries.json
+identical src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/rubric.md
+identical src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py
+## wc -l stoprule.py
+2050 src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py
+## skill folder contents
+src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/canaries.json
+src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/rubric.md
+src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py
+## git status --short --untracked-files=all -- src/
+?? src/superclaude/agents/finding-grader.md
+?? src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md
+?? src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/canaries.json
+?? src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/rubric.md
+?? src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py

@@ -1,0 +1,21 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issueSummary-20261201-073231
+remediation_route: surgical
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 12, "note": 13}
+fix_cycles: 1
+status: success
+slug: "TASK-WF-issueSummary-20261201-074621"
+plan_path: "./TASK-WF-issueSummary-20261201-074621.md"
+source_path: "./source.md"
+source_origin: ".dev/issues/590/issue-summary.md"
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: "/home/coder/workspaces/worktrees/IronClaude/issue-590/.dev/reflect/pre-issuesummary-20261201062942-r2/re-review-4.md"
+unresolved:
+  - "scope of the final review: changed lines plus the prior blocker (R3-1), resolved with no new Blocking finding (re-review-4.md, review 2 of 3 of this pass); the full Tier 2 review of the earlier draft ended partial (BLOCKED_BY_INVARIANTS; 4 of 172 citations corrected)"
+  - "finding_counts lists what is still open after the last review, not the counts the route started from (blocking 1): 0 Blocking; 12 Medium (M1 to M9 of the full review, F3, F4, F5 of the second re-review); 13 Note (N1 to N10 of the full review, N1 of the second re-review, R4-1, R4-2 of the last); Medium and Note findings never start a fix pass"
+  - "the owner's chat answers of 2026-12-01 07:45 (wording kept as a separate group inside could not determine, no ninth class; Task 6 may run one live read-only sweep) are not written into the plan text; the implement brief must carry them, and the confirmed-decision line is for Task 1 to record; the file named for them, .dev/issues/590/owner-grant.md, did not exist when this pass ran"
+  - "the haiku-slot reviewer of the full review self-reported an OpenAI model; reviewer model identity is unverified"
