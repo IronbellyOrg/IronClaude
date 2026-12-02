@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-runuseSource-20261202-002517
+plan_path: ./TASK-WF-runuseSource-20261202-002517.md
+source_path: ./source.md
+source_origin: .dev/issues/755/runuse-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-755-runuse/.dev/reflect/rereview-2-runuseSource-20261202/REPORT.md
+unresolved:
+  - "re-review 3 of 3 (scope: changed lines plus prior blockers) verdict FAIL: 1 Blocking open, F2 (Task 5's moved-run-create mutation cannot make Task 3's checker fail; plan:82 against plan:60 and plan:85)"
+  - "2 fix cycles used (cap reached); no further automatic repair. /sc:implement refuses this package (review_verdict FAIL)."
+  - "Medium and Note findings of the first review (M-M1 to M-M5, N1 to N9) were not repaired by design"
+  - "SUPERSEDED by TASK-WF-runuseSource-20261202-020043: do not run /sc:implement on this package."
+supersedes: TASK-WF-runuseSource-20261202-002217
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 0}
+review_verdict: FAIL
+open_blockers: ["F2"]
+fix_cycles: 2
+superseded_by: TASK-WF-runuseSource-20261202-020043
