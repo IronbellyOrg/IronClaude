@@ -1,0 +1,83 @@
+=== make sync-dev
+$ make sync-dev
+   Agents:    54 files
+   Commands:  37 files
+   Hooks:     20 files
+   Templates: 52 files
+rc=0
+
+=== make verify-sync
+$ make verify-sync
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+rc=0
+
+=== make lint
+$ make lint
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+rc=0
+
+=== format check of my python files
+$ uv run --frozen ruff format --check src/superclaude/cli/review/manifest.py tests/review/test_review_manifest.py tests/cli/reflect/test_panel_engine.py
+3 files already formatted
+rc=0
+
+=== pytest gate
+$ uv run pytest tests/cli/reflect tests/review tests/skills/test_codegraph_adoption.py tests/unit/test_cli_install.py -q
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 1334 passed, 1 skipped, 5 warnings in 56.76s =================
+rc=0
+
+=== stop-guard self test
+$ bash .dev/eval-workspaces/tasklist-review-panel/20261202-gq1/stop-guard-selftest.sh
+PASS neither file, json form blocks with the fixed message
+PASS exit2 form blocks with exit 2 and the message on stderr
+PASS only REPORT.md present still blocks
+PASS only return-contract.yaml present still blocks
+PASS both files present: the stop is allowed, nothing printed
+PASS background task pending: allowed and logged, no block
+PASS cap: 6 blocks, then the stop is allowed and logged
+PASS stop_hook_active true still blocks (recorded, not relied on)
+PASS GQ1_OUT unset: inert
+PASS count and log agree
+rc=0
+
+=== git status --short (tracked changes only, then counts of untracked)
+ M .dev/research/review-panel-unify/rp-10-gq1-results/ledger-regrade.json
+ M src/superclaude/cli/review/manifest.py
+ M src/superclaude/skills/sc-reflect-protocol/SKILL.md
+ M tests/cli/reflect/test_panel_engine.py
+ M tests/review/test_review_manifest.py
+untracked entries: 22
+
+=== Classification of every path in `git status --short` (A2 fix pass, 2026-12-02 18:15Z)
+
+Allowed by the Constraints of the tasks file (the five files) and changed by Tasks 1 to 3:
+  M src/superclaude/cli/review/manifest.py                    (Task 1)
+  M tests/review/test_review_manifest.py                      (Task 1)
+  M src/superclaude/skills/sc-reflect-protocol/SKILL.md       (Task 2)
+  M tests/cli/reflect/test_panel_engine.py                    (Task 2)
+
+New harness files of Task 3, under .dev/eval-workspaces/tasklist-review-panel/20261202-gq1/ (allowed: "new files under" that folder):
+  stop-guard.sh, stop-guard-selftest.sh, run-set-h.sh, run-A-panel-trial-3.sh, and the edits of gq2.py, run-A-legacy-1.sh, run-A-legacy-2.sh, run-A-panel-1.sh, run-A-panel-2.sh
+  Everything else in that folder is written by the coordinator-started runners (status files, runs/, set-* folders, pins and home folders), not by Tasks 1 to 4.
+
+The gate file of Task 4:
+  ?? .dev/research/review-panel-unify/rp-10-gq1-results/deterministic-implement-gate.txt
+
+Not changed by Tasks 1 to 4. These are the pilot's own records, written before or beside this run by the G-Q1 work of issue 1007 (the session itself, or the runners the coordinator started), and the implement run's own folders:
+  M  .dev/research/review-panel-unify/rp-10-gq1-results/ledger-regrade.json            rewritten by the coordinator-started runner at 2026-12-02 15:32Z (the valid re-grade replaced the committed INVALID one)
+  ?? .dev/research/review-panel-unify/rp-10-gq1-results/ledger-regrade.invalid-attempt1.json, schedule.tsv, set-A/, set-AH/, set-AL/, set-AP/, set-AT/, set-AU/, set-B/   runner output (schedules, keys, scoring)
+  ?? .dev/research/review-panel-unify/rp-10-gq1-results/debug-log.md, departures.md, stophook-facts.md, deterministic-alternatives.md, deterministic-design.md, deterministic-implement-tasks.md (the source of this run), issue-draft-troubleshoot-deterministic-first.md   written by the session as the owner ordered
+  ?? .dev/research/review-panel-unify/rp-10-gq1-pilot-addendum.md                      written by the session as the owner ordered
+  ?? .dev/troubleshoot/bug-panel-arm-stops-after-wave4-20261202163040/                 the /sc:troubleshoot report of P1
+  ?? .dev/implement/deterministic-implement--83519b19/                                  this run's own ledger (never staged: /sc:implement rule)
+  ?? .dev/issues/1007/                                                                  the coordinator's issue files (never staged)
+
+Disposition: none of the "not changed by Tasks 1 to 4" paths is touched by this task, and none is restored or deleted: ledger-regrade.json is the valid G-Q1 re-grade (reverting it would destroy a result), the rest is evidence the owner asked for. The code and test changes to be committed are the four allowed files only; the pilot records are committed separately with RESULT.md, as the coordinator decides.
