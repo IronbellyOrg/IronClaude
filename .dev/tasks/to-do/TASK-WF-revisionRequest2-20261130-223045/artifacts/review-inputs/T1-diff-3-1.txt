@@ -1,0 +1,89 @@
+67aa45518877e471192437beb0e74787e76a15f7
+reviewed tree: 288c1dc6ac2cfffc4fc1405f210da8c1abd9c53f
+diff --git a/.dev/issues/761/gap-coverage-761.draft.md b/.dev/issues/761/gap-coverage-761.draft.md
+index 9de48acf0..ae3ff412d 100644
+--- a/.dev/issues/761/gap-coverage-761.draft.md
++++ b/.dev/issues/761/gap-coverage-761.draft.md
+@@ -7,6 +7,7 @@ status: draft, not approved. STOP at G2: no git add, commit, push, comment or fi
+ author: clayphi
+ gh read time (UTC): 2026-11-29T03:25:57Z
+ baseline IronClaude: `integration` at `44e877319`
++post-baseline reads: IronClaude origin/integration at 02076ed80ce47ac078d15bfacec47827b6722953 (fetched 2026-11-30T21:15Z, 40 commits after 44e877319; read with git show and git grep; line numbers elsewhere in this document stay at 44e877319)
+ baseline Coder: `main` at `0aaf1143c87726fd5fef7dfa224ee8fc088dedbc` (read with `gh api repos/IronbellyOrg/Coder/commits/main`; commit date 2026-11-27T21:56:45Z)
+ baseline IronFlow: clone HEAD `a04c2754`, branch `docs/agent-work-coordinator-spec` (value taken from the enrichment section 0, not re-read in this task; the Iteration 4 plan folder is untracked and `volatile`)
+ baseline details (re-read in Task 2; every read of that task ran between 2026-11-29T03:29Z and 03:36Z, and a register row gives the minute of its read):
+diff --git a/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/change-feed.md b/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/change-feed.md
+new file mode 100644
+index 000000000..490490a00
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/change-feed.md
+@@ -0,0 +1,6 @@
++# Change feed
++
++Format: <type> | <task> | <source> | <what> | <entries and sections edited> | <read time UTC>. Types: change, no change, queue, fast-forward.
++
++change | T1 | git fetch origin (origin/integration tip read: 02076ed80ce47ac078d15bfacec47827b6722953, equal to the pin) | added the post-baseline reads line after the baseline IronClaude line | header | 2026-11-30T22:57:44Z
++queue | T1 | ./artifacts/changed-cited-files.tsv | 32 rows, one per cited path changed between 44e877319 and the pin (160 distinct backticked paths with a slash cited in the draft, 350 occurrences); Tasks 7 to 14 read this map | none | 2026-11-30T22:57:44Z
+diff --git a/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/changed-cited-files.tsv b/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/changed-cited-files.tsv
+new file mode 100644
+index 000000000..dd0f794ab
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/changed-cited-files.tsv
+@@ -0,0 +1,32 @@
++docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md	92337992f	S-109,S-222
++docs/designs/issue-pipeline-fu1.md	c739bc035	gap-5,S-120,S-122,S-220,S-223
++docs/designs/issue-watcher-setup.md	92337992f	gap-8,gap-13,gap-15,gap-18,S-16,S-223,S-224
++docs/designs/issue-watcher-status-pipelines.md	d50de8e6e,a7697c957,92337992f	gap-3,gap-5,gap-9,S-17
++docs/designs/issue-watcher.md	92337992f	gap-7,gap-13,S-15
++src/superclaude/cli/issue_pipeline/cli.py	92337992f,c739bc035	gap-5,gap-9,S-93
++src/superclaude/cli/issue_pipeline/complete.py	92337992f	gap-3,S-11
++src/superclaude/cli/issue_pipeline/stage_predicates.py	c739bc035	gap-8,gap-9,S-12
++src/superclaude/cli/issue_watch/audit.py	d50de8e6e,92337992f	gap-8,S-133
++src/superclaude/cli/issue_watch/cycle.py	d50de8e6e,8a4d6046f,a7697c957,92337992f	gap-8,gap-10,gap-15,S-07
++src/superclaude/cli/issue_watch/github.py	d50de8e6e,92337992f	S-09
++src/superclaude/cli/issue_watch/launch.py	92337992f	gap-3,gap-5,gap-10,S-05,register-line-276
++src/superclaude/cli/issue_watch/predicates.py	d50de8e6e,92337992f	gap-8,S-06
++src/superclaude/cli/issue_watch/record.py	a7697c957,92337992f	S-97
++src/superclaude/cli/sweep/classify.py	381045fc1,fceddeb72	S-170
++src/superclaude/commands/issue.md	92337992f	gap-1,gap-10,S-80
++src/superclaude/core/WORKER-CONTRACT.md	92337992f,c48c786af	gap-3,gap-4,gap-5,gap-6,gap-9,gap-11,gap-12,S-04,S-174,S-220,S-221
++src/superclaude/hooks/scripts/launch-level-guard.sh	92337992f	S-140
++src/superclaude/skills/sc-issue-protocol/SKILL.md	92337992f	S-218
++src/superclaude/skills/sc-issue-protocol/refs/chains.md	92337992f	S-146
++src/superclaude/skills/sc-issue-protocol/refs/claim.md	92337992f	gap-10,S-81
++src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py	92337992f	gap-10,S-143
++src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md	92337992f	gap-10,S-14
++src/superclaude/skills/sc-issue-protocol/templates/next-steps.md	92337992f	gap-10,S-142
++tests/issue_pipeline/test_stage_predicates.py	c739bc035	gap-9
++tests/issue_pipeline/test_stage_status.py	c739bc035	gap-9
++tests/issue_watch/test_cli.py	92337992f	S-214
++tests/issue_watch/test_cycle.py	d50de8e6e,8a4d6046f,a7697c957,92337992f	gap-13,S-189
++tests/issue_watch/test_predicates.py	d50de8e6e,92337992f	S-213
++tests/issue_watch/test_security_invariants.py	d50de8e6e,92337992f	S-204
++tests/skills/test_issue_protocol.py	92337992f	gap-10,S-144
++tests/skills/test_worker_contract.py	92337992f,c48c786af	S-220
+diff --git a/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/draft-hashes.txt b/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/draft-hashes.txt
+new file mode 100644
+index 000000000..1edc3f132
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/draft-hashes.txt
+@@ -0,0 +1,2 @@
++T0 whole=b3c0bbadc44118a78c2c7be57d0ac9811704a8c5d638ba9f44cf06fc07e1f19c section:header=c69f833d915eecd37ca4080621e1aedb080dd1d6760c390d79f825e6c24a2ea8 section:register=94bbd7b14ae3cd725eb2f7d6ba3370295b944bda24d443dadf57e566dbcc768d section:summary=b4b6e1635d5b335ffb34e2411cd53fe4e0a448e1f81d19591a700a952766bbaf section:gap-1=bbda43119abb5ce4569fe34041c5b344673b5e8fbb5450c433734f9f4716f715 section:gap-2=48303f3e2d185055975cd3cc63f16958862362edd36b9e7c6b9136d6ef66295d section:gap-3=e364d2c48be7a244a274aa1f929000ceb0d8581c981114704cf5de3a536f189c section:gap-4=f05ae0305c5756a6531397aa7c04afccf29e57be7f7d49b107d167facb55e64b section:gap-5=c40cb08a87a63faba773524d6f7367843efcc57922aae95f0a9cafc161680a63 section:gap-6=f58e11deeca4126d093baf9b6fd3511928856e1576967ccabf2f8b4670bddafc section:gap-7=894619e39060e7c81d151caee4c638d6ca026dae0ab5032166a93e2320985514 section:gap-8=de5a0ff07da18006fbb6c5fba4ce47482d1791a8a2e37a45624422edd0873c1c section:gap-9=738beba0f75f143d063d2700b8579277704b8c7e6ab91f8f600edd51ccf08ba9 section:gap-10=471efd917d9361b7966545a8f77d2449a34be592f27099972a632a269745bda2 section:gap-11=639009605a08b847e760b121f29b3bf0b9489425d6d4e05fe9b5e18bd5276155 section:gap-12=526ba1e4f862e27f7e8466a62903092ae863e36acaff6a80c91967e1b5b5052b section:gap-13=58587e9032625d16f9b8480a2e09ff4bd5c57270b843444c2c5f03043bd0759e section:gap-14=6ad3d06b748d974242c6fe0ce839a0396c78b7851498f4562fcff587eed274eb section:gap-15=43887dc027c19e2be8a049067e7a866a179bff52d675ee8bd8076c94a33c4f52 section:gap-16=a756f3a9657d2c3a94b54c5e1d565bcd84ff761805c664e4e6b4af15946ca39e section:gap-17=af276139f0ecc49a9bc71ed90dd9715a96b1dd357d04b839745a49e0297be6c7 section:gap-18=b0aa67cee02990bf6e64ced9e9fda850bebd805218579fd521ca28b3b8f9e928 section:simplification=eaad5a394cfc7b3243a899f2877eb37890ff74320cfef2680f9b23a24f1aedb9 section:conflicts=f545f948640d1c86cf9a3e3c63b44aa21cd472a7a31f67356c40413c7b2de180 section:story-lines=1db106208dc3816f6ceb90543e8803aa6475991933256cc668f2acbf2a5b6293 section:search-scope=c472b55b09f6db3f5eb481d76264af1857061935e27cae48915b34696bbed096 section:end=7a424102a66ced5aae49b7f7da0b971655c612a6d52462e8a06e36973f2ca568
++T1 whole=822d158752372c36eb593819bea2d6674bd775c06ace2cae2b5b7e0d15c93a8c section:header=313cafc0b693cc3460ec7d37eceae2998c79f35bbc1805f64bfb8f3f7cddf5c5 section:register=94bbd7b14ae3cd725eb2f7d6ba3370295b944bda24d443dadf57e566dbcc768d section:summary=b4b6e1635d5b335ffb34e2411cd53fe4e0a448e1f81d19591a700a952766bbaf section:gap-1=bbda43119abb5ce4569fe34041c5b344673b5e8fbb5450c433734f9f4716f715 section:gap-2=48303f3e2d185055975cd3cc63f16958862362edd36b9e7c6b9136d6ef66295d section:gap-3=e364d2c48be7a244a274aa1f929000ceb0d8581c981114704cf5de3a536f189c section:gap-4=f05ae0305c5756a6531397aa7c04afccf29e57be7f7d49b107d167facb55e64b section:gap-5=c40cb08a87a63faba773524d6f7367843efcc57922aae95f0a9cafc161680a63 section:gap-6=f58e11deeca4126d093baf9b6fd3511928856e1576967ccabf2f8b4670bddafc section:gap-7=894619e39060e7c81d151caee4c638d6ca026dae0ab5032166a93e2320985514 section:gap-8=de5a0ff07da18006fbb6c5fba4ce47482d1791a8a2e37a45624422edd0873c1c section:gap-9=738beba0f75f143d063d2700b8579277704b8c7e6ab91f8f600edd51ccf08ba9 section:gap-10=471efd917d9361b7966545a8f77d2449a34be592f27099972a632a269745bda2 section:gap-11=639009605a08b847e760b121f29b3bf0b9489425d6d4e05fe9b5e18bd5276155 section:gap-12=526ba1e4f862e27f7e8466a62903092ae863e36acaff6a80c91967e1b5b5052b section:gap-13=58587e9032625d16f9b8480a2e09ff4bd5c57270b843444c2c5f03043bd0759e section:gap-14=6ad3d06b748d974242c6fe0ce839a0396c78b7851498f4562fcff587eed274eb section:gap-15=43887dc027c19e2be8a049067e7a866a179bff52d675ee8bd8076c94a33c4f52 section:gap-16=a756f3a9657d2c3a94b54c5e1d565bcd84ff761805c664e4e6b4af15946ca39e section:gap-17=af276139f0ecc49a9bc71ed90dd9715a96b1dd357d04b839745a49e0297be6c7 section:gap-18=b0aa67cee02990bf6e64ced9e9fda850bebd805218579fd521ca28b3b8f9e928 section:simplification=eaad5a394cfc7b3243a899f2877eb37890ff74320cfef2680f9b23a24f1aedb9 section:conflicts=f545f948640d1c86cf9a3e3c63b44aa21cd472a7a31f67356c40413c7b2de180 section:story-lines=1db106208dc3816f6ceb90543e8803aa6475991933256cc668f2acbf2a5b6293 section:search-scope=c472b55b09f6db3f5eb481d76264af1857061935e27cae48915b34696bbed096 section:end=7a424102a66ced5aae49b7f7da0b971655c612a6d52462e8a06e36973f2ca568
+diff --git a/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/section-hashes.sh b/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/section-hashes.sh
+new file mode 100644
+index 000000000..c6153ab55
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/section-hashes.sh
+@@ -0,0 +1,11 @@
++#!/usr/bin/env bash
++# usage: section-hashes.sh <draft path>
++# prints: whole=<sha256 of the file> section:<id>=<sha256 of the lines strictly between the markers, newline-joined, no trailing newline> ...
++f="${1:-.dev/issues/761/gap-coverage-761.draft.md}"
++ids="header register summary"; for i in $(seq 1 18); do ids="$ids gap-$i"; done; ids="$ids simplification conflicts story-lines search-scope end"
++out="whole=$(sha256sum "$f" | cut -d' ' -f1)"
++for id in $ids; do
++  h=$(awk -v o="<!-- section:$id -->" -v c="<!-- /section:$id -->" '$0==o{f=1;next} $0==c{f=0} f' "$f" | head -c -1 | sha256sum | cut -d' ' -f1)
++  out="$out section:$id=$h"
++done
++echo "$out"

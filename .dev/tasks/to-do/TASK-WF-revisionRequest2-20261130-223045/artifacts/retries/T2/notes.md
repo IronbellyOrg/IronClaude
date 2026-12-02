@@ -1,0 +1,2 @@
+0b728b33c0993f780ee6799ebc490791d854e0d4
+A1 r1-1 F1.1 minor .dev/issues/761/gap-coverage-761.draft.md:96 ac=scope n,n,n,n issue 901 (register row S-69) was closed at 2026-11-30T23:08:13Z, after Task 2 read it as open at 23:04:05Z, and the IronClaude open-issue total is now 145, not the 146 recorded in S-226 at 23:06:36Z; the reads were correct when made; a later task or the not-fully-re-read list should carry both
