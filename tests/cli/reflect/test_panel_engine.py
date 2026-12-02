@@ -194,6 +194,34 @@ def test_a_top_level_key_outside_the_stable_list_fails_the_lint(tmp_path):
     )
 
 
+# (e2) the cards a panel run writes are the cards the unchanged Wave 4 call reads
+
+
+def test_the_wave_4_call_and_the_panel_block_name_the_same_card_path():
+    t = text()
+    called = re.search(
+        r"--compare <output>/(reviewer-cards/reviewer-1-card\.yaml),reviewer-2-card\.yaml",
+        t,
+    )
+    assert called, "the Wave 4 --compare call no longer names the yaml cards"
+    assert called.group(1).replace("1", "<N>") in panel_block()
+
+
+def test_a_panel_run_reaches_wave_4_only_with_every_card_the_call_reads(tmp_path):
+    run, legacy = _panel_run(tmp_path)
+    n = 3  # the manifest of _panel_run says 3 reviewers resolved
+    for i in range(1, n + 1):  # the cards the --compare call reads exist in the run
+        assert (run / f"reviewer-cards/reviewer-{i}-card.yaml").is_file()
+    verdict = yaml.safe_load((run / "adversarial/merged-verdict.yaml").read_text())
+    assert verdict["merge_method"] == "adversarial"  # the legacy debate verdict
+    assert pl.lint_panel_contract(run, legacy) == []
+    # a card missing at the path the call reads is the EV-1 failure
+    (run / "reviewer-cards/reviewer-3-card.yaml").unlink()
+    assert any(
+        line.startswith("L6 EV-1") for line in pl.lint_panel_contract(run, legacy)
+    )
+
+
 # (f) the three engine values agree between the manifest layer and the skill
 
 

@@ -7,7 +7,7 @@
 - `tests/cli/reflect/test_panel_engine.py` (new, 11 tests): flag and default, legacy never calls the panel, the panel block, the manifest recipe, panel lint, the `@wonsol` resolution.
 - `.dev/research/review-panel-unify/rp-10-gq1-decision-rule.md`: the G-Q1 rule, written and committed before any run.
 - `.dev/research/review-panel-unify/rp-10-gq1-results/`: `RESULT.md`, `ledger-regrade.json`, `key.json`, `NO-FLIP.md`.
-- The workflow package `.dev/tasks/to-do/TASK-WF-implementIssue10-20261202-092310/` with its ledger and evidence.
+- The workflow package, archived at `.dev/tasks/done/TASK-WF-implementIssue10-20261202-092310/`, with its ledger and evidence (the plan's own files, `return-contract.yaml` included, keep the `to-do/` paths they were written with; the reflect pre-review report is now at `artifacts/reflect-1/REPORT.md` in that folder).
 
 ## Decisions in the owner's words (2026-12-02, relayed by the coordinator)
 
