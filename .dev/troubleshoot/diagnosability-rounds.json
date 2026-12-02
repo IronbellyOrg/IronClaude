@@ -4,5 +4,8 @@
   },
   "ironbelly/issue-597": {
     "conversational-research-routing": 1
+  },
+  "swill-ib/issue-878": {
+    "claude-command-discovery-before-after": 1
   }
 }
