@@ -1,0 +1,10 @@
+9603a18d42ef11f59aa26059d7f47631993f0f90 tree=0b58879d3b2642731ba2e3185a4478418b6f861d
+(AC marks of the reviewer, condensed; citations kept)
+T9.AC1 unmet T9.AC1@.dev/issues/761/gap-coverage-761.draft.md:1870 (F1.1; every other change cites S-253, S-241 or S-63 or a pin path:line; every built names PR 938, merge SHA and date)
+T9.AC2 met T9.AC2@.dev/issues/761/gap-coverage-761.draft.md:1822
+T9.AC3 met T9.AC3@.dev/issues/761/gap-coverage-761.draft.md:1822
+T9.AC4 met T9.AC4@.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/draft-hashes.txt:10
+F1.1 sev=blocking trigger=B1 ac=T9.AC1 at=.dev/issues/761/gap-coverage-761.draft.md:1870 anchor="Each change in `gap-17` cites the pin commit with path and line, or `S-nn` of #938 or #698" chk=y,n,n,n family=citation-missing fix=end the added sentence with "(S-241, S-245, S-253)" covers="Each change in `gap-17` cites the pin commit with path and line, or `S-nn` of #938 or #698" first=start origin=new: the UNVERIFIED sentence added in remaining names PR #938 and PR #946 by number only; its sources appear in the feed record but not in the draft text.
+F1.2 sev=minor trigger=none ac=scope at=.dev/issues/761/gap-coverage-761.draft.md:1864 anchor=none chk=n,n,n,n family=ambiguous-path fix=write issue_watch/cli.py:214 to :224 (or add S-10) in the state sentence first=start origin=new: the state field cites cli.py:329 and :521 (the pipeline's cli.py) and, in the same sentence, the warning as cli.py:214 to :224 (the watcher's cli.py); the bare path invites a misread.
+F1.3 sev=minor trigger=none ac=scope at=.dev/issues/761/gap-coverage-761.draft.md:1854 anchor=none chk=n,n,n,n family=read-time-row fix=Task 19 adds the 2026-11-29T07:11Z to 07:19Z full reads to the read-time columns of S-61, S-62 and S-63, or rewords the cover rows first=start origin=inherited: the cover rows for #698, #753 and #818 say the bodies and comments were read in the window 07:11Z to 07:19Z while rows S-63, S-61 and S-62 hold only 03:39Z to 03:44Z and later reads; the cells predate Task 9.
+F1.1 resolved
