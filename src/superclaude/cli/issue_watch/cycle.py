@@ -533,14 +533,16 @@ allowance is closed. ``budget_exhausted`` and ``implement_source_*`` are not in 
 def _labels_after(events: Iterable[Any], present: Iterable[str]) -> set[str]:
     """``present`` minus every label whose newest label event is ``unlabeled``.
 
-    Newest is by ``created_at``; a later position in ``events`` wins a tie.
+    Newest is by ``created_at``. Timestamps have one-second resolution and the API
+    gives no tie order, so on a tie ``unlabeled`` wins: the safe reading closes the
+    allowance, the other would replay with a label a person just took off.
     """
-    newest: dict[str, tuple[Any, int, str]] = {}
-    for pos, ev in enumerate(events):
-        key = (ev.created_at, pos, ev.event)
-        if ev.label not in newest or key[:2] > newest[ev.label][:2]:
+    newest: dict[str, tuple[Any, bool]] = {}
+    for ev in events:
+        key = (ev.created_at, ev.event == "unlabeled")
+        if ev.label not in newest or key > newest[ev.label]:
             newest[ev.label] = key
-    return {x for x in present if newest.get(x, (None, 0, ""))[2] != "unlabeled"}
+    return {x for x in present if not newest.get(x, (None, False))[1]}
 
 
 class _Transient(Exception):
@@ -1315,6 +1317,49 @@ class _Cycle:
             raise _Stop("orca_not_found", stamp=True)
         return orca
 
+    def _approval_still_binds(self, c: _Cand, approved_at: datetime) -> str | None:
+        """Read edits and events now; the reason to close the allowance, or None.
+
+        A withdrawn or replaced approval, a trigger or approval label taken off
+        (the labels present come from these events, not a fixed set), or an edit
+        by someone else after ``approved_at``. A failed read raises (defers).
+        """
+        d, cfg = self.deps, self.deps.config
+        assert self.doc is not None and c.approval is not None
+        edits = self._val(
+            github.edits(d.runner, self.budget, c.n, self._tf, repo=cfg.repo)
+        )
+        events = self._events(c.n)
+        labels_now = _labels_after(events, (cfg.trigger_label, cfg.approval_label))
+        if cfg.trigger_label not in labels_now:
+            return "retry_not_attempted"
+        again = predicates.approval_of(
+            events,
+            labels_now=labels_now,
+            trigger_label=cfg.trigger_label,
+            approval_label=cfg.approval_label,
+            approvers=self.approvers,
+            store_created_at=self.doc.created_at,
+            excluded_ids=cfg.approval_excluded_ids,
+        )
+        if (
+            not again.approved
+            or again.approval_event_id != c.approval.approval_event_id
+            or again.approver_id != c.approval.approver_id
+        ):
+            return "retry_not_attempted"
+        if (
+            predicates.unchanged_since(
+                approved_at,
+                edits,  # type: ignore[arg-type]
+                events,
+                own_login=self.login or "",
+            )
+            is not None
+        ):
+            return "edited_after_approval"
+        return None
+
     def _origin_gate(self) -> None:
         """The guards just before a launch: disabled, deadline and origin checks."""
         if self.deps.store.disabled():
@@ -1520,43 +1565,9 @@ class _Cycle:
         approved_at = c.approval.approved_at if c.approval is not None else None
         if approved_at is None:
             return self._close_unspent(c, "retry_not_attempted")
-        edits = self._val(
-            github.edits(d.runner, self.budget, c.n, self._tf, repo=cfg.repo)
-        )
-        events = self._events(c.n)
-        # The same events also re-validate the approval: a withdrawn or replaced one
-        # is a definite no, and so is a trigger or approval label taken off since
-        # ``_revalidate`` (which confirmed both present): the labels present now
-        # come from these events, not from a fixed set.
-        labels_now = _labels_after(events, (cfg.trigger_label, cfg.approval_label))
-        if cfg.trigger_label not in labels_now:
-            return self._close_unspent(c, "retry_not_attempted")
-        again = predicates.approval_of(
-            events,
-            labels_now=labels_now,
-            trigger_label=cfg.trigger_label,
-            approval_label=cfg.approval_label,
-            approvers=self.approvers,
-            store_created_at=self.doc.created_at,
-            excluded_ids=cfg.approval_excluded_ids,
-        )
-        assert c.approval is not None  # approved_at above came from it
-        if (
-            not again.approved
-            or again.approval_event_id != c.approval.approval_event_id
-            or again.approver_id != c.approval.approver_id
-        ):
-            return self._close_unspent(c, "retry_not_attempted")
-        if (
-            predicates.unchanged_since(
-                approved_at,
-                edits,  # type: ignore[arg-type]
-                events,
-                own_login=self.login or "",
-            )
-            is not None
-        ):
-            return self._close_unspent(c, "edited_after_approval")
+        closed = self._approval_still_binds(c, approved_at)
+        if closed is not None:
+            return self._close_unspent(c, closed)
         try:  # step 5: the stage the approval was for is still the stage launched
             expected: str | None = launch.build_claim_prompt(
                 c.n, item.status_name, item.pipeline_name
@@ -1575,6 +1586,13 @@ class _Cycle:
         ):
             raise _Skip("level_gated")
         self._origin_gate()  # step 7
+        # Step 7b: the same check again, as late as the watcher can make it. The
+        # claim reads the issue itself after Orca starts, so a change in the gap
+        # between this read and that one cannot be bound (shortcut: the window is
+        # the save plus the Orca start; close it only with a snapshot hand-off).
+        closed = self._approval_still_binds(c, approved_at)
+        if closed is not None:
+            return self._close_unspent(c, closed)
         before = self.doc  # restored whole when the deadline passes after the save
         self._set(record.mark_retry_closed(self.doc, c.n, "retry_started", self.now()))
         self._save()  # step 8: durable before the replay; at most one replay ever

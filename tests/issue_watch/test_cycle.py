@@ -7127,6 +7127,54 @@ def test_label_removed_after_revalidation_closes_the_allowance_without_a_replay(
     )
 
 
+def test_a_label_removed_in_the_same_second_it_was_added_counts_as_removed(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    """Equal timestamps have no tie order: the removal wins (the safe reading)."""
+    world = gh_world()
+    world.issue(9, listed=0)
+    when = T_APPROVED + timedelta(minutes=1)
+    name = world.config.trigger_label
+    pair = [
+        label_event(3, "unlabeled", name, when, actor_id=2001, actor_login="a"),
+        label_event(4, "labeled", name, when, actor_id=2001, actor_login="a"),
+    ]
+    after = [*_ev(world), *pair]
+    seeded = _seed_unknown(tmp_state, world)
+    _on_nth(world, "events", 9, 2, lambda: world.update(9, events=after))
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_not_attempted")]
+    assert launcher.retry_calls == []
+    assert _entry(tmp_state, 9) == replace(
+        seeded, retry_at=world.clock.now(), last_reason="retry_not_attempted"
+    )
+
+
+def test_an_edit_made_after_the_origin_gate_still_closes_the_allowance(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    """Step 7b repeats the edit check right before the durable save and the replay."""
+    world = gh_world()
+    world.issue(9, listed=0)
+    seeded = _seed_unknown(tmp_state, world)
+    # The 1st edits read is step 4's, the 2nd is step 7b's.
+    _on_nth(
+        world,
+        "edits",
+        9,
+        2,
+        lambda: world.update(9, edits={"edited_at": _AFTER_APPROVAL}),
+    )
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "edited_after_approval")]
+    assert launcher.retry_calls == []
+    assert _entry(tmp_state, 9) == replace(
+        seeded, retry_at=world.clock.now(), last_reason="retry_not_attempted"
+    )
+
+
 def test_own_comment_after_approval_does_not_block_the_replay(
     tmp_path, tmp_state, gh_world, gate_open
 ):
@@ -7395,6 +7443,8 @@ def test_a_retained_undiscovered_entry_with_its_status_record_still_replays(
         "events",
         "items",
         "edits",
+        "events",
+        "edits",  # step 7b repeats the check just before the replay
         "events",
     ]
     assert _entry(tmp_state, 9).state == "launched"
