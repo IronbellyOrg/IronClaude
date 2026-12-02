@@ -1,0 +1,140 @@
+# T7 positive witness, 2026-12-01T23:21:11Z, HEAD ca3435a9b
+$ rsync -a src/superclaude/skills/sc-closeout-protocol/ plugins/superclaude/skills/sc-closeout-protocol/
+bash: line 1: rsync: command not found
+rc=127
+Files src/superclaude/skills/sc-closeout-protocol/SKILL.md and plugins/superclaude/skills/sc-closeout-protocol/SKILL.md differ
+Files src/superclaude/skills/sc-closeout-protocol/refs/result.md and plugins/superclaude/skills/sc-closeout-protocol/refs/result.md differ
+Files src/superclaude/skills/sc-closeout-protocol/refs/settle.md and plugins/superclaude/skills/sc-closeout-protocol/refs/settle.md differ
+Files src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh and plugins/superclaude/skills/sc-closeout-protocol/scripts/settle.sh differ
+Files src/superclaude/skills/sc-closeout-protocol/templates/result.md and plugins/superclaude/skills/sc-closeout-protocol/templates/result.md differ
+diff-rc=1 (0 means identical)
+$ make sync-dev
+🔄 Syncing src/superclaude/ → .claude/ for local development...
+✅ Sync complete.
+   Skills:    29 directories
+   Agents:    54 files
+   Commands:  37 files
+   Hooks:     20 files
+   Templates: 52 files
+rc=0
+# rsync is not installed here; the same copy with cp -a (keeps exec bits, same file set in both trees)
+$ cp -a src/superclaude/skills/sc-closeout-protocol/. plugins/superclaude/skills/sc-closeout-protocol/
+rc=0
+diff-rc=0 (0 means identical)
+$ make lint
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+rc=0
+$ make verify-sync
+  ✅ modularization-template-review/analyst-coverage-matrix_template.md
+  ✅ modularization-template-review/codebase-research_template.md
+  ✅ modularization-template-review/analyst-completeness_report_template.md
+  ✅ modularization-template-review/analyst-gap-analysis_template.md
+  ✅ modularization-template-review/qa-lens_report_template.md
+  ✅ modularization-template-review/qa-consolidated-findings_template.md
+  ✅ modularization-template-review/qa-task-validation-b2_report_template.md
+  ✅ modularization-template-review/qa-research-gap_report_template.md
+  ✅ modularization-template-review/qa-research-evidence_report_template.md
+  ✅ modularization-template-review/qa-qualitative-operational_report_template.md
+  ✅ modularization-template-review/qa-qualitative-sufficiency_report_template.md
+  ✅ modularization-template-review/analyst-cross-validation_report_template.md
+  ✅ modularization-template-review/qa-acceptance-methodology-audit_template.md
+  ✅ modularization-template-review/pipeline-complete_report_template.md
+  ✅ modularization-template-review/qa-source-fidelity_template.md
+  ✅ modularization-template-review/qa-research-depth_report_template.md
+  ✅ modularization-template-review/web-research_template.md
+
+=== Installer Registration ===
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+rc=0
+$ uv run pytest tests/skills/test_closeout_protocol.py -k not_merged -v
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1030/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1030
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 304 items / 272 deselected / 32 selected
+
+tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[issue-OPEN] PASSED [  3%]
+tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[issue-CLOSED] PASSED [  6%]
+tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[audit-OPEN] PASSED [  9%]
+tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[audit-CLOSED] PASSED [ 12%]
+tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[evidence-OPEN] PASSED [ 15%]
+tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[evidence-CLOSED] PASSED [ 18%]
+tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[entry-OPEN] PASSED [ 21%]
+tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[entry-CLOSED] PASSED [ 25%]
+tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[task-OPEN] PASSED [ 28%]
+tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[task-CLOSED] PASSED [ 31%]
+tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[task_dispatch-OPEN] PASSED [ 34%]
+tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[task_dispatch-CLOSED] PASSED [ 37%]
+tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[entry_issue_open-OPEN] PASSED [ 40%]
+tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[entry_issue_open-CLOSED] PASSED [ 43%]
+tests/skills/test_closeout_protocol.py::test_not_merged_a_draft_pull_request_is_refused_like_an_open_one PASSED [ 46%]
+tests/skills/test_closeout_protocol.py::test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token[issue-gh_fails] PASSED [ 50%]
+tests/skills/test_closeout_protocol.py::test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token[issue-not_json] PASSED [ 53%]
+tests/skills/test_closeout_protocol.py::test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token[audit-gh_fails] PASSED [ 56%]
+tests/skills/test_closeout_protocol.py::test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token[audit-not_json] PASSED [ 59%]
+tests/skills/test_closeout_protocol.py::test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token[evidence-gh_fails] PASSED [ 62%]
+tests/skills/test_closeout_protocol.py::test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token[evidence-not_json] PASSED [ 65%]
+tests/skills/test_closeout_protocol.py::test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token[entry-gh_fails] PASSED [ 68%]
+tests/skills/test_closeout_protocol.py::test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token[entry-not_json] PASSED [ 71%]
+tests/skills/test_closeout_protocol.py::test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token[task-gh_fails] PASSED [ 75%]
+tests/skills/test_closeout_protocol.py::test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token[task-not_json] PASSED [ 78%]
+tests/skills/test_closeout_protocol.py::test_not_merged_match_differs_still_comes_first_with_no_read[issue] PASSED [ 81%]
+tests/skills/test_closeout_protocol.py::test_not_merged_match_differs_still_comes_first_with_no_read[audit] PASSED [ 84%]
+tests/skills/test_closeout_protocol.py::test_not_merged_match_differs_still_comes_first_with_no_read[evidence] PASSED [ 87%]
+tests/skills/test_closeout_protocol.py::test_not_merged_match_differs_still_comes_first_with_no_read[entry] PASSED [ 90%]
+tests/skills/test_closeout_protocol.py::test_not_merged_match_differs_still_comes_first_with_no_read[task] PASSED [ 93%]
+tests/skills/test_closeout_protocol.py::test_not_merged_entry_without_a_pull_request_is_a_usage_error PASSED [ 96%]
+tests/skills/test_closeout_protocol.py::test_not_merged_check_accepts_the_new_why_token PASSED [100%]
+
+====================== 32 passed, 272 deselected in 1.89s ======================
+rc=0
+$ uv run pytest tests/skills/test_closeout_protocol.py tests/commands/test_closeout_command.py tests/skills/test_worker_contract.py -q
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1030
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 1241 items
+
+tests/skills/test_closeout_protocol.py ................................. [  2%]
+........................................................................ [  8%]
+........................................................................ [ 14%]
+........................................................................ [ 20%]
+.......................................................                  [ 24%]
+tests/commands/test_closeout_command.py ..........                       [ 25%]
+tests/skills/test_worker_contract.py ................................... [ 28%]
+........................................................................ [ 33%]
+........................................................................ [ 39%]
+........................................................................ [ 45%]
+........................................................................ [ 51%]
+........................................................................ [ 57%]
+........................................................................ [ 62%]
+........................................................................ [ 68%]
+........................................................................ [ 74%]
+........................................................................ [ 80%]
+........................................................................ [ 86%]
+........................................................................ [ 91%]
+........................................................................ [ 97%]
+............................                                             [100%]
+
+======================= 1241 passed in 144.28s (0:02:24) =======================
+rc=0
+
+# identity and closure checks (run after the test runs above)
+branch-landed.sh: git status of src and plugins copies is empty, so both are byte-identical to HEAD ca3435a9b
+changed top-level folders: .dev, docs, plugins, src, tests (nothing else, and no path of the local sync output folder is visible to git)
+contract ledger re-check (.dev/troubleshoot/bug-closeout-script-steps-do-not-20261201220240/contract-ledger.md, 16 rows): every row names a component this plan changed (the five steps in settle.sh, refs/settle.md, refs/result.md, templates/result.md, SKILL.md, the design doc, AUDIT_WHY_TOKENS and the plugin twin) or left unchanged on purpose (branch-landed.sh, the --match differs checks, check); none is unclassified; K_true = 5 steps and the not_merged matrix covers all 5 (K_swept = 5)
+live check: gh pr view 1038 --repo IronbellyOrg/IronClaude --json number,mergedAt,state printed {"mergedAt":"2026-12-01T22:37:26Z","number":1038,"state":"MERGED"}; mergedAt is non-empty on a merged pull request of the fork
