@@ -164,13 +164,13 @@ def test_a_resolved_count_above_the_requested_count_is_refused(tmp_path):
 # (e) a panel run directory lints clean and cannot leak a field outside telemetry
 
 
-def _panel_run(tmp_path: Path) -> tuple[Path, dict]:
+def _panel_run(tmp_path: Path, n: int = 3) -> tuple[Path, dict]:
     run = tmp_path / "run"
     shutil.copytree(LEGACY, run)
     out = _init(run)
     assert (
         _invoke(
-            "advance", *out, "--stage", "resolved", "--payload", _payload(run, 3, 3)
+            "advance", *out, "--stage", "resolved", "--payload", _payload(run, n, n)
         ).exit_code
         == 0
     )
@@ -217,6 +217,19 @@ def test_a_panel_run_reaches_wave_4_only_with_every_card_the_call_reads(tmp_path
     assert pl.lint_panel_contract(run, legacy) == []
     # a card missing at the path the call reads is the EV-1 failure
     (run / "reviewer-cards/reviewer-3-card.yaml").unlink()
+    assert any(
+        line.startswith("L6 EV-1") for line in pl.lint_panel_contract(run, legacy)
+    )
+
+
+def test_a_two_reviewer_wonsol_run_needs_only_the_two_cards_the_call_names(tmp_path):
+    assert "no `reviewer-3-card.yaml` is read" in panel_block()
+    run, legacy = _panel_run(tmp_path, n=2)
+    (run / "reviewer-cards/reviewer-3-card.yaml").unlink()
+    for i in (1, 2):
+        assert (run / f"reviewer-cards/reviewer-{i}-card.yaml").is_file()
+    assert pl.lint_panel_contract(run, legacy) == []
+    (run / "reviewer-cards/reviewer-2-card.yaml").unlink()
     assert any(
         line.startswith("L6 EV-1") for line in pl.lint_panel_contract(run, legacy)
     )
