@@ -102,7 +102,7 @@ Owner decision d7, answered in chat on 2026-12-02 (about 12:53 UTC) and relayed 
 
 Run by the coordinator on the host with the real Orca, from the runbook `.dev/issues/819/live-test-run.md` (not in the repository). Part A is the hand steps against the host; no watcher cycle and no GitHub issue were involved. Each session was told a harmless prompt. Sanitized replies (placeholders for ids, handles and the runtime id; the operation id value is replaced by the test id) are in `tests/issue_watch/fixtures/captured/`. One result per line; the line starts with the step id, as `tests/issue_watch/test_auto_retry_gate.py` reads it.
 
-U2: FAIL (path differs): the first launch reply keeps the operation id at `result.operationId`, not at `receipt.operation_id`. Exit 0, `ok` true, id format 13 digits, a dash, 32 hex digits. Fixed by the change that adds this section (`OPERATION_ID_PATHS[0]` is now `result.operationId`); the fixed path is exercised against the real host only by Part B, so no PASS is recorded for U2 yet.
+U2: FAIL (path differs): the first launch reply keeps the operation id at `result.operationId`, not at `receipt.operation_id`. Exit 0, `ok` true, id format 13 digits, a dash, 32 hex digits. Fixed by the change that adds this section (`OPERATION_ID_PATHS[0]` is now `result.operationId`); the fixed path is checked against the captured real reply by a unit test; Part B did not read an id from a real success reply through the watcher (see Part B), so no PASS is recorded for U2 yet.
 U1: PASS sessions 2 -> 2, prompts 1 -> 1. A replay with the full original arguments plus `--retry-launch` returned the same operation id and the same terminal; the reply shape (`result.operationId`, `ok`) matches `RETRY_REPLY_PATHS`.
 U4: ADMITTED-AS-NEW sessions 2 -> 3. A well-formed id Orca had never seen started a new session; a malformed id is refused locally with `invalid_argument` "Malformed --retry-launch operation ID". So the replay is safe only for an id the host issued: the watcher stores the id from the first launch's own reply and replays it once.
 U7: PASS (full form accepted, short form refused): the short form is refused locally, `invalid_argument` "Missing required --agent". Q2 is settled as "full original arguments plus `--retry-launch`".
@@ -115,7 +115,21 @@ U11: NOT RUN (needs the Orca restart).
 U3: NOT OBSERVED. A lost reply could not be produced; the real error reply seen (U4, U12, U7) is `{ok: false, error: {code, message}}` with no operation id, so `error.operation_id` in `OPERATION_ID_PATHS[1]` stays assumed.
 U6: NOT RUN (needs an id older than 24 hours).
 
-Part B (the watcher replays one `unknown` launch on a disposable issue): NOT RUN. It was blocked by the U2 path; it can run after this change is merged. The retry gate `AUTO_RETRY_ALLOWED` stays False: it needs a recorded PASS for U1, U2 and U9, and only U1 has one.
+## Retry live test, Part B (issue 819, 2026-12-02, 19:15 to 19:18 UTC)
+
+Run by the coordinator on disposable issue 1096 with the lost-reply shim: the real first launch ran and started a real claim session, then the shim dropped its reply and printed an error object carrying the real operation id. The retry gate was opened inside the test process only (the committed value stays False). The prompt was `/sc:issue --claim 1096 --pipeline none --stage research`. The sanitized audit is in the coordinator's results folder (not in the repository).
+
+B1: PASS. The dry run printed `would_launch 1096`, but only after GitHub's issue search listed the new labelled issue about 9 minutes after it was created; until then the watcher saw `discovery_count` 0 (see the finding below).
+B3: PASS. Cycle 1 ended exit 7 with reason `launch_unknown`; the entry was `unknown` with the operation id of the real launch, `launch_prompt` `/sc:issue --claim 1096 --pipeline none --stage research` and `retry_at` null; sessions 5 -> 6.
+U1 (watcher): PASS. Cycle 2 wrote one decision `retry_launched`, the entry became `launched` with `retry_at` set, sessions 6 -> 6: one claim session for issue 1096, no second one.
+B5: PASS. Cycle 3 wrote `already_dispatched`, no retry line, no new session, exit 0; `status` was healthy with launched 1.
+
+Notes on Part B:
+- The audit has no separate `retry_started` line; the replay shows as the one `retry_launched` decision.
+- The shim fakes the lost reply, so U3 stays NOT OBSERVED. It also supplied the id at `error.operation_id`: Part B did not read an id from a real success reply through the watcher. The success path `result.operationId` is verified against the captured real reply by a unit test only, so no PASS is recorded for U2.
+- Finding: GitHub's issue search (`gh issue list --label ... --assignee ...`, the watcher's discovery call) listed a new labelled issue only about 9 minutes after it was created. Until then every cycle ended `cycle_complete` with `discovery_count` 0 and no decision line. A newly prepared issue is therefore not seen for several minutes; this is a delay of GitHub's index, not a watcher fault, and it is shorter than the 24 hour replay window.
+
+Still NOT RUN: U5, U9 and U11 (they need the Orca restart; the owner said wait). The retry gate `AUTO_RETRY_ALLOWED` stays False: it needs a recorded PASS for U1, U2 and U9, and only U1 has one. Nothing in this record opens it.
 
 ## Not observed
 
