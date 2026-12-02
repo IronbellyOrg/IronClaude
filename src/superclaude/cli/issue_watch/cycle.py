@@ -21,7 +21,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 from uuid import uuid4
 
 from . import audit, github, launch, predicates, record
@@ -528,6 +528,19 @@ _DEFINITE_NO = frozenset(
 )
 """Skips of ``_replay``'s revalidation that are a person's action (D-3, M-09): the
 allowance is closed. ``budget_exhausted`` and ``implement_source_*`` are not in it."""
+
+
+def _labels_after(events: Iterable[Any], present: Iterable[str]) -> set[str]:
+    """``present`` minus every label whose newest label event is ``unlabeled``.
+
+    Newest is by ``created_at``; a later position in ``events`` wins a tie.
+    """
+    newest: dict[str, tuple[Any, int, str]] = {}
+    for pos, ev in enumerate(events):
+        key = (ev.created_at, pos, ev.event)
+        if ev.label not in newest or key[:2] > newest[ev.label][:2]:
+            newest[ev.label] = key
+    return {x for x in present if newest.get(x, (None, 0, ""))[2] != "unlabeled"}
 
 
 class _Transient(Exception):
@@ -1479,7 +1492,8 @@ class _Cycle:
         Mirrors ``_launch``. Step 4 re-reads the edits and events and applies
         ``unchanged_since`` against the stored ``approved_at`` (the approval's
         content binding); the same events read also re-validates the approval (still
-        valid, same event id and approver as stored). A definite no (``_DEFINITE_NO``, an edit after approval, a
+        valid, same event id and approver as stored, both labels still on by the
+        newest label event of that read). A definite no (``_DEFINITE_NO``, an edit after approval, a
         changed stage prompt)
         spends the allowance with T-14 ``retry_not_attempted``; every other failure
         before the write-ahead save defers and leaves the store as it was.
@@ -1511,10 +1525,15 @@ class _Cycle:
         )
         events = self._events(c.n)
         # The same events also re-validate the approval: a withdrawn or replaced one
-        # is a definite no. ``_revalidate`` just confirmed both labels are present.
+        # is a definite no, and so is a trigger or approval label taken off since
+        # ``_revalidate`` (which confirmed both present): the labels present now
+        # come from these events, not from a fixed set.
+        labels_now = _labels_after(events, (cfg.trigger_label, cfg.approval_label))
+        if cfg.trigger_label not in labels_now:
+            return self._close_unspent(c, "retry_not_attempted")
         again = predicates.approval_of(
             events,
-            labels_now=(cfg.trigger_label, cfg.approval_label),
+            labels_now=labels_now,
             trigger_label=cfg.trigger_label,
             approval_label=cfg.approval_label,
             approvers=self.approvers,

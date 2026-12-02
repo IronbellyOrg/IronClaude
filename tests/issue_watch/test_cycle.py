@@ -7099,6 +7099,34 @@ def test_approval_changed_after_revalidation_closes_the_allowance_without_a_repl
     )
 
 
+@pytest.mark.parametrize("which", ["trigger_label", "approval_label"])
+def test_label_removed_after_revalidation_closes_the_allowance_without_a_replay(
+    tmp_path, tmp_state, gh_world, gate_open, which
+):
+    """A label taken off between the re-read and step 4's events read ends the replay."""
+    world = gh_world()
+    world.issue(9, listed=0)
+    removed = label_event(
+        3,
+        "unlabeled",
+        getattr(world.config, which),
+        T_APPROVED + timedelta(minutes=1),
+        actor_id=2001,
+        actor_login="issue-author",
+    )
+    after = [*_ev(world), removed]
+    seeded = _seed_unknown(tmp_state, world)
+    # The 1st events read is the revalidation's, the 2nd is step 4's.
+    _on_nth(world, "events", 9, 2, lambda: world.update(9, events=after))
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_not_attempted")]
+    assert res.exit_code == 0 and launcher.retry_calls == []
+    assert _entry(tmp_state, 9) == replace(
+        seeded, retry_at=world.clock.now(), last_reason="retry_not_attempted"
+    )
+
+
 def test_own_comment_after_approval_does_not_block_the_replay(
     tmp_path, tmp_state, gh_world, gate_open
 ):
