@@ -1,0 +1,21 @@
+# T2 acceptance checks (task-owned evidence)
+REVISE prompt heading line 52; Findings block heading line 57; Fix map heading line 65; Review panel heading line 69
+grep -nF "the changed hunk" -> lines: 54 67 
+grep -nF "declined <id>" -> lines: 54 67 
+kept Revise brief phrases:
+  "Prefer deleting or narrowing" -> line 54
+  "cite the finding id" -> line 54
+  "bytes added and deleted" -> line 54
+  "do not award yourself a PASS" -> line 54
+double quotes inside the quoted Revise brief line: 0
+text 'src/superclaude' in the prompt file: 0
+$ parse_fixmap on an output whose applied reason names a hunk and whose rejected reason starts with declined <id>
+parse_fixmap ok=True items=2 errors=[]
+$ uv run pytest tests/review/test_review_rules_text.py tests/skills/test_review_prompt_overrides.py tests/review/test_review_findings.py -q
+
+============================== 58 passed in 0.94s ==============================
+$ git diff --stat HEAD -- src/superclaude/skills/sc-workflow-protocol/refs/remediation.md plugins/superclaude/skills/sc-workflow-protocol/refs/remediation.md   (empty output means unedited)
+(end of the remediation.md diff output)
+$ git diff --stat HEAD -- src plugins tests
+ src/superclaude/rules/prompts/document_review_loop_prompts.md | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)

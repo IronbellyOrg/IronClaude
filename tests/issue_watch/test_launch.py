@@ -87,6 +87,9 @@ def test_r23_prompt_for_each_status_crossed_with_each_pipeline_value(status, pip
     [
         ("Backlog", None),
         ("Ready", None),
+        ("Ready", "None"),
+        ("Ready", "Triage"),
+        ("In progress", "Full"),
         ("In review", "Full"),
         (None, None),
         ("research", None),
@@ -110,7 +113,6 @@ def test_r23_prompt_rejects_an_unknown_status_or_pipeline(status, pipeline):
         "/sc:issue --claim 9 --pipeline none --submit --stage research",
         "/sc:issue --claim 9 --pipeline full --submit --submit --stage plan",
         "/sc:issue --claim 9 --pipeline full --stage ready",
-        "/sc:issue --claim 9 --pipeline full",
         "/sc:issue --claim 9 --pipeline Full --stage plan",
         "/sc:issue --claim 9 --pipeline full --stage plan extra",
         "/sc:issue --claim 9 --pipeline full --stage plan\n",
@@ -121,6 +123,66 @@ def test_r23_the_pattern_refuses_extra_text_and_a_submit_without_full(prompt):
     assert launch.PROMPT_PATTERN.fullmatch(prompt) is None
     with pytest.raises(ValueError):
         launch_argv(ORCA, WORKTREE, prompt)
+
+
+@pytest.mark.parametrize(
+    ("pipeline", "text"),
+    [
+        ("Worktree", "worktree"),
+        ("Full", "full"),
+        ("Full Submit", "full --submit"),
+    ],
+)
+def test_1057_a_ready_claim_has_no_stage_and_needs_a_pipeline(pipeline, text):
+    """Issue 1057: Ready gives the prompt without ``--stage``; the stage pattern still refuses it."""
+    prompt = build_claim_prompt(12, "Ready", pipeline)
+    assert prompt == f"/sc:issue --claim 12 --pipeline {text}"
+    assert launch.NO_STAGE_PROMPT_PATTERN.fullmatch(prompt) is not None
+    assert launch.PROMPT_PATTERN.fullmatch(prompt) is None
+    assert launch.prompt_allowed(prompt) is True
+    assert launch_argv(ORCA, WORKTREE, prompt)[9:] == ["--prompt", prompt, "--json"]
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "/sc:issue --claim 9 --pipeline none",
+        "/sc:issue --claim 9 --pipeline none --submit",
+        "/sc:issue --claim 9 --pipeline worktree --submit",
+        "/sc:issue --claim 9 --pipeline full --stage",
+        "/sc:issue --claim 9 --pipeline full ",
+        "/sc:issue --claim 9 --pipeline full\n",
+        "/sc:issue --claim 09 --pipeline full",
+        "/sc:issue --claim 9 --pipeline full --dangerously-skip-permissions",
+    ],
+)
+def test_1057_the_no_stage_pattern_is_exact(prompt):
+    assert launch.NO_STAGE_PROMPT_PATTERN.fullmatch(prompt) is None
+    assert launch.PROMPT_PATTERN.fullmatch(prompt) is None
+    assert launch.prompt_allowed(prompt) is False
+    with pytest.raises(ValueError):
+        launch_argv(ORCA, WORKTREE, prompt)
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "/sc:issue --claim 9 --pipeline worktree --stage research",
+        "/sc:issue --claim 9 --pipeline full --submit --stage plan",
+    ],
+)
+def test_1057_the_no_stage_pattern_refuses_a_stage_form_that_the_stage_pattern_takes(
+    prompt,
+):
+    """Each pattern is exact: a stage prompt is not a no-stage prompt."""
+    assert launch.NO_STAGE_PROMPT_PATTERN.fullmatch(prompt) is None
+    assert launch.PROMPT_PATTERN.fullmatch(prompt) is not None
+    assert launch.prompt_allowed(prompt) is True
+
+
+@pytest.mark.parametrize("value", [None, "", 9, b"/sc:issue --claim 9 --pipeline full"])
+def test_1057_prompt_allowed_takes_only_strings(value):
+    assert launch.prompt_allowed(value) is False
 
 
 @pytest.mark.parametrize(
@@ -185,7 +247,7 @@ def test_ac8_orca_agent_constant_is_claude__fr013():
     [
         "",
         "/sc:issue --claim 9",
-        "/sc:issue --claim 9 --pipeline worktree",
+        "/sc:issue --claim 9 --pipeline none",
         "/sc:issue --claim 9 --pipeline none --pipeline full",
         "/sc:issue --claim 9 --pipeline none ",
         "/sc:issue --claim 0 --pipeline none --stage research",

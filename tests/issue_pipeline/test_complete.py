@@ -154,16 +154,62 @@ def test_succeeded_posts_one_comment_and_moves_the_status_to_in_review() -> None
     assert "fieldId=PVTSSF_status" in world.mutations[0]
 
 
-@pytest.mark.parametrize("status", predicates.ALLOWED_STATUSES)
-def test_every_allowed_status_ends_at_in_review(status: str) -> None:
+@pytest.mark.parametrize("status", complete.STAGE_STATUSES)
+def test_every_stage_status_ends_at_in_review(status: str) -> None:
     world = World(node(status=status))
     assert call(world) == complete.COMPLETED
     assert moved_option(world) == IN_REVIEW_ID
 
 
-def test_the_end_status_table_is_keyed_by_exactly_the_allowed_statuses() -> None:
-    assert tuple(complete.END_STATUS) == predicates.ALLOWED_STATUSES
+def test_the_stage_statuses_are_the_five_stage_words_and_ready_is_not_one() -> None:
+    assert complete.STAGE_STATUSES == ("Research", "Spec", "Plan", "Implement", "Debug")
+    assert set(complete.STAGE_STATUSES) < set(predicates.ALLOWED_STATUSES)
+    assert "Ready" in predicates.ALLOWED_STATUSES
+    assert "Ready" not in complete.STAGE_STATUSES
+
+
+def test_the_end_status_table_is_keyed_by_the_allowed_statuses_and_in_progress() -> (
+    None
+):
+    assert tuple(complete.END_STATUS) == (*predicates.ALLOWED_STATUSES, "In progress")
     assert set(complete.END_STATUS.values()) == {"In review"}
+    assert "In progress" not in predicates.ALLOWED_STATUSES  # never triggers a claim
+
+
+@pytest.mark.parametrize("status", ["Ready", "In progress"])
+def test_a_ready_claim_ends_at_in_review_from_ready_or_in_progress__i1057(
+    status: str,
+) -> None:
+    world = World(node(status=status))
+    assert call(world, began_at="ready") == complete.COMPLETED
+    assert moved_option(world) == IN_REVIEW_ID
+    assert len(world.posts) == 1 and len(world.mutations) == 1
+
+
+@pytest.mark.parametrize("status", ["Done", "Backlog", "Plan", "Research", None])
+def test_a_ready_claim_leaves_any_other_status_alone__i1057(status) -> None:
+    world = World(node(status=status))
+    assert call(world, began_at="ready") == complete.STATUS_MOVED_BY_PERSON
+    assert world.mutations == []
+
+
+@pytest.mark.parametrize("status", ["Ready", "In progress"])
+def test_a_stage_run_does_not_overwrite_a_persons_move_to_ready_or_in_progress__i1057(
+    status: str,
+) -> None:
+    """Without ``began_at`` the five stage runs finish exactly as before."""
+    world = World(node(status=status))
+    assert call(world) == complete.STATUS_MOVED_BY_PERSON
+    assert world.mutations == []
+    assert len(world.posts) == 1  # the comment is still posted
+
+
+@pytest.mark.parametrize("began_at", ["Ready", "plan", "", 1, ["ready"]])
+def test_a_bad_began_at_is_refused_before_any_gh_call__i1057(began_at: object) -> None:
+    world = World(node(status="Ready"))
+    assert call(world, began_at=began_at) == "refused:bad_began_at"
+    assert world.argvs == []
+    assert "refused:bad_began_at" in complete.RESULT_WORDS
 
 
 @pytest.mark.parametrize("outcome", ["failed", "blocked", "partial"])
@@ -215,7 +261,7 @@ def test_a_status_field_without_an_in_review_option_is_refused_with_no_write() -
     assert world.posts == [] and world.mutations == []
 
 
-@pytest.mark.parametrize("status", ["Done", "Backlog", "In progress", None])
+@pytest.mark.parametrize("status", ["Done", "Backlog", "In progress", "Ready", None])
 def test_a_status_a_person_moved_gets_the_comment_and_no_mutation(
     status: str | None,
 ) -> None:
@@ -494,8 +540,25 @@ def test_the_module_writes_only_through_the_two_gh_forms_it_names() -> None:
 
 # --- advance (Task 11) ---------------------------------------------------------
 
-STATUS_NAMES = ("Research", "Spec", "Plan", "Implement", "Debug", "In review", "Done")
-ALL_OPTIONS = [{"id": f"opt-{s}", "name": s} for s in STATUS_NAMES]
+STATUS_NAMES = (
+    "Research",
+    "Spec",
+    "Plan",
+    "Implement",
+    "Debug",
+    "Ready",
+    "In progress",
+    "In review",
+    "Done",
+)
+
+
+def opt_id(status: str) -> str:
+    """The option id of a Status name; a node id has no space (``_NODE_ID``)."""
+    return "opt-" + status.replace(" ", "_")
+
+
+ALL_OPTIONS = [{"id": opt_id(s), "name": s} for s in STATUS_NAMES]
 
 
 def adv(world: World, from_status: str, to_status: str, **over) -> str:
@@ -529,6 +592,7 @@ ALLOWED_PAIRS = [
     ("Research", "Spec"),
     ("Spec", "Plan"),
     ("Plan", "Implement"),
+    ("Ready", "In progress"),  # the Ready start move (issue 1057)
     ("In review", "Research"),
     ("In review", "Spec"),
     ("In review", "Plan"),
@@ -546,7 +610,7 @@ def test_every_allowed_pair_moves_the_status(pair: tuple[str, str]) -> None:
     world = adv_world(pair[0])
     assert adv(world, *pair) == "advanced"
     assert len(world.mutations) == 1
-    assert f"optionId=opt-{pair[1]}" in world.mutations[0]
+    assert f"optionId={opt_id(pair[1])}" in world.mutations[0]
 
 
 @pytest.mark.parametrize(
@@ -559,6 +623,13 @@ def test_every_allowed_pair_moves_the_status(pair: tuple[str, str]) -> None:
         ("Research", "Plan"),
         ("Spec", "Implement"),
         ("Done", "Research"),
+        # a Ready claim makes no stepwise move and never moves to Implement (issue 1057)
+        ("Ready", "Research"),
+        ("Ready", "Spec"),
+        ("Ready", "Plan"),
+        ("Ready", "Implement"),
+        ("Ready", "In review"),
+        ("In progress", "Implement"),
     ],
 )
 def test_a_pair_outside_the_set_is_refused_with_no_call(pair: tuple[str, str]) -> None:
@@ -583,6 +654,28 @@ def test_the_marker_is_posted_before_the_mutation_and_only_for_implement() -> No
         other = adv_world(pair[0])
         adv(other, *pair)
         assert writes(other) == ["mutation"]
+
+
+def test_the_ready_start_move_writes_one_mutation_and_no_marker__i1057() -> None:
+    world = adv_world("Ready")
+    assert adv(world, "Ready", "In progress") == "advanced"
+    assert writes(world) == ["mutation"]  # the advance marker is for Implement only
+    assert f"optionId={opt_id('In progress')}" in world.mutations[0]
+
+
+def test_the_ready_start_move_needs_the_in_progress_option_and_creates_none__i1057() -> (
+    None
+):
+    options = [o for o in ALL_OPTIONS if o["name"] != "In progress"]
+    world = World(node(status="Ready", options=options))
+    assert adv(world, "Ready", "In progress") == "refused:status_option_missing"
+    assert writes(world) == []
+
+
+def test_a_person_who_moved_a_ready_item_on_stops_the_start_move__i1057() -> None:
+    world = adv_world("Spec")
+    assert adv(world, "Ready", "In progress") == "status_moved_by_person"
+    assert writes(world) == []
 
 
 def test_a_failed_marker_post_means_no_mutation() -> None:

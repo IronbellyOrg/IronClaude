@@ -4119,6 +4119,25 @@ def test_the_duties_cover_claims_at_every_level():
     )
 
 
+def test_the_duties_cover_a_ready_claim_without_a_stage__i1057():
+    duties = _duties()
+    # the pinned substrings of the opening sentence stay, with the Ready alternative beside them
+    assert "--pipeline <level> --stage <stage>" in duties and "(any level)" in duties
+    assert (
+        "for a claim of a Ready issue, with `/sc:issue --claim <N> --pipeline <level>` and no `--stage`"
+        in duties
+    )
+    assert "Ready starts nothing at level `none`" in duties
+    assert "`ready_level_none`" in duties
+    assert "Backlog, In progress, In review and Done start nothing" in duties
+    assert "**Ready claims (issue 1057).**" in duties
+    assert 'it runs `advance --from Ready --to "In progress"` once' in duties
+    assert "`refused:status_option_missing`" in duties
+    assert "no Project option is ever created" in duties
+    assert "the stage walk above does nothing" in duties
+    assert "passes `--began-at ready` to `complete`" in duties
+
+
 def test_the_duties_name_the_status_to_command_table_and_the_brief_at_level_none_only():
     duties = _duties()
     for command in (

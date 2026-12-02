@@ -439,6 +439,14 @@ def _make_runner() -> Runner:
     default=None,
     help="The last stage of the chain the agent ran (research, spec, plan, implement or debug).",
 )
+@click.option(
+    "--began-at",
+    default=None,
+    help=(
+        "Pass `ready` for a Ready claim (issue 1057): the Status is then moved from Ready "
+        "or In progress to In review. Without it only the five stage Statuses are moved."
+    ),
+)
 def complete_command(
     repo: str,
     issue: int,
@@ -447,6 +455,7 @@ def complete_command(
     outcome: str,
     summary: str | None,
     stage: str | None,
+    began_at: str | None,
 ) -> None:
     """Post the run's result comment and, for `succeeded`, move the Status (coordinator only).
 
@@ -454,7 +463,15 @@ def complete_command(
     launched agent's result file. A failed, blocked or partial outcome never moves the Status.
     """
     word = complete.complete(
-        repo, issue, project_id, run_id, outcome, summary, _make_runner(), stage
+        repo,
+        issue,
+        project_id,
+        run_id,
+        outcome,
+        summary,
+        _make_runner(),
+        stage,
+        began_at,
     )
     click.echo(word)
     if word.startswith(("refused:", "failed:")):

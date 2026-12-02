@@ -1,23 +1,31 @@
 # Orca `run-use` Test Result
 
-Verdict: NOT RUN
-Date:
-Orca version:
-Disposable runtime id:
-Live runtime id:
+Verdict: PASS
+Date: 2026-12-02
+Orca version: 1.4.245-aidev02.5fa1a6608658
+Disposable runtime id: bf019c15-4d54-40db-b713-836f3b84a135
+Live runtime id: d5218d1b-e81d-43a0-ac24-d8d966aedc74
 Procedure: [orca-run-use-test.md](orca-run-use-test.md)
 
-Nobody has run the [procedure](orca-run-use-test.md) yet. The verdict stays `NOT RUN` until someone runs it in a disposable Orca runtime and fills in this file.
+The [procedure](orca-run-use-test.md) was run once on 2026-12-02 (starting about 06:08 UTC) from the live session of issue 755, after the owner's say-so relayed by the coordinator. The disposable runtime had a second runtime id after its restart in Step 7: 4ae5dcfb-1f3a-4f38-ae20-771377d9c0b3. The guard passed before every step that created, switched, sent or acknowledged anything, in both runtimes. In the table, `env -i $ENVV` is left out of each command, `<A>` and `<B>` are the two disposable Runs (objectives "runuse test A" and "runuse test B"), `COORD`, `W1` and `W2` are the three plain shell terminals, and `|` is written as "then" because the table cannot hold it.
 
 ## Observations
 
 | Observation | Command | Output excerpt | Reading |
 |---|---|---|---|
-| O1 | | | |
-| O2 | | | |
-| O3 | | | |
-| O4 | | | |
-| O5 | | | |
+| O1 | `orca orchestration run-use --id <A> --from COORD --json`, `run-current`, `run-use --id <B>`, `run-current`, `run-use --id <A>`, `run-current` | Bound Run after each call: `{"id":"run_3fd6d8f1478c","objective":"runuse test A","consumer_generation":3}`, then `{"id":"run_55e0f4c10f9c","objective":"runuse test B","consumer_generation":3}`, then `{"id":"run_3fd6d8f1478c","objective":"runuse test A","consumer_generation":5}`. After the restart: A gen 8, B gen 5, A gen 10. | `run-use` switches the bound terminal to another Run and back. The bound Run is the one named in the last `run-use`, and the generation number rises on every call. |
+| O2 | `check --peek`, `check --all`, plain `check`, `check --ack <deliveryId>`; the messages were sent with `orca orchestration send --run <A> --from W1 --subject RUNUSE-A-001 --json` | Before the switch, peek and all list 3 messages: `msg_c1da47aa6b33` RUNUSE-A-001, `msg_8ed9c033a81f` RUNUSE-A-002, `msg_714b9affe07e` RUNUSE-A-003. After switching back, plain check: `{"runId":"run_3fd6d8f1478c","deliveryId":"delivery_1de846a25dc2","count":3,"replayed":false}` with the same three ids in the same order, and peek lists the same three. After `--ack delivery_1de846a25dc2`: `"deliveryId":null,"count":0`. Restart repeat: A2-001 and A2-002 were queued before the restart, A2-003 after it; plain check gave one delivery, `delivery_bf4966471894`, count 3, in order. | No message was lost, reordered or split, and no batch was replayed, across the switch to B, the switch back, and a runtime restart. Queued messages survived the restart. |
+| O3 | `check --peek` and plain `check` right after each switch | After switching to B: `{"runId":"run_55e0f4c10f9c","count":1}` with RUNUSE-B-001 only (nothing from A). After switching back to A: plain check `deliveryId delivery_1de846a25dc2`, count 3, `replayed:false`. Extra, not in the procedure: with a delivery open, switching to B and back and running plain check again gave a new delivery id, `delivery_a2abdfe24508`, with the same three messages in the same order, `replayed:false`. | `check` always reads the Run the terminal is bound to at that moment. A switch back re-issues the batch under a new delivery id; the messages are the same. Acknowledge the id from the latest check. |
+| O4 | `orca orchestration check --terminal W1 --run <A> --json`, `run-use --id <A> --from W1`, then `run-use --id <A> --from W2`, with `run-show --id <A>` before and after the check | `check` from W1: `{"ok":false,"error":{"code":"consumer_fenced","message":"This caller is not bound to Run run_3fd6d8f1478c, which is bound to term_a4ad3078-7bd0-46c0-be67-3cd1d5ff2cf5. Nothing changed. ..."}}`; `run-show` before and after that call: same coordinator, generation 5. Then `run-use --id <A> --from W1` returned `"ok":true`, coordinator W1, generation 6; `run-use --id <A> --from W2` returned `"ok":true`, coordinator W2, generation 7; `run-current` from COORD then returned `"id":null`. | A fenced `check` is refused with `consumer_fenced` and changes nothing. A `run-use` from another plain terminal is not fenced: the last caller takes the Run over and the earlier coordinator is left unbound. The two terminals asking for one Run both succeeded, one after the other. |
+| O5 | Live session, read-only: `orca status --json`, and `orca orchestration run-list --json` taken as a line count, a hash and a count of Runs, before and after the test | Before: 624 lines, 68 Runs, 0 Runs whose objective contains "runuse test". After: 624 lines, 68 Runs, 0 such Runs, newest created and updated time 2026-12-01T18:27:02Z (before the test began). Runtime id and app pid unchanged: `d5218d1b-e81d-43a0-ac24-d8d966aedc74`, pid 533. The raw sha256 of the whole output differed (before 4d4f1d60, after 25a89d00). | The live runtime did not change: same line count and Run count, no Run created or updated after the test began, nothing named for the test. The raw hash differs only because each reply carries a new request id: two reads in a row of the `.result` part alone hash identically (0b3d006f), while the raw outputs differ. |
+
+## Notes
+
+- Isolation held. The disposable runtime had its own runtime id and its own data folder under the temporary directory, and the guard found no live Run id in its Run list. Its only starting Run was `run_legacy_local`, a built-in "inspect only" Run that exists in every runtime, so the guard's "only Runs of this test" rule was applied to the Runs the test created.
+- Deviation from the procedure: the first start of the disposable runtime, as the procedure words it, listened on `0.0.0.0` (all network interfaces) with pairing off. It was stopped by its own pid within about a minute, before any Run, terminal or message existed, and restarted with `--bind 127.0.0.1`. Both later starts were localhost only.
+- The live runtime's own `orca serve` process (started 2026-12-01, port 6768) was never touched. The disposable runtime was stopped by its own pid, and its temporary directory was removed.
+- Procedure fixes this run showed were needed and are made in the procedure afterwards (the result above was taken before them): hash the `.result` part of the live read (`jq -S .result`) so the O5 hash is stable; add `--bind 127.0.0.1` to the serve line; say that a built-in `run_legacy_local` is not a foreign Run.
+- Worker terminals were plain shells, as the procedure says. Whether a Claude agent worker would be refused by `run-use` on its own or an ancestor Run (the help text says so) was not tested.
 
 ## How to fill this in
 

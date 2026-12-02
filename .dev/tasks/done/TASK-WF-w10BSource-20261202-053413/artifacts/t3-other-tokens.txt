@@ -1,0 +1,1 @@
+Coordinator	permission-mode=0 allow-dangerously=0 bypassPermissions=0 acceptEdits=0 plan=1 dontAsk=0

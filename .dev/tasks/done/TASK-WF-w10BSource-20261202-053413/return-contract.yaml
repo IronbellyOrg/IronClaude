@@ -1,0 +1,18 @@
+contract_version: "1.1"
+supersedes: TASK-WF-w10BSource-20261202-053034
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 3, "note": 0}
+fix_cycles: 2
+status: success
+slug: TASK-WF-w10BSource-20261202-053413
+plan_path: ./TASK-WF-w10BSource-20261202-053413.md
+source_path: ./source.md
+source_origin: .dev/issues/818/w10b-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-818/.dev/reflect/pre-w10bsource-20261201212013/REPORT.md
+unresolved:
+  - "Review 3 (changed lines plus prior blockers): PASS, 0 Blocking, 5 Medium open (N3 to N7) plus a login-name check gap; the reflect status is partial because the adversarial merge ran inline and reviews 2 and 3 were not fully calibrated; see the report."

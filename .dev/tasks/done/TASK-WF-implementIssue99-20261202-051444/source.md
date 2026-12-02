@@ -1,0 +1,1 @@
+Implement issue 998 (RP-2, caller map, entry-point document and ledger glossary) as scoped in @.dev/issues/998/issue-summary.md and the issue's Done when list. Docs-only: one new file docs/reference/review-panel-callers.md, no code, prompt, skill or test edits.
