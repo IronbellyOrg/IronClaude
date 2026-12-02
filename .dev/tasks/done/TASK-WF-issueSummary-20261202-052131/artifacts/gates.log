@@ -1,0 +1,25 @@
+== make lint ==
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+rc=0
+== make sync-dev ==
+   Hooks:     20 files
+   Templates: 52 files
+== make verify-sync ==
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+rc=0
+== grep src/superclaude in guide and contract (agent-facing paths) ==
+src/superclaude/core/HOW-WE-WORK.md:265:- **Where changes go (maintainers).** Skill, command and agent files are edited in this repository's `src/superclaude/` 
+justification: the one hit (HOW-WE-WORK.md line 265) is the existing maintainer sentence "Where changes go (maintainers)"; it is not a new instruction for agents in other projects, and WORKER-CONTRACT.md has no hit.
+grep-hits-end
+
+== uv run pytest ==
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+FAILED tests/skills/test_api_error_recovery_run.py::test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message
+= 3 failed, 30202 passed, 60 skipped, 2 xfailed, 9 warnings in 1868.96s (0:31:08) =
+note: these 3 failures are not caused by this change (it edits two markdown files and two test files). Re-run alone, test_ruff_passes_on_real_adapter_module failed with 'No module named ruff' in this checkout's .venv python, and the real-CLI API-error test failed with 0 gateway requests where 1 was expected. test_ruff_flags_synthetic_anthropic_import_under_cli_eval was not re-run alone; it is in the same ruff-module family (UNVERIFIED). Whether they also fail on origin/integration was not checked. Targeted files: 1061 passed.
