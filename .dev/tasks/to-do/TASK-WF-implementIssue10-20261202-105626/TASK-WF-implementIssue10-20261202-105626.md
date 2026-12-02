@@ -127,6 +127,6 @@ Append to `.dev/research/review-panel-unify/rp-14-closeout-record.md` the sectio
 
 Acceptance criteria:
 - The record has the sections AC4 and Gate C, AC5 and AC8, AC6, Waiting for pull requests, G-A baseline gate, and a final Status line.
-- After the Task 6 rebase, `git add` of the record and of `.dev/tasks` (staging is not committing), then `git diff --cached --name-only` lists `.dev/research/review-panel-unify/rp-14-closeout-record.md` and, apart from paths under `.dev/tasks/`, nothing else.
+- After the Task 6 rebase, `git add` of the record and of `.dev/tasks` (staging is not committing), then `git diff --cached --name-only` lists `.dev/research/review-panel-unify/rp-14-closeout-record.md` and, apart from paths under `.dev/tasks/`, nothing else; and `git status --short` shows no unstaged change to a tracked file and no untracked path, except paths under `.dev/tasks/` and `.dev/issues/1011/` (the issue's own working folder, not part of the change).
 - The record is within about 150 changed lines, or the source of the extra length is stated in one line.
 - The Status line names each of the four items with "recorded" or "waiting for pull request N", never "complete" for an item that depends on an open pull request.

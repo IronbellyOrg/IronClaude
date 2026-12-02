@@ -9,7 +9,7 @@ depth: standard
 handoff_action: none
 handoff_output_path: null
 reflect_status: success
-reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1011/.dev/reflect/pre-implementIssue10-20261202103459/REPORT.md
+reflect_report_path: .dev/reflect/pre-implementIssue10-20261202103459/REPORT.md
 unresolved:
   - "reflect_status records the re-review of the repaired plan (PASS, scope: changed lines plus prior blockers, 0 blocking). The full first review in reflect_report_path ended partial: the evidence validator dropped 2 of 28 citations, which were removed from the report."
   - "Medium and Note findings M-F3 to M-F8 of the first review and the Note N-F1 of the re-review are left open by design; they are follow-up candidates in the report, not repaired."
