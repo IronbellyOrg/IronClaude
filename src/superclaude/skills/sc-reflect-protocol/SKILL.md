@@ -365,6 +365,7 @@ The panel is a Tier 2 mechanism and is called only after the **final** tier is 2
 - **(d) Briefs and calibrator.** The briefs are the legacy briefs plus the findings-block instruction line of `refs/reviewer-spec.md` (added when the effective engine is `shadow` or `panel`). The calibrator brief carries the one line of shadow step 5, which is not repeated here.
 - **(e) Fallback.** A cell the panel cannot serve (gateway, a null `launch`, an unmapped model, a broken check of (a)) runs the legacy rotation, records `t2_engine_effective: legacy` and `panel_fallback_reason`, and the run continues as legacy.
 - **(f) Unchanged tail.** Shadow steps 7 to 10 (debate, evidence validator, identity, publish) apply as written: `<output>/adversarial/merged-verdict.yaml` is still written, no top-level contract key is added, and `contract_version` stays 1.9.0.
+- **(g) Run to the end.** A headless session ends when a turn ends. Under `panel`, never end a turn and never write a status message while a child agent (a reviewer, a calibrator, the debate's advocates or its merge agent) has not reported: wait for it inside the same turn. After the `debated` stage go straight on to Wave 5 and the stages `validated` and `published` in the same turn. The run is finished only when `REPORT.md`, `return-contract.yaml` and the `published` stage exist; the Wave 4 halt rule of EV-1 is unchanged.
 
 ### 4.5 Wave 5 — Detailed step addition
 

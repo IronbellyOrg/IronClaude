@@ -235,6 +235,16 @@ def test_a_two_reviewer_wonsol_run_needs_only_the_two_cards_the_call_names(tmp_p
     )
 
 
+def test_the_panel_block_tells_a_headless_run_not_to_end_a_turn_early():
+    block = panel_block()
+    assert "**(g) Run to the end.**" in block
+    assert "never end a turn and never write a status message while a child agent" in block
+    assert "`REPORT.md`, `return-contract.yaml` and the `published` stage exist" in block
+    assert "the Wave 4 halt rule of EV-1 is unchanged" in block
+    legacy_part = text()[: text().index("**Panel-mode steps")]
+    assert "Run to the end" not in legacy_part  # the legacy and shadow text stay as they were
+
+
 def test_the_brief_line_names_the_findings_v2_fence_label():
     spec = (SKILL.parent / "refs/reviewer-spec.md").read_text(encoding="utf-8")
     assert 'label is exactly "findings-v2", never "json"' in spec
