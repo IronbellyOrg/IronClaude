@@ -1,0 +1,27 @@
+T2 reads 2026-12-02T06:07:57Z
+# fu1 lines
+152:RECORDED: a argv `claude --dangerously-skip-permissions --allowedTools=Grep --settings {...}` (permission checks off
+> I accept, for test issue #<N> only, that the plan-writing worker runs with permission ch
+The agent that runs the test replaces each `PENDING:` line below with `RECORDED: <letter> <measured value>`, a
+RECORDED: a argv `claude --dangerously-skip-permissions --allowedTools=Grep --settings {...}` (permission chec
+RUN BY OWNER: ironbelly (steps a to j run by an agent on the owner's chat instruction; k posted and edited by 
+# claim-marker counts (counts only)
+processes=30 lines-with-[sc-launch:v1:=6 lines-with-launch-prompt-text=6
+# terminals with sc-launch-v1 in title (count)
+jq: error (at <stdin>:614): null (null) and string ("sc-launch-v1") cannot have their containment checked
+# Coordinator-worktree processes
+8
+# COORD title terminals
+jq: error (at <stdin>:614): startswith() requires string inputs
+# T2 reads, part 2 2026-12-02T06:08:25Z
+# terminals with sc-launch-v1 in title
+9
+# terminals whose title starts with COORD-
+2
+# processes whose argv holds the claim marker: folder, start, flag count, other-mode word count (counts only)
+issue-997	Wed Dec  2 04:07:37 2026	2	0
+issue-819	Wed Dec  2 05:19:28 2026	2	0
+issue-725	Wed Dec  2 05:20:42 2026	2	0
+issue-772	Wed Dec  2 05:20:55 2026	2	0
+issue-998	Wed Dec  2 05:30:12 2026	2	0
+issue-1057	Wed Dec  2 05:47:54 2026	2	0

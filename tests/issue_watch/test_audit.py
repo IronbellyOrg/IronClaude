@@ -1,10 +1,11 @@
 """Tests for the audit log: reason table pin, line builders, writer, rotation.
 
-The 75 reason names and the (kind, exit) table below are literal copies of the
+The 76 reason names and the (kind, exit) table below are literal copies of the
 closed reason table (spec lines 330-358 plus the five proposals DF-02, DF-03,
 DF-22 and DF-57, and the two Gate C proposals ``cycle_complete`` (exit 0) and
-``cycle_crashed`` (exit 1), fix findings C-2 and C-3, and the nine W11 retry
-reasons of the retry design, section 5). They are never imported
+``cycle_crashed`` (exit 1), fix findings C-2 and C-3, ``ready_level_none``
+of issue 1057, and the nine W11 retry reasons of the retry design, section 5).
+They are never imported
 from the module under test and never read from the design or spec (decision
 DF-31), so adding or removing a name in ``audit.py`` fails the pin test.
 """
@@ -36,7 +37,7 @@ from .conftest import FakeClock
 MIB = 1024 * 1024
 ROTATE_AT = 5 * MIB
 
-# The 75 reason names, in the order of the reason table.
+# The 76 reason names, in the order of the reason table.
 EXPECTED_NAMES = [
     "config_invalid",
     "approvers_invalid",
@@ -89,6 +90,7 @@ EXPECTED_NAMES = [
     "implement_mover_unauthorized",
     "implement_move_not_newer",
     "implement_level_none",
+    "ready_level_none",
     "retry_due",
     "retry_stage_changed",
     "prompt_invalid",
@@ -168,6 +170,7 @@ EXPECTED_TABLE = {
     "implement_mover_unauthorized": ("skip", 0),
     "implement_move_not_newer": ("skip", 0),
     "implement_level_none": ("skip", 0),
+    "ready_level_none": ("skip", 0),
     "retry_due": ("skip", 0),
     "retry_stage_changed": ("skip", 0),
     "prompt_invalid": ("entry", 7),
@@ -244,13 +247,14 @@ def names_in(directory) -> list[str]:
 # ---------------------------------------------------------------- reason table
 
 
-def test_reasons_pin_75_names__ac14_fr020_nfr006():
-    assert len(EXPECTED_NAMES) == 75
-    assert len(set(EXPECTED_NAMES)) == 75
+def test_reasons_pin_76_names__ac14_fr020_nfr006():
+    assert len(EXPECTED_NAMES) == 76
+    assert len(set(EXPECTED_NAMES)) == 76
     assert isinstance(REASONS, frozenset)
     assert REASONS == frozenset(EXPECTED_NAMES)
-    assert len(REASON_TABLE) == 75
+    assert len(REASON_TABLE) == 76
     assert list(REASON_TABLE) == EXPECTED_NAMES
+    assert REASON_TABLE["ready_level_none"] == ("skip", 0)
 
 
 @pytest.mark.parametrize(

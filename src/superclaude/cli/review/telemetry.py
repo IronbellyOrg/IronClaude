@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import sqlite3
 import uuid
@@ -115,6 +116,24 @@ STRATA = (
 )  # owner decision D3: every record may carry a stratum tag; strata are never pooled
 
 
+# Optional reviewer_run groups (RP-9). None of them is required, so records written before
+# these groups existed stay valid; each is validated only when present. All nested keys of
+# a present group must be given (a value may be null), and unknown nested keys are rejected.
+_EVIDENCE_KEYS = ("served_model", "proof", "status")
+TOKEN_COUNTERS = ("tokens_in", "tokens_cache_read", "tokens_cache_write", "tokens_out")
+OPTIONAL_REVIEWER_GROUPS: dict[str, tuple[str, ...]] = {
+    "call_evidence": _EVIDENCE_KEYS,  # the reviewer's own call
+    "grader_evidence": _EVIDENCE_KEYS,  # the grader call that graded this run; never its own row
+    "token_lane": ("lane",) + TOKEN_COUNTERS + ("usd",),
+    "reconciliation": ("status", "delta_tokens"),
+    "formats": ("finding_format", "parser", "ledger_schema"),  # goal G3
+}
+EVIDENCE_PROOFS = ("gateway", "transcript", "label-only", "none")
+EVIDENCE_STATUSES = ("served", "substituted", "unserved", "unknown")
+TOKEN_LANES = ("reported", "gateway", "transcript")
+RECONCILIATION_STATUSES = ("match", "mismatch", "unknown")
+
+
 def new_record_id() -> str:
     return uuid.uuid4().hex
 
@@ -193,6 +212,130 @@ def task_variables(
 # ---------------------------------------------------------------- validation
 
 
+# Integers stay within the range every JSON reader and SQLite's INTEGER hold exactly (2**53),
+# so a huge value cannot make validate_record or load raise instead of reporting a bad line.
+_MAX_INT = 2**53
+
+
+def _is_count(v: Any) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= _MAX_INT
+
+
+def _is_usd(v: Any) -> bool:
+    if isinstance(v, bool):
+        return False
+    if isinstance(v, int):
+        return 0 <= v <= _MAX_INT
+    # NaN and infinity are refused: json.dumps writes them as non-standard JSON and
+    # SQLite stores NaN as NULL
+    return isinstance(v, float) and math.isfinite(v) and v >= 0
+
+
+def _is_label(v: Any) -> bool:
+    return v is None or (isinstance(v, str) and bool(_RUN_ID.match(v)))
+
+
+# The formats group (G3) names things as they are shipped, such as review-ledger/1: a name in
+# the run-id characters, then optionally "/" and 1 to 4 digits (owner, 2026-12-02: "yes to
+# slash"). Nothing else takes a slash; every other label check stays _RUN_ID.
+_FORMAT_LABEL = re.compile(r"[A-Za-z0-9._-]{1,64}(?:/[0-9]{1,4})?")
+
+
+def _is_format_label(v: Any) -> bool:
+    return v is None or (isinstance(v, str) and _FORMAT_LABEL.fullmatch(v) is not None)
+
+
+def reconcile(rec: Any) -> dict:
+    """Compare a record's token lane with its cost counters, one counter at a time.
+
+    ``unknown`` when there is no token lane or any of the four counters is missing or null on
+    either side (a number is never inferred); otherwise ``match`` (delta 0) or ``mismatch`` with
+    ``delta_tokens`` the sum of the absolute per-counter differences. Cache counters stay their
+    own lines and ``usd`` is never used. Never raises, so legacy records give ``unknown``.
+    """
+    unknown = {"status": "unknown", "delta_tokens": None}
+    lane = rec.get("token_lane") if isinstance(rec, dict) else None
+    cost = rec.get("cost") if isinstance(rec, dict) else None
+    if not isinstance(lane, dict) or not isinstance(cost, dict):
+        return unknown
+    delta = 0
+    for key in TOKEN_COUNTERS:
+        a, b = cost.get(key), lane.get(key)
+        if not (_is_count(a) and _is_count(b)):
+            return unknown
+        delta += abs(a - b)
+    return {"status": "match" if delta == 0 else "mismatch", "delta_tokens": delta}
+
+
+def _optional_group_errors(rec: dict) -> list[str]:
+    """Errors of the optional RP-9 groups of a reviewer_run record; absent groups are valid."""
+    errors: list[str] = []
+    for group, keys in OPTIONAL_REVIEWER_GROUPS.items():
+        if group not in rec:
+            continue
+        sub = rec[group]
+        if not isinstance(sub, dict):
+            errors.append(f"{group} must be an object")
+            continue
+        for key in keys:
+            if key not in sub:
+                errors.append(f"missing key '{group}.{key}'")
+        for key in sub:
+            if key not in keys:
+                errors.append(f"unknown key '{group}.{key}'")
+
+        def bad(key: str, why: str, group: str = group) -> None:
+            errors.append(f"{group}.{key} {why}")
+
+        if group in ("call_evidence", "grader_evidence"):
+            if "served_model" in sub and not _is_label(sub["served_model"]):
+                bad("served_model", "must be a short label or null")
+            if "proof" in sub and sub["proof"] not in EVIDENCE_PROOFS:
+                bad("proof", "must be one of " + ", ".join(EVIDENCE_PROOFS))
+            if "status" in sub and sub["status"] not in EVIDENCE_STATUSES:
+                bad("status", "must be one of " + ", ".join(EVIDENCE_STATUSES))
+            # Only gateway (proxy) evidence proves the backend; a transcript or a model's own
+            # words are frontend attribution (docs/reference/model-aliases.md).
+            if sub.get("status") == "served" and (
+                sub.get("proof") != "gateway" or sub.get("served_model") is None
+            ):
+                bad(
+                    "status",
+                    "may be 'served' only with proof 'gateway' and a served_model",
+                )
+        elif group == "token_lane":
+            if "lane" in sub and sub["lane"] not in TOKEN_LANES:
+                bad("lane", "must be one of " + ", ".join(TOKEN_LANES))
+            for key in TOKEN_COUNTERS:
+                if key in sub and sub[key] is not None and not _is_count(sub[key]):
+                    bad(key, "must be a non-negative integer or null")
+            usd = sub.get("usd")
+            if usd is not None and not _is_usd(usd):
+                bad("usd", "must be a finite non-negative number or null")
+        elif group == "reconciliation":
+            before = len(errors)
+            if "status" in sub and sub["status"] not in RECONCILIATION_STATUSES:
+                bad("status", "must be one of " + ", ".join(RECONCILIATION_STATUSES))
+            delta = sub.get("delta_tokens")
+            if delta is not None and (
+                isinstance(delta, bool)
+                or not isinstance(delta, int)
+                or abs(delta) > 4 * _MAX_INT  # the sum of four counters
+            ):
+                bad("delta_tokens", "must be an integer or null")
+            # A stored result is only a claim: it must equal the recomputation.
+            if len(errors) == before and sub != reconcile(rec):
+                bad("status", f"does not match the recomputed {reconcile(rec)}")
+        else:  # formats
+            for key in keys:
+                if key in sub and not _is_format_label(sub[key]):
+                    bad(
+                        key,
+                        "must be a short name, optionally followed by /1 to /9999, or null",
+                    )
+    return errors
+
+
 def validate_record(rec: Any) -> list[str]:
     """Schema errors of one telemetry record (an empty list means valid)."""
     if not isinstance(rec, dict):
@@ -203,7 +346,10 @@ def validate_record(rec: Any) -> list[str]:
         errors.append(f"schema_version must be '{SCHEMA_VERSION}'")
     if kind == "reviewer_run":
         required: list[str] = list(REVIEWER_TOP) + list(REVIEWER_GROUPS) + ["context"]
-        allowed = set(required) | {"supersedes", "stratum"}
+        allowed = (
+            set(required) | {"supersedes", "stratum"} | set(OPTIONAL_REVIEWER_GROUPS)
+        )
+        errors.extend(_optional_group_errors(rec))
         for key in required:
             if key not in rec:
                 errors.append(f"missing key '{key}'")
@@ -328,11 +474,23 @@ def _flatten_reviewer(rec: dict) -> dict:
     row["context_arm"] = ctx.get("arm")
     row["context_replicate"] = ctx.get("replicate")
     row["context_json"] = json.dumps(ctx, sort_keys=True)
+    for col, group, key in _optional_columns():
+        row[col] = (rec.get(group) or {}).get(key)
     return row
 
 
+def _optional_columns() -> list[tuple[str, str, str]]:
+    """(column, group, key) of every optional RP-9 field, in schema order."""
+    return [
+        (f"{group}_{key}", group, key)
+        for group, keys in OPTIONAL_REVIEWER_GROUPS.items()
+        for key in keys
+    ]
+
+
 def _reviewer_columns() -> list[str]:
-    template = _flatten_reviewer({})
+    optional = [col for col, _, _ in _optional_columns()]
+    template = {k: v for k, v in _flatten_reviewer({}).items() if k not in optional}
     for group, keys in REVIEWER_GROUPS.items():
         for key in keys:
             if key == "by_severity":
@@ -340,7 +498,8 @@ def _reviewer_columns() -> list[str]:
                     template.setdefault(f"output_by_severity_{sev}", None)
             else:
                 template.setdefault(f"{group}_{key}", None)
-    return list(template)
+    # Optional RP-9 groups come last, so the column order of an older database is a prefix.
+    return list(template) + optional
 
 
 def _sql_value(v: Any) -> Any:
@@ -400,6 +559,12 @@ def load(directory: str | Path, db_path: str | Path) -> dict:
             )
             + ")"
         )
+        # A database made before the optional groups existed lacks their columns: add them
+        # (empty), so old rows keep NULL and no data is migrated.
+        have = {row[1] for row in con.execute("PRAGMA table_info(reviewer_runs)")}
+        for col in rcols:
+            if col not in have:
+                con.execute(f'ALTER TABLE reviewer_runs ADD COLUMN "{col}"')
         counts = {"reviewer_runs": 0, "outcomes": 0, "invalid": []}
         for path, no, line in _iter_lines(directory):
             where = f"{path}:{no}"
@@ -441,6 +606,12 @@ def load(directory: str | Path, db_path: str | Path) -> dict:
             "SELECT COUNT(*) FROM outcomes o JOIN reviewer_runs r ON o.reviewer_record_id = r.record_id "
             "WHERE o.stratum IS NOT NULL AND o.stratum IS NOT r.stratum"
         ).fetchone()[0]
+        counts["reconciliation"] = dict.fromkeys(RECONCILIATION_STATUSES, 0)
+        for status, n in con.execute(
+            "SELECT reconciliation_status, COUNT(*) FROM reviewer_runs "
+            "WHERE reconciliation_status IS NOT NULL GROUP BY reconciliation_status"
+        ):
+            counts["reconciliation"][status] = n
         con.commit()
         return counts
     finally:

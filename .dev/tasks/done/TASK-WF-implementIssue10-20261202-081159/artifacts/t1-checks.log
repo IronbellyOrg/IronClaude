@@ -1,0 +1,18 @@
+# T1 acceptance checks (task-owned evidence)
+grep -nF "the hunks changed against" -> lines: 46 49 
+grep -nF "plus the prior blocking findings" -> lines: 46 49 
+grep -nF "scoped PASS: changed lines + prior blockers" -> lines: 46 
+grep -nF "; <N> critical or major finding(s) deferred, demoted or withdrawn" -> lines: 46 
+grep -nF "zero is written as 0" -> lines: 46 
+section bounds: RE-REVIEW prompt heading line 35, REVISE prompt heading line 52
+$ uv run pytest tests/review/test_review_rules_text.py tests/skills/test_review_prompt_overrides.py -q
+
+============================== 35 passed in 0.59s ==============================
+$ uv run pytest tests/skills/test_review_brief_placement.py -q (the plugin byte-equality test is expected red until Task 3)
+FAILED tests/skills/test_review_brief_placement.py::test_plugin_bundles_the_rules_file_and_the_gate_falls_back_to_it
+========================= 1 failed, 4 passed in 0.43s ==========================
+$ git diff --stat HEAD -- src/superclaude/commands/spec-panel.md plugins/superclaude/commands/spec-panel.md   (output follows, empty means unchanged)
+(end of the spec-panel diff output)
+$ git diff --stat HEAD -- src plugins tests
+ src/superclaude/rules/prompts/document_review_loop_prompts.md | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)

@@ -1,0 +1,8 @@
+O-1: default (final path .dev/releases/backlog/issue-watcher-zero-setup/gap-coverage-761.md; no entry in the Decided block of .dev/issues/761/issue-summary.md answers it)
+O-2: default (`fully` needs no built cover; no entry answers it)
+O-3: default (the #761 comment is posted after the G2 go, once the pull request is open; no entry answers it)
+O-4: default (the 24 Nov PASS1 calls are re-confirmed each; no entry answers it)
+O-5: default (a comment counts as a repository change, held to G2; no entry answers it)
+O-6: default (#771's reading of R38 is not settled; the Decided block holds no answer from Clay)
+O-7: default (Clay's #717 comment is not cover for gaps 13 and 14; no entry answers it)
+O-8: default (gap 16 owners per sub-claim, confirmed by the re-read; no entry answers it)

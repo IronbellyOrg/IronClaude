@@ -483,18 +483,20 @@ def item(
     return ProjectItem(is_archived=archived, project_id=project_id, status_name=status)
 
 
-@pytest.mark.parametrize("status", ["Research", "Spec", "Plan", "Implement", "Debug"])
+@pytest.mark.parametrize(
+    "status", ["Research", "Spec", "Plan", "Implement", "Debug", "Ready"]
+)
 def test_fr007_one_live_item_in_an_allowed_status_passes(status) -> None:
-    """R22: exactly one live item at Research, Spec, Plan, Implement or Debug passes."""
+    """R22: one live item at Research, Spec, Plan, Implement, Debug or Ready passes (issue 1057)."""
     assert project_check([item(status=status)], PROJECT_ID) is None
 
 
 @pytest.mark.parametrize(
     "status",
-    ["Backlog", "Ready", "In progress", "In review", "Done", None, "Triage"],
+    ["Backlog", "In progress", "In review", "Done", None, "Triage"],
 )
 def test_r22_every_other_status_is_a_mismatch(status) -> None:
-    """R22: Backlog, Ready, In progress, In review, Done, empty and unknown refuse."""
+    """R22: Backlog, In progress, In review, Done, empty and unknown refuse."""
     assert project_check([item(status=status)], PROJECT_ID) == "project_mismatch"
 
 
@@ -620,9 +622,9 @@ ALL_STATUSES = [
 @pytest.mark.parametrize("seen", ALL_STATUSES)
 @pytest.mark.parametrize("status", ALL_STATUSES)
 def test_implement_source_check_full_matrix(status, seen) -> None:
-    """Only an Implement item is judged; Backlog, Ready and In review pass."""
+    """Only an Implement item is judged; Backlog and In review pass, Ready does not (issue 1057)."""
     result = implement_source_check(status, seen)
-    if status != "Implement" or seen in ("Backlog", "Ready", "In review"):
+    if status != "Implement" or seen in ("Backlog", "In review"):
         assert result is None
     elif seen is None:
         assert result == "implement_source_unknown"
@@ -631,9 +633,16 @@ def test_implement_source_check_full_matrix(status, seen) -> None:
 
 
 def test_implement_source_check_reasons_are_audit_reasons() -> None:
-    assert IMPLEMENT_SOURCE_STATUSES == ("Backlog", "Ready", "In review")
-    for seen in (None, "Plan"):
+    assert IMPLEMENT_SOURCE_STATUSES == ("Backlog", "In review")
+    for seen in (None, "Plan", "Ready"):
         assert implement_source_check("Implement", seen) in REASONS
+
+
+def test_a_ready_item_moved_to_implement_is_not_an_implement_source() -> None:
+    """Issue 1057: Ready is the source of /sc:recommend, so Ready to Implement is invalid."""
+    assert implement_source_check("Implement", "Ready") == "implement_source_invalid"
+    assert implement_source_check("Implement", "In review") is None
+    assert implement_source_check("Implement", "Backlog") is None
 
 
 def test_implement_source_check_near_miss_fails_closed() -> None:

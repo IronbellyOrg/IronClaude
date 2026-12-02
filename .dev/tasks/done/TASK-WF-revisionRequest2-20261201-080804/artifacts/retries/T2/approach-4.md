@@ -1,0 +1,5 @@
+Implementer claims (attempt 4 and one repair; not verified):
+- Reused the attempt-3 evidence file after a script re-ran every hunk list and blame range against git (0 differences), built a blame table for all 25 paths (20687 rows) and a credit linter, rewrote 99 evidence lines and the register rows so every pull-request credit is one clause per pull request with its full path and lines, and re-ran the read-time cover script (0 failures).
+- Believed AC1 met by the verified Part 1 blocks, the source records, the #774 quote and the table; AC2 by the cover script; AC3 by the unowned: records; AC4 by the D2 line.
+- The repair gave #755's contract text to PRs #977 and #988 only, PR #968 :348 its own clause, and the duties rewrites to PRs #968 and #966.
+- Known gap: the linter checks the pull request and lines of a credit clause against git blame, not which issue, contract section or claim a clause attaches the credit to, or the claim made about what the changed lines say (for example who starts a work agent at which level).

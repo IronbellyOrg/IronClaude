@@ -91,6 +91,7 @@ REASON_TABLE: dict[str, tuple[str, int]] = {
     "implement_mover_unauthorized": ("skip", 0),
     "implement_move_not_newer": ("skip", 0),
     "implement_level_none": ("skip", 0),
+    "ready_level_none": ("skip", 0),
     # W11 retry skips: the dry-run notice, and a replay refused because the stage
     # prompt changed. retry_no_prompt and retry_id_unusable are status-only.
     "retry_due": ("skip", 0),

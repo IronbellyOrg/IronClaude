@@ -1,0 +1,374 @@
+31baaff0f66070972b77eaa8b45214e2141087e2
+reviewed tree: 72728c4677db11614e53e2520392c8cc6b600ffe
+diff --git a/.dev/issues/761/gap-coverage-761.draft.md b/.dev/issues/761/gap-coverage-761.draft.md
+index c41d811c3..da9cedbb9 100644
+--- a/.dev/issues/761/gap-coverage-761.draft.md
++++ b/.dev/issues/761/gap-coverage-761.draft.md
+@@ -264,6 +264,19 @@ Columns: ID, kind, repo, number or path, URL, state at read time, revision, read
+ | S-237 | issue (state, counts and board read in Task 27; the closing comment was read by an earlier task and not re-read) | IronClaude | #804 | https://github.com/IronbellyOrg/IronClaude/issues/804 | CLOSED `not_planned`, closed 2026-11-24T22:10:10Z | updatedAt 2026-11-24T22:10:10Z | 2026-11-29T08:40Z | title "[FEATURE] Coordinator C23: Short overview file for each configured repo"; 1 comment; board 2: Done, no size, no Iteration; an item-level ruling of #716 by closure (see the gap 4 entry); `updatedAt` equals `closedAt`; cited by gap 4 and the search-scope section Re-check (Task 27, 2026-11-29T08:40Z): read now. |
+ | S-238 | issue (state, counts and board read in Task 27; the closing comment was read by an earlier task and not re-read) | IronClaude | #806 | https://github.com/IronbellyOrg/IronClaude/issues/806 | CLOSED `not_planned`, closed 2026-11-24T22:10:23Z | updatedAt 2026-11-24T22:10:23Z | 2026-11-29T08:40Z | title "[FEATURE] Coordinator C25: Template tests: one test per template and a test that every writing step names a template"; 1 comment; board 2: Done, no size, no Iteration; an item-level ruling of #716 by closure (see the gap 4 entry); `updatedAt` equals `closedAt`; cited by gap 4, gap 10 and the search-scope section Re-check (Task 27, 2026-11-29T08:40Z): read now. |
+ | S-239 | issue (state and counts read in Task 27; matching lines read by the gap and search-scope tasks) | Coder | #432 | https://github.com/IronbellyOrg/Coder/issues/432 | OPEN | updatedAt 2026-11-17T02:22:05Z | 2026-11-29T08:40Z | title "Micro-first: 47 open owner questions, with explanations, two proposals each and an adversarial debate"; 5 comments; not on project 2 (no Coder item there), project 1 not checked for this issue; a search hit whose body and comments hold no line with `remove-label`, `remove the label`, `unlabel` or `trigger label` (search-scope record); not cover; cited by gap 3, 7, 10, 13, 14, 15, 17 and the search-scope section (the text match for `#432` may include other repositories' #432 in a few lines) Re-check (Task 27, 2026-11-29T08:40Z): read now. |
++| S-240 | pull request | IronClaude | #937 | https://github.com/IronbellyOrg/IronClaude/pull/937 | MERGED into `integration` 2026-11-29T12:44:57Z | updatedAt 2026-11-29T12:45:03Z; merge commit `6bb9f12755ef11cbf60adce18024486be3f5d5d7` | 2026-11-30T23:24:33Z to 23:24:54Z | title "fix(sweep): classify finished workers and read large Runs in full (issue 766)"; created 2026-11-29T05:25:44Z, after the draft's read; metadata, body and file list read (`gh api repos/IronbellyOrg/IronClaude/pulls/937` and `/files`, GETs); 42 files, 6 outside `.dev/tasks/` (`src/superclaude/cli/sweep/classify.py`, `probes.py`, `report.py` and three tests under `tests/sweep/`); diff not read; body ends "Refs #766"; a neighbour of G5.c2 (the sweep's reading of contracts), from the Task 3 screen; no gap entry cites it yet. |
++| S-241 | pull request | IronClaude | #938 | https://github.com/IronbellyOrg/IronClaude/pull/938 | MERGED into `integration` 2026-11-29T14:05:22Z | updatedAt 2026-11-29T14:05:27Z; merge commit `ec31480aba1b87c169a96b1989e31719ead49844` | 2026-11-30T23:24:33Z to 23:24:54Z | title "fix(issue-pipeline): release-worker needs a live approval row; approvers file only (#698)"; created 2026-11-29T13:40:35Z, after the draft's read; metadata, body and file list read (GETs); 50 files, 11 outside `.dev/tasks/` (`docs/designs/issue-pipeline-fu1.md`, `docs/designs/issue-pipeline-guard-g2.md`, `docs/user-guide/cli-groups.md`, `src/superclaude/cli/issue_pipeline/cli.py`, `release.py`, `stage_predicates.py` and five tests); diff and code at the pin not read; body: "Closes #698." and "The approver rule drops the assignee clause and subtracts approval_excluded_ids, as the watcher does."; from the Task 3 screen: cover item for G17.c1, dependant for G1.c2, G2.c2, G2.c3 and G8.c3 (through #698), neighbour for G9.c2; no gap entry cites it yet. |
++| S-242 | issue | IronClaude | #943 | https://github.com/IronbellyOrg/IronClaude/issues/943 | OPEN | updatedAt 2026-11-29T21:57:17Z | 2026-11-30T23:23:05Z | title "claim-status does not check that the issue is open (gap left from issue 891)"; created 2026-11-29T21:57:17Z, after the draft's read; body read in full, 0 comments; no assignee, no label; project 2 Status Backlog, no Iteration, no size (board read 2026-11-30T23:23:15Z); done when: "`claim-status` prints a closed word for a non-open issue (for example `state: closed`), exits non-zero for it, the new test fails without the check, and section 14.8 and the WORKER-CONTRACT.md coordinator duties say the coordinator sends nothing for a closed issue."; a neighbour of G3.c1 and G10.c1, from the Task 3 screen; no gap entry cites it yet. |
++| S-243 | pull request | IronClaude | #944 | https://github.com/IronbellyOrg/IronClaude/pull/944 | MERGED into `integration` 2026-11-30T02:49:42Z | updatedAt 2026-11-30T02:50:01Z; merge commit `ab94754f38be71eda5f80d07b6d4ecdfb76d8f44` | 2026-11-30T23:24:33Z to 23:24:54Z | title "feat: add Implement Status and stepwise Status movement to the issue pipeline (issue 891)"; created 2026-11-29T22:03:29Z, after the draft's read; metadata, body and file list read (GETs); 148 files, 42 outside `.dev/tasks/` (among them `cycle.py`, `launch.py`, `record.py`, `predicates.py`, `complete.py`, `claim_status.py`, `WORKER-CONTRACT.md`, both copies of `launch-level-guard.sh`, the three watcher design files, `claim.md` and `launch-prompt.md`); diff not read in Task 3; body: "A person's move to Implement from Backlog, Ready or In review re-arms a claimed issue and launches /sc:implement on its tasklist." and "Follow-up: issue 943 (claim-status does not check that the issue is open)."; from the Task 3 screen: cover item for G3.c1 to G3.c4, G10.c1 and G18.c3, and its file list reaches G10.c3; whether each part is `built` at the pin is not read here; no gap entry cites it yet. |
++| S-244 | pull request | IronClaude | #945 | https://github.com/IronbellyOrg/IronClaude/pull/945 | MERGED into `integration` 2026-11-30T02:50:35Z | updatedAt 2026-11-30T02:50:43Z; merge commit `fdea3f9325cc2a2a43c1500a58e7808e51b17dee` | 2026-11-30T23:24:33Z to 23:24:54Z | title "fix(sweep): resolve a relative return-contract.yaml path against the worker's worktree (issue 766)"; created 2026-11-29T22:05:13Z, after the draft's read; metadata, body and file list read (GETs); 5 files (`src/superclaude/cli/sweep/classify.py`, `models.py`, `probes.py` and two tests); diff not read; body: "Live check on run_3c5063203944 (195 workers): 1 finished, 343 could not determine (before: 0 and 344)."; a neighbour of G5.c2, from the Task 3 screen; no gap entry cites it yet. |
++| S-245 | pull request | IronClaude | #946 | https://github.com/IronbellyOrg/IronClaude/pull/946 | MERGED into `integration` 2026-11-30T12:11:50Z | updatedAt 2026-11-30T12:11:56Z; merge commit `aa48fb18e9a3709be069cb336db831a8b6d38ad9` | 2026-11-30T23:24:33Z to 23:24:54Z | title "fix: require an approver's Status move to re-arm an Implement claim, and count a same-second claim marker (PR 944 follow-up)"; created 2026-11-30T03:28:01Z, after the draft's read; metadata, body and file list read (GETs); 45 files, 11 outside `.dev/tasks/` (`docs/designs/issue-watcher-status-pipelines.md`, `audit.py`, `cycle.py`, `github.py`, `predicates.py` and six tests); diff not read in Task 3; body: "The watcher now reads the issue's Project Status change events and re-arms only when the newest event of the configured Project is a non-automated move to Implement by a User on the approver allow-list." and it leaves open "the operator docs `docs/designs/issue-watcher.md` (line 15) and `docs/designs/issue-watcher-setup.md` (line 181) still say a person's move re-arms"; from the Task 3 screen: cover item for G3.c2 and G10.c1 (with #944), neighbour for G15.c1, G17.c1 and gap 18; no gap entry cites it yet. |
++| S-246 | pull request | IronClaude | #948 | https://github.com/IronbellyOrg/IronClaude/pull/948 | MERGED into `integration` 2026-11-30T19:12:40Z | updatedAt 2026-11-30T19:12:52Z; merge commit `02076ed80ce47ac078d15bfacec47827b6722953` (the pin) | 2026-11-30T23:24:33Z to 23:24:54Z | title "fix(sweep): Markdown-bracket contract paths and a clear reason for removed worktrees (issue 766)"; created 2026-11-30T12:57:25Z, after the draft's read; metadata, body and file list read (GETs); 3 files (`src/superclaude/cli/sweep/models.py`, `probes.py`, one test); diff not read; body: "Keeping contracts before a worktree is removed is a coordinator process change, not covered here."; a neighbour of G5.c2, from the Task 3 screen; no gap entry cites it yet. |
++| S-247 | issue | IronClaude | #949 | https://github.com/IronbellyOrg/IronClaude/issues/949 | OPEN | updatedAt 2026-11-30T19:03:53Z | 2026-11-30T23:23:05Z (body), 2026-11-30T23:28:15Z (comments) | title "[BUG] Issue claims at worktree and full levels leave a second coordinator in the new worktree instead of one primary coordinator owning all active work"; created 2026-11-30T19:01:07Z, after the draft's read; body and both comments read in full (accuracy check id 7288787013, verdict `out_of_date`, and the claim id 7288787513, both ironbelly, 2026-11-30T19:03Z); assignee ironbelly, label bug; project 2 Status Backlog, no Iteration, no size (board read 2026-11-30T23:23:15Z); body: "Once the claim worker in the Coordinator worktree finishes the claim, it must communicate with the primary coordinator, which then creates its own agent in the new worktree."; the accuracy check: "the watcher does not alert the coordinator and no coordinator spawns a claim worker."; from the Task 3 screen: cover item for G5.c1 (levels worktree and full only), neighbour for G16.c1 and G16.c2; no gap entry cites it yet. |
++| S-248 | issue | IronClaude | #950 | https://github.com/IronbellyOrg/IronClaude/issues/950 | OPEN | updatedAt 2026-11-30T20:02:28Z | 2026-11-30T23:23:05Z (body), 2026-11-30T23:28:15Z (comments) | title "[FEATURE] A Stop hook for workers that blocks ending a turn without worker_done or ask, so every worker works through its coordinator"; created 2026-11-30T19:38:01Z, after the draft's read; body and all 3 comments read in full (accuracy check id 7290252745, verdict `current`; claim id 7290253396; addendum id 7290313199 on the issue 468 stall, all ironbelly, 2026-11-30T19:59Z to 20:02Z); assignee ironbelly, label enhancement; project 2 Status Backlog, no Iteration, no size (board read 2026-11-30T23:23:15Z); body: "Do not depend on the hook for recovery. Preserve S6 handoff and the coordinator's bounded liveness ladder and stall-proof rules."; a neighbour of G12.c1 and G12.c2, from the Task 3 screen; no gap entry cites it yet. |
++| S-249 | pull request | IronClaude | #952 | https://github.com/IronbellyOrg/IronClaude/pull/952 | OPEN, draft | updatedAt 2026-11-30T20:41:54Z | 2026-11-30T23:24:33Z to 23:24:54Z | title "fix(hooks): require fresh integration-protecting guard (issue 825)"; created 2026-11-30T20:03:15Z, after the draft's read; metadata, body and file list read (GETs); 7 files (both copies of `launch-level-guard.sh`, `src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py`, `docs/designs/sc-issue-launch-level-hook.md`, the technical reference and two tests); diff not read; body: "References #825." and "Require first-layer guard freshness marker 3 in the guard, plugin mirror and claim preflight."; a neighbour of G10.c2, from the Task 3 screen; no gap entry cites it yet. |
++| S-250 | issue | IronClaude | #954 | https://github.com/IronbellyOrg/IronClaude/issues/954 | OPEN | updatedAt 2026-11-30T20:14:49Z | 2026-11-30T23:23:05Z | title "[FEATURE] Keep each worker's return contract before its worktree is removed (superclaude contract keep)"; created 2026-11-30T20:14:46Z, after the draft's read; body read in full, 0 comments; no assignee, label enhancement; project 2 Status Backlog, no Iteration, no size (board read 2026-11-30T23:23:15Z); body: "Keep each worker's return contract in the Coordinator checkout when the coordinator admits its result, before its worktree is removed."; a neighbour of G5.c2 and G11.c2, from the Task 3 screen; no gap entry cites it yet. |
++| S-251 | issue | IronClaude | #957 | https://github.com/IronbellyOrg/IronClaude/issues/957 | OPEN | updatedAt 2026-11-30T21:09:22Z | 2026-11-30T23:23:05Z | title "[FEATURE] Plan approval by exception: approve the whole plan stage once and bind the final plan hash at the implement boundary"; created 2026-11-30T21:09:09Z, after the draft's read; body read in full, 0 comments; no assignee, label enhancement; project 2 Status Backlog, no Iteration, no size (board read 2026-11-30T23:23:15Z); body: "This issue does not implement the broader two-approval skill, watcher stage redesign, separate approver identity or dashboard approval channel."; a neighbour of G2.c1, G2.c3, G9.c1 and G9.c2, from the Task 3 screen; no gap entry cites it yet. |
++| S-252 | pull request | IronClaude | #959 | https://github.com/IronbellyOrg/IronClaude/pull/959 | MERGED into `integration` 2026-11-30T23:07:02Z, after the pin | updatedAt 2026-11-30T23:07:02Z; merge commit `a1b03269e51e0717eab0daab3d844475359968df` | 2026-11-30T23:24:33Z to 23:24:54Z | title "test(coordinator): simulated API-error detection and recovery run (issue 901 follow-up)"; created 2026-11-30T22:04:22Z, after the draft's read; metadata, body and file list read (GETs); 45 files, 10 outside `.dev/tasks/`, all under `tests/skills/`; diff not read; its files are not at the pin; body: "Tests and fixtures only (`tests/skills/`). `WORKER-CONTRACT.md`, the read-only observer and the ccsession proxy are unchanged." and "Refs #901 (do not close: a person decides whether the issue is done)."; a neighbour of G12.c1 and G12.c2, from the Task 3 screen; no gap entry cites it yet. |
+ 
+ ### Corrections re-checked at the baseline (FR-4.12)
+ 
+diff --git a/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/change-feed.md b/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/change-feed.md
+index 4cbefd467..47e5fb007 100644
+--- a/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/change-feed.md
++++ b/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/change-feed.md
+@@ -148,3 +148,51 @@ queue | T2 | ./artifacts/register-recompare.tsv | S-225 changed (see its Re-read
+ queue | T2 | ./artifacts/register-recompare.tsv | S-226 changed (see its Re-read note); entries citing it, for Tasks 7 to 14: grep -nw S-226: end (2372) only; its counts are in gap-18 (1902 to 1907) and the open-issue count 142 (now 146) is restated in gap-1 to gap-18 and search-scope (I-01 at 2177, 2209) | none | 2026-11-30T23:06:36Z
+ queue | T2 | ./artifacts/register-recompare.tsv | S-233 changed (see its Re-read note); entries citing it, for Tasks 7 to 14: grep -nw S-233: end (2371) only; the text #921 is in gap-8 (1032), gap-11 (1275), gap-15 (1639) and search-scope (2250, 2303, 2352) | none | 2026-11-30T23:05:18Z
+ queue | T2 | ./artifacts/register-recompare.tsv | S-235 changed (see its Re-read note); entries citing it, for Tasks 7 to 14: grep -nw S-235: end (2371) only; the text #468 is in search-scope (2260, 2352) | none | 2026-11-30T23:05:16Z
++change | T3 | gh api repos/IronbellyOrg/IronClaude/pulls/937 and /files | S-240 added for #937 (new source, created 2026-11-29T05:25:44Z): MERGED into integration 2026-11-29T12:44:57Z, updatedAt 2026-11-29T12:45:03Z, merge commit 6bb9f12755ef; neighbour of G5.c2 | register (row S-240) | 2026-11-30T23:24:33Z
++change | T3 | gh api repos/IronbellyOrg/IronClaude/pulls/938 and /files | S-241 added for #938 (new source, created 2026-11-29T13:40:35Z): MERGED into integration 2026-11-29T14:05:22Z, updatedAt 2026-11-29T14:05:27Z, merge commit ec31480aba1b; cover item for G17.c1, dependant for G1.c2, G2.c2, G2.c3, G8.c3, neighbour for G9.c2 | register (row S-241) | 2026-11-30T23:24:33Z
++change | T3 | gh api repos/IronbellyOrg/IronClaude/issues?state=all&since=2026-11-29T03:00:00Z (body of #943) and gh project item-list 2 | S-242 added for #943 (new source, created 2026-11-29T21:57:17Z): OPEN, updatedAt 2026-11-29T21:57:17Z, 0 comments, project 2 Backlog; neighbour of G3.c1 and G10.c1 | register (row S-242) | 2026-11-30T23:23:05Z
++change | T3 | gh api repos/IronbellyOrg/IronClaude/pulls/944 and /files | S-243 added for #944 (new source, created 2026-11-29T22:03:29Z): MERGED into integration 2026-11-30T02:49:42Z, updatedAt 2026-11-30T02:50:01Z, merge commit ab94754f38be; cover item for G3.c1 to G3.c4, G10.c1, G18.c3 (built at the pin is Task 4's check) | register (row S-243) | 2026-11-30T23:24:33Z
++change | T3 | gh api repos/IronbellyOrg/IronClaude/pulls/945 and /files | S-244 added for #945 (new source, created 2026-11-29T22:05:13Z): MERGED into integration 2026-11-30T02:50:35Z, updatedAt 2026-11-30T02:50:43Z, merge commit fdea3f9325cc; neighbour of G5.c2 | register (row S-244) | 2026-11-30T23:24:33Z
++change | T3 | gh api repos/IronbellyOrg/IronClaude/pulls/946 and /files | S-245 added for #946 (new source, created 2026-11-30T03:28:01Z): MERGED into integration 2026-11-30T12:11:50Z, updatedAt 2026-11-30T12:11:56Z, merge commit aa48fb18e9a3; cover item for G3.c2 and G10.c1, neighbour for G15.c1, G17.c1 and gap 18 | register (row S-245) | 2026-11-30T23:24:33Z
++change | T3 | gh api repos/IronbellyOrg/IronClaude/pulls/948 and /files | S-246 added for #948 (new source, created 2026-11-30T12:57:25Z): MERGED into integration 2026-11-30T19:12:40Z (the pin), updatedAt 2026-11-30T19:12:52Z; neighbour of G5.c2 | register (row S-246) | 2026-11-30T23:24:33Z
++change | T3 | gh api repos/IronbellyOrg/IronClaude/issues?state=all&since=2026-11-29T03:00:00Z (body of #949), /issues/949/comments and gh project item-list 2 | S-247 added for #949 (new source, created 2026-11-30T19:01:07Z): OPEN, updatedAt 2026-11-30T19:03:53Z, 2 comments read, project 2 Backlog; cover item for G5.c1 (levels worktree and full), neighbour of G16.c1 and G16.c2 | register (row S-247) | 2026-11-30T23:28:15Z
++change | T3 | gh api repos/IronbellyOrg/IronClaude/issues?state=all&since=2026-11-29T03:00:00Z (body of #950), /issues/950/comments and gh project item-list 2 | S-248 added for #950 (new source, created 2026-11-30T19:38:01Z): OPEN, updatedAt 2026-11-30T20:02:28Z, 3 comments read, project 2 Backlog; neighbour of G12.c1 and G12.c2 | register (row S-248) | 2026-11-30T23:28:15Z
++change | T3 | gh api repos/IronbellyOrg/IronClaude/pulls/952 and /files | S-249 added for #952 (new source, created 2026-11-30T20:03:15Z): OPEN, draft, updatedAt 2026-11-30T20:41:54Z; neighbour of G10.c2 | register (row S-249) | 2026-11-30T23:24:33Z
++change | T3 | gh api repos/IronbellyOrg/IronClaude/issues?state=all&since=2026-11-29T03:00:00Z (body of #954) and gh project item-list 2 | S-250 added for #954 (new source, created 2026-11-30T20:14:46Z): OPEN, updatedAt 2026-11-30T20:14:49Z, 0 comments, project 2 Backlog; neighbour of G5.c2 and G11.c2 | register (row S-250) | 2026-11-30T23:23:05Z
++change | T3 | gh api repos/IronbellyOrg/IronClaude/issues?state=all&since=2026-11-29T03:00:00Z (body of #957) and gh project item-list 2 | S-251 added for #957 (new source, created 2026-11-30T21:09:09Z): OPEN, updatedAt 2026-11-30T21:09:22Z, 0 comments, project 2 Backlog; neighbour of G2.c1, G2.c3, G9.c1 and G9.c2 | register (row S-251) | 2026-11-30T23:23:05Z
++change | T3 | gh api repos/IronbellyOrg/IronClaude/pulls/959 and /files | S-252 added for #959 (new source, created 2026-11-30T22:04:22Z): MERGED into integration 2026-11-30T23:07:02Z, after the pin, updatedAt 2026-11-30T23:07:02Z, merge commit a1b03269e51e; neighbour of G12.c1 and G12.c2 | register (row S-252) | 2026-11-30T23:24:33Z
++no change | T3 | gh project item-list 2 --owner IronbellyOrg --limit 1000 --format json | no change: S-208 and S-225, limit 1000, count 347, total 347, the values Task 2 wrote; the 15 items added since the draft's 332 (11 new IronClaude issues, Coder #544, IronOps #3, IronOps #5, InfraDocs #26) are listed in ./artifacts/new-sources-screen.md | none | 2026-11-30T23:23:15Z
++no change | T3 | gh api repos/IronbellyOrg/Coder/issues/544 and /timeline | no change: S-149, Coder #544 is a board item added since (added_to_project_v2 2026-11-30T23:03:22Z), created 2026-11-26, not a new source; its row exists and Task 2 re-read it, so it is reused and no second row is added | none | 2026-11-30T23:28:01Z
++queue | T3 | ./artifacts/new-sources-screen.md (#937, S-240) | gap entries that must now cite it, for Tasks 7 to 14 (draft lines after T3): gap-5 claim row G5.c2 (750) and the neighbours row of #766 and #590 (772), as a sweep fix for #766; today it is named only in the S-113 note (Task 2). Not gap-12: the classify.py hunks do not touch the baseline lines 191 to 208 that G12.c2 cites | none | 2026-11-30T23:24:33Z
++queue | T3 | ./artifacts/new-sources-screen.md (#938, S-241) | gap entries that must now cite it, for Tasks 7 to 14 (draft lines after T3): gap-17 claim row G17.c1 (1823) and the #698 owner row (1847), as the pull request that closed #698 (built on the pin is not read in Task 3); gap-2 the #698 dependant row (481, G2.c2, G2.c3); gap-8 the dependants row of #722, #698, #753 (1041, G8.c3); gap-9 the #698 and #722 neighbours row (1123, G9.c2: it changes stage_predicates.py and cli.py); gap-1 the #698 and #722 answer-owner row (395, G1.c2); conflicts K-4; today it is named only in the S-63 note (Task 2) | none | 2026-11-30T23:24:33Z
++queue | T3 | ./artifacts/new-sources-screen.md (#943, S-242) | gap entries that must now cite it, for Tasks 7 to 14 (draft lines after T3): gap-3 claim row G3.c1 (559) and remaining, as an open defect of the advance built by #944; gap-10 claim row G10.c1 (1189) and remaining; today it is named only in the S-43 note (Task 2); Task 4 reads it again | none | 2026-11-30T23:23:05Z
++queue | T3 | ./artifacts/new-sources-screen.md (#944, S-243) | gap entries that must now cite it, for Tasks 7 to 14 (draft lines after T3): gap-3 claim rows G3.c1 to G3.c4 (559 to 562), the #891 owner row (578), state, remaining, simplification and conflicts K-3; gap-10 claim rows G10.c1 (1189) and G10.c3 (1191, its file launch-prompt.md changed) and the #891 row (1208); gap-18 claim row G18.c3 (1931); Task 4's evidence-891.md decides what is built at the pin; its other changed files reach gaps 1, 4 to 9, 11 to 13 and 15 (changed-cited-files.tsv, commit 92337992f) | none | 2026-11-30T23:24:33Z
++queue | T3 | ./artifacts/new-sources-screen.md (#945, S-244) | gap entries that must now cite it, for Tasks 7 to 14 (draft lines after T3): gap-5 claim row G5.c2 (750) and the neighbours row of #766 and #590 (772); today it is named only in the S-113 note (Task 2). Not gap-12, as for #937 | none | 2026-11-30T23:24:33Z
++queue | T3 | ./artifacts/new-sources-screen.md (#946, S-245) | gap entries that must now cite it, for Tasks 7 to 14 (draft lines after T3): gap-3 claim row G3.c2 (560) and remaining (the claimed skip); gap-10 claim row G10.c1 (1189); gap-17 claim row G17.c1 (1823, the approver allow-list now also gates a re-arm); gap-15 claim row G15.c1 (1643, new skip reasons in the audit log); gap-18 remaining (issue-watcher.md line 15 and issue-watcher-setup.md line 181 still say a person's move re-arms, per its body); Task 4 reads it at the pin | none | 2026-11-30T23:24:33Z
++queue | T3 | ./artifacts/new-sources-screen.md (#948, S-246) | gap entries that must now cite it, for Tasks 7 to 14 (draft lines after T3): gap-5 claim row G5.c2 (750) and the neighbours row of #766 and #590 (772); it names keeping contracts before removal as a coordinator process change, which #954 asks for; today it is named only in the S-113 note (Task 2) | none | 2026-11-30T23:24:33Z
++queue | T3 | ./artifacts/new-sources-screen.md (#949, S-247) | gap entries that must now cite it, for Tasks 7 to 14 (draft lines after T3): gap-5 claim row G5.c1 (749) and the #770 owner row (766), as a second cover item for the levels worktree and full only; gap-16 claim rows G16.c1 and G16.c2 (1736, 1737) and the Coder#552 row (1758), as a neighbour; today it is named only in the S-43 note (Task 2) | none | 2026-11-30T23:28:15Z
++queue | T3 | ./artifacts/new-sources-screen.md (#950, S-248) | gap entries that must now cite it, for Tasks 7 to 14 (draft lines after T3): gap-12 claim rows G12.c1 and G12.c2 (1368, 1369) and the cover items table near #774 part B (1387) and #901 (1392), as a neighbour that restarts nothing; not gap-15 | none | 2026-11-30T23:28:15Z
++queue | T3 | ./artifacts/new-sources-screen.md (#952, S-249) | gap entries that must now cite it, for Tasks 7 to 14 (draft lines after T3): gap-10 claim row G10.c2 (1190) and the neighbours row of #825, #678, Coder#544, #818, #832 (1216), as the open draft pull request for #825; today it is named only in the S-147 note (Task 2) | none | 2026-11-30T23:24:33Z
++queue | T3 | ./artifacts/new-sources-screen.md (#954, S-250) | gap entries that must now cite it, for Tasks 7 to 14 (draft lines after T3): gap-5 claim row G5.c2 (750) and the neighbours row of #766 and #590 (772); gap-11 claim row G11.c2 (1278) and the #771 row (1296), as a gate before orca worktree rm; not gap-12 or gap-15 | none | 2026-11-30T23:23:05Z
++queue | T3 | ./artifacts/new-sources-screen.md (#957, S-251) | gap entries that must now cite it, for Tasks 7 to 14 (draft lines after T3): gap-2 claim rows G2.c1 and G2.c3 (461, 463) and the #776 owner row (478); gap-9 claim rows G9.c1 and G9.c2 (1101, 1102) and the #776 owner row (1119), as a neighbour that changes WC-17 and worker-brief.txt line 12 for the Plan stage only | none | 2026-11-30T23:23:05Z
++queue | T3 | ./artifacts/new-sources-screen.md (#959, S-252) | gap entries that must now cite it, for Tasks 7 to 14 (draft lines after T3): gap-12 claim rows G12.c1 and G12.c2 (1368, 1369) and the #901 row (1392), next to PR #933, as a neighbour; merged after the pin, so its files are not at the pin | none | 2026-11-30T23:24:33Z
++queue | T3 | ./artifacts/new-sources-screen.md (Coder #544, S-149) | gap entries that cite it: gap-10 neighbours row (1216); added to project 2 at 2026-11-30T23:03:22Z (Status Backlog, Iteration 3) and given an Iteration 3 story file by #962 (merged after the pin); its role is unchanged (S-149 change queued by Task 2) | none | 2026-11-30T23:28:01Z
++queue | T3 | ./artifacts/new-sources-screen.md (#935) | unrelated: no gap entry cites it or must cite it; no row | none | 2026-11-30T23:24:33Z
++queue | T3 | ./artifacts/new-sources-screen.md (#936) | unrelated: no gap entry cites it or must cite it; no row | none | 2026-11-30T23:24:33Z
++queue | T3 | ./artifacts/new-sources-screen.md (#939) | unrelated: no gap entry cites it or must cite it; no row | none | 2026-11-30T23:23:05Z
++queue | T3 | ./artifacts/new-sources-screen.md (#940) | unrelated: no gap entry cites it or must cite it; no row | none | 2026-11-30T23:24:33Z
++queue | T3 | ./artifacts/new-sources-screen.md (#941) | unrelated: no gap entry cites it or must cite it; no row | none | 2026-11-30T23:24:33Z
++queue | T3 | ./artifacts/new-sources-screen.md (#942) | unrelated: no gap entry cites it or must cite it; no row | none | 2026-11-30T23:28:15Z
++queue | T3 | ./artifacts/new-sources-screen.md (#947) | unrelated: no gap entry cites it or must cite it; no row | none | 2026-11-30T23:24:33Z
++queue | T3 | ./artifacts/new-sources-screen.md (#951) | unrelated: no gap entry cites it or must cite it; no row | none | 2026-11-30T23:24:33Z
++queue | T3 | ./artifacts/new-sources-screen.md (#953) | unrelated: no gap entry cites it or must cite it; no row | none | 2026-11-30T23:24:33Z
++queue | T3 | ./artifacts/new-sources-screen.md (#955) | unrelated: no gap entry cites it or must cite it; no row | none | 2026-11-30T23:23:05Z
++queue | T3 | ./artifacts/new-sources-screen.md (#956) | unrelated: no gap entry cites it or must cite it; no row (named only in the S-233 note, Task 2) | none | 2026-11-30T23:23:05Z
++queue | T3 | ./artifacts/new-sources-screen.md (#958) | unrelated: no gap entry cites it or must cite it; no row | none | 2026-11-30T23:23:05Z
++queue | T3 | ./artifacts/new-sources-screen.md (#960) | unrelated: no gap entry cites it or must cite it; no row | none | 2026-11-30T23:24:33Z
++queue | T3 | ./artifacts/new-sources-screen.md (#961) | unrelated: no gap entry cites it or must cite it; no row (named only in the S-233 note, Task 2) | none | 2026-11-30T23:23:05Z
++queue | T3 | ./artifacts/new-sources-screen.md (#962) | unrelated: no gap entry cites it or must cite it; no row; merged after the pin | none | 2026-11-30T23:24:33Z
++queue | T3 | ./artifacts/new-sources-screen.md (IronOps #3) | unrelated: no gap entry cites it or must cite it; no row; board item added 2026-11-30T23:03:02Z | none | 2026-11-30T23:28:01Z
++queue | T3 | ./artifacts/new-sources-screen.md (IronOps #5) | unrelated: no gap entry cites it or must cite it; no row; board item added 2026-11-30T23:02:51Z | none | 2026-11-30T23:28:01Z
++queue | T3 | ./artifacts/new-sources-screen.md (InfraDocs #26) | unrelated: no gap entry cites it or must cite it; no row; board item added 2026-11-30T23:03:12Z | none | 2026-11-30T23:28:01Z
++queue | T3 | ./artifacts/new-sources-screen.md | Task 4 instruction note: Task 4's text says to add rows for #944, #946 and #943; they now have S-243, S-245 and S-242, so by the Constraints rule (a source never has two rows) Task 4 reuses and extends those rows instead of adding new ones | none | 2026-11-30T23:33:24Z
+diff --git a/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/draft-hashes.txt b/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/draft-hashes.txt
+index 1a3bf2e07..8998cca00 100644
+--- a/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/draft-hashes.txt
++++ b/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/draft-hashes.txt
+@@ -1,3 +1,4 @@
+ T0 whole=b3c0bbadc44118a78c2c7be57d0ac9811704a8c5d638ba9f44cf06fc07e1f19c section:header=c69f833d915eecd37ca4080621e1aedb080dd1d6760c390d79f825e6c24a2ea8 section:register=94bbd7b14ae3cd725eb2f7d6ba3370295b944bda24d443dadf57e566dbcc768d section:summary=b4b6e1635d5b335ffb34e2411cd53fe4e0a448e1f81d19591a700a952766bbaf section:gap-1=bbda43119abb5ce4569fe34041c5b344673b5e8fbb5450c433734f9f4716f715 section:gap-2=48303f3e2d185055975cd3cc63f16958862362edd36b9e7c6b9136d6ef66295d section:gap-3=e364d2c48be7a244a274aa1f929000ceb0d8581c981114704cf5de3a536f189c section:gap-4=f05ae0305c5756a6531397aa7c04afccf29e57be7f7d49b107d167facb55e64b section:gap-5=c40cb08a87a63faba773524d6f7367843efcc57922aae95f0a9cafc161680a63 section:gap-6=f58e11deeca4126d093baf9b6fd3511928856e1576967ccabf2f8b4670bddafc section:gap-7=894619e39060e7c81d151caee4c638d6ca026dae0ab5032166a93e2320985514 section:gap-8=de5a0ff07da18006fbb6c5fba4ce47482d1791a8a2e37a45624422edd0873c1c section:gap-9=738beba0f75f143d063d2700b8579277704b8c7e6ab91f8f600edd51ccf08ba9 section:gap-10=471efd917d9361b7966545a8f77d2449a34be592f27099972a632a269745bda2 section:gap-11=639009605a08b847e760b121f29b3bf0b9489425d6d4e05fe9b5e18bd5276155 section:gap-12=526ba1e4f862e27f7e8466a62903092ae863e36acaff6a80c91967e1b5b5052b section:gap-13=58587e9032625d16f9b8480a2e09ff4bd5c57270b843444c2c5f03043bd0759e section:gap-14=6ad3d06b748d974242c6fe0ce839a0396c78b7851498f4562fcff587eed274eb section:gap-15=43887dc027c19e2be8a049067e7a866a179bff52d675ee8bd8076c94a33c4f52 section:gap-16=a756f3a9657d2c3a94b54c5e1d565bcd84ff761805c664e4e6b4af15946ca39e section:gap-17=af276139f0ecc49a9bc71ed90dd9715a96b1dd357d04b839745a49e0297be6c7 section:gap-18=b0aa67cee02990bf6e64ced9e9fda850bebd805218579fd521ca28b3b8f9e928 section:simplification=eaad5a394cfc7b3243a899f2877eb37890ff74320cfef2680f9b23a24f1aedb9 section:conflicts=f545f948640d1c86cf9a3e3c63b44aa21cd472a7a31f67356c40413c7b2de180 section:story-lines=1db106208dc3816f6ceb90543e8803aa6475991933256cc668f2acbf2a5b6293 section:search-scope=c472b55b09f6db3f5eb481d76264af1857061935e27cae48915b34696bbed096 section:end=7a424102a66ced5aae49b7f7da0b971655c612a6d52462e8a06e36973f2ca568
+ T1 whole=822d158752372c36eb593819bea2d6674bd775c06ace2cae2b5b7e0d15c93a8c section:header=313cafc0b693cc3460ec7d37eceae2998c79f35bbc1805f64bfb8f3f7cddf5c5 section:register=94bbd7b14ae3cd725eb2f7d6ba3370295b944bda24d443dadf57e566dbcc768d section:summary=b4b6e1635d5b335ffb34e2411cd53fe4e0a448e1f81d19591a700a952766bbaf section:gap-1=bbda43119abb5ce4569fe34041c5b344673b5e8fbb5450c433734f9f4716f715 section:gap-2=48303f3e2d185055975cd3cc63f16958862362edd36b9e7c6b9136d6ef66295d section:gap-3=e364d2c48be7a244a274aa1f929000ceb0d8581c981114704cf5de3a536f189c section:gap-4=f05ae0305c5756a6531397aa7c04afccf29e57be7f7d49b107d167facb55e64b section:gap-5=c40cb08a87a63faba773524d6f7367843efcc57922aae95f0a9cafc161680a63 section:gap-6=f58e11deeca4126d093baf9b6fd3511928856e1576967ccabf2f8b4670bddafc section:gap-7=894619e39060e7c81d151caee4c638d6ca026dae0ab5032166a93e2320985514 section:gap-8=de5a0ff07da18006fbb6c5fba4ce47482d1791a8a2e37a45624422edd0873c1c section:gap-9=738beba0f75f143d063d2700b8579277704b8c7e6ab91f8f600edd51ccf08ba9 section:gap-10=471efd917d9361b7966545a8f77d2449a34be592f27099972a632a269745bda2 section:gap-11=639009605a08b847e760b121f29b3bf0b9489425d6d4e05fe9b5e18bd5276155 section:gap-12=526ba1e4f862e27f7e8466a62903092ae863e36acaff6a80c91967e1b5b5052b section:gap-13=58587e9032625d16f9b8480a2e09ff4bd5c57270b843444c2c5f03043bd0759e section:gap-14=6ad3d06b748d974242c6fe0ce839a0396c78b7851498f4562fcff587eed274eb section:gap-15=43887dc027c19e2be8a049067e7a866a179bff52d675ee8bd8076c94a33c4f52 section:gap-16=a756f3a9657d2c3a94b54c5e1d565bcd84ff761805c664e4e6b4af15946ca39e section:gap-17=af276139f0ecc49a9bc71ed90dd9715a96b1dd357d04b839745a49e0297be6c7 section:gap-18=b0aa67cee02990bf6e64ced9e9fda850bebd805218579fd521ca28b3b8f9e928 section:simplification=eaad5a394cfc7b3243a899f2877eb37890ff74320cfef2680f9b23a24f1aedb9 section:conflicts=f545f948640d1c86cf9a3e3c63b44aa21cd472a7a31f67356c40413c7b2de180 section:story-lines=1db106208dc3816f6ceb90543e8803aa6475991933256cc668f2acbf2a5b6293 section:search-scope=c472b55b09f6db3f5eb481d76264af1857061935e27cae48915b34696bbed096 section:end=7a424102a66ced5aae49b7f7da0b971655c612a6d52462e8a06e36973f2ca568
+ T2 whole=300d619b3df1f13e241ee36e8fa9fd5f4bfd628768451bb59a752d47d35102fa section:header=313cafc0b693cc3460ec7d37eceae2998c79f35bbc1805f64bfb8f3f7cddf5c5 section:register=e2e704a7a93ddecde98e863a84d55406860a6231ccf277a7f7f20f016a27e6ac section:summary=b4b6e1635d5b335ffb34e2411cd53fe4e0a448e1f81d19591a700a952766bbaf section:gap-1=bbda43119abb5ce4569fe34041c5b344673b5e8fbb5450c433734f9f4716f715 section:gap-2=48303f3e2d185055975cd3cc63f16958862362edd36b9e7c6b9136d6ef66295d section:gap-3=e364d2c48be7a244a274aa1f929000ceb0d8581c981114704cf5de3a536f189c section:gap-4=f05ae0305c5756a6531397aa7c04afccf29e57be7f7d49b107d167facb55e64b section:gap-5=c40cb08a87a63faba773524d6f7367843efcc57922aae95f0a9cafc161680a63 section:gap-6=f58e11deeca4126d093baf9b6fd3511928856e1576967ccabf2f8b4670bddafc section:gap-7=894619e39060e7c81d151caee4c638d6ca026dae0ab5032166a93e2320985514 section:gap-8=de5a0ff07da18006fbb6c5fba4ce47482d1791a8a2e37a45624422edd0873c1c section:gap-9=738beba0f75f143d063d2700b8579277704b8c7e6ab91f8f600edd51ccf08ba9 section:gap-10=471efd917d9361b7966545a8f77d2449a34be592f27099972a632a269745bda2 section:gap-11=639009605a08b847e760b121f29b3bf0b9489425d6d4e05fe9b5e18bd5276155 section:gap-12=526ba1e4f862e27f7e8466a62903092ae863e36acaff6a80c91967e1b5b5052b section:gap-13=58587e9032625d16f9b8480a2e09ff4bd5c57270b843444c2c5f03043bd0759e section:gap-14=6ad3d06b748d974242c6fe0ce839a0396c78b7851498f4562fcff587eed274eb section:gap-15=43887dc027c19e2be8a049067e7a866a179bff52d675ee8bd8076c94a33c4f52 section:gap-16=a756f3a9657d2c3a94b54c5e1d565bcd84ff761805c664e4e6b4af15946ca39e section:gap-17=af276139f0ecc49a9bc71ed90dd9715a96b1dd357d04b839745a49e0297be6c7 section:gap-18=b0aa67cee02990bf6e64ced9e9fda850bebd805218579fd521ca28b3b8f9e928 section:simplification=eaad5a394cfc7b3243a899f2877eb37890ff74320cfef2680f9b23a24f1aedb9 section:conflicts=f545f948640d1c86cf9a3e3c63b44aa21cd472a7a31f67356c40413c7b2de180 section:story-lines=1db106208dc3816f6ceb90543e8803aa6475991933256cc668f2acbf2a5b6293 section:search-scope=c472b55b09f6db3f5eb481d76264af1857061935e27cae48915b34696bbed096 section:end=7a424102a66ced5aae49b7f7da0b971655c612a6d52462e8a06e36973f2ca568
++T3 whole=e1299b1e67846d94904ef0d20ce3e3891083607b4438bb2ff373d243e18f109e section:header=313cafc0b693cc3460ec7d37eceae2998c79f35bbc1805f64bfb8f3f7cddf5c5 section:register=e38203fa05f2d972bf53c6ef3ea9adbaf89ee6d6a72107666a09e41ef7a07afd section:summary=b4b6e1635d5b335ffb34e2411cd53fe4e0a448e1f81d19591a700a952766bbaf section:gap-1=bbda43119abb5ce4569fe34041c5b344673b5e8fbb5450c433734f9f4716f715 section:gap-2=48303f3e2d185055975cd3cc63f16958862362edd36b9e7c6b9136d6ef66295d section:gap-3=e364d2c48be7a244a274aa1f929000ceb0d8581c981114704cf5de3a536f189c section:gap-4=f05ae0305c5756a6531397aa7c04afccf29e57be7f7d49b107d167facb55e64b section:gap-5=c40cb08a87a63faba773524d6f7367843efcc57922aae95f0a9cafc161680a63 section:gap-6=f58e11deeca4126d093baf9b6fd3511928856e1576967ccabf2f8b4670bddafc section:gap-7=894619e39060e7c81d151caee4c638d6ca026dae0ab5032166a93e2320985514 section:gap-8=de5a0ff07da18006fbb6c5fba4ce47482d1791a8a2e37a45624422edd0873c1c section:gap-9=738beba0f75f143d063d2700b8579277704b8c7e6ab91f8f600edd51ccf08ba9 section:gap-10=471efd917d9361b7966545a8f77d2449a34be592f27099972a632a269745bda2 section:gap-11=639009605a08b847e760b121f29b3bf0b9489425d6d4e05fe9b5e18bd5276155 section:gap-12=526ba1e4f862e27f7e8466a62903092ae863e36acaff6a80c91967e1b5b5052b section:gap-13=58587e9032625d16f9b8480a2e09ff4bd5c57270b843444c2c5f03043bd0759e section:gap-14=6ad3d06b748d974242c6fe0ce839a0396c78b7851498f4562fcff587eed274eb section:gap-15=43887dc027c19e2be8a049067e7a866a179bff52d675ee8bd8076c94a33c4f52 section:gap-16=a756f3a9657d2c3a94b54c5e1d565bcd84ff761805c664e4e6b4af15946ca39e section:gap-17=af276139f0ecc49a9bc71ed90dd9715a96b1dd357d04b839745a49e0297be6c7 section:gap-18=b0aa67cee02990bf6e64ced9e9fda850bebd805218579fd521ca28b3b8f9e928 section:simplification=eaad5a394cfc7b3243a899f2877eb37890ff74320cfef2680f9b23a24f1aedb9 section:conflicts=f545f948640d1c86cf9a3e3c63b44aa21cd472a7a31f67356c40413c7b2de180 section:story-lines=1db106208dc3816f6ceb90543e8803aa6475991933256cc668f2acbf2a5b6293 section:search-scope=c472b55b09f6db3f5eb481d76264af1857061935e27cae48915b34696bbed096 section:end=7a424102a66ced5aae49b7f7da0b971655c612a6d52462e8a06e36973f2ca568
+diff --git a/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/new-sources-screen.md b/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/new-sources-screen.md
+new file mode 100644
+index 000000000..45b6f3bce
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/new-sources-screen.md
+@@ -0,0 +1,277 @@
++# New sources screen (Task 3)
++
++Scope: every issue and pull request created after 2026-11-29T03:31Z in IronbellyOrg IronClaude, Coder, IronOrca and IronFlow, and every Project 2 item added since the draft's board read (332 items at 2026-11-29T03:31Z).
++
++Reads (all GET, every call names its repository):
++- `gh api 'repos/IronbellyOrg/<repo>/issues?state=all&since=2026-11-29T03:00:00Z&per_page=100' --paginate` for the four repositories, kept `created_at` after 2026-11-29T03:31Z. IronClaude, read 2026-11-30T23:23:05Z: 55 items updated since 03:00Z, 28 created after 03:31Z (11 issues: #939, #942, #943, #949, #950, #954 to #958, #961; 17 pull requests: #935 to #938, #940, #941, #944 to #948, #951 to #953, #959, #960, #962). Coder, IronOrca, IronFlow, read 2026-11-30T23:23:07Z: Coder 2 items updated since (#544 created 2026-11-26T15:52:38Z, #348 created 2026-10-19T15:18:14Z), none created after 03:31Z; IronOrca 0; IronFlow 0. The plan's first pass did not list #958, #959, #960, #961 and #962; they were created later on 2026-11-30.
++- Bodies: every issue body read in full from that list; for #942, #949 and #950 also all comments (2026-11-30T23:28:15Z). Pull requests: `gh api repos/IronbellyOrg/IronClaude/pulls/<n>` and `/files` (2026-11-30T23:24:33Z to 23:24:54Z), title, body and file list read for each. Pull request diffs are not read in this task (Task 4 reads #944 and #946 at the pin).
++- Board items added since: `gh api repos/IronbellyOrg/<repo>/issues/<n>` and `/timeline` for IronOps #3, IronOps #5, InfraDocs #26 and Coder #544 (2026-11-30T23:27:57Z to 23:28:01Z).
++- `git diff 44e877319 02076ed80ce47ac078d15bfacec47827b6722953 -- src/superclaude/cli/sweep/classify.py` (hunk headers only, 2026-11-30T23:29Z).
++
++Pin note: the pin `02076ed80ce47ac078d15bfacec47827b6722953` is the merge of #948 (2026-11-30T19:12:40Z). #959 (merged 2026-11-30T23:07:02Z) and #962 (merged 2026-11-30T23:23:05Z) merged after the pin, so their files are not at the pin.
++
++## Board items
++
++`gh project item-list 2 --owner IronbellyOrg --limit 1000 --format json`, read 2026-11-30T23:23:08Z to 23:23:15Z: limit 1000, count 347, total 347 (`totalCount`), complete. Task 2 recorded the same 347 at 2026-11-30T23:06Z. Against the 332 items the draft saw, 15 more. The 15 items found as added since: the 11 new IronClaude issues above (all Status Backlog, no Iteration, no size), Coder #544 (added 2026-11-30T23:03:22Z by clayphi, timeline `added_to_project_v2`), IronOps #3 (added 2026-11-30T23:03:02Z), IronOps #5 (added 2026-11-30T23:02:51Z) and InfraDocs #26 (added 2026-11-30T23:03:12Z), all four Status Backlog, Iteration 3. 332 plus 15 is 347, so no other item is new if none was removed; the draft's item list was not saved, so whether one item was removed and another added is UNVERIFIED. All 347 items are issues; no pull request is on the board.
++
++## Records
++
++### IronClaude #935 (pull request, no row)
++- title: feat(models): allow maintained ccsession IDs through agent definitions
++- state: MERGED into `integration` 2026-11-29T17:06:15Z, merge commit `ad578b948203`
++- created_at: 2026-11-29T04:34:10Z
++- gaps and claims: none
++- deciding sentence: "Allow maintained ccsession picker IDs through authored agent definitions while keeping skill and command frontmatter alias-only."
++- role: unrelated
++
++### IronClaude #936 (pull request, no row)
++- title: fix(ccsession): report a failed profile lookup as a failure, and build every test launch environment from an allowed list (#879)
++- state: MERGED into `integration` 2026-11-29T18:47:06Z, merge commit `042fb564503c`
++- created_at: 2026-11-29T04:45:39Z
++- gaps and claims: none
++- deciding sentence: "Refs #879 (the issue was closed by pull request 934; this is the follow-up work that pull request listed, so it says Refs, not Fixes)."
++- role: unrelated
++
++### IronClaude #937 (pull request, S-240)
++- title: fix(sweep): classify finished workers and read large Runs in full (issue 766)
++- state: MERGED into `integration` 2026-11-29T12:44:57Z, merge commit `6bb9f12755ef`
++- created_at: 2026-11-29T05:25:44Z
++- gaps and claims: gap 5 (G5.c2, the row of #766 and #590, "neighbours (the sweep's reading of contracts)"). Not gap 12: it changes `src/superclaude/cli/sweep/classify.py`, but the hunks between the baseline and the pin touch only the baseline lines after 34, after 578, 582 and 960 (pin lines 35, 580 to 583, 587 to 589 and 967 to 973) and not the baseline lines 191 to 208 that G12.c2 cites (S-170); those lines move down by one.
++- deciding sentence: "Implements the plan merged in PR 929 for issue 766 (the sweep reported almost every worker of a large Run as "could not determine")."
++- role: neighbour
++
++### IronClaude #938 (pull request, S-241)
++- title: fix(issue-pipeline): release-worker needs a live approval row; approvers file only (#698)
++- state: MERGED into `integration` 2026-11-29T14:05:22Z, merge commit `ec31480aba1b`
++- created_at: 2026-11-29T13:40:35Z
++- gaps and claims: gap 17 (G17.c1, the assignee clause on the plan-approval route and `approval_excluded_ids`); gap 2 (G2.c2, G2.c3, the row of #698 "who counts as an approver"); gap 8 (G8.c3, #698 is a dependant of option (d)); gap 9 (G9.c2, it changes `stage_predicates.py` and `cli.py`, which G9.c2 cites); gap 1 (G1.c2, #698 is an answer owner for #773)
++- deciding sentence: "The approver rule drops the assignee clause and subtracts approval_excluded_ids, as the watcher does."
++- role: cover item (G17.c1; the code at the pin is not read in this task); dependant (G2.c2, G2.c3, G8.c3, G1.c2, through #698); neighbour (G9.c2)
++
++### IronClaude #939 (issue, no row)
++- title: [FEATURE] Make superclaude sweep run print a short result and stop the sweep report repeating the same text
++- state: OPEN
++- created_at: 2026-11-29T14:17:07Z
++- gaps and claims: none (its subject is the size of the sweep's printed output and report, not which file the sweep reads; G5.c2 is about the sweep reading `result.md`)
++- deciding sentence: "Make `superclaude sweep run` print a short result and stop the sweep report repeating the same text."
++- role: unrelated
++
++### IronClaude #940 (pull request, no row)
++- title: docs(spec-panel): findings on the five installed-only variants (refs #877)
++- state: MERGED into `integration` 2026-11-30T02:51:18Z, merge commit `84897220d726`
++- created_at: 2026-11-29T18:49:11Z
++- gaps and claims: none
++- deciding sentence: "Findings only: the decision records for the five installed-only spec-panel variants."
++- role: unrelated
++
++### IronClaude #941 (pull request, no row)
++- title: docs(models): refresh current alias and failover reference
++- state: MERGED into `integration` 2026-11-30T02:52:06Z, merge commit `d42e1b24198e`
++- created_at: 2026-11-29T18:50:28Z
++- gaps and claims: none
++- deciding sentence: "Refresh the model environment reference against the current launcher, proxy and shipped policy, preserving PR #935 rather than presenting its policy as pending."
++- role: unrelated
++
++### IronClaude #942 (issue, no row)
++- title: [BUG] Coordinators treat Claude Code's autocomplete suggestion as unsent user text and do not prompt workers
++- state: OPEN
++- created_at: 2026-11-29T21:33:11Z
++- gaps and claims: none (the coordinator's input veto when it sends a prompt to a live worker; not a restart of a dead worker (gap 12), not a claim handoff (gap 5); its owner decision comment of 2026-11-30T20:38:15Z turns prompt suggestions off for worker sessions)
++- deciding sentence: "Coordinators mistake Claude Code's grey, Tab-accepted autocomplete suggestion in a worker terminal for a half-written user prompt and consequently hold back worker prompts."
++- role: unrelated
++
++### IronClaude #943 (issue, S-242)
++- title: claim-status does not check that the issue is open (gap left from issue 891)
++- state: OPEN
++- created_at: 2026-11-29T21:57:17Z
++- gaps and claims: gap 3 (G3.c1, the advance of an issue to the next Status that #944 builds); gap 10 (G10.c1, the Implement launch that follows an advance)
++- deciding sentence: "Why it matters: the coordinator's continuation and stage-move duties rely on `claim-status` as the claim-time read, so a closed issue could be advanced or sent an instruction."
++- role: neighbour (an open follow-up defect of the #891 build; its text would not close G3.c1 or G10.c1)
++
++### IronClaude #944 (pull request, S-243)
++- title: feat: add Implement Status and stepwise Status movement to the issue pipeline (issue 891)
++- state: MERGED into `integration` 2026-11-30T02:49:42Z, merge commit `ab94754f38be`
++- created_at: 2026-11-29T22:03:29Z
++- gaps and claims: gap 3 (G3.c1, G3.c2, G3.c3, G3.c4); gap 10 (G10.c1; G10.c3, because it changes `templates/launch-prompt.md`, whose lines 25 and 45 G10.c3 cites; content not read here); gap 18 (G18.c3, `full` implements: an Implement Status now launches `/sc:implement` for a watcher claim). Its files also include paths cited by gaps 1, 4, 5, 6, 7, 8, 9, 11, 12, 13 and 15 (`changed-cited-files.tsv`, commit `92337992f`); Task 4 reads them at the pin.
++- deciding sentence: "A person's move to Implement from Backlog, Ready or In review re-arms a claimed issue and launches /sc:implement on its tasklist." and "New coordinator verbs: advance (closed Status moves, advance marker) and claim-status (read-only claim-time safeguard read)."
++- role: cover item (the build of #891; whether each claim is `built` at the pin is Task 4's check)
++
++### IronClaude #945 (pull request, S-244)
++- title: fix(sweep): resolve a relative return-contract.yaml path against the worker's worktree (issue 766)
++- state: MERGED into `integration` 2026-11-30T02:50:35Z, merge commit `fdea3f9325cc`
++- created_at: 2026-11-29T22:05:13Z
++- gaps and claims: gap 5 (G5.c2, the row of #766 and #590). Not gap 12, as for #937.
++- deciding sentence: "A brief that names the contract by a relative path was skipped, so no Orca row got a parsed contract."
++- role: neighbour
++
++### IronClaude #946 (pull request, S-245)
++- title: fix: require an approver's Status move to re-arm an Implement claim, and count a same-second claim marker (PR 944 follow-up)
++- state: MERGED into `integration` 2026-11-30T12:11:50Z, merge commit `aa48fb18e9a3`
++- created_at: 2026-11-30T03:28:01Z
++- gaps and claims: gap 3 (G3.c2, the re-arm of a `claimed` entry); gap 10 (G10.c1); gap 17 (G17.c1, the approver allow-list now also gates a re-arm; whether it subtracts `approval_excluded_ids` is not read here); gap 15 (G15.c1, the new skip reasons `implement_mover_unauthorized` and `events_unreadable` go to the audit log); gap 18 (no existing sub-claim: the pull request names two operator doc lines left stale)
++- deciding sentence: "The watcher now reads the issue's Project Status change events and re-arms only when the newest event of the configured Project is a non-automated move to Implement by a User on the approver allow-list." For gap 18: "the operator docs `docs/designs/issue-watcher.md` (line 15) and `docs/designs/issue-watcher-setup.md` (line 181) still say a person's move re-arms"
++- role: cover item (G3.c2, G10.c1, with #944); neighbour (G17.c1, G15.c1, gap 18)
++
++### IronClaude #947 (pull request, no row)
++- title: feat(models): replace active GLM and Qwen tier models
++- state: MERGED into `integration` 2026-11-30T17:31:18Z, merge commit `8920e4c9b2af`
++- created_at: 2026-11-30T06:50:37Z
++- gaps and claims: none
++- deciding sentence: "Replace the two active packaged models in place: `glm-5.3` -> `glm-5.4`, and `Qwen3.8-max` -> exact lowercase `qwen4-max`."
++- role: unrelated
++
++### IronClaude #948 (pull request, S-246)
++- title: fix(sweep): Markdown-bracket contract paths and a clear reason for removed worktrees (issue 766)
++- state: MERGED into `integration` 2026-11-30T19:12:40Z, merge commit `02076ed80ce4` (the pin)
++- created_at: 2026-11-30T12:57:25Z
++- gaps and claims: gap 5 (G5.c2, the row of #766 and #590)
++- deciding sentence: "Keeping contracts before a worktree is removed is a coordinator process change, not covered here."
++- role: neighbour
++
++### IronClaude #949 (issue, S-247)
++- title: [BUG] Issue claims at worktree and full levels leave a second coordinator in the new worktree instead of one primary coordinator owning all active work
++- state: OPEN
++- created_at: 2026-11-30T19:01:07Z
++- gaps and claims: gap 5 (G5.c1, for the levels worktree and full only); gap 16 (G16.c1, G16.c2, the claim worker in the Coordinator worktree)
++- deciding sentence: for gap 5 "Once the claim worker in the Coordinator worktree finishes the claim, it must communicate with the primary coordinator, which then creates its own agent in the new worktree." limited by "Assumption: preserve existing behavior for pipeline none and full submit unless analysis of the implementation establishes a necessary change; the requested acceptance criteria explicitly name worktree and full."; for gap 16 "The primary coordinator owns the only active work in the worktree; both the claim worker in the Coordinator worktree and its initial agent have completed, closed, and been cleaned up."
++- role: cover item (G5.c1, levels worktree and full only); neighbour (G16.c1, G16.c2: it keeps the claim worker in the Coordinator worktree and ends it after the claim; it does not change the Coder restart check)
++
++### IronClaude #950 (issue, S-248)
++- title: [FEATURE] A Stop hook for workers that blocks ending a turn without worker_done or ask, so every worker works through its coordinator
++- state: OPEN
++- created_at: 2026-11-30T19:38:01Z
++- gaps and claims: gap 12 (G12.c1, G12.c2). Not gap 15: its subject is a worker that ends a turn without reporting, not a watcher skip, the trigger label or the stop at 100.
++- deciding sentence: "Do not depend on the hook for recovery. Preserve S6 handoff and the coordinator's bounded liveness ladder and stall-proof rules."
++- role: neighbour (it restarts nothing and leaves the restart rule as it is)
++
++### IronClaude #951 (pull request, no row)
++- title: fix(adversarial): validate complete thirty-criterion scoring
++- state: OPEN, draft
++- created_at: 2026-11-30T20:03:14Z
++- gaps and claims: none
++- deciding sentence: "Use one canonical set of 30 scoring criteria across both evaluation passes and explicit reconciliation."
++- role: unrelated
++
++### IronClaude #952 (pull request, S-249)
++- title: fix(hooks): require fresh integration-protecting guard (issue 825)
++- state: OPEN, draft
++- created_at: 2026-11-30T20:03:15Z
++- gaps and claims: gap 10 (G10.c2, the guard at Full that the premise-stale part rests on; the row of #825, #678, Coder#544, #818 and #832 names #825 a neighbour)
++- deciding sentence: "Require first-layer guard freshness marker 3 in the guard, plugin mirror and claim preflight."
++- role: neighbour (it adds no check that holds a Full claim to its stage command)
++
++### IronClaude #953 (pull request, no row)
++- title: test: isolate working-record dependencies (refs #313)
++- state: OPEN, draft
++- created_at: 2026-11-30T20:04:35Z
++- gaps and claims: none
++- deciding sentence: "This bounded test-only change replaces historical working-record inputs with test-owned fixtures, removes retention-only assertions, and adds a fail-closed Python test-read detector with exact pytest collector metadata exceptions."
++- role: unrelated
++
++### IronClaude #954 (issue, S-250)
++- title: [FEATURE] Keep each worker's return contract before its worktree is removed (superclaude contract keep)
++- state: OPEN
++- created_at: 2026-11-30T20:14:46Z
++- gaps and claims: gap 5 (G5.c2, how the sweep reads a worker's result at the end); gap 11 (G11.c2, a gate before `orca worktree rm`). Not gaps 12 and 15: its text is about finished workers whose contracts are lost, not dead workers, watcher skips, the trigger label or the stop at 100.
++- deciding sentence: "Keep each worker's return contract in the Coordinator checkout when the coordinator admits its result, before its worktree is removed."
++- role: neighbour
++
++### IronClaude #955 (issue, no row)
++- title: [FEATURE] Keep agent actions within the user's requested outcome
++- state: OPEN
++- created_at: 2026-11-30T20:44:53Z
++- gaps and claims: none (it names #761 only as a possible duplicate from a lookup, "not verified as duplicates")
++- deciding sentence: "Add lightweight checks that keep agent delegation, public actions and completion within the user's requested outcome."
++- role: unrelated
++
++### IronClaude #956 (issue, no row)
++- title: [BUG] Automated PR descriptions bypass the repository template and omit its checklist
++- state: OPEN
++- created_at: 2026-11-30T21:05:29Z
++- gaps and claims: none
++- deciding sentence: "Automated draft PR descriptions can omit the repository's existing PR checklist when a custom body is supplied."
++- role: unrelated
++
++### IronClaude #957 (issue, S-251)
++- title: [FEATURE] Plan approval by exception: approve the whole plan stage once and bind the final plan hash at the implement boundary
++- state: OPEN
++- created_at: 2026-11-30T21:09:09Z
++- gaps and claims: gap 2 (G2.c1, G2.c3, the plan approval by hand each time; #776 stays the cover); gap 9 (G9.c1, G9.c2, it changes WC-17 and `worker-brief.txt` line 12, the evidence of G9.c1, for the Plan stage only)
++- deciding sentence: "This issue does not implement the broader two-approval skill, watcher stage redesign, separate approver identity or dashboard approval channel."
++- role: neighbour
++
++### IronClaude #958 (issue, no row)
++- title: [FEATURE] Investigate mandatory PR-workflow enforcement versus direct CLI fallback
++- state: OPEN
++- created_at: 2026-11-30T21:20:57Z
++- gaps and claims: none
++- deciding sentence: "Investigate whether an agent already permitted to publish can open a PR directly without the mandatory `/sc:pr-submit` workflow, and which essential checks differ."
++- role: unrelated
++
++### IronClaude #959 (pull request, S-252)
++- title: test(coordinator): simulated API-error detection and recovery run (issue 901 follow-up)
++- state: MERGED into `integration` 2026-11-30T23:07:02Z, merge commit `a1b03269e51e` (after the pin)
++- created_at: 2026-11-30T22:04:22Z
++- gaps and claims: gap 12 (G12.c1, G12.c2; the row of #901 and PR #933, "neighbour, `named, not restart cover`")
++- deciding sentence: "Tests and fixtures only (`tests/skills/`). `WORKER-CONTRACT.md`, the read-only observer and the ccsession proxy are unchanged."
++- role: neighbour
++
++### IronClaude #960 (pull request, no row)
++- title: docs(models): verified agent-file route and a valid four-model pilot (#915 part 2)
++- state: OPEN
++- created_at: 2026-11-30T23:04:16Z
++- gaps and claims: none
++- deciding sentence: "It settles by live test whether an Agent call can carry a ccsession id, records the supported route, re-checks what pull request #935 documented about that route, and runs a small role-eval pilot of four models with the proxy log's served-model line as proof."
++- role: unrelated
++
++### IronClaude #961 (issue, no row)
++- title: Research and validate a reviewer-first PR template
++- state: OPEN
++- created_at: 2026-11-30T23:05:10Z
++- gaps and claims: none
++- deciding sentence: "Make it easy for a reviewer to find what changed, what to review, and how the change was verified without reading a long implementation narrative first."
++- role: unrelated
++
++### IronClaude #962 (pull request, no row)
++- title: docs(iterations): add Iteration 3 addendum E4B for swill-ib
++- state: MERGED into `integration` 2026-11-30T23:23:05Z, merge commit `29fee6151bad` (after the pin)
++- created_at: 2026-11-30T23:11:30Z
++- gaps and claims: none (it adds a story file for Coder #544, a gap 10 neighbour (S-149), and names no gap claim)
++- deciding sentence: "Adds the Iteration 3 work files for swill-ib's six issues moved in from Iteration 4 on 30 Nov 2026: epics/E4B-swill-ib.md, six story files (867, 878, coder-544, ironops-3, ironops-5, infradocs-26) and a README row."
++- role: unrelated
++
++### Coder #544 (issue, board item added since, S-149)
++- title: [FEATURE] Ship version 2 of IronClaude's launch-level hooks (protect integration) to every workspace
++- state: OPEN (added to Project 2 at 2026-11-30T23:03:22Z; Status Backlog, Iteration 3)
++- created_at: 2026-11-26T15:52:38Z (before the draft's read; not a new source; its row S-149 exists and Task 2 re-read it)
++- gaps and claims: gap 10 (G10.c2, the row of #825, #678, Coder#544, #818 and #832, as before)
++- deciding sentence: "So a governed claim in a workspace like this one would not be refused when it pushes to `integration`."
++- role: neighbour (unchanged; row S-149 reused, no new row)
++
++### IronOps #3 (issue, board item added since, no row)
++- title: Split cross-repository test dependencies after InfraDocs→IronOps migration
++- state: OPEN (added to Project 2 at 2026-11-30T23:03:02Z; Status Backlog, Iteration 3)
++- created_at: 2026-07-31T17:54:04Z
++- gaps and claims: none
++- deciding sentence: "Two migrated tests fail because they assert against **retained InfraDocs evidence** while now living in IronOps."
++- role: unrelated
++
++### IronOps #5 (issue, board item added since, no row)
++- title: pve5 collector suite: 10 failures from profiles missing a firmware field (STOR-016 gate)
++- state: OPEN (added to Project 2 at 2026-11-30T23:02:51Z; Status Backlog, Iteration 3)
++- created_at: 2026-07-31T19:49:24Z
++- gaps and claims: none
++- deciding sentence: "The checked-in pve5 profiles carry no firmware field:"
++- role: unrelated
++
++### InfraDocs #26 (issue, board item added since, no row)
++- title: pve3: guest mm corruption on VM102 (coder) — host CPU on pre-mitigation microcode 0x123; boot disk failing (ISS-P05/ISS-P06)
++- state: OPEN (added to Project 2 at 2026-11-30T23:03:12Z; Status Backlog, Iteration 3)
++- created_at: 2026-07-26T13:44:14Z
++- gaps and claims: none
++- deciding sentence: "VM 102 (`coder`) on `pve3` hung with a guest kernel memory-management BUG."
++- role: unrelated
++
++## Counts
++
++32 records: 28 new IronClaude sources (11 issues, 17 pull requests) and 4 board items added since that are not new IronClaude sources (Coder #544, IronOps #3, IronOps #5, InfraDocs #26). Related: 14 (cover item or dependant in part: #938, #944, #946, #949; neighbour only: #937, #943, #945, #948, #950, #952, #954, #957, #959, Coder #544). Unrelated: 18. New register rows: S-240 to S-252 (13), one per related new source; Coder #544 keeps S-149.

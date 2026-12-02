@@ -1,0 +1,40 @@
+## T3 acceptance checks 2026-12-02T06:10:53Z
+# AC1 totals
+loop lines printed: 27
+sum of Processes column: 27
+flag count 0/1/2+ in table: 0 / 12 / 15 (sum 27)
+per-folder row sums equal their Processes:
+ok  Coordinator  15 15
+ok  Ironeye  1 1
+ok  issue-1057  1 1
+ok  issue-718  1 1
+ok  issue-725  1 1
+ok  issue-755-runuse  2 2
+ok  issue-772  1 1
+ok  issue-818  2 2
+ok  issue-819  1 1
+ok  issue-950  1 1
+ok  issue-998  1 1
+# AC2 line numbers (fresh read)
+launch.py:145: def launch_argv(orca: str, worktree: Path | str, prompt: str) -> list[
+launch.py:153:     return [
+launch.py:166:     ]
+launch.py:169: def retry_argv(
+launch.py:182:     return [*argv[:-1], "--retry-launch", operation_id, argv[-1]]
+orca_worktree.py:2012:     text = f"Read .dev/issues/{number}/launch-prompt.md and follow it."
+orca_worktree.py:2013:     argv = ["orca", "agent", "launch", "--agent", "claude", "--worktree"]
+orca_worktree.py:2015:     marked = argv + [f"[sc-launch:v1:{nonce}] {text}", "--json"]
+orca_worktree.py:2016:     res = run(marked)
+# AC3 wording
+1
+context table cited inside the permission-mode section (lines between the headings), expect 0:
+0
+# AC4 token and secret checks
+      3 --allow-dangerously-skip-permissions
+      4 --dangerously-skip-permissions
+      1 --settings
+check A:
+check B:
+secrets:
+em dashes: 0
+(end)

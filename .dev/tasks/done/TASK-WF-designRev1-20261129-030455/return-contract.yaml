@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designRev1-20261129-030455
+plan_path: ./TASK-WF-designRev1-20261129-030455.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261128-211948-761-gap-coverage/design-rev1.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-761/.dev/reflect/pre-designRev1-20261129001057/re-review-3/card.md
+unresolved:
+  - "reflect_status records the re-review verdict and its scope (changed lines plus the two prior blocking findings): PASS with notes, no blocking finding open. It is not a full review of the plan. The full review of the first revision is .dev/reflect/pre-designRev1-20261129001057/REPORT.md; its 10 Medium and 9 Note findings (M2-03 to M2-21) are not repaired and are follow-up candidates, as is the Medium N4-01 of the last re-review (Task 1's 'status line in the first 12 lines' check can fail at the end of the run if Task 2 lays out the header that way; fix text in re-review-3/card.md)."
+  - "Three fix cycles ran: the third is beyond the cap of two and was authorized once by the owner (29 Nov 2026, recorded in the Decided block of .dev/issues/761/issue-summary.md; the pull request body must carry the entry). The route table had given escalate after the regeneration and was overridden by the owner's instruction."
+  - "Story stop: the plan at this path waits for the owner's approval before /sc:implement (story line 15). Nothing is committed, pushed, commented or filed."
+supersedes: TASK-WF-designRev1-20261129-013237
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 0, "note": 1}
+fix_cycles: 3

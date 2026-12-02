@@ -1038,8 +1038,16 @@ class _Cycle:
             )
         return item
 
-    def _implement_gate(self, c: _Cand, item: predicates.ProjectItem) -> None:
-        """Level none and the source check of an Implement item (issue 891)."""
+    def _status_gate(self, c: _Cand, item: predicates.ProjectItem) -> None:
+        """Level none for Ready and Implement, and the source check of Implement.
+
+        A Ready item (issue 1057) with no Pipeline starts nothing: "a Pipeline is
+        required, so no claim starts". An Implement item follows issue 891.
+        """
+        if item.status_name == "Ready":
+            if item.pipeline_name in (None, "", "None"):
+                raise _Skip("ready_level_none")
+            return
         if item.status_name != "Implement":
             return
         if item.pipeline_name in (None, "", "None"):
@@ -1146,7 +1154,7 @@ class _Cycle:
             live = self._observe(c, items)
             if live is None or live.status_name != "Implement":
                 raise _Skip("already_dispatched")
-            self._implement_gate(c, live)
+            self._status_gate(c, live)
             self._rearm(c, e)
             e = None
             state = None
@@ -1202,7 +1210,7 @@ class _Cycle:
             raise _Skip(why)
         c.item = live
         assert live is not None  # project_check passed, so exactly one live item
-        self._implement_gate(c, live)
+        self._status_gate(c, live)
         # The ship gate (R33) sits before _launch, so a dry run's would_launch is
         # honest and a gated level touches no store and no probe.
         if (
@@ -1577,7 +1585,7 @@ class _Cycle:
         if (
             expected is None
             or expected != e.launch_prompt
-            or launch.PROMPT_PATTERN.fullmatch(e.launch_prompt) is None
+            or not launch.prompt_allowed(e.launch_prompt)
         ):
             return self._close_unspent(c, "retry_stage_changed")
         if (  # step 6: the ship gate may be reopened, so defer
@@ -1921,7 +1929,7 @@ def status_report(
                 not closed
                 and not launch.AUTO_RETRY_ALLOWED
                 and prompt is not None
-                and launch.PROMPT_PATTERN.fullmatch(prompt)
+                and launch.prompt_allowed(prompt)
             ):
                 try:
                     argv = launch.retry_argv(

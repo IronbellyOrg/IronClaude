@@ -6,13 +6,13 @@ Terms: the **Status** is the Project 2 single-select field `Status`; the **Pipel
 
 ## 1. What acts and what does not (R22, Task 1)
 
-Only an issue whose one live Project item has Status `Research`, `Spec`, `Plan`, `Implement` or `Debug` acts (`predicates.ALLOWED_STATUSES`; Implement was added by issue 891, section 14). `Backlog`, `Ready`, `In progress`, `In review`, `Done`, an empty Status and any status added to the board later never act. **Ready triggers nothing**: no command, no launch. `Implement` acts only when the watcher's record shows the issue came from Backlog, Ready or In review (section 14.1).
+Only an issue whose one live Project item has Status `Research`, `Spec`, `Plan`, `Implement`, `Debug` or `Ready` acts (`predicates.ALLOWED_STATUSES`; Implement was added by issue 891, section 14; Ready by issue 1057, section 14.11). `Backlog`, `In progress`, `In review`, `Done`, an empty Status and any status added to the board later never act. **Ready** is the one acting Status with no stage word: its claim carries no `--stage`, `/sc:recommend` picks the first steps, and it needs a Pipeline (at Pipeline None or empty nothing starts, `ready_level_none`). `Implement` acts only when the watcher's record shows the issue came from Backlog or In review (section 14.1); Ready is not an Implement source.
 
 The Pipeline picks the level: `None` or empty is level `none`, `Worktree` is `worktree`, `Full` is `full`, `Full Submit` is `full submit`. The ship gate of Task 8 was opened by a reviewed commit (2026-11-25), so every level launches; if `GOVERNED_LEVELS_ALLOWED` is set back to `False`, only level `none` launches and every other level ends `level_gated`.
 
 ## 2. The decision table
 
-All five Status pipelines end at **`In review`** (owner, 2026-11-19; Implement added by issue 891; held in one named table in `complete.py`, Task 12). Only a `succeeded` outcome moves the Status. Between the start and the end the Status also moves step by step (section 14.5).
+All six Status pipelines end at **`In review`** (owner, 2026-11-19; Implement added by issue 891; held in one named table in `complete.py`, Task 12). Only a `succeeded` outcome moves the Status. Between the start and the end the Status also moves step by step (section 14.5).
 
 | Status | Command at the stage | Runs as the coordinator's worker? (level `none`) | Level `none` | Level `worktree` | Level `full` | Level `full submit` | End Status |
 |---|---|---|---|---|---|---|---|
@@ -21,7 +21,7 @@ All five Status pipelines end at **`In review`** (owner, 2026-11-19; Implement a
 | Plan | `/sc:workflow` | Yes: `workflow.md:80` | as above; stops before `/sc:implement` and `/task` | as above; stops before `/sc:implement` and `/task` | as above, then continues with the implement step of the chain (section 14.4) | as `full` | In review |
 | Implement | `/sc:implement` on the issue's existing tasklist (section 14.7) | No: `src/superclaude/commands/implement.md` has no `--unattended` mode, so level `none` ends `implement_level_none` and starts nothing (section 14.3) | none (closed reason `implement_level_none`) | agent writes `continue.md`, the coordinator sends `/sc:implement <tasklist path>` (section 14.6) | agent runs `/sc:implement` itself (alone, or after the plan step of the chain) | as `full` plus push and `/sc:pr-submit --monitor 3` | In review |
 | Debug | `/sc:troubleshoot` | Yes: `troubleshoot.md:169` | worker runs it **without `--fix`** | agent runs it **without `--fix`** (propose next steps, halt) | agent runs it **with `--fix`** (a remediation tasklist package, never an applied code change) | as `full` plus push and PR | In review |
-| Ready | none | not applicable | nothing | nothing | nothing | nothing | unchanged |
+| Ready (issue 1057) | `/sc:recommend` picks the chain; the claim has no `--stage` | No: level `none` starts nothing | nothing (`ready_level_none`: a Pipeline is required) | as `/sc:issue --claim <N> --pipeline worktree`: the agent runs the recommended chain up to the plan boundary | as `/sc:issue --claim <N> --pipeline full`: the agent runs the whole recommended chain, no commit | as `full` plus push and `/sc:pr-submit --monitor 3` | In review; the Status moves Ready to In progress when the worker begins (section 14.11) |
 
 None of the five commands is on the never-as-worker list (`src/superclaude/core/WORKER-CONTRACT.md:23`: `/sc:agent`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:spawn`, `/sc:sweep`, `/sc:swarm-wizard`, and `/sc:pr-submit` while decision D3 holds). Research, Spec, Plan and Debug each have an `## Unattended mode` section at the line shown, so no alternative is needed for them; Implement has none, which is why level `none` ends `implement_level_none` (section 14.3). `/sc:pr-submit` is never a worker command: at level `full submit` the launched agent runs it in its own top-level session, as D3 allows.
 
@@ -47,6 +47,21 @@ Stages: `research`, `spec`, `plan`, `implement`, `debug` (`implement` added by i
 ```
 
 `build_claim_prompt` (line 84) takes the issue number, the stage and the level and raises `ValueError` for any input that does not match, so no other text reaches `--prompt`. `launch_argv` (line 95) and `retry_argv` (line 119) keep refusing a prompt that does not fullmatch the pattern. The prompt is built from the item that `_revalidate` rereads (Task 7), so a Status or Pipeline moved between examine and launch cannot launch the old command.
+
+**The prompt of a Ready claim (issue 1057).** A Ready item has no stage word, so its prompt has no `--stage`. It has its own exact pattern in `launch.py`, `NO_STAGE_PROMPT_PATTERN`, and `PROMPT_PATTERN` above is unchanged:
+
+```
+^/sc:issue --claim [1-9][0-9]{0,8} --pipeline (?:worktree|full(?: --submit)?)$
+```
+
+| Level | Prompt for a Ready item |
+|---|---|
+| none | none: a Ready item at Pipeline None or empty ends `ready_level_none` and no prompt can be built (`build_claim_prompt` raises `ValueError`) |
+| worktree | `/sc:issue --claim <N> --pipeline worktree` |
+| full | `/sc:issue --claim <N> --pipeline full` |
+| full submit | `/sc:issue --claim <N> --pipeline full --submit` |
+
+`launch.prompt_allowed` accepts a prompt that fullmatches either pattern, and `launch_argv` and the retry listing use it, so no other text reaches `--prompt`.
 
 ## 4. Which session runs the Status command (decision 3)
 
@@ -76,7 +91,7 @@ Only the coordinator writes to an issue, a label or a Project item, and only und
 - **How the coordinator learns a run finished.** At level `none`: the worker's `worker_done` contract. At the other levels: the result file `.dev/issues/<N>/result.md` in the issue's worktree, noticed by the `/sc:sweep` report the coordinator already reads at each wake (WC-16).
 - **Closed format of `result.md`.** Three lines, no free text: `outcome: succeeded|failed|blocked|partial`, `artifacts: <repo-relative paths, comma separated, may be empty>`, `pull_request: <number or none>`. The coordinator reads only these three keys; nothing else of the file is posted. The run id (the approval event id) is not in the file: the agent cannot know it and must not choose it, so the coordinator takes it from the issue's entry in `dispatch.json` (Task 10 amended this from four lines).
 - **The result comment.** One comment per run, carrying the per-run marker `<!-- sc:issue:result issue=<N> run=<approval_event_id> -->` and the outcome word, the artifact paths and the pull request number. The marker never contains the claim marker. The approval event id keys it, so a run started on a later approval has a different id; a marker already written by the coordinator's own login for the same run suppresses a second comment (idempotency).
-- **Only `succeeded` moves the Status**, with a compare-and-set: the Status moves only from `Research`, `Spec`, `Plan`, `Implement` or `Debug`; any other current Status (for example a person moved it to `Done`) posts the comment and returns `status_moved_by_person` without a move. A `failed`, `blocked` or `partial` outcome posts the comment only. The end Status comes from one table keyed by the allowed Status (all five `In review`), so an exception is a one-line change. The read then write is not atomic; the module says so.
+- **Only `succeeded` moves the Status**, with a compare-and-set that has two sets by run type: a stage run (the default, no `--began-at`) moves the Status only from `Research`, `Spec`, `Plan`, `Implement` or `Debug`, and a Ready run (`--began-at ready`, section 14.11) moves it only from `Ready` or `In progress`; outside the set of its run type, any other current Status (for example a person moved it to `Done`) posts the comment and returns `status_moved_by_person` without a move. A `failed`, `blocked` or `partial` outcome posts the comment only. The end Status comes from one table keyed by the allowed Status (all six, and `In progress`, end at `In review`), so an exception is a one-line change. For a Ready claim the coordinator passes `--began-at ready`; without that flag a person's move to Ready or In progress during one of the five stage runs is left alone. The read then write is not atomic; the module says so.
 - **Effect on the approval.** The coordinator's own comment never voids an approval (comments by the watcher's own login are skipped, `predicates.py` `unchanged_since`). Its move to `In review` no longer voids the approval (R36 withdrew R31, 2026-11-20); `In review` still fails `project_check`, so a relaunch needs the owner to move the Status back to an allowed value. The same holds for the coordinator's mirror of the Status at line 298 of the duties.
 
 ## 10. The Full Submit push rule (decision 8)
@@ -135,7 +150,7 @@ Task numbers here are those of the issue 891 plan `TASK-WF-issueSummary-20261126
 
 ### 14.1 Previous-Status evidence (`seen_status`)
 
-GitHub keeps no history of a Project Status value, so "moved to Implement from Backlog, Ready or In review" cannot be read from GitHub. Decision: the watcher records, per issue, the last Status it observed and the time (`seen_status`, in the dispatch store). Implement is eligible only when the recorded value is Backlog, Ready or In review (`IMPLEMENT_SOURCE_STATUSES`); a missing record means no trigger (`implement_source_unknown`), any other recorded value ends `implement_source_invalid`.
+GitHub keeps no history of a Project Status value, so "moved to Implement from Backlog or In review" cannot be read from GitHub. Decision: the watcher records, per issue, the last Status it observed and the time (`seen_status`, in the dispatch store). Implement is eligible only when the recorded value is Backlog or In review (`IMPLEMENT_SOURCE_STATUSES`; Ready was a source until issue 1057 and is not one now, section 14.11); a missing record means no trigger (`implement_source_unknown`), any other recorded value ends `implement_source_invalid`.
 
 The watcher records every Status it reads except Implement. Implement is recorded only when the launch reaches `record.mark_pending` (`record.py:538`, called at `cycle.py:1184`), so a skipped or failed attempt leaves the earlier value and the retry is judged on it. Reason: if Implement were recorded at the first read, a failure before the launch would turn the retry into "previous Status Implement" and the move would never trigger again. A launch that reaches `mark_pending` but then ends `spawn_error` or `unknown` puts the prior value back (`record.restore_seen_status`, called from `_launch` with the value stored before the cycle), because `reset` keeps `seen_status` and Implement is not a source Status: without the restore the reset retry would end `implement_source_invalid` and need a Status detour. A `launched` outcome keeps Implement.
 
@@ -186,7 +201,7 @@ Only a move to Implement can re-arm. Before the coordinator moves a Status to Im
 
 Stated limit, **failed move after a posted marker**: the marker has to come before the mutation (the reverse order would let the watcher launch on the coordinator's own move), and a comment cannot be voided inside the closed write forms (one comment post and one Project mutation). If the move then fails (`failed:status_move`), the marker stays. A person who moves the issue to Implement before the watcher next observes the source Status is refused as `implement_coordinator_move`. It fails closed and the person recovers by moving the issue away and back, so the next observation is newer than the marker.
 
-The watcher refusal reasons added to the audit table are `implement_source_unknown`, `implement_source_invalid`, `implement_coordinator_move`, `implement_level_none` and, as the fifth, `implement_mover_unauthorized` (section 14.2: the newest Status change was not an approver's move); each is a skip with exit 0.
+The watcher refusal reasons added to the audit table are `implement_source_unknown`, `implement_source_invalid`, `implement_coordinator_move`, `implement_level_none` and, as the fifth, `implement_mover_unauthorized` (section 14.2: the newest Status change was not an approver's move); each is a skip with exit 0. Issue 1057 adds `ready_level_none` (a Ready item at Pipeline None or empty, section 14.11), also a skip with exit 0.
 
 ### 14.7 Continuation, the worktree guard and the tasklist locator
 
@@ -196,7 +211,7 @@ The watcher refusal reasons added to the audit table are `implement_source_unkno
 
 **Guard at level worktree (B6).** The launch guard denies `/sc:implement` to a fresh worktree-level session (`launch-level-guard.sh:807`, `IMPL:W`) and releases an already bound session on a first-line `/sc:implement` prompt (`:351` to `:354`, `LL_RE_APR`). It lets full and full submit sessions run it (`:805`). So at level worktree the agent stops after its claim steps and writes `continue.md`, and the coordinator, after the `claim-status` read, sends one instruction whose first line is `/sc:implement <tasklist path>`. The path must match the closed pattern `^\.dev/tasks/to-do/TASK-WF-[A-Za-z0-9-]+/TASK-WF-[A-Za-z0-9-]+\.md$` before it is sent. A worktree-level Plan run writes `result.md` before it prints any wait line and has no wait for implementation approval beyond the written result (M-05).
 
-**Tasklist locator (B8, B9).** The tasklist of issue N is the one package in the `to-do` folder of `.dev/tasks` whose `source.md` has a line starting `# Summary: #<N> ` within its first five lines (the tier fallback summary may start with a "Handled by" line), ignoring packages whose `return-contract.yaml` says `status: failed` or `review_verdict: FAIL`. Zero or several end the run `blocked`. It needs no `result.md`, so it works from Backlog, Ready, a second Implement of an unfinished plan and right after the plan step of a Full chain.
+**Tasklist locator (B8, B9).** The tasklist of issue N is the one package in the `to-do` folder of `.dev/tasks` whose `source.md` has a line starting `# Summary: #<N> ` within its first five lines (the tier fallback summary may start with a "Handled by" line), ignoring packages whose `return-contract.yaml` says `status: failed` or `review_verdict: FAIL`. Zero or several end the run `blocked`. It needs no `result.md`, so it works from Backlog, from a Ready claim whose recommended chain reaches the implement step, a second Implement of an unfinished plan and right after the plan step of a Full chain.
 
 Stated limit, **finished plan**: a package that `/sc:implement` moved to `done/` is not considered, so a repeat Implement of a finished plan ends `blocked` and the owner plans again.
 
@@ -213,5 +228,25 @@ The TAMPER pattern of `launch-level-guard.sh` names the `advance` verb beside `c
 The dispatch store `SCHEMA_VERSION` (`record.py:31`) becomes 2 with a migration that adds two empty maps (`seen_status`, `rearmed`). The dry-run file checks the same constant at `record.py:820` and `:856`; it keeps its own version 1 through a separate constant `DRY_RUN_SCHEMA_VERSION`, so an older dry-run file stays valid. The config version at `cycle.py:54` stays 1. The watcher adds one Project read for each `claimed` entry per cycle, at most `MAX_CANDIDATES` (10) reads of the `CALL_CAP` of 35 (`github.py:49`); the existing budget refusal ends an issue with `budget_exhausted`.
 
 Stated limit, **dry run**: a dry run on a store no real cycle has seen shows `implement_source_unknown`, because the store holds no `seen_status` yet. Dry run and real run agree only for the same store state.
+
+### 14.11 Ready claim without a stage (issue 1057)
+
+**Status:** design addendum of 2026-12-02. The owner's four answers of 2026-12-02, in the owner's words:
+
+1. "How a Ready claim leaves Ready: as soon as the worker agent begins work, the status changes to In progress. The agent or the coordinator makes that change."
+2. "Ready with Pipeline None: nothing happens. A Pipeline is required, so no claim starts."
+3. "Ready with Pipeline Worktree: the same as /sc:issue --claim with pipeline worktree."
+4. "Ready's role: Ready is NOT a source status for Implement. Ready is the source status for /sc:recommend, which picks the first steps, command and prompt after preflight, exactly as /sc:issue --claim does without --stage. Those steps can include implement but are not limited to it."
+
+Decisions and reasons:
+
+- **D1, Ready acts.** `ALLOWED_STATUSES` gains Ready (last). The claim-time gates (trigger label, `Approved`, assignment, no edit after approval) authorize a run, not the Status. Cost: an assigned, labelled, approved issue sitting in Ready used to be inert and now runs at Worktree, Full and Full Submit.
+- **D2, the prompt.** Its own exact pattern (section 3); `PROMPT_PATTERN` is not loosened; no `none` alternative, so a Ready claim at Pipeline None cannot be built.
+- **D3, leaving Ready.** The coordinator makes the move: when the agent has begun (it writes `stage.md`) the coordinator runs `advance --from Ready --to "In progress"`, the only added pair of `STAGE_MOVES`; only the coordinator writes to a Project. The step is marked in code and docs as the Ready start move. The `In progress` option exists on Project 2 and the template Project 5 (read 2026-12-02 with `gh project field-list`); if a Project lacks it, `advance` returns `refused:status_option_missing`, the run goes on at Ready and no option is created. No other stepwise move happens (the chain is chosen by `/sc:recommend`). `complete` ends the run at In review: `END_STATUS` gains `Ready` and `In progress`, and `complete` takes `began_at`; without it the five stage runs finish exactly as before, with it (`--began-at ready`) only Ready and In progress are moved. `claim-status` prints `In progress`.
+- **D5, Pipelines.** None or empty: `ready_level_none`, a skip with exit 0 and no launch (`audit.REASON_TABLE`, now 76 names). Worktree, Full and Full Submit: the same as `/sc:issue --claim <N> --pipeline <level>` without `--stage`.
+- **D6, Ready is not an Implement source.** `IMPLEMENT_SOURCE_STATUSES` is `("Backlog", "In review")`. Effect on issue 891: an item moved Ready to Implement ends `implement_source_invalid` (the recorded Status is Ready) instead of launching, so a person moves it from Backlog or In review; while a Ready run is going the recorded Status is Ready or In progress, so a mid-run move to Implement re-arms nothing and no `continue.md` reaches the running agent. The tests that listed Ready as a source changed with it (`test_predicates.py`, `test_cycle.py`).
+- **D6b, the stage word.** `handoff-create` needs a stage, so a claim without `--stage` writes the stage of the first step of the final chain: `/sc:research` gives research; `/sc:brainstorm` and `/sc:design` give spec; `/sc:workflow` gives plan; `/sc:implement` and `/task` give implement; `/sc:troubleshoot` gives debug; any other first command gives plan (`refs/claim.md` Wave 5 step 2).
+
+Stated limits: (a) if the recommended chain at full or full submit already ran `/sc:implement` to completion, a later person's move to Implement ends `blocked` at the tasklist locator (14.7); (b) a failed, blocked or partial Ready run leaves the entry `claimed` and the Status where it is (Ready or In progress), and the watcher does not re-launch it (recovery is the existing reset); (c) after such a run a person's move In progress to Implement ends `implement_source_invalid`, so the person goes through In review or Backlog first; (d) `--began-at ready` rests on the coordinator's run note, so a person's move out of a Ready run to Ready or In progress is completed like the claim's own Status.
 
 > **Amended 2026-12-01 (issue 949):** where this record says the claim launches or starts the agent for `worktree` or `full`, the claim now writes a handoff record and the project's primary coordinator starts the one work agent with `worker-start`; see the amendment in `docs/designs/sc-issue-claim-pipeline-flag.md` section 19. Level `none` is unchanged.
