@@ -235,6 +235,11 @@ def test_a_two_reviewer_wonsol_run_needs_only_the_two_cards_the_call_names(tmp_p
     )
 
 
+def test_the_brief_line_names_the_findings_v2_fence_label():
+    spec = (SKILL.parent / "refs/reviewer-spec.md").read_text(encoding="utf-8")
+    assert 'label is exactly "findings-v2", never "json"' in spec
+
+
 # (f) the three engine values agree between the manifest layer and the skill
 
 
