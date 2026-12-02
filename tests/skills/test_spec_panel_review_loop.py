@@ -156,6 +156,34 @@ def test_t9_section_names_no_source_path(rel):
     assert "src/superclaude" not in _section(rel)
 
 
+PROMPT_FILES = (
+    "src/superclaude/rules/prompts/document_review_loop_prompts.md",
+    "plugins/superclaude/rules/prompts/document_review_loop_prompts.md",
+)
+PROMPT_FOLD_PHRASES = (
+    "the hunks changed against",
+    "plus the prior blocking findings",
+    "read-only context that cannot widen that surface",
+    "a finding outside the surface is never blocking",
+    "zero is written as 0",
+    "the changed hunk",
+    "declined <id>",
+)
+
+
+@pytest.mark.parametrize("rel", PROMPT_FILES)
+def test_t11_prompt_file_carries_the_diffgate_fold(rel):
+    # Issue 1003: the shared review/revise prompts hold the same three contracts as bullets 5 and 6 above.
+    text = _flat((_REPO / rel).read_text(encoding="utf-8"))
+    line = "`scoped PASS: changed lines + prior blockers`"
+    extension = "; <N> critical or major finding(s) deferred, demoted or withdrawn"
+    assert line in text
+    assert extension in text
+    assert text.index(line) < text.index(extension)
+    for phrase in PROMPT_FOLD_PHRASES:
+        assert phrase in text, phrase
+
+
 @pytest.mark.parametrize("rel", HOW_WE_WORK)
 @pytest.mark.parametrize(
     "literal", ("--re-review", "--baseline", "save a copy of the PRD")
