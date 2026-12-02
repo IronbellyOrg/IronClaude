@@ -1,0 +1,20 @@
+# Wave 3C blind calibration, one independent confidence-calibrator instance per card (model class opus; disjoint set empty, so calibrator_diversity: degraded)
+calibrator_diversity: degraded
+calibrator_model_class: opus
+reviewer_model_classes: [sonnet, haiku, opus]
+cards:
+  reviewer-1-card.md:
+    self_reported: 0.80
+    calibrated_confidence: 0.73
+    dimensions: {citation_grounding: 0.90, coverage_completeness: 0.85, deviation_classification_clarity: 0.35, risk_surface_coverage: 0.75, recommendation_actionability: 0.80}
+    citations_failed: []
+  reviewer-2-card.md:
+    self_reported: 0.95
+    calibrated_confidence: 0.71
+    dimensions: {citation_grounding: 0.90, coverage_completeness: 0.80, deviation_classification_clarity: 0.45, risk_surface_coverage: 0.70, recommendation_actionability: 0.72}
+    citations_failed: []
+  reviewer-3-card.md:
+    self_reported: 0.80
+    calibrated_confidence: 0.74
+    dimensions: {citation_grounding: 0.85, coverage_completeness: 0.85, deviation_classification_clarity: 0.35, risk_surface_coverage: 0.80, recommendation_actionability: 0.85}
+    citations_failed: ["source.md:7 cited for R3-F4 does not carry the commit hash (source.md:11 does); weak citation, finding itself is sound"]

@@ -1,0 +1,19 @@
+[
+ {"id":"INF-001","line":1,"quote":"write one closeout record at .dev/research/review-panel-unify/rp-14-closeout-record.md"},
+ {"id":"INF-002","line":1,"quote":"records AC4's final research-commit check, AC5, AC6 and AC8 under cards D9-a and D11-a"},
+ {"id":"INF-003","line":1,"quote":"lists worktrees and branches from read-only commands"},
+ {"id":"INF-004","line":1,"quote":"says plainly which items wait for pull requests that are not merged yet"},
+ {"id":"INF-005","line":13,"quote":"Gate C accepts a written reason per commit; an empty log is not required."},
+ {"id":"INF-006","line":24,"quote":"`orca worktree list` output recorded; card D11 answer quoted with date and words."},
+ {"id":"INF-007","line":25,"quote":"G-A baseline gate, in this order: `make sync-dev`; `make verify-sync`; `make lint`; `uv run pytest tests/review tests/cli/reflect tests/skills/test_spec_panel_review_loop.py tests/commands/test_workflow_command.py tests/skills/test_model_alias_policy.py -q`"},
+ {"id":"INF-008","line":25,"quote":"`grep -c \"def test_\" tests/cli/reflect/test_verdict_mapping.py` prints at least 38."},
+ {"id":"INF-009","line":25,"quote":"A failure on clean integration is checked against RP-1's record."},
+ {"id":"INF-010","line":26,"quote":"Only the allowed file changed."},
+ {"id":"INF-011","line":30,"quote":"No worktree or branch deletion (no `orca worktree rm`, no `git worktree remove`)."},
+ {"id":"INF-012","line":30,"quote":"Post nothing on any issue (the coordinator posts, including on 549 and 992). Nothing on 550, 877, 733, 734 or 890."},
+ {"id":"INF-013","line":30,"quote":"No secrets or personal data in the record."},
+ {"id":"INF-014","line":18,"quote":"Where an item depends on one of them, the record writes \"waiting for pull request <n>\" and does not guess."},
+ {"id":"INF-015","line":7,"quote":"That is completed cleanup to record, not a new problem."},
+ {"id":"INF-016","line":30,"quote":"Read-only commands only for evidence: `orca worktree list`, `git branch -a`, `gh pr view`, `gh issue view`; every `gh` call passes `--repo IronbellyOrg/IronClaude`"},
+ {"id":"INF-017","line":17,"quote":"PRs 951 and 953 were OPEN and may change gate inputs; re-check before the final G-A."}
+]
