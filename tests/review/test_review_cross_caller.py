@@ -4,8 +4,9 @@ Owner decision d5 (2026-12-02): both callers resolve the template ``wonsol``. Th
 ``reflect-pre`` difference is an RP-10 matter, not this test's. Each caller's resolve command is read out of
 that caller's own instruction file, so editing either file changes the result, then run through the real CLI.
 
-Legs that need code that is not built yet are skipped with the issue that builds it:
-issue 1007 (RP-10, the reflect ``panel`` engine) and issue 1002 (RP-5, the shared finding model and grading).
+The leg that needs code that is not built yet is skipped with the issue that builds it: leg B waits for
+issue 1007 (RP-10, the reflect ``panel`` engine). Legs C-joint and D read issue 1002's (RP-5) shared
+finding model and ``GRADING_STATEMENT``.
 """
 
 from __future__ import annotations
@@ -222,8 +223,8 @@ def test_leg_c_spec_panel_report_merges_into_a_ledger(tmp_path):
 def test_leg_c_reflect_report_parses_and_clusters(tmp_path):
     """The reflect route: findings-v2 through its own parser and `review cluster`, as reflect's shadow steps do.
 
-    Reflect does not use `review merge`: that command reads findings-v1 only, so the joint merge of both
-    callers into one ledger is a separate case that waits for issue 1002.
+    Reflect does not use `review merge`: that command reads findings-v1 only (the core format), so the
+    joint round of both callers is a separate case (leg C-joint).
     """
     text = _report("findings-v2", _v2_finding())
     parsed = fv2.parse_block(text)
@@ -247,22 +248,49 @@ def test_leg_c_reflect_report_parses_and_clusters(tmp_path):
     assert members == [("reviewer-1", "F1")]
 
 
-# ---- legs that wait for issue 1002 (RP-5, the shared finding model and grading statement) ----
+# ---- leg C-joint and leg D: the shared finding model and grading statement of issue 1002 (RP-5) ----
 
 
-def _wait_for_issue_1002(what: str):
-    """Skip until RP-5 has put its grading statement on this branch (the marker for issue 1002)."""
-    if not hasattr(fnd, "GRADING_STATEMENT"):
-        pytest.skip(
-            f"waits for issue 1002 (RP-5): {what}; GRADING_STATEMENT is not on this branch yet"
+def _statement_rule(n: int) -> str:
+    """The paragraph of ``Rule n`` in ``findings.GRADING_STATEMENT``, whitespace flattened."""
+    parts = re.split(r"(?m)^(?=Rule \d \()", fnd.GRADING_STATEMENT)
+    para = next((p for p in parts if p.startswith(f"Rule {n} (")), None)
+    assert para, f"GRADING_STATEMENT has no 'Rule {n} (' paragraph"
+    return " ".join(para.split())
+
+
+def _stated(n: int, *clauses: str) -> str:
+    """Require every clause to be in the statement's Rule n paragraph; return the paragraph for messages."""
+    para = _statement_rule(n)
+    for clause in clauses:
+        assert clause in para, (
+            f"GRADING_STATEMENT no longer says {clause!r} in Rule {n}: {para}"
         )
+    return para
 
 
-def test_leg_c_joint_both_reports_merge_into_one_ledger(tmp_path):
-    """Both callers' reports through `review merge` into one ledger (needs RP-5's shared finding model)."""
-    _wait_for_issue_1002(
-        "the joint merge of a findings-v1 and a findings-v2 report into one ledger"
+def _block(info: str, *objs: dict) -> str:
+    lines = "\n".join(json.dumps(o) for o in objs)
+    return f"review: 1 of 3\n\n## Findings block\n\n```{info}\n{lines}\n```\n\nverdict: FAIL\n"
+
+
+def _both_parse(finding_v1: dict, finding_v2: dict) -> tuple[bool, bool]:
+    return (
+        fnd.parse_block(_block("findings-v1", finding_v1))["ok"],
+        fv2.parse_block(_block("findings-v2", finding_v2))["ok"],
     )
+
+
+def test_leg_c_joint_the_ledger_takes_the_core_format_only(tmp_path):
+    """Both callers' reports in one `review merge` round.
+
+    The grading statement says findings-v1 and review-ledger/1 are the core and findings-v2 is reflect's
+    extension, so the findings-v1 report is merged into the ledger and the findings-v2 report is refused
+    by `review merge` (reflect clusters it instead, leg C reflect half). This pins that boundary.
+    """
+    assert "findings-v2 is reflect's extension" in " ".join(
+        fnd.GRADING_STATEMENT.split()
+    ), fnd.GRADING_STATEMENT
     _, spec = _spec_panel()
     ids = [r["reviewer_id"] for r in spec["reviewers"]]
     assert len(ids) >= 2
@@ -283,79 +311,100 @@ def test_leg_c_joint_both_reports_merge_into_one_ledger(tmp_path):
         args += ["--report", f"{rid}={path}"]
     res = run(*args)
     assert res.exit_code == 0, res.output
-    summary = json.loads(res.output)
-    assert summary["verdict"] == "FAIL"
-    assert all(summary["block_ok"].values()), summary["block_ok"]
+    block_ok = json.loads(res.output)["block_ok"]
+    assert block_ok[ids[0]] is True and block_ok[ids[1]] is False, block_ok
+    rows = json.loads((tmp_path / "ledger.json").read_text())["rows"]
+    assert [r["anchor"] for r in rows] == [
+        A_S1
+    ]  # only the findings-v1 report became a row
 
 
-def _v2_lines(*objs, assigned=None, observed=()):
-    return fv2.parse_block(
-        "## Findings block\n\n```findings-v2\n"
-        + "\n".join(json.dumps(o) for o in objs)
-        + "\n```\n",
-        assigned_rows=assigned,
-        observed_rows=observed,
+def _check_rule_1():
+    """Core and findings-v2: an anchor or valid citations; a missing anchor only with passing citations."""
+    para = _stated(
+        1,
+        "Applies to the core and to findings-v2",
+        "a finding needs an anchor or citations",
+        "a missing anchor is accepted only when every citation passes check_citation_shape",
+    )
+    cit = _v2_finding()["citations"]
+    v1, v2 = _v1_finding(), _v2_finding()
+    v1_no_anchor = {k: v for k, v in v1.items() if k != "anchor"}
+    v2_none = {k: v for k, v in v2.items() if k != "citations"}
+    bad = [dict(cit[0], path="../x.md")]
+    assert _both_parse({**v1_no_anchor, "citations": cit}, v2) == (True, True), para
+    assert _both_parse(v1_no_anchor, v2_none) == (False, False), para
+    assert _both_parse(
+        {**v1_no_anchor, "citations": bad}, {**v2, "citations": bad}
+    ) == (
+        False,
+        False,
+    ), para
+
+
+def _check_rule_2():
+    """Core only: findings-v1 accepts prior lines, findings-v2 refuses them."""
+    para = _stated(
+        2, "Core only", "findings-v1 accepts prior lines", "findings-v2 refuses them"
+    )
+    prior = {"prior": "L3", "status": "open"}
+    core = fnd.parse_block(_block("findings-v1", _v1_finding(), prior))
+    assert core["ok"] and core["priors"] == [prior], para
+    ext = fv2.parse_block(_block("findings-v2", _v2_finding(), prior))
+    assert not ext["ok"] and any("prior" in e["msg"] for e in ext["errors"]), para
+
+
+def _check_rule_3():
+    """Core: a bare empty block is no findings. Findings-v2 only: complete only with assigned, observed rows."""
+    para = _stated(
+        3,
+        'a bare empty block means "no findings"',
+        "Findings-v2 only: an empty block is complete only when coverage rows were assigned and every one is observed",
+    )
+    assert fnd.parse_block(_block("findings-v1"))["ok"], para
+    empty = _block("findings-v2")
+    assert not fv2.parse_block(empty)["ok"], para  # no coverage slice assigned
+    assert not fv2.parse_block(empty, assigned_rows=["R-1"], observed_rows=[])["ok"], (
+        para
+    )
+    assert fv2.parse_block(empty, assigned_rows=["R-1"], observed_rows=["R-1"])["ok"], (
+        para
     )
 
 
-def _check_anchor_optional_when_citations_exist():
-    assert _v2_lines(_v2_finding())["ok"]  # citations, no anchor
-    no_evidence = {k: v for k, v in _v2_finding().items() if k != "citations"}
-    assert not _v2_lines(no_evidence)["ok"]  # neither anchor nor citations
+def _check_rule_4():
+    """Core: a MAJOR finding may be non-blocking. Findings-v2 with reflect_category: MAJOR must block."""
+    para = _stated(
+        4,
+        "a MAJOR finding may be non-blocking",
+        "Findings-v2 only, and only when reflect_category is set",
+        "MAJOR or CRITICAL blocks, MINOR does not",
+    )
+    major = {"severity": "MAJOR", "category": "missing-requirement"}
+    assert fnd.parse_block(
+        _block("findings-v1", {**_v1_finding(), **major, "blocking": False})
+    )["ok"], para
+    v2 = {**_v2_finding(), **major, "reflect_category": "coverage"}
+    assert not fv2.parse_block(_block("findings-v2", {**v2, "blocking": False}))[
+        "ok"
+    ], para
+    assert fv2.parse_block(_block("findings-v2", {**v2, "blocking": True}))["ok"], para
 
 
-def _check_prior_lines_refused_inside_findings_v2():
-    out = _v2_lines(_v2_finding(), {"prior": "F1", "status": "open"})
-    assert not out["ok"]
-    assert any("prior" in e["msg"] for e in out["errors"])
-
-
-def _check_empty_block_needs_assigned_and_observed_rows():
-    assert not _v2_lines()["ok"]  # no coverage slice assigned
-    assert not _v2_lines(assigned=["R-1"], observed=[])["ok"]  # not fully observed
-    assert _v2_lines(assigned=["R-1"], observed=["R-1"])["ok"]
-
-
-def _check_reflect_category_makes_major_blocking():
-    base = {**_v2_finding(), "severity": "MAJOR", "category": "missing-requirement"}
-    base["reflect_category"] = "coverage"
-    assert not _v2_lines({**base, "blocking": False})["ok"]
-    assert _v2_lines({**base, "blocking": True})["ok"]
-
-
-# rule -> (word its sentence in RP-5's grading statement must contain, check of the parser it applies to)
 GRADING_CASES = {
-    "anchor_optional_when_citations_exist": (
-        "anchor",
-        _check_anchor_optional_when_citations_exist,
-    ),
-    "prior_lines_refused_inside_findings_v2": (
-        "prior",
-        _check_prior_lines_refused_inside_findings_v2,
-    ),
-    "empty_v2_block_needs_assigned_and_observed_rows": (
-        "coverage",
-        _check_empty_block_needs_assigned_and_observed_rows,
-    ),
-    "reflect_category_makes_major_blocking": (
-        "reflect_category",
-        _check_reflect_category_makes_major_blocking,
-    ),
+    "anchor_optional_when_citations_exist": _check_rule_1,
+    "prior_lines_refused_inside_findings_v2": _check_rule_2,
+    "empty_v2_block_needs_assigned_and_observed_rows": _check_rule_3,
+    "reflect_category_makes_major_blocking": _check_rule_4,
 }
 
 
 @pytest.mark.parametrize("rule", sorted(GRADING_CASES))
 def test_leg_d_grading_rule(rule):
-    """Each case runs the parser its rule applies to (all four are findings-v2 rules today) and requires
-    RP-5's grading statement to place the rule; this file defines no grading policy of its own."""
-    _wait_for_issue_1002(f"grading rule {rule}")
-    word, check = GRADING_CASES[rule]
-    statement = fnd.GRADING_STATEMENT
-    text = statement if isinstance(statement, str) else json.dumps(statement)
-    assert word in text.lower(), (
-        f"RP-5's grading statement does not place the rule {rule} (no {word!r} in it)"
-    )
-    check()
+    """Each case first requires the statement's own sentences for its rule (issue 1002's GRADING_STATEMENT,
+    quoted in the failure message), then runs the parser or parsers that statement names. This file
+    defines no grading policy of its own."""
+    GRADING_CASES[rule]()
 
 
 # ---- leg E: STATIC instruction-text check; it proves no agent follows the text ----
