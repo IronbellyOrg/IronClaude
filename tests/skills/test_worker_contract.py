@@ -721,7 +721,7 @@ RULE_PHRASES = {
     "peer-answer-not-confidential": (
         None,
         [
-            "when the facts asked for are confidential to its project or it cannot tell whether the asker's project may see them"
+            "when the facts asked for are confidential to its project or it cannot tell whether the asker's project is allowed to see them"
         ],
     ),
     "peer-wc16-exception": (
