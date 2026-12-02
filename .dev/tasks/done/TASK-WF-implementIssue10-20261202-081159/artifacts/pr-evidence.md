@@ -59,3 +59,10 @@ The two command files were already changed by pull request 1048 and are not chan
 
 - The Q0 start pins and per-task review prompts are saved in `./retries/`. Reviewers for T1 returned two AC marks without a `path:line`; the run continued and `./process-notes.md` records why and what the evidence tokens rest on.
 - Codegraph was `stale` for the whole run (`./codegraph.md`); every lookup used Grep and Read.
+
+## 5. Owner decisions that touch this issue (added after the archive; relayed by the coordinator)
+
+- **2026-12-02, about 12:53 UTC, the owner in chat, as the coordinator quoted it:** "merge 1064 and 1067 and proceed with implement." Pull requests 1064 (RP-3 inventory) and 1067 (RP-4 plan) are merged; `origin/integration` at `213dea05479e29f0ad3b5cb37dc5dabaf8ab8a56` holds both and is an ancestor of this branch (`./t6-gate.log:2-4`). The implement run of this plan started after that answer.
+- **2026-12-02, relayed by the coordinator (the owner's standing rule, 2026-12-02):** live model runs that are part of a plan are approved, with no extra go. This plan has no live model run: its loop test uses stub reports and no model call (`tests/review/test_review_loop_end_to_end.py`, no `subprocess` and no model call, `./t4-checks.log:7-8`).
+- The coordinator's second message listed no other decision "below" its text; nothing else is recorded here.
+- The plan file is pinned by its hash once a task has started, so this record sits in this evidence file and in the pull request body, not in the plan.
