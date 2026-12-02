@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import sqlite3
 import uuid
@@ -284,10 +285,15 @@ def _optional_group_errors(rec: dict) -> list[str]:
                 if key in sub and sub[key] is not None and not _is_count(sub[key]):
                     bad(key, "must be a non-negative integer or null")
             usd = sub.get("usd")
+            # NaN and infinity are refused: json.dumps would write them as non-standard
+            # JSON (NaN, Infinity) and SQLite stores NaN as NULL.
             if usd is not None and (
-                isinstance(usd, bool) or not isinstance(usd, (int, float)) or usd < 0
+                isinstance(usd, bool)
+                or not isinstance(usd, (int, float))
+                or not math.isfinite(usd)
+                or usd < 0
             ):
-                bad("usd", "must be a non-negative number or null")
+                bad("usd", "must be a finite non-negative number or null")
         elif group == "reconciliation":
             before = len(errors)
             if "status" in sub and sub["status"] not in RECONCILIATION_STATUSES:

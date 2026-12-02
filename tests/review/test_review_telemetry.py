@@ -495,6 +495,10 @@ def test_malformed_optional_groups_are_rejected_naming_the_group():
         ("token_lane", lane(lane="proxy")),
         ("token_lane", lane(usd=-0.1)),
         ("token_lane", lane(usd=True)),
+        # not < 0, so only the finiteness check rejects these two; they would otherwise
+        # be written as non-standard JSON and stored as NULL by SQLite
+        ("token_lane", lane(usd=float("nan"))),
+        ("token_lane", lane(usd=float("inf"))),
         ("formats", {**FORMATS, "parser": "has spaces in it"}),
         ("formats", {"finding_format": "findings-v2", "parser": None}),
     ]
