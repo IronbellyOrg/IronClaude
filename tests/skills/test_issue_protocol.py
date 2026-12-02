@@ -2362,8 +2362,9 @@ def test_claim_marks_the_criteria_block_as_untrusted_data():
 #
 # The watcher's stage claims (Research, Spec, Plan, Implement, Debug) are made with
 # ``--stage``. No edit of the route-floor fix may change the stage instructions, so each
-# passage below is pinned by the sha256 of its exact text, taken from ``git show HEAD:<path>``
-# of the files as they were before the fix. A passage is its lines joined by ``\n`` with
+# passage below is pinned by the sha256 of its exact text, taken from ``git show <base>:<path>``
+# of the files as they were on ``origin/integration`` before the fix (re-taken at the rebase
+# of 2026-12-02, after issue 1057 changed steps 1 and 2 and the stage line of the template). A passage is its lines joined by ``\n`` with
 # trailing newlines removed; the launch prompt is pinned as the whole file.
 
 STAGE_TEXT_PINS = {
@@ -2372,13 +2373,13 @@ STAGE_TEXT_PINS = {
             "wave5-step-1",
             "line",
             "1. Without `--stage`: invoke",
-            "f3deae1be79aa3ffb6f5f82c398d4efcdd82390da02884036be83d187113a76c",
+            "d347415b4d1d4d5ac559209ef33b5143a6de073fa7634a5658e01425303cbf74",
         ),
         (
             "wave5-step-2",
             "line",
             "2. Write `<D>/next-steps.md`",
-            "4c9172330f716b3457618179385ddf0995ffbf9b94487162f1d77a85c14d73cd",
+            "9045c1dc5676e2e1b961db5f87c3a7ab68ab074218c4c00349e3a761470f5843",
         ),
         (
             "wave5-step-4",
@@ -2417,8 +2418,8 @@ STAGE_TEXT_PINS = {
         (
             "stage-line",
             "line",
-            "<Only with --stage:",
-            "afda1caf03d3e54b197ec6ee01d68bc9a4c6ba7d3dfbb8d29237f2f5645d3df6",
+            '<The two lines "Stage:',
+            "efe03a47eb812fd5a2994b1118b0787f882885fe1eb40c09ee8e7e16c5a69b36",
         ),
     ],
     "templates/launch-prompt.md": [
