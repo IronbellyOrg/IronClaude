@@ -1,0 +1,1 @@
+G-Q1: INVALID (`.dev/research/review-panel-unify/rp-10-gq1-results/RESULT.md`, last line). The default stays `legacy`: no change was made to `SKILL.md`, `tests/cli/reflect/test_shadow_skill_contract.py` or `tests/cli/reflect/test_panel_engine.py` for a flip.

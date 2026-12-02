@@ -1,0 +1,363 @@
+{
+ "source": ".dev/research/346-review-loop-experiments/p17/score/ledger-blind.json (not edited)",
+ "valid": false,
+ "invalid_reason": "both graders ran on models the tier file does not pin: grader A reported claude-gw-tier1a[1m] (asked for opus, pinned id claude-opus-5-5) and grader B reported claude-gw-tier1b[1m] (asked for sonnet, pinned id claude-sonnet-5-5); decision rule section 3 and section 4 make a substituted model INVALID, so these grades are kept for information and are not counted",
+ "graders": {
+  "A": "claude-gw-tier1a[1m] (requested opus)",
+  "B": "claude-gw-tier1b[1m] (requested sonnet)"
+ },
+ "rows": [
+  {
+   "id": "D01",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: AC-1.1 forces a P1 Unattended section onto every 3.1-3.2 command, including implement, post-release and pr-submit, so P1 either fails its gate or edits pr-submit into a worker before the user answers D3 (whose recommended option (a) keeps it off workers), which changes a pending decision. | B: Quote matches line 195; AC-1.1 requires a section on all 37 commands in P1 while later phases own P2-P4 commands, so P1 cannot pass (line 154 then halts later phases) or forces early edits to commands awaiting D2-D4 decisions."
+  },
+  {
+   "id": "D02",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: Lines 159-160 make gated commands accept --unattended in P1 while auggie-review's posting default is turned off only in P2, so a coordinator dispatching it in between gets an unauthorised GitHub post or a silent stall, which breaks the WC-9 safety boundary. | B: Line 159 makes P1 accept --unattended on gated and outward-acting commands (e.g. auggie-review posting) before P2 switches the defaults off, so a coordinator following section 2.3 gets a stall or an unauthorised GitHub post."
+  },
+  {
+   "id": "D03",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: The load row and the Decisions table reject a report file, yet AC-1.1 and AC-1.2 require load to name and produce return-contract.yaml, so P1 cannot pass unless the implementer adds the behaviour the spec rejects. | B: Single-command mismatch: load's section can state it has no contract, and the row plus Decisions table settle intent, so the AC mismatch is resolved by wording rather than changing a decision."
+  },
+  {
+   "id": "D04",
+   "old_severity": "blocking",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: Line 159 and AC-1.1 both require the section on every 3.1 command, so following the spec as a whole adds it to brainstorm and init-lite; the omission from the Commands cell is a listing inconsistency that the check catches. | B: Line 159 says every 3.1 command accepts the flag, so the 'only small fixes' sentence is a wording conflict that an implementer resolves toward adding the section; no data or safety effect."
+  },
+  {
+   "id": "D05",
+   "old_severity": "minor",
+   "grader_a": "non-blocking",
+   "grader_b": "blocking",
+   "final": "disputed",
+   "reason": "A: Line 79 and the P1 scope assign the contract to P1 for every command, and AC-2.3 step 4 catches a missing contract for the P2 commands, so the Commands-cell omission drops nothing. | B: Following the P1 Commands cell leaves tdd, troubleshoot, release-split, reflect and others without the WC-4 contract that line 79 promises in Phase 1, so the required report is dropped and AC-2.3 step 4 later fails."
+  },
+  {
+   "id": "D06",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: With --output <file> (tdd and init-lite briefs, the AC-2.2 example), WC-4 puts the contract under a regular file, which cannot be created, so the required report and the steps 3-4 checks are lost and the spec gives no other path. | B: WC-4 puts the contract at <output-dir>/return-contract.yaml while tdd and init-lite pass --output <file> (and AC-2.2 uses a file), so the path sits under a regular file and cannot be created, dropping the required report."
+  },
+  {
+   "id": "D07",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: The adversarial P1 fix sets <output>/adversarial/return-contract.yaml while WC-4 and 7.2 step 3 require <dir>/return-contract.yaml, so AC-1.2 fails for adversarial whichever rule the implementer follows. | B: The adversarial row fixes the contract at <output>/adversarial/return-contract.yaml while WC-4 and the brief imply <dir>/return-contract.yaml, so the coordinator opens the wrong path and step 3 fails."
+  },
+  {
+   "id": "D08",
+   "old_severity": "blocking",
+   "grader_a": "non-blocking",
+   "grader_b": "blocking",
+   "final": "disputed",
+   "reason": "A: The worker passes the actual contract path in worker_done --report-path, so the coordinator still finds the workflow contract, and choosing a pre-creation STOP location is an implementation detail that loses no behaviour. | B: Workflow's contract path embeds a command-generated <id> and no location is given for pre-creation STOPs, so the coordinator cannot know the WC-4 path before dispatch and the contract for early stops has nowhere defined to go."
+  },
+  {
+   "id": "D09",
+   "old_severity": "blocking",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: The P1 scope (line 159) adds output flags to commands that lack one, so cleanup-audit and index-repo can take --output for the contract while keeping their fixed audit files; the check can be met. | B: Fixed-location commands (cleanup-audit, index-repo) have a known path and troubleshoot's REPORT.md is named, so AC-1.2's --output <dir> not applying is a check-wording gap an implementer adapts, with no data or safety consequence."
+  },
+  {
+   "id": "D10",
+   "old_severity": "blocking",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: WC-4's default <output-dir>/return-contract.yaml plus the P1 rule adding output flags covers rows that just say 'contract', and rows naming a generated file (research) only set report_path inside that contract, so no behaviour is dropped. | B: Rows saying only 'contract' are underspecified on location, but WC-4 and the added --output flags give the default, so it is ambiguity an implementer fills rather than a changed decision."
+  },
+  {
+   "id": "D11",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: AC-0.4 keeps step 3 (outcome matches the contract status, report path is the WC-4 contract) in P0, when no contract exists, so P0 cannot pass as written and the stated failure rule would reopen the section 1 decision. | B: AC-0.4 requires step 3 (outcome matches the contract status and report path is the WC-4 contract) in P0 where no contract exists, so P0 literally fails and line 194 then reopens section 1, a wrong decision reversal."
+  },
+  {
+   "id": "D12",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: Run on the existing markdown REPORT.md, step 4's YAML status/command assertion fails on a correct P0 run, and AC-0.4 says a failure there reopens section 1, so a false failure would change the decision. | B: AC-0.4 says step 4 uses the command's existing report file, which signals a relaxed check, so an implementer applies test -s only; the YAML assertion on markdown is a wording slip."
+  },
+  {
+   "id": "D13",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: AC-0.4 gives the exact P0 command lines without --unattended, so the smoke run is fully specified; the conflict with the 2.3 brief wording has no effect on the outcome. | B: The P0 smoke command lines omit --unattended and the 3.1 briefs do not require it, so the 2.3 wording is a minor inconsistency that the smoke run resolves by omitting the flag."
+  },
+  {
+   "id": "D14",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: AC-0.4 explicitly requires checking the step-5 transcript for an Agent-tool wrapper, so the direct-route requirement is stated and checked even though the method is described loosely. | B: The direct-route verification has no crisp pass condition in step 5, but this is a missing detail in a manual check that the implementer fills by reading the transcript."
+  },
+  {
+   "id": "D15",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: Step 2 says 'while it runs', so the coordinator can interleave or shorten the wait, and a worker stalled on a prompt never sends worker_done, so step 3 still fails it; no stall passes. | B: Concurrency of the wait and the 5-minute worker-show is unstated; an implementer would run them in parallel, so it is ambiguity without a changed outcome."
+  },
+  {
+   "id": "D16",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: A worker whose agentWait is absent and that is stalled still sends no worker_done, so 7.2 step 3 fails it and no stalled run passes the live check overall. | B: 'Never non-null' passing on an absent agentWait weakens the stall check but is a wording precision issue in a verification step and loses no data."
+  },
+  {
+   "id": "D17",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: The phase's own edits are committed before the checks (AC-C5 and AC-0.3 diff master...HEAD), and an operator can tell phase files from worker output, so step 6 does not produce a consequential false result. | B: Missing git baseline makes step 6 noisy when the phase's own edits are uncommitted, but the implementer simply snapshots first; false alarm, not a lost behaviour."
+  },
+  {
+   "id": "D18",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: WC-4's artifacts field lists every file the command writes, which reasonably makes applied edits 'documented artifacts', so a correct edit-in-place run can pass step 6. | B: 'Documented artifacts' is loosely defined so step 6 may flag edit-in-place commands, a verification-wording gap that an implementer reads to include applied edits."
+  },
+  {
+   "id": "D19",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: The pass condition is 'no AskUserQuestion call', not 'no occurrence', so the check is stated correctly and only the search method is loose. | B: The pass condition says 'no AskUserQuestion call', so a reader distinguishes calls from mentions; a plain grep is a method detail, not a spec consequence."
+  },
+  {
+   "id": "D20",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: Command files are mostly markdown bullets, and a removed '- x' line shows as '-- x', which '^-[^-]' never matches, so the only mechanical additive-edit gate passes deletions and leaves the SA-1/SA-4 standalone guarantee unenforced. | B: The '^-[^-]' filter skips removed markdown bullets ('-- x') and '---' lines, so the sole additive-edit gate (AC-C5, AC-0.3) passes while existing lines are deleted, leaving SA-1/SA-4/SA-5 unenforced."
+  },
+  {
+   "id": "D21",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: '\\|' is the standard markdown escape for a pipe inside a table and renders as '|'; the claimed vacuous pass is speculative, so this is a matter of form. | B: The escaped pipes are markdown table notation that renders as plain pipes; the raw-copy problem is a presentation issue, not a spec decision."
+  },
+  {
+   "id": "D22",
+   "old_severity": "blocking",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: The contract example and the HOW-WE-WORK Orca section can be written without the literal 'orca orchestration|worktree|terminal|agent' forms AC-C1 matches, so the conflict means at most rewording, with no lost behaviour. | B: Whether the permitted Orca text in core files matches the AC-C1 pattern is contingent on the wording written; an implementer would narrow the grep, so no required behaviour is lost."
+  },
+  {
+   "id": "D23",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: The pattern covers the dispatch and lifecycle subcommands that WC-8 and SA-2 target; other forms are unlikely in a spec-following edit, so the gap does not change any decision. | B: AC-C1 checks the four relevant subcommands only, a coverage choice narrower than SA-2's wording; the gap is minor and does not change any implemented behaviour."
+  },
+  {
+   "id": "D24",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: WC-3 has no exception, so a worker halted for an implement Ruling or a cli-portify approval may resume on the coordinator's reply, accepting approval from another agent; that adopts D2(b) in P0 and breaks the person-only Ruling safety rule. | B: WC-3 has no exception, so a worker at an implement Ruling or approval gate may ask the coordinator and record its answer, which adopts D2(b) and breaks the rule that another agent's message cannot give a Ruling."
+  },
+  {
+   "id": "D25",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: WC-3 lets a worker re-invoke with a coordinator answer as a flag after dispatch, so an outward flag such as --post-pr or an install can be enabled without being in the brief, which breaks WC-9 and D4(a). | B: WC-3 lets a coordinator reply be passed as a flag after dispatch, which can enable an outward action (post, push, install) not in the brief, contradicting WC-9 and D4(a) and breaking the authorization boundary."
+  },
+  {
+   "id": "D26",
+   "old_severity": "blocking",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: The coordinator running step 3 receives question messages and can steer the worker to stop blocked, so the check can be completed; the safety side of WC-3 is graded under D24 and D25. | B: WC-3's optional ask makes live checks less deterministic, but the brief can select stop versus ask and the test is manual; it is ambiguity in a verification path."
+  },
+  {
+   "id": "D27",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: cli-portify's three approval gates can only resolve as blocked under --unattended, so no run ends succeeded and AC-2.3 cannot pass for it, which stops P2 and, by line 154, every later phase. | B: cli-portify gates resolve as blocked with a --resume flag defined, so a succeeded run is reachable by resuming; the happy-path wording is a gap an implementer settles."
+  },
+  {
+   "id": "D28",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: auggie-review, cleanup, improve, research, reflect and tasklist resolve their gates by a default or flag, so they can never produce the blocked/failed result AC-2.2 requires, which stops P2 as written. | B: AC-2.2 says 'input that hits the gate', which naturally applies only to commands that have a blocking gate; the over-broad phrasing is a check-wording issue."
+  },
+  {
+   "id": "D29",
+   "old_severity": "blocking",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: Section 2.3 has the coordinator open the contract after every worker_done, so an empty or invalid file is seen there; the mislabel needs a malformed write and loses no data. | B: A corrupt or status-less contract breaks WC-4 itself, which requires a valid status on every outcome; the mapping edge case is an unlikely failure not a decision the spec changes."
+  },
+  {
+   "id": "D30",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: It affects only the interim before a command gains its contract, and the worker can read failure or blocking from the report's content, so no decision or behaviour is lost. | B: Before P1 only the P0 smoke runs use non-contract reports, and the coordinator reads them directly, so the undefined 'says failed' is an interim ambiguity with no real consequence."
+  },
+  {
+   "id": "D31",
+   "old_severity": "blocking",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: WC-11 itself forbids two workers writing one file, and the cleanup-audit row states 'one audit per worktree at a time', so a coordinator following the spec places workers to avoid the collision. | B: Fixed output paths on cleanup-audit and index-repo could be overwritten by parallel workers, but the cleanup-audit row already states one audit per worktree and the outputs are regenerable reports."
+  },
+  {
+   "id": "D32",
+   "old_severity": "medium",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: A --retry-of worker reusing the same brief reruns init-lite, which overwrites its report, so the first attempt's output is destroyed against WC-6; that is lost data. | B: init-lite overwriting its own marked report on re-run replaces a regenerable report, so the WC-6 mismatch loses no unique data."
+  },
+  {
+   "id": "D33",
+   "old_severity": "medium",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: No rule gives a retry a new --output, and a --retry-of reuses the Task brief, so a retry writes into the same coordinator-passed directory and corrupts the first attempt's output that WC-6 protects; that is lost data. | B: A retry brief can simply pass a new --output, so the missing rule is an ambiguity the coordinator resolves, not a forced overwrite."
+  },
+  {
+   "id": "D34",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: SA-1 explicitly says that without --unattended every output path stays as today, and it is a hard requirement on every phase, so the scoping question resolves without changing behaviour. | B: SA-1 is a stated hard requirement that standalone paths stay unchanged, so WC-11's missing scope is an ambiguity that SA-1 settles."
+  },
+  {
+   "id": "D35",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: The row's statement in the command file tells the model not to wait in knowledge-base mode, and any remaining stall is caught by AC-1.2's live check, so nothing is silently lost. | B: The index row's wording versus the guard in item 6 is an inconsistency over an UNVERIFIED behaviour; the effect is hypothetical and an implementer would add the guard."
+  },
+  {
+   "id": "D36",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: The 3.1 rows themselves name these residual gates, the AC-0.4 smoke line does not use --depth deep, and any stall shows in agentWait or a missing worker_done, so no data or safety consequence follows. | B: The P0 smoke uses default-depth troubleshoot and a precise tdd prompt, and the section 3 rows already schedule P2 gate conversion, so the stall risk is a documented interim limitation."
+  },
+  {
+   "id": "D37",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: The coordinator normally runs inside an Orca terminal, and outside one the commands fail loudly and are fixed by adding --from (R2 already documents it), so no wrong result or lost step follows. | B: Caller identity flags outside an Orca terminal are a command-syntax detail the live-check operator supplies; it affects wording, not decisions."
+  },
+  {
+   "id": "D38",
+   "old_severity": "medium",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: AC-4.2 omits the pre-tag choice the post-release row requires, so the run blocks before any outward step and the only check that post-release's outward defaults are off under --unattended passes without testing them, leaving the WC-9 safety check vacuous. | B: The check omits the pre-tag choice so it may block earlier than intended, but it still verifies no outward action ran; a test-design gap, not a changed behaviour."
+  },
+  {
+   "id": "D39",
+   "old_severity": "minor",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: WC-4 lists minimum fields ('at least'), so adding a skipped-steps field is permitted; it is a schema detail with no behavioural consequence. | B: The skipped-steps list has no defined field, but the contract's artifacts and free-form fields can carry it; a check-wording gap only."
+  },
+  {
+   "id": "D40",
+   "old_severity": "medium",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: The pass condition observes only commits and PRs, so an unauthorised real-target install or VM provisioning (outward, possibly paid) passes the only P4 check for it, which breaks the WC-9 safety boundary. | B: AC-4.2 observes only commits and PRs, a weak verification that does not itself change any implemented behaviour or decision."
+  },
+  {
+   "id": "D41",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: SA-4 explicitly allows the adversarial and workflow contract fixes as defect corrections, and they can be scoped to unattended or output-flag runs to satisfy SA-3, so no standalone behaviour need change. | B: SA-3 and SA-4 conflict in wording about the adversarial and workflow fixes, but SA-4 explicitly permits named defect fixes, so the implementer resolves it without consequence."
+  },
+  {
+   "id": "D42",
+   "old_severity": "minor",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: It is an overview misstatement; sections 3 and SA-4 define the actual edits, so an implementer follows them and nothing is dropped. | B: Section 1.1's scope sentence is a summary overstated against section 3's listed fixes, which are explicit; wording only."
+  },
+  {
+   "id": "D43",
+   "old_severity": "minor",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: 'Dispatch only inside an IronClaude checkout' reads as a coordinator placement rule, not a command-line edit, so it neither trips AC-C5 nor changes behaviour. | B: The cli-portify checkout restriction is listed as a required change in its row, and whether SA-4 enumerates it is a documentation gap with no behavioural effect."
+  },
+  {
+   "id": "D44",
+   "old_severity": "minor",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: The pr-submit row already requires each iteration to stay under 4 minutes, matching AC-4.3, and AC-4.3 runs only under the non-recommended D3(b), so the 240-300 s gap has no practical effect. | B: The 4-5 minute call gap between WC-10 and AC-4.3 is a narrow edge case that only matters if pr-submit runs as a worker under D3(b)."
+  }
+ ]
+}
