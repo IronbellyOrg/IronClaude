@@ -1,0 +1,37 @@
+== changelog diff against the start of this plan
+@@ -12 +12 @@ All notable changes to Iro
+== the bullet still ends with Refs #921
+1
+1
+== pytest
+tests/docs/test_tavily_doc_alignment.py .....                            [100%]
+
+============================= 595 passed in 2.30s ==============================
+== make sync-dev then verify-sync
+
+✅ All components in sync.
+== make lint
+Running linter...
+uv run ruff check .
+All checks passed!
+== diff stat against origin/integration
+ .../source.md                                      |  45 +++++++
+ CHANGELOG.md                                       |   1 +
+ docs/designs/sc-issue-command.md                   |   5 +-
+ src/superclaude/core/CLAUDE.md                     |   2 +-
+ src/superclaude/core/ISSUE-FULL.md                 |   6 +-
+ src/superclaude/core/ISSUE-TIERS.md                |   4 +-
+ .../skills/sc-issue-protocol/refs/chains.md        |   4 +-
+ .../templates/issue-bug-complex.md                 |   2 +-
+ .../templates/issue-bug-simple.md                  |   2 +-
+ tests/cli/test_issue_body_templates.py             |  42 ++++++
+ tests/skills/test_issue_protocol.py                |  22 ++++
+ 37 files changed, 1240 insertions(+), 12 deletions(-)
+== untracked outside .dev
+none
+== tracked files changed by this plan (diff against HEAD)
+ CHANGELOG.md                                            |  2 +-
+ docs/designs/sc-issue-command.md                        |  5 +++--
+ src/superclaude/skills/sc-issue-protocol/refs/chains.md |  4 ++--
+ tests/skills/test_issue_protocol.py                     | 11 +++++++++++
+ 4 files changed, 17 insertions(+), 5 deletions(-)

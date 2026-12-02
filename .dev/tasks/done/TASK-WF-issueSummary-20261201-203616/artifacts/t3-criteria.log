@@ -1,0 +1,2 @@
+items: ['The "Core Framework Files" block lists `ISSUE-BACKLOG.md` and `ISSUE-HANDOFF.md`, each marked installed or not installed, like every other core file.', '`superclaude install --list` prints a line for `ISSUE-BACKLOG.md` and a line for `ISSUE-HANDOFF.md` under "Core Framework Files", and the "Core: N available, M installed" count includes them (`uv run superclaude install --list | grep ISSUE-`)']
+dropped: []

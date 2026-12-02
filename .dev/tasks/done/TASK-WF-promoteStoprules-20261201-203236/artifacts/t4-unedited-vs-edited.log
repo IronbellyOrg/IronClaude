@@ -1,0 +1,21 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-877
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 24 items
+
+tests/skills/test_spec_panel_stoprule.py ......F.................        [100%]
+
+=================================== FAILURES ===================================
+___________ test_variant_equals_the_base_outside_the_replaced_blocks ___________
+tests/skills/test_spec_panel_stoprule.py:201: in test_variant_equals_the_base_outside_the_replaced_blocks
+    assert drift(text(VARIANT), text(BASE)) == []
+E   AssertionError: assert [(6, 'mcp-ser...ow', ''), ...] == []
+E     
+E     Left contains 291 more items, first extra item: (6, 'mcp-servers: [context7]', 'mcp-servers: [litellm, context7]')
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/skills/test_spec_panel_stoprule.py::test_variant_equals_the_base_outside_the_replaced_blocks
+========================= 1 failed, 23 passed in 1.08s =========================

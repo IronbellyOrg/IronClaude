@@ -671,7 +671,7 @@ A failure at any step keeps the worktree and shows the cause.
 
 **Stops outside a checkout:** the command runs only inside an IronClaude checkout that has `scripts/worktree_cleanup.py`; anywhere else it prints that and runs nothing.
 
-**Who may run it:** a person only. It closes terminals and removes work, so it is on the never-as-worker list in `~/.claude/WORKER-CONTRACT.md`.
+**Who may run it:** a person, or the coordinator after the person's yes in chat for that exact worktree (`archive` first, then `retire --apply`, never `prune`). It closes terminals and removes work, so a dispatched worker never runs it: it is on the never-as-worker list in `~/.claude/WORKER-CONTRACT.md`.
 
 **Examples:**
 

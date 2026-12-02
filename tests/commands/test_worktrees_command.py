@@ -151,6 +151,32 @@ def test_boundaries_and_the_worker_rule():
     assert not re.search(r"^#+\s*Unattended mode", text, re.M | re.I)
 
 
+def test_the_coordinator_may_run_it_only_after_the_persons_yes():
+    text = _text()
+    boundaries = _section("Boundaries")
+    will, will_not = boundaries.split("**Will Not:**", 1)
+    yes = "the person's yes in chat for that exact worktree"
+    assert f"or for the coordinator after {yes}" in text
+    assert (
+        "where `list` only reads and so may run before the question, "
+        f"and `archive` and `retire --apply` run only after {yes}"
+    ) in _section("Triggers")
+    row = next(
+        ln for ln in _section("Options").splitlines() if ln.startswith("| `--apply`")
+    )
+    assert f"when the coordinator runs `retire`, only after {yes}" in row
+    assert (
+        "Pass `--apply` only when the person typed it, or, for the coordinator, "
+        f"only after {yes} and only with `retire`"
+    ) in will
+    assert (
+        "Let the coordinator run `archive` or `retire --apply` before "
+        f"{yes}, or run `prune` for it"
+    ) in will_not
+    assert "Run as a dispatched worker" in boundaries
+    assert "never-as-worker list in `~/.claude/WORKER-CONTRACT.md`" in text
+
+
 def test_no_source_tree_path():
     assert "src/superclaude/" not in _text()
 

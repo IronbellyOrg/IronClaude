@@ -1,0 +1,25 @@
+# T5 checks
+## git diff --stat for the two files (unstaged changes since HEAD)
+ docs/designs/spec-panel-review-loop.md  | 1 +
+ tests/recommend/test_routing_refresh.py | 2 +-
+ 2 files changed, 2 insertions(+), 1 deletion(-)
+## git diff of docs/designs/spec-panel-review-loop.md
+@@ -158,0 +159 @@ Limit stated plainly: every rule here is prose read by a model. The tests prove
++- **Computed-verdict variant (experimental)**: `docs/designs/spec-panel-stoprule.md` describes `/sc:spec-panel-stoprule`, where a script computes the review-loop verdict, cap and Reviser brief from a sealed claim ledger (issue #346).
+## git diff of tests/recommend/test_routing_refresh.py
+@@ -37 +37 @@ _PACKAGE = "TASK-RESEARCH-recommend-refresh-20261024-044336"
+-_POST_REFRESH_ADDITIONS = {"closeout", "graph", "impact", "issue", "sweep", "worktrees"}
++_POST_REFRESH_ADDITIONS = {"closeout", "graph", "impact", "issue", "spec-panel-stoprule", "sweep", "worktrees"}  # fmt: skip
+## link target exists
+-rw------- 1 coder coder 10978 Dec  1 20:42 docs/designs/spec-panel-stoprule.md
+## ruff check / format --check on the test
+All checks passed!
+1 file already formatted
+## routing test WITH the row-9 edit
+.......................................                                  [100%]
+
+============================= 143 passed in 2.18s ==============================
+## shipped-command comparison WITHOUT the row-9 edit (edit reverted temporarily, restored by hash; the test must fail)
+FAILED tests/recommend/test_routing_refresh.py::test_command_dispositions_trace_appendix_c_and_inventory
+======================== 1 failed, 142 passed in 2.37s =========================
+restored (hash ok)
