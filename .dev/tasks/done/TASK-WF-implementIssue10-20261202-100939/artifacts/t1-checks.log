@@ -1,0 +1,29 @@
+# T1 command output (read 2026-12-02, origin/integration 213dea05479e29f0ad3b5cb37dc5dabaf8ab8a56)
+$ gh pr view 1068 --repo IronbellyOrg/IronClaude --json number,state,mergedAt,headRefName
+{"headRefName":"ironbelly/issue-1002","mergedAt":null,"number":1068,"state":"OPEN"}
+$ gh pr view 1070 --repo IronbellyOrg/IronClaude --json number,state,mergedAt,headRefName
+{"headRefName":"ironbelly/issue-1003","mergedAt":null,"number":1070,"state":"OPEN"}
+$ gh pr view 1072 --repo IronbellyOrg/IronClaude --json number,state,mergedAt,headRefName
+{"headRefName":"ironbelly/issue-1006","mergedAt":null,"number":1072,"state":"OPEN"}
+$ gh pr view 1073 --repo IronbellyOrg/IronClaude --json number,state,mergedAt,headRefName
+{"headRefName":"ironbelly/issue-1007","mergedAt":null,"number":1073,"state":"OPEN"}
+$ git grep -c GRADING_STATEMENT origin/integration -- src/superclaude/cli/review/findings.py
+exit=1 (1 means no match)
+$ git grep -c check_citation_file origin/integration -- src/superclaude/cli/review/findings.py
+exit=1 (1 means no match)
+$ git grep -c check_finding_citations origin/integration -- src/superclaude/cli/review/findings.py
+exit=1 (1 means no match)
+$ git grep -n -e '--t2-engine' origin/integration -- SKILL.md (first hit)
+origin/integration:src/superclaude/skills/sc-reflect-protocol/SKILL.md:87:- `--t2-engine legacy | shadow` — Tier 2 engine for UC-1 (default `legacy`; read only at the start of Wave 3 and only when the final tier is 2; see §4.3a). `panel` is rejected with `"--t2-engine panel ships in Stage 3; use legacy or shadow."`; any other value STOPs. With `legacy` the panel code is never called.
+$ git grep -c 'Panel-mode steps' origin/integration -- SKILL.md
+exit=1 (1 means no match)
+$ git ls-tree origin/integration tests/cli/reflect/test_panel_engine.py tests/review/test_review_cross_caller.py
+(empty output means neither file exists)
+$ git grep -n parse_block origin/integration -- src/superclaude/cli/review/ledger.py
+origin/integration:src/superclaude/cli/review/ledger.py:128:        parsed = fnd.parse_block(rv["text"])
+$ git show origin/integration:src/superclaude/cli/review/data/review-default.json
+{"schema": "review-default/1", "template": "wonsol"}
+
+$ git grep -n 'review panel resolve' origin/integration -- document_review_loop_prompts.md SKILL.md
+origin/integration:src/superclaude/rules/prompts/document_review_loop_prompts.md:70:Run each review with the reviewers that `superclaude review panel resolve --run-id <loop id> --kind <first or re-review>` prints (a panel for a first review, one reviewer for a re-review by default): each in a fresh context with the same brief, n
+origin/integration:src/superclaude/skills/sc-reflect-protocol/SKILL.md:340:1. **Resolve and freeze.** Run `superclaude review panel resolve --template @reflect-pre --run-id <reflect run id> --kind first --env anthropic-only --hard-exclude-class <executor class> --strict-distinct` and keep its stdout. Executor class unknown (`exe

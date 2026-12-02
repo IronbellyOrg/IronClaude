@@ -1,0 +1,17 @@
+$ uv run pytest tests/review/test_review_cross_caller.py -q -rs
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1009
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 4 items
+
+tests/review/test_review_cross_caller.py .s..                            [100%]
+
+=========================== short test summary info ============================
+SKIPPED [1] tests/review/test_review_cross_caller.py:91: waits for issue 1007 (RP-10, the reflect panel engine): the reflect skill has no 'Panel-mode steps' block yet, only the shadow step
+========================= 3 passed, 1 skipped in 0.98s =========================
+rc=0
+$ git diff origin/integration --stat -- src/
+(empty output: no file under src/ changed)

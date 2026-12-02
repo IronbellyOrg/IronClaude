@@ -1,0 +1,70 @@
+plan: .dev/tasks/to-do/TASK-WF-implementIssue10-20261202-095012/TASK-WF-implementIssue10-20261202-095012.md
+base: variant-3-original.md
+prior_blockers: {M1: resolved, M2: resolved, M3: resolved, M4: resolved}
+findings:
+  - id: M1
+    grade: Blocking (Decision)
+    provenance: V3 F1
+    action: Task 5 acceptance check on ./artifacts/diff-stat.log (plan:87)
+    claim: >-
+      The check says the diff lists "only" the test file, the document and "the package under .dev/tasks/". The
+      archived first-plan package .dev/tasks/archive/TASK-WF-implementIssue10-20261202-093316/ also exists and the
+      project requires all of .dev/tasks/ to be staged (plan:19, :83), so `git diff origin/integration --stat` lists
+      it too and the check fails as written. [INFERRED] from the staging rule, same kind of defect as M4.
+    fix: allow every path under .dev/tasks/, or limit the command to -- tests docs src.
+  - id: M2
+    grade: Medium
+    provenance: V2 F1
+    action: Task 5 acceptance check that g-a.log shows skipped legs with their reasons (plan:83-86; also plan:47, :60)
+    claim: >-
+      The prescribed pytest command uses -q, which cancels the configured -v (pyproject.toml:112-116) and requests no
+      skipped-test summary; pytest's default summary reports failures and errors, not skip reasons
+      (_pytest/terminal.py:181-207). [INFERRED] following the listed run while dependencies are absent produces skip
+      counts without the reasons the acceptance check requires.
+    fix: add -rs (or drop -q) to the Task 5 pytest command.
+  - id: M3
+    grade: Medium
+    provenance: V3 F2 + V1 F1
+    claim: >-
+      Leg C's reflect half says "run it through review cluster" without naming the inputs: a folder of *.md cards each
+      with a "## Findings block" (cluster_cmd.py:3-4, :97, :138-140), a required --snapshot YAML with file_list
+      (cluster_cmd.py:98-104; card_convert.py:434-441), --out; without --coverage a card with no findings or with
+      coverage_rows is invalid (cluster_cmd.py:117). "The same row fields that exist in both formats" does not fit the
+      cluster output (clusters[].members, cards[], no ledger status). The command writes <out>/panel/clusters.json and
+      no ledger rows (cluster_cmd.py:175-184), so the row-field assertion has no target in the cluster output
+      (plan 56, 59). A pattern exists and is not named: tests/review/test_review_cluster_cmd.py:14-71.
+    fix: name the cards folder, snapshot and --out inputs; put the row-field assertion on parse_block output and the cluster step on card validity and cluster membership.
+  - id: M4
+    grade: Medium
+    provenance: V3 F3 + V1 F2
+    claim: >-
+      Leg B's skip and expected-failure choices do not work as written: a pytest.mark.skip(reason=...) decorator is fixed
+      at import and cannot include template names read from the resolution output (needs runtime pytest.skip or
+      pytest.xfail), and a decorator xfail(strict=True) on the leg would also turn "command line cannot be found" into an
+      expected failure, hiding the clear failure plan:48 requires (plan:44, :48). Intent is clear and the leg still
+      cannot pass on a difference.
+  - id: M5
+    grade: Medium
+    provenance: V2 F2
+    claim: >-
+      The inferred-requirement matrix is not an exhaustive inventory of requirement-bearing spans: the ordered G-A
+      sequence, fork integration destination, two-file allowlist, mock-boundary restriction, four grading rules,
+      contract/Wave 4R preservation, coordinator-only link-back and rerun, deletion prohibition and Revision 1's
+      corrections have no valid row (inferred-matrix.json:1-137, rows 56-60 and 97-101 invalid). Not evidence that the
+      plan omits the work: the plan covers them (plan:19-25, 56-60, 68-88).
+  - id: M6
+    grade: Note
+    provenance: V3 F4
+    claim: The Rollback section asks for one entry per route in the caller table, which also has a cli-eval row (docs/reference/review-panel-callers.md:28); cli-eval reaches the panel only through spec-panel, so the plan should say that entry suffices (plan:70).
+  - id: M7
+    grade: Note
+    provenance: V3 F5
+    claim: '`git diff origin/integration --stat` omits untracked files; if the new test file is never staged it is missing from the list and the "lists only" check still passes, so the log does not prove the test file is part of the change (plan:87).'
+  - id: M8
+    grade: Note
+    provenance: V1 F3
+    claim: Leg E's "Wave 4 invocation line" is not pinned; SKILL.md mentions /sc:reflect --mode pre on lines 40, 91 and 115 and the plan does not say how the test locates the invocation.
+  - id: M9
+    grade: Note
+    provenance: V1 F4
+    claim: Leg A alone is not a cross-caller comparison; only leg B compares and it will skip while templates differ. The plan reports the skip honestly (plan 47, Task 5 notes).

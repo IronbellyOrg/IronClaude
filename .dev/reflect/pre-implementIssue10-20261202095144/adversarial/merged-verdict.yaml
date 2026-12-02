@@ -1,0 +1,13 @@
+merge_method: adversarial
+verdict: FAIL   # UC-1 plan review: 1 blocking finding remains (M1 of the second review)
+convergence_score: 1.0
+base_variant: "opus:refactorer (reviewer-3)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+  - reviewer-cards/reviewer-3-card.yaml
+calibrated_confidence: {reviewer-1: 0.72, reviewer-2: 0.68, reviewer-3: 0.75}
+merged_findings_path: adversarial/merged-findings.yaml
+finding_counts: {blocking: 1, label_high: 1, medium: 4, note: 4}
+depth_note: "requested standard, run at quick; Round 2, Round 2.5 and Round 3 did not run; scoring reduced (see adversarial/adversarial/base-selection.md)"
+unresolved: []

@@ -1,0 +1,10 @@
+selected_tier: 2
+fired_rule_number: 6        # C < 0.85 (T1 calibrated C = 0.63); the coverage_degraded pre-filter and rule 5 also apply
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: null       # not computed; the table rule decided (recording only)
+per_signal_breakdown: null
+escalation_reason: "coverage_degraded parsed-sparse (parsed 0, inferred 14) forbids a Tier-1 stop; T1 calibrated C 0.63 < 0.85; S_dev_density 0.2857 > 0.20"
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null
