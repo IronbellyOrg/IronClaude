@@ -1650,3 +1650,32 @@ Command: `gh issue view 992 --repo IronbellyOrg/IronClaude --json body,comments`
 **✅ Owner answer.** `D9-a`, given in chat on 2026-12-02 ("D9-A Close it now"). Class: Decided. Label: Owner answer. Scope: option a as written in the Options table below: #549 closes now, and RP-14 (#1011) replaces #549's own close rule (AC8) and still records AC4, AC5, AC6 and AC8 under card D11. Next: #549 is closed as not planned with a comment pointing to #992 and #1011. The options, labels and facts below are unchanged from the filed card.
 **✅ Owner answer.** `D11-a`, given in chat on 2026-12-02 ("D11-A", in one message with the other seven answers). Class: Decided. Label: Owner answer. Scope: branches follow the repo rule `<login>/issue-<N>`; no standing unification worktree; RP-14 records these words as replacing #549 AC5 and AC8. The options, labels and facts below are unchanged from the filed card.
 ```
+
+## Post-fetch snapshots (added after review round 3 on PR 1076)
+
+The first start snapshots above (lines 8 and 449) were taken before `git fetch origin` (line 730). Task 1 criterion T1.AC5 says both snapshots are taken after the fetch, so this section adds a pair that follows the criterion: `git fetch origin` is run first, then `git branch -a` and `orca worktree list` are taken once as the start snapshot and once again 2 seconds later as the end snapshot. Only read-only commands were run; nothing was deleted, moved or created. Captured at (UTC): 2026-12-02T13:31:15Z.
+
+Command: `git fetch origin`
+
+```text
+
+[exit 0]
+```
+
+Line counts after the fetch: `git branch -a` 434 lines (start) and 434 lines (end); `orca worktree list` 274 lines (start) and 274 lines (end).
+
+Command: `diff` of the two post-fetch snapshots (start vs end)
+
+```text
+git branch -a: identical
+orca worktree list: identical
+```
+
+Command: `diff` of the earlier pre-fetch start snapshot (lines 8 and 449) against the post-fetch start snapshot, to show what the fetch changed
+
+```text
+git branch -a: identical to the pre-fetch start snapshot
+orca worktree list: identical to the pre-fetch start snapshot
+```
+
+Any line in the last block is a remote ref or worktree that another session moved between the first capture (2026-12-02T13:11:13Z) and now; it is explained by that, not by this task, which ran no command that creates, moves or deletes a branch or worktree.
