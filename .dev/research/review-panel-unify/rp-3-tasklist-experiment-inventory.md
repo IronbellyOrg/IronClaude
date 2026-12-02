@@ -21,7 +21,7 @@ Paths starting `TRP/` mean `.dev/eval-workspaces/tasklist-review-panel/`.
 | 9 | Stronger reviewer panels (6 arms against the ember control) | `TRP/20261116-levers-report/READING.md`, `TRP/20261116-levers-report/REPORT.md` (original report lost, section 3) | not proven | one arm (wonsol) met the registered lever rule (+0.243, bound +0.025) on weak evidence: one hit in six arms, no multiplicity correction, and without the 2-defect plan HX-1 the lead is +0.091, below the +0.10 rule |
 | 10 | Wonsol confirming test | `TRP/20261117-confirm/RESULTS.md` | not proven | "Not confirmed": lead +0.099 and +0.109 with bounds -0.004 and -0.006 against a frozen bar of +0.10 with a bound above 0 |
 
-**Class counts (counted experiments): proven 0, not proven 9, untested 1; total 10.** Rows 6 and 7 are the two recorded as not adopted. The adoption of a default panel does not count as proof: row 10 did not meet its bar.
+**Class counts (counted experiments): proven 0, not proven 9, untested 1; total 10.** Rows 6 (Recipe Ledger), 7 (Sweep Sheet) and 8 (the narrowed severity rule) are recorded as not adopted. The adoption of a default panel does not count as proof: row 10 did not meet its bar.
 
 ## 2. Background experiments (committed before the cutoff; not counted)
 
