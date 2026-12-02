@@ -361,9 +361,16 @@ T_APPROVED = FIXED_NOW + timedelta(minutes=2)
 CYCLE_NOW = FIXED_NOW + timedelta(hours=1)
 
 
+CAPTURED_DIR = Path(__file__).parent / "fixtures" / "captured"
+"""Replies recorded from the real host (the live test), not assumed."""
+
+
 def load_fixture(name: str) -> dict:
-    """Return one ``_assumed_shape`` fixture; each call parses a fresh copy."""
-    return json.loads((FIXTURE_DIR / name).read_text(encoding="utf-8"))
+    """Return one captured or ``_assumed_shape`` fixture; a fresh copy each call."""
+    path = CAPTURED_DIR / name
+    if not path.is_file():
+        path = FIXTURE_DIR / name
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def _stamp(value: object) -> object:

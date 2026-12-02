@@ -750,9 +750,15 @@ EXPECTED_AGENT = (
 )
 
 
+CAPTURED = Path(__file__).parent / "fixtures" / "captured"
+
+
 def _fixture(name: str) -> dict:
-    """Return one ``_assumed_shape`` fixture as a dict."""
-    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+    """Return one captured or ``_assumed_shape`` fixture as a dict."""
+    path = CAPTURED / name
+    if not path.is_file():
+        path = FIXTURES / name
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def _success_result():
@@ -1137,6 +1143,28 @@ def test_retry_reply_paths_are_tuples_and_the_fixtures_follow_them():
     assert launch._walk(ok_reply, ok_path) is True
     refused = _fixture("orca_retry_refused.json")["payload"]
     assert isinstance(launch._walk(refused, code_path), str)
+
+
+def test_the_captured_first_launch_reply_gives_launched_with_its_id__u2():
+    """Live test U2 (2026-12-02): the real reply keeps the id at result.operationId."""
+    assert OPERATION_ID_PATHS[0] == ("result", "operationId")
+    fixture = _fixture("orca_launch_success.json")
+    got = outcome_of(result(stdout=json.dumps(fixture["payload"])))
+    assert got == LaunchOutcome("launched", OP_ID, "ok")
+
+
+def test_a_captured_known_id_replay_reply_is_launched__u1():
+    """Live test U1: a replay of a known id gives the same shape and the same id."""
+    got = launch.retry_outcome_of(_retry_result("orca_retry_success.json"), OP_ID)
+    assert got == launch.RetryOutcome("launched", "ok")
+
+
+def test_a_captured_replay_with_changed_parameters_is_refused__u12():
+    """Live test U12: ``agent_session_operation_conflict`` on a non-zero exit."""
+    reply = _retry_result("orca_retry_conflict.json")
+    assert reply.returncode == 1
+    got = launch.retry_outcome_of(reply, OP_ID)
+    assert got == launch.RetryOutcome("refused", "refused")
 
 
 def test_retry_row1_spawn_error():

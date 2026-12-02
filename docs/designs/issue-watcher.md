@@ -644,7 +644,7 @@ Outcome mapping (`LaunchOutcome.kind`):
 | exit 0, JSON object, operation id a non-empty `str` | `launched` | `launched`, `operation_id` |
 | exit 0 without that id, non-JSON, non-zero exit, `agent_session_operation_unknown` anywhere in stdout or stderr | `unknown` | `unknown`, `operation_id` kept if one was parsed |
 
-The JSON path of the operation id is UNVERIFIED: the help says the id comes "from the error" when a reply is lost and names `outcome.kind` and `receipt.detail` for success. `launch.OPERATION_ID_PATHS` is a tuple of candidate key paths, pinned by an `_assumed_shape` fixture until FU-1 records a real reply.
+The JSON path of the operation id in a success reply is VERIFIED by the live test of 2026-12-02 (U2): `result.operationId`, pinned by the captured fixture `tests/issue_watch/fixtures/captured/orca_launch_success.json`. The path in a lost-reply error (`error.operation_id`) is still UNVERIFIED: the help says the id comes "from the error" when a reply is lost, and no lost reply could be produced (U3); the real error replies seen carry only `error.code` and `error.message`. `launch.OPERATION_ID_PATHS` is a tuple of the two key paths; the second is pinned by an `_assumed_shape` fixture.
 
 ### 8.5 Timeouts and the deadline
 
