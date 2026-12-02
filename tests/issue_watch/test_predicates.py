@@ -26,6 +26,7 @@ from superclaude.cli.issue_watch.predicates import (
     approval_of,
     eligibility_order,
     format_utc,
+    implement_move_newer,
     implement_mover_check,
     implement_source_check,
     is_intended_owner,
@@ -771,6 +772,46 @@ def test_implement_mover_check_reason_is_an_audit_reason_and_no_project_fails_cl
     assert UNAUTHORIZED in REASONS
     assert implement_mover_check([move(project="")], "", {APPROVER_ID}) == UNAUTHORIZED
     assert implement_mover_check([move()], PROJECT, set()) == UNAUTHORIZED
+
+
+@pytest.mark.parametrize(
+    ("events", "expected"),
+    [
+        pytest.param([], False, id="no-events"),
+        pytest.param([move(500, project="PVT_other")], False, id="other-project-only"),
+        pytest.param([move(50)], False, id="newest-older-than-since"),
+        pytest.param([move(100)], False, id="newest-equal-to-since"),
+        pytest.param([move(101)], True, id="newest-later"),
+        pytest.param([move(50), move(200)], True, id="older-then-later"),
+        pytest.param([move(200), move(50)], True, id="newest-by-time-not-position"),
+        pytest.param(
+            [move(100), move(101, project="PVT_other")],
+            False,
+            id="later-event-of-another-project-ignored",
+        ),
+        pytest.param(
+            [move(200, actor_id=OUTSIDER_ID), move(200)],
+            True,
+            id="same-created-at-later-position-wins",
+        ),
+        pytest.param(
+            [move(300), move(100, status="In review")],
+            True,
+            id="tie-free-newest-by-time-decides",
+        ),
+        pytest.param(
+            [move(100), move(100, status="In review")],
+            False,
+            id="tie-at-since-later-position-wins-still-not-newer",
+        ),
+    ],
+)
+def test_implement_move_newer_matrix(events, expected) -> None:
+    assert implement_move_newer(events, PROJECT, at(100)) is expected
+
+
+def test_implement_move_newer_empty_project_is_false() -> None:
+    assert implement_move_newer([move(500, project="")], "", at(100)) is False
 
 
 # --- eligibility_order -------------------------------------------------------

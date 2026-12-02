@@ -1,0 +1,110 @@
+diff --git a/src/superclaude/cli/issue_watch/cycle.py b/src/superclaude/cli/issue_watch/cycle.py
+index 0c44ae24c..de2823573 100644
+--- a/src/superclaude/cli/issue_watch/cycle.py
++++ b/src/superclaude/cli/issue_watch/cycle.py
+@@ -545,7 +545,7 @@ class _Cand:
+     """One candidate under examination."""
+ 
+     n: int
+-    issue: DiscoveredIssue
++    issue: DiscoveredIssue | None
+     entry: Entry | None
+     approval: ApprovalResult | None = None
+     item: predicates.ProjectItem | None = None  # the live Project item examined
+@@ -955,6 +955,7 @@ class _Cycle:
+         self, c: _Cand, events: object, fallback: str | None = None
+     ) -> ApprovalResult:
+         assert self.doc is not None
++        assert c.issue is not None
+         cfg = self.deps.config
+         result = predicates.approval_of(
+             events,  # type: ignore[arg-type]
+@@ -1141,6 +1142,7 @@ class _Cycle:
+             return self._reclaim(c, "in_backoff")  # OQ-36
+         if self._day_cap_reached():
+             raise _Skip("day_cap")
++        assert c.issue is not None
+         owned, why = predicates.is_intended_owner(c.issue.assignees, self.login or "")
+         if not owned:
+             raise _Skip(why or "assigned_other")
+@@ -1267,16 +1269,9 @@ class _Cycle:
+         shown = entry.last_reason if entry.state == "abandoned" else reason
+         return shown or reason, entry.state
+ 
+-    def _launch(self, c: _Cand, approval: ApprovalResult) -> tuple[str, str | None]:
+-        d, cfg = self.deps, self.deps.config
+-        c.launching = True
+-        if self.dry_run:  # no probe, no Orca call, nothing written (FR-019, OQ-39)
+-            assert self.shadow is not None
+-            self.would_launch = c.n
+-            self.shadow = replace(
+-                self.shadow, shadow_launches=(*self.shadow.shadow_launches, self.now())
+-            )
+-            return "launched", None
++    def _find_orca_or_skip(self) -> str:
++        """Find the Orca binary within the deadline, or end the step (skip or stop)."""
++        d = self.deps
+         timeout = self.deadline.timeout_for(PROBE_TIMEOUT_S)
+         if timeout is None:
+             raise _Skip("budget_exhausted")
+@@ -1294,21 +1289,11 @@ class _Cycle:
+             if out_of_time:  # a deadline problem is not "orca not found"
+                 raise _Skip("budget_exhausted")
+             raise _Stop("orca_not_found", stamp=True)
+-        try:
+-            item = self._revalidate(c)
+-        except _Transient:
+-            return self._fail(c, "revalidation_transient")
+-        try:
+-            # Built from the item the re-read just confirmed, so a Status or
+-            # Pipeline moved since examine can never launch the old command (R27).
+-            prompt = launch.build_claim_prompt(
+-                c.n, item.status_name, item.pipeline_name
+-            )
+-        except ValueError:
+-            return self._fail(c, "prompt_invalid")
+-        if self._day_cap_reached():
+-            raise _Skip("day_cap")
+-        if d.store.disabled():
++        return orca
++
++    def _origin_gate(self) -> None:
++        """The guards just before a launch: disabled, deadline and origin checks."""
++        if self.deps.store.disabled():
+             raise _Stop("disabled_mid_cycle", stamp=True)
+         # Gate C fix C-1 (design 647-649): when the 120 s cut-off has passed or
+         # fewer than 5 s are left, no git call starts and the step ends with no
+@@ -1325,6 +1310,33 @@ class _Cycle:
+         # so the launch must not start after it (design 647).
+         if not self.deadline.launch_allowed():
+             raise _Skip("budget_exhausted")
++
++    def _launch(self, c: _Cand, approval: ApprovalResult) -> tuple[str, str | None]:
++        d, cfg = self.deps, self.deps.config
++        c.launching = True
++        if self.dry_run:  # no probe, no Orca call, nothing written (FR-019, OQ-39)
++            assert self.shadow is not None
++            self.would_launch = c.n
++            self.shadow = replace(
++                self.shadow, shadow_launches=(*self.shadow.shadow_launches, self.now())
++            )
++            return "launched", None
++        orca = self._find_orca_or_skip()
++        try:
++            item = self._revalidate(c)
++        except _Transient:
++            return self._fail(c, "revalidation_transient")
++        try:
++            # Built from the item the re-read just confirmed, so a Status or
++            # Pipeline moved since examine can never launch the old command (R27).
++            prompt = launch.build_claim_prompt(
++                c.n, item.status_name, item.pipeline_name
++            )
++        except ValueError:
++            return self._fail(c, "prompt_invalid")
++        if self._day_cap_reached():
++            raise _Skip("day_cap")
++        self._origin_gate()
+         assert self.doc is not None and self.login is not None
+         assert self.account_id is not None
+         ctx = record.PendingContext(

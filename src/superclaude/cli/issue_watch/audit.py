@@ -89,7 +89,12 @@ REASON_TABLE: dict[str, tuple[str, int]] = {
     "implement_source_invalid": ("skip", 0),
     "implement_coordinator_move": ("skip", 0),
     "implement_mover_unauthorized": ("skip", 0),
+    "implement_move_not_newer": ("skip", 0),
     "implement_level_none": ("skip", 0),
+    # W11 retry skips: the dry-run notice, and a replay refused because the stage
+    # prompt changed. retry_no_prompt and retry_id_unusable are status-only.
+    "retry_due": ("skip", 0),
+    "retry_stage_changed": ("skip", 0),
     # Entry reasons.
     "prompt_invalid": ("entry", 7),
     "revalidation_transient": ("entry", 7),
@@ -100,6 +105,14 @@ REASON_TABLE: dict[str, tuple[str, int]] = {
     "claim_not_observed": ("entry", 0),
     "launched": ("entry", 0),
     "claimed": ("entry", 0),
+    # W11 retry of an unknown launch (one replay per entry).
+    "retry_started": ("entry", 0),
+    "retry_launched": ("entry", 0),
+    "retry_unknown": ("entry", 7),
+    "retry_refused": ("entry", 7),
+    "retry_protocol_fault": ("entry", 7),
+    "retry_spawn_error": ("entry", 7),
+    "retry_not_attempted": ("entry", 0),
     # Decision note, used only as the value of a ``note`` key.
     "re-approved": ("note", 0),
     # Warning reasons.

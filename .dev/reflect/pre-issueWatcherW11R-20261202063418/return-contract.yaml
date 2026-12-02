@@ -1,0 +1,24 @@
+contract_version: "1.9.0"
+skill: sc-reflect-protocol
+mode: pre
+status: partial
+reason: "Tier 2 completed with degraded components: executor class unresolved; adversarial merge ran in fallback mode; two of three reviewer calibrations returned no number"
+output_dir: /home/coder/workspaces/worktrees/IronClaude/issue-819/.dev/reflect/pre-issueWatcherW11R-20261202063418
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-819/.dev/reflect/pre-issueWatcherW11R-20261202063418/REPORT.md
+final_tier: 2
+t2_engine: legacy
+coverage_pct: 0.6667
+coverage_pct_union: 0.75
+coverage_degraded: parsed-sparse
+reviewer_briefs_materialized: 3
+reviewers: [analyzer-sonnet, qa-haiku, refactorer-opus]
+convergence_score: 0.875
+merge_method: adversarial-fallback
+citations_checked: 69
+citations_dropped: 0
+finding_counts:
+  blocking: 6
+  label_high: 2
+  medium: 9
+  note: 1
+degraded_components: [executor-class-unresolved, adversarial-fallback-mode, calibration-partial]

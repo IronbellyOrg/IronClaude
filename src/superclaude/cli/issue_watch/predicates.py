@@ -380,12 +380,7 @@ def implement_mover_check(
     Project, a newest event that is not a move to Implement, a bot, a deleted actor,
     an automated move and a non-approver all give ``implement_mover_unauthorized``.
     """
-    newest: StatusEvent | None = None
-    for event in events:
-        if event.project_id == project_id and (
-            newest is None or event.created_at >= newest.created_at
-        ):
-            newest = event
+    newest = _newest_project_status_event(events, project_id)
     if (
         project_id
         and newest is not None
@@ -397,6 +392,33 @@ def implement_mover_check(
     ):
         return None
     return IMPLEMENT_MOVER_UNAUTHORIZED
+
+
+def _newest_project_status_event(
+    events: Iterable[StatusEvent], project_id: str
+) -> StatusEvent | None:
+    """The newest Status event of ``project_id`` by ``created_at``, a later position winning a tie."""
+    newest: StatusEvent | None = None
+    for event in events:
+        if event.project_id == project_id and (
+            newest is None or event.created_at >= newest.created_at
+        ):
+            newest = event
+    return newest
+
+
+def implement_move_newer(
+    events: Iterable[StatusEvent], project_id: str, since: datetime
+) -> bool:
+    """True when the newest Status event of the Project is later than ``since``.
+
+    Only the Status changes of the configured Project count. The newest of them by
+    ``created_at`` decides (a later position in ``events`` wins a tie). It must be
+    strictly later than ``since``: an event equal to ``since``, no event for the
+    Project, and an empty ``project_id`` all give False.
+    """
+    newest = _newest_project_status_event(events, project_id)
+    return bool(project_id) and newest is not None and newest.created_at > since
 
 
 def live_item(items: Iterable[ProjectItem], project_id: str) -> ProjectItem | None:

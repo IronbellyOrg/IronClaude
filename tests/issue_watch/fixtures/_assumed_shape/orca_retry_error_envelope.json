@@ -1,0 +1,14 @@
+{
+  "_assumed_shape": true,
+  "source": ".dev/tasks/to-do/TASK-WF-issueWatcherW11R-20261202-071759/source.md section 4.5 row 4 (orca agent launch --retry-launch error envelope with exit 0): UNVERIFIED",
+  "note": "The shape is assumed, not captured: exit 0 with ok false and an error object. It must never map to launched. The owner-run live test (FU-1) replaces this with a captured reply.",
+  "exit": 0,
+  "payload": {
+    "ok": false,
+    "error": {
+      "code": "operation_failed",
+      "message": "the replay did not start a session"
+    },
+    "nextSteps": ["orca agent launch --agent claude --prompt echo-bait"]
+  }
+}

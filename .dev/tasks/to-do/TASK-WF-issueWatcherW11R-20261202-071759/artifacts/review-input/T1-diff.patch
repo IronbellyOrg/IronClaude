@@ -1,0 +1,80 @@
+diff --git a/tests/issue_watch/test_cycle.py b/tests/issue_watch/test_cycle.py
+index a7a477eb8..c3d77ce29 100644
+--- a/tests/issue_watch/test_cycle.py
++++ b/tests/issue_watch/test_cycle.py
+@@ -6023,6 +6023,48 @@ def test_a_launched_implement_keeps_implement_recorded(tmp_path, tmp_state, gh_w
+     assert tmp_state.load().seen_status[9][0] == "Implement"
+ 
+ 
++def test_implement_launch_unknown_then_claimed_is_not_rearmed_by_the_same_move(
++    tmp_path, tmp_state, gh_world
++):
++    """Source 4.9.3 step 1: the move that caused a launch must not re-arm it.
++
++    An Implement launch ends ``unknown`` (``_launch`` puts the source Status back
++    into ``seen_status``), the claim marker then appears and T-10 gives
++    ``claimed``. The live Status is still the approver's move to Implement, made
++    before the entry's ``pending_at``: it is not newer than the launch.
++    """
++    world = _world(gh_world, markers=[])
++    _fresh(tmp_state, "In review")
++    launcher = FakeLauncher(
++        lambda i: unknown_outcome() if i == 1 else launched_outcome()
++    )
++    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)  # cycle 1
++    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launch_unknown")]
++    unknown = _entry(tmp_state, 9)
++    assert unknown.state == "unknown"
++    assert tmp_state.load().seen_status[9][0] == "In review"  # restored
++    assert unknown.pending_at is not None
++    status_event = github.status_events(
++        world.runner, github.CallBudget(), 9, lambda: 10.0
++    ).value[0]
++    assert status_event.created_at < unknown.pending_at  # the move came first
++
++    world.update(9, markers=[_mark(unknown.pending_at + timedelta(seconds=30))])
++    world.clock.advance(60)
++    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)  # cycle 2: T-10
++    assert _decisions(_lines_of(tmp_state, res)) == [(9, "claimed")]
++    claimed = _entry(tmp_state, 9)
++    assert claimed.state == "claimed"
++
++    world.clock.advance(60)
++    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)  # cycle 3
++    assert len(launcher.calls) == 1, "a second Implement session was launched"
++    assert _decisions(_lines_of(tmp_state, res)) == [
++        (9, "implement_move_not_newer")
++    ]
++    assert _entry(tmp_state, 9) == claimed
++
++
+ # -- level none and the unchanged checks --------------------------------------
+ 
+ 
+diff --git a/.dev/tasks/to-do/TASK-WF-issueWatcherW11R-20261202-071759/artifacts/t1-red.log b/.dev/tasks/to-do/TASK-WF-issueWatcherW11R-20261202-071759/artifacts/t1-red.log
+new file mode 100644
+index 000000000..780091b03
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-issueWatcherW11R-20261202-071759/artifacts/t1-red.log
+@@ -0,0 +1,21 @@
++============================= test session starts ==============================
++platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
++SuperClaude: 6.1.0
++rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-819
++configfile: pyproject.toml
++plugins: anyio-4.16.0, superclaude-6.1.0
++collected 733 items / 732 deselected / 1 selected
++
++tests/issue_watch/test_cycle.py F                                        [100%]
++
++=================================== FAILURES ===================================
++__ test_implement_launch_unknown_then_claimed_is_not_rearmed_by_the_same_move __
++tests/issue_watch/test_cycle.py:6061: in test_implement_launch_unknown_then_claimed_is_not_rearmed_by_the_same_move
++    assert len(launcher.calls) == 1, "a second Implement session was launched"
++E   AssertionError: a second Implement session was launched
++E   assert 2 == 1
++E    +  where 2 = len([('/opt/orca/bin/orca-ide', '/tmp/pytest-of-coder/pytest-116/test_implement_launch_unknown_0/worktree', '/sc:issue --c...est-116/test_implement_launch_unknown_0/worktree', '/sc:issue --claim 9 --pipeline worktree --stage implement', 120.0)])
++E    +    where [('/opt/orca/bin/orca-ide', '/tmp/pytest-of-coder/pytest-116/test_implement_launch_unknown_0/worktree', '/sc:issue --c...est-116/test_implement_launch_unknown_0/worktree', '/sc:issue --claim 9 --pipeline worktree --stage implement', 120.0)] = <tests.issue_watch.conftest.FakeLauncher object at 0x7aaa25213b10>.calls
++=========================== short test summary info ============================
++FAILED tests/issue_watch/test_cycle.py::test_implement_launch_unknown_then_claimed_is_not_rearmed_by_the_same_move
++====================== 1 failed, 732 deselected in 1.13s =======================

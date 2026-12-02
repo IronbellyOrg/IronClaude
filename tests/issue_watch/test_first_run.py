@@ -11,6 +11,7 @@ import dataclasses
 import json
 import os
 import stat
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -27,7 +28,11 @@ from superclaude.cli.issue_watch import (
 from superclaude.cli.issue_watch.record import FileStore
 
 from .conftest import (
+    APPROVER_ID,
     CYCLE_NOW,
+    FIXED_NOW,
+    OWN_LOGIN,
+    T_APPROVED,
     FakeClock,
     FakeLauncher,
     GhWorld,
@@ -282,6 +287,37 @@ def test_a_second_run_changes_nothing(tmp_path) -> None:
     assert h.path.read_bytes() == config_bytes
     assert (h.cfg.state_dir / "dispatch.json").read_bytes() == store_bytes
     assert (len(h.router.calls), len(h.world.runner.calls), h.factory_calls) == calls
+
+
+def test_a_dry_run_of_a_replay_leaves_the_store_bytes_alone_and_still_passes(
+    tmp_path, monkeypatch
+) -> None:
+    """Issue 819: with the retry gate open, an eligible ``unknown`` entry is only
+    reported by the dry runs (``would_launch``); the restart test sees no change."""
+    monkeypatch.setattr(launch, "AUTO_RETRY_ALLOWED", True)
+    h = Harness(tmp_path)
+    h.world.issue(9)
+    record.init_state(h.cfg.state_dir, FIXED_NOW)
+    at = CYCLE_NOW - timedelta(minutes=10)
+    ctx = record.PendingContext(
+        approver_id=APPROVER_ID,
+        approval_event_id=2,
+        approved_at=T_APPROVED,
+        launch_cwd=str(h.cfg.worktree),
+        launch_login=OWN_LOGIN,
+        launch_account_id=LAUNCH_ID,
+        launch_prompt="/sc:issue --claim 9 --pipeline none --stage research",
+    )
+    store = FileStore(h.cfg.state_dir)
+    doc = record.mark_pending(store.load(), 9, ctx, at)
+    store.save(record.mark_unknown(doc, 9, f"{1764662400009}-{9:032x}", at))
+    before = (h.cfg.state_dir / "dispatch.json").read_bytes()
+    out = h.run()
+    assert out.status == "enabled"
+    assert [(s.name, s.ok) for s in out.steps] == [(n, True) for n in first_run.STEPS]
+    assert (h.cfg.state_dir / "dispatch.json").read_bytes() == before
+    assert not (h.cfg.state_dir / record.DRY_RUN_FILE).exists()
+    assert h.launcher.calls == [] and h.launcher.retry_calls == []
 
 
 def test_a_state_that_already_exists_is_kept_and_not_re_initialised(tmp_path) -> None:

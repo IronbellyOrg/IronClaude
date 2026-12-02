@@ -28,7 +28,7 @@ from superclaude.cli.issue_watch.predicates import (
     valid_operation_id,
 )
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 """Store schema version this module reads and writes."""
 
 DRY_RUN_SCHEMA_VERSION = 1
@@ -89,6 +89,8 @@ class Entry:
     updated_at: datetime
     lease_expires_at: datetime | None
     last_reason: str | None
+    retry_at: datetime | None = None
+    launch_prompt: str | None = None
 
 
 @dataclass(frozen=True)
@@ -120,6 +122,7 @@ class PendingContext:
     launch_cwd: str
     launch_login: str
     launch_account_id: int
+    launch_prompt: str | None = None
 
 
 _STORE_KEYS = frozenset(
@@ -203,6 +206,8 @@ def _entry(key: object, raw: object) -> Entry:
     _opt(raw["launch_cwd"], lambda v: isinstance(v, str) and os.path.isabs(v))
     for name in ("approver_id", "approval_event_id", "launch_account_id"):
         _opt(raw[name], _is_int)
+    # The prompt is text the watcher built; cycle.py applies PROMPT_PATTERN at use.
+    _opt(raw["launch_prompt"], lambda v: isinstance(v, str) and len(v) <= 200)
     entry = Entry(
         issue=number,
         state=raw["state"],
@@ -221,6 +226,8 @@ def _entry(key: object, raw: object) -> Entry:
         updated_at=_time(raw["updated_at"]),
         lease_expires_at=_opt_time(raw["lease_expires_at"]),
         last_reason=raw["last_reason"],
+        retry_at=_opt_time(raw["retry_at"]),
+        launch_prompt=raw["launch_prompt"],
     )
     if entry.launches == 1 and (entry.consumed_at is None or entry.pending_at is None):
         raise _invalid()
@@ -274,7 +281,40 @@ def _migrate_1_to_2(doc: dict) -> dict:
     return {**doc, "schema_version": 2, "seen_status": {}, "rearmed": {}}
 
 
-MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _migrate_1_to_2}
+def _migrate_2_to_3(doc: dict) -> dict:
+    """Version 2 to 3: add ``launch_prompt`` and ``retry_at`` to every entry.
+
+    ``launch_prompt`` is null; ``retry_at`` is the entry's own ``updated_at`` text
+    when its state is ``unknown``, else null. Pure (no clock). A damaged
+    ``entries`` or entry is left as it is, so ``validate`` rejects the file as
+    ``store_invalid`` instead of this step raising a ``KeyError`` or ``TypeError``.
+    """
+    entries = doc.get("entries")
+    if isinstance(entries, dict):
+        entries = {
+            key: (
+                {
+                    **entry,
+                    "launch_prompt": None,
+                    "retry_at": entry["updated_at"]
+                    if entry["state"] == "unknown"
+                    else None,
+                }
+                if isinstance(entry, dict)
+                and "state" in entry
+                and "updated_at" in entry
+                else entry
+            )
+            for key, entry in entries.items()
+        }
+        return {**doc, "schema_version": 3, "entries": entries}
+    return {**doc, "schema_version": 3}
+
+
+MIGRATIONS: dict[int, Callable[[dict], dict]] = {
+    1: _migrate_1_to_2,
+    2: _migrate_2_to_3,
+}
 """Version v -> pure function producing the v + 1 document."""
 
 
@@ -478,6 +518,23 @@ LEASE = timedelta(minutes=60)
 DAY_CAP_WINDOW = timedelta(hours=24)
 """Day-cap window and ``consumed_log`` retention (design section 7.5)."""
 
+RETRY_MAX_AGE = timedelta(hours=24)
+"""An ``unknown`` entry older than this (from ``pending_at``) is not replayed (W11)."""
+
+_ORCA_ID = re.compile(r"^\d{13}-[0-9a-f]{32}$", re.ASCII)
+"""Orca's operation-id format (UNVERIFIED until the live test); ``retry_due`` only."""
+
+_RETRY_CLOSE_REASONS = frozenset({"retry_started", "retry_not_attempted"})
+_RETRY_OUTCOME_REASONS = frozenset(
+    {
+        "retry_launched",
+        "retry_unknown",
+        "retry_refused",
+        "retry_protocol_fault",
+        "retry_spawn_error",
+    }
+)
+
 _FAIL_REASONS = frozenset({"prompt_invalid", "revalidation_transient"})
 _CLAIMABLE = frozenset({"launched", "unknown", "abandoned"})  # T-10
 _RESETTABLE = frozenset({"abandoned", "unknown"})  # T-13
@@ -519,6 +576,8 @@ def _new_entry(n: int, state: str, now: datetime) -> Entry:
         updated_at=now,
         lease_expires_at=None,
         last_reason=None,
+        retry_at=None,
+        launch_prompt=None,
     )
 
 
@@ -650,6 +709,86 @@ def mark_unknown(
         operation_id=operation_id,
         last_reason="launch_unknown",
     )
+
+
+def retry_due(
+    entry: Entry, now: datetime, *, max_age: timedelta = RETRY_MAX_AGE
+) -> str | None:
+    """W11: None when ``entry`` may be replayed as far as local data can tell.
+
+    Otherwise the first failing reason, checked in this order: ``not_unknown``,
+    ``retry_closed`` (``retry_at`` set), ``retry_no_id``, ``retry_id_unusable``
+    (not Orca's id format), ``retry_no_prompt``, ``retry_context_changed``
+    (``launch_cwd`` is None) and ``retry_too_old`` (``pending_at`` is None or
+    ``now - pending_at >= max_age``). Pure: no clock, no configuration.
+    """
+    if entry.state != "unknown":
+        return "not_unknown"
+    if entry.retry_at is not None:
+        return "retry_closed"
+    if entry.operation_id is None:
+        return "retry_no_id"
+    if _ORCA_ID.fullmatch(entry.operation_id) is None:
+        return "retry_id_unusable"
+    if entry.launch_prompt is None:
+        return "retry_no_prompt"
+    if entry.launch_cwd is None:
+        return "retry_context_changed"
+    if entry.pending_at is None or now - entry.pending_at >= max_age:
+        return "retry_too_old"
+    return None
+
+
+def mark_retry_closed(doc: StoreDoc, n: int, reason: str, now: datetime) -> StoreDoc:
+    """T-14: close the one retry allowance of an ``unknown`` entry.
+
+    Allowed only from ``unknown`` with ``retry_at`` None. Sets ``retry_at`` to
+    ``now`` and ``last_reason`` to ``retry_started`` (a replay follows) or
+    ``retry_not_attempted`` (closed without one); ``updated_at`` is unchanged.
+    Any other ``reason`` raises ``ValueError``. The only writer of ``retry_at``.
+    """
+    if reason not in _RETRY_CLOSE_REASONS:
+        raise ValueError("reason must be retry_started or retry_not_attempted")
+    entry = doc.entries.get(n)
+    if entry is None or entry.state != "unknown" or entry.retry_at is not None:
+        raise _refuse(n, _state_of(doc, n), "retry_closed")
+    return _with_entry(doc, replace(entry, retry_at=now, last_reason=reason))
+
+
+def mark_retry_outcome(
+    doc: StoreDoc, n: int, outcome_reason: str, now: datetime
+) -> StoreDoc:
+    """T-15: record the result of the replay started by T-14.
+
+    Allowed only from ``unknown`` with ``retry_at`` set and ``last_reason``
+    ``retry_started``. ``retry_launched`` moves the entry to ``launched`` with
+    a lease of ``LEASE`` and ``updated_at`` ``now``; ``retry_unknown``,
+    ``retry_refused``, ``retry_protocol_fault`` and ``retry_spawn_error`` change
+    only ``last_reason``. ``operation_id``, ``retry_at`` and ``launches`` are
+    kept; this never calls ``mark_unknown``. Any other reason: ``ValueError``.
+    """
+    if outcome_reason not in _RETRY_OUTCOME_REASONS:
+        raise ValueError("outcome_reason is not a retry outcome")
+    entry = doc.entries.get(n)
+    if (
+        entry is None
+        or entry.state != "unknown"
+        or entry.retry_at is None
+        or entry.last_reason != "retry_started"
+    ):
+        raise _refuse(n, _state_of(doc, n), outcome_reason)
+    if outcome_reason == "retry_launched":
+        return _with_entry(
+            doc,
+            replace(
+                entry,
+                state="launched",
+                lease_expires_at=now + LEASE,
+                updated_at=now,
+                last_reason=outcome_reason,
+            ),
+        )
+    return _with_entry(doc, replace(entry, last_reason=outcome_reason))
 
 
 def mark_spawn_error(doc: StoreDoc, n: int, now: datetime) -> StoreDoc:

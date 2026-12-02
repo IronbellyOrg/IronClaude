@@ -177,7 +177,19 @@ def _print_status(report: dict) -> None:
     click.echo(f"retry: {len(report['retry'])}")
     for item in report["retry"]:
         click.echo(f"  issue {item['issue']}: run from {item['cwd']}")
-        if item["argv"] is None:
+        line = f"    retry {item['retry_state']}"
+        if item["retry_at"] is not None:
+            line += f" at {item['retry_at']}"
+        if item["retry_reason"] is not None:
+            line += f" ({item['retry_reason']})"
+        click.echo(line)
+        if item["retry_state"] == "closed":
+            click.echo(
+                "    the one retry is closed: inspect the session in Orca first;"
+                f" run `reset {item['issue']} --forfeit-guarantee` only after"
+                " confirming that no session runs"
+            )
+        elif item["argv"] is None:
             click.echo("    (no claim prompt was recorded for this launch)")
         else:
             click.echo(f"    {shlex.join(item['argv'])}")

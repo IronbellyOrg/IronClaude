@@ -84,6 +84,22 @@ OPERATION_ID_PATHS: tuple[tuple[str, ...], ...] = (
 OP_UNKNOWN_TEXT = "agent_session_operation_unknown"
 """Orca's error code for a launch whose reply was lost (C16, UNVERIFIED)."""
 
+AUTO_RETRY_ALLOWED = False
+"""The retry gate (W11): while False the cycle never replays an ``unknown`` launch.
+No config key or environment variable is the switch, because the config directory is
+not tamper-protected. Flipped only by a reviewed commit that also records the live-test
+results (U1, U2 and U9) in ``docs/designs/issue-watcher-live-test.md``; a coupling test
+enforces it. Until then the reply shapes behind ``RETRY_REPLY_PATHS`` are unverified."""
+
+# [PROPOSAL, UNVERIFIED] key paths in Orca's replay reply, all read from stdout JSON
+# (source section 4.5): the success operation id, the ``ok`` flag, the error code.
+# Pinned by the ``orca_retry_*`` ``_assumed_shape`` fixtures until FU-1 records real replies.
+RETRY_REPLY_PATHS: tuple[tuple[str, ...], ...] = (
+    ("result", "operationId"),
+    ("ok",),
+    ("error", "code"),
+)
+
 ORIGIN_REPO = "ironbellyorg/ironclaude"
 """The only origin ``check_origin`` accepts, compared lower-cased (FR-025)."""
 
@@ -105,6 +121,23 @@ LAUNCH_DETAILS: frozenset[str] = frozenset(
     }
 )
 """The fixed set of ``LaunchOutcome.detail`` values."""
+
+RetryKind = Literal["launched", "unknown", "refused", "protocol_fault", "spawn_error"]
+
+RETRY_DETAILS: frozenset[str] = frozenset(
+    {
+        "ok",
+        "spawn_error",
+        "timeout",
+        "error_envelope",
+        "id_mismatch",
+        "refused",
+        "exit_nonzero",
+        "non_json",
+        "no_envelope",
+    }
+)
+"""The fixed set of ``RetryOutcome.detail`` values."""
 
 
 def _check_timeout(timeout: object) -> float:
@@ -329,6 +362,30 @@ class LaunchOutcome:
             raise ValueError("a launched outcome needs an operation_id")
 
 
+@dataclass(frozen=True)
+class RetryOutcome:
+    """What one ``--retry-launch`` replay gave (source section 4.5).
+
+    ``detail`` is one of ``RETRY_DETAILS``. No operation id is carried: the
+    replay is for the id the entry already stores.
+    """
+
+    kind: RetryKind
+    detail: str
+
+    def __post_init__(self) -> None:
+        if self.kind not in (
+            "launched",
+            "unknown",
+            "refused",
+            "protocol_fault",
+            "spawn_error",
+        ):
+            raise ValueError("invalid retry kind")
+        if self.detail not in RETRY_DETAILS:
+            raise ValueError("invalid retry detail")
+
+
 class Launcher(Protocol):
     """Starts one claim session and reports the outcome; writes no state."""
 
@@ -336,6 +393,17 @@ class Launcher(Protocol):
         self, orca: str, worktree: Path, prompt: str, timeout: float
     ) -> LaunchOutcome:
         """Launch ``prompt`` in ``worktree`` with ``orca`` within ``timeout``."""
+        ...
+
+    def retry(
+        self,
+        orca: str,
+        worktree: Path,
+        prompt: str,
+        operation_id: str,
+        timeout: float,
+    ) -> RetryOutcome:
+        """Replay the launch of ``operation_id`` once, within ``timeout``."""
         ...
 
 
@@ -404,6 +472,44 @@ def outcome_of(result: CommandResult) -> LaunchOutcome:
     return LaunchOutcome("launched", value, "ok")
 
 
+def _walk(reply: dict, path: tuple[str, ...]) -> object:
+    """Return the value at ``path`` in ``reply``, or None when a key is missing."""
+    node: object = reply
+    for key in path:
+        node = node.get(key) if isinstance(node, dict) else None
+    return node
+
+
+def retry_outcome_of(result: CommandResult, expected_id: str) -> RetryOutcome:
+    """Map one replay ``CommandResult`` to a ``RetryOutcome`` (source section 4.5).
+
+    Seven ordered rules; only stdout JSON is read. No reply text (a
+    ``recoveryCommand``, ``nextSteps`` or ``launchRequest`` included) is ever
+    executed, split or stored: only the ``RETRY_REPLY_PATHS`` values are looked at.
+    """
+    if result.spawn_error is not None:
+        return RetryOutcome("spawn_error", "spawn_error")
+    if result.timed_out:
+        return RetryOutcome("unknown", "timeout")
+    reply = _json_object(result.stdout)
+    id_path, ok_path, code_path = RETRY_REPLY_PATHS
+    error = None if reply is None else _walk(reply, code_path[:-1])
+    if result.returncode != 0:
+        if isinstance(error, dict) and isinstance(error.get(code_path[-1]), str):
+            return RetryOutcome("refused", "refused")
+        return RetryOutcome("unknown", "non_json" if reply is None else "exit_nonzero")
+    if reply is None:
+        return RetryOutcome("unknown", "non_json")
+    if _walk(reply, ok_path) is False or isinstance(error, dict):
+        return RetryOutcome("protocol_fault", "error_envelope")
+    found = _walk(reply, id_path)
+    if found is None:
+        return RetryOutcome("unknown", "no_envelope")
+    if found != expected_id:
+        return RetryOutcome("protocol_fault", "id_mismatch")
+    return RetryOutcome("launched", "ok")
+
+
 class OrcaLauncher:
     """The real ``Launcher``: runs ``launch_argv`` through the runner in the worktree."""
 
@@ -423,3 +529,21 @@ class OrcaLauncher:
         argv = launch_argv(orca, worktree, prompt)
         seconds = _check_timeout(timeout)
         return outcome_of(self._runner.run(argv, seconds, cwd=str(worktree)))
+
+    def retry(
+        self,
+        orca: str,
+        worktree: Path,
+        prompt: str,
+        operation_id: str,
+        timeout: float,
+    ) -> RetryOutcome:
+        """Run the ``--retry-launch`` argv with ``cwd=worktree`` and map the reply.
+
+        The argv comes only from ``retry_argv``. Raises ``ValueError`` for a prompt
+        or operation id it refuses or a timeout that is not a positive number.
+        """
+        argv = retry_argv(orca, worktree, prompt, operation_id)
+        seconds = _check_timeout(timeout)
+        result = self._runner.run(argv, seconds, cwd=str(worktree))
+        return retry_outcome_of(result, operation_id)
