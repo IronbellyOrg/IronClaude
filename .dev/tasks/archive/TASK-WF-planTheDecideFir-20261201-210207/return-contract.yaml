@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-planTheDecideFir-20261201-210207
+plan_path: ./TASK-WF-planTheDecideFir-20261201-210207.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-917/.dev/tasks/to-do/TASK-WF-planTheDecideFir-20261201-210207/artifacts/re-review.md
+review_verdict: FAIL
+open_blockers: ["M-02", "M-06", "M-11", "N-01", "N-02"]
+fix_cycles: 1
+supersedes: TASK-WF-planTheDecideFir-20261201-200523
+remediation_route: regenerate
+finding_counts: {"blocking": 13, "label_high": 0, "medium": 18, "note": 7}
+unresolved:
+  - "Review verdict FAIL after one regenerate: open blockers M-02, M-06, M-11, N-01 and N-02 (see ./artifacts/re-review.md); the routing rule gave escalate, so /sc:implement refuses this package until the blockers are repaired"
+  - "reflect_status and reflect_report_path record the scoped re-review (changed lines plus prior blockers) of this plan, not a full three-reviewer reflect run; the full first review of the superseded package is at .dev/reflect/pre-TASK-WF-planTheDecideFir-20261201-200523-20261201201439/REPORT.md"
+  - "The first-version package TASK-WF-planTheDecideFir-20261201-200523 was archived and marked superseded by this package"
+  - "SUPERSEDED by TASK-WF-planTheDecideFir-20261201-211351: do not run /sc:implement on this package."
+superseded_by: TASK-WF-planTheDecideFir-20261201-211351

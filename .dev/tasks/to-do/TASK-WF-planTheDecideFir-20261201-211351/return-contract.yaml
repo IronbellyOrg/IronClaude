@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-planTheDecideFir-20261201-211351
+plan_path: ./TASK-WF-planTheDecideFir-20261201-211351.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-917/.dev/tasks/to-do/TASK-WF-planTheDecideFir-20261201-211351/artifacts/re-review-2.md
+supersedes: TASK-WF-planTheDecideFir-20261201-210207
+remediation_route: surgical
+finding_counts: {"blocking": 5, "label_high": 0, "medium": 3, "note": 2}
+review_verdict: FAIL
+open_blockers: ["M-02", "M-11", "P-01"]
+fix_cycles: 2
+unresolved:
+  - "Review verdict FAIL after 2 fix cycles (3 reviews): open blockers M-02, M-11 and P-01 (see ./artifacts/re-review-2.md). /sc:implement refuses this package until they are repaired. No further review round was started."
+  - "M-02: Task 22 still cannot attribute a Claude-named request from one shared proxy log (other sessions and tool turns add served lines), so Sonnet, Opus and Haiku rows end up INVALID. M-11: the owner confirmation of the synthetic five-card pack is not recorded in the plan's list of decisions for the owner. P-01: Task 4 may start when the engine pull requests are only accepted for owner review, but Task 8 needs citation_check.py from the merged engine edit."
+  - "reflect_status and reflect_report_path record the scoped third review (changed lines plus prior blockers), not a full three-reviewer reflect run; the full first review is at .dev/reflect/pre-TASK-WF-planTheDecideFir-20261201-200523-20261201201439/REPORT.md and the second review is in the archived package TASK-WF-planTheDecideFir-20261201-210207."
+  - "Packages TASK-WF-planTheDecideFir-20261201-200523 and TASK-WF-planTheDecideFir-20261201-210207 were archived and marked superseded. The three plan-level rules awaiting owner confirmation are in .dev/issues/917/owner-questions.md."
