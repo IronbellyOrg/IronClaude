@@ -25,18 +25,22 @@ LIVE_TEST_DOC = (
 REQUIRED_STEPS = ("U1", "U2", "U9")
 
 
+def _records_pass(line: str, step: str) -> bool:
+    """A recorded result: the step id, then PASS or PASSED right after it (list marks,
+    bold marks, ``:``, ``-`` and ``|`` may sit between). A line such as
+    ``U1: FAIL (expected PASS)`` mentions PASS but records a FAIL, so it does not count."""
+    return bool(re.match(rf"^[\s>*_`|-]*{step}\b[\s:|*_`-]*PASS(?:ED)?\b", line))
+
+
 def _missing_results(doc: Path) -> list[str]:
-    """Steps of ``REQUIRED_STEPS`` with no line that names the step and says PASS."""
+    """Steps of ``REQUIRED_STEPS`` with no line that records a PASS for the step."""
     if not doc.is_file():
         return list(REQUIRED_STEPS)
     lines = doc.read_text(encoding="utf-8").splitlines()
     return [
         step
         for step in REQUIRED_STEPS
-        if not any(
-            re.search(rf"\b{step}\b", line) and re.search(r"\bPASS(ED)?\b", line)
-            for line in lines
-        )
+        if not any(_records_pass(line, step) for line in lines)
     ]
 
 
@@ -55,12 +59,17 @@ def test_gate_stays_closed_and_the_rule_holds():
     _assert_gate_coupling(launch.AUTO_RETRY_ALLOWED, LIVE_TEST_DOC)
 
 
-def test_gate_true_without_the_live_test_file_fails_as_designed(monkeypatch):
-    """The failure is the design: this is what a commit flipping the gate would hit."""
+def test_gate_true_without_the_live_test_file_fails_as_designed(monkeypatch, tmp_path):
+    """The failure is the design: this is what a commit flipping the gate would hit.
+
+    It uses a path that does not exist, not the repository's live-test file, so it
+    keeps passing once that file is written and records U1, U2 and U9.
+    """
     monkeypatch.setattr(launch, "AUTO_RETRY_ALLOWED", True)
-    assert not LIVE_TEST_DOC.exists()  # this task does not create it
+    missing = tmp_path / "issue-watcher-live-test.md"
+    assert not missing.exists()
     with pytest.raises(AssertionError, match="U1.*U2.*U9"):
-        _assert_gate_coupling(launch.AUTO_RETRY_ALLOWED, LIVE_TEST_DOC)
+        _assert_gate_coupling(launch.AUTO_RETRY_ALLOWED, missing)
 
 
 def test_gate_true_passes_only_with_a_pass_for_each_step(tmp_path):
@@ -73,3 +82,20 @@ def test_gate_true_passes_only_with_a_pass_for_each_step(tmp_path):
         _assert_gate_coupling(True, doc)
     doc.write_text("U1: PASS\nU2: PASS\nU9: PASS\n", encoding="utf-8")
     _assert_gate_coupling(True, doc)
+
+
+@pytest.mark.parametrize(
+    ("line", "records_pass"),
+    [
+        ("U1: PASS", True),
+        ("- U1: PASSED", True),
+        ("| U1 | PASS |", True),
+        ("**U1**: PASS", True),
+        ("U1: FAIL (expected PASS)", False),
+        ("U1: FAILED, not PASS", False),
+        ("expected U1 to PASS", False),
+        ("U10: PASS", False),
+    ],
+)
+def test_only_a_line_that_records_a_pass_for_the_step_counts(line, records_pass):
+    assert _records_pass(line, "U1") is records_pass
