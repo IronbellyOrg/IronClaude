@@ -42,7 +42,12 @@ Quoted from the cards in the first comment on issue 992 and the settled table (r
 | D11 | 2026-12-02 | "D11-A" | branches follow the repo rule `<login>/issue-<N>`; no standing unification worktree; RP-14 records these words as replacing #549 AC5 and AC8 | section 6 |
 | D12 | 2026-12-02 | "D12-A" | issue 487 stays a sibling track; the telemetry format (RP-9) moves in; the Fable check part is moot under D6-b (the card marks that part INFERRED) | sections 3 and 5 |
 
-One suggestion is **not** an owner answer: that spec-panel may carry v2's `citations` and coverage fields as optional keys while the reflect-only fields stay in reflect's adapter. Card D1 says RP-4 may propose it and it stays open until the owner answers. The Convergence section proposes it under the owner's D1 condition and labels it a plan decision.
+**Later owner decisions** (given in chat on 2026-12-02 and relayed by the coordinator after this record's pull request opened; "relied on" is sections 4, 8 and the Convergence section for d4, and 6.5 for d5):
+
+| Decision | Date | Owner's words | Meaning |
+|---|---|---|---|
+| d4 | 2026-12-02 | "d4 - yes" | The plan's own proposals stand as the owner's decisions: the OQ-7 owner and date named in section 4, and spec-panel carrying v2's optional `citations` and coverage fields as optional keys while the reflect-only fields stay in reflect's adapter (the Convergence section). This settles the suggestion that card D1 left open. |
+| d5 | 2026-12-02 | "wonsol" | The template that spec-panel and the reflect panel engine both resolve is `wonsol` (card D5-a: `wonsol` stays the default panel, provisional). The reflect shadow's reflect-pre difference is to be removed by RP-10 and RP-12, not kept. |
 
 ## 3. The 11 port-list contracts (goal G1)
 
@@ -76,11 +81,11 @@ Two facts the rows depend on and that changed after the port list was written:
 | Part | Decision |
 |---|---|
 | Option | (a) of OQ-7: the plan adds the digest field and a status map to the shared model, with (c) as the end condition: retire stoprule's own ledger once the shared stack carries a sealed ledger and a gate-readable report. Basis: **Owner answer D1-a** (the card names this as the end condition for conflict C520-1 and OQ-7). Option (b), never converge, is not chosen. |
-| Owner (Plan decision) | The owner of parent 992, ironbelly, decides OQ-7. The child that builds the digest field and status map is RP-5 (issue 1002). Card D1 says that if RP-5's round-trip test cannot pass, the card is asked again, so the answer to a failed test is the owner's, not an agent's. |
-| Date (Plan decision) | Named 2026-12-02 (the day of this record). Needed by the merge of RP-5, which carries the digest field and the round-trip test. No calendar deadline is set: the children run one at a time and a date cannot be promised for RP-5. The owner can add one. |
+| Owner (decided: owner decision d4, "d4 - yes", 2026-12-02) | The owner of parent 992, ironbelly, decides OQ-7. The child that builds the digest field and status map is RP-5 (issue 1002). Card D1 says that if RP-5's round-trip test cannot pass, the card is asked again, so the answer to a failed test is the owner's, not an agent's. |
+| Date (decided: owner decision d4, "d4 - yes", 2026-12-02) | Named 2026-12-02 (the day of this record). Needed by the merge of RP-5, which carries the digest field and the round-trip test. No calendar deadline is set: the children run one at a time and a date cannot be promised for RP-5. The owner can add one. |
 | End condition (c) | Not scheduled. It needs a shared gate-readable report (contract 8 in section 3) and is not built in this programme. Until it holds, conflict C520-1 has an owner and a trigger but stays open. |
 
-This naming is a Plan decision: no card names the OQ-7 owner. It is listed in section 8 so the owner can change it.
+No card names the OQ-7 owner; the plan named it and the owner confirmed it on 2026-12-02 ("d4 - yes"). The owner can still change either by a new decision.
 
 ## 5. Engine cutover, gate split and callers (goal G3)
 
@@ -119,7 +124,7 @@ Consequence the owner should know: a quality drop could merge on deterministic g
 
 ### 6.1 Branch rule (Owner answer D11-a)
 
-"D11-A" (2026-12-02): branches follow the repo rule `<login>/issue-<N>[-words]` (at most 24 characters, as in `src/superclaude/core/HOW-WE-WORK.md`, section "Worktrees and branches"); there is no standing unification worktree; worktrees are made through Orca with an agent. `issue-549-rpanel` was a reporting worktree. RP-14 records these words as replacing #549 AC5 and AC8 (#549 closed as not planned under D9-a, "D9-A Close it now"; RP-14 carries its leftover items). **Plan decision:** this record creates no branch or worktree and deletes none.
+"D11-A" (2026-12-02): branches follow the repo rule `<login>/issue-<N>[-words]` (the rule in `src/superclaude/core/HOW-WE-WORK.md`, section "Worktrees and branches": at most 24 characters, but when the words do not fit they are dropped and `<login>/issue-<N>` is kept even when that is over 24, and a login with a run of 2 to 4 digits is left out of the branch name); there is no standing unification worktree; worktrees are made through Orca with an agent. `issue-549-rpanel` was a reporting worktree. RP-14 records these words as replacing #549 AC5 and AC8 (#549 closed as not planned under D9-a, "D9-A Close it now"; RP-14 carries its leftover items). **Plan decision:** this record creates no branch or worktree and deletes none.
 
 ### 6.2 The 13 commits on `origin/ironbelly/shadow-runs`
 
@@ -163,11 +168,11 @@ A drop of the branch is a separate owner decision that needs the owner's typed g
 
 ### 6.5 The default panel test (Owner answer D5-a)
 
-"D5-A" (2026-12-02): `wonsol` stays the default and stays provisional. `tests/review/test_review_default_template.py:41` asserts `pnl.load_panel()["template_id"] == name == "wonsol"`. **Plan decision:** RP-5, the first code child, changes that assert to check only that the default pointer resolves to a packaged template (`== name`). The default itself does not change. Other tests that name `wonsol` (`test_review_default_template.py:74`, `test_review_panel.py:360`, `test_review_panel_live7.py:44`) assert the same default and are not named in the card; RP-5 reads them and decides which still serve the owner's answer, and records the result in its pull request.
+"D5-A" (2026-12-02): `wonsol` stays the default and stays provisional. `tests/review/test_review_default_template.py:41` asserts `pnl.load_panel()["template_id"] == name == "wonsol"`. **Plan decision:** RP-5, the first code child, changes that assert to check only that the default pointer resolves to a packaged template (`== name`). The default itself does not change. **Owner decision d5, "wonsol" (2026-12-02):** the template that spec-panel and the reflect panel engine both resolve is `wonsol`. The reflect shadow's reflect-pre difference is to be removed by RP-10 (issue 1007) and RP-12 (issue 1009), not kept; this record changes no code for it. Other tests that name `wonsol` (`test_review_default_template.py:74`, `test_review_panel.py:360`, `test_review_panel_live7.py:44`) assert the same default and are not named in the card; RP-5 reads them and decides which still serve the owner's answer, and records the result in its pull request.
 
 ## Convergence
 
-This section carries the owner's condition on card D1. **Owner answer D1-a** ("D1-a and add a note", 2026-12-01) with the condition "D1-a with the caveat that the recommendations and findings are pursued": the engine converges on one end-state core finding format and a file-aware ledger, so it can later serve code review, Decide and adversarial debate. The findings behind it are in the comment "Why D1-a carries a condition" on issue 992 (2026-12-01). Code facts below were read on `ef96fe409` on 2026-12-02. The choices of fate and placement in items 1 to 3 are **Plan decisions** (the owner has not answered the optional-keys suggestion, section 2); RP-5 may change one with a recorded reason.
+This section carries the owner's condition on card D1. **Owner answer D1-a** ("D1-a and add a note", 2026-12-01) with the condition "D1-a with the caveat that the recommendations and findings are pursued": the engine converges on one end-state core finding format and a file-aware ledger, so it can later serve code review, Decide and adversarial debate. The findings behind it are in the comment "Why D1-a carries a condition" on issue 992 (2026-12-01). Code facts below were read on `ef96fe409` on 2026-12-02. The choices of fate and placement in C1 to C3 were Plan decisions and are now the owner's decisions: owner decision d4, "d4 - yes" (2026-12-02), including spec-panel carrying `citations` and coverage as optional keys (section 2). RP-5 may still change one with a recorded reason.
 
 ### C1. The end-state core finding format
 
@@ -187,7 +192,7 @@ Plan decision: the core is `findings-v1`'s shared fields plus its round memory (
 
 ### C3. The 4 rule differences between v1 and v2
 
-RP-5 (issue 1002) reconciles them with one written grading statement that places each, and one test each. Directions for RP-5 (Plan decisions; RP-5 may change one with a recorded reason):
+RP-5 (issue 1002) reconciles them with one written grading statement that places each, and one test each. Directions for RP-5 (Plan decisions confirmed by owner decision d4, "d4 - yes", 2026-12-02; RP-5 may change one with a recorded reason):
 
 1. **Anchor.** v1 needs an exact quote (`anchor`); v2 makes it optional when citations exist. Direction: the core accepts a missing anchor only when at least one citation validates.
 2. **Prior lines.** v1 accepts them; v2 refuses them, so v2 has no memory from round to round. Direction: the core keeps accepting them (the 3-review cap depends on that memory); a one-pass caller such as reflect sends none.
@@ -210,7 +215,7 @@ RP-5 (shared citation check, one grading statement, a test each), RP-9 (`review-
 
 ### 7.1 Gate P checklist
 
-- [x] Part 1: a `/sc:spec-panel` review of this file returns PASS. Result: `review: 1 of 3`, `verdict: PASS`, 0 blocking findings, run 2026-12-02 with `--mode critique --focus requirements,architecture` on the file with sha256 `889457702b9e6d4e7d435f1669883c2ba833b416a7e0e5b785bf2598137c6ce9`. Three reviewers in fresh contexts (panel `wonsol`, resolved with `--env anthropic-only` because the gateway slots have no launch method in this session: `claude-sonnet-5-5`, `claude-haiku-5-5` twice, two of them stand-ins), merged by `superclaude review merge`. Report: `.dev/issues/1001/spec-panel/spec-panel-review-1.md` (not staged). One Medium finding (L1) and follow-up notes are in `.dev/issues/1001/spec-panel/follow-up-candidates.md`. After the review, only this section 7.1 changed: the Part 1 result above and the last bullet below were reworded; nothing else differs from the reviewed text.
+- [x] Part 1: a `/sc:spec-panel` review of this file returns PASS. Result: `review: 1 of 3`, `verdict: PASS`, 0 blocking findings, run 2026-12-02 with `--mode critique --focus requirements,architecture` on the file with sha256 `889457702b9e6d4e7d435f1669883c2ba833b416a7e0e5b785bf2598137c6ce9`. Three reviewers in fresh contexts (panel `wonsol`, resolved with `--env anthropic-only` because the gateway slots have no launch method in this session: `claude-sonnet-5-5`, `claude-haiku-5-5` twice, two of them stand-ins), merged by `superclaude review merge`. Report: `.dev/issues/1001/spec-panel/spec-panel-review-1.md` (not staged). One Medium finding (L1) and follow-up notes are in `.dev/issues/1001/spec-panel/follow-up-candidates.md`. After the review, only this section 7.1 changed: the Part 1 result above and the last bullet below were reworded; later edits after the review are listed in section 7.3.
 - [x] Part 2: goals G1 to G6 are covered and each card answer relied on is quoted with date and words.
   - [x] G1: one decision for each of the 11 port-list contracts (section 3).
   - [x] G2: the OQ-7 owner and date (section 4).
@@ -237,10 +242,16 @@ Against the RP-1 baseline (`0a1a8f8de`: 1325 passed, 1 skipped, 38): no new fail
 
 Only this file changed: `git status --short` shows `.dev/research/review-panel-unify/rp-4-unification-plan.md` and the untracked claim folder `.dev/issues/1001/`.
 
+### 7.3 Edits after the Gate P review (2026-12-02)
+
+Made after the `verdict: PASS` review of the file with sha256 `889457702b9e...`; the spec-panel review was not re-run for them.
+
+- Section 6.1: the branch-length wording now states HOW-WE-WORK.md's exception (words dropped, `<login>/issue-<N>` kept even over 24 characters). This fixes the one Augment review thread on PR 1067 (Low); Codex's code and security reviews found nothing.
+- Sections 2, 4, 6.5, 8 and the Convergence section: record owner decisions d4 ("d4 - yes") and d5 ("wonsol"), both 2026-12-02.
+
 ## 8. Not decided here
 
-- **The owner's answer on the optional-keys suggestion** (spec-panel carries `citations` and coverage as optional keys; reflect-only fields stay in reflect's adapter). Proposed in C1 and C2, not answered. Silence changes nothing: RP-5 may follow C1 to C3 or record why not.
-- **The OQ-7 owner and date** (section 4) are named by this record, not by a card. The owner can change either.
+- **Decided since this record was first pushed:** the optional-keys proposal (spec-panel carries `citations` and coverage as optional keys; reflect-only fields stay in reflect's adapter) and the OQ-7 owner and date (section 4) are now the owner's decisions: "d4 - yes", 2026-12-02 (section 2). RP-5 may still follow C1 to C3 or record why it did not.
 - **RP-7's scope.** Stoprule is already committed (issue 1035), so RP-7 (issue 1004, "Commit stoprule into the repo") needs a scope check when claimed. Its gates (same sealed ledger gives the same verdict, review cap 3, justified `src/superclaude` grep hits) still make sense as checks.
 - **Gate inputs may move.** PR 953 and PR 951 were open on 2026-12-02; if either merges, RP-5 re-runs G-A on a fresh `origin/integration`.
 - **RP-3 is pending.** Section 6.3 quotes counts from the branch `origin/ironbelly/issue-1000` (PR 1064, open). If that PR changes the counts before it merges, this record's section 6.3 is the line to update.
