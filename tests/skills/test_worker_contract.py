@@ -782,7 +782,13 @@ RULE_PHRASES = {
     "scope-sweep-report-filtered": (
         None,
         [
-            "A coordinator MUST filter the rows of the `/sc:sweep` report the same way, because its discovery of worktrees is host-wide."
+            "A coordinator MUST filter the rows of the `/sc:sweep` report the same way before it reads or acts on any row of it, because its discovery of worktrees is host-wide."
+        ],
+    ),
+    "scope-sweep-collection-host-wide": (
+        None,
+        [
+            "The sweep command's own collection still reads every worktree it discovers, because the sweep CLI has no project filter."
         ],
     ),
     "scope-title-not-identity": (

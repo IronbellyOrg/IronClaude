@@ -331,7 +331,8 @@ This rule binds a coordinator. The Orca inbox, terminal, worktree and prompt-wai
 - For messages, a coordinator MUST keep only inbox messages whose `run_id` equals the Run it is bound to (`orca orchestration run-current`) and MUST NOT read, relay or act on any other message. It runs `worker-list` with `--run <that Run>`.
 - For terminals, worktrees and prompt-wait rows (`orca terminal list`, `orca worktree ps`, `orca worktree ps --agent-wait`), a coordinator MUST keep only rows of its own project: rows whose worktree path is under the project's own worktree folder. The repo id is a second check and is never enough alone, because older worktrees still carry a stale project id. A row whose project cannot be established MUST be treated as foreign.
 - A coordinator MUST filter before any screen, transcript or worker read and before any relay of a session's content.
-- A coordinator MUST filter the rows of the `/sc:sweep` report the same way, because its discovery of worktrees is host-wide.
+- A coordinator MUST filter the rows of the `/sc:sweep` report the same way before it reads or acts on any row of it, because its discovery of worktrees is host-wide.
+- The sweep command's own collection still reads every worktree it discovers, because the sweep CLI has no project filter. This rule covers what the coordinator reads, relays and acts on from the report, not what the command collects; a project filter inside the sweep CLI is a separate follow-up.
 - A coordinator MUST NOT take a title match such as `issue-` as proof that a session belongs to its project.
 - A coordinator MUST ignore a foreign session: it MUST NOT monitor it, relay for it, resume it or start it.
 - A coordinator MUST NOT relay a foreign worker's question as its own project's.

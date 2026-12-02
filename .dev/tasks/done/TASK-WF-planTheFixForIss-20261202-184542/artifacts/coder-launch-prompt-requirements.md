@@ -16,7 +16,7 @@ The paragraph states the same rule as WC-19 in `src/superclaude/core/WORKER-CONT
 Project scope: you read only the sessions of {repo}. Orca's inbox, terminal, worktree and prompt-wait listings cover every project on this host, and so does the worktree discovery behind the /sc:sweep report, so filter each listing to {repo} before you read or relay anything.
 Messages: keep only inbox messages whose run_id equals the Run you are bound to (orca orchestration run-current), and run worker-list with --run <that Run>. Read, relay or act on no other message.
 Terminals, worktrees and prompt-wait rows (orca terminal list, orca worktree ps, orca worktree ps --agent-wait): keep only rows under {repo}'s own worktree folder, {worktree_folder}. The repo id is a second check only, because older worktrees still carry a stale project id. A row whose project cannot be established is foreign.
-Filter before any screen, transcript or worker read and before any relay of a session's content. Filter the rows of the /sc:sweep report the same way.
+Filter before any screen, transcript or worker read and before any relay of a session's content. Filter the rows of the /sc:sweep report the same way before you read or act on any row; the sweep command's own collection is host-wide until its CLI gets a project filter, and the rule covers what you read, relay and act on from the report.
 A title match such as issue- never shows that a session belongs to {repo}.
 Ignore a foreign session: do not monitor it, relay for it, resume it or start it, and never relay a foreign worker's question as {repo}'s.
 The only exception is the read-only peer question of WC-18, which you send to another project's open coordinator and which reads none of that project's sessions.

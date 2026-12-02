@@ -378,7 +378,7 @@ Orca can run IronClaude commands as workers. The rules live in `~/.claude/WORKER
 - **A coordinator reads only its own project's sessions.** WC-19 in `~/.claude/WORKER-CONTRACT.md` has the full rule. Orca's inbox, terminal, worktree and prompt-wait listings cover every project on the host, and so does the worktree discovery behind the `/sc:sweep` report, so the coordinator filters first. In short:
   - Messages: a coordinator MUST keep only inbox messages whose `run_id` equals the Run it is bound to, and run `worker-list` with `--run <that Run>`.
   - Terminals, worktrees and prompt-wait rows: a coordinator MUST keep only rows under its project's own worktree folder; the repo id is a second check only, and a row whose project cannot be established MUST be treated as foreign.
-  - A coordinator MUST filter before any screen, transcript or worker read and before any relay, and MUST filter the rows of the `/sc:sweep` report the same way.
+  - A coordinator MUST filter before any screen, transcript or worker read and before any relay, and MUST filter the rows of the `/sc:sweep` report the same way before it reads or acts on any row. The sweep command's own collection is host-wide until the sweep CLI gets a project filter; the rule covers what the coordinator reads from the report.
   - A title match such as `issue-` MUST NOT be taken as proof that a session belongs to the project.
   - A coordinator MUST ignore a foreign session: it MUST NOT monitor it, relay for it, resume it or start it, and MUST NOT relay a foreign worker's question as its own project's.
   - The only exception is the read-only peer question of WC-18, which reads none of the other project's sessions.
