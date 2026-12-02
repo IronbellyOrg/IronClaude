@@ -51,7 +51,7 @@ Follow the re-review core below in order (roles, Step 1, review number, review s
 
 ### REVISE prompt
 
-- Revise brief: "Repair only the blocking findings {{IDS}} in the revised candidate {{CANDIDATE}}. Prefer deleting or narrowing text when the requirements are still met. Add no rule, mechanism or section that a listed finding does not call for, and cite the finding id on every addition. Report the byte size before and after, and the bytes added and deleted per finding id. Leave minor and Medium findings alone. Return the candidate once and do not award yourself a PASS."
+- Revise brief: "Repair only the blocking findings {{IDS}} in the revised candidate {{CANDIDATE}}. Prefer deleting or narrowing text when the requirements are still met. Add no rule, mechanism or section that a listed finding does not call for, and cite the finding id on every addition. Report the byte size before and after, and the bytes added and deleted per finding id. End your output with the fix map: for each blocking finding id you applied, name the changed hunk you edited inside the reason of that id's line; for each id you did not apply, write a line with the action rejected (the only actions are applied and rejected, never declined) whose reason starts with declined <id> and says why it was declined, so a re-review can see which changed hunk answers which finding. Leave minor and Medium findings alone. Return the candidate once and do not award yourself a PASS."
 - **Fix map**: end your output with the fix map described under "Fix map" below.
 
 ### Findings block
@@ -64,7 +64,7 @@ The last section of every review report is `## Findings block`: one fenced code 
 
 ### Fix map
 
-The reviser ends its output with `## Fix map`: one fenced code block whose info string is `fixmap-v1`, one JSON object per line, `{"id": "L3", "action": "applied", "reason": "<one sentence>"}`, with action applied or rejected, one line per blocking id in the brief.
+The reviser ends its output with `## Fix map`: one fenced code block whose info string is `fixmap-v1`, one JSON object per line, `{"id": "L3", "action": "applied", "reason": "<one sentence>"}`, with action applied or rejected, one line per blocking id in the brief. An applied line's one-sentence reason names the changed hunk the reviser edited; a rejected line's reason starts with `declined <id>` and says why it was declined, so a re-review can see which changed hunk answers which finding.
 
 ### Review panel
 
