@@ -1,0 +1,15 @@
+spec-panel-armb.md absent
+spec-panel-diffgate.md absent
+spec-panel-ledger.md absent
+spec-panel-ponytail.md absent
+spec-panel-stoprule.md absent
+generated_agent_byte_match_exit_status=0
+/home/coder/.claude/commands/sc/agent.md: OK
+/home/coder/.claude/settings.json: OK
+global_files_unchanged_exit_status=0
+head=3773751b7ab0de2d1d9b35856b7c1bc168d94258
+ .dev/troubleshoot/diagnosability-rounds.json | 3 +++
+ plugins/superclaude/commands/agent.md        | 1 +
+ src/superclaude/commands/agent.md            | 1 +
+ 3 files changed, 5 insertions(+)
+tests/commands/test_frontmatter_delimiters.py

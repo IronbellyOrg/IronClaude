@@ -1,0 +1,5 @@
+src/superclaude/commands/agent.md: updated_bytes == b"---\n" + original_bytes: PASS (2803 -> 2807 bytes)
+plugins/superclaude/commands/agent.md: updated_bytes == b"---\n" + original_bytes: PASS (2803 -> 2807 bytes)
+corrected source/plugin byte equality: PASS
+
+exit_status=0

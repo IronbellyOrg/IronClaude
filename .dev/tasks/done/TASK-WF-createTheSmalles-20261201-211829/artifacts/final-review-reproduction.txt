@@ -1,0 +1,78 @@
+Offline read-only reproduction. All commands used PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 uv run --offline --no-project --no-managed-python --python /opt/uv/tools/superclaude/bin/python python with an inline script. No pytest/make/client/model/installation command was rerun.
+
+RUN 1: selected stdout; long START_TO_CURRENT_TRACKED_DIFF path lists omitted here. Exit status 0.
+PREFIX_PASS src/superclaude/commands/agent.md 2803 2807
+PREFIX_PASS plugins/superclaude/commands/agent.md 2803 2807
+COPIES_AND_GENERATED_MIRROR_PASS
+GLOBAL_UNCHANGED_PASS /home/coder/.claude/commands/sc/agent.md
+GLOBAL_UNCHANGED_PASS /home/coder/.claude/settings.json
+PROMPT_NON_SLOT_AND_START_PASS .dev/tasks/to-do/TASK-WF-createTheSmalles-20261201-211829/artifacts/retries/T1/prompt-1-1.md 22
+START_ORIGINALS_MATCH_BASELINE T1
+PROMPT_NON_SLOT_AND_START_PASS .dev/tasks/to-do/TASK-WF-createTheSmalles-20261201-211829/artifacts/retries/T2/prompt-1-1.md 22
+START_ORIGINALS_MATCH_BASELINE T2
+PLAN_SHA256 92858b96868d33486313cad11e3fe43f4389bf458960dd7e58c91c3585540bd7
+SOURCE_SHA256 188b49880a45771cf02a73132fed05c9515d0dc125ca6b3996d93d9b3b981fb1
+LIVE_GUARD_PASS 36 BASELINE_MISSING ['src/superclaude/commands/agent.md']
+ACTUAL_REGRESSION_FUNCTION_PASS
+VARIANT spec-panel-armb.md absent
+VARIANT spec-panel-diffgate.md absent
+VARIANT spec-panel-ledger.md absent
+VARIANT spec-panel-ponytail.md absent
+VARIANT spec-panel-stoprule.md absent
+UNSTAGED_MIRRORS_AND_UNCHANGED_INSTALLER_PASS
+
+RUN 2: full stderr. Exit status 1. This overbroad equality probe included the outer implementation handoff, not only protected diagnostics. Runtime checks after this assertion did not run in this attempt.
+Traceback (most recent call last):
+  File "<stdin>", line 14, in <module>
+AssertionError: ['.dev/issues/878/implementation-20261202-1559/handoff/1-implement.md']
+
+RUN 3: full stdout. Exit status 0. The protected diagnostics were compared directly against both task-start snapshots. Runtime result files were parsed from disk, not reexecuted.
+INHERITED_DIAGNOSTICS_UNCHANGED 69080abd82a9dc0ee2c85b3898358428184e9bf8 781
+INHERITED_DIAGNOSTICS_UNCHANGED 0bfffdadcb7ccab300d66cdec1f313e4b0581232 781
+INITIAL_BARE_RESTRICTED_CUSTOM_COMMANDS_ABSENT before exit_code 0
+SAVED_NORMAL_DISCOVERY before exit_code 0 [{"name": "sc:agent", "description": "name: sc:agent (project)", "argumentHint": ""}, {"name": "sc:probe-control", "description": "Isolated discovery control (project)", "argumentHint": ""}]
+SAVED_VERSION_FIELDS before {}
+INITIAL_BARE_RESTRICTED_CUSTOM_COMMANDS_ABSENT after exit_code 0
+SAVED_NORMAL_DISCOVERY after exit_code 0 [{"name": "sc:agent", "description": "SC Agent — session controller that orchestrates investigation, implementation, and review (project)", "argumentHint": ""}, {"name": "sc:probe-control", "description": "Isolated discovery control (project)", "argumentHint": ""}]
+SAVED_VERSION_FIELDS after {}
+EXACT_BASELINE_PREFIX_PASS src/superclaude/commands/agent.md
+EXACT_BASELINE_PREFIX_PASS plugins/superclaude/commands/agent.md
+OFFLINE_READ_ONLY_REPRODUCTION_PASS
+
+The RUN 3 top-level version-field selection was empty because claude_code_version is nested. Direct Reads of normal-discovery/before/result.json:469 and normal-discovery/after/result.json:469 each showed "claude_code_version": "2.1.333".
+
+FRESH INDEPENDENT REVIEW REPRODUCTION 2026-12-02
+All commands used PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 uv run --offline --no-project --no-managed-python --python /opt/uv/tools/superclaude/bin/python python with an inline read-only script. No pytest/make/client/model/install command was rerun.
+
+RUN 4: complete stdout and stderr. Exit status 1. The snapshot-to-worktree git diff is not a valid comparison for the untracked files captured in a task-start snapshot: git reports those as deleted despite their bytes remaining on disk. The subsequent RUN 5 compares each actual file directly to its snapshot blob instead. Checks after the assertion were not reached in RUN 4.
+EXACT_PREFIX_PASS src/superclaude/commands/agent.md 2803 2807
+EXACT_PREFIX_PASS plugins/superclaude/commands/agent.md 2803 2807
+SOURCE_PLUGIN_GENERATED_EQUAL_PASS
+GLOBAL_UNCHANGED_PASS /home/coder/.claude/commands/sc/agent.md
+GLOBAL_UNCHANGED_PASS /home/coder/.claude/settings.json
+NO_STAGED_CLAUDE_PASS
+Traceback (most recent call last):
+  File "<stdin>", line 23, in <module>
+AssertionError
+
+RUN 5: complete check stdout, excluding the already-inspected complete diff printed between scope and hash checks. Exit status 0. That diff contained only the inherited .dev/troubleshoot/diagnosability-rounds.json entry plus the two agent.md prefix additions; direct snapshot-byte comparison confirms the diagnostic counter was not changed by either task. The new test was checked separately as an untracked product delivery.
+DIRECT_TASK_START_DIAGNOSTICS_UNCHANGED 69080abd82a9dc0ee2c85b3898358428184e9bf8 781
+DIRECT_TASK_START_DIAGNOSTICS_UNCHANGED 0bfffdadcb7ccab300d66cdec1f313e4b0581232 781
+EXACT_PRODUCT_BOUNDARY_PASS ['plugins/superclaude/commands/agent.md', 'src/superclaude/commands/agent.md', 'tests/commands/test_frontmatter_delimiters.py']
+IMMUTABLE_HASH_PASS TASK-WF-createTheSmalles-20261201-211829.md 92858b96868d33486313cad11e3fe43f4389bf458960dd7e58c91c3585540bd7
+IMMUTABLE_HASH_PASS source.md 188b49880a45771cf02a73132fed05c9515d0dc125ca6b3996d93d9b3b981fb1
+PROMPT_NON_SLOT_AND_Q0_PASS T1 15
+PROMPT_NON_SLOT_AND_Q0_PASS T2 15
+LIVE_GUARD_CALL_PASS 36 BASELINE_MISSING ['src/superclaude/commands/agent.md']
+VARIANT spec-panel-armb.md absent
+VARIANT spec-panel-diffgate.md absent
+VARIANT spec-panel-ledger.md absent
+VARIANT spec-panel-ponytail.md absent
+VARIANT spec-panel-stoprule.md absent
+SAVED_RUNTIME before [{'name': 'sc:agent', 'description': 'name: sc:agent (project)', 'argumentHint': ''}, {'name': 'sc:probe-control', 'description': 'Isolated discovery control (project)', 'argumentHint': ''}]
+INITIAL_INCONCLUSIVE_PRESERVED before 0
+SAVED_RUNTIME after [{'name': 'sc:agent', 'description': 'SC Agent — session controller that orchestrates investigation, implementation, and review (project)', 'argumentHint': ''}, {'name': 'sc:probe-control', 'description': 'Isolated discovery control (project)', 'argumentHint': ''}]
+INITIAL_INCONCLUSIVE_PRESERVED after 0
+READ_ONLY_REPRODUCTION_PASS
+
+The RUN 5 count 15 counts only nonblank, non-slot template lines. Earlier counts of 22 in RUN 1 included the seven slot-label lines. Both comparisons established unchanged non-slot criteria; no acceptance criterion requires the numeric count itself.
