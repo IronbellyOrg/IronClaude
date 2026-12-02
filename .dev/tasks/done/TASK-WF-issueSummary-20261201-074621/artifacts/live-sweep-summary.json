@@ -1,0 +1,60 @@
+{
+ "observed_at": "2026-12-01T21:40:17Z",
+ "collected": {
+  "start": "2026-12-01T21:40:17Z",
+  "end": "2026-12-01T21:40:36Z"
+ },
+ "scope": {
+  "runs": [
+   "run_93bfa00cae2b"
+  ],
+  "root": "/home/coder/workspaces/worktrees/IronClaude/issue-590",
+  "worktrees": 30
+ },
+ "window": "6h",
+ "orca_available": true,
+ "summary": {
+  "counts": {
+   "waiting on a person": 0,
+   "stalled (proved)": 0,
+   "fenced": 0,
+   "working": 0,
+   "finished": 0,
+   "idle": 0,
+   "person session (active)": 0,
+   "could not determine": 352
+  },
+  "bound_reached": 0,
+  "visible": 352,
+  "historical": 0,
+  "total": 352,
+  "total_is_lower_bound": true
+ },
+ "report_path": "/home/coder/workspaces/worktrees/IronClaude/issue-590/.dev/sweeps/20261201-214017-sweep.md",
+ "sources_worker_list": [
+  {
+   "name": "orca worker-list run_93bfa00cae2b",
+   "coverage": "read",
+   "age_seconds": null,
+   "unscanned": null
+  },
+  {
+   "name": "orca worker-list run_93bfa00cae2b page 2",
+   "coverage": "read",
+   "age_seconds": null,
+   "unscanned": null
+  }
+ ],
+ "sources_unscanned": [
+  {
+   "name": "contract ctx_7cec9a04cd30",
+   "coverage": "unscanned",
+   "age_seconds": null,
+   "unscanned": "worktree removed: contract gone"
+  }
+ ],
+ "worker_show_sources": {
+  "total": 162,
+  "read": 162
+ }
+}

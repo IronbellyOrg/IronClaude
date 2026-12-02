@@ -1,0 +1,106 @@
+diff --git a/src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh b/src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
+index 98484c9c5..889e97bd0 100755
+--- a/src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
++++ b/src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
+@@ -1206,6 +1206,11 @@ cmd_task() {
+         printf 'task: no --dispatch and the issue did not end closed by a done verdict, so no task is chosen by its title\n' >&2
+         task_out escalated why=not_reached
+     fi
++    # A pull request that has not merged (empty mergedAt) is refused before any Orca call.
++    local tpj
++    tpj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || task_out escalated why=task_lookup_failed
++    jq -e 'type == "object"' >/dev/null 2>&1 <<<"$tpj" || task_out escalated why=task_lookup_failed
++    jq -e '(.mergedAt // "") != ""' >/dev/null 2>&1 <<<"$tpj" || task_out escalated why=not_merged
+     make_work
+ 
+     command -v orca >/dev/null 2>&1 || task_out escalated why=no_orca
+diff --git a/tests/skills/test_closeout_protocol.py b/tests/skills/test_closeout_protocol.py
+index 9e9b7c9ca..6266faab2 100644
+--- a/tests/skills/test_closeout_protocol.py
++++ b/tests/skills/test_closeout_protocol.py
+@@ -2916,11 +2916,13 @@ def update_calls(s: Scratch) -> list[list[str]]:
+ 
+ 
+ def test_task_without_orca_is_no_orca(scratch: Scratch) -> None:
++    scratch.add_pr(PR_N)
+     res = scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done")
+     assert res.code == 1 and res.lines == ["TASK escalated why=no_orca"]
+ 
+ 
+ def test_task_with_no_run_is_no_orca_run(scratch: Scratch) -> None:
++    scratch.add_pr(PR_N)
+     scratch.install_orca(run=None)
+     res = scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done")
+     assert res.code == 1 and res.lines == ["TASK escalated why=no_orca_run"]
+@@ -2931,6 +2933,7 @@ def test_task_with_no_run_is_no_orca_run(scratch: Scratch) -> None:
+ def test_task_found_by_title_or_dispatch_is_set_with_the_exact_update(
+     scratch: Scratch, how: str
+ ) -> None:
++    scratch.add_pr(PR_N)
+     scratch.install_orca(tasks=[dict(TASK_ROW)], workers=[dict(WORKER_ROW)])
+     args = (
+         ["--issue", "12", "--issue-done"] if how == "title" else ["--dispatch", "ctx_1"]
+@@ -2962,6 +2965,7 @@ def test_task_found_by_title_or_dispatch_is_set_with_the_exact_update(
+ def test_task_already_completed_or_failed_is_already_final(
+     scratch: Scratch, status: str
+ ) -> None:
++    scratch.add_pr(PR_N)
+     scratch.install_orca(tasks=[{**TASK_ROW, "status": status}])
+     res = scratch.run(
+         SETTLE, "task", "34", "--title", f"{REPO_SLUG}#12", "--issue-done"
+@@ -2972,6 +2976,7 @@ def test_task_already_completed_or_failed_is_already_final(
+ 
+ 
+ def test_task_with_no_match_is_none_found(scratch: Scratch) -> None:
++    scratch.add_pr(PR_N)
+     scratch.install_orca(tasks=[{**TASK_ROW, "title": "other/repo#1"}], workers=[])
+     res = scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done")
+     assert res.code == 0 and res.lines == ["TASK none_found"]
+@@ -2989,6 +2994,7 @@ def test_task_with_no_match_is_none_found(scratch: Scratch) -> None:
+     ],
+ )
+ def test_task_lookup_and_write_failures(scratch: Scratch, rule: dict, why: str) -> None:
++    scratch.add_pr(PR_N)
+     scratch.install_orca(
+         tasks=[dict(TASK_ROW)], workers=[dict(WORKER_ROW)], rules=[rule]
+     )
+@@ -3002,6 +3008,7 @@ def test_task_lookup_and_write_failures(scratch: Scratch, rule: dict, why: str)
+ 
+ 
+ def test_task_update_that_does_not_stick_is_write_failed(scratch: Scratch) -> None:
++    scratch.add_pr(PR_N)
+     scratch.install_orca(tasks=[dict(TASK_ROW)], update_noop=True)
+     res = scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done")
+     assert res.code == 1 and fields(res.line)["why"] == "write_failed"
+@@ -3065,6 +3072,7 @@ def test_several_matching_tasks_are_escalated_and_none_is_touched(
+     scratch: Scratch,
+ ) -> None:
+     twin = {**TASK_ROW, "id": "task_2"}
++    scratch.add_pr(PR_N)
+     scratch.install_orca(tasks=[dict(TASK_ROW), twin])
+     res = scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done")
+     assert res.code == 1 and res.lines == ["TASK escalated why=task_lookup_failed"]
+@@ -3075,6 +3083,7 @@ def test_one_open_task_among_finished_twins_is_the_one_completed(
+     scratch: Scratch,
+ ) -> None:
+     done = {**TASK_ROW, "id": "task_0", "status": "completed"}
++    scratch.add_pr(PR_N)
+     scratch.install_orca(tasks=[done, dict(TASK_ROW)])
+     res = scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done")
+     assert res.lines == ["TASK settled id=task_1 how=completed"]
+diff --git a/tests/skills/test_worker_contract.py b/tests/skills/test_worker_contract.py
+index 3d9930c42..83b4bd2d5 100644
+--- a/tests/skills/test_worker_contract.py
++++ b/tests/skills/test_worker_contract.py
+@@ -3749,6 +3749,11 @@ WRITE_VERB_CLASSIFICATION = {
+         "gh pr",
+         'tpr=$(gh pr view "$PR" --repo "$GH_REPO" --json body,files,changedFiles,baseRefName,mergedAt,closingIssuesReferences,statusCheckRollup </dev/null 2>/dev/null) ||',
+     ): ("never-worker", _CLOSEOUT_REASON),
++    (
++        _CLOSEOUT_SETTLE,
++        "gh pr",
++        'tpj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || task_out escalated why=task_lookup_failed',
++    ): ("never-worker", _CLOSEOUT_REASON),
+ }
+ 
+ 

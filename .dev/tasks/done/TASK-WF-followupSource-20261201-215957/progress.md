@@ -1,0 +1,14 @@
+# implement ledger — source: ./TASK-WF-followupSource-20261201-215957.md — created: 2026-12-01T22:02:36Z
+PLAN: sha256=68cb8a98e15f35624b7f3c34f7d34c59f2224e779dd5a64a7936513660c02648 source_sha256=0942a9e484819c0f18cdf5a384617673c6135bf13affb501c2a66b18a48f356b
+T1: start sha=6ece7f80cb573ad276791c0c47a600a132cee5c5
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4 evidence=T1.AC1@src/superclaude/core/ISSUE-TIERS.md:19,T1.AC2@src/superclaude/core/ISSUE-TIERS.md:36,T1.AC3@tests/cli/test_issue_body_templates.py:257-280,T1.AC3@./artifacts/t1-tests.log:9,T1.AC4@./artifacts/t1-tests.log:22 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/core/ISSUE-TIERS.md,tests/cli/test_issue_body_templates.py
+T2: start sha=94f81433993818a91ce9239916f78962f2be68da
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@src/superclaude/core/CLAUDE.md:43,T2.AC2@tests/cli/test_issue_body_templates.py:292,T2.AC2@./artifacts/t2-tests.log:10,T2.AC3@./artifacts/t2-tests.log:13 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/core/CLAUDE.md,tests/cli/test_issue_body_templates.py
+T3: start sha=8632d0662256c807baa44a8e88ccd580eb5e1f82
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3 evidence=T3.AC1@src/superclaude/core/ISSUE-FULL.md:231,T3.AC1@src/superclaude/core/ISSUE-FULL.md:233,T3.AC1@src/superclaude/core/ISSUE-FULL.md:118,T3.AC2@tests/cli/test_issue_body_templates.py:183-193,T3.AC2@./artifacts/t3-tests.log:22,T3.AC3@./artifacts/t3-tests.log:25 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/core/ISSUE-FULL.md,tests/cli/test_issue_body_templates.py
+T4: start sha=54d917beaaa32b4596897f37dabb1df1216b3eb6
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=T4.AC1@src/superclaude/skills/sc-issue-protocol/templates/issue-bug-complex.md:93,T4.AC1@src/superclaude/skills/sc-issue-protocol/templates/issue-bug-simple.md:63,T4.AC2@tests/skills/test_issue_protocol.py:906-914,T4.AC2@./artifacts/t4-tests.log:16,T4.AC3@./artifacts/t4-tests.log:30 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/skills/sc-issue-protocol/templates/issue-bug-complex.md,src/superclaude/skills/sc-issue-protocol/templates/issue-bug-simple.md,tests/skills/test_issue_protocol.py
+T5: start sha=87e59c2b8ac9020b738f64c6cbdab2a5d09d5ce0
+T5: complete verdict=compliant ac=T5.AC1,T5.AC2,T5.AC3,T5.AC4 evidence=T5.AC1@CHANGELOG.md:12,T5.AC2@./artifacts/t5-checks-2.log:5,T5.AC3@./artifacts/t5-checks-2.log:8,T5.AC3@./artifacts/t5-checks-2.log:12,T5.AC4@./artifacts/t5-checks-2.log:17-25 extras=lint:pass,typecheck:skip,test:pass files=CHANGELOG.md
+FINAL: pass evidence=src/superclaude/core/ISSUE-TIERS.md:19,src/superclaude/core/CLAUDE.md:43,src/superclaude/core/ISSUE-FULL.md:231,CHANGELOG.md:12 state=132a4c5b718c18fed1b6f2157b09ad8ef30da54597c37729747d090a3024defb
+ARCHIVE: start id=TASK-WF-followupSource-20261201-215957 token=9a1f397a98e9742f

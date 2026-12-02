@@ -1,0 +1,658 @@
+diff --git a/src/superclaude/cli/issue_watch/audit.py b/src/superclaude/cli/issue_watch/audit.py
+index b59c3ad92..356077527 100644
+--- a/src/superclaude/cli/issue_watch/audit.py
++++ b/src/superclaude/cli/issue_watch/audit.py
+@@ -12,6 +12,7 @@ clock for a decision.
+ 
+ from __future__ import annotations
+ 
++import contextlib
+ import datetime
+ import json
+ import os
+@@ -19,8 +20,9 @@ import re
+ import socket
+ import sys
+ from collections.abc import Callable
++from dataclasses import dataclass
+ from pathlib import Path
+-from typing import Any
++from typing import IO, Any, NamedTuple
+ 
+ # Closed reason table: name -> (kind, exit).
+ REASON_TABLE: dict[str, tuple[str, int]] = {
+@@ -114,6 +116,12 @@ REASONS = frozenset(REASON_TABLE)
+ ROTATE_BYTES = 5 * 1024 * 1024
+ _ROTATIONS = 4
+ 
++# Read budget of ``AuditLog.read_tail`` for ``status``: bytes read in total, across
++# the current file and ``.1``. Unmeasured; tune after the FU-1 live numbers. It must
++# stay below ``ROTATE_BYTES`` (a pin test checks it): the reader's race argument
++# depends on it (design section 5.4).
++STATUS_TAIL_BYTES = 256 * 1024
++
+ 
+ def _fsync_dir(path: Path) -> None:
+     fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+@@ -128,6 +136,77 @@ def _encode(line: dict) -> bytes:
+     return (text + "\n").encode("ascii")
+ 
+ 
++@dataclass(frozen=True)
++class AuditTail:
++    """What ``AuditLog.read_tail`` found.
++
++    ``lines`` holds the parsed audit lines of every ``kind``, oldest first.
++    ``skipped`` counts damaged complete lines only, never the partial first line
++    of a budget cut. ``files_read`` names the files (basenames, oldest first)
++    from which at least one byte was read; ``()`` means no audit evidence at all.
++    ``exhausted`` is true when the budget stopped the reader before the start of a
++    file it was allowed to read. ``read_error`` is ``"audit_unreadable"`` after an
++    ``OSError`` other than a missing file, else ``None``.
++    """
++
++    lines: tuple[dict, ...]
++    skipped: int
++    files_read: tuple[str, ...]
++    exhausted: bool
++    read_error: str | None
++
++
++class _Slice(NamedTuple):
++    lines: list[bytes]
++    consumed: int
++    reached_start: bool
++    dropped_first: bool
++
++
++def _tail_raw_lines(handle: IO[bytes], size: int, budget: int) -> _Slice:
++    """Return the complete raw lines of the last ``budget`` bytes of one open file.
++
++    The first byte of a window that does not start the file is a look-behind byte
++    and is charged to the budget: when it is a newline the first line starts at the
++    second byte, otherwise the first line is partial and is dropped (never counted
++    as damage). A final piece without a newline may be an append in flight and is
++    dropped as well. No JSON is parsed here.
++    """
++    n = min(size, budget)
++    start = size - n
++    handle.seek(start)
++    data = handle.read(n)
++    consumed = len(data)
++    dropped_first = False
++    if start > 0:
++        if data[:1] == b"\n":
++            data = data[1:]
++        else:
++            newline = data.find(b"\n")
++            data = b"" if newline < 0 else data[newline + 1 :]
++            dropped_first = True
++    pieces = data.split(b"\n")
++    pieces.pop()  # empty after a final newline, else a torn last line (not counted)
++    return _Slice(pieces, consumed, start == 0, dropped_first)
++
++
++def _parse_tail_lines(raw: list[bytes]) -> tuple[list[dict], int]:
++    """Parse complete raw lines; count each damaged one instead of raising."""
++    lines: list[dict] = []
++    skipped = 0
++    for piece in raw:
++        try:
++            value = json.loads(piece.decode("ascii"))
++        except (UnicodeError, ValueError, RecursionError):
++            skipped += 1
++            continue
++        if not isinstance(value, dict) or not isinstance(value.get("kind"), str):
++            skipped += 1
++            continue
++        lines.append(value)
++    return lines, skipped
++
++
+ class AuditLog:
+     """Append-only ``state_dir / "audit.jsonl"`` with rotations ``.1`` to ``.4``."""
+ 
+@@ -163,6 +242,74 @@ class AuditLog:
+         os.replace(base, f"{base}.1")
+         _fsync_dir(self.state_dir)
+ 
++    def read_tail(self, *, budget_bytes: int = STATUS_TAIL_BYTES) -> AuditTail:
++        """Read the newest audit lines within ``budget_bytes`` bytes in total.
++
++        Read-only and lock-free: plain ``open(..., "rb")``, sizes from ``fstat`` on
++        the open handle, never ``O_CREAT``, ``append`` or ``rotate_if_needed``.
++        ``audit.jsonl.1`` is joined only when the current file was read from its
++        start and budget remains, so a gap is never bridged. Files ``.2`` to ``.4``
++        are never opened. ``OSError`` becomes ``read_error``; a damaged line is
++        counted in ``skipped``.
++        """
++        remaining = budget_bytes
++        names: list[str] = []
++        raw_current: list[bytes] = []
++        raw_older: list[bytes] = []
++        read_error: str | None = None
++        exhausted = False
++        with contextlib.ExitStack() as stack:
++            try:
++                current = stack.enter_context(open(self.path, "rb"))
++            except FileNotFoundError:
++                current = None
++            except OSError:
++                return AuditTail((), 0, (), False, "audit_unreadable")
++            reached_start = True  # a missing current file has nothing newer
++            if current is not None:
++                try:
++                    size = os.fstat(current.fileno()).st_size
++                    sl = _tail_raw_lines(current, size, remaining)
++                except OSError:
++                    return AuditTail((), 0, (), False, "audit_unreadable")
++                raw_current = sl.lines
++                remaining -= sl.consumed
++                reached_start = sl.reached_start
++                if sl.consumed > 0:
++                    names.append(self.path.name)
++                if not reached_start or remaining <= 0:
++                    exhausted = True  # conservative when no budget is left for .1
++            if reached_start and remaining > 0:
++                older_path = self.path.with_name(self.path.name + ".1")
++                try:
++                    older = stack.enter_context(open(older_path, "rb"))
++                except FileNotFoundError:
++                    older = None
++                except OSError:
++                    older = None
++                    read_error = "audit_unreadable"
++                if older is not None:
++                    try:
++                        size = os.fstat(older.fileno()).st_size
++                        osl = _tail_raw_lines(older, size, remaining)
++                    except OSError:
++                        read_error = "audit_unreadable"
++                    else:
++                        raw_older = osl.lines
++                        if osl.consumed > 0:
++                            names.insert(0, older_path.name)
++                        if not osl.reached_start:
++                            exhausted = True
++        older_lines, skipped_older = _parse_tail_lines(raw_older)
++        current_lines, skipped_current = _parse_tail_lines(raw_current)
++        return AuditTail(
++            tuple(older_lines + current_lines),
++            skipped_older + skipped_current,
++            tuple(names),
++            exhausted,
++            read_error,
++        )
++
+ 
+ _COMMON = frozenset({"kind", "ts", "host", "login", "cycle_id", "dry_run", "reason"})
+ 
+diff --git a/tests/issue_watch/test_slo_helper.py b/tests/issue_watch/test_slo_helper.py
+index eb1f7b7e6..956d97299 100644
+--- a/tests/issue_watch/test_slo_helper.py
++++ b/tests/issue_watch/test_slo_helper.py
+@@ -15,7 +15,7 @@ from pathlib import Path
+ 
+ import pytest
+ 
+-from superclaude.cli.issue_watch import cycle, record
++from superclaude.cli.issue_watch import audit, cycle, record
+ from superclaude.cli.issue_watch.predicates import format_utc
+ 
+ NOW = datetime(2026, 11, 7, 12, 0, 0, tzinfo=timezone.utc)
+@@ -421,3 +421,20 @@ def test_the_four_numbers_from_one_rotated_fixture_log(tmp_path):
+     # A generator of the same lines gives the same result: the input is one pass.
+     again = cycle.slo_numbers(iter(_read_log(tmp_path)), _doc(*_stale_entries()), NOW)
+     assert again == slo
++
++
++def test_read_tail_lines_feed_slo_numbers_like_hand_parsed_lines(tmp_path):
++    """Shape compatibility for W12: the reader's lines reduce like hand-parsed ones."""
++    ordered = sorted(_cycle_lines(), key=lambda ln: ln["ts"])
++    half = len(ordered) // 2
++    _write_rotated(
++        tmp_path, [ordered[:half], ordered[half:]]
++    )  # .1 and the current file
++    doc = _doc(*_stale_entries())
++
++    tail = audit.AuditLog(tmp_path).read_tail()
++
++    assert tail.skipped == 0 and tail.read_error is None
++    assert cycle.slo_numbers(tail.lines, doc, NOW) == cycle.slo_numbers(
++        _read_log(tmp_path), doc, NOW
++    )
+
+### NEW UNTRACKED FILE (full contents): tests/issue_watch/test_audit_reader.py
+     1	"""Tests for ``AuditLog.read_tail``: the bounded, read-only audit-log tail reader.
+     2	
+     3	Every expected value is worked out from the file bytes with a plain rule, never
+     4	from the reader: a window of the last ``budget`` bytes keeps the complete lines
+     5	that begin strictly after the window start (the first window byte is a look-behind
+     6	byte that cannot be told from the middle of a line), plus every line when the
+     7	window starts at byte 0. A final piece without a newline is never returned.
+     8	"""
+     9	
+    10	from __future__ import annotations
+    11	
+    12	import builtins
+    13	import json
+    14	import random
+    15	from pathlib import Path
+    16	
+    17	import pytest
+    18	
+    19	from superclaude.cli.issue_watch import audit
+    20	from superclaude.cli.issue_watch.audit import STATUS_TAIL_BYTES, AuditLog
+    21	
+    22	TS = "2026-12-01T10:00:00Z"
+    23	MIB = 1024 * 1024
+    24	
+    25	
+    26	def _cycle(i: int, exit_code: int = 0, reason: str = "cycle_complete") -> dict:
+    27	    return audit.cycle_line(
+    28	        ts=TS,
+    29	        host="test-host",
+    30	        login="owner-login",
+    31	        cycle_id=f"{i:032x}",
+    32	        dry_run=False,
+    33	        exit_code=exit_code,
+    34	        reason=reason,
+    35	        gh_calls=1,
+    36	        duration_ms=1,
+    37	    )
+    38	
+    39	
+    40	def _warning(i: int) -> dict:
+    41	    return audit.warning_line(
+    42	        ts=TS,
+    43	        host="test-host",
+    44	        login="owner-login",
+    45	        cycle_id=f"{i:032x}",
+    46	        dry_run=False,
+    47	        reason="clock_skew",
+    48	    )
+    49	
+    50	
+    51	def _raw(line: dict) -> bytes:
+    52	    return audit._encode(line)
+    53	
+    54	
+    55	def _ids(tail: audit.AuditTail) -> list[str]:
+    56	    return [ln["cycle_id"] for ln in tail.lines]
+    57	
+    58	
+    59	def _id(i: int) -> str:
+    60	    return f"{i:032x}"
+    61	
+    62	
+    63	class _Counting:
+    64	    """A real binary file that counts the bytes read through ``read``."""
+    65	
+    66	    def __init__(self, real, name: str, log: dict[str, int]) -> None:
+    67	        self._real = real
+    68	        self._name = name
+    69	        self._log = log
+    70	
+    71	    def read(self, n: int = -1) -> bytes:
+    72	        data = self._real.read(n)
+    73	        self._log[self._name] += len(data)
+    74	        return data
+    75	
+    76	    def seek(self, *args):
+    77	        return self._real.seek(*args)
+    78	
+    79	    def fileno(self) -> int:
+    80	        return self._real.fileno()
+    81	
+    82	    def __enter__(self):
+    83	        return self
+    84	
+    85	    def __exit__(self, *exc) -> None:
+    86	        self._real.close()
+    87	
+    88	
+    89	def _wrap_open(
+    90	    monkeypatch: pytest.MonkeyPatch, fail: dict[str, Exception] | None = None
+    91	) -> dict[str, int]:
+    92	    """Wrap ``open`` in the ``audit`` module namespace.
+    93	
+    94	    The returned dict has one key per basename that was opened, holding the bytes
+    95	    read from it. A name in ``fail`` raises the given exception on open.
+    96	    """
+    97	    log: dict[str, int] = {}
+    98	    real_open = builtins.open
+    99	
+   100	    def fake(path, mode="r", *args, **kwargs):
+   101	        name = Path(path).name
+   102	        if fail and name in fail:
+   103	            raise fail[name]
+   104	        real = real_open(path, mode, *args, **kwargs)  # a missing file raises here
+   105	        log.setdefault(name, 0)
+   106	        return _Counting(real, name, log)
+   107	
+   108	    monkeypatch.setattr(audit, "open", fake, raising=False)
+   109	    return log
+   110	
+   111	
+   112	def _expected_ids(offsets: list[tuple[int, int]], size: int, budget: int) -> list[int]:
+   113	    """Indexes of the lines a window of ``budget`` bytes over ``size`` returns.
+   114	
+   115	    ``offsets`` holds (begin, end) of every newline-terminated line.
+   116	    """
+   117	    start = max(0, size - budget)
+   118	    return [
+   119	        k
+   120	        for k, (begin, end) in enumerate(offsets)
+   121	        if end <= size and (start == 0 or begin > start)
+   122	    ]
+   123	
+   124	
+   125	def _offsets(lines: list[bytes]) -> list[tuple[int, int]]:
+   126	    out, pos = [], 0
+   127	    for chunk in lines:
+   128	        out.append((pos, pos + len(chunk)))
+   129	        pos += len(chunk)
+   130	    return out
+   131	
+   132	
+   133	def test_status_tail_bytes_is_below_the_rotation_size():
+   134	    assert STATUS_TAIL_BYTES == 256 * 1024
+   135	    assert STATUS_TAIL_BYTES < audit.ROTATE_BYTES
+   136	
+   137	
+   138	def test_ten_mib_log_reads_at_most_the_budget_in_total(tmp_path, monkeypatch):
+   139	    template = _raw(_cycle(0))
+   140	    length = len(template)
+   141	    total = 10 * MIB // length + 1
+   142	    path = tmp_path / "audit.jsonl"
+   143	    with open(path, "wb") as handle:
+   144	        for i in range(total):
+   145	            handle.write(template.replace(_id(0).encode(), _id(i).encode()))
+   146	    size = path.stat().st_size
+   147	    assert size >= 10 * MIB
+   148	    opened = _wrap_open(monkeypatch)
+   149	
+   150	    tail = AuditLog(tmp_path).read_tail()
+   151	
+   152	    start = size - STATUS_TAIL_BYTES
+   153	    first = next(i for i in range(total) if i * length > start)
+   154	    assert _ids(tail) == [_id(i) for i in range(first, total)]
+   155	    assert opened == {"audit.jsonl": STATUS_TAIL_BYTES}
+   156	    assert tail.files_read == ("audit.jsonl",)
+   157	    assert tail.exhausted is True
+   158	    assert tail.skipped == 0
+   159	    assert tail.read_error is None
+   160	
+   161	
+   162	def test_torn_final_line_is_not_returned_and_not_counted(tmp_path):
+   163	    good = _raw(_cycle(1)) + _raw(_cycle(2))
+   164	    torn = _raw(_cycle(3))[:-7]
+   165	    (tmp_path / "audit.jsonl").write_bytes(good + torn)
+   166	
+   167	    tail = AuditLog(tmp_path).read_tail()
+   168	
+   169	    assert _ids(tail) == [_id(1), _id(2)]
+   170	    assert tail.skipped == 0
+   171	    assert tail.exhausted is False
+   172	
+   173	
+   174	@pytest.mark.parametrize(
+   175	    "junk",
+   176	    [
+   177	        b"not json at all",
+   178	        b"\xff\xfe\xc3\x28 non-ascii",
+   179	        b"[]",
+   180	        b'"x"',
+   181	        b"\x00" * 40,
+   182	        b"",
+   183	        b'{"kind": 5}',
+   184	        b'{"no_kind": true}',
+   185	        b"[" * 20_000 + b"]" * 20_000,
+   186	    ],
+   187	)
+   188	def test_damaged_complete_lines_are_counted_and_raise_nothing(tmp_path, junk):
+   189	    content = _raw(_cycle(1)) + junk + b"\n" + _raw(_cycle(2))
+   190	    (tmp_path / "audit.jsonl").write_bytes(content)
+   191	
+   192	    tail = AuditLog(tmp_path).read_tail()
+   193	
+   194	    assert _ids(tail) == [_id(1), _id(2)]
+   195	    assert tail.skipped == 1
+   196	    assert tail.read_error is None
+   197	
+   198	
+   199	def test_every_kind_is_returned(tmp_path):
+   200	    lines = [_cycle(1), _warning(2), _cycle(3, 3, "gh_timeout")]
+   201	    (tmp_path / "audit.jsonl").write_bytes(b"".join(_raw(ln) for ln in lines))
+   202	
+   203	    tail = AuditLog(tmp_path).read_tail()
+   204	
+   205	    assert [ln["kind"] for ln in tail.lines] == ["cycle", "warning", "cycle"]
+   206	
+   207	
+   208	A, B, C = b'{"kind":"a"}\n', b'{"kind":"b"}\n', b'{"kind":"c"}\n'
+   209	
+   210	
+   211	@pytest.mark.parametrize(
+   212	    ("content", "budget", "kinds", "start_byte_is_newline"),
+   213	    [
+   214	        # The window starts exactly at the newline that ends line a.
+   215	        (A + B, len(B) + 1, ["b"], True),
+   216	        # The window starts in the middle of line b.
+   217	        (A + B + C, len(C) + 5, ["c"], False),
+   218	        # The window holds no newline at all (one line longer than the budget).
+   219	        (b'{"kind":"a","pad":"' + b"x" * 300 + b'"}\n', 50, [], False),
+   220	        # The window starts exactly at the first byte of line b: it cannot be told
+   221	        # from the middle of a line, so line b is dropped (one line is lost, none counted).
+   222	        (A + B + C, len(C) + len(B), ["c"], False),
+   223	    ],
+   224	    ids=["at-newline", "mid-line", "no-newline", "at-line-start"],
+   225	)
+   226	def test_budget_cut_adds_nothing_to_skipped(
+   227	    tmp_path, content, budget, kinds, start_byte_is_newline
+   228	):
+   229	    (tmp_path / "audit.jsonl").write_bytes(content)
+   230	    start = len(content) - budget
+   231	    assert (content[start : start + 1] == b"\n") is start_byte_is_newline
+   232	
+   233	    tail = AuditLog(tmp_path).read_tail(budget_bytes=budget)
+   234	
+   235	    assert [ln["kind"] for ln in tail.lines] == kinds
+   236	    assert tail.skipped == 0
+   237	    assert tail.exhausted is True
+   238	
+   239	
+   240	def test_older_file_is_read_while_budget_remains(tmp_path, monkeypatch):
+   241	    (tmp_path / "audit.jsonl.1").write_bytes(_raw(_cycle(1)) + _raw(_cycle(2)))
+   242	    (tmp_path / "audit.jsonl").write_bytes(_raw(_cycle(3)))
+   243	    opened = _wrap_open(monkeypatch)
+   244	
+   245	    tail = AuditLog(tmp_path).read_tail()
+   246	
+   247	    assert _ids(tail) == [_id(1), _id(2), _id(3)]
+   248	    assert tail.files_read == ("audit.jsonl.1", "audit.jsonl")
+   249	    assert tail.exhausted is False
+   250	    assert set(opened) == {"audit.jsonl", "audit.jsonl.1"}
+   251	
+   252	
+   253	def test_older_file_is_not_opened_when_current_was_not_read_from_its_start(
+   254	    tmp_path, monkeypatch
+   255	):
+   256	    big = b"".join(_raw(_cycle(i)) for i in range(40))
+   257	    (tmp_path / "audit.jsonl").write_bytes(big)
+   258	    (tmp_path / "audit.jsonl.1").write_bytes(_raw(_cycle(900)))
+   259	    opened = _wrap_open(monkeypatch)
+   260	
+   261	    tail = AuditLog(tmp_path).read_tail(budget_bytes=len(big) // 2)
+   262	
+   263	    assert set(opened) == {"audit.jsonl"}
+   264	    assert tail.files_read == ("audit.jsonl",)
+   265	    assert tail.exhausted is True
+   266	    assert _id(900) not in _ids(tail)
+   267	
+   268	
+   269	def test_files_dot_2_to_dot_4_are_never_opened(tmp_path, monkeypatch):
+   270	    for n in (1, 2, 3, 4):
+   271	        (tmp_path / f"audit.jsonl.{n}").write_bytes(_raw(_cycle(n)))
+   272	    (tmp_path / "audit.jsonl").write_bytes(_raw(_cycle(5)))
+   273	    opened = _wrap_open(monkeypatch)
+   274	
+   275	    tail = AuditLog(tmp_path).read_tail()
+   276	
+   277	    assert _ids(tail) == [_id(1), _id(5)]
+   278	    assert set(opened) == {"audit.jsonl", "audit.jsonl.1"}
+   279	
+   280	
+   281	def test_missing_current_file_reads_the_older_file_with_the_whole_budget(
+   282	    tmp_path, monkeypatch
+   283	):
+   284	    older = b"".join(_raw(_cycle(i)) for i in range(60))
+   285	    (tmp_path / "audit.jsonl.1").write_bytes(older)
+   286	    opened = _wrap_open(monkeypatch)
+   287	
+   288	    tail = AuditLog(tmp_path).read_tail(budget_bytes=2048)
+   289	
+   290	    assert opened == {"audit.jsonl.1": 2048}
+   291	    assert tail.files_read == ("audit.jsonl.1",)
+   292	    assert tail.exhausted is True
+   293	    assert tail.read_error is None
+   294	    offsets = _offsets([_raw(_cycle(i)) for i in range(60)])
+   295	    assert _ids(tail) == [_id(k) for k in _expected_ids(offsets, len(older), 2048)]
+   296	
+   297	
+   298	def test_both_files_missing_gives_no_evidence(tmp_path):
+   299	    tail = AuditLog(tmp_path).read_tail()
+   300	
+   301	    assert tail == audit.AuditTail((), 0, (), False, None)
+   302	    assert list(tmp_path.iterdir()) == []
+   303	
+   304	
+   305	def test_empty_current_file_counts_as_no_evidence(tmp_path):
+   306	    (tmp_path / "audit.jsonl").write_bytes(b"")
+   307	
+   308	    tail = AuditLog(tmp_path).read_tail()
+   309	
+   310	    assert tail.files_read == ()
+   311	    assert tail.lines == ()
+   312	    assert tail.exhausted is False
+   313	
+   314	
+   315	def test_budget_is_counted_across_both_handles(tmp_path, monkeypatch):
+   316	    """A small current file under the budget plus a large ``.1`` (B-3)."""
+   317	    current_lines = [_raw(_cycle(1000 + i)) for i in range(3)]
+   318	    older_lines = [_raw(_cycle(i)) for i in range(2000)]
+   319	    older = b"".join(older_lines)
+   320	    current = b"".join(current_lines)
+   321	    assert len(current) < STATUS_TAIL_BYTES < len(older)
+   322	    (tmp_path / "audit.jsonl.1").write_bytes(older)
+   323	    (tmp_path / "audit.jsonl").write_bytes(current)
+   324	    opened = _wrap_open(monkeypatch)
+   325	
+   326	    tail = AuditLog(tmp_path).read_tail()
+   327	
+   328	    assert sum(opened.values()) <= STATUS_TAIL_BYTES
+   329	    assert opened == {
+   330	        "audit.jsonl": len(current),
+   331	        "audit.jsonl.1": STATUS_TAIL_BYTES - len(current),
+   332	    }
+   333	    stream = older_lines + current_lines
+   334	    offsets = _offsets(stream)
+   335	    keep = _expected_ids(offsets, len(older) + len(current), STATUS_TAIL_BYTES)
+   336	    expected = [_id(i) for i in range(2000)] + [_id(1000 + i) for i in range(3)]
+   337	    assert _ids(tail) == [expected[k] for k in keep]
+   338	    assert tail.exhausted is True
+   339	    assert tail.files_read == ("audit.jsonl.1", "audit.jsonl")
+   340	
+   341	
+   342	def test_a_missing_file_is_not_an_error(tmp_path):
+   343	    (tmp_path / "audit.jsonl").write_bytes(_raw(_cycle(1)))
+   344	
+   345	    tail = AuditLog(tmp_path).read_tail()
+   346	
+   347	    assert tail.read_error is None
+   348	    assert _ids(tail) == [_id(1)]
+   349	
+   350	
+   351	def test_permission_error_on_the_current_file(tmp_path, monkeypatch):
+   352	    (tmp_path / "audit.jsonl").write_bytes(_raw(_cycle(1)))
+   353	    (tmp_path / "audit.jsonl.1").write_bytes(_raw(_cycle(2)))
+   354	    _wrap_open(monkeypatch, fail={"audit.jsonl": PermissionError("denied")})
+   355	
+   356	    tail = AuditLog(tmp_path).read_tail()
+   357	
+   358	    assert tail.read_error == "audit_unreadable"
+   359	    assert tail.lines == ()
+   360	    assert tail.files_read == ()
+   361	
+   362	
+   363	def test_permission_error_on_the_older_file_keeps_the_lines_already_read(
+   364	    tmp_path, monkeypatch
+   365	):
+   366	    (tmp_path / "audit.jsonl").write_bytes(_raw(_cycle(1)) + _raw(_cycle(2)))
+   367	    (tmp_path / "audit.jsonl.1").write_bytes(_raw(_cycle(3)))
+   368	    _wrap_open(monkeypatch, fail={"audit.jsonl.1": PermissionError("denied")})
+   369	
+   370	    tail = AuditLog(tmp_path).read_tail()
+   371	
+   372	    assert tail.read_error == "audit_unreadable"
+   373	    assert _ids(tail) == [_id(1), _id(2)]
+   374	    assert tail.files_read == ("audit.jsonl",)
+   375	
+   376	
+   377	def test_read_changes_nothing_and_creates_nothing(tmp_path, monkeypatch):
+   378	    def forbidden(*args, **kwargs):
+   379	        raise AssertionError("the reader must not write or rotate")
+   380	
+   381	    monkeypatch.setattr(AuditLog, "append", forbidden)
+   382	    monkeypatch.setattr(AuditLog, "rotate_if_needed", forbidden)
+   383	    log = AuditLog(tmp_path)
+   384	
+   385	    assert log.read_tail().files_read == ()
+   386	    assert list(tmp_path.iterdir()) == []
+   387	
+   388	    (tmp_path / "audit.jsonl").write_bytes(_raw(_cycle(1)) * 3)
+   389	    (tmp_path / "audit.jsonl.1").write_bytes(_raw(_cycle(2)))
+   390	    before = {
+   391	        p.name: (p.stat().st_mtime_ns, p.stat().st_size) for p in tmp_path.iterdir()
+   392	    }
+   393	
+   394	    log.read_tail()
+   395	
+   396	    after = {
+   397	        p.name: (p.stat().st_mtime_ns, p.stat().st_size) for p in tmp_path.iterdir()
+   398	    }
+   399	    assert after == before
+   400	
+   401	
+   402	def test_a_cut_stream_never_raises_and_returns_the_last_complete_lines(tmp_path):
+   403	    rng = random.Random(816)
+   404	    stream_lines = []
+   405	    for i in range(50):
+   406	        stream_lines.append(_raw(_cycle(i, exit_code=i % 8)))
+   407	        if i % 7 == 0:
+   408	            stream_lines.append(_raw(_warning(i)))
+   409	    stream = b"".join(stream_lines)
+   410	    offsets = _offsets(stream_lines)
+   411	    log = AuditLog(tmp_path)
+   412	    path = tmp_path / "audit.jsonl"
+   413	    for _ in range(200):
+   414	        cut = rng.randint(0, len(stream))
+   415	        budget = rng.randint(1, len(stream) + 10)
+   416	        path.write_bytes(stream[:cut])
+   417	
+   418	        tail = log.read_tail(budget_bytes=budget)
+   419	
+   420	        keep = _expected_ids(offsets, cut, budget)
+   421	        assert list(tail.lines) == [json.loads(stream_lines[k]) for k in keep]
+   422	        assert tail.skipped == 0
+   423	        assert tail.read_error is None
+   424	
+   425	
+   426	def test_audit_tail_has_exactly_the_designed_fields():
+   427	    assert audit.AuditTail.__dataclass_fields__.keys() == {
+   428	        "lines",
+   429	        "skipped",
+   430	        "files_read",
+   431	        "exhausted",
+   432	        "read_error",
+   433	    }

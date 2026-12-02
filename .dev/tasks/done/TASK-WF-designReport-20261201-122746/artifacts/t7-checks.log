@@ -1,0 +1,19 @@
+## grep 'that rule is not built' docs/designs/issue-watcher-setup.md (expect 0)
+0
+## grep 'reads only the local store' (expect 0)
+0
+## grep complete derivation in the snippet
+244:complete = not tail.exhausted and tail.read_error is None
+245:print(cycle.shadow_acceptance(tail.lines, cron, complete=complete))
+## grep 24-hour minimum / blocks switch-on in added text (expect 0)
+0
+## make test
+ERROR tests/audit/test_nfr_conv_9_zero_trust.py::TestPassFailBulletsByteIdentical::test_fail_bullet_present_in_mirror
+ERROR tests/audit/test_nfr_conv_9_zero_trust.py::TestPassFailBulletsByteIdentical::test_source_and_mirror_byte_identical
+ERROR tests/audit/test_self_audit_inv_019.py::TestSelfAuditMirrorParity::test_source_and_mirror_byte_identical
+ERROR tests/audit/test_severity_floor_unweakened.py::TestRule6Verbatim::test_rule_6_present_in_mirror
+= 18 failed, 28535 passed, 58 skipped, 2 xfailed, 9 warnings, 11 errors in 1656.96s (0:27:36) =
+make: *** [Makefile:15: test] Error 1
+## make lint
+uv run ruff check .
+All checks passed!

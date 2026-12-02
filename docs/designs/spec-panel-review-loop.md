@@ -156,6 +156,7 @@ Limit stated plainly: every rule here is prose read by a model. The tests prove 
 - **Other copies of the spec-panel Usage line**: `docs/user-guide/commands.md:1316` and the legacy `commands/sc-spec-panel.md`.
 - **No change to `pragmatic.md` or to the generic `--iterations` rows** (`docs/user-guide/flags.md:248`, `commands/sc-help.md:91`).
 - **A captured per-round record** from one real loop (the troubleshoot tasklist's two enabling tasks) is the way to learn how much of the trend these rules explain; not part of this change.
+- **Computed-verdict variant (experimental)**: `docs/designs/spec-panel-stoprule.md` describes `/sc:spec-panel-stoprule`, where a script computes the review-loop verdict, cap and Reviser brief from a sealed claim ledger (issue #346).
 
 ## 12. Risks
 

@@ -1,0 +1,17 @@
+== pytest new file after the restore
+
+tests/skills/test_spec_panel_diffgate_fold.py ................           [100%]
+
+============================== 16 passed in 0.07s ==============================
+== ruff check
+All checks passed!
+ruff-check-exit=0
+== ruff format --check
+1 file already formatted
+ruff-format-exit=0
+== git status of tests (only the new file may appear)
+?? tests/skills/test_spec_panel_diffgate_fold.py
+== git diff --stat
+ plugins/superclaude/commands/spec-panel.md | 4 ++--
+ src/superclaude/commands/spec-panel.md     | 4 ++--
+ 2 files changed, 4 insertions(+), 4 deletions(-)

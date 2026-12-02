@@ -2854,7 +2854,7 @@ def test_check_knows_every_why_token_of_the_reference() -> None:
     tokens = re.findall(
         r"^\| (?:issue|entry|task|all three|any) \| `([a-z_]+)` \|", text, re.M
     )
-    assert len(tokens) == len(set(tokens)) == 17
+    assert len(tokens) == len(set(tokens)) == 18
     for token in tokens:
         line = f"TASK escalated why={token}\n"
         res = _run_check(GOOD_LINES.replace("TASK none_found\n", line))
@@ -2881,9 +2881,10 @@ def test_check_knows_every_why_token_of_the_reference() -> None:
 def test_entry_with_a_fake_report_command(
     scratch: Scratch, word: str, rc: str, line: str
 ) -> None:
+    scratch.add_pr(PR_N)
     scratch.install_superclaude()
     env = scratch.env(FAKE_ENTRY_WORD=word, FAKE_ENTRY_RC=rc)
-    res = scratch.run(SETTLE, "entry", "--key", "k1", env=env)
+    res = scratch.run(SETTLE, "entry", "--key", "k1", "--pr", "34", env=env)
     assert res.lines == [line]
     assert res.code == (1 if "escalated" in line else 0)
     log = scratch.sc_log.read_text(encoding="utf-8")
@@ -2891,14 +2892,16 @@ def test_entry_with_a_fake_report_command(
 
 
 def test_entry_without_the_report_command_is_surface_absent(scratch: Scratch) -> None:
-    res = scratch.run(SETTLE, "entry", "--key", "acme__widgets__12")
+    scratch.add_pr(PR_N)
+    res = scratch.run(SETTLE, "entry", "--key", "acme__widgets__12", "--pr", "34")
     assert res.code == 1
     assert res.lines == ["ENTRY escalated key=acme__widgets__12 why=surface_absent"]
 
 
 def test_entry_with_the_issue_open_runs_no_command(scratch: Scratch) -> None:
+    scratch.add_pr(PR_N)
     scratch.install_superclaude()
-    res = scratch.run(SETTLE, "entry", "--key", "k1", "--issue-open")
+    res = scratch.run(SETTLE, "entry", "--key", "k1", "--issue-open", "--pr", "34")
     assert res.code == 0 and res.lines == ["ENTRY already_final key=k1 how=issue_open"]
     assert scratch.sc_log.read_text(encoding="utf-8") == ""
     res = scratch.run(
@@ -2916,11 +2919,13 @@ def update_calls(s: Scratch) -> list[list[str]]:
 
 
 def test_task_without_orca_is_no_orca(scratch: Scratch) -> None:
+    scratch.add_pr(PR_N)
     res = scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done")
     assert res.code == 1 and res.lines == ["TASK escalated why=no_orca"]
 
 
 def test_task_with_no_run_is_no_orca_run(scratch: Scratch) -> None:
+    scratch.add_pr(PR_N)
     scratch.install_orca(run=None)
     res = scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done")
     assert res.code == 1 and res.lines == ["TASK escalated why=no_orca_run"]
@@ -2931,6 +2936,7 @@ def test_task_with_no_run_is_no_orca_run(scratch: Scratch) -> None:
 def test_task_found_by_title_or_dispatch_is_set_with_the_exact_update(
     scratch: Scratch, how: str
 ) -> None:
+    scratch.add_pr(PR_N)
     scratch.install_orca(tasks=[dict(TASK_ROW)], workers=[dict(WORKER_ROW)])
     args = (
         ["--issue", "12", "--issue-done"] if how == "title" else ["--dispatch", "ctx_1"]
@@ -2962,6 +2968,7 @@ def test_task_found_by_title_or_dispatch_is_set_with_the_exact_update(
 def test_task_already_completed_or_failed_is_already_final(
     scratch: Scratch, status: str
 ) -> None:
+    scratch.add_pr(PR_N)
     scratch.install_orca(tasks=[{**TASK_ROW, "status": status}])
     res = scratch.run(
         SETTLE, "task", "34", "--title", f"{REPO_SLUG}#12", "--issue-done"
@@ -2972,6 +2979,7 @@ def test_task_already_completed_or_failed_is_already_final(
 
 
 def test_task_with_no_match_is_none_found(scratch: Scratch) -> None:
+    scratch.add_pr(PR_N)
     scratch.install_orca(tasks=[{**TASK_ROW, "title": "other/repo#1"}], workers=[])
     res = scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done")
     assert res.code == 0 and res.lines == ["TASK none_found"]
@@ -2989,6 +2997,7 @@ def test_task_with_no_match_is_none_found(scratch: Scratch) -> None:
     ],
 )
 def test_task_lookup_and_write_failures(scratch: Scratch, rule: dict, why: str) -> None:
+    scratch.add_pr(PR_N)
     scratch.install_orca(
         tasks=[dict(TASK_ROW)], workers=[dict(WORKER_ROW)], rules=[rule]
     )
@@ -3002,6 +3011,7 @@ def test_task_lookup_and_write_failures(scratch: Scratch, rule: dict, why: str) 
 
 
 def test_task_update_that_does_not_stick_is_write_failed(scratch: Scratch) -> None:
+    scratch.add_pr(PR_N)
     scratch.install_orca(tasks=[dict(TASK_ROW)], update_noop=True)
     res = scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done")
     assert res.code == 1 and fields(res.line)["why"] == "write_failed"
@@ -3065,6 +3075,7 @@ def test_several_matching_tasks_are_escalated_and_none_is_touched(
     scratch: Scratch,
 ) -> None:
     twin = {**TASK_ROW, "id": "task_2"}
+    scratch.add_pr(PR_N)
     scratch.install_orca(tasks=[dict(TASK_ROW), twin])
     res = scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done")
     assert res.code == 1 and res.lines == ["TASK escalated why=task_lookup_failed"]
@@ -3075,6 +3086,7 @@ def test_one_open_task_among_finished_twins_is_the_one_completed(
     scratch: Scratch,
 ) -> None:
     done = {**TASK_ROW, "id": "task_0", "status": "completed"}
+    scratch.add_pr(PR_N)
     scratch.install_orca(tasks=[done, dict(TASK_ROW)])
     res = scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done")
     assert res.lines == ["TASK settled id=task_1 how=completed"]
@@ -3096,7 +3108,7 @@ def test_hand_run_with_no_orchestrator_and_no_orca(scratch: Scratch) -> None:
     assert scratch.status() == ""
     path = write_verdict(directory, verdict_text())
     issue = run_issue(scratch, verdict=path, directory=directory)
-    entry = scratch.run(SETTLE, "entry", "--key", "acme__widgets__12")
+    entry = scratch.run(SETTLE, "entry", "--key", "acme__widgets__12", "--pr", "34")
     task = scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done")
     assert issue.line.startswith("ISSUE settled ")
     assert entry.line == "ENTRY escalated key=acme__widgets__12 why=surface_absent"
@@ -3115,7 +3127,7 @@ def test_hand_run_without_a_verdict_leaves_the_issue_alone(scratch: Scratch) -> 
     scratch.ensure_repos()
     issue = run_issue(scratch)
     _expect_line(issue, "ISSUE", 1, why="no_verdict", n="12")
-    entry = scratch.run(SETTLE, "entry", "--key", "k", "--issue-open")
+    entry = scratch.run(SETTLE, "entry", "--key", "k", "--issue-open", "--pr", "34")
     assert entry.line == "ENTRY already_final key=k how=issue_open"
     assert writes(scratch) == []
     assert scratch.status() == ""
@@ -3170,7 +3182,7 @@ def test_scripts_never_print_or_write_a_secret(scratch: Scratch) -> None:
     path = write_verdict(directory, verdict_text())
     results = [
         run_issue(scratch, verdict=path, directory=directory),
-        scratch.run(SETTLE, "entry", "--key", "k"),
+        scratch.run(SETTLE, "entry", "--key", "k", "--pr", "34"),
         scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done"),
     ]
     for res in results:
@@ -3429,7 +3441,7 @@ def test_every_stop_code_and_why_token_is_in_the_error_table_and_the_reverse() -
     text = SKILL_MD.read_text(encoding="utf-8")
     table = _section(text, "## Error handling", "## Will Do")
     why_tokens = _settle_why_tokens()
-    assert len(why_tokens) == 17 and len(set(why_tokens)) == 17
+    assert len(why_tokens) == 18 and len(set(why_tokens)) == 18
     for token in why_tokens:
         assert f"why={token}" in table, token
     for code in STOP_CODES:
@@ -3535,7 +3547,7 @@ def test_result_template_holds_every_field_and_parses() -> None:
         data = yaml.safe_load(text)
         assert list(data) == ["closeout"]
         closeout = data["closeout"]
-        wanted = {*top, "pr_links_issue", *nested, "escalations", "stop"}
+        wanted = {*top, "pr_links_issue", "audit", *nested, "escalations", "stop"}
         assert set(closeout) == wanted
         for key, inner in nested.items():
             assert set(closeout[key]) == set(inner), key
@@ -3548,9 +3560,16 @@ def test_result_template_holds_every_field_and_parses() -> None:
     )
     for value in ("remaining", "none", "null"):
         assert value in back_line
+    audit_line = next(
+        ln for ln in block.splitlines() if ln.strip().startswith("audit:")
+    )
+    for value in ("not_run", "clear how=", "flagged remaining=", "escalated why="):
+        assert value in audit_line
+    for token in (*AUDIT_HOW_TOKENS, *AUDIT_WHY_TOKENS):
+        assert _has_token(audit_line, token), token
     # refs/result.md describes every key of the template.
     ref = (REFS_DIR / "result.md").read_text(encoding="utf-8")
-    for key in (*top, "pr_links_issue", "escalations", "stop"):
+    for key in (*top, "pr_links_issue", "audit", "escalations", "stop"):
         assert f"`closeout.{key}`" in ref, key
     for key, inner in nested.items():
         assert f"`closeout.{key}`" in ref, key
@@ -3618,7 +3637,7 @@ def test_a_full_run_writes_and_prints_no_secret(scratch: Scratch) -> None:
     path = write_verdict(directory, verdict_text())
     results = [
         run_issue(scratch, verdict=path, directory=directory),
-        scratch.run(SETTLE, "entry", "--key", "k", "--issue-open"),
+        scratch.run(SETTLE, "entry", "--key", "k", "--issue-open", "--pr", "34"),
         scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done"),
     ]
     for res in results:
@@ -3774,7 +3793,7 @@ def test_the_only_writes_of_a_full_run_are_one_note_one_close_and_one_task_updat
     scratch.install_superclaude()
     scratch.clear_calls()
     issue_with_verdict(scratch, verdict_text())
-    scratch.run(SETTLE, "entry", "--key", "acme__widgets__12")
+    scratch.run(SETTLE, "entry", "--key", "acme__widgets__12", "--pr", "34")
     scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done")
     issue_writes = writes(scratch)
     assert [tuple(c[:2]) for c in issue_writes] == [
@@ -3871,3 +3890,431 @@ def test_the_task_rule_and_the_check_results_are_written_in_the_skill_text() -> 
     assert "40 check results" in skill and "40 check results" in done_check
     assert "its check results" in done_check
     assert "--issue-done" in SETTLE.read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
+# The post-merge audit (issue 790 follow-up): `settle.sh audit` only reports
+# ---------------------------------------------------------------------------
+
+TWO_REMAINING = [
+    "- [done_when] The widget works | delivered | PR #34: a.py",
+    "- [acceptance] The widget is documented | partly | PR #34: b.py",
+    "- [acceptance] The widget is released | not_delivered | none",
+]
+
+
+def run_audit(
+    s: Scratch,
+    *args: str,
+    verdict: Path | None = None,
+    directory: Path | None = None,
+) -> Result:
+    argv = [str(PR_N), *args]
+    if verdict is not None:
+        argv += ["--verdict", str(verdict)]
+    if directory is not None:
+        argv += ["--dir", str(directory)]
+    return s.run(SETTLE, "audit", *argv)
+
+
+def audit_with_verdict(s: Scratch, text: str, *args: str) -> Result:
+    directory = get_evidence(s)
+    path = write_verdict(directory, text)
+    return run_audit(s, *args, verdict=path, directory=directory)
+
+
+@pytest.mark.parametrize("state", ["CLOSED", "OPEN"])
+def test_audit_flags_a_closing_pull_request_whose_issue_has_items_left(
+    scratch: Scratch, state: str
+) -> None:
+    make_world(scratch, state=state)
+    scratch.clear_calls()
+    res = audit_with_verdict(
+        scratch, verdict_text("not_done", criteria=TWO_REMAINING), "--issue", "12"
+    )
+    got = _expect_line(
+        res,
+        "AUDIT",
+        0,
+        n="12",
+        links="closing",
+        how="remaining",
+        note="none",
+        remaining="2",
+    )
+    assert res.line.split()[1] == "flagged" and "ISSUE" not in res.stdout
+    assert res.line.endswith("remaining=2") and got["how"] == "remaining"
+    assert writes(scratch) == []
+    _check_gh_calls_name_the_origin_repo(scratch.gh_calls())
+
+
+def test_audit_is_clear_for_a_refs_only_pull_request_without_a_verdict(
+    scratch: Scratch,
+) -> None:
+    make_world(scratch, body="Refs #12", closing=False, state="CLOSED")
+    scratch.clear_calls()
+    res = run_audit(scratch)
+    _expect_line(res, "AUDIT", 0, n="12", links="refs", how="not_closing", note="none")
+    assert res.line.split()[1] == "clear"
+    assert writes(scratch) == []
+
+
+def test_audit_is_clear_for_a_closing_pull_request_with_nothing_left(
+    scratch: Scratch,
+) -> None:
+    make_world(scratch, state="CLOSED")
+    res = audit_with_verdict(scratch, verdict_text())
+    _expect_line(res, "AUDIT", 0, links="closing", how="done", note="none")
+    assert res.line.split()[1] == "clear" and "remaining" not in res.line
+    assert writes(scratch) == []
+
+
+def test_audit_never_changes_the_issue_line_of_the_issue_step(
+    scratch: Scratch,
+) -> None:
+    make_world(scratch, state="CLOSED")
+    before = run_issue(scratch)
+    audit = audit_with_verdict(
+        scratch, verdict_text("not_done", criteria=TWO_REMAINING)
+    )
+    after = run_issue(scratch)
+    assert before.line == after.line
+    assert before.line.startswith("ISSUE already_final ")
+    assert audit.line.startswith("AUDIT flagged ")
+
+
+def test_audit_lookup_failures_print_audit_lines_not_issue_lines(
+    scratch: Scratch,
+) -> None:
+    make_world(scratch, body="", closing=False)
+    res = run_audit(scratch)
+    _expect_line(res, "AUDIT", 1, why="no_issue_named", note="none")
+    assert "ISSUE" not in res.stdout
+    make_world(scratch)
+    state = scratch.load_state()
+    state["rules"] = [{"match": "api repos/acme/widgets/issues/12", "exit": 1}]
+    scratch.save_state()
+    res = run_audit(scratch)
+    _expect_line(res, "AUDIT", 1, why="issue_lookup_failed", note="none")
+    assert res.stdout.count("\n") == 1 and writes(scratch) == []
+
+
+def test_audit_without_a_usable_verdict_escalates_and_writes_nothing(
+    scratch: Scratch,
+) -> None:
+    make_world(scratch)
+    res = run_audit(scratch)
+    _expect_line(res, "AUDIT", 1, n="12", links="closing", why="no_verdict")
+    unclear = audit_with_verdict(scratch, UNCLEAR_TEXT)
+    _expect_line(unclear, "AUDIT", 1, why="unclear", note="none")
+    assert writes(scratch) == []
+
+
+def test_audit_match_differs_wins_and_makes_no_call(scratch: Scratch) -> None:
+    make_world(scratch)
+    scratch.clear_calls()
+    res = run_audit(scratch, "--issue", "12", "--match", "differs")
+    _expect_line(res, "AUDIT", 1, why="merge_differs", n="12")
+    assert scratch.gh_calls() == []
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["audit"],
+        ["audit", "abc"],
+        ["audit", "34", "--bogus", "1"],
+        ["audit", "34", "--dir"],
+    ],
+)
+def test_audit_bad_arguments_print_settle_fail(
+    scratch: Scratch, argv: list[str]
+) -> None:
+    res = scratch.run(SETTLE, *argv)
+    assert res.code == 2 and res.line.startswith("SETTLE_FAIL "), res.stdout
+
+
+AUDIT_HOW_TOKENS = ("not_closing", "done", "remaining")
+AUDIT_WHY_TOKENS = (
+    "issue_lookup_failed",
+    "no_verdict",
+    "unclear",
+    "merge_differs",
+    "not_merged",
+    "no_issue_named",
+    "several_issues",
+    "not_an_issue",
+)
+AUDIT_SENTENCE = (
+    "This pull request names the issue with a closing word, but the done-check "
+    "lists <k> criteria that are not delivered. Closeout reopened nothing and edited "
+    "nothing; the orchestrator takes the rest from here; by hand, run "
+    "`/sc:issue --plan <N>` and start a worker on what remains."
+)
+
+
+AUDIT_STATUS_WORDS = ("clear", "flagged", "escalated")
+
+
+def _has_token(text: str, token: str) -> bool:
+    return (
+        re.search(rf"(?<![A-Za-z_]){re.escape(token)}(?![A-Za-z_])", text) is not None
+    )
+
+
+def _fn_body(script: str, name: str) -> str:
+    found = re.search(rf"^{name}\(\) \{{\n(.*?)^\}}", script, re.M | re.S)
+    assert found, name
+    return found.group(1)
+
+
+def test_the_audit_tokens_and_field_are_written_in_the_skill_files() -> None:
+    files = {
+        "SKILL.md": SKILL_MD.read_text(encoding="utf-8"),
+        "refs/settle.md": (REFS_DIR / "settle.md").read_text(encoding="utf-8"),
+        "refs/result.md": (REFS_DIR / "result.md").read_text(encoding="utf-8"),
+        "templates/result.md": (TEMPLATES_DIR / "result.md").read_text(
+            encoding="utf-8"
+        ),
+    }
+    # Every closed-set token is named in each of the four files, one file at a time.
+    for name, text in files.items():
+        for token in (
+            *AUDIT_STATUS_WORDS,
+            *AUDIT_HOW_TOKENS,
+            *AUDIT_WHY_TOKENS,
+            "not_run",
+        ):
+            assert _has_token(text, token), (name, token)
+        assert "audit" in text, name
+    skill, settle = files["SKILL.md"], files["refs/settle.md"]
+    result, template = files["refs/result.md"], files["templates/result.md"]
+    for name in ("SKILL.md", "refs/settle.md", "refs/result.md"):
+        assert "`AUDIT <status> n=<N> links=" in files[name], name
+        assert "settle.sh audit" in files[name], name
+    assert "(d) The audit" in skill and "`links=closing`" in skill
+    for value in ("clear how=", "flagged remaining=", "escalated why="):
+        assert value in result and value in template, value
+    # The audit is a report only, in the skill, the reference and the script header.
+    assert "never changes the `ISSUE` line" in skill
+    assert "never changes the `ISSUE` line" in result
+    assert "writes nothing" in settle and "writes nothing" in skill
+    assert "settle.sh audit" in SETTLE.read_text(encoding="utf-8")
+    # The audit sentence is written word for word, once, in the settle reference.
+    assert settle.count(AUDIT_SENTENCE) == 1
+    assert "audit sentence of `refs/settle.md`" in result
+    # A flagged audit of an issue that ends left_open keeps the left_open hand-back.
+    assert "keeps the hand-back of the `left_open` case and its sentence" in result
+
+
+def test_the_documented_audit_tokens_are_the_ones_settle_sh_can_print() -> None:
+    script = SETTLE.read_text(encoding="utf-8")
+    audit_body = _fn_body(script, "cmd_audit")
+    for helper in ("load_pr", "find_issue", "read_issue"):
+        assert helper in audit_body, helper
+    bodies = "\n".join(
+        _fn_body(script, name)
+        for name in ("cmd_audit", "load_pr", "find_issue", "read_issue")
+    )
+    printed = re.findall(r"issue_out (\w+) (how|why)=(\w+)", bodies)
+    assert {s for s, _, _ in printed} == set(AUDIT_STATUS_WORDS)
+    assert {v for _, k, v in printed if k == "how"} == set(AUDIT_HOW_TOKENS)
+    assert {v for _, k, v in printed if k == "why"} == set(AUDIT_WHY_TOKENS)
+
+
+@pytest.mark.parametrize("state", ["CLOSED", "OPEN"])
+def test_a_flagged_audit_leaves_the_issue_line_as_an_unflagged_run_does(
+    scratch: Scratch, state: str
+) -> None:
+    issue_lines: list[str] = []
+    statuses: list[str] = []
+    for text in (verdict_text("not_done", criteria=TWO_REMAINING), verdict_text()):
+        make_world(scratch, state=state)
+        issue_lines.append(run_issue(scratch).line)
+        audit = audit_with_verdict(scratch, text)
+        issue_lines.append(run_issue(scratch).line)
+        statuses.append(audit.line.split()[1])
+        assert writes(scratch) == []
+    assert statuses == ["flagged", "clear"]
+    assert len(set(issue_lines)) == 1, issue_lines
+
+
+def test_the_audit_adds_no_pull_request_read_line_to_the_script() -> None:
+    text = SETTLE.read_text(encoding="utf-8")
+    view = 'PRJ=$(gh pr view "$PR" --repo "$GH_REPO" --json '
+    assert sum(view in line for line in text.splitlines()) == 1
+    assert "cmd_audit()" in text and "audit) cmd_audit" in text
+    audit_body = text.split("cmd_audit() {", 1)[1].split("\n}\n", 1)[0]
+    for word in ("gh ", "orca", "git "):
+        assert word not in audit_body, word
+
+
+# ---------------------------------------------------------------------------
+# settle.sh: every step refuses a pull request that has not merged (issue 1030)
+# ---------------------------------------------------------------------------
+
+NOT_MERGED_REFUSAL = {
+    "issue": (
+        ["issue", "34", "--issue", "12"],
+        "ISSUE escalated n=12 why=not_merged note=none",
+    ),
+    "audit": (
+        ["audit", "34", "--issue", "12"],
+        "AUDIT escalated n=12 why=not_merged note=none",
+    ),
+    "evidence": (
+        ["evidence", "34", "--issue", "12"],
+        "EVIDENCE escalated why=not_merged",
+    ),
+    "entry": (
+        ["entry", "--key", "k1", "--pr", "34"],
+        "ENTRY escalated key=k1 why=not_merged",
+    ),
+    "task": (
+        ["task", "34", "--issue", "12", "--issue-done"],
+        "TASK escalated why=not_merged",
+    ),
+    "task_dispatch": (
+        ["task", "34", "--dispatch", "ctx_1"],
+        "TASK escalated why=not_merged",
+    ),
+    "entry_issue_open": (
+        ["entry", "--key", "k1", "--issue-open", "--pr", "34"],
+        "ENTRY escalated key=k1 why=not_merged",
+    ),
+}
+
+
+def not_merged_world(s: Scratch, state: str = "OPEN", title: str = TITLE) -> None:
+    """The issue world of make_world, with a target pull request that has not merged."""
+    make_world(s)
+    s.add_pr(
+        PR_N,
+        state=state,
+        files=["a.py", "b.py"],
+        title=title,
+        closing=[(REPO_SLUG, ISSUE_N)],
+    )
+    s.install_orca(tasks=[dict(TASK_ROW)], workers=[dict(WORKER_ROW)])
+    s.install_superclaude()
+    s.clear_calls()
+
+
+def assert_nothing_changed(s: Scratch) -> None:
+    assert writes(s) == []
+    assert update_calls(s) == []
+    assert s.orca_calls_list() == []
+    assert s.sc_log.read_text(encoding="utf-8") == ""
+    assert comments_of(s) == []
+    assert s.load_state()["issues"][str(ISSUE_N)]["state"] == "OPEN"
+    assert list(s.tmp.glob("sc-closeout-*")) == [], "an evidence directory was left"
+
+
+@pytest.mark.parametrize("state", ["OPEN", "CLOSED"])
+@pytest.mark.parametrize("step", list(NOT_MERGED_REFUSAL))
+def test_not_merged_every_step_refuses_and_writes_nothing(
+    scratch: Scratch, step: str, state: str
+) -> None:
+    argv, line = NOT_MERGED_REFUSAL[step]
+    not_merged_world(scratch, state)
+    res = scratch.run(SETTLE, *argv)
+    assert res.code == 1 and res.lines == [line]
+    assert_nothing_changed(scratch)
+    calls = scratch.gh_calls()
+    allowed = {("pr", "view")} | ({("issue", "view")} if step == "evidence" else set())
+    assert {tuple(c[:2]) for c in calls} <= allowed
+    assert len([c for c in calls if c[:2] == ["pr", "view"]]) == 1
+
+
+def test_not_merged_a_draft_pull_request_is_refused_like_an_open_one(
+    scratch: Scratch,
+) -> None:
+    not_merged_world(scratch, "OPEN", title="Draft: widget work in progress")
+    res = scratch.run(SETTLE, "audit", "34", "--issue", "12")
+    assert res.code == 1
+    assert res.lines == ["AUDIT escalated n=12 why=not_merged note=none"]
+    assert_nothing_changed(scratch)
+
+
+UNREADABLE_PULL_REQUEST = {
+    "issue": (["issue", "34", "--issue", "12"], "issue_lookup_failed"),
+    "audit": (["audit", "34", "--issue", "12"], "issue_lookup_failed"),
+    "evidence": (["evidence", "34", "--issue", "12"], "gh_failed"),
+    "entry": (["entry", "--key", "k1", "--pr", "34"], "entry_command_failed"),
+    "task": (["task", "34", "--issue", "12", "--issue-done"], "task_lookup_failed"),
+}
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        {"match": "pr view 34", "exit": 1},
+        {"match": "pr view 34", "exit": 0, "stdout": "this is not json\n"},
+    ],
+    ids=["gh_fails", "not_json"],
+)
+@pytest.mark.parametrize("step", list(UNREADABLE_PULL_REQUEST))
+def test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token(
+    scratch: Scratch, step: str, rule: dict
+) -> None:
+    argv, why = UNREADABLE_PULL_REQUEST[step]
+    not_merged_world(scratch)
+    scratch.state["rules"] = [dict(rule)]
+    scratch.save_state()
+    res = scratch.run(SETTLE, *argv)
+    assert res.code == 1, (res.stdout, res.stderr)
+    assert fields(res.line)["why"] == why
+    assert "not_merged" not in res.stdout
+    assert_nothing_changed(scratch)
+
+
+NOT_MERGED_PRECEDENCE = {
+    "issue": (
+        ["issue", "34", "--issue", "12", "--match", "differs"],
+        "ISSUE escalated n=12 why=merge_differs note=none",
+    ),
+    "audit": (
+        ["audit", "34", "--issue", "12", "--match", "differs"],
+        "AUDIT escalated n=12 why=merge_differs note=none",
+    ),
+    "evidence": (
+        ["evidence", "34", "--issue", "12", "--match", "differs"],
+        "EVIDENCE escalated why=merge_differs",
+    ),
+    "entry": (
+        ["entry", "--key", "k1", "--match", "differs"],
+        "ENTRY escalated key=k1 why=merge_differs",
+    ),
+    "task": (
+        ["task", "34", "--issue", "12", "--issue-done", "--match", "differs"],
+        "TASK escalated why=merge_differs",
+    ),
+}
+
+
+@pytest.mark.parametrize("step", list(NOT_MERGED_PRECEDENCE))
+def test_not_merged_match_differs_still_comes_first_with_no_read(
+    scratch: Scratch, step: str
+) -> None:
+    argv, line = NOT_MERGED_PRECEDENCE[step]
+    not_merged_world(scratch)
+    res = scratch.run(SETTLE, *argv)
+    assert res.code == 1 and res.lines == [line]
+    assert scratch.gh_calls() == []
+    assert scratch.orca_calls_list() == []
+
+
+def test_not_merged_entry_without_a_pull_request_is_a_usage_error(
+    scratch: Scratch,
+) -> None:
+    not_merged_world(scratch)
+    res = scratch.run(SETTLE, "entry", "--key", "k1")
+    assert res.code == 2
+    assert res.lines == ["SETTLE_FAIL usage"]
+    assert scratch.gh_calls() == []
+
+
+def test_not_merged_check_accepts_the_new_why_token() -> None:
+    line = "ISSUE escalated n=12 why=not_merged note=none\n"
+    res = _run_check(GOOD_LINES.replace(GOOD_LINES.split("\n", 1)[0] + "\n", line))
+    assert res.code == 0 and res.lines == ["CHECK ok"]

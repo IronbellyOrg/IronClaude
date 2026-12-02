@@ -1,0 +1,6 @@
+start=c357fd80502f7d4650e7f39650dbde81b3f704e1 tree=7b869de6348bffacf7c4833bda4c4ccc68e75804
+T6.AC1 met T6.AC1@artifacts/t6-scope.log:1; T6.AC2 met T6.AC2@artifacts/t6-scope.log:2-5; T6.AC3 met T6.AC3@artifacts/t6-scope.log:23-28; T6.AC4 met T6.AC4@source.md:36 against the plan line 151 and artifacts/t6-handoff.log:11-12 (reviewer marks, summarised)
+F1.1 resolved
+F1.2 resolved
+F2.1 sev=blocking trigger=B4 ac=scope at=.dev/tasks/to-do/TASK-WF-foldDiffgate2-20261202-000932/artifacts/t6_scope.sh:88 anchor="Stage the package: `git add .dev/tasks`." chk=n,n,n,y family=unstaged-package-file fix="after t6_scope.sh exits, run `git add .dev/tasks` once more outside the redirected block and confirm `git diff --name-only -- .dev/tasks` prints nothing" first=A2 origin=fix-induced: the script runs `git add .dev/tasks` (t6_scope.sh:88) inside the block whose output goes to t6-scope.log (:94), so the staged copy of t6-scope.log stops at line 19 ("SCOPE CHECK OK"); the working tree has 28 lines, and `git diff --name-only -- .dev/tasks` lists t6-scope.log with 9 unstaged lines (20-28): the staging confirmation and the staged-file listing that is AC3 evidence. A commit of the index as handed off would carry the truncated log unless someone stages the package again.
+F2.1 resolved

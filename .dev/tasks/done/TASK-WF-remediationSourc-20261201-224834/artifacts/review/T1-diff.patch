@@ -1,0 +1,176 @@
+diff --git a/tests/skills/test_closeout_protocol.py b/tests/skills/test_closeout_protocol.py
+index ca58ca002..6819aa63e 100644
+--- a/tests/skills/test_closeout_protocol.py
++++ b/tests/skills/test_closeout_protocol.py
+@@ -4134,3 +4134,171 @@ def test_the_audit_adds_no_pull_request_read_line_to_the_script() -> None:
+     audit_body = text.split("cmd_audit() {", 1)[1].split("\n}\n", 1)[0]
+     for word in ("gh ", "orca", "git "):
+         assert word not in audit_body, word
++
++
++# ---------------------------------------------------------------------------
++# settle.sh: every step refuses a pull request that has not merged (issue 1030)
++# ---------------------------------------------------------------------------
++
++NOT_MERGED_REFUSAL = {
++    "issue": (
++        ["issue", "34", "--issue", "12"],
++        "ISSUE escalated n=12 why=not_merged note=none",
++    ),
++    "audit": (
++        ["audit", "34", "--issue", "12"],
++        "AUDIT escalated n=12 why=not_merged note=none",
++    ),
++    "evidence": (["evidence", "34", "--issue", "12"], "EVIDENCE escalated why=not_merged"),
++    "entry": (
++        ["entry", "--key", "k1", "--pr", "34"],
++        "ENTRY escalated key=k1 why=not_merged",
++    ),
++    "task": (
++        ["task", "34", "--issue", "12", "--issue-done"],
++        "TASK escalated why=not_merged",
++    ),
++    "task_dispatch": (
++        ["task", "34", "--dispatch", "ctx_1"],
++        "TASK escalated why=not_merged",
++    ),
++    "entry_issue_open": (
++        ["entry", "--key", "k1", "--issue-open", "--pr", "34"],
++        "ENTRY escalated key=k1 why=not_merged",
++    ),
++}
++
++
++def not_merged_world(s: Scratch, state: str = "OPEN", title: str = TITLE) -> None:
++    """The issue world of make_world, with a target pull request that has not merged."""
++    make_world(s)
++    s.add_pr(
++        PR_N,
++        state=state,
++        files=["a.py", "b.py"],
++        title=title,
++        closing=[(REPO_SLUG, ISSUE_N)],
++    )
++    s.install_orca(tasks=[dict(TASK_ROW)], workers=[dict(WORKER_ROW)])
++    s.install_superclaude()
++    s.clear_calls()
++
++
++def assert_nothing_changed(s: Scratch) -> None:
++    assert writes(s) == []
++    assert update_calls(s) == []
++    assert s.orca_calls_list() == []
++    assert s.sc_log.read_text(encoding="utf-8") == ""
++    assert comments_of(s) == []
++    assert s.load_state()["issues"][str(ISSUE_N)]["state"] == "OPEN"
++    assert list(s.tmp.glob("sc-closeout-*")) == [], "an evidence directory was left"
++
++
++@pytest.mark.parametrize("state", ["OPEN", "CLOSED"])
++@pytest.mark.parametrize("step", list(NOT_MERGED_REFUSAL))
++def test_not_merged_every_step_refuses_and_writes_nothing(
++    scratch: Scratch, step: str, state: str
++) -> None:
++    argv, line = NOT_MERGED_REFUSAL[step]
++    not_merged_world(scratch, state)
++    res = scratch.run(SETTLE, *argv)
++    assert res.code == 1 and res.lines == [line]
++    assert_nothing_changed(scratch)
++    calls = scratch.gh_calls()
++    allowed = {("pr", "view")} | ({("issue", "view")} if step == "evidence" else set())
++    assert {tuple(c[:2]) for c in calls} <= allowed
++    assert len([c for c in calls if c[:2] == ["pr", "view"]]) == 1
++
++
++def test_not_merged_a_draft_pull_request_is_refused_like_an_open_one(
++    scratch: Scratch,
++) -> None:
++    not_merged_world(scratch, "OPEN", title="Draft: widget work in progress")
++    res = scratch.run(SETTLE, "audit", "34", "--issue", "12")
++    assert res.code == 1
++    assert res.lines == ["AUDIT escalated n=12 why=not_merged note=none"]
++    assert_nothing_changed(scratch)
++
++
++UNREADABLE_PULL_REQUEST = {
++    "issue": (["issue", "34", "--issue", "12"], "issue_lookup_failed"),
++    "audit": (["audit", "34", "--issue", "12"], "issue_lookup_failed"),
++    "evidence": (["evidence", "34", "--issue", "12"], "gh_failed"),
++    "entry": (["entry", "--key", "k1", "--pr", "34"], "entry_command_failed"),
++    "task": (["task", "34", "--issue", "12", "--issue-done"], "task_lookup_failed"),
++}
++
++
++@pytest.mark.parametrize(
++    "rule",
++    [
++        {"match": "pr view 34", "exit": 1},
++        {"match": "pr view 34", "exit": 0, "stdout": "this is not json\n"},
++    ],
++    ids=["gh_fails", "not_json"],
++)
++@pytest.mark.parametrize("step", list(UNREADABLE_PULL_REQUEST))
++def test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token(
++    scratch: Scratch, step: str, rule: dict
++) -> None:
++    argv, why = UNREADABLE_PULL_REQUEST[step]
++    not_merged_world(scratch)
++    scratch.state["rules"] = [dict(rule)]
++    scratch.save_state()
++    res = scratch.run(SETTLE, *argv)
++    assert res.code == 1, (res.stdout, res.stderr)
++    assert fields(res.line)["why"] == why
++    assert "not_merged" not in res.stdout
++    assert_nothing_changed(scratch)
++
++
++NOT_MERGED_PRECEDENCE = {
++    "issue": (
++        ["issue", "34", "--issue", "12", "--match", "differs"],
++        "ISSUE escalated n=12 why=merge_differs note=none",
++    ),
++    "audit": (
++        ["audit", "34", "--issue", "12", "--match", "differs"],
++        "AUDIT escalated n=12 why=merge_differs note=none",
++    ),
++    "evidence": (
++        ["evidence", "34", "--issue", "12", "--match", "differs"],
++        "EVIDENCE escalated why=merge_differs",
++    ),
++    "entry": (
++        ["entry", "--key", "k1", "--match", "differs"],
++        "ENTRY escalated key=k1 why=merge_differs",
++    ),
++    "task": (
++        ["task", "34", "--issue", "12", "--issue-done", "--match", "differs"],
++        "TASK escalated why=merge_differs",
++    ),
++}
++
++
++@pytest.mark.parametrize("step", list(NOT_MERGED_PRECEDENCE))
++def test_not_merged_match_differs_still_comes_first_with_no_read(
++    scratch: Scratch, step: str
++) -> None:
++    argv, line = NOT_MERGED_PRECEDENCE[step]
++    not_merged_world(scratch)
++    res = scratch.run(SETTLE, *argv)
++    assert res.code == 1 and res.lines == [line]
++    assert scratch.gh_calls() == []
++    assert scratch.orca_calls_list() == []
++
++
++def test_not_merged_entry_without_a_pull_request_is_a_usage_error(
++    scratch: Scratch,
++) -> None:
++    not_merged_world(scratch)
++    res = scratch.run(SETTLE, "entry", "--key", "k1")
++    assert res.code == 2
++    assert res.lines == ["SETTLE_FAIL usage"]
++    assert scratch.gh_calls() == []
++
++
++def test_not_merged_check_accepts_the_new_why_token() -> None:
++    line = "ISSUE escalated n=12 why=not_merged note=none\n"
++    res = _run_check(GOOD_LINES.replace(GOOD_LINES.split("\n", 1)[0] + "\n", line))
++    assert res.code == 0 and res.lines == ["CHECK ok"]

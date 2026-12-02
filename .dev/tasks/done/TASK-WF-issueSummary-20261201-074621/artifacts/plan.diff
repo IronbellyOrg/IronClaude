@@ -1,0 +1,19 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261201-073231
++slug: TASK-WF-issueSummary-20261201-074621
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-01"
+@@ -89,6 +89,6 @@
+ With the owner's authorization for a live read-only sweep, run `uv run superclaude sweep run --run <id>`, where `<id>` is `run_93bfa00cae2b` (the original Run) or the Run the owner names (B2). If Orca does not list that Run, write the `blocked:` outcome; the owner may name another Run, which then also goes in the file as not the original (B2). Before any count is tabled, the JSON `sources` entry named `orca worker-list <id>` must have `coverage` equal to `read`, else write the `blocked:` outcome (B2). Write `./artifacts/live-comparison.md`. Table the baseline from `/home/coder/workspaces/IronClaude/.dev/sweeps/20261117-065633-sweep.md` (264 rows: 1 waiting, 263 could not determine, 50 skipped worker reads, 45 read workers with no contract, 5 working-rule matches overridden, 163 transcript rows) against the new run: counts per class, the size of the new "Settled workers with no contract read" group, the number of cap-skipped or time-budget-skipped reads and their reasons, and the elapsed time. State which Run was used and, if it is not the original, that the comparison is not matched. If no live Run is reachable or the owner has not authorized it, write the file with outcome `blocked` and the reason; do not substitute invented numbers.
+ 
+ Acceptance criteria:
+-- `./artifacts/live-comparison.md` exists with a baseline column and a new-run column for each count above, or a single `blocked:` line with the reason.
++- `./artifacts/live-comparison.md` exists with a baseline column and a new-run column for each count above (except the group-size column when the wording is not retained (R3-1)), or a single `blocked:` line with the reason.
+ - When a live sweep ran: the file names the Run id, the sweep report path and the date, and says whether the Run is the original. A file holding only the `blocked:` line satisfies this list (B3).
+ - No file outside this package and the sweep report directory was written by the live run, and no worktree or terminal was closed.

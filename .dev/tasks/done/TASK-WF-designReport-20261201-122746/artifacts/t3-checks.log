@@ -1,0 +1,7 @@
+## uv run pytest tests/issue_watch/ -q
+
+============================ 3457 passed in 22.27s =============================
+## ruff check .
+All checks passed!
+## ruff format --check on the touched files
+3 files already formatted

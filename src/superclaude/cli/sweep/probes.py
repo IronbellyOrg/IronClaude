@@ -105,6 +105,12 @@ OUTPUT_LIMIT = 8 * 1024 * 1024  # proposed (DESIGN 17 open item 19)
 CONTRACT_LIMIT = LEDGER_LIMIT = 1024 * 1024  # proposed (DESIGN 17 open item 19)
 LEDGER_SPLIT = 512 * 1024  # proposed (DESIGN 17 open item 19)
 TRANSCRIPT_TAIL = 256 * 1024  # proposed (DESIGN 17 open item 19)
+# Bounds on the Orca worker reads, all in one place (issue 590). The worker list is read in
+# pages of ``WORKER_LIST_PAGE`` (100) workers, at most ``WORKER_LIST_MAX_PAGES`` (50) pages per
+# Run; ``SHOW_THREADS`` (5) threads read the ``worker-show`` replies; ``Budget.__init__`` allows
+# 90 seconds in total and 10 seconds per call. By default only that time budget bounds the
+# shows. Every read that is skipped (page cap, an explicit show cap, time) is recorded as an
+# unscanned source with its reason, never dropped silently.
 WORKER_LIST_PAGE = 100  # page size from the 1.0a capture; also the largest ``--limit``
 WORKER_LIST_MAX_PAGES = 50  # same page cap as the Run-list builder (ledger.py)
 # Threads that read the ``worker-show`` replies (issue 766 measured 4.6 times faster at five
@@ -1313,8 +1319,10 @@ def _orca_reads(
 ) -> list[OrcaObservation]:
     """worker-list and task-list (ready and all) for every Run, then worker-show.
 
-    The shows start only after every ``worker-list`` is read, so the show cap is split by
-    the rows each Run really has (DESIGN 7.1: ``min(D, 50)``).
+    The shows start only after every ``worker-list`` is read. With the default
+    ``Budget(shows=None)`` the show allowance is sized from the workers the Runs hold, so only
+    the 90-second time budget bounds the shows; an explicit integer cap is split across the
+    Runs by the rows each one really has. The bounds are listed above ``WORKER_LIST_PAGE``.
     """
     rows: list[OrcaObservation] = []
     fetched: list[tuple[str, list[dict], list[dict], dict[str, dict]]] = []

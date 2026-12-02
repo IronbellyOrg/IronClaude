@@ -1,0 +1,24 @@
+$ bash -n src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
+rc=0
+$ uv run pytest -q -p no:cacheprovider tests/skills/test_closeout_protocol.py -k audit
+
+tests/skills/test_closeout_protocol.py .............                     [100%]
+
+====================== 13 passed, 244 deselected in 3.44s ======================
+$ uv run pytest -q -p no:cacheprovider tests/skills/test_closeout_protocol.py tests/commands/test_closeout_command.py
+........                                                                 [ 96%]
+tests/commands/test_closeout_command.py .........                        [100%]
+
+======================= 266 passed in 116.27s (0:01:56) ========================
+$ uv run pytest -q -p no:cacheprovider tests/skills/test_worker_contract.py
+..                                                                       [100%]
+
+============================= 829 passed in 2.07s ==============================
+$ ruff
+All checks passed!
+1 file already formatted
+diff of the already_closed branch and do_close against the start tree (lines changed inside them):
+0
+dispatch and usage lines:
+1257:[ $# -ge 1 ] || setfail usage "usage: settle.sh issue|audit|evidence|entry|task|check (see the header of 
+1262:    audit) cmd_audit "$@" ;;
