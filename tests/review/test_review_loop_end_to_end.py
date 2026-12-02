@@ -166,3 +166,56 @@ def test_review_loop_escalates_at_review_three_and_starts_no_review_four(tmp_pat
     res = run("review", "ledger", "verdict", "--ledger", str(ledger))
     assert res.exit_code == 11
     assert json.loads(res.output)["decision"] == "ESCALATE"
+
+
+REPO = Path(__file__).resolve().parents[2]
+WORKFLOW_SKILL = REPO / "src/superclaude/skills/sc-workflow-protocol/SKILL.md"
+REFLECT_SKILL = REPO / "src/superclaude/skills/sc-reflect-protocol/SKILL.md"
+WAVE4_CALL = "`/sc:reflect --mode pre --spec <pkg>/source.md --tasklist <pkg>/<id>.md`"
+DEPTH_CLAUSE = "when this run's depth is `quick`, the call also passes `--depth quick`"
+
+
+def documented_path_problems(workflow_text, reflect_text):
+    """What differs from the path of RP-4 section 5.1: workflow reaches reflect's default engine only."""
+    sentences = [line for line in workflow_text.splitlines() if WAVE4_CALL in line]
+    if len(sentences) != 1:
+        return [f"expected one Wave 4 sentence with the call, found {len(sentences)}"]
+    sentence = sentences[0]
+    problems = []
+    if "--t2-engine" in sentence:
+        problems.append("the Wave 4 call text names --t2-engine")
+    if "defaults for every other flag, no `--remediate`" not in sentence:
+        problems.append("the Wave 4 sentence lost its defaults and no --remediate")
+    if DEPTH_CLAUSE not in sentence:
+        problems.append("the Wave 4 sentence lost its quick-depth forwarding")
+    flags = [
+        line for line in reflect_text.splitlines() if line.startswith("- `--t2-engine")
+    ]
+    if len(flags) != 1 or "(default `legacy`;" not in flags[0]:
+        problems.append(
+            "the reflect --t2-engine flag line no longer says default legacy"
+        )
+    return problems
+
+
+def test_workflow_reaches_reflect_through_its_default_engine_only():
+    workflow = WORKFLOW_SKILL.read_text(encoding="utf-8")
+    reflect = REFLECT_SKILL.read_text(encoding="utf-8")
+    assert documented_path_problems(workflow, reflect) == []
+
+    # Scratch copies of the text (the skill files are never edited): each change of the path is caught.
+    end = workflow.index(WAVE4_CALL) + len(WAVE4_CALL)
+    with_engine = workflow[:end] + " --t2-engine panel" + workflow[end:]
+    assert documented_path_problems(with_engine, reflect) == [
+        "the Wave 4 call text names --t2-engine"
+    ]
+    no_depth = workflow.replace(
+        DEPTH_CLAUSE, "when this run's depth is `quick`, nothing changes"
+    )
+    assert documented_path_problems(no_depth, reflect) == [
+        "the Wave 4 sentence lost its quick-depth forwarding"
+    ]
+    shadow = reflect.replace("(default `legacy`;", "(default `shadow`;")
+    assert documented_path_problems(workflow, shadow) == [
+        "the reflect --t2-engine flag line no longer says default legacy"
+    ]
