@@ -251,6 +251,20 @@ def test_the_panel_block_tells_a_headless_run_not_to_end_a_turn_early():
     )  # the legacy and shadow text stay as they were
 
 
+def test_the_panel_block_tells_the_orchestrator_to_record_every_attempt():
+    block = panel_block()
+    assert "**(h) Record every attempt.**" in block
+    assert "A bare `--stage` advance records no attempt." in block
+    assert "--reviewer-id <reviewer_id> --attempt-id 1 --completion complete" in block
+    assert "--stage dispatched --reviewer-id" in block
+    assert "`--stage collected`" in block
+    assert "`reviewers_complete` in `panel/manifest.json`" in block
+    # the flags it names exist on the manifest command
+    res = CliRunner().invoke(main, ["review", "manifest", "advance", "--help"])
+    for flag in ("--reviewer-id", "--attempt-id", "--completion"):
+        assert flag in res.output
+
+
 def test_the_brief_line_names_the_findings_v2_fence_label():
     spec = (SKILL.parent / "refs/reviewer-spec.md").read_text(encoding="utf-8")
     assert 'label is exactly "findings-v2", never "json"' in spec
