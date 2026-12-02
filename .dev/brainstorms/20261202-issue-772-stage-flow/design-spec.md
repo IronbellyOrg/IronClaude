@@ -118,9 +118,9 @@ Why the order: the Wave 5 call is the early, cheap repair that gives the person 
 
 ### 4.1 Wave 5 text (design of the new step)
 
-After step 4, "Run `superclaude issue-pipeline steps-check --next-steps <D>/next-steps.md --stage <stage> --level <L>` for every `--stage` claim. On `refused:<reason>`, write `<D>/next-steps.md` again from `templates/next-steps.md` and check again, once. A second refusal is a warning, never a STOP: print `W-NEXT-STEPS-INVALID <reason>`. At `--pipeline none` the claim then ends as it does today (no Wave 8). Otherwise skip Wave 7 and write the Wave 8 handoff with `--outcome blocked --reason next-steps-<reason>`, `--worktree-status none` and without `--path`, `--branch`, `--match-key`, `--launch-prompt`, `--next-steps` and `--issue-summary` (the form of `claim.md:159`)." The repair must not rewrite a file already bound to an open handoff.
+After step 4, "Run `superclaude issue-pipeline steps-check --next-steps <D>/next-steps.md --stage <stage> --level <L>` for every `--stage` claim. On `refused:<reason>`, write `<D>/next-steps.md` again from `templates/next-steps.md` and check again, once. A second refusal is a warning, never a STOP: print `W-NEXT-STEPS-INVALID <reason>`. At `--pipeline none` the claim then ends as it does today (no Wave 8). Otherwise skip Wave 7 and write the Wave 8 handoff with `--outcome blocked --reason <reason>` (the code printed after `refused:`, which already starts with `next-steps-`; no second prefix is added), `--worktree-status none` and without `--path`, `--branch`, `--match-key`, `--launch-prompt`, `--next-steps` and `--issue-summary` (the form of `claim.md:159`)." The repair must not rewrite a file already bound to an open handoff.
 
-Remedy row for `W-NEXT-STEPS-INVALID`: "the claim could not produce a valid step file; a person settles the blocked handoff with `handoff-mark --to settled`, then re-runs the same claim by hand; the watcher does not re-dispatch a claimed issue".
+Remedy row for `W-NEXT-STEPS-INVALID`: "the claim could not produce a valid step file; a person settles the blocked handoff with `handoff-mark --to settled`, then re-runs the same claim by hand; for every Status except Implement the watcher does not re-dispatch a claimed issue (only an approver's move to Implement re-arms it, `cycle.py:1101-1114`, section 5 O-1)".
 
 ### 4.2 Final output
 
@@ -206,6 +206,8 @@ Fixtures come from `templates/next-steps.md` and the chain table, not from the c
 ## 10. Owner decisions
 
 Only the owner answers these; the design recommends. Each answer line says what it does.
+
+**Status of the answers, 2026-12-02:** not given yet. The coordinator's message of 2026-12-02 (about 12:53 UTC) says the owner asked for more context before answering (a) to (d), and that the design is not to change for them until then. This design therefore still shows its recommendations only.
 
 **(a) Does Status movement only show progress, or does it drive chaining?**
 - a1, recommended: keep the chains as built at `full` and `full-submit`. No code change; one launch per approval.
