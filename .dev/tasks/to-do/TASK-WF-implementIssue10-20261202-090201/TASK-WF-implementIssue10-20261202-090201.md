@@ -21,25 +21,28 @@ Goal: `review-telemetry/1` records can optionally carry per-call served-model ev
 - Keep `SCHEMA_VERSION` as `review-telemetry/1`, the required key tuples (`REVIEWER_TOP`, `REVIEWER_GROUPS`, `OUTCOME_KEYS`), append-only files, supersession, the `model_scores` view and stratum separation unchanged. Every addition is optional, validated only when present, and rejected with an error when malformed.
 - No raw transcript, request body, credential or document text may enter a record: every new string is a short label matching the existing `_RUN_ID` pattern or a fixed vocabulary word.
 - Dollar amounts are optional and never part of reconciliation.
-- A grader call is recorded as a `reviewer_run` record whose `call_evidence.role` is `grader`; no new record kind is added.
+- A grader call is never stored as its own `reviewer_run` row: `model_scores` counts every row of `reviewer_runs` and sums its cost counters, so a grader row would inflate reviewer run and cost cohorts. Grader evidence rides on the reviewer record it graded, in its own optional `grader_evidence` group. No new record kind is added and `_VIEW` stays unchanged.
+- Only gateway (proxy) evidence can make a call `served`. A transcript's model field and a model's self-identification are frontend attribution, not backend proof (`docs/reference/model-aliases.md`, evaluation rule: "A successful text reply or model self-identification does not prove which backend answered"), so transcript evidence can never produce `served`.
 - Size target: about 350 changed lines in total (an estimate, not a cap). If the work needs a producer change or a data migration outside the three files, re-estimate and stop.
 
 ## Phase 1: Define the optional record shape
 
 ## Task 1: Add optional served-model, token-lane, reconciliation and format groups to the validator
 
-In `src/superclaude/cli/review/telemetry.py` add a new constant `OPTIONAL_REVIEWER_GROUPS` next to `REVIEWER_GROUPS` (do not add keys to `REVIEWER_GROUPS`, `REVIEWER_TOP` or the `required` list inside `validate_record`). It defines four optional top-level groups of a `reviewer_run` record:
+In `src/superclaude/cli/review/telemetry.py` add a new constant `OPTIONAL_REVIEWER_GROUPS` next to `REVIEWER_GROUPS` (do not add keys to `REVIEWER_GROUPS`, `REVIEWER_TOP` or the `required` list inside `validate_record`). It defines five optional top-level groups of a `reviewer_run` record:
 
-- `call_evidence`: `role` (one of `reviewer`, `grader`), `served_model` (a short label or null), `proof` (one of `gateway`, `transcript`, `label-only`, `none`), `status` (one of `served`, `substituted`, `unserved`, `unknown`).
+- `call_evidence`: the reviewer's own call. `served_model` (a short label or null), `proof` (one of `gateway`, `transcript`, `label-only`, `none`), `status` (one of `served`, `substituted`, `unserved`, `unknown`).
+- `grader_evidence`: the grader call that graded this run's output, with exactly the same three keys and vocabularies as `call_evidence`. It lives on the reviewer record, never on a row of its own.
 - `token_lane`: `lane` (one of `reported`, `gateway`, `transcript`), `tokens_in`, `tokens_cache_read`, `tokens_cache_write`, `tokens_out` (each a non-negative integer or null), `usd` (a non-negative number or null).
 - `reconciliation`: `status` (one of `match`, `mismatch`, `unknown`), `delta_tokens` (an integer or null).
 - `formats`: `finding_format`, `parser`, `ledger_schema` (each a short label or null; this is goal G3).
 
-Extend the `allowed` set in `validate_record` with these four names, and add a helper that validates each group only when the key is present: it must be an object, may not hold unknown nested keys, enumerated values must be in their vocabulary, labels must match `_RUN_ID`, counts must be integers (not booleans) at or above zero. Add the rule that `call_evidence.status == "served"` requires `proof` in `gateway` or `transcript` and a non-null `served_model`; a label-only or absent proof can never be `served` (the proof rule of `docs/reference/model-aliases.md`: a resolved label does not prove the backend model, and unknown attribution stays unknown). Outcome records are unchanged.
+Extend the `allowed` set in `validate_record` with these five names, and add a helper that validates each group only when the key is present: it must be an object, may not hold unknown nested keys, enumerated values must be in their vocabulary, labels must match `_RUN_ID`, counts must be integers (not booleans) at or above zero. Add the rule, applied to both `call_evidence` and `grader_evidence`, that `status == "served"` requires `proof == "gateway"` and a non-null `served_model`; transcript, label-only or absent proof can never be `served` (transcript proof may only accompany `unknown`, `substituted` or `unserved`) (the proof rule of `docs/reference/model-aliases.md`: a resolved label does not prove the backend model, and unknown attribution stays unknown). Outcome records are unchanged.
 
 Acceptance criteria:
-- `validate_record` returns `[]` for the unchanged `reviewer_record()` and `outcome_record()` fixtures of `tests/review/test_review_telemetry.py` and for a record carrying any one of the four groups or all four.
-- A record with an unknown nested key, a wrong type, a boolean count, a negative count, a value outside a vocabulary, a free-text label (spaces or longer than 64 characters) or `status: served` with `proof: label-only` returns at least one error naming the group and key.
+- `validate_record` returns `[]` for the unchanged `reviewer_record()` and `outcome_record()` fixtures of `tests/review/test_review_telemetry.py` and for a record carrying any one of the five groups or all five.
+- A record with an unknown nested key, a wrong type, a boolean count, a negative count, a value outside a vocabulary or a free-text label (spaces or longer than 64 characters) returns at least one error naming the group and key.
+- In both `call_evidence` and `grader_evidence`, each of these returns an error: `status: served` with `proof: label-only`, with `proof: transcript`, with `proof: none`, and with `proof: gateway` but a null `served_model`; while `status: served` with `proof: gateway` and a non-null `served_model` is accepted, and `status: unknown` with `proof: none` or `proof: transcript` is accepted.
 - `REVIEWER_GROUPS`, `REVIEWER_TOP` and `OUTCOME_KEYS` are byte-for-byte unchanged, and `validate_record` still reports a missing key for every required key.
 - Callers kept working: `append_record` (called by `append_cmd` in `src/superclaude/cli/review/telemetry_cmd.py`) and `load` (called by `load_cmd`) both go through `validate_record` and need no signature change.
 
@@ -62,10 +65,10 @@ Acceptance criteria:
 
 Depends on: Task 2
 
-In `src/superclaude/cli/review/telemetry.py` extend `_flatten_reviewer` and `_reviewer_columns` so each optional group becomes columns named `<group>_<key>` (for example `call_evidence_status`, `token_lane_tokens_out`, `reconciliation_status`, `formats_parser`), appended after all existing columns so the old column order is unchanged. In `load`, after the two `CREATE TABLE IF NOT EXISTS` statements, read `PRAGMA table_info(reviewer_runs)` and run `ALTER TABLE reviewer_runs ADD COLUMN "<col>"` for each column of `rcols` that is missing, so a database file created by the old code loads without error and without a data migration. Add `reconciliation` counts to the dict `load` returns (`{"match": n, "mismatch": n, "unknown": n}`, counted by one SQL query over `reconciliation_status` of `reviewer_runs`, so repeated loads give the same numbers). Do not change `_VIEW`, `OUTCOME_COLUMNS` or the stratum-conflict count.
+In `src/superclaude/cli/review/telemetry.py` extend `_flatten_reviewer` and `_reviewer_columns` so each optional group becomes columns named `<group>_<key>` (for example `call_evidence_status`, `grader_evidence_status`, `token_lane_tokens_out`, `reconciliation_status`, `formats_parser`), appended after all existing columns so the old column order is unchanged. In `load`, after the two `CREATE TABLE IF NOT EXISTS` statements, read `PRAGMA table_info(reviewer_runs)` and run `ALTER TABLE reviewer_runs ADD COLUMN "<col>"` for each column of `rcols` that is missing, so a database file created by the old code loads without error and without a data migration. Add `reconciliation` counts to the dict `load` returns (`{"match": n, "mismatch": n, "unknown": n}`, counted by one SQL query over `reconciliation_status` of `reviewer_runs`, so repeated loads give the same numbers). Do not change `_VIEW`, `OUTCOME_COLUMNS` or the stratum-conflict count.
 
 Acceptance criteria:
-- Loading a directory with a record that has all four groups stores the values in the matching columns and reads them back equal.
+- Loading a directory with a record that has all five groups stores the values in the matching columns and reads them back equal.
 - Loading legacy records (no new groups) stores NULL in every new column; `model_scores` rows and the existing idempotence, supersession and stratum tests give identical results.
 - A SQLite file created with only the old column set (built in the test by the old `CREATE TABLE`) loads a new-style record without error and gains the new columns.
 - Repeated `load` calls leave row counts and the `reconciliation` counts unchanged.
@@ -86,7 +89,7 @@ Acceptance criteria:
 
 Depends on: Task 2
 
-In `tests/review/test_review_telemetry.py` add tests that reuse the existing `reviewer_record(**over)` fixture. Cover: a legacy record passes and every required key still fails when removed (keep `test_valid_records_pass_and_each_missing_key_fails` at line 111 untouched); each optional group alone, and all together, passes; paired G3 cases (a record with `formats` and the same record without it both validate, and the stored `formats` values are unchanged by `validate_record`); reviewer role and grader role; each `call_evidence.status` value, with `served` plus `label-only` proof rejected and `unknown` with `proof: none` accepted; reconciliation match, mismatch and unknown cases; a stored `reconciliation` that disagrees with the recomputation; malformed types, unknown nested keys and free-text labels; `usd` present and absent. Add a no-text-leak check in the style of `test_no_document_text_in_any_record` for a record carrying the new groups.
+In `tests/review/test_review_telemetry.py` add tests that reuse the existing `reviewer_record(**over)` fixture. Cover: a legacy record passes and every required key still fails when removed (keep `test_valid_records_pass_and_each_missing_key_fails` at line 111 untouched); each optional group alone, and all together, passes; paired G3 cases (a record with `formats` and the same record without it both validate, and the stored `formats` values are unchanged by `validate_record`); `call_evidence` and `grader_evidence` each alone and together; each `status` value in both groups, with `served` rejected for `label-only`, `transcript` and `none` proof and for `gateway` proof with a null `served_model`, `served` plus `gateway` and a model accepted, and `unknown` with `proof: none` or `proof: transcript` accepted; reconciliation match, mismatch and unknown cases; a stored `reconciliation` that disagrees with the recomputation; malformed types, unknown nested keys and free-text labels; `usd` present and absent. Add a no-text-leak check in the style of `test_no_document_text_in_any_record` for a record carrying the new groups.
 
 Acceptance criteria:
 - `uv run pytest tests/review/test_review_telemetry.py -q` passes with the new tests, and each new negative test fails when the matching validation rule is removed.
@@ -96,10 +99,11 @@ Acceptance criteria:
 
 Depends on: Task 3
 
-In `tests/review/test_review_telemetry.py` add tests, using `tmp_path` and `sqlite3` as `test_loader_is_idempotent_and_reports_bad_lines` does: append a record with all four groups through `tel.append_record` and check the JSONL line holds the groups unchanged; `tel.load` it and read the flattened columns back equal; load twice and check idempotence and the `reconciliation` counts; build a database file with the old column set only, load a new-style record into it and check the added columns and values; check `model_scores` output for a mixed legacy and new set equals the output for the legacy records alone.
+In `tests/review/test_review_telemetry.py` add tests, using `tmp_path` and `sqlite3` as `test_loader_is_idempotent_and_reports_bad_lines` does: append a record with all five groups through `tel.append_record` and check the JSONL line holds the groups unchanged; `tel.load` it and read the flattened columns back equal; load twice and check idempotence and the `reconciliation` counts; build a database file with the old column set only, load a new-style record into it and check the added columns and values; check `model_scores` output for a mixed legacy and new set equals the output for the legacy records alone; and add a grader regression test: a reviewer record carrying `grader_evidence` adds no row to `reviewer_runs`, and its `n_runs` and cost sums in `model_scores` equal those of the same record without it.
 
 Acceptance criteria:
 - The stored values read back from SQLite equal the values appended, for every optional key.
+- Adding `grader_evidence` to a reviewer record leaves `model_scores` `n_runs` and `cost_per_confirmed_tp` unchanged.
 - The pre-extension database case passes without error, and no existing row is changed.
 - The existing loader, supersession and stratum tests pass unchanged.
 
