@@ -10,18 +10,14 @@ sentence from a mutated copy of the ref fails that kind's scenario.
 """
 
 import hashlib
+import importlib.util
+import json
 import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import pytest
 
-from tests.skills.test_issue_candidate_overlap import (
-    _candidates,
-    _description,
-    _issue,
-    overlap,
-)
 from tests.skills.test_issue_protocol import (
     DASHES,
     REFS,
@@ -38,7 +34,30 @@ COMMENT_TEMPLATE = TEMPLATES / "related-comment.md"
 COMMENT_MARKER = "<!-- sc:issue:create-related -->"
 COMMENT = re.compile(r"(<!--.*?-->)", re.S)
 PLACEHOLDER_ROW = re.compile(r"^\| #<number> \|.*$", re.M)
-SECTIONS = ["Rulings", "Recommendation", "Dependencies", "Unjudged"]
+SECTIONS = ["Rulings", "Recommendation", "Dependencies"]
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPTS = ROOT / "src/superclaude/skills/sc-issue-protocol/scripts"
+# Sanitized bodies of issues 702 and 723 (the pair issue 963 says must be caught) and
+# of eight other real templated issues of the repository as distractors.
+FIX = ROOT / "tests/skills/fixtures/issue_create"
+DISTRACTORS = (438, 721, 722, 771, 834, 848, 881, 899)
+
+
+def _load(name: str):
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _issue(number: int) -> dict:
+    return json.loads((FIX / f"issue-{number}.json").read_text(encoding="utf-8"))
+
+
+def _description() -> str:
+    return (FIX / "new-from-723.md").read_text(encoding="utf-8")
+
 
 NEEDS_BOTH_QUOTES = ("Duplicate", "Overlap", "Blocked by", "Blocks")
 DUPLICATE_CHOICES = ["comment on #<M> instead", "stop"]
@@ -48,6 +67,7 @@ OVERLAP_CHOICES = [
     "comment on #<M> instead",
 ]
 CONTRADICTION_CHOICES = ["keep my wording", "keep the draft", "edit"]
+DEPENDENCY_CHOICES = ["record the dependency", "name it in the body only"]
 POST_ANYWAY = "post anyway"
 
 
@@ -60,7 +80,6 @@ class Ruling:
     why: str = "same job"
     new_quote: str = ""
     old_quote: str = ""
-    score: int = 0
     closed: bool = False
     issue_id: int = 0
 
@@ -92,9 +111,7 @@ def row_line(ruling: Ruling) -> str:
     )
 
 
-def build_related(
-    rulings, recommendation=None, dependencies=(), unjudged=(), template=None
-) -> str:
+def build_related(rulings, recommendation=None, dependencies=(), template=None) -> str:
     """The real template with the given rows and lines.
 
     An empty list keeps the template's `None` line (rulings: a `None` row).
@@ -102,17 +119,16 @@ def build_related(
     """
     text = _text(RELATED_TEMPLATE) if template is None else template
     if headings(COMMENT.sub("", text)) != SECTIONS:
-        raise ValueError("related-issues headings are not the four the rule reads")
+        raise ValueError("related-issues headings are not the three the rule reads")
     if len(PLACEHOLDER_ROW.findall(text)) != 1:
         raise ValueError("the rulings table has no single placeholder row")
     rows = [row_line(r) for r in rulings] or [
-        '| - | None | no shortlisted candidate | "n/a" | "n/a" |'
+        '| - | None | no flagged issue | "n/a" | "n/a" |'
     ]
     text = PLACEHOLDER_ROW.sub(lambda _m: "\n".join(rows), text)
     fill = {
         "Recommendation": [recommendation] if recommendation else [],
         "Dependencies": list(dependencies),
-        "Unjudged": [f"unjudged: #{n}" for n in unjudged],
     }
     seen = dict.fromkeys(fill, 0)
     heading = None
@@ -132,10 +148,10 @@ def build_related(
 
 
 def read_related(text: str):
-    """The rulings, the recommendation, the dependency lines and the unjudged lines."""
+    """The rulings, the recommendation and the dependency lines."""
     visible = COMMENT.sub("", text)
     if headings(visible) != SECTIONS:
-        raise ValueError("related-issues headings are not the four the rule reads")
+        raise ValueError("related-issues headings are not the three the rule reads")
     rulings, sections, current = [], {}, None
     for line in visible.splitlines():
         if line.startswith("## "):
@@ -158,12 +174,7 @@ def read_related(text: str):
             )
         elif current and current != "Rulings" and line.strip() not in ("", "None"):
             sections[current].append(line.strip())
-    return (
-        rulings,
-        sections["Recommendation"],
-        sections["Dependencies"],
-        sections["Unjudged"],
-    )
+    return rulings, sections["Recommendation"], sections["Dependencies"]
 
 
 def settle(ruling: Ruling) -> Ruling:
@@ -195,30 +206,41 @@ def decide(
     dependency_refused=False,
     new_number=900,
     new_id=9001,
+    confirm=(),
 ) -> Outcome:
     """Apply the Wave 4 question rule and the Wave 5 steps of refs/create.md.
 
     `answer` is the person's choice (a string from the offered choices, with the
     issue number filled in for a comment). With a person present and no answer the
-    outcome is the pending question and nothing else.
+    outcome is the pending question and nothing else. `confirm` holds the issue
+    numbers of the Blocked by and Blocks pairs the person chose to record; nobody
+    can confirm when no person is there, so an unattended run records none.
     """
     out = Outcome()
     settled = [settle(r) for r in rulings]
     dups = [r for r in settled if r.kind == "Duplicate"]
     overs = [r for r in settled if r.kind == "Overlap"]
-    if person_available and (dups or overs or contradiction):
+    deps = [r for r in settled if r.kind in ("Blocked by", "Blocks")]
+    confirmed = set(confirm) if person_available else set()
+    if person_available and (dups or overs or deps or contradiction):
         out.questions = 1
-        out.named = [
-            f"#{r.issue} {r.kind}" + (" (closed)" if r.closed else "")
-            for r in dups + overs
-        ] + (["contradiction"] if contradiction else [])
+        out.named = (
+            [
+                f"#{r.issue} {r.kind}" + (" (closed)" if r.closed else "")
+                for r in dups + overs
+            ]
+            + (["contradiction"] if contradiction else [])
+            + [f"#{r.issue} {r.kind}" for r in deps]
+        )
         if dups:
             out.choices = list(DUPLICATE_CHOICES)
         elif overs:
             out.choices = list(OVERLAP_CHOICES)
             out.shown = recommendation
-        else:
+        elif contradiction:
             out.choices = list(CONTRADICTION_CHOICES)
+        else:
+            out.choices = list(DEPENDENCY_CHOICES)
         if answer is None:
             return out
         decision = answer
@@ -241,9 +263,11 @@ def decide(
     target = _comment_target(decision)
     if overs and decision.startswith("comment on") and target is None:
         number = re.search(r"#(\d+)", decision)
-        target = (
-            int(number.group(1)) if number else max(overs, key=lambda r: r.score).issue
-        )
+        if number:
+            target = int(number.group(1))
+        elif len(overs) == 1:
+            target = overs[0].issue
+        # more than one Overlap and no number named: post with every overlap stated
     if target is not None:
         out.comment_on, out.stop_code = target, "E-COMMENT-INSTEAD"
         return out
@@ -251,8 +275,6 @@ def decide(
     for r in settled:
         if r.kind == "Overlap":
             out.body_lines.append(f"Overlaps #{r.issue}: {r.why}")
-        elif r.kind == "Related":
-            out.body_lines.append(f"Related #{r.issue}: {r.why}")
         elif r.kind in ("Blocked by", "Blocks"):
             out.body_lines.append(f"{r.kind} #{r.issue}: {r.why}")
             if r.kind == "Blocked by":
@@ -261,6 +283,11 @@ def decide(
             else:
                 path = f"repos/<R>/issues/{r.issue}/dependencies/blocked_by"
                 payload, word = new_id, "blocks"
+            if r.issue not in confirmed:
+                out.printed.append(
+                    f"not set: dependency {word} #{r.issue}: not confirmed"
+                )
+                continue
             if dependency_refused:
                 out.printed.append(
                     f"not set: dependency {word} #{r.issue}: write failed (refused)"
@@ -304,17 +331,24 @@ KIND_RULES = {
         "a Duplicate stops with nothing posted",
     ],
     "Overlap": [
-        "With only Overlap rulings the question first states the recommendation and its reason",
+        "With only Overlap rulings the question first states the recommendation (the merged file keeps no reason)",
         'the choices are "follow the recommendation", "post with the overlap stated" and "comment on #<M> instead"',
         "an Overlap follows its recommendation",
+        "when more than one does, the issue is posted with every overlap stated",
     ],
     "Related": [
-        "each Related issue is linked as `#<M>` with its reason",
-        "Related, Blocked by, Blocks and every New material item ask nothing",
+        "a Related, Duplicate or None ruling adds nothing to the body",
+        "it is never put in the issue body, the related comment or the printed output",
+        "Related and every New material item ask nothing",
+    ],
+    "Confirmation": [
+        "A Blocked by or Blocks ruling joins the same single question",
+        "no dependency is recorded without that answer: with no person to ask, every Blocked by and Blocks pair is named in the body only",
+        "`not set: dependency <blocked-by or blocks> #<M>: not confirmed`",
     ],
     "Blocked by": [
         "For a Blocked by pair write",
-        '{"issue_id": <id of #M from scout.md>}',
+        '{"issue_id": <id of #M from .dev/issues/<N>/shortlist.json>}',
     ],
     "Blocks": [
         "For a Blocks pair read the new issue's id",
@@ -346,12 +380,10 @@ DUP = Ruling(
     "nothing protects master",
     closed=True,
 )
-OVER = Ruling(702, "Overlap", "part of the work", "no protection", "no protection", 38)
-REL = Ruling(438, "Related", "same area", "branch rules", "", 3)
-BLOCKED = Ruling(
-    771, "Blocked by", "needs it first", "after", "before", 5, issue_id=7710
-)
-BLOCKS = Ruling(881, "Blocks", "depends on this", "first", "later", 5, issue_id=8810)
+OVER = Ruling(702, "Overlap", "part of the work", "no protection", "no protection")
+REL = Ruling(438, "Related", "same area", "branch rules", "")
+BLOCKED = Ruling(771, "Blocked by", "needs it first", "after", "before", issue_id=7710)
+BLOCKS = Ruling(881, "Blocks", "depends on this", "first", "later", issue_id=8810)
 
 
 def _duplicate_problems() -> list[str]:
@@ -437,6 +469,13 @@ def _overlap_problems() -> list[str]:
         problems.append(
             "with no person a post recommendation posts with the overlap stated"
         )
+    two = [OVER, replace(OVER, issue=703)]
+    both = decide(two, False, recommendation="comment on #<M> instead")
+    if (both.comment_on, both.issues_created, len(both.body_lines)) != (None, 1, 2):
+        problems.append(
+            "with no person and two Overlaps a comment recommendation posts "
+            "with every overlap stated"
+        )
     return problems
 
 
@@ -449,19 +488,21 @@ def _related_problems() -> list[str]:
         None,
         [],
     ):
-        problems.append("a Related ruling asks nothing and only adds the link")
-    if out.body_lines != ["Related #438: same area"]:
-        problems.append("a Related ruling adds exactly one linked line to the body")
+        problems.append("a Related ruling asks nothing and writes nothing")
+    if out.body_lines != []:
+        problems.append(
+            "a Related ruling adds nothing to the body: a loose relation is never posted"
+        )
     return problems
 
 
 def _blocked_by_problems() -> list[str]:
-    out = decide([BLOCKED], True)
+    out = decide([BLOCKED], True, answer=DEPENDENCY_CHOICES[0], confirm={771})
     expected = [("POST", "repos/<R>/issues/900/dependencies/blocked_by", 7710)]
     problems = []
-    if (out.questions, out.issues_created) != (0, 1) or out.writes != expected:
+    if (out.questions, out.issues_created) != (1, 1) or out.writes != expected:
         problems.append(
-            "Blocked by writes on the new issue with the existing issue's id"
+            "a confirmed Blocked by writes on the new issue with the existing issue's id"
         )
     if not out.body_lines or not out.body_lines[0].startswith("Blocked by #771"):
         problems.append("Blocked by names the prerequisite in the body")
@@ -469,11 +510,13 @@ def _blocked_by_problems() -> list[str]:
 
 
 def _blocks_problems() -> list[str]:
-    out = decide([BLOCKS], True)
+    out = decide([BLOCKS], True, answer=DEPENDENCY_CHOICES[0], confirm={881})
     expected = [("POST", "repos/<R>/issues/881/dependencies/blocked_by", 9001)]
     problems = []
-    if (out.questions, out.issues_created) != (0, 1) or out.writes != expected:
-        problems.append("Blocks writes on the existing issue with the new issue's id")
+    if (out.questions, out.issues_created) != (1, 1) or out.writes != expected:
+        problems.append(
+            "a confirmed Blocks writes on the existing issue with the new issue's id"
+        )
     if "now blocks claiming #881" not in out.printed:
         problems.append("a Blocks write prints the now-blocks-claiming line")
     if not out.body_lines or not out.body_lines[0].startswith("Blocks #881"):
@@ -481,8 +524,57 @@ def _blocks_problems() -> list[str]:
     return problems
 
 
+def _confirmation_problems() -> list[str]:
+    """No dependency is written on a judge's ruling alone: the person must choose it."""
+    both = [BLOCKED, BLOCKS]
+    pending = decide(both, True)
+    problems = []
+    if (pending.questions, pending.issues_created, pending.writes) != (1, 0, []):
+        problems.append(
+            "a Blocked by or Blocks ruling asks once and writes nothing yet"
+        )
+    if pending.choices != DEPENDENCY_CHOICES or pending.named != [
+        "#771 Blocked by",
+        "#881 Blocks",
+    ]:
+        problems.append(
+            "the question names each pair and offers the two dependency choices"
+        )
+    declined = decide(both, True, answer=DEPENDENCY_CHOICES[1])
+    if (declined.issues_created, declined.writes, len(declined.body_lines)) != (
+        1,
+        [],
+        2,
+    ):
+        problems.append(
+            "declining records nothing, posts, and names both pairs in the body"
+        )
+    if declined.printed != [
+        "not set: dependency blocked-by #771: not confirmed",
+        "not set: dependency blocks #881: not confirmed",
+    ]:
+        problems.append(
+            "a pair that was not confirmed reports not set: ... not confirmed"
+        )
+    one = decide(both, True, answer=DEPENDENCY_CHOICES[0], confirm={771})
+    if [w[1] for w in one.writes] != ["repos/<R>/issues/900/dependencies/blocked_by"]:
+        problems.append("only the pair the person chose is written")
+    alone = decide(both, False, confirm={771, 881})
+    if (alone.questions, alone.issues_created, alone.writes) != (0, 1, []):
+        problems.append(
+            "with no person to ask nothing is recorded, and the issue posts"
+        )
+    return problems
+
+
 def _refusal_problems() -> list[str]:
-    out = decide([BLOCKED, BLOCKS], False, dependency_refused=True)
+    out = decide(
+        [BLOCKED, BLOCKS],
+        True,
+        answer=DEPENDENCY_CHOICES[0],
+        confirm={771, 881},
+        dependency_refused=True,
+    )
     problems = []
     if (out.issues_created, out.stop_code, out.writes) != (1, None, []):
         problems.append("a refused dependency write still leaves the issue created")
@@ -542,6 +634,7 @@ SCENARIOS = {
     "Related": _related_problems,
     "Blocked by": _blocked_by_problems,
     "Blocks": _blocks_problems,
+    "Confirmation": _confirmation_problems,
     "Refusal": _refusal_problems,
     "Evidence": _evidence_problems,
     "Comment": _comment_problems,
@@ -596,27 +689,47 @@ NEW_QUOTE = "The `master` branch of IronbellyOrg/IronClaude has no protection"
 OLD_QUOTE = "Today nothing protects `master`."
 
 
-def test_the_pair_is_screened_then_ruled_an_overlap_with_real_quotes():
-    rows = overlap.screen(_description(), _candidates())
-    shortlisted = [r["number"] for r in rows if r["shortlisted"]]
-    assert shortlisted == [702]
+def test_the_pair_flows_through_the_scripts_and_is_ruled_an_overlap_with_real_quotes(
+    tmp_path,
+):
+    """The scripts of Waves 1, 1a and 1b on the real pair: every issue reaches an index
+    part, a screen reply that flags 702 passes, 702 lands in a judge group with its
+    whole body, a judgement quoting both real texts passes, and the joined file rules
+    it. The screen and the judgement themselves are model steps this test stands in
+    for; it does not prove that a model flags or rules the pair."""
+    fetch, shortlist = _load("fetch_candidates"), _load("build_shortlist")
+    check, merge = _load("validate_related_issues"), _load("merge_related_issues")
+    records = [_issue(n) for n in (702, *DISTRACTORS)]
+    (tmp_path / "candidates.json").write_text(json.dumps(records), encoding="utf-8")
+    assert fetch.write_parts(records, tmp_path) == 1
+    part = (tmp_path / "index-1.txt").read_text(encoding="utf-8")
+    assert shortlist.part_numbers(part) == {702, *DISTRACTORS}
+    (tmp_path / "screen-1.md").write_text("#702\n", encoding="utf-8")
+    problems, counts = shortlist.build(tmp_path)
+    assert problems == [] and counts == {"parts": 1, "flagged": 1, "groups": 1}
+    group = json.loads((tmp_path / "group-1.json").read_text(encoding="utf-8"))
+    assert [r["number"] for r in group] == [702]
+    assert OLD_QUOTE in " ".join(
+        (tmp_path / "group-1.md").read_text(encoding="utf-8").split()
+    )
     assert NEW_QUOTE in _description()
-    assert OLD_QUOTE in _issue(702)["body"]
     ruling = Ruling(
         702,
         "Overlap",
         "the same branch protection work",
         NEW_QUOTE,
         OLD_QUOTE,
-        rows[0]["score"],
         closed=_issue(702)["state"] != "OPEN",
         issue_id=_issue(702)["id"],
     )
-    text = build_related([ruling], recommendation="post with the overlap stated")
-    read, recommendation, dependencies, unjudged = read_related(text)
+    reply = build_related([ruling], recommendation="post with the overlap stated")
+    sources = {r["number"]: f"{r['title']}\n{r['body']}" for r in group}
+    assert check.problems_of(reply, set(sources), _description(), sources) == []
+    found, joined = merge.merge([702], [reply])
+    assert found == []
+    read, recommendation, dependencies = read_related(joined)
     assert [(r.issue, r.kind) for r in read] == [(702, "Overlap")]
-    assert recommendation == ["post with the overlap stated"]
-    assert dependencies == [] and unjudged == []
+    assert recommendation == ["post with the overlap stated"] and dependencies == []
     assert settle(read[0]).kind == "Overlap"
     out = decide(read, False, recommendation=recommendation[0])
     assert out.issues_created == 1 and out.body_lines[0].startswith("Overlaps #702")
@@ -647,9 +760,9 @@ def test_the_pair_ruling_without_its_quotes_drops_to_related_then_to_none():
 
 def test_an_empty_related_file_reads_back_as_a_none_row():
     text = build_related([])
-    read, recommendation, dependencies, unjudged = read_related(text)
+    read, recommendation, dependencies = read_related(text)
     assert [(r.issue, r.kind) for r in read] == [(0, "None")]
-    assert (recommendation, dependencies, unjudged) == ([], [], [])
+    assert (recommendation, dependencies) == ([], [])
     assert decide(read, True).questions == 0
 
 
@@ -658,13 +771,11 @@ def test_built_lines_land_under_their_own_heading():
         [OVER, BLOCKED],
         recommendation="comment on #702 instead",
         dependencies=["Blocked by #771: needs it first"],
-        unjudged=[44, 45],
     )
-    read, recommendation, dependencies, unjudged = read_related(text)
+    read, recommendation, dependencies = read_related(text)
     assert [r.issue for r in read] == [702, 771]
     assert recommendation == ["comment on #702 instead"]
     assert dependencies == ["Blocked by #771: needs it first"]
-    assert unjudged == ["unjudged: #44", "unjudged: #45"]
 
 
 def test_template_property_renamed_heading_is_rejected():
@@ -721,7 +832,6 @@ def _synthetic_strings() -> dict[str, str]:
                 "Blocked by #771: needs it first",
                 "Blocks #881: depends on it",
             ],
-            unjudged=[44],
         ),
         "related comment": build_comment(_description()),
     }

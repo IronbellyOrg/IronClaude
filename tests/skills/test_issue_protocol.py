@@ -36,7 +36,7 @@ COMMANDS = ROOT / "src/superclaude/commands"
 TASK_SKILL = ROOT / "src/superclaude/skills/task/SKILL.md"
 AGENTS = [ROOT / f"src/superclaude/agents/issue-worker-t{n}.md" for n in (3, 2, 1)]
 # The Bash-free judging agents of create Wave 1b (issue 963).
-JUDGES = [ROOT / f"src/superclaude/agents/issue-judge-t{n}.md" for n in (3, 2, 1)]
+JUDGES = [ROOT / "src/superclaude/agents/issue-judge-t2.md"]
 
 SPAWN_RULE = "never pass the `model` parameter"
 ALLOWED_TOOLS = "Read, Glob, Grep, Write, Edit, Bash, Task, Skill, AskUserQuestion"
@@ -1924,15 +1924,29 @@ SECRET_MARKERS = ("ghp_", "github_pat_", "BEGIN PRIVATE KEY", "AKIA")
 
 # (label, text that must sit in refs/create.md)
 CREATE_RELATED_RULES = [
-    ("the search count per depth", "quick 3, standard 5, deep 8"),
     (
-        "the script running several searches",
-        "The script runs the depth's number of searches",
+        "a None screen reply is saved, never taken for an empty one",
+        "save the word `None` as the file text, never an empty file",
+    ),
+    (
+        "the read of every issue",
+        "reads every issue of the repo, open and closed, with one paginated read-only GET",
+    ),
+    (
+        "the paginated issues path",
+        '`gh api --paginate "repos/<R>/issues?state=all&per_page=100"`',
+    ),
+    (
+        "the no-search no-limit rule",
+        "There is no search and no limit on the number of issues",
     ),
     (
         "the fetch script call",
-        'scripts/fetch_candidates.py" --repo <R> --description <D>/description.md '
-        "--depth <depth> --out <D>",
+        'scripts/fetch_candidates.py" --repo <R> --out <D>',
+    ),
+    (
+        "the index parts",
+        "the issues in parts of at most 100 lines, one line per issue",
     ),
     (
         "the counts-only statement",
@@ -1943,32 +1957,47 @@ CREATE_RELATED_RULES = [
         "No model that holds the Bash tool reads raw issue titles or bodies in create mode",
     ),
     (
-        "the Bash-free judging agent rule",
-        "The judging agent has no Bash tool",
+        "the Bash-free screening and judging agent rule",
+        "an agent with no Bash tool and no Write tool",
     ),
     (
-        "the quick judge",
-        "`quick`: `issue-judge-t3`",
+        "one judge at every depth",
+        "Every screen and every judge is `issue-judge-t2`",
     ),
     (
-        "the standard judge",
-        "`standard`: `issue-judge-t2`",
+        "Related is never posted",
+        "a loose relation is never posted",
+    ),
+    ("the Wave 1a heading", "## Wave 1a: screen every issue"),
+    (
+        "the screen of every part",
+        "For every index part `<D>/index-<k>.txt`, spawn one screen",
+    ),
+    ("the numbers-only screen reply", "The reply holds issue numbers only"),
+    ("the screen check", 'scripts/build_shortlist.py" --out <D>'),
+    ("the Wave 1b heading", "## Wave 1b: judge every flagged issue"),
+    (
+        "the no-budget rule",
+        "Every flagged issue is judged: there is no judging budget.",
     ),
     (
-        "the deep judge",
-        "`deep`: `issue-judge-t1`",
+        "the one judge per group",
+        "For every group `<D>/group-<g>.md`, spawn one judge",
     ),
     (
-        "the wider search limit",
-        '--search "<terms>" --json number,title,state,url --limit 30',
+        "the check of each judge reply",
+        'scripts/validate_related_issues.py" --file <D>/related-<g>.md '
+        "--group <D>/group-<g>.json --description <D>/description.md",
     ),
-    ("the body-fetch caps", "quick 15, standard 30, deep 45"),
-    ("the body read through a GET", "`gh api repos/<R>/issues/<M>` GET"),
-    ("the judging budgets", "quick 5, standard 10, deep 15"),
-    ("the Wave 1b heading", "## Wave 1b: judge the related issues"),
+    (
+        "the join of the replies",
+        'scripts/merge_related_issues.py" --shortlist <D>/shortlist.json '
+        "--out <D>/related-issues.md",
+    ),
     (
         "the every-depth statement",
-        "The check runs at every depth: quick does not skip it.",
+        "The check runs the same way at every depth: quick does not skip it, no depth "
+        "limits how many issues are read or judged",
     ),
     (
         "the Duplicate kind rule",
@@ -2011,7 +2040,20 @@ CREATE_RELATED_RULES = [
     ),
     ("the Duplicate stop code", "E-DUPLICATE"),
     ("the comment stop code", "E-COMMENT-INSTEAD"),
+    ("the screen stop code", "E-SCREEN-INVALID"),
+    ("the failed-read stop code", "E-RELATED-CHECK-FAILED"),
 ]
+# Limits the first issue 963 design had: a keyword search, a body-fetch cap and a
+# judging budget can each hide a real duplicate, so none may come back.
+STALE_CREATE_LIMITS = (
+    '--search "<terms>"',
+    "quick 3, standard 5, deep 8",
+    "quick 15, standard 30, deep 45",
+    "quick 5, standard 10, deep 15",
+    "unjudged",
+    # A failed read of the issues once let the run go on with no check at all.
+    "one `None` row, and the run goes on",
+)
 # Lines that tests and other files pin by their first words: new steps are added as
 # step 0 and step 6a, so these keep their numbers.
 CREATE_STEP_PREFIXES = (
@@ -2023,7 +2065,7 @@ CREATE_STEP_PREFIXES = (
 
 
 def create_related_problems(ref: str, skill: str) -> list[str]:
-    """Problems with the multi-search lookup, Wave 1b, Wave 5 and the numbering."""
+    """Problems with the full read, Waves 1a and 1b, Wave 5 and the numbering."""
     problems = [
         f"refs/create.md lacks {label}"
         for label, needle in CREATE_RELATED_RULES
@@ -2031,6 +2073,11 @@ def create_related_problems(ref: str, skill: str) -> list[str]:
     ]
     if re.search(r"--limit 10\b", ref):
         problems.append("refs/create.md still searches once with --limit 10")
+    problems += [
+        f"refs/create.md still limits the check: {stale!r}"
+        for stale in STALE_CREATE_LIMITS
+        if stale in ref
+    ]
     for prefix in CREATE_STEP_PREFIXES:
         if not line_starting(ref, prefix):
             problems.append(f"refs/create.md has no line starting {prefix!r}")
@@ -2044,14 +2091,27 @@ def create_related_problems(ref: str, skill: str) -> list[str]:
         problems.append("step 6a does not sit between step 6 and step 7")
     if not line_starting(skill, "6. **Wave 5, post.**"):
         problems.append("SKILL.md has no line starting '6. **Wave 5, post.**'")
-    for code in ("E-DUPLICATE", "E-COMMENT-INSTEAD"):
+    for code in (
+        "E-DUPLICATE",
+        "E-COMMENT-INSTEAD",
+        "E-SCREEN-INVALID",
+        "E-RELATED-CHECK-FAILED",
+    ):
         if code not in skill:
             problems.append(f"SKILL.md lacks {code}")
     return problems
 
 
-def test_create_ref_searches_many_times_judges_at_every_depth_and_keeps_its_numbering():
+def test_create_ref_reads_screens_and_judges_every_issue_and_keeps_its_numbering():
     assert create_related_problems(_text(REFS / "create.md"), _text(SKILL)) == []
+
+
+@pytest.mark.parametrize("stale", STALE_CREATE_LIMITS)
+def test_related_check_fails_when_an_old_limit_returns(stale, tmp_path):
+    ref, skill = _text(REFS / "create.md"), _text(SKILL)
+    back = ref + f"\nThe lookup keeps {stale}.\n"
+    problems = create_related_problems(_mutated(tmp_path, "create.md", back), skill)
+    assert problems == [f"refs/create.md still limits the check: {stale!r}"]
 
 
 @pytest.mark.parametrize(
@@ -2106,7 +2166,15 @@ def test_related_check_fails_when_the_skill_step_is_renumbered(tmp_path):
     assert problems == ["SKILL.md has no line starting '6. **Wave 5, post.**'"]
 
 
-@pytest.mark.parametrize("code", ["E-DUPLICATE", "E-COMMENT-INSTEAD"])
+@pytest.mark.parametrize(
+    "code",
+    [
+        "E-DUPLICATE",
+        "E-COMMENT-INSTEAD",
+        "E-SCREEN-INVALID",
+        "E-RELATED-CHECK-FAILED",
+    ],
+)
 def test_related_check_fails_when_the_skill_loses_a_stop_code(code, tmp_path):
     ref, skill = _text(REFS / "create.md"), _text(SKILL)
     cut = _mutated(tmp_path, "SKILL.md", skill.replace(code, "E-REMOVED"))

@@ -50,18 +50,18 @@ JUDGE_FALLBACK_LINE = (
 )
 
 
-def test_the_judge_fallback_is_a_sibling_file_with_its_own_marker_line():
-    """issue-judge-t1 retries as issue-judge-t2 and says so in related-issues.md."""
-    for rel in ("SKILL.md", "refs/tiers.md", "refs/create.md"):
-        text = _text(rel)
-        assert "issue-judge-t1" in text and "issue-judge-t2" in text, rel
-    assert JUDGE_FALLBACK_LINE in _text("refs/tiers.md")
-    assert JUDGE_FALLBACK_LINE in _text("refs/create.md")
-    assert JUDGE_FALLBACK_LINE in _text("templates/related-issues.md")
-    judge = (ROOT / "src/superclaude/agents/issue-judge-t2.md").read_text(
-        encoding="utf-8"
-    )
-    assert JUDGE_FALLBACK_LINE in judge
+def test_the_related_check_has_one_judge_and_no_judge_fallback():
+    """The check runs on issue-judge-t2 at every depth (tier measurement, 2026-12-01),
+    so there is no issue-judge-t1 to fall back from and no judge marker line."""
+    paths = [SKILL / rel for rel in ("SKILL.md", "refs/tiers.md", "refs/create.md")]
+    paths += [SKILL / "templates/related-issues.md"]
+    paths += [ROOT / "src/superclaude/agents/issue-judge-t2.md"]
+    for path in paths:
+        text = path.read_text(encoding="utf-8")
+        assert "issue-judge-t1" not in text and "issue-judge-t3" not in text, path
+        assert JUDGE_FALLBACK_LINE not in text, path
+    assert not (ROOT / "src/superclaude/agents/issue-judge-t1.md").exists()
+    assert not (ROOT / "src/superclaude/agents/issue-judge-t3.md").exists()
 
 
 def test_tiers_says_no_fallback_for_t3_or_t2():
@@ -84,7 +84,6 @@ def test_next_steps_line_offers_tier2_when_tier1b_is_missing():
 def test_no_tier1a_left_in_the_issue_workers_or_skill():
     paths = [
         ROOT / "src/superclaude/agents/issue-worker-t1.md",
-        ROOT / "src/superclaude/agents/issue-judge-t1.md",
         *SKILL.rglob("*"),
     ]
     for p in paths:
