@@ -1474,9 +1474,12 @@ class _Cycle:
         return shown, "unknown"
 
     def _replay(self, c: _Cand) -> tuple[str, str | None]:
-        """The ten steps of source 4.4: ``(reason, entry state or None)``.
+        """The eleven steps of source 4.4: ``(reason, entry state or None)``.
 
-        Mirrors ``_launch``. A definite no (``_DEFINITE_NO``, a changed stage prompt)
+        Mirrors ``_launch``. Step 4 re-reads the edits and events and applies
+        ``unchanged_since`` against the stored ``approved_at`` (the approval's
+        content binding). A definite no (``_DEFINITE_NO``, an edit after approval, a
+        changed stage prompt)
         spends the allowance with T-14 ``retry_not_attempted``; every other failure
         before the write-ahead save defers and leaves the store as it was.
         """
@@ -1496,7 +1499,27 @@ class _Cycle:
             if skip.reason in _DEFINITE_NO:
                 return self._close_unspent(c, "retry_not_attempted")
             raise
-        try:  # step 4: the stage the approval was for is still the stage launched
+        # Step 4: the approval binds the content. A body, comment or title change
+        # after approved_at is a definite no (``/sc:issue --claim`` would read it).
+        # Unreserved reads: a transient or budget failure defers, no store write.
+        approved_at = c.approval.approved_at if c.approval is not None else None
+        if approved_at is None:
+            return self._close_unspent(c, "retry_not_attempted")
+        edits = self._val(
+            github.edits(d.runner, self.budget, c.n, self._tf, repo=cfg.repo)
+        )
+        events = self._events(c.n)
+        if (
+            predicates.unchanged_since(
+                approved_at,
+                edits,  # type: ignore[arg-type]
+                events,
+                own_login=self.login or "",
+            )
+            is not None
+        ):
+            return self._close_unspent(c, "edited_after_approval")
+        try:  # step 5: the stage the approval was for is still the stage launched
             expected: str | None = launch.build_claim_prompt(
                 c.n, item.status_name, item.pipeline_name
             )
@@ -1508,25 +1531,25 @@ class _Cycle:
             or launch.PROMPT_PATTERN.fullmatch(e.launch_prompt) is None
         ):
             return self._close_unspent(c, "retry_stage_changed")
-        if (  # step 5: the ship gate may be reopened, so defer
+        if (  # step 6: the ship gate may be reopened, so defer
             not launch.GOVERNED_LEVELS_ALLOWED
             and item.pipeline_name not in (None, "None")
         ):
             raise _Skip("level_gated")
-        self._origin_gate()  # step 6
+        self._origin_gate()  # step 7
         before = self.doc  # restored whole when the deadline passes after the save
         self._set(record.mark_retry_closed(self.doc, c.n, "retry_started", self.now()))
-        self._save()  # step 7: durable before the replay; at most one replay ever
+        self._save()  # step 8: durable before the replay; at most one replay ever
         c.marked = True
-        if not self.deadline.launch_allowed():  # step 8: the retry is not spent
+        if not self.deadline.launch_allowed():  # step 9: the retry is not spent
             self._set(before)
             c.marked = False
             self._save()
             raise _Skip("budget_exhausted")
-        outcome = d.launcher.retry(  # step 9
+        outcome = d.launcher.retry(  # step 10
             orca, cfg.worktree, e.launch_prompt, e.operation_id, LAUNCH_TIMEOUT_S
         )
-        reason = f"retry_{outcome.kind}"  # step 10
+        reason = f"retry_{outcome.kind}"  # step 11
         self._set(record.mark_retry_outcome(self.doc, c.n, reason, self.now()))
         self.halt = True
         if outcome.kind == "launched":

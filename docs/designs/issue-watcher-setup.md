@@ -357,7 +357,7 @@ While the file exists, `status` goes unhealthy (exit 1) once 900 seconds have pa
 | 4 | Discovery was cut off or repeated an issue | `truncated`, `discovery_duplicate` |
 | 5 | Rate limited | `rate_limited`, `rate_limit_clamped` |
 | 6 | Store or lock. `status`, `init-state` and `reset` also use it | `store_invalid`, `store_missing`, `lock_missing`, `lock_invalid`, `state_dir_unwritable` |
-| 7 | An entry was written `failed`, `unknown` or `abandoned` (`spawn_error`) in this cycle | `prompt_invalid`, `revalidation_transient`, `launch_unknown`, `spawn_error` |
+| 7 | An entry was written `failed`, `unknown` or `abandoned` (`spawn_error`) in this cycle, or the one replay of an `unknown` launch did not end in a started session | `prompt_invalid`, `revalidation_transient`, `launch_unknown`, `spawn_error`, `retry_unknown`, `retry_refused`, `retry_protocol_fault`, `retry_spawn_error` |
 | 75 | The lock is held by another process, or the lock file was replaced. `reset` also uses it | `lock_held` |
 
 What to do for each:
@@ -377,7 +377,7 @@ What to do for each:
 
 ### 10.2 Reason codes
 
-The audit log accepts only the 59 names below (`REASON_TABLE` in the package's `audit.py`); a name outside the table cannot be written. The rows are grouped by exit code and then by the kind of line that carries the reason. Two names, `cycle_complete` and `cycle_crashed`, are [PROPOSAL] names added while the watcher was built; confirm or rename them after the shadow run.
+The audit log accepts only the 75 names below (`REASON_TABLE` in the package's `audit.py`); a name outside the table cannot be written. The rows are grouped by exit code and then by the kind of line that carries the reason. Two names, `cycle_complete` and `cycle_crashed`, are [PROPOSAL] names added while the watcher was built; confirm or rename them after the shadow run.
 
 | Exit | Line | Reason | Meaning |
 |---|---|---|---|
@@ -402,11 +402,23 @@ The audit log accepts only the 59 names below (`REASON_TABLE` in the package's `
 | 0 | decision, skip | `revalidation_failed` | The re-read just before the launch found a change: the issue closed, a label gone, another assignee, the approval voided or replaced, or the Project check failed |
 | 0 | decision, skip | `marker_unreadable` | The issue's comments, where a claim marker would be, could not be read |
 | 0 | decision, skip | `edits_unreadable` | The issue's edit history could not be read |
+| 0 | decision, skip | `level_gated` | The issue's Pipeline is not None while the ship gate is closed (`GOVERNED_LEVELS_ALLOWED` is False); nothing was started |
+| 0 | decision, skip | `implement_source_unknown` | The issue is in Implement and the watcher has no record of the Status it came from |
+| 0 | decision, skip | `implement_source_invalid` | The issue is in Implement and came from a Status other than Backlog, Ready or In review |
+| 0 | decision, skip | `implement_coordinator_move` | The move to Implement was made by the watcher's own login (an advance marker newer than the last observed Status) |
+| 0 | decision, skip | `implement_mover_unauthorized` | The newest Project Status move was not a move to Implement by a person on the approvers file |
+| 0 | decision, skip | `implement_move_not_newer` | A claimed issue was not re-armed: its move to Implement is not newer than the launch, or than the replay of a lost launch, so it is the move the entry already used. Move the issue out of Implement and back in to re-arm it |
+| 0 | decision, skip | `implement_level_none` | The issue is in Implement and its Pipeline is None |
+| 0 | decision, skip | `retry_due` | A dry run only: an `unknown` entry is due for its one replay; nothing was written or started |
+| 0 | decision, skip | `retry_stage_changed` | The stage prompt rebuilt from the issue's current Status and Pipeline differs from the prompt of the first launch; the replay is not made and the retry is closed |
 | 0 | decision, entry | `attempts_exhausted` | The third `failed` attempt; the entry is `abandoned` and the issue is not launched again unless you reset it |
 | 0 | decision, entry | `pending_orphan` | A `pending` entry was found at the start of a cycle; it is now `abandoned`. A session may have started, so check it (section 11) |
 | 0 | decision, entry | `claim_not_observed` | A `launched` entry whose 60-minute lease ended with no claim marker; it is now `abandoned` |
 | 0 | decision, entry | `launched` | The launch call succeeded and the entry is `launched`. In a dry run it means "would launch" and no entry is written |
 | 0 | decision, entry | `claimed` | The session's own claim marker was seen (also when someone claimed the issue by hand); this state is final |
+| 0 | decision, entry | `retry_started` | The one retry of an `unknown` entry was saved as closed just before Orca is called; it stays as the last reason only if the cycle died before the result was recorded |
+| 0 | decision, entry | `retry_launched` | The replay succeeded with the same operation id; the entry is `launched` with a new 60-minute lease |
+| 0 | decision, entry | `retry_not_attempted` | The one retry was closed with no replay: the re-read found the issue changed since the approval (the re-read check, the assignee or Project check, an edit after the approval, or a different stage prompt). It is the entry's last reason in every case; the decision line shows it, or `edited_after_approval` or `retry_stage_changed` for those two causes. The entry stays `unknown` |
 | 0 | decision, note | `re-approved` | Not a reason: the value of the `note` key, written when the approval event differs from the stored one |
 | 0 | warning | `discovery_count` | 80 or more trigger-labelled issues were found; at 100 the exit is 4 |
 | 0 | warning | `clock_skew` | GitHub's clock and the machine's clock differ by more than 60 seconds |
@@ -439,6 +451,10 @@ The audit log accepts only the 59 names below (`REASON_TABLE` in the package's `
 | 7 | decision, entry | `revalidation_transient` | The re-read before the launch timed out or got a server error; the entry is `failed`, retried after 10 minutes, and abandoned after the third failure |
 | 7 | decision, entry | `spawn_error` | Orca could not be started; the entry is `abandoned` |
 | 7 | decision, entry | `launch_unknown` | Orca's outcome is not known (timeout, malformed reply or non-zero exit); the entry is `unknown` |
+| 7 | decision, entry | `retry_unknown` | The replay's outcome is not known (timeout, reply that is not JSON, or no recognisable reply); the entry stays `unknown` and the retry is closed |
+| 7 | decision, entry | `retry_refused` | Orca refused the replay with an error code; the entry stays `unknown` and the retry is closed |
+| 7 | decision, entry | `retry_protocol_fault` | Orca's replay reply was an error with exit 0, or carried a different operation id; the entry stays `unknown` and the retry is closed |
+| 7 | decision, entry | `retry_spawn_error` | The Orca process for the replay could not be started; the entry stays `unknown` and the retry is closed |
 | 75 | cycle | `lock_held` | Another process holds the lock, or the lock file was replaced |
 
 ### 10.3 Reading the audit log
@@ -476,7 +492,7 @@ Three facts help when you read it:
 | `counts` | object | The number of entries in each state |
 | `day_cap_used` | int | Launches that count in the last 24 hours, out of 50 |
 | `stale` | list of `{issue, state, last_reason, updated_at}` | `unknown` entries, and `abandoned` entries with the reason `pending_orphan`, that are older than 24 hours |
-| `retry` | list of `{issue, operation_id, cwd, argv}` | `unknown` entries that carry an operation id, with the command to retry them (section 11) |
+| `retry` | list of `{issue, operation_id, cwd, argv, retry_state, retry_at, retry_reason}` | `unknown` entries that carry an operation id and a directory, with the command to retry them by hand while the retry gate is closed and the retry is not closed (section 11.4). `retry_state` is `pending` (a replay is allowed and the gate is open), `closed` (the one retry was used or closed) or `not_possible`. `retry_at` is the UTC time the retry was closed, else null. `retry_reason`: for `not_possible`, why no replay is possible (`retry_id_unusable`, `retry_no_prompt`, `retry_context_changed` or `retry_too_old`), or `gate_closed` when the entry could be replayed but the gate is closed; for `closed`, the entry's last reason; for `pending`, the issue's last skip reason in the audit tail, or null. `argv` is null once the retry is closed, while the gate is open, and when no valid claim prompt was recorded |
 | `cycle_streak` | object | The three-bad-cycles rule: `count` (0 to 3), `alert` (bool), `last_bad_reason`, `window_complete`, `skipped_lines`, `unknown_exits`, `evidence` (`complete`, `error`, `missing`, `limited` or `short`) and, only after a read error, `read_error` |
 
 Dry runs never count as completed cycles, so `status` reflects real cycles only. The text form prints the same facts, one per line, and the retry commands under `retry:`.
@@ -519,7 +535,7 @@ Run `superclaude issue-watch status`. The `counts` line shows how many entries a
 | `failed` | A step before the launch failed. The watcher tries again after 10 minutes, up to 3 attempts | None |
 | `pending` | A launch was being started. It is seen only inside a cycle; a later cycle makes it `abandoned` (`pending_orphan`) | Check the session (11.2) |
 | `launched` | Orca was asked to start the session. The watcher waits up to 60 minutes for the claim marker | None |
-| `unknown` | Orca's outcome is not known. The entry leaves this state only by a claim or a `reset` | 11.2 or 11.4 |
+| `unknown` | Orca's outcome is not known. The entry leaves this state by a claim, a `reset`, or (once the gate is on, which it is not yet) the one gated replay to `launched` | 11.2 or 11.4 |
 | `abandoned` | The watcher gave up: `spawn_error`, `pending_orphan`, `claim_not_observed` or `attempts_exhausted` | 11.2 |
 | `claimed` | The session's claim marker was seen. This state is final | None |
 
@@ -551,13 +567,29 @@ It prints `rate limit cleared` and clears only `next_permitted_at`. Use it when 
 
 ### 11.4 The retry command for an unknown entry
 
-For each `unknown` entry that carries an operation id, `status` prints the issue number, the directory to run from (the one stored with the entry) and a command:
+**State of the feature.** The live test of the retry (steps U1 to U12, follow-up FU-1 and FU-8) has not been run, and the gate `AUTO_RETRY_ALLOWED` in the package's `launch.py` is False. So the watcher does not replay an `unknown` launch yet: today only the hand command below exists. Nothing but a reviewed commit, made after the live test, opens the gate; no setting or environment variable does.
+
+**The automatic replay (only when the gate is on).** The watcher tries the replay once by itself, in the next cycle, for an `unknown` entry that meets all of these: it carries an operation id in Orca's format, the prompt of the first launch, and the directory it was launched from, which is the configured `worktree`; and its launch began less than 24 hours ago. The cycle reads the claim marker first: a marker means `claimed` and no replay. Otherwise it re-reads the issue like a launch does, and it re-reads the issue's edits and comments against the approval before it calls Orca. An edit after the approval, a changed stage prompt, or an issue that no longer passes the re-read (closed, a label or the approval gone, another or no assignee, a wrong Project) closes the retry with no replay (`edited_after_approval`, `retry_stage_changed`, then the entry's last reason `retry_not_attempted`). A transient read failure, an exhausted budget or a closed ship gate defers it to a later cycle and spends nothing. The retry is saved as closed (`retry_started`) before Orca is called, so a crash can never lead to a second replay. A replay that succeeds with the same operation id makes the entry `launched` (`retry_launched`) with a new 60-minute lease; any other result leaves it `unknown` and exits 7 (section 10.2). The cycle starts no fresh launch after a replay.
+
+**What `status` shows.** For each `unknown` entry that carries an operation id and a directory, `status` prints the issue number, the directory to run from (the one stored with the entry), the retry state, and a command or an instruction:
 
 ```text
 retry: 1
   issue 42: run from /absolute/path/to/worktree
+    retry not_possible (gate_closed)
     <orca> agent launch ... --retry-launch <operation id> --json
 ```
+
+The state line is `pending`, `not_possible` or `closed`, with the time the retry was closed and the reason in brackets when there are any. A closed retry reads like this, and no command is printed:
+
+```text
+retry: 1
+  issue 42: run from /absolute/path/to/worktree
+    retry closed at <UTC time> (retry_unknown)
+    the one retry is closed: inspect the session in Orca first; run `reset 42 --forfeit-guarantee` only after confirming that no session runs
+```
+
+The command is printed only while the gate is closed and the retry is not closed. Run it by hand only then. Once the gate is on, `status` prints no command and you run nothing by hand: the watcher owns the one replay, and a second one started by hand could start a second session. After the retry is closed, inspect the session in Orca (11.2, step 1) before any `reset N --forfeit-guarantee`; `closed` means the one retry was used or closed, not that a session ran.
 
 The command is the original launch command with `--retry-launch <operation id>` inserted before `--json`, and it starts with the bare name `orca-ide` or `orca`, whichever is first on your `PATH`. Change to the printed directory and run the printed line unchanged. It does not change the store. If the session starts, the next cycle sees the claim marker and records `claimed`. If it does not, the entry stays `unknown` and shows under `stale` after 24 hours; then use 11.2. Owner check: what Orca does with a retry for an operation id it does not know is not verified here; the live test (follow-up FU-1) records it.
 
@@ -766,7 +798,7 @@ None of these is built by this work.
 | FU-5 | ETag conditional reads to cut the cost of unchanged reads | When the call budget is under pressure |
 | FU-6 | Per-actor permission checks in the launched session | After #722 gives agents their own login |
 | FU-7 | Track the nine revisit conditions of section 15.2 | Ongoing |
-| FU-8 | Automatic retry with `--retry-launch`, after the live test records Orca's retry rule | After FU-1 confirms the retry command |
+| FU-8 | Automatic retry with `--retry-launch`: built as W11 (issue 819) behind the gate `AUTO_RETRY_ALLOWED`, which is False; the live test (steps U1 to U12) is still open, so the watcher does not replay yet (section 11.4) | After FU-1 confirms the retry command and a reviewed commit opens the gate |
 | FU-9 | Approver role check, if the collaborator permission endpoint works with a workspace token | When the approver set grows |
 | FU-10 | SLO review with `cycle.slo_numbers` (section 10.5) | After 7 days live |
 | FU-11 | A size bound or pruning rule for finished entries, which are never removed and grow by about 2,200 a year at the day cap | When the store is above 1 MiB |

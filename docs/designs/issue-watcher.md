@@ -73,7 +73,7 @@ The nine revisit conditions (FU-7 tracks them): stopped workspaces cause excessi
 | Repository | Every repository-scoped `gh` call names `IronbellyOrg/IronClaude`; zero `SuperClaude-Org`, zero `{owner}` placeholder (NFR-003). |
 | Process model | `gh`, `git` and Orca run as argv lists with `shell=False` (NFR-004). The poller is a plain process, never an Orca worker, so WC-13 ("workers never run `agent launch`", `src/superclaude/core/WORKER-CONTRACT.md:61`) does not apply to it. |
 | Platform | Linux only; `once`, `check-config`, `init-state` exit 2 elsewhere. Network-FS deny-list for `state_dir`: nfs, nfs4, cifs, smb3, sshfs, fuse.sshfs, 9p. |
-| Non-goals | NG-1 push designs B/C/D; NG-2 no GitHub write (REST GET only; GraphQL POST only with a constant query without `mutation`); NG-3 no Project writes; NG-4 no session constraint beyond the deployment gate; NG-5 no daemon mode, no in-cycle retry, no automatic Orca retry. |
+| Non-goals | NG-1 push designs B/C/D; NG-2 no GitHub write (REST GET only; GraphQL POST only with a constant query without `mutation`); NG-3 no Project writes; NG-4 no session constraint beyond the deployment gate; NG-5 no daemon mode, no in-cycle retry, at most one automatic Orca replay, next cycle, gated; never a fresh launch. |
 | Intended owner | Candidate 1: assignee set exactly {own login} (OD-3), stricter than the claim's own rule. |
 | Project unreadable | Fail closed, no label-only mode (OD-4). |
 | Open decisions OD-1..OD-11 | Taken at their recommended defaults; every [PROPOSAL] value is listed in section 14. |
@@ -104,7 +104,7 @@ Each row was checked against the code on this branch. "Assumed" is what the issu
 | C17 | The poller could live next to other CLI code as `select.py` or `filters.py` | No `issue_watch` or `issue-watch` name exists anywhere in the repo; a module named `select` would shadow the standard library module. | Module names follow NFR-014: `predicates.py`, `record.py`; no `select`. |
 | C18 | Importing `write_prepared_bytes` is free of side effects | `import superclaude.cli.swarm.atomic` first runs `swarm/__init__.py`, which loads click and the `swarm.commands` tree. | Accepted (both are already loaded by `main.py`); `record` imports it lazily inside `save` so `status` and the unit tests of pure functions stay light. |
 | C19 | `_find_orca` rejects every malformed topic list | `install_user_setup.py:219` sits outside the `try`, so a topic list holding a non-dict raises an uncaught `AttributeError`. | `launch.find_orca` rejects a non-dict element; the parity test excludes that one input and pins the difference. |
-| C20 | A retry is `<orca> agent launch --retry-launch op-1 --json` (FR-015) | `orca agent launch --help` (1.4.245): re-issue "the same command from the same directory on the same host with --retry-launch <operationId>". | `status` prints the full original argv plus `--retry-launch <id>`, with `cwd` (section 10.2). |
+| C20 | A retry is `<orca> agent launch --retry-launch op-1 --json` (FR-015) | `orca agent launch --help` (1.4.245): re-issue "the same command from the same directory on the same host with --retry-launch <operationId>". | Q2 answered A by the owner on 2026-12-02: the full-argv form (FR-015 is read this way). `status` prints the full original argv plus `--retry-launch <id>`, with `cwd` (section 10.2), while the retry gate is closed and the retry is not closed. The one automatic replay (W11, behind `launch.AUTO_RETRY_ALLOWED`, False) runs the same argv, built only by `launch.retry_argv` from stored values. |
 | C21 | `--method GET` is style | `gh api --help` (2.103.3): the method becomes POST when parameters are added with `-F`/`-f`. | `--method GET` is mandatory on every G2 to G7 argv; a test rejects any `-F` argv without it. |
 | C22 | `Retry-After` is readable on every rate-limited reply | Only G1 uses `--include`; G2 to G7 return bodies and stderr only. | A per-issue rate limit always clamps to 3600 s with `rate_limit_clamped` (FR-028). |
 | S1 | FR-016's GWT, read literally, reaches a second candidate after a launch | FR-016's own text: "a second eligible candidate is never reached". | Section 6.3: the text wins; after one launch the remaining candidates get no stamp and no decision line. |
@@ -407,11 +407,11 @@ Orca probe calls (`skills list --json`) and `git` calls do not use the GitHub al
 | `dry-run.json` | 0600 | first dry-run | `once --dry-run` only | `once --dry-run` only |
 | `DISABLED` | operator's choice | operator (`touch`) | nobody | `once`, `status` |
 
-### 7.2 Store schema (`dispatch.json`, `schema_version` 1)
+### 7.2 Store schema (`dispatch.json`, `schema_version` 3)
 
 ```text
 {
-  "schema_version": 1,                      # int; > 1 or not int -> exit 6 store_invalid
+  "schema_version": 3,                      # int; > 3 or not int -> exit 6 store_invalid
   "created_at": "2026-11-07T15:00:00Z",     # set once by init-state; approval floor (Section 3 (d))
   "next_permitted_at": null | "<UTC>",      # FR-028; cleared by reset --rate-limit
   "last_completed_cycle_at": null | "<UTC>",# design addition for FR-021 (section 6.2 step 14)
@@ -442,10 +442,12 @@ Entry (every field always present; absent values are `null`):
 | `updated_at` | UTC | every write of this entry | yes |
 | `lease_expires_at` | UTC \| null | `launched` (now + 60 min) | no after set |
 | `last_reason` | reason from the closed enum | every write | yes |
+| `retry_at` | UTC \| null | T-14 (the one retry allowance was closed at this time; not proof that a process ran); the schema 3 migration stamps an `unknown` entry with its own `updated_at` | no after set (only T-14 writes it) |
+| `launch_prompt` | str of at most 200 characters \| null | `pending` write (T-4): the exact prompt the first launch sent | no |
 
 Validation on load (`record.validate(doc) -> StoreDoc`, raising `StoreError("store_invalid")`): exact key set at both levels; types as above; `issue` equals its key; `launches` in {0, 1}; `launches == 1` implies `consumed_at` and `pending_at` non-null; `state == "failed"` implies `launches == 0`; every time string parses as an aware UTC datetime ending `Z`. Failure is exit 6 with the file untouched (NFR-011).
 
-Migration: `record.MIGRATIONS: dict[int, Callable[[dict], dict]]` maps version v to a pure function producing v+1. Version 1 has no predecessor, so the dict ships empty and the migration path is exercised by a test-only v0 fixture registered through a test seam (`record.migrate(doc, migrations=...)`). A migrated store is saved under the lock before any other step.
+Migration: `record.MIGRATIONS: dict[int, Callable[[dict], dict]]` maps version v to a pure function producing v+1 (`record.migrate(doc, migrations=...)` is the test seam). It holds two steps. Step 1 to 2 adds the empty `seen_status` and `rearmed` maps. Step 2 to 3 (`_migrate_2_to_3`) adds `launch_prompt` (null) and `retry_at` to every entry: `retry_at` is the entry's own `updated_at` when its state is `unknown`, else null. The step has no clock. A legacy `unknown` entry therefore arrives with its retry allowance closed and no bound prompt, so it is inspection only and is never replayed. An `entries` value that is not an object, and an entry that is not an object or lacks `state` or `updated_at`, pass through unchanged, so validation rejects the file as `store_invalid`. A store above version 3 is refused with exit 6, so a schema 2 binary stops on a migrated store. A migrated store is saved under the lock before any other step.
 
 `dry-run.json`:
 
@@ -475,7 +477,7 @@ An unparseable `dry-run.json` is replaced with an empty shadow (it carries no sa
             +--found at cycle start--> abandoned(pending_orphan)
 
   abandoned or unknown --reset N --forfeit-guarantee--> (entry removed; consumed_at -> consumed_log)
-  claimed: terminal.   unknown: leaves only via claimed or reset (never on the lease).
+  claimed: terminal.   unknown: leaves only via claimed, reset, or the one gated replay to launched (T-15; never on the lease).
 ```
 
 ### 7.4 Transitions (spec section 7, one function and one test each)
@@ -495,6 +497,8 @@ An unparseable `dry-run.json` is replaced with an empty shadow (it carries no sa
 | T-11 | (none) | marker after current approval | `claimed` | `launches` 0, `consumed_at` null | `record.mark_claimed` |
 | T-12 | `failed` | marker after current approval | `claimed` | `launches` 0 | `record.mark_claimed` |
 | T-13 | `abandoned`, `unknown` | `reset N --forfeit-guarantee` | removed | `consumed_at` appended to `consumed_log` if non-null | `record.reset_entry` |
+| T-14 | `unknown`, `retry_at` null | the recovery pass (gate on) replays the entry, or closes its allowance with no replay | `unknown` | `retry_at` = now; `last_reason` `retry_started` (a replay follows) or `retry_not_attempted` (closed with no replay); `updated_at` unchanged | `record.mark_retry_closed(doc, n, reason, now)` |
+| T-15 | `unknown`, `retry_at` set, `last_reason` `retry_started` | the result of the replay | `launched` on `retry_launched`, else `unknown` | `retry_launched`: `lease_expires_at` = now + 60 min, `updated_at` = now; `retry_unknown`, `retry_refused`, `retry_protocol_fault`, `retry_spawn_error`: only `last_reason` changes; `operation_id`, `retry_at` and `launches` are always kept | `record.mark_retry_outcome(doc, n, outcome_reason, now)` |
 
 Every function takes the document and `now` and returns a new `StoreDoc` (no in-place mutation), so a crash between computing and saving leaves the old file intact. Any other (state, trigger) pair raises `TransitionError`; `test_record.py` has one case per row plus a table-driven test that every other pair raises. T-10 on an `abandoned` entry whose `pending_at` is null (an `attempts_exhausted` tombstone) uses the current approval as the window floor, as T-12.
 
@@ -743,7 +747,7 @@ Stderr fallback (`audit.stderr_fallback(reason, exit)`): one JSON line with `kin
 | `counts` | object state -> int | entries |
 | `day_cap_used` | int | `record.day_cap_count(doc, now)` |
 | `stale` | list of `{issue, state, last_reason, updated_at}` | `unknown` or `abandoned` `pending_orphan` older than 24 h |
-| `retry` | list of `{issue, operation_id, cwd, argv}` | `unknown` entries with an `operation_id` |
+| `retry` | list of `{issue, operation_id, cwd, argv, retry_state, retry_at, retry_reason}` | `unknown` entries with an `operation_id` and a stored launch directory |
 | `cycle_streak` | object: `count` (0 to 3), `alert` (bool), `last_bad_reason` (an audit reason, `unknown_reason` or null), `window_complete` (bool), `skipped_lines` (int), `unknown_exits` (int), `evidence` (`complete`, `error`, `missing`, `limited` or `short`) and, only after a read error, `read_error` (`audit_unreadable`) | the audit tail, through `cycle.cycle_streak` |
 
 `retry[].argv` is the original 12-element launch argv with `--retry-launch <operation_id>` inserted before `--json`, rebuilt from the entry, `ORCA_AGENT` and `build_claim_prompt(issue)`; the text form prints it with `shlex.join`. This follows `orca agent launch --help` ("re-issue the same command ... with --retry-launch"), which differs from the spec's shorter form (section 3, C20). The `<orca>` element is the first `_ORCA_CLIS` name on PATH, resolved with `shutil.which` and no probe, so `status` stays read-only.
@@ -878,13 +882,13 @@ The implementer records each UNVERIFIED answer in the matching `_assumed_shape` 
 | FU-5 | ETag conditional reads | call budget pressure |
 | FU-6 | Per-actor permission checks in launched sessions | after #722 gives agents their own login |
 | FU-7 | Revisit D1 and D2 (D2 was revised twice: 2026-11-14 claim at its default level, then 2026-11-17 claim-only again, with a coordinator handoff) | spec section 2 conditions |
-| FU-8 | Automatic `--retry-launch` | C20 argv confirmed in FU-1 |
+| FU-8 | Automatic `--retry-launch`: built as W11 (issue 819, T-14 and T-15), behind `launch.AUTO_RETRY_ALLOWED`, which is False; the live test steps U1 to U12 have not been run | C20 argv confirmed in FU-1; the gate opens only by a reviewed commit after the live test |
 | FU-9 | Approver role check (T14) | approver set grows |
 | FU-10 | SLO review with `slo_numbers` | after 7 days live |
 | FU-11 | Tombstone bound for `entries` | store above 1 MiB |
 | FU-12 | Local-filesystem allow-list for `state_dir` | per-host facts gathered |
 
-Owner questions: Q1 accept the S1 reading (section 6.3). Q2 accept the full-argv retry form (C20) in place of FR-015's short form. Q3 accept the 3600 s clamp for per-issue rate limits (C22). Q4 accept that the stderr classifier stays UNVERIFIED until FU-1, with unknown stderr mapped to `gh_auth_failed` on shared reads.
+Owner questions: Q1 accept the S1 reading (section 6.3). Q2 accept the full-argv retry form (C20) in place of FR-015's short form (A, answered by the owner on 2026-12-02). Q3 accept the 3600 s clamp for per-issue rate limits (C22). Q4 accept that the stderr classifier stays UNVERIFIED until FU-1, with unknown stderr mapped to `gh_auth_failed` on shared reads.
 
 ## 17. Acceptance criteria
 
@@ -900,7 +904,7 @@ All criteria run under `uv run pytest tests/issue_watch/` with fakes or PATH stu
 | AC-6 | `pending` with `launches` 1 is saved before the launcher is called; the re-read failure skips | FR-010, FR-011 |
 | AC-7 | Every recorded prompt matches the D3 regex over the hostile corpus; non-int input raises | FR-012, NFR-001 |
 | AC-8 | Launch argv equals the 12-element list; outcome table maps to `launched`, `failed`, `unknown`, `abandoned` | FR-013, FR-014 |
-| AC-9 | No automatic retry; `status` lists the full retry argv for an `unknown` entry | FR-015, FR-021 |
+| AC-9 | While `launch.AUTO_RETRY_ALLOWED` is False the cycle never replays; with it True, an `unknown` entry is replayed at most once (T-14 is saved before the call, T-15 records the result), in the next cycle, never as a fresh launch, and a replay re-reads the issue's edits and comments against the approval before it calls Orca (an edit after the approval closes the allowance unspent, `edited_after_approval` then `retry_not_attempted`); `status` lists `retry_state`, `retry_at` and `retry_reason`, and the full retry argv only while the gate is closed and the retry is not closed | FR-015, FR-021 |
 | AC-10 | Budget, day cap and `consumed_log` hold through `reset`; acceptance property passes | FR-016, FR-023, FR-024, NFR-009 |
 | AC-11 | Second process exits 75; symlinked or foreign lock exits 6 | FR-017 |
 | AC-12 | `DISABLED` and `enabled: false` exit 0 before any external call | FR-018, FR-027 |

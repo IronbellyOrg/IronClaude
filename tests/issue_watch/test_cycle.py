@@ -7025,6 +7025,78 @@ def test_stage_drift_after_approval_closes_the_allowance(
     assert launcher.retry_calls == []  # closed for good
 
 
+_AFTER_APPROVAL = T_APPROVED + timedelta(minutes=5)
+
+
+@pytest.mark.parametrize(
+    "edits",
+    [
+        {"edited_at": _AFTER_APPROVAL},
+        {
+            "comments": [
+                {
+                    "id": 5,
+                    "author": "other-user",
+                    "created_at": _AFTER_APPROVAL,
+                    "edited_at": None,
+                }
+            ]
+        },
+    ],
+    ids=["body_edited", "foreign_comment"],
+)
+def test_edit_after_approval_closes_the_allowance_without_a_replay(
+    tmp_path, tmp_state, gh_world, gate_open, edits
+):
+    """The approval binds the content: a non-approver's edit after it ends the replay."""
+    world = gh_world()
+    world.issue(9, listed=0, edits=edits)
+    seeded = _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "edited_after_approval")]
+    assert res.exit_code == 0 and launcher.retry_calls == [] and launcher.calls == []
+    assert _entry(tmp_state, 9) == replace(
+        seeded, retry_at=world.clock.now(), last_reason="retry_not_attempted"
+    )
+    assert _trace(world).count("origin") == 1  # the origin gate was never reached
+    _again(tmp_path, tmp_state, world, launcher)
+    assert launcher.retry_calls == []  # closed for good
+
+
+def test_own_comment_after_approval_does_not_block_the_replay(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    """The watcher's own comments (its claim marker) are not an edit by a person."""
+    world = gh_world()
+    own = {
+        "id": 6,
+        "author": OWN_LOGIN,
+        "created_at": _AFTER_APPROVAL,
+        "edited_at": None,
+    }
+    world.issue(9, listed=0, edits={"comments": [own]})
+    _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_launched")]
+    assert len(launcher.retry_calls) == 1
+
+
+def test_edits_read_failure_defers_the_replay_unspent(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world = gh_world()
+    world.issue(9, listed=0)
+    world.fail("edits", "failed", n=9)
+    seeded = _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "edits_unreadable")]
+    assert launcher.retry_calls == []
+    assert _entry(tmp_state, 9) == seeded  # no write, the allowance is not spent
+
+
 @pytest.mark.parametrize(
     "spec",
     [
@@ -7254,7 +7326,14 @@ def test_a_retained_undiscovered_entry_with_its_status_record_still_replays(
     launcher = FakeLauncher(retry_outcomes=[_replied()])
     res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_launched")]
-    assert _reads(world, 9) == ["comments", "reread", "events", "items"]
+    assert _reads(world, 9) == [
+        "comments",
+        "reread",
+        "events",
+        "items",
+        "edits",
+        "events",
+    ]
     assert _entry(tmp_state, 9).state == "launched"
 
 
