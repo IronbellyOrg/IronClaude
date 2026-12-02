@@ -52,6 +52,10 @@ def walk(m, upto="published"):
             if stage == "resolved"
             else {"outputs": {f"{stage}.json": h(stage)}}
         )
+        if stage == "collected" and m["t2_engine_effective"] == "panel":
+            # a panel run records one collected attempt per resolved reviewer, as the gate requires
+            for i in range(m["reviewers_resolved"]):
+                mf.record_attempt(m, "collected", f"w{i}", "a1", "complete")
         mf.advance_stage(m, stage, payload)
     return m
 
@@ -195,6 +199,67 @@ def test_attempt_inputs_are_checked():
         mf.record_attempt(m, "dispatched", "t1b-1", "a1", "weird")
     with pytest.raises(mf.Invalid):
         mf.record_attempt(m, "dispatched", "", "a1", "complete")
+
+
+# ------------------------------------------------------------ the panel collected gate
+
+COLLECTED = {"outputs": {"collected.json": h("c")}}
+
+
+def panel_at_dispatched():
+    return walk(fresh("panel"), "dispatched")  # 3 reviewers resolved
+
+
+def test_a_panel_run_cannot_collect_without_a_recorded_attempt_per_reviewer():
+    m = panel_at_dispatched()
+    with pytest.raises(mf.Invalid) as err:
+        mf.advance_stage(m, "collected", COLLECTED)
+    assert "0 recorded, 3 resolved" in str(err.value)
+    assert "--stage collected --reviewer-id" in str(err.value)
+    assert m["state"] == "dispatched"  # nothing was committed
+
+
+def test_a_failed_or_timed_out_reviewer_still_counts_as_recorded():
+    m = panel_at_dispatched()
+    mf.record_attempt(m, "collected", "t1b-1", "a1", "failed")
+    mf.record_attempt(m, "collected", "t4-1", "a1", "timed_out")
+    mf.record_attempt(m, "collected", "t2-1", "a1", "complete")
+    assert mf.advance_stage(m, "collected", COLLECTED) is True
+    assert m["reviewers_complete"] == 1  # the gate counts attempts, not completes
+
+
+def test_two_of_three_recorded_is_refused_and_the_third_opens_the_gate():
+    m = panel_at_dispatched()
+    mf.record_attempt(m, "collected", "t1b-1", "a1", "complete")
+    mf.record_attempt(m, "collected", "t4-1", "a1", "complete")
+    with pytest.raises(mf.Invalid, match="2 recorded, 3 resolved"):
+        mf.advance_stage(m, "collected", COLLECTED)
+    mf.record_attempt(m, "collected", "t2-1", "a1", "complete")
+    assert mf.advance_stage(m, "collected", COLLECTED) is True
+    assert m["reviewers_complete"] == 3
+
+
+def test_a_second_attempt_of_one_reviewer_does_not_count_twice():
+    m = panel_at_dispatched()
+    mf.record_attempt(m, "collected", "t1b-1", "a1", "failed")
+    mf.record_attempt(m, "collected", "t1b-1", "a2", "complete")
+    mf.record_attempt(m, "collected", "t4-1", "a1", "complete")
+    with pytest.raises(mf.Invalid, match="2 recorded, 3 resolved"):
+        mf.advance_stage(m, "collected", COLLECTED)
+
+
+@pytest.mark.parametrize("engine", ["shadow", "legacy"])
+def test_shadow_and_legacy_runs_collect_without_attempts_as_before(engine):
+    m = walk(fresh(engine), "dispatched")
+    assert mf.advance_stage(m, "collected", COLLECTED) is True
+
+
+def test_replaying_a_committed_collected_stage_on_a_panel_run_is_a_no_op():
+    m = panel_at_dispatched()
+    for rid in ("t1b-1", "t4-1", "t2-1"):
+        mf.record_attempt(m, "collected", rid, "a1", "complete")
+    assert mf.advance_stage(m, "collected", COLLECTED) is True
+    assert mf.advance_stage(m, "collected", COLLECTED) is False
 
 
 # ------------------------------------------------------------ resume
@@ -506,6 +571,31 @@ def test_advance_flow_with_replay_conflict_and_out_of_order(cli_run):
     assert half.exit_code != 0
 
 
+def test_cli_collected_is_refused_on_a_panel_run_without_attempts(cli_run):
+    tmp, snap = cli_run
+    panel = {"--t2-engine-requested": "panel", "--t2-engine-effective": "panel"}
+    run("init", *init_args(tmp, snap, **panel))
+    payload = tmp / "resolved.json"
+    payload.write_text(json.dumps(RESOLVED))
+    out = ["--out", str(tmp)]
+    assert (
+        run("advance", *out, "--stage", "resolved", "--payload", str(payload)).exit_code
+        == 0
+    )
+    assert run("advance", *out, "--stage", "dispatched").exit_code == 0
+    refused = run("advance", *out, "--stage", "collected")
+    assert refused.exit_code == 1, refused.output
+    assert "0 recorded, 3 resolved" in refused.output
+    assert "--stage collected --reviewer-id" in refused.output
+    for rid in ("t1b-1", "t4-1", "t2-1"):
+        rec = run(
+            "advance", *out, "--stage", "collected", "--reviewer-id", rid,
+            "--attempt-id", "1", "--completion", "complete",
+        )  # fmt: skip
+        assert rec.exit_code == 0, rec.output
+    assert run("advance", *out, "--stage", "collected").exit_code == 0
+
+
 def test_cli_publish_in_shadow_mode_records_hashes_of_the_legacy_files(cli_run):
     tmp, snap = cli_run
     run("init", *init_args(tmp, snap))
@@ -543,6 +633,15 @@ def test_cli_publish_from_a_staging_directory_uses_temporaries_and_renames(cli_r
     out = ["--out", str(tmp)]
     run("advance", *out, "--stage", "resolved", "--payload", str(payload))
     for stage in mf.STATES[2:-1]:
+        if (
+            stage == "collected"
+        ):  # the panel gate: one recorded attempt per resolved reviewer
+            for rid in ("t1b-1", "t4-1", "t2-1"):
+                rec = run(
+                    "advance", *out, "--stage", "collected", "--reviewer-id", rid,
+                    "--attempt-id", "1", "--completion", "complete",
+                )  # fmt: skip
+                assert rec.exit_code == 0, rec.output
         run("advance", *out, "--stage", stage)
     staging = tmp / "staging"
     staging.mkdir()

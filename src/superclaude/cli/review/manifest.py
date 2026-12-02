@@ -314,6 +314,19 @@ def advance_stage(m: dict, stage: str, payload: dict | None = None) -> bool:
         if res > req:
             raise Invalid("reviewers_resolved cannot exceed reviewers_requested")
         m["reviewers_requested"], m["reviewers_resolved"] = req, res
+    if stage == "collected" and m.get("t2_engine_effective") == "panel":
+        # attempts can only be recorded while their stage is open, so the check is here and not after
+        recorded = {
+            a["reviewer_id"] for a in m["attempts"] if a["stage"] == "collected"
+        }
+        resolved = m.get("reviewers_resolved") or 0
+        if len(recorded) < resolved:
+            raise Invalid(
+                f"collected needs a recorded attempt for every resolved reviewer: {len(recorded)} recorded, "
+                f"{resolved} resolved; record each missing one with: superclaude review manifest advance "
+                f"--out <dir> --stage collected --reviewer-id <id> --attempt-id 1 --completion complete "
+                f"(use the reviewer_id values of panel/resolution.json)"
+            )
     m["stages"][stage] = {
         "payload_sha256": digest,
         "outputs": dict(outputs),

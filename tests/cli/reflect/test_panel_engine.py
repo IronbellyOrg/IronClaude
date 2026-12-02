@@ -235,30 +235,29 @@ def test_a_two_reviewer_wonsol_run_needs_only_the_two_cards_the_call_names(tmp_p
     )
 
 
-def test_the_panel_block_tells_a_headless_run_not_to_end_a_turn_early():
+def test_the_panel_block_has_no_headless_only_workaround():
     block = panel_block()
-    assert "**(g) Run to the end.**" in block
-    assert (
-        "never end a turn and never write a status message while a child agent" in block
-    )
-    assert (
-        "`REPORT.md`, `return-contract.yaml` and the `published` stage exist" in block
-    )
-    assert "the Wave 4 halt rule of EV-1 is unchanged" in block
-    legacy_part = text()[: text().index("**Panel-mode steps")]
-    assert (
-        "Run to the end" not in legacy_part
-    )  # the legacy and shadow text stay as they were
+    # the early stop of a headless run is handled by the harness (wait ceiling and Stop hook), not by prose
+    assert "Run to the end" not in text()
+    assert "never end a turn" not in block
+    assert "**(f) Unchanged tail.**" in block
+    assert "**(h) Record every attempt.**" in block
 
 
-def test_the_panel_block_tells_the_orchestrator_to_record_every_attempt():
+def test_the_panel_block_points_at_the_attempt_gate_of_the_manifest():
     block = panel_block()
     assert "**(h) Record every attempt.**" in block
-    assert "A bare `--stage` advance records no attempt." in block
-    assert "--reviewer-id <reviewer_id> --attempt-id 1 --completion complete" in block
-    assert "--stage dispatched --reviewer-id" in block
-    assert "`--stage collected`" in block
-    assert "`reviewers_complete` in `panel/manifest.json`" in block
+    for word in (
+        "`--reviewer-id`",
+        "`--attempt-id 1`",
+        "`--completion`",
+        "`dispatched` stage",
+        "`collected` stage",
+        "advancing `collected` is refused until every resolved reviewer has a `collected` attempt",
+    ):
+        assert word in block, word
+    # the old rule told the model to check after `calibrated`, which is too late to record an attempt
+    assert "advance `calibrated`" not in block
     # the flags it names exist on the manifest command
     res = CliRunner().invoke(main, ["review", "manifest", "advance", "--help"])
     for flag in ("--reviewer-id", "--attempt-id", "--completion"):
