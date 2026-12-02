@@ -1478,7 +1478,8 @@ class _Cycle:
 
         Mirrors ``_launch``. Step 4 re-reads the edits and events and applies
         ``unchanged_since`` against the stored ``approved_at`` (the approval's
-        content binding). A definite no (``_DEFINITE_NO``, an edit after approval, a
+        content binding); the same events read also re-validates the approval (still
+        valid, same event id and approver as stored). A definite no (``_DEFINITE_NO``, an edit after approval, a
         changed stage prompt)
         spends the allowance with T-14 ``retry_not_attempted``; every other failure
         before the write-ahead save defers and leaves the store as it was.
@@ -1509,6 +1510,24 @@ class _Cycle:
             github.edits(d.runner, self.budget, c.n, self._tf, repo=cfg.repo)
         )
         events = self._events(c.n)
+        # The same events also re-validate the approval: a withdrawn or replaced one
+        # is a definite no. ``_revalidate`` just confirmed both labels are present.
+        again = predicates.approval_of(
+            events,
+            labels_now=(cfg.trigger_label, cfg.approval_label),
+            trigger_label=cfg.trigger_label,
+            approval_label=cfg.approval_label,
+            approvers=self.approvers,
+            store_created_at=self.doc.created_at,
+            excluded_ids=cfg.approval_excluded_ids,
+        )
+        assert c.approval is not None  # approved_at above came from it
+        if (
+            not again.approved
+            or again.approval_event_id != c.approval.approval_event_id
+            or again.approver_id != c.approval.approver_id
+        ):
+            return self._close_unspent(c, "retry_not_attempted")
         if (
             predicates.unchanged_since(
                 approved_at,

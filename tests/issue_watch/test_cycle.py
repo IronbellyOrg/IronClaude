@@ -7064,6 +7064,41 @@ def test_edit_after_approval_closes_the_allowance_without_a_replay(
     assert launcher.retry_calls == []  # closed for good
 
 
+@pytest.mark.parametrize("how", ["withdrawn", "replaced"])
+def test_approval_changed_after_revalidation_closes_the_allowance_without_a_replay(
+    tmp_path, tmp_state, gh_world, gate_open, how
+):
+    """Step 4 re-validates the approval against its own events read."""
+    world = gh_world()
+    other = 4242
+    approvers = world.config.approvers_file
+    approvers.write_text(f"{APPROVER_ID}\n{other}\n", encoding="utf-8")
+    approvers.chmod(0o600)
+    world.issue(9, listed=0)
+    if how == "withdrawn":
+        after = _ev(world, approval=None)
+    else:
+        later = label_event(
+            3,
+            "labeled",
+            world.config.approval_label,
+            T_APPROVED + timedelta(minutes=1),
+            actor_id=other,
+            actor_login=OWN_LOGIN,
+        )
+        after = [*_ev(world), later]
+    seeded = _seed_unknown(tmp_state, world)
+    # The 1st events read is the revalidation's, the 2nd is step 4's.
+    _on_nth(world, "events", 9, 2, lambda: world.update(9, events=after))
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_not_attempted")]
+    assert res.exit_code == 0 and launcher.retry_calls == []
+    assert _entry(tmp_state, 9) == replace(
+        seeded, retry_at=world.clock.now(), last_reason="retry_not_attempted"
+    )
+
+
 def test_own_comment_after_approval_does_not_block_the_replay(
     tmp_path, tmp_state, gh_world, gate_open
 ):
