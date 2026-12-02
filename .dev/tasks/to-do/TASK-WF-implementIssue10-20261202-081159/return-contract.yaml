@@ -1,0 +1,16 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-implementIssue10-20261202-081159
+plan_path: ./TASK-WF-implementIssue10-20261202-081159.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1003/.dev/reflect/pre-TASK-WF-implementIssue10-20261202081631/REPORT.md
+unresolved:
+  - "Reflect Medium finding M1: Task 4 stub reports for rounds 2 and 3 sit outside the changed-hunk surface; add one line that they are fixtures (not repaired: Medium findings are never repaired)."
+  - "Reflect Medium finding M2: Task 5 should pin the whole backticked Wave 4 call string and the quick-depth clause of workflow SKILL.md line 91."
+  - "Reflect Medium finding M3: Task 2 should tie declined <id> to the rejected line of the fixmap-v1 block."
