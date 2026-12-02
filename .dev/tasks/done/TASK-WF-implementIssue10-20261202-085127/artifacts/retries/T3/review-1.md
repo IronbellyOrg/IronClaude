@@ -1,0 +1,4 @@
+34c9d6b6c16fac7df448107845514c7cc04a9c6e
+T3 reviewed-tree=97d50d5503ba27c6235943eb7687baab372b5a63 attempt=1 review=1
+AC marks: T3.AC1 unmet (F1.1) at .dev/tasks/to-do/TASK-WF-implementIssue10-20261202-085127/artifacts/g-a-gate.log:43-74; T3.AC2 met .dev/tasks/to-do/TASK-WF-implementIssue10-20261202-085127/artifacts/g-a-gate.log:77; T3.AC3 met .dev/tasks/to-do/TASK-WF-implementIssue10-20261202-085127/artifacts/g-a-gate.log:81
+F1.1 sev=blocking trigger=B1 ac=T3.AC1 at=.dev/tasks/to-do/TASK-WF-implementIssue10-20261202-085127/artifacts/g-a-gate.log:43-74 anchor="holds all five commands in the stated order with output and exit codes" chk=y,n,n,n family=gate-log-completeness fix=re-record each section with its literal command line and full output first=start origin=new: section 4 shows only the tail of the pytest output and no section names its command line

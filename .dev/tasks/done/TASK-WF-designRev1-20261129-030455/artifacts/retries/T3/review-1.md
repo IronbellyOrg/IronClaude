@@ -1,0 +1,5 @@
+59b2aedd9467d3117b86fb7ebb47656a27391755 9fba3d4a1cf93617d3b867df14f6fef975832ecc
+# Review r1-1 of Task 3 (A1): AC1 met, AC2 unmet (F1.1, F2.1), AC3 met, AC4 met
+F1.1 sev=blocking trigger=B1 ac=T3.AC2 at=.dev/issues/761/gap-coverage-761.draft.md:241 anchor="Each row's sources carry source IDs that exist in the register" chk=y/n/n/n family=register-ids fix=append register rows for each [no-row] source and replace the marks with the new S-ids first=A1 origin=new: 18 issues named in the conflicts section had no S-nn row in the register.
+F2.1 sev=blocking trigger=B2 ac=T3.AC2 at=.dev/issues/761/gap-coverage-761.draft.md:260 anchor=.dev/issues/761/gap-coverage-761.draft.md:237 against :260 and :265-266 chk=n/y/n/n family=read-log-wording fix=reword the read-log header to say all rows are full reads except #776, Coder#533 and IronOrca#13 first=A1 origin=new: the read-log header said every issue was read in full while three rows say partial reads.
+F3.1 sev=note chk=n/n/n/n family=dependants: K-2, K-3 and K-7 dependants omit #755, #766, #918 and IronOrca#10 (not required by the brief)

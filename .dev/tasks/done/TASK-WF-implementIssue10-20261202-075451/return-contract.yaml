@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-implementIssue10-20261202-075451
+plan_path: ./TASK-WF-implementIssue10-20261202-075451.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1002/.dev/reflect/pre-implementIssue10-20261202072658/REPORT.md
+unresolved:
+  - "reflect re-review scope: changed lines plus prior blockers only (review 2 of 3: M1 and M2 resolved, 0 new blocking findings); the full-plan review of the first plan (FAIL, 2 blocking, 8 medium, 6 note) lives in the reflect report"
+  - "8 Medium and 6 Note findings of the first review (M3 to M16) were not repaired by design; they are follow-up candidates in the reflect report and adversarial/merged-verdict.yaml"
+supersedes: TASK-WF-implementIssue10-20261202-072416
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 8, "note": 6}
+fix_cycles: 1

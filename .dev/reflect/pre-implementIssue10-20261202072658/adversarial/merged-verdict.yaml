@@ -1,0 +1,168 @@
+merge_method: adversarial
+verdict: FAIL
+verdict_reason: "Two blocking findings stand (M1 and M2); both were unanimous across the three advocates and re-checked by the orchestrator against the code."
+convergence_score: 0.714
+convergence_note: "10 of 14 compared rows had unanimous final grades; threshold 0.80 not met at depth standard (no Round 3). The four non-unanimous rows (M3, M8, M9, M11 below) were decided by the grading rule; none of them decides the verdict."
+base_variant: "sonnet:analyzer (variant 1, reviewer-1)"
+source_cards:
+  - .dev/reflect/pre-implementIssue10-20261202072658/reviewer-cards/reviewer-1-card.md
+  - .dev/reflect/pre-implementIssue10-20261202072658/reviewer-cards/reviewer-2-card.md
+  - .dev/reflect/pre-implementIssue10-20261202072658/reviewer-cards/reviewer-3-card.md
+judge_identity: "claude-gw-tier1b[1m] (debate-orchestrator; advocates sonnet, haiku, opus; fault-finder sonnet)"
+grade_counts:
+  blocking: 2
+  medium: 8
+  note: 6
+findings:
+  - id: M1
+    grade: blocking
+    blocking_basis: Decision
+    plan_task: "Task 7 and Constraints"
+    claim: "Task 7 tells the executor to relax any wonsol assert that pins only the default's name, but test_review_panel.py:360 and test_review_panel_live7.py:44 are not in the Constraints allowed-files list that Task 7's own git diff --name-only check enforces."
+    raised_by: [1, 3]
+    evidence: "TASK-WF-implementIssue10-20261202-072416.md:19,131,136; tests/review/test_review_panel.py:360 (assert pnl.load_panel()[\"template_id\"] == \"wonsol\"); tests/review/test_review_panel_live7.py:44 (assert default[\"template_id\"] == \"wonsol\", size checks on 45-47); tests/review/test_review_default_template.py:41,74"
+    fix: "Add tests/review/test_review_panel.py and tests/review/test_review_panel_live7.py to the allowed test files in Constraints (plan line 19), or change Task 7 to say those two asserts are recorded as kept and left unchanged."
+  - id: M2
+    grade: blocking
+    blocking_basis: Decision
+    plan_task: "Task 6"
+    claim: "Task 6's round-trip equalities cannot pass on its own fixture: the verdict record's confirmed count excludes the unresolved prior that Task 5 maps to an open blocking row (off by 1), and the critical-plus-major row count includes the two MAJOR prior rows that stoprule's m0_label_cm excludes (10 against 8), so the stop rule would send card D1 back to the owner on a false failure."
+    raised_by: [2]
+    evidence: "plan lines 24,97,110,114-115; src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1168-1173 (open priors kept apart from confirmed groups),1193 (counts.confirmed = len(groups)),1249-1253 (m0 counts claims with prior null),1316-1332 (final_records adds a row per frozen prior); tests/skills/fixtures/stoprule/ctl-r1/review3-claims.jsonl (8 claims, all claimed major, all prior null)"
+    fix: "Change the Task 6 equalities to compare the verdict's confirmed count with the open blocking rows that come from claims (prior rows excluded) and m0_label_cm with the critical-plus-major claim rows that have no prior, and assert the two prior rows separately in the status-map test."
+  - id: M3
+    grade: medium
+    blocking_basis: null
+    plan_task: "Task 5"
+    claim: "Task 5's field list for the ledger from_stoprule returns omits keys that capture and render_merged_report read: a reviewers list with reviewer_id and block_ok on the round, confidence on each row, and round, reviewer_id and blocking on each member; following the list literally raises KeyError, though Task 6's tests would force the executor to add them."
+    raised_by: [1, 3]
+    evidence: "plan lines 97,103; src/superclaude/cli/review/ledger.py:86-90 (_confidence reads m[round], m[reviewer_id]),380 (rnd[reviewers], e[reviewer_id]),383,390 (m[round], m[blocking]),417-423 (rnd[reviewers], e[block_ok]),435 (row[confidence]); anchor2, span and refs are read with .get (ledger.py:80-82,436,464) so they are not required"
+    fix: "Add to Task 5: the round entry holds one reviewers item {reviewer_id stoprule, model null, report, report_sha256, block_ok true}, each row has confidence single, and each member is {round, reviewer_id stoprule, fid, blocking}; and say Task 6 runs verdict, capture and render_merged_report (passing ledger.verdict(ledger) as result) on the loaded copy."
+  - id: M4
+    grade: medium
+    blocking_basis: null
+    plan_task: "Task 2"
+    claim: "Task 2 says the merged report never prints a null anchor, but the carried-row branch prints row[anchor] from the stored row, which keeps no citation (and Task 2 forbids adding any), so an anchor-less blocking row still printed null; the acceptance test covers only the current-round branch."
+    raised_by: [1, 2, 3]
+    evidence: "plan lines 49,52; src/superclaude/cli/review/ledger.py:184-202 (row built without citations),452 (current-round branch),458-462 (carried branch prints _quote(row['anchor']))"
+    fix: "Narrow the Task 2 sentence to 'a finding reported in this round' and have the carried-row branch (ledger.py:458-462) print a dash for a null anchor, with a shortcut note that ledger/2 (issue 1040) will store the location."
+  - id: M5
+    grade: medium
+    blocking_basis: null
+    plan_task: "Task 5 and Task 6"
+    claim: "A stoprule FAIL can come from causes that have no final record or have two (real audit hunks, an incomplete report, a claim linked to a frozen prior counted once but emitted as a claim row plus a prior row), so from_stoprule can return FAIL with fewer blocking rows or an empty brief_ids, which merge_round never produces; the plan neither refuses nor documents these cases."
+    raised_by: [1]
+    evidence: "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1156-1159 (defect_key),1170-1172 (audit hunks counted),1181-1189 (unresolved-prior, incomplete),1269-1271,1296-1332 (final_records has no hunk record, two rows for a linked claim); src/superclaude/cli/review/ledger.py:99-104,273-274; found again by the Round 2.5 probe as INV-004 and INV-005"
+    fix: "Add one refusal case to Task 5 (a report with real audit hunks, or with verdict reason incomplete, is refused with StopruleMapError) and state that a claim linked to a prior maps to the prior's row only; add a test for each."
+  - id: M6
+    grade: medium
+    blocking_basis: null
+    plan_task: "Task 6"
+    claim: "Task 6 leaves the fixture route open although stoprule check rebuilds grade records from the stored grader replies, and it does not say how the two scaffolded priors reach begin.priors (scaffold_review2_report writes priors {}, and priors come from the prior report's final records via begin --re-review) or where the resolved prior's reviewer-side prior line goes before the seal."
+    raised_by: [1]
+    evidence: "plan lines 110-112; src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:371-385 (prior_state reads final records),1608-1639 (check recomputes grades); tests/skills/test_stoprule_script.py:1927 (priors: {})"
+    fix: "In Task 6 name one route: give the scaffolded review-2 report final records for the two priors, run begin --re-review, add the reviewer-side prior line for the resolved prior before seal, then grade-prep, apply-grades with canned replies, finalize and check."
+  - id: M7
+    grade: medium
+    blocking_basis: null
+    plan_task: "Task 5 and Task 6"
+    claim: "The plan says merge_round refuses the next round of an imported ledger, but merge_round accepts only round len(rounds)+1, so a review-1 import accepts round 2 (the real next round) and a review-3 import refuses round 4 yet accepts round 2; Task 6 pins only the review-3 case."
+    raised_by: [3]
+    evidence: "src/superclaude/cli/review/ledger.py:114-118; plan lines 99,118"
+    fix: "Reword the Task 5 shortcut and the Task 6 test to say only that a review-3 import refuses round 4 (round 2 is still accepted, known limit until issue 1004 or 1043), and do not change merge_round."
+  - id: M8
+    grade: medium
+    blocking_basis: null
+    plan_task: "Task 5 and Task 6"
+    claim: "Task 6's refusal tests cover only the six cases from_stoprule refuses; RP-4 row 2 asks for a test per stoprule refusal that ledger.py:150-157 does not cover, and plan line 98 leaves the chain check, grade replay and final/verdict recompute to stoprule.py check without recording this as a departure, so a report with edited script records and a recomputed sentinel maps cleanly."
+    raised_by: [2]
+    evidence: "plan lines 98,116; reviewer-briefs/reviewer-2.md:35 (RP-4 row 2 quote); src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1608-1616 (chain),1638-1639 (grade replay),1705-1718 (final/verdict recompute)"
+    fix: "Add a refusal and a test for a broken script-record chain, and record in the Task 5 text and the PR body that grade-replay and final/verdict consistency are left to stoprule.py check as a named departure from RP-4 row 2."
+  - id: M9
+    grade: medium
+    blocking_basis: null
+    plan_task: "Task 5"
+    claim: "Task 5 takes severity_max from the claim's claimed label, which stoprule writes in lowercase (the fixture's 8 claims are 'major'), but the ledger ranks only MINOR, MAJOR and CRITICAL, so a lowercase value raises KeyError on the first later merge_round that touches the row and the plan names no default for an absent label."
+    raised_by: [1]
+    evidence: "src/superclaude/cli/review/ledger.py:20,189,219-221; src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1252; tests/skills/fixtures/stoprule/ctl-r1/review3-claims.jsonl"
+    fix: "Add to Task 5: severity_max is the claimed label upper-cased when it is MINOR, MAJOR or CRITICAL, else MAJOR."
+  - id: M10
+    grade: medium
+    blocking_basis: null
+    plan_task: "Task 2"
+    claim: "An anchor-less row has span None, so apply_revision never moves it to resolved_check (hunks_touch(None) is False) and, with no refs and no spans, same_defect never matches it again; a citation-only blocking finding therefore keeps the verdict FAIL and reopens as a new row each round, which the Task 2 shortcut note ('clusters only by refs') does not say."
+    raised_by: []
+    found_in: "Round 2.5 invariant probe (INV-001, INV-003), re-read by the orchestrator"
+    evidence: "src/superclaude/cli/review/ledger.py:166-171,182,331-339,254-258; src/superclaude/cli/review/findings.py:367-379,442-447"
+    fix: "Extend the Task 2 shortcut comment to say an anchor-less row is not cleared by a revision and is matched only by shared refs, and add a test that pins it."
+  - id: M11
+    grade: note
+    blocking_basis: null
+    plan_task: "Task 4 and Task 7"
+    claim: "Task 7 depends only on Task 6 and Task 4 only on Task 1, so Tasks 3 and 4 sit outside the chain to the final check; harmless because sc-implement runs tasks in source order unless the source marks a set independent."
+    raised_by: [3]
+    evidence: "plan lines 59,70,129; ~/.claude/skills/sc-implement-protocol/SKILL.md:110"
+    fix: "Set Task 4 to depend on Task 3 and Task 7 to depend on Tasks 3, 4 and 6."
+  - id: M12
+    grade: note
+    blocking_basis: null
+    plan_task: "Task 1"
+    claim: "Task 1 moves _check_citation without saying that findings_v2 keeps _one_of (used at lines 103-193) and drops _is_int and the PurePosixPath and PureWindowsPath import, which make lint would flag."
+    raised_by: [3]
+    evidence: "src/superclaude/cli/review/findings_v2.py:12,51-56,59-81,103,109,144,150,157,185,193"
+    fix: "Add one sentence to Task 1: findings_v2 keeps _one_of and removes the imports and helper that only the moved check used."
+  - id: M13
+    grade: note
+    blocking_basis: null
+    plan_task: "Task 7"
+    claim: "The plan has no /sc:pr-submit --monitor 3 step, although the issue's Done-when list names it; the launch prompt already carries the step, so no behaviour is lost."
+    raised_by: [2]
+    evidence: ".dev/issues/1002/launch-prompt.md:18; .dev/reflect/pre-implementIssue10-20261202072658/reviewer-briefs/reviewer-2.md:57; plan lines 127-141"
+    fix: "Add one closing line to Task 7 saying the pull request goes through /sc:pr-submit --monitor 3 and never a bare gh pr create."
+  - id: M14
+    grade: note
+    blocking_basis: null
+    plan_task: "Task 6"
+    claim: "stoprule.CAP_SENTENCE is longer than the text the plan quotes, so the cap-agreement test must check containment."
+    raised_by: [1]
+    evidence: "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1153; plan line 117"
+    fix: "Write 'the quoted phrase is contained in stoprule.CAP_SENTENCE' in Task 6."
+  - id: M15
+    grade: note
+    blocking_basis: null
+    plan_task: "Task 1"
+    claim: "Task 1 does not say whether annotate treats anchor null the same as a missing key, although the shared rule accepts a null anchor with citations."
+    raised_by: []
+    found_in: "Round 2.5 invariant probe (INV-002), re-read by the orchestrator"
+    evidence: "src/superclaude/cli/review/findings_v2.py:122-134; src/superclaude/cli/review/findings.py:349"
+    fix: "State in Task 1 that annotate skips locate when finding.get('anchor') is None, and add the null-anchor line to the new test."
+  - id: M16
+    grade: note
+    blocking_basis: null
+    plan_task: "Task 5 and Task 6"
+    claim: "Three small gaps: a finalized PASS with no claims and no priors has a verdict record but no final records (the not-finalized refusal must key on the verdict record), ledger.save and load prove only serialisability, and the digest identifies the source report, not the ledger after defer or merge_round."
+    raised_by: []
+    found_in: "Round 2.5 invariant probe (INV-006, INV-007, INV-009)"
+    evidence: "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1296-1332,1336-1348; src/superclaude/cli/review/ledger.py:41-67,350-360"
+    fix: "In Task 5 key the not-finalized refusal on the verdict record and say in the docstring that the digest identifies the report only; in Task 6 run verdict, capture and render_merged_report on the loaded copy."
+dropped:
+  - source: "reviewer 1 F6"
+    reason: "Not a defect: it confirms the plan's mapping of minor, minor-form and late-found to open with blocking false (ledger.py:99-104; deferred is a human command, ledger.py:350-361)."
+  - source: "reviewer 1 F7"
+    reason: "Not a defect: the rule 3 departure is recorded in GRADING_STATEMENT and the PR body (plan lines 76,84) and each rule gets a test."
+  - source: "reviewer 1 F4 sub-claim 'the confirmed-count equality holds on the fixture'"
+    reason: "Refuted by stoprule.py:1168-1173,1193 and the fixture (see M2); the wider point survives as M5."
+  - source: "reviewer 1 F4 sub-claim 'an unresolved prior gives FAIL with an empty brief_ids'"
+    reason: "Refuted: final_records emits a row for every frozen prior (stoprule.py:1316-1332) and plan line 115 maps it to an open blocking row."
+  - source: "reviewer 1 F5 claim that the pure-function fixture route is 'not practical'"
+    reason: "Overstated: build_batches and evaluate_reply are pure (stoprule.py:1617-1639); the real gap is the unspecified route (kept as M6)."
+  - source: "reviewer 1 F2 and reviewer 3 F2 requirement for anchor2, span, span2, refs and fid"
+    reason: "Refuted as requirements: ledger.py reads anchor2, span, span2 and refs with .get (80-82,436,464) and capture never reads fid (375-401); the real missing keys are kept in M3."
+  - source: "reviewer 3 F4 sub-claim that every blocking row of a from_stoprule ledger goes through the carried-row branch"
+    reason: "Conditional on Task 6 passing an empty _members; not stated in the plan and not needed for M4."
+  - source: "advocate 3 claim of a render_merged_report result-argument gap"
+    reason: "Withdrawn by its author: ledger.verdict (ledger.py:363-372) returns brief_ids and render reads _members with .get (ledger.py:414); the passing of verdict(ledger) is folded into the M3 fix."
+  - source: "reviewer 2 F2 and F4 'Blocking' labels"
+    reason: "Grade corrected, not dropped: M4 is Medium (no named check rests on the carried-row output) and M13 is Note (launch-prompt.md:18 carries the step)."
+  - source: "Round 2.5 INV-008 (fence-first-match digest)"
+    reason: "Not a plan defect: plan line 97 tells the executor to read load_ledger (stoprule.py:150-167), which uses the first-fence rule (stoprule.py:139-147)."

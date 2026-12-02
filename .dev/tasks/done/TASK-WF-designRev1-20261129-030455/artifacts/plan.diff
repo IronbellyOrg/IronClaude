@@ -1,0 +1,38 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-designRev1-20261129-013237
++slug: TASK-WF-designRev1-20261129-030455
+ version: "1"
+ priority: Medium
+ created_date: "2026-11-29"
+@@ -48,7 +48,7 @@
+ - For each id listed in the Constraints, `grep` finds both its opening and its closing marker (check each id, not one total count).
+ - The status line is present verbatim in the first 12 lines with the scope line right after it, the header carries a UTC time and the baseline SHAs, and the draft path is absent from `git diff --cached --name-only` and `git status --short` shows it untracked.
+ - The titles equal the titles in the issue body (diff against `gh issue view 761 --repo IronbellyOrg/IronClaude --json body`).
+-- `./artifacts/decided-answers.txt` has eight lines, one per question, each `answered (Clay, <date>)` with a quote or `default`; `./artifacts/draft-hashes.txt` exists and its last line starts `T1 whole=`.
++- `./artifacts/decided-answers.txt` has eight lines, one per question, each `answered (Clay, <date>)` with a quote or `default`; `./artifacts/draft-hashes.txt` exists and its first line starts `T1 whole=`.
+ 
+ ## Task 2: Build the baseline and the source register skeleton with the inventory records
+ 
+@@ -105,7 +105,7 @@
+ - Section `gap-1` has the anchor, the quoted gap text and all eleven bold fields in order; `grep -c '^### Gap 1:'` prints 1.
+ - #773, #777, #776 and #891 each appear with a state, board field and read time through register rows, and #773 and #777 carry a `confirmed`, `partly` or `does not cover` mark with a quoted limiting sentence.
+ - Coverage and state are consistent with the Constraints (for example a Later issue is `planned-unscheduled`, never `built`), and the slot is present with options from #773's own list.
+-- The `simplification` field reads `pending step 5`.
++- The `simplification` field reads `pending step 5` when this task ends (Task 22 replaces it).
+ 
+ ## Task 6: Write the entry for gap 2 (the two approvals are done by agents by hand)
+ 
+@@ -188,7 +188,7 @@
+ Acceptance criteria:
+ - Section `gap-7` has the anchor, the quoted gap text and all eleven fields; the `premise` field says the gap is an opinion.
+ - #777 is shown with its story mapping mark and the quote that it decides no cuts, #773's last criterion is cited, and the summary says what is still undecided (which pieces to cut).
+-- A slot is present and the `simplification` field reads `pending step 5`.
++- A slot is present and the `simplification` field reads `pending step 5` when this task ends (Task 24 replaces it).
+ 
+ ## Phase 3: Entries for gaps 8 to 17
+ 
