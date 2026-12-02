@@ -1,0 +1,12 @@
+# implement ledger — source: ./TASK-WF-implementIssue10-20261202-085127.md — created: 2026-12-02T13:09:43Z
+PLAN: sha256=1e774d7f85232d454bf9c0402c90a901cfd76d462715aa6734d2723937581b5a source_sha256=f924aebed920bdad938c602fe71db2eb9da6c70230181866a8400b4f247f33c4
+T1: start sha=4128862a4c5fff4dd76e0e892b1e5de7900b12e3
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3 evidence=T1.AC1@./artifacts/g2-stoprule-tests.log:26,T1.AC1@./artifacts/g2-stoprule-tests.log:27,T1.AC2@./artifacts/g2-stoprule-tests.log:10,T1.AC2@./artifacts/g2-stoprule-tests.log:11,T1.AC3@./artifacts/g2-stoprule-tests.log:30,notes@./artifacts/retries/T1/notes.md:1-2 extras=lint:skip,typecheck:skip,test:pass files=.dev/tasks/to-do/TASK-WF-implementIssue10-20261202-085127/artifacts/g2-stoprule-tests.log
+T2: start sha=16c5c7c4937b4bfde42e0318ec978822b7f0b99e
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@./artifacts/grep-hits.md:9,T2.AC1@./artifacts/grep-hits.md:13,T2.AC2@./artifacts/grep-hits.md:14,T2.AC2@./artifacts/grep-hits.md:21,T2.AC2@./artifacts/grep-hits.md:25,T2.AC3@./artifacts/grep-hits.md:29 extras=lint:skip,typecheck:skip,test:skip files=.dev/tasks/to-do/TASK-WF-implementIssue10-20261202-085127/artifacts/grep-hits.md
+T3: start sha=34c9d6b6c16fac7df448107845514c7cc04a9c6e
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3 evidence=T3.AC1@./artifacts/g-a-gate.log:16,T3.AC1@./artifacts/g-a-gate.log:25,T3.AC1@./artifacts/g-a-gate.log:521,T3.AC1@./artifacts/g-a-gate.log:13,T3.AC2@./artifacts/g-a-gate.log:526,T3.AC3@./artifacts/g-a-gate.log:529 extras=lint:pass,typecheck:skip,test:pass files=.dev/tasks/to-do/TASK-WF-implementIssue10-20261202-085127/artifacts/g-a-gate.log
+T4: start sha=8d622acc05bd2d2ffee3bf820099d680777b389c
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=T4.AC1@./artifacts/closeout-comment.md:3,T4.AC1@./artifacts/closeout-comment.md:16,T4.AC2@./artifacts/closeout-comment.md:5,T4.AC3@./artifacts/closeout-comment.md:1 extras=lint:skip,typecheck:skip,test:skip files=.dev/tasks/to-do/TASK-WF-implementIssue10-20261202-085127/artifacts/closeout-comment.md
+FINAL: pass evidence=./artifacts/g2-stoprule-tests.log:26,./artifacts/grep-hits.md:13,./artifacts/g-a-gate.log:520,./artifacts/closeout-comment.md:3 state=20a89d92badaad81aa04819c80ea372d304a5f167fcf406e4f44a9991f0eefab
+ARCHIVE: start id=TASK-WF-implementIssue10-20261202-085127 token=a7c49d893cde84dd
