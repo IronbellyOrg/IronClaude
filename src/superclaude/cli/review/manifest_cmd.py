@@ -35,24 +35,39 @@ def _read_json(path: str, what: str) -> dict:
 
 
 def _resolved_ids(out: str, manifest: dict) -> frozenset[str] | None:
-    """reviewer_id values of <out>/panel/resolution.json for a panel run; None when there is no readable list."""
+    """The reviewer_id values of the reviewers a panel run kept: the first `reviewers_resolved` entries of
+    <out>/panel/resolution.json (the saved resolution may list more than the run retains). None when the file is absent
+    or the manifest has no count yet; a file that is there but cannot supply that many ids is refused."""
     if manifest.get("t2_engine_effective") != "panel":
         return None
-    try:
-        data = json.loads(
-            (Path(out) / "panel" / "resolution.json").read_text(encoding="utf-8")
-        )
-    except (OSError, ValueError):
+    n = manifest.get("reviewers_resolved")
+    if isinstance(n, bool) or not isinstance(n, int) or n < 1:
         return None
-    rows = data.get("reviewers") if isinstance(data, dict) else None
-    ids = {
-        r["reviewer_id"]
-        for r in rows or []
-        if isinstance(r, dict)
-        and isinstance(r.get("reviewer_id"), str)
-        and r["reviewer_id"]
-    }
-    return frozenset(ids) or None
+    path = Path(out) / "panel" / "resolution.json"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        raise mf.Invalid(f"cannot read {path}: {exc}") from exc
+    try:
+        rows = json.loads(text).get("reviewers")
+    except (ValueError, AttributeError):
+        rows = None
+    ids = [
+        r.get("reviewer_id") if isinstance(r, dict) else None
+        for r in (rows if isinstance(rows, list) else [])[:n]
+    ]
+    if (
+        len(ids) < n
+        or not all(isinstance(i, str) and i for i in ids)
+        or len(set(ids)) < n
+    ):
+        raise mf.Invalid(
+            f"{path} must list {n} reviewers, one reviewer_id each (the reviewers_resolved count of the manifest); "
+            f"it gives {len(ids)} usable entries"
+        )
+    return frozenset(ids)
 
 
 def _tree_sha(snapshot: Path) -> str:
@@ -228,7 +243,12 @@ def advance_cmd(
             if stage == "published" and "outputs" not in body:
                 body = {**body, "outputs": mf.hash_published_files(Path(out))}
             changed = mf.advance_stage(
-                manifest, stage, body, expected_ids=_resolved_ids(out, manifest)
+                manifest,
+                stage,
+                body,
+                expected_ids=_resolved_ids(out, manifest)
+                if stage == "collected"
+                else None,
             )
         if changed:
             mf.save(path, manifest)

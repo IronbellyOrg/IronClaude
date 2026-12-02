@@ -674,6 +674,66 @@ def test_cli_reads_the_resolved_reviewer_ids_from_resolution_json(cli_run):
     assert run("advance", *out, "--stage", "collected").exit_code == 0
 
 
+def _panel_at_dispatched(cli_run, resolved_count):
+    tmp, snap = cli_run
+    panel = {"--t2-engine-requested": "panel", "--t2-engine-effective": "panel"}
+    run("init", *init_args(tmp, snap, **panel))
+    payload = tmp / "resolved.json"
+    payload.write_text(json.dumps({**RESOLVED, "reviewers_resolved": resolved_count}))
+    out = ["--out", str(tmp)]
+    assert (
+        run("advance", *out, "--stage", "resolved", "--payload", str(payload)).exit_code
+        == 0
+    )
+    assert run("advance", *out, "--stage", "dispatched").exit_code == 0
+    return tmp, out
+
+
+def _attempt(out, rid):
+    return run(
+        "advance", *out, "--stage", "collected", "--reviewer-id", rid,
+        "--attempt-id", "1", "--completion", "complete",
+    )  # fmt: skip
+
+
+def test_cli_requires_only_the_retained_prefix_of_the_resolution(cli_run):
+    # the saved resolution lists three reviewers but the run kept two (reviewers_resolved 2)
+    tmp, out = _panel_at_dispatched(cli_run, 2)
+    (tmp / "panel" / "resolution.json").write_text(
+        json.dumps({"reviewers": [{"reviewer_id": r} for r in ("a-1", "b-1", "c-1")]})
+    )
+    refused = _attempt(out, "c-1")  # the third reviewer was never dispatched
+    assert refused.exit_code == 1 and "not a resolved reviewer" in refused.output
+    assert _attempt(out, "a-1").exit_code == 0 and _attempt(out, "b-1").exit_code == 0
+    assert run("advance", *out, "--stage", "collected").exit_code == 0
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"reviewers": []},
+        {"reviewers": [{"reviewer_id": "a-1"}]},
+        {"reviewers": [{"reviewer_id": "a-1"}, {"model": "no-id"}]},
+        {"reviewers": [{"reviewer_id": "a-1"}, {"reviewer_id": "a-1"}]},
+        ["not", "an", "object"],
+    ],
+)
+def test_cli_refuses_a_resolution_that_cannot_supply_the_retained_ids(cli_run, body):
+    tmp, out = _panel_at_dispatched(cli_run, 2)
+    (tmp / "panel" / "resolution.json").write_text(json.dumps(body))
+    refused = _attempt(out, "a-1")
+    assert refused.exit_code == 1 and "must list 2 reviewers" in refused.output
+    gate = run("advance", *out, "--stage", "collected")
+    assert gate.exit_code == 1 and "must list 2 reviewers" in gate.output
+
+
+def test_cli_falls_back_to_the_count_when_there_is_no_resolution_file(cli_run):
+    tmp, out = _panel_at_dispatched(cli_run, 2)
+    assert not (tmp / "panel" / "resolution.json").exists()
+    assert _attempt(out, "x-1").exit_code == 0 and _attempt(out, "x-2").exit_code == 0
+    assert run("advance", *out, "--stage", "collected").exit_code == 0
+
+
 def test_cli_publish_in_shadow_mode_records_hashes_of_the_legacy_files(cli_run):
     tmp, snap = cli_run
     run("init", *init_args(tmp, snap))
