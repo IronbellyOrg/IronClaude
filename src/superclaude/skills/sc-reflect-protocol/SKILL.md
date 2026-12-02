@@ -84,7 +84,7 @@ The skill MUST resolve a mode (UC-1 or UC-2) before any wave runs.
 - `--depth quick | standard | deep` — Tier-1-only / Tier-1-then-rubric / force-Tier-2 (see §5)
 - `--tier 1 | 2 | auto` — explicit tier pin (overrides rubric); `auto` is default
 - `--reviewers N` — number of Tier 2 reviewers (2-3; default 3, clamped by `--depth`)
-- `--t2-engine legacy | shadow` — Tier 2 engine for UC-1 (default `legacy`; read only at the start of Wave 3 and only when the final tier is 2; see §4.3a). `panel` is rejected with `"--t2-engine panel ships in Stage 3; use legacy or shadow."`; any other value STOPs. With `legacy` the panel code is never called.
+- `--t2-engine legacy | shadow | panel` — Tier 2 engine for UC-1 (default `legacy`; read only at the start of Wave 3 and only when the final tier is 2; see §4.3a). `panel` runs the shared review panel as the Tier 2 reviewer set (opt-in); any other value STOPs. With `legacy` the panel code is never called.
 - `--output <dir>` — output directory (default `.dev/reflect/<mode>-<slug>-<YYYYMMDDHHMMSS>/`)
 - `--coverage-floor <float>` — optional override of the T1 coverage stop floor (default 0.90; high-safety profile may set to 0.95)
 - `--no-mcp`, `--no-evidence-validator` (debug only; auto-warns), `--remediate` (offer Tier 3: the plan route, `sc:workflow` then `/sc:implement`)
@@ -450,9 +450,9 @@ per_signal_breakdown:
   spec_density: <0-2>
   ambiguity_signals: <0-2>
 escalation_reason: <string>        # human-readable rationale
-t2_engine_requested: legacy | shadow | null  # §4.3a: the --t2-engine value as passed; null when the final tier is 1 (the flag is not read); `panel` is added in Stage 3
-t2_engine_effective: legacy | shadow | null  # §4.3a: the engine that ran; null when the final tier is 1
-panel_fallback_reason: <string> | null  # §4.3a rule D4: why a requested non-legacy engine ran the legacy rotation; null otherwise
+t2_engine_requested: legacy | shadow | panel | null  # §4.3a: the --t2-engine value as passed; null when the final tier is 1 (the flag is not read)
+t2_engine_effective: legacy | shadow | panel | null  # §4.3a: the engine that ran (`legacy` when a requested `panel` or `shadow` fell back); null when the final tier is 1
+panel_fallback_reason: <string> | null  # §4.3a rule D4: why a requested `shadow` or `panel` engine ran the legacy rotation; null otherwise
 ```
 
 The three engine keys are additive audit keys of this artifact, not contract fields; `contract_version` stays 1.9.0.
@@ -949,9 +949,9 @@ handoff_persist_failed: <bool>   # FR-3, retired in 6.1.0: always false, no hand
 type_hierarchy_invoked: false   # constant false since #323 (the type-hierarchy step was removed; kept so the audit-log shape stays stable)
 summarize_changes_invoked: false   # constant false since #323 (no change-summary corroboration exists)
 references_extended_info_used: false   # constant false since #323 (step 4 is a Grep + Read; no extended-info call)
-telemetry:   # Stage 2 panel fields (§4.3a, `--t2-engine shadow`); nest them here, never at the top level of the contract
-  t2_engine_requested: legacy | shadow
-  t2_engine_effective: legacy | shadow
+telemetry:   # panel fields (§4.3a, `--t2-engine shadow` or `panel`); nest them here, never at the top level of the contract
+  t2_engine_requested: legacy | shadow | panel
+  t2_engine_effective: legacy | shadow | panel
   panel_fallback_reason: <string> | null
   t2_floor_unmet: <bool>   # rule D3 under `shadow`: telemetry only (no degraded_components entry, no status change, no banner)
   identity_source: observed | requested-pinned
