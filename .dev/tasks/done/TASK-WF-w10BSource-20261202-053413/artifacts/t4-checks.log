@@ -1,0 +1,18 @@
+## T4 acceptance checks 2026-12-02T06:12:01Z
+# AC1 date, PR, quoted sentence
+date 2026-12-01 in section: 2
+pull request 1027 in section: 1
+sentence in record: 1
+sentence in gh pr view 1027 body: 1
+# AC2 R19 and FU-6 quotes match the runbook
+R19 quote in record: 1
+R19 quote in runbook: 1
+FU-6 text in record: 1
+FU-6 row in runbook: 1
+# AC3 R19 proposed
+1
+# AC4 scope against the start commit
+git diff --stat 51fc6270156bf7cb090c991ecc562a51bb6bcb80 -- src tests:
+git status --porcelain -- src tests:
+# token and secret checks
+(end)
