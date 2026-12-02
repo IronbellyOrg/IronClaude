@@ -12,6 +12,8 @@ Not known yet. `docs/designs/issue-watcher-zero-setup-coder-handoff.md` row R17 
 
 Correction (2026-12-02, relayed): the Coder coordinator quoted the pointer (`coordinator-ensure` line 37) as naming the subsection "Issue pipeline duties" of section 4, not all of section 4. The first sentence of that subsection in `src/superclaude/core/WORKER-CONTRACT.md` now says WC-18 applies to every duty listed there, and a contract test pins it. What is still missing, and cannot be checked from this repository: a test of the produced coordinator prompt, and a read of the Coder file itself. Owner decision (2026-12-02, via the coordinator): criterion 2 stays with the owner, who asked for more context before accepting it.
 
+Owner decision d6, "accept" (2026-12-02 13:19 UTC, via the coordinator): criterion 2 of issue 725 is accepted as met through the Issue pipeline duties pointer, with the caveat that no real Coder coordinator prompt has been launched to check it. Issue 725 stays open for the real-prompt check and the four research points. This replaces the earlier hold.
+
 ## Files that are not coordinator builders
 
 The Constraints name four work-agent files; their test is listed too, so five paths in all:
