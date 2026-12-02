@@ -706,10 +706,20 @@ def test_user_reads_login_id_and_date_from_the_g1_fixture__fr002(fake_runner) ->
 def test_every_assumed_shape_fixture_parses_and_is_labelled() -> None:
     """Stands in for the check-json hook that is not installed locally."""
     files = sorted(FIXTURES.glob("*.json"))
-    assert len(files) == 23
+    assert len(files) == 21  # the two launch replies of the live test are captured
     for path in files:
         data = json.loads(path.read_text(encoding="utf-8"))
         assert data["_assumed_shape"] is True, path.name
+        assert isinstance(data["source"], str) and data["source"], path.name
+
+
+def test_every_captured_fixture_parses_and_says_when_it_was_captured() -> None:
+    files = sorted((FIXTURES.parent / "captured").glob("*.json"))
+    assert len(files) == 3
+    for path in files:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert "_assumed_shape" not in data, path.name
+        assert data["captured"].startswith("2026-12-02 live test"), path.name
         assert isinstance(data["source"], str) and data["source"], path.name
 
 

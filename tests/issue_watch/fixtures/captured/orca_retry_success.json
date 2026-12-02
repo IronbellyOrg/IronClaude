@@ -1,0 +1,31 @@
+{
+  "captured": "2026-12-02 live test U1 (issue 819); the replay of a known operation id gave the same reply as the first launch (same terminal, same operation id), no second session, no second prompt; placeholders as in orca_launch_success.json",
+  "source": "the reply of the Orca agent launch command with --retry-launch <id> and the full original argument list: exit 0, ok true, the operation id at result.operationId",
+  "exit": 0,
+  "payload": {
+    "id": "00000000-0000-0000-0000-000000000000",
+    "ok": true,
+    "result": {
+      "outcome": {
+        "kind": "terminal",
+        "handle": "term_test",
+        "paneKey": "00000000-0000-0000-0000-000000000000:00000000-0000-0000-0000-000000000000"
+      },
+      "worktreeId": "00000000-0000-0000-0000-000000000000::/test/worktree",
+      "receipt": {
+        "mode": "terminal",
+        "preferred": "terminal",
+        "reason": "requested",
+        "detail": "Started a terminal agent, as requested."
+      },
+      "prompt": {
+        "delivery": "submit",
+        "outcome": "handed-to-terminal"
+      },
+      "operationId": "op-test-0001"
+    },
+    "_meta": {
+      "runtimeId": "runtime-test"
+    }
+  }
+}

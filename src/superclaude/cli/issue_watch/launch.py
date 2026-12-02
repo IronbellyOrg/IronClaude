@@ -91,11 +91,13 @@ PIPELINE_ARGS = {
 OPERATION_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 """Operation ids that may be stored and printed in a retry command (design 9.2)."""
 
-# [PROPOSAL, UNVERIFIED] key paths of the operation id in Orca's launch reply:
-# the success reply first, then the error reply (design 8.4 line 636, FU-1).
-# Pinned by the two ``_assumed_shape`` fixtures until a real reply is recorded.
+# Key paths of the operation id in Orca's launch reply: the success reply first,
+# then the error reply. The first path is VERIFIED by the live test of 2026-12-02
+# (U2: ``result.operationId``, pinned by ``fixtures/captured/orca_launch_success.json``).
+# The second is still [PROPOSAL, UNVERIFIED] (U3: a lost reply could not be produced;
+# a real Orca error reply seen so far is ``{ok: false, error: {code, message}}``).
 OPERATION_ID_PATHS: tuple[tuple[str, ...], ...] = (
-    ("receipt", "operation_id"),
+    ("result", "operationId"),
     ("error", "operation_id"),
 )
 
@@ -107,11 +109,13 @@ AUTO_RETRY_ALLOWED = False
 No config key or environment variable is the switch, because the config directory is
 not tamper-protected. Flipped only by a reviewed commit that also records the live-test
 results (U1, U2 and U9) in ``docs/designs/issue-watcher-live-test.md``; a coupling test
-enforces it. Until then the reply shapes behind ``RETRY_REPLY_PATHS`` are unverified."""
+enforces it. The live test of 2026-12-02 verified the replay success and the
+conflict refusal shapes behind ``RETRY_REPLY_PATHS``; U5, U9 and U11 are not yet run."""
 
-# [PROPOSAL, UNVERIFIED] key paths in Orca's replay reply, all read from stdout JSON
-# (source section 4.5): the success operation id, the ``ok`` flag, the error code.
-# Pinned by the ``orca_retry_*`` ``_assumed_shape`` fixtures until FU-1 records real replies.
+# Key paths in Orca's replay reply, all read from stdout JSON (source section 4.5): the
+# success operation id, the ``ok`` flag, the error code. The success and the
+# ``agent_session_operation_conflict`` refusal are VERIFIED (live test 2026-12-02, U1 and
+# U12; ``fixtures/captured/``). The other ``orca_retry_*`` fixtures stay assumed.
 RETRY_REPLY_PATHS: tuple[tuple[str, ...], ...] = (
     ("result", "operationId"),
     ("ok",),

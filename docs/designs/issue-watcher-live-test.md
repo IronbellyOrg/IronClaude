@@ -98,6 +98,25 @@ The owner's own words are in chat, so this record cites the pull request and not
 
 Owner decision d7, answered in chat on 2026-12-02 (about 12:53 UTC) and relayed by the coordinator: the coordinator amends the text of issue 818 itself (the six places where it still conflicts with the dropped gate). This pull request does not amend the issue.
 
+## Retry live test, Part A (issue 819, 2026-12-02)
+
+Run by the coordinator on the host with the real Orca, from the runbook `.dev/issues/819/live-test-run.md` (not in the repository). Part A is the hand steps against the host; no watcher cycle and no GitHub issue were involved. Each session was told a harmless prompt. Sanitized replies (placeholders for ids, handles and the runtime id; the operation id value is replaced by the test id) are in `tests/issue_watch/fixtures/captured/`. One result per line; the line starts with the step id, as `tests/issue_watch/test_auto_retry_gate.py` reads it.
+
+U2: FAIL (path differs): the first launch reply keeps the operation id at `result.operationId`, not at `receipt.operation_id`. Exit 0, `ok` true, id format 13 digits, a dash, 32 hex digits. Fixed by the change that adds this section (`OPERATION_ID_PATHS[0]` is now `result.operationId`); the fixed path is exercised against the real host only by Part B, so no PASS is recorded for U2 yet.
+U1: PASS sessions 2 -> 2, prompts 1 -> 1. A replay with the full original arguments plus `--retry-launch` returned the same operation id and the same terminal; the reply shape (`result.operationId`, `ok`) matches `RETRY_REPLY_PATHS`.
+U4: ADMITTED-AS-NEW sessions 2 -> 3. A well-formed id Orca had never seen started a new session; a malformed id is refused locally with `invalid_argument` "Malformed --retry-launch operation ID". So the replay is safe only for an id the host issued: the watcher stores the id from the first launch's own reply and replays it once.
+U7: PASS (full form accepted, short form refused): the short form is refused locally, `invalid_argument` "Missing required --agent". Q2 is settled as "full original arguments plus `--retry-launch`".
+U12: PASS sessions 2 -> 2. A replay with a different prompt is refused: `error.code` `agent_session_operation_conflict`, no session started.
+U10: NOT OBSERVED. The launch client finished before a 3 second and a 0.4 second kill (exit 0, full reply with the id printed, a session started each time), so a cut launch could not be produced.
+U8: PASS. Same host; the state folder is on an overlay file system (not nfs, cifs, sshfs or 9p); the code is on ext4.
+U5: NOT RUN (needs the Orca restart, approved by the owner on 2026-12-02; not done while other runs are in progress).
+U9: NOT RUN (needs the Orca restart).
+U11: NOT RUN (needs the Orca restart).
+U3: NOT OBSERVED. A lost reply could not be produced; the real error reply seen (U4, U12, U7) is `{ok: false, error: {code, message}}` with no operation id, so `error.operation_id` in `OPERATION_ID_PATHS[1]` stays assumed.
+U6: NOT RUN (needs an id older than 24 hours).
+
+Part B (the watcher replays one `unknown` launch on a disposable issue): NOT RUN. It was blocked by the U2 path; it can run after this change is merged. The retry gate `AUTO_RETRY_ALLOWED` stays False: it needs a recorded PASS for U1, U2 and U9, and only U1 has one.
+
 ## Not observed
 
 Each item below says what was tried and what would observe it.
