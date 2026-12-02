@@ -377,7 +377,7 @@ What to do for each:
 
 ### 10.2 Reason codes
 
-The audit log accepts only the names of `REASON_TABLE` (66 names; the table below lists the first 59, and the names added since, `implement_source_unknown` to `implement_level_none` and `ready_level_none`, are in `issue-watcher-status-pipelines.md` sections 14.6 and 14.11) (`REASON_TABLE` in the package's `audit.py`); a name outside the table cannot be written. The rows are grouped by exit code and then by the kind of line that carries the reason. Two names, `cycle_complete` and `cycle_crashed`, are [PROPOSAL] names added while the watcher was built; confirm or rename them after the shadow run.
+The audit log accepts only the names of `REASON_TABLE` (66 names; the table below lists 59 of them; the other seven are `level_gated` (the ship gate, described in section 6) and the names added since, `implement_source_unknown` to `implement_level_none` and `ready_level_none`, which are in `issue-watcher-status-pipelines.md` sections 14.6 and 14.11) (`REASON_TABLE` in the package's `audit.py`); a name outside the table cannot be written. The rows are grouped by exit code and then by the kind of line that carries the reason. Two names, `cycle_complete` and `cycle_crashed`, are [PROPOSAL] names added while the watcher was built; confirm or rename them after the shadow run.
 
 | Exit | Line | Reason | Meaning |
 |---|---|---|---|
