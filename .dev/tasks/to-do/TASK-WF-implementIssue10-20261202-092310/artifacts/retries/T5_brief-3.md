@@ -1,0 +1,22 @@
+pick: advice-3-a.md; runner-up: advice-3-b.md; reason: tie, -a
+## Task 5: Write `.dev/research/review-panel-unify/rp-10-gq1-decision-rule.md`
+
+Acceptance criteria:
+- `.dev/research/review-panel-unify/rp-10-gq1-decision-rule.md` exists, has the eight sections above in that order, and contains the strings `INVALID`, `inconclusive`, `Not known yet`, `D7-a` and `wonsol`.
+- Every number in section 5 is derived in the file from a figure that the file cites by path (the BRIEF.md standard deviation, the chosen run count), and no result, score or model call from a G-Q1 run appears anywhere in it.
+- The file is committed before any file of Task 6 exists (`git log --diff-filter=A --format=%H -- <the rule file>` is an ancestor of the first commit under `.dev/research/review-panel-unify/rp-10-gq1-results/`).
+AC ids in source order: T5.AC1, T5.AC2, T5.AC3
+
+Steps:
+1. Delete `.dev/research/review-panel-unify/rp-10-gq1-analyze.py`. Remove every mention of it, including the freeze sentence at attempt-2.diff:272 and the script steps in sections 4 and 6.
+2. Section 1: paste the status sentence from the plan file, line 84, word for word. Keep the D7-a, D8-a and G-Q2 sentences.
+3. Section 2: keep the arm descriptions and the input table. Grep `.dev/research/346-review-loop-experiments/p17/` for "v1" to find which of `p17/ledger.json` and `p17/score/ledger-blind.json` is ledger v1, and cite that file (the plan says "under p17/score/"). Say input 9 (S1) drives the main metric and inputs 1 to 8 feed only the secondary measures.
+4. Section 3: replace the "changes no count" sentence. The defects whose final re-grade is `blocking` form the set B, which the main metric counts. `disputed` rows are listed for the owner and reported, but not counted in B. An empty B makes the verdict INVALID. The output still goes to `rp-10-gq1-results/` as a new file naming the ledger as its source, and the ledger itself is not edited.
+5. Section 4: add the tier-file paragraph from row T5.AC2, naming the path, `load_tiers()`, no override, the anthropic-only pins, Fable excluded, ids recorded before the first run, and INVALID with a re-run for any model the file does not pin or any substituted or unknown model. Name the grader, judge and second-judge model ids from those pins. Set the runs to 13 blocks. Each block has one S1 legacy run and one S1 panel run, in an order shuffled by the recorded seed 20261202. Blocks 1 to 8 also carry one plan input under both arms.
+6. Section 5: write the main and secondary metrics as the plan lists them (false-blocking findings, verdict agreement with the re-graded ledger, tokens). Then show, with each source path: s = 2 (BRIEF.md line 34, LEDGER-RESULTS.md line 42), the formula, z values with the n=6 → 2.87 ≈ 3 check, δ = 2, n = 12.37 → 13, plus 8 plan runs = 21 per arm and 42 in all, and minimum detectable effect = 1.95. Add the SE and lower-bound formula. Every number in the section must appear with its derivation.
+7. Section 6: INVALID comes first: an empty B, a re-grade that could not run, or fewer than 13 valid S1 runs in an arm after re-runs. FAIL: the upper bound is below 0. PASS: the lower bound is above −2 and the difference minus the lower bound is at most 1.95. inconclusive: everything else ("under the minimum detectable effect"). Keep the Task 7, NO-FLIP and "never blocks a merge" sentences.
+8. Section 7 (fixes F2.4): list the plan's lines 87, 311, 313, 328, 453 to 455 and 952 to 954. Add their current numbers, 87, 311, 313, 328, 471 to 473 and 970 to 972 (SKILL.md:87, 311, 313, 328, 471-473, 970-972). Say line 313, the order-of-decisions sentence, is reviewed and changed only if it names the default. Keep the test-file items.
+9. Section 8: runs = 42 from section 5, plus scorings and 44 × 2 re-grade calls. Per-run cost stays "Not known yet" until the first run. No further go is needed.
+10. Grep the file for `0.176`, `27`, `0.221`, `20261117` and `analyze.py`; none may remain. Check that no G-Q1 result appears. Confirm `rp-10-gq1-results/` is absent, then let the task commit add only the rule file and `.dev/tasks`.
+
+differs-by: The main metric becomes a count of S1 ledger defects (re-graded blocking, carried as blocking), so the BRIEF.md spread of about 2 defects per spec goes straight into a written runs-per-arm formula. The run count (13 S1 runs per arm, plus one run per plan input) and the minimum detectable effect (1.95 defects) are derived from it, where earlier attempts set the BRIEF figure aside and took 27 runs as given.
