@@ -38,6 +38,13 @@ WORKTREES_PS_LINE = (
     "worktree count is a lower bound]"
 )
 COULD_NOT_JOIN = "could not join Orca workers to transcripts (tab map empty or stale)"
+# Must equal ``classify.NOTE_NO_CONTRACT``.
+NO_CONTRACT = "no contract read for this row; finished needs a parsed contract"
+NO_CONTRACT_HEADING = "### Settled workers with no contract read ({n})"
+NO_CONTRACT_LINE = (
+    "These workers have settled in Orca but no parsed contract was read for them, so "
+    "they are not counted as finished and nothing here says it is safe to close them."
+)
 WC13_NOTE = "WC-13 violation, review"
 SP24_LINE = (
     "Stalled and fenced are not observed in Phase 1; a zero count does not mean "
@@ -331,8 +338,11 @@ def _could_not_determine(result: SweepResult, ctx: SweepContext) -> str:
     if not rows:
         out.append(NO_RECORDS)
         return "\n".join(out)
-    out.append(
-        _table(
+    unread = [r for r in rows if NO_CONTRACT in r.classification.notes]
+    others = [r for r in rows if NO_CONTRACT not in r.classification.notes]
+
+    def table(group: list[ClassifiedRow]) -> str:
+        return _table(
             ("ID", "Rule", "Evidence", "Notes"),
             [
                 (
@@ -341,12 +351,22 @@ def _could_not_determine(result: SweepResult, ctx: SweepContext) -> str:
                     r.classification.evidence,
                     "; ".join(r.classification.notes),
                 )
-                for r in rows
+                for r in group
             ],
         )
-    )
+
+    out.append(table(others) if others else NO_RECORDS)
     if any(COULD_NOT_JOIN in r.classification.notes for r in rows):
         out += ["", COULD_NOT_JOIN]
+    if unread:
+        out += [
+            "",
+            NO_CONTRACT_HEADING.format(n=len(unread)),
+            "",
+            NO_CONTRACT_LINE,
+            "",
+            table(unread),
+        ]
     out += ["", _distinct(r.row.row_id for r in rows)]
     return "\n".join(out)
 
