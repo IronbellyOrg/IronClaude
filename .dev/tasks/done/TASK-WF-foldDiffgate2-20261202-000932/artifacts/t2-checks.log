@@ -1,0 +1,19 @@
+MB=ca3435a9bd91feccad28811a70d9d692baa1887e
+== bullets 5 and 6 identical in both copies (diff prints nothing)
+diff-exit=0
+== numstat plugin
+2	2	plugins/superclaude/commands/spec-panel.md
+== -U0 headers plugin
+@@ -260,2 +260,2 @@ When `--focus correctness` is active, the panel MUST produce a State Variable Re
+== --unattended lines in plugin copy
+1
+== Unattended mode heading in plugin copy (expect 0)
+0
+== pytest
+
+tests/skills/test_spec_panel_review_loop.py ............................ [ 36%]
+................                                                         [ 57%]
+tests/skills/test_review_loop_extension.py ..................            [ 81%]
+tests/skills/test_review_severity_mapping.py ..............              [100%]
+
+============================== 76 passed in 0.29s ==============================

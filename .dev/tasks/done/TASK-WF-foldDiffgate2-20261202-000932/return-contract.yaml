@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-foldDiffgate2-20261202-000932
+plan_path: ./TASK-WF-foldDiffgate2-20261202-000932.md
+source_path: ./source.md
+source_origin: .dev/issues/877/foldDiffgate2.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-877/.dev/reflect/pre-foldDiffgate2-20261201230459/REPORT.md
+unresolved:
+  - "reflect_status partial: the review of the regenerated plan ended FAIL (3 blocking, 4 Medium, 9 Note; adversarial merge partial); two surgical fix cycles followed and the last re-review (review 3 of 3, scope changed lines plus prior blockers) is PASS: .dev/reflect/pre-foldDiffgate2-20261201230459/rereview-2/card.md."
+  - "Medium findings MF-4 to MF-6 and the Notes of REPORT.md were not repaired (only blocking findings are). MF-4: Task 6 hash half compares hash-plus-path lines with bare hashes through comm -12 and cannot print a match as written; cut the first column before comparing."
+supersedes: TASK-WF-foldDiffgate2-20261202-000149
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 0, "note": 2}
+fix_cycles: 2
