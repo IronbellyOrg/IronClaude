@@ -18,7 +18,7 @@ The merged spec left seven open items (O-1 to O-7) and recommended a check that 
 | D2 | Who calls it | Three callers: claim Wave 5 (early, repairs once), coordinator H2 (authoritative, every adopted record, no flag), coordinator level-none adoption (report only) | R-C13 resolved as a coordinator check; O-6 closed |
 | D3 | `handoff-create --check-steps` | Not built. H2 covers every adopted record, so the flag would only duplicate it | R-C9 dropped |
 | D4 | Check bound to the hashed bytes | `steps-check` prints `ok sha256=<hex>` of the exact bytes it checked; H2 compares that value with the stored hash | New; replaces the same-byte rule inside `handoff-create` |
-| D5 | Level none | A refusal is reported and never blocks the start | O-7 closed (recommendation; the owner may choose fail-closed) |
+| D5 | Level none | A refusal is reported and never blocks the start | O-7 closed (recommended default kept: the owner did not answer on 2026-12-02; the owner may still choose fail-closed) |
 | D6 | Blocked claim followed by a move to Implement | The `continue.md` branch of Wave 8 runs only when the open handoff's outcome is `ready` | O-2 closed |
 | D7 | Blocked claim recovery | Documented path: a person settles the record, then re-runs the same claim | O-1 closed |
 | D8 | Worktree copy not hashed | Accepted gap, stated in the contract and the risks | O-3 closed |
@@ -207,30 +207,30 @@ Fixtures come from `templates/next-steps.md` and the chain table, not from the c
 
 Only the owner answers these; the design recommends. Each answer line says what it does.
 
-**Status of the answers, 2026-12-02:** not given yet. The coordinator's message of 2026-12-02 (about 12:53 UTC) says the owner asked for more context before answering (a) to (d), and that the design is not to change for them until then. This design therefore still shows its recommendations only.
+**Status of the answers, 2026-12-02: decided.** The owner answered in chat on 2026-12-02 at 13:19 UTC, in the owner's words: "decision 3 - a1 b) add unattended implement c) one new module checked d) current full + submit allows commits". The coordinator's reading of that, which this design follows: (a) a1, keep the chains as built; (b) b2, add a build at level none, which needs an unattended `/sc:implement` and is its own issue, 1077 (https://github.com/IronbellyOrg/IronClaude/issues/1077); (c) c1, the one new module and verb; (d) d1, Full keeps its current meaning, and Full Submit already allows commits through `/sc:pr-submit`, with no change to the launch guard. The extra question below was not answered, so its recommended default stays. This design stays a design: nothing is implemented, and the build at level none belongs to issue 1077, not to this issue.
 
 **(a) Does Status movement only show progress, or does it drive chaining?**
-- a1, recommended: keep the chains as built at `full` and `full-submit`. No code change; one launch per approval.
+- **Decided: a1** (owner, 2026-12-02 13:19 UTC): keep the chains as built at `full` and `full-submit`. No code change; one launch per approval.
 - a2: every stage runs alone and a person's move starts the next. Needs the re-arm extended to all Statuses and the adoption key reworked; reverses issue 891.
 - a3: extend chains to Research and Debug. Speculative; Debug would feed `/sc:implement` with code no person read.
 
 **(b) Does the Implement stage answer "should a build step exist"?**
-- b1, recommended: yes. No code; level none stays without a build.
-- b2: add a build at level none. Needs an unattended `/sc:implement`; its own issue.
+- **Decided: b2** (owner, 2026-12-02 13:19 UTC, "add unattended implement"): add a build at level none. It needs an unattended `/sc:implement`, so it is moved to its own issue, 1077 (https://github.com/IronbellyOrg/IronClaude/issues/1077). This design adds no build at level none: until 1077 is delivered, level none still ends `implement_level_none` (`cycle.py:1016-1021`) and the Implement stage works at the governed levels as built. Requirement R-B1 of the merged spec (no code here) therefore stands for this issue.
+- b1: the Implement stage is the build step and level none stays without a build. Not chosen.
 - b3: add a separate Build Status. Duplicates the submit block.
 
 **(c) Where should the code check sit?**
-- c1, recommended: this design (module, verb, Wave 5 call, H2 call, level none report). Covers every adopted stage claim; adds a module, a verb and edits to two primitives.
+- **Decided: c1** (owner, 2026-12-02 13:19 UTC, "one new module checked"): this design (module, verb, Wave 5 call, H2 call, level none report). Covers every adopted stage claim; adds a module, a verb and edits to two primitives.
 - c2: inside `orca_worktree.py prompt`. Skipped for kept prompts and level none.
 - c3: only in `handoff-create`. Misses level none, and a refusal writes no record.
 - c4: tests only. No runtime protection.
 
 **(d) Which meaning of Full?**
-- d1, recommended: the sentence of section 6.1. Text-only change.
+- **Decided: d1** (owner, 2026-12-02 13:19 UTC, "current full + submit allows commits"): Full keeps its current meaning, the sentence of section 6.1, a text-only change. Full Submit already allows commits through `/sc:pr-submit`, so the launch guard does not change.
 - d2: Full plus one local commit. Needs the launch guard to allow a commit, which `SKILL.md:108` says is never unlocked, and conflicts with `worker-brief.txt:22`.
 - d3: every stage alone at full. Only coherent with a2.
 
-**One more question for the owner (C-012 / O-7): at level none, should a bad chain in `next-steps.md` stop the start?**
+**One more question for the owner (C-012 / O-7): at level none, should a bad chain in `next-steps.md` stop the start? Not answered on 2026-12-02; the recommended default below stays (report only, no stop). The owner may still change it.**
 - Yes, stop on every refusal: safest, but a typo in a file that level none never runs would block the work.
 - No, report only (recommended, section 4.3): the brief is built from the fixed table, so the file's chain is not run; the person is told.
 
