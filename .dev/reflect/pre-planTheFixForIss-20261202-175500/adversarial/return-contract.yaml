@@ -1,0 +1,14 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-planTheFixForIss-20261202-175500/adversarial/merged-verdict.md"
+  convergence_score: 0.95
+  artifacts_dir: ".dev/reflect/pre-planTheFixForIss-20261202-175500/adversarial/"
+  # partial: converged (0.95 >= 0.80) and post-merge validation passed, but one diff point
+  # (A-002, QUALIFY vs ACCEPT) stayed split between advocates, and three grades (M4, M6, M7)
+  # were set to Medium by calibrator weighting against unanimous advocate Blocking grades.
+  status: "partial"
+  base_variant: "variant-2 (reviewer-2-card, haiku:qa)"
+  unresolved_conflicts: 1
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []  # Round 2.5 invariant probe skipped at --depth quick

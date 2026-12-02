@@ -1,0 +1,39 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-planTheFixForIss-20261202-180908
++slug: TASK-WF-planTheFixForIss-20261202-181322
+ version: "1"
+ priority: High
+ created_date: "2026-12-02"
+@@ -165,22 +165,24 @@
+ 
+ Depends on: Task 12
+ 
+-Create `tests/paid/test_terminal_asks_real.py` with one throwaway Orca Run, one scratch worktree at Orca's default location, one real coordinator Claude session (sonnet) whose brief prints a line starting `[ASK-RELAY]` followed by the ask text for each relayed ask, and real workers (haiku; sonnet for the selection case). Cases from `./artifacts/brainstorm-decision.md`: C1 no-Dispatch plain ask with the marker, C2 pending interactive selection with all options relayed in order, C3 grey suggestion only (no relay for 15 minutes, zero ask rows for that session), C4 control with a Dispatch (one relay, no duplicate), C5 coordinator mid-turn, C6 two asks at once. Each test records the time from the worker's turn ending to the `[ASK-RELAY]` line on the coordinator terminal and in its transcript, keeps screen reads and transcripts under the run folder, and fails past the delivery limit from Task 1. Stop rules: first harness error, the cap, an opus model id, or two failed cases; a failed case is retried at most once.
++Create `tests/paid/test_terminal_asks_real.py` with one throwaway Orca Run, one scratch worktree at Orca's default location, one real coordinator Claude session (sonnet) whose brief prints a line starting `[ASK-RELAY]` followed by the ask text for each relayed ask, and real workers (haiku; sonnet for the selection case). Cases from `./artifacts/brainstorm-decision.md`: C1 no-Dispatch plain ask with the marker, C2 pending interactive selection with all options relayed in order, C3 grey suggestion only (no relay for 15 minutes, zero ask rows for that session), C4 control with a Dispatch (one relay, no duplicate), C5 coordinator mid-turn, C6 two asks at once. Each test records the time from the worker's turn ending to the `[ASK-RELAY]` line on the coordinator terminal and in its transcript, keeps screen reads and transcripts under the run folder, and fails past the delivery limit from Task 1. Stop rules: first harness error, the cap, an opus model id, or two failed cases; a failed case is retried at most once. Right after the suite creates the scratch worktree and before any session starts, it copies the changed `src/` files and the synced `.claude/` files into it and records their hashes (F2).
+ 
+ Acceptance criteria:
++- The overlay copy and hash record run after worktree creation and before any session starts (F2).
+ - `tests/paid/test_terminal_asks_real.py` defines the six cases and each carries the `paid_real` marker; without the two switches `uv run pytest tests/paid -q` skips them.
+ - Each case's pass and fail evidence in the file matches the table in `./artifacts/brainstorm-decision.md`, and C3 asserts that the suggestion text never appears in any `[ASK-RELAY]` line.
+ - A dry collection (`uv run pytest tests/paid --collect-only -q`) lists six tests.
+ 
+ ## Task 14: Run the paid suite once and keep the evidence
+ 
+-Depends on: Task 2, Task 3, Task 4, Task 9, Task 10, Task 13
++Depends on: Task 2, Task 3, Task 4, Task 9, Task 10, Task 11, Task 13
+ 
+-Before the first paid session starts, run `make sync-dev` and `make verify-sync`, and make each paid session load the edited contract, launch prompt and sweep code (copy the changed `src/` files and the synced `.claude/` files into the scratch worktree), recording their hashes in `summary.md` (M3). Then run `IRONCLAUDE_PAID_RUN=1 uv run pytest tests/paid/test_terminal_asks_real.py --paid-run -m paid_real` once with real sessions (approved as part of this plan), at most one retry per failed case, within the 25 USD and 600 call caps. Copy the timing table, the cost and call counts, the per-case screen reads and the `[ASK-RELAY]` lines into `./artifacts/paid-run-1/` with a `summary.md` listing each case as pass or fail with its delivery time against the limit. If a case fails, fix the mechanism in the file the failure names (`src/superclaude/cli/sweep/probes.py`, `src/superclaude/cli/sweep/classify.py` or `src/superclaude/core/WORKER-CONTRACT.md`) and rerun only within the budget; if the budget is spent, report the open failure in `summary.md` and stop.
++Before every paid run and before every rerun after a repair, run `make sync-dev` and `make verify-sync`; the Task 13 overlay then loads the edited files each time, and `summary.md` records the hashes of each run (F2). Run `IRONCLAUDE_PAID_RUN=1 uv run pytest tests/paid/test_terminal_asks_real.py --paid-run -m paid_real` once with real sessions (approved as part of this plan), at most one retry per failed case, within the 25 USD and 600 call caps. Copy the timing table, the cost and call counts, the per-case screen reads and the `[ASK-RELAY]` lines into `./artifacts/paid-run-1/` with a `summary.md` listing each case as pass or fail with its delivery time against the limit. If a case fails, fix the mechanism in the file the failure names (`src/superclaude/cli/sweep/probes.py`, `src/superclaude/cli/sweep/classify.py` or `src/superclaude/core/WORKER-CONTRACT.md`) and rerun only within the budget; if the budget is spent, report the open failure in `summary.md` and stop.
+ 
+ Acceptance criteria:
+ - `./artifacts/paid-run-1/summary.md` exists with all six cases, their delivery times, the total cost and calls, and every transcript's model id (none contains "opus").
+ - C1, C2, C4 and C6 pass within the delivery limit and C3 shows no relay; any case that did not pass is listed as an open blocker, not as passed.
++- `summary.md` lists the overlay hashes of each run, and they equal the hashes of the edited files in the checkout (F2).
+ 
+ ## Phase 7: Sync and regression gate
+ 
