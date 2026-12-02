@@ -1,0 +1,21 @@
+MB=ca3435a9bd91feccad28811a70d9d692baa1887e
+== numstat source
+2	2	src/superclaude/commands/spec-panel.md
+== -U0 headers source
+@@ -262,2 +262,2 @@ When `--focus correctness` is active, the panel MUST produce a State Variable Re
+== --unattended lines in source copy
+4
+== bullets present
+1
+1
+== new fragments in bullet 5/6
+1
+1
+1
+== pytest
+tests/skills/test_review_loop_extension.py ..................            [ 45%]
+tests/skills/test_review_severity_mapping.py ..............              [ 56%]
+tests/skills/test_review_severity_rule.py .............................. [ 78%]
+.............................                                            [100%]
+
+============================= 135 passed in 3.53s ==============================
