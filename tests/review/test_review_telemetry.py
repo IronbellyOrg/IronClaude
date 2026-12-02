@@ -435,10 +435,11 @@ def lane(**over):
     }
 
 
+# the names issue 1002 shipped in the review kernel
 FORMATS = {
     "finding_format": "findings-v2",
-    "parser": "findings-parser-1",
-    "ledger_schema": None,
+    "parser": "findings.parse_block",
+    "ledger_schema": "review-ledger/1",
 }
 ALL_GROUPS = {
     "call_evidence": evidence(),
@@ -619,6 +620,38 @@ def test_format_provenance_present_and_absent_both_validate_unchanged():
     )
 
 
+def test_formats_take_the_shipped_names_and_one_optional_version_suffix():
+    def check(**over):
+        return tel.validate_record(reviewer_record(formats={**FORMATS, **over}))
+
+    # the names issue 1002 shipped
+    assert check() == []
+    for name in ("review-ledger/1", "review-capture/1", "x/1234", "findings-v1"):
+        assert check(ledger_schema=name) == [], name
+    assert check(finding_format="findings-v1", parser="findings_v2.parse_block") == []
+    for bad in (
+        "../x",
+        "a/b/c",
+        "/review-ledger/1",
+        "review-ledger/",
+        "review-ledger/12345",
+        "review-ledger/v1",
+        "review-ledger//1",
+        "review ledger/1",
+        "review-ledger/1\n",
+        "x" * 65 + "/1",
+        "free text about the ledger",
+    ):
+        errors = check(ledger_schema=bad)
+        assert errors and "formats.ledger_schema" in errors[0], bad
+    # the slash belongs to the formats group only
+    assert tel.validate_record(
+        reviewer_record(call_evidence=evidence(served_model="claude/1"))
+    )
+    assert tel.validate_record(reviewer_record(context={"experiment": "a/1"}))
+    assert tel.validate_record(reviewer_record(run_id="a/1"))
+
+
 def test_new_groups_hold_labels_and_numbers_only_so_no_text_can_ride_along(tmp_path):
     rec = reviewer_record(**{**ALL_GROUPS, "record_id": "e" * 32})
     path = tel.append_record(tmp_path, rec)
@@ -651,8 +684,8 @@ OPTIONAL_VALUES = {
     "reconciliation_status": "match",
     "reconciliation_delta_tokens": 0,
     "formats_finding_format": "findings-v2",
-    "formats_parser": "findings-parser-1",
-    "formats_ledger_schema": None,
+    "formats_parser": "findings.parse_block",
+    "formats_ledger_schema": "review-ledger/1",
 }
 
 
@@ -755,7 +788,10 @@ def test_a_database_made_before_the_optional_groups_loads_and_gains_the_columns(
         "SELECT record_id, call_evidence_status, formats_parser FROM reviewer_runs "
         "ORDER BY record_id"
     ).fetchall()
-    assert rows == [("a" * 32, None, None), ("c" * 32, "served", "findings-parser-1")]
+    assert rows == [
+        ("a" * 32, None, None),
+        ("c" * 32, "served", "findings.parse_block"),
+    ]
     # the row that existed before is unchanged apart from the new, empty columns
     now = con.execute(
         f"SELECT {col_sql} FROM reviewer_runs WHERE record_id = ?", ("a" * 32,)

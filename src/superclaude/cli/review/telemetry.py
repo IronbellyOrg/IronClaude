@@ -235,6 +235,16 @@ def _is_label(v: Any) -> bool:
     return v is None or (isinstance(v, str) and bool(_RUN_ID.match(v)))
 
 
+# The formats group (G3) names things as they are shipped, such as review-ledger/1: a name in
+# the run-id characters, then optionally "/" and 1 to 4 digits (owner, 2026-12-02: "yes to
+# slash"). Nothing else takes a slash; every other label check stays _RUN_ID.
+_FORMAT_LABEL = re.compile(r"[A-Za-z0-9._-]{1,64}(?:/[0-9]{1,4})?")
+
+
+def _is_format_label(v: Any) -> bool:
+    return v is None or (isinstance(v, str) and _FORMAT_LABEL.fullmatch(v) is not None)
+
+
 def reconcile(rec: Any) -> dict:
     """Compare a record's token lane with its cost counters, one counter at a time.
 
@@ -318,8 +328,11 @@ def _optional_group_errors(rec: dict) -> list[str]:
                 bad("status", f"does not match the recomputed {reconcile(rec)}")
         else:  # formats
             for key in keys:
-                if key in sub and not _is_label(sub[key]):
-                    bad(key, "must be a short label or null")
+                if key in sub and not _is_format_label(sub[key]):
+                    bad(
+                        key,
+                        "must be a short name, optionally followed by /1 to /9999, or null",
+                    )
     return errors
 
 
