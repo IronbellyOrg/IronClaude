@@ -35,7 +35,22 @@ PROMPT_PATTERN = re.compile(
     r" --pipeline (?:none|worktree|full(?: --submit)?)"
     r" --stage (?:research|spec|plan|implement|debug)$"
 )
-"""Every prompt ``build_claim_prompt`` can return, and nothing else."""
+"""Every prompt with a stage that ``build_claim_prompt`` can return."""
+
+NO_STAGE_PROMPT_PATTERN = re.compile(
+    r"^/sc:issue --claim [1-9][0-9]{0,8}"
+    r" --pipeline (?:worktree|full(?: --submit)?)$"
+)
+"""The one prompt without ``--stage``: a Ready claim (issue 1057). It has no ``none``
+alternative: a Ready claim at Pipeline None never starts, so that prompt cannot exist."""
+
+
+def prompt_allowed(prompt: object) -> bool:
+    """Return True when ``prompt`` is a string either closed prompt pattern matches whole."""
+    return isinstance(prompt, str) and bool(
+        PROMPT_PATTERN.fullmatch(prompt) or NO_STAGE_PROMPT_PATTERN.fullmatch(prompt)
+    )
+
 
 STAGE_OF_STATUS = {
     "Research": "research",
@@ -45,6 +60,9 @@ STAGE_OF_STATUS = {
     "Debug": "debug",
 }
 """The stage word the claim runs for each allowed Project Status (R23)."""
+
+READY_STATUS = "Ready"
+"""The one acting Status with no stage word: its claim runs without ``--stage``."""
 
 GOVERNED_LEVELS_ALLOWED = True
 """The ship gate (R33): while False only Pipeline None launches and every other
@@ -123,19 +141,33 @@ def build_claim_prompt(n: object, status: object, pipeline: object) -> str:
 
     For example ``/sc:issue --claim 9 --pipeline full --submit --stage plan``.
     ``n`` is an ``int`` in 1..999999999; ``status`` is one of ``Research``,
-    ``Spec``, ``Plan``, ``Debug``; ``pipeline`` is ``None`` (no value), ``None``
-    as text, ``Worktree``, ``Full`` or ``Full Submit``. Anything else, a ``bool``
-    or a ``str`` issue number included, raises ``ValueError`` (FR-012, design 9.3,
+    ``Spec``, ``Plan``, ``Implement``, ``Debug`` or ``Ready``; ``pipeline`` is
+    ``None`` (no value), ``None`` as text, ``Worktree``, ``Full`` or ``Full Submit``.
+    A ``Ready`` status gives the prompt without ``--stage`` (for example
+    ``/sc:issue --claim 9 --pipeline worktree``) and needs a Pipeline of Worktree,
+    Full or Full Submit: a Pipeline of None or no value raises ``ValueError``, because
+    a Ready claim without a Pipeline never starts. Anything else, a ``bool`` or a
+    ``str`` issue number included, raises ``ValueError`` (FR-012, design 9.3,
     ``docs/designs/issue-watcher-status-pipelines.md`` section 3).
     """
     if type(n) is not int or not 1 <= n <= MAX_ISSUE_NUMBER:
         raise ValueError("issue number must be an int in 1..999999999")
-    if not isinstance(status, str) or status not in STAGE_OF_STATUS:
-        raise ValueError("status must be Research, Spec, Plan, Implement or Debug")
+    if not isinstance(status, str) or (
+        status not in STAGE_OF_STATUS and status != READY_STATUS
+    ):
+        raise ValueError(
+            "status must be Research, Spec, Plan, Implement, Debug or Ready"
+        )
     if pipeline is not None and (
         not isinstance(pipeline, str) or pipeline not in PIPELINE_ARGS
     ):
         raise ValueError("pipeline must be empty, None, Worktree, Full or Full Submit")
+    if status == READY_STATUS:
+        if pipeline in (None, "None"):
+            raise ValueError(
+                "a Ready claim needs a Pipeline of Worktree, Full or Full Submit"
+            )
+        return f"/sc:issue --claim {n} --pipeline {PIPELINE_ARGS[pipeline]}"
     return (
         f"/sc:issue --claim {n} --pipeline {PIPELINE_ARGS[pipeline]}"
         f" --stage {STAGE_OF_STATUS[status]}"
@@ -148,7 +180,7 @@ def launch_argv(orca: str, worktree: Path | str, prompt: str) -> list[str]:
     Raises ``ValueError`` when ``prompt`` is not a string ``build_claim_prompt``
     could have returned, so no other text can reach ``--prompt``.
     """
-    if not isinstance(prompt, str) or not PROMPT_PATTERN.fullmatch(prompt):
+    if not prompt_allowed(prompt):
         raise ValueError("prompt must come from build_claim_prompt")
     return [
         orca,

@@ -2888,6 +2888,11 @@ def test_a_launch_keeps_its_prompt_for_the_status_retry_command__r23(
             [{"pipeline": "Worktree"}],
             id="pipeline-lowered-to-worktree",
         ),
+        pytest.param(
+            [{"status": "Ready", "pipeline": "Worktree"}],
+            [{"status": "Ready", "pipeline": None}],
+            id="ready-pipeline-lowered-to-none",
+        ),
     ],
 )
 def test_a_status_or_pipeline_moved_between_examine_and_launch_fails__r27(
@@ -5523,7 +5528,7 @@ def test_gh_world_serves_the_default_authorized_status_move_a_spec_list_and_a_fa
 # -- B1, B2, B3: the launch from each source Status ---------------------------
 
 
-@pytest.mark.parametrize("source", ["Backlog", "Ready", "In review"])
+@pytest.mark.parametrize("source", ["Backlog", "In review"])
 def test_implement_from_a_source_status_launches_with_the_first_runs_marker_on_the_issue__b1(
     tmp_path, tmp_state, gh_world, source
 ):
@@ -5600,6 +5605,10 @@ def test_a_full_day_cap_ends_day_cap_and_the_rearm_is_undone__b3(
         ("Plan", "implement_source_invalid"),
         ("Debug", "implement_source_invalid"),
         ("Done", "implement_source_invalid"),
+        # Issue 1057: Ready is the source of /sc:recommend, not of Implement, and a
+        # Ready run in progress (Ready, then In progress) is not a source either.
+        ("Ready", "implement_source_invalid"),
+        ("In progress", "implement_source_invalid"),
         (None, "implement_source_unknown"),
     ],
 )
@@ -6021,6 +6030,48 @@ def test_a_launched_implement_keeps_implement_recorded(tmp_path, tmp_state, gh_w
     res, _ = _run(tmp_path, tmp_state, world)
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
     assert tmp_state.load().seen_status[9][0] == "Implement"
+
+
+# -- Issue 1057: a Ready claim, no stage ------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("pipeline", "level"),
+    [("Worktree", "worktree"), ("Full", "full"), ("Full Submit", "full --submit")],
+)
+def test_a_ready_item_launches_the_claim_without_a_stage__i1057(
+    tmp_path, tmp_state, gh_world, pipeline, level
+):
+    world = gh_world()
+    world.issue(9, items=[{"status": "Ready", "pipeline": pipeline}])
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _prompts(deps) == [f"/sc:issue --claim 9 --pipeline {level}"]
+    assert tmp_state.load().seen_status[9][0] == "Ready"
+
+
+@pytest.mark.parametrize("pipeline", [None, "", "None"])
+def test_a_ready_item_at_pipeline_none_starts_nothing__i1057(
+    tmp_path, tmp_state, gh_world, pipeline
+):
+    """Owner: 'A Pipeline is required, so no claim starts.'"""
+    world = gh_world()
+    world.issue(9, items=[{"status": "Ready", "pipeline": pipeline}])
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "ready_level_none")]
+    assert deps.launcher.calls == []
+    assert tmp_state.load().entries == {}
+
+
+def test_a_claimed_ready_entry_stays_dispatched_while_the_item_is_at_ready__i1057(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world, status="Ready")
+    _claimed_run(tmp_state, seen=None)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "already_dispatched")]
+    assert deps.launcher.calls == []
+    assert tmp_state.load().seen_status[9] == ("Ready", CYCLE_NOW)
 
 
 # -- level none and the unchanged checks --------------------------------------

@@ -1,9 +1,10 @@
 """Tests for the audit log: reason table pin, line builders, writer, rotation.
 
-The 65 reason names and the (kind, exit) table below are literal copies of the
+The 66 reason names and the (kind, exit) table below are literal copies of the
 closed reason table (spec lines 330-358 plus the five proposals DF-02, DF-03,
 DF-22 and DF-57, and the two Gate C proposals ``cycle_complete`` (exit 0) and
-``cycle_crashed`` (exit 1), fix findings C-2 and C-3). They are never imported
+``cycle_crashed`` (exit 1), fix findings C-2 and C-3, and ``ready_level_none``
+of issue 1057). They are never imported
 from the module under test and never read from the design or spec (decision
 DF-31), so adding or removing a name in ``audit.py`` fails the pin test.
 """
@@ -35,7 +36,7 @@ from .conftest import FakeClock
 MIB = 1024 * 1024
 ROTATE_AT = 5 * MIB
 
-# The 65 reason names, in the order of the reason table.
+# The 66 reason names, in the order of the reason table.
 EXPECTED_NAMES = [
     "config_invalid",
     "approvers_invalid",
@@ -87,6 +88,7 @@ EXPECTED_NAMES = [
     "implement_coordinator_move",
     "implement_mover_unauthorized",
     "implement_level_none",
+    "ready_level_none",
     "prompt_invalid",
     "revalidation_transient",
     "attempts_exhausted",
@@ -156,6 +158,7 @@ EXPECTED_TABLE = {
     "implement_coordinator_move": ("skip", 0),
     "implement_mover_unauthorized": ("skip", 0),
     "implement_level_none": ("skip", 0),
+    "ready_level_none": ("skip", 0),
     "prompt_invalid": ("entry", 7),
     "revalidation_transient": ("entry", 7),
     "attempts_exhausted": ("entry", 0),
@@ -223,13 +226,14 @@ def names_in(directory) -> list[str]:
 # ---------------------------------------------------------------- reason table
 
 
-def test_reasons_pin_65_names__ac14_fr020_nfr006():
-    assert len(EXPECTED_NAMES) == 65
-    assert len(set(EXPECTED_NAMES)) == 65
+def test_reasons_pin_66_names__ac14_fr020_nfr006():
+    assert len(EXPECTED_NAMES) == 66
+    assert len(set(EXPECTED_NAMES)) == 66
     assert isinstance(REASONS, frozenset)
     assert REASONS == frozenset(EXPECTED_NAMES)
-    assert len(REASON_TABLE) == 65
+    assert len(REASON_TABLE) == 66
     assert list(REASON_TABLE) == EXPECTED_NAMES
+    assert REASON_TABLE["ready_level_none"] == ("skip", 0)
 
 
 def test_reason_table_kind_and_exit__ac14_fr020_nfr006():

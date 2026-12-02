@@ -142,6 +142,9 @@ def test_an_approved_issue_at_in_review_is_accepted_with_its_status(
         ([{"archived": True}], "none"),
         ([{"project_id": "PVT_elsewhere"}], "none"),
         ([{"status": "Implement"}], "Implement"),
+        # issue 1057: a Ready claim is at Ready, then at In progress once its worker began
+        ([{"status": "Ready"}], "Ready"),
+        ([{"status": "In progress"}], "In progress"),
     ],
 )
 def test_no_status_is_refused_and_unknown_text_is_not_echoed(

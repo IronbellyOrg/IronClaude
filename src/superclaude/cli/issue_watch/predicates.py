@@ -318,7 +318,16 @@ def unchanged_since(
     return None
 
 
-ALLOWED_STATUSES: tuple[str, ...] = ("Research", "Spec", "Plan", "Implement", "Debug")
+ALLOWED_STATUSES: tuple[str, ...] = (
+    "Research",
+    "Spec",
+    "Plan",
+    "Implement",
+    "Debug",
+    "Ready",
+)
+"""The six acting Statuses. Ready (issue 1057) is the only one with no stage word: its
+claim runs ``/sc:recommend`` (no ``--stage``) and is skipped at Pipeline None."""
 
 
 def project_check(items: Iterable[ProjectItem], project_id: str) -> str | None:
@@ -334,7 +343,9 @@ def project_check(items: Iterable[ProjectItem], project_id: str) -> str | None:
     return "project_mismatch"
 
 
-IMPLEMENT_SOURCE_STATUSES: tuple[str, ...] = ("Backlog", "Ready", "In review")
+IMPLEMENT_SOURCE_STATUSES: tuple[str, ...] = ("Backlog", "In review")
+"""Ready is not here (issue 1057): it is the source Status of ``/sc:recommend``, so an item
+moved from Ready to Implement ends ``implement_source_invalid``."""
 
 
 def implement_source_check(

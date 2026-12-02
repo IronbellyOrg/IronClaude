@@ -1457,6 +1457,28 @@ def test_the_locator_rule_text_is_in_claim_md():
         assert needle in claim, needle
 
 
+def test_a_ready_claim_without_a_stage_and_its_stage_word_are_in_claim_md__i1057():
+    claim = _text(REFS / "claim.md")
+    wave5 = _wave(claim, 5)
+    wave8 = _wave(claim, 8)
+    assert "A watcher claim of a Ready issue" in wave5
+    assert "arrives without `--stage` and takes the no-stage path" in wave5
+    for needle in (
+        "Without `--stage` the file carries the same two lines",
+        "`/sc:research` gives `research`",
+        "`/sc:brainstorm` and `/sc:design` give `spec`",
+        "`/sc:workflow` gives `plan`",
+        "`/sc:implement` and `/task` give `implement`",
+        "`/sc:troubleshoot` gives `debug`",
+        "any other first command gives `plan`",
+    ):
+        assert needle in wave5, needle
+    assert "for a claim without `--stage`, the `Stage:` word" in wave8
+    steps = _text(TEMPLATES / "next-steps.md")
+    assert "Stage: <research|spec|plan|implement|debug>" in steps
+    assert "Without --stage the stage is the stage of the first step" in steps
+
+
 def test_locator_fresh_full_run_without_result_md_finds_the_package(tmp_path):
     _package(tmp_path, "TASK-WF-a-1", 9)
     assert not (tmp_path / ".dev/issues/9/result.md").exists()

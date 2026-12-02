@@ -143,6 +143,28 @@ def test_a_call_without_stage_keeps_the_plain_marker(monkeypatch) -> None:
     assert "stage=" not in world.posts[0]
 
 
+@pytest.mark.parametrize("status", ["Ready", "In progress"])
+def test_began_at_ready_completes_a_ready_claim__i1057(monkeypatch, status) -> None:
+    world = World(node(status=status))
+    result = invoke(world, monkeypatch, "--began-at", "ready")
+    assert result.exit_code == 0 and result.output == "completed\n"
+    assert len(world.mutations) == 1
+    # without the flag the same Status is a person's move and nothing moves
+    other = World(node(status=status))
+    plain = invoke(other, monkeypatch)
+    assert plain.exit_code == 0 and plain.output == "status_moved_by_person\n"
+    assert other.mutations == []
+
+
+def test_a_bad_began_at_prints_its_refused_word_and_exits_one__i1057(
+    monkeypatch,
+) -> None:
+    world = World()
+    result = invoke(world, monkeypatch, "--began-at", "plan")
+    assert result.exit_code == 1 and result.output == "refused:bad_began_at\n"
+    assert world.argvs == []
+
+
 def test_every_printed_word_is_a_closed_word(monkeypatch) -> None:
     for status in ("Plan", "Done"):
         out = invoke(World(node(status=status)), monkeypatch).output.strip()
