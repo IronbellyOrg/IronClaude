@@ -1,0 +1,68 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-planTheFixForIss-20261202-174248
++slug: TASK-WF-planTheFixForIss-20261202-180908
+ version: "1"
+ priority: High
+ created_date: "2026-12-02"
+@@ -28,7 +28,7 @@
+ 
+ ## Task 1: Run the brainstorm and record the build choice, the delivery limit and the paid-test design
+ 
+-Run `/sc:brainstorm` through the Skill tool on the issue summary in `.dev/issues/980/issue-summary.md` and the "Fix approach" and "Owner decision" sections of the issue (snapshot in `./source.md`). The four decisions are fixed; the brainstorm compares only how to build them: transcript-marker polling of every open session, a worker-side relay file read by the sweep, a hook writer built on the issue 950 `cap_reached` row (S13 in `src/superclaude/core/WORKER-CONTRACT.md`), a coordinator-loop screen watcher, and starting every worker as a Dispatch. It must settle five things in one decision record `./artifacts/brainstorm-decision.md`: the chosen mechanism and its message shape (the ask id format, one id per ask across both channels); the delivery time limit for each channel (the prior proposal is 10 minutes after the worker's turn ends, 15 when the coordinator is mid-turn, given a sweep at most every 5 minutes); how a pending interactive selection (AskUserQuestion) is detected, since it carries no marker line; how the safety net re-arms or reaches the dashboard; and the paid suite design (cases, budget, stop rule). Post the brainstorm result to issue 980 only when the owner asks; the coordinator owns issue writes. Ask the owner, in chat, for the go on editing `src/superclaude/core/WORKER-CONTRACT.md` and on the delivery limit, and record the quoted answer and date in the decision record.
++Run `/sc:brainstorm` through the Skill tool on the issue summary in `.dev/issues/980/issue-summary.md` and the "Fix approach" and "Owner decision" sections of the issue (snapshot in `./source.md`). The four decisions are fixed; the brainstorm compares only how to build them: transcript-marker polling of every open session, a worker-side relay file read by the sweep, a hook writer built on the issue 950 `cap_reached` row (S13 in `src/superclaude/core/WORKER-CONTRACT.md`), a coordinator-loop screen watcher, and starting every worker as a Dispatch. It must settle five things in one decision record `./artifacts/brainstorm-decision.md`: the chosen mechanism and its message shape (the ask id format, one id per ask across both channels); the delivery time limit for each channel (the prior proposal is 10 minutes after the worker's turn ends, 15 when the coordinator is mid-turn, given a sweep at most every 5 minutes); how a pending interactive selection (AskUserQuestion) is detected, since it carries no marker line; which recurring scheduled job re-arms the safety net, and the file or command that creates it (M2); and the paid suite design (cases, budget, stop rule). Post the brainstorm result to issue 980 only when the owner asks; the coordinator owns issue writes. Ask the owner, in chat, for the go on editing `src/superclaude/core/WORKER-CONTRACT.md` and on the delivery limit, and record the quoted answer and date in the decision record.
+ 
+ Acceptance criteria:
+ - `./artifacts/brainstorm-decision.md` exists and names the chosen mechanism, the ask id format, the delivery limit per channel, the selection-detection method, the safety-net route and the paid suite cases, each tied to one of the four fixed decisions.
+@@ -75,18 +75,19 @@
+ 
+ Depends on: Task 1
+ 
+-Edit `src/superclaude/cli/sweep/models.py` and `src/superclaude/cli/sweep/probes.py`. Add to `TranscriptTail` (near line 167 of `models.py`) a defaulted field for the ask found in the tail (the ask id, the question text, the assistant record id, the record time and the kind: marker or pending selection), default none, so existing constructors in `tests/sweep/` keep working. In `probes._tail_from_bytes` (near line 873) read the last assistant record: an ask exists only when its last text line starts exactly `DECISION NEEDED:`, or when a tool use of an interactive selection has no tool result after it, and no later user record exists. Typed input, the startup placeholder and grey suggestions are screen state and are never in the transcript, so they cannot match. Record the options of a pending selection as they appear in the record. Add no Orca verb and no screen read as a trigger.
++Edit `src/superclaude/cli/sweep/models.py` and `src/superclaude/cli/sweep/probes.py`. Add to `TranscriptTail` (near line 167 of `models.py`) a defaulted field for the ask found in the tail (the ask id, the question text, the assistant record id, the record time and the kind: marker or pending selection), default none, so existing constructors in `tests/sweep/` keep working. In `probes._tail_from_bytes` (near line 873) read the last assistant record: an ask exists only when its last text line starts exactly `DECISION NEEDED:`, or when a tool use of an interactive selection has no tool result after it, and no later record answers that ask id (a matching answer, or the selection's own tool result); an unrelated user record does not settle it (M1). Typed input, the startup placeholder and grey suggestions are screen state and are never in the transcript, so they cannot match. Record the options of a pending selection as they appear in the record. Add no Orca verb and no screen read as a trigger.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/sweep -q` passes, including `tests/sweep/test_probes_allowlist.py` and `tests/sweep/test_readonly.py` unchanged.
+-- A tail whose last assistant text ends with a `DECISION NEEDED:` line yields an ask with that text and a stable id; a tail whose line merely contains the words, or whose last record is a user record, yields none; a tail with a pending selection yields a selection ask with its options in the order shown.
++- A tail whose last assistant text ends with a `DECISION NEEDED:` line yields an ask with that text and a stable id; a tail whose line merely contains the words yields none; a tail with a pending selection yields a selection ask with its options in the order shown.
++- A tail where an unrelated user record (a tool result of another tool use, or a typed nudge) follows an open ask still yields that ask, and only a matching answer or the selection's own tool result settles it (M1).
+ - A tail over 256 KiB with the ask cut off by the first-line drop yields no ask and keeps `tail_complete` false.
+ 
+ ## Task 6: Classify an ask as waiting on a person and deduplicate by id
+ 
+ Depends on: Task 5
+ 
+-Edit `src/superclaude/cli/sweep/classify.py`: add `_rule_terminal_ask` and register it in `RULES` (near line 346) after `fenced` and before `working`, so a worker with an open ask is never shown only as working or idle. It classifies the row as waiting with its own rule name `terminal_ask`, evidence naming the ask id, session and record time, and one entry per ask id (a session that also has an open Dispatch `question` with the same id yields one row). The row applies to every Orca terminal row and every session row, whether or not it has a Dispatch, and a settled ask (a later user record or a matching answer) yields none. Edit `src/superclaude/cli/sweep/models.py` only if the row needs a field the tail field of Task 5 does not carry.
++Edit `src/superclaude/cli/sweep/classify.py`: add `_rule_terminal_ask` and register it in `RULES` (near line 346) after `fenced` and before `working`, so a worker with an open ask is never shown only as working or idle. It classifies the row as waiting with its own rule name `terminal_ask`, evidence naming the ask id, session and record time, and one entry per ask id (a session that also has an open Dispatch `question` with the same id yields one row). The row applies to every Orca terminal row and every session row, whether or not it has a Dispatch, and an ask settled only by evidence that answers its id (a matching answer, or the selection's own tool result) yields none, and an unrelated later user record does not settle it (M1). Edit `src/superclaude/cli/sweep/models.py` only if the row needs a field the tail field of Task 5 does not carry.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/sweep/test_classify.py -q` passes with new cases: a no-Dispatch row with a marker ask is waiting by rule `terminal_ask`; the same ask seen on a Dispatch row and by polling is one row; a row with only a grey-suggestion-like text last line and no marker is not an ask.
+@@ -140,10 +141,11 @@
+ 
+ Depends on: Task 7
+ 
+-Edit `src/superclaude/core/WORKER-CONTRACT.md` ("The sweep", near line 129, and the never-stop-polling rule near line 324): the coordinator's polling of every open worker session is a scheduled job that re-arms itself after every expiry (not a Monitor held in one session's memory), runs at least as often as the delivery limit needs, and its last-run time is written into the sweep report footer. Edit `src/superclaude/cli/sweep/report.py` `_footer` (near line 562) and `_header` (near line 189) to print the time of the previous sweep when known and a line "last sweep older than the delivery limit" when it is, so a lapsed monitor shows in the report and on the dashboard. Reuse the existing `src/superclaude/cli/sweep/ledger.py` for the previous-sweep time; read it first and add no new file.
++Edit `src/superclaude/core/WORKER-CONTRACT.md` ("The sweep", near line 129, and the never-stop-polling rule near line 324): the coordinator's polling of every open worker session is a recurring scheduled job of the coordinator, defined in the contract and created by the file or command that Task 1 settles (M2), that runs the sweep and re-creates itself after every expiry (not a Monitor held in one session's memory), runs at least as often as the delivery limit needs, and its last-run time is written into the sweep report footer. Edit `src/superclaude/cli/sweep/report.py` `_footer` (near line 562) and `_header` (near line 189) to print the time of the previous sweep when known and a line "last sweep older than the delivery limit" when it is, so a lapsed monitor shows in the report and on the dashboard. Reuse the existing `src/superclaude/cli/sweep/ledger.py` for the previous-sweep time; read it first and add no new file.
+ 
+ Acceptance criteria:
+ - The contract states the re-arm rule and the report shows the lapse line in a test where the previous sweep is older than the limit and omits it where it is not (new cases in `tests/sweep/test_report.py`).
++- A test simulates an expiry of the scheduled job and shows that its re-create step defines a new job for the next run; removing the re-create step makes the test fail (M2).
+ - `uv run pytest tests/sweep tests/skills/test_worker_contract.py -q` passes.
+ 
+ ## Phase 6: Real paid end-to-end suite
+@@ -172,9 +174,9 @@
+ 
+ ## Task 14: Run the paid suite once and keep the evidence
+ 
+-Depends on: Task 13
++Depends on: Task 2, Task 3, Task 4, Task 9, Task 10, Task 13
+ 
+-Run `IRONCLAUDE_PAID_RUN=1 uv run pytest tests/paid/test_terminal_asks_real.py --paid-run -m paid_real` once with real sessions (approved as part of this plan), at most one retry per failed case, within the 25 USD and 600 call caps. Copy the timing table, the cost and call counts, the per-case screen reads and the `[ASK-RELAY]` lines into `./artifacts/paid-run-1/` with a `summary.md` listing each case as pass or fail with its delivery time against the limit. If a case fails, fix the mechanism in the file the failure names (`src/superclaude/cli/sweep/probes.py`, `src/superclaude/cli/sweep/classify.py` or `src/superclaude/core/WORKER-CONTRACT.md`) and rerun only within the budget; if the budget is spent, report the open failure in `summary.md` and stop.
++Before the first paid session starts, run `make sync-dev` and `make verify-sync`, and make each paid session load the edited contract, launch prompt and sweep code (copy the changed `src/` files and the synced `.claude/` files into the scratch worktree), recording their hashes in `summary.md` (M3). Then run `IRONCLAUDE_PAID_RUN=1 uv run pytest tests/paid/test_terminal_asks_real.py --paid-run -m paid_real` once with real sessions (approved as part of this plan), at most one retry per failed case, within the 25 USD and 600 call caps. Copy the timing table, the cost and call counts, the per-case screen reads and the `[ASK-RELAY]` lines into `./artifacts/paid-run-1/` with a `summary.md` listing each case as pass or fail with its delivery time against the limit. If a case fails, fix the mechanism in the file the failure names (`src/superclaude/cli/sweep/probes.py`, `src/superclaude/cli/sweep/classify.py` or `src/superclaude/core/WORKER-CONTRACT.md`) and rerun only within the budget; if the budget is spent, report the open failure in `summary.md` and stop.
+ 
+ Acceptance criteria:
+ - `./artifacts/paid-run-1/summary.md` exists with all six cases, their delivery times, the total cost and calls, and every transcript's model id (none contains "opus").
