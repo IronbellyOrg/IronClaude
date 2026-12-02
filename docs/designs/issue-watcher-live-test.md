@@ -6,7 +6,7 @@ This is a partial record, written from read-only observation on 2026-12-02 at ab
 
 Each row of the permission-mode table has exactly one verdict, as section 14.1.2 of the runbook defines them:
 
-- `bypass (at launch)`: the argv of the live `claude` process holds the token `--dangerously-skip-permissions` (the filtered loop below counts this single token and never prints the argv) or the token pair `--permission-mode bypassPermissions` (that loop cannot tell this pair from `--permission-mode plan`, so a pair needs a quoted argv), or the in-session indicator shows bypass. It says nothing about later changes.
+- `bypass (at launch)`: the argv of the live `claude` process holds the token `--dangerously-skip-permissions` (the filtered loop below counts this single token and never prints the argv) or the token pair `--permission-mode bypassPermissions` (that loop cannot tell this pair from `--permission-mode plan`, so a pair needs a quoted argv with any `--settings` value elided as `{...}`), or the in-session indicator shows bypass. It says nothing about later changes.
 - `default`: only an explicit in-session observation of default mode on that session, or a raw hook payload of that session that holds `permission_mode: "default"`.
 - `other: <mode>`: an explicit other mode read from the argv or the indicator, for example `acceptEdits` or `plan`.
 - `conflict`: two sources you read disagree. Record both values and pick neither.
