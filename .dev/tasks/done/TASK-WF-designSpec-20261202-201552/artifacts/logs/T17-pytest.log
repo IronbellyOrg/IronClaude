@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1083
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 314 items
+
+tests/skills/test_closeout_protocol.py ................................. [ 10%]
+........................................................................ [ 33%]
+........................................................................ [ 56%]
+........................................................................ [ 79%]
+.......................................................                  [ 96%]
+tests/commands/test_closeout_command.py ..........                       [100%]
+
+======================= 314 passed in 173.98s (0:02:53) ========================

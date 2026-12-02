@@ -1,0 +1,3 @@
+f6363ffa5b83c0fe2789e56d5f0ea75b203f7452
+A1 r1-1 F1.1 note tests/skills/test_issue_orca_worktree.py:3005 ac=T9.AC1 n,n,n,n test_ws_tracked_settings_file_is_not_modified fails on a host whose global git ignore file lists .claude/settings.local.json (git add exits 1 in the test's own setup); it passes with XDG_CONFIG_HOME pointed at an empty folder (T9-pytest-xdg.log). Not caused by this task.
+A1 r1-1 F1.2 note src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:2013 ac=scope n,n,n,n When the check exits 1 with empty stdout the detail reads 'route floor: violated'; the launch is refused either way and the task text does not name that case.

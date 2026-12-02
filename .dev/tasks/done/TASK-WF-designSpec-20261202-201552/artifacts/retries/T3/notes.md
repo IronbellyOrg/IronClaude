@@ -1,0 +1,2 @@
+b118ee991ffdd550670eb3a33d5a5a16c3022e02
+A1 r1-1 F1.1 note src/superclaude/cli/issue_pipeline/route_floor.py:1 ac=scope n,n,n,n The saved review prompt of this task showed route_floor.py as deleted, because the diff builder compared a file that is in the start snapshot but untracked in the index with an empty worktree; the reviewer read the live file and judged it. The builder is fixed for the later tasks.

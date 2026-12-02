@@ -1,0 +1,3 @@
+FAILED tests/issue_pipeline/test_route_floor.py::test_a_rendered_stage_block_exempts_before_anything_else_is_looked_at
+========================= 1 failed, 65 passed in 1.67s =========================
+mutation=no-stage-exemption

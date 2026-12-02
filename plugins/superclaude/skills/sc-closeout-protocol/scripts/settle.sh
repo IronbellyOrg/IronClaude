@@ -473,7 +473,7 @@ function parse_crit(item,   src, rest, n, p, prs, dl, crit, j, m, q, part, colon
 }
 BEGIN {
   KINDS = "issue_body issue_comments target_pr linked_pr other_pr later_stage remaining_item timeline"
-  SOURCES = "fix_approach test_plan acceptance done_when other"
+  SOURCES = "test_plan acceptance done_when other"
   DELIVERED = "delivered partly not_delivered unknown"
   VERDICTS = "done not_done unclear_escalate"
   nkeys = 0; section = ""

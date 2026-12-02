@@ -1,0 +1,14 @@
+    assert _run(*_create_args(folder, bad)).exit_code == 1
+E   AssertionError: assert 0 == 1
+E    +  where 0 = <Result okay>.exit_code
+E    +    where <Result okay> = _run(*['handoff-create', '/tmp/pytest-of-coder/pytest-45/test_handoff_create_makes_no_n0/949', '--issue', '949', '--repo', 'IronbellyOrg/IronClaude', ...])
+E    +      where ['handoff-create', '/tmp/pytest-of-coder/pytest-45/test_handoff_create_makes_no_n0/949', '--issue', '949', '--repo', 'IronbellyOrg/IronClaude', ...] = _create_args(PosixPath('/tmp/pytest-of-coder/pytest-45/test_handoff_create_makes_no_n0/949'), {'launch-prompt.md': PosixPath('/tmp/pytest-of-coder/pytest-45/test_handoff_create_makes_no_n0/second/launch-prompt.md...issue-summary.md': PosixPath('/tmp/pytest-of-coder/pytest-45/test_handoff_create_makes_no_n0/second/issue-summary.md')})
+=========================== short test summary info ============================
+FAILED tests/issue_pipeline/test_handoff_cli.py::test_issue_963_shape_for_a_feature_complex_is_refused_and_writes_no_record
+FAILED tests/issue_pipeline/test_handoff_cli.py::test_a_stage_option_with_an_ordinary_prompt_does_not_exempt
+FAILED tests/issue_pipeline/test_handoff_cli.py::test_the_verb_and_handoff_create_give_the_same_decision[violated]
+FAILED tests/issue_pipeline/test_handoff_cli.py::test_the_verb_and_handoff_create_give_the_same_decision[one-step]
+FAILED tests/issue_pipeline/test_handoff_cli.py::test_a_design_step_without_output_or_append_is_refused_unless_a_stage_claim[_no_output-design-output-missing]
+FAILED tests/issue_pipeline/test_handoff_cli.py::test_a_design_step_without_output_or_append_is_refused_unless_a_stage_claim[_no_append-design-append-missing]
+FAILED tests/issue_pipeline/test_handoff_cli.py::test_handoff_create_makes_no_network_call
+========================= 7 failed, 28 passed in 3.14s =========================

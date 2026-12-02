@@ -28,6 +28,7 @@ from . import (
     plan_hash,
     reads,
     release,
+    route_floor,
     stage_predicates,
 )
 
@@ -147,12 +148,18 @@ def _check_issue_dir(issue_dir: str, issue: int) -> None:
         raise handoff.HandoffError("issue-dir-mismatch")
 
 
-def _input_entry(name: str, path: str | None, required: bool) -> dict[str, str]:
-    """``{path, sha256}`` of one input file; an absent input is allowed only when not required."""
+def _read_input(
+    name: str, path: str | None, required: bool
+) -> tuple[dict[str, str], bytes]:
+    """``({path, sha256}, bytes)`` of one input file, read once.
+
+    An absent input is allowed only when not required. The route floor check decodes the same
+    bytes that the stored sha256 is taken from, so the check and the record never disagree.
+    """
     if path is None:
         if required:
             raise handoff.HandoffError("input-missing")
-        return {"path": name, "sha256": hashlib.sha256(b"").hexdigest()}
+        return {"path": name, "sha256": hashlib.sha256(b"").hexdigest()}, b""
     try:
         data = Path(path).read_bytes()
     except OSError:
@@ -160,7 +167,25 @@ def _input_entry(name: str, path: str | None, required: bool) -> dict[str, str]:
     return {
         "path": os.path.abspath(path),
         "sha256": hashlib.sha256(data).hexdigest(),
-    }
+    }, data
+
+
+def _route_floor_gate(data: dict[str, bytes]) -> None:
+    """Refuse a ready handoff whose ``next-steps.md`` breaks the route floor (offline).
+
+    ``data`` holds the bytes of the three inputs. A violation is ``route-floor``; an input
+    that is not UTF-8 text is ``route-floor-unchecked``. The ``--stage`` option and the level
+    are never inputs: the stage exemption is read from the rendered launch prompt only.
+    """
+    try:
+        summary = data["issue-summary.md"].decode("utf-8")
+        next_steps = data["next-steps.md"].decode("utf-8")
+        prompt = data["launch-prompt.md"].decode("utf-8")
+    except UnicodeDecodeError:
+        raise handoff.HandoffError("route-floor-unchecked") from None
+    result = route_floor.decide(summary, next_steps, launch_prompt_text=prompt)
+    if result.floor == route_floor.VIOLATED:
+        raise handoff.HandoffError("route-floor")
 
 
 @issue_pipeline_group.command("handoff-create")
@@ -227,6 +252,15 @@ def handoff_create_command(
             "next-steps.md": next_steps,
             "issue-summary.md": issue_summary,
         }
+        entries: dict[str, dict[str, str]] = {}
+        texts: dict[str, bytes] = {}
+        for name, p in paths.items():
+            entries[name], texts[name] = _read_input(name, p, ready)
+        # The floor check runs after every refusal made above and after the input reads, and
+        # only for a ready handoff with a known level; an unknown level is refused by
+        # handoff.create as bad-level, exactly as before. It runs before handoff.create writes.
+        if ready and eff_level in handoff.LEVELS:
+            _route_floor_gate(texts)
         return handoff.create(
             issue_dir,
             {
@@ -246,9 +280,7 @@ def handoff_create_command(
                     # a failed or blocked claim may have no start time: use now
                     "started_at": claim_started_at or approval_record._now(),
                 },
-                "inputs": {
-                    name: _input_entry(name, p, ready) for name, p in paths.items()
-                },
+                "inputs": entries,
                 "worktree": {
                     "status": worktree_status,
                     "first_tab": first_tab,
@@ -823,3 +855,79 @@ def claim_status_command(
 
 def _claim_timeout() -> float | None:
     return cycle.GH_TIMEOUT_S
+
+
+# --- route-floor: the offline check of next-steps.md (issue 1083) ----------------------
+
+
+def _read_utf8(path: str) -> str:
+    """One file read once as bytes and decoded as UTF-8 (``OSError``/``UnicodeDecodeError`` on failure)."""
+    return Path(path).read_bytes().decode("utf-8")
+
+
+def _route_floor_line(result: route_floor.FloorResult) -> str:
+    """The first output line: held, not applicable (<reason>) or violated: <reason>."""
+    if result.floor == route_floor.HELD:
+        return "route floor: held"
+    if result.floor == route_floor.NOT_APPLICABLE:
+        return f"route floor: not applicable ({result.reason})"
+    return f"route floor: violated: {result.reason}"
+
+
+@issue_pipeline_group.group("route-floor")
+def route_floor_group() -> None:
+    """The route floor: brainstorm and design come before the build steps (offline)."""
+
+
+@route_floor_group.command("check")
+@click.option("--summary", "summary_path", required=True, type=click.Path())
+@click.option("--next-steps", "next_steps_path", required=True, type=click.Path())
+@click.option(
+    "--launch-prompt",
+    "launch_prompt_path",
+    default=None,
+    type=click.Path(),
+    help="Present at handoff-create and launch; its rendered Stage block exempts the claim.",
+)
+@click.option(
+    "--json",
+    "as_json",
+    is_flag=True,
+    help="Print only one JSON object: floor, reason, steps and next_steps_sha256.",
+)
+def route_floor_check_command(
+    summary_path: str,
+    next_steps_path: str,
+    launch_prompt_path: str | None,
+    as_json: bool,
+) -> None:
+    """Judge NEXT-STEPS against the route floor. Exit 0 held or not applicable, 1 violated, 2 bad input.
+
+    Writes nothing and makes no network call; prints no file text.
+    """
+    try:
+        summary = _read_utf8(summary_path)
+        next_steps = _read_utf8(next_steps_path)
+        launch_prompt = (
+            _read_utf8(launch_prompt_path) if launch_prompt_path is not None else None
+        )
+    except (OSError, UnicodeDecodeError):
+        click.echo("route floor: not checked (bad input)")
+        raise SystemExit(_EXIT_CONFIG) from None
+    result = route_floor.decide(summary, next_steps, launch_prompt_text=launch_prompt)
+    if as_json:
+        click.echo(
+            json.dumps(
+                {
+                    "floor": result.floor,
+                    "reason": result.reason,
+                    "steps": list(result.steps),
+                    "next_steps_sha256": result.next_steps_sha256,
+                },
+                sort_keys=True,
+            )
+        )
+    else:
+        click.echo(_route_floor_line(result))
+    if result.floor == route_floor.VIOLATED:
+        raise SystemExit(_EXIT_REFUSED)

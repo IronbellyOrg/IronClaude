@@ -1869,6 +1869,31 @@ def stale_prompt(source: Path, wt: Path, number: int) -> str | None:
     )
 
 
+def route_floor_refusal(wt: Path, number: int) -> str | None:
+    """Why the worktree's copies of the claim files break the route floor, else None.
+
+    Runs the offline ``superclaude issue-pipeline route-floor check`` on the three copies
+    in the worktree, the files the launched agent reads. Exit 0 passes; exit 1 is a
+    violation (the reason word is read from the JSON); anything else, a missing command
+    or a timeout is "not checked", which also refuses.
+    """
+    base = wt / ".dev" / "issues" / str(number)
+    argv = ["superclaude", "issue-pipeline", "route-floor", "check", "--json"]
+    argv += ["--summary", str(base / "issue-summary.md")]
+    argv += ["--next-steps", str(base / "next-steps.md")]
+    argv += ["--launch-prompt", str(base / "launch-prompt.md")]
+    res = run(argv)
+    if res.ok:
+        return None
+    if res.rc == 1 and not res.timed_out and not res.missing:
+        data = parse_json(res.out)
+        reason = data.get("reason") if isinstance(data, dict) else None
+        if not isinstance(reason, str) or not reason:
+            reason = next((ln.strip() for ln in res.out.splitlines() if ln.strip()), "")
+        return f"route floor: {reason or 'violated'}"
+    return "route floor: not checked"
+
+
 def check_enforcement(
     wt: str,
 ) -> tuple[dict | None, tuple[str, str], list[tuple[str, str]]]:
@@ -1984,8 +2009,12 @@ def cmd_launch(args: argparse.Namespace) -> int:
     stale = stale_prompt(source, Path(wt), number)
     if stale:
         return finish(launch_result("failed", [(failed, stale)]))
-    # Order: the already-launched and stale-prompt checks above come first, the
-    # enforcement helper next, and only then publish_pending, so a refusal leaves
+    # The route floor check reads the worktree copies, so a stale or edited copy is judged.
+    floor = route_floor_refusal(Path(wt), number)
+    if floor:
+        return finish(launch_result("failed", [(failed, floor)]))
+    # Order: the already-launched, stale-prompt and route-floor checks above come first,
+    # the enforcement helper next, and only then publish_pending, so a refusal leaves
     # no launch record and starts no agent.
     refused, (l2, l2_reason), l2_notes = check_enforcement(wt)
     if refused:

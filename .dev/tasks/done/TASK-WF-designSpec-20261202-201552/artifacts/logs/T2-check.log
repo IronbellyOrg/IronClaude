@@ -1,0 +1,11 @@
+row Bug, complex: 2 steps, problems=()
+row Bug, medium: 2 steps, problems=()
+row Bug, simple: 2 steps, problems=()
+row Feature, complex: 5 steps, problems=()
+row Feature, medium: 5 steps, problems=()
+row Feature, simple: 2 steps, problems=()
+rows OK: Feature complex and Feature medium give five steps and no problems
+problem words and append shapes OK
+pure-module check OK (imports: ['__future__', 'dataclasses', 're'])
+ALL TASK 2 CHECKS PASSED
+rc=0

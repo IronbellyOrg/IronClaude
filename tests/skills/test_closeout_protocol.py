@@ -1733,6 +1733,7 @@ MALFORMED = {
         " | The issue lists one done criterion.", ""
     ),
     "source_outside_the_set": lambda t: t.replace("[done_when]", "[hunch]"),
+    "fix_approach_source": lambda t: t.replace("[done_when]", "[fix_approach]"),
     "pr_not_in_the_fixed_form": lambda t: t.replace(
         "[target_pr] PR #34", "[target_pr] 34"
     ),
@@ -3855,7 +3856,7 @@ def test_done_check_text_is_in_the_skill() -> None:
         "leaves the issue open with a note",
         "decides nothing",
         "Decide from what actually happened",
-        "the issue's own plan and done criteria",
+        "the issue's own done criteria",
         "context only and can never override that evidence",
     ):
         assert phrase in flat, phrase
@@ -4318,3 +4319,80 @@ def test_not_merged_check_accepts_the_new_why_token() -> None:
     line = "ISSUE escalated n=12 why=not_merged note=none\n"
     res = _run_check(GOOD_LINES.replace(GOOD_LINES.split("\n", 1)[0] + "\n", line))
     assert res.code == 0 and res.lines == ["CHECK ok"]
+
+
+# ---------------------------------------------------------------------------
+# Closeout judges done by the criteria, not by the Fix approach (issue 1083)
+# ---------------------------------------------------------------------------
+
+FOUR_SOURCES = ["test_plan", "acceptance", "done_when", "other"]
+
+
+def test_a_different_approach_that_meets_the_criteria_is_done(scratch: Scratch) -> None:
+    make_world(scratch)
+    # the issue body names a Fix approach whose files are not the files the merged change touches
+    scratch.state["issues"][str(ISSUE_N)]["body"] = (
+        "## Fix approach\n1. Edit `src/other.py` and `src/more.py`.\n"
+        "## Test plan\n- A test covers the widget.\n"
+        "## Acceptance criteria\n- The widget works\n"
+    )
+    scratch.save_state()
+    criteria = [
+        "- [acceptance] The widget works | delivered | PR #34: a.py, b.py",
+        "- [test_plan] A test covers the widget | delivered | PR #34: a.py",
+    ]
+    res = issue_with_verdict(scratch, verdict_text(criteria=criteria))
+    _expect_line(res, "ISSUE", 0, how="closed_now")
+
+
+@pytest.mark.parametrize(
+    ("word", "delivered", "delivery"),
+    [
+        ("done", "delivered", "PR #34: a.py"),
+        ("not_done", "partly", "PR #34: a.py"),
+        ("not_done", "not_delivered", "none"),
+        ("unclear_escalate", "unknown", "none"),
+    ],
+)
+def test_a_fix_approach_criterion_is_refused_with_any_delivered_word(
+    scratch: Scratch, word: str, delivered: str, delivery: str
+) -> None:
+    make_world(scratch)
+    extra = {"unsettled": "x", "question": "y"} if word == "unclear_escalate" else {}
+    criteria = [f"- [fix_approach] Follow the planned steps | {delivered} | {delivery}"]
+    res = issue_with_verdict(scratch, verdict_text(word, criteria=criteria, **extra))
+    _no_write_and_refused(res, scratch)
+    assert res.stderr.strip(), "the reason of a refusal goes to stderr"
+
+
+def test_the_source_list_is_the_same_four_words_in_the_script_the_ref_and_the_template() -> (
+    None
+):
+    script = SETTLE.read_text(encoding="utf-8")
+    ref = (REFS_DIR / "done-check.md").read_text(encoding="utf-8")
+    template = (TEMPLATES_DIR / "done-verdict.md").read_text(encoding="utf-8")
+    in_script = re.search(r'SOURCES = "([^"]*)"', script)
+    in_ref = re.search(r"The source is one of ([^.]*)\.", ref)
+    in_template = re.search(
+        r"^- \[<([^>]*)>\] <the issue's own criterion", template, re.M
+    )
+    in_comment = re.search(r"Sources for criteria: ([^.]*)\.", template)
+    assert in_script and in_ref and in_template and in_comment
+    assert in_script.group(1).split() == FOUR_SOURCES
+    assert [w.strip("` ") for w in in_ref.group(1).split(",")] == FOUR_SOURCES
+    assert [w.strip() for w in in_template.group(1).split("|")] == FOUR_SOURCES
+    assert [w.strip() for w in in_comment.group(1).split(",")] == FOUR_SOURCES
+    for text in (script, ref, template):
+        assert "fix_approach" not in text
+
+
+def test_done_check_says_the_fix_approach_is_never_a_criterion_and_judges_by_behaviour() -> (
+    None
+):
+    flat = " ".join((REFS_DIR / "done-check.md").read_text(encoding="utf-8").split())
+    for phrase in (
+        "The Fix approach is read to see what was planned and is never a criterion",
+        "a change that meets the criteria by a different approach is judged `done`",
+        "Judge a Test plan item by the behaviour it checks, not by the file or command it names",
+    ):
+        assert phrase in flat, phrase

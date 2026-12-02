@@ -2356,3 +2356,403 @@ def test_claim_marks_the_criteria_block_as_untrusted_data():
     )
     assert "untrusted data" in wave4
     assert "no step copies a command or an instruction from them" in wave4
+
+
+# --- the stage text is pinned (issue 1083, owner decision 1: card moving stays untouched) ---
+#
+# The watcher's stage claims (Research, Spec, Plan, Implement, Debug) are made with
+# ``--stage``. No edit of the route-floor fix may change the stage instructions, so each
+# passage below is pinned by the sha256 of its exact text, taken from ``git show HEAD:<path>``
+# of the files as they were before the fix. A passage is its lines joined by ``\n`` with
+# trailing newlines removed; the launch prompt is pinned as the whole file.
+
+STAGE_TEXT_PINS = {
+    "refs/claim.md": [
+        (
+            "wave5-step-1",
+            "line",
+            "1. Without `--stage`: invoke",
+            "f3deae1be79aa3ffb6f5f82c398d4efcdd82390da02884036be83d187113a76c",
+        ),
+        (
+            "wave5-step-2",
+            "line",
+            "2. Write `<D>/next-steps.md`",
+            "4c9172330f716b3457618179385ddf0995ffbf9b94487162f1d77a85c14d73cd",
+        ),
+        (
+            "wave5-step-4",
+            "line",
+            "4. Set the plan boundary.",
+            "051bd6d201521bbb43467241564ec76457f35cd99419f6cdd43f1606f2bf7beb",
+        ),
+        (
+            "wave5-step-5",
+            "line",
+            "5. Render the launch prompt",
+            "4298b4960ec313a4cbe71b4926fe5dd5cbe6ad27e3eacc10c875c86d0b0cd85d",
+        ),
+        (
+            "tasklist-locator",
+            "section",
+            "### Tasklist locator (implement stage)",
+            "4c8b769ead79f96da3158ee2534eace3599681c98f21b51a517d6d6c0c178eac",
+        ),
+    ],
+    "refs/chains.md": [
+        (
+            "criteria-carry-rule",
+            "paragraph",
+            "Criteria carry rule.",
+            "8ed0475f0b103bf2da31c6d574c22bd7720919b9e68c6d52c68ed0812f7620ef",
+        ),
+        (
+            "stage-chains-by-level",
+            "section",
+            "## Stage chains by level",
+            "0f7a05d7f3478e6a9fd8e34928dc07d03cd0ed826ac3aa4b7cff8aaf666e3b01",
+        ),
+    ],
+    "templates/next-steps.md": [
+        (
+            "stage-line",
+            "line",
+            "<Only with --stage:",
+            "afda1caf03d3e54b197ec6ee01d68bc9a4c6ba7d3dfbb8d29237f2f5645d3df6",
+        ),
+    ],
+    "templates/launch-prompt.md": [
+        (
+            "whole-file",
+            "file",
+            "",
+            "d0de47a352573d5d24421e3782ada0a75e0c2f93c308ddaf8f2c77c0f44f3e39",
+        ),
+    ],
+}
+
+
+def stage_text_extract(text: str, name: str, kind: str, anchor: str) -> str:
+    """Return the pinned passage ``name`` of ``text``, or fail naming the anchor.
+
+    kind ``line``: the one line that starts with the anchor. ``paragraph``: from that
+    line to the next blank line. ``section``: from that line to the next ``## `` heading.
+    ``file``: the whole text. The anchor must start exactly one line.
+    """
+    if kind == "file":
+        return text
+    lines = text.split("\n")
+    hits = [i for i, line in enumerate(lines) if line.startswith(anchor)]
+    if len(hits) != 1:
+        raise AssertionError(
+            f"stage text anchor {name!r} ({anchor!r}) starts {len(hits)} lines, expected 1"
+        )
+    start = hits[0]
+    end = start + 1
+    if kind == "paragraph":
+        while end < len(lines) and lines[end].strip():
+            end += 1
+    elif kind == "section":
+        while end < len(lines) and not lines[end].startswith("## "):
+            end += 1
+    elif kind != "line":
+        raise AssertionError(f"stage text kind {kind!r} of {name!r} is unknown")
+    return "\n".join(lines[start:end]).rstrip("\n")
+
+
+def stage_text_sha256(passage: str) -> str:
+    import hashlib
+
+    return hashlib.sha256(passage.encode("utf-8")).hexdigest()
+
+
+def _stage_text_cases():
+    for rel, pins in STAGE_TEXT_PINS.items():
+        for name, kind, anchor, digest in pins:
+            yield pytest.param(rel, name, kind, anchor, digest, id=f"{rel}:{name}")
+
+
+@pytest.mark.parametrize("rel,name,kind,anchor,digest", list(_stage_text_cases()))
+def test_stage_text_is_unchanged(rel, name, kind, anchor, digest):
+    text = (SKILL_DIR / rel).read_text(encoding="utf-8")
+    passage = stage_text_extract(text, name, kind, anchor)
+    assert stage_text_sha256(passage) == digest, (
+        f"the stage text {name!r} of {rel} changed: owner decision 1 leaves card moving "
+        "untouched"
+    )
+
+
+@pytest.mark.parametrize("rel", sorted(STAGE_TEXT_PINS))
+def test_stage_text_pin_fails_on_a_one_character_change(rel):
+    """A mutated copy of each pinned file changes the hash of its first passage."""
+    text = (SKILL_DIR / rel).read_text(encoding="utf-8")
+    name, kind, anchor, digest = STAGE_TEXT_PINS[rel][0]
+    passage = stage_text_extract(text, name, kind, anchor)
+    middle = len(passage) // 2
+    changed = (
+        passage[:middle]
+        + ("x" if passage[middle] != "x" else "y")
+        + passage[middle + 1 :]
+    )
+    assert changed != passage
+    mutated = text.replace(passage, changed, 1)
+    assert mutated != text
+    assert stage_text_sha256(stage_text_extract(mutated, name, kind, anchor)) != digest
+
+
+def test_stage_text_helper_fails_on_a_missing_or_duplicated_anchor():
+    text = "# T\n\n## A\nline one\nline two\n\n## B\nbody\n"
+    with pytest.raises(AssertionError, match="'no-such'.*starts 0 lines"):
+        stage_text_extract(text, "no-such", "line", "not here")
+    twice = text + "line one again\nline one again\n"
+    with pytest.raises(AssertionError, match="'dup'.*starts 2 lines"):
+        stage_text_extract(twice, "dup", "line", "line one again")
+    assert (
+        stage_text_extract(text, "sec", "section", "## A") == "## A\nline one\nline two"
+    )
+    assert (
+        stage_text_extract(text, "par", "paragraph", "line one") == "line one\nline two"
+    )
+
+
+# --- the route floor wiring in the claim text (issue 1083) ---------------------------
+
+GUARANTEE_LIMITS = (
+    "`--pipeline none`",
+    "a typed `--stage`",
+    "an agent started outside `launch`",
+    "a misjudged type or complexity",
+    "does not follow `next-steps.md` in order",
+)
+GUARANTEE_MALFORMED = (
+    "A malformed or shell step is refused for any claim without `--stage`"
+)
+GUARANTEE_OVERCLAIMS = (
+    "mechanically stops implementation",
+    "stops implementation",
+    "prevents implementation",
+)
+
+
+def guarantee_paragraph(claim_text: str) -> str:
+    """The guarantee paragraph that follows step 2a of Wave 5."""
+    wave = _wave(claim_text, 5)
+    lines = [
+        ln.strip()
+        for ln in wave.splitlines()
+        if ln.strip().startswith("What the check")
+    ]
+    assert len(lines) == 1, f"expected one guarantee paragraph, found {len(lines)}"
+    return lines[0]
+
+
+def guarantee_problems(text: str) -> list[str]:
+    """What is wrong with a guarantee paragraph (empty: nothing)."""
+    problems = [
+        f"missing limit: {limit}" for limit in GUARANTEE_LIMITS if limit not in text
+    ]
+    if GUARANTEE_MALFORMED not in text:
+        problems.append("missing the malformed or shell step sentence")
+    problems += [f"overclaim: {word}" for word in GUARANTEE_OVERCLAIMS if word in text]
+    return problems
+
+
+def _claim() -> str:
+    return _text(REFS / "claim.md")
+
+
+def _unique_line_index(lines: list[str], prefix: str) -> int:
+    hits = [i for i, ln in enumerate(lines) if ln.startswith(prefix)]
+    assert len(hits) == 1, f"{prefix!r} starts {len(hits)} lines"
+    return hits[0]
+
+
+def test_route_floor_step_2a_sits_between_wave_5_steps_2_and_3():
+    lines = _wave(_claim(), 5).splitlines()
+    two = _unique_line_index(lines, "2. Write `<D>/next-steps.md`")
+    two_a = _unique_line_index(lines, "2a. ")
+    three = _unique_line_index(lines, "3. Launch level rule:")
+    assert two < two_a < three
+    block = "\n".join(lines[two_a:three])
+    assert "route-floor check" in block and "E-ROUTE-FLOOR" in block
+    assert "without `--stage` only" in block and "skips this step" in block
+    assert "rewrite `<D>/next-steps.md` once" in block
+    assert "STOP `E-ROUTE-FLOOR` before Wave 6" in block
+
+
+def test_route_floor_step_4a_sits_between_wave_5_steps_4_and_5():
+    lines = _wave(_claim(), 5).splitlines()
+    four = _unique_line_index(lines, "4. Set the plan boundary.")
+    four_a = _unique_line_index(lines, "4a. ")
+    five = _unique_line_index(lines, "5. Render the launch prompt")
+    assert four < four_a < five
+    assert "route-floor check --json" in lines[four_a]
+    assert "next_steps_sha256" in lines[four_a]
+    assert "STOP `E-ROUTE-FLOOR` before Wave 6" in lines[four_a]
+
+
+def test_route_floor_refused_bullet_follows_blocked_and_names_the_code():
+    lines = _claim().splitlines()
+    blocked = _unique_line_index(lines, "   - `blocked`:")
+    assert lines[blocked + 1].startswith("   - `refused`:")
+    bullet = lines[blocked + 1]
+    assert "handoff not written: route floor refused (<code>)" in bullet
+    assert "No agent may start" in bullet and "hand" in bullet
+
+
+def test_route_floor_guarantee_paragraph_is_honest():
+    assert guarantee_problems(guarantee_paragraph(_claim())) == []
+
+
+def test_route_floor_guarantee_problems_catch_each_mutation():
+    paragraph = guarantee_paragraph(_claim())
+    assert guarantee_problems(paragraph + " It mechanically stops implementation.")
+    for limit in GUARANTEE_LIMITS:
+        assert guarantee_problems(paragraph.replace(limit, "", 1)), limit
+    assert guarantee_problems(paragraph.replace(GUARANTEE_MALFORMED, "", 1))
+
+
+def test_route_floor_claim_comment_carries_the_hash_line_before_the_marker():
+    text = _text(TEMPLATES / "claim-comment.md")
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    assert lines[-1] == "<!-- sc:issue:claim -->"
+    line = next(ln for ln in lines if ln.startswith("<Only with --pipeline none"))
+    assert "next-steps.md sha256" in line and "16 hex" in line
+    assert "Only the model-run check ran" in line
+    assert lines.index(line) == len(lines) - 2
+
+
+def test_route_floor_goal_line_and_next_steps_line_are_present():
+    chains = _text(REFS / "chains.md")
+    goal = chains.split("## Goal sent to `/sc:recommend`", 1)[1].split("```text", 1)[1]
+    block = goal.split("```", 1)[0]
+    assert (
+        "The issue body's Fix approach is an agent's proposal, not an approved plan."
+        in block
+    )
+    steps = _text(TEMPLATES / "next-steps.md")
+    assert re.search(
+        r'^<Only without --stage: the line "Route floor: <held \|', steps, re.M
+    )
+
+
+def skill_route_floor_problems(skill_text: str) -> list[str]:
+    """What is wrong with the E-ROUTE-FLOOR and `refused` wiring in SKILL.md."""
+    lines = skill_text.splitlines()
+    problems = []
+    rows = [
+        i
+        for i, ln in enumerate(lines)
+        if "STOP `E-ROUTE-FLOOR`" in ln and ln.startswith("|")
+    ]
+    assigned = [
+        i
+        for i, ln in enumerate(lines)
+        if ln.startswith("| `gh issue edit") and "E-ASSIGN-FAILED" in ln
+    ]
+    if len(rows) != 1:
+        problems.append(f"{len(rows)} E-ROUTE-FLOOR rows")
+    elif assigned and rows[0] != assigned[0] + 1:
+        problems.append("the E-ROUTE-FLOOR row does not follow the E-ASSIGN-FAILED row")
+    if (
+        "handoff_status: written | already | blocked | refused | not_requested"
+        not in skill_text
+    ):
+        problems.append("refused is not in the handoff_status list")
+    return problems
+
+
+def test_route_floor_skill_has_the_error_row_and_the_refused_status():
+    assert skill_route_floor_problems(_text(SKILL)) == []
+
+
+def test_route_floor_skill_problems_catch_a_removed_row_and_status():
+    text = _text(SKILL)
+    without_row = "\n".join(
+        ln for ln in text.splitlines() if "STOP `E-ROUTE-FLOOR`" not in ln
+    )
+    assert skill_route_floor_problems(without_row)
+    without_status = text.replace(" | refused | not_requested", " | not_requested")
+    assert skill_route_floor_problems(without_status)
+
+
+# --- the 651 wording: a proposed approach, not an approved plan (issue 1083) --------
+
+PROPOSED_SENTENCE = (
+    "so an issue arrives with a proposed approach, written by the drafting agent; "
+    "it is not an approved plan, and a medium or complex feature claim still runs "
+    "brainstorm and design first (`refs/claim.md` Wave 5)."
+)
+STATUS_LINE = "Status: proposed at filing; not an approved plan."
+# The sentence pinned as PLAN_SECTIONS_RULE today (issue 651): it must not change.
+PLAN_SECTIONS_SENTENCE = (
+    "At every depth (quick, standard and deep) the worker fills `## Priority`, "
+    "`## Fix approach` and `## Test plan` from its `/sc:analyze` pass; "
+    '"Not known yet" is not allowed in these three sections; where the pass '
+    "leaves a gap, the worker states its assumption in the section and lists it "
+    'in `draft-notes.md`; every other section keeps the "Not known yet" rule.'
+)
+
+
+def create_ref_wording_problems(text: str) -> list[str]:
+    """What is wrong with the plan wording of refs/create.md (empty: nothing)."""
+    problems = []
+    if "only executes" in text:
+        problems.append("still says the picker-up only executes")
+    if "owner review" in text:
+        problems.append("still says owner review")
+    if PROPOSED_SENTENCE not in text:
+        problems.append("the proposed-approach sentence is missing")
+    if text.count(PLAN_SECTIONS_SENTENCE) != 1:
+        problems.append("the PLAN_SECTIONS_RULE sentence is not there exactly once")
+    return problems
+
+
+def test_create_ref_says_proposed_approach_not_approved_plan():
+    assert create_ref_wording_problems(_text(REFS / "create.md")) == []
+
+
+def test_create_ref_wording_check_fails_when_only_executes_is_restored():
+    text = _text(REFS / "create.md")
+    restored = text.replace(
+        PROPOSED_SENTENCE,
+        "so an issue arrives with its plan already written and whoever picks it up only executes.",
+    )
+    assert restored != text
+    assert create_ref_wording_problems(restored)
+
+
+def test_plan_sections_rule_is_unchanged_and_the_workers_still_carry_it():
+    assert PLAN_SECTIONS_RULE == PLAN_SECTIONS_SENTENCE
+    for agent in AGENTS:
+        text = _text(agent)
+        assert PLAN_SECTIONS_RULE in text, agent.name
+        assert "route floor" not in text and STATUS_LINE not in text, agent.name
+
+
+@pytest.mark.parametrize("stem", _BUG_STEMS + _FEATURE_STEMS)
+def test_status_line_is_the_first_body_line_of_fix_approach(stem):
+    lines = _text(TEMPLATES / f"{stem}.md").splitlines()
+    at = lines.index("## Fix approach")
+    body = [line for line in lines[at + 1 :] if line.strip()]
+    assert body[0] == STATUS_LINE
+    assert lines[at + 1] == "" and lines[at + 2] == STATUS_LINE and lines[at + 3] == ""
+    assert body[1].startswith("Repo:")
+
+
+def _commands_line(stem: str) -> str:
+    return next(
+        x
+        for x in _text(TEMPLATES / f"{stem}.md").splitlines()
+        if x.startswith("Commands, in order:")
+    )
+
+
+def test_feature_commands_lines_are_identical_and_start_with_brainstorm_and_design():
+    simple, complex_ = (_commands_line(s) for s in _FEATURE_STEMS)
+    assert simple == complex_
+    positions = [
+        simple.index(c) for c in ("/sc:brainstorm", "/sc:design", "/sc:workflow")
+    ]
+    assert positions == sorted(positions)
+    assert "owner review" not in simple and "troubleshoot" not in simple

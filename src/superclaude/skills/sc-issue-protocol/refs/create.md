@@ -77,12 +77,12 @@ Secrets rule: the drafting worker never copies anything that looks like a secret
 
 ### Required plan sections (Priority, Fix approach, Test plan)
 
-The three sections `## Priority`, `## Fix approach` and `## Test plan` are the last three headings of every issue-body template, in that order, so an issue arrives with its plan already written and whoever picks it up only executes.
+The three sections `## Priority`, `## Fix approach` and `## Test plan` are the last three headings of every issue-body template, in that order, so an issue arrives with a proposed approach, written by the drafting agent; it is not an approved plan, and a medium or complex feature claim still runs brainstorm and design first (`refs/claim.md` Wave 5).
 
 At every depth (quick, standard and deep) the worker fills `## Priority`, `## Fix approach` and `## Test plan` from its `/sc:analyze` pass; "Not known yet" is not allowed in these three sections; where the pass leaves a gap, the worker states its assumption in the section and lists it in `draft-notes.md`; every other section keeps the "Not known yet" rule.
 
 - **Priority**: exactly one of Urgent, High, Medium or Low, a colon, then a one-line reason that names the trigger from the rule set below. Never blank.
-- **Fix approach**: the ordered steps to do the work; for each step the files or components it touches (taken from the `/sc:analyze` pass); the SC commands or skills to run in order (for example `/sc:workflow`, then `/sc:implement`, then `/sc:pr-submit --monitor 3`); and the repo and the base branch; the allowed files with an estimated diff size and one stop-and-ask sentence; and one line each for the drawback and the rollback.
+- **Fix approach**: the ordered steps to do the work; for each step the files or components it touches (taken from the `/sc:analyze` pass); the SC commands or skills to run in order (for example, for a medium or complex feature `/sc:brainstorm`, then `/sc:design`, then `/sc:workflow`, then `/sc:implement`; for a simple one `/sc:workflow`, then `/sc:implement`, then `/sc:pr-submit --monitor 3`); and the repo and the base branch; the allowed files with an estimated diff size and one stop-and-ask sentence; and one line each for the drawback and the rollback.
 - **Test plan**: the tests to add or change (one of them fails without the change), the regression gate (each as a command), and how a reviewer verifies the result, as checkboxes that each name the command.
 
 An assumption the worker makes where the pass leaves a gap goes under "New material" in `draft-notes.md`, one line per assumption, starting with "Assumption:". Assumptions are kept and never cause a question.

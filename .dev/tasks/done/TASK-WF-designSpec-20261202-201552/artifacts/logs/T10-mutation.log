@@ -1,0 +1,12 @@
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_orca_worktree.py::test_route_floor_refusal_stops_the_launch_before_anything_is_written
+FAILED tests/skills/test_issue_orca_worktree.py::test_route_floor_pass_leaves_the_launch_as_before
+FAILED tests/skills/test_issue_orca_worktree.py::test_route_floor_a_stale_worktree_copy_is_judged_not_the_source
+FAILED tests/skills/test_issue_orca_worktree.py::test_route_floor_a_missing_superclaude_command_is_not_checked
+FAILED tests/skills/test_issue_orca_worktree.py::test_route_floor_the_stub_is_called_with_the_three_worktree_copies
+FAILED tests/skills/test_issue_orca_worktree.py::test_route_floor_the_level_and_submit_do_not_change_the_decision[worktree-False]
+FAILED tests/skills/test_issue_orca_worktree.py::test_route_floor_the_level_and_submit_do_not_change_the_decision[full-False]
+FAILED tests/skills/test_issue_orca_worktree.py::test_route_floor_the_level_and_submit_do_not_change_the_decision[full-True]
+FAILED tests/skills/test_issue_orca_worktree.py::test_route_floor_a_design_step_without_output_or_append_is_refused[<lambda>-design-output-missing]
+FAILED tests/skills/test_issue_orca_worktree.py::test_route_floor_a_design_step_without_output_or_append_is_refused[<lambda>-design-append-missing]
+================= 10 failed, 2 passed, 229 deselected in 5.86s =================
