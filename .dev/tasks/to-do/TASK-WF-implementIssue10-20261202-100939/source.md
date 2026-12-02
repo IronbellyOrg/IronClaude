@@ -87,3 +87,11 @@ Medium findings and notes that counted toward the route (the new plan must not r
 - Replaces package: TASK-WF-implementIssue10-20261202-095012 (archived under .dev/tasks/archive/TASK-WF-implementIssue10-20261202-095012/)
 - Review report: .dev/reflect/pre-implementIssue10-20261202095144/REPORT.md
 - Fix map: ./artifacts/revision-log.md (diff: ./artifacts/plan.diff)
+
+## Revision 3 (owner decisions, 2026-12-02)
+
+Given in chat to the coordinator by the owner and passed on to this plan's session on 2026-12-02 (about 12:53 UTC):
+
+- Decision d5 "wonsol": the cross-caller test asserts that spec-panel and the reflect panel engine both resolve `wonsol`. The shadow's `reflect-pre` difference is an RP-10 matter, not the test's. This replaces the earlier rule that a template difference makes the leg skip and names a coordinator question for RP-4/RP-10 (Revision 1, M1): there is no open template question any more, and a reflect `panel` resolution other than `wonsol` after issue 1007 merges is a failing assertion, not a skip.
+- Live model runs that are part of this plan are always approved by the owner; no extra go is needed. This plan contains none.
+- `/sc:implement` runs only when the coordinator sends it.
