@@ -93,6 +93,7 @@ def load_cmd(directory, db) -> None:
                 "outcomes": counts["outcomes"],
                 "invalid": len(counts["invalid"]),
                 "stratum_conflicts": counts["stratum_conflicts"],
+                "reconciliation": counts["reconciliation"],
             }
         )
     )
