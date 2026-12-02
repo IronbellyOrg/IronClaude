@@ -1,0 +1,41 @@
+## T5 structure checks 2026-12-02T06:13:08Z
+# AC1 bullets in Not observed
+bullets=9 tried=9 would-observe=9
+1	- The `claim` row, `hand` method. Tried: a count of live `cl
+2	- The `claim` row, `poll` method. Tried: nothing, because th
+3	- The `coordinator` row. Tried: a count of live processes in
+4	- Any new `worker` row. Tried: nothing; the only worker read
+5	- The in-session indicator of any session kind. Tried: nothi
+6	- Whether Orca applies its own default arguments to a launch
+7	- The cause of a process carrying `--dangerously-skip-permis
+8	- A recorded owner acceptance for the worker. Tried: a read 
+9	- All other live-test items of section 14.1 of the runbook (
+# AC2 closing sentence
+Until the live test is run and each kind has a `hand` row that passes the section 14.2 rule, the gates stay closed.
+1
+opens-a-gate wording (expect 0): 0
+# AC3 live-test references in the runbook resolve
+5:This runbook is for the owner of the issue watcher. It lists, in order, the steps you do by hand to set the 
+264:### 8.5 The live-test record
+266:The live test (follow-up FU-1, section 14) must have passed, and its record `docs/designs/issue-watcher-li
+268:The coordinator handoff has its own first live test, run by you and recorded in `docs/designs/issue-pipeli
+617:- List every fixture that was not captured in the live-test record, explicitly saying it stayed assumed; n
+619:The agent that runs the test writes the record as `docs/designs/issue-watcher-live-test.md` from what it o
+623:The live test records the permission mode of every session kind it starts, in a table in `docs/designs/iss
+660:Before `enabled` changes to `true` (section 8.6), each session kind needs a row with launch method `hand` 
+673:| R13 | Edits or comments made after the re-read reach the session | The deployment gate and the permissio
+678:| R18 | The integer-only prompt keeps issue text out of the prompt but not out of the session, because the
+725:- Perform the [live test (section 14.1)](#141-the-live-test-follow-up-fu-1) using the [capture sheet (sect
+726:- Replace the fixtures with the [captured replies (section 14.1.1)](#1411-capture-sheet) and confirm `uv r
+target file exists
+
+# AC4 long checks 2026-12-02T06:14:15Z
+pytest: ============================ 3351 passed in 39.09s =============================
+pytest rc line: rc=0
+test files modified (git status --porcelain -- tests): 0
+make verify-sync, first run: 4 paths differ (stale gitignored .claude copies), rc=2
+make sync-dev:    Templates: 52 files
+make verify-sync, second run: 1 all-in-sync line, rc=0
+tracked changes under src, tests, .claude, Makefile: 0
+git diff --stat start-commit -- src tests: []
+(end)

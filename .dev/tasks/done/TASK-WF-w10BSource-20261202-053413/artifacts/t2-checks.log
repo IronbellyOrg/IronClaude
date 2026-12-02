@@ -1,0 +1,38 @@
+## T2 acceptance checks 2026-12-02T06:09:06Z
+# AC1 table rows and fields (cells per row, expect 7)
+row `worker` cells=7
+row `claim` cells=7
+row `claim` cells=7
+row `coordinator` cells=7
+rows: 4
+verdict cells:
+      1  `bypass (at launch)` 
+      3  `unobserved` 
+# AC2 row1 evidence vs fu1 RECORDED a line
+in fu1: 1
+in record: 1
+row1 acceptance ref none recorded: 1
+fu1 lines 16-18,150,152,163 (first 100 chars each):
+Copy this sentence into your own message, replace `<N>`, and send it before precondition a:
+
+> I accept, for test issue #<N> only, that the plan-writing worker runs with permission checks off a
+The agent that runs the test replaces each `PENDING:` line below with `RECORDED: <letter> <measured 
+RECORDED: a argv `claude --dangerously-skip-permissions --allowedTools=Grep --settings {...}` (permi
+RUN BY OWNER: ironbelly (steps a to j run by an agent on the owner's chat instruction; k posted and 
+fu1 lines naming an acceptance sentence with a real issue number: 0
+# AC3 row1 timestamp
+1
+# AC4 rows 2-4 tried / would observe
+claim` | unavailable | 2026-12-02T06:07:57Z: tried=1 would=1
+claim` | unavailable | not applicable: tried=1 would=1
+coordinator`: tried=1 would=1
+# AC5 closing paragraph
+1
+# file-wide token and secret checks
+      2 --allow-dangerously-skip-permissions
+      4 --dangerously-skip-permissions
+      1 --settings
+check A:
+check B:
+secrets:
+(end)

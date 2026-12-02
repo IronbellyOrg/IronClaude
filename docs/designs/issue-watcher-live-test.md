@@ -1,0 +1,113 @@
+# Issue watcher live-test record (partial, read-only observation)
+
+This is a partial record, written from read-only observation on 2026-12-02 at about 06:05 UTC. **The live test of `docs/designs/issue-watcher-setup.md` section 14.1 has NOT been run.** So the gates of sections 8.5 and 14.2 of that runbook stay closed, and this file passes none of them. It only starts the permission-mode table of section 14.1.2 with what could be read without running a test, and it marks every row that could not be read as `unobserved`.
+
+## What the verdict means
+
+Each row of the permission-mode table has exactly one verdict, as section 14.1.2 of the runbook defines them:
+
+- `bypass (at launch)`: the argv of the live `claude` process (for example `ps -o args= -p <pid>`) holds the token `--dangerously-skip-permissions` or the token pair `--permission-mode bypassPermissions`, or the in-session indicator shows bypass. It says nothing about later changes.
+- `default`: only an explicit in-session observation of default mode on that session, or a raw hook payload of that session that holds `permission_mode: "default"`.
+- `other: <mode>`: an explicit other mode read from the argv or the indicator, for example `acceptEdits` or `plan`.
+- `conflict`: two sources you read disagree. Record both values and pick neither.
+- `unobserved`: no acceptable source was read. Say what was tried.
+
+Never take a verdict from a missing flag, a missing `mode=` item in the session-context envelope, the hook's fallback to `default`, an environment value, the ccsession or Orca source, the launch receipt, or the absence of prompts. Match tokens exactly: `--allow-dangerously-skip-permissions` is not bypass. Do not read the process environment, because it can carry auth tokens; both ccsession knobs (`CCSESSION_PERMISSIONS`, `CC_CLAUDE_FLAGS`) end up on the argv. A row for one session kind never covers another kind.
+
+## What was read and how
+
+The commands used, exactly as they were run:
+
+- the filtered process read below;
+- `orca terminal list --json` (terminal handle, worktree path and title only);
+- `orca --version`;
+- `claude --version`.
+
+The process read is this filtered loop. It prints one line per process (folder name, start time, and two counts) and never the argv:
+
+```text
+for pid in $(pgrep -x claude); do printf '%s\t%s\t%s\t%s\n' "$(readlink /proc/$pid/cwd | awk -F/ '{print $NF}')" "$(ps -o lstart= -p $pid)" "$(ps -o args= -p $pid | tr ' ' '\n' | grep -cx -- '--dangerously-skip-permissions')" "$(ps -o args= -p $pid | tr ' ' '\n' | grep -cxE -- '--permission-mode|--allow-dangerously-skip-permissions|bypassPermissions|acceptEdits|plan|dontAsk')"; done
+```
+
+The `ps` output is consumed inside the command and never reaches the terminal. No process environment was read. Only the folder name, the start time and the two token counts were kept. `orca terminal list` carries no process id, so no process is tied to a terminal.
+
+Versions read at write time: Orca CLI 1.4.245-aidev02.5fa1a6608658; Claude Code 2.1.334.
+
+## Permission-mode table
+
+One row per session kind and method, with the seven fields of section 14.1.2 of the runbook. Times are UTC (the host clock zone is UTC). No row is a pass for the gate of section 14.2.
+
+| Session kind | Session id or association | Timestamp with timezone | Launch method | Evidence reference | Acceptance reference | Verdict |
+|---|---|---|---|---|---|---|
+| `worker` | unavailable | 2026-11-17, date only; time and timezone not recorded | `hand` | argv `claude --dangerously-skip-permissions --allowedTools=Grep --settings {...}`, quoted from the `RECORDED: a` line (line 152) of `docs/designs/issue-pipeline-fu1.md` | none recorded (see the first note below the table) | `bypass (at launch)` |
+| `claim` | unavailable | 2026-12-02T06:07:57Z | `hand` | Tried: a count (counts only, nothing else printed) of live `claude` argv lines holding `[sc-launch:v1:` and of lines holding `launch-prompt.md and follow it`, and `orca terminal list --json` (no process id in it). No test launch was made, so no argv of a test hand launch was read. Would observe: the filtered read of the new `claude` process within seconds of a hand launch of the test, tied to the terminal handle in the launch reply | none | `unobserved` |
+| `claim` | unavailable | not applicable, the row cannot exist yet | `poll` | Tried: nothing. The watcher's first real poll launch has not happened. Would observe: the filtered read of the new `claude` process within seconds of that first launch, tied to its terminal handle | none | `unobserved` |
+| `coordinator` | unavailable | 2026-12-02T06:08:25Z | `hand` | Tried: a count of live processes whose folder is the IronClaude Coordinator worktree (8) and of terminals whose title starts with `COORD-` (2); nothing ties any process to `COORD-<RepoName>`. Would observe: the filtered read of the process whose terminal title is `COORD-IronClaude-...`, tied by a demonstrated process-to-terminal link (a terminal record that carries a pid, or a read at the moment the coordinator is started) | none | `unobserved` |
+
+Notes on the table:
+
+- Row 1, acceptance reference. Line 18 of `docs/designs/issue-pipeline-fu1.md` is the sentence the owner is told to send, and it still holds `#<N>`. Lines 150, 152 and 163 say only that the acceptance "is given in chat" and that the steps were run on the owner's instruction. None of them records the acceptance sentence, so the reference is "none recorded". Row 1 gives no mode pass until the owner's acceptance for the worker is recorded in that file, which section 14.2 names as the one home for acceptances.
+- An observation that is not a row. At 06:07:57Z six live `claude` argv lines held the claim launcher's marker `[sc-launch:v1:` (folders issue-997, issue-819, issue-725, issue-772, issue-998 and issue-1057). Each carries `--dangerously-skip-permissions` twice and no other mode token. They were started by the launcher of the claim skill itself. Whether any of them counts as the `hand` or the `poll` launch of section 14.1.2, and which terminal each belongs to, is not demonstrated here, so no row above was changed. It is for the owner and the coordinator to decide whether such a read can stand as a `claim` row.
+
+Section 14.2 of the runbook (line 721) says each kind needs a `hand` row of `default`, or of `bypass (at launch)` or `other: <mode>` together with the owner's acceptance for that kind. Rows 1, 2 and 4 give no mode pass: row 1 has no recorded acceptance, and rows 2 and 4 are `unobserved`. Row 3 is the poll row; it cannot exist before the watcher's first real poll launch.
+
+## Context observations (not live-test rows)
+
+This table was built from a second run of the filtered loop of "What was read and how", at 2026-12-02T06:10:18Z. Folder names are the working folder of the process only and prove no session kind. This table gives no verdict to any kind and is never cited as evidence in the permission-mode table above. Start times are UTC, written month-day and time, all in 2026.
+
+| Folder | Processes | Start times (UTC) | Flag count 0 / 1 / 2 or more | Processes with a non-zero other-token count |
+|---|---|---|---|---|
+| Coordinator | 15 | 12-01 18:20:50; 12-01 18:20:50; 12-01 18:20:50; 12-01 18:20:52; 12-01 18:20:55; 12-01 18:25:03; 12-01 18:25:43; 12-01 18:26:23; 12-01 18:27:00; 12-02 00:37:51; 12-02 04:21:42; 12-02 05:11:14; 12-02 05:16:13; 12-02 05:17:15; 12-02 06:08:58 | 0 / 8 / 7 | 1 |
+| Ironeye | 1 | 12-01 19:23:16 | 0 / 1 / 0 | 0 |
+| issue-1057 | 1 | 12-02 05:47:54 | 0 / 0 / 1 | 0 |
+| issue-718 | 1 | 12-01 21:22:49 | 0 / 1 / 0 | 0 |
+| issue-725 | 1 | 12-02 05:20:42 | 0 / 0 / 1 | 0 |
+| issue-755-runuse | 2 | 12-01 21:53:29; 12-02 04:04:51 | 0 / 0 / 2 | 0 |
+| issue-772 | 1 | 12-02 05:20:55 | 0 / 0 / 1 | 0 |
+| issue-818 | 2 | 12-01 21:14:04; 12-01 21:14:59 | 0 / 1 / 1 | 0 |
+| issue-819 | 1 | 12-02 05:19:28 | 0 / 0 / 1 | 0 |
+| issue-950 | 1 | 12-01 21:24:14 | 0 / 1 / 0 | 0 |
+| issue-998 | 1 | 12-02 05:30:12 | 0 / 0 / 1 | 0 |
+
+What the read showed, as it was:
+
+- 27 processes. None had a flag count of 0, 12 had it once, and 15 had it two or more times (the count of processes the loop printed equals the count `pgrep -x claude` gave at that time, 27). The earlier read of this session (30 processes at 2026-12-02T06:05:55Z) and the planning-time reads (25 and 32 on 2026-12-01) differ, so process counts change within minutes.
+- One process (folder Coordinator) had a non-zero other-token count. A count-only check of each other token on that process showed the bare word `plan` once and zero of `--permission-mode`, `--allow-dangerously-skip-permissions`, `bypassPermissions`, `acceptEdits` and `dontAsk`. So no other mode flag was seen. What that word is (for example an ordinary word inside a prompt) is UNVERIFIED, because the argv was not printed.
+- Some processes carry the bypass token twice. The cause is UNVERIFIED: reading it would need the ccsession or Orca source, which is not an acceptable verdict source.
+
+## Launch code that sets the argv
+
+This section is mechanism, not a verdict source. It says what the code builds, and a mode is never taken from the code.
+
+- `launch_argv` in `src/superclaude/cli/issue_watch/launch.py` (lines 145 to 166) builds a 12-element argv: `orca`, `agent`, `launch`, `--agent`, the agent name, `--worktree`, `path:<worktree>`, `--surface`, `terminal`, `--prompt`, the prompt, `--json`. It has no permission flag. `retry_argv` (lines 169 to 182) puts `--retry-launch <id>` before `--json`, which makes it 14 elements.
+- The claim launcher in `src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py` (lines 2012 to 2016; the `argv = ["orca", "agent", "launch", "--agent", "claude", "--worktree"]` block starts at line 2013) builds `orca agent launch --agent claude --worktree path:<wt> --surface terminal --prompt "[sc-launch:v1:<nonce>] Read .dev/issues/<N>/launch-prompt.md and follow it." --json`. It has no permission flag.
+
+Because neither launch adds a permission flag, the mode of a poll launch comes from Orca's Claude command, its environment, `CC_CLAUDE_FLAGS` and Claude Code settings, as section 14.2 of the runbook says.
+
+## Second-approver gate: dropped by owner decision
+
+On 2026-12-01 the owner decided to drop the second-approver gate: no block, no flag and no refusal code for a second approver. So nothing in this record, and nothing built with it, refuses or flags a second approver, and no such code is described here as built.
+
+The evidence, each item re-checked on 2026-12-02 at about 06:11 UTC:
+
+- Pull request 1027 on `IronbellyOrg/IronClaude`, merged 2026-12-01T21:11:31Z as merge commit `51fc6270156bf7cb090c991ecc562a51bb6bcb80`, which is on `origin/integration`. Its body says: "The second-approver rule is dropped as a gate (owner decision 2026-12-01): no block, no flag."
+- Row R19 of section 15.1 of `docs/designs/issue-watcher-setup.md` (line 740): "An approval is trusted by login only: while the owner and the AI helpers share one login (#722) the watcher cannot tell a person's approval from an agent's, whatever the number of approvers (#753)". R19 is proposed and awaits the owner's acceptance. This record does not mark it accepted.
+- Row FU-6 of section 15.3 of the same file (line 767): "Per-actor permission checks in the launched session", due "After #722 gives agents their own login".
+
+The owner's own words are in chat, so this record cites the pull request and not a file the owner wrote.
+
+## Not observed
+
+Each item below says what was tried and what would observe it.
+
+- The `claim` row, `hand` method. Tried: a count of live `claude` argv lines holding the claim launcher's marker and a count of terminal titles with `sc-launch-v1` in them, both counts only (see the notes under the permission-mode table). No test hand launch was made. Would observe: the filtered read of the new `claude` process within seconds of a hand launch of the test, tied to the terminal handle in the launch reply.
+- The `claim` row, `poll` method. Tried: nothing, because the watcher's first real poll launch has not happened. Would observe: the filtered read of the new `claude` process within seconds of that first launch, tied to its terminal handle.
+- The `coordinator` row. Tried: a count of live processes in the IronClaude Coordinator worktree and of terminals titled `COORD-...`; nothing ties a process to a terminal. Would observe: the filtered read of the process whose terminal title is `COORD-IronClaude-...`, tied by a demonstrated process-to-terminal link (a terminal record that carries a pid, or a read at the moment the coordinator is started).
+- Any new `worker` row. Tried: nothing; the only worker reading is the one of 2026-11-17 cited in row 1. Would observe: the filtered read of a session started by `orca orchestration worker-start`, read at its start.
+- The in-session indicator of any session kind. Tried: nothing; no in-session indicator was read. Would observe: the indicator text read in the session itself, for the kind in question.
+- Whether Orca applies its own default arguments to a launched agent (runbook sections 14.2 and 15.3 name this as part of FU-1). Tried: nothing; the Orca source is not an acceptable verdict source and was not read. Would observe: the live test of section 14.1, comparing the argv of the launched process with the launch command.
+- The cause of a process carrying `--dangerously-skip-permissions` twice. Tried: counts of the token per process only. Would observe: the filtered read of a process at the moment it starts, together with the launch command that started it.
+- A recorded owner acceptance for the worker. Tried: a read of lines 16 to 18, 150, 152 and 163 of `docs/designs/issue-pipeline-fu1.md`; none records the acceptance sentence. Would observe: the owner's acceptance given in chat and recorded by the agent in that file, the one home for acceptances.
+- All other live-test items of section 14.1 of the runbook (the check that a prompt beginning with `/sc:issue` runs as a slash command, and the captured fixtures). Tried: nothing; this file does not cover them. Would observe: the live test itself, run on a test issue after the owner's go in chat.
+
+Until the live test is run and each kind has a `hand` row that passes the section 14.2 rule, the gates stay closed.

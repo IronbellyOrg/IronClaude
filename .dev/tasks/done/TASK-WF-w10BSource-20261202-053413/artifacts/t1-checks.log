@@ -1,0 +1,27 @@
+## T1 acceptance checks 2026-12-02T06:06:29Z
+# AC1 file exists + first screen
+exists
+has NOT been run
+stay closed
+enabled mentioned: 0
+# AC2 start commit
+41
+51fc6270156bf7cb090c991ecc562a51bb6bcb80
+is-ancestor ok
+# AC3 verdict names + never list
+bypass (at launch): 1
+`default`: 2
+other: <mode>: 1
+`conflict`: 1
+`unobserved`: 2
+1
+never-list sentence present: 1
+# AC4 token list
+      2 --allow-dangerously-skip-permissions
+      2 --dangerously-skip-permissions
+check A (must be empty):
+check B (must be empty):
+# AC5 versions
+orca: 1.4.245-aidev02.5fa1a6608658
+claude: 2.1.334 (Claude Code)
+34:Versions read at write time: Orca CLI 1.4.245-aidev02.5fa1a6608658; Claude Code 2.1.334.
