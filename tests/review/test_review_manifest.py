@@ -300,6 +300,13 @@ def test_the_resolved_ids_open_the_gate_when_every_one_has_an_attempt():
     )  # a failed reviewer is recorded but not counted complete
 
 
+def test_a_resolution_listing_fewer_ids_than_were_resolved_does_not_lower_the_bar():
+    m = panel_at_dispatched()  # 3 reviewers resolved
+    mf.record_attempt(m, "collected", "t1b-1", "a1", "complete")
+    with pytest.raises(mf.Invalid, match="1 recorded, 3 resolved"):
+        mf.advance_stage(m, "collected", COLLECTED, expected_ids=frozenset({"t1b-1"}))
+
+
 # ------------------------------------------------------------ resume
 
 

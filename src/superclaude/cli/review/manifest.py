@@ -328,14 +328,13 @@ def advance_stage(
             a["reviewer_id"] for a in m["attempts"] if a["stage"] == "collected"
         }
         resolved = m.get("reviewers_resolved") or 0
-        if expected_ids:
-            missing = sorted(set(expected_ids) - recorded)
-            short = bool(missing)
+        # the count always applies, so a resolution.json that lists fewer ids than were resolved cannot lower the bar
+        missing = sorted(set(expected_ids or ()) - recorded)
+        if missing:
             detail = f"no recorded attempt for {', '.join(missing)}"
         else:
-            short = len(recorded) < resolved
             detail = f"{len(recorded)} recorded, {resolved} resolved"
-        if short:
+        if missing or len(recorded) < resolved:
             raise Invalid(
                 f"collected needs a recorded attempt for every resolved reviewer: {detail}; "
                 f"record each missing one with: superclaude review manifest advance "
