@@ -1079,3 +1079,93 @@ def test_peer_check_fails_when_must_becomes_may(name):
     text = _text().replace(phrase, phrase.replace("MUST", "may"))
     with pytest.raises(AssertionError):
         _check_peer_group(text)
+
+
+# --- project scope of every listing (issue 1094; full rule is WC-19 in WORKER-CONTRACT.md) ---
+
+_SCOPE_HEADING = "- **A coordinator reads only its own project's sessions.**"
+_PLUGIN_GUIDE = _REPO / "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md"
+# clause name -> exact phrase the guide must state
+_SCOPE_CLAUSES = {
+    "points-to-contract": "WC-19 in `~/.claude/WORKER-CONTRACT.md`",
+    "inbox-own-run": "MUST keep only inbox messages whose `run_id` equals the Run it is bound to",
+    "worker-list-own-run": "run `worker-list` with `--run <that Run>`",
+    "listings-own-project": "MUST keep only rows under its project's own worktree folder",
+    "repo-id-second-check": "the repo id is a second check only",
+    "unknown-is-foreign": "a row whose project cannot be established MUST be treated as foreign",
+    "filter-before-read": "MUST filter before any screen, transcript or worker read and before any relay",
+    "sweep-report-filtered": "MUST filter the rows of the `/sc:sweep` report the same way before it reads or acts on any row",
+    "sweep-collection-host-wide": "The sweep command's own collection is host-wide until the sweep CLI gets a project filter",
+    "title-not-identity": "A title match such as `issue-` MUST NOT be taken as proof that a session belongs to the project.",
+    "foreign-ignored": "A coordinator MUST ignore a foreign session: it MUST NOT monitor it, relay for it, resume it or start it",
+    "no-foreign-relay": "MUST NOT relay a foreign worker's question as its own project's",
+    "wc18-only-exception": "The only exception is the read-only peer question of WC-18",
+}
+
+
+def _scope_group(text: str) -> str:
+    start = text.index(_SCOPE_HEADING)
+    end = text.find("\n- **", start + 1)
+    return text[start : end if end != -1 else len(text)]
+
+
+def _check_scope_group(text: str) -> None:
+    group = _scope_group(text)
+    for name, phrase in _SCOPE_CLAUSES.items():
+        assert phrase in group, f"scope rule: missing {name}"
+
+
+def test_orca_coordination_states_the_scope_rule_before_the_peer_rule():
+    text = _text()
+    orca = text[text.index("## Orca coordination") :]
+    assert _SCOPE_HEADING in orca
+    assert orca.index(_SCOPE_HEADING) < orca.index(_PEER_HEADING)
+    _check_scope_group(text)
+
+
+def test_scope_rule_is_outside_the_machine_read_tables():
+    text = _text()
+    for begin, end in (
+        (_LEVEL_BEGIN, _LEVEL_END),
+        (_ROUTE_BEGIN, _ROUTE_END),
+        (_OTHER_BEGIN, _OTHER_END),
+    ):
+        assert "WC-19" not in _block(text, begin, end)
+
+
+def test_scope_rule_uses_installed_references_only():
+    group = _scope_group(_text())
+    assert "src/superclaude" not in group
+    assert group.isascii()
+
+
+def test_scope_rule_never_says_may():
+    assert not re.search(r"\bmay\b", _scope_group(_text()))
+
+
+def test_scope_rule_leaves_the_peer_group_unchanged():
+    # The peer tests read from the peer heading to the next top-level bullet.
+    assert "WC-19" not in _peer_group(_text())
+
+
+def test_plugin_mirror_holds_the_scope_rule():
+    mirror = _PLUGIN_GUIDE.read_text(encoding="utf-8")
+    assert _SCOPE_HEADING in mirror
+    _check_scope_group(mirror)
+
+
+@pytest.mark.parametrize("name", sorted(_SCOPE_CLAUSES))
+def test_scope_check_fails_when_a_clause_is_removed(name):
+    text = _text().replace(_SCOPE_CLAUSES[name], "")
+    with pytest.raises(AssertionError):
+        _check_scope_group(text)
+
+
+@pytest.mark.parametrize(
+    "name", sorted(n for n, p in _SCOPE_CLAUSES.items() if "MUST" in p)
+)
+def test_scope_check_fails_when_must_becomes_may(name):
+    phrase = _SCOPE_CLAUSES[name]
+    text = _text().replace(phrase, phrase.replace("MUST", "may"))
+    with pytest.raises(AssertionError):
+        _check_scope_group(text)

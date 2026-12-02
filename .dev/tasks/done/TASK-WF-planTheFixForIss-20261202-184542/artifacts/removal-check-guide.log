@@ -1,0 +1,22 @@
+normal copy: all 13 scope clauses present
+caught   : filter-before-read: scope rule: missing filter-before-read
+caught   : foreign-ignored: scope rule: missing foreign-ignored
+caught   : inbox-own-run: scope rule: missing inbox-own-run
+caught   : listings-own-project: scope rule: missing listings-own-project
+caught   : no-foreign-relay: scope rule: missing no-foreign-relay
+caught   : points-to-contract: scope rule: missing points-to-contract
+caught   : repo-id-second-check: scope rule: missing repo-id-second-check
+caught   : sweep-collection-host-wide: scope rule: missing sweep-collection-host-wide
+caught   : sweep-report-filtered: scope rule: missing sweep-report-filtered
+caught   : title-not-identity: scope rule: missing title-not-identity
+caught   : unknown-is-foreign: scope rule: missing unknown-is-foreign
+caught   : wc18-only-exception: scope rule: missing wc18-only-exception
+caught   : worker-list-own-run: scope rule: missing worker-list-own-run
+plugin mirror byte-identical to source guide: True
+removal caught for 13 of 13 clauses
+--- pytest
+
+============================= 1382 passed in 4.24s =============================
+--- ruff
+All checks passed!
+1 file already formatted

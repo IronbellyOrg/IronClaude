@@ -1,0 +1,18 @@
+# implement ledger — source: ./TASK-WF-planTheFixForIss-20261202-184542.md — created: 2026-12-02T19:31:57Z
+PLAN: sha256=b5f01ec5c3e7bf94f5db38395c008c28e41706bd65779b5902e38e2e15631f55 source_sha256=b0c51f55e519f980000283e9e48d40fc76ca780044579ca7207a721e545cfb09
+T1: start sha=201aadea2fbd95532f9a853bf769f133b9401a43
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3 evidence=T1.AC1@./artifacts/scope-decision.md:36,T1.AC2@./artifacts/scope-decision.md:50,T1.AC3@./artifacts/scope-decision.md:76 extras=lint:skip,typecheck:skip,test:skip files=.dev/tasks/to-do/TASK-WF-planTheFixForIss-20261202-184542/artifacts/scope-decision.md
+T2: start sha=1ab92afc8d49221f60e0e438173f5722ead18a5e
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@./artifacts/live-listing-fields.md:13,T2.AC2@./artifacts/live-listing-fields.md:7,T2.AC3@./artifacts/live-listing-fields.md:21 extras=lint:skip,typecheck:skip,test:skip files=.dev/tasks/to-do/TASK-WF-planTheFixForIss-20261202-184542/artifacts/live-listing-fields.md
+T3: start sha=d36a5f5a4c14be373463183923231d5cd83edf96
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3 evidence=T3.AC1@src/superclaude/core/WORKER-CONTRACT.md:326,T3.AC2@src/superclaude/core/WORKER-CONTRACT.md:331,T3.AC3@src/superclaude/core/WORKER-CONTRACT.md:338 extras=lint:skip,typecheck:skip,test:pass files=src/superclaude/core/WORKER-CONTRACT.md
+T4: start sha=727a882d985ac40a519c758045494a3f3e5976c7
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=T4.AC1@src/superclaude/core/HOW-WE-WORK.md:378,T4.AC2@plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md:378,T4.AC3@src/superclaude/core/HOW-WE-WORK.md:385 extras=lint:skip,typecheck:skip,test:pass files=src/superclaude/core/HOW-WE-WORK.md,plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+T5: start sha=ac9df5e4fe6fda142d4216fa232593d97144ca4c
+T5: complete verdict=compliant ac=T5.AC1,T5.AC2,T5.AC3 evidence=T5.AC1@tests/skills/test_worker_contract.py:742,T5.AC2@./artifacts/removal-check-contract.log:19,T5.AC3@./artifacts/removal-check-contract.log:25 extras=lint:pass,typecheck:skip,test:pass files=tests/skills/test_worker_contract.py,.dev/tasks/to-do/TASK-WF-planTheFixForIss-20261202-184542/artifacts/removal-check-contract.log
+T6: start sha=ac007c16c068de646583c2f23cbbd8231dde3216
+T6: complete verdict=compliant ac=T6.AC1,T6.AC2,T6.AC3 evidence=T6.AC1@tests/core/test_how_we_work_routing_table.py:1086,T6.AC2@./artifacts/removal-check-guide.log:15,T6.AC3@./artifacts/regression-gate.log:196 extras=lint:pass,typecheck:skip,test:unrelated-red files=tests/core/test_how_we_work_routing_table.py,.dev/tasks/to-do/TASK-WF-planTheFixForIss-20261202-184542/artifacts/removal-check-guide.log,.dev/tasks/to-do/TASK-WF-planTheFixForIss-20261202-184542/artifacts/regression-gate.log
+T7: start sha=6d09a46d5f8e2e49bbd08a92ecc780bd6f9474ad
+T7: complete verdict=compliant ac=T7.AC1,T7.AC2,T7.AC3 evidence=T7.AC1@./artifacts/coder-launch-prompt-requirements.md:15,T7.AC2@./artifacts/coder-launch-prompt-requirements.md:9,T7.AC3@./artifacts/coder-launch-prompt-requirements.md:28 extras=lint:skip,typecheck:skip,test:skip files=.dev/tasks/to-do/TASK-WF-planTheFixForIss-20261202-184542/artifacts/coder-launch-prompt-requirements.md
+FINAL: pass evidence=src/superclaude/core/WORKER-CONTRACT.md:326,src/superclaude/core/HOW-WE-WORK.md:378,tests/skills/test_worker_contract.py:742,tests/core/test_how_we_work_routing_table.py:1086,./artifacts/regression-gate.log:196 state=54eac8840822e6095c514941edff339a5c39ba1a7e7207dc4a31437421dda62c
+ARCHIVE: start id=TASK-WF-planTheFixForIss-20261202-184542 token=c8fad7dffa3db90a
