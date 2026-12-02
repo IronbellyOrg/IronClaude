@@ -66,10 +66,10 @@ Live-session reads, from the live session, read-only. These two are the only `or
 
 ```bash
 orca status --json
-out=$(orca orchestration run-list --json) && [ -n "$out" ] && res=$(printf '%s' "$out" | jq -S .result) && { printf '%s\n' "$res" | wc -l; printf '%s' "$res" | sha256sum; } || echo "LIVE READ FAILED"
+out=$(orca orchestration run-list --json) && [ -n "$out" ] && res=$(printf '%s' "$out" | jq -e -S .result) && { printf '%s\n' "$res" | wc -l; printf '%s' "$res" | sha256sum; } || echo "LIVE READ FAILED"
 ```
 
-The `run-list` read is recorded only as the line count and hash of its `.result` part (Observation O5 and Steps 0, 8 and Cleanup); its output lists live Run ids and is never pasted anywhere. Hash `.result`, not the whole reply: every reply carries a new request id, so the hash of the whole reply differs between two identical reads. A failed or empty read prints `LIVE READ FAILED` instead of a count and a hash. It is not a valid comparison: two failed reads must never be recorded as identical. Repeat the read once; if it still fails, stop with the verdict `INCONCLUSIVE`.
+The `run-list` read is recorded only as the line count and hash of its `.result` part (Observation O5 and Steps 0, 8 and Cleanup); its output lists live Run ids and is never pasted anywhere. Hash `.result`, not the whole reply: every reply carries a new request id, so the hash of the whole reply differs between two identical reads. A failed or empty read, or a reply with no `.result` (`jq -e` fails on `null`), prints `LIVE READ FAILED` instead of a count and a hash. It is not a valid comparison: two failed reads must never be recorded as identical. Repeat the read once; if it still fails, stop with the verdict `INCONCLUSIVE`.
 
 ## Steps
 
