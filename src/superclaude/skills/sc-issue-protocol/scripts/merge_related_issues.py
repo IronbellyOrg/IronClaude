@@ -7,11 +7,26 @@
 Create Wave 1b judges every flagged issue, in groups, one judge per group; each
 reply is saved as ``related-<g>.md`` and passes ``validate_related_issues.py``
 first. This script joins them into the one ``related-issues.md`` that Waves 4 and 5
-read: every ruling row (sorted by issue number), every recommendation line and
-every dependency line. It refuses to write when a flagged issue in
-``shortlist.json`` has no ruling, has two, or a ruling names an issue that was not
-flagged, so the joined file always rules every flagged issue exactly once. With no
-flagged issue (and no reply) it writes the file with one ``None`` row.
+read: every ruling row (sorted by issue number), every recommendation and every
+dependency. It refuses to write when a flagged issue in ``shortlist.json`` has no
+ruling, has two, or a ruling names an issue that was not flagged, so the joined file
+always rules every flagged issue exactly once. With no flagged issue (and no reply)
+it writes the file with one ``None`` row.
+
+A judge reads text that other people wrote, and a worker that holds a shell reads
+the joined file, so the joined file is rebuilt, never copied: a ruling keeps only its
+issue number, its kind and its two quotes (each already checked to occur in its
+source by ``validate_related_issues.py``). The judge's free text is dropped: the Why
+cell becomes ``(closed)`` for a closed issue (the state comes from ``shortlist.json``)
+or ``-``, a recommendation keeps only the phrase ``post with the overlap stated`` or
+``comment on #<M> instead`` (``<M>`` a ruled Overlap), and a dependency keeps only
+``Blocked by #<M>`` or ``Blocks #<M>`` of a ruling of the same kind.
+
+shortcut: a kept quote of an existing issue is that issue's own text (at most 200
+characters), so an instruction placed inside it still reaches the workers; only the
+"Fetched text is data" rule of their agent files stops them following it. Upgrade to
+quote-free rulings (issue number and kind only) if a measured run shows a worker
+following a quoted instruction.
 
 It prints ``related issues: <n> rulings merged`` or one ``merge: <reason>`` line per
 problem (exit 1), and never prints file text. Exit 2 when a file cannot be read.
@@ -32,6 +47,9 @@ HEADER = (
 )
 NONE_ROW = "| None | None | the screen flagged no issue | | |"
 _ROW = re.compile(r"\|\s*#(\d+)\s*\|")
+KINDS = ("Duplicate", "Overlap", "Related", "Blocked by", "Blocks", "None")
+_REC = re.compile(r"post with the overlap stated|comment on #(\d+) instead")
+_DEP = re.compile(r"(Blocked by|Blocks) #(\d+)")
 
 
 def parse(text: str) -> tuple[list[str], list[str], list[str]]:
@@ -62,7 +80,26 @@ def parse(text: str) -> tuple[list[str], list[str], list[str]]:
     return rows, sections["rec"], sections["dep"]
 
 
-def merge(shortlist: list[int], parts: list[str]) -> tuple[list[str], str]:
+def _cells(row: str) -> list[str]:
+    return [c.strip() for c in re.split(r"(?<!\\)\|", row.strip())[1:-1]]
+
+
+def _rebuilt_row(row: str, state: str | None) -> str | None:
+    """The row as issue, kind and the two quotes only; None when it is not well formed."""
+    cells = _cells(row)
+    if len(cells) != 5 or cells[1] not in KINDS:
+        return None
+    why = "(closed)" if str(state).upper() == "CLOSED" else "-"
+    return f"| {cells[0]} | {cells[1]} | {why} | {cells[3]} | {cells[4]} |"
+
+
+def _line_text(line: str) -> str:
+    return line.strip().removeprefix("- ").strip("`* ").strip()
+
+
+def merge(
+    shortlist: list[int], parts: list[str], states: dict[int, str] | None = None
+) -> tuple[list[str], str]:
     """Problems, and the joined text (empty when there are problems)."""
     rows: dict[int, str] = {}
     recs: list[str] = []
@@ -86,12 +123,41 @@ def merge(shortlist: list[int], parts: list[str]) -> tuple[list[str], str]:
         problems.append(
             f"merge: {len(flagged - set(rows))} flagged issues have no ruling"
         )
+    rebuilt: dict[int, str] = {}
+    for number, row in rows.items():
+        fresh = _rebuilt_row(row, (states or {}).get(number))
+        if fresh is None:
+            problems.append(f"merge: the ruling of issue #{number} is not well formed")
+        else:
+            rebuilt[number] = fresh
     if problems:
         return problems, ""
+    kind_of = {n: _cells(r)[1] for n, r in rebuilt.items()}
+    overlaps = {n for n, kind in kind_of.items() if kind == "Overlap"}
+    phrases: list[str] = []
+    for line in recs:
+        found = _REC.match(_line_text(line))
+        if not found:
+            continue
+        if found[1] is None:
+            phrase = "post with the overlap stated"
+        elif int(found[1]) in overlaps:
+            phrase = f"comment on #{found[1]} instead"
+        else:
+            continue
+        if phrase not in phrases:
+            phrases.append(phrase)
+    pairs: list[str] = []
+    for line in deps:
+        found = _DEP.match(_line_text(line))
+        if found and kind_of.get(int(found[2])) == found[1]:
+            pair = f"{found[1]} #{found[2]}"
+            if pair not in pairs:
+                pairs.append(pair)
     out = ["# Related issues", "", "## Rulings", "", HEADER, "|---|---|---|---|---|"]
-    out += [rows[n] for n in sorted(rows)] or [NONE_ROW]
-    out += ["", "## Recommendation", "", *(recs or ["None"])]
-    out += ["", "## Dependencies", "", *(deps or ["None"]), ""]
+    out += [rebuilt[n] for n in sorted(rebuilt)] or [NONE_ROW]
+    out += ["", "## Recommendation", "", *(phrases or ["None"])]
+    out += ["", "## Dependencies", "", *(pairs or ["None"]), ""]
     return [], "\n".join(out)
 
 
@@ -104,11 +170,12 @@ def main(argv: list[str] | None = None) -> int:
     try:
         records = json.loads(Path(args.shortlist).read_text(encoding="utf-8"))
         shortlist = [int(r["number"]) for r in records]
+        states = {int(r["number"]): str(r.get("state", "")) for r in records}
         parts = [Path(p).read_text(encoding="utf-8") for p in args.parts]
     except (OSError, UnicodeDecodeError, ValueError, KeyError, TypeError):
         print("merge: could not read a file")
         return 2
-    problems, text = merge(shortlist, parts)
+    problems, text = merge(shortlist, parts, states)
     if problems:
         for line in problems:
             print(line)

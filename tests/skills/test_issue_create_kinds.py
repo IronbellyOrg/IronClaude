@@ -331,7 +331,7 @@ KIND_RULES = {
         "a Duplicate stops with nothing posted",
     ],
     "Overlap": [
-        "With only Overlap rulings the question first states the recommendation and its reason",
+        "With only Overlap rulings the question first states the recommendation (the merged file keeps no reason)",
         'the choices are "follow the recommendation", "post with the overlap stated" and "comment on #<M> instead"',
         "an Overlap follows its recommendation",
         "when more than one does, the issue is posted with every overlap stated",
