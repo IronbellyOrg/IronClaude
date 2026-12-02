@@ -9,6 +9,6 @@ depth: quick
 handoff_action: none
 handoff_output_path: null
 reflect_status: partial
-reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1004/.dev/tasks/to-do/TASK-WF-implementIssue10-20261202-085127/artifacts/reflect-pre/REPORT.md
+reflect_report_path: ./artifacts/reflect-pre/REPORT.md
 unresolved:
   - "reflect pre-review ran as a single inline Tier 1 pass (no labeled requirement IDs, so Tier 2 was due but not run); 0 blocking, 2 medium, 1 note"
