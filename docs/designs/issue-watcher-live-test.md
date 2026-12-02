@@ -96,6 +96,8 @@ The evidence, each item re-checked on 2026-12-02 at about 06:11 UTC:
 
 The owner's own words are in chat, so this record cites the pull request and not a file the owner wrote.
 
+Owner decision d7, answered in chat on 2026-12-02 (about 12:53 UTC) and relayed by the coordinator: the coordinator amends the text of issue 818 itself (the six places where it still conflicts with the dropped gate). This pull request does not amend the issue.
+
 ## Not observed
 
 Each item below says what was tried and what would observe it.
