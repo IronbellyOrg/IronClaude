@@ -1,0 +1,2 @@
+2bfc3e17693ccf786d27b412b3d8e25ce30720f9
+A1 r1-1 F1.1 minor ./artifacts/pr-evidence.md:45-56 ac=scope n,n,n,n The plan words the scope evidence as the output of `git status --short` and `git diff --stat origin/integration`; the evidence file gives the numstat of the four delivery files, a per-folder file count and the staged count, not the literal output of those two commands. No AC requires the literal output (reviewer finding F6.1, recorded, not edited).

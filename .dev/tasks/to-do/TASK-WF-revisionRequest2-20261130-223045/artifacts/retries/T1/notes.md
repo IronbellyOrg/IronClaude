@@ -1,0 +1,3 @@
+67aa45518877e471192437beb0e74787e76a15f7
+A3 r3-1 F3.1 minor .dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/changed-cited-files.tsv:12 ac=T1.AC2 n,n,n,n the row for src/superclaude/cli/issue_watch/launch.py names the register row C-d as register-line-276, a line number of the original draft (the row now sits at line 277 and line 276 is row C-c); use the row id C-d
+superseded A1 r1-1 F1.2 minor .dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/changed-cited-files.tsv:1 ac=T1.AC2 n,n,n,n the TSV adds a header row and a fourth column; its line numbers are those of the original draft (S-07 row :33, now :34)

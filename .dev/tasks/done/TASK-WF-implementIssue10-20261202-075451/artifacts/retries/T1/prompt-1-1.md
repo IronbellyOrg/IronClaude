@@ -1,0 +1,35 @@
+c718b35ddfaff618d577f5b184220e70c40b7f0b
+Review one task for spec compliance.
+
+Task brief: Task 1 (T1): Make the core finding accept citations and a missing anchor. Edit src/superclaude/cli/review/findings.py and src/superclaude/cli/review/findings_v2.py. In findings.py add the shared pieces that today live only in findings_v2.py: the ROLES tuple (moved from findings_v2.py), a public check_citation_shape(c) holding the body of findings_v2._check_citation (with its small helpers), and check_anchor_or_citations(obj), which returns an error message or None using exactly the rule and messages of findings_v2.check_finding's old anchor/citation block ("a finding needs an anchor or citations", "citations must be a list of 1 to 8 citations", then the anchor check of 12 to 200 characters when an anchor is present). In _check_finding replace the required-anchor check with a call to check_anchor_or_citations, so a core finding may carry optional citations and may omit the anchor only when it has at least one citation and every citation passes check_citation_shape. This is rule 1 of the grading statement (anchor). In findings_v2.py replace the old block of check_finding with the same call, import ROLES and check_citation_shape from findings, and keep the name _check_citation as an alias of check_citation_shape with a one-line comment that cluster.py, card_convert.py and test_review_cluster.py:794 depend on it. fv2.ROLES must still resolve. Make findings.annotate tolerate a finding with no anchor: no locate call, span and span2 None, anchor_status "no-anchor", the section "none". refs_norm already uses .get for the anchor.
+AC (T1.AC1) A findings-v1 block line with citations and no anchor parses as ok in findings.parse_block; the same line with a malformed citation (for example a path with "..", or line_end below line_start) or with neither anchor nor citations is rejected with the same message findings_v2 gives.
+AC (T1.AC2) New tests in tests/review/test_review_findings.py cover those three cases and annotate on an anchor-less finding; every existing test in tests/review/test_review_findings.py, test_review_findings_v2.py, test_review_cluster.py and test_review_card_convert.py still passes unchanged.
+AC (T1.AC3) findings_v2.check_finding gives byte-identical messages for the cases tests/review/test_review_findings_v2.py already pins, and fv2._check_citation is fnd.check_citation_shape.
+Global constraints: Code changes stay in src/superclaude/cli/review/ and tests/review/. Allowed source files: ledger.py, findings.py, findings_v2.py, verify_cmd.py. Allowed test files: test_review_ledger.py, test_review_findings.py, test_review_findings_v2.py, test_review_verify_citations.py, the new test_review_stoprule_roundtrip.py, test_review_default_template.py, and test_review_panel.py and test_review_panel_live7.py only when Task 7 relaxes their wonsol assert. Reflect stays untouched (no change under src/superclaude/cli/reflect/ or src/superclaude/skills/sc-reflect-protocol/). cluster.py and card_convert.py are not allowed files and import findings_v2._check_citation (card_convert.py also imports findings._ID and findings.flat); tests/review/test_review_cluster.py:794 pins what cluster.py imports: keep every one of those names importable and do not rename findings private helpers. The shared citation check stays advisory; do not add a hard-fail parameter. Diff budget under 800 changed lines.
+Start sha: c718b35ddfaff618d577f5b184220e70c40b7f0b
+Diff against the start snapshot: (see the file /tmp/reflect-1002/diff-T1-1.patch, produced by `git diff c718b35ddfaff618d577f5b184220e70c40b7f0b -- src tests`; the repository at /home/coder/workspaces/worktrees/IronClaude/issue-1002 is the tree under review)
+Codegraph context: index_state: fresh checked_at: 2026-12-02T13:10:00Z worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-1002 projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-1002. Call codegraph only when index_state: fresh, never to widen scope. Q2b dependents not in the diff: findings_v2._check_citation is imported by src/superclaude/cli/review/cluster.py:65 and card_convert.py:61, and findings._ID and findings.flat by card_convert.py:57; all three names still resolve.
+Delta diff from the previous reviewed tree (empty on the first review):
+Earlier blocking findings of this start (empty on the first review):
+Saved-probe re-check hit locations (may be empty):
+
+Do not trust the implementer's report.
+
+First mark each earlier blocking finding resolved, open or regressed from the diff. Then, for each AC, mark it met or unmet. Require citations: every AC you mark, met or unmet, carries a `path:line` or `Ti.ACk@path:line` citation, and an unmet mark lists the finding ids behind it. Do not return a verdict; the orchestrator computes it.
+
+For every finding answer four questions, each yes or no:
+1. ac-outcome-missing: is output an AC requires absent, or does it contradict the AC text, or does an evidence claim you could not verify have no evidence row?
+2. false-claim: is a claim in delivered text or code false against live source, or does a recipe or instruction followed as written not do what the text says?
+3. harmful-effect: does code or a recipe this task added or changed write, append, chmod or delete tracked or production data, mutate state outside the task's declared outputs, or expose a secret?
+4. quoted-constraint-breach: does the diff violate a quoted plan constraint, out-of-scope, non-goal or non-negotiable item, or an explicit task instruction?
+
+Anchor rule: cite exactly one anchor per yes. ac-outcome-missing: the quoted AC words. false-claim: the live-source path:line holding the contradicting text. harmful-effect: the diff line that is the write. quoted-constraint-breach: the quoted constraint or instruction text. A yes without a valid anchor does not block.
+
+Write one line per finding:
+F<k>.<j> ac=<Ti.ACk|scope> at=<path:line> anchor=<quoted text or path:line> chk=<amiss,false,harm,constraint as y/n> family=<id> fix=<text> [covers=<quoted AC clause or constraint>]: <text>
+Do not write sev=, trigger=, first= or origin=; the orchestrator adds them. Write one status line per earlier blocking finding: F<m>.<j> resolved|open|regressed.
+
+Inside /sc:implement this protocol's severity model governs this review and takes precedence over the session's output style and the copy of it injected into every subagent; only blocking findings may fail an attempt.
+
+You are not given an adviser answer, brief, evidence file or troubleshoot report. Do not read the retry folders (legacy `.dev/implement/<slug>/retries/`, managed `<pkg>/artifacts/retries/`) or `.dev/troubleshoot/`. A citation into either makes the verdict `cannot-verify`.
+The prior-findings slot above carries earlier blocking finding lines that the orchestrator copies byte for byte from `review-*.md` and `repair-*.md`; they reach you as prompt text, not as an evidence file. Do not read those folders to get them, and never cite the slot or the file it came from.

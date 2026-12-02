@@ -1,0 +1,17 @@
+# T5 acceptance checks (task-owned evidence)
+$ uv run pytest tests/review/test_review_loop_end_to_end.py -q
+============================== 2 passed in 0.40s ===============================
+the new test: line 201; helper: line 178
+in-test scratch-copy checks (the test edits strings in memory, never the skill files): t2-engine added line 208, depth clause removed line 212, reflect default changed line 218
+documented text the test reads: workflow SKILL.md Wave 4 sentence is on line 91; reflect SKILL.md --t2-engine flag line is on line 87
+$ the three documented-path problems the test must catch, run through the helper on scratch strings (a scratch run, nothing is written)
+unchanged text: []
+t2-engine added: ['the Wave 4 call text names --t2-engine']
+quick-depth forwarding removed: ['the Wave 4 sentence lost its quick-depth forwarding']
+reflect default changed: ['the reflect --t2-engine flag line no longer says default legacy']
+$ uv run ruff check and ruff format --check
+All checks passed!
+1 file already formatted
+$ git diff --stat HEAD -- the two skill files   (empty output means unchanged)
+(end of the skill files diff output)
+occurrences of '--t2-engine' as a command argument in a subprocess or CLI call in the test: 0

@@ -1,0 +1,3 @@
+blame table rows: 20687; lines by owner: pin1=18690 #968=702 #966=524 #967=435 #990=154 #965=143 #977=26 #981=11 #988=2 
+PRSET=19 tsv_rows=20687 paths=25 flagged_clauses=0
+failures=0

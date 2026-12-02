@@ -1,0 +1,3 @@
+f142ffd77d0c5341a247283d5de400406dbfc0bc
+A3 r3-1 F3.1 minor .dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/change-feed.md:630 ac=scope n,n,n,n the K-1 queue record for Task 16 cites the conflicts lines from before Task 12 added four lines (2039, 2080 to 2090; now 2043, 2084 to 2094) without saying so; the quoted texts are correct
+A3 r3-1 note .dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/change-feed.md:634 ac=scope n,n,n,n PR 965 merged 2026-12-01T04:01:14Z after the pin (adds an S13 row after contract line 133, edits one WC-16 line); the labelled list is now 29 with 19 open and the trigger label search totals 47; Task 15 and Task 17 should carry these
