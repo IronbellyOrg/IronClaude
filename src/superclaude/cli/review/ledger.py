@@ -2,6 +2,11 @@
 
 Only this module changes a finding's status; a reviewer's own prior lines are
 recorded as notes and never change one. Deterministic, standard library only.
+
+A ledger may carry an optional top-level `digest` field,
+{"source": "stoprule-ledger", "sha256": <sha256 of the report's stoprule-ledger fence text, non-blank
+lines joined with newlines>}: it identifies the stoprule report that `from_stoprule` mapped into the ledger
+(the report, not the ledger after a later `defer` or `merge_round`). A ledger without it still loads.
 """
 
 from __future__ import annotations
@@ -9,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import tempfile
 from typing import Any, Sequence
 
@@ -28,6 +34,26 @@ REVISER_RULES = (
 
 class LedgerError(Exception):
     """A ledger operation was refused (wrong round, unknown row, unreadable file)."""
+
+
+class StopruleMapError(LedgerError):
+    """A stoprule report cannot be mapped into review-ledger/1; the message starts with the case name."""
+
+
+# Final status of a stoprule claim or frozen prior -> (ledger status, blocking). stoprule's own statuses
+# `unconfirmed` and `pending` have no ledger status: from_stoprule refuses them.
+STOPRULE_STATUS_MAP = {
+    "confirmed": ("open", True),
+    "confirmed-audit": ("open", True),
+    "unresolved-prior": ("open", True),
+    "minor": ("open", False),
+    "minor-form": ("open", False),
+    "late-found": ("open", False),
+    "resolved": ("resolved", False),
+}
+_STOPRULE_FENCE_OPEN = "```stoprule-ledger"
+_STOPRULE_SENTINEL = re.compile(r"^<!-- stoprule v1 (.*) -->$")
+_STOPRULE_REVIEWER_KINDS = ("claim", "prior", "checked")
 
 
 def sha256_text(text: str) -> str:
@@ -191,7 +217,7 @@ def merge_round(ledger: dict, doc_text: str, n: int, reviewers: Sequence[dict]) 
                 "category": first["category"],
                 "confidence": "single",
                 "status": "open",
-                "anchor": first["anchor"],
+                "anchor": first.get("anchor"),
                 "anchor2": first.get("anchor2"),
                 "span": list(first["span"]) if first["span"] else None,
                 "span2": list(first["span2"]) if first["span2"] else None,
@@ -200,6 +226,11 @@ def merge_round(ledger: dict, doc_text: str, n: int, reviewers: Sequence[dict]) 
                 "members": member_recs,
                 "history": [{"round": n, "event": "opened"}],
             }
+            if row["anchor"] is None:
+                # shortcut: an anchor-less row has no span, so it clusters only by refs and a revision
+                # never moves it to resolved_check (it stays open until `ledger defer`); `location` is
+                # display only. Upgrade when ledger/2 (issue 1040) stores the location.
+                row["location"] = _citation_text(first)
             row["confidence"] = _confidence(row)
             ledger["rows"].append(row)
             new_lids.append(row["lid"])
@@ -225,7 +256,7 @@ def merge_round(ledger: dict, doc_text: str, n: int, reviewers: Sequence[dict]) 
             # longer replacement while the defect now sits farther down it.
             current = next((m for m in group if m["span"]), None)
             if current is not None:
-                row["anchor"] = current["anchor"]
+                row["anchor"] = current.get("anchor")
                 row["anchor2"] = current.get("anchor2")
                 row["span"] = list(current["span"])
                 row["span2"] = list(current["span2"]) if current["span2"] else None
@@ -401,8 +432,199 @@ def capture(ledger: dict, n: int, source: str = "") -> dict:
     }
 
 
+def _stoprule_records(report_text: str) -> tuple[list[dict], str]:
+    """The ledger fence of a stoprule report as (records, fence text); refuses a malformed fence."""
+    lines = report_text.splitlines()
+    start = next(
+        (i for i, ln in enumerate(lines) if ln.strip() == _STOPRULE_FENCE_OPEN), None
+    )
+    if start is None:
+        raise StopruleMapError("no-fence: the report has no stoprule-ledger block")
+    end = next(
+        (j for j in range(start + 1, len(lines)) if lines[j].strip() == "```"), None
+    )
+    if end is None:
+        raise StopruleMapError(
+            "unclosed-fence: the stoprule-ledger block has no closing fence"
+        )
+    body = [ln for ln in lines[start + 1 : end] if ln.strip()]
+    records = []
+    for n, raw in enumerate(body, start=1):
+        try:
+            rec = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise StopruleMapError(
+                f"non-json-line: ledger line {n} is not JSON: {exc.msg}"
+            ) from exc
+        if not isinstance(rec, dict) or "k" not in rec:
+            raise StopruleMapError(f"non-json-line: ledger line {n} has no 'k' key")
+        records.append(rec)
+    return records, "\n".join(body)
+
+
+def _stoprule_dump(rec: dict) -> str:
+    return json.dumps(rec, ensure_ascii=False, sort_keys=True)
+
+
+def from_stoprule(report_text: str) -> dict:
+    """Map a finalized spec-panel-stoprule report into a review-ledger/1 dict (one round, digest set).
+
+    Raises StopruleMapError, with the case name first in the message, when the report cannot map:
+    no-fence, unclosed-fence, non-json-line, no-begin, no-sentinel, digest-mismatch, unsealed,
+    seal-mismatch, not-finalized, unmappable-status, audit-hunk, uncovered-hunk, incomplete-verdict,
+    verdict-mismatch. The full tamper check (chain links, grade replay, recomputed final and verdict
+    records) stays with `stoprule.py check`; this function mirrors only the exact, short checks.
+    shortcut: the result holds one round numbered by the stoprule review, so merge_round refuses a
+    round that is not len(rounds)+1; upgrade when a stoprule loop must continue on the shared stack
+    (issues 1004 or 1043).
+    """
+    records, fence = _stoprule_records(report_text)
+    digest = sha256_text(fence)
+    begin = next((r for r in records if r["k"] == "begin"), None)
+    if begin is None:
+        raise StopruleMapError("no-begin: the ledger has no begin record")
+    sentinel = None
+    for ln in report_text.splitlines():
+        m = _STOPRULE_SENTINEL.match(ln.strip())
+        if m:
+            sentinel = dict(f.split("=", 1) for f in m.group(1).split() if "=" in f)
+    if sentinel is None:
+        raise StopruleMapError("no-sentinel: the report has no stoprule sentinel line")
+    if sentinel.get("ledger") != digest[:12]:
+        raise StopruleMapError(
+            "digest-mismatch: the sentinel ledger= value is not the first 12 hex characters "
+            "of the sha256 of the ledger block"
+        )
+    seal = next((r for r in records if r["k"] == "seal"), None)
+    if seal is None:
+        raise StopruleMapError("unsealed: the ledger has no seal record")
+    reviewer_hash = sha256_text(
+        "\n".join(
+            _stoprule_dump(r) for r in records if r["k"] in _STOPRULE_REVIEWER_KINDS
+        )
+    )
+    if seal.get("sha256") != reviewer_hash:
+        raise StopruleMapError(
+            "seal-mismatch: the reviewer lines differ from the sealed hash"
+        )
+    vrec = next((r for r in records if r["k"] == "verdict"), None)
+    if vrec is None:
+        raise StopruleMapError("not-finalized: the ledger has no verdict record")
+    if any(
+        r.get("k") == "audit" and "hunk" in r and r.get("real") is True for r in records
+    ):
+        raise StopruleMapError(
+            "audit-hunk: a real unclaimed audit hunk has no final record, so mapping would drop it"
+        )
+    if any(r["k"] == "uncovered" for r in records):
+        raise StopruleMapError(
+            "uncovered-hunk: an uncovered-hunk record has no final record, so mapping would drop it"
+        )
+    if vrec.get("reason") == "incomplete":
+        raise StopruleMapError(
+            "incomplete-verdict: the stoprule verdict is FAIL incomplete; its cause has no final record"
+        )
+    claims = {r["id"]: r for r in records if r["k"] == "claim" and "id" in r}
+    n = int(begin["review"])
+    rows: list[dict] = []
+    for f in (r for r in records if r["k"] == "final"):
+        mapped = STOPRULE_STATUS_MAP.get(f.get("status"))
+        if mapped is None:
+            raise StopruleMapError(
+                f"unmappable-status: {f.get('id')} has stoprule status {f.get('status')!r}, "
+                "which has no review-ledger/1 status"
+            )
+        status, blocking = mapped
+        label = str(claims.get(f.get("id"), {}).get("claimed") or "").upper()
+        quote = (
+            f.get("quote")
+            if isinstance(f.get("quote"), str) and f.get("quote").strip()
+            else None
+        )
+        row = {
+            "lid": f"L{len(rows) + 1}",
+            "fp": (f.get("qh") or sha256_text(str(f.get("id"))))[:16],
+            "blocking": blocking,
+            "severity_max": label if label in _SEV_RANK else "MAJOR",
+            "category": "other",
+            "confidence": "single",
+            "status": status,
+            "anchor": quote,
+            "anchor2": None,
+            "span": None,
+            "span2": None,
+            "refs": [],
+            "claim": f.get("outcome") or "",
+            "members": [
+                {
+                    "round": n,
+                    "reviewer_id": "stoprule",
+                    "fid": f.get("id"),
+                    "blocking": blocking,
+                }
+            ],
+            "history": [
+                {
+                    "round": n,
+                    "event": "stoprule_import",
+                    "source_status": f.get("status"),
+                    "trail": f.get("trail", []),
+                }
+            ],
+            "source_id": f.get("id"),
+        }
+        if quote is None:
+            row["location"] = f"stoprule:{f.get('id')}"
+        rows.append(row)
+    ledger = {
+        "schema": SCHEMA,
+        "doc": begin.get("spec_path"),
+        "cap_reviews": int(begin["cap"]),
+        "rounds": [],
+        "rows": rows,
+        "digest": {"source": "stoprule-ledger", "sha256": digest},
+    }
+    brief = _brief_ids(ledger)
+    verdict_value = vrec.get("value")
+    if verdict_value not in ("PASS", "FAIL") or (verdict_value == "FAIL") != bool(
+        brief
+    ):
+        raise StopruleMapError(
+            f"verdict-mismatch: stoprule verdict {verdict_value!r} does not follow from "
+            f"{len(brief)} blocking mapped row(s)"
+        )
+    ledger["rounds"].append(
+        {
+            "n": n,
+            "doc_sha256": begin.get("spec_sha"),
+            "reviewers": [
+                {
+                    "reviewer_id": "stoprule",
+                    "model": vrec.get("grader_model"),
+                    "report": None,
+                    "report_sha256": digest,
+                    "block_ok": True,
+                }
+            ],
+            "verdict": verdict_value,
+            "decision": _decision(ledger, verdict_value, n),
+            "brief_ids": brief,
+        }
+    )
+    return ledger
+
+
 def _quote(s: Any) -> str:
     return json.dumps(s, ensure_ascii=False)
+
+
+def _citation_text(finding: dict) -> str | None:
+    """Display text path:line_start-line_end of a finding's first citation, or None."""
+    cits = finding.get("citations")
+    c = cits[0] if isinstance(cits, list) and cits else None
+    if not isinstance(c, dict):
+        return None
+    return f"{c.get('path')}:{c.get('line_start')}-{c.get('line_end')}"
 
 
 def render_merged_report(
@@ -449,7 +671,9 @@ def render_merged_report(
                     f"#### {lid}.{m['_reviewer']} ({m['id']})",
                     "",
                     f"- claim: {m['claim']}",
-                    f"- anchor: {_quote(m['anchor'])}",
+                    f"- anchor: {_quote(m['anchor'])}"
+                    if m.get("anchor") is not None
+                    else f"- location: {_citation_text(m) or '-'}",
                 ]
                 if m.get("anchor2"):
                     out.append(f"- anchor2: {_quote(m['anchor2'])}")
@@ -459,7 +683,9 @@ def render_merged_report(
                 f"#### {lid} (open from an earlier review, not reported again in this one)",
                 "",
                 f"- claim: {row.get('claim', '')}",
-                f"- anchor: {_quote(row['anchor'])}",
+                f"- anchor: {_quote(row['anchor'])}"
+                if row.get("anchor") is not None
+                else f"- location: {row.get('location') or '-'}",
             ]
             if row.get("anchor2"):
                 out.append(f"- anchor2: {_quote(row['anchor2'])}")

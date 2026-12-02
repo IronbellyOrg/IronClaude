@@ -405,6 +405,168 @@ def test_defer_turns_a_blocking_row_into_deferred():
         ldg.defer(led, "L9", "no such row")
 
 
+def test_a_ledger_without_the_digest_field_still_loads_and_merges(tmp_path):
+    led = ldg.new_ledger("d.md")
+    assert "digest" not in led
+    path = str(tmp_path / "old.json")
+    ldg.save(led, path)
+    loaded = ldg.load(path)
+    assert "digest" not in loaded
+    res = ldg.merge_round(loaded, SEEDED, 1, [rev("t1b-1", fl("F1", A_S1, ["FR-3"]))])
+    assert res["verdict"] == "FAIL" and "digest" not in loaded
+
+
+def test_save_and_load_keep_the_digest_field(tmp_path):
+    led = ldg.new_ledger("d.md")
+    led["digest"] = {"source": "stoprule-ledger", "sha256": "ab" * 32}
+    path = str(tmp_path / "with.json")
+    ldg.save(led, path)
+    assert ldg.load(path)["digest"] == led["digest"]
+    # a later merged round leaves the digest of the imported report in place
+    ldg.merge_round(led, SEEDED, 1, [rev("t1b-1")])
+    assert led["digest"]["sha256"] == "ab" * 32
+
+
+def _mini_stoprule_report(claims=()):
+    """TEST SCAFFOLDING: a minimal finalized stoprule-shaped report (the real one is built in
+    test_review_stoprule_roundtrip.py). Reviewer lines are claims; a confirmed claim fails the review."""
+
+    def dump(r):
+        return json.dumps(r, ensure_ascii=False, sort_keys=True)
+
+    claim_recs = [
+        {
+            "k": "claim",
+            "id": cid,
+            "claimed": "major",
+            "quote": q,
+            "outcome": f"{cid} outcome",
+            "prior": None,
+        }
+        for cid, q in claims
+    ]
+    begin = {
+        "k": "begin",
+        "review": 3,
+        "cap": 3,
+        "spec_path": "/x/spec.md",
+        "spec_sha": "ab" * 32,
+        "priors": {},
+    }
+    seal = {
+        "k": "seal",
+        "sha256": ldg.sha256_text("\n".join(dump(r) for r in claim_recs)),
+    }
+    finals = [
+        {"k": "final", "id": cid, "status": "confirmed", "qh": "cd" * 32, "quote": q,
+         "outcome": f"{cid} outcome", "trail": ["r3 open"]}
+        for cid, q in claims
+    ]  # fmt: skip
+    verdict = {
+        "k": "verdict", "value": "FAIL" if claims else "PASS",
+        "reason": "confirmed" if claims else "none", "grader_model": "sonnet",
+    }  # fmt: skip
+    recs = [begin, *claim_recs, seal, *finals, verdict]
+    fence = "\n".join(dump(r) for r in recs)
+    sentinel = f"<!-- stoprule v1 review=3/3 ledger={ldg.sha256_text(fence)[:12]} -->"
+    return f"# r\n\n```stoprule-ledger\n{fence}\n```\n\n{sentinel}\nverdict: x\n"
+
+
+def test_from_stoprule_maps_a_finalized_report_and_the_rest_of_the_ledger_works(
+    tmp_path,
+):
+    text = _mini_stoprule_report([("R3-1", "a quoted line of the spec")])
+    led = ldg.from_stoprule(text)
+    assert (
+        led["schema"] == ldg.SCHEMA
+        and led["cap_reviews"] == 3
+        and led["doc"] == "/x/spec.md"
+    )
+    assert (
+        led["digest"]["source"] == "stoprule-ledger"
+        and len(led["digest"]["sha256"]) == 64
+    )
+    (row,) = led["rows"]
+    assert (row["status"], row["blocking"], row["severity_max"]) == (
+        "open",
+        True,
+        "MAJOR",
+    )
+    assert (
+        row["anchor"] == "a quoted line of the spec"
+        and row["members"][0]["reviewer_id"] == "stoprule"
+    )
+    path = str(tmp_path / "l.json")
+    ldg.save(led, path)
+    led = ldg.load(path)
+    v = ldg.verdict(led)
+    assert (
+        v["verdict"] == "FAIL"
+        and v["decision"] == "ESCALATE"
+        and v["brief_ids"] == ["L1"]
+    )
+    assert ldg.capture(led, 3)["defects"][0]["key"] == "L1"
+    out = ldg.render_merged_report(led, v, doc_path="spec.md", doc_text="x", n=3)
+    assert "### L1" in out and "a quoted line of the spec" in out
+
+
+def test_from_stoprule_maps_a_finalized_report_with_no_claims_and_no_priors():
+    led = ldg.from_stoprule(_mini_stoprule_report())
+    assert led["rows"] == [] and ldg.verdict(led)["verdict"] == "PASS"
+    assert ldg.verdict(led)["brief_ids"] == []
+
+
+CIT = {"role": "spec", "path": "docs/a.md", "line_start": 3, "line_end": 4}
+
+
+def cit_only(fid="F1", refs=("FR-3",)):
+    obj = json.loads(fl(fid, "unused anchor text", list(refs)))
+    del obj["anchor"]
+    obj["citations"] = [CIT]
+    return json.dumps(obj)
+
+
+def test_citation_only_finding_merges_and_renders_its_location():
+    led = ldg.new_ledger("d.md")
+    res = ldg.merge_round(led, SEEDED, 1, [rev("t1b-1", cit_only())])
+    row = led["rows"][0]
+    assert row["anchor"] is None and row["span"] is None and row["span2"] is None
+    assert row["location"] == "docs/a.md:3-4"
+    text = ldg.render_merged_report(led, res, doc_path="d.md", doc_text=SEEDED, n=1)
+    assert "- location: docs/a.md:3-4" in text and "- anchor: null" not in text
+
+
+def test_carried_citation_only_row_keeps_its_location_after_save_and_load(tmp_path):
+    led = ldg.new_ledger("d.md")
+    ldg.merge_round(led, SEEDED, 1, [rev("t1b-1", cit_only())])
+    path = str(tmp_path / "ledger.json")
+    ldg.save(led, path)
+    led2 = ldg.load(path)
+    res = ldg.merge_round(
+        led2, SEEDED, 2, [rev("t1b-1")]
+    )  # empty block: not reported again
+    assert res["brief_ids"] == ["L1"]
+    text = ldg.render_merged_report(led2, res, doc_path="d.md", doc_text=SEEDED, n=2)
+    assert "open from an earlier review" in text
+    assert "- location: docs/a.md:3-4" in text and "- anchor: null" not in text
+
+
+def test_citation_only_row_is_not_resolved_by_a_revision_until_deferred():
+    """The documented limit: no span, so apply_revision never moves the row to resolved_check."""
+    led = ldg.new_ledger("d.md")
+    ldg.merge_round(led, SEEDED, 1, [rev("t1b-1", cit_only())])
+    new = SEEDED + "\nAn added line.\n"
+    out = ldg.apply_revision(
+        led, SEEDED, new, [{"id": "L1", "action": "applied", "reason": "x"}]
+    )
+    assert out["resolved_check"] == [] and out["named_not_touched"] == ["L1"]
+    assert status(led)["L1"] == "open"
+    assert ldg.verdict(led)["verdict"] == "FAIL"
+    ldg.defer(led, "L1", "accepted: citation-only rows resolve by defer")
+    v = ldg.verdict(led)
+    assert v["verdict"] == "PASS" and v["brief_ids"] == []
+
+
 def test_missing_anchor_is_kept_without_a_span():
     led = ldg.new_ledger("d.md")
     ldg.merge_round(
