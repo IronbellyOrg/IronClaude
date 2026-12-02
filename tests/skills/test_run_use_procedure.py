@@ -38,11 +38,13 @@ REQUIRED_STRINGS = (
     "env -i",
     "ORCA_USER_DATA_PATH",
     "orca serve --no-pairing",
+    "orca serve --no-pairing --bind 127.0.0.1",  # never an unpaired listener on every interface
     LIVE_RUNTIME_ID,
     "INCONCLUSIVE",
     "--ack",
     "consumer_fenced",
     '[ -n "$out" ]',  # a failed live read must not produce a count and a hash
+    "jq -e -S .result",  # a reply with no .result must fail the live read too
     "LIVE READ FAILED",
 )
 GUARD_COMMANDS = ("orca status --json", "orca orchestration run-list --json")
@@ -282,6 +284,14 @@ PROCEDURE_MUTATIONS = {
     "live-read-ignores-failure": (
         lambda t: t.replace(' && [ -n "$out" ]', "", 1),
         "missing required string '[ -n \"$out\" ]'",
+    ),
+    "serve-without-bind": (
+        lambda t: t.replace(" --bind 127.0.0.1", "", 1),
+        "missing required string 'orca serve --no-pairing --bind 127.0.0.1'",
+    ),
+    "live-read-accepts-missing-result": (
+        lambda t: t.replace("jq -e -S .result", "jq -S .result"),
+        "missing required string 'jq -e -S .result'",
     ),
     "setup-before-step-0": (
         lambda t: t.replace(

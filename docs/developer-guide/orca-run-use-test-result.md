@@ -24,7 +24,7 @@ The [procedure](orca-run-use-test.md) was run once on 2026-12-02 (starting about
 - Isolation held. The disposable runtime had its own runtime id and its own data folder under the temporary directory, and the guard found no live Run id in its Run list. Its only starting Run was `run_legacy_local`, a built-in "inspect only" Run that exists in every runtime, so the guard's "only Runs of this test" rule was applied to the Runs the test created.
 - Deviation from the procedure: the first start of the disposable runtime, as the procedure words it, listened on `0.0.0.0` (all network interfaces) with pairing off. It was stopped by its own pid within about a minute, before any Run, terminal or message existed, and restarted with `--bind 127.0.0.1`. Both later starts were localhost only.
 - The live runtime's own `orca serve` process (started 2026-12-01, port 6768) was never touched. The disposable runtime was stopped by its own pid, and its temporary directory was removed.
-- Procedure fixes this run showed are needed (not made here): hash the `.result` part of the live read (`jq -S .result`) so the O5 hash is stable; add `--bind 127.0.0.1` to the serve line; say that a built-in `run_legacy_local` is not a foreign Run.
+- Procedure fixes this run showed were needed and are made in the procedure afterwards (the result above was taken before them): hash the `.result` part of the live read (`jq -S .result`) so the O5 hash is stable; add `--bind 127.0.0.1` to the serve line; say that a built-in `run_legacy_local` is not a foreign Run.
 - Worker terminals were plain shells, as the procedure says. Whether a Claude agent worker would be refused by `run-use` on its own or an ancestor Run (the help text says so) was not tested.
 
 ## How to fill this in

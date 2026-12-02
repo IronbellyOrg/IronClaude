@@ -35,11 +35,11 @@ Why a throwaway Orca project is not enough: the help text of `run-create` says "
    git -C "$T/repo" init -q
    ENVV="PATH=$PATH HOME=$T/home ORCA_USER_DATA_PATH=$T/data"
    PORT=$(shuf -i 20000-40000 -n 1)   # check the port is free before use
-   env -i $ENVV orca serve --no-pairing --port "$PORT" > "$T/serve.log" 2>&1 &
+   env -i $ENVV orca serve --no-pairing --bind 127.0.0.1 --port "$PORT" > "$T/serve.log" 2>&1 &
    echo $! > "$T/serve.pid"
    ```
 
-   Every later `orca` call also uses `env -i $ENVV`. No variable of the live session (the terminal handle, the worktree id, the agent variables, the hook endpoint and its token) is passed through. Whether `ORCA_USER_DATA_PATH` alone makes the CLI reach a second runtime is UNVERIFIED; Step 0 proves it before anything is created.
+   `--bind 127.0.0.1` keeps the second runtime on the local machine: without it, `--no-pairing` leaves the server listening on every network interface with no pairing (seen on the 2026-12-02 run, then fixed here). Every later `orca` call also uses `env -i $ENVV`. No variable of the live session (the terminal handle, the worktree id, the agent variables, the hook endpoint and its token) is passed through. Whether `ORCA_USER_DATA_PATH` alone makes the CLI reach a second runtime is UNVERIFIED; Step 0 proves it before anything is created.
 3. Disposable workers. Workers are plain shell terminals of the second runtime, not Claude agents (no model cost, nothing that can act on a repository). One terminal is the test coordinator; at least two others are workers that send messages with fixed numbered texts, `RUNUSE-A-001`, `RUNUSE-A-002` and so on (`RUNUSE-B-001` for Run B).
 4. Guard. The guard (next section) runs before every mutating step and checks the runtime id, the data path and the Run list.
 5. Fallback. If the second runtime cannot be proved separate (same runtime id, same data path, or the serve command exits with code 3), do not run the test against the live runtime. Use a second machine or container reached with `--pairing-code` or `--environment`; the same guard applies to it. If neither exists, record `INCONCLUSIVE: no isolated runtime available` in the result file and tell the owner.
@@ -57,7 +57,7 @@ env -i $ENVV orca orchestration run-list --json
 The guard passes only when all of these hold:
 
 - The runtime id from `orca status --json` is not `d5218d1b-e81d-43a0-ac24-d8d966aedc74` (the live runtime id read on 2026-12-01), and its data path is under `$T`.
-- `orca orchestration run-list --json` is empty, or lists only Runs this test created.
+- `orca orchestration run-list --json` is empty, or lists only Runs this test created. Every runtime starts with one built-in Run, `run_legacy_local` (objective "Legacy orchestration state (inspect only)"); it is not a Run of the live runtime and is not foreign, so it does not fail the guard, and the test never uses or changes it.
 - None of the four live Run ids listed under "Hard rules" appears in that list.
 
 If any condition fails, stop before creating or switching anything and record `INCONCLUSIVE`.
@@ -66,14 +66,14 @@ Live-session reads, from the live session, read-only. These two are the only `or
 
 ```bash
 orca status --json
-out=$(orca orchestration run-list --json) && [ -n "$out" ] && { printf '%s\n' "$out" | wc -l; printf '%s' "$out" | sha256sum; } || echo "LIVE READ FAILED"
+out=$(orca orchestration run-list --json) && [ -n "$out" ] && res=$(printf '%s' "$out" | jq -e -S .result) && { printf '%s\n' "$res" | wc -l; printf '%s' "$res" | sha256sum; } || echo "LIVE READ FAILED"
 ```
 
-The `run-list` read is recorded only as that line count and hash (Observation O5 and Steps 0, 8 and Cleanup); its output lists live Run ids and is never pasted anywhere. A failed or empty read prints `LIVE READ FAILED` instead of a count and a hash. It is not a valid comparison: two failed reads must never be recorded as identical. Repeat the read once; if it still fails, stop with the verdict `INCONCLUSIVE`.
+The `run-list` read is recorded only as the line count and hash of its `.result` part (Observation O5 and Steps 0, 8 and Cleanup); its output lists live Run ids and is never pasted anywhere. Hash `.result`, not the whole reply: every reply carries a new request id, so the hash of the whole reply differs between two identical reads. A failed or empty read, or a reply with no `.result` (`jq -e` fails on `null`), prints `LIVE READ FAILED` instead of a count and a hash. It is not a valid comparison: two failed reads must never be recorded as identical. Repeat the read once; if it still fails, stop with the verdict `INCONCLUSIVE`.
 
 ## Steps
 
-In every step, record the exact command and the raw output of the disposable runtime in the result file. The one exception is a live-session read (Step 0, Step 8 and Cleanup): its raw output lists live Run ids, so it never goes into the result file. For each live-session read, record only the line count and the hash of its output, taken with `| wc -l` and `| sha256sum` on the same read, and later say whether the two hashes are identical (this is the evidence for Observation O5). The terminals are made in Step 0b, after the guard has passed: `COORD` is the test coordinator terminal, `W1` and `W2` are two worker terminals.
+In every step, record the exact command and the raw output of the disposable runtime in the result file. The one exception is a live-session read (Step 0, Step 8 and Cleanup): its raw output lists live Run ids, so it never goes into the result file. For each live-session read, record only the line count and the hash of the `.result` part of its output, taken as in the Guard section, and later say whether the two hashes are identical (this is the evidence for Observation O5). The terminals are made in Step 0b, after the guard has passed: `COORD` is the test coordinator terminal, `W1` and `W2` are two worker terminals.
 
 **Step 0. Prove isolation.** Run the guard. Confirm that the runtime id differs from the live one, that the data path is under `$T`, and take the first live-session read (read-only, from the live session) as a line count and a hash, as described above. If this fails, stop: `INCONCLUSIVE`.
 
@@ -158,8 +158,8 @@ Record each as one row in the result file: command, raw output excerpt, reading.
 - **Observation O1.** Does `run-use` switch a bound terminal to another Run and back? Copy the Run id from `run-current` before, after the switch and after the switch back.
 - **Observation O2.** Are queued messages lost? Copy the message ids and texts visible before the switch and after switching back, and say whether any batch was replayed or reordered.
 - **Observation O3.** What does `check` say right after each switch: the delivery id, the batch contents, empty or not, and which Run it reads.
-- **Observation O4.** What does a fenced caller see: the exact error text and code (for example `consumer_fenced`), and whether it changes any Run state.
-- **Observation O5.** Did anything in the live runtime change? Compare the live `run-list` read before and after by line count and hash (never paste the live output), identical or not.
+- **Observation O4.** What does a fenced caller see: the exact error text and code (for example `consumer_fenced`), and whether it changes any Run state. Seen on the 2026-12-02 run: a `check` from a terminal that is not bound to the Run is refused with `consumer_fenced`, but a `run-use` from another plain terminal is not refused. It takes the Run over without refusal, the earlier coordinator is left unbound, and a second terminal then takes it from the first. Record what happens, whatever it is.
+- **Observation O5.** Did anything in the live runtime change? Compare the live `run-list` read before and after by the line count and hash of its `.result` part (never paste the live output), identical or not.
 
 Verdict values (the first `Verdict:` line of the result file holds exactly one):
 
