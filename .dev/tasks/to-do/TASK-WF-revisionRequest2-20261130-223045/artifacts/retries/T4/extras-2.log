@@ -1,0 +1,1 @@
+extras: lint:skip typecheck:skip test:skip (the task writes draft text and artifacts only; no code under test)

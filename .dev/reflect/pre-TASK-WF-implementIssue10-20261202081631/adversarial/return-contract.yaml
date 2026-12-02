@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-TASK-WF-implementIssue10-20261202081631/adversarial/merged-verdict.yaml"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-TASK-WF-implementIssue10-20261202081631/adversarial/"
+  status: "partial"          # completed with the recorded deviations in merge-log.md
+  base_variant: "reviewer-3 refactorer"
+  unresolved_conflicts: 0
+  fallback_mode: true        # merge-executor agent not spawned; rubric approximated
+  failure_stage: null
+  invocation_method: "manual"
+  unaddressed_invariants: []

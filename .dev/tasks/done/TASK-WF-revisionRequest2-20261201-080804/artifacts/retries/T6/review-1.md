@@ -1,0 +1,6 @@
+9c65b3b3bbb9113e4a1b43803f24525b4c94a757 30a9bdc6e89a10614707e82c86a6c1bf31255c7c
+T6.AC1 met: .dev/issues/761/gap-coverage-761.draft.md:1023, :1481, :1664, :1935
+T6.AC2 met: .dev/issues/761/gap-coverage-761.draft.md:1023
+T6.AC3 met: .dev/issues/761/gap-coverage-761.draft.md:1034, :1494, :1676, :1953
+T6.AC4 met: .dev/tasks/to-do/TASK-WF-revisionRequest2-20261201-080804/artifacts/draft-hashes.txt:21
+F1.1 sev=blocking trigger=B4 ac=scope at=.dev/issues/761/gap-coverage-761.draft.md:1100 anchor="(counts of searches state command, scope, limit, count, total and read time)" chk=n,n,n,y family=neg-statement-fields fix=in the gap 8 re-check when sentence "have no diff between pin 1 and pin 2 (file-level, S-265)" write the command, limit, count, total and read time; do the same at :1061 for "its lines 1416 to 1418 were in no hunk between the baseline and pin 1, S-253" covers="every negative statement or search claim (\"no match\", \"finds none\", \"not found\", \"unchanged\") was re-run over its whole stated scope ... (counts of searches state command, scope, limit, count, total and read time)" first=A1 origin=new: both added negative statements are true but give none of the fields that defect check (b) asks for
