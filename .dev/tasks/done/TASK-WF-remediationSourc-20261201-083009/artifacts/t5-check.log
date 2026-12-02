@@ -1,0 +1,22 @@
+bash -n: ok
+non-comment lines: byte-identical
+#!/usr/bin/env bash
+shebang unchanged
+runs-stronger in comment: 4
+runs-stronger-emsol2 in comment: 2
+runs-stronger-emsol2-invalid in comment: 1
+runs-stronger-invalid in comment: 1
+runs-stronger-sole2 in comment: 2
+runs-stronger-sole2-invalid in comment: 1
+runs-stronger-sonsol in comment: 2
+runs-stronger-sonsol-invalid in comment: 1
+runs-stronger-wonder1 in comment: 2
+runs-stronger-wonder1-invalid in comment: 1
+runs-stronger-wonsol in comment: 2
+runs-stronger-wonsol-invalid in comment: 1
+scoring-stronger in comment: 2
+scoring-stronger-emsol2 in comment: 1
+scoring-stronger-sole2 in comment: 1
+scoring-stronger-sonsol in comment: 1
+scoring-stronger-wonder1 in comment: 1
+scoring-stronger-wonsol in comment: 1

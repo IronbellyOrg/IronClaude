@@ -1,4 +1,14 @@
 #!/usr/bin/env bash
+# MISSING INPUTS (issue 890). Under ../20261114-recipe-ledger/ this script needs these folders, which are not in the repository:
+#   scoring-stronger, scoring-stronger-sole2, scoring-stronger-wonder1, scoring-stronger-sonsol, scoring-stronger-wonsol, scoring-stronger-emsol2
+#   runs-stronger, runs-stronger-sole2, runs-stronger-wonder1, runs-stronger-sonsol, runs-stronger-wonsol, runs-stronger-emsol2
+#   runs-stronger-invalid, runs-stronger-sole2-invalid, runs-stronger-wonder1-invalid, runs-stronger-sonsol-invalid,
+#   runs-stronger-wonsol-invalid, runs-stronger-emsol2-invalid
+# Each scoring-stronger* folder holds labels.tsv and <label>/score.json; each runs-stronger* folder holds <run>/run.json and timing.json.
+# The reports also cite two narrative files that are not in the repository either:
+#   ../20261116-stronger-panel/EXPERIMENT-REPORT.md
+#   ../20261114-recipe-ledger/results/stronger-panel/lenses/lenses-wonsol.json
+# Until those are restored, the full report cannot be rebuilt from the repository. Their permanent loss is not established.
 # Rebuilds REPORT.md and metrics.json from the score files of all tests (no hand-typed number). Run from this folder.
 set -u -o pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 2
