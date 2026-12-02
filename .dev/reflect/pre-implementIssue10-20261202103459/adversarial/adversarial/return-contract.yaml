@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1011/.dev/reflect/pre-implementIssue10-20261202103459/adversarial/merged-output.md"
+  convergence_score: 0.9375
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1011/.dev/reflect/pre-implementIssue10-20261202103459/adversarial/adversarial"
+  status: "success"
+  base_variant: "variant-3 (reviewer 3, refactorer)"
+  unresolved_conflicts: 1          # S-002 (card severity labelling), no majority
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []       # no HIGH-severity UNADDRESSED items; five MEDIUM warnings in invariant-probe.md
