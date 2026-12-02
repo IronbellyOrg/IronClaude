@@ -97,10 +97,11 @@ Acceptance criteria:
 
 Depends on: Task 6
 
-Edit `src/superclaude/cli/sweep/report.py`: add an "Asks waiting for the owner" group to `render` (near line 630, after `_waiting_a` at line 240 and before `_waiting_b` at line 291) with ask id, session or terminal handle, the question word for word (through `sanitize` and `cell`), the options of a selection, the age and a flag when the age exceeds the delivery limit from Task 1; add the same rows to `to_json` under a new key so the dashboard of issues 409 and 716 reads them. Keep all existing group headings unchanged.
+Edit `src/superclaude/cli/sweep/report.py`: add an "Asks waiting for the owner" group to `render` (near line 630, after `_waiting_a` at line 240 and before `_waiting_b` at line 291) with ask id, session or terminal handle, the question word for word (through `sanitize` alone, never `cell`, which cuts text at 200 characters; only the ask id, the handle and the option labels go through `cell`), the options of a selection, the age and a flag when the age exceeds the delivery limit from Task 1; add the same rows to `to_json` under a new key so the dashboard of issues 409 and 716 reads them. Keep all existing group headings unchanged.
 
 Acceptance criteria:
 - `uv run pytest tests/sweep/test_report.py tests/sweep/test_cli_contract.py -q` passes with new cases for a marker ask, a selection ask and no ask (the group says none).
+- A case with a question of 500 characters shows the full sanitized question in `render` and in the JSON, with no `...` cut.
 - The JSON key is documented in the module docstring of `src/superclaude/cli/sweep/report.py` or `src/superclaude/cli/sweep/commands.py` next to the existing keys, and an existing JSON consumer test still passes without change.
 
 ## Task 8: Add transcript fixtures for the three free regression cases
@@ -154,10 +155,10 @@ Acceptance criteria:
 
 Depends on: Task 8
 
-Add the gate named in the design: the `paid_real` marker to the `markers` list in `pyproject.toml` (the list sits under `[tool.pytest.ini_options]`, which uses `--strict-markers`), a `--paid-run` option and the skip logic in `tests/conftest.py` (module skipped unless both the environment variable `IRONCLAUDE_PAID_RUN=1` and the option are set, and `paid_real` deselected by default), and a small cost and call counter helper in `tests/paid/__init__.py` and `tests/paid/budget.py` that stops the run at the cap of 25 USD or 600 calls and aborts when any transcript model id contains "opus". Read `tests/skills/test_api_error_recovery_run.py` (gate at line 388 is only `shutil.which("claude")`) and `src/superclaude/cli/eval/suites/real.yaml` first and reuse their harness approach where it fits; do not copy them.
+Add the gate named in the design: the `paid_real` marker to the `markers` list in `pyproject.toml` (the list sits under `[tool.pytest.ini_options]`, which uses `--strict-markers`), a `--paid-run` option and the skip logic in `tests/conftest.py` (module skipped unless both the environment variable `IRONCLAUDE_PAID_RUN=1` and the option are set), and a small cost and call counter helper in `tests/paid/__init__.py` and `tests/paid/budget.py` that stops the run at the cap of 25 USD or 600 calls and aborts when any transcript model id contains "opus". Read `tests/skills/test_api_error_recovery_run.py` (gate at line 388 is only `shutil.which("claude")`) and `src/superclaude/cli/eval/suites/real.yaml` first and reuse their harness approach where it fits; do not copy them.
 
 Acceptance criteria:
-- `uv run pytest tests/paid -q` collects and skips every paid test with a message naming the two switches; with only one switch set it still skips.
+- `uv run pytest tests/paid -q` collects and skips every `paid_real` test with a message naming the two switches (the budget unit test still runs); with only one switch set the `paid_real` tests still skip.
 - A unit test in `tests/paid/test_budget.py` shows the counter stops at the cap and rejects an opus model id.
 - `uv run pytest` over the whole suite still passes with `--strict-markers`.
 
@@ -165,13 +166,14 @@ Acceptance criteria:
 
 Depends on: Task 12
 
-Create `tests/paid/test_terminal_asks_real.py` with one throwaway Orca Run, one scratch worktree at Orca's default location, one real coordinator Claude session (sonnet) whose brief prints a line starting `[ASK-RELAY]` followed by the ask text for each relayed ask, and real workers (haiku; sonnet for the selection case). Cases from `./artifacts/brainstorm-decision.md`: C1 no-Dispatch plain ask with the marker, C2 pending interactive selection with all options relayed in order, C3 grey suggestion only (no relay for 15 minutes, zero ask rows for that session), C4 control with a Dispatch (one relay, no duplicate), C5 coordinator mid-turn, C6 two asks at once. Each test records the time from the worker's turn ending to the `[ASK-RELAY]` line on the coordinator terminal and in its transcript, keeps screen reads and transcripts under the run folder, and fails past the delivery limit from Task 1. Stop rules: first harness error, the cap, an opus model id, or two failed cases; a failed case is retried at most once. Right after the suite creates the scratch worktree and before any session starts, it copies the changed `src/` files and the synced `.claude/` files into it and records their hashes (F2).
+Create `tests/paid/test_terminal_asks_real.py` with one throwaway Orca Run, one scratch worktree at Orca's default location, one real coordinator Claude session (sonnet) whose brief prints a line starting `[ASK-RELAY]` followed by the ask text for each relayed ask, and real workers (haiku; sonnet for the selection case). Cases from `./artifacts/brainstorm-decision.md`: C1 no-Dispatch plain ask with the marker, C2 pending interactive selection with all options relayed in order, C3 grey suggestion only (no relay for 15 minutes, zero ask rows for that session), C4 control with a Dispatch (one relay, no duplicate), C5 coordinator mid-turn, C6 two asks at once. Each test records the time from the worker's turn ending to the `[ASK-RELAY]` line on the coordinator terminal and in its transcript, keeps screen reads and transcripts under the run folder, and fails past the delivery limit from Task 1. Stop rules: first harness error, the cap, an opus model id, or two failed cases; a failed case is retried at most once. Right after the suite creates the scratch worktree and before any session starts, it copies the changed `src/` files and the synced `.claude/` files into it and records their hashes (F2). The set to copy is every file under `src/` and `tests/` that `git diff --name-only <merge-base with the base branch>` lists, plus every file under `.claude/` that `make sync-dev` writes; the suite takes the listing itself and does not rely on a hand-kept list (PR review).
 
 Acceptance criteria:
 - The overlay copy and hash record run after worktree creation and before any session starts (F2).
+- The recorded file set equals a fresh `git diff --name-only <merge-base with the base branch>` listing over `src/` and `tests/` plus the files `make sync-dev` writes under `.claude/`; the run stops before any session starts if the sets differ or if any overlay hash differs from the checkout (PR review).
 - `tests/paid/test_terminal_asks_real.py` defines the six cases and each carries the `paid_real` marker; without the two switches `uv run pytest tests/paid -q` skips them.
 - Each case's pass and fail evidence in the file matches the table in `./artifacts/brainstorm-decision.md`, and C3 asserts that the suggestion text never appears in any `[ASK-RELAY]` line.
-- A dry collection (`uv run pytest tests/paid --collect-only -q`) lists six tests.
+- A dry collection (`uv run pytest tests/paid/test_terminal_asks_real.py --collect-only -q`) lists six tests, whatever the two paid-run switches are set to.
 
 ## Task 14: Run the paid suite once and keep the evidence
 
