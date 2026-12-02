@@ -1,4 +1,4 @@
-# Blocking-recall correction (issue 890): proposed restatement, waiting for owner approval
+# Blocking-recall correction (issue 890): restatement of the archived figures declined by the owner
 
 ## The defect
 
@@ -21,4 +21,4 @@ G1, G2 and G4 pass and G3 (found fraction) fails, as in the archived `results/me
 
 ## Status of the archived outputs
 
-The archived outputs still show the old values: `results/metrics.json`, `results/report.md`, `RESULTS.md`, and in `../20261116-levers-report/` the files `REPORT.md` and `metrics.json`. They will be restated only after the owner approves. Approval is not known yet, so none of them was edited.
+The archived outputs still show the old values: `results/metrics.json`, `results/report.md`, `RESULTS.md`, and in `../20261116-levers-report/` the files `REPORT.md` and `metrics.json`. The owner declined to restate them (chat, 2026-12-02), so none of them was edited and they keep the old values. Read the corrected values above, not the archived figures, when the blocking-recall column matters.
