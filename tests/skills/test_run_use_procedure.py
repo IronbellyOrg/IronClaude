@@ -42,6 +42,8 @@ REQUIRED_STRINGS = (
     "INCONCLUSIVE",
     "--ack",
     "consumer_fenced",
+    '[ -n "$out" ]',  # a failed live read must not produce a count and a hash
+    "LIVE READ FAILED",
 )
 GUARD_COMMANDS = ("orca status --json", "orca orchestration run-list --json")
 OBSERVATIONS = ("O1", "O2", "O3", "O4", "O5")
@@ -276,6 +278,10 @@ PROCEDURE_MUTATIONS = {
     "live-run-id-without-must-not-appear": (
         lambda t: t + "\nrun_194a4f5c4a71 is mentioned here\n",
         "on a line without 'must not appear'",
+    ),
+    "live-read-ignores-failure": (
+        lambda t: t.replace(' && [ -n "$out" ]', "", 1),
+        "missing required string '[ -n \"$out\" ]'",
     ),
     "setup-before-step-0": (
         lambda t: t.replace(

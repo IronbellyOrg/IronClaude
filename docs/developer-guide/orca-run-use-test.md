@@ -66,10 +66,10 @@ Live-session reads, from the live session, read-only. These two are the only `or
 
 ```bash
 orca status --json
-out=$(orca orchestration run-list --json); printf '%s\n' "$out" | wc -l; printf '%s' "$out" | sha256sum
+out=$(orca orchestration run-list --json) && [ -n "$out" ] && { printf '%s\n' "$out" | wc -l; printf '%s' "$out" | sha256sum; } || echo "LIVE READ FAILED"
 ```
 
-The `run-list` read is recorded only as that line count and hash (Observation O5 and Steps 0, 8 and Cleanup); its output lists live Run ids and is never pasted anywhere.
+The `run-list` read is recorded only as that line count and hash (Observation O5 and Steps 0, 8 and Cleanup); its output lists live Run ids and is never pasted anywhere. A failed or empty read prints `LIVE READ FAILED` instead of a count and a hash. It is not a valid comparison: two failed reads must never be recorded as identical. Repeat the read once; if it still fails, stop with the verdict `INCONCLUSIVE`.
 
 ## Steps
 
