@@ -51,7 +51,7 @@ GUARD_COMMANDS = ("orca status --json", "orca orchestration run-list --json")
 OBSERVATIONS = ("O1", "O2", "O3", "O4", "O5")
 # A mutating verb is a whole word; "serve" inside "Observations" does not count.
 _MUTATING = re.compile(
-    r"(?<![\w-])(run-create|run-use|worker-start|send|reply|serve)(?![\w-])"
+    r"(?<![\w-])(run-create|run-use|worker-start|send|reply|serve|check|terminal create|repo add)(?![\w-])"
 )
 _STEP_MUTATING = re.compile(r"run-create|run-use")
 _SETUP_MUTATING = re.compile(r"run-create|run-use|repo add|terminal create")
@@ -177,6 +177,10 @@ def _check_result(text: str) -> None:
             disposable != live,
             f"{verdict} needs a disposable runtime id different from the live one",
         )
+        _need(
+            disposable != LIVE_RUNTIME_ID,
+            f"{verdict} disposable runtime id is the known live runtime id",
+        )
         for label, cells in rows.items():
             _need(
                 len(cells) >= 3 and bool(cells[2]),
@@ -259,6 +263,24 @@ PROCEDURE_MUTATIONS = {
         ),
         "mutating orca line without env -i",
     ),
+    "no-env-i-on-check-ack": (
+        lambda t: t.replace(
+            'env -i $ENVV orca orchestration check --terminal "$COORD" --ack',
+            '$ENVV orca orchestration check --terminal "$COORD" --ack',
+            1,
+        ),
+        "mutating orca line without env -i",
+    ),
+    "no-env-i-on-terminal-create": (
+        lambda t: t.replace(
+            "env -i $ENVV orca terminal create", "$ENVV orca terminal create", 1
+        ),
+        "mutating orca line without env -i",
+    ),
+    "no-env-i-on-repo-add": (
+        lambda t: t.replace("env -i $ENVV orca repo add", "$ENVV orca repo add", 1),
+        "mutating orca line without env -i",
+    ),
     "reset-without-never": (
         lambda t: t + "\norca orchestration reset --all\n",
         "orchestration reset without 'never'",
@@ -330,6 +352,20 @@ RESULT_MUTATIONS = {
             "Disposable runtime id: disposable-1", "Disposable runtime id: live-1"
         ),
         "different from the live one",
+    ),
+    "pass-with-known-live-runtime-id-as-disposable": (
+        lambda t: t.replace(
+            "Disposable runtime id: disposable-1",
+            f"Disposable runtime id: {LIVE_RUNTIME_ID}",
+        ),
+        "is the known live runtime id",
+    ),
+    "fail-with-known-live-runtime-id-as-disposable": (
+        lambda t: t.replace("Verdict: PASS", "Verdict: FAIL").replace(
+            "Disposable runtime id: disposable-1",
+            f"Disposable runtime id: {LIVE_RUNTIME_ID}",
+        ),
+        "FAIL disposable runtime id is the known live runtime id",
     ),
     "unknown-verdict-maybe": (
         lambda t: t.replace("Verdict: PASS", "Verdict: MAYBE"),
