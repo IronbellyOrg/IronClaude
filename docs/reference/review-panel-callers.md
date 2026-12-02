@@ -1,6 +1,6 @@
 # Review panel: caller map and entry points
 
-Checked against `origin/integration` at commit `35c4a19f313c6668b3a50007a68b3c20e8d21b16` on 2026-12-02 (after pull requests 1064, 1067, 1068 and 1070 landed). The ledger and prompt line numbers below were reread at this commit; the other cited files are unchanged since `1148b90fab`. Line numbers drift, so every line range below sits beside a section or symbol name; reread the target when they disagree.
+Checked against `origin/integration` at commit `c775a95cdcb757b749961c85e91d5390e768c680` on 2026-12-02 (after pull requests 1064, 1067, 1068, 1070 and 1072 landed). The ledger, prompt and telemetry line numbers below were reread at this commit; the other cited files are unchanged since `1148b90fab`. Line numbers drift, so every line range below sits beside a section or symbol name; reread the target when they disagree.
 
 This page shows how four callers (spec-panel, reflect shadow, workflow, cli-eval) reach the shared review helpers in `src/superclaude/cli/review/`, under which conditions, and who decides the verdict. It also explains the different meanings of "ledger" in this repository, the retired command surfaces and two optional review command modules that are named but absent. It documents, and it is checked by one test, `tests/review/test_review_cross_caller.py` (section "Cross-caller test"); it changes no code, skill, prompt, finding model or default engine.
 
@@ -12,7 +12,7 @@ This page shows how four callers (spec-panel, reflect shadow, workflow, cli-eval
 | `panel_cmd.py`, `panel.py` | `review panel resolve` and `review panel validate` (`resolve_cmd`, `validate_cmd`). `panel.py` loads the panel template and tier file and resolves them into the reviewer list (`resolve`, schema `review-panel-resolution/1`). |
 | `merge_cmd.py` | `review merge`: merges the reviewer reports of one round into the ledger and prints verdict, decision and Reviser brief ids as JSON (`command`, calls `merge_round`, then saves the ledger). |
 | `ledger_cmd.py`, `ledger.py` | `review ledger revise`, `defer`, `verdict` and `capture` (`ledger_cmd.py`). `ledger.py` owns the typed finding rows and statuses (`STATUSES`) and the loop decision PASS, REVISE or ESCALATE (`_decision`, lines 119-122, `merge_round`, `apply_revision`). Only the review scripts change a finding's status: `review merge` (`merge_round`) creates rows as `open` (line 223), marks a refound resolved row `regressed` (lines 270-271) and clears an absent `resolved_check` row to `resolved` (lines 290-292); `review ledger revise` (`apply_revision`) moves applied rows to `resolved_check` (line 369); `review ledger defer` marks a row `deferred` (line 388). |
-| `telemetry.py` | A separate `review-telemetry/1` record (`SCHEMA_VERSION`, line 17). It is not another name for the finding ledger. |
+| `telemetry.py` | A separate `review-telemetry/1` record (`SCHEMA_VERSION`, line 18). It is not another name for the finding ledger. |
 
 Other modules in the same package (`cluster_cmd.py`, `verify_cmd.py`, `manifest_cmd.py`, `safety_cmd.py`, `fixcheck_cmd.py`, `telemetry_cmd.py`) are registered the same way. The reflect shadow route calls `manifest`, `cluster` and `verify-citations` from this list.
 
