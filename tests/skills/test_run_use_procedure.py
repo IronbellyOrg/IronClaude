@@ -277,6 +277,10 @@ PROCEDURE_MUTATIONS = {
         ),
         "mutating orca line without env -i",
     ),
+    "no-env-i-on-repo-add": (
+        lambda t: t.replace("env -i $ENVV orca repo add", "$ENVV orca repo add", 1),
+        "mutating orca line without env -i",
+    ),
     "reset-without-never": (
         lambda t: t + "\norca orchestration reset --all\n",
         "orchestration reset without 'never'",
@@ -355,6 +359,13 @@ RESULT_MUTATIONS = {
             f"Disposable runtime id: {LIVE_RUNTIME_ID}",
         ),
         "is the known live runtime id",
+    ),
+    "fail-with-known-live-runtime-id-as-disposable": (
+        lambda t: t.replace("Verdict: PASS", "Verdict: FAIL").replace(
+            "Disposable runtime id: disposable-1",
+            f"Disposable runtime id: {LIVE_RUNTIME_ID}",
+        ),
+        "FAIL disposable runtime id is the known live runtime id",
     ),
     "unknown-verdict-maybe": (
         lambda t: t.replace("Verdict: PASS", "Verdict: MAYBE"),
