@@ -34,6 +34,27 @@ def _read_json(path: str, what: str) -> dict:
     return data
 
 
+def _resolved_ids(out: str, manifest: dict) -> frozenset[str] | None:
+    """reviewer_id values of <out>/panel/resolution.json for a panel run; None when there is no readable list."""
+    if manifest.get("t2_engine_effective") != "panel":
+        return None
+    try:
+        data = json.loads(
+            (Path(out) / "panel" / "resolution.json").read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        return None
+    rows = data.get("reviewers") if isinstance(data, dict) else None
+    ids = {
+        r["reviewer_id"]
+        for r in rows or []
+        if isinstance(r, dict)
+        and isinstance(r.get("reviewer_id"), str)
+        and r["reviewer_id"]
+    }
+    return frozenset(ids) or None
+
+
 def _tree_sha(snapshot: Path) -> str:
     try:
         data = yaml.safe_load(snapshot.read_text(encoding="utf-8"))
@@ -179,7 +200,13 @@ def advance_cmd(
                     "--reviewer-id, --attempt-id and --completion go together"
                 )
             changed = mf.record_attempt(
-                manifest, stage, reviewer_id, attempt_id, completion, body
+                manifest,
+                stage,
+                reviewer_id,
+                attempt_id,
+                completion,
+                body,
+                allowed_ids=_resolved_ids(out, manifest),
             )
         elif stage == "published" and publish_from:
             contents = {
@@ -200,7 +227,9 @@ def advance_cmd(
         else:
             if stage == "published" and "outputs" not in body:
                 body = {**body, "outputs": mf.hash_published_files(Path(out))}
-            changed = mf.advance_stage(manifest, stage, body)
+            changed = mf.advance_stage(
+                manifest, stage, body, expected_ids=_resolved_ids(out, manifest)
+            )
         if changed:
             mf.save(path, manifest)
     except mf.ManifestError as exc:

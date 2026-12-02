@@ -262,6 +262,44 @@ def test_replaying_a_committed_collected_stage_on_a_panel_run_is_a_no_op():
     assert mf.advance_stage(m, "collected", COLLECTED) is False
 
 
+IDS = frozenset({"t1b-1", "t4-1", "t2-1"})
+
+
+def test_with_the_resolved_ids_the_gate_names_the_reviewers_that_are_missing():
+    m = panel_at_dispatched()
+    mf.record_attempt(m, "collected", "t1b-1", "a1", "complete", allowed_ids=IDS)
+    with pytest.raises(mf.Invalid) as err:
+        mf.advance_stage(m, "collected", COLLECTED, expected_ids=IDS)
+    assert "no recorded attempt for t2-1, t4-1" in str(err.value)
+    assert "--completion failed for a reviewer that failed" in str(err.value)
+
+
+def test_made_up_reviewer_ids_are_refused_when_the_resolved_ids_are_known():
+    m = panel_at_dispatched()
+    with pytest.raises(mf.Invalid, match="not a resolved reviewer"):
+        mf.record_attempt(m, "collected", "typo-1", "a1", "complete", allowed_ids=IDS)
+    assert m["attempts"] == []  # nothing was recorded
+    # a manifest that holds typo'd ids still cannot pass the gate by count when the real ids are known
+    for rid in ("x1", "x2", "x3"):
+        mf.record_attempt(m, "collected", rid, "a1", "complete")
+    with pytest.raises(mf.Invalid, match="no recorded attempt for t1b-1, t2-1, t4-1"):
+        mf.advance_stage(m, "collected", COLLECTED, expected_ids=IDS)
+
+
+def test_the_resolved_ids_open_the_gate_when_every_one_has_an_attempt():
+    m = panel_at_dispatched()
+    for rid, completion in (
+        ("t1b-1", "failed"),
+        ("t4-1", "complete"),
+        ("t2-1", "complete"),
+    ):
+        mf.record_attempt(m, "collected", rid, "a1", completion, allowed_ids=IDS)
+    assert mf.advance_stage(m, "collected", COLLECTED, expected_ids=IDS) is True
+    assert (
+        m["reviewers_complete"] == 2
+    )  # a failed reviewer is recorded but not counted complete
+
+
 # ------------------------------------------------------------ resume
 
 
@@ -593,6 +631,39 @@ def test_cli_collected_is_refused_on_a_panel_run_without_attempts(cli_run):
             "--attempt-id", "1", "--completion", "complete",
         )  # fmt: skip
         assert rec.exit_code == 0, rec.output
+    assert run("advance", *out, "--stage", "collected").exit_code == 0
+
+
+def test_cli_reads_the_resolved_reviewer_ids_from_resolution_json(cli_run):
+    tmp, snap = cli_run
+    panel = {"--t2-engine-requested": "panel", "--t2-engine-effective": "panel"}
+    run("init", *init_args(tmp, snap, **panel))
+    payload = tmp / "resolved.json"
+    payload.write_text(json.dumps(RESOLVED))
+    out = ["--out", str(tmp)]
+    assert (
+        run("advance", *out, "--stage", "resolved", "--payload", str(payload)).exit_code
+        == 0
+    )
+    assert run("advance", *out, "--stage", "dispatched").exit_code == 0
+    (tmp / "panel" / "resolution.json").write_text(
+        json.dumps(
+            {"reviewers": [{"reviewer_id": r} for r in ("t1b-1", "t4-1", "t2-1")]}
+        )
+    )
+
+    def rec(rid, completion="complete"):
+        return run(
+            "advance", *out, "--stage", "collected", "--reviewer-id", rid,
+            "--attempt-id", "1", "--completion", completion,
+        )  # fmt: skip
+
+    bad = rec("typo-1")
+    assert bad.exit_code == 1 and "not a resolved reviewer" in bad.output
+    assert rec("t1b-1").exit_code == 0 and rec("t4-1", "failed").exit_code == 0
+    refused = run("advance", *out, "--stage", "collected")
+    assert refused.exit_code == 1 and "no recorded attempt for t2-1" in refused.output
+    assert rec("t2-1").exit_code == 0
     assert run("advance", *out, "--stage", "collected").exit_code == 0
 
 
