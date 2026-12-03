@@ -1,0 +1,5 @@
+[src/superclaude/core/WORKER-CONTRACT.md] no hourly limit => ======================== 2 failed, 1075 passed in 2.80s ========================
+[src/superclaude/core/WORKER-CONTRACT.md] A sleeping worker is not dead. => ======================== 1 failed, 1076 passed in 3.19s ========================
+[src/superclaude/core/WORKER-CONTRACT.md] The coordinator cannot reuse that agent's go for its own push or merge, which still need the person's go. => ======================== 1 failed, 1076 passed in 2.78s ========================
+[docs/designs/issue-watcher.md] ##  => ========================= 1 failed, 4 passed in 0.12s ==========================
+[docs/user-guide/commands.md] ##  => ========================= 1 failed, 4 passed in 0.13s ==========================

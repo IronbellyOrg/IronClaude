@@ -672,7 +672,7 @@ gh issue edit 42 --repo IronbellyOrg/IronClaude --remove-label issue-watch:trigg
 
 ### 14.1 The live test (follow-up FU-1)
 
-No cron entry is enabled and `enabled` stays `false` until one live test has been run on a test issue (you give the go in chat) and its record has been written and committed. The test must:
+No cron entry is enabled and `enabled` stays `false` until one live test has been run on a test issue (you give the go in chat) and its record has been written and committed. (Section 17 describes the automatic path, which turns `enabled` on after its first-run check; how the two fit together is tracked as item W15 of [issue 717](https://github.com/IronbellyOrg/IronClaude/issues/717).) The test must:
 
 - show that a prompt that begins with `/sc:issue` runs as a slash command in the launched session; if it does not, nothing works (risk R1);
 - record the permission mode of each session kind the test starts (section 14.1.2);
@@ -756,7 +756,7 @@ Before `enabled` changes to `true` (section 8.6), each session kind needs a row 
 
 ### 15.1 Residual risks R10 to R19
 
-The design accepts R10 to R18. R19 (this runbook) is proposed and awaits your acceptance. Their likelihood and impact ratings are proposals in the design and are not repeated here.
+The design accepts R10 to R18. R19 (this runbook) is accepted by the owner for now (2026-12-03). Their likelihood and impact ratings are proposals in the design and are not repeated here.
 
 | Id | Risk | Mitigation or acceptance |
 |---|---|---|
@@ -769,7 +769,7 @@ The design accepts R10 to R18. R19 (this runbook) is proposed and awaits your ac
 | R16 | Clock jumps distort the lease, the backoff, the day cap and the ordering, but never the launch count | Accepted; the 300-second tolerance for claim markers and the `clock_skew` warning make a skew visible |
 | R17 | Any commenter can stall an approved issue until it is approved again | Set the `Approved` field again (section 13) |
 | R18 | The integer-only prompt keeps issue text out of the prompt but not out of the session, because the claim reads title, body and comments | The deployment gate, the permission mode recorded per session kind in the live-test record (section 14.1.2; a verdict of `default` still runs allow-listed tools without a prompt), and the rule "unchanged since approval"; accepted |
-| R19 (this runbook) | An approval is trusted by login only: while the owner and the AI helpers share one login (#722) the watcher cannot tell a person's approval from an agent's, whatever the number of approvers (#753) | The `Approved` field is set by hand (section 13), the `approver_is_launch_account` warning of `check-config`, and the verdict of section 14.1.2; proposed, awaits your acceptance |
+| R19 (this runbook) | An approval is trusted by login only: while the owner and the AI helpers share one login (#722) the watcher cannot tell a person's approval from an agent's, whatever the number of approvers (#753) | The `Approved` field is set by hand (section 13), the `approver_is_launch_account` warning of `check-config`, and the verdict of section 14.1.2; accepted by the owner for now (2026-12-03) |
 
 ### 15.2 When to revisit the design
 

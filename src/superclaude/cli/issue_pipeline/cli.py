@@ -569,6 +569,8 @@ def advance_command(
 def _load_stage_inputs(config_path: Path) -> tuple[str, frozenset[int], str]:
     """The approval label, the approver ids and the repo of the watcher's configuration.
 
+    The approval is the organization issue field ``Approved``; the label-shaped value
+    here is only the code's internal representation of it.
     The repo is the config's ``repo`` key, or ``IronbellyOrg/IronClaude`` when it is absent.
     The approver ids are the approvers file minus the config's
     ``approval_excluded_ids``, the same set the watcher uses (``issue_watch/cycle.py``),

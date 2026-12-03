@@ -1,0 +1,6 @@
+== grep rolling 60 (expect no hits)
+rc=1
+== grep performs every outward action
+711:ans, creates Tasks, starts workers, reads their reports and performs every outward action" (`:69`, earlier wording; the current text at `:77` adds "whether a person opened it or a script started it" and the Full Submit exception 
+2180:hat plans, creates Tasks, starts workers, reads reports and performs every outward action (except the governed Full Submit agent's own scoped commit, push and pull request, A5; never a merge); "an Orca coordinator session, whethe
+== tests that read the reference

@@ -8,7 +8,7 @@ This guide covers what each piece does and how to use it. The rules the coordina
 
 | Piece | Who uses it | What it does | Writes anything? |
 |---|---|---|---|
-| Coordinator session | You open it | Plans the work, creates one Orca Task per unit, starts one worker per Task, reads each worker's report, does every push, PR, merge and comment | Yes, outward actions are the coordinator's alone |
+| Coordinator session | A person opens it, or a script starts it | Plans the work, creates one Orca Task per unit, starts one worker per Task, reads each worker's report, does every push, PR, merge and comment | Yes: outward actions are the coordinator's, except the governed Full Submit agent's own scoped commit, push and pull request (never a merge); the coordinator still needs the person's go for its own push or merge |
 | Worker session | Orca starts it for a Task | Runs one IronClaude command and reports with a contract file and a `worker_done` message | Its own report directory, plus any project files its command is allowed to edit (for example `/sc:implement`, or the auto-fix list of `/sc:cleanup`); a local commit only when the brief grants it |
 | `superclaude observe` | You | Read-only dashboard of the workers and the coordinator's questions | Only the record and snapshot files you ask for |
 | `/sc:sweep` (`superclaude sweep run`) | The coordinator or you | One read-only report on a Run, its worktrees and sessions | One dated report file |
@@ -16,14 +16,14 @@ This guide covers what each piece does and how to use it. The rules the coordina
 
 ## Roles in one minute
 
-- **The coordinator is a session you opened.** It is never a session that Orca started as a worker. It creates the Orca Tasks and writes each Task's brief from the template in the worker contract, with a guard line first and the command on its own `Command:` line.
+- **The coordinator is an Orca session that a person opened or a script started.** It is never a session that Orca started as a worker. It creates the Orca Tasks and writes each Task's brief from the template in the worker contract, with a guard line first and the command on its own `Command:` line.
 - **Each worker runs one command**, at the top level of its own session, never inside a subagent. Commands never call Orca themselves: fan-out is the coordinator's job.
 - **Workers run `--unattended`.** The brief gives each command `--unattended` and exactly one report directory. In that mode the command never stops to ask you a question, writes a `return-contract.yaml` on every outcome, and pushes, merges and opens nothing.
 - **Questions go to the coordinator.** A worker that needs a decision sends one message to the coordinator (once per Task). Those messages are what the observer's questions screen lists.
 - **Orca creates the worktrees** at its default location. Do not create them with raw `git worktree add`.
 - **Workers that edit project files need their own worktree.** Report-only workers may share the feature worktree, because they write only under `.dev/`. A worker that runs `/sc:implement` while anything else may write outside `.dev/` in the same worktree, or whose brief grants a local commit, gets its own child worktree (rule WC-11 in the worker contract). The coordinator decides this when it writes the brief.
 - **PRs go through `/sc:pr-submit --monitor 3`**, on `IronbellyOrg/IronClaude` only.
-- Some commands are never workers: `/sc:pr-submit`, `/sc:sweep` and `/sc:closeout` stay with the coordinator or the person.
+- Some commands are never workers: `/sc:pr-submit`, `/sc:sweep` and `/sc:closeout` stay with the coordinator or the person, except that the governed Full Submit agent runs `/sc:pr-submit --monitor 3` for its own feature branch when its launch prompt names it.
 
 ## Watching a run
 
