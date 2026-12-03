@@ -471,7 +471,7 @@ Augment and Codex reviewed PR 425; eight findings were verified against the code
 
 ## 19. Amendment: coordinator-owned handoff (issue 949, 2026-12-01)
 
-**Amended 2026-12-01 (issue 949):** rule B17 (the claim launches the agent through `orca agent launch --surface terminal`) no longer holds for `--pipeline worktree` and `full`. After Wave 7 the claim writes one durable handoff record with `superclaude issue-pipeline handoff-create` and ends; the project's primary coordinator reads it, runs `adopt-create`, `pending` and `enforce`, and starts the only work agent with `worker-start`, so every governed claim has a Task and a Dispatch id. `--pipeline none` is unchanged. Level `full --submit` is built but refused by the coordinator until the owner approves contract amendment A5. The `launch` subcommand of `orca_worktree.py` stays as a retired manual path. No existing rule above is reworded.
+**Amended 2026-12-01 (issue 949):** rule B17 (the claim launches the agent through `orca agent launch --surface terminal`) no longer holds for `--pipeline worktree` and `full`. After Wave 7 the claim writes one durable handoff record with `superclaude issue-pipeline handoff-create` and ends; the project's primary coordinator reads it, runs `adopt-create`, `pending` and `enforce`, and starts the only work agent with `worker-start`, so every governed claim has a Task and a Dispatch id. `--pipeline none` is unchanged. Level `full --submit` is started by the coordinator like the other governed levels (contract amendment A5, approved on 2026-12-03, issue 771). The `launch` subcommand of `orca_worktree.py` stays as a retired manual path. No existing rule above is reworded.
 
 Deviations of the plan from the handoff design:
 

@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issue771ApplyOwn-20261203-085149
+plan_path: ./TASK-WF-issue771ApplyOwn-20261203-085149.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-771-a5/.dev/tasks/to-do/TASK-WF-issue771ApplyOwn-20261203-085149/TASK-WF-issue771ApplyOwn-20261203-085149.md
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-771-a5/.dev/reflect/pre-issue771ApplyOwn-20261203084430/REPORT.md
+handoff_requested: none
+handoff_status: skipped
+unresolved:
+  - "reflect: reviewer-card calibration, adversarial merge and evidence validation were not run (run handed to the plan repair after the owner decision); findings were checked by direct Read"
+  - "follow-up candidates (Medium, not repaired): claim.md line 183 reason for the manual --submit ban; design F12 line numbers mix baselines; contract line 300 still says a worker never types the run line while Task 11 gives the full-submit agent an exception"
+supersedes: TASK-WF-issue771ApplyOwn-20261203-084224
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 3, "note": 2}
+fix_cycles: 1

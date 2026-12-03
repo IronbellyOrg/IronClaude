@@ -1,0 +1,99 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue771ApplyOwn-20261203-084224
++slug: TASK-WF-issue771ApplyOwn-20261203-085149
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-03"
+@@ -21,6 +21,7 @@
+ - Do not reword R38 text; that belongs to issue 774.
+ - Edit only `src/` and `tests/` and `docs/`; never edit or stage a path under `.claude/` (run `make sync-dev` for the mirror). Installed texts name no `src/superclaude/...` path.
+ - No pull request, merge or push to SuperClaude-Org; the pull request goes to `IronbellyOrg/IronClaude` through `/sc:pr-submit --monitor 3`.
++- The owner ruled "Yes" on 2026-12-03 (chat, answering the DECISION NEEDED of this plan's review) that this pull request also reconciles the outward-action rules for level `full-submit` only, in Phase 5. Levels `none`, `worktree` and `full` keep every outward action off (B2).
+ 
+ ## Phase 1: Open the switch and its code tests
+ 
+@@ -31,7 +32,7 @@
+ Acceptance criteria:
+ - `handoff.mark` on a `full-submit` record at revision 1 with `reserve_sets()` returns status `written`, state `start-reserved` and creates the start-intent file.
+ - The comment at `handoff.py:525-526` no longer says the approval is outstanding.
+-- `uv run pytest tests/issue_pipeline -q` passes after Tasks 2 and 3.
++- Task 1 is checked by the reservation bullet above; the issue-pipeline suite is run at Task 3 (B1).
+ 
+ ## Task 2: Update test_handoff.py for the open switch
+ 
+@@ -62,9 +63,9 @@
+ 
+ Depends on: Task 1
+ 
+-In `src/superclaude/core/WORKER-CONTRACT.md` change three places, each saying the owner approved A5 on 2026-12-03 (issue 771):
++In `src/superclaude/core/WORKER-CONTRACT.md` change three places; the first and the third say the owner approved A5 on 2026-12-03 (issue 771) (B3):
+ - Line 300 (Git and GitHub ownership, last sentences): replace "The go for level `full-submit` is not given ... so a `full-submit` start is refused until then." with a sentence that the go for level `full-submit` is given as the Full Submit rules above describe, and that the launched agent records its own pull request number on the `pull_request:` line of its result file.
+-- Line 402 (H3 Eligibility): keep the words "Level `full-submit` is checked here, before `adopt-create`", say `handoff-mark` refuses it with `blocked:submit-not-authorized` only while the `SUBMIT_AUTHORIZED` switch of the handoff module is false, that the switch has been true since the owner approved amendment A5, that a refusal leaves no adoption row, and drop "it stays refused until the owner approves amendment A5". Name no `src/superclaude/` path.
++- Line 402 (H3 Eligibility): delete the sentence "Level `full-submit` is refused here, before `adopt-create`, with `blocked:submit-not-authorized`, so a refusal leaves no adoption row; it stays refused until the owner approves amendment A5." and put no replacement sentence at H3; the only code refusal is the `submit-not-authorized` reason of the H7 `handoff-mark --to start-reserved`, which fires only while `SUBMIT_AUTHORIZED` is false, and the H6 and H7 text stay as they are (B3).
+ - Line 421 (Saved number and notice): replace the last sentence "Until amendment A5 is approved no agent in scope writes a pull request number, so this notice and the merge check stay dormant." with a sentence that, since amendment A5 was approved, a launched agent at level `full-submit` writes its pull request number in `result.md`, so the notice and the merge check run as written.
+ Every other word of the Post-merge finish bullets (saved number, notice-sent mark, idle probe, checks read, merge check, tokens) stays as it is.
+ 
+@@ -84,15 +85,15 @@
+ - Removing the new sentence from an in-memory copy of the contract makes the pin test fail.
+ - No test in the file still names "dormant".
+ 
+-## Task 6: Update the H3 pins in test_issue_handoff_agreement.py
++## Task 6: Remove the H3 refusal pin from test_issue_handoff_agreement.py
+ 
+ Depends on: Task 4
+ 
+-In `tests/skills/test_issue_handoff_agreement.py` change the H3 check (lines 105-110) so its regex matches the new "`full-submit` is checked here, before `adopt-create`" wording, and change `_move_full_submit` (lines 167-178) so its `sentence` is the exact new H3 sentence of Task 4 (including the `blocked:submit-not-authorized` clause). The mutation `full-submit-after-adopt-create` must still fail when the sentence moves after `adopt-create`.
++In `tests/skills/test_issue_handoff_agreement.py` delete the H3 regex assertion at lines 105-107 (the comment and the `re.search` for "`full-submit` is refused here, before `adopt-create`"), delete the helper `_move_full_submit` (lines 167-178) and delete the `MUTATIONS` entry `full-submit-after-adopt-create` (line 224). Keep the assertions that `adopt-create` appears only in H6 and that `full-submit` is not in H6 (lines 108-110) (B3).
+ 
+ Acceptance criteria:
+-- `uv run pytest tests/skills/test_issue_handoff_agreement.py -q` passes, including the `full-submit-after-adopt-create` mutation case.
+-- The test no longer quotes "stays refused until the owner approves amendment A5".
++- `uv run pytest tests/skills/test_issue_handoff_agreement.py -q` passes.
++- The file no longer names `submit-not-authorized`, `amendment A5` or `_move_full_submit`.
+ 
+ ## Phase 3: Skill and command text
+ 
+@@ -139,3 +140,38 @@
+ - `grep -n "approves contract amendment A5" docs/designs/sc-issue-claim-pipeline-flag.md` prints nothing.
+ - Line 443 still reads "A5, warning precedence (M-2)".
+ - `make lint`, `make sync-dev` and `make verify-sync` pass, and `git status --short` lists no path under `.claude/` except through the ignored mirror.
++
++## Phase 5: Reconcile the outward-action rules for level full-submit (B2)
++
++## Task 11: Add the level full-submit exception to the worker contract rules
++
++Depends on: Task 4
++
++In `src/superclaude/core/WORKER-CONTRACT.md` add exception sentences without editing the phrases that tests pin (`keeps every outward action off (WC-9)`, `plus `/sc:pr-submit` while the answer to decision D3 keeps it off workers`, and `No outward action from a worker; local commits only by grant` stay verbatim; add new sentences after them). Line 23 (Governed work agent): add the sentence "At level `full-submit` only, it also commits, pushes its own feature branch and opens its pull request through `/sc:pr-submit --monitor 3`, under the Full Submit go of the Git and GitHub ownership rules (amendment A5, approved 2026-12-03)." Line 24 (Never-as-worker list): add at the end "The one exception is a governed work agent at level `full-submit`, which runs `/sc:pr-submit --monitor 3` in its own session under the Full Submit go; the coordinator and every other worker still never run it." Line 42 (WC-9): add at the end "The one exception is the governed work agent at level `full-submit` (line 23 of the definitions): the Full Submit go lets it commit, push its own feature branch and open its pull request, and nothing else." Line 299 (the sentence that PRs go only through `/sc:pr-submit --monitor 3` ... "never as a worker"; Read the line first and use its exact words): add "A governed work agent at level `full-submit` is the one exception (Full Submit go)." Name no `src/superclaude/` path in the installed text (B2).
++
++Acceptance criteria:
++- Lines 23, 24, 42 and 299 each name the level `full-submit` exception and no other level gets one.
++- The three pinned phrases above are still present word for word (`tests/skills/test_worker_contract.py` lines 90 and 127).
++- `uv run pytest tests/skills/test_worker_contract.py -q` passes.
++
++## Task 12: Give the full-submit brief its own commit and outward-action lines
++
++Depends on: Task 11
++
++In `src/superclaude/cli/issue_pipeline/templates/worker-brief.txt` add two one-line sections after `[head]`: `[submit-commit]` holding "Local commit: authorized only for the submit steps of the launch prompt, after its regression gate passes; never on master or main." and `[submit-outward]` holding "Outward actions: only the push of your own feature branch and the pull request through /sc:pr-submit --monitor 3 that the launch prompt names; the coordinator performs every other push, merge, comment, install and paid run." In `src/superclaude/cli/issue_pipeline/brief.py` function `_governed` (lines 88-125) replace, when `level == "full-submit"`, the head line "Local commit: not authorized" with the `[submit-commit]` line and the head line starting "Outward actions: none" with the `[submit-outward]` line, in the same positions; every other level keeps the head as it is. In `src/superclaude/core/WORKER-CONTRACT.md` section 5 (Coordinator brief template), after the code block, add one sentence and the same two lines saying that at level `full-submit` the brief carries them in place of the lines "Local commit: not authorized" and "Outward actions: none ...". Update the header comment of the template (lines 6-7) to say the two replacement lines exist (B2).
++
++Acceptance criteria:
++- `brief.build(452, "implement", None, "a" * 32, "full-submit")` contains the two new lines and neither old line.
++- The briefs at levels `none`, `worktree` and `full` still contain the old two lines and not the new ones.
++- Section 5 of the contract carries the two new lines word for word.
++
++## Task 13: Test the full-submit brief lines and the contract exception
++
++Depends on: Task 12
++
++In `tests/issue_pipeline/test_brief.py` add a golden test for the full-submit head (the two new lines in place of the old ones, every other head line equal to `HEAD`), a test that the `worktree` and `full` briefs keep the old lines, and extend the test that compares the template with section 5 of the contract so it also compares the two full-submit lines. In `tests/skills/test_worker_contract.py` add a pin test beside the `never-as-worker` and `WC-9` entries (around lines 86-138): each exception sentence of Task 11 must be present, with an in-memory mutation that deletes one exception sentence and must fail; keep the existing pins (B2).
++
++Acceptance criteria:
++- `uv run pytest tests/issue_pipeline/test_brief.py tests/skills/test_worker_contract.py -q` passes.
++- Deleting the line-23 exception sentence from an in-memory copy of the contract makes the new pin test fail.
++- `uv run pytest tests/issue_pipeline tests/skills -q -k "brief or worker_contract or handoff"` passes.

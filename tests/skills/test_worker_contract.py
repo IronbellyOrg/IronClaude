@@ -90,6 +90,31 @@ RULE_PHRASES = {
             "`/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while the answer to decision D3 keeps it off workers"
         ],
     ),
+    # Issue 771, amendment A5: level full-submit is the one exception to the outward-action rules.
+    "full-submit-exception-governed-agent": (
+        "**Governed work agent**",
+        [
+            "At level `full-submit` only, it also commits, pushes its own feature branch and opens its pull request through `/sc:pr-submit --monitor 3`"
+        ],
+    ),
+    "full-submit-exception-never-as-worker": (
+        "**Never-as-worker list**",
+        [
+            "The one exception is a governed work agent at level `full-submit`, which runs `/sc:pr-submit --monitor 3` in its own session under the Full Submit go"
+        ],
+    ),
+    "full-submit-exception-wc9": (
+        "WC-9",
+        [
+            "The one exception is the governed work agent at level `full-submit` (line 23 of the definitions)"
+        ],
+    ),
+    "full-submit-exception-pr-top-level": (
+        None,
+        [
+            "A governed work agent at level `full-submit` is the one exception (Full Submit go)."
+        ],
+    ),
     "nested-propagation": (
         None,
         [
@@ -4883,7 +4908,7 @@ _PM_PHRASES = {
         "shows an idle, empty prompt on the idle-prompt probe and",
         "--json name,state,bucket",
         "and sets the notice-sent mark",
-        "so this notice and the merge check stay dormant",
+        "a launched agent at level `full-submit` writes its pull request number in `result.md`, so this notice and the merge check run as written",
         "shows at least one check and every bucket",
         "The merge check below runs first at each wake, and no notice is sent for a number that has a merge-asked mark or whose merge check did not read `OPEN` at this wake",
     ],
