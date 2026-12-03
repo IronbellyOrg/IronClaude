@@ -4782,6 +4782,69 @@ def test_the_adoption_bullet_reads_claim_status_and_keeps_stage_status_for_the_p
     assert "`stage-status` stays for the plan-hash approval only" in b
 
 
+# --- Source of a claim's level and stage (issue 918) ---
+
+
+def _h3_step() -> str:
+    found = [ln for ln in _duties().splitlines() if "**H3 Eligibility.**" in ln]
+    assert len(found) == 1, "expected one H3 step"
+    return found[0]
+
+
+def _check_adoption_level_source(bullet: str) -> None:
+    assert "launch-prompts.json" in bullet
+    # the "reads only" list names the file, so it cannot contradict the source order
+    assert bullet.index("launch-prompts.json") < bullet.index(
+        ".dev/issues/<N>/issue-summary.md"
+    )
+    # precedence: the entry's launch_prompt, then the kept file, then the next-steps.md copy
+    first = "the `launch_prompt` of the `claimed` entry in `dispatch.json`"
+    second = "the kept claim line in `launch-prompts.json`"
+    third = "`next-steps.md` are a copy"
+    assert bullet.index(first) < bullet.index(second) < bullet.index(third)
+    assert "when the copy is missing too, it asks the owner" in bullet
+    # a stale kept line left by a re-arm is never trusted over the claim's own copy
+    assert (
+        "trusts it only when it agrees with the `Stage:` and `Level:` lines" in bullet
+    )
+    assert "on a disagreement it reports both to the owner and starts nothing" in bullet
+    assert "asks the owner and never guesses a level or a stage" in bullet
+    assert "A worker starts only at level `none`" in bullet
+    assert "never relaunched by the coordinator" in bullet
+
+
+def test_the_adoption_bullet_names_the_kept_claim_line_before_next_steps():
+    _check_adoption_level_source(_bullet("- **Adopt from sources"))
+
+
+def test_the_adoption_level_check_fails_when_the_ask_the_owner_rule_is_removed():
+    b = _bullet("- **Adopt from sources").replace(
+        "asks the owner and never guesses a level or a stage", "guesses"
+    )
+    with pytest.raises(AssertionError):
+        _check_adoption_level_source(b)
+
+
+def test_the_adoption_level_check_fails_when_the_source_order_is_reversed():
+    b = _bullet("- **Adopt from sources")
+    first = "the `launch_prompt` of the `claimed` entry in `dispatch.json`"
+    second = "the kept claim line in `launch-prompts.json`"
+    swapped = b.replace(first, "@@").replace(second, first).replace("@@", second)
+    with pytest.raises(AssertionError):
+        _check_adoption_level_source(swapped)
+
+
+def test_h3_compares_the_level_with_the_launch_prompt_not_the_claim_file():
+    h3 = _h3_step()
+    first = "the `launch_prompt` of the `claimed` entry"
+    second = "the kept claim line in `launch-prompts.json`"
+    third = "the `Level:` line of the claim's `next-steps.md`"
+    assert h3.index(first) < h3.index(second) < h3.index(third)
+    assert "counts as a mismatch when it disagrees with the `Level:` line" in h3
+    assert "so the launch prompt is the source" in h3
+    assert "the claim's own file is the source" not in h3
+
+
 # --- Post-merge finish (issue 771) ---
 
 
