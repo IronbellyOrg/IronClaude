@@ -609,6 +609,26 @@ def test_st9_final_output_lists_the_launch_results_and_every_launch_code():
         assert code in claim and code in _text(SKILL), code
 
 
+_MANUAL_SUBMIT_BAN = (
+    "never pass `--submit` by hand: the Full Submit go is the owner's Pipeline value "
+    "plus an approval in the `Approved` field for that issue, only the governed agent "
+    "that the coordinator starts from the handoff carries it, and a hand launch has "
+    "no such go"
+)
+
+
+def test_the_manual_submit_ban_in_claim_md_names_the_missing_go_not_only_the_coordinator():
+    claim = _text(REFS / "claim.md")
+    assert _MANUAL_SUBMIT_BAN in claim
+    # the old reason (who starts the agent) alone no longer carries the ban
+    assert (
+        "the coordinator starts level `full-submit` through the handoff duty"
+        not in claim
+    )
+    # mutation: without the clause the check must fail
+    assert _MANUAL_SUBMIT_BAN not in claim.replace(_MANUAL_SUBMIT_BAN, "")
+
+
 def test_st9_launch_result_file_is_documented_for_launched_and_failed():
     for path in (REFS / "claim.md", SKILL):
         lines = [ln for ln in _text(path).splitlines() if "launch-result.json" in ln]

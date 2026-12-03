@@ -1,0 +1,6 @@
+$ uv run pytest tests/skills/test_worker_contract.py -q
+1074 passed in 6.76s
+
+mutation run (monkeypatched contract text, function test_the_push_rule_names_full_submit_and_grants_the_coordinator_nothing_on_the_pipeline):
+old-sentence caught
+coordinator-dropped caught

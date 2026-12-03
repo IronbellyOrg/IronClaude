@@ -1,0 +1,1 @@
+Q2b dependents (Grep, floor): no file under src or tests references docs/designs/issue-closeout-coordinator-route.md. The F12 line numbers were re-read by the implementer: handoff.py:525-528 (SUBMIT_AUTHORIZED comment and assignment) and 623 (refusal), WORKER-CONTRACT.md:300, launch-prompt.md:46-53 (block:submit) and 80-86 (block:result).

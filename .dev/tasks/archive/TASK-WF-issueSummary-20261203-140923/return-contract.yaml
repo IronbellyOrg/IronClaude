@@ -1,0 +1,15 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261203-140923
+plan_path: ./TASK-WF-issueSummary-20261203-140923.md
+source_path: ./source.md
+source_origin: .dev/issues/1144/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1144/.dev/reflect/pre-issueSummary-20261203141157/REPORT.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-issueSummary-20261203-141521: do not run /sc:implement on this package."
+superseded_by: TASK-WF-issueSummary-20261203-141521
