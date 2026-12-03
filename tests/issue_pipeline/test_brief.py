@@ -274,7 +274,7 @@ def test_a_governed_row_points_at_the_launch_prompt_and_runs_nothing(
 OLD_COMMIT = "Local commit: not authorized"
 OLD_OUTWARD = "Outward actions: none; the coordinator performs every push, PR, comment, install and paid run."
 SUBMIT_COMMIT = "Local commit: authorized only for the submit steps of the launch prompt, after its regression gate passes; never on master or main."
-SUBMIT_OUTWARD = "Outward actions: only the push of your own feature branch and the pull request through /sc:pr-submit --monitor 3 that the launch prompt names; the coordinator performs every other push, merge, comment, install and paid run."
+SUBMIT_OUTWARD = "Outward actions: only the push of your own feature branch and the pull request through /sc:pr-submit --monitor 3 that the launch prompt names, including that run's own review replies, thread resolutions and re-trigger comments; the coordinator performs every other push, merge, comment, install and paid run."
 
 
 def _head(text: str) -> list[str]:

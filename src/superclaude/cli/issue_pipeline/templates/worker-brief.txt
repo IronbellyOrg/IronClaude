@@ -29,7 +29,7 @@ Relaunch: In review fails the project check, so after the coordinator's move to 
 [submit-commit]
 Local commit: authorized only for the submit steps of the launch prompt, after its regression gate passes; never on master or main.
 [submit-outward]
-Outward actions: only the push of your own feature branch and the pull request through /sc:pr-submit --monitor 3 that the launch prompt names; the coordinator performs every other push, merge, comment, install and paid run.
+Outward actions: only the push of your own feature branch and the pull request through /sc:pr-submit --monitor 3 that the launch prompt names, including that run's own review replies, thread resolutions and re-trigger comments; the coordinator performs every other push, merge, comment, install and paid run.
 [marker]
 Launch marker: [sc-launch:v1:{NONCE}]
 [handoff]
