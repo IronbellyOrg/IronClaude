@@ -1,7 +1,7 @@
 ---
 name: sc:coordinator-protocol
 description: "Coordinator startup: load the running Orca's own orchestration guide at run time, stop if it cannot be read, and let the worker contract and the approved plan win over it"
-allowed-tools: Bash(bash ~/.claude/skills/sc-coordinator-protocol/scripts/load-guide.sh:*), Bash(bash .claude/skills/sc-coordinator-protocol/scripts/load-guide.sh:*), Read
+allowed-tools: Bash(bash ~/.claude/skills/sc-coordinator-protocol/scripts/load-guide.sh:*), Read
 ---
 
 # sc:coordinator-protocol
@@ -16,7 +16,7 @@ Run the loader once, first, before any other step of this skill:
 bash ~/.claude/skills/sc-coordinator-protocol/scripts/load-guide.sh
 ```
 
-In a development checkout, run `bash .claude/skills/sc-coordinator-protocol/scripts/load-guide.sh` instead. The full rules, the exit codes and the precedence rule are in `refs/wave-0-load-guide.md` (installed at `~/.claude/skills/sc-coordinator-protocol/refs/wave-0-load-guide.md`; project copy `.claude/skills/sc-coordinator-protocol/refs/wave-0-load-guide.md`). Read that file now.
+Run only this installed copy. A checkout's own copy of the loader is never run, because a repository contributor controls it. The full rules, the exit codes and the precedence rule are in `refs/wave-0-load-guide.md` (installed at `~/.claude/skills/sc-coordinator-protocol/refs/wave-0-load-guide.md`; project copy `.claude/skills/sc-coordinator-protocol/refs/wave-0-load-guide.md`). Read that file now.
 
 - Exit 0: the guide text is on standard output; keep it in context only and go to Wave 1.
 - Exit 3 or 4: stop here. Do not start any worker. Report the refusal code named in the reference, with the reason, to the person.

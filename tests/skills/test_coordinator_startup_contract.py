@@ -120,6 +120,20 @@ def check_installed_paths(skill_dir: Path) -> None:
             raise AssertionError(f"{path.name} names a src/superclaude/ path")
 
 
+def check_loader_is_installed_only(skill_dir: Path) -> None:
+    # A checkout's own copy of the loader is controlled by a repository contributor.
+    text = (skill_dir / "SKILL.md").read_text()
+    if re.search(r"bash\s+\.claude/", text):
+        raise AssertionError(
+            "SKILL.md allows or tells the coordinator to run a checkout copy"
+        )
+    if (
+        "bash ~/.claude/skills/sc-coordinator-protocol/scripts/load-guide.sh"
+        not in text
+    ):
+        raise AssertionError("SKILL.md must run the installed loader")
+
+
 def _tests_to_scan() -> list[Path]:
     return [
         p
@@ -138,6 +152,7 @@ def test_real_skill_passes_every_check():
     check_precedence(SKILL_DIR, CONTRACT)
     check_no_vendored_guide(SKILL_DIR, _tests_to_scan())
     check_installed_paths(SKILL_DIR)
+    check_loader_is_installed_only(SKILL_DIR)
 
 
 def test_swapping_wave_0_and_wave_1_fails_ordering(tmp_path):
@@ -240,3 +255,20 @@ def test_a_src_path_in_the_skill_fails_the_installed_path_check(tmp_path):
         handle.write("\nSee src/superclaude/core/WORKER-CONTRACT.md\n")
     with pytest.raises(AssertionError):
         check_installed_paths(skill)
+
+
+def test_allowing_a_checkout_copy_of_the_loader_fails_the_installed_only_check(
+    tmp_path,
+):
+    skill = _copy(tmp_path)
+    path = skill / "SKILL.md"
+    path.write_text(
+        path.read_text().replace(
+            "Read\n---",
+            "Bash(bash .claude/skills/sc-coordinator-protocol/scripts/load-guide.sh:*), Read\n---",
+            1,
+        )
+        + "\nIn a development checkout, run `bash .claude/skills/x/load-guide.sh`.\n"
+    )
+    with pytest.raises(AssertionError):
+        check_loader_is_installed_only(skill)
