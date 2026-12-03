@@ -2391,6 +2391,10 @@ GIT_ORACLE = {
             'git add $"-f" .env',
             "git add 'open -f .env",
             "git add -A && echo 'fix(x): y'",  # declared over-block: a quoted ( ) on the line
+            # process substitution: the parentheses cut the command before the option
+            "git add --pathspec-from-file=<(printf .env) -f",
+            "git add --pathspec-from-file=<(printf .env) --force",
+            "git apply >(cat) --cached p.patch",
         ],
     ),
     # `git stash push` also names git and push together, so it is class PUSH below

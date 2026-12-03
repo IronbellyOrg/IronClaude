@@ -318,6 +318,9 @@ ll_forceadd_scan() {
     # whenever the command has any such text, so a quoted ; or ( ) in a commit message
     # on the same command line as a git add is refused too: run the two as separate calls.
     case $cmd in *'$'\'* | *'$"'*) hit=1 ;; esac
+    # A process substitution, <( ) or >( ), is cut at its parentheses, which moves a later
+    # option into a segment with no git word (git add --pathspec-from-file=<(cmd) -f).
+    case $cmd in *'<('* | *'>('*) hit=1 ;; esac
     [ "$hit" = 1 ] || case $cmd in *[\'\"\\]*) ll_quoted_sep "$cmd" && hit=1 ;; esac
     for ((j = LL_SI + 1; hit == 0 && j < ${#ws[@]}; j++)); do
         w=${ws[j]}
