@@ -754,12 +754,14 @@ write_done() {
     # The two guarded writes of a done verdict.
     local what name date commit sentence_file
     what=${OPT_WHAT:-}
+    # Flatten first, so the check reads the sentence exactly as it will be posted: a
+    # label and a value on two lines would pass a line by line check and join later.
+    what=$(printf '%s' "$what" | tr '\r\n' '  ')
     sentence_file="$WORK/what.txt"
     printf '%s\n' "$what" >"$sentence_file"
     if [ -z "$what" ] || text_refused "$sentence_file" "$PR_TITLE"; then
         what="$PR_FILES files changed."
     fi
-    what=$(printf '%s' "$what" | tr '\r\n' '  ')
     name=$(merger_name)
     date=$(jq -r '(.mergedAt // "") | split("T")[0]' <<<"$PRJ" 2>/dev/null)
     commit=$(jq -r '(.mergeCommit.oid // "unknown") | .[0:7]' <<<"$PRJ" 2>/dev/null)

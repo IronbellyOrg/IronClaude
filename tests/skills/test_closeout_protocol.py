@@ -2138,6 +2138,31 @@ def test_text_gate_table_for_the_what_sentence(
     _stays_private(res, scratch, text)
 
 
+SPLIT_VALUE = "abcdefghij" + "klmnopqrstuv"
+SPLIT_WHAT = [
+    pytest.param(f"Updated token:\n{SPLIT_VALUE}.", id="label-newline-value"),
+    pytest.param(f"Updated token:\r\n{SPLIT_VALUE}.", id="label-crlf-value"),
+    pytest.param(
+        f"Added -----BEGIN RSA\nPRIVATE KEY----- {SPLIT_VALUE}", id="split-header"
+    ),
+]
+
+
+@pytest.mark.parametrize("text", SPLIT_WHAT)
+def test_a_what_sentence_is_checked_as_it_will_be_posted(
+    scratch: Scratch, text: str
+) -> None:
+    """The sentence is flattened before the check, so a split label and value is caught."""
+    make_world(scratch)
+    res = issue_with_verdict(scratch, verdict_text(), what=text)
+    _expect_line(res, "ISSUE", 0, how="closed_now")
+    body = comments_of(scratch)[0]["body"]
+    assert "2 files changed." in body
+    assert SPLIT_VALUE not in body and "PRIVATE KEY" not in body
+    assert TOKEN_REASON in res.stderr
+    _stays_private(res, scratch, SPLIT_VALUE)
+
+
 GREP_SHIM = """#!/bin/bash
 # Fails (status 2) only for the new token check: quiet, extended and -e together.
 q=0; E=0; e=0
