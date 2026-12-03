@@ -4481,7 +4481,7 @@ STANDING_ORDERS = (
         "O2",
         "2026-12-01",
         "tells it to run /sc:pr-submit --monitor 3 after the scope check",
-        ("merging stays the owner's",),
+        ("merging follows standing order O5",),
     ),
     (
         "O3",
@@ -4490,7 +4490,7 @@ STANDING_ORDERS = (
         (
             "when the owner approved a pull request and a worker's launch guard "
             "blocks the commit, the push or the pr-submit run",
-            "never a force push, never a merge without an order",
+            "never a force push, and a merge only under standing order O5",
         ),
     ),
     (
@@ -4511,8 +4511,10 @@ STANDING_ORDERS = (
         "merges once ready when the risk and the value of waiting are low",
         (
             "otherwise in chain order after the findings are evaluated",
-            "This orders merges the owner has ordered and gives no merge "
-            "permission by itself",
+            "On the owner's own pull requests only (author ironbelly)",
+            "every Medium-or-higher reviewer finding is fixed",
+            "at most 2 extra fix rounds, then merge and file the leftovers",
+            "every other pull request stays the owner's to merge",
         ),
     ),
     (
