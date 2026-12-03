@@ -1389,7 +1389,7 @@ def launch_scene(
     if hook:
         script = fake.home / ".claude" / "hooks" / "launch-level-guard.sh"
         script.parent.mkdir(parents=True)
-        script.write_text("#!/bin/sh\n# launch-level-guard-version: 2\n")
+        script.write_text("#!/bin/sh\n# launch-level-guard-version: 3\n")
         script.chmod(0o755 if hook == "exec" else 0o644)
         user_settings(fake).write_text(HOOKS_JSON.read_text())
     return wt
@@ -2155,13 +2155,13 @@ IR4_CASES = {
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 0\n"
         ),
-        ["launch-level-guard-version: 2", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 3", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-one": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 1\n"
         ),
-        ["launch-level-guard-version: 2", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 3", "stale", "superclaude install --force"],
     ),
     "no-user-prompt-registration": (
         lambda f, wt: edit_settings(user_settings(f), drop("UserPromptSubmit", GUARD)),
@@ -2290,6 +2290,37 @@ def test_ir4_stale_registrations_name_the_force_flag(
     assert_refused(
         fake_orca, data, "run superclaude install --force to replace the registration"
     )
+
+
+def test_ir4_rejects_pre_integration_guard_version(
+    monkeypatch: pytest.MonkeyPatch, fake_orca: FakeOrca, tmp_path: Path
+) -> None:
+    """Version 2 predates integration protection; no launch or Git worktree needed."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("orca_worktree_old_guard", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, spec.name, module)
+    spec.loader.exec_module(module)
+    for key, value in fake_orca.env().items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+    project = tmp_path / "project"
+    project.mkdir()
+    script = guard_script(fake_orca)
+    script.parent.mkdir(parents=True)
+    script.write_bytes(
+        (REPO_ROOT / "src/superclaude/hooks/scripts/launch-level-guard.sh").read_bytes()
+    )
+    script.chmod(0o755)
+    user_settings(fake_orca).write_text(HOOKS_JSON.read_text())
+    assert module.enforcement_preflight(str(project)) == []
+
+    script.write_text("#!/bin/sh\n# launch-level-guard-version: 2\n")
+    (reason,) = module.enforcement_preflight(str(project))
+    assert "stale" in reason
+    assert "launch-level-guard-version: 3" in reason
+    assert "superclaude install --force" in reason
 
 
 def test_ir4_non_linux_host_is_refused(
