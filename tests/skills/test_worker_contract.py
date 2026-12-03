@@ -839,13 +839,13 @@ RULE_PHRASES = {
     "scope-sweep-report-filtered": (
         None,
         [
-            "A coordinator MUST filter the rows of the `/sc:sweep` report the same way before it reads or acts on any row of it, because its discovery of worktrees is host-wide."
+            "A coordinator MUST run `/sc:sweep` from its own project's checkout, with no `--root` or `--run` of another project, and MUST still check each row of the report the same way before it acts on it."
         ],
     ),
-    "scope-sweep-collection-host-wide": (
+    "scope-sweep-collection-own-project": (
         None,
         [
-            "The sweep command's own collection still reads every worktree it discovers, because the sweep CLI has no project filter."
+            "The sweep command's own collection MUST read only the project of its checkout root"
         ],
     ),
     "scope-title-not-identity": (
@@ -881,7 +881,7 @@ RULE_PHRASES = {
     "scope-pointer-in-wc16": (
         None,
         [
-            "Rows of the `/sc:sweep` report that belong to another project are ignored under WC-19, because the report's discovery of worktrees is host-wide."
+            "The `/sc:sweep` report holds only the coordinator's own project, because the sweep command reads only the project of its checkout root; a row that still looks foreign is ignored under WC-19."
         ],
     ),
 }

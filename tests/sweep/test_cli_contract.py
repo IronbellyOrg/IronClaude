@@ -163,6 +163,17 @@ def _ps(env, *paths: Path) -> None:
     env.orca.respond(WORKTREE_PS, {"worktrees": [{"path": str(p)} for p in paths]})
 
 
+def _worker_id(env, name: str = "wt-w") -> str:
+    """A ``resource.worktreeId``: ``<repoId>::<path inside W>`` of the fixture root."""
+    folder = env.sweep_root.base / "worktrees" / env.sweep_root.root.name / name
+    return f"repo-1::{folder}"
+
+
+def _bind(env, run: str = RUN) -> None:
+    """Bind ``run`` as the current Run (answer ``run-current``); the sweep then takes no ``--run``."""
+    env.orca.respond(RUN_CURRENT, run)
+
+
 def _world(env, *runs: str) -> None:
     """The smallest complete sweep: each Run has no workers and no worktree beyond the root."""
     for run in runs or (RUN,):
@@ -316,7 +327,8 @@ def test_duplicate_run_ids_collapse_to_one_worker_list_argv(env):
     payload = _payload(_run(env, "--run", RUN, "--run", RUN))
 
     assert _orca_calls(env).count(_worker_list(RUN)) == 1
-    assert _orca_calls(env).count(_task_list(RUN)) == 1
+    # No worker of RUN lies inside the project, so its task-list is not called (Task 7).
+    assert _orca_calls(env).count(_task_list(RUN)) == 0
     assert payload["scope"]["runs"] == [RUN]
 
 
@@ -357,10 +369,16 @@ def test_unknown_run_then_a_second_run_reads_both_and_exits_0(env, proc, fixed_n
     assert payload["orca_available"] is True
     assert _source(payload, f"orca worker-list {BAD}")["unscanned"] is None
     assert _source(payload, f"orca task-list {BAD}")["unscanned"] == (
-        "orca call failed (exit 1)"
+        "not tied to this project"
     )
     assert _source(payload, f"orca worker-list {RUN2}")["unscanned"] is None
-    assert _source(payload, f"orca task-list {RUN2}")["unscanned"] is None
+    assert _source(payload, f"orca task-list {RUN2}")["unscanned"] == (
+        "not tied to this project"
+    )
+    # Neither Run has a worker in the project, so no task-list call is made (N1).
+    calls = _orca_calls(env)
+    assert _task_list(BAD) not in calls and _task_list_ready(BAD) not in calls
+    assert _task_list(RUN2) not in calls and _task_list_ready(RUN2) not in calls
     # The Run is not confirmed, so an older unjoined transcript stays visible (FR-010).
     row = _row(payload, "transcript:session-0001")
     assert row["notes"] == ["origin unknown: Run not confirmed"]
@@ -545,9 +563,10 @@ def test_window_reaches_the_classification(env, window, class_name, historical):
     # transcript is historical under 1h and an active person session under 12h. An empty
     # Run has no scoped Dispatch row, so the join guard holds and the transcript is judged.
     _world(env)
+    _bind(env)
     env.sweep_root.transcript("aged-session", (env.now - timedelta(hours=2),))
 
-    payload = _payload(_run(env, "--run", RUN, f"--window={window}"))
+    payload = _payload(_run(env, f"--window={window}"))
 
     assert payload["window"] == window
     assert _row(payload, "transcript:aged-session")["class"] == class_name
@@ -817,7 +836,18 @@ def test_a_walk_that_reaches_the_filesystem_root_exits_2(env, monkeypatch):
 def _captured_world(env) -> Path:
     """Three captured workers, a second worktree and one active transcript (a person session)."""
     listing = _captured("captured-worker-list.json")["result"]
-    workers = listing["workers"][:3]
+    workers = [  # captured ids moved onto W in the loaded JSON only
+        {
+            **w,
+            "resource": {
+                **w["resource"],
+                "worktreeId": _worker_id(env, "issue-504").replace(
+                    "repo-1", w["resource"]["worktreeId"].split("::", 1)[0], 1
+                ),
+            },
+        }
+        for w in listing["workers"][:3]
+    ]
     shows = {}
     for n in range(1, 6):
         show = _captured(f"captured-worker-show-{n}.json")["result"]
@@ -891,10 +921,11 @@ def test_fr005_historical_rows_reconcile_with_visible_ones(env):
         env, RUN, ready=[{"id": "task_000000000002", "status": "ready", "spec": "x"}]
     )
     _ps(env)
+    _bind(env)
     env.sweep_root.transcript("old-session", (env.now - timedelta(hours=8),))
     env.sweep_root.transcript("new-session", (env.now - timedelta(minutes=5),))
 
-    payload = _payload(_run(env, "--run", RUN))
+    payload = _payload(_run(env))
 
     summary = payload["summary"]
     assert (summary["visible"], summary["historical"], summary["total"]) == (2, 1, 3)
@@ -1122,6 +1153,7 @@ def test_waiting_lists_hold_row_ids_only(env):
         "runId": RUN,
         "workerState": "running",
         "dispatchStatus": "dispatched",
+        "resource": {"worktreeId": _worker_id(env)},
     }
     # Waiting (a) comes from a blocked contract the Task names (rule 1). This worker's
     # show has no agentWait key, so rule 4's agentWait signal does not apply.
@@ -1135,8 +1167,9 @@ def test_waiting_lists_hold_row_ids_only(env):
         tasks=[{"id": "task_000000000001", "spec": f"Write {contract}"}],
     )
     _ps(env)
+    _bind(env)
 
-    payload = _payload(_run(env, "--run", RUN))
+    payload = _payload(_run(env))
 
     waiting = payload["waiting"]
     assert waiting == {"a": [f"orca:{dispatch}"], "b": [f"orca:{ready}"]}
@@ -1156,6 +1189,7 @@ def _single_worker_world(env, show_name: str) -> str:
         "taskId": show["dispatch"]["taskId"],
         "runId": RUN,
         "dispatchStatus": show["dispatch"]["status"],
+        "resource": {"worktreeId": _worker_id(env)},
     }
     _canned(env, RUN, workers=[worker], shows={dispatch: show})
     _ps(env)

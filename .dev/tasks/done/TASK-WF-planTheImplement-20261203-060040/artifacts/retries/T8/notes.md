@@ -1,0 +1,3 @@
+1d498c25341d27c7c9beda687baebe55dc471e31
+A1 r1-1 F1.1 minor src/superclaude/cli/sweep/probes.py:1834 ac=scope amiss:n false:n harm:n constraint:n the guard runs after _read_contracts, which places a relative contract path against the foreign show path first; an admitted worker's own relative contract is then reported "outside root" and not read. This is the order the plan prescribes (a limit of the design, known from the plan review); fix later by giving _read_contracts the admitted list-row path
+A1 r1-1 F1.2 note tests/sweep/test_readonly.py:151 ac=T8.AC4 amiss:n false:n harm:n constraint:n plan text cites _collect at lines 120-123 and _project_key at line 1162; live code has them at test_readonly.py:151-161 and probes.py:1171 (plan line numbers only)

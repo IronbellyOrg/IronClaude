@@ -285,10 +285,31 @@ def _apply(fake_run: FakeRun, args: tuple[str, ...], reply: object) -> None:
         fake_run.reply(*args, code=code, out=out, err=err)
 
 
+_FIXTURE_W: list[Path] = []
+
+
+@pytest.fixture(autouse=True)
+def _fixture_worker_folder(tmp_path):
+    """W of the fixture root (``tmp_path/root``): ``tmp_path/worktrees/root``."""
+    _FIXTURE_W[:] = [tmp_path / "worktrees" / "root"]
+    yield
+    _FIXTURE_W.clear()
+
+
+def _worker_id(path: Path | str | None = None) -> str:
+    """A ``resource.worktreeId`` value: ``<repoId>::<absolute path>``, inside W by default."""
+    return f"repo-1::{path if path is not None else _FIXTURE_W[0] / 'wt-w'}"
+
+
 def _ctx(root: Path, runs: tuple[str, ...] = (RUN,)) -> SweepContext:
     window = timedelta(hours=6)
     return SweepContext(
-        now=NOW, window=window, window_start=NOW - window, root=root, runs=tuple(runs)
+        now=NOW,
+        window=window,
+        window_start=NOW - window,
+        root=root,
+        runs=tuple(runs),
+        bound_runs=tuple(runs),
     )
 
 
@@ -304,9 +325,14 @@ def did(n: int) -> str:
     return f"ctx_{n:012x}"
 
 
-def _rows(ids, status: str = "completed") -> list[dict]:
+def _rows(ids, status: str = "completed", path: Path | str | None = None) -> list[dict]:
     return [
-        {"dispatchId": d, "taskId": f"task_{i}", "dispatchStatus": status}
+        {
+            "dispatchId": d,
+            "taskId": f"task_{i}",
+            "dispatchStatus": status,
+            "resource": {"worktreeId": _worker_id(path)},
+        }
         for i, d in enumerate(ids)
     ]
 
@@ -364,6 +390,13 @@ def _spend(monkeypatch, fake, clock: FakeClock, seconds) -> None:
 def _stock_captured(fake_run: FakeRun, worktree_paths) -> list[str]:
     """Reply with the captured fixtures for ``RUN``; ``worktree ps`` lists ``worktree_paths``."""
     listing = _captured("captured-worker-list.json")
+    for row in listing["result"][
+        "workers"
+    ]:  # the loaded JSON only, not the fixture file
+        repo_id = row["resource"]["worktreeId"].split("::", 1)[0]
+        row["resource"]["worktreeId"] = _worker_id(_FIXTURE_W[0] / "issue-504").replace(
+            "repo-1", repo_id, 1
+        )
     fake_run.reply(*wl(RUN), out=_body(listing))
     fake_run.reply(
         *tl_ready(RUN), out=_body(_captured("captured-task-list-ready.json"))
@@ -1380,7 +1413,9 @@ def test_worker_shows_run_in_parallel_and_the_budget_counts_stay_exact(
     monkeypatch.setattr(probes, "SHOW_THREADS", 5)
     budget = probes.Budget(clock=clock)
 
-    inp = probes.collect(_ctx(sweep_root.root), (RUN1,), sweep_root.root, budget)
+    inp = probes.collect(
+        _ctx(sweep_root.root, (RUN1,)), (RUN1,), sweep_root.root, budget
+    )
 
     shows = [c["args"] for c in patch_orca.calls if c["args"][1] == "worker-show"]
     assert len(shows) == 20 and len({a[3] for a in shows}) == 20
@@ -2920,8 +2955,18 @@ def test_duplicate_dispatch_rows_with_two_states_give_one_conflict_row(
     sweep_root, patch_orca, patch_git, clock
 ):
     rows = [
-        {"dispatchId": did(1), "taskId": "task_0", "dispatchStatus": "completed"},
-        {"dispatchId": did(1), "taskId": "task_0", "dispatchStatus": "dispatched"},
+        {
+            "dispatchId": did(1),
+            "taskId": "task_0",
+            "dispatchStatus": "completed",
+            "resource": {"worktreeId": _worker_id()},
+        },
+        {
+            "dispatchId": did(1),
+            "taskId": "task_0",
+            "dispatchStatus": "dispatched",
+            "resource": {"worktreeId": _worker_id()},
+        },
     ]
     _stock_run(patch_orca, RUN1, rows)
     _stock_ps(patch_orca)
