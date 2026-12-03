@@ -63,8 +63,8 @@ Run the waves in order. Each ref is read only when the session reaches that wave
 | 4 | Hand the worker its chain | `refs/chain.md` | `superclaude coordinator plan-check` | none | the worker holds a chain that names the filed plan |
 | 5 | Watch the worker | `refs/watch.md` | `superclaude coordinator answer-check`, `escalate` | `templates/escalation.md` | every worker question is answered by rule or sits in a filed escalation |
 | 6 | Pull request | `refs/pull-request.md` | `/sc:pr-submit --monitor 3` in the worker's session or by the coordinator when the launch guard blocks it (O2, O3), `superclaude coordinator state` | none | the pull request is open and watched |
-| 7 | Merge gate | `refs/merge-gate.md` | `superclaude coordinator merge-gate`, `merge` | none | the gate output is shown and the person's typed go for that one pull request is recorded |
-| 8 | Closeout and hand-back | `refs/closeout.md` | `/sc:closeout`, `superclaude coordinator audit`, `handback` | `templates/handoff.md` | closeout ran only under a go that names the close and every not-done issue is handed back for re-approval |
+| 7 | Merge gate | `refs/merge-gate.md` | `superclaude coordinator merge-gate`, `merge` | none | the gate output is shown and either the owner's own pull request meets the conditions of standing order O5, or the person's typed go for that one pull request is recorded |
+| 8 | Closeout and hand-back | `refs/closeout.md` | `/sc:closeout`, `superclaude coordinator audit`, `handback` | `templates/handoff.md` | closeout ran only under a go that names the close (or, on the owner's own pull requests, standing order O5) and every not-done issue is handed back for re-approval |
 | 9 | Return contract | `refs/return-contract.md` | `superclaude coordinator report-entry` | `templates/entry.md` | the entry is complete and one result is printed last |
 
 The wave names are labels taken from the plan flow; a later item may rename a wave as long as its row still names an existing ref, a template or `none`, and an ending check.
@@ -92,7 +92,7 @@ Every stop below ends the same way, except `E-COORD-NOT-A-PERSON-SESSION` (a wor
 - Read each worker's report, answer it by rule or escalate it to the person.
 - Read each wave's ref only when the session reaches that wave.
 - Write each output file as a stub from its template first, then fill it section by section.
-- Show the merge gate output and wait for the person's typed go.
+- Show the merge gate output and wait for the person's typed go, except on the owner's own pull requests under standing order O5.
 - Print one result last, also after a stop.
 
 ## Will Not Do
@@ -100,7 +100,7 @@ Every stop below ends the same way, except `E-COORD-NOT-A-PERSON-SESSION` (a wor
 - Store, copy or paraphrase the guide in a file.
 - Start a worker before Wave 0 has succeeded.
 - Treat an assignment as the trigger to start work.
-- Hold a standing permission to merge or to close an issue.
+- Hold a standing permission to merge or to close an issue, except the owner's own pull requests under standing order O5.
 - Restart work that was handed back without a new approval from the person.
 - Interrupt a worker or answer any of its permission prompts.
 - Tag or publish a release.

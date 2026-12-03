@@ -410,6 +410,12 @@ def check_refs_agree_with_orders(skill_dir: Path) -> None:
     assert "scope check" in pull, "pull-request: order O2 missing"
     chain = (refs / "chain.md").read_text(encoding="utf-8")
     assert "standing order" in chain, "chain: orders O5 and O6 missing"
+    gate = (refs / "merge-gate.md").read_text(encoding="utf-8")
+    assert "standing order O5" in gate and "typed go" in gate, (
+        "merge-gate: order O5 and the typed go for other pull requests missing"
+    )
+    closeout = (refs / "closeout.md").read_text(encoding="utf-8")
+    assert "standing order O5" in closeout, "closeout: order O5 missing"
     skill = _skill_md(skill_dir)
     for old in ("the person's own approval is recorded", "in a person-opened session"):
         assert old not in skill, f"SKILL.md wave table: old wording {old!r}"
@@ -421,6 +427,9 @@ def check_refs_agree_with_orders(skill_dir: Path) -> None:
     assert "(O2, O3)" in row6 and "launch guard blocks it" in row6, (
         "SKILL.md wave 6: orders O2 and O3 missing"
     )
+    for wave in ("| 7 |", "| 8 |"):
+        row = next((ln for ln in skill.splitlines() if ln.startswith(wave)), "")
+        assert "standing order O5" in row, f"SKILL.md wave {wave[2]}: order O5 missing"
 
 
 def test_the_refs_and_the_wave_table_agree_with_the_standing_orders() -> None:
@@ -447,6 +456,18 @@ def test_a_pull_request_ref_without_the_scope_check_fails_the_agreement_check(
         path.read_text(encoding="utf-8").replace("scope check", ""), encoding="utf-8"
     )
     with pytest.raises(AssertionError, match="order O2 missing"):
+        check_refs_agree_with_orders(copy)
+
+
+def test_a_merge_gate_ref_without_order_o5_fails_the_agreement_check(
+    copy: Path,
+) -> None:
+    path = copy / "refs" / "merge-gate.md"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace("standing order O5", "an order"),
+        encoding="utf-8",
+    )
+    with pytest.raises(AssertionError, match="merge-gate: order O5"):
         check_refs_agree_with_orders(copy)
 
 

@@ -4512,6 +4512,7 @@ STANDING_ORDERS = (
         (
             "otherwise in chain order after the findings are evaluated",
             "On the owner's own pull requests only (author ironbelly)",
+            "may merge and close out once CI is green",
             "every Medium-or-higher reviewer finding is fixed",
             "at most 2 extra fix rounds, then merge and file the leftovers",
             "every other pull request stays the owner's to merge",
@@ -4612,6 +4613,12 @@ def test_the_older_rules_carry_the_standing_order_reconciliations():
     assert "(1) runs `superclaude issue-pipeline plan-hash" in wc17
     assert "(6) continues only on `applied`" in wc17
     assert "except under standing order O3" in _ownership()
+    # the merge_ready line names the same authority as order O5
+    merge_ready = next(ln for ln in text.splitlines() if "a `merge_ready` merges" in ln)
+    assert (
+        "only on the person's instruction, or under standing order O5 "
+        "for the owner's own pull requests" in merge_ready
+    )
 
 
 def test_the_routing_guide_names_the_standing_orders_and_its_mirror_is_identical():
