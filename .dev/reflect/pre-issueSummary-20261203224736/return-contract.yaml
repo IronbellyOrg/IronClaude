@@ -1,0 +1,71 @@
+contract_version: "1.9.0"
+status: partial   # evidence validator ran with zero drops (audit flag); coverage_degraded set; blocking findings open
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-787/.dev/reflect/pre-issueSummary-20261203224736/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-787/.dev/reflect/pre-issueSummary-20261203224736/audit.log
+confidence_calibrated: 0.58
+escalation_rule_matched: 6
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.8182
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-003, INF-009]
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+input_sha256:
+  tasklist: 6b75c26a84535598a8655b18cd37496065018826bacf70b29787ef7213c1cfa1
+  spec: 68352db37fdc40b152005765e649c5da0b7cdf5ba0cac9d2ea072517502e558a
+input_tree_sha256: 332e3784d6acca674903a78ca9446f3e1949e9e397ff8f88e419f6706cec27d1
+input_tree_file_count: 14
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-787/.dev/reflect/pre-issueSummary-20261203224736/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 84
+citations_revalidated: 84
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 3
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+reviewer_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-787/.dev/reflect/pre-issueSummary-20261203224736/adversarial/adversarial
+adversarial_convergence_score: 0.88
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 3, label_high: 0, medium: 1, note: 5}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_check_skipped: true
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+promotion_action: not-applicable
+degraded_components: [graph:stale, executor-class-unresolved]
+telemetry:
+  executor_class_source: unknown
+  executor_class_resolved: false
+  zero_drop_flag: true

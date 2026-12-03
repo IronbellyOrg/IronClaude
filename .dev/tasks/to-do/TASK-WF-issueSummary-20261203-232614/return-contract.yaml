@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261203-232614
+plan_path: ./TASK-WF-issueSummary-20261203-232614.md
+source_path: ./source.md
+source_origin: .dev/issues/787/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-787/.dev/reflect/pre-issueSummary-20261203224736/REPORT.md
+unresolved:
+  - "reflect_status is the re-review verdict (PASS, review 2 of 3), scope: changed lines plus prior blockers B1, B2, B3 (all resolved). The first review (FAIL, 3 blocking) is in the report at reflect_report_path."
+  - "Follow-up candidates left unrepaired by design (not blocking): M1 (Medium, rule for where command words stop) and N1 to N5 (Notes). Full text: .dev/reflect/pre-issueSummary-20261203224736/adversarial/merged-output.md."
+supersedes: TASK-WF-issueSummary-20261203-223214
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 1, "note": 5}
+fix_cycles: 1
