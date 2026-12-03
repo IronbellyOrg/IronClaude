@@ -1,0 +1,15 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 7
+per_signal_breakdown:
+  scope_size: 2
+  task_count: 2
+  blast_radius: 1
+  spec_density: 1
+  ambiguity_signals: 1
+escalation_reason: "Step 1B.2b parse-density guard fired (parsed 0, inferred 11): table-wide pre-filter forbids the Tier 1 stop. Rule 4 also holds: code, tests, docs and an outside repo are 3 or more domains."
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null
