@@ -1,0 +1,22 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1120/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1120
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 312 items / 310 deselected / 2 selected
+
+tests/skills/test_closeout_protocol.py::test_truth_merge_commit_is_same_with_one_try PASSED [ 50%]
+tests/skills/test_closeout_protocol.py::test_truth_rebase_merge_needs_the_second_try FAILED [100%]
+
+=================================== FAILURES ===================================
+_________________ test_truth_rebase_merge_needs_the_second_try _________________
+tests/skills/test_closeout_protocol.py:1000: in test_truth_rebase_merge_needs_the_second_try
+    assert len(trees) == 8, (
+E   AssertionError: one diff-tree for the first try, two per commit (merge side and pull request side) for the identity check of the three commits, and one for the net comparison
+E   assert 4 == 8
+E    +  where 4 = len([['diff-tree', '-r', '--no-renames', '--name-only', 'b6ecbc66c40230b3d6908b9f761e76cef5b02e3d~0^1', 'b6ecbc66c40230b3d6908b9f761e76cef5b02e3d~0'], ['diff-tree', '-r', '--no-renames', '--name-only', 'b6ecbc66c40230b3d6908b9f761e76cef5b02e3d~0^1', 'b6ecbc66c40230b3d6908b9f761e76cef5b02e3d~0'], ['diff-tree', '-r', '--no-renames', '--name-only', 'b6ecbc66c40230b3d6908b9f761e76cef5b02e3d~1^1', 'b6ecbc66c40230b3d6908b9f761e76cef5b02e3d~1'], ['diff-tree', '-r', '--no-renames', '--name-only', 'b6ecbc66c40230b3d6908b9f761e76cef5b02e3d~2^1', 'b6ecbc66c40230b3d6908b9f761e76cef5b02e3d~2']])
+=========================== short test summary info ============================
+FAILED tests/skills/test_closeout_protocol.py::test_truth_rebase_merge_needs_the_second_try
+================= 1 failed, 1 passed, 310 deselected in 1.51s ==================
+rc=1

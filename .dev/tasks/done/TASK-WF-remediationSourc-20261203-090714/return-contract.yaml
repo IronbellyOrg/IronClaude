@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261203-090714
+plan_path: ./TASK-WF-remediationSourc-20261203-090714.md
+source_path: ./source.md
+source_origin: /home/coder/workspaces/worktrees/IronClaude/issue-1120/.dev/troubleshoot/bug-closeout-file-set-retry-20261203075915/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1120/.dev/reflect/pre-remediation-source-20261203083007/REPORT.md
+unresolved:
+  - "Re-review scope was changed lines plus prior blockers (B1, B2 resolved, verdict PASS); it is not a full second review of the plan. Re-review card: /home/coder/workspaces/worktrees/IronClaude/issue-1120/.dev/reflect/pre-remediation-source-20261203083007/re-review-1.md"
+  - "Medium follow-ups left unrepaired by design: M2 (ruff format --check and mypy not in the plan's checks), M3 (design doc line 332 second phrase), F1 (no per-commit author time option for PR commits in the test helpers)."
+supersedes: TASK-WF-remediationSourc-20261203-082653
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 3, "note": 11}
+fix_cycles: 1
