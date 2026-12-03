@@ -4440,9 +4440,12 @@ def test_the_push_rule_names_full_submit_and_grants_the_coordinator_nothing_on_t
         "first push, its pull request and the fast-forward fix pushes of the one "
         "`/sc:pr-submit --monitor 3` run the launched agent starts in its own "
         "top-level session; it never covers a merge, a force push, a push to the "
-        "default or a protected branch, a branch deletion or any other push. A "
-        "worker or the coordinator never types the run line."
+        "default or a protected branch, a branch deletion or any other push. No "
+        "worker other than the governed work agent at level `full-submit` types "
+        "the run line, and never the coordinator."
     ) in section
+    # the coordinator stays barred from the run line
+    assert "types the run line, and never the coordinator." in section
     assert (
         "The go ends when that run ends, when the pull request is merged or "
         "closed, or when the branch head moves to a commit the run did not make; "
@@ -4454,6 +4457,35 @@ def test_the_push_rule_names_full_submit_and_grants_the_coordinator_nothing_on_t
             assert "never pushes worker commits on that basis" in sentence or (
                 "launched agent pushes only its own feature branch" in sentence
             ), sentence
+
+
+_F12_COMMIT = "27e91dc2d3e70d3da4e1c62e165f54983313793e"
+
+
+def _f12_names_its_commit(opening: str, f12: str) -> bool:
+    return (
+        "except row F12" in opening
+        and _F12_COMMIT in opening
+        and _F12_COMMIT in f12
+        and "this branch" not in opening
+        and "this branch" not in f12
+    )
+
+
+def test_the_closeout_design_names_the_commit_of_its_f12_line_numbers():
+    lines = (
+        (_REPO / "docs/designs/issue-closeout-coordinator-route.md")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    )
+    opening = lines[2]
+    f12 = next(ln for ln in lines if ln.startswith("| F12 |"))
+    assert _f12_names_its_commit(opening, f12)
+    # mutation: the old "this branch" wording in the F12 row must fail the check
+    assert not _f12_names_its_commit(opening, f12.replace(_F12_COMMIT, "this branch"))
+    assert not _f12_names_its_commit(
+        opening.replace("except row F12", "except none"), f12
+    )
 
 
 def test_owner_records_are_given_in_chat_and_recorded_by_the_agent():
