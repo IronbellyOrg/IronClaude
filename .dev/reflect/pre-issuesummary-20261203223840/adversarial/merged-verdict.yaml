@@ -1,0 +1,24 @@
+merge_method: adversarial
+verdict: partial
+convergence_score: 0.73
+convergence_routing: PARTIAL   # >= 0.60 and < 0.75 per the reflect routing rule
+base_variant: "opus:qa"
+source_cards:
+  - .dev/reflect/pre-issuesummary-20261203223840/reviewer-cards/reviewer-1-card.md
+  - .dev/reflect/pre-issuesummary-20261203223840/reviewer-cards/reviewer-2-card.md
+merged_findings: .dev/reflect/pre-issuesummary-20261203223840/adversarial/merged-findings.md
+return_contract: .dev/reflect/pre-issuesummary-20261203223840/adversarial/return-contract.yaml
+calibration:
+  reviewer_1: 0.70
+  reviewer_2: 0.75
+  tier1_card: 0.67
+judge_model_class: sonnet
+reviewer_model_classes: [haiku, opus]
+calibrator_model_class: sonnet
+executor_model_class: sonnet   # this session; executor_class_source: log-heuristic (own session model), flag and env unset
+final_blocking_findings: [MF-1, MF-2, MF-3]
+unresolved_conflicts: 3   # each ruled by the judge in merged-findings.md
+deviations_from_protocol:
+  - "adversarial run at --depth quick: Round 1 only, Round 2 and the Round 2.5 invariant probe skipped"
+  - "diff analysis and merge written by the debate-orchestrator itself; no merge-executor dispatched; reverse-order scoring pass not run"
+  - "calibrator and judge are both sonnet class and the executor is sonnet class: three-way partition degraded (calibrator_diversity full against reviewers; executor collision recorded)"
