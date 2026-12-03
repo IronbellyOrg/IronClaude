@@ -1,0 +1,15 @@
+selected_tier: 2
+fired_rule_number: 4          # S_domains >= 3 (docs, src, tests); STOP rows 1 and 2 were also closed by C 0.43 and the coverage_degraded pre-filter
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 8            # orchestrator estimate; recording, not deciding
+per_signal_breakdown:
+  scope_size: 2               # 9 tasklist items
+  task_count: 2
+  blast_radius: 1
+  spec_density: 1
+  ambiguity_signals: 2        # parsed 0, inferred 4
+escalation_reason: "T1 card calibrated 0.43 (< 0.85); S_domains 3; S_dev_density 0.75 (> 0.20); coverage_degraded parsed-sparse"
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null
