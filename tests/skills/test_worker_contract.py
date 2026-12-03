@@ -4797,10 +4797,12 @@ def _check_adoption_level_source(bullet: str) -> None:
     assert bullet.index("launch-prompts.json") < bullet.index(
         ".dev/issues/<N>/issue-summary.md"
     )
-    assert "the `launch_prompt` of the `claimed` entry in `dispatch.json`" in bullet
-    assert bullet.index("launch-prompts.json") < bullet.index(
-        "`next-steps.md` are a copy"
-    )
+    # precedence: the entry's launch_prompt, then the kept file, then the next-steps.md copy
+    first = "the `launch_prompt` of the `claimed` entry in `dispatch.json`"
+    second = "the kept claim line in `launch-prompts.json`"
+    third = "`next-steps.md` are a copy"
+    assert bullet.index(first) < bullet.index(second) < bullet.index(third)
+    assert "when the copy is missing too, it asks the owner" in bullet
     assert "asks the owner and never guesses a level or a stage" in bullet
     assert "A worker starts only at level `none`" in bullet
     assert "never relaunched by the coordinator" in bullet
@@ -4818,10 +4820,21 @@ def test_the_adoption_level_check_fails_when_the_ask_the_owner_rule_is_removed()
         _check_adoption_level_source(b)
 
 
+def test_the_adoption_level_check_fails_when_the_source_order_is_reversed():
+    b = _bullet("- **Adopt from sources")
+    first = "the `launch_prompt` of the `claimed` entry in `dispatch.json`"
+    second = "the kept claim line in `launch-prompts.json`"
+    swapped = b.replace(first, "@@").replace(second, first).replace("@@", second)
+    with pytest.raises(AssertionError):
+        _check_adoption_level_source(swapped)
+
+
 def test_h3_compares_the_level_with_the_launch_prompt_not_the_claim_file():
     h3 = _h3_step()
-    assert "the `launch_prompt` of the `claimed` entry" in h3
-    assert "launch-prompts.json" in h3
+    first = "the `launch_prompt` of the `claimed` entry"
+    second = "the kept claim line in `launch-prompts.json`"
+    third = "the `Level:` line of the claim's `next-steps.md`"
+    assert h3.index(first) < h3.index(second) < h3.index(third)
     assert "so the launch prompt is the source" in h3
     assert "the claim's own file is the source" not in h3
 
