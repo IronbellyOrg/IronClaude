@@ -204,6 +204,30 @@ _FULL_COPY_CASES = [
         id="custom-omit-empty",
     ),
     pytest.param(
+        "my-agent",
+        _IMPORT,
+        {"my-agent": "---\n  name: my-agent\n  omitClaudeMd: true\n---\n\nbody\n"},
+        id="custom-omit-indented",
+    ),
+    pytest.param(
+        "my-agent",
+        _IMPORT,
+        {"my-agent": '---\nname: my-agent\n"omitClaudeMd": true\n---\n\nbody\n'},
+        id="custom-omit-quoted-key",
+    ),
+    pytest.param(
+        "my-agent",
+        _IMPORT,
+        {"my-agent": _agent_with("omitclaudemd: true")},
+        id="custom-omit-lowercase-key",
+    ),
+    pytest.param(
+        "my-agent",
+        _IMPORT,
+        {"my-agent": _agent_with("{omitClaudeMd: true}")},
+        id="custom-omit-flow-style",
+    ),
+    pytest.param(
         "general-purpose",
         _IMPORT,
         {"general-purpose": _agent_with("omitClaudeMd: true")},
@@ -334,6 +358,16 @@ def test_project_agent_file_of_another_name_does_not_block_the_skip(tmp_path):
     _assert_outcome(
         _run_hook(home, _payload("my-agent", cwd=project)), home, full=False
     )
+
+
+def test_cwd_ending_in_a_newline_keeps_the_policy_copy(tmp_path):
+    home = _home(tmp_path / "home", agents={"my-agent": _PLAIN_AGENT})
+    project = tmp_path / "work" / "proj\n"
+    (project / ".claude" / "agents").mkdir(parents=True)
+    (project / ".claude" / "agents" / "my-agent.md").write_text(
+        _agent_with("omitClaudeMd: true")
+    )
+    _assert_outcome(_run_hook(home, _payload("my-agent", cwd=project)), home, full=True)
 
 
 def test_relative_cwd_keeps_the_policy_copy(tmp_path):

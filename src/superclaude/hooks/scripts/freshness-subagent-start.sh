@@ -47,9 +47,11 @@ skip_policy() {
     [[ "$agent_type" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]] || return 1
     [ -r "$CLAUDE_MD" ] && grep -qxF '@BASH_INSPECTION_POLICY.md' "$CLAUDE_MD" 2>/dev/null || return 1
     # A project agent file of the same name wins over the global one and is not read here: keep the copy.
-    cwd=$(printf '%s' "$INPUT" | jq -r 'if type == "object" and (.cwd | type) == "string" then .cwd else "" end' 2>/dev/null)
+    cwd=$(printf '%s' "$INPUT" | jq -j 'if type == "object" and (.cwd | type) == "string" then .cwd else "" end' 2>/dev/null; printf x)
+    cwd=${cwd%x}
     cwd=${cwd:-$PWD}
     case "$cwd" in /*) ;; *) return 1 ;; esac
+    case "$cwd" in *$'\n'*) return 1 ;; esac
     while [ -n "$cwd" ] && [ "$cwd" != "/" ]; do
         [ "$cwd" != "$HOME" ] && [ -e "$cwd/.claude/agents/$agent_type.md" ] && return 1
         cwd=${cwd%/*}
@@ -57,15 +59,15 @@ skip_policy() {
     local agent_file="$AGENTS_DIR/$agent_type.md"
     if [ -e "$agent_file" ]; then
         [ -f "$agent_file" ] && [ -r "$agent_file" ] || return 1
-        # Closed frontmatter; omitClaudeMd absent or exactly false.
+        # Closed frontmatter; every line that names omitClaudeMd (any case, indented, quoted
+        # or in flow style) must be the plain top-level line omitClaudeMd: false.
         awk '
             NR == 1 { if ($0 != "---") exit 2; next }
             $0 == "---" { closed = 1; exit }
-            /^omitClaudeMd:/ {
+            index(tolower($0), "omitclaudemd") {
                 v = $0
-                sub(/^omitClaudeMd:[ \t]*/, "", v)
                 sub(/[ \t\r]+$/, "", v)
-                if (v != "false") bad = 1
+                if (v !~ /^omitClaudeMd:[ \t]*false$/) bad = 1
             }
             END { if (!closed) exit 2; exit bad ? 1 : 0 }
         ' "$agent_file" 2>/dev/null || return 1

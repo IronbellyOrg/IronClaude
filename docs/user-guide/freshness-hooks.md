@@ -85,7 +85,9 @@ decision; `decision` ∈ `allow`/`block`; `reason` ∈ `recent_read` / `no_prior
    except when they already get it through `CLAUDE.md`, so no second copy is
    sent. The hook skips its copy only when all of these hold: the subagent is
    `general-purpose` or an installed agent whose frontmatter has no
-   `omitClaudeMd` line or `omitClaudeMd: false`; it is not `Explore` or `Plan`;
+   `omitClaudeMd` line or only the plain line `omitClaudeMd: false` (an
+   indented, quoted or otherwise written key counts as doubt); it is not
+   `Explore` or `Plan`;
    `~/.claude/CLAUDE.md` has the line `@BASH_INSPECTION_POLICY.md`; and no
    `.claude/agents/<name>.md` of the same name exists in the session's
    working directory or a parent of it (a project agent wins over the global
