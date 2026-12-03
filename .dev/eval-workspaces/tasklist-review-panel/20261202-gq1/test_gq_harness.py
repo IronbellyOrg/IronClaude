@@ -4,6 +4,7 @@ Run from this folder: `uv run pytest test_gq_harness.py -q` (standard library pl
 """
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -63,6 +64,26 @@ def test_a_panel_run_with_too_few_completed_reviewers_is_invalid(tmp_path):
 def test_a_legacy_run_with_a_panel_folder_is_invalid(tmp_path):
     assert "panel/ folder" in gq2.check_run(make_run(tmp_path / "with"), "L", "AL")
     assert gq2.check_run(make_run(tmp_path / "without", panel=False), "L", "AL") == ""
+
+
+@pytest.mark.parametrize("code", [1, 124, 137, 143])  # error, `timeout`, killed, terminated
+def test_an_otherwise_valid_run_whose_process_exited_nonzero_is_invalid(tmp_path, code):  # frozen rule section 4
+    run = make_run(tmp_path)
+    assert gq2.check_run(run, "P", "AP") == ""  # valid when the exit code is 0 (the default)
+    assert gq2.check_run(run, "P", "AP", exit_code=0) == ""
+    assert gq2.check_run(run, "P", "AP", exit_code=code) == f"the claude process exited with {code}"
+
+
+def test_the_command_line_and_the_runner_carry_the_exit_code(tmp_path):
+    run = make_run(tmp_path)
+    cli = [sys.executable, "-I", str(Path(gq2.__file__)), "check-run", str(run), "P", "AP"]
+    ok = subprocess.run([*cli, "0"], capture_output=True, text=True)
+    assert (ok.returncode, ok.stdout.strip()) == (0, "VALID")
+    bad = subprocess.run([*cli, "124"], capture_output=True, text=True)
+    assert (bad.returncode, bad.stdout.strip()) == (1, "INVALID the claude process exited with 124")
+    # the runner hands the exit code of the claude process to that check
+    runner = (Path(gq2.__file__).parent / "run-set-h.sh").read_text()
+    assert 'PY check-run "$R" "$arm" "$SET" "$code"' in runner
 
 
 def test_a_run_without_a_report_is_invalid(tmp_path):

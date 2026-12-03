@@ -96,7 +96,10 @@ def schedule(setname):
     print(f"schedule {setname}: {len(rows)} runs")
 
 
-def check_run(run_dir, arm, setname):
+def check_run(run_dir, arm, setname, exit_code=0):
+    # frozen rule section 4: a killed or timed-out process is invalid, whatever artifacts it left (exit 124 is `timeout`)
+    if exit_code != 0:
+        return f"the claude process exited with {exit_code}"
     if setname in ("AL", "AP", "AT", "AU", "AH"):
         setname = "A"
     run = Path(run_dir)
@@ -238,7 +241,7 @@ def main():
     elif c == "served":
         print(",".join(served_ids(sys.argv[2])))
     elif c == "check-run":
-        why = check_run(sys.argv[2], sys.argv[3], sys.argv[4])
+        why = check_run(sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5]) if len(sys.argv) > 5 else 0)
         print("VALID" if not why else f"INVALID {why}")
         sys.exit(0 if not why else 1)
     elif c == "anon":
