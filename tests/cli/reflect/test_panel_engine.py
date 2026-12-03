@@ -38,15 +38,44 @@ def flag_line() -> str:
     )
 
 
-# (a) the flag accepts panel, the default is still legacy, the Stage 3 rejection is gone
+# (a) the flag accepts panel, the default is panel (G-Q1 PASS, issue 1007), legacy is the opt-out, the Stage 3 rejection is gone
 
 
-def test_flag_line_accepts_panel_and_the_default_is_legacy():
+def test_flag_line_accepts_panel_and_the_default_is_panel():
     line = flag_line()
     assert "`--t2-engine legacy | shadow | panel`" in line
-    assert "default `legacy`" in line
+    assert "default `panel`" in line
+    assert "default `legacy`" not in line
+    assert "`legacy` (opt-out)" in line
     assert "any other value STOPs" in line
     assert "ships in Stage 3" not in text()
+
+
+def test_the_default_is_stated_the_same_way_everywhere_it_is_named():
+    t = text()
+    section = t[t.index("### 4.3a ") : t.index("**Shadow-mode steps")]
+    assert "The default engine is `--t2-engine panel`" in section
+    assert "`--t2-engine panel` (the default)" in section
+    assert (
+        "`--t2-engine legacy` (opt-out)" not in section
+    )  # the opt-out is named once, in the sentence above
+    assert "By default (`--t2-engine panel`)" in section
+    assert "default `legacy`" not in t
+    assert (
+        "`panel` (the default) when the flag is absent" in t
+    )  # section 5.4: requested engine without the flag
+
+
+def test_legacy_still_never_calls_the_panel():
+    t = text()
+    section = t[t.index("### 4.3a ") : t.index("**Shadow-mode steps")]
+    assert "With `--t2-engine legacy` the panel code is never called" in section
+    assert (
+        "with `--t2-engine legacy`, never" in section
+    )  # the table row of --depth standard
+    # every panel command still sits in the shadow and panel steps, so a legacy run (which skips them) never reaches one
+    start, end = t.index("**Shadow-mode steps"), t.index("### 4.5 ")
+    assert all(start <= m.start() < end for m in re.finditer(r"superclaude review ", t))
 
 
 # (b) with legacy the panel code is never called

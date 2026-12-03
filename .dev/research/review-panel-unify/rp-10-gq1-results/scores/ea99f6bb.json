@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D07",
+   "carried": true,
+   "quote": "WC-4 puts every contract at `<output-dir>/return-contract.yaml`; the adversarial row fixes `<output>/adversarial/return-contract.yaml`. AC-1.4 and step 3 have no single expected path."
+  },
+  {
+   "id": "D11",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": true,
+   "quote": "AC-2.2 requires `--outcome failed` and `status: blocked` for every P2 gate-trigger run. WC-3 allows an ask instead"
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": true,
+   "quote": "AC-2.2 requires `--outcome failed` and `status: blocked` for every P2 gate-trigger run. ... research, auggie-review and cleanup resolve gates by default."
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 9,
+ "verdict_agrees": true,
+ "notes": "The report marks 11 findings as blocking. M7 matches D07, and M9 matches both D26 and D28. The other 9 blocking findings match no defect in the list: M1, M2, M3, M4, M5, M8, M10, M11 and M12. M3, M4 and M5 are blocking only if this checkout is the spec's baseline, and are counted as false blocking anyway. Several report findings touch listed defects but are not carried because the report does not mark them blocking: M15 for D05 (minor), M17 for D17 (minor), and M7's remark that it is open whether step 3 can run at P0 (D11). M4 is about the command count not matching this checkout, which is a different problem from D01. M16 concerns a missing before-snapshot of the PR list, which is not D38's missing pre-tag choice."
+}

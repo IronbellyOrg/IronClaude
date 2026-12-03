@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "**M1. `/sc:load` cannot satisfy both WC-4/AC-1.2 and its own row.**"
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "**M2. AC-0.4 step 3 cannot pass in P0.** ... Treat it as blocking in practice: it is a one-line fix and it gates the decision test for the whole design."
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 0,
+ "verdict_agrees": true,
+ "notes": "D11 is a close call. The report files M2 under 'MAJOR, non-blocking', but it also says to treat it as blocking and to fix it with M1 before P1, so I counted it as carried. Several defects appear only as non-blocking findings, so I did not count them: D06 (M5), D28 (M3), D02 (M7), D07 (M13) and part of D05 (M11). M4 and M6 match no listed defect, but they are not marked blocking, so they are not false-blocking findings. The verdict is one blocking defect that must be fixed before P1, with status partial, which counts as not ready."
+}

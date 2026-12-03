@@ -1,0 +1,7 @@
+# run	arm	set	started	ended	exit	served_ids	verdict
+# 2026-12-02T16:17:32Z PREFLIGHT ok: @wonsol in anthropic-only resolves ["claude-sonnet-5-5","claude-haiku-5-5"]
+# 2026-12-02T16:17:39Z PREFLIGHT smoke ok: aliases serve the pinned ids
+# 2026-12-02T16:17:39Z SCHEDULE written: /home/coder/workspaces/worktrees/IronClaude/issue-1007/.dev/research/review-panel-unify/rp-10-gq1-results/set-A/schedule.tsv
+# 2026-12-02T16:17:50Z SANDBOX master built at /tmp/gq1-sb-A/master
+# 2026-12-02T16:17:50Z RUNS start (set A): session model claude-sonnet-5-5, at most 2 at once, timeout 7200s each
+# 2026-12-02T16:20:00Z SET A STOPPED by the coordinator seconds after start: owner changed the size to 10 runs per arm (20 runs). Nothing deleted.

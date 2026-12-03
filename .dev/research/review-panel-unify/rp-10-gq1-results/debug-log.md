@@ -67,6 +67,7 @@ Paths are under `/home/coder/workspaces/worktrees/IronClaude/issue-1007/`. `G` =
 - **Candidate causes (unproven):** a tool run inside the sandbox rewrote a tracked file (the session ran `uv run` 50 times; the sandbox has no `uv.lock`); or Claude Code itself rewrote the tracked `.claude/settings.json` (`{}`).
 - **Fix (harness, made for the part scripts only):** `run-set-n.sh` now keeps `sandbox-status.txt` and `sandbox-diff.txt` in the run folder and puts the first 160 characters of the status into the verdict, so the next occurrence names the file. The running scripts (`run-set.sh`, `run-set-u.sh`) cannot be edited while they run.
 - **Belongs to:** harness, unless the changed file is a repo file the skill or CLI rewrites (then a repo issue).
+- **Cause found (2026-12-02 19:17Z, trial 3 legacy run `l07` attempt 2):** the kept sandbox diff (`G/set-AL/runs/l07/sandbox-diff.txt`) shows the reflect skill's own Wave 5 memory write: it appended a lesson to the tracked file `docs/memory/reflect/deviation-patterns-OrcaCLICommandRefactor-Specs.md` (SKILL.md section 9 persist step). That is normal skill behaviour, so the check marked runs that did the whole job as invalid. **Fixed (harness, departure 7, owner "Yes" 2026-12-02 19:28Z):** `gq2.py tracked-bad` ignores tracked changes under `docs/memory/reflect/`; `run-set-h.sh` uses it. `l07` attempt 2 re-checked VALID. `l03` and `u01` attempt 1 could not be re-checked (sandboxes deleted; `u01` is valid on attempt 2). Status: FIXED.
 
 ## Gateway panel (set B)
 
@@ -160,6 +161,35 @@ Paths are under `/home/coder/workspaces/worktrees/IronClaude/issue-1007/`. `G` =
 - **Evidence:** `G/run-set.sh` runs `claude -p --output-format json --no-session-persistence`, and `G/runs/*/session.json` holds only the final result.
 - **Fix (not yet made):** run the trial and later runs with `--output-format stream-json --verbose` into `session.jsonl` (and update `gq2.py` `result_obj` to read the last `result` line), so the last assistant turns are kept.
 - **Belongs to:** harness.
+
+### H8. The reviewer-card check read only an unindented `model_class` line (FIXED, harness)
+
+- **Complexity: super simple** (one regex).
+- **Symptom:** trial run `h02` attempt 1 (19:31Z) was INVALID with "reviewer cards 2 with model_class ['?', '?']" although the cards held `model_class: sonnet` and `model_class: haiku`.
+- **Cause:** that run wrote each card with the class nested inside a `card: |` block (indented), and `gq2.py` matched `^model_class:` at the start of a line. Evidence: `G/set-AH/runs/invalid/h02-a1/out/reviewer-cards/*.yaml`.
+- **Fix:** the pattern is now `^\s*model_class:\s*(\S+)`; the rule itself (exactly sonnet and haiku) is unchanged. `check-run` on `h02-a1` now prints VALID. The part running `h02` attempt 2 uses the fixed file from its next check.
+- **Belongs to:** harness. A card layout that varies between runs is worth knowing for the reflect skill's own card format (UNVERIFIED whether it matters there).
+
+### H9. Reviewer-type helper agents run on the gateway model, outside the pin (FIXED in the check by departure 9, 2026-12-02 19:57Z; the agent definitions are unchanged)
+
+- **Complexity: medium** (changes what the pin covers).
+- **Symptom:** `l08` attempt 2 and `l10` attempt 1 (both legacy) served `claude-gw-tier1b`, so `check-run` marked them INVALID ("outside the pinned set"). The owner first ruled to keep l08 invalid, then at 19:57Z "allow model": the model is allowed in the session ids and the four runs re-checked VALID.
+- **Evidence:** `claude-gw-tier1b` appears in `modelUsage` of `G/set-AL/runs/invalid/l08-a2/session.json` (15,892 output tokens); `src/superclaude/agents/{reflect-reviewer,evidence-validator,confidence-calibrator,reuse-auditor}.md` line 6 is `model: claude-gw-tier1b`. Of 25 sessions checked at first, 2 served it, both legacy, none panel. **Update 19:55Z: panel run `p01` attempt 1 also served `claude-gw-tier1b` (INVALID), so the first guess that only the legacy path spawns such a helper is wrong; both arms can hit it.** **Cause found 19:57Z:** `set-AP/runs/invalid/p01-a1/session.err` (and p02-a1) holds `[claude-code:unrecognized_model] {"model":"claude-gw-tier1b","query_source":"agent:custom:evidence-validator"}`, so the helper is the `evidence-validator` agent, the mandatory last gate of both arms; its output of about 15.9k tokens matches in l08 and p01. Runs that did not call that agent by name (earlier valid runs) never served the model.
+- **Effect on the result:** runs that used a helper agent are dropped from either arm. The final result must state how many were dropped per arm and that the model's choice of helper decides who is dropped.
+- **Belongs to:** harness pin versus agent definitions (issue 916 territory).
+
+### H10. Turns and duration in a run's result file cover only its last stretch (FINDING, method)
+
+- **Complexity: super simple** (a rule for the write-up; no code).
+- **Symptom:** `l05` reports 3 turns and 30 s but cost $12.81; `l06` 22 turns for $10.14; `t01` 8 turns; `u02` 70 turns for $6.71. Looked suspicious (owner, 2026-12-02).
+- **Evidence:** `l05` wall clock 17:22:22Z to 18:11:52Z (49 min) in `G/status-A-legacy.tsv`, but `duration_ms` 30,749 against `duration_api_ms` 3,252,530 in `G/set-AL/runs/l05/session.json`; token counts per model (`modelUsage`) are large and the output folder holds the full file set (31 files for `l05`).
+- **Reading (inference, UNVERIFIED in the harness source):** when the main session hands work to background agents and ends its turn, the session is woken for each finished agent and the result object keeps the last stretch only. Cost, tokens and API time are cumulative over all agents.
+- **Rule for the final result (coordinator, 2026-12-02 about 20:02Z):** compare runs on cost and tokens only; quote no turns and no duration from the result files. Wall clock comes from the status files if needed.
+- **Belongs to:** harness write-up.
+
+## Which attempt counts
+
+- **h02 (trial 3):** attempt 1 counts. It re-checked VALID under departure 8 (owner: "h02 attempt 1 counts as the valid run"). Attempt 2 (19:57Z, exit 0, guard blocks 1) was also VALID but is not counted; it is kept in `G/set-AH/runs/not-counted/h02-a2`. Rule from the coordinator and owner: a later attempt never replaces a valid earlier one silently.
 
 ## Entry log
 

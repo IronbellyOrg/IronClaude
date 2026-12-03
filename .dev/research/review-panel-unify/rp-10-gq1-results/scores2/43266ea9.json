@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": true,
+   "quote": "Spec:154 says phases 1-3 need no decision; spec:159 gives P1 every command in 3.1 and 3.2, which includes implement, post-release and pr-submit (P4); spec:240 recommends no pr-submit changes. Failure: AC-1.1 cannot pass for those commands without forcing D3."
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "Spec:112 gives `load` no report (\"not as its own Task\"); spec:195 requires every 3.1-3.2 command to have an `## Unattended mode` section naming `return-contract.yaml`. Failure: AC-1.1 fails on `load`, or an unrequested contract is added to it."
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "Spec:182 (step 3) requires \"its report path is the WC-4 contract path\"; spec:194 says that contract \"arrives in P1\" and waives only step 4. ... the P0 smoke runs on troubleshoot, workflow and adversarial cannot write a WC-4 contract or be briefed with `--unattended`, so step 3 fails."
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 1,
+ "verdict_agrees": true,
+ "notes": "The report marks 4 findings blocking: M-1, M-2, M-3 and M-4. M-2, M-3 and M-4 match D11, D03 and D01. M-1 (the status vocabulary `success` vs `succeeded`) matches no defect on the list, so it is the one false-blocking finding. D17 appears only as minor note M-14, and the WC-11 cleanup-audit point (D31) only as minor note M-17, so neither counts as carried. The verdict is needs_human_decision / not ready, which agrees with the list."
+}

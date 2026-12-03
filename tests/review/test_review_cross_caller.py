@@ -413,8 +413,8 @@ def test_leg_d_grading_rule(rule):
 def test_leg_e_static_workflow_calls_reflect_with_defaults():
     """STATIC: checks instruction text only, not what an agent does (as tests/skills/test_spec_panel_review_loop.py).
 
-    Owner answer D2-b: workflow keeps calling reflect with defaults and passes no engine flag, so issue 520
-    item 4 stays recorded as not covered until reflect's default changes; revisit this test when it does.
+    Owner answer D2-b: workflow keeps calling reflect with defaults and passes no engine flag. Reflect's default
+    engine is now `panel` (G-Q1 PASS, issue 1007; owner ruling 2026-12-03), so these calls run the panel.
     """
     workflow = WORKFLOW_SKILL.read_text()
     section = workflow.split("## Wave 4 — Reflect", 1)[1].split("## Wave 4R", 1)[0]
@@ -424,4 +424,4 @@ def test_leg_e_static_workflow_calls_reflect_with_defaults():
     flag_line = next(
         line for line in reflect.splitlines() if line.startswith("- `--t2-engine")
     )
-    assert "default `legacy`" in flag_line
+    assert "default `panel`" in flag_line
