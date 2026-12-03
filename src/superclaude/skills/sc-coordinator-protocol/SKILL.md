@@ -30,7 +30,7 @@ The command (`~/.claude/commands/sc/coordinator.md`) holds the Activation sectio
 | `refs/pull-request.md` | wave 6 only: open the pull request through the person's session and watch it |
 | `refs/merge-gate.md` | wave 7 only: show the gate output and wait for the person's go |
 | `refs/closeout.md` | wave 8 only: settle the merged pull request, hand back work that is not done |
-| `refs/return-contract.md` | wave 9 only: write the report entry and print the result |
+| `refs/return-contract.md` | wave 9, and on any stop of the session: write the report entry and print the result |
 | `templates/entry.md` | wave 9: the stub of the work report entry |
 | `templates/escalation.md` | wave 5: the stub of an escalation to the person |
 | `templates/handoff.md` | wave 8: the stub of a hand-back of work that is not done |
@@ -46,7 +46,7 @@ bash ~/.claude/skills/sc-coordinator-protocol/scripts/load-guide.sh
 Run only this installed copy. A checkout's own copy of the loader is never run, because a repository contributor controls it. Read `refs/orca-guide.md` now for the exit codes, the refusal and the precedence rule.
 
 - Exit 0: the guide text is on standard output; keep it in context only and go to Wave 1.
-- Exit 3 or 4: stop here. Do not start any worker. Report `E-COORD-NO-GUIDE` and its reason to the person.
+- Exit 3 or 4: stop here. Do not start any worker. Report `E-COORD-NO-GUIDE` and its reason to the person, then read `refs/return-contract.md` (the one ref read outside its own wave) and print its result block last with `outcome: stopped` and `stop: E-COORD-NO-GUIDE`.
 
 Waves 1 to 9 start only after Wave 0 succeeded. Where the loaded guide allows more than `~/.claude/WORKER-CONTRACT.md` or the approved plan allows, the contract and the plan win.
 
@@ -77,7 +77,7 @@ Every output file (entry, escalation, hand-back) is written as a copy of its tem
 
 | Code | When | What the session does next |
 |---|---|---|
-| `E-COORD-NO-GUIDE` | the loader exits 3 or 4 (the guide command is missing, failed, timed out or returned empty text) | stop before any other wave, start no worker and report the reason once; no retry loop |
+| `E-COORD-NO-GUIDE` | the loader exits 3 or 4 (the guide command is missing, failed, timed out or returned empty text) | stop before any other wave, start no worker, report the reason once and print the result block of `refs/return-contract.md` last; no retry loop |
 | `E-COORD-NOT-A-PERSON-SESSION` | the session was started as a worker by Orca | stop before any wave and print that the coordinator is never a worker |
 | `E-COORD-REF-MISSING` | a ref named in the wave table cannot be read at its wave | stop at that wave, name the file and escalate |
 | `E-COORD-TEMPLATE-MISSING` | a template named in the wave table cannot be read when its wave writes a file | stop at that wave, name the file and escalate |

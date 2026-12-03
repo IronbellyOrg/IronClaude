@@ -49,7 +49,9 @@ def check_block(text: str, *, last: bool, template: bool = False) -> dict:
         return body
     assert body["outcome"] in OUTCOMES, "outcome is not a closeout status word"
     assert isinstance(body["issue"], int) and not isinstance(body["issue"], bool)
-    assert body["pr"] is None or isinstance(body["pr"], int)
+    assert body["pr"] is None or (
+        isinstance(body["pr"], int) and not isinstance(body["pr"], bool)
+    )
     assert isinstance(body["escalations"], list)
     assert all(isinstance(e, str) and e for e in body["escalations"])
     assert body["stop"] is None or isinstance(body["stop"], str)
@@ -100,6 +102,19 @@ def test_a_block_missing_a_key_fails() -> None:
     text = (FIXTURES / "early_stop.md").read_text().replace("  pr: null\n", "")
     with pytest.raises(AssertionError):
         check_block(text, last=True)
+
+
+def test_a_boolean_pr_fails() -> None:
+    text = (FIXTURES / "normal.md").read_text().replace("pr: 1200", "pr: true")
+    with pytest.raises(AssertionError):
+        check_block(text, last=True)
+
+
+def test_wave_0_stop_reads_the_result_ref_before_it_ends() -> None:
+    text = SKILL_MD.read_text()
+    wave0 = text.split("## Wave 0", 1)[1].split("\n## ", 1)[0]
+    assert "refs/return-contract.md" in wave0, "an early stop never loads the schema"
+    assert "outcome: stopped" in wave0
 
 
 def test_text_after_the_block_fails() -> None:
