@@ -272,6 +272,7 @@ class StatusParse:
     ahead: int | None
     has_upstream: bool | None
     header_note: str | None
+    branch: str | None = None  # the branch name only; None when detached or unreadable
 
 
 @dataclass(frozen=True)
@@ -299,6 +300,10 @@ class WorktreeState:
     # Set after mark_shared_packages / classify.removable (DESIGN 7.2 SweepResult, 7.4 JSON).
     removable: str = "could not determine"
     removable_reason: str | None = None
+    # Issue 706: the branch name and the lower-cased owner/name of remote.origin.url; None when
+    # the status was not read or the value is not available.
+    branch: str | None = None
+    origin_repo: str | None = None
 
 
 @dataclass(frozen=True)

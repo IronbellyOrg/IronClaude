@@ -509,6 +509,78 @@ def test_run_sweep_passes_the_run_id_to_the_sweep(monkeypatch):
     assert "--run" not in seen["argv"]
 
 
+def test_run_sweep_reads_the_asks_of_the_real_sweep_json_with_row_detail(monkeypatch):
+    # Issue 706: stand-in sweep process whose stdout is the JSON the changed ``to_json`` writes.
+    from superclaude.cli.sweep import report
+    from superclaude.cli.sweep.models import (
+        CLASSES,
+        AskEvidence,
+        Classification,
+        ClassifiedRow,
+        OrcaObservation,
+        SafeToClose,
+        SessionRow,
+        SweepContext,
+        SweepResult,
+        WorktreeState,
+    )
+
+    ctx = SweepContext(
+        now=NOW, window=timedelta(hours=6), window_start=NOW - timedelta(hours=6),
+        root=Path(ROOT), runs=(RUN,),
+    )  # fmt: skip
+    ask = AskEvidence(
+        ask_id="ask1:S1:rec:u-1#0", kind="marker", question="Merge PR 12?"
+    )
+    row = ClassifiedRow(
+        row=SessionRow(
+            id="D1",
+            person_started=None,
+            orca=OrcaObservation(dispatch="D1", run=RUN, worktree_path=ROOT),
+            contract=None,
+            transcript_path=None,
+            transcript_readable=True,
+            last_activity=None,
+            gate_policy=None,
+            row_id="orca:D1",
+            asks=(ask,),
+        ),  # fmt: skip
+        classification=Classification(
+            "waiting on a person", "a", "terminal_ask", "an ask"
+        ),
+        policy=None,
+        safe=SafeToClose("could not determine", "could not determine", "not observed"),
+    )
+    counts = {name: 0 for name in CLASSES}
+    counts["waiting on a person"] = 1
+    worktree = WorktreeState(
+        path=ROOT, status_read=True, uncommitted=False, unpushed=False,
+        dev_tasks_unsaved=False, changed_paths=(), packages=(), shared_package_ids=(),
+        frozen=None, branch="ironbelly/issue-980", origin_repo="ironbellyorg/ironclaude",
+    )  # fmt: skip
+    result = SweepResult(
+        rows=(row,), worktrees=(worktree,), waiting_a=("orca:D1",), waiting_b=(),
+        summary={"counts": counts, "bound_reached": 0, "visible": 1, "historical": 0,
+                 "total": 1, "total_is_lower_bound": True},
+        context=ctx, sources=(), orca_available=True, orca_binary="orca", orca_version=None,
+        truncated=False, collected_start=NOW, collected_end=NOW,
+    )  # fmt: skip
+    stdout = json.dumps(report.to_json(result, ctx, "/r.md"))
+
+    def fake_run(argv, **kw):
+        return type("P", (), {"returncode": 0, "stdout": stdout, "stderr": ""})()
+
+    monkeypatch.setattr(relay.subprocess, "run", fake_run)
+    payload, reason = relay.run_sweep(RUN)
+    assert reason == ""
+    assert [a["ask_id"] for a in payload["asks"]] == ["ask1:S1:rec:u-1#0"]
+    detail = payload["rows"][0]["detail"]
+    assert detail["links"]["issue"]["number"] == 980
+    assert detail["links"]["issue"]["url"].endswith(
+        "/ironbellyorg/ironclaude/issues/980"
+    )
+
+
 def test_a_scan_of_one_run_never_closes_another_runs_ask(tmp_path):
     ledger_file = tmp_path / "asks.json"
     other = an_ask("ask1:O:tu:t", row_id="orca:term_9", project_key=None)

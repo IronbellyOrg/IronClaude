@@ -3,7 +3,9 @@
 ``sweep run`` is the one impure step: it checks the arguments (exit 2), binds a Run,
 calls ``probes.collect``, ``classify.classify_all`` and ``report.render`` (the pure
 steps), publishes the report with ``_publish`` (the only function in the package that
-writes), and prints one JSON object. Exit 0 means the report was published; 1 is an
+writes; a second call writes the optional ``<report stem>.json`` pair beside the report,
+and a failure there is one stderr line, not an error), and prints one JSON object.
+Exit 0 means the report was published; 1 is an
 internal error with a ``[sweep <stage>]`` stderr prefix; 2 is a usage error. Only
 ``run`` ends the process.
 """
@@ -152,9 +154,19 @@ def _write_all(fd: int, data: bytes) -> None:
     os.fsync(fd)
 
 
-def _publish(text: str, output_dir: Path, now: datetime) -> Path:
-    """Write ``text`` to a temp file, then link it to the first free report name."""
-    stem = now.strftime("%Y%m%d-%H%M%S") + "-sweep"
+def _publish(
+    text: str, output_dir: Path, now: datetime, pair_with: Path | None = None
+) -> Path:
+    """Write ``text`` to a temp file, then link it to the first free report name.
+
+    With ``pair_with`` (the path of the report just published) only one name is tried,
+    ``<report stem>.json`` beside it; it is never swapped for another free name.
+    """
+    stem = (
+        pair_with.stem
+        if pair_with is not None
+        else now.strftime("%Y%m%d-%H%M%S") + "-sweep"
+    )
     base = _sweeps_base(output_dir)
     try:
         os.makedirs(output_dir, exist_ok=True)
@@ -181,7 +193,10 @@ def _publish(text: str, output_dir: Path, now: datetime) -> Path:
             os.close(fd)
     except OSError as exc:
         raise _PublishError(f"[sweep publish] {exc}", *_drop_own_temp(tmp)) from exc
-    names = [f"{stem}.md"] + [f"{stem}-{n}.md" for n in range(2, MAX_SUFFIX + 1)]
+    if pair_with is not None:
+        names = [f"{stem}.json"]
+    else:
+        names = [f"{stem}.md"] + [f"{stem}-{n}.md" for n in range(2, MAX_SUFFIX + 1)]
     published: Path | None = None
     for name in names:
         try:
@@ -192,18 +207,23 @@ def _publish(text: str, output_dir: Path, now: datetime) -> Path:
             continue
         except OSError as exc:
             raise _PublishError(
-                f"[sweep publish] cannot link report: {exc}", *_drop_own_temp(tmp)
+                f"[sweep publish] cannot link {'json' if pair_with else 'report'}: {exc}",
+                *_drop_own_temp(tmp),
             ) from exc
         published = output_dir / name  # the commit point
         break
     if published is None:
-        raise _PublishError(
-            f"[sweep publish] report name space exhausted: {output_dir}",
-            *_drop_own_temp(tmp),
+        what = (
+            f"json name already taken: {output_dir / names[0]}"
+            if pair_with is not None
+            else f"report name space exhausted: {output_dir}"
         )
+        raise _PublishError(f"[sweep publish] {what}", *_drop_own_temp(tmp))
     try:
         os.unlink(tmp)
     except OSError as exc:  # the complete report stays; no success JSON
+        if pair_with is not None:
+            return published  # the json is linked and complete: it is written
         raise _PublishError(
             f"[sweep publish] could not remove temp file {tmp}"
         ) from exc
@@ -317,6 +337,13 @@ def run(
         report = _publish(text, output_dir, now)
         stage = "output"
         payload = json.dumps(to_json(result, ctx, str(report)))
+        try:  # the JSON pair is optional: a failure here never fails a good report
+            _publish(payload + "\n", output_dir, now, pair_with=report)
+        except _PublishError as exc:
+            reason = "; ".join(
+                line.removeprefix("[sweep publish] ") for line in exc.lines
+            )
+            click.echo(f"[sweep publish] json file not written: {reason}", err=True)
         click.echo(payload)
     except (click.UsageError, probes.BindingError) as exc:
         click.echo(getattr(exc, "message", None) or str(exc), err=True)

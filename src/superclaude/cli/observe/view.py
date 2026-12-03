@@ -33,6 +33,13 @@ PRODUCER_NAME = "superclaude-observe"
 STALE_SECONDS = (
     45.0  # three intervals without a successful poll, on the monotonic clock
 )
+# A sweep file's collected_end this far past the clock reads as clock skew. No field evidence
+# is behind this number; revisit it if the file ever crosses hosts.
+SKEW_TOLERANCE_S = 1.0
+SWEEP_LAST_GOOD_FACTOR = (
+    4  # last-good facts show only while younger than this many limits
+)
+SWEEP_NO_LIMIT = "no age limit set"
 HISTORICAL_STATES = ("released", "retained")
 CHANGE_KEY_FIELDS = (
     "stage_worker",
@@ -376,6 +383,9 @@ class View:
     # scope, the unknown source counts, ``runs seen`` and the three unavailable tokens.
     screen_header1: str = ""
     screen_counts_tokens: tuple[CountsToken, ...] = ()
+    # Screen and inspector only (never the record or snapshot): the sweep line, None when no
+    # sweep read exists.
+    sweep_text: str | None = None
 
     def window(self, capacity: int | None) -> Window:
         """The rows that fit ``capacity`` lines, always including the selected visible row."""
@@ -488,7 +498,79 @@ def _field(row: Row, attr: str) -> str:
     return text_of(value)
 
 
-def _inspector(row: Row, result: Any, snapshot: Any) -> tuple[tuple[str, str], ...]:
+def _sweep_skewed(read: Any, now: float) -> bool:
+    end = read.collected_end
+    return end is not None and end - now > SKEW_TOLERANCE_S
+
+
+def _sweep_age(read: Any, now: float) -> str:
+    return (
+        "unknown"
+        if read.collected_end is None
+        else format_age(now - read.collected_end)
+    )
+
+
+def _last_good_usable(
+    read: Any, now: float, max_age: float | None, rows: tuple[Row, ...]
+) -> bool:
+    """The previous good read may be shown only when all of these hold: a limit is set; it is
+    a good, unskewed read; it came from the folder the reader resolved now; every Run the
+    observer shows (the ``run_id`` of each merged row) equals its recorded ``scope_runs`` as a
+    set (a row with an unknown Run is not a string, so it makes the sets differ and drops
+    the facts); and its age is under four times the limit."""
+    last = read.last_good
+    if max_age is None or last is None or last.state != "OK":
+        return False
+    if _sweep_skewed(last, now) or last.collected_end is None:
+        return False
+    if last.folder is None or last.folder != read.folder:
+        return False
+    shown = {r.run_id for r in rows}
+    if shown != set(last.scope_runs):
+        return False
+    return now - last.collected_end < SWEEP_LAST_GOOD_FACTOR * max_age
+
+
+def _sweep_text(
+    read: Any, now: float, max_age: float | None, rows: tuple[Row, ...]
+) -> str | None:
+    """The one sweep line (screen and inspector); None when no sweep read exists."""
+    if read is None:
+        return None
+    state = read.state
+    if state == "NOT_CONFIGURED":
+        return "sweep file: not configured"
+    if state == "OK":
+        if _sweep_skewed(read, now):
+            return "sweep file: clock skew"
+        text = f"sweep file: age {_sweep_age(read, now)}"
+        if max_age is None:
+            return f"{text} ({SWEEP_NO_LIMIT})"
+        if read.collected_end is None or now - read.collected_end > max_age:
+            return f"{text}, stale"
+        return text
+    base = (
+        "sweep file: none found"
+        if state == "ABSENT"
+        else f"sweep data unavailable ({read.reason or 'unreadable'})"
+    )
+    if max_age is None:
+        return f"{base}; age unknown ({SWEEP_NO_LIMIT})" if state != "ABSENT" else base
+    if read.last_good is None:
+        return base if state == "ABSENT" else f"{base}; age unknown"
+    if _last_good_usable(read, now, max_age, rows):
+        last = read.last_good
+        return (
+            f"{base}; last good {last.file_name or 'file'}: "
+            f"stale (last good, read {_sweep_age(last, now)} ago)"
+        )
+    return f"{base}; age unknown"
+
+
+def _inspector(
+    row: Row, result: Any, snapshot: Any, sweep_text: str | None = None
+) -> tuple[tuple[str, str], ...]:
     lines: list[tuple[str, str]] = [
         ("dispatchId", _field(row, "dispatch_id")),
         ("taskId", _field(row, "task_id")),
@@ -530,6 +612,8 @@ def _inspector(row: Row, result: Any, snapshot: Any) -> tuple[tuple[str, str], .
     if snapshot is not None:
         lines.append(("runs seen", aggregate(len(runs), unknown_runs)))
     lines.extend((fact, UNAVAILABLE) for fact in UNAVAILABLE_FACTS)
+    if sweep_text is not None:
+        lines.append(("sweep", sweep_text))
     if snapshot is not None:
         lines.extend(("source warning", warning) for warning in snapshot.warnings)
     if result.diagnostic:
@@ -554,6 +638,7 @@ def _row_view(
     changed: bool,
     mode: str,
     force_not_reobserved: bool = False,
+    sweep_text: str | None = None,
 ) -> RowView:
     stamp = parse_timestamp(row.evidence_last_observed_at)
     age = "unknown" if stamp is None else format_age(clock.wall() - stamp)
@@ -579,7 +664,7 @@ def _row_view(
         frozen=frozen,
         historical=is_historical(row),
         selected=selected,
-        inspector=_inspector(row, result, snapshot),
+        inspector=_inspector(row, result, snapshot, sweep_text),
         raw=row,
     )
 
@@ -965,8 +1050,18 @@ def _changes(rows: tuple[Row, ...], session: Session) -> tuple[frozenset, int]:
     return frozenset(flagged), len(flagged) + removed
 
 
-def build_view(result: Any, session: Session, clock: Any) -> View:
-    """Pure: the same inputs always give an equal ``View``. ``result`` is a ``CycleResult``."""
+def build_view(
+    result: Any,
+    session: Session,
+    clock: Any,
+    sweep_max_age: float | None = None,
+    show_sweep: bool = False,
+) -> View:
+    """Pure: the same inputs always give an equal ``View``. ``result`` is a ``CycleResult``.
+
+    ``sweep_max_age`` is the ``--sweep-max-age`` limit in seconds (None: no limit).
+    ``show_sweep`` switches the sweep line on (the commands do); off, the screen is the
+    recorded release-1 and link-off surface, byte for byte."""
     snapshot = result.snapshot
     coverage = result.coverage
     state = source_state(result, clock)
@@ -1010,11 +1105,17 @@ def build_view(result: Any, session: Session, clock: Any) -> View:
     if result.code == "overrun":
         cells.append(f"cycle overran ({int(result.duration)}s)")
     header2 = "  ".join(cells)
+    sweep_text = (
+        _sweep_text(getattr(result, "sweep", None), clock.wall(), sweep_max_age, rows)
+        if show_sweep
+        else None
+    )
     screen_header2 = "  ".join(
         [
             panel.screen_cell if panel is not None and c == messages_cell else c
             for c in cells
         ]
+        + ([sweep_text] if sweep_text is not None else [])
     )
 
     collected_text = _collected_text(coverage)
@@ -1058,6 +1159,7 @@ def build_view(result: Any, session: Session, clock: Any) -> View:
             selected=row.identity == session.selected,
             changed=row.identity in flagged,
             mode=mode,
+            sweep_text=sweep_text,
             **extra,
         )
 
@@ -1143,6 +1245,7 @@ def build_view(result: Any, session: Session, clock: Any) -> View:
         screen_header2=screen_header2,
         screen_header1=screen_header1,
         screen_counts_tokens=tuple(screen_tokens),
+        sweep_text=sweep_text,
         questions=panel,
         desk=_desk(
             panel,
