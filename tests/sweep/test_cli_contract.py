@@ -27,7 +27,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -977,6 +977,8 @@ _ROW = {
             "freshness": str,
         },
         "summary": (str, type(None)),
+        # Issue 706, stage 2, additive: the report's own "Next inspection" sentence.
+        "recommendation": str,
         "source": {
             "worktree_path": str,
             "branch": str,
@@ -984,6 +986,7 @@ _ROW = {
             "links": str,
             "dimensions": str,
             "summary": str,
+            "recommendation": str,
         },
     },
 }
@@ -1642,7 +1645,12 @@ def test_publish_unlink_failure_after_a_successful_link_leaves_one_complete_repo
 
 
 def _jsons(folder: Path) -> list[str]:
-    return sorted(p.name for p in folder.iterdir() if p.name.endswith(".json"))
+    # the timestamped pairs only: latest.json is the fixed current file (tested below)
+    return sorted(
+        p.name
+        for p in folder.iterdir()
+        if p.name.endswith(".json") and p.name != commands.LATEST_NAME
+    )
 
 
 def _json_link_fails(monkeypatch, state: dict) -> None:
@@ -1753,3 +1761,209 @@ def test_a_json_that_is_linked_but_whose_temp_file_cannot_be_removed_is_not_repo
     assert json.loads((env.sweeps / f"{STEM}.json").read_text("utf-8")) == _payload(
         result
     )
+
+
+# =========================================================================================
+# The fixed latest.json and the one hour of history (issue 706, stage 2, task 1)
+# =========================================================================================
+
+_NOW = datetime(2026, 11, 8, 12, 0, 0, tzinfo=timezone.utc)  # fixed_now
+
+
+def _seed(folder: Path, name: str, age: int | None = None, text: str = "x\n") -> Path:
+    """Write ``folder/name``; ``age`` seconds before the fixed now sets its mtime."""
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / name
+    path.write_text(text)
+    if age is not None:
+        stamp = _NOW.timestamp() - age
+        os.utime(path, (stamp, stamp))
+    return path
+
+
+def _eperm(real, *args, **kwargs):
+    raise OSError(errno.EPERM, "Operation not permitted")
+
+
+def test_latest_json_is_the_printed_payload_swapped_in_and_leaves_no_temp(env):
+    _world(env)
+
+    result = _run(env, "--run", RUN)
+
+    payload = _payload(result)
+    latest = env.sweeps / commands.LATEST_NAME
+    assert latest.read_text("utf-8") == result.stdout  # the payload plus its newline
+    assert json.loads(latest.read_text("utf-8")) == payload
+    assert _temp_files(env.sweeps) == []
+    assert _reports(env.sweeps) == [
+        f"{STEM}.md"
+    ]  # the timestamped reports are still there
+    assert _jsons(env.sweeps) == [f"{STEM}.json"]
+
+
+def test_a_failed_swap_keeps_the_old_latest_trims_nothing_and_is_one_stderr_line(
+    env, monkeypatch
+):
+    _world(env)
+    latest = _seed(env.sweeps, commands.LATEST_NAME, text='{"old": true}\n')
+    old = _seed(env.sweeps, "20261108-100000-sweep.md", age=7200)
+    _fail_in_commands(monkeypatch, commands.os, "replace", _eperm)
+
+    result = _run(env, "--run", RUN)
+
+    assert result.exit_code == 0
+    assert result.stderr == (
+        "[sweep publish] latest file not written: [Errno 1] Operation not permitted\n"
+    )
+    assert latest.read_text("utf-8") == '{"old": true}\n'
+    assert old.exists()  # nothing is trimmed while the current file is stale
+    assert _reports(env.sweeps) == ["20261108-100000-sweep.md", f"{STEM}.md"]
+    assert _jsons(env.sweeps) == [f"{STEM}.json"]
+    assert _temp_files(env.sweeps) == []
+
+
+def test_the_swap_renames_a_complete_temp_file_from_the_same_folder(env, monkeypatch):
+    _world(env)
+    seen = []
+
+    def replace(real, src, dst, *args, **kwargs):
+        seen.append((Path(src), Path(dst), json.loads(Path(src).read_text("utf-8"))))
+        return real(src, dst, *args, **kwargs)
+
+    _fail_in_commands(monkeypatch, commands.os, "replace", replace)
+
+    payload = _payload(_run(env, "--run", RUN))
+
+    ((src, dst, content),) = seen
+    assert src.parent == dst.parent == env.sweeps
+    assert dst.name == commands.LATEST_NAME
+    assert content == payload  # complete before the rename, so a reader never sees half
+
+
+def test_a_failed_swap_whose_temp_cannot_be_removed_is_still_one_stderr_line(
+    env, monkeypatch
+):
+    _world(env)
+    _fail_in_commands(monkeypatch, commands.os, "replace", _eperm)
+
+    def unlink(real, path, *args, **kwargs):
+        if Path(path).name.startswith(".latest.json."):
+            raise OSError(errno.EPERM, "Operation not permitted")
+        return real(path, *args, **kwargs)
+
+    _fail_in_commands(monkeypatch, commands.os, "unlink", unlink)
+
+    result = _run(env, "--run", RUN)
+
+    assert result.exit_code == 0
+    assert result.stderr.count("\n") == 1
+    assert result.stderr.startswith(
+        "[sweep publish] latest file not written: [Errno 1] Operation not permitted; "
+        "left temp file "
+    )
+
+
+def test_a_leftover_temp_with_this_process_id_never_blocks_the_swap(env):
+    _world(env)
+    _seed(env.sweeps, f".latest.json.{os.getpid()}.5.tmp", age=10, text="stale\n")
+
+    result = _run(env, "--run", RUN)
+
+    assert json.loads(
+        (env.sweeps / commands.LATEST_NAME).read_text("utf-8")
+    ) == _payload(result)
+
+
+def test_the_trim_removes_only_the_sweeps_own_old_reports_directly_in_the_folder(env):
+    _world(env)
+    folder = env.sweeps
+    old_md = _seed(folder, "20261108-100000-sweep.md", age=7200)
+    old_json = _seed(folder, "20261108-100000-sweep.json", age=7200)
+    old_suffixed = _seed(folder, "20261108-100000-sweep-2.md", age=7200)
+    _seed(folder, "20261108-115500-sweep.md", age=300)  # younger than the retention
+    _seed(folder, "20261108-115500-sweep.json", age=300)
+    _seed(folder, "20261108-130000-sweep.md")  # a name in the future
+    _seed(folder, "notes.md", age=7200)  # not a report name
+    _seed(folder, ".other.9.tmp", age=7200)  # not the sweep's own temp name
+    inner = _seed(folder / "20261108-090000-sweep.md", "20261108-090000-sweep.json")
+    (folder / "20261108-080000-sweep.json").symlink_to(folder / "notes.md")
+    _seed(folder, commands.LATEST_NAME, age=7200, text="{}\n")
+    stale_temp = _seed(folder, ".latest.json.1.2.tmp", age=7200)
+    recent_temp = _seed(folder, ".latest.json.3.4.tmp", age=10)
+
+    result = _run(env, "--run", RUN)
+
+    payload = _payload(result)  # exit 0 and nothing on stderr
+    for gone in (old_md, old_json, old_suffixed, stale_temp):
+        assert not gone.exists(), gone.name
+    assert sorted(os.listdir(folder)) == sorted(
+        [
+            "20261108-115500-sweep.md",
+            "20261108-115500-sweep.json",
+            "20261108-130000-sweep.md",
+            "notes.md",
+            ".other.9.tmp",
+            "20261108-090000-sweep.md",  # the folder
+            "20261108-080000-sweep.json",  # the symlink
+            commands.LATEST_NAME,
+            recent_temp.name,
+            f"{STEM}.md",
+            f"{STEM}.json",
+        ]
+    )
+    assert inner.exists()
+    assert (folder / "20261108-080000-sweep.json").is_symlink()
+    assert json.loads((folder / commands.LATEST_NAME).read_text("utf-8")) == payload
+
+
+def test_a_failed_delete_is_one_stderr_line_and_the_other_old_reports_still_go(
+    env, monkeypatch
+):
+    _world(env)
+    bad = _seed(env.sweeps, "20261108-100000-sweep.md", age=7200)
+    good = _seed(env.sweeps, "20261108-100000-sweep.json", age=7200)
+
+    def unlink(real, path, *args, **kwargs):
+        if Path(path).name == bad.name:
+            raise OSError(errno.EPERM, "Operation not permitted")
+        return real(path, *args, **kwargs)
+
+    _fail_in_commands(monkeypatch, commands.os, "unlink", unlink)
+
+    result = _run(env, "--run", RUN)
+
+    assert result.exit_code == 0
+    assert result.stderr == f"[sweep publish] could not remove old report: {bad.name}\n"
+    assert bad.exists()
+    assert not good.exists()
+
+
+def test_the_retention_is_one_constant_and_raising_it_keeps_the_history(
+    env, monkeypatch
+):
+    assert commands.HISTORY_RETENTION_SECONDS == 3600
+    source = Path(commands.__file__).read_text("utf-8")
+    assert (
+        len(re.findall(r"\b3600\b", source)) == 1
+    )  # only the constant holds the number
+    _world(env)
+    old = _seed(env.sweeps, "20261108-100000-sweep.md", age=7200)
+    monkeypatch.setattr(commands, "HISTORY_RETENTION_SECONDS", 10 * 3600)
+
+    _payload(_run(env, "--run", RUN))
+
+    assert old.exists()  # the same file is removed with the default (test above)
+
+
+def test_another_output_folder_gets_no_latest_json_and_no_trim(env):
+    _world(env)
+    archive = env.sweeps / "archive"
+    old = _seed(archive, "20261108-100000-sweep.md", age=7200, text="keep\n")
+
+    result = _run(env, "--run", RUN, "--output", str(archive))
+
+    _payload(result)
+    assert old.read_text("utf-8") == "keep\n"  # a folder a person keeps reports in
+    assert (archive / f"{STEM}.md").exists()
+    assert not (archive / commands.LATEST_NAME).exists()
+    assert not (env.sweeps / commands.LATEST_NAME).exists()

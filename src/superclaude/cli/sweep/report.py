@@ -22,8 +22,9 @@ is unknown), so a lapsed monitor shows on the dashboard as well as in the report
 
 JSON v1 key ``rows[].detail`` (issue 706, additive): ``worktree_path``, ``branch``, ``origin_repo``,
 ``links`` (``issue`` read from the branch name, ``pull_request`` always null), ``dimensions``
-(``lifecycle``, ``health``, ``result``, ``freshness``), ``summary`` and ``source``; each
-``worktrees[]`` entry also gains ``branch`` and ``origin_repo``.
+(``lifecycle``, ``health``, ``result``, ``freshness``), ``summary``, ``recommendation`` (the
+report's own "Next inspection" sentence for the row's rule, tagged ``derived``) and
+``source``; each ``worktrees[]`` entry also gains ``branch`` and ``origin_repo``.
 """
 
 from __future__ import annotations
@@ -836,6 +837,7 @@ _DETAIL_SOURCE = {
     "links": "derived",
     "dimensions": "sweep",
     "summary": "derived",
+    "recommendation": "derived",
 }
 
 
@@ -877,6 +879,10 @@ def _row_detail(
         },
         "summary": sanitize(
             f"{r.classification.class_name}: {r.classification.evidence}"
+        ),
+        # the Sessions table's "Next inspection" text; it never depends on a worktree
+        "recommendation": sanitize(
+            NEXT_INSPECTION.get(r.classification.rule, _NEXT_DEFAULT)
         ),
         "source": dict(_DETAIL_SOURCE),
     }

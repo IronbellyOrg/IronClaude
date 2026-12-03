@@ -99,6 +99,10 @@ subject and n and p select a question; it is not written to the record or snapsh
 """
 
 
+# Only the click option takes this default (the ``Options`` field stays None, and so does
+# ``build_view``'s, so the no-limit path stays testable): two intervals of the 10 minute sweep job.
+SWEEP_MAX_AGE_DEFAULT = 1200.0
+
 # -- the real clock ------------------------------------------------------------------------------
 
 
@@ -127,7 +131,7 @@ class Options:
     run_id: str | None = None
     snapshot: str | None = None
     questions: bool = False  # R2: list the coordinator questions of the one --run Run
-    sweep_dir: str | None = None  # folder of the sweep JSON files
+    sweep_dir: str | None = None  # folder that holds the sweep's latest.json
     sweep_max_age: float | None = None  # seconds; the view derives "stale" from it
 
 
@@ -513,15 +517,18 @@ def _check_run(
     "sweep_dir",
     type=click.Path(file_okay=False),
     default=None,
-    help="Read the newest sweep JSON file from this folder (default: .dev/sweeps of the "
-    "nearest parent folder, live only).",
+    help="Read latest.json (the sweep's current file) from this folder (default: "
+    ".dev/sweeps of the nearest parent folder, live only).",
 )
 @click.option(
     "--sweep-max-age",
     "sweep_max_age",
     type=click.FloatRange(min=0, min_open=True),
-    default=None,
-    help="Seconds after which the sweep file counts as stale; no limit when not given.",
+    default=SWEEP_MAX_AGE_DEFAULT,
+    show_default=True,
+    help="Seconds after which the sweep file counts as stale. The default, 1200 (20 minutes), "
+    "is two intervals of the 10 minute sweep job; raise it with a larger number (0 is "
+    "refused, so the limit cannot be switched off).",
 )
 @click.pass_context
 def observe_group(

@@ -899,9 +899,55 @@ def test_sweep_options_are_optional_and_parse(monkeypatch):
     assert CliRunner().invoke(observe_group, ["--once"]).exit_code == 0
     args = ["--once", "--sweep-dir", "/x/y", "--sweep-max-age", "90"]
     assert CliRunner().invoke(observe_group, args).exit_code == 0
-    assert (seen[0].sweep_dir, seen[0].sweep_max_age) == (None, None)
+    # through the click command the limit defaults to 1200 seconds (two intervals of the 10
+    # minute sweep job); an explicit value overrides it and 0 is refused
+    assert (seen[0].sweep_dir, seen[0].sweep_max_age) == (None, 1200.0)
     assert (seen[1].sweep_dir, seen[1].sweep_max_age) == ("/x/y", 90.0)
     assert CliRunner().invoke(observe_group, ["--sweep-max-age", "0"]).exit_code == 2
+    # the Options dataclass keeps the no-limit default, so direct callers keep their meaning
+    assert Options().sweep_max_age is None
+    # the help names the default
+    helped = CliRunner().invoke(observe_group, ["--help"]).output
+    assert "1200" in " ".join(helped.split())
+
+
+@pytest.mark.parametrize(
+    "age, state",
+    [(1100, "ok"), (1300, "stale")],
+)
+def test_a_read_older_than_twenty_minutes_is_stale_with_no_option_given(
+    fake_clock, argv_log, tmp_path, monkeypatch, age, state
+):
+    seen = []
+    monkeypatch.setattr(
+        commands, "execute", lambda options, deps=None: seen.append(options) or 0
+    )
+    args = ["--once", "--sweep-dir", str(tmp_path)]  # no --sweep-max-age
+    assert CliRunner().invoke(observe_group, args).exit_code == 0
+    end = fake_clock.wall() - age
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(end))
+    (tmp_path / "latest.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "observed_at": stamp,
+                "collected": {"start": stamp, "end": stamp},
+                "scope": {"runs": ["run-0"]},
+                "rows": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    deps = deps_for(
+        fake_clock,
+        runner=FakeRunner(
+            argv_log, [(0, json.dumps(make_envelope(make_rows(2, 1), total=2)))]
+        ),
+        discover=FakeDiscover(argv_log, "/opt/fake/tool"),
+    )
+    code, text = once(seen[0], deps)  # the Options the click command built
+    assert code == 0 and seen[0].sweep_max_age == 1200.0
+    assert f"sweepState={state}" in text
 
 
 def test_with_neither_option_and_no_sweeps_folder_the_state_is_not_configured(
@@ -930,9 +976,12 @@ def test_fixture_replay_reads_its_own_sweep_files_and_never_the_real_folder(
     root = Path(__file__).resolve().parents[2]
     monkeypatch.chdir(root)  # inside this checkout
     opened = []
-    real_scandir = os.scandir
+    real_open, real_stat = os.open, os.stat
     monkeypatch.setattr(
-        os, "scandir", lambda p=".": opened.append(str(p)) or real_scandir(p)
+        os, "open", lambda p, *a, **k: opened.append(str(p)) or real_open(p, *a, **k)
+    )
+    monkeypatch.setattr(
+        os, "stat", lambda p, *a, **k: opened.append(str(p)) or real_stat(p, *a, **k)
     )
     seen = []
     real = Collector.run_once
@@ -941,6 +990,11 @@ def test_fixture_replay_reads_its_own_sweep_files_and_never_the_real_folder(
     )
     code, _ = once(Options(once=True, fixture="base"), deps_for(fake_clock))
     assert code == 0 and seen[0].sweep.state == "OK"
-    assert seen[0].sweep.file_name.endswith("-sweep.json")
-    assert all(Path(p) != root / ".dev" / "sweeps" for p in opened)
-    assert any(Path(p) == FixtureSource("base").sweep_dir for p in opened)
+    assert seen[0].sweep.file_name == "latest.json"
+    # no scan any more: the proof is the files opened or stat-ed, which are under the fixture
+    # sweep folder and never under the real <root>/.dev/sweeps
+    real_folder = root / ".dev" / "sweeps"
+    assert not any(Path(p).is_relative_to(real_folder) for p in opened)
+    assert any(
+        Path(p) == FixtureSource("base").sweep_dir / "latest.json" for p in opened
+    )

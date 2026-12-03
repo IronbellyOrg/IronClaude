@@ -18,7 +18,8 @@
         "branch": "fixture/issue-1-words",
         "links": {"issue": {"number": 1, "url": "https://example.invalid/issues/1", "basis": "branch name"}},
         "dimensions": {"lifecycle": "running", "health": "ok", "result": "none"},
-        "summary": "working: fixture worker active"
+        "summary": "working: fixture worker active",
+        "recommendation": "read the worker's last transcript lines to confirm it is active"
       }
     }
   ],

@@ -1416,6 +1416,31 @@ def test_every_sessions_row_has_a_next_inspection_cell_from_the_map(ctx):
     assert all(v.strip() and BANNED_WORD.search(v) is None for v in cells.values())
 
 
+def test_json_recommendation_is_the_next_inspection_text_of_the_rule(ctx):
+    rows = [
+        crow(f"orca:{name}", cls, name, kind=kind)
+        for name, (cls, kind) in RULE_CLASS.items()
+    ]
+    rows.append(crow("orca:ZZ", UNKNOWN, "no_such_rule"))  # a rule with no map entry
+    result = result_of(ctx, rows)
+    cells = {
+        r["ID"]: r["Next inspection"]
+        for r in sessions_table(report.render(result, ctx))
+    }
+    detail = {
+        r["row_id"]: r["detail"] for r in report.to_json(result, ctx, "/r.md")["rows"]
+    }
+    for name in RULE_CLASS:
+        assert detail[f"orca:{name}"]["recommendation"] == report.NEXT_INSPECTION[name]
+        if name != "idle":  # idle rows print no Sessions row; checked against the table
+            assert detail[f"orca:{name}"]["recommendation"] == cells[f"orca:{name}"]
+    # an unknown rule gets the default, and the table prints the same text
+    assert detail["orca:ZZ"]["recommendation"] == report._NEXT_DEFAULT
+    assert cells["orca:ZZ"] == detail["orca:ZZ"]["recommendation"]
+    assert all(d["source"]["recommendation"] == "derived" for d in detail.values())
+    assert report.to_json(result, ctx, "/r.md")["schema_version"] == 1
+
+
 def test_next_inspection_waiting_signal_and_fallback_fit_every_outcome():
     # FIN-F3: one rule name matches rows with different evidence, so the map entry names
     # what the row's own Evidence cell names and never a list that can be empty.
@@ -1882,6 +1907,7 @@ def test_detail_of_a_row_with_a_worktree_is_complete(ctx):
             "freshness": "unknown",
         },
         "summary": "working: liveness_verdict live",
+        "recommendation": report.NEXT_INSPECTION["working"],
         "source": {
             "worktree_path": "orca",
             "branch": "git",
@@ -1889,6 +1915,7 @@ def test_detail_of_a_row_with_a_worktree_is_complete(ctx):
             "links": "derived",
             "dimensions": "sweep",
             "summary": "derived",
+            "recommendation": "derived",
         },
     }
 
@@ -1907,6 +1934,8 @@ def test_a_row_without_a_worktree_has_null_path_branch_origin_and_issue(ctx):
         "freshness": "unknown",
     }
     assert detail["summary"] == "working: liveness_verdict live"
+    # the recommendation does not depend on a worktree
+    assert detail["recommendation"] == report.NEXT_INSPECTION["working"]
     assert set(detail["source"]) == {
         "worktree_path",
         "branch",
@@ -1914,6 +1943,7 @@ def test_a_row_without_a_worktree_has_null_path_branch_origin_and_issue(ctx):
         "links",
         "dimensions",
         "summary",
+        "recommendation",
     }
     assert json_keys(payload).isdisjoint(
         {"phase", "approval", "admission", "evidence_packet", "tests_review"}
