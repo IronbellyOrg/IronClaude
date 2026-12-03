@@ -218,7 +218,7 @@ Each line is a check that can fail.
 - V-2 Grep the observer package for `subprocess`, `git`, `transcript`, `sweep run`: the only new hit is the file reader (FR-2).
 - V-3 Test: a row with `worktree_path` null renders "unknown"; a row with a path renders it (FR-4, FR-17).
 - V-4 Test: a file whose `asks` hold a marker string; assert the marker appears in no export, snapshot or log, only possibly on screen via the existing channel (FR-15).
-- V-5 Test: a file aged past the limit shows "stale"; a future `collected.end` shows "clock skew"; malformed JSON or duplicate keys show "sweep data unavailable" and Orca facts still render (FR-11 to FR-13).
+- V-5 Test: a file aged past the limit shows "stale"; a future `collected.end` shows "clock skew"; malformed JSON or duplicate keys show "sweep data unavailable" and Orca facts still render; a failed read after a good read, with no age limit set, shows the sweep facts as "unknown" at once, keeps no last good fact on screen and labels no fact "stale", while the same failure with a limit set shows the last good facts labelled "stale" until the expiry and then "unknown" (FR-11 to FR-13).
 - V-6 Test: the adapter's allowed argv shapes and `FORBIDDEN_PREFIXES` equal a stored copy (FR-16).
 - V-7 Render tests at 160, 116, 80 columns with NO_COLOR and ASCII; the lifecycle word reads by text alone (FR-10, C-3).
 - V-8 Resolve the row-to-worker join: confirm that the observer's dispatch id at runtime has the form the sweep uses in `orca:<dispatch>` (`classify.py:934`), and that an empty id never joins; record the answer before FR-5 ships.

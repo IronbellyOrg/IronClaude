@@ -213,6 +213,7 @@ The export record and snapshot (`export.py:247`, `257`; the probe cited `export.
 | Reader: control sequences in `report_path`, a path and `evidence` | sanitized before display, export and log (V-12) |
 | Join: empty id, unknown id, no sweep row, outside scope, matched, duplicate row id | stated outcomes; no merge by guess (FR-5, V-3) |
 | View: no sweep file, stale, skew, last good then expiry | labels and Orca facts unchanged (V-5, FR-12, FR-13) |
+| View, failed read after a good read, with `--sweep-max-age` unset | the sweep facts show "unknown" at once, no last good fact stays on screen, no fact is labelled "stale", the age note reads "no age limit set", and Orca facts are unchanged; the same failure with a limit set shows the last good facts labelled "stale (last good, read <age> ago)" until the expiry, then "unknown" (V-5, FR-12, FR-13) |
 | Allow-list: adapter templates and `FORBIDDEN_PREFIXES` equal a stored copy; a grep of `observe/` finds no new Orca template and no new hit for `subprocess`, `git`, `transcript` or `sweep run` compared with a stored baseline, other than the file reader (V-2, V-6, V-11) | read-only and file-only boundary |
 | Render at 160, 116, 80 columns, NO_COLOR and ASCII, with the sweep group present and absent (V-7) | lifecycle word readable by text alone; height budget holds |
 
