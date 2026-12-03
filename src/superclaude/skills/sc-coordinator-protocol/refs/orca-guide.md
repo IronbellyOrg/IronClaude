@@ -1,6 +1,8 @@
-# Wave 0 — load the orchestration guide
+# Wave 0: Load the orchestration guide
 
-Provisional: this file name and the refusal code `E-COORD-NO-GUIDE` are placeholders until the skill-layout issue (782) and the STOP-code issue (783) name theirs.
+Built by issue 785; the layout of the skill (file name and wave table) is named by issue 782. The refusal code `E-COORD-NO-GUIDE` stays provisional until the STOP-code issue (783) names its own.
+
+Template: none
 
 ## What the loader does
 

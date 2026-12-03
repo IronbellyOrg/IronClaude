@@ -1,0 +1,46 @@
+diff --git a/tests/skills/test_primitive_dual_surface_lookup.py b/tests/skills/test_primitive_dual_surface_lookup.py
+index 5395cc663..d29eb046a 100644
+--- a/tests/skills/test_primitive_dual_surface_lookup.py
++++ b/tests/skills/test_primitive_dual_surface_lookup.py
+@@ -43,3 +43,39 @@ def test_persona_check_accepts_both_surfaces():
+         re.search(r"(?<!~/)\.claude/agents/<persona>\.md", line)
+         and "~/.claude/agents/<persona>.md" in line
+     )
++
++
++_HOME_SKILL = re.compile(r"~/\.claude/skills/([a-z0-9-]+)/")
++_COORDINATOR_SITES = [
++    _SKILLS / "sc-coordinator-protocol" / "SKILL.md",
++    _SKILLS.parent / "commands" / "coordinator.md",
++]
++
++
++def _home_only_skill_lines(text: str) -> list[str]:
++    """Lines that name an installed skill path without its project `.claude/skills/<name>/` twin."""
++    bad = []
++    for line in text.splitlines():
++        for name in _HOME_SKILL.findall(line):
++            if not re.search(rf"(?<!~/)\.claude/skills/{re.escape(name)}/", line):
++                bad.append(line.strip())
++    return bad
++
++
++def test_coordinator_skill_and_command_name_both_surfaces_of_every_skill_path():
++    for path in _COORDINATOR_SITES:
++        text = path.read_text(encoding="utf-8")
++        assert _HOME_SKILL.search(text), (
++            f"{path.name}: expected an installed skill path"
++        )
++        assert _home_only_skill_lines(text) == [], f"{path.name}: home-only skill path"
++
++
++def test_a_home_only_skill_path_is_caught():
++    line = "Read `~/.claude/skills/sc-coordinator-protocol/SKILL.md` first."
++    assert _home_only_skill_lines(line) == [line]
++    both = (
++        line
++        + " The project `.claude/skills/sc-coordinator-protocol/SKILL.md` copy serves a dev checkout."
++    )
++    assert _home_only_skill_lines(both) == []
+
+Evidence for the sync step: the package file ./artifacts/t9-test.log holds the sync and verify-sync output (verify-sync rc=0); nothing is staged (staged-count=0). The synced dev copies are ignored by the repository, so they are not in the diff above.

@@ -1,0 +1,49 @@
+diff --git a/plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md b/plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+index ecc70c8a9..81ea64434 100644
+--- a/plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
++++ b/plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+@@ -295,6 +295,7 @@ Additional operations and explicit coordination choices. These entries can be re
+ |---|---|
+ | `/sc:agent` | Explicit session controller: inspect status, orient, then wait for the task. It is self-contained, not a missing protocol. Startup announcements do not prove automatic activation. |
+ | `/sc:closeout` | Settle a pull request that already merged (`/sc:closeout <PR>`, with optional `--issue`, `--dispatch` and `--entry-key`): it checks the merge is real, decides whether the issue is done and closes it or leaves it open with a note of what remains, then settles the work report entry and the worker's Orca task and prints one result block. It starts after a merge and never merges. For a person or a coordinator, never a worker. |
++| `/sc:coordinator` | Open the coordinator session of one project (`/sc:coordinator`, no flags yet): it plans work, starts one worker per Task, reads each worker's report and waits for the person where the plan says so. This version is the layout skeleton only: wave bodies arrive with later items. A person opens it, never a worker. |
+ | `/sc:git` | Local git operations from a line a person types: `status` (the default), `add`, `commit` with `--message` or `--smart-commit`, `branch list`, `create` or `switch`, and `submodule status`, `update` (with `--url`) or `commit-pointer`. Status-only stays inspection; a commit needs authorization. Do not append push, merge or PR creation. `branch cleanup` only points to `/sc:worktrees`, which does the cleanup. For a person, never a worker. Native tools may be enough. |
+ | `/sc:graph` | Check whether this worktree's code-graph index is ready (`/sc:graph status`, the default); `/sc:graph init` is the manual indexing path for a worktree the session-start hook did not index, since the hook indexes new checkouts by default. |
+ | `/sc:impact` | Report what depends on named symbols or on a diff (`--diff <base>`), production and test dependents with call-site checks, plus an advisory test list with `--tests`; it writes `impact.md` and `return-contract.yaml` and changes no code. |
+diff --git a/src/superclaude/core/HOW-WE-WORK.md b/src/superclaude/core/HOW-WE-WORK.md
+index ecc70c8a9..81ea64434 100644
+--- a/src/superclaude/core/HOW-WE-WORK.md
++++ b/src/superclaude/core/HOW-WE-WORK.md
+@@ -295,6 +295,7 @@ Additional operations and explicit coordination choices. These entries can be re
+ |---|---|
+ | `/sc:agent` | Explicit session controller: inspect status, orient, then wait for the task. It is self-contained, not a missing protocol. Startup announcements do not prove automatic activation. |
+ | `/sc:closeout` | Settle a pull request that already merged (`/sc:closeout <PR>`, with optional `--issue`, `--dispatch` and `--entry-key`): it checks the merge is real, decides whether the issue is done and closes it or leaves it open with a note of what remains, then settles the work report entry and the worker's Orca task and prints one result block. It starts after a merge and never merges. For a person or a coordinator, never a worker. |
++| `/sc:coordinator` | Open the coordinator session of one project (`/sc:coordinator`, no flags yet): it plans work, starts one worker per Task, reads each worker's report and waits for the person where the plan says so. This version is the layout skeleton only: wave bodies arrive with later items. A person opens it, never a worker. |
+ | `/sc:git` | Local git operations from a line a person types: `status` (the default), `add`, `commit` with `--message` or `--smart-commit`, `branch list`, `create` or `switch`, and `submodule status`, `update` (with `--url`) or `commit-pointer`. Status-only stays inspection; a commit needs authorization. Do not append push, merge or PR creation. `branch cleanup` only points to `/sc:worktrees`, which does the cleanup. For a person, never a worker. Native tools may be enough. |
+ | `/sc:graph` | Check whether this worktree's code-graph index is ready (`/sc:graph status`, the default); `/sc:graph init` is the manual indexing path for a worktree the session-start hook did not index, since the hook indexes new checkouts by default. |
+ | `/sc:impact` | Report what depends on named symbols or on a diff (`--diff <base>`), production and test dependents with call-site checks, plus an advisory test list with `--tests`; it writes `impact.md` and `return-contract.yaml` and changes no code. |
+diff --git a/tests/core/test_how_we_work_routing_table.py b/tests/core/test_how_we_work_routing_table.py
+index 794eec2b8..0e60f2afc 100644
+--- a/tests/core/test_how_we_work_routing_table.py
++++ b/tests/core/test_how_we_work_routing_table.py
+@@ -26,6 +26,7 @@ _OTHER_BEGIN, _OTHER_END = "<!-- other-commands:v1 -->", "<!-- /other-commands -
+ # Additional operations and explicit coordination, not an Other-only namespace.
+ _OTHER_COMMANDS = {
+     "sc:closeout",
++    "sc:coordinator",
+     "sc:git",
+     "sc:graph",
+     "sc:impact",
+diff --git a/tests/recommend/test_routing_refresh.py b/tests/recommend/test_routing_refresh.py
+index 74985fa0e..ae16e0703 100644
+--- a/tests/recommend/test_routing_refresh.py
++++ b/tests/recommend/test_routing_refresh.py
+@@ -34,7 +34,7 @@ _PACKAGE = "TASK-RESEARCH-recommend-refresh-20261024-044336"
+ # issue #302 adds /sc:issue, issue #668 adds /sc:closeout and issue #687 adds
+ # /sc:worktrees. The package is frozen, so the shipped set is compared minus these
+ # additions.
+-_POST_REFRESH_ADDITIONS = {"closeout", "graph", "impact", "issue", "spec-panel-stoprule", "sweep", "worktrees"}  # fmt: skip
++_POST_REFRESH_ADDITIONS = {"closeout", "coordinator", "graph", "impact", "issue", "spec-panel-stoprule", "sweep", "worktrees"}  # fmt: skip
+ # Commands removed after the frozen package was written: /sc:spawn (replaced by
+ # Orca), build, save, load, improve, cli-portify, index, index-repo and
+ # review-translation (moved to the snapshot fork) went in 6.0.0, as did the roadmap,
