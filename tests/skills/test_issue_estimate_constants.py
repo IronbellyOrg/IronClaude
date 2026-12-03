@@ -1,7 +1,7 @@
 """Static tests for refs/estimate.md of the sc-issue-protocol skill (issue 721, task 6).
 
 Enforcement type: STATIC (skill package text). Pins the one machine-read constants
-block (ten keys, valid JSON, the shipped state of phase 2 with the owner values Clay
+block (ten keys, valid JSON, the shipped state of phase 3 with the owner values Clay
 set on 3 Dec 2026), the `Definition:` paragraphs and the FR-27 rule that no other
 ref or agent file repeats one of their sentences, and the final text of the sections
 `Phases` and `Shadow records`.
@@ -151,13 +151,13 @@ def _owner_problems(consts: dict) -> list[str]:
 
 
 def shipped_state_problems(text: str) -> list[str]:
-    """What differs from the shipped state: phase 2, two fixed paths, Clay's owner values."""
+    """What differs from the shipped state: phase 3, two fixed paths, Clay's owner values."""
     problems = shape_problems(text)
     if problems:
         return problems
     consts = json.loads(constants_blocks(text)[0])["estimate_constants"]
-    if consts["phase"] != 2:
-        problems.append("phase is not 2")
+    if consts["phase"] != 3:
+        problems.append("phase is not 3")
     problems += [
         f"{k} is not {json.dumps(v)}"
         for k, v in SHIPPED_OWNER_VALUES.items()
@@ -231,7 +231,7 @@ def test_shipped_block_is_valid_json_with_exactly_the_ten_keys():
 
 def test_shipped_block_is_in_the_shipped_state():
     consts = json.loads(constants_blocks(_text(ESTIMATE))[0])["estimate_constants"]
-    assert consts["phase"] == 2
+    assert consts["phase"] == 3
     assert consts["registry_path"] == FIXED["registry_path"]
     assert consts["table_path"] == FIXED["table_path"]
     assert {k: consts[k] for k in OWNER_KEYS} == SHIPPED_OWNER_VALUES
@@ -349,16 +349,21 @@ def test_the_grep_test_catches_a_restated_sentence():
 
 def test_phases_section_states_the_state_and_names_the_status_document():
     body = normalize(section(_text(ESTIMATE), "Phases"))
-    assert "Phase 2, the switch, is live" in body
+    assert "Phase 3, adoption, is live from the adoption commit" in body
+    assert "Phase 2, the switch, came first" in body
     assert "Issue 772 merged on 3 Dec 2026" in body
-    assert "Phase 3, adoption, is blocked" in body
+    assert "no earlier estimator exists" in body
+    assert "no back-test gate is built" in body
+    assert "acceptance values" not in body  # adoption no longer waits for them
     assert "`estimator-status.md`" in body
     assert "evidence folder of the repository" in body
     assert ".dev/" not in body
     assert (
-        "the lookup script now writes the headline line `- Effort estimate: N hours`"
-        " as the breakdown `Total:`" in body
+        "The lookup script now writes the headline line `- Effort estimate: N hours`"
+        " as the class p50" in body
     )
+    assert "else as the breakdown `Total:`" in body
+    assert "starts with `no adopted reference class: worker breakdown total`" in body
 
 
 def test_shadow_records_section_states_the_record_rules():

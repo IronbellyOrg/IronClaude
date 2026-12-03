@@ -146,12 +146,23 @@ def collect_command(root: str, checkouts: tuple[str, ...]) -> None:
     type=click.Path(exists=True, dir_okay=False),
     help="The definitions file whose hash goes into the header.",
 )
+@click.option(
+    "--adopted-arm",
+    default=None,
+    help="Text the header records for the adopted arm (default: none, the header holds null).",
+)
 def build_table_command(
-    snapshot: str, source_commit: str, out: str, definitions: str
+    snapshot: str,
+    source_commit: str,
+    out: str,
+    definitions: str,
+    adopted_arm: str | None,
 ) -> None:
     """Write the shipped reference table from a finalized SNAPSHOT."""
     try:
-        result = estimate_table.run(snapshot, source_commit, out, definitions)
+        result = estimate_table.run(
+            snapshot, source_commit, out, definitions, adopted_arm
+        )
     except (estimate_table.EstimateTableError, build_dataset.PolicyMismatch) as exc:
         raise click.ClickException(str(exc)) from exc
     head = result["header"]

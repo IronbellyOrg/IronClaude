@@ -32,7 +32,7 @@ Definition: time basis: standard allowance. The standard allowance is what a pro
 
 The accuracy worker writes `issue-summary.md` from its template. The estimate job adds only the lines and the section that the table below gives to the lookup script. The lookup script is the only writer of these new lines, so one place enforces who owns each line. The `spec-route:` line depends on complexity, but no step of the claim derives it again after the switch yet, so it stays as the accuracy worker wrote it.
 
-| Line | Phase 1 (shadow, before the switch) | Phase 2 (switch, live) | Phase 3 (adopted) |
+| Line | Phase 1 (shadow, before the switch) | Phase 2 (switch) | Phase 3 (adopted, live) |
 |---|---|---|---|
 | `- Type:` | accuracy worker | accuracy worker | accuracy worker |
 | `- Complexity:` | accuracy worker (today's rubric) | lookup script | lookup script |
@@ -60,7 +60,7 @@ The breakdown lines keep a fixed grammar so a test can parse them: `- <id> | <ki
 
 ## Phases
 
-Phase 2, the switch, is live from the switch commit. Issue 772 merged on 3 Dec 2026, Clay's decisions of 3 Dec 2026 set the owner values and stand as his approval of the switch, and the before-and-after table of launch levels and chains is in the description of the pull request that carries the switch. A claim still computes, records and reports an estimate, and the lookup script now writes the headline line `- Effort estimate: N hours` as the breakdown `Total:` and the `Complexity:` line as `complex` for a complex change, else `simple` when the `Total:` is at most `band_simple_medium_h` and `medium` above it. A line the estimate cannot set keeps the value the accuracy worker wrote by the rubric of `refs/claim.md`: both lines when the estimate job fails, and the `Complexity:` line when there is no structural word. The `spec-route:` line stays as the accuracy worker wrote it. Phase 3, adoption, is blocked: it needs prospective shadow records, which do not exist yet, and the acceptance values that Clay owns. Both are on record in the status document `estimator-status.md` in the evidence folder of the repository, which also lists what is built, what unblocks each phase and the owner values. The `phase` key of the constants block changes only in the switch commit, to 2, and in an adoption commit, to 3.
+Phase 3, adoption, is live from the adoption commit, which set the `phase` key to 3 and rebuilt the reference table with the adopted arm named in its header (`adopted_arm`). Phase 2, the switch, came first: Issue 772 merged on 3 Dec 2026, Clay's decisions of 3 Dec 2026 set the owner values and stand as his approval of the switch, and the before-and-after table of launch levels and chains is in the description of the pull request that carries the switch. Clay also decided on 3 Dec 2026 that no earlier estimator exists, so the class figure has nothing to beat: the acceptance rule of the proposal (its margin, confusion cap and minimum coverage) does not apply, no back-test gate is built, and adoption does not wait for prospective shadow records. A claim still computes, records and reports an estimate. The lookup script now writes the headline line `- Effort estimate: N hours` as the class p50, the median of active hours at the primary idle threshold, of the exact class when it reaches the floor, else of the coarser key (all issue types with the same structural word) when that reaches the floor, else as the breakdown `Total:`. When the headline falls back to the `Total:` after a class was looked up (no level reaches the floor, or the `adopted_arm` of the table header is null), the `Estimate basis:` line starts with `no adopted reference class: worker breakdown total`. When no class is looked up (no table, no subsystem registry, no predicted paths), the headline is the `Total:` and the basis keeps its own form. The `Complexity:` line is set as in phase 2: `complex` for a complex change, else `simple` when the `Total:` is at most `band_simple_medium_h` and `medium` above it. A line the estimate cannot set keeps the value the accuracy worker wrote by the rubric of `refs/claim.md`: both lines when the estimate job fails, and the `Complexity:` line when there is no structural word. The `spec-route:` line stays as the accuracy worker wrote it. The status document `estimator-status.md` in the evidence folder of the repository records these decisions and lists what is built and the owner values. The `phase` key of the constants block changed only in the switch commit, to 2, and in the adoption commit, to 3.
 
 ## Shadow records
 
@@ -73,7 +73,7 @@ The fenced block below is the only machine-read part of this file. It is valid J
 ```json
 {
   "estimate_constants": {
-    "phase": 2,
+    "phase": 3,
     "floor": 3,
     "registry_path": ".dev/estimation/subsystems.json",
     "table_path": "data/estimate-table.json",

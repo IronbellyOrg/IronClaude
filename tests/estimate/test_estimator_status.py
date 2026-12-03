@@ -1,7 +1,8 @@
 """Task 18: the status document of the claim estimator stays true.
 
-``.dev/estimation/evidence/estimator-status.md`` says what phase 2 (the switch)
-delivers, what is blocked and the owner values Clay set. These tests keep it
+``.dev/estimation/evidence/estimator-status.md`` says what phase 3 (adoption)
+delivers, the owner decisions behind the switch and the adoption and the owner
+values Clay set. These tests keep it
 consistent with the files it describes:
 
 * every key of the constants block of ``refs/estimate.md`` is named in it;
@@ -12,13 +13,13 @@ consistent with the files it describes:
   he does, the test fails until he updates the document, so the document cannot go
   stale unnoticed;
 * every owner value of the shipped block is set (Clay set them on 3 Dec 2026) and
-  ``phase`` is 2;
+  ``phase`` is 3;
 * every decimal number or percentage of the paragraph under
   ``## What the evidence shows about growth with complexity`` is found in
   ``table-report.md`` of the snapshot ``941292874988`` (``TABLE_REPORT``);
-* issue 772 and Clay's approval of the route table behind the switch, the missing
-  prospective records that block adoption, the ``backtest`` command that is not
-  built and the unverified guard are named;
+* issue 772 and Clay's approval of the route table behind the switch, the
+  prospective shadow records adoption does not wait for, the ``backtest`` command
+  that is not built and the unverified guard are named;
 * each of the seven subcommands of ``superclaude estimate`` is mentioned.
 
 Every test skips when ``.dev/estimation/evidence/`` is absent.
@@ -130,11 +131,11 @@ def test_every_owner_value_is_stated_and_equals_the_block():
 
 
 def test_owner_values_are_set_in_the_shipped_block():
-    """Clay set every owner value on 3 Dec 2026 and the switch commit set phase 2."""
+    """Clay set every owner value on 3 Dec 2026 and the adoption commit set phase 3."""
     constants = _constants()
     unset = [k for k, v in constants.items() if k not in FIXED_KEYS and v is None]
     assert not unset, f"owner values still null in the shipped block: {unset}"
-    assert constants["phase"] == 2
+    assert constants["phase"] == 3
 
 
 def test_growth_paragraph_figures_are_found_in_table_report():

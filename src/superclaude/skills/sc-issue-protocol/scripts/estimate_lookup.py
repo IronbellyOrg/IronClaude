@@ -245,13 +245,15 @@ only file written, and ``result.json`` when ``--out`` is given.
     ...}`` and left untouched.
 
     Phases (decision 7). Phase 1 writes only the block and never touches the
-    ``Complexity:`` or ``Effort estimate:`` lines. Phase 2 (live since the
-    switch commit set the constants block to 2) sets ``- Effort estimate: <Total>
+    ``Complexity:`` or ``Effort estimate:`` lines. Phase 2 (set by the switch
+    commit) sets ``- Effort estimate: <Total>
     hours`` and ``- Complexity:`` to ``complex`` when the word is ``complex``,
     else ``simple`` when the Total is at most ``band_simple_medium_h``, else
     ``medium``; with the band null and a not-complex word the Complexity line
     stays and the basis names ``band_simple_medium_h`` among the missing owner
-    values; with no word it stays too. Phase 3 sets ``Effort estimate`` to the
+    values; with no word it stays too. Phase 3 (live since the adoption commit
+    set the constants block to 3) sets the Complexity line as phase 2 does and
+    ``Effort estimate`` to the
     class p50 of the level used (active hours at the primary idle threshold)
     when the table header's ``adopted_arm`` is not null and a level reaches the
     floor, else (no level reaches it) to the Total, and then the basis starts

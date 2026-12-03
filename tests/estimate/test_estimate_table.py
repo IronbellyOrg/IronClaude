@@ -127,6 +127,27 @@ def test_header_has_exactly_the_listed_fields(built):
 
 
 @needs_snapshot
+def test_adopted_arm_option_is_recorded_in_the_header_and_defaults_to_null(
+    tmp_path, built
+):
+    out = tmp_path / "adopted.json"
+    args = ["estimate", "build-table", "--snapshot", str(SNAPSHOT)]
+    args += ["--source-commit", COMMIT, "--out", str(out)]
+    args += ["--definitions", str(DEFINITIONS)]
+    result = CliRunner().invoke(main, args + ["--adopted-arm", "class-median"])
+    assert result.exit_code == 0, result.output
+    assert load(out)["header"]["adopted_arm"] == "class-median"
+    # the option changes nothing but that one header value
+    plain = load(built)
+    plain["header"]["adopted_arm"] = "class-median"
+    assert load(out) == plain
+    # the API takes the same argument, and without it the header stays null
+    assert et.build(SNAPSHOT, COMMIT, DEFINITIONS, "x")["header"]["adopted_arm"] == "x"
+    assert et.build(SNAPSHOT, COMMIT, DEFINITIONS)["header"]["adopted_arm"] is None
+    assert load(built)["header"]["adopted_arm"] is None
+
+
+@needs_snapshot
 def test_no_class_is_marked_thin(built):
     assert not re.search(r"thin", built.read_text(encoding="utf-8"))
 

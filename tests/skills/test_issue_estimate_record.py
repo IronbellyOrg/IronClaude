@@ -500,7 +500,12 @@ def test_cli_record_against_the_shipped_files_when_the_real_registry_exists(tmp_
     record = _record(out)
     assert (record["projected_hours"] is None) == record["thin"]
     assert (record["working_time"] is None) == record["thin"]
-    assert record["basis"].startswith(("reference class ", "thin evidence "))
+    # phase 3: a class with no level at the floor starts with the fallback words
+    rest = record["basis"].removeprefix(
+        "no adopted reference class: worker breakdown total; "
+    )
+    assert (rest != record["basis"]) == record["thin"]
+    assert rest.startswith(("reference class ", "thin evidence "))
     assert "owner values not set" not in record["basis"]
     assert "allowance total_share 0" in record["basis"]
-    assert record["isolation"] == "guarded" and record["phase"] == 2
+    assert record["isolation"] == "guarded" and record["phase"] == 3
