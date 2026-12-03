@@ -1,0 +1,3 @@
+# Task 15 follow-up evidence (FINAL review F1.1/F1.2)
+The one red test fails the same way on the base commit 4de3cd604 (files from git archive, run through this project's venv; the test starts the installed claude CLI against a scripted gateway):
+FAILED tests/skills/test_api_error_recovery_run.py::test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message - assert 0 == 1 (message_requests), 1 failed in 91.92s

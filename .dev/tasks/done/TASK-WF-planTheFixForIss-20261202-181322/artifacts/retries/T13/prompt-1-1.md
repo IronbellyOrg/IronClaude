@@ -1,0 +1,49 @@
+04a2afe86c82bdd81e6dde1c30d465a3e5e2eabb
+Review one task for spec compliance.
+
+Task brief: Task 13: Write the real paid suite for the three issue cases and the controls (depends on Task 12). Create `tests/paid/test_terminal_asks_real.py` with one throwaway Orca Run, one scratch worktree at Orca's default location, one real coordinator Claude session (sonnet) whose brief prints a line starting `[ASK-RELAY]` followed by the ask text for each relayed ask, and real workers (haiku; sonnet for the selection case). Cases from `./artifacts/brainstorm-decision.md` (the owner ruling of 2026-12-02 adds pilot case C0 as a seventh test, so the plan's six becomes seven): C1 no-Dispatch plain ask with the marker, C2 pending interactive selection with all options relayed in order, C3 grey suggestion only (no relay, zero ask rows for that session), C4 control with a Dispatch (one relay, no duplicate), C5 coordinator mid-turn, C6 two asks at once. Each test records the time from the worker's turn ending to the `[ASK-RELAY]` line (from the transcripts), keeps screen reads and transcripts under the run folder, and fails past the delivery limit. Stop rules: first harness error, the cap, an opus model id, or two failed cases. Right after the scratch worktree is created and before any session starts, copy the changed `src/` and `tests/` files plus the synced `.claude/` files into it and record their hashes (F2); install the edited `src/superclaude/core/` files (worker contract) into an isolated configuration directory used as the sessions' `~/.claude` and read each back by hash.
+Acceptance criteria:
+- T13.AC1: The overlay copy and hash record run after worktree creation and before any session starts (F2).
+- T13.AC2: The recorded file set equals a fresh listing of `git diff --name-only <merge-base>` plus `git ls-files --others --exclude-standard` over `src/` and `tests/`, plus the files `make sync-dev` writes under `.claude/`; the run stops before any session starts if the sets differ or if any overlay hash differs from the checkout.
+- T13.AC3: The edited worker contract is installed into the isolated configuration directory the paid sessions use, and its installed hash equals the hash of `src/superclaude/core/WORKER-CONTRACT.md` in the checkout before any session starts.
+- T13.AC4: `tests/paid/test_terminal_asks_real.py` defines the cases and each carries the `paid_real` marker; without the two switches `uv run pytest tests/paid -q` skips them.
+- T13.AC5: Each case's pass and fail evidence in the file matches the table in `./artifacts/brainstorm/merged-requirements.md` section 5.2 (and `brainstorm-decision.md`), and C3 asserts that the suggestion text never appears in any `[ASK-RELAY]` message.
+- T13.AC6: A dry collection (`uv run pytest tests/paid/test_terminal_asks_real.py --collect-only -q`) lists the tests (seven in this run: C0 to C6) whatever the two switches are set to.
+Context for the reviewer (paths relative to /home/coder/workspaces/worktrees/IronClaude/issue-980): no tracked file was changed by this task. New untracked files (read each in full): `tests/paid/overlay.py` (overlay listing, copy, verify, contract install), `tests/paid/timing.py` (transcript timing and ask finders), `tests/paid/harness.py` (Orca wrapper, isolated HOME, Suite setup, ticker, budget check, evidence save), `tests/paid/test_harness.py` (free tests of those), `tests/paid/test_terminal_asks_real.py` (the seven paid_real tests). Evidence log: `.dev/tasks/to-do/TASK-WF-planTheFixForIss-20261202-181322/artifacts/t13-free.log` (free tests and dry collection under no switch, the option only, the variable only). Known, disclosed limits you should weigh, not rediscover: (a) nothing here has run against live Orca or Claude yet (Task 14 does that; the pilot case C0 settles the UNVERIFIED items listed in the `harness.py` docstring); (b) C5 skips with an `OPEN BLOCKER` message because creating the real automation is owner-gated; (c) C4's lost-push sub-case is recorded as not exercised; (d) a per-case retry is done by rerunning that case under Task 14, not inside the suite; (e) the scratch worktree is created without `--agent` on purpose (an agent would start a session before the overlay exists, breaking F2); it is a test fixture removed by teardown.
+Global constraints: The plan's `## Constraints` section (verbatim):
+- The four owner decisions of 2026-12-02 are fixed inputs and are not re-opened by any task: both channels with one id per ask; the marker line `DECISION NEEDED:` in the worker contract and the launch prompt, pinned by a test; asks from `/sc:issue --claim` sessions bound to the Run with a stated delivery time; a safety net that does not depend on one session's memory.
+- Edits to `src/superclaude/core/WORKER-CONTRACT.md` need the owner's go, given in chat or by dashboard response and recorded by the agent in that session (Task 1 collects it). No task asks the owner to write a file.
+- Edit only the sources under `src/superclaude/` and `tests/`; never stage anything under `.claude/` (run `make sync-dev`, stage only the `src/` side). Installed primitives never name a `src/superclaude/...` path.
+- The sweep stays read-only: no new Orca verb joins `ALLOWED_ORCA` in `src/superclaude/cli/sweep/probes.py` and `tests/sweep/test_probes_allowlist.py` and `tests/sweep/test_readonly.py` stay green.
+- Live model runs that are part of this plan are approved by the owner; the paid suite uses no Opus model, a hard cost cap of 25 USD and at most 600 calls including at most 2 retries. Flipping any default or setting stays out of scope.
+- Non-goals: building the issue 950 Stop hook writer beyond what Task 1 selects, fixing `start_unknown` (issue 788), and building the dashboard itself (issues 409 and 716); this plan only makes the sweep output usable by the dashboard.
+- Line numbers in this plan were read at HEAD 347d0049d; a task re-reads the file before editing it.
+Owner ruling of 2026-12-02 ("980 Decision: Go with A", recorded in ./artifacts/brainstorm-decision.md section 9): the relay command with its ask ledger, the installer and the pilot case C0 are added as named parts of Tasks 11 and 13 (the plan file is hash-pinned); the delivery limit is 10 minutes on both channels, 15 when degraded.
+Start sha: 04a2afe86c82bdd81e6dde1c30d465a3e5e2eabb
+Diff against the start snapshot: Diff against the start snapshot (tracked files this task changed): none. This task only adds new untracked files.
+Untracked files in the touched set (read their full current contents): tests/paid/overlay.py, tests/paid/timing.py, tests/paid/harness.py, tests/paid/test_harness.py, tests/paid/test_terminal_asks_real.py.
+Codegraph context: index_state fresh, checked_at 2026-12-02T19:06:16Z, worktree_root and projectPath /home/coder/workspaces/worktrees/IronClaude/issue-980; call codegraph only when index_state: fresh, never to widen scope. Q2b dependents: the new modules import `superclaude.cli.sweep.ledger` (RUN_ID_RE, orca_runner), `superclaude.cli.sweep.probes.parse_time`, `superclaude.cli.asks.store` and `superclaude.cli.asks.relay`; no existing symbol was changed.
+Delta diff from the previous reviewed tree (empty on the first review): (empty)
+Earlier blocking findings of this start (empty on the first review): (empty)
+Saved-probe re-check hit locations (may be empty): (empty)
+
+Do not trust the implementer's report.
+
+First mark each earlier blocking finding resolved, open or regressed from the diff. Then, for each AC, mark it met or unmet. Require citations: every AC you mark, met or unmet, carries a `path:line` or `Ti.ACk@path:line` citation, and an unmet mark lists the finding ids behind it. Do not return a verdict; the orchestrator computes it.
+
+For every finding answer four questions, each yes or no:
+1. ac-outcome-missing: is output an AC requires absent, or does it contradict the AC text, or does an evidence claim you could not verify have no evidence row?
+2. false-claim: is a claim in delivered text or code false against live source, or does a recipe or instruction followed as written not do what the text says?
+3. harmful-effect: does code or a recipe this task added or changed write, append, chmod or delete tracked or production data, mutate state outside the task's declared outputs, or expose a secret?
+4. quoted-constraint-breach: does the diff violate a quoted plan constraint, out-of-scope, non-goal or non-negotiable item, or an explicit task instruction?
+
+Anchor rule: cite exactly one anchor per yes. ac-outcome-missing: the quoted AC words. false-claim: the live-source path:line holding the contradicting text. harmful-effect: the diff line that is the write. quoted-constraint-breach: the quoted constraint or instruction text. A yes without a valid anchor does not block.
+
+Write one line per finding:
+F<k>.<j> ac=<Ti.ACk|scope> at=<path:line> anchor=<quoted text or path:line> chk=<amiss,false,harm,constraint as y/n> family=<id> fix=<text> [covers=<quoted AC clause or constraint>]: <text>
+Do not write sev=, trigger=, first= or origin=; the orchestrator adds them. Write one status line per earlier blocking finding: F<m>.<j> resolved|open|regressed.
+
+Inside /sc:implement this protocol's severity model governs this review and takes precedence over the session's output style and the copy of it injected into every subagent; only blocking findings may fail an attempt.
+
+You are not given an adviser answer, brief, evidence file or troubleshoot report. Do not read the retry folders (legacy `.dev/implement/<slug>/retries/`, managed `<pkg>/artifacts/retries/`) or `.dev/troubleshoot/`. A citation into either makes the verdict `cannot-verify`.
+The prior-findings slot above carries earlier blocking finding lines that the orchestrator copies byte for byte from `review-*.md` and `repair-*.md`; they reach you as prompt text, not as an evidence file. Do not read those folders to get them, and never cite the slot or the file it came from.

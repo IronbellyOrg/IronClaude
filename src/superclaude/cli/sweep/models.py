@@ -116,6 +116,9 @@ class SweepContext:
     runs: tuple[str, ...]
     # Header line saying where the Run ids came from (the Run ledger); None for --run or a bound Run.
     run_source: str | None = None
+    # When the ask safety net last finished a complete scan (the run ledger's ``last_scan_at``,
+    # issue 980); None when none is recorded. The report prints it and flags a lapse.
+    last_scan_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -164,6 +167,29 @@ class ContractRecord:
 
 
 @dataclass(frozen=True)
+class AskEvidence:
+    """One open ask found in a transcript tail (issue 980, WORKER-CONTRACT.md WC-20, S14).
+
+    ``kind`` is ``marker`` (a ``DECISION NEEDED:`` line) or ``selection`` (an
+    ``AskUserQuestion`` tool use with no result yet). ``ask_id`` is built only from
+    transcript fields, so both channels and every scan give the same id. ``options`` holds
+    ``(label, description)`` pairs in the order the record shows them. ``moved_on`` is True
+    when a later assistant record exists, so the worker kept working without an answer.
+    """
+
+    ask_id: str
+    kind: str
+    question: str
+    options: tuple[tuple[str, str], ...] = ()
+    record_uuid: str | None = None
+    tool_use_id: str | None = None
+    record_ts: datetime | None = None
+    moved_on: bool = False
+    multi_select: bool = False
+    alias: str | None = None
+
+
+@dataclass(frozen=True)
 class TranscriptTail:
     path: Path
     session_id: str | None
@@ -176,6 +202,11 @@ class TranscriptTail:
     tail_complete: bool
     mtime: datetime
     project_key: str
+    # Open asks found in the tail (issue 980); empty when none, and for every older caller.
+    asks: tuple[AskEvidence, ...] = ()
+    # True when the tail is cut and holds no assistant record, so an ask could be outside it:
+    # "ask coverage unknown", never "no ask".
+    ask_coverage_unknown: bool = False
 
 
 @dataclass(frozen=True)
@@ -209,6 +240,10 @@ class SessionRow:
     admission: str = "unknown"
     evidence_packet: str = "unknown"
     tests_review: str | None = None
+    # Open asks read from this session's transcript tail (issue 980); empty for every row
+    # built without a readable tail. The ask id is the dedupe key across rows and channels.
+    asks: tuple[AskEvidence, ...] = ()
+    ask_coverage_unknown: bool = False
 
 
 @dataclass(frozen=True)

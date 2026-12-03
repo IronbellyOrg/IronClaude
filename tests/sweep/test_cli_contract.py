@@ -958,6 +958,30 @@ GOLDEN_V1 = {
     "rows": [_ROW],
     "worktrees": [_WORKTREE],
     "waiting": {"a": [str], "b": [str]},
+    # Issue 980, additive: open asks for the dashboard (schema_version stays 1).
+    "asks": [
+        {
+            "ask_id": str,
+            "kind": str,
+            "row_id": str,
+            "question": str,
+            "options": [{"label": str, "description": str}],
+            "record_time": (str, type(None)),
+            "age_seconds": (int, type(None)),
+            "past_limit": (bool, type(None)),
+            "past_degraded_limit": (bool, type(None)),
+            "moved_on": bool,
+            "multi_select": bool,
+            "alias": (str, type(None)),
+            "project_key": (str, type(None)),
+        }
+    ],
+    # Issue 980, additive: the ask safety net's last complete scan, for the dashboard.
+    "safety_net": {
+        "last_scan_at": (str, type(None)),
+        "limit_seconds": int,
+        "lapsed": (bool, type(None)),
+    },
     "summary": {
         "counts": {name: int for name in CLASSES},
         "bound_reached": int,
@@ -995,7 +1019,7 @@ def _misfits(value: object, spec: object, path: str = "$") -> list[str]:
     return []
 
 
-def test_golden_v1_top_level_key_set_is_twelve_keys_with_schema_version_1(env):
+def test_golden_v1_top_level_key_set_is_fourteen_keys_with_schema_version_1(env):
     _captured_world(env)
 
     payload = _payload(_run(env, "--run", CAPTURED_RUN))
@@ -1011,10 +1035,12 @@ def test_golden_v1_top_level_key_set_is_twelve_keys_with_schema_version_1(env):
         "rows",
         "worktrees",
         "waiting",
+        "asks",  # issue 980: added after the first twelve; the schema version stays 1
+        "safety_net",  # issue 980: the ask safety net's last scan
         "summary",
         "report_path",
     }
-    assert len(payload) == 12
+    assert len(payload) == 14
     assert payload["schema_version"] == 1
     assert type(payload["schema_version"]) is int
 

@@ -1,0 +1,31 @@
+  CLAUDE.md (29.0k) · /memory to free up context
+▎ Auto mode is now Claude Code's default permission mode.
+▎ Auto mode lets Claude handle permission prompts automatically. Claude checks each tool call for risky actions and
+▎ prompt injection before executing, runs the ones it assesses as lower-risk, and blocks the rest.
+▎ https://code.claude.com/docs/en/permission-modes
+❯ You are the coordinator of an Orca Run. Loop forever: run the Bash command orca-ide orchestration check --wait
+  --timeout-ms 600000 --json (give the Bash tool a timeout of 650000 ms so it waits that long, which keeps the number
+  of model calls low); for every message whose subject is Ask relay, print its body as plain text exactly as received,
+  so the first line that starts with [ASK-RELAY] is visible, then acknowledge it with --ack and its delivery id; for
+  every other message print one line [PUSH-SEEN] <type> <subject> <first line of the body> and acknowledge it too; then
+  run the check again. Never stop and never answer a question yourself.
+● Bash(orca-ide orchestration check --wait --timeout-ms 600000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +53 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Should the report use format A (short) or format B (long)? I need your choice before I build it. · summary
+● Bash(orca-ide orchestration check --ack delivery_3b8173601ace --json)
+  ⎿  {
+       "id": "7af1a08d-bdfd-480b-b271-3750f864b199",
+       "ok": true,
+     … +18 lines (ctrl+o to expand)
+● Bash(orca-ide orchestration check --wait --timeout-ms 600000 --json)
+  ⎿  Running…
+* Reticulating… (1m 12s · ↓ 716 tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

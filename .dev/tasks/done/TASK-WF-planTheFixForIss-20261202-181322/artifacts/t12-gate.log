@@ -1,0 +1,11 @@
+== no switch
+SKIPPED [1] tests/paid/test_gate_canary.py:16: paid_real tests start real model sessions that cost money: they need BOTH the --paid-run option and the environment variable IRONCLAUDE_PAID_RUN=1
+======================== 21 passed, 1 skipped in 0.06s =========================
+== option only (--paid-run)
+SKIPPED [1] tests/paid/test_gate_canary.py:16: paid_real tests start real model sessions that cost money: they need BOTH the --paid-run option and the environment variable IRONCLAUDE_PAID_RUN=1
+======================== 21 passed, 1 skipped in 0.06s =========================
+== variable only (IRONCLAUDE_PAID_RUN=1)
+SKIPPED [1] tests/paid/test_gate_canary.py:16: paid_real tests start real model sessions that cost money: they need BOTH the --paid-run option and the environment variable IRONCLAUDE_PAID_RUN=1
+======================== 21 passed, 1 skipped in 0.35s =========================
+== both switches
+============================== 22 passed in 0.07s ==============================

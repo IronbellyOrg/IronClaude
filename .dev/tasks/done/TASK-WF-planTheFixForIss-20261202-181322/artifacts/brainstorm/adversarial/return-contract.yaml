@@ -1,0 +1,24 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-980/.dev/tasks/to-do/TASK-WF-planTheFixForIss-20261202-181322/artifacts/brainstorm/adversarial/merged-output.md"
+  convergence_score: 0.943
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-980/.dev/tasks/to-do/TASK-WF-planTheFixForIss-20261202-181322/artifacts/brainstorm/adversarial"
+  status: "partial"
+  base_variant: "opus:architect"
+  unresolved_conflicts: 2
+  fallback_mode: true
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants:
+    - id: INV-002
+      category: sufficiency_challenge
+      assumption: "A fresh unattended automation session is permitted to run the relay send (orca orchestration send --to run:<id> --type escalation) and its output reaches an owner-visible surface"
+      severity: HIGH
+    - id: INV-003
+      category: sufficiency_challenge
+      assumption: "The design alone gets every worker-terminal ask to the coordinator or the owner: the six gates (precheck, session start, send permission, recipient receipt, owner-facing output, dead-coordinator path) each have a check but none has run, and the last has no verified surface"
+      severity: HIGH
+  notes:
+    - "Unresolved conflicts: A-003 (send route and permission of an unbound automation agent) and the owner-visible surface in C-013."
+    - "fallback_mode true: advocates V1 and V2 did not answer Round 2.5b ([OMISSION] logged, N-1 rule for that sub-round only); V2's Round 1 reply was misrouted to the parent session and was re-collected."
+    - "INV-001 and INV-004 settled as ADDRESSED with concrete checkable rules; INV-010 and INV-014 are UNVERIFIED gates for pilot C0 and case C5."
+    - "Artifacts: diff-analysis.md, debate-transcript.md, invariant-probe.md, base-selection.md, refactor-plan.md, merge-log.md, merged-output.md, round1-v2-sonnet-analyzer.md."

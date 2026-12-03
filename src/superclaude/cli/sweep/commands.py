@@ -278,7 +278,10 @@ def run(
                     ) from None
                 runs = tuple(entry["id"] for entry in data["runs"])
                 run_source = ledger.source_line(data, now)
-        ctx = SweepContext(now, span, now - span, checkout, runs, run_source)
+        last_scan = ledger.last_scan(
+            ledger.ledger_path(None)
+        )  # read only; None if unknown
+        ctx = SweepContext(now, span, now - span, checkout, runs, run_source, last_scan)
         stage = "collect"
         collected = probes.collect(ctx, runs, checkout, budget)
         stage = "classify"

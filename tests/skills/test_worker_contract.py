@@ -247,6 +247,63 @@ RULE_PHRASES = {
             "A `cap_reached` row in the report is a trigger for one L1 probe under S13, repeated only after 15 minutes or a semantic change, and never proof of a stall.",
         ],
     ),
+    # Issue 980: the marker rule (worker side), the S14 terminal-ask state (coordinator side)
+    # and the S3 clause that keeps a terminal ask from being handled as a stall.
+    "ask-marker-worker": (
+        "WC-20",
+        [
+            "**WC-20. A worker that needs the owner or the coordinator ends its message with the marker line.**",
+            "must end that message with one line that starts exactly `DECISION NEEDED:` at the start of the line, followed by the question and, for a choice, the options.",
+            "The launch prompt carries this same sentence word for word, and a test keeps the two equal.",
+            "One id per ask across both channels.",
+            "the worker never types or invents one",
+            "An ask seen on the Dispatch channel and by polling is one question.",
+            "A grey suggestion, the startup placeholder and text typed into the prompt are screen state, not asks",
+        ],
+    ),
+    "ask-marker-coordinator": (
+        "| S14 terminal ask |",
+        [
+            "| S14 terminal ask |",
+            "The transcript tail shows a `DECISION NEEDED:` line in the last assistant text",
+            "within the delivery limit of 10 minutes (15 when degraded)",
+            "**Terminal asks (S14).** A worker terminal whose last turn ends in a `DECISION NEEDED:` line (WC-20)",
+            "**Delivery limit: 10 minutes on both channels**",
+            "The coordinator never answers an S14 ask by assumption and never treats it as covered by an earlier grant",
+            "**One ask, one relay.** The ask id is the dedupe key (WC-20).",
+            "**Never an ask:** a grey suggestion, the startup placeholder, text typed into the prompt",
+        ],
+    ),
+    "ask-safety-net": (
+        "**Ask safety net (issue 980, decision 4).**",
+        [
+            "**Ask safety net (issue 980, decision 4).** Polling of every open worker session for asks is a recurring Orca automation named `ironclaude-ask-net`, run every 5 minutes (`*/5 * * * *`",
+            "and never a Monitor or a wait held in one session's memory",
+            "so running it again after the job was deleted defines a new job for the next run",
+            "Orca runs the job on its own schedule, so no session re-arms it after an expiry",
+            "exits 1 only when a complete scan found nothing",
+            "as a `status` message with the subject `Ask relay` (an `escalation` is refused by Orca from a sender that is no active Dispatch)",
+            "a `status` whose first body line starts `[ASK-RELAY]` is an S14 relay: the coordinator shows it to the person at L5 word for word and never only logs it",
+            "the line `last sweep older than the delivery limit`",
+            "Every coordinator start and wake runs `superclaude asks net-status`",
+            'The one exception is the ask safety net under "Terminal asks (S14)" in "The sweep"',
+        ],
+    ),
+    "ask-claimed-session": (
+        "**Asks from a claimed session (issue 980).**",
+        [
+            "**Asks from a claimed session (issue 980).** The agent that the coordinator starts for a claimed issue with `worker-start` is bound to the project's one Run, so an ask it sends with the preamble's `ask` arrives in the coordinator's inbox; a session without a live Dispatch, the claim session included, has no `ask` and ends its message with the marker line instead.",
+            "An ask reaches the owner within 10 minutes of the message that holds it (15 minutes when degraded), on the push channel and on the polling channel alike.",
+            "The marker line is WC-20.",
+            "the coordinator's start in H8 is the Run binding, and no handoff step, record or state changes",
+        ],
+    ),
+    "ask-s3-terminal-ask": (
+        "| S3 idle at prompt |",
+        [
+            "no pending ask (an open S14 terminal ask is a pending ask, so a terminal that waits on the person is never handled as a stall and never nudged)",
+        ],
+    ),
     "liveness-api-error-cap": (
         "| L2 nudge |",
         ["1 per incident, 2 per lineage; a nudge with no turn start still counts"],
@@ -1653,6 +1710,74 @@ def _check_s13_placement(text: str) -> None:
     after = lines[i + 2 : i + 3]
     assert not (after and after[0].startswith("|")), "S13 must be the last row"
     assert text.count(lines[i + 1]) == 1, "S13 row must occur once in the file"
+
+
+_MARKER = "`DECISION NEEDED:`"
+
+
+def _lines_without_marker(text: str, picks) -> str:
+    """Drop the literal marker from every line that `picks` selects."""
+    return "\n".join(
+        line.replace(_MARKER, "the marker") if picks(line) else line
+        for line in text.splitlines()
+    )
+
+
+@pytest.mark.parametrize(
+    "rule, picks",
+    [
+        (
+            "ask-marker-worker",
+            lambda ln: ln.startswith("- **WC-20.") or "launch prompt carries" in ln,
+        ),
+        ("ask-marker-coordinator", lambda ln: "S14" in ln and _MARKER in ln),
+    ],
+)
+def test_marker_check_fails_when_the_literal_is_dropped_from_a_contract_rule(
+    rule, picks, tmp_path, monkeypatch
+):
+    """Issue 980: dropping `DECISION NEEDED:` from either contract rule fails its pin."""
+    text = _contract()
+    assert _MARKER in "\n".join(ln for ln in text.splitlines() if picks(ln))
+    _check_rule(text, rule)
+    _patched_copy(tmp_path, monkeypatch, _lines_without_marker(text, picks))
+    with pytest.raises(AssertionError):
+        _check_rule(_contract(), rule)
+
+
+def test_contract_names_the_safety_net_job_as_the_installer_defines_it():
+    """The job name, schedule and precheck the contract states are the installer's."""
+    from superclaude.cli.asks import net
+
+    text = _contract()
+    assert f"`{net.NET_NAME}`" in text
+    assert f"`{net.TRIGGER}`" in text
+    assert f"`{net.PRECHECK}`" in text
+    assert "`superclaude asks install-net --workspace" in text
+    assert (
+        net.STALE_AFTER_S == 10 * 60
+    )  # the 10 minutes the contract states for a lapse
+
+
+def test_contract_delivery_limit_equals_the_sweep_constant():
+    """The 10 minutes the contract states (and the 15 degraded) are the report's limits."""
+    from superclaude.cli.sweep import report
+
+    found = re.findall(
+        r"within (\d+) minutes of the message that holds it \((\d+) minutes when degraded\)",
+        _contract(),
+    )
+    assert found == [("10", "15")]
+    assert report.ASK_DELIVERY_LIMIT_S == 10 * 60
+    assert report.ASK_DEGRADED_LIMIT_S == 15 * 60
+
+
+def test_s14_row_keeps_s13_last_and_directly_after_s12():
+    """The S14 row sits before S12, so the S13 placement rule still holds."""
+    lines = _contract().splitlines()
+    s14 = next(i for i, ln in enumerate(lines) if ln.startswith("| S14 terminal ask |"))
+    s12 = next(i for i, ln in enumerate(lines) if ln.startswith(_S12_ROW))
+    assert s14 < s12 and lines[s14].count("|") == 4, "S14 must be a three-cell row"
 
 
 def test_s13_placement_ok():

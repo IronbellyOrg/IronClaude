@@ -1,0 +1,13 @@
+HOME=/tmp/pytest-of-coder/pytest-663/paid-work0/home XDG_CONFIG_HOME=/home/coder/.config XDG_STATE_HOME=/home/coder/.loc
+al/state XDG_DATA_HOME=/home/coder/.local/share XDG_CACHE_HOME=/home/coder/.cache claude --model sonnet --session-id 7ec
+a7142-6f1e-442b-9452-c2eec5fa2894 'Run the Bash command `uv run --project /home/coder/workspaces/worktrees/IronClaude/is
+sue-980 superclaude asks relay --send --run run_5c63bbc47b26` once and print what it prints. Do nothing else.'aidev: sta
+rtup-summary reports warns; cat ~/.aidev/status/startup-summary
+issue-980-paid-525a9a ironbelly/issue-980-paid-525a9a > HOME=/tmp/pytest-of-coder/pytest-663/paid-work0/home XDG_CONFIG_
+HOME=/home/coder/.config XDG_STATE_HOME=/home/coder/.local/state XDG_DATA_HOME=/home/coder/.local/share XDG_CACHE_HOME=/
+home/coder/.cache claude --model sonnet --session-id 7eca7142-6f1e-442b-9452-c2eec5fa2894 'Run the Bash command `uv run
+--project /home/coder/workspaces/worktrees/IronClaude/issue-980 superclaude asks relay --send --run run_5c63bbc47b26` on
+ce and print what it prints. Do nothing else.'
+claude: ccsession-orca not found, starting claude without session naming
+/usr/local/bin/claude: 10: exec: /opt/nvm/versions/node/v24.22.2/bin/claude: not found
+issue-980-paid-525a9a ironbelly/issue-980-paid-525a9a !
