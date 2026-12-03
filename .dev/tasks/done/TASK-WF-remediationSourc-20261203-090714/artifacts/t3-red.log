@@ -1,0 +1,26 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1120/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1120
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 312 items / 309 deselected / 3 selected
+
+tests/skills/test_closeout_protocol.py::test_rerun_after_a_reopen_stops_and_writes_nothing PASSED [ 33%]
+tests/skills/test_closeout_protocol.py::test_rerun_with_a_reopen_in_the_same_second_as_the_marker_stops_and_writes_nothing FAILED [ 66%]
+tests/skills/test_closeout_protocol.py::test_the_latest_counting_marker_is_the_one_the_guard_uses PASSED [100%]
+
+=================================== FAILURES ===================================
+_ test_rerun_with_a_reopen_in_the_same_second_as_the_marker_stops_and_writes_nothing _
+tests/skills/test_closeout_protocol.py:2293: in test_rerun_with_a_reopen_in_the_same_second_as_the_marker_stops_and_writes_nothing
+    _expect_line(res, "ISSUE", 1, why="reopened", note="already_there")
+tests/skills/test_closeout_protocol.py:883: in _expect_line
+    assert res.code == code, (res.code, res.stdout, res.stderr)
+E   AssertionError: (0, 'ISSUE settled n=12 links=closing how=closed_now note=already_there
+E     ', '')
+E   assert 0 == 1
+E    +  where 0 = Result(stdout='ISSUE settled n=12 links=closing how=closed_now note=already_there\n', stderr='', code=0).code
+=========================== short test summary info ============================
+FAILED tests/skills/test_closeout_protocol.py::test_rerun_with_a_reopen_in_the_same_second_as_the_marker_stops_and_writes_nothing
+================= 1 failed, 2 passed, 309 deselected in 29.42s =================
+rc=1

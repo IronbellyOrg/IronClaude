@@ -1,0 +1,17 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1120/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1120
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 312 items / 306 deselected / 6 selected
+
+tests/skills/test_closeout_protocol.py::test_truth_rebase_merge_needs_the_second_try PASSED [ 16%]
+tests/skills/test_closeout_protocol.py::test_truth_squash_that_lost_a_file_is_differs PASSED [ 33%]
+tests/skills/test_closeout_protocol.py::test_truth_two_parent_merge_that_dropped_a_file_is_differs PASSED [ 50%]
+tests/skills/test_closeout_protocol.py::test_truth_rebase_that_adds_then_deletes_a_file_is_same PASSED [ 66%]
+tests/skills/test_closeout_protocol.py::test_truth_squash_with_the_newest_pull_request_subject_still_differs PASSED [ 83%]
+tests/skills/test_closeout_protocol.py::test_truth_retry_that_cannot_read_the_commits_is_unchecked PASSED [100%]
+
+====================== 6 passed, 306 deselected in 2.27s =======================
+rc=0
