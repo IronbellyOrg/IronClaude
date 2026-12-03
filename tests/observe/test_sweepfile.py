@@ -13,9 +13,9 @@ import pytest
 from superclaude.cli.observe import sweepfile
 from superclaude.cli.observe.sweepfile import (
     ABSENT,
+    LATEST_NAME,
     NOT_CONFIGURED,
     OK,
-    SWEEP_DIR_MAX_ENTRIES,
     SWEEP_FILE_FACTOR,
     SWEEP_FILE_MAX_BYTES,
     UNAVAILABLE,
@@ -24,7 +24,7 @@ from superclaude.cli.observe.sweepfile import (
     read_sweep,
 )
 
-NAME = "20261203-120000-sweep.json"
+NAME = "latest.json"  # the one file the reader opens (the sweep swaps it in by rename)
 END_ISO = "2026-12-03T12:00:05Z"
 END_EPOCH = datetime(2026, 12, 3, 12, 0, 5, tzinfo=timezone.utc).timestamp()
 MARKER = "ASK-MARKER-9f3a"
@@ -127,23 +127,44 @@ def test_empty_folder(tmp_path):
 def test_folder_given_is_a_file(tmp_path):
     f = tmp_path / "plain"
     f.write_text("x")
-    assert reasons(read_sweep(f)) == (ABSENT, "no-file")
+    # the read goes through the file ("plain/latest.json"), which fails with ENOTDIR
+    assert reasons(read_sweep(f)) == (UNAVAILABLE, "unreadable")
 
 
-def test_newest_by_mtime_and_numeric_suffix(tmp_path):
+def test_only_latest_json_is_read_and_timestamped_reports_are_ignored(tmp_path):
     t = 1_700_000_000_000_000_000
-    put(tmp_path, "20261203-120000-sweep-2.json", doc(report_path="two"), t)
-    put(tmp_path, "20261203-120000-sweep-10.json", doc(report_path="ten"), t)
-    put(tmp_path, "20261203-120000-sweep.json", doc(report_path="one"), t)
+    put(tmp_path, "20261203-120000-sweep.json", doc(report_path="old"), t)
+    put(tmp_path, "20261203-120000-sweep-2.json", doc(report_path="old2"), t)
+    assert reasons(read_sweep(tmp_path)) == (ABSENT, "no-file")  # no latest.json yet
+    put(tmp_path, NAME, doc(report_path="current"), t - 5)  # older mtime, still the one
     got = read_sweep(tmp_path)
-    assert got.state == OK and got.report_path == "ten"  # -10 beats -2, not text order
-    put(tmp_path, "20261203-120000-sweep-2.json", doc(report_path="two"), t + 5)
-    assert read_sweep(tmp_path).report_path == "two"  # mtime wins first
+    assert got.state == OK and got.report_path == "current"
+    assert got.file_name == "latest.json"
+
+
+def test_the_reader_never_scans_the_folder(tmp_path, monkeypatch):
+    for i in range(10_000):  # far above the old 5000-entry bound
+        (tmp_path / f"20261203-{i:06d}-sweep.md").write_text("x")
+    put(tmp_path, NAME, doc(report_path="current"))
+
+    def scanned(*_a, **_k):
+        raise AssertionError("the reader must not list the folder")
+
+    monkeypatch.setattr(sweepfile.os, "scandir", scanned)
+    monkeypatch.setattr(sweepfile.os, "listdir", scanned)
+    got = read_sweep(tmp_path)
+    assert got.state == OK and got.report_path == "current"
+
+
+def test_latest_name_is_the_name_the_sweep_writes():
+    from superclaude.cli.sweep import commands as sweep_commands
+
+    assert LATEST_NAME == sweep_commands.LATEST_NAME == "latest.json"
 
 
 def test_tmp_file_is_ignored(tmp_path):
     put(tmp_path, ".20261203-120000-sweep.json.tmp", doc())
-    put(tmp_path, "20261203-120000-sweep.json.tmp", doc())
+    put(tmp_path, ".latest.json.1.2.tmp", doc())
     put(tmp_path, "20261203-120000-sweep.md", b"# report")
     assert reasons(read_sweep(tmp_path)) == (ABSENT, "no-file")
 
@@ -154,22 +175,13 @@ def test_symlink_is_not_read(tmp_path):
     folder = tmp_path / "sweeps"
     folder.mkdir()
     (folder / NAME).symlink_to(target)
-    assert reasons(read_sweep(folder)) == (ABSENT, "no-file")
-
-
-def test_directory_named_like_a_report_is_not_read(tmp_path):
-    (tmp_path / NAME).mkdir()
-    assert reasons(read_sweep(tmp_path)) == (ABSENT, "no-file")
-
-
-def test_symlink_swapped_in_after_scan_is_refused(tmp_path, monkeypatch):
-    target = tmp_path / "elsewhere.json"
-    target.write_text(json.dumps(doc()))
-    folder = tmp_path / "sweeps"
-    folder.mkdir()
-    (folder / NAME).symlink_to(target)
-    monkeypatch.setattr(sweepfile, "_newest", lambda _f: (NAME, None))
+    # O_NOFOLLOW refuses the link (ELOOP); this is also the symlink-swapped-in case
     assert reasons(read_sweep(folder)) == (UNAVAILABLE, "not-regular")
+
+
+def test_directory_named_latest_json_is_not_read(tmp_path):
+    (tmp_path / NAME).mkdir()
+    assert reasons(read_sweep(tmp_path)) == (UNAVAILABLE, "not-regular")
 
 
 def test_opened_descriptor_must_be_regular(tmp_path, monkeypatch):
@@ -211,24 +223,13 @@ def test_read_never_goes_past_the_limit_plus_one(tmp_path, monkeypatch):
     assert sum(asked) <= 101
 
 
-def test_too_many_entries(tmp_path, monkeypatch):
-    monkeypatch.setattr(sweepfile, "SWEEP_DIR_MAX_ENTRIES", 5)
-    for i in range(6):
-        (tmp_path / f"other-{i}.txt").write_text("x")
-    assert reasons(read_sweep(tmp_path)) == (UNAVAILABLE, "too-many")
-    (tmp_path / "other-5.txt").unlink()
-    (tmp_path / "other-4.txt").unlink()
+def test_file_unreadable(tmp_path, monkeypatch):
     put(tmp_path, NAME, doc())
-    assert (
-        read_sweep(tmp_path).state == OK
-    )  # four others and the report: the bound exactly
 
-
-def test_dir_unreadable(tmp_path, monkeypatch):
-    def boom(_p):
+    def boom(*_a, **_k):
         raise PermissionError
 
-    monkeypatch.setattr(sweepfile.os, "scandir", boom)
+    monkeypatch.setattr(sweepfile.os, "open", boom)
     assert reasons(read_sweep(tmp_path)) == (UNAVAILABLE, "unreadable")
 
 
@@ -398,6 +399,7 @@ def test_facts_and_collected_end(tmp_path):
     assert got.ask_relay_scan == "2026-12-03T11:59:00Z"
     assert got.ask_relay_lapsed is False
     assert got.cut is False
+    assert got.rows["disp_0007"].recommendation is None  # the helper rows carry none
     assert got.rows["disp_0007"] == SweepRowFacts(
         cls="working",
         rule="R3",
@@ -413,6 +415,34 @@ def test_facts_and_collected_end(tmp_path):
         issue_number=7,
         issue_url="https://github.com/IronbellyOrg/IronClaude/issues/7",
         duplicate_note=sweepfile._DUPLICATE_NOTE,
+    )
+
+
+def test_recommendation_is_kept_sanitized_and_unknown_without_a_string(tmp_path):
+    # added only to the rows of this test, not to orca_row: the size test measures a file built
+    # from that helper
+    with_text = orca_row(1)
+    with_text["detail"]["recommendation"] = f"read the {ESC}transcript{OSC} lines"
+    without_key = orca_row(2)
+    not_a_string = orca_row(3)
+    not_a_string["detail"]["recommendation"] = 5
+    no_detail = orca_row(4)
+    del no_detail["detail"]
+    put(tmp_path, NAME, doc(rows=[with_text, without_key, not_a_string, no_detail]))
+    got = read_sweep(tmp_path)
+    assert got.state == OK and got.bad_rows == 0
+    assert got.rows["disp_0001"].recommendation == "read the transcript lines"
+    for key in ("disp_0002", "disp_0003", "disp_0004"):
+        assert got.rows[key].recommendation is None, key
+    assert "\x1b" not in repr(got) and "\\x07" not in repr(got)
+
+
+def test_the_fixture_sweep_file_carries_a_recommendation():
+    folder = Path(sweepfile.__file__).parent / "fixtures" / "sweeps"
+    got = read_sweep(folder)
+    assert got.state == OK
+    assert got.rows["disp_fixture_0001"].recommendation == (
+        "read the worker's last transcript lines to confirm it is active"
     )
 
 
@@ -611,11 +641,6 @@ def test_file_limit_is_a_stated_multiple_of_the_measured_fixture(tmp_path):
     got = read_sweep(tmp_path)
     assert got.state == OK and got.sweep_rows == 100 and got.bad_rows == 0
     assert len(got.rows) == 60
-
-
-def test_dir_limit_covers_a_year_of_two_files_per_run():
-    assert sweepfile.SWEEP_DIR_YEARLY_FILES == 2920
-    assert SWEEP_DIR_MAX_ENTRIES >= sweepfile.SWEEP_DIR_YEARLY_FILES
 
 
 # -- AC9: no process calls -----------------------------------------------------------------------------

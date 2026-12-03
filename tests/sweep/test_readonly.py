@@ -428,9 +428,17 @@ def test_sweep_run_adds_exactly_one_report_and_changes_nothing_else(
         "dev": [sweep_env.sweeps],
         "sweeps": [],
     }[existing]
-    # Exactly the report, plus the folders that were new; nothing modified or removed.
+    # Exactly the report, its json pair and the fixed latest.json (the one file the sweep
+    # replaces by rename), plus the folders that were new; nothing modified or removed.
     assert_only_added(
-        before, after, {report, report.with_suffix(".json"), *new_folders}
+        before,
+        after,
+        {
+            report,
+            report.with_suffix(".json"),
+            sweep_env.sweeps / commands.LATEST_NAME,
+            *new_folders,
+        },
     )
     kind, size, _, _ = after[str(report)]
     assert (kind, size > 0) == ("file", True)  # a real, non-empty file
@@ -445,12 +453,15 @@ def test_no_temp_file_and_no_second_name_remain_after_exit_0(sweep_env, existing
     assert result.exit_code == 0, result.output
     report = Path(json.loads(result.stdout)["report_path"])
     pair = report.with_suffix(".json")
+    latest = sweep_env.sweeps / commands.LATEST_NAME
     assert sorted(p.name for p in sweep_env.sweeps.iterdir()) == sorted(
-        [report.name, pair.name]
+        [report.name, pair.name, latest.name]
     )
     # The temp file was a second hard-linked name; one name left means link count 1.
     assert os.stat(report).st_nlink == 1
     assert os.stat(pair).st_nlink == 1
+    assert os.stat(latest).st_nlink == 1
+    assert latest.read_text("utf-8") == pair.read_text("utf-8")
     assert json.loads(pair.read_text("utf-8"))["report_path"] == str(report)
     everywhere = snapshot(sweep_env.paths)
     assert [p for p in everywhere if p.endswith(".tmp")] == []
@@ -479,6 +490,7 @@ def test_the_snapshot_check_catches_a_stray_write_made_during_the_run(
             {
                 report,
                 report.with_suffix(".json"),
+                sweep_env.sweeps / commands.LATEST_NAME,
                 sweep_env.root / ".dev",
                 sweep_env.sweeps,
             },

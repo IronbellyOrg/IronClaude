@@ -27,13 +27,13 @@ from superclaude.cli.observe.parse import (
 )
 from superclaude.cli.observe.questions import merge_questions, window_is_full
 from superclaude.cli.observe.sweepfile import (
-    OK as SWEEP_OK,
-)
-from superclaude.cli.observe.sweepfile import (
+    LATEST_NAME,
     SweepRead,
-    _newest,
     find_sweep_dir,
     read_sweep,
+)
+from superclaude.cli.observe.sweepfile import (
+    OK as SWEEP_OK,
 )
 
 _SWEEP_FIXTURE_DIR = Path(__file__).parent / "fixtures" / "sweeps"
@@ -242,7 +242,10 @@ class Collector:
         return self._sweep_last_good
 
     def _read_sweep(self) -> SweepRead:
-        """Read the newest sweep file, unless its name, mtime and size are those of the last good read."""
+        """Read latest.json, unless its folder, inode, mtime and size are those of the last good read.
+
+        The sweep swaps the file in by rename, so a new run gives it a new inode.
+        """
         fixed = getattr(
             self._source, "sweep_dir", None
         )  # a replay: explicit, no search
@@ -257,13 +260,17 @@ class Collector:
         key: tuple[Any, ...] | None = None
         folder = find_sweep_dir(folder_arg, auto)
         if folder is not None:
-            name, _ = _newest(folder)
-            if name is not None:
-                try:
-                    info = os.stat(folder / name, follow_symlinks=False)
-                    key = (str(folder), name, info.st_mtime_ns, info.st_size)
-                except OSError:
-                    key = None
+            try:
+                info = os.stat(folder / LATEST_NAME, follow_symlinks=False)
+                key = (
+                    str(folder),
+                    LATEST_NAME,
+                    info.st_ino,
+                    info.st_mtime_ns,
+                    info.st_size,
+                )
+            except OSError:
+                key = None
         cache = self._sweep_cache
         if key is not None and cache is not None and cache[0] == key:
             return cache[1]

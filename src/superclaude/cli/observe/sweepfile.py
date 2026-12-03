@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import stat
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
@@ -25,18 +24,16 @@ from superclaude.cli.observe.sanitize import sanitize
 # 1,797,752 bytes, so 2 MiB).
 SWEEP_FILE_MAX_BYTES = 2 * 1024 * 1024
 SWEEP_FILE_FACTOR = 8
-# The sweep never deletes reports and leaves two files (.md and .json) per run. Basis: about 4
-# runs a day for a year is 2 * 4 * 365 = 2920 files; the bound leaves room above that, and a
-# folder over it is reported as `too-many` instead of being scanned for ever.
-SWEEP_DIR_MAX_ENTRIES = 5000
-SWEEP_DIR_YEARLY_FILES = 2 * 4 * 365
+# The one file the reader opens: the sweep swaps the same JSON onto it by rename after every
+# successful run (superclaude.cli.sweep.commands.LATEST_NAME is the same text; a test pins it),
+# so the folder is never scanned and its size does not matter.
+LATEST_NAME = "latest.json"
 
 NOT_CONFIGURED = "NOT_CONFIGURED"
 ABSENT = "ABSENT"
 OK = "OK"
 UNAVAILABLE = "UNAVAILABLE"
 
-_NAME = re.compile(r"^\d{8}-\d{6}-sweep(-(\d+))?\.json$")
 # Same text as NOTE_DUPLICATE_DISPATCH in superclaude.cli.sweep.classify (a test pins it).
 _DUPLICATE_NOTE = "conflict: duplicate Dispatch rows disagree"
 _ORCA = "orca:"
@@ -55,6 +52,9 @@ class SweepRowFacts:
     health: str | None = None
     result: str | None = None
     summary: str | None = None
+    # The sweep's own "Next inspection" sentence for the row's rule (detail.recommendation).
+    # The observer shows it verbatim and never composes advice text of its own.
+    recommendation: str | None = None
     worktree_path: str | None = None
     branch: str | None = None
     issue_number: int | None = None
@@ -130,38 +130,6 @@ def find_sweep_dir(
     return None
 
 
-def _newest(folder: Path) -> tuple[str | None, str | None]:
-    """(file name, failure reason). Name is None when nothing matched or the scan failed."""
-    best: tuple[int, int] | None = None
-    best_name: str | None = None
-    seen = 0
-    try:
-        with os.scandir(folder) as it:
-            for entry in it:
-                seen += 1
-                if seen > SWEEP_DIR_MAX_ENTRIES:
-                    return None, "too-many"
-                match = _NAME.match(entry.name)
-                if match is None:
-                    continue
-                try:
-                    if not entry.is_file(follow_symlinks=False):
-                        continue
-                    mtime = entry.stat(follow_symlinks=False).st_mtime_ns
-                except OSError:
-                    continue
-                key = (mtime, int(match.group(2)) if match.group(2) else 1)
-                if best is None or key > best:
-                    best, best_name = key, entry.name
-    except FileNotFoundError:
-        return None, "no-file"
-    except NotADirectoryError:
-        return None, "no-file"
-    except OSError:
-        return None, "unreadable"
-    return (best_name, None) if best_name else (None, "no-file")
-
-
 def _read_bytes(path: Path) -> tuple[bytes | None, str | None]:
     flags = os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0)
     try:
@@ -169,7 +137,7 @@ def _read_bytes(path: Path) -> tuple[bytes | None, str | None]:
     except FileNotFoundError:
         return None, "no-file"
     except OSError as exc:
-        # A symlink swapped in after the scan fails with ELOOP (or EMLINK on some systems).
+        # A symlink fails with ELOOP (or EMLINK on some systems).
         if exc.errno in (40, 31):
             return None, "not-regular"
         return None, "unreadable"
@@ -231,6 +199,7 @@ def _facts(row: dict[str, Any]) -> SweepRowFacts:
         health=_text(dims.get("health")),
         result=_text(dims.get("result")),
         summary=_text(detail.get("summary")),
+        recommendation=_text(detail.get("recommendation")),
         worktree_path=_text(detail.get("worktree_path")),
         branch=_text(detail.get("branch")),
         issue_number=number
@@ -319,31 +288,20 @@ def read_sweep(
     auto_search: bool = False,
     cwd: str | None = None,
 ) -> SweepRead:
-    """Find and read the newest sweep JSON file; never raises."""
+    """Read ``latest.json`` in the sweep folder; never raises, never scans the folder."""
     try:
         folder = find_sweep_dir(sweep_dir, auto_search, cwd)
         if folder is None:
             return SweepRead(state=NOT_CONFIGURED)
         where = sanitize(str(folder))
-        name, reason = _newest(folder)
-        if name is None:
-            return replace(
-                _fail(
-                    ABSENT if reason == "no-file" else UNAVAILABLE, reason or "no-file"
-                ),
-                folder=where,
-            )
-        data, reason = _read_bytes(folder / name)
-        shown = sanitize(name)
+        data, reason = _read_bytes(folder / LATEST_NAME)
         if data is None:
+            if reason == "no-file":  # nothing exists, so no file name is shown
+                return replace(_fail(ABSENT, "no-file"), folder=where)
             return replace(
-                _fail(
-                    UNAVAILABLE if reason != "no-file" else ABSENT,
-                    reason or "unreadable",
-                    shown,
-                ),
-                folder=where,
+                _fail(UNAVAILABLE, reason or "unreadable", LATEST_NAME), folder=where
             )
+        shown = LATEST_NAME
         return replace(parse_sweep(data, shown), folder=where)
     except Exception:  # noqa: BLE001 - the observer never stops on this reader
         return _fail(UNAVAILABLE, "unreadable")

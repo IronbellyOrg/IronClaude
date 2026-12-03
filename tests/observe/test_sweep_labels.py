@@ -30,7 +30,7 @@ def _result(clock, **kw):
     return collector.run_once()
 
 
-def good(clock, age, runs=("run-0",), folder=FOLDER, name="20261108-110000-sweep.json"):
+def good(clock, age, runs=("run-0",), folder=FOLDER, name="latest.json"):
     return SweepRead(
         state="OK",
         file_name=name,
@@ -53,8 +53,29 @@ def text(clock, sweep, limit=None):
     return view_of(clock, sweep, limit).sweep_text
 
 
+def _record_without_sweep(view):
+    """The record with the three allowed sweep export fields taken out (the root line and the
+    ``sweepLifecycle`` part of each row line)."""
+    out = []
+    for line in record_text(view).splitlines():
+        if line.startswith("sweepState="):
+            continue
+        out.append(line.replace(" | sweepLifecycle=", "\x00").split("\x00")[0])
+    return out
+
+
+def _snapshot_without_sweep(view):
+    data = json.loads(snapshot_json(view))
+    data.pop("sweepState", None)
+    data.pop("sweepAgeSeconds", None)
+    for row in data["rows"]:
+        row.pop("sweepLifecycle", None)
+    return data
+
+
 def orca_part(view):
-    """Everything Orca-derived, with the sweep text taken out of the screen strip."""
+    """Everything Orca-derived, with the sweep text taken out of the screen strip and the
+    three allowed export fields (sweepState, sweepAgeSeconds, sweepLifecycle) left out."""
     strip = view.screen_header2
     if view.sweep_text:
         strip = strip.replace("  " + view.sweep_text, "")
@@ -65,8 +86,8 @@ def orca_part(view):
         view.counts_tokens,
         view.screen_counts_tokens,
         strip,
-        record_text(view),
-        snapshot_json(view),
+        _record_without_sweep(view),
+        _snapshot_without_sweep(view),
         tuple(
             tuple(f for f in rv.inspector if f[0] != "sweep") for rv in view.all_rows
         ),
@@ -148,7 +169,7 @@ def test_a_failed_read_with_no_limit_is_unknown_at_once(fake_clock):
 def test_last_good_is_stale_until_four_times_the_limit_then_unknown(fake_clock):
     under = text(fake_clock, failed(good(fake_clock, 4 * LIMIT - 1)), LIMIT)
     assert "stale (last good, read 39m ago)" in under
-    assert "20261108-110000-sweep.json" in under
+    assert "latest.json" in under
     over = text(fake_clock, failed(good(fake_clock, 4 * LIMIT)), LIMIT)
     assert over == "sweep data unavailable (parse); age unknown"
 
@@ -197,7 +218,7 @@ def test_last_good_is_dropped_when_the_run_sets_differ(fake_clock):
 
 
 def test_a_cycle_whose_read_was_skipped_still_gets_a_newer_age(tmp_path, fake_clock):
-    (tmp_path / "20261108-115000-sweep.json").write_text(
+    (tmp_path / "latest.json").write_text(
         json.dumps(
             {
                 "schema_version": 1,
@@ -260,10 +281,30 @@ def test_orca_derived_lines_are_identical_in_every_case(make, limit):
     assert orca_part(view_of(clock, make(clock), limit)) == base
 
 
-def test_the_record_and_the_snapshot_carry_no_sweep_fact(fake_clock):
+def test_the_record_and_the_snapshot_carry_only_the_three_allowed_sweep_fields(
+    fake_clock,
+):
     view = view_of(fake_clock, good(fake_clock, 120), LIMIT)
-    assert "sweep" not in record_text(view).lower()
-    assert "sweep" not in snapshot_json(view).lower()
+    record, snapshot = record_text(view), json.loads(snapshot_json(view))
+    # the only places the word "sweep" appears: the root line and the row suffix
+    assert [ln for ln in record.splitlines() if "sweep" in ln.lower()] == [
+        "sweepState=ok | sweepAgeSeconds=120",
+        *(
+            ln
+            for ln in record.splitlines()
+            if ln.startswith("dispatchId=") and "sweep" in ln.lower()
+        ),
+    ]
+    assert {k for k in snapshot if "sweep" in k.lower()} == {
+        "sweepState",
+        "sweepAgeSeconds",
+    }
+    assert all(
+        {k for k in row if "sweep" in k.lower()} == {"sweepLifecycle"}
+        for row in snapshot["rows"]
+    )
+    # none of the sweep file's text, only the closed words
+    assert "latest.json" not in record and "latest.json" not in json.dumps(snapshot)
 
 
 def test_the_inspector_carries_the_same_line(fake_clock):

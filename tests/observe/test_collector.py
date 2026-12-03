@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import os
 import re
 import threading
 import time
@@ -718,7 +719,7 @@ def test_link_without_questions_is_off(fake_clock, argv_log):
 
 # -- the sweep file (issue 706, Task 11) --------------------------------------------------------
 
-SWEEP_NAME = "20261203-120000-sweep.json"
+SWEEP_NAME = "latest.json"  # the one file the reader opens
 
 
 def sweep_doc(tag="a"):
@@ -820,7 +821,7 @@ def test_an_unchanged_file_is_not_read_again_and_reuses_the_read(
     assert len(calls) == 1 and second.sweep is first.sweep
 
 
-def test_changed_failed_deleted_and_newer_files_are_read_again(
+def test_changed_failed_deleted_and_swapped_files_are_read_again(
     tmp_path, fake_clock, argv_log, monkeypatch
 ):
     path = tmp_path / SWEEP_NAME
@@ -843,11 +844,22 @@ def test_changed_failed_deleted_and_newer_files_are_read_again(
     assert collector.run_once().sweep.state == "OK"
     path.unlink()  # a deleted file
     assert collector.run_once().sweep.state == "ABSENT"
-    newer = tmp_path / "20261203-130000-sweep.json"
-    newer.write_text(sweep_doc("n"), encoding="utf-8")  # a different newest file
-    assert collector.run_once().sweep.report_path == "/repo/n.md"
+    path.write_text(sweep_doc("a"), encoding="utf-8")
+    assert collector.run_once().sweep.report_path == "/repo/a.md"
     n = len(calls)
-    assert collector.run_once().sweep.state == "OK" and len(calls) == n
+    # the sweep swaps the file in by rename: a new inode, so it is read again even when the
+    # size and the modification time are equal
+    old = path.stat()
+    swap = tmp_path / ".swap.tmp"
+    swap.write_text(sweep_doc("z"), encoding="utf-8")  # the same length as "a"
+    os.utime(swap, ns=(old.st_atime_ns, old.st_mtime_ns))
+    os.replace(swap, path)
+    new = path.stat()
+    assert (new.st_size, new.st_mtime_ns) == (old.st_size, old.st_mtime_ns)
+    assert new.st_ino != old.st_ino
+    assert collector.run_once().sweep.report_path == "/repo/z.md"
+    assert len(calls) == n + 1
+    assert collector.run_once().sweep.state == "OK" and len(calls) == n + 1
 
 
 def test_a_fixture_collector_reads_its_own_sweep_folder_and_never_searches(
@@ -867,7 +879,7 @@ def test_a_fixture_collector_reads_its_own_sweep_folder_and_never_searches(
         FixtureSource("base"), fake_clock, sweep_dir=tmp_path, sweep_auto_search=True
     )
     result = collector.run_once()
-    assert result.sweep.state == "OK" and result.sweep.file_name.endswith("-sweep.json")
+    assert result.sweep.state == "OK" and result.sweep.file_name == "latest.json"
     assert all(
         d == FixtureSource("base").sweep_dir and auto is False for d, auto in seen
     )

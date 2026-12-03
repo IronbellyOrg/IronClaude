@@ -224,3 +224,76 @@ def test_uneven_fixture_variant_renders_at_its_own_cell(fake_clock, width):
     check_screen(
         lines, width, "collected 80 / reported 80", 54, "26 historical hidden (h)"
     )
+
+
+# -- the ambiguous-join case (issue 706, stage 2, task 10) -----------------------------------------------
+# A dispatch id that appears twice in the sweep file: the reader drops both copies, so the row reads
+# "unknown (no sweep row)", and "sweep rows N" counts the valid rows minus both copies. The session and
+# Run counts are synthetic test inputs, nothing more; each cell gets its own sweep folder, written by
+# the test under the one name the reader opens.
+
+
+import superclaude.cli.observe.view as view_module  # noqa: E402
+from tests.observe.test_sweepfile import doc, orca_row, person_row  # noqa: E402
+
+SWEPT = 20  # the first 20 sessions have a sweep row; w-002 appears twice in the file
+MODES = (("no-color", dict(no_color=True)), ("ascii", dict(ascii=True)))
+
+
+def join_view(clock, tmp_path, n_rows, n_runs, selected=None):
+    """The view of the cell with the join, and the count of sweep rows the file holds."""
+    rows = [orca_row(i, row_id=f"orca:w-{i:03d}") for i in range(1, SWEPT + 1)]
+    rows.append(orca_row(2, row_id="orca:w-002", evidence="the second copy"))
+    rows.append(
+        person_row(99)
+    )  # a transcript row counts in "sweep rows N" and never joins
+    runs = [f"run-{i}" for i in range(n_runs)]
+    sweep = doc(rows=rows, scope={"runs": runs, "root": "/repo", "worktrees": 1})
+    (tmp_path / "latest.json").write_text(json.dumps(sweep), encoding="utf-8")
+    envelope = make_envelope(make_rows(n_rows, n_runs), total=n_rows)
+    runner = FakeRunner([], [(0, json.dumps(envelope))])
+    collector = Collector(
+        LiveSource(runner, FakeDiscover([])), clock, sweep_dir=tmp_path
+    )
+    result = collector.run_once()
+    session = Session()
+    if selected is not None:
+        first = build_view(result, session, clock, 1200.0, True)
+        identity = next(r.identity for r in first.all_rows if r.dispatch_id == selected)
+        session = Session(focus="inspector", selected=identity)
+    return build_view(result, session, clock, 1200.0, True), result.sweep
+
+
+@pytest.mark.parametrize("mode, flags", MODES)
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("n_rows,n_runs", CELLS)
+def test_ambiguous_join_at_every_size_cell(
+    fake_clock, tmp_path, monkeypatch, n_rows, n_runs, width, mode, flags
+):
+    monkeypatch.setattr(view_module, "JOIN_ENABLED", True)
+    # 22 entries in the file: 20 distinct orca ids, one repeated id (an extra copy) and one
+    # transcript row. Both copies of the repeated id are dropped: 22 - 2 = 20 valid rows.
+    expected_rows = SWEPT + 1 + 1 - 2
+    # the list screen: fits the width, exact counts line, no observer row dropped silently
+    view, read = join_view(fake_clock, tmp_path, n_rows, n_runs)
+    assert read.state == "OK" and read.sweep_rows == expected_rows
+    assert read.bad_rows == 0 and "w-002" not in read.rows and "w-001" in read.rows
+    lines = screen_lines(view, policy_for(width, height=30, **flags))
+    check_screen(lines, width, f"collected {n_rows} / reported {n_rows}", n_rows)
+    assert len(view.all_rows) == n_rows  # every observer row is still there
+    # the inspector of a joined row, an ambiguous row and an unmatched row (in scope, no row)
+    wide = policy_for(width, height=150, **flags)
+    outcomes = {"w-001": "join: matched", "w-002": "join: unknown (no sweep row)"}
+    outcomes[f"w-{SWEPT + 20:03d}"] = "join: unknown (no sweep row)"
+    for dispatch, outcome in outcomes.items():
+        view, _ = join_view(fake_clock, tmp_path, n_rows, n_runs, selected=dispatch)
+        shown = screen_lines(view, wide)
+        assert all(cell_len(ln) <= width for ln in shown)
+        text = " ".join(" ".join(ln.split()) for ln in shown)
+        assert outcome in text, (dispatch, outcome)
+        assert (
+            f"sweep rows {expected_rows}, observer rows {n_rows}, sweep cut: no" in text
+        )
+        if mode == "ascii":
+            assert "\n".join(shown).isascii()
+    assert "the second copy" not in text  # a dropped copy shows nowhere
