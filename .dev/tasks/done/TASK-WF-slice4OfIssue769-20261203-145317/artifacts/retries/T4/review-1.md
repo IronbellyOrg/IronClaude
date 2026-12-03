@@ -1,0 +1,5 @@
+697ec892ffa245c2855da620083bf2d59e4b65ae tree=0b9642bc0e51de002dc256b8ad345cde8761f0a6
+T4.AC1 met T4.AC1@.dev/tasks/to-do/TASK-WF-slice4OfIssue769-20261203-145317/artifacts/live-check.md:30
+T4.AC2 met T4.AC2@.dev/tasks/to-do/TASK-WF-slice4OfIssue769-20261203-145317/artifacts/live-check.md:28
+T4.AC3 met T4.AC3@.dev/tasks/to-do/TASK-WF-slice4OfIssue769-20261203-145317/artifacts/live-check.md:25-27
+F1.1 sev=blocking trigger=B4 ac=T4.AC1 at=.dev/tasks/to-do/TASK-WF-slice4OfIssue769-20261203-145317/artifacts/live-check.md:11 anchor="send one prompt: \"List the names of every tool you can call whose name starts with Artifact. If there is none, answer exactly NONE.\"" chk=n,n,n,y family=prompt-text fix=rerun both sessions with exactly the prompt the task quotes and record it unchanged covers="send one prompt" first=A1 origin=new: the prompt sent and recorded has an extra sentence ("Then finish with a line made by joining the word END and the number 77 with a hyphen.") that the task's quoted prompt does not have; the answers are NONE either way

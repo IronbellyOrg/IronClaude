@@ -371,6 +371,13 @@ While the value in force is below 90, `ccsession --list` and `ccsession --here`
 print one warning line on standard error. How long sessions an agent saved are
 kept is ccsession's own pruning (`ccsession --prune`), not this setting.
 
+**Startup size settings.** `superclaude install` adds `skillListingBudgetFraction`
+(`0.006`, which caps the skill listing at 0.6% of the context window instead of
+the default 1%) and `enableArtifact` (`false`, which turns off Claude Code's
+Artifact tool) to `~/.claude/settings.json` only when the key is absent, never
+changes a value you already set, and if you want the old behaviour for either one
+you set your own value for that key.
+
 `superclaude install` also installs the default Claude Code plugins listed in
 its settings defaults (including `frontend-design` and `ponytail`) with
 `claude plugin install <plugin> --scope user`, skipping any that are off in

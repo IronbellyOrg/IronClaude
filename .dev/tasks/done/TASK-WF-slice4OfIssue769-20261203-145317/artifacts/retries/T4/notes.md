@@ -1,0 +1,2 @@
+697ec892ffa245c2855da620083bf2d59e4b65ae
+A2 r2-1 F1.2 minor .dev/tasks/to-do/TASK-WF-slice4OfIssue769-20261203-145317/artifacts/live-check.md:6 ac=T4.AC1 n,n,n,n the line says the installer added 26 keys; 26 is the count in the installer's own message, which includes entries of nested maps (env, enabledPlugins, modelSettings, extraKnownMarketplaces) besides top-level keys, so the number and the key list below it do not obviously agree

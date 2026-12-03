@@ -1,0 +1,7 @@
+# Wording check for the Startup size settings sentence (Task 3)
+
+Source for both keys: the Claude Code settings reference, read through context7 (library /websites/code_claude, pages https://code.claude.com/docs/en/settings-reference and https://code.claude.com/docs/en/artifacts) on 2026-12-03.
+
+- `skillListingBudgetFraction`: "Set the share of the context window reserved for the skill listing ... a fraction greater than 0 and at most 1; the default is 0.01 (1%)". So the value 0.006 is 0.6% of the context window, against a default of 1%. Clause "caps the skill listing at 0.6% of the context window instead of the default 1%": confirmed.
+- `enableArtifact`: "Turn off the Artifact tool ... `false`: Claude Code turns the Artifact tool off for every session the file applies to; `true`: the same as leaving the key unset". Clause "turns off Claude Code's Artifact tool": confirmed. The documentation names one tool (Artifact); the three tool names Artifact, ArtifactComments and ArtifactData come from the issue 769 pilot, not from the documentation, so the sentence does not name them (clause dropped for lack of documentation).
+- Clause "a user who wants the old behaviour sets their own value for that key": confirmed by the installer code and its tests (a key already present is never changed); for `enableArtifact` the documentation says `true` equals the key being unset, so a user value of `true` gives the old behaviour.
