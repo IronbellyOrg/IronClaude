@@ -1,0 +1,34 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261203-155217
++slug: TASK-WF-issueSummary-20261203-155837
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-03"
+@@ -85,8 +85,10 @@
+ - `plan-approval.md`: replace `Ends when: the person's approval is recorded from the person's own answer, and only then is the worker told to go on.` with an ending that has two branches: the plan passed its review on disk and the coordinator sends `/sc:implement <plan>` without asking (standing order O1), or the review failed or is missing and the person's own answer is recorded first.
+ - `pull-request.md`: change `Purpose` and `Ends when` so the coordinator tells a worker that finished `/sc:implement` to run `/sc:pr-submit --monitor 3` after the scope check (O2), and, when the owner approved the pull request and the worker's launch guard blocks it, the coordinator commits the staged files, pushes normally and opens the pull request itself (O3); merging stays the person's typed go. Remove `never asks a worker to do it` and `run in a person-opened top-level session, never a worker`.
+ - `chain.md`: add one line stating that the chain is the ordered commands handed to one worker, that the plan stage of a claim with no tasklist is chosen under standing order O6, and that the risk-based merge order of O5 is not part of the chain.
++- F1, also edit the wave table of `src/superclaude/skills/sc-coordinator-protocol/SKILL.md` (wave 3 and wave 6 rows only) to the same two-branch wording: wave 3 Ends-when says the plan passed review on disk and the worker is sent on (O1), or the person's own answer is recorded after a failed or missing review; wave 6 Commands says `/sc:pr-submit --monitor 3` in the worker's session or by the coordinator when the launch guard blocks it (O2, O3), and its Ends-when says the pull request is open and watched. Each Ends-when cell stays at least 10 characters and the Commands cell at least 4 (`check_wave_table`).
+ 
+ Acceptance criteria:
++- F1, SKILL.md wave 3 and wave 6 rows no longer say `the person's own approval is recorded` or `in a person-opened session`.
+ - `plan-approval.md`, `pull-request.md` and `chain.md` contain no sentence that contradicts standing orders O1, O2, O3, O5 or O6, and `merge-gate.md` is unchanged (its `typed go` ending stays true).
+ - `uv run pytest tests/skills/test_coordinator_protocol.py -q` passes: line caps, `Scaffolding`, owner issue number, template line, no write verb and no `publish` hold for all four refs.
+ - The ref text still says the person decides a failed or missing review and every merge.
+@@ -120,9 +122,9 @@
+ 
+ Depends on: Task 4, Task 5
+ 
+-Edit `tests/skills/test_coordinator_protocol.py` and add a function `check_refs_agree_with_orders(skill_dir)` that raises when `refs/plan-approval.md` lacks `without asking` or still has `from the person's own answer, and only then`, when `refs/pull-request.md` still has `never asks a worker` or lacks `scope check`, and when `refs/chain.md` lacks `standing order`. Add one positive test calling it on `SKILL_DIR` and two negative tests on the existing `copy` fixture (restore the old ending in a copy of `plan-approval.md`; remove `scope check` from a copy of `pull-request.md`). In `tests/skills/test_worker_contract.py` add one test that reads `src/superclaude/core/HOW-WE-WORK.md` and asserts it contains `Owner standing orders` and the O2 and O3 wording of Task 5, and that the plugin mirror is byte-identical.
++Edit `tests/skills/test_coordinator_protocol.py` and add a function `check_refs_agree_with_orders(skill_dir)` that raises when `refs/plan-approval.md` lacks `without asking` or still has `from the person's own answer, and only then`, when `refs/pull-request.md` still has `never asks a worker` or lacks `scope check`, and when `refs/chain.md` lacks `standing order`, and (F1) when `SKILL.md` still has `the person's own approval is recorded` or `in a person-opened session`. Add one positive test calling it on `SKILL_DIR` and two negative tests on the existing `copy` fixture (restore the old ending in a copy of `plan-approval.md`; remove `scope check` from a copy of `pull-request.md`). In `tests/skills/test_worker_contract.py` add one test that reads `src/superclaude/core/HOW-WE-WORK.md` and asserts it contains `Owner standing orders` and the O2 and O3 wording of Task 5, and that the plugin mirror is byte-identical.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/skills/test_coordinator_protocol.py tests/skills/test_worker_contract.py -q` passes; the two negative tests fail the checker as intended on the broken copies and never touch the real refs.
+ - `uv run ruff check tests/skills/test_coordinator_protocol.py tests/skills/test_worker_contract.py` reports no error.
+-- Final consistency: `git grep -n "never asks a worker\|person-opened top-level session, never a worker" -- src plugins` returns no line from the four refs or the guide.
++- Final consistency: `git grep -n "never asks a worker\|person-opened top-level session, never a worker\|the person's own approval is recorded\|in a person-opened session" -- src plugins` returns no line from the four refs, the guide or the SKILL.md wave table (F1).

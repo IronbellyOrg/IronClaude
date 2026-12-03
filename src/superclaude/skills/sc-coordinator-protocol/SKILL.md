@@ -59,10 +59,10 @@ Run the waves in order. Each ref is read only when the session reaches that wave
 | 0 | Load the orchestration guide | `refs/orca-guide.md` | `bash ~/.claude/skills/sc-coordinator-protocol/scripts/load-guide.sh` | none | the loader exited 0 and the guide text is in context, or startup stopped on exit 3 or 4 |
 | 1 | Wake and adopt | `refs/wake.md` | `superclaude coordinator wake-check`, `state`, `wake-ack` | none | the issue state is saved and the ack is written after it |
 | 2 | Start the worker | `refs/start-worker.md` | `orca orchestration worker-start`, `superclaude coordinator state` | none | the worker is running and its pending launch file is gone |
-| 3 | Plan approval | `refs/plan-approval.md` | `superclaude coordinator plan-check`, `state` | none | the person's own approval is recorded, then the worker goes on |
+| 3 | Plan approval | `refs/plan-approval.md` | `superclaude coordinator plan-check`, `state` | none | the plan passed review on disk and the worker is sent on (O1), or the person's own answer is recorded after a failed or missing review |
 | 4 | Hand the worker its chain | `refs/chain.md` | `superclaude coordinator plan-check` | none | the worker holds a chain that names the filed plan |
 | 5 | Watch the worker | `refs/watch.md` | `superclaude coordinator answer-check`, `escalate` | `templates/escalation.md` | every worker question is answered by rule or sits in a filed escalation |
-| 6 | Pull request | `refs/pull-request.md` | `/sc:pr-submit --monitor 3` in a person-opened session, `superclaude coordinator state` | none | the person's go is recorded and the pull request is open and watched |
+| 6 | Pull request | `refs/pull-request.md` | `/sc:pr-submit --monitor 3` in the worker's session or by the coordinator when the launch guard blocks it (O2, O3), `superclaude coordinator state` | none | the pull request is open and watched |
 | 7 | Merge gate | `refs/merge-gate.md` | `superclaude coordinator merge-gate`, `merge` | none | the gate output is shown and the person's typed go for that one pull request is recorded |
 | 8 | Closeout and hand-back | `refs/closeout.md` | `/sc:closeout`, `superclaude coordinator audit`, `handback` | `templates/handoff.md` | closeout ran only under a go that names the close and every not-done issue is handed back for re-approval |
 | 9 | Return contract | `refs/return-contract.md` | `superclaude coordinator report-entry` | `templates/entry.md` | the entry is complete and one result is printed last |

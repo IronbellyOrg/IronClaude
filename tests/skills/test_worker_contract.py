@@ -4442,10 +4442,13 @@ def test_the_push_rule_names_full_submit_and_grants_the_coordinator_nothing_on_t
         "top-level session; it never covers a merge, a force push, a push to the "
         "default or a protected branch, a branch deletion or any other push. No "
         "worker other than the governed work agent at level `full-submit` types "
-        "the run line, and never the coordinator."
+        "the run line, and never the coordinator, except under standing order O3."
     ) in section
-    # the coordinator stays barred from the run line
-    assert "types the run line, and never the coordinator." in section
+    # the coordinator stays barred from the run line, except under standing order O3
+    assert (
+        "types the run line, and never the coordinator, except under standing order O3."
+        in section
+    )
     assert (
         "The go ends when that run ends, when the pull request is merged or "
         "closed, or when the branch head moves to a commit the run did not make; "
@@ -4457,6 +4460,91 @@ def test_the_push_rule_names_full_submit_and_grants_the_coordinator_nothing_on_t
             assert "never pushes worker commits on that basis" in sentence or (
                 "launched agent pushes only its own feature branch" in sentence
             ), sentence
+
+
+# --- owner standing orders (issue 1154) --------------------------------------------
+
+# (id, date, key phrase): the phrases are copied here as data, word for word.
+STANDING_ORDERS = (
+    ("O1", "2026-12-03", "sends /sc:implement <plan> without asking"),
+    (
+        "O2",
+        "2026-12-01",
+        "tells it to run /sc:pr-submit --monitor 3 after the scope check",
+    ),
+    (
+        "O3",
+        "2026-12-03",
+        "commits the worker's staged files, pushes normally and opens the pull request",
+    ),
+    ("O4", "2026-12-03", "decides small low-risk steps itself"),
+    (
+        "O5",
+        "2026-12-02",
+        "merges once ready when the risk and the value of waiting are low",
+    ),
+    ("O6", "2026-12-02", "uses --stage plan"),
+    ("O7", "2026-12-02", "needs no separate cost go"),
+    ("O8", "2026-12-03", "no plan is pushed with any open blocker"),
+)
+
+
+def _standing_orders(text: str) -> str:
+    start = text.index("### Owner standing orders")
+    return text[start : text.index("### Reading a result", start)]
+
+
+def _check_standing_orders(text: str) -> None:
+    section = _standing_orders(text)
+    bullets = [ln for ln in section.splitlines() if ln.startswith("- ")]
+    assert len(bullets) == len(STANDING_ORDERS), "eight order bullets"
+    for bullet, (oid, date, phrase) in zip(bullets, STANDING_ORDERS, strict=True):
+        assert bullet.startswith(f"- {date} ({oid}):"), f"{oid} date or id"
+        assert phrase in bullet, f"{oid} key phrase"
+    closing = [ln for ln in section.splitlines() if ln.strip()][-1]
+    for rule in ("WC-3", "WC-13", "S14", "WC-20"):
+        assert rule in closing, f"closing sentence names {rule}"
+
+
+def test_the_standing_orders_list_pins_each_order_with_its_date_and_key_phrase():
+    _check_standing_orders(_contract())
+
+
+@pytest.mark.parametrize("oid,date,phrase", STANDING_ORDERS)
+def test_deleting_one_key_phrase_fails_only_its_order(
+    tmp_path, monkeypatch, oid, date, phrase
+):
+    text = _contract()
+    assert phrase in _standing_orders(text)
+    _patched_copy(tmp_path, monkeypatch, text.replace(phrase, ""))
+    with pytest.raises(AssertionError, match=f"{oid} key phrase"):
+        _check_standing_orders(_contract())
+
+
+def test_the_older_rules_carry_the_standing_order_reconciliations():
+    text = _contract()
+    wc9 = _wc9_section(text)
+    assert "needs no separate cost go from the owner (standing order O7)" in wc9
+    assert "follow standing order O3" in wc9
+    wc17 = next(ln for ln in text.splitlines() if ln.startswith("- **WC-17."))
+    assert "(standing order O1)" in wc17
+    assert "needs no ask, no `check-approval` and no reply" in wc17
+    # the six steps of the worker's own ask stay
+    assert "(1) runs `superclaude issue-pipeline plan-hash" in wc17
+    assert "(6) continues only on `applied`" in wc17
+    assert "except under standing order O3" in _ownership()
+
+
+def test_the_routing_guide_names_the_standing_orders_and_its_mirror_is_identical():
+    guide = _REPO / "src" / "superclaude" / "core" / "HOW-WE-WORK.md"
+    mirror = (
+        _REPO / "plugins" / "superclaude" / "skills" / "sc-recommend" / "refs"
+    ) / "HOW-WE-WORK.md"
+    text = guide.read_text(encoding="utf-8")
+    assert "Owner standing orders" in text
+    assert "after the coordinator's O2 instruction" in text
+    assert "only under standing order O3" in text
+    assert mirror.read_bytes() == guide.read_bytes()
 
 
 _F12_COMMIT = "27e91dc2d3e70d3da4e1c62e165f54983313793e"
