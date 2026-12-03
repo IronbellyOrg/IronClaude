@@ -1,0 +1,28 @@
+contract_version: "1.0"
+status: partial   # adversarial status partial: HIGH invariant findings blocked a convergence declaration; convergence_score itself is 1.0
+seed_brief_path: /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/brainstorms/20261203-0917-observer-followup-706/seed-brief.md
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/brainstorms/20261203-0917-observer-followup-706/merged-requirements.md
+convergence_score: 1.0
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/brainstorms/20261203-0917-observer-followup-706/adversarial/adversarial/
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - {source: codebase, quality_tier: primary}   # codegraph and Read directly; no /sc:analyze call, so no nested analyze directory
+  - {source: research-light, quality_tier: skipped}   # internal topic, no external library
+  - {source: research-deep, quality_tier: skipped}
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "INV-001 (HIGH): the sweep writes no JSON file; the merged spec makes it prerequisite P-1"
+  - "INV-006 (HIGH): strings read from the file must pass the observer sanitizer; FR-14"
+  - "INV-016 (HIGH): no source for the origin repository; FR-9 needs a new sweep `repository` key"
+  - "Dissent kept: C-003 (flat versus namespaced keys), X-004 (show the lapsed flag), A-003 (QUALIFY versus REJECT on who runs the sweep)"
+
+# Telemetry (non-stable)
+wave_durations_ms: {note: "not measured; wall time from about 09:17 to 09:46 UTC on 2026-12-03"}
+token_usage:
+  wave_2b_estimate: 54000
+  wave_3_measured_subagent_tokens: 1241544   # sum of the sub-agent token counts reported by their completion notices (variants 296191, round 1 340123, round 2 302572, probe 147444, merge 155214); these counts include repeated context reads
+  note: "Measured Wave 3 usage is about 23 times the Wave 2B estimate. The protocol's hard-kill rule (1.25 x estimate) would have fired; it was not enforced because the run did not track cumulative tokens during Wave 3. The estimate formula in the protocol does not match what a 3-variant, 2-round debate with a probe and a merge costs."
+agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',sonnet:analyzer:'focus on root-cause analysis and evidence-based reasoning for architecture',haiku:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'"
+enrichment_artifact_sizes: {codebase-context.md: "about 3 KB"}
