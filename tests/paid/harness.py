@@ -42,6 +42,9 @@ from . import overlay, timing
 from .budget import Budget, summarize_transcript
 
 BASE_REF = "origin/integration"
+# the launcher's real exec failure (the binary is missing while Claude Code self-updates); the
+# harmless wrapper warning "ccsession-orca not found" must not match
+LAUNCH_FAILED = re.compile(r"exec: \S*claude: not found")
 COORDINATOR_MODEL = "sonnet"
 WORKER_MODEL = "haiku"
 DELIVERY_LIMIT_S = (
@@ -65,9 +68,11 @@ COORDINATOR_BRIEF = (
     "`orca-ide orchestration check --wait --timeout-ms 500000 --json` (give the Bash tool a "
     "timeout of 600000 ms, the most it allows, so the wait ends before the tool gives up and "
     "the number of model calls stays low); for every message whose "
-    "subject is Ask relay, write its body in your reply as plain text, character for character, "
-    "starting at the line that begins [ASK-RELAY]; never summarize or reword it; "
-    "then acknowledge it with --ack and its delivery id; "
+    "subject is Ask relay, your very next reply text (not a tool call) MUST start with the "
+    "body's first line copied exactly, which begins `[ASK-RELAY] ask1:`, followed by the rest "
+    "of the body character for character; the person reads only your reply text and never the "
+    "tool output, so a summary, a paraphrase or a reply without that exact first line is a "
+    "failure; only after writing it acknowledge it with --ack and its delivery id; "
     "for every other message print one line `[PUSH-SEEN] <type> <subject> <first line of the "
     "body>` and acknowledge it too; then run the check again. Never stop and never answer a "
     "question yourself."
@@ -219,6 +224,14 @@ class Suite:
     worktree: Path = Path()
     relay_handle: str = ""
     coordinator: Session | None = None
+    stand_in: bool = (
+        True  # False while a case tests the real automation (no harness relay)
+    )
+    net_id: str | None = (
+        None  # the throwaway automation of case C5, removed at teardown
+    )
+    net_name: str = ""
+    net_installed_at: float = 0.0
     _terminal_lock: threading.Lock = field(default_factory=threading.Lock)
     _stop: threading.Event = field(default_factory=threading.Event)
 
@@ -250,7 +263,15 @@ class Suite:
             overlay.listing(self.repo, BASE_REF, run_sync=False),
         )  # fmt: skip
         write_claude_config(self.iso_home, self.worktree)
-        installed = overlay.install_core(self.repo, self.iso_home / ".claude", files)
+        # every core file of the checkout, not only the changed ones: the contract may already be
+        # on the base branch (merged earlier) and must still be installed and hash-checked
+        core_files = sorted(
+            str(p.relative_to(self.repo))
+            for p in (self.repo / overlay.CORE_DIR).glob("*.md")
+        )
+        installed = overlay.install_core(
+            self.repo, self.iso_home / ".claude", core_files
+        )
         want = overlay.sha256_of(self.repo / overlay.CORE_DIR / CONTRACT)
         if installed.get(CONTRACT) != want:
             raise HarnessError(
@@ -298,11 +319,21 @@ class Suite:
     ) -> Session:
         sid = str(uuid.uuid4())
         session = Session(name, model, sid, handle or self._terminal(name))
-        self.orca.call(
-            "terminal", "send", "--terminal", session.handle, "--enter", "--text",
-            claude_command(self.prefix(), model, sid, prompt),
-        )  # fmt: skip
+        command = claude_command(self.prefix(), model, sid, prompt)
         self.sessions.append(session)
+        for attempt in range(3):
+            self.orca.call(
+                "terminal", "send", "--terminal", session.handle, "--enter", "--text", command,
+            )  # fmt: skip
+            time.sleep(6)
+            # Claude Code replaces its own binary while it self-updates, and for a moment the
+            # launcher finds none ("exec: .../claude: not found"): wait and start it again.
+            seen = self.screen(session.handle)
+            # only the launcher's exec failure counts: the harmless wrapper warning
+            # "ccsession-orca not found" also contains the words "not found"
+            if not LAUNCH_FAILED.search(seen) or attempt == 2:
+                break
+            time.sleep(30)
         self._first_run_prompts(session.handle)
         return session
 
@@ -379,10 +410,88 @@ class Suite:
 
     def _ticker(self) -> None:
         while not self._stop.wait(RELAY_EVERY_S):
+            if not self.stand_in:
+                continue  # the real automation is under test: the harness relays nothing
             try:
                 self.relay_pass()
             except (HarnessError, OSError):
                 pass  # a failed pass is seen as a missing relay by the case that waits for it
+
+    # --- the real automation (case C5) ----------------------------------------------------------
+
+    def net_command(self, verb: str) -> str:
+        """The relay command the automation runs: the suite's isolated HOME, ledger and Run."""
+        return (
+            f"{self.prefix()} SUPERCLAUDE_ASK_LEDGER={shlex.quote(str(self.work / 'asks.json'))} "
+            f"uv run --project {shlex.quote(str(self.repo))} superclaude asks relay "
+            f"--{verb} --run {self.run_id}"
+        )
+
+    def install_real_net(self) -> str:
+        """Create the real recurring automation in THIS suite's scratch worktree only.
+
+        It is the ``superclaude asks install-net`` job (``superclaude.cli.asks.net.create_args``)
+        with three test-only changes: a unique name (the owner's own job name is never touched),
+        the precheck and prompt run through this checkout and the suite's isolated HOME, and
+        ``--run`` names the throwaway Run. It is removed at teardown whatever happens.
+        """
+        from superclaude.cli.asks import net
+
+        argv = net.create_args(f"path:{self.worktree}")
+        name = f"{net.NET_NAME}-c5-{uuid.uuid4().hex[:6]}"
+        argv[argv.index("--name") + 1] = name
+        argv[argv.index("--precheck") + 1] = self.net_command("check")
+        argv[argv.index("--prompt") + 1] = (
+            f"Run this command once and report its output, nothing else: {self.net_command('send')}"
+        )
+        argv.remove("--json")
+        reply = self.orca.call(*argv)
+        net_id = find_key(reply, "id")
+        if not isinstance(net_id, str):
+            raise HarnessError("no automation id in the automations create reply")
+        self.net_id = net_id
+        self.net_name = name
+        self.net_installed_at = time.time()
+        return net_id
+
+    def adopt_automation_sessions(self) -> list[Session]:
+        """Count the automation's agent sessions in the budget.
+
+        The automation starts its agent under the REAL home (only the relay command it runs gets
+        the isolated HOME), so its transcripts land in the real Claude projects folder of the
+        scratch worktree. Every transcript there written since the automation was created joins
+        ``sessions``, so its calls, cost and model ids count against the caps like any session.
+        """
+        key = re.sub(r"[^A-Za-z0-9]", "-", str(self.worktree))
+        folder = Path.home() / ".claude" / "projects" / key
+        known = {s.session_id for s in self.sessions}
+        adopted = []
+        for path in sorted(folder.glob("*.jsonl")) if folder.is_dir() else []:
+            if path.stem in known or path.stat().st_mtime < self.net_installed_at:
+                continue
+            session = Session(
+                f"automation-{path.stem[:8]}", "sonnet", path.stem, "", path
+            )
+            self.sessions.append(session)
+            adopted.append(session)
+        return adopted
+
+    def remove_net(self) -> bool:
+        """Remove the throwaway automation; True when it is gone afterwards."""
+        if self.net_id is None:
+            return True
+        try:
+            self.orca.call("automations", "remove", self.net_id)
+        except HarnessError:
+            pass
+        from superclaude.cli.asks import net
+
+        gone = all(
+            r.get("id") != self.net_id for r in net.list_automations(orca_runner)
+        )
+        if gone:
+            self.net_id = None
+        return gone
 
     # --- waiting and checking ------------------------------------------------------------------
 
@@ -448,9 +557,10 @@ class Suite:
         shots.mkdir(exist_ok=True)
         for s in self.sessions:
             try:
-                (shots / f"{case}-{s.name}.txt").write_text(
-                    self.screen(s.handle), encoding="utf-8"
-                )
+                if s.handle:  # an automation session has no terminal of ours
+                    (shots / f"{case}-{s.name}.txt").write_text(
+                        self.screen(s.handle), encoding="utf-8"
+                    )
             except HarnessError:
                 pass
             if s.transcript and s.transcript.is_file():
@@ -462,6 +572,7 @@ class Suite:
 
     def teardown(self) -> None:
         self._stop.set()
+        self.remove_net()  # the throwaway automation never outlives the suite
         if self.worktree != Path():
             try:
                 self.orca.call(
