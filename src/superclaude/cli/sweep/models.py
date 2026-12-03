@@ -22,6 +22,17 @@ JSON_SCHEMA_VERSION = 1
 # Shared by ``probes`` (which reads a contract through a row's report folder) and
 # ``classify`` (which attaches that contract to the row), so the two cannot drift.
 CONTRACT_FILE = "return-contract.yaml"
+# The seven worker-contract keys of WORKER-CONTRACT.md WC-4; ``probes`` records which a file
+# holds and ``classify`` reports the missing ones.
+WC4_KEYS = (
+    "worker_contract_version",
+    "worker_status",
+    "command",
+    "report_path",
+    "artifacts",
+    "blocked_question",
+    "reason",
+)
 REPORT_DIR_RE = re.compile(
     r"--(?:report-dir|output-dir|output)[ =]+"
     r"(?:\"([^\"]+)\"|'([^']+)'|([^\s'\"`]+))"  # a quoted value is taken whole
@@ -170,6 +181,8 @@ class ContractRecord:
     command: str | None = None
     # The contract file's st_mtime (aware UTC); the Waiting (a) age uses it (SP-15).
     mtime: datetime | None = None
+    # The WC4_KEYS the file holds, sorted; None = not observed (never flagged for a missing key).
+    keys_present: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
