@@ -117,6 +117,17 @@ def test_timeout_is_refused(tmp_path):
     _assert_refusal(result, 3, "command failed (exit 124)", work)
 
 
+@pytest.mark.parametrize("limit", ["0", "00", "-1", "1.5", "abc"])
+def test_invalid_timeout_override_is_refused(tmp_path, limit):
+    # GNU timeout reads 0 as "no limit"; a hung command must never block startup.
+    bin_dir = tmp_path / "bin"
+    _fake_orca(bin_dir, "sleep 5\necho late\n")
+    result, work = _run(
+        tmp_path, [bin_dir, *_system_path()], {"LOAD_GUIDE_TIMEOUT": limit}
+    )
+    _assert_refusal(result, 3, f"invalid LOAD_GUIDE_TIMEOUT ({limit})", work)
+
+
 def test_empty_output_is_refused(tmp_path):
     bin_dir = tmp_path / "bin"
     _fake_orca(bin_dir, "exit 0\n")

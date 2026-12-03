@@ -5,7 +5,16 @@
 # shortcut: output is held in a shell variable, so trailing newlines are normalised; fine for a text guide, revisit if the guide ever needs byte-exact handling.
 set -u -o pipefail
 
-out=$(timeout "${LOAD_GUIDE_TIMEOUT:-60}" orca skills get orchestration 2>/dev/null)
+# Only a positive whole number is a limit: GNU timeout reads 0 as "no limit", which would let a hung command block startup.
+limit=${LOAD_GUIDE_TIMEOUT:-60}
+case "$limit" in
+  '' | *[!0-9]* | 0*)
+    echo "E-COORD-NO-GUIDE: invalid LOAD_GUIDE_TIMEOUT ($limit)" >&2
+    exit 3
+    ;;
+esac
+
+out=$(timeout "$limit" orca skills get orchestration 2>/dev/null)
 rc=$?
 
 if [ "$rc" -ne 0 ]; then
