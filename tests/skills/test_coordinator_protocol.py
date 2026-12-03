@@ -413,6 +413,14 @@ def check_refs_agree_with_orders(skill_dir: Path) -> None:
     skill = _skill_md(skill_dir)
     for old in ("the person's own approval is recorded", "in a person-opened session"):
         assert old not in skill, f"SKILL.md wave table: old wording {old!r}"
+    row3 = next((ln for ln in skill.splitlines() if ln.startswith("| 3 |")), "")
+    assert "(O1)" in row3 and "passed review on disk" in row3, (
+        "SKILL.md wave 3: order O1 missing"
+    )
+    row6 = next((ln for ln in skill.splitlines() if ln.startswith("| 6 |")), "")
+    assert "(O2, O3)" in row6 and "launch guard blocks it" in row6, (
+        "SKILL.md wave 6: orders O2 and O3 missing"
+    )
 
 
 def test_the_refs_and_the_wave_table_agree_with_the_standing_orders() -> None:
@@ -439,4 +447,18 @@ def test_a_pull_request_ref_without_the_scope_check_fails_the_agreement_check(
         path.read_text(encoding="utf-8").replace("scope check", ""), encoding="utf-8"
     )
     with pytest.raises(AssertionError, match="order O2 missing"):
+        check_refs_agree_with_orders(copy)
+
+
+def test_a_wave_table_without_order_o1_fails_the_agreement_check(copy: Path) -> None:
+    _edit_skill(copy, "(O1)", "")
+    with pytest.raises(AssertionError, match="order O1 missing"):
+        check_refs_agree_with_orders(copy)
+
+
+def test_a_wave_table_without_orders_o2_and_o3_fails_the_agreement_check(
+    copy: Path,
+) -> None:
+    _edit_skill(copy, "(O2, O3)", "")
+    with pytest.raises(AssertionError, match="orders O2 and O3 missing"):
         check_refs_agree_with_orders(copy)

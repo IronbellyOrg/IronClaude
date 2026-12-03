@@ -4464,28 +4464,60 @@ def test_the_push_rule_names_full_submit_and_grants_the_coordinator_nothing_on_t
 
 # --- owner standing orders (issue 1154) --------------------------------------------
 
-# (id, date, key phrase): the phrases are copied here as data, word for word.
+# (id, date, key phrase, limit): the phrases are copied here as data, word for word.
+# The limit is the clause that bounds the order; losing it widens the owner's order.
 STANDING_ORDERS = (
-    ("O1", "2026-12-03", "sends /sc:implement <plan> without asking"),
+    (
+        "O1",
+        "2026-12-03",
+        "sends /sc:implement <plan> without asking",
+        "a failed or missing review still goes to the owner",
+    ),
     (
         "O2",
         "2026-12-01",
         "tells it to run /sc:pr-submit --monitor 3 after the scope check",
+        "merging stays the owner's",
     ),
     (
         "O3",
         "2026-12-03",
         "commits the worker's staged files, pushes normally and opens the pull request",
+        "never a force push, never a merge without an order",
     ),
-    ("O4", "2026-12-03", "decides small low-risk steps itself"),
+    (
+        "O4",
+        "2026-12-03",
+        "decides small low-risk steps itself",
+        "merges, destructive or outward actions not ordered, force pushes, money "
+        "beyond a plan, a worker's permission prompt and real design or scope "
+        "choices still go to the owner",
+    ),
     (
         "O5",
         "2026-12-02",
         "merges once ready when the risk and the value of waiting are low",
+        "gives no merge permission by itself",
     ),
-    ("O6", "2026-12-02", "uses --stage plan"),
-    ("O7", "2026-12-02", "needs no separate cost go"),
-    ("O8", "2026-12-03", "no plan is pushed with any open blocker"),
+    (
+        "O6",
+        "2026-12-02",
+        "uses --stage plan",
+        "unless the issue is very simple",
+    ),
+    (
+        "O7",
+        "2026-12-02",
+        "needs no separate cost go",
+        "a run outside the plan, or a flip of a model setting, still needs the owner",
+    ),
+    (
+        "O8",
+        "2026-12-03",
+        "no plan is pushed with any open blocker",
+        "more than six blockers force a full regenerate, capped at three "
+        "regenerations in total",
+    ),
 )
 
 
@@ -4498,9 +4530,12 @@ def _check_standing_orders(text: str) -> None:
     section = _standing_orders(text)
     bullets = [ln for ln in section.splitlines() if ln.startswith("- ")]
     assert len(bullets) == len(STANDING_ORDERS), "eight order bullets"
-    for bullet, (oid, date, phrase) in zip(bullets, STANDING_ORDERS, strict=True):
+    for bullet, (oid, date, phrase, limit) in zip(
+        bullets, STANDING_ORDERS, strict=True
+    ):
         assert bullet.startswith(f"- {date} ({oid}):"), f"{oid} date or id"
         assert phrase in bullet, f"{oid} key phrase"
+        assert limit in bullet, f"{oid} limit"
     closing = [ln for ln in section.splitlines() if ln.strip()][-1]
     for rule in ("WC-3", "WC-13", "S14", "WC-20"):
         assert rule in closing, f"closing sentence names {rule}"
@@ -4510,14 +4545,25 @@ def test_the_standing_orders_list_pins_each_order_with_its_date_and_key_phrase()
     _check_standing_orders(_contract())
 
 
-@pytest.mark.parametrize("oid,date,phrase", STANDING_ORDERS)
+@pytest.mark.parametrize("oid,date,phrase,limit", STANDING_ORDERS)
 def test_deleting_one_key_phrase_fails_only_its_order(
-    tmp_path, monkeypatch, oid, date, phrase
+    tmp_path, monkeypatch, oid, date, phrase, limit
 ):
     text = _contract()
     assert phrase in _standing_orders(text)
     _patched_copy(tmp_path, monkeypatch, text.replace(phrase, ""))
     with pytest.raises(AssertionError, match=f"{oid} key phrase"):
+        _check_standing_orders(_contract())
+
+
+@pytest.mark.parametrize("oid,date,phrase,limit", STANDING_ORDERS)
+def test_deleting_one_limit_fails_only_its_order(
+    tmp_path, monkeypatch, oid, date, phrase, limit
+):
+    text = _contract()
+    assert limit in _standing_orders(text)
+    _patched_copy(tmp_path, monkeypatch, text.replace(limit, ""))
+    with pytest.raises(AssertionError, match=f"{oid} limit"):
         _check_standing_orders(_contract())
 
 
