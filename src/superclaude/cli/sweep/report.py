@@ -250,6 +250,15 @@ def _scan_lines(ctx: SweepContext) -> list[str]:
     return lines + ([lapse] if lapse else [])
 
 
+def _folders_line(scope) -> str:  # a models.ProjectScope; report.py imports only models
+    """The folders the sweep reads: the main checkout and its Orca worktree folder."""
+    if scope.known:
+        return sanitize(f"Project folders: {scope.main} . {scope.worktree_folder}")
+    return sanitize(
+        f"Project folders: {scope.root} only (identity unknown: {scope.reason})"
+    )
+
+
 def _header(result: SweepResult, ctx: SweepContext) -> str:
     summary = result.summary
     shown, total = summary["visible"], summary["total"]
@@ -267,6 +276,7 @@ def _header(result: SweepResult, ctx: SweepContext) -> str:
         f"(lower bound: remote hosts not scanned) . window {_window_text(ctx.window)}",
         *([sanitize(ctx.run_source)] if ctx.run_source is not None else []),
         *_scan_lines(ctx),
+        *([_folders_line(ctx.scope)] if ctx.scope is not None else []),
         f"Orca binary: {sanitize(result.orca_binary)}",
         f"Sources: {sources or 'none'}",
         "Messages coverage: partial",

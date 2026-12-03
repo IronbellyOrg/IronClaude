@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-planTheImplement-20261203-055733
++slug: TASK-WF-planTheImplement-20261203-060040
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-03"
+@@ -196,7 +196,7 @@
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/sweep/ -q` passes.
+-- `git diff tests/sweep/test_cli_contract.py tests/sweep/test_probes_allowlist.py` against the state after Task 4 shows only the one count change of lines 313 to 320 (the duplicate-Run call count), the two reason assertions at lines 359 and 363 changed to `not tied to this project` (N1), and no change to the `GOLDEN_V1` block or the 12-key assertion.
++- `git diff tests/sweep/test_cli_contract.py tests/sweep/test_probes_allowlist.py` against the state after Task 4 shows only the one count change of lines 313 to 320 (the duplicate-Run call count), the two reason assertions at lines 359 and 363 changed to `not tied to this project` (N1), plus the new assertion that the two task-list calls of the unknown-Run test do not happen (R1), and no change to the `GOLDEN_V1` block or the 12-key assertion.
+ 
+ ## Phase 5: Two-project tests
+ 
