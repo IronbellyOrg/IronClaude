@@ -117,6 +117,17 @@ def test_wave_0_stop_reads_the_result_ref_before_it_ends() -> None:
     assert "outcome: stopped" in wave0
 
 
+def test_every_stop_code_but_the_worker_one_reaches_the_result_block() -> None:
+    text = SKILL_MD.read_text()
+    section = text.split("## Error handling", 1)[1].split("\n## ", 1)[0]
+    rule = section.split("| Code |", 1)[0]
+    assert "refs/return-contract.md" in rule and "outcome: stopped" in rule
+    assert "`E-COORD-NOT-A-PERSON-SESSION`" in rule, (
+        "the worker stop is the one exception"
+    )
+    assert "E-COORD-NOT-A-PERSON-SESSION" in _error_codes()
+
+
 def test_text_after_the_block_fails() -> None:
     text = (FIXTURES / "normal.md").read_text() + "\nOne more line.\n"
     with pytest.raises(AssertionError):

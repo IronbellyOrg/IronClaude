@@ -75,6 +75,8 @@ Every output file (entry, escalation, hand-back) is written as a copy of its tem
 
 ## Error handling
 
+Every stop below ends the same way, except `E-COORD-NOT-A-PERSON-SESSION` (a worker is not a coordinator and prints no block): read `refs/return-contract.md` and print its result block last with `outcome: stopped` and `stop` set to the code. When that ref is the file that cannot be read, say so and print the five keys `issue`, `pr`, `outcome`, `escalations` and `stop` as plain text.
+
 | Code | When | What the session does next |
 |---|---|---|
 | `E-COORD-NO-GUIDE` | the loader exits 3 or 4 (the guide command is missing, failed, timed out or returned empty text) | stop before any other wave, start no worker, report the reason once and print the result block of `refs/return-contract.md` last; no retry loop |
