@@ -106,6 +106,12 @@ def test_a_good_read_over_the_limit_is_labelled_stale(fake_clock):
     assert shown == "sweep file: age 11m, stale"
 
 
+def test_a_good_read_with_no_collected_end_never_says_stale(fake_clock):
+    # Augment review of pull request 1151: an unknown age is not an old age.
+    unknown = dataclasses.replace(good(fake_clock, 0), collected_end=None)
+    assert text(fake_clock, unknown, LIMIT) == "sweep file: age unknown"
+
+
 def test_a_skewed_read_says_clock_skew_and_shows_no_age(fake_clock):
     future = dataclasses.replace(
         good(fake_clock, 0), collected_end=fake_clock.wall() + SKEW_TOLERANCE_S + 1

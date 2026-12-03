@@ -547,7 +547,8 @@ def _sweep_text(
         text = f"sweep file: age {_sweep_age(read, now)}"
         if max_age is None:
             return f"{text} ({SWEEP_NO_LIMIT})"
-        if read.collected_end is None or now - read.collected_end > max_age:
+        # no stale claim when the age cannot be computed (no collected.end in the file)
+        if read.collected_end is not None and now - read.collected_end > max_age:
             return f"{text}, stale"
         return text
     base = (
