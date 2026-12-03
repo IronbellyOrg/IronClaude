@@ -10,12 +10,13 @@ import hashlib
 import json
 import os
 from collections.abc import Callable
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import click
 
-from superclaude.cli.issue_watch import cycle, record
+from superclaude.cli.issue_watch import cycle, predicates, record
 from superclaude.cli.issue_watch import github as gh
 from superclaude.cli.issue_watch.runner import Runner, SubprocessRunner
 
@@ -566,18 +567,30 @@ def advance_command(
 # --- stage-status: read-only -------------------------------------------------
 
 
-def _load_stage_inputs(config_path: Path) -> tuple[str, frozenset[int], str]:
-    """The approval label, the approver ids and the repo of the watcher's configuration.
+def _load_stage_inputs(
+    config_path: Path,
+) -> tuple[str, predicates.ApproverPolicy, str]:
+    """The approval label, the approver policy and the repo of the watcher's configuration.
 
+    The approval is the organization issue field ``Approved``; the label-shaped value
+    here is only the code's internal representation of it.
     The repo is the config's ``repo`` key, or ``IronbellyOrg/IronClaude`` when it is absent.
-    The approver ids are the approvers file minus the config's
-    ``approval_excluded_ids``, the same set the watcher uses (``issue_watch/cycle.py``),
-    so an excluded id approves on neither channel.
+    The policy is the watcher's own (``cycle.approver_policy``): the approvers file, the
+    config's ``approval_excluded_ids`` (an excluded id approves on neither channel), the
+    launch account and the role rule. The role read itself happens in ``_stage_status``.
     """
     config = cycle.load_config(config_path)
+    static_ids = cycle.validate_approvers(
+        config.approvers_file, allow_empty=config.approver_roles
+    )
+    launch_ids = (
+        frozenset({config.owner_account_id})
+        if config.owner_account_id is not None
+        else frozenset()
+    )
     return (
         config.approval_label,
-        cycle.validate_approvers(config.approvers_file) - config.approval_excluded_ids,
+        cycle.approver_policy(config, static_ids, launch_ids=launch_ids),
         config.repo,
     )
 
@@ -593,6 +606,8 @@ def _channel(result: stage_predicates.ChannelResult) -> dict[str, Any]:
         "evidence_id": result.evidence_id,
         "actor_id": result.actor_id,
         "actor_is_host_login": result.actor_is_host_login,
+        "approver_source": result.approver_source,
+        "approver_detail": result.approver_detail,
     }
 
 
@@ -621,12 +636,14 @@ def _stage_status(
     issue: int,
     runner: Runner,
     label: str,
-    approvers: frozenset[int],
+    policy: predicates.ApproverPolicy,
     approvals_dir: Path | None,
     plan_dir: Path | None,
     plan_names: list[str],
     repo: str,
+    clock_now: Callable[[], datetime] | None = None,
 ) -> dict[str, Any]:
+    clock_now = clock_now or (lambda: datetime.now(timezone.utc))
     budget = gh.CallBudget()
     login = gh.user(runner, _timeout)
     if login.value is None:
@@ -647,6 +664,9 @@ def _stage_status(
     else:
         latest = stage_predicates.latest_plan_reply(evidence.value.comments, host)
         now = latest.plan_marker.plan_hash if latest and latest.plan_marker else None
+    # One role read per verb run, one total budget across both lists and all pages.
+    roles_timeout = gh.bounded_timeout_for(_timeout, clock_now, gh.ROLE_READ_TOTAL_S)
+    approver_snap = gh.approver_snapshot(policy, runner, roles_timeout, now=clock_now())
     status = stage_predicates.evaluate(
         issue,
         evidence.value.comments,
@@ -655,11 +675,11 @@ def _stage_status(
         plan_hash_now=now,
         host_login=host,
         assignees=snapshot.value.assignees,
-        approvers=approvers,
+        snapshot=approver_snap,
         approval_label=label,
     )
     adoption, evidence_count, row_state = _row_facts(approvals_dir, issue, status.key)
-    return {
+    result: dict[str, Any] = {
         "issue": issue,
         "state": status.state,
         "plan_reason": status.plan_reason,
@@ -678,7 +698,16 @@ def _stage_status(
         "adoption_state": adoption,
         "row_state": row_state,
         "row_evidence_count": evidence_count,
+        "approver_role_state": approver_snap.role_state,
+        "approver_evidence_read_at": predicates.format_utc(approver_snap.read_at)
+        if approver_snap.read_at is not None
+        else None,
+        "launch_account": "known" if policy.launch_ids else "unknown",
+        "approver_evidence": "verb_snapshot",
     }
+    if approver_snap.role_state in ("unreadable", "rate_limited"):
+        result["role_read_kind"] = approver_snap.role_read_kind
+    return result
 
 
 class _StatusRefused(Exception):
@@ -769,7 +798,7 @@ def stage_status_command(
     if config_path is None:
         config_path = _config_for_repo(repo) or Path(_DEFAULT_CONFIG)
     try:
-        label, approvers, config_repo = _load_stage_inputs(config_path.expanduser())
+        label, policy, config_repo = _load_stage_inputs(config_path.expanduser())
     except cycle.ConfigError as exc:
         click.echo(f"refused:{exc.reason}")
         raise SystemExit(_EXIT_CONFIG) from None
@@ -783,7 +812,7 @@ def stage_status_command(
             issue,
             _make_runner(),
             label,
-            approvers,
+            policy,
             approvals_dir,
             plan_dir,
             list(plan_files),
@@ -804,7 +833,14 @@ def _load_claim_inputs(config_path: Path) -> tuple[claim_status.ClaimInputs, str
     The store time comes from ``dispatch.json`` through ``FileStore.load``, which never writes.
     """
     config = cycle.load_config(config_path)
-    approvers = cycle.validate_approvers(config.approvers_file)
+    approvers = cycle.validate_approvers(
+        config.approvers_file, allow_empty=config.approver_roles
+    )
+    launch_ids = (
+        frozenset({config.owner_account_id})
+        if config.owner_account_id is not None
+        else frozenset()
+    )
     try:
         created_at = record.FileStore(config.state_dir).load().created_at
     except record.StoreError as exc:
@@ -813,8 +849,7 @@ def _load_claim_inputs(config_path: Path) -> tuple[claim_status.ClaimInputs, str
         claim_status.ClaimInputs(
             trigger_label=config.trigger_label,
             approval_label=config.approval_label,
-            approvers=approvers,
-            excluded_ids=config.approval_excluded_ids,
+            policy=cycle.approver_policy(config, approvers, launch_ids=launch_ids),
             project_id=config.project_id,
             store_created_at=created_at,
         ),

@@ -1656,8 +1656,269 @@ def test_ten_dimensions_are_sessions_columns_and_not_json_keys(ctx):
     assert (first["Admission"], first["Evidence packet"]) == ("unknown", "present")
     assert first["Tests/review"] == "unavailable"  # None prints unavailable
     payload = report.to_json(result, ctx, "/r.md")
-    assert json_keys(payload).isdisjoint(DIMENSION_KEYS)
-    assert all(set(r) == ROW_KEYS for r in payload["rows"])
+    assert dimension_guard_violations(payload) == []
+
+
+# Issue 706 (owner ruling Q3 = yes, recorded in the design task's owner-answers.md): a row gains
+# the additive key ``detail``, and four dimension keys may appear, only under
+# ``rows[].detail.dimensions``. Everything else in DIMENSION_KEYS stays out of the JSON.
+DETAIL_DIMENSION_KEYS = {"lifecycle", "health", "result", "freshness"}
+
+
+def dimension_guard_violations(payload: dict) -> list[str]:
+    """What breaks the R1-01 rule: row keys, the exact dimensions object, any stray key."""
+    out = []
+    for r in payload["rows"]:
+        if set(r) != ROW_KEYS | {"detail"}:
+            out.append(f"row keys {sorted(r)}")
+        dims = r.get("detail", {}).get("dimensions", {})
+        if set(dims) != DETAIL_DIMENSION_KEYS:
+            out.append(f"detail.dimensions keys {sorted(dims)}")
+    rest = {
+        **payload,
+        "rows": [
+            {**r, "detail": {k: v for k, v in r["detail"].items() if k != "dimensions"}}
+            for r in payload["rows"]
+        ],
+    }
+    stray = json_keys(rest) & DIMENSION_KEYS
+    if stray:
+        out.append(f"dimension keys outside detail.dimensions: {sorted(stray)}")
+    return out
+
+
+def _dimension_payload(ctx: SweepContext) -> dict:
+    return json.loads(
+        json.dumps(
+            report.to_json(dimension_result(ctx), ctx, "/r.md"), ensure_ascii=False
+        )
+    )
+
+
+def test_the_dimension_guard_fails_on_a_dimension_key_at_the_row_top_level(ctx):
+    payload = _dimension_payload(ctx)
+    payload["rows"][0]["lifecycle"] = "running"
+    assert dimension_guard_violations(payload) != []
+
+
+@pytest.mark.parametrize(
+    "where",
+    ["row", "detail", "dimensions", "links", "top"],
+)
+@pytest.mark.parametrize(
+    "key",
+    [
+        "phase",
+        "approval",
+        "admission",
+        "evidence_packet",
+        "tests_review",
+        "freshness_age_s",
+    ],
+)
+def test_the_dimension_guard_fails_on_a_never_exported_key_anywhere(ctx, where, key):
+    payload = _dimension_payload(ctx)
+    holder = {
+        "row": payload["rows"][0],
+        "detail": payload["rows"][0]["detail"],
+        "dimensions": payload["rows"][0]["detail"]["dimensions"],
+        "links": payload["rows"][0]["detail"]["links"],
+        "top": payload,
+    }[where]
+    holder[key] = "x"
+    assert dimension_guard_violations(payload) != []
+
+
+def test_the_dimension_guard_fails_on_a_dimension_key_outside_detail_dimensions(ctx):
+    payload = _dimension_payload(ctx)
+    payload["rows"][0]["detail"]["health"] = "x"
+    payload["summary"]["freshness"] = 1
+    assert len(dimension_guard_violations(payload)) == 1
+
+
+# --- Issue 706: rows[].detail and worktrees[].branch / origin_repo ---------------------------
+
+# The JSON shape written before issue 706 (types per key); every one must survive.
+PRE_706_TOP = {
+    "schema_version": int,
+    "observed_at": str,
+    "collected": dict,
+    "scope": dict,
+    "window": str,
+    "orca_available": bool,
+    "sources": list,
+    "rows": list,
+    "worktrees": list,
+    "waiting": dict,
+    "asks": list,
+    "safety_net": dict,
+    "summary": dict,
+    "report_path": str,
+}
+PRE_706_ROW = {
+    "row_id": str,
+    "class": str,
+    "waiting_kind": (str, type(None)),
+    "rule": str,
+    "evidence": str,
+    "notes": list,
+    "policy": (str, type(None)),
+    "person_started": (bool, type(None)),
+    "safe_to_close": dict,
+}
+PRE_706_WORKTREE = {
+    "path": str,
+    "status_read": bool,
+    "uncommitted": (bool, type(None)),
+    "unpushed": (bool, type(None)),
+    "dev_tasks_unsaved": (bool, type(None)),
+    "frozen": (bool, type(None)),
+    "packages": list,
+    "shared_package_ids": list,
+    "removable": str,
+    "removable_reason": (str, type(None)),
+}
+FORK = "ironbellyorg/ironclaude"
+
+
+def _survives(spec: dict, value: dict) -> list[str]:
+    out = []
+    for key, typ in spec.items():
+        allowed = typ if isinstance(typ, tuple) else (typ,)
+        if key not in value:
+            out.append(f"missing {key}")
+        elif type(value[key]) not in allowed:
+            out.append(f"{key}: {type(value[key]).__name__}")
+    return out
+
+
+def detail_result(ctx, branch=None, origin=None, *, with_worktree=True):
+    wts = [wtree("/wt/a", branch=branch, origin_repo=origin)] if with_worktree else []
+    row = crow(
+        "orca:D1",
+        WORKING,
+        "working",
+        evidence="liveness_verdict live",
+        orca=obs("D1", worktree_path="/wt/a/" if with_worktree else None),
+        lifecycle="running",
+        health="ok",
+        result="unknown",
+    )
+    return result_of(ctx, [row], worktrees=wts)
+
+
+def test_json_keeps_every_key_written_before_issue_706(ctx):
+    payload = report.to_json(detail_result(ctx, "x/issue-1", FORK), ctx, "/r.md")
+    assert _survives(PRE_706_TOP, payload) == []
+    assert payload["schema_version"] == 1
+    assert type(payload["schema_version"]) is int
+    assert all(_survives(PRE_706_ROW, r) == [] for r in payload["rows"])
+    assert all(_survives(PRE_706_WORKTREE, w) == [] for w in payload["worktrees"])
+    assert set(payload) == set(PRE_706_TOP)  # no new top-level key
+    assert payload["worktrees"][0]["branch"] == "x/issue-1"
+    assert payload["worktrees"][0]["origin_repo"] == FORK
+
+
+@pytest.mark.parametrize(
+    ("branch", "origin", "number", "url"),
+    [
+        (
+            "ironbelly/issue-706",
+            FORK,
+            706,
+            "https://github.com/ironbellyorg/ironclaude/issues/706",
+        ),
+        (
+            "issue-706-words",
+            FORK,
+            706,
+            "https://github.com/ironbellyorg/ironclaude/issues/706",
+        ),
+        (
+            "ironbelly/issue-706-plan",
+            FORK,
+            706,
+            "https://github.com/ironbellyorg/ironclaude/issues/706",
+        ),
+        ("main", FORK, None, None),
+        ("feature/x", FORK, None, None),
+        ("ironbelly/issue-706", "superclaude-org/superclaude_framework", 706, None),
+        ("ironbelly/issue-706", None, 706, None),
+        (None, FORK, None, None),
+    ],
+)
+def test_issue_number_comes_from_the_branch_and_a_url_only_for_the_fork(
+    ctx, branch, origin, number, url
+):
+    payload = report.to_json(detail_result(ctx, branch, origin), ctx, "/r.md")
+    detail = payload["rows"][0]["detail"]
+    assert (detail["branch"], detail["origin_repo"]) == (branch, origin)
+    issue = detail["links"]["issue"]
+    if number is None:
+        assert issue is None
+    else:
+        assert issue == {"number": number, "url": url, "basis": "branch name"}
+    assert detail["links"]["pull_request"] is None
+
+
+def test_detail_of_a_row_with_a_worktree_is_complete(ctx):
+    payload = report.to_json(detail_result(ctx, "a/issue-9", FORK), ctx, "/r.md")
+    assert payload["rows"][0]["detail"] == {
+        "worktree_path": "/wt/a/",
+        "branch": "a/issue-9",
+        "origin_repo": FORK,
+        "links": {
+            "issue": {
+                "number": 9,
+                "url": "https://github.com/ironbellyorg/ironclaude/issues/9",
+                "basis": "branch name",
+            },
+            "pull_request": None,
+        },
+        "dimensions": {
+            "lifecycle": "running",
+            "health": "ok",
+            "result": "unknown",
+            "freshness": "unknown",
+        },
+        "summary": "working: liveness_verdict live",
+        "source": {
+            "worktree_path": "orca",
+            "branch": "git",
+            "origin_repo": "git",
+            "links": "derived",
+            "dimensions": "sweep",
+            "summary": "derived",
+        },
+    }
+
+
+def test_a_row_without_a_worktree_has_null_path_branch_origin_and_issue(ctx):
+    payload = report.to_json(detail_result(ctx, with_worktree=False), ctx, "/r.md")
+    detail = payload["rows"][0]["detail"]
+    assert detail["worktree_path"] is None
+    assert detail["branch"] is None
+    assert detail["origin_repo"] is None
+    assert detail["links"] == {"issue": None, "pull_request": None}
+    assert detail["dimensions"] == {
+        "lifecycle": "running",
+        "health": "ok",
+        "result": "unknown",
+        "freshness": "unknown",
+    }
+    assert detail["summary"] == "working: liveness_verdict live"
+    assert set(detail["source"]) == {
+        "worktree_path",
+        "branch",
+        "origin_repo",
+        "links",
+        "dimensions",
+        "summary",
+    }
+    assert json_keys(payload).isdisjoint(
+        {"phase", "approval", "admission", "evidence_packet", "tests_review"}
+    )
+    assert dimension_guard_violations(payload) == []
 
 
 def dimension_cells(text: str) -> dict[str, tuple[str, str, str, str]]:

@@ -1,0 +1,3 @@
+e198cd6896a40392ba192fa377d4ac1fe414f20d
+A1 r1-1 F1.1 minor src/superclaude/cli/issue_pipeline/cli.py:585 ac=scope n,n,n,n the plan text names the optional clock parameter of _stage_status now, but it is clock_now because the local plan-hash variable already uses the name now; a caller passing now= would get a TypeError (no caller does today)
+A1 r1-1 F1.2 note tests/issue_pipeline/test_stage_status.py:835 ac=T7.AC7 n,n,n,n the launch_account unknown test feeds a hand-built policy and never runs the real _load_stage_inputs on a config without owner_account_id (the code path at cli.py:527-531 is correct)

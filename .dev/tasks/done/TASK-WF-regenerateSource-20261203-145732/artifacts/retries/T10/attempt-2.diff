@@ -1,0 +1,188 @@
+diff --git a/docs/user-guide/commands.md b/docs/user-guide/commands.md
+index 03f09bced..b46d672f7 100644
+--- a/docs/user-guide/commands.md
++++ b/docs/user-guide/commands.md
+@@ -102,7 +102,7 @@ This page is the per-command reference: exact syntax, options, and what each com
+ | [`/sc:issue`](#scissue---github-issue-claim-and-create) | Claim a GitHub issue (assign, accuracy check, summary, next-step prompt, then an Orca worktree and a coordinator-started agent) or create a templated issue | `issue.md` | Yes (posts to GitHub; writes `.dev/issues/`) |
+ | [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) | Settle a merged pull request: decide whether its issue is done, then settle the work report entry and the worker's Orca task | `closeout.md` | Yes (posts to GitHub: one note, then one close or one not-done note; updates the entry and the task) |
+ | [`/sc:sweep`](#scsweep---read-only-run-worktree-and-session-report) | Read-only snapshot of a Run, its worktrees and person sessions | `sweep.md` | Report only (writes `.dev/sweeps/`) |
+-| [`/sc:worktrees`](#scworktrees---remove-merged-worktrees) | List the git worktrees of our repos with the reason each is kept or removable, and remove the ones whose work is finished | `worktrees.md` | Yes with `--apply` (removes worktrees, closes their Orca terminals, writes to the evidence repo); without it only `archive` writes (to the evidence repo), and the other verbs report only |
++| [`/sc:worktrees`](#scworktrees---remove-merged-worktrees) | List the git worktrees of our repos with the reason each is kept or removable, and remove the ones whose work is finished | `worktrees.md` | Yes with `--apply` (removes worktrees, closes their Orca terminals, writes to the evidence repo); without it plain `archive` writes to the evidence repo, `archive --as` does not (a dry run), and `prune` writes only its local report files |
+ | `/sc:recommend` | Paste-ready prompt for the right command | `recommend.md` | Report only (inside an IronClaude checkout it writes its cache and telemetry under `.claude/cache/`) |
+ | `/sc:init-lite` | Safe audit of project-local context surfaces | `init-lite.md` | Report only |
+ | `/sc:pr-submit` | Open fork PR and monitor review fixes | `pr-submit.md` | Yes |
+@@ -634,12 +634,12 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
+ 
+ ### `/sc:worktrees` - Remove Merged Worktrees
+ 
+-**When to use:** Git worktrees pile up after their pull requests merge. This command lists every worktree of our repos with the reason it is kept or removable, saves the untracked and ignored `.dev/` files of a finished worktree to the evidence repo, and removes the worktrees whose work is safe. `list`, `retire` and `prune` are dry runs unless you type `--apply`; `archive` is the one verb that writes without it (it saves to the evidence repo and removes nothing). Use it after a pull request merges; the answer to "when do I remove a worktree after its pull request merges" is: after the pull request merges and every rule below holds.
++**When to use:** Git worktrees pile up after their pull requests merge. This command lists every worktree of our repos with the reason it is kept or removable, saves the untracked and ignored `.dev/` files of a finished worktree to the evidence repo, and removes the worktrees whose work is safe. A worktree with no merged pull request can be saved and removed with a reason a person states (`--as <label>` on `archive` or `retire`). `list`, `retire` and `prune` are dry runs unless you type `--apply`. Plain `archive` writes to the evidence repository without `--apply` and removes nothing; `archive --as` does not (it is a dry run without `--apply`); and `prune` without `--apply` writes only its local report files. Use it after a pull request merges; the answer to "when do I remove a worktree after its pull request merges" is: after the pull request merges and every rule below holds.
+ 
+ **Syntax:**
+ 
+ ```
+-/sc:worktrees <list|archive|retire|prune> [<worktree>] [--apply] [--out <dir>]
++/sc:worktrees <list|archive|retire|prune> [<worktree>] [--as <label>] [--apply] [--out <dir>]
+ ```
+ 
+ **Options:**
+@@ -647,13 +647,14 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
+ | Argument | What it does |
+ |----------|--------------|
+ | `list` | Prints the table of every worktree of every repo of ours, with its decision and reason. Removes nothing |
+-| `archive <worktree>` | Runs only the save step for one worktree and prints `VERIFIED` when the saved copy matches GitHub. It writes to the evidence repo with or without `--apply`, and removes nothing. Saving tracked edits or later commits as a patch and a bundle is not built; such a worktree is kept |
++| `archive <worktree>` | Runs only the save step for one worktree and prints `VERIFIED` when the saved copy matches GitHub. Plain `archive` writes to the evidence repo without `--apply`; `archive --as` does not (see `--as`); neither removes anything. Saving tracked edits or later commits as a patch and a bundle is not built; such a worktree is kept |
+ | `retire <worktree>` | Removes one worktree whose work is safe. Run it from outside that worktree. It takes a path or a unique folder name |
+ | `prune` | Applies the same decision to every worktree. Without `--apply` it prints the table and writes `prune-<UTC stamp>.md` and `.json` under `--out`; with `--apply` it removes the removable ones |
+ | `--apply` | Actually removes (`retire` and `prune`). Without it nothing is removed, closed or cleared |
++| `--as <label>` | `archive` and `retire` only, never `prune` or `list`. States why a worktree with no merged pull request is finished: `oneoff`, `abandoned`, `cancelled`, `detached`, `closed-pr<N>` or `landed-pr<N>` (the last two must agree with pull request N on this worktree's branch). The reason is typed by a person; the coordinator and workers never pass it. `archive --as` is a dry run until `--apply`; it then also saves tracked edits as patches and commits on no remote branch as a bundle. Still refused or kept: a secret in those files or commits, an open issue, for `retire` an idle time under the floor, a process inside. A worktree holding a nested checkout is saved by `archive --as` but still kept by `retire --as` |
+ | `--out <dir>` | The folder for the table files and the per-repo lock files. Never inside a worktree. Default `~/.local/state/worktree-cleanup` |
+ 
+-**The eight rules.** A worktree is removed only when all of these hold, and the first one that fails is the reason shown: (1) it is a linked worktree of one of our repos, not the main checkout, not the folder you run in, not locked and not detached; (2) its own pull request is merged, judged from the pull request and not from commit ancestry; (3) nothing was added after that pull request; (4) every issue it relates to is closed; (5) nothing unsaved is in it, which means no changed tracked file, no untracked file outside `.dev/` and no ignored file that is not build output; (6) nothing but its own Orca terminals is using it; (7) it has been idle for the idle floor (7 days) and is not new; (8) it is not pinned in Orca and has no keep file. Anything the command cannot read counts as a reason to keep the worktree.
++**The eight rules.** A worktree is removed only when all of these hold, and the first one that fails is the reason shown: (1) it is a linked worktree of one of our repos, not the main checkout, not the folder you run in, not locked and not detached; (2) its own pull request is merged, judged from the pull request and not from commit ancestry; (3) nothing was added after that pull request; (4) every issue it relates to is closed; (5) nothing unsaved is in it, which means no changed tracked file, no untracked file outside `.dev/` and no ignored file that is not build output; (6) nothing but its own Orca terminals is using it; (7) it has been idle for the idle floor (7 days) and is not new; (8) it is not pinned in Orca and has no keep file. Anything the command cannot read counts as a reason to keep the worktree. Under `--as <label>` the label replaces rule 2 (`closed-pr<N>` and `landed-pr<N>` must still agree with pull request N); rule 3 becomes a check that the local commits could be counted, because the save bundles every commit that is on no remote branch; and rule 5 accepts changed tracked files, because the save keeps them as patches, while an untracked file outside `.dev/`, an ignored file of unknown kind, a possible secret or a failed save still keeps the worktree. For `retire`, rules 4, 6, 7 and 8 apply as written.
+ 
+ **What a removal does, in order:**
+ 
+diff --git a/src/superclaude/commands/worktrees.md b/src/superclaude/commands/worktrees.md
+index 3364278f3..0e4717f19 100644
+--- a/src/superclaude/commands/worktrees.md
++++ b/src/superclaude/commands/worktrees.md
+@@ -1,20 +1,20 @@
+ ---
+ name: worktrees
+ version: "1.0.0"
+-description: "List the git worktrees of our repos with the reason each is kept or removable, save a finished worktree's .dev files to the evidence repo, and remove the ones whose work is safe (nothing is removed unless --apply is typed)"
++description: "List the git worktrees of our repos with the reason each is kept or removable, save a finished worktree's .dev files to the evidence repo, and remove the ones whose work is safe; a worktree with no merged pull request can be saved and removed with a reason a person states (--as); nothing is removed unless --apply is typed"
+ category: workflow
+ complexity: standard
+ mcp-servers: []
+ personas: [analyzer]
+-argument-hint: "<list|archive|retire|prune> [<worktree>] [--apply] [--out <dir>]"
++argument-hint: "<list|archive|retire|prune> [<worktree>] [--as <label>] [--apply] [--out <dir>]"
+ allowed-tools: Bash
+ ---
+ 
+ # /sc:worktrees: Clean Up Finished Git Worktrees
+ 
+-`/sc:worktrees <verb>` runs the cleanup script of this checkout, `scripts/worktree_cleanup.py`, and prints its table. A worktree is removed only when all eight rules hold: it is a linked worktree of one of our repos, its own pull request is merged, nothing was added after that pull request, every issue it relates to is closed, nothing unsaved is in it, nothing but its own Orca terminals is using it, it has been idle for the idle floor, and it is not pinned. Untracked and ignored `.dev/` files are first saved to the evidence repo and checked against GitHub. If anything cannot be read or finished, the worktree is kept and the reason is shown.
++`/sc:worktrees <verb>` runs the cleanup script of this checkout, `scripts/worktree_cleanup.py`, and prints its table. A worktree is removed only when all eight rules hold: it is a linked worktree of one of our repos, its own pull request is merged, nothing was added after that pull request, every issue it relates to is closed, nothing unsaved is in it, nothing but its own Orca terminals is using it, it has been idle for the idle floor, and it is not pinned. Untracked and ignored `.dev/` files are first saved to the evidence repo and checked against GitHub. If anything cannot be read or finished, the worktree is kept and the reason is shown. A worktree with no merged pull request can be saved and removed with a stated reason (`--as <label>` on `archive` or `retire`). The label then replaces the merged pull request of rule 2 (`closed-pr<N>` and `landed-pr<N>` must still agree with pull request N). Rule 3 becomes a check that the local commits could be counted, because the save bundles every commit that is on no remote branch. Rule 5 accepts changed tracked files, because the save keeps them as patches, but still keeps the worktree for an untracked file outside `.dev/`, an ignored file of unknown kind, a possible secret or a failed save. For `retire`, the rules on open issues, processes inside, a nested checkout, the idle floor and pinning apply as written.
+ 
+-`list`, `retire` and `prune` are dry runs unless you type `--apply`. `archive` is the one verb that writes without it: it saves to the evidence repo and removes nothing. `/sc:worktrees` is for a person, or for the coordinator after the person's yes in chat for that exact worktree (the Issue pipeline duties in `~/.claude/WORKER-CONTRACT.md` give the steps). It is on the never-as-worker list in `~/.claude/WORKER-CONTRACT.md`, so a dispatched worker never runs it.
++`list`, `retire` and `prune` are dry runs unless you type `--apply`. Plain `archive` writes to the evidence repository without `--apply` and removes nothing; `archive --as` does not (it is a dry run without `--apply`); and `prune` without `--apply` writes only its local report files. `/sc:worktrees` is for a person, or for the coordinator after the person's yes in chat for that exact worktree (the Issue pipeline duties in `~/.claude/WORKER-CONTRACT.md` give the steps). It is on the never-as-worker list in `~/.claude/WORKER-CONTRACT.md`, so a dispatched worker never runs it.
+ 
+ ## Triggers
+ 
+@@ -24,8 +24,8 @@ Explicit only: a person types `/sc:worktrees <verb>`, or the coordinator runs it
+ 
+ ```text
+ /sc:worktrees list
+-/sc:worktrees archive <worktree> [--out <dir>]
+-/sc:worktrees retire <worktree> [--apply] [--out <dir>]
++/sc:worktrees archive <worktree> [--as <label> [--apply]] [--out <dir>]
++/sc:worktrees retire <worktree> [--as <label>] [--apply] [--out <dir>]
+ /sc:worktrees prune [--apply] [--out <dir>]
+ ```
+ 
+@@ -34,10 +34,11 @@ Explicit only: a person types `/sc:worktrees <verb>`, or the coordinator runs it
+ | Argument | Meaning |
+ |---|---|
+ | `list` | Print the table of every worktree of every repo of ours with its decision and reason; removes nothing |
+-| `archive <worktree>` | Run only the save step for one worktree and print `VERIFIED` when the copy matches GitHub; it writes to the evidence repo with or without `--apply` and removes nothing |
++| `archive <worktree>` | Run only the save step for one worktree and print `VERIFIED` when the copy matches GitHub; plain `archive` writes to the evidence repo without `--apply`, `archive --as` does not, and neither removes anything |
+ | `retire <worktree>` | Remove one worktree whose work is safe; run it from outside that worktree; takes a path or a unique folder name |
+ | `prune` | Apply the same decision to every worktree; with `--apply` it removes the removable ones, without it it writes the table to `<out>/prune-<UTC stamp>.md` and `.json` |
+ | `--apply` | Actually remove (`retire` and `prune`). Pass it only when the person typed it, or, when the coordinator runs `retire`, only after the person's yes in chat for that exact worktree. Without it nothing is removed, closed or cleared |
++| `--as <label>` | `archive` and `retire` only, never `prune` or `list`. States why a worktree with no merged pull request is finished: `oneoff`, `abandoned`, `cancelled`, `detached`, `closed-pr<N>` or `landed-pr<N>` (the last two must agree with pull request N on this worktree's branch). The reason is typed by a person. `archive --as` is a dry run until `--apply`; it then also saves tracked edits as patches and commits on no remote branch as a bundle. Still refused or kept: a secret in those files or commits, an open issue, for `retire` an idle time under the floor, a process inside. A worktree holding a nested checkout is saved by `archive --as` but still kept by `retire --as` |
+ | `--out <dir>` | The folder for the table files and the per-repo lock files; never inside a worktree (default `~/.local/state/worktree-cleanup`) |
+ 
+ ## STOP rules (checked before anything runs)
+@@ -80,6 +81,7 @@ One table with a row per worktree (repo, folder, branch, in Orca, pull request,
+ - Merge anything, push to a source repo or delete a remote branch
+ - Remove, move or clear anything without `--apply`
+ - Let the coordinator run `archive` or `retire --apply` before the person's yes in chat for that exact worktree, or run `prune` for it
++- Let the coordinator or a worker pass `--as`; the coordinator route stays exactly `archive <worktree>` then `retire <worktree> --apply`
+ - Run as a dispatched worker
+ - Run outside an IronClaude checkout that has `scripts/worktree_cleanup.py`
+ 
+diff --git a/tests/commands/test_worktrees_command.py b/tests/commands/test_worktrees_command.py
+index b96880d04..b889f011d 100644
+--- a/tests/commands/test_worktrees_command.py
++++ b/tests/commands/test_worktrees_command.py
+@@ -9,7 +9,17 @@ from pathlib import Path
+ ROOT = Path(__file__).resolve().parents[2]
+ COMMAND = ROOT / "src/superclaude/commands/worktrees.md"
+ 
+-OPTION_ROWS = ["list", "archive", "retire", "prune", "--apply", "--out"]
++OPTION_ROWS = ["list", "archive", "retire", "prune", "--apply", "--as", "--out"]
++REASON_LABELS = ["oneoff", "abandoned", "cancelled", "detached", "closed-pr<N>", "landed-pr<N>"]
++THREE_WAY = (
++    "Plain `archive` writes to the evidence repository without `--apply` and removes nothing; "
++    "`archive --as` does not (it is a dry run without `--apply`); "
++    "and `prune` without `--apply` writes only its local report files."
++)
++PERSON_ONLY = (
++    "Let the coordinator or a worker pass `--as`; the coordinator route stays exactly "
++    "`archive <worktree>` then `retire <worktree> --apply`"
++)
+ FORBIDDEN_OPTIONS = ["--force", "--yes", "--unattended"]
+ STOP_SENTENCE = (
+     "`/sc:worktrees` runs only inside an IronClaude checkout "
+@@ -64,7 +74,7 @@ def test_frontmatter_fields():
+     assert "personas" in fields
+     assert (
+         fields["argument-hint"]
+-        == '"<list|archive|retire|prune> [<worktree>] [--apply] [--out <dir>]"'
++        == '"<list|archive|retire|prune> [<worktree>] [--as <label>] [--apply] [--out <dir>]"'
+     )
+ 
+ 
+@@ -117,8 +127,47 @@ def test_apply_is_passed_only_when_typed():
+         "Boundaries"
+     )
+     assert "`list`, `retire` and `prune` are dry runs unless you type `--apply`" in text
+-    # archive is the one verb that writes without --apply (to the evidence repo only)
+-    assert "`archive` is the one verb that writes without it" in text
++    # plain archive writes to the evidence repo without --apply; archive --as and prune do not
++    assert THREE_WAY in text
++    assert "is the one verb that writes without it" not in text
++
++
++def test_the_three_way_description_is_in_both_surfaces():
++    guide = (ROOT / "docs/user-guide/commands.md").read_text(encoding="utf-8")
++    section = guide.split("### `/sc:worktrees`", 1)[1].split("\n### ", 1)[0]
++    for body in (_text(), section):
++        assert THREE_WAY in body
++        assert "is the one verb that writes without it" not in body
++
++
++def test_as_is_on_archive_and_retire_only_with_the_six_labels():
++    text = _text()
++    usage = _section("Usage")
++    assert "archive <worktree> [--as <label> [--apply]]" in usage
++    assert "retire <worktree> [--as <label>] [--apply]" in usage
++    assert "prune [--apply] [--out <dir>]" in usage and "prune [--as" not in usage
++    assert "[--as <label>]" in _frontmatter()["argument-hint"]
++    row = next(
++        ln for ln in _section("Options").splitlines() if ln.startswith("| `--as")
++    )
++    for label in REASON_LABELS:
++        assert f"`{label}`" in row, label
++    assert "`archive` and `retire` only, never `prune` or `list`" in row
++    assert "The reason is typed by a person" in row
++    assert "`archive --as` is a dry run until `--apply`" in row
++    assert (
++        "A worktree holding a nested checkout is saved by `archive --as` "
++        "but still kept by `retire --as`"
++    ) in row
++    assert "reason a person states (--as)" in _frontmatter()["description"]
++    assert "saved and removed with a stated reason" in text
++
++
++def test_as_is_person_only_and_the_coordinator_route_is_unchanged():
++    boundaries = _section("Boundaries")
++    will_not = boundaries.split("**Will Not:**", 1)[1]
++    assert PERSON_ONLY in will_not
++    assert "The reason is typed by a person" in _section("Options")
+ 
+ 
+ def test_no_text_says_every_verb_is_a_dry_run():

@@ -1,0 +1,8 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-approverRoles-20261203-141304
+plan_path: ./TASK-WF-approverRoles-20261203-141304.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-approverRoles-20261203-144324: do not run /sc:implement on this package."
+superseded_by: TASK-WF-approverRoles-20261203-144324

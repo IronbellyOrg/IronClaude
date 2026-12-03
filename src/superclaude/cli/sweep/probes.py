@@ -627,7 +627,18 @@ def parse_status(raw: str) -> StatusParse:
             entries.append((code, fields[i]))  # rename or copy: the old path as well
             i += 1
     ahead, has_upstream, note = _parse_header(header)
-    return StatusParse(tuple(entries), header, ahead, has_upstream, note)
+    return StatusParse(
+        tuple(entries), header, ahead, has_upstream, note, _header_branch(header)
+    )
+
+
+def _header_branch(header: str) -> str | None:
+    """The branch name only: before ``...`` and ``" ["``; None for a detached HEAD."""
+    if header.startswith("HEAD (no branch)"):
+        return None
+    name = header.removeprefix("No commits yet on ")
+    name = name.partition("...")[0].partition(" [")[0]
+    return name or None
 
 
 def _parse_header(header: str) -> tuple[int | None, bool | None, str | None]:
@@ -1028,7 +1039,10 @@ def read_orca_version(path: Path = ORCA_VERSION_FILE) -> str | None:
 
 
 def _worktree_state(
-    path: Path, status: StatusParse | None, packages: tuple[PackageRecord, ...]
+    path: Path,
+    status: StatusParse | None,
+    packages: tuple[PackageRecord, ...],
+    origin_repo: str | None = None,
 ) -> WorktreeState:
     if status is None:
         return WorktreeState(
@@ -1064,6 +1078,8 @@ def _worktree_state(
         shared_package_ids=(),
         frozen=None,  # set to True by classify_all from the rows' policy, never here
         upstream_note=status.header_note,
+        branch=status.branch,
+        origin_repo=origin_repo,
     )
 
 
@@ -1102,8 +1118,32 @@ def _filter_drivers(config: bytes) -> set[bytes]:
     }
 
 
-def _filter_blocks_status(path: Path, timeout: float) -> bool:
-    """True when a git filter with a command is selected by a tracked path of ``path``.
+_GITHUB_URL = re.compile(
+    r"(?:https://(?:[^/@]+@)?github\.com/|git@github\.com:|ssh://git@github\.com/)"
+    r"([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?/?"
+)
+
+
+def _origin_repo(config: bytes) -> str | None:
+    """Lower-cased ``owner/name`` of ``remote.origin.url``; None for any other URL form.
+
+    ``config`` is the ``git config --show-origin --list -z`` output ``_filter_drivers`` reads.
+    """
+    parts = config.split(b"\0")
+    if parts and parts[-1] == b"":
+        parts.pop()
+    url = b""
+    for entry in parts[1::2]:
+        key, _, value = entry.partition(b"\n")
+        if key == b"remote.origin.url":
+            url = value  # a later entry overrides an earlier one
+    match = _GITHUB_URL.fullmatch(url.decode("utf-8", "replace"))
+    return f"{match[1]}/{match[2]}".lower() if match else None
+
+
+def _filter_blocks_status(path: Path, timeout: float) -> tuple[bool, str | None]:
+    """(blocked, origin_repo): blocked is True when a git filter with a command is selected
+    by a tracked path of ``path``; origin_repo comes from the same config bytes.
 
     ``git status`` runs that command for a file it has to re-read. The three calls only
     read; each runs with fsmonitor off (``_git``). A driver defined only in a submodule's
@@ -1112,12 +1152,14 @@ def _filter_blocks_status(path: Path, timeout: float) -> bool:
     """
     # shortcut: a filter named only in a submodule's own config is not seen here; the status
     # call's --ignore-submodules=all closes it. Upgrade if submodule state is ever reported.
-    drivers = _filter_drivers(_git(path, *CONFIG_LIST, timeout=timeout, binary=True))
+    config = _git(path, *CONFIG_LIST, timeout=timeout, binary=True)
+    drivers = _filter_drivers(config)
+    origin = _origin_repo(config)
     if not drivers:
-        return False
+        return False, origin
     tracked = _git(path, *LS_FILES, timeout=timeout, binary=True)
     if not tracked:
-        return False
+        return False, origin
     attrs = _git(path, *CHECK_ATTR, timeout=timeout, stdin=tracked, binary=True).split(
         b"\0"
     )
@@ -1125,7 +1167,7 @@ def _filter_blocks_status(path: Path, timeout: float) -> bool:
         attrs.pop()
     if len(attrs) % 3:  # path, attribute, value per tracked path
         raise GitCallFailed("unreadable git attributes")
-    return any(value in drivers for value in attrs[2::3])
+    return any(value in drivers for value in attrs[2::3]), origin
 
 
 def _read_worktree(
@@ -1145,7 +1187,8 @@ def _read_worktree(
         state, row = _failed_worktree(path, packages, name, reason)
         return state, (row, *package_rows)
     try:
-        if _filter_blocks_status(path, timeout):
+        blocked, origin_repo = _filter_blocks_status(path, timeout)
+        if blocked:
             state, row = _failed_worktree(path, packages, name, FILTER_REASON)
             return state, (row, *package_rows)
         raw = _git(path, *ALLOWED_GIT[0], timeout=timeout)
@@ -1154,7 +1197,7 @@ def _read_worktree(
         reason = _unscanned(budget.budget_reason()) if cut else "worktree not readable"
         state, row = _failed_worktree(path, packages, name, reason)
         return state, (row, *package_rows)
-    state = _worktree_state(path, parse_status(raw), packages)
+    state = _worktree_state(path, parse_status(raw), packages, origin_repo)
     return state, (SourceCoverage(name, "read", None, None), *package_rows)
 
 

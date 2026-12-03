@@ -1,13 +1,15 @@
 #!/bin/bash -p
-# launch-level-pre-push-version: 2
+# launch-level-pre-push-version: 3
 # Launch-level L2 git pre-push hook, IronbellyOrg/IronClaude issue #441.
 # Installed by the claim as <git-common-dir>/hooks/pre-push next to its data
 # file pre-push.launch-level (line 1: pinned HOME, line 2: pinned uv directory).
 # The actor is decided first by the launch-job identity selector; an ordinary
 # push exits 0 at once and silently, without reading stdin. A governed push to
 # refs/heads/main, refs/heads/master or refs/heads/integration is refused; an
-# unknown actor is refused only for those three refs. Exit 0 allows, 1 refuses, 2 refuses a malformed
-# stream. Arguments are ignored; no file is written and git is never called.
+# unknown actor is refused only for those three refs. A governed session whose level record
+# is full-submit (issue 1143) may push only to refs/heads/<the branch on the record's second
+# line>; with no usable branch on the record it pushes nothing. Exit 0 allows, 1 refuses, 2
+# refuses a malformed stream. Arguments are ignored; no file is written and git is never called.
 # -p: bash ignores BASH_ENV, ENV, SHELLOPTS and imported functions. Linux only.
 
 LC_ALL=C
@@ -23,6 +25,11 @@ L2_ACTOR=unknown
 L2_WHY=
 L2_RECORD=
 L2_REASON=
+L2_SID=   # the governed session id from the selector
+L2_FS=0   # 1 when that session's level record is full-submit
+L2_BR=    # the branch on a full-submit record; empty when missing or not usable
+L2_OFF=   # the first pushed ref a full-submit session may not push to
+L2_RE_BR='^[A-Za-z0-9_][A-Za-z0-9._/-]{0,254}$'
 
 # FR-020: two absolute paths, each newline-terminated, in an owned regular file
 # that is neither group- nor other-writable. Sets L2_HOME and L2_UVDIR.
@@ -81,7 +88,7 @@ l2_actor() {
     [[ $out != *$'\n'* ]] || return
     local s1='^\{"status": "ordinary"\}$'
     local s2='^\{"status": "ordinary", "reason": "released"\}$'
-    local s3='^\{"status": "governed", "session_id": "[A-Za-z0-9][A-Za-z0-9_-]{0,127}"\}$'
+    local s3='^\{"status": "governed", "session_id": "([A-Za-z0-9][A-Za-z0-9_-]{0,127})"\}$'
     local s4='^\{"status": "unknown"\}$'
     # A path with a quote, backslash or control byte cannot be shown safely, so
     # it falls to the plain unknown why.
@@ -90,6 +97,7 @@ l2_actor() {
         L2_ACTOR=ordinary
     elif [[ $out =~ $s3 ]]; then
         L2_ACTOR=governed
+        L2_SID=${BASH_REMATCH[1]}
     elif [[ $out =~ $s4 ]]; then
         L2_WHY='identity unknown'
     elif [[ $out =~ $s5 ]]; then
@@ -98,6 +106,44 @@ l2_actor() {
         L2_WHY="job record $L2_REASON at $L2_RECORD"
     fi
     # Every other line stays unknown with why 'identity unknown'.
+}
+
+# Issue 1143: the level record of the governed session, read after the selector has
+# accepted it. Sets L2_FS=1 when its first line is full-submit, and L2_BR to the branch on
+# its second line when that line is a usable branch name (the same characters, no "..",
+# no "//" as the L1 guard). The selector has just named this session governed, so a record
+# that is gone, not a plain file of ours or not readable now fails closed: L2_FS=1 with no
+# branch, and every push is refused.
+l2_level() {
+    local file rec first rest br
+    L2_FS=0
+    L2_BR=
+    [[ -n $L2_SID ]] || return 0
+    file=$L2_HOME/.claude/state/launch-level/sessions/$L2_SID
+    if [[ ! -f $file || -L $file || ! -O $file || ! -r $file ]]; then
+        L2_FS=1
+        return 0
+    fi
+    rec=
+    IFS= read -r -N 300 rec <"$file" 2>/dev/null
+    # A valid record is never empty: an empty read means the file went away or could not be
+    # opened between the checks above and this read, which fails closed too.
+    if [[ -z $rec ]]; then
+        L2_FS=1
+        return 0
+    fi
+    first=${rec%%$'\n'*}
+    [[ $first == full-submit ]] || return 0
+    L2_FS=1
+    case $rec in
+    *$'\n'*) rest=${rec#*$'\n'} ;;
+    *) rest= ;;
+    esac
+    br=${rest%$'\n'}
+    if [[ -n $br && $br != *$'\n'* && $br != *..* && $br != *//* && $br =~ $L2_RE_BR ]]; then
+        L2_BR=$br
+    fi
+    return 0
 }
 
 # FR-004: split one record from the right; field 1 keeps its spaces.
@@ -152,13 +198,18 @@ l2_record() {
         L2_BAD_CHECK=$L2_CHECK
         return
     fi
-    [[ -z $L2_HIT ]] || return
     for p in "${L2_PROTECTED[@]}"; do
-        if [[ $F3 == "$p" ]]; then
+        if [[ -z $L2_HIT && $F3 == "$p" ]]; then
             L2_HIT=$p
             return
         fi
     done
+    # A full-submit session pushes only refs/heads/<its recorded branch>.
+    if [[ $L2_FS == 1 && -z $L2_OFF ]]; then
+        if [[ -z $L2_BR || $F3 != "refs/heads/$L2_BR" ]]; then
+            L2_OFF=$F3
+        fi
+    fi
 }
 
 # NFR-010: read stdin to EOF in 4096-byte chunks; read -d '' stops at a NUL, so
@@ -186,6 +237,7 @@ l2_read() {
 
 l2_actor
 [[ $L2_ACTOR != ordinary ]] || exit 0
+[[ $L2_ACTOR != governed ]] || l2_level
 l2_read
 
 L2_P='launch-level pre-push:'
@@ -193,9 +245,15 @@ if [[ -n $L2_BAD_N ]]; then
     printf '%s\n' "$L2_P L2-MALFORMED: git sent pre-push record $L2_BAD_N that this hook cannot read ($L2_BAD_CHECK); the whole push was refused." >&2
     exit 2
 fi
-[[ -n $L2_HIT ]] || exit 0
+[[ -n $L2_HIT || -n $L2_OFF ]] || exit 0
 if [[ $L2_ACTOR == governed ]]; then
-    printf '%s\n' "$L2_P L2-PROTECTED: a governed launch session may not push to $L2_HIT; the whole push was refused. A person releases the session as the claim's launch result describes." >&2
+    if [[ -n $L2_HIT ]]; then
+        printf '%s\n' "$L2_P L2-PROTECTED: a governed launch session may not push to $L2_HIT; the whole push was refused. A person releases the session as the claim's launch result describes." >&2
+    elif [[ -n $L2_BR ]]; then
+        printf '%s\n' "$L2_P L2-OFF-BRANCH: a governed full-submit launch session may push only to refs/heads/$L2_BR, not to $L2_OFF; the whole push was refused." >&2
+    else
+        printf '%s\n' "$L2_P L2-OFF-BRANCH: a governed full-submit launch session whose record names no usable branch may not push to $L2_OFF; the whole push was refused." >&2
+    fi
     exit 1
 fi
 L2_ROUTE="$L2_P to push there, a person fixes the cause (check $L2_DATA and ~/.claude/hooks/launch-job-identity.sh) or releases the session by deleting its level record."

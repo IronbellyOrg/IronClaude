@@ -60,6 +60,12 @@ class Hook:
         self.uvdir.mkdir()
         hooks = self.home / ".claude/hooks"
         hooks.mkdir(parents=True)
+        # The level record of the governed session the stub selector names: a governed
+        # session whose record is missing or unreadable now fails closed (issue 1143).
+        sessions = self.home / ".claude/state/launch-level/sessions"
+        sessions.mkdir(parents=True)
+        (sessions / "old").write_text("worktree\n")
+        (sessions / "old").chmod(0o600)
         self.out = tmp / "selector-out"
         self.selector = hooks / "launch-job-identity.sh"
         self.selector.write_text(f"#!/bin/sh\nexec /bin/cat '{self.out}'\n")
@@ -94,6 +100,22 @@ def hook(tmp_path):
 
 def outcome(result):
     return result.returncode, result.stdout.decode(), result.stderr.decode()
+
+
+@pytest.mark.parametrize("gone", ["missing", "empty", "symlink"])
+def test_governed_session_with_an_unusable_record_pushes_nothing(hook, gone):
+    # The selector named the session governed, but its record cannot be used now: fail
+    # closed (issue 1143), every ref refused, not only the protected ones.
+    hook.actor(GOVERNED)
+    record = hook.home / ".claude/state/launch-level/sessions/old"
+    record.unlink()
+    if gone == "empty":
+        record.write_text("")
+    elif gone == "symlink":
+        record.symlink_to(hook.out)
+    result = hook.run(OTHER.rstrip("\n"))
+    assert result.returncode == 1
+    assert "L2-OFF-BRANCH" in result.stderr.decode()
 
 
 # --- T-D1: selector bytes map to ordinary, governed and unknown --------------

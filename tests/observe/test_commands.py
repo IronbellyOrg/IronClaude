@@ -886,3 +886,61 @@ def test_the_link_switch_is_off_without_questions_or_with_the_guard_closed(
     once(Options(once=True, run_id=QRUN, questions=True), deps)
     assert [c.link_kwarg for c in built] == [False, False]
     assert {r.question.link for r in built[1].latest().questions.records} == {""}
+
+
+# -- issue 706, Task 11: --sweep-dir and --sweep-max-age -----------------------------------------------
+
+
+def test_sweep_options_are_optional_and_parse(monkeypatch):
+    seen = []
+    monkeypatch.setattr(
+        commands, "execute", lambda options, deps=None: seen.append(options) or 0
+    )
+    assert CliRunner().invoke(observe_group, ["--once"]).exit_code == 0
+    args = ["--once", "--sweep-dir", "/x/y", "--sweep-max-age", "90"]
+    assert CliRunner().invoke(observe_group, args).exit_code == 0
+    assert (seen[0].sweep_dir, seen[0].sweep_max_age) == (None, None)
+    assert (seen[1].sweep_dir, seen[1].sweep_max_age) == ("/x/y", 90.0)
+    assert CliRunner().invoke(observe_group, ["--sweep-max-age", "0"]).exit_code == 2
+
+
+def test_with_neither_option_and_no_sweeps_folder_the_state_is_not_configured(
+    fake_clock, argv_log, tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)  # no ancestor .dev/sweeps under the temp root
+    seen = []
+    real = Collector.run_once
+    monkeypatch.setattr(
+        Collector, "run_once", lambda self: seen.append(real(self)) or seen[-1]
+    )
+    deps = deps_for(
+        fake_clock,
+        runner=FakeRunner(argv_log, [(1, "")]),
+        discover=FakeDiscover(argv_log, "/opt/fake/tool"),
+    )
+    execute(Options(once=True), deps)
+    assert seen[0].sweep.state == "NOT_CONFIGURED"
+
+
+def test_fixture_replay_reads_its_own_sweep_files_and_never_the_real_folder(
+    fake_clock, monkeypatch
+):
+    import os
+
+    root = Path(__file__).resolve().parents[2]
+    monkeypatch.chdir(root)  # inside this checkout
+    opened = []
+    real_scandir = os.scandir
+    monkeypatch.setattr(
+        os, "scandir", lambda p=".": opened.append(str(p)) or real_scandir(p)
+    )
+    seen = []
+    real = Collector.run_once
+    monkeypatch.setattr(
+        Collector, "run_once", lambda self: seen.append(real(self)) or seen[-1]
+    )
+    code, _ = once(Options(once=True, fixture="base"), deps_for(fake_clock))
+    assert code == 0 and seen[0].sweep.state == "OK"
+    assert seen[0].sweep.file_name.endswith("-sweep.json")
+    assert all(Path(p) != root / ".dev" / "sweeps" for p in opened)
+    assert any(Path(p) == FixtureSource("base").sweep_dir for p in opened)

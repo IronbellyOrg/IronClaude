@@ -1,0 +1,10 @@
+input_tree_sha256: de527c1edb6aeae0995e6ce1c83ef24cd2a2bb347a34a4301c20808e9d4dd5c9   # sha256 of the sorted "<sha256> <path>" listing below (not the canonical JSON form; recorded as run)
+file_count: 3
+output_root_excluded: artifacts/reflect-1
+file_list:
+  - path: ./TASK-WF-issueSummary-20261203-134156.md
+    sha256: 861385d7410185c6b7a1934ef47bc31560700e51d1be36bcd1b63a804e59231c
+  - path: ./artifacts/codegraph-grounding.md
+    sha256: 63b136bcd7e9630ac9e7f192410de026d7949d2fdca7f04acaa55acf60306df4
+  - path: ./source.md
+    sha256: 5d312e938bfcc4246504af5bd4d8390b907b6ac63f993a305c8f32e694022984

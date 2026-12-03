@@ -1,0 +1,5 @@
+tests/issue_pipeline/test_stage_steps.py ............................... [ 95%]
+..........................                                               [ 98%]
+tests/issue_pipeline/test_steps_check_cli.py ........                    [100%]
+
+============================= 749 passed in 9.18s ==============================

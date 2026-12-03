@@ -13,8 +13,9 @@ from click.testing import CliRunner
 from superclaude.cli.issue_pipeline import claim_status
 from superclaude.cli.issue_pipeline import cli as cli_mod
 from superclaude.cli.issue_pipeline.cli import issue_pipeline_group
+from superclaude.cli.issue_watch import github as gh
 from superclaude.cli.issue_watch import record
-from superclaude.cli.issue_watch.predicates import APPROVAL_FIELD_LABEL
+from superclaude.cli.issue_watch.predicates import APPROVAL_FIELD_LABEL, ApproverPolicy
 from tests.issue_watch.conftest import (
     APPROVER_ID,
     CYCLE_NOW,
@@ -27,6 +28,8 @@ from tests.issue_watch.conftest import (
     default_events,
     label_event,
     make_config,
+    result,
+    role_reply,
 )
 
 N = 9
@@ -53,14 +56,54 @@ def make_world(tmp_path: Path, **config_over: object) -> GhWorld:
     return GhWorld(FakeClock(CYCLE_NOW), make_config(tmp_path, **config_over))
 
 
-def run_verb(world: GhWorld, monkeypatch, tmp_path: Path, *args: str):
+def policy_for(
+    cfg,
+    *,
+    static: frozenset[int] | None = None,
+    excluded: frozenset[int] | None = None,
+    launch: frozenset[int] = frozenset(),
+    rule: str = "off",
+) -> ApproverPolicy:
+    return ApproverPolicy(
+        cfg.repo,
+        frozenset({APPROVER_ID}) if static is None else static,
+        cfg.approval_excluded_ids if excluded is None else excluded,
+        launch,
+        role_rule=rule,
+    )
+
+
+def script_roles(world: GhWorld, maintain=(), admin=()) -> None:
+    """Script the two role lists (one page each) on the world's runner."""
+    for permission, rows in (("maintain", maintain), ("admin", admin)):
+        argv = tuple(gh.argv_role_holders(world.config.repo, permission, 1))
+        world.runner.script[argv] = role_reply(
+            list(rows), ["content-type: application/json"], argv=argv
+        )
+
+
+def holder(uid: int) -> dict:
+    return {
+        "id": uid,
+        "type": "User",
+        "role_name": "maintain",
+        "permissions": {"admin": False, "maintain": True},
+    }
+
+
+def run_verb(
+    world: GhWorld,
+    monkeypatch,
+    tmp_path: Path,
+    *args: str,
+    policy: ApproverPolicy | None = None,
+):
     """Run ``claim-status`` over the world's runner with the cycle's own config values."""
     cfg = world.config
     inputs = claim_status.ClaimInputs(
         trigger_label=cfg.trigger_label,
         approval_label=cfg.approval_label,
-        approvers=frozenset({APPROVER_ID}),
-        excluded_ids=cfg.approval_excluded_ids,
+        policy=policy or policy_for(cfg),
         project_id=cfg.project_id,
         store_created_at=record.FileStore(cfg.state_dir).load().created_at,
     )
@@ -80,10 +123,21 @@ def fields(output: str) -> dict[str, str]:
     return dict(line.split(": ", 1) for line in output.splitlines())
 
 
-def check(world, monkeypatch, tmp_path, *, code: int) -> dict[str, str]:
-    result = run_verb(world, monkeypatch, tmp_path)
+def check(world, monkeypatch, tmp_path, *, code: int, policy=None) -> dict[str, str]:
+    result = run_verb(world, monkeypatch, tmp_path, policy=policy)
     assert result.exit_code == code, result.output
     return fields(result.output)
+
+
+FIRST_SEVEN = [
+    "issue",
+    "approval",
+    "assignee",
+    "labels",
+    "edited_since_approval",
+    "state",
+    "status",
+]
 
 
 # --- accepted ---------------------------------------------------------------------
@@ -91,8 +145,13 @@ def check(world, monkeypatch, tmp_path, *, code: int) -> dict[str, str]:
 
 def test_approved_without_a_plan_reply_is_accepted(home, monkeypatch) -> None:
     world = make_world(home).issue(N)
-    out = check(world, monkeypatch, home, code=0)
-    assert out == {
+    result = run_verb(world, monkeypatch, home)
+    assert result.exit_code == 0, result.output
+    out = fields(result.output)
+    assert [line.split(": ")[0] for line in result.output.splitlines()][:7] == (
+        FIRST_SEVEN
+    )
+    assert {k: out[k] for k in FIRST_SEVEN} == {
         "issue": str(N),
         "approval": "accepted",
         "assignee": "own",
@@ -101,6 +160,11 @@ def test_approved_without_a_plan_reply_is_accepted(home, monkeypatch) -> None:
         "state": "open",
         "status": "Research",
     }
+    assert out["approver_source"] == "static"
+    assert out["approver_role_state"] == "off"
+    assert out["launch_account"] == "unknown"
+    assert out["approver_evidence"] == "verb_snapshot"
+    assert "role_read_kind" not in out
 
 
 def test_a_closed_issue_is_refused_although_every_other_gate_holds(
@@ -256,8 +320,10 @@ def test_the_loader_reads_the_store_and_the_config_and_writes_nothing(
     before = sorted(p.name for p in home.rglob("*"))
     inputs, repo = cli_mod._load_claim_inputs(path)
     assert sorted(p.name for p in home.rglob("*")) == before
-    assert inputs.approvers == frozenset({APPROVER_ID})
-    assert inputs.excluded_ids == frozenset({5})
+    assert inputs.policy.static_ids == frozenset({APPROVER_ID})
+    assert inputs.policy.excluded_ids == frozenset({5})
+    assert inputs.policy.role_rule == "off" and inputs.policy.launch_ids == frozenset()
+    assert not hasattr(inputs, "approvers") and not hasattr(inputs, "excluded_ids")
     assert inputs.store_created_at == FIXED_NOW and inputs.project_id == PROJECT_ID
     assert repo == cfg.repo
 
@@ -294,7 +360,11 @@ def test_a_repo_that_differs_from_the_configs_is_refused_before_any_call(
     result = run_verb(world, monkeypatch, home)
     cfg = world.config
     inputs = claim_status.ClaimInputs(
-        "t", "a", frozenset(), frozenset(), "P", FIXED_NOW
+        "t",
+        "a",
+        ApproverPolicy("", frozenset(), frozenset(), frozenset()),
+        "P",
+        FIXED_NOW,
     )
     monkeypatch.setattr(cli_mod, "_load_claim_inputs", lambda path: (inputs, cfg.repo))
     calls = len(world.runner.calls)
@@ -318,6 +388,88 @@ def test_claim_status_help_exits_zero() -> None:
     result = CliRunner().invoke(issue_pipeline_group, ["claim-status", "--help"])
     assert result.exit_code == 0
     assert "--repo" in result.output and "--config" in result.output
+
+
+# --- approver roles (issue 753, Task 8) ---------------------------------------------------
+
+ROLE_FAIL_403 = result(
+    stderr="gh: Must have push access to view repository collaborators. (HTTP 403)\n",
+    returncode=1,
+)
+
+
+def role_only_world(home, rule: str, **roles):
+    """The approval is by APPROVER_ID, who is on no list but holds maintain."""
+    world = make_world(home).issue(N)
+    script_roles(world, maintain=[holder(APPROVER_ID)])
+    for permission, reply in roles.items():
+        argv = tuple(gh.argv_role_holders(world.config.repo, permission, 1))
+        world.runner.script[argv] = reply
+    policy = policy_for(world.config, static=frozenset({1}), rule=rule)
+    return world, policy
+
+
+def test_a_role_only_maintainer_follows_the_rule_and_the_roster(
+    home, monkeypatch
+) -> None:
+    world, policy = role_only_world(home, "on")
+    on = check(world, monkeypatch, home, code=0, policy=policy)
+    assert on["approval"] == "accepted" and on["approver_source"] == "role"
+    world, policy = role_only_world(home, "off")
+    off = check(world, monkeypatch, home, code=1, policy=policy)
+    assert off["approval"] != "accepted" and off["approver_role_state"] == "off"
+    world, policy = role_only_world(home, "on", maintain=ROLE_FAIL_403)
+    bad = check(world, monkeypatch, home, code=1, policy=policy)
+    assert bad["approval"] != "accepted"
+    assert bad["approver_detail"] == "roles_unreadable"
+
+
+def test_a_readable_roster_is_reported_with_its_read_time(home, monkeypatch) -> None:
+    world, policy = role_only_world(home, "on")
+    out = check(world, monkeypatch, home, code=0, policy=policy)
+    assert out["approver_role_state"] == "ok"
+    assert out["approver_evidence"] == "verb_snapshot"
+    assert re.fullmatch(
+        r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", out["approver_evidence_read_at"]
+    )
+    assert "role_read_kind" not in out
+
+
+def test_a_plain_403_on_the_list_is_unreadable_and_the_exit_code_is_unchanged(
+    home, monkeypatch
+) -> None:
+    # a static approver stays accepted (exit 0) although the roster cannot be read
+    world, _ = role_only_world(home, "on", maintain=ROLE_FAIL_403)
+    policy = policy_for(world.config, rule="on")
+    out = check(world, monkeypatch, home, code=0, policy=policy)
+    assert out["approver_role_state"] == "unreadable"
+    assert out["role_read_kind"] == "cannot_list"
+    assert out["approver_evidence_read_at"] == "none"
+    assert out["approver_evidence"] == "verb_snapshot"
+
+
+def test_an_excluded_id_is_refused_whatever_its_role(home, monkeypatch) -> None:
+    world, _ = role_only_world(home, "on")
+    policy = policy_for(
+        world.config,
+        static=frozenset({APPROVER_ID}),
+        excluded=frozenset({APPROVER_ID}),
+        rule="on",
+    )
+    out = check(world, monkeypatch, home, code=1, policy=policy)
+    assert out["approval"] != "accepted"
+    assert out["approver_detail"] == "excluded"
+
+
+def test_the_launch_account_line_is_known_only_with_an_owner_account(
+    home, monkeypatch
+) -> None:
+    world = make_world(home).issue(N)
+    policy = policy_for(world.config, launch=frozenset({77}))
+    assert (
+        check(world, monkeypatch, home, code=0, policy=policy)["launch_account"]
+        == "known"
+    )
 
 
 # --- read-only proof ---------------------------------------------------------------------

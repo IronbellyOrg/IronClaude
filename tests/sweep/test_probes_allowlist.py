@@ -3253,6 +3253,103 @@ def test_tracked_paths_reach_check_attr_byte_for_byte(sweep_root, patch_git):
 
 
 # ===========================================================================================
+# Issue 706 (T7): the branch name and the origin repository in each worktree record
+# ===========================================================================================
+
+BRANCH_CASES = [
+    pytest.param("## main", "main", id="plain"),
+    pytest.param(
+        "## ironbelly/issue-706...origin/ironbelly/issue-706 [ahead 1]",
+        "ironbelly/issue-706",
+        id="ahead",
+    ),
+    pytest.param(
+        "## ironbelly/issue-706...origin/ironbelly/issue-706 [gone]",
+        "ironbelly/issue-706",
+        id="gone",
+    ),
+    pytest.param("## main...origin/main", "main", id="upstream"),
+    pytest.param("## No commits yet on main", "main", id="no-commits"),
+    pytest.param("## HEAD (no branch)", None, id="detached"),
+]
+
+
+@pytest.mark.parametrize(("header", "branch"), BRANCH_CASES)
+def test_status_branch_is_the_name_only(header, branch):
+    assert probes.parse_status(header + "\0").branch == branch
+    state = probes._worktree_state(Path("/w"), probes.parse_status(header + "\0"), ())
+    assert state.branch == branch
+
+
+def _config(url: bytes | None) -> bytes:
+    out = b"file:/x\0core.bare\nfalse\0"
+    if url is not None:
+        out += b"file:.git/config\0remote.origin.url\n" + url + b"\0"
+    return out
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        pytest.param(
+            b"https://github.com/IronbellyOrg/IronClaude.git",
+            "ironbellyorg/ironclaude",
+            id="https",
+        ),
+        pytest.param(
+            b"git@github.com:IronbellyOrg/IronClaude.git",
+            "ironbellyorg/ironclaude",
+            id="ssh",
+        ),
+        pytest.param(b"https://example.com/a/b.git", None, id="unrecognised"),
+        pytest.param(b"/srv/git/repo", None, id="local-path"),
+        pytest.param(None, None, id="no-origin"),
+    ],
+)
+def test_origin_repo_from_config_bytes(sweep_root, patch_git, url, expected):
+    patch_git.respond_inspect(sweep_root.root, "config", _config(url))
+    patch_git.respond(sweep_root.root, "## main\0")
+
+    state, row = probes.read_worktree(sweep_root.root, probes.Budget())
+
+    assert row.coverage == "read"
+    assert state.origin_repo == expected
+    assert state.branch == "main"
+
+
+def test_filter_blocked_worktree_has_no_branch_or_origin_repo(sweep_root, patch_git):
+    root = sweep_root.root
+    config = (
+        LFS_CONFIG + b"file:.git/config\0remote.origin.url\nhttps://github.com/A/B\0"
+    )
+    patch_git.respond_inspect(root, "config", config)
+    patch_git.respond_inspect(root, "ls-files", b"a.txt\0")
+    patch_git.respond_inspect(root, "check-attr", SELECTED)
+
+    state, _row = probes.read_worktree(root, probes.Budget())
+
+    assert state.status_read is False
+    assert state.branch is None
+    assert state.origin_repo is None
+
+
+def test_allowed_git_is_unchanged_by_issue_706():
+    assert probes.ALLOWED_GIT == (
+        (
+            "status",
+            "--porcelain=v1",
+            "-z",
+            "--branch",
+            "--untracked-files=all",
+            "--ignore-submodules=all",
+        ),
+        ("config", "--show-origin", "--list", "-z"),
+        ("ls-files", "-z"),
+        ("check-attr", "--stdin", "-z", "filter"),
+    )
+
+
+# ===========================================================================================
 # R3-B1 (FR-010): the path-B time fields
 # ===========================================================================================
 

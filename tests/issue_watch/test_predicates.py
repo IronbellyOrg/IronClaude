@@ -15,6 +15,8 @@ from superclaude.cli.issue_watch.audit import REASONS
 from superclaude.cli.issue_watch.predicates import (
     ADVANCE_MARKER_PREFIX,
     IMPLEMENT_SOURCE_STATUSES,
+    ApproverPolicy,
+    ApproverSnapshot,
     CommentEdit,
     DiscoveredIssue,
     EditEvidence,
@@ -22,11 +24,13 @@ from superclaude.cli.issue_watch.predicates import (
     MarkerEvidence,
     ProjectItem,
     StatusEvent,
+    Verdict,
     advance_marker_newer,
     approval_of,
     eligibility_order,
     format_utc,
     implement_move_newer,
+    implement_mover,
     implement_mover_check,
     implement_source_check,
     is_intended_owner,
@@ -36,6 +40,7 @@ from superclaude.cli.issue_watch.predicates import (
     unchanged_since,
     valid_issue_number,
     valid_operation_id,
+    verdict,
 )
 
 T0 = datetime(2026, 11, 1, 12, 0, 0, tzinfo=timezone.utc)
@@ -95,7 +100,7 @@ def decide(events, *, labels_now=(TRIGGER, APPROVAL), store_created_at=T0):
         labels_now=labels_now,
         trigger_label=TRIGGER,
         approval_label=APPROVAL,
-        approvers={APPROVER_ID},
+        snapshot=ApproverSnapshot.static({APPROVER_ID}),
         store_created_at=store_created_at,
     )
 
@@ -107,16 +112,71 @@ def test_r33_an_approval_by_an_excluded_id_is_not_approved() -> None:
         labels_now=(TRIGGER, APPROVAL),
         trigger_label=TRIGGER,
         approval_label=APPROVAL,
-        approvers={APPROVER_ID, OUTSIDER_ID},
         store_created_at=T0,
     )
-    excluded = approval_of(events, excluded_ids={APPROVER_ID}, **common)
+    both = {APPROVER_ID, OUTSIDER_ID}
+    excluded = approval_of(
+        events, snapshot=ApproverSnapshot.static(both, {APPROVER_ID}), **common
+    )
     assert_skipped(excluded, "not_approved")
+    assert excluded.approver_detail == "excluded"
     # The same event by another approver passes, and an empty exclusion changes nothing.
     other = [trigger_on(), approval_on(actor_id=OUTSIDER_ID)]
-    assert approval_of(other, excluded_ids={APPROVER_ID}, **common).approved is True
-    assert approval_of(events, **common).approved is True
-    assert approval_of(events, excluded_ids=(), **common).approved is True
+    assert (
+        approval_of(
+            other, snapshot=ApproverSnapshot.static(both, {APPROVER_ID}), **common
+        ).approved
+        is True
+    )
+    assert (
+        approval_of(events, snapshot=ApproverSnapshot.static(both), **common).approved
+        is True
+    )
+    assert (
+        approval_of(
+            events, snapshot=ApproverSnapshot.static(both, ()), **common
+        ).approved
+        is True
+    )
+
+
+def test_approval_of_approves_a_role_only_actor_from_the_snapshot() -> None:
+    """A role holder with an ok role read approves; the result names the source."""
+    snap = ApproverSnapshot(
+        ApproverPolicy("o/r", frozenset(), frozenset(), frozenset(), "on"),
+        role_ids=frozenset({12}),
+        role_state="ok",
+    )
+    result = approval_of(
+        [trigger_on(), approval_on(actor_id=12)],
+        labels_now=(TRIGGER, APPROVAL),
+        trigger_label=TRIGGER,
+        approval_label=APPROVAL,
+        snapshot=snap,
+        store_created_at=T0,
+    )
+    assert result.approved is True
+    assert (result.approver_source, result.approver_detail) == ("role", "allowed")
+
+
+def test_approval_of_and_mover_refuse_the_old_keywords() -> None:
+    """Both functions are snapshot-only: the old keywords and a missing snapshot raise."""
+    kw = dict(
+        labels_now=(TRIGGER, APPROVAL),
+        trigger_label=TRIGGER,
+        approval_label=APPROVAL,
+        store_created_at=T0,
+    )
+    with pytest.raises(TypeError):
+        approval_of([], approvers={1}, **kw)  # type: ignore[call-arg]
+    with pytest.raises(TypeError):
+        approval_of([], **kw)  # type: ignore[call-arg]
+    with pytest.raises(TypeError):
+        implement_mover_check([], PROJECT)  # type: ignore[call-arg]
+    with pytest.raises(TypeError):
+        implement_mover_check([], PROJECT, approvers={1})  # type: ignore[call-arg]
+    with pytest.raises(TypeError):
+        implement_mover_check([], PROJECT, excluded_ids={1})  # type: ignore[call-arg]
 
 
 def assert_skipped(result, reason: str) -> None:
@@ -237,7 +297,7 @@ def test_ac3_bool_actor_id_is_not_an_allow_listed_id__fr005() -> None:
         labels_now=(TRIGGER, APPROVAL),
         trigger_label=TRIGGER,
         approval_label=APPROVAL,
-        approvers={1},
+        snapshot=ApproverSnapshot.static({1}),
         store_created_at=T0,
     )
     assert_skipped(result, "not_approved")
@@ -774,13 +834,36 @@ def move(
     ],
 )
 def test_implement_mover_check_matrix__i891(events, expected) -> None:
-    assert implement_mover_check(events, PROJECT, frozenset({APPROVER_ID})) == expected
+    snap = ApproverSnapshot.static({APPROVER_ID})
+    assert implement_mover_check(events, PROJECT, snap) == expected
 
 
 def test_implement_mover_check_reason_is_an_audit_reason_and_no_project_fails_closed():
     assert UNAUTHORIZED in REASONS
-    assert implement_mover_check([move(project="")], "", {APPROVER_ID}) == UNAUTHORIZED
-    assert implement_mover_check([move()], PROJECT, set()) == UNAUTHORIZED
+    snap = ApproverSnapshot.static({APPROVER_ID})
+    assert implement_mover_check([move(project="")], "", snap) == UNAUTHORIZED
+    assert (
+        implement_mover_check([move()], PROJECT, ApproverSnapshot.static(set()))
+        == UNAUTHORIZED
+    )
+
+
+def test_implement_mover_refuses_an_excluded_mover_with_the_verdict() -> None:
+    snap = ApproverSnapshot.static({APPROVER_ID}, {APPROVER_ID})
+    result = implement_mover([move()], PROJECT, snap)
+    assert result.reason == UNAUTHORIZED
+    assert result.verdict is not None and result.verdict.reason == "excluded"
+    ok = implement_mover([move()], PROJECT, ApproverSnapshot.static({APPROVER_ID}))
+    assert ok.reason is None and ok.verdict == Verdict(True, "allowed", "static")
+
+
+@pytest.mark.parametrize("bad", [None, True, 0, -5])
+def test_implement_mover_invalid_actor_id_is_a_denial_not_an_error(bad) -> None:
+    """Typed-input guard: a None or Boolean actor id never raises a TypeError."""
+    snap = ApproverSnapshot.static({APPROVER_ID, 1})
+    result = implement_mover([move(actor_id=bad)], PROJECT, snap)  # type: ignore[arg-type]
+    assert result.reason == UNAUTHORIZED
+    assert result.verdict is not None and result.verdict.reason == "invalid_actor"
 
 
 @pytest.mark.parametrize(
@@ -988,3 +1071,93 @@ def test_every_predicate_reason_is_in_the_audit_table() -> None:
         is_intended_owner({"other"}, OWN_LOGIN)[1],
     }
     assert observed == returned
+
+
+def _snap(
+    *,
+    static=(),
+    excluded=(),
+    launch=(),
+    rule="off",
+    launch_by_role=False,
+    state="off",
+    roles=None,
+):
+    policy = ApproverPolicy(
+        "o/r",
+        frozenset(static),
+        frozenset(excluded),
+        frozenset(launch),
+        rule,
+        launch_by_role,
+    )
+    return ApproverSnapshot(
+        policy,
+        role_ids=None if roles is None else frozenset(roles),
+        role_state=state,
+    )
+
+
+VERDICT_TABLE = [
+    # (snapshot kwargs, actor, allowed, reason, source)
+    (dict(static={5}, excluded={5}), 5, False, "excluded", "none"),
+    (
+        dict(excluded={5}, rule="on", state="ok", roles={5}),
+        5,
+        False,
+        "excluded",
+        "none",
+    ),
+    (dict(static={1}, launch={1}), 1, True, "allowed", "static"),
+    (
+        dict(launch={1}, rule="on", state="ok", roles={1}),
+        1,
+        False,
+        "launch_account",
+        "none",
+    ),
+    (
+        dict(launch={1}, launch_by_role=True, rule="on", state="ok", roles={1}),
+        1,
+        True,
+        "allowed",
+        "role",
+    ),
+    (dict(roles={7}, state="ok"), 7, False, "not_member", "none"),
+    (dict(rule="on", state="unreadable"), 7, False, "roles_unreadable", "none"),
+    (dict(rule="on", state="rate_limited"), 7, False, "roles_unreadable", "none"),
+    (dict(static={7}, rule="on", state="unreadable"), 7, True, "allowed", "static"),
+    (dict(static={7}, rule="on", state="rate_limited"), 7, True, "allowed", "static"),
+    (dict(rule="on", state="ok", roles={7}), 7, True, "allowed", "role"),
+    (dict(rule="on", state="ok", roles={8}), 7, False, "not_member", "none"),
+]
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "actor", "allowed", "reason", "source"), VERDICT_TABLE
+)
+def test_verdict_table__t_verdict(kwargs, actor, allowed, reason, source) -> None:
+    assert verdict(_snap(**kwargs), actor) == Verdict(allowed, reason, source)
+
+
+@pytest.mark.parametrize("bad", [True, False, 0, -5, None, "7", 7.0])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {},
+        dict(static={1, 7}),
+        dict(rule="on", state="ok", roles={1, 7}),
+        dict(rule="on", state="unreadable"),
+    ],
+)
+def test_verdict_invalid_actor_id__t_verdict(bad, kwargs) -> None:
+    assert verdict(_snap(**kwargs), bad) == Verdict(False, "invalid_actor", "none")
+
+
+def test_static_snapshot_is_roles_off__t_verdict() -> None:
+    snap = ApproverSnapshot.static({1})
+    assert snap.role_state == "off"
+    assert snap.role_ids is None
+    assert snap.policy.role_rule == "off"
+    assert snap.policy.repo == ""
+    assert verdict(snap, 1).source == "static"

@@ -429,7 +429,9 @@ def test_sweep_run_adds_exactly_one_report_and_changes_nothing_else(
         "sweeps": [],
     }[existing]
     # Exactly the report, plus the folders that were new; nothing modified or removed.
-    assert_only_added(before, after, {report, *new_folders})
+    assert_only_added(
+        before, after, {report, report.with_suffix(".json"), *new_folders}
+    )
     kind, size, _, _ = after[str(report)]
     assert (kind, size > 0) == ("file", True)  # a real, non-empty file
 
@@ -442,9 +444,14 @@ def test_no_temp_file_and_no_second_name_remain_after_exit_0(sweep_env, existing
 
     assert result.exit_code == 0, result.output
     report = Path(json.loads(result.stdout)["report_path"])
-    assert sorted(p.name for p in sweep_env.sweeps.iterdir()) == [report.name]
+    pair = report.with_suffix(".json")
+    assert sorted(p.name for p in sweep_env.sweeps.iterdir()) == sorted(
+        [report.name, pair.name]
+    )
     # The temp file was a second hard-linked name; one name left means link count 1.
     assert os.stat(report).st_nlink == 1
+    assert os.stat(pair).st_nlink == 1
+    assert json.loads(pair.read_text("utf-8"))["report_path"] == str(report)
     everywhere = snapshot(sweep_env.paths)
     assert [p for p in everywhere if p.endswith(".tmp")] == []
 
@@ -454,9 +461,9 @@ def test_the_snapshot_check_catches_a_stray_write_made_during_the_run(
 ):
     real_publish = commands._publish
 
-    def publish_and_stray_write(text, output_dir, now):
+    def publish_and_stray_write(text, output_dir, now, *rest, **named):
         (sweep_env.sweep_root.home / "stray.txt").write_text("not allowed\n")
-        return real_publish(text, output_dir, now)
+        return real_publish(text, output_dir, now, *rest, **named)
 
     monkeypatch.setattr(commands, "_publish", publish_and_stray_write)
     before = snapshot(sweep_env.paths)
@@ -469,7 +476,12 @@ def test_the_snapshot_check_catches_a_stray_write_made_during_the_run(
         assert_only_added(
             before,
             snapshot(sweep_env.paths),
-            {report, sweep_env.root / ".dev", sweep_env.sweeps},
+            {
+                report,
+                report.with_suffix(".json"),
+                sweep_env.root / ".dev",
+                sweep_env.sweeps,
+            },
         )
 
 

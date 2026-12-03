@@ -1,0 +1,49 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue774Fixes-20261203-140006
++slug: TASK-WF-issue774Fixes-20261203-141325
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-03"
+@@ -28,13 +28,13 @@
+ 
+ ## Task 1: Apply the restart rules to WORKER-CONTRACT.md
+ 
+-Edit `src/superclaude/core/WORKER-CONTRACT.md`: the L4 row at line 196, the explanation at line 199, the restart-budget bullet at line 201 and the Never bullet at line 442. State that a dead worker may be restarted on positive Orca proof of exit (WC-6 settlement and its failed-start protections stay), that there is no hourly limit, that the cap is five restarts per worker counted across the worker's lineage (the original Task plus every replacement, line 188), that a sleeping worker is not dead, and that a live worker that has stalled waits for a person. A missing heartbeat, an ended turn alone or a sleeping state is never proof of death. The cause classes and the same-class rule at line 201 stay as written, and the nudge caps at line 194 stay. Limit the Never-bullet change to the restart ladder: it forbids relaunching a worker that is not proven dead by the L4 rules, and it states that an agent launched for a claimed issue (lines 406 and 416) is still never relaunched by the coordinator on its own, a person decides. Leave lines 406 and 416 as written.
++Edit `src/superclaude/core/WORKER-CONTRACT.md`: the L4 row at line 196, the explanation at line 199, the restart-budget bullet at line 201 and the Never bullet at line 442. State that a dead worker may be restarted on positive Orca proof of exit (WC-6 settlement and its failed-start protections stay), that there is no hourly limit, that the cap is five restarts per worker counted across the worker's lineage (the original Task plus every replacement, line 188), that a sleeping worker is not dead, and that a live worker that has stalled waits for a person. A missing heartbeat, an ended turn alone or a sleeping state is never proof of death. Make the S3 row (line 159), the S6 row (line 162) and the "stall proof" wording at lines 85 and 87 agree: none may allow L4 after an ended turn alone, line 199 must not count a final agent turn without `worker_done` as positive proof, and such a worker goes to the person (L5). The cause classes and the same-class rule at line 201 stay as written, and the nudge caps at line 194 stay. Limit the Never-bullet change to the restart ladder: it forbids relaunching a worker that is not proven dead by the L4 rules, and it states that an agent launched for a claimed issue (lines 406 and 416) is still never relaunched by the coordinator on its own, a person decides. Leave lines 406 and 416 as written.
+ 
+ Acceptance criteria:
+ - Line 196 and the restart-budget bullet at line 201 contain no "rolling 60 minutes" and no "2 per lineage" for restarts, and say five restarts per worker counted across the lineage with no hourly limit.
+ - The L4 row and the Never bullet name positive Orca proof as the only trigger for restarting a dead worker, and say that sleeping is not dead and a stalled live worker goes to the person (L5).
+ - The Never bullet says claimed-issue agents (lines 406 and 416) stay with the person, and lines 406 and 416 are byte-for-byte unchanged.
+-- The text of lines 175 (PR 1131 ack check), 389 and 430-434 (PR 1133 and 1134 rules, WC-21) is unchanged; `git diff` of the file shows hunks only in lines 196-201 (the L4 row, its explanation and the budget bullet) and at the Never bullet (line 442).
++- The text of lines 175 (PR 1131 ack check), 389 and 430-434 (PR 1133 and 1134 rules, WC-21) is unchanged; `git diff` of the file shows hunks only in lines 85, 87, 159, 162 and 196-201 (the L4 row, its explanation and the budget bullet) and at the Never bullet (line 442).
+ - `grep -n "same class twice" src/superclaude/core/WORKER-CONTRACT.md` still finds the same-class rule.
+ - The pin at `tests/skills/test_worker_contract.py` lines 443-447 is replaced in Task 16; the pins at lines 334 and 449 still pass.
+ 
+@@ -75,10 +75,11 @@
+ 
+ Depends on: Task 2
+ 
+-Edit `docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md` at lines 219, 270, 320, 563, 701, 710-711, 1447 and the glossary entry near line 2179. For each current-state statement that says the coordinator performs every outward action, that a person opens the coordinator, or that the watcher always passes None, qualify it with the Full Submit exception, the person-or-script origin or the conditional None rule. Where a statement is a dated research quotation, label it as historical instead of changing it. Statements marked NORMATIVE are qualified, not dismissed.
++Edit `docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md` at lines 219, 270, 320, 563, 701, 710-711, 1447, 665, 864, 1748 and the glossary entry near line 2179. Lines 665, 864 and 1748 repeat the restart cap ("rolling 60"): restate it as five restarts per worker counted across the lineage, no hourly limit. For each current-state statement that says the coordinator performs every outward action, that a person opens the coordinator, or that the watcher always passes None, qualify it with the Full Submit exception, the person-or-script origin or the conditional None rule. Where a statement is a dated research quotation, label it as historical instead of changing it. Statements marked NORMATIVE are qualified, not dismissed.
+ 
+ Acceptance criteria:
+ - Every listed line is either corrected or carries an explicit historical date or label; `grep -n "performs every outward action" docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md` finds no unqualified current statement.
++- `grep -n "rolling 60" docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md` finds nothing.
+ - No [UNVERIFIED], CODE-VERIFIED or similar evidence tag is removed or changed.
+ 
+ ## Phase 2: Watcher design documents and command documentation
+@@ -106,7 +107,7 @@
+ Edit `docs/designs/sc-issue-claim-pipeline-flag.md` at lines 21, 43, 45, 66, 78 and 87 (line 162 is covered by Task 15): each unconditional claim that the watcher always passes None becomes the conditional rule (the watcher selects the Pipeline and the Status; Ready carries no stage), or is dated as the earlier design. Keep the conditional None rules.
+ 
+ Acceptance criteria:
+-- `grep -n -i "always none\|always passes none\|only none" docs/designs/sc-issue-claim-pipeline-flag.md` finds no unqualified current statement.
++- `grep -n -i "always none\|always passes .--pipeline none\|only none" docs/designs/sc-issue-claim-pipeline-flag.md` finds no unqualified current statement.
+ - The text agrees with `src/superclaude/cli/issue_watch/launch.py:176-210`.
+ 
+ ## Task 9: Amend the watcher-None statements in sc-issue-command.md and commands.md

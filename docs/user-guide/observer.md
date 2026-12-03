@@ -44,7 +44,7 @@ One row per worker that Orca reports. Under the header you see:
 - **The ledger table.** Columns at 116 and 80 columns: the worker's next-action kind exactly as Orca gives it (`kind`), the dispatch id, whether the worker is alive, its status and the age of the evidence. The 160-column table adds the Run and the worker state.
   - A worker shows one green `ACTIVE` badge only when its dispatch status, terminal state and outcome are `active`, `active` and `none`. Any other combination, including a missing value, is shown as three separate raw values (for example `blocked/active/none`). A value Orca did not send is shown as `unknown`, never as `0` or `none`.
   - Liveness is a dot (`o` in ASCII mode). Any state other than alive is spelled out next to the dot.
-  - A frozen worker carries the frozen marker in its status cell. A worker that changed since you marked a baseline carries a star.
+  - The frozen marker appears in a status cell only when you replay a fixture (`--fixture`); a live run never shows it, because Orca does not report a policy-frozen state. A worker that changed since you marked a baseline carries a star.
 - **The footer.** The key list and `shown 8/54`: rows on screen against rows collected. Historical rows are hidden until you press `h`; the hidden count is shown first (`26 historical hidden (h)`).
 
 Example, 116 columns, ASCII (from `--fixture base`, synthetic data):
@@ -100,7 +100,7 @@ If the height is too small for the desk, the desk is replaced by a one-line noti
 | `h` | Show or hide historical rows. |
 | `m` | Mark now. Workers that change afterwards are starred and `changed since HH:MM (n)` appears. |
 | `n` / `p` | Select the next or previous question (questions screen only). |
-| `e` | Export: write the plain-text record to a new file. It does not write the JSON snapshot, which a live session rewrites by itself (see [Files](#files-it-writes)). |
+| `e` | Export: write the plain-text record to a new file. It does not write the JSON snapshot, which a live session rewrites by itself (see [Files](#files-it-writes)). The file name carries the time to the whole second, so two exports in the same second overwrite each other. |
 | `q` or Ctrl-C | Quit. The terminal is restored; Ctrl-Z then `fg` also repaints correctly. |
 
 There is no refresh key. The observer reads Orca once every 15 seconds, with at most 5 Orca calls per read, and repaints at least twice a second so ages move.
@@ -120,7 +120,7 @@ The shown key list is shortened to the most used keys; the others still work.
 
 | Trigger | File | Mode |
 |---|---|---|
-| `e` in the live screen | `observe-<timestamp>.txt`, the plain-text record only, under `${XDG_STATE_HOME:-~/.local/state}/superclaude/observe/` | 600 |
+| `e` in the live screen | `observe-<timestamp>.txt`, the plain-text record only, under `${XDG_STATE_HOME:-~/.local/state}/superclaude/observe/`. The time in the name is to the whole second, so two exports in the same second overwrite each other | 600 |
 | A live session (automatic, no key) | `snapshot.json` in that same folder, or at the path given by `--snapshot FILE`. It is overwritten once per read cycle, so it is the latest state, not a copy saved at export time | 600 |
 | A `--fixture` session | A snapshot only when you pass `--snapshot FILE`; no automatic file | 600 |
 | `--once` | The plain-text record on standard output; a snapshot only when you add `--snapshot` | n/a |

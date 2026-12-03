@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/reflect/pre-approverRoles-20261203141851/adversarial/merged-verdict.yaml"
+  convergence_score: 0.88
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/reflect/pre-approverRoles-20261203141851/adversarial/adversarial"
+  status: "partial"   # completed; advocate rounds run in session by the orchestrator (fallback)
+  base_variant: "reviewer-3 (refactorer)"
+  unresolved_conflicts: 3
+  fallback_mode: true
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []

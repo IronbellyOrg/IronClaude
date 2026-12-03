@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-regenerateSource-20261203-145732
+plan_path: ./TASK-WF-regenerateSource-20261203-145732.md
+source_path: ./source.md
+source_origin: file
+strategy: systematic
+depth: standard
+handoff_action: none
+reflect_status: skipped
+reflect_report_path: null
+unresolved:
+  - "Plan review passed after 2 fix cycles in this chain (./artifacts/rereview-cycle2.md). The two changes were an owner-directed amendment (bundle as a private temporary file verified with git bundle verify <file>, because git bundle verify - fails on git 2.47.3 for a bundle with prerequisite commits) and one repair of its first review (the temporary folder is removed inside read_unshared_work on every path). The reviews were focused one-reviewer passes, not full tier 2 reflect runs, so reflect_status is skipped."
+  - "Tasks 1 to 3, 5 and 6 were implemented and reviewed under the superseded package TASK-WF-regenerateSource-20261203-133034; their ledger lines and evidence files are carried over verbatim into progress.md and artifacts/. Tasks 4 and 7 are redone under the amended plan."
+  - "Medium and Note findings of earlier reviews are not repaired by design; they are listed in the notes files under ./artifacts/retries/ and in ./artifacts/rereview-cycle2.md."
+supersedes: TASK-WF-regenerateSource-20261203-145532
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 3, "note": 3}
+fix_cycles: 2

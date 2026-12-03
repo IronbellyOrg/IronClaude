@@ -444,10 +444,21 @@ RULE_PHRASES = {
         None,
         [
             "Every sweep; at most 2 costly probes per triggered worker per sweep",
-            "1 per rolling 60 minutes, 2 per lineage",
+            "5 per lineage (the original Task plus every replacement), no hourly limit",
+            "Only with Orca's positive proof that the worker exited",
+            "A sleeping worker is not dead.",
+            "waits for the person (L5); that alone is never proof of death",
             "Nudges, asks, heartbeats, repeated identical reads and context exhaustion are never stall proofs",
             "the same class twice means no plain restart",
             "An L4 restart puts this note in the new Task's brief, after the guard line and before the `Command:` lines",
+        ],
+    ),
+    "full-submit-go-is-not-the-coordinators": (
+        None,
+        [
+            "except the governed Full Submit agent's own scoped commit, push and pull request (A5 in section 1; never a merge)",
+            "The coordinator cannot reuse that agent's go for its own push or merge, which still need the person's go.",
+            "The two full-submit lines replace those two lines only for the governed Full Submit agent",
         ],
     ),
     "liveness-never-on-silence": (
@@ -1392,6 +1403,10 @@ def _remove(text: str, kind: str, tok: str) -> str:
 @pytest.mark.parametrize("rule", sorted(RULE_PHRASES))
 def test_contract_states_rule(rule):
     _check_rule(_contract(), rule)
+
+
+def test_contract_has_no_hourly_restart_limit():
+    assert "rolling 60 minutes" not in _contract()
 
 
 _OLD_LOCK_SENTENCE = "reports `blocked` with the path."

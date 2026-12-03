@@ -1,0 +1,62 @@
+contract_version: 1.9.0
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/reflect/pre-approverRoles-20261203141851/REPORT.md
+confidence_calibrated: 0.81
+coverage_degraded: parsed-sparse
+input_sha256:
+  tasklist: see input_tree_snapshot_path
+  spec: see input_tree_snapshot_path
+input_tree_sha256: eabd25c824954198a679a9308380450a22da97efe321d6d1351f992d29138d0d
+input_tree_file_count: 37
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/reflect/pre-approverRoles-20261203141851/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 74
+citations_revalidated: 74
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 4
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/reflect/pre-approverRoles-20261203141851/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/reflect/pre-approverRoles-20261203141851/reviewer-cards/reviewer-2-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/reflect/pre-approverRoles-20261203141851/reviewer-cards/reviewer-3-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/reflect/pre-approverRoles-20261203141851/adversarial/adversarial
+adversarial_convergence_score: 0.88
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: multi
+t2_effective_diversity: full
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 2, label_high: 0, medium: 5, note: 11}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+reviewer_personas: [analyzer, qa, refactorer]
+reviewer_models: [claude-gw-tier1b, claude-gw-tier2, claude-gw-tier1a]
+notes:
+  - "The merge debate was run in one session because the three advocate agents never sent their statements (fallback_mode true in adversarial/adversarial/return-contract.yaml); merge_method stays adversarial because the adversarial protocol ran."
+  - "The reviewer briefs carry the spec body as pointer ranges plus part 3 verbatim, not the whole spec as grounding hunks (the reviewers can Read the file)."
+  - "The metrics, memory and runs.jsonl writes of Wave 5 were not done in this worker run."
