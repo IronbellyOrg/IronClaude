@@ -5033,6 +5033,15 @@ def test_not_done_duty_pins_both_stop_lines_and_the_fresh_branch_clause():
         assert needle in bullet
         # removing a pinned string must make the same check fail
         assert needle not in bullet.replace(needle, "")
+    # the Completion duty names the same exception, so the two duties agree
+    completion = [
+        ln for ln in _duties().splitlines() if ln.startswith("- **Completion.**")
+    ]
+    assert len(completion) == 1
+    assert (
+        "`replan_failed`" in completion[0]
+        and "no `complete` runs for it" in completion[0]
+    )
 
 
 def test_never_bullet_carries_the_post_merge_limits():
