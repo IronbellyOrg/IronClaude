@@ -51,6 +51,8 @@ _OMIT_CLAUDE_MD = frozenset(
 _REPO_RULES_HEADING = "## Repo Rules (IronClaude)"
 _RF_WITHOUT_SKILL = ("rf-analyst", "rf-qa", "rf-qa-qualitative")
 _OWNER_YES = "the change needs the issue 769 owner's yes before the pin is refreshed"
+# The plugin mirror has no copy of these two agents; any other missing copy is a failure.
+_NO_PLUGIN_COPY = ("debate-orchestrator", "merge-executor")
 
 
 def _split(text: str) -> tuple[str, str]:
@@ -123,13 +125,36 @@ def test_agent_directories_are_populated() -> None:
 def test_artifact_tools_stay_disallowed(root: str, name: str) -> None:
     text = _read(root, name)
     if text is None:
-        # The plugin mirror has no copy of debate-orchestrator or merge-executor.
-        assert root == "plugin", f"src/superclaude/agents/{name}.md is missing"
+        # Only the two known agents may lack a plugin copy; any other absence fails.
+        assert root == "plugin" and name in _NO_PLUGIN_COPY, (
+            f"{root} copy of {name} is missing; only {list(_NO_PLUGIN_COPY)} may lack "
+            f"a plugin copy; {_OWNER_YES}"
+        )
         pytest.skip(f"no {root} copy of {name}")
     missing = _missing_artifact_tools(text)
     assert not missing, (
         f"{root} {name}: disallowedTools lost {sorted(missing)}; {_OWNER_YES}"
     )
+
+
+@pytest.mark.parametrize("root", list(_AGENT_DIRS))
+def test_no_other_agent_carries_all_three_artifact_tools(root: str) -> None:
+    """The 20 named agents are the whole set, not a floor."""
+    holders = {
+        name
+        for name in _agent_names(_AGENT_DIRS[root])
+        if not _missing_artifact_tools(_read(root, name) or "")
+    }
+    extra = holders - set(_ARTIFACT_BLOCKED)
+    assert not extra, (
+        f"{root}: agents outside the 20 now hold all three Artifact tools in "
+        f"disallowedTools: {sorted(extra)}; {_OWNER_YES}"
+    )
+    if root == "src":
+        assert holders == set(_ARTIFACT_BLOCKED), (
+            f"src: expected exactly the 20 named agents, got {sorted(holders)}; "
+            f"{_OWNER_YES}"
+        )
 
 
 @pytest.mark.parametrize("name", _SKILL_ALLOWED_IN_LIST)
