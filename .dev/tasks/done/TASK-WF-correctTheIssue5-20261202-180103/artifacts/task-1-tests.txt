@@ -1,0 +1,121 @@
+Task 1 raw test evidence
+Scope: existing genuine-child bundle regression and six required suites.
+Execution records follow incrementally. No tests have run at header creation.
+
+COMMAND: PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/src uv run --offline --no-project --no-managed-python --python /opt/uv/tools/superclaude/bin/python pytest tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child -vv -rA
+STDOUT/STDERR (merged):
+================================================= test session starts ==================================================
+platform linux -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0 -- /opt/uv/tools/superclaude/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-555-regression
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 8 items
+
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-False-False] PASSED [ 12%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-False-True] PASSED [ 25%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-True-False] PASSED [ 37%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-True-True] PASSED [ 50%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-False-False] PASSED [ 62%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-False-True] PASSED [ 75%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-True-False] PASSED [ 87%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-True-True] PASSED [100%]
+
+======================================================== PASSES ========================================================
+=============================================== short test summary info ================================================
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-False-False]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-False-True]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-True-False]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-True-True]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-False-False]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-False-True]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-True-False]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-True-True]
+================================================== 8 passed in 8.21s ===================================================
+
+EXIT: 0
+
+COMMAND: PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/src uv run --offline --no-project --no-managed-python --python /opt/uv/tools/superclaude/bin/python pytest tests/swarm/test_commands_run.py tests/swarm/test_tmux_detached.py tests/swarm/test_non_claude_caller.py tests/swarm/test_three_layer_artifacts.py tests/swarm/test_done_sentinel.py tests/swarm/test_output_confinement.py -q -ra
+STDOUT/STDERR (merged):
+================================================= test session starts ==================================================
+platform linux -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-555-regression
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 132 items
+
+tests/swarm/test_commands_run.py .................................................                               [ 37%]
+tests/swarm/test_tmux_detached.py ...........ss...............                                                   [ 58%]
+tests/swarm/test_non_claude_caller.py .......                                                                    [ 63%]
+tests/swarm/test_three_layer_artifacts.py .............                                                          [ 73%]
+tests/swarm/test_done_sentinel.py ...........                                                                    [ 81%]
+tests/swarm/test_output_confinement.py ........................                                                  [100%]
+
+=============================================== short test summary info ================================================
+SKIPPED [1] tests/swarm/test_tmux_detached.py:118: this branch only fires when tmux is absent
+SKIPPED [1] tests/swarm/test_tmux_detached.py:131: patched-tmux path covers monkeypatched absence
+=========================================== 130 passed, 2 skipped in 18.50s ============================================
+
+EXIT: 0
+
+ISOLATION CORRECTION: The preceding executions used an inherited pytest environment. The unchanged lifecycle test copies that environment. Those runs are retained as raw evidence, not credential-isolation proof. The following reruns use the explicit credential-free suite allowlist requested by the parent.
+COMMAND: env -i PATH=/opt/uv/tools/superclaude/bin:/usr/local/bin:/usr/bin:/bin HOME=/tmp/555-t1.tSLJFPes/home PYTHONPATH=/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/src PYTHONDONTWRITEBYTECODE=1 UV_OFFLINE=1 UV_NO_MANAGED_PYTHON=1 TMUX_TMPDIR=/tmp/555-t1.tSLJFPes/tmux uv run --offline --no-project --no-managed-python --python /opt/uv/tools/superclaude/bin/python pytest tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child -vv -rA
+STDOUT/STDERR (merged):
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0 -- /opt/uv/tools/superclaude/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-555-regression
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 8 items
+
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-False-False] PASSED [ 12%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-False-True] PASSED [ 25%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-True-False] PASSED [ 37%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-True-True] PASSED [ 50%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-False-False] PASSED [ 62%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-False-True] PASSED [ 75%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-True-False] PASSED [ 87%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-True-True] PASSED [100%]
+
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-False-False]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-False-True]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-True-False]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-True-True]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-False-False]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-False-True]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-True-False]
+PASSED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-True-True]
+============================== 8 passed in 8.29s ===============================
+
+EXIT: 0
+
+COMMAND: env -i PATH=/opt/uv/tools/superclaude/bin:/usr/local/bin:/usr/bin:/bin HOME=/tmp/555-t1.tSLJFPes/home PYTHONPATH=/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/src PYTHONDONTWRITEBYTECODE=1 UV_OFFLINE=1 UV_NO_MANAGED_PYTHON=1 TMUX_TMPDIR=/tmp/555-t1.tSLJFPes/tmux uv run --offline --no-project --no-managed-python --python /opt/uv/tools/superclaude/bin/python pytest tests/swarm/test_commands_run.py tests/swarm/test_tmux_detached.py tests/swarm/test_non_claude_caller.py tests/swarm/test_three_layer_artifacts.py tests/swarm/test_done_sentinel.py tests/swarm/test_output_confinement.py -q -ra
+STDOUT/STDERR (merged):
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-555-regression
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 132 items
+
+tests/swarm/test_commands_run.py ....................................... [ 29%]
+..........                                                               [ 37%]
+tests/swarm/test_tmux_detached.py ...........ss...............           [ 58%]
+tests/swarm/test_non_claude_caller.py .......                            [ 63%]
+tests/swarm/test_three_layer_artifacts.py .............                  [ 73%]
+tests/swarm/test_done_sentinel.py ...........                            [ 81%]
+tests/swarm/test_output_confinement.py ........................          [100%]
+
+=========================== short test summary info ============================
+SKIPPED [1] tests/swarm/test_tmux_detached.py:118: this branch only fires when tmux is absent
+SKIPPED [1] tests/swarm/test_tmux_detached.py:131: patched-tmux path covers monkeypatched absence
+======================= 130 passed, 2 skipped in 19.54s ========================
+
+EXIT: 0

@@ -1,0 +1,16 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-correctTheIssue5-20261202-180103
+plan_path: ./TASK-WF-correctTheIssue5-20261202-180103.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-555-regression/.dev/issues/555/rescope-plan-20261202-1758/nested/reflect-1/REPORT.md
+unresolved:
+  - "Independent advisory remains PARTIAL: content review PASS with 0 Blocking/1 Medium/7 Notes; citation gate PASS 40/40 and zero drops; formal debate convergence blocked by unresolved HIGH observation INV-015 and calibrated scores0.73/0.81/0.78 remain below0.85. The actual remediation script selected none without forcing; no candidate edit or metadata product change."
+  - "Four separate follow-up candidates: .dev/issues/555/rescope-plan-20261202-1758/follow-up-candidates.md; recorded only, not fixed or filed. Diagnosis remains BLOCKED, not a passed causal diagnosis."
+  - "New scope-corrected proposal only: coordinator selection is required before separately authorized implementation; predecessor remains frozen and unmoved, without a Ruling or reset."

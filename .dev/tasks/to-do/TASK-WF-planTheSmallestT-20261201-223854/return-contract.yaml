@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-planTheSmallestT-20261201-223854
+plan_path: ./TASK-WF-planTheSmallestT-20261201-223854.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-555-regression/.dev/issues/555/fresh-plan-20261201-2056/nested/reflect-2/REPORT.md
+reflect_scope: changed lines plus prior blockers, not a new whole-plan or runtime audit
+unresolved: []
+supersedes: TASK-WF-planTheSmallestT-20261201-205751
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 1, "medium": 2, "note": 4}
+fix_cycles: 1

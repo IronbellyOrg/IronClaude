@@ -1,0 +1,62 @@
+Task1 extras after independent compliance review
+Lint command/output/exit follows. Typecheck: skip (mypy and pyright unavailable; no installation authorized). Tests: required clean runs are recorded in task-1-tests.txt:64-121, both exit0.
+
+COMMAND: /usr/local/bin/ruff check tests/swarm/test_tmux_detached.py
+I001 [*] Import block is un-sorted or un-formatted
+  --> tests/swarm/test_tmux_detached.py:26:1
+   |
+24 |   """
+25 |
+26 | / from __future__ import annotations
+27 | |
+28 | | import hashlib
+29 | | import json
+30 | | import os
+31 | | from pathlib import Path
+32 | | import re
+33 | | import shutil
+34 | | import subprocess
+35 | | import sys
+36 | | import time
+37 | | import uuid
+38 | |
+39 | | import pytest
+40 | | import yaml
+41 | |
+42 | | from superclaude.cli.swarm import tmux as swarm_tmux
+   | |____________________________________________________^
+43 |
+44 |   TMUX_PRESENT = shutil.which("tmux") is not None
+   |
+help: Organize imports
+   |
+30 | import os
+   - from pathlib import Path
+31 | import re
+--------------------------------------------------------------------------------
+36 | import uuid
+37 + from pathlib import Path
+38 |
+   |
+
+F401 [*] `re` imported but unused
+  --> tests/swarm/test_tmux_detached.py:32:8
+   |
+30 | import os
+31 | from pathlib import Path
+32 | import re
+   |        ^^
+33 | import shutil
+34 | import subprocess
+   |
+help: Remove unused import: `re`
+   |
+31 | from pathlib import Path
+   - import re
+32 | import shutil
+   |
+
+Found 2 errors.
+[*] 2 fixable with `--fix`.
+
+EXIT: 1
