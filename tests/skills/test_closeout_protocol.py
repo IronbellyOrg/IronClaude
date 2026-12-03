@@ -2158,9 +2158,14 @@ def test_a_what_sentence_is_checked_as_it_will_be_posted(
     _expect_line(res, "ISSUE", 0, how="closed_now")
     body = comments_of(scratch)[0]["body"]
     assert "2 files changed." in body
+    flat = text.replace("\r", " ").replace("\n", " ")
     assert SPLIT_VALUE not in body and "PRIVATE KEY" not in body
+    assert flat not in body and text not in body
     assert TOKEN_REASON in res.stderr
-    _stays_private(res, scratch, SPLIT_VALUE)
+    # The raw input, the flattened input (what the post would have carried) and the
+    # value alone stay out of stdout, stderr and every recorded gh call.
+    for leaked in (text, flat, SPLIT_VALUE):
+        _stays_private(res, scratch, leaked)
 
 
 GREP_SHIM = """#!/bin/bash
