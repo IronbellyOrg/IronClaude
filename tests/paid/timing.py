@@ -200,3 +200,24 @@ def mailbox_arrival(path: Path, ask_id: str) -> datetime | None:
             ):
                 return parse_time(rec.get("timestamp"))
     return None
+
+
+def outstanding_bash(path: Path, needle: str) -> str | None:
+    """Id of the first Bash tool use whose command holds ``needle`` and has no tool result yet."""
+    done: set[str] = set()
+    calls: list[tuple[str, str]] = []
+    for rec in records(path):
+        message = rec.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, list):
+            continue
+        for block in content:
+            if not isinstance(block, dict):
+                continue
+            if rec.get("type") == "user" and block.get("type") == "tool_result":
+                done.add(str(block.get("tool_use_id")))
+            elif rec.get("type") == "assistant" and block.get("name") == "Bash":
+                command = (block.get("input") or {}).get("command")
+                if isinstance(command, str) and isinstance(block.get("id"), str):
+                    calls.append((block["id"], command))
+    return next((i for i, c in calls if needle in c and i not in done), None)

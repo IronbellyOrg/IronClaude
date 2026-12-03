@@ -311,3 +311,101 @@ def test_mailbox_arrival_is_the_tool_result_not_the_printed_line(tmp_path):
     )
     assert timing.relay_count(path, ask_id) == 0  # nothing printed: not a relay
     assert timing.mailbox_arrival(path, "ask1:other") is None
+
+
+def test_the_launch_retry_resends_only_on_the_real_exec_failure(tmp_path, monkeypatch):
+    """Drive Suite._claude itself: the wrapper warning sends once, the exec failure resends."""
+    sends = []
+
+    def runner(args):
+        sends.append(args)
+        result = (
+            {"terminal": {"handle": "t1"}} if args[:2] == ["terminal", "create"] else {}
+        )
+        return 0, json.dumps({"ok": True, "result": result})
+
+    def make(screens):
+        suite = harness.Suite(
+            repo=Path("/r"), work=tmp_path, evidence=tmp_path / "ev", orca=Orca(runner)
+        )
+        shown = iter(screens)
+        monkeypatch.setattr(
+            harness.Suite, "screen", lambda self, h: next(shown, screens[-1])
+        )
+        monkeypatch.setattr(
+            harness.Suite, "_first_run_prompts", lambda self, h, wait_s=45: None
+        )
+        monkeypatch.setattr(harness.time, "sleep", lambda s: None)
+        return suite
+
+    warning = "claude: ccsession-orca not found, starting claude without session naming"
+    failure = "/usr/local/bin/claude: 10: exec: /opt/nvm/v24/bin/claude: not found"
+    sends.clear()
+    make([warning]).start_worker("w", "hi")
+    # worker start sends the launch once on a warning-only screen
+    assert sum(1 for a in sends if a[:2] == ["terminal", "send"]) == 1
+    sends.clear()
+    make([failure, warning]).start_worker("w", "hi")
+    assert sum(1 for a in sends if a[:2] == ["terminal", "send"]) == 2
+    sends.clear()
+    make([failure]).start_worker("w", "hi")  # never recovers: stops after 3 tries
+    assert sum(1 for a in sends if a[:2] == ["terminal", "send"]) == 3
+    assert harness.LAUNCH_FAILED.search(failure) and not harness.LAUNCH_FAILED.search(
+        warning
+    )
+
+
+def test_automation_sessions_join_the_budget_once(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    suite = harness.Suite(
+        repo=Path("/r"), work=tmp_path / "w", evidence=tmp_path / "ev"
+    )
+    suite.worktree = Path("/scratch/wt")
+    folder = home / ".claude" / "projects" / "-scratch-wt"
+    folder.mkdir(parents=True)
+    suite.net_installed_at = 1000.0
+    old, new = folder / "old.jsonl", folder / "new.jsonl"
+    old.write_text("{}")
+    new.write_text("{}")
+    import os
+
+    os.utime(old, (900, 900))
+    os.utime(new, (2000, 2000))
+    monkeypatch.setattr(harness.Path, "home", classmethod(lambda cls: home))
+    assert [s.session_id for s in suite.adopt_automation_sessions()] == ["new"]
+    assert suite.sessions[0].transcript == new and suite.sessions[0].handle == ""
+    assert suite.adopt_automation_sessions() == []  # never twice
+
+
+def test_an_outstanding_bash_call_needs_its_tool_use_and_no_result(tmp_path):
+    def tool_use(tid, cmd):
+        return {
+            "type": "assistant",
+            "message": {
+                "content": [
+                    {
+                        "type": "tool_use",
+                        "id": tid,
+                        "name": "Bash",
+                        "input": {"command": cmd},
+                    }
+                ]
+            },
+        }
+
+    result = {
+        "type": "user",
+        "message": {
+            "content": [{"type": "tool_result", "tool_use_id": "t1", "content": "ok"}]
+        },
+    }
+    running = write_transcript(tmp_path / "a.jsonl", [tool_use("t1", "sleep 240")])
+    assert timing.outstanding_bash(running, "sleep 240") == "t1"
+    done = write_transcript(tmp_path / "b.jsonl", [tool_use("t1", "sleep 240"), result])
+    assert timing.outstanding_bash(done, "sleep 240") is None
+    typed_only = write_transcript(
+        tmp_path / "c.jsonl", [assistant("2026-12-02T10:00:00Z", "run sleep 240")]
+    )
+    assert (
+        timing.outstanding_bash(typed_only, "sleep 240") is None
+    )  # a prompt is not a tool use

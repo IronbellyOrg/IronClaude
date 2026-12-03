@@ -236,10 +236,11 @@ def _strip_marker(text: str) -> str:
     return text[len(MARKER) :].strip() if text.startswith(MARKER) else text
 
 
-def _bash_questions(records: list[dict]) -> list[str]:
-    """The ``--question`` text of every Bash ``orca orchestration ask`` call, answered or not."""
-    found: list[str] = []
-    for record in records:
+def _bash_questions(records: list[dict]) -> list[tuple[int, str]]:
+    """``(record index, --question text)`` of every Bash ``orca orchestration ask`` call, answered
+    or not."""
+    found: list[tuple[int, str]] = []
+    for k, record in enumerate(records):
         if record["type"] != "assistant":
             continue
         for b in _blocks(record):
@@ -256,7 +257,7 @@ def _bash_questions(records: list[dict]) -> list[str]:
                 arg = _QUESTION_ARG.search(command)
                 text = next((g for g in arg.groups() if g), "") if arg else ""
                 if text.strip():
-                    found.append(text.strip())
+                    found.append((k, text.strip()))
     return found
 
 
@@ -329,14 +330,28 @@ def detect_asks(
     """The open asks in ``parsed`` (the tail's records, oldest first), in record order."""
     records = [r for r in parsed if _usable(r)]
     dispatch = _dispatch_asks(records, session_id, parse_time)
-    # A marker line that repeats a Bash ask's question is the same ask (one id, the `tu:` one),
-    # answered or not: once the Bash ask is answered its marker copy must not come back as a
-    # separate `rec:` ask (issue 980 follow-up, Codex P2 on PR 1111).
-    asked = {_strip_marker(q) for q in _bash_questions(records)}
+    # A marker line that repeats a Bash ask's question in the SAME exchange is the same ask (one
+    # id, the `tu:` one), answered or not: once the Bash ask is answered its marker copy must not
+    # come back as a separate `rec:` ask (issue 980 follow-up, Codex P2 on PR 1111). Same
+    # exchange means no person's reply between the two records; a later, independent decision
+    # with the same wording is its own ask.
+    index = {r["uuid"]: k for k, r in enumerate(records)}
+    bash = [(k, _strip_marker(q)) for k, q in _bash_questions(records)]
+
+    def is_copy(ask: AskEvidence) -> bool:
+        m = index.get(ask.record_uuid)
+        if m is None:
+            return False
+        for b, q in bash:
+            if not q or not (q in ask.question or ask.question in q):
+                continue
+            low, high = sorted((m, b))
+            if not any(_is_human_reply(r) for r in records[low + 1 : high]):
+                return True
+        return False
+
     markers = [
-        a
-        for a in _marker_asks(records, session_id, parse_time)
-        if not any(q in a.question or a.question in q for q in asked if q)
+        a for a in _marker_asks(records, session_id, parse_time) if not is_copy(a)
     ]
     asks = _selection_asks(records, session_id, parse_time) + dispatch + markers
     return tuple(

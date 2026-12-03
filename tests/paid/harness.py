@@ -42,6 +42,9 @@ from . import overlay, timing
 from .budget import Budget, summarize_transcript
 
 BASE_REF = "origin/integration"
+# the launcher's real exec failure (the binary is missing while Claude Code self-updates); the
+# harmless wrapper warning "ccsession-orca not found" must not match
+LAUNCH_FAILED = re.compile(r"exec: \S*claude: not found")
 COORDINATOR_MODEL = "sonnet"
 WORKER_MODEL = "haiku"
 DELIVERY_LIMIT_S = (
@@ -228,6 +231,7 @@ class Suite:
         None  # the throwaway automation of case C5, removed at teardown
     )
     net_name: str = ""
+    net_installed_at: float = 0.0
     _terminal_lock: threading.Lock = field(default_factory=threading.Lock)
     _stop: threading.Event = field(default_factory=threading.Event)
 
@@ -327,7 +331,7 @@ class Suite:
             seen = self.screen(session.handle)
             # only the launcher's exec failure counts: the harmless wrapper warning
             # "ccsession-orca not found" also contains the words "not found"
-            if not re.search(r"exec: \S*claude: not found", seen) or attempt == 2:
+            if not LAUNCH_FAILED.search(seen) or attempt == 2:
                 break
             time.sleep(30)
         self._first_run_prompts(session.handle)
@@ -447,7 +451,30 @@ class Suite:
             raise HarnessError("no automation id in the automations create reply")
         self.net_id = net_id
         self.net_name = name
+        self.net_installed_at = time.time()
         return net_id
+
+    def adopt_automation_sessions(self) -> list[Session]:
+        """Count the automation's agent sessions in the budget.
+
+        The automation starts its agent under the REAL home (only the relay command it runs gets
+        the isolated HOME), so its transcripts land in the real Claude projects folder of the
+        scratch worktree. Every transcript there written since the automation was created joins
+        ``sessions``, so its calls, cost and model ids count against the caps like any session.
+        """
+        key = re.sub(r"[^A-Za-z0-9]", "-", str(self.worktree))
+        folder = Path.home() / ".claude" / "projects" / key
+        known = {s.session_id for s in self.sessions}
+        adopted = []
+        for path in sorted(folder.glob("*.jsonl")) if folder.is_dir() else []:
+            if path.stem in known or path.stat().st_mtime < self.net_installed_at:
+                continue
+            session = Session(
+                f"automation-{path.stem[:8]}", "sonnet", path.stem, "", path
+            )
+            self.sessions.append(session)
+            adopted.append(session)
+        return adopted
 
     def remove_net(self) -> bool:
         """Remove the throwaway automation; True when it is gone afterwards."""
@@ -530,9 +557,10 @@ class Suite:
         shots.mkdir(exist_ok=True)
         for s in self.sessions:
             try:
-                (shots / f"{case}-{s.name}.txt").write_text(
-                    self.screen(s.handle), encoding="utf-8"
-                )
+                if s.handle:  # an automation session has no terminal of ours
+                    (shots / f"{case}-{s.name}.txt").write_text(
+                        self.screen(s.handle), encoding="utf-8"
+                    )
             except HarnessError:
                 pass
             if s.transcript and s.transcript.is_file():

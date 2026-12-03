@@ -431,3 +431,21 @@ def test_a_marker_copy_of_an_answered_bash_ask_does_not_come_back(tmp_path):
     )
     left = _tail(tmp_path, [said, ask, answered, other]).asks
     assert [a.question for a in left] == ["ship it today?"]
+
+
+def test_a_later_independent_marker_with_the_same_words_is_still_an_ask(tmp_path):
+    """Codex and Augment on PR 1117: only the marker of the same exchange is a copy."""
+    said = _text(
+        "assistant", "DECISION NEEDED: use A or B?", ts="2026-12-02T10:00:00.000Z"
+    )
+    ask = _bash("toolu_X", ORCA_ASK, ts="2026-12-02T10:00:01.000Z")
+    answered = _result("toolu_X")
+    person = _text("user", "Now do the next release.", ts="2026-12-02T10:30:00.000Z")
+    again = _text(
+        "assistant", "DECISION NEEDED: use A or B?", ts="2026-12-02T10:31:00.000Z"
+    )
+    tail = _tail(tmp_path, [said, ask, answered, person, again])
+    assert [a.question for a in tail.asks] == ["use A or B?"]
+    assert tail.asks[0].ask_id.startswith(
+        f"ask1:{SID}:rec:"
+    )  # the new marker, not the old copy

@@ -366,9 +366,16 @@ def test_c5_real_automation_with_coordinator_busy(suite):
                 "Before anything else run this one Bash command and wait for it: sleep 240. "
                 "Then continue your loop as before.",
             )  # fmt: skip
-            busy = suite.wait_for(lambda: "sleep 240" in suite.screen(handle), 120)
+            # the typed prompt itself holds "sleep 240", so the screen proves nothing: wait for
+            # the Bash tool use in the coordinator's transcript, still without its tool result
+            busy = suite.wait_for(
+                lambda: timing.outstanding_bash(
+                    suite.coordinator_transcript(), "sleep 240"
+                ),
+                180,
+            )
             notes["coordinator_busy"] = bool(busy)
-            assert busy, "the coordinator did not start its long step"
+            assert busy, "the coordinator did not start its long Bash step"
             worker, when, ask_id = marker_worker(suite, "c5-worker", notes)
             delivered_within_limit(suite, when, ask_id, notes)
             time.sleep(
@@ -382,6 +389,10 @@ def test_c5_real_automation_with_coordinator_busy(suite):
             assert find_runs(runs), "Orca shows no run of the automation"
         finally:
             suite.stand_in = True
+            # the automation's own agent sessions are billable: count them like any session
+            notes["automation_sessions"] = [
+                s.session_id for s in suite.adopt_automation_sessions()
+            ]
             notes["automation_removed"] = suite.remove_net()
         assert notes["automation_removed"], "the throwaway automation was not removed"
 
