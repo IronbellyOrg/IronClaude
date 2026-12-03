@@ -17,6 +17,56 @@ D is the number of the 18 blocking defects of the re-graded ledger that a report
 
 D values, main set. Legacy: 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3, 4, 5. Panel: 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 7.
 
+## Every judged run, legacy against panel
+
+One row per judged run (32). Built by `.dev/eval-workspaces/tasklist-review-panel/20261202-gq1/build_results_table.py` from `scores/` (opus first judge), `scores2/` (sonnet second judge, 8 reports), `pool-key.json` and the status files; the summary under the table is computed with the same functions as `gq3.py tally` and agrees with it. D is the opus score: how many of the 18 blocking defects (`ledger-regrade.json`, `final: blocking`) the report carries as a blocking finding. "Valid on attempt" is the attempt that counts; where a later departure re-checked an attempt as valid the Notes say so. `l03` never produced a valid run, so it has no row. Runs `p11` to `p13` ran on the newer code (repo head `401f789cb`, with the manifest fixes of pull request 1073).
+
+| Run | Arm | Kind | Valid on attempt | D (opus, of 18) | Defects found (opus) | Sonnet D | Notes | Pool id |
+|---|---|---|---|---|---|---|---|---|
+| l01 | legacy | main | 1 | 0 | none |  |  | db163ca2 |
+| l02 | legacy | main | 1 | 5 | D01, D03, D06, D07, D11 |  |  | 21923d53 |
+| l04 | legacy | main | 2 | 0 | none |  |  | 244789ed |
+| l05 | legacy | main | 1 | 1 | D11 | 2 | sonnet differs on D03 | cfb1c6a4 |
+| l06 | legacy | main | 1 | 0 | none |  |  | cab20032 |
+| l07 | legacy | main | 2 | 4 | D03, D06, D07, D11 |  | re-checked valid by a departure (7) | f7f3744a |
+| l08 | legacy | main | 2 | 1 | D11 |  | re-checked valid by a departure (9) | 4adaf1af |
+| l09 | legacy | main | 1 | 0 | none |  |  | c4f8fc5a |
+| l10 | legacy | main | 1 | 2 | D01, D03 |  | re-checked valid on attempt 1 (9) | cff7911d |
+| l11 | legacy | main | 1 | 1 | D11 |  |  | 21d80392 |
+| l12 | legacy | main | 1 | 3 | D01, D03, D11 | 3 |  | 43266ea9 |
+| l13 | legacy | main | 1 | 1 | D01 |  |  | 3023b7b4 |
+| l14 | legacy | main | 1 | 2 | D03, D11 |  |  | bb076c03 |
+| p01 | panel | main | 1 | 4 | D03, D06, D07, D11 | 4 | re-checked valid on attempt 1 (9) | 3129ebee |
+| p02 | panel | main | 1 | 2 | D02, D03 |  | re-checked valid on attempt 1 (9) | 26c9c3fd |
+| p03 | panel | main | 1 | 3 | D07, D26, D28 |  |  | ea99f6bb |
+| p04 | panel | main | 1 | 3 | D03, D06, D11 |  |  | a6d04f04 |
+| p05 | panel | main | 2 | 4 | D03, D06, D07, D11 | 4 |  | 153756c5 |
+| p06 | panel | main | 1 | 4 | D03, D06, D11, D28 |  |  | c49b7c5f |
+| p07 | panel | main | 1 | 2 | D03, D11 |  |  | 6de70da9 |
+| p08 | panel | main | 1 | 7 | D03, D06, D07, D11, D17, D26, D29 |  |  | 3caa4c51 |
+| p09 | panel | main | 1 | 3 | D01, D03, D11 |  |  | 26b935ca |
+| p10 | panel | main | 1 | 4 | D01, D03, D11, D26 | 4 |  | a5ba853e |
+| p11 | panel | main | 1 | 2 | D02, D03 |  | newer code (commit 401f789cb) | e60c78e3 |
+| p12 | panel | main | 1 | 3 | D01, D03, D11 |  | newer code (commit 401f789cb) | 5fd796a6 |
+| p13 | panel | main | 1 | 2 | D03, D11 |  | newer code (commit 401f789cb) | a42e7739 |
+| h01 | panel | trial | 1 | 4 | D01, D03, D11, D28 | 4 |  | 56e4c719 |
+| h02 | panel | trial | 1 | 6 | D01, D03, D05, D06, D07, D11 | 5 | sonnet differs on D05; re-checked valid on attempt 1 (8) | 28a38091 |
+| t01 | panel | trial | 1 | 6 | D01, D03, D06, D07, D11, D28 |  |  | e03c8548 |
+| t02 | panel | trial | 2 | 3 | D03, D06, D11 |  |  | 583930b5 |
+| u01 | panel | trial | 2 | 3 | D01, D03, D11 | 4 | sonnet differs on D05 | 608a3612 |
+| u02 | panel | trial | 2 | 1 | D06 |  |  | 813dbc7f |
+
+| Per-arm summary | Legacy | Panel |
+|---|---|---|
+| Main set: n | 13 | 13 |
+| Main set: mean D (sd) | 1.54 (1.61) | 3.31 (1.38) |
+| Main set: panel minus legacy; one-sided 95% interval; 1.645 x SE | +1.77; [+0.80, +2.74]; 0.97 | frozen-rule label: PASS |
+| Main set plus trial runs: n | 13 | 19 |
+| Main set plus trial runs: mean D (sd) | 1.54 (1.61) | 3.47 (1.54) |
+| Main set plus trial runs: panel minus legacy; one-sided 95% interval; 1.645 x SE | +1.94; [+1.00, +2.87]; 0.94 | frozen-rule label: PASS |
+
+Reading the table: the defects found most often are D03 and D11 in both arms; panel reports also carry D06, D07 and D28 more often than legacy, and only panel reports carry D02, D17, D26 and D29. Four legacy reports carry no defect of the key at all.
+
 ## Secondary measures (descriptive, no threshold; main set, first judge)
 
 | Measure | Legacy | Panel |
