@@ -126,6 +126,12 @@ l2_level() {
     fi
     rec=
     IFS= read -r -N 300 rec <"$file" 2>/dev/null
+    # A valid record is never empty: an empty read means the file went away or could not be
+    # opened between the checks above and this read, which fails closed too.
+    if [[ -z $rec ]]; then
+        L2_FS=1
+        return 0
+    fi
     first=${rec%%$'\n'*}
     [[ $first == full-submit ]] || return 0
     L2_FS=1
