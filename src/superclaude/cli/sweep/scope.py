@@ -61,9 +61,13 @@ def _unknown(root: Path, reason: str) -> ProjectScope:
 
 
 def _known(root: Path, main: Path) -> ProjectScope:
-    return ProjectScope(
-        root=root, main=main, worktree_folder=main.parent / "worktrees" / main.name
-    )
+    folder = main.parent / "worktrees" / main.name
+    try:
+        # `contains` resolves every candidate, so the folder is compared resolved too
+        folder = folder.resolve()
+    except (OSError, RuntimeError, ValueError):
+        pass
+    return ProjectScope(root=root, main=main, worktree_folder=folder)
 
 
 def project_scope(root: Path) -> ProjectScope:

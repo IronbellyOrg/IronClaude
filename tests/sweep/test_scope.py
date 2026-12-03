@@ -155,6 +155,19 @@ def test_contains(tmp_path: Path):
     )  # a removed worktree still counts
 
 
+def test_symlinked_worktree_folder_still_contains_its_worktrees(tmp_path: Path):
+    # Orca may keep its worktrees on another disk, behind a `worktrees` symlink.
+    main = _main(tmp_path)
+    disk = tmp_path / "disk"
+    (disk / main.name / "a1").mkdir(parents=True)
+    (tmp_path / "ws" / "worktrees").symlink_to(disk)
+    scope = project_scope(main)
+    assert scope.worktree_folder == (disk / main.name).resolve()
+    assert scope.contains(tmp_path / "ws" / "worktrees" / main.name / "a1")  # as listed
+    assert scope.contains(disk / main.name / "a1")  # as resolved
+    assert not scope.contains(disk / "other" / "a1")
+
+
 def test_path_of_ident():
     assert path_of_ident("repo::/abs/path") == "/abs/path"
     assert path_of_ident("no-separator") is None
