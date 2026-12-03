@@ -1,0 +1,12 @@
+## valid file
+ok sha256=da36e35f62810f71a1d75422b9cee2a7cd6da217189f4cc446aec4a0d83c0609
+rc=0
+da36e35f62810f71a1d75422b9cee2a7cd6da217189f4cc446aec4a0d83c0609
+## bad file
+refused:next-steps-level-mismatch
+rc=1
+## missing path
+refused:next-steps-missing
+rc=1
+## existing verb still listed
+1

@@ -27,7 +27,7 @@ Report directory: .dev/issues/452/worker-{stage}
 Worktree: path:<existing worktree>
 Outward actions: none; the coordinator performs every push, PR, comment, install and paid run.
 Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.
-Relaunch: In review fails the project check, so after the coordinator's move to In review a relaunch needs the owner to move the Status back to an allowed value.
+Relaunch: for this already claimed issue, In review and every Status other than Implement start no new watcher claim. At Implement, level none is skipped before re-arm; otherwise an approver's move can re-arm the claim only when the watcher's last observed Status was Backlog, Ready or In review and no newer coordinator advance marker blocks it; re-arm does not guarantee a worker start. After a person's recorded move out of In review to Research, Spec, Plan or Debug, the coordinator sends that stage's command into this existing session only after a fresh claim-status read confirms eligibility and the agent is live with an idle, empty prompt; a dead agent is not relaunched and a person decides. A move to Ready, Backlog, In progress or Done starts nothing for this claim.
 """
 S = '"issue 452 @.dev/issues/452/issue-summary.md"'
 D = ".dev/issues/452"
@@ -356,14 +356,33 @@ def test_level_none_still_refuses_implement() -> None:
     assert err.value.reason == "bad-stage"
 
 
-def test_the_brief_says_a_relaunch_needs_the_status_moved_back() -> None:
+def test_the_brief_states_the_relaunch_rules_of_an_already_claimed_issue() -> None:
     lines = brief.build(452, "plan").splitlines()
     relaunch = [line for line in lines if line.startswith("Relaunch:")]
     assert len(relaunch) == 1
-    assert "In review" in relaunch[0] and "move the Status back" in relaunch[0]
-    assert lines.index(relaunch[0]) < next(
-        i for i, line in enumerate(lines) if line.startswith("Command:")
+    line = relaunch[0]
+    assert "In review" in line
+    assert "every Status other than Implement start no new watcher claim" in line
+    assert "level none is skipped before re-arm" in line
+    assert "re-arm does not guarantee a worker start" in line
+    assert "fresh claim-status read" in line and "idle, empty prompt" in line
+    assert "a dead agent is not relaunched" in line
+    assert lines.index(line) < next(
+        i for i, ln in enumerate(lines) if ln.startswith("Command:")
     )
+
+
+def test_the_old_relaunch_sentence_is_in_none_of_the_four_places() -> None:
+    old = "move the Status back to an allowed value"
+    for path in (
+        TEMPLATE,
+        CONTRACT,
+        ROOT / "docs/designs/issue-watcher-status-pipelines.md",
+    ):
+        assert old not in path.read_text(encoding="utf-8"), path.name
+    # the second copy in the design file and the tests that once pinned the sentence
+    design = (ROOT / "docs/designs/issue-watcher-status-pipelines.md").read_text()
+    assert design.count("Relaunch") >= 1 and "needs the owner to move" not in design
 
 
 def test_fixed_lines_equal_the_contract_template_word_for_word() -> None:
