@@ -1,0 +1,40 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-980/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-980
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 7 items
+
+tests/paid/test_terminal_asks_real.py::test_c0_pilot FAILED              [ 14%]
+tests/paid/test_terminal_asks_real.py::test_c1_marker_ask_without_dispatch FAILED [ 28%]
+tests/paid/test_terminal_asks_real.py::test_c2_selection_ask SKIPPEDpent
++ 1.00 expected + 0.00 reserve is over 22.0 USD)                         [ 42%]
+tests/paid/test_terminal_asks_real.py::test_c3_no_relay_for_suggestion_or_quote SKIPPEDt + 1.00 expected + 0.00 reserve is over 22.0 USD) [ 57%]
+tests/paid/test_terminal_asks_real.py::test_c4_dispatch_worker_ask SKIPPEDt + 1.00 expected + 0.00 reserve is over 22.0 USD) [ 71%]
+tests/paid/test_terminal_asks_real.py::test_c5_real_automation_with_coordinator_busy SKIPPEDt + 1.00 expected + 0.00 reserve is over 22.0 USD) [ 85%]
+tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency SKIPPEDt + 1.00 expected + 0.00 reserve is over 22.0 USD) [100%]
+
+=================================== FAILURES ===================================
+________________________________ test_c0_pilot _________________________________
+tests/paid/test_terminal_asks_real.py:158: in test_c0_pilot
+    assert sent, "the fresh session did not send"
+E   AssertionError: the fresh session did not send
+E   assert None
+_____________________ test_c1_marker_ask_without_dispatch ______________________
+tests/paid/test_terminal_asks_real.py:170: in test_c1_marker_ask_without_dispatch
+    with case(suite, "C1") as notes:
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+tests/paid/test_terminal_asks_real.py:77: in case
+    suite.check_budget(name)
+tests/paid/harness.py:436: in check_budget
+    self.budget.admit(EXPECTED_USD[case])
+tests/paid/budget.py:154: in admit
+    raise BudgetStop(
+E   tests.paid.budget.BudgetStop: admission refused: 23.68 spent + 1.00 expected + 0.00 reserve is over 22.0 USD
+=========================== short test summary info ============================
+SKIPPED [5] tests/paid/test_terminal_asks_real.py:74: OPEN BLOCKER: the suite stopped earlier: admission refused: 23.68 spent + 1.00 expected + 0.00 reserve is over 22.0 USD
+=================== 2 failed, 5 skipped in 462.34s (0:07:42) ===================
+exit=1

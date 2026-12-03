@@ -191,9 +191,9 @@ def documented_path_problems(workflow_text, reflect_text):
     flags = [
         line for line in reflect_text.splitlines() if line.startswith("- `--t2-engine")
     ]
-    if len(flags) != 1 or "(default `legacy`;" not in flags[0]:
+    if len(flags) != 1 or "(default `panel`;" not in flags[0]:
         problems.append(
-            "the reflect --t2-engine flag line no longer says default legacy"
+            "the reflect --t2-engine flag line no longer says default panel"
         )
     return problems
 
@@ -215,7 +215,7 @@ def test_workflow_reaches_reflect_through_its_default_engine_only():
     assert documented_path_problems(no_depth, reflect) == [
         "the Wave 4 sentence lost its quick-depth forwarding"
     ]
-    shadow = reflect.replace("(default `legacy`;", "(default `shadow`;")
+    shadow = reflect.replace("(default `panel`;", "(default `shadow`;")
     assert documented_path_problems(workflow, shadow) == [
-        "the reflect --t2-engine flag line no longer says default legacy"
+        "the reflect --t2-engine flag line no longer says default panel"
     ]

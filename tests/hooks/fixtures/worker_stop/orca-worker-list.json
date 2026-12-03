@@ -1,0 +1,46 @@
+{
+  "ok": true,
+  "id": "req_fake",
+  "_meta": {},
+  "result": {
+    "counts": {"active": 1, "reclaimable": 0, "retained": 1, "released": 1},
+    "page": {"limit": 20, "total": 3, "hasMore": true, "nextCursor": "fake-cursor-page-2"},
+    "scope": {"source": "all"},
+    "warnings": null,
+    "workers": [
+      {
+        "agentTerminalHandle": "term_00000000-0000-4000-8000-000000000001",
+        "dispatchId": "ctx_bbbbbbbbbbbb",
+        "dispatchStatus": "dispatched",
+        "projection": {},
+        "resource": {},
+        "runId": "run_fake000001",
+        "taskId": "task_aaaaaaaaaaaa",
+        "terminalState": "active",
+        "workerState": "ready"
+      },
+      {
+        "agentTerminalHandle": "term_00000000-0000-4000-8000-000000000002",
+        "dispatchId": "ctx_dddddddddddd",
+        "dispatchStatus": "completed",
+        "projection": {},
+        "resource": {},
+        "runId": "run_fake000001",
+        "taskId": "task_cccccccccccc",
+        "terminalState": "released",
+        "workerState": "succeeded"
+      },
+      {
+        "agentTerminalHandle": "term_00000000-0000-4000-8000-000000000003",
+        "dispatchId": "ctx_ffffffffffff",
+        "dispatchStatus": "failed",
+        "projection": {},
+        "resource": {},
+        "runId": "run_fake000002",
+        "taskId": "task_eeeeeeeeeeee",
+        "terminalState": "retained",
+        "workerState": "failed"
+      }
+    ]
+  }
+}

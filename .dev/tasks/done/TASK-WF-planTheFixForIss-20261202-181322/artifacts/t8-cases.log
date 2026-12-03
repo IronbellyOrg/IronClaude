@@ -1,0 +1,17 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-980/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-980
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 7 items
+
+tests/sweep/test_terminal_ask.py::test_c1_marker_ask_without_a_dispatch_is_one_terminal_ask_row PASSED [ 14%]
+tests/sweep/test_terminal_ask.py::test_c2_pending_selection_is_one_terminal_ask_row_with_all_options_in_order PASSED [ 28%]
+tests/sweep/test_terminal_ask.py::test_c3_grey_suggestion_like_text_without_a_marker_yields_no_ask PASSED [ 42%]
+tests/sweep/test_terminal_ask.py::test_the_three_cases_together_give_two_asks_and_not_the_third PASSED [ 57%]
+tests/sweep/test_terminal_ask.py::test_each_fixture_file_is_readable_by_the_real_tail_reader[c1] PASSED [ 71%]
+tests/sweep/test_terminal_ask.py::test_each_fixture_file_is_readable_by_the_real_tail_reader[c2] PASSED [ 85%]
+tests/sweep/test_terminal_ask.py::test_each_fixture_file_is_readable_by_the_real_tail_reader[c3] PASSED [100%]
+
+============================== 7 passed in 0.49s ===============================

@@ -1,0 +1,1 @@
+Implement issue 1007 (RP-10, reflect panel engine, opt-in) as scoped in @.dev/issues/1007/issue-summary.md, the accuracy check and the issue's Done when list: make --t2-engine panel work as an opt-in Tier 2 engine, keep legacy the default, keep contract 1.9.0 and the verdict tests unchanged, and write the G-Q1 decision rule and procedure as part of the plan.

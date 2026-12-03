@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261203-122558
+plan_path: ./TASK-WF-issueSummary-20261203-122558.md
+source_path: ./source.md
+source_origin: .dev/issues/792/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-792/.dev/reflect/pre-issueSummary-20261203121449/REPORT.md
+unresolved:
+  - "Re-review (review 2 of 3, changed lines plus prior blockers): PASS with notes. Follow-up candidates, not repaired: N1 Medium (bullets in _retained_problems must pass reasons through sanitize, report.py:549,561,564), F5 Medium (Task 2 acceptance bullet for keys_present=None should say 'otherwise valid contract')."
+supersedes: TASK-WF-issueSummary-20261203-121235
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 1, "medium": 1, "note": 2}
+fix_cycles: 1

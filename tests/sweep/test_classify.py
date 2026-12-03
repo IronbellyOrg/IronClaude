@@ -27,6 +27,7 @@ from superclaude.cli.sweep.classify import (
     RULES,
     classify,
     classify_all,
+    contract_problems,
     mark_shared_packages,
     package_state,
     policy_of,
@@ -37,6 +38,8 @@ from superclaude.cli.sweep.models import (
     CLASSES,
     PACKAGE_STATES,
     SAFE_VALUES,
+    WC4_KEYS,
+    AskEvidence,
     ContractRecord,
     OrcaObservation,
     PackageRecord,
@@ -92,6 +95,7 @@ N_TRANSCRIPT = "unscanned: transcript not readable"
 N_CONTRACT = "unscanned: contract not readable"
 N_PARTIAL = "partial: usable not yet judged"
 N_NO_CONTRACT = "no contract read for this row; finished needs a parsed contract"
+N_INVALID = "invalid contract:"
 
 UTC = timezone.utc
 HOUR = timedelta(hours=1)
@@ -177,6 +181,7 @@ def tail(
     complete: bool = True,
     readable: bool = True,
     mtime: datetime | None = None,
+    asks: tuple[AskEvidence, ...] = (),
 ) -> TranscriptTail:
     name = sid or "unnamed"
     return TranscriptTail(
@@ -188,6 +193,7 @@ def tail(
         tail_complete=complete,
         mtime=mtime if mtime is not None else (last or at(12)),
         project_key="key",
+        asks=asks,
     )
 
 
@@ -274,6 +280,17 @@ def assert_no_sp16(result) -> None:
 # ===========================================================================================
 
 
+def marker_ask(now: datetime, ask_id: str = "ask1:S:rec:u-1#0") -> AskEvidence:
+    """An open marker ask as the transcript reader yields it (issue 980)."""
+    return AskEvidence(
+        ask_id=ask_id,
+        kind="marker",
+        question="Merge PR 12?",
+        record_uuid="u-1",
+        record_ts=now - 10 * MINUTE,
+    )
+
+
 def _rule_cases(now: datetime) -> dict[str, tuple[SessionRow, str, str | None]]:
     # Rule 5 (working) holds the four conditions captured from a running worker on
     # 2026-11-16: liveness `live`, outcome `in_progress`, agentWait present and null.
@@ -317,6 +334,16 @@ def _rule_cases(now: datetime) -> dict[str, tuple[SessionRow, str, str | None]]:
             WAITING,
             "a",
         ),
+        "terminal_ask": (
+            row(
+                person_started=True,
+                transcript_readable=True,
+                last_activity=now - HOUR,
+                asks=(marker_ask(now),),
+            ),
+            WAITING,
+            "a",
+        ),
         "working": (row(orca=live_unwaiting), WORKING, None),
         "finished": (
             row(
@@ -353,6 +380,7 @@ RULE_NAMES = [
     "orca_exit_proof",
     "fenced",
     "waiting_signal",
+    "terminal_ask",
     "working",
     "finished",
     "idle",
@@ -723,6 +751,168 @@ def test_rule1_without_orca_row_declines_unless_ruling_halt(now):
         "a",
     )
     assert "Ruling halt E-HALT-QA; no Orca row" in halted.evidence
+
+
+# --- Contract validity (WC-4 keys, WC-5 outcome mapping) -----------------------------------
+
+ALL_KEYS = tuple(sorted(WC4_KEYS))
+COMMIT_NOT_MADE = "worker_status: succeeded; commit not made"
+
+
+def checked(status, question="q", **kw) -> ContractRecord:
+    """A contract the reader built: key presence was observed (all seven keys)."""
+    kw.setdefault("keys_present", ALL_KEYS)
+    return contract(status, blocked_question=question, **kw)
+
+
+def _missing_key_cases():
+    for key in WC4_KEYS:
+        present = tuple(sorted(set(WC4_KEYS) - {key}))
+        yield pytest.param(
+            checked("succeeded", keys_present=present),
+            None,
+            f"missing keys {key}",
+            id=f"missing-{key}",
+        )
+
+
+@pytest.mark.parametrize(
+    "cont, observed, expected",
+    [
+        # valid: each status word with the Orca outcome WC-5 maps it to
+        pytest.param(
+            checked("succeeded"), orca(outcome="succeeded"), None, id="ok-succeeded"
+        ),
+        pytest.param(
+            checked("partial"), orca(outcome="succeeded"), None, id="ok-partial"
+        ),
+        pytest.param(checked("failed"), orca(outcome="failed"), None, id="ok-failed"),
+        pytest.param(checked("blocked"), orca(outcome="failed"), None, id="ok-blocked"),
+        # all seven keys present, conditional values empty: still valid
+        pytest.param(
+            checked("succeeded", question=None, reason=None),
+            orca(outcome="succeeded"),
+            None,
+            id="ok-empty-conditional-values",
+        ),
+        # WC-5 exception: an authorized commit was refused after a succeeded run
+        pytest.param(
+            checked("succeeded"),
+            orca(outcome="failed", body_text=f"{COMMIT_NOT_MADE}: hook refused\nmore"),
+            None,
+            id="ok-commit-not-made",
+        ),
+        # evidence that is unavailable never raises a flag
+        pytest.param(checked("succeeded"), None, None, id="ok-no-orca-row"),
+        pytest.param(
+            checked("succeeded"), orca(outcome="in_progress"), None, id="ok-in-progress"
+        ),
+        pytest.param(checked("succeeded"), orca(), None, id="ok-no-outcome"),
+        pytest.param(
+            checked("succeeded"),
+            orca(outcome="failed"),
+            None,
+            id="ok-body-text-unavailable",
+        ),
+        pytest.param(
+            checked("failed"), orca(outcome="partial"), None, id="ok-orca-partial"
+        ),
+        # key presence not observed (a record not built by the reader): nothing to validate
+        pytest.param(
+            contract("running"), orca(outcome="failed"), None, id="ok-keys-not-observed"
+        ),
+        pytest.param(
+            contract("blocked"), None, None, id="ok-keys-not-observed-blocked"
+        ),
+        # flagged: a key is missing (each of the seven in turn)
+        *_missing_key_cases(),
+        # flagged: worker_status is not one of the four words
+        pytest.param(
+            checked("running"), None, "worker_status is not one of", id="bad-status"
+        ),
+        pytest.param(
+            checked(None), None, "worker_status is not one of", id="absent-status"
+        ),
+        pytest.param(
+            checked("Succeeded"), None, "worker_status is not one of", id="status-case"
+        ),
+        # flagged: blocked without a question (empty, whitespace, absent)
+        pytest.param(
+            checked("blocked", question=""),
+            None,
+            "empty blocked_question",
+            id="blocked-empty",
+        ),
+        pytest.param(
+            checked("blocked", question="  \n"),
+            None,
+            "empty blocked_question",
+            id="blocked-blank",
+        ),
+        pytest.param(
+            checked("blocked", question=None),
+            None,
+            "empty blocked_question",
+            id="blocked-absent",
+        ),
+        # flagged: the status disagrees with the settled Orca outcome
+        pytest.param(
+            checked("failed"),
+            orca(outcome="succeeded"),
+            "disagrees with Orca outcome",
+            id="failed-vs-succeeded",
+        ),
+        pytest.param(
+            checked("blocked"),
+            orca(outcome="succeeded"),
+            "disagrees with Orca outcome",
+            id="blocked-vs-succeeded",
+        ),
+        pytest.param(
+            checked("partial"),
+            orca(outcome="failed"),
+            "disagrees with Orca outcome",
+            id="partial-vs-failed",
+        ),
+        pytest.param(
+            checked("succeeded"),
+            orca(outcome="failed", body_text="worker_done: ordinary failure"),
+            "disagrees with Orca outcome",
+            id="succeeded-vs-failed-no-marker",
+        ),
+        pytest.param(
+            checked("succeeded"),
+            orca(outcome="failed", body_text=""),
+            "disagrees with Orca outcome",
+            id="succeeded-vs-failed-empty-body",
+        ),
+    ],
+)
+def test_contract_problems_table(cont, observed, expected):
+    problems = contract_problems(cont, observed)
+
+    if expected is None:
+        assert problems == ()
+    else:
+        assert problems and expected in " | ".join(problems)
+
+
+def test_an_invalid_contract_keeps_its_class_and_gains_the_note(now):
+    unobserved = classify(row(contract=contract("blocked", reason="q")), make_ctx(now))
+    invalid = classify(
+        row(contract=contract("blocked", reason="q", keys_present=ALL_KEYS)),
+        make_ctx(now),
+    )
+
+    assert (invalid.class_name, invalid.rule, invalid.evidence) == (
+        unobserved.class_name,
+        unobserved.rule,
+        unobserved.evidence,
+    )
+    assert not any(n.startswith(N_INVALID) for n in unobserved.notes)
+    assert [n for n in invalid.notes if n.startswith(N_INVALID)] == [
+        f"{N_INVALID} worker_status blocked with an empty blocked_question"
+    ]
 
 
 @pytest.mark.parametrize(
@@ -1348,6 +1538,54 @@ def test_r2_b1_row_with_no_observable_start_never_joins_by_path_b(path_b):
 # ===========================================================================================
 # R3-B1 path-B window fixtures
 # ===========================================================================================
+
+
+def test_terminal_ask_without_a_dispatch_is_waiting_by_rule_terminal_ask(now):
+    """A person-started or unbound session with an open marker ask is not idle or active."""
+    ask = marker_ask(now)
+    s = tail("S", now - 10 * MINUTE, asks=(ask,))
+    result = run(sweep_input(now, transcripts=[s]), make_ctx(now))
+    c = by_id(result)["transcript:S"]
+    assert c.row.orca is None
+    assert (c.classification.class_name, c.classification.rule) == (
+        WAITING,
+        "terminal_ask",
+    )
+    assert c.classification.waiting_kind == "a"
+    assert ask.ask_id in c.classification.evidence
+    assert "in session S" in c.classification.evidence
+    assert (now - 10 * MINUTE).isoformat() in c.classification.evidence
+
+
+def test_the_same_ask_on_a_dispatch_row_and_by_polling_is_one_row(path_b):
+    """The Dispatch row and its joined transcript are one row, so one ask is one entry."""
+    now = at(12)
+    ask = marker_ask(now)
+    d1 = pane_row("D1", at(10), None, "dispatched")
+    s = tail("S", **S_TAIL, first=at(10, 5), asks=(ask,))
+    result = b_result([d1], [s])
+    assert set(by_id(result)) == {"orca:D1"}
+    c = by_id(result)["orca:D1"]
+    assert c.row.asks == (ask,)
+    assert c.classification.rule == "terminal_ask"
+    assert sum(ask.ask_id in r.classification.evidence for r in result.rows) == 1
+
+
+def test_a_grey_suggestion_like_last_text_is_not_a_terminal_ask(now, tmp_path):
+    """Typed or suggested text never reaches a transcript; a plain last line is no ask."""
+    path = tmp_path / "S.jsonl"
+    record = {
+        "type": "assistant",
+        "uuid": "u-9",
+        "sessionId": "S",
+        "timestamp": "2026-11-08T11:50:00.000Z",
+        "message": {"content": [{"type": "text", "text": "merge the pull request"}]},
+    }
+    path.write_text(json.dumps(record) + "\n", encoding="utf-8")
+    read = probes.read_transcript_tail(path)
+    assert read.asks == ()
+    result = run(sweep_input(now, transcripts=[read]), make_ctx(now))
+    assert all(c.classification.rule != "terminal_ask" for c in result.rows)
 
 
 def test_path_b_window_open_row_joins(path_b):

@@ -1,0 +1,20 @@
+== mutation 1: drop the literal from the worker rule (WC-19) in the contract
+FAILED tests/skills/test_worker_contract.py::test_contract_states_rule[ask-marker-worker]
+FAILED tests/skills/test_worker_contract.py::test_marker_check_fails_when_the_literal_is_dropped_from_a_contract_rule[ask-marker-worker-<lambda>]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_marker_sentence_in_the_prompt_equals_the_contract
+======================== 3 failed, 1076 passed in 3.46s ========================
+== mutation 2: drop the literal from the coordinator rule (S14 row and paragraph)
+FAILED tests/skills/test_worker_contract.py::test_contract_states_rule[ask-marker-coordinator]
+FAILED tests/skills/test_worker_contract.py::test_marker_check_fails_when_the_literal_is_dropped_from_a_contract_rule[ask-marker-coordinator-<lambda>]
+======================== 2 failed, 995 passed in 2.98s =========================
+== mutation 3: drop the literal from the launch prompt template
+FAILED tests/skills/test_launch_prompt_handoff.py::test_marker_rule_in_every_prompt_once[worktree-False-None]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_marker_rule_in_every_prompt_once[worktree-False-research]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_marker_rule_in_every_prompt_once[worktree-False-spec]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_marker_rule_in_every_prompt_once[worktree-False-plan]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_marker_rule_in_every_prompt_once[worktree-False-implement]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_marker_rule_in_every_prompt_once[worktree-False-debug]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_marker_rule_in_every_prompt_once[worktree-True-None]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_marker_rule_in_every_prompt_once[worktree-True-research]
+== reverted: contract and template identical to the backups
+reverted-identical

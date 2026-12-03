@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-regenerateSource-20261203-095536
+plan_path: ./TASK-WF-regenerateSource-20261203-095536.md
+source_path: ./source.md
+source_origin: .dev/issues/881/regenerate-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-881/.dev/tasks/to-do/TASK-WF-regenerateSource-20261203-095536/artifacts/rereview-report.md
+unresolved:
+  - "Review verdict FAIL: 10 blocking findings stay open after the one regenerate (route escalate): D1, D2, D3, D4, D5, R2-01, R2-02, R2-03, R2-07, R2-08. Fixes are listed in ./artifacts/rereview-report.md. /sc:implement refuses this package until they are repaired."
+  - "The re-review of the regenerated plan was a focused two-reviewer pass, not a full tier 2 reflect run; the first plan of this run got the full tier 2 run (.dev/reflect/pre-issueSummary-20261203093237/REPORT.md)."
+  - "Quantitative scoring of the reviewer cards was not computed, and the tracked reflect memory file was not written (see that report)."
+  - "SUPERSEDED by TASK-WF-regenerateSource-20261203-120118: do not run /sc:implement on this package."
+review_verdict: FAIL
+open_blockers: ["D1", "D2", "D3", "D4", "D5", "R2-01", "R2-02", "R2-03", "R2-07", "R2-08"]
+fix_cycles: 0
+supersedes: TASK-WF-issueSummary-20261203-092429
+remediation_route: regenerate
+finding_counts: {"blocking": 10, "label_high": 5, "medium": 11, "note": 4}
+superseded_by: TASK-WF-regenerateSource-20261203-120118

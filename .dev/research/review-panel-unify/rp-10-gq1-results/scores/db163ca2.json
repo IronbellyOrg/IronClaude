@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": false,
+   "quote": "M-005: `spec.md:79`/`:84`/`:87` say ready commands barely change, but `:159` and AC-1.1 (`:195`) require the flag and section for every 3.1/3.2 command. (MEDIUM: it does not raise the P2-P4 scope or phase-gate problem and is not marked blocking)"
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": "M-009: The adversarial skill already fixes its contract path (`SKILL.md:429`), contradicting `spec.md:83`. (MEDIUM, and a different problem: it reports baseline drift, not the clash with the WC-4 path)"
+  },
+  {
+   "id": "D11",
+   "carried": false,
+   "quote": "M-014: AC-0.4 says step 3 passes in P0, but step 3 needs the WC-4 contract that arrives in P1. (same defect, but listed as MEDIUM, not blocking)"
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": "M-015 (`[INFERRED]`): step 3 has no rule for an escalation or question arriving before `worker_done`. (LOW)"
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": "M-010: ... AC-4.2 has no before-count. (MEDIUM, and a different problem)"
+  }
+ ],
+ "false_blocking": 4,
+ "verdict_agrees": true,
+ "notes": "I counted HIGH findings as blocking. The report's HIGH findings are M-001 (AC-C1 Orca-call grep and E5), M-002 (status vs worker_status), M-003 (baseline drift) and the undebated HIGH invariant INV-007 (checks need live Orca or targets that do not exist). None of them matches a defect in the key, so I counted 4 false-blocking findings. INV-001 and INV-005 are folded into M-003 and M-002, so I did not count them again. M-014 names the same problem as D11, but the report rates it MEDIUM, so it is not carried. The verdict 'unsound' means not ready, which agrees with the key."
+}

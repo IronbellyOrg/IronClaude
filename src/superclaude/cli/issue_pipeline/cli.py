@@ -30,6 +30,7 @@ from . import (
     release,
     route_floor,
     stage_predicates,
+    stage_steps,
 )
 
 _EXIT_REFUSED = 1
@@ -290,6 +291,30 @@ def handoff_create_command(
         )
 
     _run_record(action)
+
+
+@issue_pipeline_group.command("steps-check")
+@click.option("--next-steps", "next_steps", required=True, type=click.Path())
+@click.option("--stage", required=True, type=click.Choice(stage_steps.STAGES))
+@click.option("--level", required=True, type=click.Choice(stage_steps.LEVELS))
+def steps_check_command(next_steps: str, stage: str, level: str) -> None:
+    """Print `ok sha256=<hex>` of the checked bytes, or `refused:<reason>`; writes nothing."""
+    reason: str | None
+    try:
+        data = Path(next_steps).read_bytes()  # read once: check and hash the same bytes
+    except FileNotFoundError:
+        data, reason = b"", stage_steps.MISSING
+    except OSError:
+        data, reason = b"", stage_steps.UNREADABLE
+    else:
+        reason = stage_steps.check_bytes(data, stage, level)
+    if reason is not None:
+
+        def refuse() -> dict[str, Any]:
+            raise approval_record.ApprovalError(reason)
+
+        _run_record(refuse)
+    click.echo(f"ok sha256={hashlib.sha256(data).hexdigest()}")
 
 
 @issue_pipeline_group.command("handoff-show")

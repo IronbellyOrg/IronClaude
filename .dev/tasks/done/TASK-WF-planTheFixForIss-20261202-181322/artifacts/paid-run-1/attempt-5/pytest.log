@@ -1,0 +1,39 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-980/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-980
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 7 items
+
+tests/paid/test_terminal_asks_real.py::test_c0_pilot FAILED              [ 14%]
+tests/paid/test_terminal_asks_real.py::test_c1_marker_ask_without_dispatch FAILED [ 28%]
+tests/paid/test_terminal_asks_real.py::test_c2_selection_ask SKIPPED(fails closed): the suite stops) [ 42%]
+tests/paid/test_terminal_asks_real.py::test_c3_no_relay_for_suggestion_or_quote SKIPPEDils closed): the suite stops) [ 57%]
+tests/paid/test_terminal_asks_real.py::test_c4_dispatch_worker_ask SKIPPEDils closed): the suite stops) [ 71%]
+tests/paid/test_terminal_asks_real.py::test_c5_real_automation_with_coordinator_busy SKIPPEDils closed): the suite stops) [ 85%]
+tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency SKIPPEDils closed): the suite stops) [100%]
+
+=================================== FAILURES ===================================
+________________________________ test_c0_pilot _________________________________
+tests/paid/test_terminal_asks_real.py:140: in test_c0_pilot
+    assert got and not summary.unknown_cost, (
+E   AssertionError: the coordinator cost is not resolvable
+E   assert (None)
+_____________________ test_c1_marker_ask_without_dispatch ______________________
+tests/paid/test_terminal_asks_real.py:170: in test_c1_marker_ask_without_dispatch
+    with case(suite, "C1") as notes:
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+tests/paid/test_terminal_asks_real.py:77: in case
+    suite.check_budget(name)
+tests/paid/harness.py:417: in check_budget
+    fresh.record(summarize_transcript(session.transcript))
+tests/paid/budget.py:109: in record
+    raise BudgetStop(
+E   tests.paid.budget.BudgetStop: a session cost is unknown (fails closed): the suite stops
+=========================== short test summary info ============================
+SKIPPED [5] tests/paid/test_terminal_asks_real.py:74: OPEN BLOCKER: the suite stopped earlier: a session cost is unknown (fails closed): the suite stops
+=================== 2 failed, 5 skipped in 207.36s (0:03:27) ===================
+exit=1

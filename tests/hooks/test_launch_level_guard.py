@@ -262,7 +262,7 @@ def test_script_is_executable_with_version_line():
     assert os.access(HOOK, os.X_OK)
     lines = HOOK.read_text().splitlines()
     assert lines[0] == "#!/bin/bash"
-    assert "# launch-level-guard-version: 2" in lines[:10]
+    assert "# launch-level-guard-version: 3" in lines[:10]
 
 
 def test_script_text_never_names_the_joined_store_path():
@@ -4164,6 +4164,8 @@ CORPUS16 = [
     # B1 of the PR 851 review: the fork's integration branch is protected too.
     ("REG-prot-integration", "git push origin integration", PROTECTED),
     ("REG-prot-integration-ref", "git push origin x:refs/heads/integration", PROTECTED),
+    ("REG-prot-integration-head", "git push origin HEAD:integration", PROTECTED),
+    ("REG-feature-head", "git push origin HEAD:feature", PUSH_OK),
     ("REG-prot-twice", "git push origin x:refs/heads/refs/heads/main", PUSH_OK),
     ("REG-prot-head", "git push origin x:HEAD", PUSHFORM),
 ]
@@ -4748,8 +4750,9 @@ def test_an_unbound_session_may_write_issues__documents_does_not_endorse(tmp_pat
         assert (result.returncode, result.stderr) == (0, b""), command
 
 
-def test_the_guard_and_its_mirror_carry_stamp_two_and_agree():
+def test_the_guard_and_its_mirror_carry_stamp_three_and_agree():
     mirror = ROOT / "plugins/superclaude/hooks/scripts/launch-level-guard.sh"
     assert mirror.read_text() == HOOK.read_text()
-    assert "# launch-level-guard-version: 2" in HOOK.read_text().splitlines()[:10]
+    assert "# launch-level-guard-version: 3" in HOOK.read_text().splitlines()[:10]
     assert "# launch-level-guard-version: 1" not in HOOK.read_text().splitlines()[:10]
+    assert "# launch-level-guard-version: 2" not in HOOK.read_text().splitlines()[:10]

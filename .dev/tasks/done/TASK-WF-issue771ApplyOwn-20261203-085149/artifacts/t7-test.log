@@ -1,0 +1,3 @@
+tests/skills/test_workflow_archive.py .....                              [100%]
+
+========= 1782 passed, 3 skipped, 2687 deselected in 149.22s (0:02:29) =========

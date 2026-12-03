@@ -1,0 +1,50 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261203-121235
++slug: TASK-WF-issueSummary-20261203-122558
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-03"
+@@ -39,12 +39,12 @@
+ 
+ Depends on: Task 1
+ 
+-In `src/superclaude/cli/sweep/classify.py` add `NOTE_INVALID_CONTRACT` (prefix text `invalid contract:`) and a pure helper `contract_problems(contract: ContractRecord, orca: OrcaObservation | None) -> tuple[str, ...]` returning one short reason per failed check, in this order: missing keys (only when `keys_present` is not None; text lists the missing names), `worker_status` not one of `succeeded`, `partial`, `failed`, `blocked` (including an absent value), `worker_status` is `blocked` with an empty `blocked_question`, and outcome disagreement. The seven-key rule checks presence only; it never requires `blocked_question` or `reason` to be nonempty except the blocked rule above. Outcome agreement follows WC-5 in `src/superclaude/core/WORKER-CONTRACT.md`: expected Orca outcome is `failed` for `failed` and `blocked`, `succeeded` for `succeeded` and `partial`. Compare only when `orca` is not None and `orca.outcome` is `succeeded` or `failed`; no Orca row, no outcome or an unsettled outcome is never a disagreement. Exception: `worker_status` `succeeded` with Orca outcome `failed` is allowed (an authorized commit failed or was refused, WC-5). Call the helper from `classify` (the function at the seam where `notes=_unique(notes)` is applied) so that the joined contract's problems are added to the row's notes as `NOTE_INVALID_CONTRACT` followed by the reasons. The class, rule and evidence of the row do not change: `_blocked_contract`, `_rule_finished`, `_health` and `_result` behave exactly as before.
++In `src/superclaude/cli/sweep/classify.py` add `NOTE_INVALID_CONTRACT` (prefix text `invalid contract:`) and a pure helper `contract_problems(contract: ContractRecord, orca: OrcaObservation | None) -> tuple[str, ...]` returning one short reason per failed check, in this order: missing keys (only when `keys_present` is not None; text lists the missing names), `worker_status` not one of `succeeded`, `partial`, `failed`, `blocked` (including an absent value), `worker_status` is `blocked` with an empty `blocked_question`, and outcome disagreement. The seven-key rule checks presence only; it never requires `blocked_question` or `reason` to be nonempty except the blocked rule above. Outcome agreement follows WC-5 in `src/superclaude/core/WORKER-CONTRACT.md`: expected Orca outcome is `failed` for `failed` and `blocked`, `succeeded` for `succeeded` and `partial`. Compare only when `orca` is not None and `orca.outcome` is `succeeded` or `failed`; no Orca row, no outcome or an unsettled outcome is never a disagreement. Exception (WC-5, `src/superclaude/core/WORKER-CONTRACT.md` line 62): `worker_status` `succeeded` with Orca outcome `failed` is allowed only when the first line of the Orca row's `body_text` (`OrcaObservation.body_text` in `src/superclaude/cli/sweep/models.py`) starts with `worker_status: succeeded; commit not made`. When `body_text` is None the outcome evidence is unavailable and no outcome flag is raised; when the marker is absent but `body_text` is present, `succeeded` with Orca `failed` is flagged. Call the helper from `classify` (the function at the seam where `notes=_unique(notes)` is applied) so that the joined contract's problems are added to the row's notes as `NOTE_INVALID_CONTRACT` followed by the reasons. The class, rule and evidence of the row do not change: `_blocked_contract`, `_rule_finished`, `_health` and `_result` behave exactly as before.
+ 
+ Acceptance criteria:
+ - `contract_problems` returns `()` for a complete contract whose status agrees with the Orca outcome, and for a contract with `keys_present=None`.
+ - It returns a reason for each of: one missing key, an unknown status word, blocked with an empty question, `failed` with Orca `succeeded`, `blocked` with Orca `succeeded`, and `partial` with Orca `failed`.
+-- `succeeded` with Orca `failed` returns `()` (the authorized-commit exception of WC-5).
++- `succeeded` with Orca `failed` returns `()` when the `body_text` first line starts with `worker_status: succeeded; commit not made` (WC-5) or when `body_text` is None; with `body_text` present but lacking the marker it returns an outcome reason.
+ - A row whose contract is valid classifies identically to before; an invalid contract keeps its class and gains the note. The existing tests in `tests/sweep/test_classify.py` pass unchanged.
+ - A contract with no Orca row, or with outcome `in_progress`, produces no outcome reason.
+ 
+@@ -54,18 +54,18 @@
+ 
+ Depends on: Task 2
+ 
+-In `src/superclaude/cli/sweep/report.py` add a heading constant and a short explanatory line, and render one table of every classified row whose notes start with `NOTE_INVALID_CONTRACT`, with columns ID, Class, and the reasons. Place it beside the existing "Settled workers with no contract read" group (`NO_CONTRACT_HEADING`, built in `_could_not_determine`), but as its own section, because invalid rows are in any class and are not unread: a parsed-but-invalid contract never appears under the no-contract-read group, and an unread one never appears here. Omit the section when no row is invalid. Keep the report's `_distinct` row counting and the wording of existing sections unchanged. Mirror the note prefix in `report.py` the way `NO_CONTRACT` mirrors `classify.NOTE_NO_CONTRACT`, and add the same kind of equality check the existing tests use for that pair.
++In `src/superclaude/cli/sweep/report.py` add a bullet per invalid row in `_retained_problems`, under the existing "## Retained problems" heading (it has no early return), so `SECTIONS` stays at 13 entries and the 13-section test in `tests/sweep/test_report.py` stays unchanged. A row is invalid when any note of the row's classification starts with `NOTE_INVALID_CONTRACT` (not only the first note); each bullet shows ID, Class and the reasons. An unread contract (no contract read) never appears in this list, and an invalid one never appears in the no-contract-read group. Keep the report's `_distinct` row counting and the wording of existing sections unchanged. Mirror the note prefix in `report.py` the way `NO_CONTRACT` mirrors `classify.NOTE_NO_CONTRACT`, and add the same kind of equality check the existing tests use for that pair.
+ 
+ Acceptance criteria:
+-- A sweep result with one invalid contract prints the new heading with that row and its reasons; with none it prints no such heading.
+-- The row of an unread contract still prints only under the existing no-contract-read group, and a row with an invalid contract prints in its own class section as before plus the new section.
+-- A new case in `tests/sweep/test_report.py` covers the invalid, valid-only and unread-versus-invalid cases; existing `tests/sweep/test_report.py` cases pass unchanged.
++- A sweep result with one invalid contract prints a bullet for that row and its reasons under "## Retained problems"; with none it prints no such bullet. A row whose invalid-contract note is not its first note is still listed.
++- The row of an unread contract still prints only under the existing no-contract-read group, and a row with an invalid contract prints in its own class section as before plus the retained-problems bullet, never in the no-contract-read group.
++- `SECTIONS` still has 13 entries; the new case in `tests/sweep/test_report.py` covers the invalid, valid-only and unread-versus-invalid cases, and the existing cases, including the 13-section test, pass unchanged.
+ 
+ ## Task 4: Add the table test for the validity matrix
+ 
+ Depends on: Task 2
+ 
+-In `tests/sweep/test_classify.py` add one parametrized table test `test_contract_problems_table` over `contract_problems`, using small `ContractRecord` and `OrcaObservation` builders already present in that file or `tests/sweep/conftest.py`. Rows: one good contract per status word that agrees with its Orca outcome (`succeeded` with `succeeded`, `partial` with `succeeded`, `failed` with `failed`, `blocked` with `failed`); the authorized-commit exception (`succeeded` with Orca `failed`) accepted; and one flagged row for each failure: every one of the seven keys missing in turn, an unknown status word, an absent status, blocked with an empty and with a missing question, `failed` with Orca `succeeded`, `blocked` with Orca `succeeded`, `partial` with Orca `failed`. Also include rows that must not be flagged: no Orca row, Orca outcome `in_progress`, `keys_present=None`, and a `succeeded` contract with empty `reason` and `blocked_question` values but all seven keys present.
++In `tests/sweep/test_classify.py` add one parametrized table test `test_contract_problems_table` over `contract_problems`, using small `ContractRecord` and `OrcaObservation` builders already present in that file or `tests/sweep/conftest.py`. Rows: one good contract per status word that agrees with its Orca outcome (`succeeded` with `succeeded`, `partial` with `succeeded`, `failed` with `failed`, `blocked` with `failed`); the authorized-commit exception (`succeeded` with Orca `failed` and a `body_text` first line starting `worker_status: succeeded; commit not made`) accepted; `succeeded` with Orca `failed` and `body_text` present without the marker flagged; and one flagged row for each failure: every one of the seven keys missing in turn, an unknown status word, an absent status, blocked with an empty and with a missing question, `failed` with Orca `succeeded`, `blocked` with Orca `succeeded`, `partial` with Orca `failed`. Also include rows that must not be flagged: no Orca row, Orca outcome `in_progress`, `succeeded` with Orca `failed` and `body_text` None (outcome evidence unavailable), `keys_present=None`, and a `succeeded` contract with empty `reason` and `blocked_question` values but all seven keys present.
+ 
+ Acceptance criteria:
+ - Good and exception rows return `()`; every failure row returns at least one reason naming the failed check.

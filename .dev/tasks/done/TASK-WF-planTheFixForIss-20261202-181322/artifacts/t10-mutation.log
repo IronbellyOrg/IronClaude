@@ -1,0 +1,15 @@
+== mutation 1: delivery time changed in the contract only (10 to 12 minutes)
+FAILED tests/skills/test_worker_contract.py::test_contract_states_rule[ask-claimed-session]
+FAILED tests/skills/test_worker_contract.py::test_contract_delivery_limit_equals_the_sweep_constant
+FAILED tests/skills/test_launch_prompt_handoff.py::test_claimed_session_rule_and_delivery_time_in_every_prompt_equal_the_contract[worktree-no-submit-None]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_claimed_session_rule_and_delivery_time_in_every_prompt_equal_the_contract[worktree-no-submit-research]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_claimed_session_rule_and_delivery_time_in_every_prompt_equal_the_contract[worktree-no-submit-spec]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_claimed_session_rule_and_delivery_time_in_every_prompt_equal_the_contract[worktree-no-submit-plan]
+== mutation 2: delivery time changed in the launch prompt only (10 to 12 minutes)
+FAILED tests/skills/test_launch_prompt_handoff.py::test_claimed_session_rule_and_delivery_time_in_every_prompt_equal_the_contract[worktree-no-submit-None]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_claimed_session_rule_and_delivery_time_in_every_prompt_equal_the_contract[worktree-no-submit-research]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_claimed_session_rule_and_delivery_time_in_every_prompt_equal_the_contract[worktree-no-submit-spec]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_claimed_session_rule_and_delivery_time_in_every_prompt_equal_the_contract[worktree-no-submit-plan]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_claimed_session_rule_and_delivery_time_in_every_prompt_equal_the_contract[worktree-no-submit-implement]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_claimed_session_rule_and_delivery_time_in_every_prompt_equal_the_contract[worktree-no-submit-debug]
+reverted-identical

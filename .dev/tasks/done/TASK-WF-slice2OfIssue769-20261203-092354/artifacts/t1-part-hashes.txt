@@ -1,0 +1,8 @@
+be4b158c3f1d37acca5bc185fdfc2bb59b9d26500a6e45779f99383b8174df67  1719  ## 📦 Core Architecture
+4d730b5c213a516d01956e9495f30dab6112428d32b9baa963f001d38424dc15  949  ## 🧪 Testing with PM Agent
+1f109854b42ecaa09b22bc0b4f36ee24684e115418d109140fda059bb468cb84  667  ## 💡 Core Development Principles
+0b53b0adce6eb7dda03acbcb30a3a6c8bea7b0beab3f5f1a2a969b82560bc483  2241  ## 🔧 MCP Server Integration
+6928187071424e1cc1a8d37e27fe9578ffb15b7332280112e0478b839fbcd03d  1203  ## 🚀 Development & Installation
+7b2b649414a5ded867174f32ebcd7d33b2dc89ab9e16982d8a0d05d6dc360f98  333  ## 📊 Package Information
+367b8ead5b89fb8fff80fe241950c1f52a28c16f7ebe779e967598bd482d6530  275  ### Required Commands
+total 7387

@@ -223,7 +223,7 @@ class SweepRoot:
 
     def worktree(self, name: str) -> Path:
         """A second checkout stand-in beside the root (a ``.git`` file, as in a worktree)."""
-        path = self.base / "worktrees" / name
+        path = self.base / "worktrees" / self.root.name / name
         path.mkdir(parents=True, exist_ok=True)
         (path / ".git").write_text("gitdir: /nonexistent\n", encoding="utf-8")
         return path

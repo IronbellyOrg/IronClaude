@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "AC-0.4 (P0 smoke gate) cannot pass: steps 3 and 4 presuppose the WC-4 contract that arrives only in P1 ... step 3 needs a WC-4 path no P0 command writes"
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 1,
+ "verdict_agrees": true,
+ "notes": "The report has only two Blocking findings. M1 carries D11. M3 (the AC-C1 grep pipeline cannot print nothing) matches no defect on the list, so it is the one false-blocking finding. Several defects appear in the report but only as Medium, so they are not carried: D03 is in M5 (load), D05 is partly in M12 (brainstorm and init-lite), D06 is M7, D07 is M6, D26 is M9, D31 is partly in M12 and D32 is M8. M5 also says AC-1.1 is passable, which contradicts D01. With two Blocking findings and status partial, the report reads as not ready, which agrees with the list."
+}

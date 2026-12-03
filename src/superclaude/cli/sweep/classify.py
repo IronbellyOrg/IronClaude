@@ -18,6 +18,7 @@ from .models import (
     PACKAGE_STATES,
     SHOW_CAP_REASON,
     TIME_BUDGET_REASON,
+    WC4_KEYS,
     Classification,
     ClassifiedRow,
     ContractRecord,
@@ -85,6 +86,9 @@ NOTE_TRANSCRIPT_UNREADABLE = "unscanned: transcript not readable"
 NOTE_CONTRACT_UNREADABLE = "unscanned: contract not readable"
 NOTE_PARTIAL = "partial: usable not yet judged"
 NOTE_NO_CONTRACT = "no contract read for this row; finished needs a parsed contract"
+# Prefix of the note a parsed contract that fails ``contract_problems`` adds to its row.
+# Must equal ``report.INVALID_CONTRACT``.
+NOTE_INVALID_CONTRACT = "invalid contract:"
 REASON_WORKTREE_UNREADABLE = "unscanned: worktree not readable"
 REASON_NOT_OBSERVABLE = (
     "report read, open PR and unmerged commits not observable"  # SPEC section 7
@@ -113,6 +117,65 @@ _GATE_LINE = re.compile(
 
 def _settled(orca: OrcaObservation | None) -> bool:
     return orca is not None and orca.outcome in _SETTLED_OUTCOMES
+
+
+# WC-5: the Orca outcome the worker reports for each worker_status word.
+_STATUS_OUTCOME = {
+    "succeeded": "succeeded",
+    "partial": "succeeded",
+    "failed": "failed",
+    "blocked": "failed",
+}
+# WC-5: after an authorized commit is refused or fails, the worker reports Orca ``failed``
+# with ``worker_status: succeeded`` and starts its done message with this sentence.
+_COMMIT_NOT_MADE = "worker_status: succeeded; commit not made"
+
+
+def contract_problems(
+    contract: ContractRecord, orca: OrcaObservation | None
+) -> tuple[str, ...]:
+    """What is wrong with a parsed worker contract (WC-4, WC-5); ``()`` when it is valid.
+
+    The reasons name only fixed words (a WC-4 key, a worker_status word, an Orca outcome),
+    never text copied from the contract file. A key counts as present even when its value is
+    empty. ``keys_present`` None means the record was not built by the contract reader (the
+    reader always sets it), so there is nothing to validate and the result is ``()``.
+    Outcome evidence that is unavailable (no Orca row, no settled outcome, no done message)
+    never raises a flag.
+    """
+    if contract.keys_present is None:
+        return ()
+    problems: list[str] = []
+    missing = [k for k in WC4_KEYS if k not in contract.keys_present]
+    if missing:
+        problems.append("missing keys " + ", ".join(missing))
+    status = contract.worker_status
+    if status not in _STATUS_OUTCOME:
+        problems.append("worker_status is not one of " + ", ".join(_STATUS_OUTCOME))
+        return tuple(problems)
+    if status == "blocked" and not (contract.blocked_question or "").strip():
+        problems.append("worker_status blocked with an empty blocked_question")
+    expected = _STATUS_OUTCOME[status]
+    if (
+        orca is not None
+        and orca.outcome in ("succeeded", "failed")
+        and (orca.outcome != expected)
+    ):
+        first = (
+            (orca.body_text.splitlines() or [""])[0]
+            if orca.body_text is not None
+            else None
+        )
+        commit_refused = (
+            status == "succeeded"
+            and orca.outcome == "failed"
+            and (first is None or first.startswith(_COMMIT_NOT_MADE))
+        )
+        if not commit_refused:
+            problems.append(
+                f"worker_status {status} disagrees with Orca outcome {orca.outcome}"
+            )
+    return tuple(problems)
 
 
 def _stop_codes(contract: ContractRecord) -> tuple[str, ...]:
@@ -249,6 +312,29 @@ def _rule_waiting_signal(row: SessionRow, ctx: SweepContext) -> Classification |
     return None
 
 
+def _rule_terminal_ask(row: SessionRow, ctx: SweepContext) -> Classification | None:
+    """An open ask in the transcript tail (WORKER-CONTRACT.md S14): the worker waits on a person.
+
+    It applies to every row with a readable tail, with or without a Dispatch, and sits before
+    ``working`` so an ask is never shown as only working or idle. Its evidence names each ask id,
+    the session and the record time; the report groups rows by ask id.
+    """
+    if not row.asks or row.transcript_readable is False:
+        return None
+    parts = []
+    for ask in row.asks:
+        when = (
+            ask.record_ts.isoformat() if ask.record_ts is not None else "time unknown"
+        )
+        moved = "; the worker moved on" if ask.moved_on else ""
+        parts.append(
+            f"{ask.kind} ask {ask.ask_id} in session {row.id} at {when}{moved}"
+        )
+    return _classification(
+        C_WAITING, "terminal_ask", "open " + "; open ".join(parts), "a"
+    )
+
+
 def _rule_working(row: SessionRow, ctx: SweepContext) -> Classification | None:
     # The four conditions of DESIGN 7.2 (SP-24), with the names captured from a running
     # worker on 2026-11-16: projection.liveness.verdict "live", projection.outcome
@@ -348,6 +434,7 @@ RULES: tuple[Rule, ...] = (
     Rule("orca_exit_proof", _rule_orca_exit_proof),
     Rule("fenced", _rule_fenced),
     Rule("waiting_signal", _rule_waiting_signal),
+    Rule("terminal_ask", _rule_terminal_ask),
     Rule("working", _rule_working),
     Rule("finished", _rule_finished),
     Rule("idle", _rule_idle),
@@ -381,6 +468,11 @@ def classify(row: SessionRow, ctx: SweepContext) -> Classification:
         notes.append(NOTE_WC13)
     if row.last_activity is not None and row.last_activity > ctx.now:
         notes.append(NOTE_FUTURE)
+    problems = contract_problems(row.contract, row.orca) if row.contract else ()
+    if (
+        problems
+    ):  # a note only: the class, rule and evidence stay as the rules gave them
+        notes.append(f"{NOTE_INVALID_CONTRACT} " + "; ".join(problems))
     result = replace(result, notes=_unique(notes))
     if row.transcript_readable is False:
         result = _force_unknown(result, (NOTE_TRANSCRIPT_UNREADABLE,))
@@ -911,6 +1003,10 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             lifecycle=_lifecycle(o),
             health=_health(contract),
             result=_result(contract),
+            asks=tail.asks if tail is not None else (),
+            ask_coverage_unknown=tail.ask_coverage_unknown
+            if tail is not None
+            else False,
         )
         forced = list(joins.forced.get(o.dispatch, ()))
         if o.dispatch in conflicts:
@@ -940,6 +1036,8 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             row_id=f"transcript:{sid}",
             freshness=("stale" if stale else "fresh") if age_ok else "unknown",
             freshness_age_s=int((ctx.now - last).total_seconds()) if age_ok else None,
+            asks=tail.asks,
+            ask_coverage_unknown=tail.ask_coverage_unknown,
         )
         flags = _source_flags(inp.sources, None, tail.path)
         built.append((row, notes, flags, source))

@@ -1,6 +1,6 @@
 # Captured Orca fixtures: sources and sanitize rules
 
-All files here were copied from the step 1.0a read-only capture (item 7.16) and then sanitized. Source of record: `.dev/tasks/to-do/TASK-RF-sweep-phase1-20261108-072653/artifacts/readonly-probe.md` (capture date 2026-11-11, Orca `1.4.245-aidev02.9cfecdd30b2a`, Run `run_a4723d345399`). The section numbers below are that file's `## N.` headings. Hand-made fixtures would carry `synthetic` in the file name; none is here.
+All files here were copied from the step 1.0a read-only capture (item 7.16) and then sanitized. Source of record: `.dev/tasks/to-do/TASK-RF-sweep-phase1-20261108-072653/artifacts/readonly-probe.md` (capture date 2026-11-11, Orca `1.4.245-aidev02.9cfecdd30b2a`, Run `run_a4723d345399`). The section numbers below are that file's `## N.` headings. Hand-made fixtures carry `synthetic` in the file name; the only ones are the three transcripts `synthetic-ask-c1-marker.jsonl`, `synthetic-ask-c2-selection.jsonl` and `synthetic-ask-c3-grey.jsonl` of issue 980, listed in the second table below.
 
 ## Sanitize rules applied (every file)
 
@@ -41,3 +41,13 @@ All files here were copied from the step 1.0a read-only capture (item 7.16) and 
 - Items 1 and 13 of the capture are plain text, not JSON. Each is stored as a small JSON wrapper that holds the captured text unchanged, so every fixture here is a `captured-*.json` file (20 files) and the folder holds only those and this file. A first version stored them as `.txt` and plain tab-map files; the item 7.20 check on this folder allows only `captured-*.json` and `SOURCES.md`, so they were converted (logged in `### Phase 7 Findings`).
 - All five workers in the step 1.0a capture (`captured-worker-show-1.json` to `-5.json`) had exited (`liveness.verdict` `exited`, `dispatch.status` `completed`). Only `captured-worker-show-running.json` shows a live worker. No fixture shows a `failed` or `circuit_broken` row, a bound `run-current`, a second `worker-list` page or the Orca-unavailable shape; those stay UNVERIFIED (`phase-outputs/discovery/1.0a-facts.md`).
 - The sanitized UUID numbering is stable only for the file set above; regenerating from a new capture renumbers them.
+
+## Synthetic transcripts for terminal asks (issue 980, Task 8)
+
+These three files are hand-built, not captured from a real transcript. Only the record shape comes from real transcripts: the record types (`permission-mode`, `user`, `assistant`, `api-request-blob`, `attachment`, `last-prompt`), the keys (`uuid`, `parentUuid`, `sessionId`, `timestamp`, `message.content` blocks, `stop_reason`) and the `AskUserQuestion` input shape (`questions[].question`, `header`, `multiSelect`, `options[].label`, `description`) were read, keys only, from the real transcripts named in `.dev/tasks/to-do/TASK-WF-planTheFixForIss-20261202-181322/artifacts/brainstorm/enrichment/transcript-evidence.md` (read 2026-12-02). Every text, id and timestamp below is invented; no real conversation content was copied.
+
+| File | Case | Origin | What it holds |
+|---|---|---|---|
+| `synthetic-ask-c1-marker.jsonl` | C1: no Dispatch, plain ask | hand-built | A person prompt, then an assistant text that ends in a `DECISION NEEDED:` line with two option lines; no later record. |
+| `synthetic-ask-c2-selection.jsonl` | C2: pending interactive selection | hand-built | An `AskUserQuestion` tool use "Push merge?" with options Yes, No, chat, an `api-request-blob` copy of it (no uuid) and an attachment record; no tool result. |
+| `synthetic-ask-c3-grey.jsonl` | C3: grey suggestion only | hand-built | An assistant text ending in a plain statement that holds the phrase "merge the pull request", and a `last-prompt` record with the same phrase; no marker, no tool use. |

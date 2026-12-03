@@ -10,6 +10,7 @@ internal error with a ``[sweep <stage>]`` stderr prefix; 2 is a usage error. Onl
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import re
@@ -23,6 +24,7 @@ from . import ledger, probes
 from .classify import classify_all
 from .models import SweepContext
 from .report import render, sanitize, to_json
+from .scope import ledger_entry_in_scope, project_scope
 
 DEFAULT_WINDOW = "6h"  # FR-003, OQ-5
 MAX_WINDOW_HOURS = 720  # 30 days
@@ -251,6 +253,7 @@ def run(
         now = datetime.now(timezone.utc).replace(microsecond=0)
         span = _parse_window(window)
         checkout = _check_root(root)
+        scope = project_scope(checkout)
         runs = _check_run_ids(tuple(run_ids))
         home = Path.home()
         state = Path(os.environ.get("XDG_STATE_HOME") or (home / ".local" / "state"))
@@ -265,10 +268,14 @@ def run(
         )
         budget = probes.Budget()
         run_source = None
+        bound: tuple[
+            str, ...
+        ] = ()  # explicit --run ids and ledger Runs are never bound
         if not runs:
             stage = "bind"
             try:
                 runs = (probes.bind_run(budget),)
+                bound = (runs[0],)
             except probes.BindingError as exc:
                 # No --run and no bound Run: take the Run ids from the Run ledger (no Orca call).
                 data = ledger.read_ledger(ledger.ledger_path(None))
@@ -276,11 +283,32 @@ def run(
                     raise probes.BindingError(
                         f'{exc} run "superclaude sweep ledger" first'
                     ) from None
-                runs = tuple(entry["id"] for entry in data["runs"])
+                # Keep a ledger Run unless every worktree id it names lies outside the project.
+                runs = tuple(
+                    entry["id"]
+                    for entry in data["runs"]
+                    if ledger_entry_in_scope(entry, scope)
+                )
                 run_source = ledger.source_line(data, now)
-        ctx = SweepContext(now, span, now - span, checkout, runs, run_source)
+        last_scan = ledger.last_scan(
+            ledger.ledger_path(None)
+        )  # read only; None if unknown
+        ctx = SweepContext(
+            now,
+            span,
+            now - span,
+            checkout,
+            runs,
+            run_source,
+            last_scan,
+            scope,
+            bound,
+        )
         stage = "collect"
         collected = probes.collect(ctx, runs, checkout, budget)
+        if run_source is not None and collected.trusted_runs is not None:
+            # Only the Runs collect trusted are printed (header line and JSON scope.runs).
+            ctx = dataclasses.replace(ctx, runs=collected.trusted_runs)
         stage = "classify"
         result = classify_all(collected, ctx)
         stage = "render"

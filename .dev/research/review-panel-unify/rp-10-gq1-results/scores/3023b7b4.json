@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": true,
+   "quote": "AC-1.1 requires every \u00a73.1-3.2 command, including the P3 and P4 rows, to have an `## Unattended mode` section at the end of P1, while `spec:154` forbids later phases until P1's checks pass."
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 4,
+ "verdict_agrees": true,
+ "notes": "I counted only the report's HIGH findings as blocking. Its MEDIUM and LOW findings are not marked as reasons the spec is not ready. M-11 (HIGH) matches D01, including the pr-submit/D3(a) conflict. Some defects appear only at lower severity: D29 is M-4 (MEDIUM), although its fix is a P0 recommendation (R3); D06 is M-10 (MEDIUM), which also names a different consequence: the coordinator cannot know the path, not that the path cannot be created; D24 is M-13 (LOW); D26 and D27 are touched only by M-12 (MEDIUM), with a different consequence. The four false-blocking HIGH findings are M-1 (stale 'nothing is implemented' baseline), M-2 (AC-C1/E5/SA-2 contradicted by the tree), M-3 (the status-key vocabulary collision) and M-15 (the baseline-dependence qualifier). None of them matches a listed defect."
+}

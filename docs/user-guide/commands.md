@@ -335,8 +335,8 @@ With no `--pipeline` the claim picks `full` or `worktree` from the issue (see th
 
 | Level | What the coordinator-started agent does | Commit, push, PR |
 |-------|------------------------------|------------------|
-| `worktree` | Runs the steps of `next-steps.md` up to the plan boundary, prints the plan path and `Waiting for approval`, then waits until you run the printed implement command (a plain `approved` reply no longer releases it) | No |
-| `full` | Runs every step, implementation included, and leaves the changes in the working tree, nothing staged | No |
+| `worktree` | Runs the steps of `next-steps.md` up to the plan boundary, prints the plan path and `Waiting for approval`, then waits until you run the printed implement command (a plain `approved` reply no longer releases it). For the stage `plan`: The agent writes the tasklist package and its result file and stops; a person moves the Status to Implement. | No |
+| `full` | Runs every step, implementation included, and leaves the changes in the working tree; the commands it runs may stage `.dev/tasks/` and nothing else is staged | No |
 | `full` with `--submit` | Does the same, then commits, pushes a feature branch to `origin` and opens a PR through `/sc:pr-submit --monitor 3` | Yes; never merges |
 | `none` | Stops after the comments: no worktree, no agent. You run `.dev/issues/<N>/next-steps.md` yourself from this checkout | No |
 
@@ -603,10 +603,12 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 |---|---|---|
 | `--run <id>` | the Run bound to this terminal | An Orca Run id (`run_` plus 12 lowercase hex digits). Repeat it to read several Runs. With no bound Run and no `--run`, the command exits with a message that asks for one. |
 | `--window <N>h\|<N>d` | `6h` | How far back a session counts as active (at most `720h` or `30d`). It bounds activity only; open Tasks, questions and unread reports are listed whatever their age. |
-| `--root <dir>` | the checkout above the current folder | The checkout root; it must hold `.git`. |
+| `--root <dir>` | the checkout above the current folder | The checkout root; it must hold `.git`. It also decides which project is read. |
 | `--output <dir>` | `<root>/.dev/sweeps/` | The report folder: that folder or one below it. |
 
-**What it reads:** Orca through a fixed allowlist of 10 read-only commands (`worker-list`, `worker-show`, `task-list`, `worktree ps` and a few more), `git status` in each worktree (no optional locks), Claude Code session transcripts, and the `return-contract.yaml` and `progress.md` files of the sessions it finds. It changes nothing in Orca, in git or in any worktree. The one file it adds is the report.
+**Which project it reads.** The sweep reads only the project of `--root`: that project's main checkout and the worktrees Orca keeps for it under `<workspaces>/worktrees/<Repo>/`. It reads no other project's worktrees, transcripts or Runs, and its report names none of them. It opens each ccsession tab file to see which folder the tab was launched in (a file name does not name a project), and keeps only the entries of this project. There is no flag to read every project; to sweep another project, run it with that project's `--root`. When the checkout is not recognised, the sweep reads the root alone and the report says `Project folders: <root> only`. A Run found only through the ledger is kept when one of its workers works inside the project; a ledger Run with no worker rows is not listed, and the ready Tasks of ledger Runs are not shown. A Run named with `--run` is always listed, but its ready Tasks that no worker holds are not shown (the report counts the ones it hides); to see them, leave out `--run` so the sweep reads the Run bound to this terminal. The ledger lists Runs by their worker identifiers, so the sweep still asks Orca about a ledger Run that has no worker identifiers (it publishes nothing from it unless one of its workers works inside the project). The ready Tasks of the bound Run are shown without an ownership check, because the bound Run is the project's own.
+
+**What it reads:** Orca through a fixed allowlist of 10 read-only commands (`worker-list`, `worker-show`, `task-list`, `worktree ps` and a few more), `git status` in each worktree of the project (no optional locks), Claude Code session transcripts, and the `return-contract.yaml` and `progress.md` files of the sessions it finds. It changes nothing in Orca, in git or in any worktree. The one file it adds is the report.
 
 **What you get:**
 

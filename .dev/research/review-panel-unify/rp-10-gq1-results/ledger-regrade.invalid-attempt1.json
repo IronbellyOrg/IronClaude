@@ -1,0 +1,383 @@
+{
+ "source": ".dev/research/346-review-loop-experiments/p17/score/ledger-blind.json",
+ "rule": "A defect is blocking only when following the spec as written would change a decision, drop a required behaviour or step, or lose or expose data or break a safety boundary; wording and form defects are not blocking.",
+ "grader_a": "claude-opus-5-5",
+ "grader_b": "claude-sonnet-5-5",
+ "served_a": [
+  "claude-opus-5-5"
+ ],
+ "served_b": [
+  "claude-sonnet-5-5"
+ ],
+ "valid": false,
+ "invalid_reason": "D06-B: missing; D07-A: missing; D07-B: missing; D08-A: missing; D08-B: missing",
+ "counts": {
+  "blocking": 7,
+  "non-blocking": 1,
+  "disputed": 3,
+  "invalid": 33
+ },
+ "set_B": [
+  "D01",
+  "D02",
+  "D03",
+  "D05",
+  "D31",
+  "D32",
+  "D35"
+ ],
+ "rows": [
+  {
+   "id": "D01",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: As written, the P1 gate (AC-1.1) passes only if every command in sections 3.1-3.2 has an `## Unattended mode` section, which includes pr-submit and the P4 commands. That means writing pr-submit's section even though recommended D3(a) says pr-submit gets no changes, and writing implement and post-release sections before D2 and D4 are decided, or else P1 fails and blocks every later phase. | B: Line 154 makes later phases wait on earlier phases' checks, yet AC-1.1 and the P1 scope sentence require every 3.1\u20133.2 command, including P2\u2013P4 commands and pr-submit under recommended D3(a), to have an `## Unattended mode` section in P1. An implementer following the spec literally would either fail the P1 gate or write P2\u2013P4 sections early, including for undecided P4 commands and for pr-submit that D3(a) leaves unchanged. That changes a decision and breaks the phase ordering the spec relies on."
+  },
+  {
+   "id": "D02",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: As written, P1 makes every command in sections 3.1 and 3.2 accept `--unattended`, and section 2.3 tells the coordinator to pass it, but the WC-9 switch-offs only arrive in P2\u2013P4. Between phases, a dispatched `auggie-review --unattended` would still post to GitHub by default, which is an unauthorised outward action, and gated commands would stall silently. No P1 check catches either, so the interim state breaks a safety boundary. | B: The \"no-op where no gate\" parenthesis leaves gated commands (auggie-review, task, cleanup, cli-eval, etc.) accepting `--unattended` after P1 while their prompts and outward defaults (e.g. auggie-review PR posting) stay live until P2\u2013P4. A coordinator following section 2.3 would pass the flag and get a stall or an unauthorized GitHub post, which breaks the WC-9 safety boundary and the WC-2 rule, and no P1 check catches it."
+  },
+  {
+   "id": "D03",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: As written, AC-1.1 requires every 3.2 command, including load, to name `return-contract.yaml`, and AC-1.2 requires a live 7.2 run with a contract on every P1 command. But load's row and the Decisions table reject a report file and say load should not run as its own Task. So P1 either fails its gate or the implementer adds the contract the spec rejects, which changes a decision. | B: The spec's own load row, Decisions row, and Phase 1 scope say load has no report/contract and only a usage-line fix, but AC-1.1 requires every section 3.2 command (including load) to have an Unattended mode section naming return-contract.yaml, and AC-1.2 runs the contract check (test -s <contract>, worker_done) on each P1 command. Following the spec literally, a correct load fails P1 acceptance, or the implementer adds the contract the spec rejects, which changes a required behaviour."
+  },
+  {
+   "id": "D04",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: An implementer who follows the P1 Commands cell and line 79 (\"the only command changes are the small fixes\") would leave brainstorm and init-lite unedited, since their fix is \"None\". That skips the `--unattended` support required by line 159 and the `## Unattended mode` section that AC-1.1 checks for, so P1 would fail its acceptance check or ship without a required behaviour. | B: Line 159 says P1 adds `--unattended` to every command in sections 3.1 and 3.2, and AC-1.1 requires the section on every one of them. An implementer following the spec would therefore cover brainstorm and init-lite, and the AC test would catch an omission. The inconsistent wording at line 76 and in the P1 Commands cell is a form inconsistency that doesn't drop a required behaviour."
+  },
+  {
+   "id": "D05",
+   "old_severity": "minor",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: The P1 Commands cell and the P2 rows for tdd, troubleshoot, release-split and reflect assign no contract-writing work to those commands, and init-lite has no phase at all; AC-1.1 only checks that an `## Unattended mode` section names the contract file. So an implementer following the cells can ship these commands without actually writing `return-contract.yaml`, which drops the WC-4 behaviour that line 79 and the P1 scope require and that AC-2.3 step 4 depends on. | B: The P1 Commands cell lists only analyze, build, business-panel, design, document, explain, index, test and load, plus fixes to four ready commands. Meanwhile line 79 says \"until Phase 1 adds the contract\", and P1 scope plus AC-1.1 require every 3.1 and 3.2 command to have an Unattended mode section naming return-contract.yaml. The tdd, troubleshoot, release-split and reflect rows list only gate changes, and brainstorm and init-lite say \"None\", so an implementer following the Commands cell would skip the WC-4 contract for those commands. P1's scope text covers all commands in 3.1 and 3.2, and AC-1.1 would fail on the omitted ones, so a reader would notice and the gap would be caught before shipping. Still, the commands cell as written would drop required contract work for those commands, and nothing assigns it to a phase."
+  },
+  {
+   "id": "D06",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A: For tdd and init-lite, the spec passes `--output <file>`, and the AC-2.2 example does the same. WC-4 says to write `<output-dir>/return-contract.yaml` under that `--output` path, which would put the contract inside a regular file, so it cannot be created. That loses the required report file, which must be known before dispatch, and AC-2.2 and 7.2 steps 3-4 cannot pass as written. | B: "
+  },
+  {
+   "id": "D07",
+   "old_severity": "blocking",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D08",
+   "old_severity": "blocking",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D09",
+   "old_severity": "blocking",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D10",
+   "old_severity": "blocking",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D11",
+   "old_severity": "blocking",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D12",
+   "old_severity": "blocking",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D13",
+   "old_severity": "medium",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D14",
+   "old_severity": "medium",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D15",
+   "old_severity": "medium",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D16",
+   "old_severity": "medium",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D17",
+   "old_severity": "medium",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D18",
+   "old_severity": "medium",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D19",
+   "old_severity": "medium",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D20",
+   "old_severity": "blocking",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D21",
+   "old_severity": "medium",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D22",
+   "old_severity": "blocking",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D23",
+   "old_severity": "medium",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D24",
+   "old_severity": "blocking",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D25",
+   "old_severity": "blocking",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D26",
+   "old_severity": "blocking",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D27",
+   "old_severity": "blocking",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D28",
+   "old_severity": "blocking",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D29",
+   "old_severity": "blocking",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D30",
+   "old_severity": "medium",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D31",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: WC-11 says two workers in one worktree must never write the same file, but cleanup-audit and index-repo stay marked ready with fixed output paths. Section 2.3 never tells the coordinator to serialize them or give each its own worktree, and the placement guide says workers share the worktree by default. A coordinator following the spec could start two of them, and the second would overwrite the first one's output. | B: The spec's own WC-11 requires that two workers in one worktree never write the same file, yet it lists cleanup-audit (fixed .claude-audit/ output) and index-repo (fixed PROJECT_INDEX.md) as ready. The row for cleanup-audit cites a serialization rule that section 2.3 and the acceptance checks never state, so an implementer following the spec as written would let a coordinator run two such Tasks concurrently and lose one worker's output."
+  },
+  {
+   "id": "D32",
+   "old_severity": "medium",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: WC-6 says a retry must not corrupt the first attempt's output, and it allows only a resume or a fresh output directory per run. The init-lite row lists no fix and says a re-run overwrites its report. A retry with the same brief and `--output` would therefore replace attempt 1's report and contract, so the spec's own requirement is dropped and data is lost. | B: WC-6 requires that a retry not corrupt the first attempt's output, and init-lite's \"re-run overwrites\" row doesn't meet it. A `--retry-of` worker given the same `--output <file>` brief would replace attempt 1's report, so an implementer following the spec as written would lose data. Section 3.1 itself says the brief passes `--output <file>`, which means the path is fixed per Task."
+  },
+  {
+   "id": "D33",
+   "old_severity": "medium",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: The spec never says who makes the directory fresh on a retry. If a retry brief reuses `--output`, the command either overwrites attempt 1's output, losing the data WC-6 is meant to protect, or writes to a new directory where the coordinator does not look for the WC-4 report. Either way a required behaviour breaks. | B: Section 2.3 requires the coordinator's brief to state the output directory, and WC-4 puts the contract in that coordinator-passed directory. Combined with WC-6's resume flag or fresh-output-per-run rule, this makes the coordinator's choice of a new or reused directory for a retry a spec gap, but the spec's own pieces (brief owns the directory, resume flag for commands that have one, fresh directory otherwise) let an implementer resolve it without losing data or dropping a required step. The ambiguity is about who makes the directory fresh, which is a clarity gap rather than something that would plainly make the spec's text corrupt attempt 1's output or lose the report."
+  },
+  {
+   "id": "D34",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: Section 5 makes SA-1 and SA-3 a hard requirement on every phase: without `--unattended`, every output path and default stays as it is today. An implementer following the spec as written therefore cannot apply WC-11's default-path change or WC-10's wait splitting to standalone runs. The missing scope sentence in WC-10 and WC-11 is a wording gap, not a change to a decision or behaviour. | B: WC-11's default-path change and WC-10's wait splitting carry no unattended scope, but SA-1 states that without `--unattended` every output path and default stays as today, and section 3 applies these changes under `--unattended` or a caller-passed output. The scope is a one-line reading that an implementer would resolve through SA-1, so standalone behaviour would not change and no required behaviour would be dropped, which makes this a wording and scoping defect."
+  },
+  {
+   "id": "D35",
+   "old_severity": "medium",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: The index row only asks the command to say that knowledge-base mode does not wait, but whether it waits is UNVERIFIED. Item 6 says section 3 refuses or pins that mode, and the index row has no such guard, so an implementer following the row adds no WC-2 guard and a P1 worker can stall unseen if the mode does wait. | B: The defect says item 6 promises a guard on index's knowledge-base mode under --unattended, but the index row only adds a prose statement. Following the row as written, the implementer writes a sentence, and if the mode does wait, the P1 worker stalls silently. That breaks WC-2, which says no person-blocking step may remain in unattended mode. The row's own UNVERIFIED caveat leaves the stall risk open, whereas the business-panel and explain rows pin or refuse their modes."
+  },
+  {
+   "id": "D36",
+   "old_severity": "medium",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: Section 3.1 lists tdd and troubleshoot as usable as workers today on the \"brief must pass\" flags alone. Its own small-fix column, though, says their person prompts (troubleshoot's `--depth deep` short-input STOP, tdd's nested `/task` \"ask the user\") stay unconverted until P2, so a coordinator using the P0 brief template could dispatch a worker that stalls silently, breaking WC-2. | B: The spec already names these gates in the same rows (troubleshoot's `--depth deep` short-input STOP, tdd's nested `/task` \"ask the user\") and schedules their conversion in P2. The P0 smoke run uses plain `/sc:troubleshoot \"<real symptom>\"`, which does not trigger the gate, and the 7.2 `agentWait` check would catch any stall. The gap is that \"ready today\" is imprecise about brief constraints. That does not drop a required behaviour or lose data, and it breaks no safety boundary."
+  },
+  {
+   "id": "D37",
+   "old_severity": "medium",
+   "grader_a": "blocking",
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A: Section 7 explicitly allows running `orca-ide` outside an Orca terminal, and the spec's own R2 (citing CAPS:148-149) says such callers must pass `--from`. The 7.2 commands as written would be refused there, so the live check could not run. That would make AC-0.4 fail falsely and reopen the section 1 decision. | B: "
+  },
+  {
+   "id": "D38",
+   "old_severity": "medium",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D39",
+   "old_severity": "minor",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D40",
+   "old_severity": "medium",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D41",
+   "old_severity": "medium",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D42",
+   "old_severity": "minor",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D43",
+   "old_severity": "minor",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  },
+  {
+   "id": "D44",
+   "old_severity": "minor",
+   "grader_a": null,
+   "grader_b": null,
+   "final": "invalid",
+   "reason": "A:  | B: "
+  }
+ ]
+}

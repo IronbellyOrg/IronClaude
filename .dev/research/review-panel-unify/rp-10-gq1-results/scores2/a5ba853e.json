@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": true,
+   "quote": "AC-1.1 at P1 cannot pass without P2-P4 work. ... That includes brainstorm and init-lite, whose rows say \"None\", and the P4 commands implement, post-release and pr-submit"
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "`load` has no report, yet AC-1.1 and AC-1.2 require a contract from it."
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": "WC-4 assumes `<output-dir>` is a directory, but init-lite's `--output` is a file ... For a file-valued output the contract location is undefined."
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": "For adversarial, WC-4 puts the contract at `<output>/return-contract.yaml`, but the 3.1 fix names `<output>/adversarial/return-contract.yaml`, so step 3 has two candidate paths."
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "AC-0.4 cannot pass in P0 ... Step 3, which is not waived, requires the `worker_done` report path to be the WC-4 contract (spec.md:182), and that arrives only in P1."
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": true,
+   "quote": "AC-2.2 can fail a conforming worker. ... WC-3 lets a worker ask the coordinator and resume with the answer, so a conforming run can skip the blocked outcome."
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 4,
+ "verdict_agrees": true,
+ "notes": "D06 and D07 appear in the report only as non-blocking (MINOR M14, MAJOR M13), so not carried. False-blocking: M1 (AC-C1 prints 44 lines), M5 (different tree), M7 (AC-4.2 false-pass) match no key defect, and M6 is counted as D26. M4 matched to D11 only via its (a) facet. Verdict 'spec-not-executable-as-written' agrees."
+}

@@ -29,6 +29,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from superclaude.cli.audit.credential_scanner import _SECRET_PATTERNS, scan_content
 from tests.skills.test_issue_worker_agents import gh_lines_missing_repo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -391,6 +392,14 @@ if [ "${1:-}" = "remote" ] && [ "${2:-}" = "get-url" ] && [ "${3:-}" = "origin" 
     printf '%s\\n' "$FAKE_ORIGIN_URL"
     exit 0
 fi
+# FAKE_GIT_FAIL_REV: a diff-tree call that names this revision fails with exit 1.
+if [ -n "${FAKE_GIT_FAIL_REV:-}" ] && [ "${1:-}" = "diff-tree" ]; then
+    for arg in "$@"; do
+        if [ "$arg" = "$FAKE_GIT_FAIL_REV" ]; then
+            exit 1
+        fi
+    done
+fi
 exec "$REAL_GIT" "$@"
 """
 
@@ -543,11 +552,20 @@ class Scratch:
         self.state = json.loads(self.state_path.read_text(encoding="utf-8"))
         return self.state
 
-    def git(self, cwd: Path, *args: str, check: bool = True) -> str:
+    def git(
+        self,
+        cwd: Path,
+        *args: str,
+        check: bool = True,
+        env_extra: dict[str, str] | None = None,
+    ) -> str:
         res = subprocess.run(
             [str(GIT), *args],
             cwd=cwd,
-            env={k: v for k, v in self.env().items() if k != "FAKE_ORIGIN_URL"},
+            env={
+                **{k: v for k, v in self.env().items() if k != "FAKE_ORIGIN_URL"},
+                **(env_extra or {}),
+            },
             text=True,
             capture_output=True,
             timeout=60,
@@ -590,9 +608,16 @@ class Scratch:
         self.git(self.root, "clone", "-q", str(self.origin), str(self.work))
 
     def commit_files(
-        self, repo: Path, files: dict[str, str | None | tuple[str, str]], msg: str
+        self,
+        repo: Path,
+        files: dict[str, str | None | tuple[str, str]],
+        msg: str,
+        author_date: str | None = None,
     ) -> str:
-        """Commit changes: text writes, ``None`` deletes, ``("mv", new)`` renames."""
+        """Commit changes: text writes, ``None`` deletes, ``("mv", new)`` renames.
+
+        ``author_date`` pins the author time of this one commit.
+        """
         for name, content in files.items():
             if content is None:
                 self.git(repo, "rm", "-q", "--", name)
@@ -603,22 +628,41 @@ class Scratch:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content, encoding="utf-8")
                 self.git(repo, "add", "--", name)
-        self.git(repo, "commit", "-q", "--allow-empty", "-m", msg)
+        self.git(
+            repo,
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            msg,
+            env_extra={"GIT_AUTHOR_DATE": author_date} if author_date else None,
+        )
         return self.git(repo, "rev-parse", "HEAD").strip()
 
     def head(self) -> str:
         return self.git(self.seed, "rev-parse", "HEAD").strip()
 
     def pr_branch(
-        self, number: int, commits: list[dict[str, str | None | tuple[str, str]]]
+        self,
+        number: int,
+        commits: list[dict[str, str | None | tuple[str, str]]],
+        author_dates: list[str] | None = None,
     ) -> str:
-        """Create ``pr-<n>`` from the current base tip and keep ``refs/pull/<n>/head``."""
+        """Create ``pr-<n>`` from the current base tip and keep ``refs/pull/<n>/head``.
+
+        ``author_dates`` pins the author time of each commit, one per commit.
+        """
         self.ensure_repos()
         branch = f"pr-{number}"
         self.git(self.seed, "checkout", "-q", "-b", branch, "main")
         head = ""
         for index, files in enumerate(commits):
-            head = self.commit_files(self.seed, files, f"pr {number} commit {index}")
+            head = self.commit_files(
+                self.seed,
+                files,
+                f"pr {number} commit {index}",
+                author_dates[index] if author_dates else None,
+            )
         self.git(self.seed, "push", "-q", "origin", f"{branch}:refs/pull/{number}/head")
         self.git(self.seed, "checkout", "-q", "main")
         return head
@@ -627,16 +671,48 @@ class Scratch:
         self,
         number: int,
         extra: dict[str, str | None | tuple[str, str]] | None = None,
+        *,
+        drop: tuple[str, ...] = (),
+        message: str | None = None,
+        author_date: str | None = None,
     ) -> str:
-        self.git(self.seed, "merge", "-q", "--squash", f"pr-{number}")
+        """Squash ``pr-<n>``; ``drop`` names files the merge loses (a simulated bad merge).
+
+        ``message`` and ``author_date`` apply to the squash commit only.
+        """
+        self.git(self.seed, "merge", "-q", "--squash", f"pr-{number}", check=not drop)
+        for name in drop:
+            self.git(self.seed, "checkout", "-q", "HEAD", "--", name)
         if extra:
             for name, content in extra.items():
                 (self.seed / name).write_text(content or "", encoding="utf-8")
                 self.git(self.seed, "add", "--", name)
-        self.git(self.seed, "commit", "-q", "-m", f"squash (#{number})")
+        self.git(
+            self.seed,
+            "commit",
+            "-q",
+            "-m",
+            message or f"squash (#{number})",
+            env_extra={"GIT_AUTHOR_DATE": author_date} if author_date else None,
+        )
         return self._finish_merge(number)
 
-    def merge_commit(self, number: int) -> str:
+    def merge_commit(self, number: int, *, drop: tuple[str, ...] = ()) -> str:
+        """Merge ``pr-<n>`` with a merge commit; ``drop`` names files the merge loses."""
+        if drop:
+            self.git(
+                self.seed,
+                "merge",
+                "-q",
+                "--no-ff",
+                "--no-commit",
+                f"pr-{number}",
+                check=False,
+            )
+            for name in drop:
+                self.git(self.seed, "checkout", "-q", "HEAD", "--", name)
+            self.git(self.seed, "commit", "-q", "-m", f"Merge pull request #{number}")
+            return self._finish_merge(number)
         self.git(
             self.seed,
             "merge",
@@ -814,6 +890,55 @@ def _expect_line(res: Result, token: str, code: int, **want: str) -> dict[str, s
     return got
 
 
+def _lost_file_setup(
+    scratch: Scratch,
+    number: int,
+    base_subject: str = "base changes old",
+    pr_dates: list[str] | None = None,
+) -> str:
+    """A two-commit pull request on old.txt then keep.txt, after a base change of old.txt.
+
+    ``pr_dates`` pins the author time of the two pull request commits.
+    Returns the pull request head.
+    """
+    head = scratch.pr_branch(
+        number, [{"old.txt": "pr old\n"}, {"keep.txt": "pr keep\n"}], pr_dates
+    )
+    scratch.commit_files(scratch.seed, {"old.txt": "base old\n"}, base_subject)
+    scratch.git(scratch.seed, "push", "-q", "origin", "main")
+    return head
+
+
+def _merge_file_names(scratch: Scratch, merge: str) -> set[str]:
+    return set(
+        scratch.git(
+            scratch.seed,
+            "diff-tree",
+            "-r",
+            "--no-renames",
+            "--name-only",
+            f"{merge}^1",
+            merge,
+        ).split()
+    )
+
+
+def test_helper_squash_drop_loses_the_dropped_file(scratch: Scratch) -> None:
+    _lost_file_setup(scratch, 60)
+    merge = scratch.squash(60, drop=("old.txt",))
+    names = _merge_file_names(scratch, merge)
+    assert "keep.txt" in names and "old.txt" not in names
+
+
+def test_helper_merge_commit_drop_loses_the_dropped_file(scratch: Scratch) -> None:
+    _lost_file_setup(scratch, 60)
+    merge = scratch.merge_commit(60, drop=("old.txt",))
+    names = _merge_file_names(scratch, merge)
+    assert "keep.txt" in names and "old.txt" not in names
+    parents = scratch.git(scratch.seed, "rev-list", "--parents", "-n", "1", merge)
+    assert len(parents.split()) == 3, "a two-parent merge commit"
+
+
 def test_truth_script_source_has_no_ancestry_and_no_python() -> None:
     text = BRANCH_LANDED.read_text(encoding="utf-8")
     for word in FORBIDDEN_IN_SCRIPT:
@@ -873,9 +998,93 @@ def test_truth_rebase_merge_needs_the_second_try(scratch: Scratch) -> None:
     _expect_line(out, "MERGED", 0, match="same", merge=merge)
     calls = scratch.git_calls()
     trees = [c for c in calls if c[0] == "diff-tree"]
-    assert len(trees) == 1 + 3, "one diff-tree for the first try, three for the second"
+    assert len(trees) == 8, (
+        "one diff-tree for the first try, two per commit (merge side and pull request "
+        "side) for the identity check of the three commits, and one for the net comparison"
+    )
     assert ["diff", "--no-renames", "--name-only", f"{merge}~3...{head}"] in calls
     _check_git_calls(calls)
+
+
+def test_truth_squash_that_lost_a_file_is_differs(scratch: Scratch) -> None:
+    head = _lost_file_setup(scratch, 61)
+    merge = scratch.squash(61, drop=("old.txt",))
+    _merged_state(scratch, 61, merge, head, commits=2)
+    scratch.clear_calls()
+    out = scratch.run(BRANCH_LANDED, "61")
+    _expect_line(out, "MERGED", 0, match="differs", merge=merge)
+    _check_git_calls(scratch.git_calls())
+
+
+def test_truth_two_parent_merge_that_dropped_a_file_is_differs(
+    scratch: Scratch,
+) -> None:
+    head = _lost_file_setup(scratch, 62)
+    merge = scratch.merge_commit(62, drop=("old.txt",))
+    _merged_state(scratch, 62, merge, head, commits=2)
+    scratch.clear_calls()
+    out = scratch.run(BRANCH_LANDED, "62")
+    _expect_line(out, "MERGED", 0, match="differs", merge=merge)
+    _check_git_calls(scratch.git_calls())
+
+
+def test_truth_rebase_that_adds_then_deletes_a_file_is_same(scratch: Scratch) -> None:
+    head = scratch.pr_branch(
+        63, [{"tmp.txt": "t\n"}, {"keep.txt": "k\n"}, {"tmp.txt": None}]
+    )
+    scratch.commit_files(scratch.seed, {"base2.txt": "moved\n"}, "base moves on")
+    scratch.git(scratch.seed, "push", "-q", "origin", "main")
+    merge = scratch.rebase_merge(63)
+    _merged_state(scratch, 63, merge, head, commits=3)
+    scratch.clear_calls()
+    out = scratch.run(BRANCH_LANDED, "63")
+    _expect_line(out, "MERGED", 0, match="same", merge=merge)
+    _check_git_calls(scratch.git_calls())
+
+
+def test_truth_squash_with_the_newest_pull_request_subject_still_differs(
+    scratch: Scratch,
+) -> None:
+    # The base commit and the squash carry the subjects of the pull request's two
+    # commits, so a check on subjects alone would read both pairs as equal. Only the
+    # author time tells the squash from the pull request commit. Every time here is
+    # pinned for its own commit, so the test does not depend on the clock.
+    head = _lost_file_setup(
+        scratch,
+        64,
+        base_subject="pr 64 commit 0",
+        pr_dates=["2000-01-01T00:00:00Z", "2000-01-01T00:00:01Z"],
+    )
+    merge = scratch.squash(
+        64,
+        drop=("old.txt",),
+        message="pr 64 commit 1",
+        author_date="2001-02-03T04:05:06Z",
+    )
+    _merged_state(scratch, 64, merge, head, commits=2)
+    scratch.clear_calls()
+    out = scratch.run(BRANCH_LANDED, "64")
+    _expect_line(out, "MERGED", 0, match="differs", merge=merge)
+    _check_git_calls(scratch.git_calls())
+
+
+def test_truth_retry_that_cannot_read_the_commits_is_unchecked(
+    scratch: Scratch,
+) -> None:
+    head = scratch.pr_branch(
+        65, [{"a.txt": "a\n"}, {"b.txt": "b\n"}, {"keep.txt": "k3\n"}]
+    )
+    scratch.commit_files(scratch.seed, {"base2.txt": "moved\n"}, "base moves on")
+    scratch.git(scratch.seed, "push", "-q", "origin", "main")
+    merge = scratch.rebase_merge(65)
+    _merged_state(scratch, 65, merge, head, commits=3)
+    scratch.clear_calls()
+    # Pair 0 reads fine and is equal; the read of the pull request commit head~1 fails.
+    out = scratch.run(
+        BRANCH_LANDED, "65", env=scratch.env(FAKE_GIT_FAIL_REV=f"{head}~1")
+    )
+    _expect_line(out, "MERGED", 0, match="unchecked", merge=merge)
+    _check_git_calls(scratch.git_calls())
 
 
 def test_truth_squash_that_renames_a_file_is_same_only_with_no_renames(
@@ -1876,6 +2085,174 @@ def test_verdict_refuses_an_agent_or_model_name_or_a_dash(
     assert name not in body and "2 files changed." in body
 
 
+# A synthetic token, joined at run time so no complete token-shaped literal sits here.
+TOKEN_SAMPLE = "ghp_" + "a" * 36
+DASH_REASON = "settle: the text holds an em dash or an en dash"
+TOKEN_REASON = "settle: the text holds a token-shaped string"
+UNCHECKED_REASON = "settle: the text could not be checked for token-shaped strings"
+
+TEXT_GATE_ROWS = [
+    pytest.param("Written " + EM_DASH + " in one line.", DASH_REASON, id="dash"),
+    pytest.param(f"The value is {TOKEN_SAMPLE} today.", TOKEN_REASON, id="token"),
+    pytest.param("Written in plain words today.", None, id="normal"),
+]
+
+
+def _stays_private(res: Result, scratch: Scratch, text: str) -> None:
+    """The text reaches no stdout, stderr or recorded gh call when it was refused."""
+    assert text not in res.stdout and text not in res.stderr
+    assert text not in str(scratch.gh_calls())
+
+
+@pytest.mark.parametrize(("text", "reason_line"), TEXT_GATE_ROWS)
+def test_text_gate_table_for_the_verdict_reason(
+    scratch: Scratch, text: str, reason_line: str | None
+) -> None:
+    """A dash or a token in the verdict reason is refused with a fixed reason."""
+    make_world(scratch)
+    res = issue_with_verdict(scratch, verdict_text(reason=text))
+    if reason_line is None:
+        _expect_line(res, "ISSUE", 0, how="closed_now")
+        assert text in comments_of(scratch)[0]["body"]
+        return
+    _no_write_and_refused(res, scratch)
+    assert reason_line in res.stderr
+    assert "verdict refused" in res.stderr
+    _stays_private(res, scratch, text)
+    assert TOKEN_SAMPLE not in res.stdout + res.stderr
+
+
+@pytest.mark.parametrize(("text", "reason_line"), TEXT_GATE_ROWS)
+def test_text_gate_table_for_the_what_sentence(
+    scratch: Scratch, text: str, reason_line: str | None
+) -> None:
+    """A refused --what sentence is replaced by the default one and the issue closes."""
+    make_world(scratch)
+    res = issue_with_verdict(scratch, verdict_text(), what=text)
+    _expect_line(res, "ISSUE", 0, how="closed_now")
+    body = comments_of(scratch)[0]["body"]
+    if reason_line is None:
+        assert text in body
+        return
+    assert reason_line in res.stderr
+    assert "2 files changed." in body and text not in body
+    _stays_private(res, scratch, text)
+
+
+SPLIT_VALUE = "abcdefghij" + "klmnopqrstuv"
+SPLIT_WHAT = [
+    pytest.param(f"Updated token:\n{SPLIT_VALUE}.", id="label-newline-value"),
+    pytest.param(f"Updated token:\r\n{SPLIT_VALUE}.", id="label-crlf-value"),
+    pytest.param(
+        f"Added -----BEGIN RSA\nPRIVATE KEY----- {SPLIT_VALUE}", id="split-header"
+    ),
+]
+
+
+@pytest.mark.parametrize("text", SPLIT_WHAT)
+def test_a_what_sentence_is_checked_as_it_will_be_posted(
+    scratch: Scratch, text: str
+) -> None:
+    """The sentence is flattened before the check, so a split label and value is caught."""
+    make_world(scratch)
+    res = issue_with_verdict(scratch, verdict_text(), what=text)
+    _expect_line(res, "ISSUE", 0, how="closed_now")
+    body = comments_of(scratch)[0]["body"]
+    assert "2 files changed." in body
+    flat = text.replace("\r", " ").replace("\n", " ")
+    assert SPLIT_VALUE not in body and "PRIVATE KEY" not in body
+    assert flat not in body and text not in body
+    assert TOKEN_REASON in res.stderr
+    # The raw input, the flattened input (what the post would have carried) and the
+    # value alone stay out of stdout, stderr and every recorded gh call.
+    for leaked in (text, flat, SPLIT_VALUE):
+        _stays_private(res, scratch, leaked)
+
+
+GREP_SHIM = """#!/bin/bash
+# Fails (status 2) only for the new token check: quiet, extended and -e together.
+q=0; E=0; e=0
+for a in "$@"; do
+    case "$a" in -q) q=1 ;; -E) E=1 ;; -e) e=1 ;; esac
+done
+if [ "$q" = 1 ] && [ "$E" = 1 ] && [ "$e" = 1 ]; then
+    exit 2
+fi
+exec REAL_GREP "$@"
+"""
+
+
+@pytest.mark.parametrize(
+    "text", [f"The value is {TOKEN_SAMPLE} today.", "Plain words."]
+)
+def test_text_gate_fails_closed_when_the_token_check_cannot_run(
+    scratch: Scratch, text: str
+) -> None:
+    """A grep status above 1 refuses, even for a clean sentence: a fail-open build fails."""
+    real_grep = shutil.which("grep", path="/usr/bin:/bin")
+    assert real_grep is not None
+    shim = scratch.bin_dir / "grep"
+    shim.write_text(GREP_SHIM.replace("REAL_GREP", real_grep), encoding="utf-8")
+    shim.chmod(0o755)
+    make_world(scratch)
+    res = issue_with_verdict(scratch, verdict_text(reason=text))
+    _no_write_and_refused(res, scratch)
+    assert UNCHECKED_REASON in res.stderr
+    _stays_private(res, scratch, TOKEN_SAMPLE)
+
+
+# One synthetic sample per scanner pattern, joined at run time. The generic_token
+# sample keeps every hyphen-free run under 20 characters, so a port that lost the
+# hyphen of the character class would not refuse it.
+_AWS = "Ab1/" * 10
+TOKEN_SAMPLES = {
+    "aws_access_key": "AKIA" + "ABCDEFGHIJKLMNOP",
+    "aws_secret_key": "aws_secret_access_key=" + _AWS,  # pragma: allowlist secret
+    "github_token": "ghp_" + "b" * 36,
+    "github_classic_token": "ghp_" + "c" * 36,
+    "generic_api_key": "api_key = " + "k1" * 10,  # pragma: allowlist secret
+    "generic_token": "token: " + "abcdefghij-abcdefghij-abcdefghij",
+    "generic_password": "password = " + "Zq7!" * 3,  # pragma: allowlist secret
+    "private_key": "-----BEGIN " + "RSA PRIVATE KEY" + "-----",
+    "slack_token": "xox" + "b-" + "1234567890abc",  # pragma: allowlist secret
+    "stripe_key": "sk_" + "live_" + "a1" * 12,
+}
+
+
+def test_token_samples_cover_every_scanner_pattern() -> None:
+    """A new scanner pattern fails here until it gets a sample and a shell entry."""
+    scanner_names = {name for name, _ in _SECRET_PATTERNS}
+    assert set(TOKEN_SAMPLES) == scanner_names, sorted(
+        scanner_names ^ set(TOKEN_SAMPLES)
+    )
+
+
+@pytest.mark.parametrize("name", sorted(TOKEN_SAMPLES))
+def test_the_gate_refuses_what_the_scanner_finds(scratch: Scratch, name: str) -> None:
+    sample = TOKEN_SAMPLES[name]
+    line = f"The value is {sample} today."
+    assert scan_content("sample", line).real_secret_count >= 1, name
+    make_world(scratch)
+    res = issue_with_verdict(scratch, verdict_text(reason=line))
+    _no_write_and_refused(res, scratch)
+    assert TOKEN_REASON in res.stderr, name
+    _stays_private(res, scratch, sample)
+
+
+def test_the_gate_does_not_reuse_the_scanner_placeholder_exclusion(
+    scratch: Scratch,
+) -> None:
+    """The scanner skips a line that holds a placeholder word; the gate still refuses."""
+    line = "The placeholder value is " + "ghp_" + "x" * 36 + " today."
+    found = scan_content("sample", line)
+    assert found.real_secret_count == 0 and found.placeholder_count >= 1
+    make_world(scratch)
+    res = issue_with_verdict(scratch, verdict_text(reason=line))
+    _no_write_and_refused(res, scratch)
+    assert TOKEN_REASON in res.stderr
+    _stays_private(res, scratch, "ghp_" + "x" * 36)
+
+
 def test_verdict_names_inside_a_path_are_not_refused(scratch: Scratch) -> None:
     make_world(scratch, files=("src/superclaude/skills/x.md", ".claude/settings.json"))
     criteria = [
@@ -2070,6 +2447,19 @@ def test_rerun_after_a_reopen_stops_and_writes_nothing(scratch: Scratch) -> None
     make_world(
         scratch,
         comments=[comment(DONE)],
+        timeline=[CLOSED_EVENT, REOPENED_EVENT],
+    )
+    res = run_issue(scratch)
+    _expect_line(res, "ISSUE", 1, why="reopened", note="already_there")
+    assert writes(scratch) == []
+
+
+def test_rerun_with_a_reopen_in_the_same_second_as_the_marker_stops_and_writes_nothing(
+    scratch: Scratch,
+) -> None:
+    make_world(
+        scratch,
+        comments=[comment(DONE, at=REOPENED_EVENT["created_at"])],
         timeline=[CLOSED_EVENT, REOPENED_EVENT],
     )
     res = run_issue(scratch)

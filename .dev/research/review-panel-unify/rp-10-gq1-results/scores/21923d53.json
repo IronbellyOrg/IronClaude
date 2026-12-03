@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": true,
+   "quote": "M1 AC-1.1 cannot pass at its phase. AC-1.1 (spec.md:195, in P1) asserts every command in 3.1-3.2 has an `## Unattended mode` section, but ... P4 commands wait for D2-D4 (:162). Under D3(a) pr-submit is never changed (:240)"
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "and `load` writes no contract (:112)"
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": true,
+   "quote": "tdd and init-lite take `--output <file>` (:87, :90)"
+  },
+  {
+   "id": "D07",
+   "carried": true,
+   "quote": "adversarial's path is fixed but one level deeper (:83)"
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "M3 AC-0.4 needs P1 artifacts at P0. Step 3 (:182) requires the report path to be the WC-4 contract path, which exists only from P1. AC-0.4 (:194) excuses step 4 only."
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 1,
+ "verdict_agrees": true,
+ "notes": "The report has four blocking findings. M1 covers D01 and also names the load conflict in D03. M3 matches D11. M12 holds both D06 and D07; its workflow part goes with M12 and is not counted again. M2 (AC-C1 against WORKER-CONTRACT.md) matches no defect in the list, so it is the one false-blocking finding. D17 (M16) and D26 (M13) are raised only as Medium, so they are not carried. The report's status is 'partial' and it says to fix the problems before making a tasklist. That means not ready, which agrees with the list."
+}
