@@ -172,6 +172,7 @@ These are the v1 liveness rules. Every time and cap below is a starting value, n
 **Answers and acks.** The coordinator never resends a mailbox copy of an answer; the worker confirms each answer with an ack line (WC-12). The ack timeline, from the moment the answer is sent:
 
 - A1, at 0: record the answer as pending_ack.
+- A1b, within 1 minute of every reply, before any ack is seen: the coordinator reads the worker's screen (the L1 probe of `agentWait`, the transcript tail and the screen). Only when the probe positively shows an idle, empty prompt, it types ONE copy (the L2 nudge) with `orca terminal send --text "<copy>" --enter --wait-submit <s>`. A worker that is working (a spinner or `esc to interrupt`), whose heartbeat shows the ask returned, or that has already sent its ack is left alone. When the read does not positively show an idle prompt, nothing is typed at this step and A2 and A3 still run at 5 minutes. The copy typed here is the one copy allowed for that message ID, so A3 does not type a second one.
 - A2, at 5 minutes with no ack and no heartbeat showing the ask returned: L1 probe of `agentWait`, the transcript tail and the screen.
 - A3, at 5 minutes, only when the probe positively shows an idle, empty prompt: type ONE copy into the terminal with `orca terminal send --text "<copy>" --enter --wait-submit <s>`, at most one per message ID.
 - A4, at 15 minutes: L5 report to the person with the message ID, the answer, the receipt fields and the probe results.
