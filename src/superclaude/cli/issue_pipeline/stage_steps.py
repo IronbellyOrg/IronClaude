@@ -9,6 +9,7 @@ pinned by a test, so a reword of that table fails a test instead of drifting.
 from __future__ import annotations
 
 import re
+import shlex
 
 STAGES = ("research", "spec", "plan", "implement", "debug")
 LEVELS = ("none", "worktree", "full", "full-submit")
@@ -90,7 +91,12 @@ def _steps(text: str) -> list[tuple[int, str, list[str]]] | None:
         if _APPEND_FORM.fullmatch(body):
             steps.append((int(match.group(1)), _APPEND, []))
             continue
-        tokens = body.split()
+        try:
+            tokens = shlex.split(
+                body
+            )  # a quoted symptom stays one token, so a quoted --fix is no flag
+        except ValueError:  # an unbalanced quote: the step is no command
+            return None
         if not tokens or not tokens[0].startswith("/"):
             return None
         steps.append((int(match.group(1)), tokens[0], tokens[1:]))
@@ -113,6 +119,10 @@ def check_next_steps(text: str, stage: str, level: str) -> str | None:
     commands = tuple(cmd for _, cmd, _ in steps if cmd != _APPEND)
     if commands not in STAGE_CHAINS[(stage, group)]:
         return CHAIN_MISMATCH
+    # the criteria append step follows a /sc:design step, before the planning step reads the design
+    for i, (_, cmd, _) in enumerate(steps):
+        if cmd == _APPEND and (i == 0 or steps[i - 1][1] != "/sc:design"):
+            return CHAIN_MISMATCH
     # shortcut: flags other than --fix are not checked, upgrade if a wrong flag ever reaches an agent
     for _, cmd, args in steps:
         if cmd == "/sc:troubleshoot" and ("--fix" in args) != (group == "chain"):

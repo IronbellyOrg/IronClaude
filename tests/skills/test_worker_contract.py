@@ -4468,9 +4468,13 @@ def test_h2_runs_steps_check_and_compares_its_sha256_with_the_stored_hash__i772(
     # a Ready claim has no --stage and no stage chain, so H2 skips the check for it
     assert "A claim of a Ready issue (issue 1057) carries no `--stage`" in h2
     assert (
-        "when the fresh `claim-status` live Status is Ready, H2 skips `steps-check`"
-        in h2
-    )
+        "when the watcher's launch prompt for the issue (the `launch_prompt` of the "
+        "`claimed` entry, or for an older entry the kept claim line) has no `--stage` "
+        "word, H2 skips `steps-check` for that record"
+    ) in h2
+    # the exemption must not hang on the mutable live Status (Ready moves to In progress)
+    assert "The live Status is not the test" in h2
+    assert "live Status is Ready, H2 skips" not in h2
     assert "The worktree's own copy of `next-steps.md` is not hashed" in h2
 
 

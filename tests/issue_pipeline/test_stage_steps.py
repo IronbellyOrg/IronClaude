@@ -223,6 +223,44 @@ def test_boundary_mismatch(stage, level, steps, wrong) -> None:
     assert check_next_steps(text, stage, level) == BOUNDARY_MISMATCH
 
 
+QUOTED_FIX = (
+    '/sc:troubleshoot "Crash when --fix is used with nested input paths" --scope src'
+)
+
+
+def test_a_quoted_fix_word_in_the_symptom_is_not_the_fix_flag() -> None:
+    # at worktree the step has no real --fix flag, so it is valid
+    worktree = make("debug", "worktree", [QUOTED_FIX], "after step 1")
+    assert check_next_steps(worktree, "debug", "worktree") is None
+    # at full the real flag is required; a quoted --fix must not stand in for it
+    full = make("debug", "full", [QUOTED_FIX], "after step 1")
+    assert check_next_steps(full, "debug", "full") == FIX_MISMATCH
+    real = make("debug", "full", [QUOTED_FIX + " --fix"], "after step 1")
+    assert check_next_steps(real, "debug", "full") is None
+
+
+def test_an_unbalanced_quote_is_a_chain_mismatch_not_an_error() -> None:
+    text = make("debug", "worktree", ['/sc:troubleshoot "never closed'], "after step 1")
+    assert check_next_steps(text, "debug", "worktree") == CHAIN_MISMATCH
+
+
+def test_the_append_step_must_follow_a_design_step() -> None:
+    # after /sc:workflow the planning step has already read the design without the block
+    late = make(
+        "spec",
+        "full",
+        ["/sc:design x", "/sc:workflow y", APPEND, IMPL],
+        "after step 2",
+    )
+    assert check_next_steps(late, "spec", "full") == CHAIN_MISMATCH
+    first = make("spec", "worktree", [APPEND, "/sc:design x"], "after step 2")
+    assert check_next_steps(first, "spec", "worktree") == CHAIN_MISMATCH
+    after_brainstorm = make(
+        "spec", "worktree", ["/sc:brainstorm x", APPEND, "/sc:design y"], "after step 3"
+    )
+    assert check_next_steps(after_brainstorm, "spec", "worktree") == CHAIN_MISMATCH
+
+
 def test_two_plan_boundary_lines_are_a_boundary_mismatch() -> None:
     text = make("plan", "worktree", ["/sc:workflow x"], "after step 1")
     text = text.replace("Stage: plan", "Plan boundary: after step 1\nStage: plan")
