@@ -813,14 +813,15 @@ def test_attempts_never_overwrite_after_the_full_chain(tmp_path: Path) -> None:
 def test_full_submit_record_is_created_and_listed(tmp_path: Path) -> None:
     hid, _ = made(tmp_path, level="full-submit")
     assert [r["level"] for r in ho.read_all(tmp_path)] == ["full-submit"]
-    assert ho.SUBMIT_AUTHORIZED is False
+    assert ho.SUBMIT_AUTHORIZED is True
     assert hid
 
 
-def test_full_submit_reservation_is_refused_while_the_switch_is_false(
-    tmp_path: Path,
+def test_full_submit_reservation_is_refused_when_the_switch_is_patched_false(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     hid, path = made(tmp_path, level="full-submit")
+    monkeypatch.setattr(ho, "SUBMIT_AUTHORIZED", False)
     before = path.read_bytes()
     res = ho.mark(tmp_path, hid, 1, "start-reserved", reserve_sets())
     assert res["status"] == "blocked"
@@ -830,11 +831,10 @@ def test_full_submit_reservation_is_refused_while_the_switch_is_false(
     assert path.read_bytes() == before
 
 
-def test_full_submit_reservation_succeeds_with_the_switch_patched_true(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_full_submit_reservation_succeeds_with_the_default_switch(
+    tmp_path: Path,
 ) -> None:
     hid, _ = made(tmp_path, level="full-submit")
-    monkeypatch.setattr(ho, "SUBMIT_AUTHORIZED", True)
     res = ho.mark(tmp_path, hid, 1, "start-reserved", reserve_sets())
     assert res["status"] == "written" and res["revision"] == 2
     assert intent_path(tmp_path, hid).is_file()

@@ -266,7 +266,53 @@ def test_a_governed_row_points_at_the_launch_prompt_and_runs_nothing(
     assert not [ln for ln in lines if ln.startswith("Command:")]
     assert LAUNCH_PATH in text
     for token in ("/sc:implement", "/task", "git commit", "git push", "/sc:pr-submit"):
+        if level == "full-submit" and token == "/sc:pr-submit":
+            continue  # its Outward actions line names the one pull request command
         assert token not in text, (level, stage, token)
+
+
+OLD_COMMIT = "Local commit: not authorized"
+OLD_OUTWARD = "Outward actions: none; the coordinator performs every push, PR, comment, install and paid run."
+SUBMIT_COMMIT = "Local commit: authorized only for the submit steps of the launch prompt, after its regression gate passes; never on master or main."
+SUBMIT_OUTWARD = "Outward actions: only the push of your own feature branch and the pull request through /sc:pr-submit --monitor 3 that the launch prompt names; the coordinator performs every other push, merge, comment, install and paid run."
+
+
+def _head(text: str) -> list[str]:
+    lines = text.splitlines()
+    return lines[: lines.index(f"Launch marker: [sc-launch:v1:{NONCE}]")]
+
+
+@pytest.mark.parametrize("stage", brief.GOVERNED_STAGES)
+def test_the_full_submit_head_swaps_only_the_commit_and_outward_lines(
+    stage: str,
+) -> None:
+    submit = _head(brief.build(452, stage, None, NONCE, "full-submit"))
+    full = _head(brief.build(452, stage, None, NONCE, "full"))
+    swap = {OLD_COMMIT: SUBMIT_COMMIT, OLD_OUTWARD: SUBMIT_OUTWARD}
+    assert submit == [swap.get(line, line) for line in full]
+    assert OLD_COMMIT not in submit and OLD_OUTWARD not in submit
+
+
+@pytest.mark.parametrize("level", ["worktree", "full"])
+@pytest.mark.parametrize("stage", brief.GOVERNED_STAGES)
+def test_the_other_governed_levels_keep_the_old_commit_and_outward_lines(
+    level: str, stage: str
+) -> None:
+    lines = brief.build(452, stage, None, NONCE, level).splitlines()
+    assert OLD_COMMIT in lines and OLD_OUTWARD in lines
+    assert SUBMIT_COMMIT not in lines and SUBMIT_OUTWARD not in lines
+
+
+def test_the_full_submit_lines_equal_the_contract_section_five_copy() -> None:
+    section = re.search(
+        r"## 5\. Coordinator brief template.*", CONTRACT.read_text(), re.S
+    ).group(0)
+    copied = section.splitlines()
+    built = brief.build(452, "implement", None, NONCE, "full-submit").splitlines()
+    for prefix in ("Local commit:", "Outward actions:"):
+        mine = next(line for line in built if line.startswith(prefix))
+        assert mine in copied, prefix
+    assert SUBMIT_COMMIT in copied and SUBMIT_OUTWARD in copied
 
 
 def test_the_governed_stages_are_the_four_stages_plus_implement() -> None:
