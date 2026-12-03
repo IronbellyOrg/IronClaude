@@ -35,7 +35,7 @@ import pytest
 
 from superclaude.cli.sweep import probes, report
 from superclaude.cli.sweep.classify import classify_all
-from superclaude.cli.sweep.models import SweepContext
+from superclaude.cli.sweep.models import WC4_KEYS, SweepContext
 
 REPO = Path(__file__).resolve().parents[2]
 SWEEP_DIR = REPO / "src" / "superclaude" / "cli" / "sweep"
@@ -2915,6 +2915,38 @@ def test_contract_fields_are_read_by_yaml_safe_load(sweep_root, text, field, exp
         assert record.artifacts == expected
     else:
         assert getattr(record, field) == expected
+
+
+_FULL_WC4 = (
+    "worker_contract_version: '1'\nworker_status: succeeded\ncommand: /sc:x --unattended\n"
+    "report_path: report.md\nartifacts: []\nblocked_question:\nreason: ''\n"
+)
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        pytest.param(  # empty and null values still count as present keys
+            _FULL_WC4, tuple(sorted(WC4_KEYS)), id="all-seven-keys"
+        ),
+        pytest.param(
+            _FULL_WC4.replace("reason: ''\n", ""),
+            tuple(sorted(set(WC4_KEYS) - {"reason"})),
+            id="one-key-missing",
+        ),
+        pytest.param(  # keys outside the seven are not recorded
+            "worker_status: succeeded\nextra_key: 1\n",
+            ("worker_status",),
+            id="other-keys-ignored",
+        ),
+        pytest.param("worker_status: [unclosed\n", (), id="invalid-yaml"),
+        pytest.param("- worker_status\n- blocked\n", (), id="not-a-mapping"),
+    ],
+)
+def test_contract_records_which_wc4_keys_the_file_holds(text, expected):
+    record = probes._contract_from_text(Path("return-contract.yaml"), text)
+
+    assert record.keys_present == expected
 
 
 @pytest.mark.parametrize("budget_spent", [False, True], ids=["budget-left", "spent"])

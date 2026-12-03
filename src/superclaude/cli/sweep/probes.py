@@ -30,6 +30,7 @@ from .models import (
     END_OF_PATH,
     SHOW_CAP_REASON,
     TIME_BUDGET_REASON,
+    WC4_KEYS,
     ContractRecord,
     OrcaObservation,
     PackageRecord,
@@ -847,6 +848,9 @@ def _contract_from_text(
         else (),
         command=scalar("command"),
         mtime=mtime,
+        # A key counts as present even when its value is empty or null; a file that is not
+        # YAML or not a mapping holds none, so it is a parsed contract with every key missing.
+        keys_present=tuple(sorted(k for k in top if k in WC4_KEYS)),
     )
 
 

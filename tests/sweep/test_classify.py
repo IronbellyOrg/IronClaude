@@ -27,6 +27,7 @@ from superclaude.cli.sweep.classify import (
     RULES,
     classify,
     classify_all,
+    contract_problems,
     mark_shared_packages,
     package_state,
     policy_of,
@@ -37,6 +38,7 @@ from superclaude.cli.sweep.models import (
     CLASSES,
     PACKAGE_STATES,
     SAFE_VALUES,
+    WC4_KEYS,
     AskEvidence,
     ContractRecord,
     OrcaObservation,
@@ -93,6 +95,7 @@ N_TRANSCRIPT = "unscanned: transcript not readable"
 N_CONTRACT = "unscanned: contract not readable"
 N_PARTIAL = "partial: usable not yet judged"
 N_NO_CONTRACT = "no contract read for this row; finished needs a parsed contract"
+N_INVALID = "invalid contract:"
 
 UTC = timezone.utc
 HOUR = timedelta(hours=1)
@@ -748,6 +751,168 @@ def test_rule1_without_orca_row_declines_unless_ruling_halt(now):
         "a",
     )
     assert "Ruling halt E-HALT-QA; no Orca row" in halted.evidence
+
+
+# --- Contract validity (WC-4 keys, WC-5 outcome mapping) -----------------------------------
+
+ALL_KEYS = tuple(sorted(WC4_KEYS))
+COMMIT_NOT_MADE = "worker_status: succeeded; commit not made"
+
+
+def checked(status, question="q", **kw) -> ContractRecord:
+    """A contract the reader built: key presence was observed (all seven keys)."""
+    kw.setdefault("keys_present", ALL_KEYS)
+    return contract(status, blocked_question=question, **kw)
+
+
+def _missing_key_cases():
+    for key in WC4_KEYS:
+        present = tuple(sorted(set(WC4_KEYS) - {key}))
+        yield pytest.param(
+            checked("succeeded", keys_present=present),
+            None,
+            f"missing keys {key}",
+            id=f"missing-{key}",
+        )
+
+
+@pytest.mark.parametrize(
+    "cont, observed, expected",
+    [
+        # valid: each status word with the Orca outcome WC-5 maps it to
+        pytest.param(
+            checked("succeeded"), orca(outcome="succeeded"), None, id="ok-succeeded"
+        ),
+        pytest.param(
+            checked("partial"), orca(outcome="succeeded"), None, id="ok-partial"
+        ),
+        pytest.param(checked("failed"), orca(outcome="failed"), None, id="ok-failed"),
+        pytest.param(checked("blocked"), orca(outcome="failed"), None, id="ok-blocked"),
+        # all seven keys present, conditional values empty: still valid
+        pytest.param(
+            checked("succeeded", question=None, reason=None),
+            orca(outcome="succeeded"),
+            None,
+            id="ok-empty-conditional-values",
+        ),
+        # WC-5 exception: an authorized commit was refused after a succeeded run
+        pytest.param(
+            checked("succeeded"),
+            orca(outcome="failed", body_text=f"{COMMIT_NOT_MADE}: hook refused\nmore"),
+            None,
+            id="ok-commit-not-made",
+        ),
+        # evidence that is unavailable never raises a flag
+        pytest.param(checked("succeeded"), None, None, id="ok-no-orca-row"),
+        pytest.param(
+            checked("succeeded"), orca(outcome="in_progress"), None, id="ok-in-progress"
+        ),
+        pytest.param(checked("succeeded"), orca(), None, id="ok-no-outcome"),
+        pytest.param(
+            checked("succeeded"),
+            orca(outcome="failed"),
+            None,
+            id="ok-body-text-unavailable",
+        ),
+        pytest.param(
+            checked("failed"), orca(outcome="partial"), None, id="ok-orca-partial"
+        ),
+        # key presence not observed (a record not built by the reader): nothing to validate
+        pytest.param(
+            contract("running"), orca(outcome="failed"), None, id="ok-keys-not-observed"
+        ),
+        pytest.param(
+            contract("blocked"), None, None, id="ok-keys-not-observed-blocked"
+        ),
+        # flagged: a key is missing (each of the seven in turn)
+        *_missing_key_cases(),
+        # flagged: worker_status is not one of the four words
+        pytest.param(
+            checked("running"), None, "worker_status is not one of", id="bad-status"
+        ),
+        pytest.param(
+            checked(None), None, "worker_status is not one of", id="absent-status"
+        ),
+        pytest.param(
+            checked("Succeeded"), None, "worker_status is not one of", id="status-case"
+        ),
+        # flagged: blocked without a question (empty, whitespace, absent)
+        pytest.param(
+            checked("blocked", question=""),
+            None,
+            "empty blocked_question",
+            id="blocked-empty",
+        ),
+        pytest.param(
+            checked("blocked", question="  \n"),
+            None,
+            "empty blocked_question",
+            id="blocked-blank",
+        ),
+        pytest.param(
+            checked("blocked", question=None),
+            None,
+            "empty blocked_question",
+            id="blocked-absent",
+        ),
+        # flagged: the status disagrees with the settled Orca outcome
+        pytest.param(
+            checked("failed"),
+            orca(outcome="succeeded"),
+            "disagrees with Orca outcome",
+            id="failed-vs-succeeded",
+        ),
+        pytest.param(
+            checked("blocked"),
+            orca(outcome="succeeded"),
+            "disagrees with Orca outcome",
+            id="blocked-vs-succeeded",
+        ),
+        pytest.param(
+            checked("partial"),
+            orca(outcome="failed"),
+            "disagrees with Orca outcome",
+            id="partial-vs-failed",
+        ),
+        pytest.param(
+            checked("succeeded"),
+            orca(outcome="failed", body_text="worker_done: ordinary failure"),
+            "disagrees with Orca outcome",
+            id="succeeded-vs-failed-no-marker",
+        ),
+        pytest.param(
+            checked("succeeded"),
+            orca(outcome="failed", body_text=""),
+            "disagrees with Orca outcome",
+            id="succeeded-vs-failed-empty-body",
+        ),
+    ],
+)
+def test_contract_problems_table(cont, observed, expected):
+    problems = contract_problems(cont, observed)
+
+    if expected is None:
+        assert problems == ()
+    else:
+        assert problems and expected in " | ".join(problems)
+
+
+def test_an_invalid_contract_keeps_its_class_and_gains_the_note(now):
+    unobserved = classify(row(contract=contract("blocked", reason="q")), make_ctx(now))
+    invalid = classify(
+        row(contract=contract("blocked", reason="q", keys_present=ALL_KEYS)),
+        make_ctx(now),
+    )
+
+    assert (invalid.class_name, invalid.rule, invalid.evidence) == (
+        unobserved.class_name,
+        unobserved.rule,
+        unobserved.evidence,
+    )
+    assert not any(n.startswith(N_INVALID) for n in unobserved.notes)
+    assert [n for n in invalid.notes if n.startswith(N_INVALID)] == [
+        f"{N_INVALID} worker_status blocked with an empty blocked_question"
+    ]
 
 
 @pytest.mark.parametrize(

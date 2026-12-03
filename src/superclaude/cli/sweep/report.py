@@ -55,6 +55,8 @@ WORKTREES_PS_LINE = (
 COULD_NOT_JOIN = "could not join Orca workers to transcripts (tab map empty or stale)"
 # Must equal ``classify.NOTE_NO_CONTRACT``.
 NO_CONTRACT = "no contract read for this row; finished needs a parsed contract"
+# Must equal ``classify.NOTE_INVALID_CONTRACT``: a parsed contract that failed validation.
+INVALID_CONTRACT = "invalid contract:"
 NO_CONTRACT_HEADING = "### Settled workers with no contract read ({n})"
 NO_CONTRACT_LINE = (
     "These workers have settled in Orca but no parsed contract was read for them, so "
@@ -562,6 +564,17 @@ def _retained_problems(result: SweepResult, ctx: SweepContext) -> str:
     for r in sorted(result.rows, key=lambda r: r.row.row_id):
         if WC13_NOTE in r.classification.notes:
             lines.append(f"{sanitize(r.row.row_id)}: {WC13_NOTE}")
+    # A parsed contract that failed validation, in whatever class its row is. Any note may
+    # carry the prefix (it is not always the first note); an unread contract never does.
+    for r in sorted(result.rows, key=lambda r: r.row.row_id):
+        invalid = next(
+            (n for n in r.classification.notes if n.startswith(INVALID_CONTRACT)), None
+        )
+        if invalid is not None:
+            lines.append(
+                f"{sanitize(r.row.row_id)} ({sanitize(r.classification.class_name)}): "
+                f"{sanitize(invalid)}"
+            )
     bound = int(result.summary["bound_reached"])  # type: ignore[call-overload]
     if bound >= 1:
         lines.append(

@@ -18,6 +18,7 @@ from .models import (
     PACKAGE_STATES,
     SHOW_CAP_REASON,
     TIME_BUDGET_REASON,
+    WC4_KEYS,
     Classification,
     ClassifiedRow,
     ContractRecord,
@@ -85,6 +86,9 @@ NOTE_TRANSCRIPT_UNREADABLE = "unscanned: transcript not readable"
 NOTE_CONTRACT_UNREADABLE = "unscanned: contract not readable"
 NOTE_PARTIAL = "partial: usable not yet judged"
 NOTE_NO_CONTRACT = "no contract read for this row; finished needs a parsed contract"
+# Prefix of the note a parsed contract that fails ``contract_problems`` adds to its row.
+# Must equal ``report.INVALID_CONTRACT``.
+NOTE_INVALID_CONTRACT = "invalid contract:"
 REASON_WORKTREE_UNREADABLE = "unscanned: worktree not readable"
 REASON_NOT_OBSERVABLE = (
     "report read, open PR and unmerged commits not observable"  # SPEC section 7
@@ -113,6 +117,65 @@ _GATE_LINE = re.compile(
 
 def _settled(orca: OrcaObservation | None) -> bool:
     return orca is not None and orca.outcome in _SETTLED_OUTCOMES
+
+
+# WC-5: the Orca outcome the worker reports for each worker_status word.
+_STATUS_OUTCOME = {
+    "succeeded": "succeeded",
+    "partial": "succeeded",
+    "failed": "failed",
+    "blocked": "failed",
+}
+# WC-5: after an authorized commit is refused or fails, the worker reports Orca ``failed``
+# with ``worker_status: succeeded`` and starts its done message with this sentence.
+_COMMIT_NOT_MADE = "worker_status: succeeded; commit not made"
+
+
+def contract_problems(
+    contract: ContractRecord, orca: OrcaObservation | None
+) -> tuple[str, ...]:
+    """What is wrong with a parsed worker contract (WC-4, WC-5); ``()`` when it is valid.
+
+    The reasons name only fixed words (a WC-4 key, a worker_status word, an Orca outcome),
+    never text copied from the contract file. A key counts as present even when its value is
+    empty. ``keys_present`` None means the record was not built by the contract reader (the
+    reader always sets it), so there is nothing to validate and the result is ``()``.
+    Outcome evidence that is unavailable (no Orca row, no settled outcome, no done message)
+    never raises a flag.
+    """
+    if contract.keys_present is None:
+        return ()
+    problems: list[str] = []
+    missing = [k for k in WC4_KEYS if k not in contract.keys_present]
+    if missing:
+        problems.append("missing keys " + ", ".join(missing))
+    status = contract.worker_status
+    if status not in _STATUS_OUTCOME:
+        problems.append("worker_status is not one of " + ", ".join(_STATUS_OUTCOME))
+        return tuple(problems)
+    if status == "blocked" and not (contract.blocked_question or "").strip():
+        problems.append("worker_status blocked with an empty blocked_question")
+    expected = _STATUS_OUTCOME[status]
+    if (
+        orca is not None
+        and orca.outcome in ("succeeded", "failed")
+        and (orca.outcome != expected)
+    ):
+        first = (
+            (orca.body_text.splitlines() or [""])[0]
+            if orca.body_text is not None
+            else None
+        )
+        commit_refused = (
+            status == "succeeded"
+            and orca.outcome == "failed"
+            and (first is None or first.startswith(_COMMIT_NOT_MADE))
+        )
+        if not commit_refused:
+            problems.append(
+                f"worker_status {status} disagrees with Orca outcome {orca.outcome}"
+            )
+    return tuple(problems)
 
 
 def _stop_codes(contract: ContractRecord) -> tuple[str, ...]:
@@ -405,6 +468,11 @@ def classify(row: SessionRow, ctx: SweepContext) -> Classification:
         notes.append(NOTE_WC13)
     if row.last_activity is not None and row.last_activity > ctx.now:
         notes.append(NOTE_FUTURE)
+    problems = contract_problems(row.contract, row.orca) if row.contract else ()
+    if (
+        problems
+    ):  # a note only: the class, rule and evidence stay as the rules gave them
+        notes.append(f"{NOTE_INVALID_CONTRACT} " + "; ".join(problems))
     result = replace(result, notes=_unique(notes))
     if row.transcript_readable is False:
         result = _force_unknown(result, (NOTE_TRANSCRIPT_UNREADABLE,))
