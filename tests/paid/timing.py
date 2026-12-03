@@ -238,13 +238,22 @@ def outstanding_bash(path: Path, needle: str) -> str | None:
 
 # --- C5: was the coordinator busy when the relay was sent? (issue 1118, finding 3) ---------------
 #
-# The automation fires on a wall-clock `*/5` tick that has nothing to do with the coordinator's
-# busy step, and the worker starts after it (its marker can take about 231 s), so the sleep must
-# be longer than 300 s + that lag + the margin below. It runs under the Bash tool's longest
-# allowed timeout. The default Bash timeout is not shown anywhere in this repo and is not assumed.
+# The busy step runs under the Bash tool's longest allowed timeout, 600 s; the default Bash timeout
+# is not shown anywhere in this repo and is not assumed. The automation fires on a wall-clock `*/5`
+# tick, so a case started at a random time could need 300 s (tick) + about 231 s (worker marker)
+# + 110 s (sweep) + the margin, more than 600 s (PR 1145 review). C5 therefore starts the busy step
+# and the worker together just after a tick (`wait_after_tick_s`): the worker's marker is ready
+# before the next tick, the relay is sent by about tick + 410 s and the flag is released by about
+# tick + 545 s, inside the 600 s. A marker later than the next tick can still overrun it.
 BUSY_TIMEOUT_MS = 600000
 # the relay pass sweeps for up to 110 s (`asks/relay.py` SWEEP_TIMEOUT_S) before it sends
 BUSY_MARGIN_S = 120
+TICK_S = 300  # the automation's `*/5 * * * *` schedule (`asks/net.py` TRIGGER)
+
+
+def wait_after_tick_s(now: float, after_s: float = 5.0) -> float:
+    """Seconds from ``now`` (epoch seconds) until ``after_s`` past the next 5-minute tick."""
+    return (after_s - now % TICK_S) % TICK_S
 
 
 def busy_command(flag: str) -> str:

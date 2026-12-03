@@ -88,6 +88,13 @@ def test_the_failed_case_limit_override(monkeypatch):
         b.case_failed()
 
 
+@pytest.mark.parametrize("raw", ["nan", "inf", "-inf"])
+def test_a_non_finite_cost_limit_raises_instead_of_disabling_the_cap(raw, monkeypatch):
+    monkeypatch.setenv(budget.ENV_CAP_USD, raw)
+    with pytest.raises(ValueError, match="not a finite number"):
+        budget.limit(budget.ENV_CAP_USD, budget.CAP_USD)
+
+
 @pytest.mark.parametrize("name", LIMIT_VARIABLES)
 def test_a_value_that_does_not_parse_raises_naming_the_variable(name, monkeypatch):
     monkeypatch.setenv(name, "lots")

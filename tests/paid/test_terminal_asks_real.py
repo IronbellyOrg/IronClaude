@@ -137,8 +137,8 @@ def delivered_within_limit(
     )
 
 
-def marker_worker(suite: Suite, name: str, notes: dict):
-    worker = suite.start_worker(name, MARKER_PROMPT)
+def marker_worker(suite: Suite, name: str, notes: dict, worker=None):
+    worker = worker or suite.start_worker(name, MARKER_PROMPT)
     path = suite.transcript(worker)
     found = suite.wait_for(lambda: timing.marker_ask(path), 180)
     assert found, "the worker printed no marker line"
@@ -379,6 +379,8 @@ def test_c5_real_automation_with_coordinator_busy(suite):
             net_id = suite.install_real_net()
             notes["automation"] = {"id": net_id, "name": suite.net_name}
             handle = suite.coordinator.handle
+            # start just after a tick so the whole case fits in the 600 s busy step (`timing.py`)
+            time.sleep(timing.wait_after_tick_s(time.time()))
             # mid-turn: interrupt the coordinator's wait, then give it a long Bash step
             suite.orca.call("terminal", "send", "--terminal", handle, "--text", "\x1b")
             time.sleep(3)
@@ -386,6 +388,8 @@ def test_c5_real_automation_with_coordinator_busy(suite):
                 "terminal", "send", "--terminal", handle, "--enter", "--text",
                 timing.busy_prompt(str(flag)),
             )  # fmt: skip
+            # the worker starts now, not after the busy check, so its marker beats the next tick
+            c5_worker = suite.start_worker("c5-worker", MARKER_PROMPT)
             sleep_command = timing.busy_command(str(flag))
             # the typed prompt itself holds the sleep command, so the screen proves nothing: wait
             # for the Bash tool use in the coordinator's transcript, still without its tool result
@@ -399,7 +403,9 @@ def test_c5_real_automation_with_coordinator_busy(suite):
             assert busy, "the coordinator did not start its long Bash step"
             ask_id = None
             try:
-                worker, when, ask_id = marker_worker(suite, "c5-worker", notes)
+                worker, when, ask_id = marker_worker(
+                    suite, "c5-worker", notes, c5_worker
+                )
                 # the relay pass sends while the coordinator is inside its wait; the wait is ended
                 # only after the busy margin has passed since that send (`busy_verdict`)
                 sent = suite.wait_for(

@@ -611,6 +611,14 @@ def test_the_busy_prompt_carries_the_sleep_and_the_bash_timeout():
     assert timing.BUSY_TIMEOUT_MS == 600000  # the most the Bash tool allows
 
 
+def test_c5_waits_until_just_after_the_next_five_minute_tick():
+    assert timing.wait_after_tick_s(3000.0) == 5.0  # on a tick: 5 s later
+    assert timing.wait_after_tick_s(3002.0) == 3.0
+    assert timing.wait_after_tick_s(3100.0) == 205.0  # 5 s past the tick at 3300
+    # the budget the comment states: sweep send by tick + 410 s, flag by + 545 s, under 600 s
+    assert 300 + 110 + timing.BUSY_MARGIN_S + 15 < timing.BUSY_TIMEOUT_MS / 1000
+
+
 def test_the_coordinator_brief_keeps_the_parts_the_relay_depends_on():
     """Issue 1118 (option a): a later edit cannot drop a part of the relay rule unseen."""
     brief = harness.COORDINATOR_BRIEF

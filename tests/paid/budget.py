@@ -18,6 +18,7 @@ record count as the call count.
 from __future__ import annotations
 
 import json
+import math
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -58,11 +59,15 @@ def limit(name: str, default):
     if raw is None or raw.strip() == "":
         return default
     try:
-        return type(default)(raw.strip())
+        value = type(default)(raw.strip())
     except ValueError as exc:
         raise ValueError(
             f"{name}={raw!r} is not a valid {type(default).__name__}"
         ) from exc
+    # nan never compares >= a spend, and inf never stops one, so either would disable the cap
+    if not math.isfinite(value):
+        raise ValueError(f"{name}={raw!r} is not a finite number")
+    return value
 
 
 def switches_on(paid_run_option: bool, env: Mapping[str, str]) -> bool:
