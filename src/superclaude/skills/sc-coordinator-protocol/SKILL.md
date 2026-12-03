@@ -1,6 +1,6 @@
 ---
 name: sc:coordinator-protocol
-description: "Behavioral protocol skeleton for /sc:coordinator: the long-running session of one project that plans work, starts one worker per Task and reads each worker's report. This version holds the layout (a file table, a table of numbered waves whose refs are read one at a time, three stub-first output templates) and the built Wave 0, which loads the running Orca's own orchestration guide and stops if it cannot be read; the other wave bodies arrive with later items."
+description: "Behavioral protocol skeleton for /sc:coordinator: the long-running session of one project that plans work, starts one worker per Task and reads each worker's report. This version holds the layout (a file table, a table of numbered waves whose refs are read one at a time, three stub-first output templates) the built Wave 0, which loads the running Orca's own orchestration guide and stops if it cannot be read, and the built result block of Wave 9; the other wave bodies arrive with later items."
 allowed-tools: Read, Write, Edit, Bash
 ---
 
@@ -12,7 +12,7 @@ mcp-servers: []
 
 # /sc:coordinator protocol
 
-The command (`~/.claude/commands/sc/coordinator.md`) holds the Activation section that makes the session load this skill before any other output; the project `.claude/commands/sc/coordinator.md` copy serves a dev checkout. This skill fixes the layout of the coordinator's runtime workflow. Wave 0 is built; every other wave's body is left to a later item, and its ref says so in its own text.
+The command (`~/.claude/commands/sc/coordinator.md`) holds the Activation section that makes the session load this skill before any other output; the project `.claude/commands/sc/coordinator.md` copy serves a dev checkout. This skill fixes the layout of the coordinator's runtime workflow. Waves 0 and 9 are built (the guide loader, and the result block printed last); every other wave's body is left to a later item, and its ref says so in its own text.
 
 `<skill base>` is the directory that holds this `SKILL.md` (`~/.claude/skills/sc-coordinator-protocol/` when installed; the project `.claude/skills/sc-coordinator-protocol/` copy in a dev checkout). Read other skill files from the installed copy first and from the project copy second.
 
