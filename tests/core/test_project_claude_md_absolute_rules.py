@@ -85,9 +85,9 @@ def test_pin_detects_a_one_word_edit() -> None:
 
 
 # Size ratchet: the ceiling only ever moves down. A trim PR lowers it to the new size;
-# raising it needs the issue 769 owner's yes. Stage 1 of issue 769 is done (29,163 to
-# 22,046 bytes); the stage 2 target of about 17,400 is not enforced here.
-_MAX_CLAUDE_MD_BYTES = 22046
+# raising it needs the issue 769 owner's yes. Issue 769 stages 1 and 2 are done: stage 1
+# took the file from 29,163 to 22,046 bytes, stage 2 from 22,046 to 18,563.
+_MAX_CLAUDE_MD_BYTES = 18563
 
 
 def _over_ceiling(size: int) -> bool:
@@ -132,9 +132,10 @@ def _archived_part_hashes(archive: str) -> list[str]:
     return [_sha256(m.rstrip("\n")) for m in _FENCED_PART.findall(section)]
 
 
-def _missing_parts(archive: str) -> list[str]:
+def _missing_parts(archive: str, expected: dict[str, str] | None = None) -> list[str]:
+    expected = _REMOVED_PART_SHA256 if expected is None else expected
     held = set(_archived_part_hashes(archive))
-    return [h for h, digest in _REMOVED_PART_SHA256.items() if digest not in held]
+    return [h for h, digest in expected.items() if digest not in held]
 
 
 def test_archive_holds_every_removed_part_verbatim() -> None:
@@ -166,4 +167,91 @@ def test_removed_part_heading_is_gone_from_claude_md(heading: str) -> None:
     lines = CLAUDE_MD.read_text(encoding="utf-8").splitlines()
     assert heading not in lines, (
         f"CLAUDE.md holds {heading!r} again; it lives in the archive now; {_OWNER_YES}"
+    )
+
+
+# Stage 2: four sections stay in CLAUDE.md as short texts; their full original text is held
+# verbatim in the same archive section, under "(before stage 2)" subheadings. The hashes are
+# of the original section (heading to the next `## ` heading, trailing newlines stripped),
+# as cut from the CLAUDE.md of origin/integration before stage 2.
+_PROJECT_STRUCTURE = "## 📂 Project Structure"
+_DEV_WORKFLOW = "## 🔧 Development Workflow"
+_COMPONENT_SYNC = "## 🔄 Component Sync"
+_PLUGIN_OVERRIDE = "## Plugin Override — Skill-Creator Workspace Destination"
+_CONDENSED_PART_SHA256 = {
+    _PROJECT_STRUCTURE: "8cc0a4c5720c4c4cc32cc4cb45402aa45601733e97cfd275c34506e646291031",
+    _DEV_WORKFLOW: "84b11166a091abfa10e70b8e2fca2f0dceb1f293222874dac6ff85309010dab2",
+    _COMPONENT_SYNC: "5b40bae35707a10e49c921319e01b120afe4d429baa8135f18dbb11be6d9b938",
+    _PLUGIN_OVERRIDE: "59928393b89ce77f54ec83faa05f287b3a7c8df34e234930b7435d3b12619589",
+}
+# Per-section byte ceilings: the new section size rounded up to the next multiple of 50.
+_CONDENSED_MAX_BYTES = {
+    _PROJECT_STRUCTURE: 300,
+    _DEV_WORKFLOW: 600,
+    _COMPONENT_SYNC: 300,
+    _PLUGIN_OVERRIDE: 650,
+}
+_CONDENSED_KEY_PHRASES = [
+    (_PLUGIN_OVERRIDE, ".dev/eval-workspaces/<skill-name>/"),
+    (_PLUGIN_OVERRIDE, ".claude/skills/*-workspace/**"),
+    (_COMPONENT_SYNC, "make sync-dev"),
+    (_COMPONENT_SYNC, "make verify-sync"),
+    (_COMPONENT_SYNC, "src/superclaude/"),
+    (_DEV_WORKFLOW, "make install"),
+    (_DEV_WORKFLOW, "make test"),
+    (_DEV_WORKFLOW, "make lint"),
+    (_DEV_WORKFLOW, "make sync-dev"),
+    (_DEV_WORKFLOW, "make verify-sync"),
+]
+
+
+def test_archive_holds_every_condensed_part_verbatim() -> None:
+    missing = _missing_parts(
+        ARCHIVE_MD.read_text(encoding="utf-8"), _CONDENSED_PART_SHA256
+    )
+    assert not missing, (
+        f"docs/developer-guide/technical-architecture.md lost or altered {missing}; "
+        f"{_OWNER_YES}"
+    )
+
+
+def test_condensed_archive_check_detects_an_altered_or_unfenced_part() -> None:
+    archive = ARCHIVE_MD.read_text(encoding="utf-8")
+    assert _missing_parts(archive, _CONDENSED_PART_SHA256) == [], (
+        f"archive already lacks a condensed part; {_OWNER_YES}"
+    )
+    altered = archive.replace(
+        "sibling-workspace behavior", "sibling-workspace behaviour"
+    )
+    assert altered != archive, f"the byte edit found nothing to alter; {_OWNER_YES}"
+    assert _missing_parts(altered, _CONDENSED_PART_SHA256) == [_PLUGIN_OVERRIDE], (
+        f"an altered part was not reported missing; {_OWNER_YES}"
+    )
+    fence = f"````markdown\n{_PLUGIN_OVERRIDE}"
+    unfenced = archive.replace(fence, f"````text\n{_PLUGIN_OVERRIDE}")
+    assert unfenced != archive, f"the fence edit found nothing to change; {_OWNER_YES}"
+    assert _missing_parts(unfenced, _CONDENSED_PART_SHA256) == [_PLUGIN_OVERRIDE], (
+        f"an unfenced part was not reported missing; {_OWNER_YES}"
+    )
+
+
+@pytest.mark.parametrize("heading", list(_CONDENSED_PART_SHA256))
+def test_condensed_section_is_short_and_is_not_the_original(heading: str) -> None:
+    section = _section(heading)  # also asserts the heading appears exactly once
+    assert _sha256(section.rstrip("\n")) != _CONDENSED_PART_SHA256[heading], (
+        f"CLAUDE.md holds the full original of {heading!r} again; {_OWNER_YES}"
+    )
+    size = len(section.encode())
+    assert size <= _CONDENSED_MAX_BYTES[heading], (
+        f"CLAUDE.md section {heading!r} is {size} bytes, over its ceiling of "
+        f"{_CONDENSED_MAX_BYTES[heading]}; {_OWNER_YES}"
+    )
+
+
+@pytest.mark.parametrize(("heading", "phrase"), _CONDENSED_KEY_PHRASES)
+def test_condensed_section_keeps_its_load_bearing_phrase(
+    heading: str, phrase: str
+) -> None:
+    assert phrase in _section(heading), (
+        f"CLAUDE.md section {heading!r} lost {phrase!r}; {_OWNER_YES}"
     )

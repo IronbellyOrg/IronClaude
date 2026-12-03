@@ -1,0 +1,15 @@
+== origin/integration CLAUDE.md in place
+22046 CLAUDE.md
+== the test file against the old CLAUDE.md
+FAILED tests/core/test_project_claude_md_absolute_rules.py::test_claude_md_does_not_grow
+FAILED tests/core/test_project_claude_md_absolute_rules.py::test_condensed_section_is_short_and_is_not_the_original[## \U0001f4c2 Project Structure]
+FAILED tests/core/test_project_claude_md_absolute_rules.py::test_condensed_section_is_short_and_is_not_the_original[## \U0001f527 Development Workflow]
+FAILED tests/core/test_project_claude_md_absolute_rules.py::test_condensed_section_is_short_and_is_not_the_original[## \U0001f504 Component Sync]
+FAILED tests/core/test_project_claude_md_absolute_rules.py::test_condensed_section_is_short_and_is_not_the_original[## Plugin Override \u2014 Skill-Creator Workspace Destination]
+========================= 5 failed, 38 passed in 0.12s =========================
+== edited CLAUDE.md restored
+cmp: no difference
+18563 CLAUDE.md
+== the test file against the edited CLAUDE.md
+
+============================== 43 passed in 0.09s ==============================

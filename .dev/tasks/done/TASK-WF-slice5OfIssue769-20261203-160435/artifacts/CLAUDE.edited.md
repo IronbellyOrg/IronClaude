@@ -1,0 +1,189 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 🐍 Python Environment Rules
+
+**CRITICAL**: This project uses **UV** for all Python operations. Never use `python -m`, `pip install`, or `python script.py` directly.
+
+## ABSOLUTE RULE: Custom Command Skill Invocation
+
+When ANY message starts with /sc:<command>, you MUST invoke the corresponding skill via the Skill tool BEFORE generating any other output. If the command file says "invoke Skill X", that is BLOCKING.
+  Generating protocol output without invoking the skill is a VIOLATION.  No exceptions. No "I already loaded it." No "I know the protocol."
+
+In the event where context pressure would otherwise have the agent take shortcuts or improvise instead of initiating the command/skill/protoco - ALWAYS WARN THE USER AND INSTRUCT THEM TO RUN THE CUSTOM COMMAND IN A NEW CHAT.
+
+## ABSOLUTE RULE: Never Stage or Commit `.claude/` Contents
+
+`.claude/{skills,commands,agents,hooks,templates}/*` is **gitignored sync-dev output** of `src/superclaude/`. The ONLY tracked file under `.claude/` is `.claude/settings.json` (project hook + permission registrations, not auto-generated). Upstream regenerates `.claude/` via `superclaude install`; the local copy exists for Claude Code to read during development.
+
+**NEVER**, under any circumstance:
+
+- `git add .claude/skills/...`, `.claude/commands/...`, `.claude/agents/...`, `.claude/hooks/...`, `.claude/templates/...`
+- `git add -f` on any `.claude/` path
+- Suggest staging `.claude/` mirrors in paste-ready commit commands
+- Author task-file instructions, follow-ups, or risk notes telling the user to stage `.claude/` paths
+
+**The `-f` rule:** If `git add` requires `-f` on any `.claude/` path, that `-f` is the violation siren. STOP. Move the change to `src/superclaude/` first, run `make sync-dev`, and stage only the `src/` side.
+
+**Exceptions:** ONLY `.claude/settings.json`. ANY other exception requires explicit user instruction in the same session and must be called out (e.g., "user authorized staging `.claude/foo` because X"). Without that, treat every `.claude/<not-settings.json>` path as forbidden to stage.
+
+**Rationale:** SoT discipline. Committing `.claude/skills/foo/SKILL.md` alongside `src/superclaude/skills/foo/SKILL.md` doubles every diff, invites drift, and breaks `make verify-sync` for the next contributor. The gitignore (`.claude/` + `!.claude/settings.json`) and the pre-commit `verify-sync` local hook enforce this together — but neither catches `git add -f` or hand-edited paste-ready commands. That's why this rule exists at the CLAUDE.md level: it must hold even when the mechanical gates are bypassed.
+
+See also: memory `feedback_claude_dir_gitignored.md`.
+
+## ABSOLUTE RULE: `.dev/tasks/` Is Always Staged
+
+`.dev/tasks/` is always staged (`git add .dev/tasks`): task packages, `progress.md` ledgers and each package's `artifacts/` included. Never gitignore it, never leave it untracked, and never write "never stage" about it in a plan, prompt or memory. Staging is not committing: commit only when asked.
+
+## ABSOLUTE RULE: PR Target = Fork (`IronbellyOrg/IronClaude`), NEVER Upstream
+
+**SuperClaude upstream (`SuperClaude-Org/SuperClaude_Framework`) is never pushed to or interacted with.** No push, fetch or pull from it; no PR, issue, comment, review or reaction there; no remote pointing at it; and no tool call (gh, git or Orca) and no gh or Orca link flag that resolves to it. The fetch and pull ban is the literal reading of "interacted with".
+
+This repository is a **fork**. This clone has only one remote, `origin` = `IronbellyOrg/IronClaude` (the user's private fork). The public parent is `SuperClaude-Org/SuperClaude_Framework`; no remote for it may be added.
+
+**NEVER**, under any circumstance:
+
+- Run a bare `gh pr create` without `--repo IronbellyOrg/IronClaude`. The GitHub CLI defaults `gh pr create` to the **parent repo of a fork**, which means PRs silently land on the public upstream — exposing private fork work and misrouting reviews.
+- Open PRs against `SuperClaude-Org/SuperClaude_Framework`. That target is forbidden.
+- Push to, fetch from or pull from `SuperClaude-Org/SuperClaude_Framework`, under any remote name or URL. `origin` is the only push target.
+- Assume the upstream is the right target because gh's interactive flow suggests it. The interactive flow is the trap.
+
+**Allowed gh forms:** a command that accepts `--repo` passes `--repo IronbellyOrg/IronClaude`; a command that takes the repo as a positional argument (`gh repo view`) names `IronbellyOrg/IronClaude` explicitly; a `gh api` path spells `repos/IronbellyOrg/IronClaude/...`, never the `{owner}/{repo}` placeholder.
+
+**Orca:** Orca identified this project as `github:superclaude-org/superclaude_framework` in `orca worktree current --json` on 2026-11-02. Orca derives the project id from the `upstream` field stored in its repo record before it looks at the git remote, and the stored value was the fork's GitHub parent (`SuperClaude-Org/SuperClaude_Framework`) before the 2026-11-26 override and now reads null; `pyproject.toml` and `package.json` are not read. A one-time override on 2026-11-26 set the stored upstream to null. It held through the Orca restart of 2026-11-27: Orca's project record now reads `github:ironbellyorg/ironclaude`, and worktrees created after the override report that id. Each worktree keeps a copy of the project id stored when it was created, so the 25 worktrees that predate the override still report `github:superclaude-org/superclaude_framework` in `orca worktree current --json`; the Orca CLI cannot change that copy, and the fix (an Orca change, or a one-time rewrite with Orca stopped) waits on the owner (issue 780). `--issue`, `--pr` and other Orca link flags are never passed for this repo, and that ban holds until the owner agrees to lift it (a corrected id alone does not lift it).
+
+**Scope:** static references to the upstream repository in documentation and test fixtures (for example the negative fixtures in `tests/pr_submit/test_pre_pr_checks.py`) are not interaction and are out of scope.
+
+**The mandatory way to open a PR:** always use `/sc:pr-submit --monitor 3`. It opens the PR with `gh pr create --repo IronbellyOrg/IronClaude` (it resolves the repo from the `origin` remote, which must be `IronbellyOrg/IronClaude`), then waits for the Augment and Codex reviews (a reviewer that shows no activity on the PR is skipped), fixes the confirmed findings of Medium severity or higher (lower ones are only reported) and failing CI checks, pushes the fixes without asking, and replies to and resolves the review comments it fixed. Run it in Claude Code (it is a slash command, not a shell command):
+
+```text
+/sc:pr-submit --monitor 3 --head <branch> --title "..." --body "..."
+```
+
+**Fallback only, when `/sc:pr-submit` cannot run:**
+
+```bash
+gh pr create --repo IronbellyOrg/IronClaude --base integration --head <branch> --title "..." --body "..."
+```
+
+**Pre-PR checks (mandatory):**
+
+1. `git remote get-url origin` must print the `IronbellyOrg/IronClaude` URL, and `gh repo view IronbellyOrg/IronClaude --json nameWithOwner -q .nameWithOwner` must print `IronbellyOrg/IronClaude`. If gh's default repo is wrong, run `gh repo set-default IronbellyOrg/IronClaude`.
+2. `git fetch origin && git log HEAD..origin/integration` — if the fork's `origin/integration` has commits your branch lacks (this works in a clone that has no local `integration` branch), **rebase the branch onto `origin/integration`** before pushing. The fork has additional commits (e.g., `.claude/` untrack, lint cleanup) that the local clone may not have. Without rebasing, the PR creation will fail with "No commits between integration and <branch>".
+3. After PR creation, **verify the returned URL points at `https://github.com/IronbellyOrg/IronClaude/pull/N`**. If it points at `SuperClaude-Org`, stop, report the URL to the user, and take no action on that PR; the user closes it. This matches `/sc:pr-submit`, which already halts on a misrouted URL.
+
+**There are no exceptions.**
+
+**Rationale:** This rule exists because gh's default-to-upstream behavior burned the user on 2026-05-25 (PR #558 on SuperClaude-Org instead of IronbellyOrg #86). The mechanical gates (gh's defaults, `git push` targeting) do NOT enforce the right outcome — only this CLAUDE.md rule + the repo named explicitly on every gh call does. See also: memory `feedback_pr_target_fork_only.md` and `reference_repo_remotes_IronClaude.md`.
+
+## ABSOLUTE RULE: Never Hardcode `src/superclaude/` Paths in Installed Primitives
+
+Commands, skills, agents, hooks and core files are copied to `~/.claude/` by `superclaude install` and then run in OTHER projects, where `src/superclaude/` does not exist. A path that tells an agent to read or verify something under `src/superclaude/...` breaks there.
+
+**NEVER**, in `src/superclaude/{commands,skills,agents,core,hooks,templates}` or the `plugins/superclaude/` mirror, tell an agent to Read, verify or invoke another primitive through a `src/superclaude/...` path. Use the installed path:
+
+| Primitive | Installed path |
+|---|---|
+| skill | `~/.claude/skills/<name>/SKILL.md` (refs: `~/.claude/skills/<name>/refs/...`) |
+| agent | `~/.claude/agents/<name>.md` |
+| command | `~/.claude/commands/sc/<name>.md` |
+| core doc | `~/.claude/<FILE>.md` (e.g. `~/.claude/HOW-WE-WORK.md`) |
+| template | `~/.claude/templates/...` |
+| hook | `~/.claude/hooks/...` |
+
+- Package code (`src/superclaude/cli/`, `pm_agent/`, `contracts/`) and `src/superclaude/examples/` are NOT installed to `~/.claude/`. Do not add new references to them from a primitive; reach package behavior through the `superclaude` CLI.
+- **Dual surface:** when a primitive looks up another installed primitive, name both the installed copy and the project `.claude/` copy (created by `make sync-dev` in a dev checkout). For an existence check either one satisfies it. When the agent must read ONE file, follow Claude Code's own precedence: agents read project `.claude/agents/` first, then `~/.claude/agents/`; skills read `~/.claude/skills/` first, then `.claude/skills/`.
+- **Allowed:** maintainer instructions about editing this repo ("edit `src/superclaude/...`, then `make sync-dev`"), commands that operate on this repo's own source by design, and a clearly labelled in-checkout fallback listed AFTER the global path.
+- **Check before committing a new or edited primitive:** `grep -rn 'src/superclaude' src/superclaude/{commands,skills,agents,core,hooks}` and justify every hit against the list above. `tests/skills/test_primitive_dual_surface_lookup.py` pins the adversarial-skill and rf-qa lookups.
+
+**Rationale:** 25 `src/superclaude/...` references in installed primitives broke them outside a checkout; they were rewritten in PR #278, and the first rewrite then dropped the project `.claude/` copy, which is why the dual-surface rule exists.
+
+## 📂 Project Structure
+
+Python package in `src/superclaude/` (`core/`, `commands/`, `agents/`, `skills/`, `cli/`, `pm_agent/`, `execution/`, `pytest_plugin.py`); `tests/`, `docs/`, `scripts/`, `KNOWLEDGE.md`. `.claude/` holds dev copies of `src/` made by `make sync-dev`.
+
+## 🔧 Development Workflow
+
+```bash
+make install       # editable install with dev dependencies (ruff included)
+make test          # full suite; one file: uv run pytest tests/test_file.py -v
+make lint          # ruff check (make format runs ruff format)
+make sync-dev      # copy src/superclaude/{skills,agents,commands,hooks,templates} → .claude/
+make verify-sync   # check src/ and .claude/ agree (run before committing)
+```
+
+Other targets (`make verify`, `doctor`, `build-plugin`, `clean`) are in the Makefile; the rest of the command list is in the archive.
+
+## 🔄 Component Sync
+
+`src/superclaude/` is the source of truth for skills, agents, commands and core files (`superclaude install` reads it). Edit there, run `make sync-dev`, confirm with `make verify-sync`. If you edited `.claude/` directly, copy the change to `src/superclaude/` first.
+
+## Plugin Override — Skill-Creator Workspace Destination
+
+A plugin that makes an eval workspace beside the skill (for example `skill-creator`'s `.claude/skills/<skill-name>-workspace/`) is overridden here: write it to `.dev/eval-workspaces/<skill-name>/`, whatever path the plugin suggests. `.claude/skills/<skill-name>/` is only for the distributable skill package; anything an evaluation, debugging or release run generates goes under `.dev/`. A PreToolUse hook in `.claude/settings.json` rejects writes to `.claude/skills/*-workspace/**`, `.gitignore` blocks committing them, and `.dev/README.md` has the full "where things go" guide.
+
+## 🌿 Git Workflow
+
+**Branch structure**: `master` (production) ← `integration` (testing) ← `feature/*`, `fix/*`, `docs/*`
+
+**Standard workflow**:
+
+1. Create branch from `integration` (pull requests are opened against it): `git checkout -b feature/your-feature`
+2. Develop with tests: `uv run pytest`
+3. Commit: `git commit -m "feat: description"` (conventional commits)
+4. Merge to `integration` → validate. Release: a person opens a PR from `integration` to `master`, merges it as a merge commit, tags that commit, then merges `master` back into `integration` by PR (exact commands: `docs/developer-guide/release-procedure.md`)
+
+**Current branch**: See git status in session start output
+
+### Parallel Development with Git Worktrees
+
+**CRITICAL**: When running multiple Claude Code sessions in parallel, each one works in its own worktree to avoid conflicts. A worktree is created by its orchestrator with an agent in it; a session does not open a worktree for itself.
+
+**ABSOLUTE RULE — every project worktree is created through Orca and lives at Orca's default worktree location.**
+Create it with `orca worktree create --name <name> --agent claude --prompt "<task>"`, adding `--repo <selector>`,
+`--base-branch <ref>`, and `--parent-worktree <selector>` or `--no-parent` as needed. Orca places it at its default
+worktree location, outside the main checkout; `orca worktree current --json` (from inside it) and `orca worktree list` show the real path.
+
+- **Every worktree gets an agent, and its creator owns it.** Because every worktree gets an agent, a bare `orca worktree create` is wrong: always pass `--agent claude --prompt "<task>"`, and never create a worktree for your own use. The eligible session that creates a worktree owns its agent(s). An Orca coordinator may be opened by a person or started by a script; ownership does not authorize a supervised worker to create worktrees or dispatch workers. A worktree a human creates needs an agent too. Supervised workers are started with `orca orchestration worker-start`, which already creates their worktree with an agent. A PreToolUse hook (`require-orca-worktree-agent.sh`) blocks a Bash call that runs `orca worktree create` without `--agent` once it is installed; the other parts of this rule are instructions only.
+- Never create a project worktree with raw `git worktree add`, under the retired `.dev/worktrees/` location, or under `.claude/worktrees/`.
+- Do **not** use the `EnterWorktree` tool: it hardcodes `.claude/worktrees/`, which is gitignored sync-dev territory.
+- Never pass Orca link flags (`--issue`, `--pr`) for this repo; the fork rule above (`## ABSOLUTE RULE: PR Target = Fork`) governs them.
+- **Exception — internal temporary checkouts:** a CLI, script or test that creates and removes its own checkout keeps using `git worktree add` directly and must work without Orca. The four cases are: the reflect `--isolate-reviewers` review snapshot; the troubleshoot backtest replay; test fixtures in a pytest temporary directory; and the optional read-only release-tag checkout in `/sc:post-release`, removed after the scan.
+- **Existing checkouts under the retired `.dev/worktrees/` location** may stay until their branch is merged, then are removed with `git worktree remove <path>`; no new checkout may be created there.
+- **Names:** a worktree and its branch are named as in `src/superclaude/core/HOW-WE-WORK.md`, section "Worktrees and branches": branch `<login>/issue-<N>[-<words>]`, at most 24 characters, no spaces; create the worktree with `--name issue-<N>-<words>` and Orca adds the login. Two exceptions, as in the guide: when the words do not fit in 24 characters, drop them and keep `<login>/issue-<N>`, even if that is over 24, and never stop on it; a login with a run of 2 to 4 digits is left out of the branch name (use `issue-<N>-<words>`).
+
+```bash
+# Create a worktree for issue 289, based on origin/integration, with an agent in it (Orca adds the login: the branch is <login>/issue-289-wtrule)
+orca worktree create --name issue-289-wtrule --base-branch origin/integration --agent claude --prompt "<task>"
+
+# Show where Orca put it
+orca worktree list
+```
+
+**Benefits**:
+
+- Run Claude Code sessions on different branches simultaneously
+- No branch switching conflicts
+- Independent working directories
+- Parallel development without state corruption
+
+**Usage**:
+
+- Session A: Open the main checkout (current branch); it is the orchestrator that creates the worktrees below
+- Worktree `issue-289-wtrule` (branch `<login>/issue-289-wtrule`): created by session A with `--agent claude`; that agent works there (path from `orca worktree list`)
+- Worktree `issue-301-hooks` (another issue): created by session A with `--agent claude`; that agent works there
+
+**Cleanup**:
+
+```bash
+orca worktree rm --worktree name:issue-289-wtrule
+```
+
+## 📝 Key Documentation Files
+
+**`src/superclaude/core/HOW-WE-WORK.md`** - the routing guide: which command or skill to use for each kind of work, in what order, with which required flags. Edit it here; it installs to `~/.claude/HOW-WE-WORK.md`. After editing, copy it byte-for-byte to `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md` and re-run the level-table copy into `src/superclaude/core/CLAUDE.md` (tests check both). Never add it as an `@` import.
+
+**KNOWLEDGE.md** - accumulated insights and troubleshooting. More docs: `docs/user-guide/`, `docs/developer-guide/`, `docs/reference/`.
+
+Moved out of this file, verbatim: `docs/developer-guide/technical-architecture.md`, section "Moved from CLAUDE.md" (Core Architecture, Testing with PM Agent, Core Development Principles, MCP Server Integration, Development & Installation, Package Information, Required Commands, and the long forms of Project Structure, Development Workflow, Component Sync and Plugin Override).

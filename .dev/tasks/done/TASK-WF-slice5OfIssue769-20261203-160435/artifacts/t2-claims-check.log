@@ -1,0 +1,37 @@
+== directories and files named in the new texts exist
+ok src/superclaude/core
+ok src/superclaude/commands
+ok src/superclaude/agents
+ok src/superclaude/skills
+ok src/superclaude/cli
+ok src/superclaude/pm_agent
+ok src/superclaude/execution
+ok src/superclaude/pytest_plugin.py
+ok tests
+ok docs
+ok scripts
+ok KNOWLEDGE.md
+ok .dev/README.md
+== make targets named are defined in the Makefile
+ok make install
+ok make test
+ok make lint
+ok make format
+ok make sync-dev
+ok make verify-sync
+ok make verify
+ok make doctor
+ok make build-plugin
+ok make clean
+== the sync-dev recipe copies skills, agents, commands, hooks and templates
+ok sync-dev copies src/superclaude/skills/
+ok sync-dev copies src/superclaude/agents/
+ok sync-dev copies src/superclaude/commands/
+ok sync-dev copies src/superclaude/hooks/scripts/
+ok sync-dev copies src/superclaude/templates
+== .claude/settings.json describes the workspace-write hook
+matches: 1
+== .gitignore ignores .claude/*
+line 127:.claude/*
+== superclaude install reads src/superclaude (the CLI's package source)
+_package_dir uses: 3
