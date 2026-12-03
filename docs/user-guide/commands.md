@@ -335,8 +335,8 @@ With no `--pipeline` the claim picks `full` or `worktree` from the issue (see th
 
 | Level | What the coordinator-started agent does | Commit, push, PR |
 |-------|------------------------------|------------------|
-| `worktree` | Runs the steps of `next-steps.md` up to the plan boundary, prints the plan path and `Waiting for approval`, then waits until you run the printed implement command (a plain `approved` reply no longer releases it) | No |
-| `full` | Runs every step, implementation included, and leaves the changes in the working tree, nothing staged | No |
+| `worktree` | Runs the steps of `next-steps.md` up to the plan boundary, prints the plan path and `Waiting for approval`, then waits until you run the printed implement command (a plain `approved` reply no longer releases it). For the stage `plan`: The agent writes the tasklist package and its result file and stops; a person moves the Status to Implement. | No |
+| `full` | Runs every step, implementation included, and leaves the changes in the working tree; the commands it runs may stage `.dev/tasks/` and nothing else is staged | No |
 | `full` with `--submit` | Does the same, then commits, pushes a feature branch to `origin` and opens a PR through `/sc:pr-submit --monitor 3` | Yes; never merges |
 | `none` | Stops after the comments: no worktree, no agent. You run `.dev/issues/<N>/next-steps.md` yourself from this checkout | No |
 

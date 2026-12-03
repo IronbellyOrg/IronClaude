@@ -1,0 +1,18 @@
+## make sync-dev
+   Commands:  37 files
+   Hooks:     20 files
+   Templates: 52 files
+rc=0
+## make verify-sync
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+rc=0
+## make lint
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+rc=0

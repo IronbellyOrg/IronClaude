@@ -1298,10 +1298,44 @@ def test_stage_plan_is_level_aware(tmp_path: Path) -> None:
         assert CONTINUE_TEXT in text and PLAN_PROHIBITION not in text
     worktree = stage_text(tmp_path, "worktree", "plan")
     assert PLAN_PROHIBITION in worktree and CONTINUE_TEXT not in worktree
-    # M-05: the worktree plan stage writes result.md before any wait line.
+    # M-05: the worktree plan stage writes result.md and prints no wait line.
     assert (
-        "write `.dev/issues/302/result.md` before you print any wait line" in worktree
+        "For the stage `plan`, the tasklist package is the last step: write "
+        "`.dev/issues/302/result.md`, print no wait line and end your turn" in worktree
     )
+
+
+def test_worktree_with_the_plan_stage_prints_no_wait_line(tmp_path: Path) -> None:
+    plan = stage_text(tmp_path, "worktree", "plan")
+    marker = "DECISION NEEDED: approve the plan at <path>?"
+    # the wait marker is scoped to the other stages and to a claim with no stage block
+    scope = (
+        "For stages other than `plan` and `implement`, and for a claim with no stage "
+        "block below, when the plan exists, print its path, then end the message with "
+        "the marker line `" + marker + "`"
+    )
+    assert scope in plan and plan.count(marker) == 1
+    assert "print no wait line and end your turn" in plan
+    assert (
+        "Any later Implement instruction is handled only under the coordinator's"
+        in plan
+    )
+    assert "Continuation of Implement rule" in plan
+    # the plan stage block itself still stops at the tasklist package
+    assert PLAN_PROHIBITION in plan
+    # a Full prompt carries neither the wait scope nor the no-wait sentence
+    full = stage_text(tmp_path, "full", "plan")
+    assert marker not in full and "print no wait line" not in full
+
+
+def test_full_level_leaves_staging_to_the_commands_it_runs(tmp_path: Path) -> None:
+    full = stage_text(tmp_path, "full", "plan")
+    assert "Level: full. Run every step" in full
+    assert (
+        "Leave all changes in the working tree and stage nothing yourself; "
+        "the commands you run may stage `.dev/tasks/`." in full
+    )
+    assert "and stage nothing. Make no commit" not in full
 
 
 def test_stage_implement_blocks_by_level(tmp_path: Path) -> None:

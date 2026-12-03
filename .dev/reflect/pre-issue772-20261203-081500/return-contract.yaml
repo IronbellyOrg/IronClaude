@@ -1,0 +1,8 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 1
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-772-2/.dev/reflect/pre-issue772-20261203-081500/REPORT.md
+finding_counts: {blocking: 0, label_high: 0, medium: 0, note: 0}
+note: round 1 had 1 blocking and 2 medium findings, all fixed in the plan; round 2 PASS
+degraded_components: ["calibration-inline-fallback", "graph:partial"]

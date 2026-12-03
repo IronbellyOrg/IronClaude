@@ -4435,7 +4435,12 @@ def test_the_duties_name_the_status_to_command_table_and_the_brief_at_level_none
     assert "no brief has a level slot" not in duties
     assert "the coordinator starts no worker for them" not in duties
     assert "through the Handoff duty below" in duties
-    assert "needs the owner to move the Status back to an allowed value" in duties
+    assert "needs the owner to move the Status back to an allowed value" not in duties
+    assert (
+        "For this already claimed issue, In review and every Status other than Implement start no new watcher claim"
+        in duties
+    )
+    assert "a dead agent is not relaunched and a person decides" in duties
 
 
 def test_the_duties_read_the_status_through_stage_status_with_the_issues_repo():
@@ -4443,6 +4448,40 @@ def test_the_duties_read_the_status_through_stage_status_with_the_issues_repo():
     # stage-status stays for the plan-hash approval only; every new step reads claim-status
     assert duties.count("stage-status --repo <the issue's repo>") == 1
     assert "claim-status --repo <the issue's repo> <N>" in duties
+
+
+def test_h2_runs_steps_check_and_compares_its_sha256_with_the_stored_hash__i772():
+    duties = _duties()
+    h2 = duties[duties.index("**H2 Validate.**") :].split("\n", 1)[0]
+    assert "For every record, also run `superclaude issue-pipeline steps-check" in h2
+    assert "--stage <the record's stage> --level <the record's level>" in h2
+    assert "the `sha256` it prints must equal the stored hash of `next-steps.md`" in h2
+    assert "a `refused:<reason>` is a refusal" in h2
+    assert (
+        "A different `steps-check` hash or a `steps-check` refusal is likewise "
+        "reported to the person and nothing starts"
+    ) in h2
+    # no flag or marker: the stage of a watcher `--stage` claim is real
+    assert (
+        "The stage and level of a record are real for a claim made with `--stage`" in h2
+    )
+    # a Ready claim has no --stage and no stage chain, so H2 skips the check for it
+    assert "A claim of a Ready issue (issue 1057) carries no `--stage`" in h2
+    assert (
+        "when the fresh `claim-status` live Status is Ready, H2 skips `steps-check`"
+        in h2
+    )
+    assert "The worktree's own copy of `next-steps.md` is not hashed" in h2
+
+
+def test_level_none_adoption_reports_a_steps_check_refusal_and_goes_on__i772():
+    duties = _duties()
+    sentence = duties[duties.index("Before `adopt-create`, run `superclaude") :]
+    sentence = sentence.split("\n", 1)[0]
+    assert "--stage <stage> --level none`" in sentence
+    assert "derived from the fresh `claim-status` live Status" in sentence
+    assert "A refusal is reported to the person; it does not stop the start" in sentence
+    assert "the chain written in the file is not run" in sentence
 
 
 def test_the_duties_name_the_claim_time_approval_and_the_adoption_row_as_the_automatic_record():
@@ -4719,8 +4758,8 @@ def test_a_request_a_busy_probe_a_move_to_done_and_an_idle_wake_send_nothing_m01
 def test_a_worktree_plan_run_writes_its_result_before_any_wait_line_m05():
     text = _LAUNCH_PROMPT.read_text()
     assert (
-        "For the stage `plan`, write `.dev/issues/<N>/result.md` before you print any wait line; "
-        "the stage has no wait for implementation approval beyond that written result."
+        "For the stage `plan`, the tasklist package is the last step: write "
+        "`.dev/issues/<N>/result.md`, print no wait line and end your turn."
     ) in text
     assert "The end Status of every stage is In review" in _duties()
 
