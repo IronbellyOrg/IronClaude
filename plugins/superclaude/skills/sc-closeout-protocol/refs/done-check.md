@@ -48,7 +48,7 @@ The script refuses a file with a missing key, a word outside the closed sets, a 
 ## What never goes into the file
 
 - No pull request title, none of the pull request's words copied as a quote.
-- No name of the agent or of the model, and no em or en dash. The script also refuses a name from `scripts/deny-names.txt`, which this file does not repeat.
+- No name of the agent or of the model, and no em or en dash. The script also refuses a name from `scripts/deny-names.txt`, which this file does not repeat, and any token-shaped string (a key, token or password); it prints only a fixed reason, never the match, and it refuses too when that check cannot run.
 - People are written by name, as the evidence file gives them.
 - No secret, no path of a machine.
 

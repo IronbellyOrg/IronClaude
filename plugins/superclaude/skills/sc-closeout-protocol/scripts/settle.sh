@@ -164,13 +164,45 @@ cmd_check() {
 # ---------------------------------------------------------------------------
 
 # text_refused <file> <title>: 0 (refused, reason on stderr) when the text holds a
-# dash, the pull request title (any letter case) or a name from deny-names.txt.
+# dash, a token-shaped string, the pull request title (any letter case) or a name from
+# deny-names.txt. A token check that cannot run also refuses (fail closed).
 text_refused() {
-    local file=$1 title=$2 stripped patterns
+    local file=$1 title=$2 stripped patterns pat_name pat_flag pat_re pat_status
     if LC_ALL=C grep -qF -e "$EM_DASH" -e "$EN_DASH" -- "$file"; then
         printf 'settle: the text holds an em dash or an en dash\n' >&2
         return 0
     fi
+    # Token-shaped strings: the patterns of credential_scanner.py as extended regular
+    # expressions, one per line (name, flag i or -, expression). The scanner's
+    # placeholder exclusion is deliberately not applied. The match is never printed:
+    # grep runs quiet, so only the fixed reasons below can reach an output. A grep
+    # status above 1 means the check did not run, which refuses.
+    while IFS=' ' read -r pat_name pat_flag pat_re; do
+        [ -n "$pat_name" ] || continue
+        if [ "$pat_flag" = i ]; then
+            LC_ALL=C grep -q -E -i -e "$pat_re" -- "$file"
+        else
+            LC_ALL=C grep -q -E -e "$pat_re" -- "$file"
+        fi
+        pat_status=$?
+        if [ "$pat_status" -eq 0 ]; then
+            printf 'settle: the text holds a token-shaped string\n' >&2
+            return 0
+        elif [ "$pat_status" -gt 1 ]; then
+            printf 'settle: the text could not be checked for token-shaped strings\n' >&2
+            return 0
+        fi
+    done <<'TOKEN_PATTERNS'
+aws_access_key - AKIA[0-9A-Z]{16}
+aws_secret_key - (aws_secret_access_key|AWS_SECRET)[[:space:]]*[=:][[:space:]]*[A-Za-z0-9/+=]{40}
+github_token - gh[ps]_[A-Za-z0-9_]{36,}
+generic_api_key i (api[_-]?key|apikey|api[_-]?secret)[[:space:]]*[=:"'][[:space:]]*[A-Za-z0-9_-]{20,}
+generic_token i (token|bearer|auth[_-]?token)[[:space:]]*[=:"'][[:space:]]*[A-Za-z0-9_.-]{20,}
+generic_password i (password|passwd|pwd)[[:space:]]*[=:][[:space:]]*["']?[^[:space:]"']{8,}
+private_key - -----BEGIN (RSA |EC |DSA )?PRIVATE KEY-----
+slack_token - xox[baprs]-[0-9a-zA-Z-]{10,}
+stripe_key - sk_(live|test)_[0-9a-zA-Z]{24,}
+TOKEN_PATTERNS
     # The closeout markers are owned by this script: text that a person wrote (a
     # criterion) must never carry one into a posted note, where a later run would count it.
     if grep -qF -e 'sc:closeout pr=' -- "$file"; then
@@ -562,7 +594,7 @@ verdict_load() {
         verdict_refuse "the evidence file names another issue or pull request" || return 1
     tr '\t' ' ' <"$file" >"$WORK/verdict.txt"
     if text_refused "$WORK/verdict.txt" "$PR_TITLE"; then
-        verdict_refuse "the text breaks the title, name or dash rule" || return 1
+        verdict_refuse "the text breaks the title, name, dash or token rule" || return 1
     fi
     out=$(awk -v WANT_ISSUE="$GH_REPO#$ISSUE_N" -v WANT_PR="$PR" "$VERDICT_AWK" "$WORK/verdict.txt")
     rc=$?
@@ -722,12 +754,14 @@ write_done() {
     # The two guarded writes of a done verdict.
     local what name date commit sentence_file
     what=${OPT_WHAT:-}
+    # Flatten first, so the check reads the sentence exactly as it will be posted: a
+    # label and a value on two lines would pass a line by line check and join later.
+    what=$(printf '%s' "$what" | tr '\r\n' '  ')
     sentence_file="$WORK/what.txt"
     printf '%s\n' "$what" >"$sentence_file"
     if [ -z "$what" ] || text_refused "$sentence_file" "$PR_TITLE"; then
         what="$PR_FILES files changed."
     fi
-    what=$(printf '%s' "$what" | tr '\r\n' '  ')
     name=$(merger_name)
     date=$(jq -r '(.mergedAt // "") | split("T")[0]' <<<"$PRJ" 2>/dev/null)
     commit=$(jq -r '(.mergeCommit.oid // "unknown") | .[0:7]' <<<"$PRJ" 2>/dev/null)
