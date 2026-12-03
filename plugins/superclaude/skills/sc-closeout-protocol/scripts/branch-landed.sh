@@ -31,7 +31,13 @@
 # commit against its first parent. When that differs and the pull request had several
 # commits, one retry compares the net change of that many newest commits on the base,
 # but only after each of them reads the same (author time and subject) as the pull
-# request's own commit at the same place; a squash or a two-parent merge never does.
+# request's own commit at the same place. That is a cheap check, not proof that the
+# commits are the same: the author time has whole-second precision, and two unrelated
+# commits can share it and a subject. A two-parent merge prints no line, so it never
+# passes. A squash has its own author time and subject, so it fails the first pair
+# unless both were made equal to the pull request's. If every pair does match, only
+# the file names of the net change are compared, and that can hide a lost file when
+# another of those commits touches the same name.
 # A two-dot diff of a branch tip against the base on a stale branch is
 # actively misleading, so none is used. The only write is git fetch of the base
 # branch and refs/pull/<N>/head, which touches objects and FETCH_HEAD only.
