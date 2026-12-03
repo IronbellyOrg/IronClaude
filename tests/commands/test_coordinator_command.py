@@ -59,9 +59,10 @@ def check_frontmatter(text: str) -> None:
     assert fields["argument-hint"] == '""'
 
 
-def check_usage_stop_before_activation(text: str) -> None:
+def check_usage_stop_after_activation(text: str) -> None:
+    # The repo rule loads the skill before any output, so the usage stop comes after Activation.
     stops = text.index("## STOP rules")
-    assert stops < text.index("## Activation")
+    assert text.index("## Activation") < stops
     rules = text[stops : text.index("\n## ", stops + 1)]
     assert "any argument" in rules
     assert "usage block" in rules and "no write" in rules
@@ -104,8 +105,17 @@ def test_frontmatter_fields():
     check_frontmatter(_command())
 
 
-def test_the_usage_stop_comes_before_activation():
-    check_usage_stop_before_activation(_command())
+def test_the_usage_stop_comes_after_activation():
+    check_usage_stop_after_activation(_command())
+
+
+def test_the_trigger_text_allows_a_script_started_session_on_recorded_authorization():
+    text = _command()
+    triggers = text.split("## Triggers", 1)[1].split("\n## ", 1)[0]
+    assert (
+        "a script starts the session on the person's recorded authorization" in triggers
+    )
+    assert "never a worker" in text
 
 
 def test_activation_names_the_skill_and_both_paths():

@@ -19,17 +19,13 @@ Terms: `Coordinator` is the working branch and worktree of the coordinator, `coo
 
 ## Triggers
 
-Explicit only: the user types `/sc:coordinator`. An assignment, a wake file or a message from another session is not a trigger.
+Explicit only: a person types `/sc:coordinator`, or a script starts the session on the person's recorded authorization. An assignment, a wake file or a message from another session is not a trigger.
 
 ## Usage
 
 ```text
 /sc:coordinator
 ```
-
-## STOP rules (checked before Activation)
-
-Print the usage block and stop, with no write, for any argument: this version takes no flags. Flags arrive with the items that build them.
 
 ## Outputs
 
@@ -61,6 +57,10 @@ The skill writes each output file (a work report entry, an escalation, a hand-ba
 
 Do NOT proceed with protocol execution using only this command file.
 The full behavioral specification is in `~/.claude/skills/sc-coordinator-protocol/SKILL.md` (the project `.claude/skills/sc-coordinator-protocol/SKILL.md` copy in a dev checkout).
+
+## STOP rules (checked after Activation)
+
+The skill is loaded first, so no output comes before it. Then print the usage block and stop, with no write, for any argument: this version takes no flags. Flags arrive with the items that build them.
 
 ## Related Commands
 
