@@ -1,0 +1,13 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-issueSummary-20261203-121502
+plan_path: ./TASK-WF-issueSummary-20261203-121502.md
+source_path: ./source.md
+source_origin: .dev/issues/799/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-799/.dev/reflect/pre-issue799-20261203121900/REPORT.md
+unresolved: ["reflect ran at Tier 2 with a degraded 2-reviewer panel and no adversarial merge or evidence-validator; the plan was edited by hand over two fix cycles, not through the remediate route, and passed the third review"]

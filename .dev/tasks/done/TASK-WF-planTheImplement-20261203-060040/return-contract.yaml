@@ -1,0 +1,17 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-planTheImplement-20261203-060040
+plan_path: ./TASK-WF-planTheImplement-20261203-060040.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1103/.dev/reflect/pre-planTheImplement-20261203055048/REPORT.md
+unresolved: ["re-review of the changed lines (final review, changed-lines scope) passed with 0 blocking; one Medium (wording of 'the two task-list calls') and one Note remain open"]
+supersedes: TASK-WF-planTheImplement-20261203-055733
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 1}
+fix_cycles: 2

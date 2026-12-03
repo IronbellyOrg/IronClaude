@@ -1,0 +1,12 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1120
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 306 items / 277 deselected / 29 selected
+
+tests/skills/test_closeout_protocol.py .............................     [100%]
+
+====================== 29 passed, 277 deselected in 5.08s ======================
+rc=0

@@ -1298,10 +1298,44 @@ def test_stage_plan_is_level_aware(tmp_path: Path) -> None:
         assert CONTINUE_TEXT in text and PLAN_PROHIBITION not in text
     worktree = stage_text(tmp_path, "worktree", "plan")
     assert PLAN_PROHIBITION in worktree and CONTINUE_TEXT not in worktree
-    # M-05: the worktree plan stage writes result.md before any wait line.
+    # M-05: the worktree plan stage writes result.md and prints no wait line.
     assert (
-        "write `.dev/issues/302/result.md` before you print any wait line" in worktree
+        "For the stage `plan`, the tasklist package is the last step: write "
+        "`.dev/issues/302/result.md`, print no wait line and end your turn" in worktree
     )
+
+
+def test_worktree_with_the_plan_stage_prints_no_wait_line(tmp_path: Path) -> None:
+    plan = stage_text(tmp_path, "worktree", "plan")
+    marker = "DECISION NEEDED: approve the plan at <path>?"
+    # the wait marker is scoped to the other stages and to a claim with no stage block
+    scope = (
+        "For stages other than `plan` and `implement`, and for a claim with no stage "
+        "block below, when the plan exists, print its path, then end the message with "
+        "the marker line `" + marker + "`"
+    )
+    assert scope in plan and plan.count(marker) == 1
+    assert "print no wait line and end your turn" in plan
+    assert (
+        "Any later Implement instruction is handled only under the coordinator's"
+        in plan
+    )
+    assert "Continuation of Implement rule" in plan
+    # the plan stage block itself still stops at the tasklist package
+    assert PLAN_PROHIBITION in plan
+    # a Full prompt carries neither the wait scope nor the no-wait sentence
+    full = stage_text(tmp_path, "full", "plan")
+    assert marker not in full and "print no wait line" not in full
+
+
+def test_full_level_leaves_staging_to_the_commands_it_runs(tmp_path: Path) -> None:
+    full = stage_text(tmp_path, "full", "plan")
+    assert "Level: full. Run every step" in full
+    assert (
+        "Leave all changes in the working tree and stage nothing yourself; "
+        "the commands you run may stage `.dev/tasks/`." in full
+    )
+    assert "and stage nothing. Make no commit" not in full
 
 
 def test_stage_implement_blocks_by_level(tmp_path: Path) -> None:
@@ -1389,7 +1423,7 @@ def launch_scene(
     if hook:
         script = fake.home / ".claude" / "hooks" / "launch-level-guard.sh"
         script.parent.mkdir(parents=True)
-        script.write_text("#!/bin/sh\n# launch-level-guard-version: 2\n")
+        script.write_text("#!/bin/sh\n# launch-level-guard-version: 3\n")
         script.chmod(0o755 if hook == "exec" else 0o644)
         user_settings(fake).write_text(HOOKS_JSON.read_text())
     return wt
@@ -2155,13 +2189,13 @@ IR4_CASES = {
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 0\n"
         ),
-        ["launch-level-guard-version: 2", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 3", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-one": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 1\n"
         ),
-        ["launch-level-guard-version: 2", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 3", "stale", "superclaude install --force"],
     ),
     "no-user-prompt-registration": (
         lambda f, wt: edit_settings(user_settings(f), drop("UserPromptSubmit", GUARD)),
@@ -2290,6 +2324,37 @@ def test_ir4_stale_registrations_name_the_force_flag(
     assert_refused(
         fake_orca, data, "run superclaude install --force to replace the registration"
     )
+
+
+def test_ir4_rejects_pre_integration_guard_version(
+    monkeypatch: pytest.MonkeyPatch, fake_orca: FakeOrca, tmp_path: Path
+) -> None:
+    """Version 2 predates integration protection; no launch or Git worktree needed."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("orca_worktree_old_guard", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, spec.name, module)
+    spec.loader.exec_module(module)
+    for key, value in fake_orca.env().items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+    project = tmp_path / "project"
+    project.mkdir()
+    script = guard_script(fake_orca)
+    script.parent.mkdir(parents=True)
+    script.write_bytes(
+        (REPO_ROOT / "src/superclaude/hooks/scripts/launch-level-guard.sh").read_bytes()
+    )
+    script.chmod(0o755)
+    user_settings(fake_orca).write_text(HOOKS_JSON.read_text())
+    assert module.enforcement_preflight(str(project)) == []
+
+    script.write_text("#!/bin/sh\n# launch-level-guard-version: 2\n")
+    (reason,) = module.enforcement_preflight(str(project))
+    assert "stale" in reason
+    assert "launch-level-guard-version: 3" in reason
+    assert "superclaude install --force" in reason
 
 
 def test_ir4_non_linux_host_is_refused(

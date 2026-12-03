@@ -90,6 +90,31 @@ RULE_PHRASES = {
             "`/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while the answer to decision D3 keeps it off workers"
         ],
     ),
+    # Issue 771, amendment A5: level full-submit is the one exception to the outward-action rules.
+    "full-submit-exception-governed-agent": (
+        "**Governed work agent**",
+        [
+            "At level `full-submit` only, it also commits, pushes its own feature branch and opens its pull request through `/sc:pr-submit --monitor 3`"
+        ],
+    ),
+    "full-submit-exception-never-as-worker": (
+        "**Never-as-worker list**",
+        [
+            "The one exception is a governed work agent at level `full-submit`, which runs `/sc:pr-submit --monitor 3` in its own session under the Full Submit go"
+        ],
+    ),
+    "full-submit-exception-wc9": (
+        "WC-9",
+        [
+            "The one exception is the governed work agent at level `full-submit` (line 23 of the definitions)"
+        ],
+    ),
+    "full-submit-exception-pr-top-level": (
+        None,
+        [
+            "A governed work agent at level `full-submit` is the one exception (Full Submit go)."
+        ],
+    ),
     "nested-propagation": (
         None,
         [
@@ -410,6 +435,8 @@ RULE_PHRASES = {
         [
             "The coordinator never resends a mailbox copy of an answer",
             "type ONE copy into the terminal",
+            "A1b, within 1 minute of every reply, before any ack is seen: the coordinator reads the worker's screen",
+            "Only when the probe positively shows an idle, empty prompt, it types ONE copy (the L2 nudge)",
             "A4, at 15 minutes: L5 report to the person",
         ],
     ),
@@ -794,6 +821,38 @@ RULE_PHRASES = {
             "Rule WC-18 (peer coordinator question, read-only) applies to every duty listed in this subsection."
         ],
     ),
+    # Escalation checks (issue 801, WC-21): one entry per clause, so that
+    # test_rule_check_fails_when_rule_removed removes each clause on its own.
+    "escalate-unnamed-skill-agent-deletion": (
+        None,
+        [
+            "MUST escalate to the person before it admits a worker's change that deletes a skill file or an agent file that the issue text does not name",
+            "It MUST hold that change out of the merge and out of the next step until the person answers.",
+            "A deletion that the issue text names is not escalated by this clause.",
+        ],
+    ),
+    "escalate-question-check-order": (
+        None,
+        [
+            "MUST escalate a worker's question to the person only after it has looked for the answer in this order: the issue text, the code, the docs, then a web search",
+            "A question that one of these answers is answered from that source and is not escalated.",
+            "A question that all four leave open is escalated together with what was checked in each, in that order.",
+        ],
+    ),
+    "escalate-question-wc18-one-rule": (
+        None,
+        [
+            "MUST ask that project's open coordinator under WC-18 (read-only)",
+            "WC-21 and WC-18 read as one rule",
+        ],
+    ),
+    "escalate-question-facts-only": (
+        None,
+        [
+            "These four checks apply to questions of fact only",
+            "MUST NOT be answered from the issue text, the code, the docs or a web search",
+        ],
+    ),
     # Project scope of every listing (issue 1094, WC-19): one entry per clause, so that
     # test_rule_check_fails_when_rule_removed removes each clause on its own.
     "scope-own-project-only": (
@@ -839,13 +898,13 @@ RULE_PHRASES = {
     "scope-sweep-report-filtered": (
         None,
         [
-            "A coordinator MUST filter the rows of the `/sc:sweep` report the same way before it reads or acts on any row of it, because its discovery of worktrees is host-wide."
+            "A coordinator MUST run `/sc:sweep` from its own project's checkout, with no `--root` or `--run` of another project, and MUST still check each row of the report the same way before it acts on it."
         ],
     ),
-    "scope-sweep-collection-host-wide": (
+    "scope-sweep-collection-own-project": (
         None,
         [
-            "The sweep command's own collection still reads every worktree it discovers, because the sweep CLI has no project filter."
+            "The sweep command's own collection MUST read only the project of its checkout root"
         ],
     ),
     "scope-title-not-identity": (
@@ -881,7 +940,7 @@ RULE_PHRASES = {
     "scope-pointer-in-wc16": (
         None,
         [
-            "Rows of the `/sc:sweep` report that belong to another project are ignored under WC-19, because the report's discovery of worktrees is host-wide."
+            "The `/sc:sweep` report holds only the coordinator's own project, because the sweep command reads only the project of its checkout root; a row that still looks foreign is ignored under WC-19."
         ],
     ),
 }
@@ -1664,6 +1723,34 @@ def test_scope_rule_sits_directly_before_wc18():
     assert len(section.splitlines()) > 5, "WC-19 section must not be empty"
     after = text[text.index(_SCOPE_HEADING) + len(section) :]
     assert after.startswith("### WC-18. Peer coordinator question (read-only)")
+
+
+_ESCALATION_HEADING = "### WC-21. Escalation checks before a coordinator acts"
+
+
+def test_escalation_rule_sits_after_wc18_and_before_the_duties():
+    # Placed after WC-18 so the WC-19 and WC-18 section scans above are unchanged.
+    text = _contract()
+    assert text.count(_ESCALATION_HEADING) == 1
+    at = text.index(_ESCALATION_HEADING)
+    assert text.index("### WC-18. Peer coordinator question (read-only)") < at
+    assert at < text.index("### Issue pipeline duties")
+
+
+def test_escalation_question_clause_lists_the_four_checks_in_order():
+    text = _contract()
+    section = text[
+        text.index(_ESCALATION_HEADING) : text.index("### Issue pipeline duties")
+    ]
+    start = section.index("MUST escalate a worker's question to the person only after")
+    clause = section[
+        start : section.index("A question that one of these answers", start)
+    ]
+    positions = [
+        re.search(rf"\b{re.escape(word)}\b", clause).start()
+        for word in ("issue text", "code", "docs", "web search")
+    ]
+    assert positions == sorted(positions) and len(set(positions)) == 4
 
 
 def test_wc3_wc13_wc17_do_not_point_to_the_scope_rule():
@@ -4435,7 +4522,12 @@ def test_the_duties_name_the_status_to_command_table_and_the_brief_at_level_none
     assert "no brief has a level slot" not in duties
     assert "the coordinator starts no worker for them" not in duties
     assert "through the Handoff duty below" in duties
-    assert "needs the owner to move the Status back to an allowed value" in duties
+    assert "needs the owner to move the Status back to an allowed value" not in duties
+    assert (
+        "For this already claimed issue, In review and every Status other than Implement start no new watcher claim"
+        in duties
+    )
+    assert "a dead agent is not relaunched and a person decides" in duties
 
 
 def test_the_duties_read_the_status_through_stage_status_with_the_issues_repo():
@@ -4443,6 +4535,44 @@ def test_the_duties_read_the_status_through_stage_status_with_the_issues_repo():
     # stage-status stays for the plan-hash approval only; every new step reads claim-status
     assert duties.count("stage-status --repo <the issue's repo>") == 1
     assert "claim-status --repo <the issue's repo> <N>" in duties
+
+
+def test_h2_runs_steps_check_and_compares_its_sha256_with_the_stored_hash__i772():
+    duties = _duties()
+    h2 = duties[duties.index("**H2 Validate.**") :].split("\n", 1)[0]
+    assert "For every record, also run `superclaude issue-pipeline steps-check" in h2
+    assert "--stage <the record's stage> --level <the record's level>" in h2
+    assert "the `sha256` it prints must equal the stored hash of `next-steps.md`" in h2
+    assert "a `refused:<reason>` is a refusal" in h2
+    assert (
+        "A different `steps-check` hash or a `steps-check` refusal is likewise "
+        "reported to the person and nothing starts"
+    ) in h2
+    # no flag or marker: the stage of a watcher `--stage` claim is real
+    assert (
+        "The stage and level of a record are real for a claim made with `--stage`" in h2
+    )
+    # a Ready claim has no --stage and no stage chain, so H2 skips the check for it
+    assert "A claim of a Ready issue (issue 1057) carries no `--stage`" in h2
+    assert (
+        "when the watcher's launch prompt for the issue (the `launch_prompt` of the "
+        "`claimed` entry, or for an older entry the kept claim line) has no `--stage` "
+        "word, H2 skips `steps-check` for that record"
+    ) in h2
+    # the exemption must not hang on the mutable live Status (Ready moves to In progress)
+    assert "The live Status is not the test" in h2
+    assert "live Status is Ready, H2 skips" not in h2
+    assert "The worktree's own copy of `next-steps.md` is not hashed" in h2
+
+
+def test_level_none_adoption_reports_a_steps_check_refusal_and_goes_on__i772():
+    duties = _duties()
+    sentence = duties[duties.index("Before `adopt-create`, run `superclaude") :]
+    sentence = sentence.split("\n", 1)[0]
+    assert "--stage <stage> --level none`" in sentence
+    assert "derived from the fresh `claim-status` live Status" in sentence
+    assert "A refusal is reported to the person; it does not stop the start" in sentence
+    assert "the chain written in the file is not run" in sentence
 
 
 def test_the_duties_name_the_claim_time_approval_and_the_adoption_row_as_the_automatic_record():
@@ -4719,8 +4849,8 @@ def test_a_request_a_busy_probe_a_move_to_done_and_an_idle_wake_send_nothing_m01
 def test_a_worktree_plan_run_writes_its_result_before_any_wait_line_m05():
     text = _LAUNCH_PROMPT.read_text()
     assert (
-        "For the stage `plan`, write `.dev/issues/<N>/result.md` before you print any wait line; "
-        "the stage has no wait for implementation approval beyond that written result."
+        "For the stage `plan`, the tasklist package is the last step: write "
+        "`.dev/issues/<N>/result.md`, print no wait line and end your turn."
     ) in text
     assert "The end Status of every stage is In review" in _duties()
 
@@ -4782,6 +4912,69 @@ def test_the_adoption_bullet_reads_claim_status_and_keeps_stage_status_for_the_p
     assert "`stage-status` stays for the plan-hash approval only" in b
 
 
+# --- Source of a claim's level and stage (issue 918) ---
+
+
+def _h3_step() -> str:
+    found = [ln for ln in _duties().splitlines() if "**H3 Eligibility.**" in ln]
+    assert len(found) == 1, "expected one H3 step"
+    return found[0]
+
+
+def _check_adoption_level_source(bullet: str) -> None:
+    assert "launch-prompts.json" in bullet
+    # the "reads only" list names the file, so it cannot contradict the source order
+    assert bullet.index("launch-prompts.json") < bullet.index(
+        ".dev/issues/<N>/issue-summary.md"
+    )
+    # precedence: the entry's launch_prompt, then the kept file, then the next-steps.md copy
+    first = "the `launch_prompt` of the `claimed` entry in `dispatch.json`"
+    second = "the kept claim line in `launch-prompts.json`"
+    third = "`next-steps.md` are a copy"
+    assert bullet.index(first) < bullet.index(second) < bullet.index(third)
+    assert "when the copy is missing too, it asks the owner" in bullet
+    # a stale kept line left by a re-arm is never trusted over the claim's own copy
+    assert (
+        "trusts it only when it agrees with the `Stage:` and `Level:` lines" in bullet
+    )
+    assert "on a disagreement it reports both to the owner and starts nothing" in bullet
+    assert "asks the owner and never guesses a level or a stage" in bullet
+    assert "A worker starts only at level `none`" in bullet
+    assert "never relaunched by the coordinator" in bullet
+
+
+def test_the_adoption_bullet_names_the_kept_claim_line_before_next_steps():
+    _check_adoption_level_source(_bullet("- **Adopt from sources"))
+
+
+def test_the_adoption_level_check_fails_when_the_ask_the_owner_rule_is_removed():
+    b = _bullet("- **Adopt from sources").replace(
+        "asks the owner and never guesses a level or a stage", "guesses"
+    )
+    with pytest.raises(AssertionError):
+        _check_adoption_level_source(b)
+
+
+def test_the_adoption_level_check_fails_when_the_source_order_is_reversed():
+    b = _bullet("- **Adopt from sources")
+    first = "the `launch_prompt` of the `claimed` entry in `dispatch.json`"
+    second = "the kept claim line in `launch-prompts.json`"
+    swapped = b.replace(first, "@@").replace(second, first).replace("@@", second)
+    with pytest.raises(AssertionError):
+        _check_adoption_level_source(swapped)
+
+
+def test_h3_compares_the_level_with_the_launch_prompt_not_the_claim_file():
+    h3 = _h3_step()
+    first = "the `launch_prompt` of the `claimed` entry"
+    second = "the kept claim line in `launch-prompts.json`"
+    third = "the `Level:` line of the claim's `next-steps.md`"
+    assert h3.index(first) < h3.index(second) < h3.index(third)
+    assert "counts as a mismatch when it disagrees with the `Level:` line" in h3
+    assert "so the launch prompt is the source" in h3
+    assert "the claim's own file is the source" not in h3
+
+
 # --- Post-merge finish (issue 771) ---
 
 
@@ -4820,7 +5013,7 @@ _PM_PHRASES = {
         "shows an idle, empty prompt on the idle-prompt probe and",
         "--json name,state,bucket",
         "and sets the notice-sent mark",
-        "so this notice and the merge check stay dormant",
+        "a launched agent at level `full-submit` writes its pull request number in `result.md`, so this notice and the merge check run as written",
         "shows at least one check and every bucket",
         "The merge check below runs first at each wake, and no notice is sent for a number that has a merge-asked mark or whose merge check did not read `OPEN` at this wake",
     ],
@@ -4927,6 +5120,33 @@ def test_post_merge_finish_has_no_terminal_send_text_and_adds_no_task():
     assert pos != -1 and block.count("continue.md") == 1
     assert block[:pos].endswith("it never uses `")
     assert "run note" in block and "grant row" in block
+
+
+def test_not_done_duty_pins_both_stop_lines_and_the_fresh_branch_clause():
+    found = [ln for ln in _duties().splitlines() if "**Not-done result.**" in ln]
+    assert len(found) == 1
+    bullet = found[0]
+    needles = [
+        "HANDBACK STOPPED issue=<N> pr=<PR> round=<n> why=worktree_unusable: "
+        "the issue's worktree is missing or not clean; no worker started",
+        "HANDBACK STOPPED issue=<N> pr=<PR> round=<n> why=replan_failed: "
+        "/sc:workflow --plan --remaining failed; no worker started",
+        "`issue-<N>-r<n>`",
+        "--untracked-files=no",
+    ]
+    for needle in needles:
+        assert needle in bullet
+        # removing a pinned string must make the same check fail
+        assert needle not in bullet.replace(needle, "")
+    # the Completion duty names the same exception, so the two duties agree
+    completion = [
+        ln for ln in _duties().splitlines() if ln.startswith("- **Completion.**")
+    ]
+    assert len(completion) == 1
+    assert (
+        "`replan_failed`" in completion[0]
+        and "no `complete` runs for it" in completion[0]
+    )
 
 
 def test_never_bullet_carries_the_post_merge_limits():

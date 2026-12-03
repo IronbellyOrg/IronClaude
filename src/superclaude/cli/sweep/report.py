@@ -55,6 +55,8 @@ WORKTREES_PS_LINE = (
 COULD_NOT_JOIN = "could not join Orca workers to transcripts (tab map empty or stale)"
 # Must equal ``classify.NOTE_NO_CONTRACT``.
 NO_CONTRACT = "no contract read for this row; finished needs a parsed contract"
+# Must equal ``classify.NOTE_INVALID_CONTRACT``: a parsed contract that failed validation.
+INVALID_CONTRACT = "invalid contract:"
 NO_CONTRACT_HEADING = "### Settled workers with no contract read ({n})"
 NO_CONTRACT_LINE = (
     "These workers have settled in Orca but no parsed contract was read for them, so "
@@ -250,6 +252,15 @@ def _scan_lines(ctx: SweepContext) -> list[str]:
     return lines + ([lapse] if lapse else [])
 
 
+def _folders_line(scope) -> str:  # a models.ProjectScope; report.py imports only models
+    """The folders the sweep reads: the main checkout and its Orca worktree folder."""
+    if scope.known:
+        return sanitize(f"Project folders: {scope.main} . {scope.worktree_folder}")
+    return sanitize(
+        f"Project folders: {scope.root} only (identity unknown: {scope.reason})"
+    )
+
+
 def _header(result: SweepResult, ctx: SweepContext) -> str:
     summary = result.summary
     shown, total = summary["visible"], summary["total"]
@@ -267,6 +278,7 @@ def _header(result: SweepResult, ctx: SweepContext) -> str:
         f"(lower bound: remote hosts not scanned) . window {_window_text(ctx.window)}",
         *([sanitize(ctx.run_source)] if ctx.run_source is not None else []),
         *_scan_lines(ctx),
+        *([_folders_line(ctx.scope)] if ctx.scope is not None else []),
         f"Orca binary: {sanitize(result.orca_binary)}",
         f"Sources: {sources or 'none'}",
         "Messages coverage: partial",
@@ -552,6 +564,17 @@ def _retained_problems(result: SweepResult, ctx: SweepContext) -> str:
     for r in sorted(result.rows, key=lambda r: r.row.row_id):
         if WC13_NOTE in r.classification.notes:
             lines.append(f"{sanitize(r.row.row_id)}: {WC13_NOTE}")
+    # A parsed contract that failed validation, in whatever class its row is. Any note may
+    # carry the prefix (it is not always the first note); an unread contract never does.
+    for r in sorted(result.rows, key=lambda r: r.row.row_id):
+        invalid = next(
+            (n for n in r.classification.notes if n.startswith(INVALID_CONTRACT)), None
+        )
+        if invalid is not None:
+            lines.append(
+                f"{sanitize(r.row.row_id)} ({sanitize(r.classification.class_name)}): "
+                f"{sanitize(invalid)}"
+            )
     bound = int(result.summary["bound_reached"])  # type: ignore[call-overload]
     if bound >= 1:
         lines.append(

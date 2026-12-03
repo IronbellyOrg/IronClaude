@@ -1,0 +1,12 @@
+# implement ledger — source: ./TASK-WF-issueSummary-20261203-122558.md — created: 2026-12-03T12:30:28Z
+PLAN: sha256=a873b99ef2aa319adb46cccf66ff2aa77570d89d2b3ae7290a5c25ea36698bf9 source_sha256=e55278dc3ac0843b6937ad5bcbd15d926bfd9a56176a93c7a28a377b58572481
+T1: start sha=b81096248a57c483831f9c93f58e5085e094036e
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3 evidence=T1.AC1@src/superclaude/cli/sweep/probes.py:853,T1.AC2@src/superclaude/cli/sweep/probes.py:840-853,T1.AC3@tests/sweep/test_probes_allowlist.py:2946 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/sweep/models.py,src/superclaude/cli/sweep/probes.py,tests/sweep/test_probes_allowlist.py
+T2: start sha=d40480c3760b19853028ae37621104559bd62a0d
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3,T2.AC4,T2.AC5 evidence=T2.AC1@src/superclaude/cli/sweep/classify.py:146,T2.AC2@src/superclaude/cli/sweep/classify.py:150-157,T2.AC3@src/superclaude/cli/sweep/classify.py:169-173,T2.AC4@src/superclaude/cli/sweep/classify.py:471,T2.AC5@src/superclaude/cli/sweep/classify.py:161,notes@./artifacts/retries/T2/notes.md:1-3 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/sweep/classify.py
+T3: start sha=94da39a86071c8536b35e22b76e74a4396b7ad21
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3 evidence=T3.AC1@src/superclaude/cli/sweep/report.py:567-577,T3.AC2@src/superclaude/cli/sweep/report.py:570,T3.AC3@tests/sweep/test_report.py:1515-1536 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/sweep/report.py,tests/sweep/test_report.py
+T4: start sha=c2d466373f831f4dd42442441eaf41f95fedf725
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=T4.AC1@tests/sweep/test_classify.py:891,T4.AC2@tests/sweep/test_classify.py:891,T4.AC3@./artifacts/t4-test.log:33 extras=lint:pass,typecheck:skip,test:pass files=tests/sweep/test_classify.py
+FINAL: pass evidence=src/superclaude/cli/sweep/probes.py:853,src/superclaude/cli/sweep/models.py:27,tests/sweep/test_probes_allowlist.py:2946,src/superclaude/cli/sweep/classify.py:146,src/superclaude/cli/sweep/classify.py:149-177,src/superclaude/cli/sweep/classify.py:471-476,tests/sweep/test_classify.py:891,src/superclaude/cli/sweep/report.py:569-577,tests/sweep/test_report.py:1515-1536,./artifacts/t4-test.log:33 state=64b77fe3bcc2cd885b1e0226e390da65094659fdbdd9bb5165984e62cb6bd00e
+ARCHIVE: start id=TASK-WF-issueSummary-20261203-122558 token=013f0ceb71f822ac

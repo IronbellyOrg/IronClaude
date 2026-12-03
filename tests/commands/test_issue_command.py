@@ -248,7 +248,8 @@ def test_claim_outputs_and_examples_cover_the_new_flags():
 
 def test_default_level_is_for_a_person_and_the_watcher_stays_explicit():
     text = _text()
-    assert "always passes `--pipeline none`" in text
+    assert "always passes `--pipeline none`" not in text
+    assert "it passes the `--pipeline` value of the issue's Pipeline field" in text
     assert "/sc:issue --claim 302 --pipeline worktree" in text.splitlines()
     assert "an explicit `--pipeline` always wins" in text
     assert "`refs/claim.md`" in text

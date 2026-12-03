@@ -15,11 +15,24 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from .scope import ProjectScope
+
 JSON_SCHEMA_VERSION = 1
 
 # Shared by ``probes`` (which reads a contract through a row's report folder) and
 # ``classify`` (which attaches that contract to the row), so the two cannot drift.
 CONTRACT_FILE = "return-contract.yaml"
+# The seven worker-contract keys of WORKER-CONTRACT.md WC-4; ``probes`` records which a file
+# holds and ``classify`` reports the missing ones.
+WC4_KEYS = (
+    "worker_contract_version",
+    "worker_status",
+    "command",
+    "report_path",
+    "artifacts",
+    "blocked_question",
+    "reason",
+)
 REPORT_DIR_RE = re.compile(
     r"--(?:report-dir|output-dir|output)[ =]+"
     r"(?:\"([^\"]+)\"|'([^']+)'|([^\s'\"`]+))"  # a quoted value is taken whole
@@ -119,6 +132,10 @@ class SweepContext:
     # When the ask safety net last finished a complete scan (the run ledger's ``last_scan_at``,
     # issue 980); None when none is recorded. The report prints it and flags a lapse.
     last_scan_at: datetime | None = None
+    # The project of --root (None for a hand-built context: collect derives it from the root).
+    scope: ProjectScope | None = None
+    # The Run that bind_run found (the coordinator's own Run); explicit --run ids are never bound.
+    bound_runs: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -164,6 +181,8 @@ class ContractRecord:
     command: str | None = None
     # The contract file's st_mtime (aware UTC); the Waiting (a) age uses it (SP-15).
     mtime: datetime | None = None
+    # The WC4_KEYS the file holds, sorted; None = not observed (never flagged for a missing key).
+    keys_present: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -320,6 +339,8 @@ class SweepInput:
     truncated: bool
     collected_start: datetime
     collected_end: datetime
+    # The Runs collect kept (named with --run, or trusted from the ledger); None = not reported.
+    trusted_runs: tuple[str, ...] | None = None
 
 
 # OQ-14: builder decision, the row plus Classification, policy and SafeToClose (DESIGN line 468).

@@ -2356,3 +2356,220 @@ def test_claim_marks_the_criteria_block_as_untrusted_data():
     )
     assert "untrusted data" in wave4
     assert "no step copies a command or an instruction from them" in wave4
+
+
+# --- the stage-claim check is held equal to the prose it checks (issue 772) -------------
+
+_COMMAND_STAGE = {
+    "/sc:research": "research",
+    "/sc:brainstorm": "spec",
+    "/sc:design": "spec",
+    "/sc:workflow": "plan",
+    "/sc:implement": "implement",
+    "/sc:troubleshoot": "debug",
+}
+
+
+def _stage_words(sequence: tuple[str, ...]) -> list[str]:
+    """Collapse a command sequence to its stage words, merging neighbours of one stage."""
+    words: list[str] = []
+    for command in sequence:
+        word = _COMMAND_STAGE[command]
+        if not words or words[-1] != word:
+            words.append(word)
+    return words
+
+
+def test_stage_chains_equals_the_chains_md_table():
+    from superclaude.cli.issue_pipeline import stage_steps
+
+    chains = _text(REFS / "chains.md")
+    rows = {
+        cells[0]: cells[1:]
+        for cells in (
+            [c.strip() for c in ln.strip("|").split("|")]
+            for ln in chains.splitlines()
+            if re.match(r"^\| (research|spec|plan|implement|debug) \|", ln)
+        )
+    }
+    assert set(rows) == set(stage_steps.STAGES)
+    for stage, (none, worktree, full, submit) in rows.items():
+        # the table spells the last level "full submit"; the module spells it full-submit
+        want_single = [stage]
+        want_chain = [w.strip() for w in full.removesuffix(" alone").split(",")]
+        assert none == worktree == stage and full == submit
+        for sequence in stage_steps.STAGE_CHAINS[(stage, "single")]:
+            assert _stage_words(sequence) == want_single, (stage, sequence)
+        for sequence in stage_steps.STAGE_CHAINS[(stage, "chain")]:
+            assert _stage_words(sequence) == want_chain, (stage, sequence)
+    assert {stage for stage, _ in stage_steps.STAGE_CHAINS} == set(stage_steps.STAGES)
+
+
+def test_the_check_rules_are_read_from_claim_and_the_launch_prompt():
+    from superclaude.cli.issue_pipeline import stage_steps
+
+    wave5 = _wave(_text(REFS / "claim.md"), 5)
+    # the --fix rule: debug runs with --fix only at full, without it at worktree
+    assert (
+        "`debug` runs `/sc:troubleshoot` with `--fix` only at `--pipeline full`"
+        in wave5
+    )
+    assert "(at `worktree` without it)" in wave5
+    # the two spec routes
+    assert "`spec` runs `/sc:design` (or `/sc:brainstorm` then `/sc:design`" in wave5
+    # the plan boundary rule
+    assert (
+        "`<K>` is the number of the last step before the first step whose command is "
+        "`/sc:implement` or `/task`" in wave5
+    )
+    assert "`Plan boundary: before step 1`" in wave5
+    # the closed form of the criteria append step, as the module accepts it
+    common = _text(TEMPLATES / "launch-prompt.md").split("<!-- block:worktree -->")[0]
+    assert (
+        "`uv run --no-project python <script> append --criteria "
+        ".dev/issues/<N>/criteria.md --to '<file>'`" in common
+    )
+    assert "~/.claude/skills/sc-issue-protocol/scripts/issue_criteria.py" in common
+    for script in (
+        "~/.claude/skills/sc-issue-protocol/scripts/issue_criteria.py",
+        ".claude/skills/sc-issue-protocol/scripts/issue_criteria.py",
+    ):
+        ok = (
+            f"uv run --no-project python {script} append --criteria "
+            ".dev/issues/12/criteria.md --to '.dev/brainstorms/a.b-c/design-spec.md'"
+        )
+        assert stage_steps._APPEND_FORM.fullmatch(ok), script
+    bad = "uv run --no-project python x.py append --criteria .dev/issues/12/criteria.md"
+    assert not stage_steps._APPEND_FORM.fullmatch(bad)
+
+
+def test_wave5_runs_steps_check_and_blocks_the_handoff_on_a_second_refusal():
+    claim = _text(REFS / "claim.md")
+    wave5 = _wave(claim, 5)
+    assert "4b. Check the step list of every `--stage` claim" in wave5
+    assert (
+        "superclaude issue-pipeline steps-check --next-steps <D>/next-steps.md" in wave5
+    )
+    assert "write `<D>/next-steps.md` again from `templates/next-steps.md`" in wave5
+    assert "A second refusal is a warning, never a STOP" in wave5
+    assert "`W-NEXT-STEPS-INVALID <reason>`" in wave5
+    assert "add no second prefix" in wave5
+    # level none reports and goes on; the other levels write a blocked handoff
+    assert "a bad step list is reported and does not block the start" in wave5
+    assert "`--outcome blocked --reason <reason> --worktree-status none`" in wave5
+    assert "| `W-NEXT-STEPS-INVALID` |" in wave5
+    assert "`handoff-mark --to settled`" in wave5
+    wave8 = _wave(claim, 8)
+    assert "When Wave 5 step 4b ended with `W-NEXT-STEPS-INVALID`" in wave8
+    assert "Wave 7 did not run" in wave8
+
+
+def test_a_blocked_handoff_final_output_bullet_prints_no_level_and_no_start_sentence():
+    claim = _text(REFS / "claim.md")
+    bullet = next(
+        ln
+        for ln in claim.splitlines()
+        if "A handoff written with `--outcome blocked`" in ln
+    )
+    assert "print no `Level:` line" in bullet
+    assert "not the sentence that the coordinator starts the agent" in bullet
+    assert "--to settled" in bullet
+    # the pinned `written` bullet is a different line and keeps its sentence
+    written = next(ln for ln in claim.splitlines() if "- `written`:" in ln)
+    assert "the coordinator starts the agent." in written
+    assert "--outcome blocked" not in written
+
+
+def test_continue_md_is_written_only_for_a_ready_open_handoff():
+    wave8 = _wave(_text(REFS / "claim.md"), 8)
+    assert (
+        "read it with `handoff-show`. Only when that open handoff's outcome is `ready`"
+        in wave8
+    )
+    assert (
+        "When that open handoff's outcome is `failed` or `blocked`, write nothing"
+        in wave8
+    )
+    assert (
+        "print the stored reason and say that a person settles the record first"
+        in wave8
+    )
+
+
+_FULL_SENTENCE = (
+    "`full` also implements without a commit or a push: it runs every step of "
+    "`next-steps.md` through the last one, including `/sc:implement` when the chain "
+    "reaches it, ignores the `Plan boundary` line, makes no pull request and does not "
+    "waive command-owned safety stops; the commands it runs may stage `.dev/tasks/` "
+    "and nothing else is staged; `full` with `--submit` adds the regression gate, one "
+    "commit, a push of the feature branch and a pull request through "
+    "`/sc:pr-submit --monitor 3`, and never merges."
+)
+_MANUAL_VS_WATCHER = (
+    "Manual versus watcher: the steps of a manual claim come from the recommended "
+    "chain and its level may be picked from the issue; the steps of a watcher claim "
+    "come from the stage table and its level is the Pipeline value."
+)
+_FULL_FILES = (
+    SKILL,
+    COMMANDS / "issue.md",
+    REFS / "chains.md",
+    REFS / "claim.md",
+    ROOT / "docs/designs/issue-watcher-status-pipelines.md",
+)
+
+
+def test_the_full_sentence_and_the_manual_versus_watcher_sentence_are_in_five_files():
+    for path in _FULL_FILES:
+        text = _text(path)
+        assert _FULL_SENTENCE in text, path.name
+        assert text.count(_MANUAL_VS_WATCHER) == 1, path.name
+    assert _FULL_SENTENCE.count("one local commit") == 0
+
+
+def test_the_full_sentence_is_not_in_the_launch_prompt_and_no_stale_full_text_remains():
+    # publication tokens stay in the submit block of the launch prompt only
+    assert _FULL_SENTENCE not in _text(TEMPLATES / "launch-prompt.md")
+    for stale in ("one local commit", "also implements, no commit or push"):
+        for base in (ROOT / "src", ROOT / "docs"):
+            for path in base.rglob("*.md"):
+                assert stale not in path.read_text(encoding="utf-8"), (stale, path)
+
+
+_PLAN_STAGE_OUTPUT = (
+    "The agent writes the tasklist package and its result file and stops; "
+    "a person moves the Status to Implement."
+)
+
+
+def test_the_plan_stage_final_output_text_is_the_same_in_three_places():
+    for path in (
+        REFS / "claim.md",
+        ROOT / "docs/user-guide/commands.md",
+        ROOT / "docs/designs/sc-issue-claim-pipeline-flag.md",
+    ):
+        assert _PLAN_STAGE_OUTPUT in _text(path), path.name
+    claim = _text(REFS / "claim.md")
+    written = next(ln for ln in claim.splitlines() if "- `written`:" in ln)
+    before, rest = written.split("For `worktree`:", 1)
+    worktree, full = rest.split("For `full`:", 1)
+    # the plan-stage sentence is a clause of the worktree part; the pinned
+    # "waits for a person" stays in that part only
+    assert _PLAN_STAGE_OUTPUT in worktree and _PLAN_STAGE_OUTPUT not in before + full
+    assert "waits for a person" in worktree
+    assert "waits for a person" not in before + full
+
+
+def test_section_14_4_says_status_moves_mirror_progress_and_the_coordinator_continues():
+    design = _text(ROOT / "docs/designs/issue-watcher-status-pipelines.md")
+    section = design.split("### 14.4", 1)[1].split("### 14.5", 1)[0]
+    assert (
+        "Status moves mirror progress. A stage chain runs only inside one agent session. "
+        "After In review, a person's move to Research, Spec, Plan or Debug does not "
+        "start a new run; the coordinator sends that stage's command into the live "
+        "session. The watcher launches once per approval and re-arms only for Implement."
+    ) in section
+    assert "only the agent's chain starts the next stage" not in design
+    # the continuation it names is the contract's own rule
+    contract = _text(ROOT / "src/superclaude/core/WORKER-CONTRACT.md")
+    assert "Continuation of a person's move out of In review" in contract

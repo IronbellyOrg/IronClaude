@@ -1,0 +1,12 @@
+# implement ledger — source: ./TASK-WF-slice1OfIssue769-20261203-075657.md — created: 2026-12-03T08:13:02Z
+PLAN: sha256=dcb373edd67cf2d8c436f5356e528625f4e27eec51c1ef92f4660604d90e5bb1 source_sha256=fd02d448823ce4171652388e6effe7cfe197b1efb12f94f04409f3bdff6be35d
+T1: start sha=b86492bd6ae1f6b9f3da2dcfa6048e23b31868b4
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4 evidence=T1.AC1@tests/agents/test_agent_frontmatter_policy.py:116-188,T1.AC2@tests/agents/test_agent_frontmatter_policy.py:207-212,T1.AC3@tests/agents/test_agent_frontmatter_policy.py:196-204,T1.AC4@tests/agents/test_agent_frontmatter_policy.py:1 extras=lint:pass,typecheck:skip,test:pass files=tests/agents/test_agent_frontmatter_policy.py
+T2: start sha=02f00a8f92226da0af017c3d67d85f93d7cc7f5f
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@tests/agents/test_agent_frontmatter_policy.py:285-300,T2.AC2@tests/agents/test_agent_frontmatter_policy.py:303-304,T2.AC3@tests/agents/test_agent_frontmatter_policy.py:1 extras=lint:pass,typecheck:skip,test:pass files=tests/agents/test_agent_frontmatter_policy.py
+T3: start sha=4dca4d89c07b3bb551a4991db15284e065594cab
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3 evidence=T3.AC1@tests/core/test_project_claude_md_absolute_rules.py:56-62,T3.AC2@tests/core/test_project_claude_md_absolute_rules.py:75-79,T3.AC3@tests/core/test_claude_md_worktree_rule.py:1,notes@./artifacts/retries/T3/notes.md:1-3 extras=lint:pass,typecheck:skip,test:pass files=tests/core/test_project_claude_md_absolute_rules.py
+T4: start sha=cf309da8bccba4f99a7a7ab35a3bfd84f8b2eaef
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3,T4.AC4 evidence=T4.AC1@tests/core/test_project_claude_md_absolute_rules.py:85-102,T4.AC2@./artifacts/t4-pytest-rest.log:342,T4.AC2@./artifacts/t4-pytest-audit.log:108,T4.AC3@./artifacts/t4-lint.log:3,T4.AC3@./artifacts/t4-lint.log:5,T4.AC3@./artifacts/t4-verify-sync.log:212,T4.AC4@tests/agents/test_agent_frontmatter_policy.py:1 extras=lint:pass,typecheck:skip,test:pass files=tests/core/test_project_claude_md_absolute_rules.py,tests/agents/test_agent_frontmatter_policy.py
+FINAL: pass evidence=tests/agents/test_agent_frontmatter_policy.py:116-304,tests/core/test_project_claude_md_absolute_rules.py:29-102,./artifacts/t4-pytest-rest.log:342,./artifacts/t4-pytest-audit.log:108,./artifacts/t4-verify-sync.log:212 state=f8cbd7360996a5b1398b3c68245aeeb97f3b45689319089a4dd2badcf3579e42
+ARCHIVE: start id=TASK-WF-slice1OfIssue769-20261203-075657 token=142adc3cb51fe815

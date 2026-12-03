@@ -1,0 +1,116 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/tasks/to-do/TASK-WF-designSpec-20261203-123603/reflect/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/tasks/to-do/TASK-WF-designSpec-20261203-123603/reflect/audit.log
+confidence_calibrated: 0.775
+escalation_rule_matched: 4
+onboarding_ran: false
+
+coverage_pct: null
+coverage_pct_union: 0.8833
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-009, INF-018, INF-021, INF-035, INF-041, INF-051, INF-052]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+third_party_api_grounding: []
+third_party_api_verified: false
+verification_ran: false
+verification_skip_reason: null
+
+input_sha256:
+  tasklist: see input-snapshot.yaml
+  spec: see input-snapshot.yaml
+input_tree_sha256: ae662d71bee7796aa15ddb79440a17ebc029eed31400d09ae0179ccad2d5c736
+input_tree_file_count: 2
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/tasks/to-do/TASK-WF-designSpec-20261203-123603/reflect/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+citations_total: 95
+citations_revalidated: 72
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 3
+citation_budget_policy: sampled
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/tasks/to-do/TASK-WF-designSpec-20261203-123603/reflect/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/tasks/to-do/TASK-WF-designSpec-20261203-123603/reflect/reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/tasks/to-do/TASK-WF-designSpec-20261203-123603/reflect/adversarial/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: full
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 6, label_high: 0, medium: 9, note: 5}
+
+cannot_validate_without_user_input: true
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: true
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+
+telemetry:
+  degraded_components: ["graph:unlisted", "auggie:not-called-code-unpushed"]
+  fallback_path: null
+  executor_class_source: env
+  executor_class_resolved: true
+  executor_exclusion_degraded: false
+  reviewer_models: [haiku, opus]
+  reviewer_personas: [analyzer, qa]
+  unaddressed_invariants: [INV-001, INV-002]
+  convergence_gate: BLOCKED_BY_INVARIANTS
+  zero_drop_flag: true
+  t2_engine_requested: legacy
+  t2_engine_effective: legacy
+  memory_hits: 0
+  memory_misses: 0
+  memory_persist_note: "memory hydrate and persist skipped; docs/memory/reflect was not read or written"
+  deviation_notes:
+    - "SendMessage was blocked by the launch-level guard; Round 2 rebuttals were fresh subagents"
+    - "Tier 1 calibration ran in parallel with the Tier 2 reviewers (rule 4 does not depend on C)"
+    - "the second review reused the first run's scripts with the new package paths; dependency-completeness for variant 2 was corrected by hand (regex mismatch)"

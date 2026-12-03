@@ -27,6 +27,7 @@ import pytest
 
 from superclaude.cli.sweep import report
 from superclaude.cli.sweep.classify import (
+    NOTE_INVALID_CONTRACT,
     NOTE_NO_CONTRACT,
     RULES,
     classify,
@@ -1508,6 +1509,37 @@ def test_no_settled_group_heading_when_no_row_has_the_missing_contract_note(ctx)
 
 def test_report_literal_equals_the_classifier_note():
     assert report.NO_CONTRACT == NOTE_NO_CONTRACT
+    assert report.INVALID_CONTRACT == NOTE_INVALID_CONTRACT
+
+
+def test_invalid_contract_rows_of_any_class_are_listed_under_retained_problems(ctx):
+    reasons = f"{NOTE_INVALID_CONTRACT} missing keys reason"
+    finished = crow(
+        "orca:D1",
+        FINISHED,
+        "finished",
+        notes=("partial: usable not yet judged", reasons),  # not the first note
+    )
+    waiting = crow("orca:D2", WAITING, "waiting_signal", kind="a", notes=(reasons,))
+    valid = crow("orca:D3", FINISHED, "finished")
+    unread = crow("orca:U1", UNKNOWN, "fallback", notes=(NOTE_NO_CONTRACT,))
+    text = report.render(result_of(ctx, [finished, waiting, valid, unread]), ctx)
+
+    retained = block(text, "## Retained problems").splitlines()
+    assert f"- orca:D1 ({FINISHED}): {reasons}" in retained
+    assert f"- orca:D2 ({WAITING}): {reasons}" in retained
+    assert not any("orca:D3" in line or "orca:U1" in line for line in retained)
+    assert NO_RECORDS not in retained
+    # the unread row stays in its own group, and no invalid row joins it
+    group = block(text, "## Could not determine").split(NO_CONTRACT_HEADING)[1]
+    assert "orca:U1" in group and "orca:D1" not in group and "orca:D2" not in group
+    assert len(report.SECTIONS) == 13
+
+
+def test_no_invalid_contract_bullet_when_no_row_has_the_note(ctx):
+    plain = result_of(ctx, [crow("orca:D1", FINISHED, "finished")])
+    retained = block(report.render(plain, ctx), "## Retained problems")
+    assert NOTE_INVALID_CONTRACT not in retained
 
 
 def test_wc13_row_is_listed_under_retained_problems(ctx):

@@ -703,6 +703,17 @@ STEP3_SENTENCES = (
     "`--pipeline none` prints no level line.",
     "The `--submit` check of the command has already run: `--submit` needs an"
     " explicit `--pipeline full`.",
+    "What the levels mean: `full` also implements without a commit or a push: it"
+    " runs every step of `next-steps.md` through the last one, including"
+    " `/sc:implement` when the chain reaches it, ignores the `Plan boundary` line,"
+    " makes no pull request and does not waive command-owned safety stops; the"
+    " commands it runs may stage `.dev/tasks/` and nothing else is staged; `full`"
+    " with `--submit` adds the regression gate, one commit, a push of the feature"
+    " branch and a pull request through `/sc:pr-submit --monitor 3`, and never"
+    " merges.",
+    "Manual versus watcher: the steps of a manual claim come from the recommended"
+    " chain and its level may be picked from the issue; the steps of a watcher claim"
+    " come from the stage table and its level is the Pipeline value.",
 )
 
 

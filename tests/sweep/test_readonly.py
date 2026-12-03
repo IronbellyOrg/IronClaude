@@ -36,6 +36,9 @@ WORKER_LIST = ("orchestration", "worker-list", "--run", RUN, "--json")
 TASKS_READY = ("orchestration", "task-list", "--ready", "--run", RUN, "--json")
 TASKS_ALL = ("orchestration", "task-list", "--run", RUN, "--json")
 WORKTREE_PS = ("worktree", "ps", "--json")
+RUN_CURRENT = ("orchestration", "run-current")
+DISPATCH = "ctx_000000000001"
+WORKER_SHOW = ("orchestration", "worker-show", "--dispatch", DISPATCH, "--json")
 
 _FIXED_IDENTITY = {
     "GIT_CONFIG_GLOBAL": "/dev/null",
@@ -107,9 +110,37 @@ def test_check_git_args_allows_only_the_listed_call(recorder):
 # --- One git argv per discovered worktree (FR-025, NFR-002) -------------------------------
 
 
-def _canned_orca(patch_orca, worktrees: list[Path]) -> None:
-    """Answer the four reads of a one-Run sweep; ``worktree ps`` lists ``worktrees``."""
-    patch_orca.respond(WORKER_LIST, {"workers": []})
+def _canned_orca(
+    patch_orca, worktrees: list[Path], worker_path: Path | None = None
+) -> None:
+    """Answer the four reads of a one-Run sweep; ``worktree ps`` lists ``worktrees``.
+
+    ``worker_path`` adds one worker whose ``worktreeId`` path is that folder (and its show).
+    """
+    workers = []
+    if worker_path is not None:
+        workers.append(
+            {
+                "dispatchId": DISPATCH,
+                "taskId": "task_0",
+                "dispatchStatus": "completed",
+                "resource": {"worktreeId": f"repo-1::{worker_path}"},
+            }
+        )
+        patch_orca.respond(
+            WORKER_SHOW,
+            {
+                "dispatch": {
+                    "id": DISPATCH,
+                    "runId": RUN,
+                    "status": "completed",
+                    "assigneeHandle": "term_abc",
+                },
+                "projection": {"liveness": {"verdict": "exited"}},
+                "terminal": {},
+            },
+        )
+    patch_orca.respond(WORKER_LIST, {"workers": workers})
     patch_orca.respond(TASKS_READY, {"tasks": []})
     patch_orca.respond(TASKS_ALL, {"tasks": []})
     patch_orca.respond(
@@ -119,7 +150,14 @@ def _canned_orca(patch_orca, worktrees: list[Path]) -> None:
 
 def _collect(sweep_root, fixed_now) -> None:
     window = timedelta(hours=6)
-    ctx = SweepContext(fixed_now, window, fixed_now - window, sweep_root.root, (RUN,))
+    ctx = SweepContext(
+        fixed_now,
+        window,
+        fixed_now - window,
+        sweep_root.root,
+        (RUN,),
+        bound_runs=(RUN,),
+    )
     probes.collect(ctx, (RUN,), sweep_root.root, probes.Budget())
 
 
@@ -337,7 +375,8 @@ def sweep_env(
     sweep_root.package("pkg-a", worktree=other, ledger="ledger\n")
     sweep_root.transcript(stamps=(fixed_now,), worktree=other)
     sweep_root.tab_entry("tab1+leaf1", "session-0001", other, "term_abc")
-    _canned_orca(patch_orca, [other])
+    patch_orca.respond(RUN_CURRENT, RUN)
+    _canned_orca(patch_orca, [other], worker_path=other)
     patch_git.default = "## main\0"
     return SimpleNamespace(
         sweep_root=sweep_root,
@@ -356,9 +395,7 @@ def sweep_env(
 
 
 def _invoke(env):
-    return CliRunner().invoke(
-        sweep_group, ["run", "--run", RUN, "--root", str(env.root)]
-    )
+    return CliRunner().invoke(sweep_group, ["run", "--root", str(env.root)])
 
 
 def _prepare(env, existing: str) -> None:
@@ -451,11 +488,20 @@ def test_a_sweep_starts_no_process_and_records_only_allowlisted_argv(sweep_env):
     assert result.exit_code == 0, result.output  # a process start would exit 1 here
     orca_calls = [call["args"] for call in sweep_env.orca.calls]
     assert orca_calls, "the sweep made no Orca read at all"
-    assert set(orca_calls) == {WORKER_LIST, TASKS_READY, TASKS_ALL, WORKTREE_PS}
+    assert set(orca_calls) == {
+        RUN_CURRENT,
+        WORKER_LIST,
+        TASKS_READY,
+        TASKS_ALL,
+        WORKTREE_PS,
+        WORKER_SHOW,
+    }
     git_calls = sweep_env.git.calls
     assert [c["cwd"] for c in git_calls] == [
         sweep_env.root.resolve(),
-        sweep_env.sweep_root.base.joinpath("worktrees", "wt-a").resolve(),
+        sweep_env.sweep_root.base.joinpath(
+            "worktrees", sweep_env.root.name, "wt-a"
+        ).resolve(),
     ]
     assert all(c["args"] == STATUS_ARGS for c in git_calls)
     assert all(c["argv"][:3] == ["git", "--no-optional-locks", "-C"] for c in git_calls)

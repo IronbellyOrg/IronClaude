@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-785/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-785
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 13 items
+
+tests/skills/test_coordinator_startup_contract.py::test_real_skill_passes_every_check PASSED [  7%]
+tests/skills/test_coordinator_startup_contract.py::test_swapping_wave_0_and_wave_1_fails_ordering PASSED [ 15%]
+tests/skills/test_coordinator_startup_contract.py::test_dispatch_verb_before_wave_0_fails_ordering PASSED [ 23%]
+tests/skills/test_coordinator_startup_contract.py::test_missing_after_wave_0_line_fails_ordering PASSED [ 30%]
+tests/skills/test_coordinator_startup_contract.py::test_removing_the_refusal_code_fails_the_refusal_check PASSED [ 38%]
+tests/skills/test_coordinator_startup_contract.py::test_removing_a_precedence_label_fails_the_precedence_check PASSED [ 46%]
+tests/skills/test_coordinator_startup_contract.py::test_a_guide_role_heading_in_the_skill_fails_the_no_vendored_check PASSED [ 53%]
+tests/skills/test_coordinator_startup_contract.py::test_a_guide_role_heading_in_a_test_file_fails_the_no_vendored_check PASSED [ 61%]
+tests/skills/test_coordinator_startup_contract.py::test_a_command_before_the_loader_fails_ordering PASSED [ 69%]
+tests/skills/test_coordinator_startup_contract.py::test_removing_the_approved_plan_rule_fails_the_precedence_check PASSED [ 76%]
+tests/skills/test_coordinator_startup_contract.py::test_a_label_that_is_not_a_contract_rule_label_fails_the_precedence_check PASSED [ 84%]
+tests/skills/test_coordinator_startup_contract.py::test_a_long_skill_file_fails_the_no_vendored_check PASSED [ 92%]
+tests/skills/test_coordinator_startup_contract.py::test_a_src_path_in_the_skill_fails_the_installed_path_check PASSED [100%]
+
+============================== 13 passed in 0.08s ==============================

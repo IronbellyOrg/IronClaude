@@ -27,7 +27,7 @@ Report directory: .dev/issues/452/worker-{stage}
 Worktree: path:<existing worktree>
 Outward actions: none; the coordinator performs every push, PR, comment, install and paid run.
 Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.
-Relaunch: In review fails the project check, so after the coordinator's move to In review a relaunch needs the owner to move the Status back to an allowed value.
+Relaunch: for this already claimed issue, In review and every Status other than Implement start no new watcher claim. At Implement, level none is skipped before re-arm; otherwise an approver's move can re-arm the claim only when the watcher's last observed Status was Backlog, Ready or In review and no newer coordinator advance marker blocks it; re-arm does not guarantee a worker start. After a person's recorded move out of In review to Research, Spec, Plan or Debug, the coordinator sends that stage's command into this existing session only after a fresh claim-status read confirms eligibility and the agent is live with an idle, empty prompt; a dead agent is not relaunched and a person decides. A move to Ready, Backlog, In progress or Done starts nothing for this claim.
 """
 S = '"issue 452 @.dev/issues/452/issue-summary.md"'
 D = ".dev/issues/452"
@@ -266,7 +266,53 @@ def test_a_governed_row_points_at_the_launch_prompt_and_runs_nothing(
     assert not [ln for ln in lines if ln.startswith("Command:")]
     assert LAUNCH_PATH in text
     for token in ("/sc:implement", "/task", "git commit", "git push", "/sc:pr-submit"):
+        if level == "full-submit" and token == "/sc:pr-submit":
+            continue  # its Outward actions line names the one pull request command
         assert token not in text, (level, stage, token)
+
+
+OLD_COMMIT = "Local commit: not authorized"
+OLD_OUTWARD = "Outward actions: none; the coordinator performs every push, PR, comment, install and paid run."
+SUBMIT_COMMIT = "Local commit: authorized only for the submit steps of the launch prompt, after its regression gate passes; never on master or main."
+SUBMIT_OUTWARD = "Outward actions: only the push of your own feature branch and the pull request through /sc:pr-submit --monitor 3 that the launch prompt names, including that run's own review replies, thread resolutions, re-trigger comments and clean-review summary comment; the coordinator performs every other push, merge, comment, install and paid run."
+
+
+def _head(text: str) -> list[str]:
+    lines = text.splitlines()
+    return lines[: lines.index(f"Launch marker: [sc-launch:v1:{NONCE}]")]
+
+
+@pytest.mark.parametrize("stage", brief.GOVERNED_STAGES)
+def test_the_full_submit_head_swaps_only_the_commit_and_outward_lines(
+    stage: str,
+) -> None:
+    submit = _head(brief.build(452, stage, None, NONCE, "full-submit"))
+    full = _head(brief.build(452, stage, None, NONCE, "full"))
+    swap = {OLD_COMMIT: SUBMIT_COMMIT, OLD_OUTWARD: SUBMIT_OUTWARD}
+    assert submit == [swap.get(line, line) for line in full]
+    assert OLD_COMMIT not in submit and OLD_OUTWARD not in submit
+
+
+@pytest.mark.parametrize("level", ["worktree", "full"])
+@pytest.mark.parametrize("stage", brief.GOVERNED_STAGES)
+def test_the_other_governed_levels_keep_the_old_commit_and_outward_lines(
+    level: str, stage: str
+) -> None:
+    lines = brief.build(452, stage, None, NONCE, level).splitlines()
+    assert OLD_COMMIT in lines and OLD_OUTWARD in lines
+    assert SUBMIT_COMMIT not in lines and SUBMIT_OUTWARD not in lines
+
+
+def test_the_full_submit_lines_equal_the_contract_section_five_copy() -> None:
+    section = re.search(
+        r"## 5\. Coordinator brief template.*", CONTRACT.read_text(), re.S
+    ).group(0)
+    copied = section.splitlines()
+    built = brief.build(452, "implement", None, NONCE, "full-submit").splitlines()
+    for prefix in ("Local commit:", "Outward actions:"):
+        mine = next(line for line in built if line.startswith(prefix))
+        assert mine in copied, prefix
+    assert SUBMIT_COMMIT in copied and SUBMIT_OUTWARD in copied
 
 
 def test_the_governed_stages_are_the_four_stages_plus_implement() -> None:
@@ -310,14 +356,33 @@ def test_level_none_still_refuses_implement() -> None:
     assert err.value.reason == "bad-stage"
 
 
-def test_the_brief_says_a_relaunch_needs_the_status_moved_back() -> None:
+def test_the_brief_states_the_relaunch_rules_of_an_already_claimed_issue() -> None:
     lines = brief.build(452, "plan").splitlines()
     relaunch = [line for line in lines if line.startswith("Relaunch:")]
     assert len(relaunch) == 1
-    assert "In review" in relaunch[0] and "move the Status back" in relaunch[0]
-    assert lines.index(relaunch[0]) < next(
-        i for i, line in enumerate(lines) if line.startswith("Command:")
+    line = relaunch[0]
+    assert "In review" in line
+    assert "every Status other than Implement start no new watcher claim" in line
+    assert "level none is skipped before re-arm" in line
+    assert "re-arm does not guarantee a worker start" in line
+    assert "fresh claim-status read" in line and "idle, empty prompt" in line
+    assert "a dead agent is not relaunched" in line
+    assert lines.index(line) < next(
+        i for i, ln in enumerate(lines) if ln.startswith("Command:")
     )
+
+
+def test_the_old_relaunch_sentence_is_in_none_of_the_four_places() -> None:
+    old = "move the Status back to an allowed value"
+    for path in (
+        TEMPLATE,
+        CONTRACT,
+        ROOT / "docs/designs/issue-watcher-status-pipelines.md",
+    ):
+        assert old not in path.read_text(encoding="utf-8"), path.name
+    # the second copy in the design file and the tests that once pinned the sentence
+    design = (ROOT / "docs/designs/issue-watcher-status-pipelines.md").read_text()
+    assert design.count("Relaunch") >= 1 and "needs the owner to move" not in design
 
 
 def test_fixed_lines_equal_the_contract_template_word_for_word() -> None:
