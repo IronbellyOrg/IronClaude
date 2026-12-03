@@ -4803,6 +4803,11 @@ def _check_adoption_level_source(bullet: str) -> None:
     third = "`next-steps.md` are a copy"
     assert bullet.index(first) < bullet.index(second) < bullet.index(third)
     assert "when the copy is missing too, it asks the owner" in bullet
+    # a stale kept line left by a re-arm is never trusted over the claim's own copy
+    assert (
+        "trusts it only when it agrees with the `Stage:` and `Level:` lines" in bullet
+    )
+    assert "on a disagreement it reports both to the owner and starts nothing" in bullet
     assert "asks the owner and never guesses a level or a stage" in bullet
     assert "A worker starts only at level `none`" in bullet
     assert "never relaunched by the coordinator" in bullet
@@ -4835,6 +4840,7 @@ def test_h3_compares_the_level_with_the_launch_prompt_not_the_claim_file():
     second = "the kept claim line in `launch-prompts.json`"
     third = "the `Level:` line of the claim's `next-steps.md`"
     assert h3.index(first) < h3.index(second) < h3.index(third)
+    assert "counts as a mismatch when it disagrees with the `Level:` line" in h3
     assert "so the launch prompt is the source" in h3
     assert "the claim's own file is the source" not in h3
 
