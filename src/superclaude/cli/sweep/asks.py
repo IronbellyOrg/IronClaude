@@ -236,6 +236,30 @@ def _strip_marker(text: str) -> str:
     return text[len(MARKER) :].strip() if text.startswith(MARKER) else text
 
 
+def _bash_questions(records: list[dict]) -> list[str]:
+    """The ``--question`` text of every Bash ``orca orchestration ask`` call, answered or not."""
+    found: list[str] = []
+    for record in records:
+        if record["type"] != "assistant":
+            continue
+        for b in _blocks(record):
+            tool_input = b.get("input")
+            command = (
+                tool_input.get("command") if isinstance(tool_input, dict) else None
+            )
+            if (
+                b.get("type") == "tool_use"
+                and b.get("name") == "Bash"
+                and isinstance(command, str)
+                and _ORCA_ASK.search(command)
+            ):
+                arg = _QUESTION_ARG.search(command)
+                text = next((g for g in arg.groups() if g), "") if arg else ""
+                if text.strip():
+                    found.append(text.strip())
+    return found
+
+
 def _dispatch_asks(
     records: list[dict], session_id: str, parse_time: ParseTime
 ) -> list[AskEvidence]:
@@ -305,8 +329,10 @@ def detect_asks(
     """The open asks in ``parsed`` (the tail's records, oldest first), in record order."""
     records = [r for r in parsed if _usable(r)]
     dispatch = _dispatch_asks(records, session_id, parse_time)
-    asked = {_strip_marker(a.question) for a in dispatch}
-    # A marker line that repeats a Dispatch ask's question is the same ask (one id, the `tu:` one).
+    # A marker line that repeats a Bash ask's question is the same ask (one id, the `tu:` one),
+    # answered or not: once the Bash ask is answered its marker copy must not come back as a
+    # separate `rec:` ask (issue 980 follow-up, Codex P2 on PR 1111).
+    asked = {_strip_marker(q) for q in _bash_questions(records)}
     markers = [
         a
         for a in _marker_asks(records, session_id, parse_time)

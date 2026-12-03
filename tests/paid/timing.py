@@ -180,3 +180,23 @@ def bash_ask(path: Path) -> tuple[datetime, str] | None:
                 if when is not None and isinstance(block.get("id"), str):
                     return when, block["id"]
     return None
+
+
+def mailbox_arrival(path: Path, ask_id: str) -> datetime | None:
+    """Time of the first coordinator tool result that holds the relay message of ``ask_id``.
+
+    The message reached the coordinator's mailbox; it is NOT the owner-visible relay line."""
+    for rec in records(path):
+        message = rec.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        if rec.get("type") != "user" or not isinstance(content, list):
+            continue
+        for block in content:
+            if (
+                isinstance(block, dict)
+                and block.get("type") == "tool_result"
+                and ask_id in str(block.get("content"))
+                and "Ask relay" in str(block.get("content"))
+            ):
+                return parse_time(rec.get("timestamp"))
+    return None

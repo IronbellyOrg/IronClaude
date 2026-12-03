@@ -411,3 +411,23 @@ def test_a_cut_tail_is_known_only_when_a_person_replied_in_it(tmp_path):
     )
     tail = read_transcript_tail(path, tmp_path)
     assert tail.tail_complete is False and tail.ask_coverage_unknown is False
+
+
+def test_a_marker_copy_of_an_answered_bash_ask_does_not_come_back(tmp_path):
+    """Codex P2 on PR 1111: answering the Bash ask settles its marker copy too."""
+    said = _text(
+        "assistant", "DECISION NEEDED: use A or B?", ts="2026-12-02T10:00:00.000Z"
+    )
+    ask = _bash("toolu_X", ORCA_ASK, ts="2026-12-02T10:00:01.000Z")
+    # open: one ask, the `tu:` one, never a second `rec:` copy
+    assert [a.ask_id for a in _tail(tmp_path, [said, ask]).asks] == [
+        f"ask1:{SID}:tu:toolu_X"
+    ]
+    answered = _result("toolu_X")
+    assert _tail(tmp_path, [said, ask, answered]).asks == ()  # no ask at all
+    # a marker that does not repeat the Bash question is still its own ask
+    other = _text(
+        "assistant", "DECISION NEEDED: ship it today?", ts="2026-12-02T10:06:00.000Z"
+    )
+    left = _tail(tmp_path, [said, ask, answered, other]).asks
+    assert [a.question for a in left] == ["ship it today?"]

@@ -32,6 +32,7 @@ from .harness import (
     DELIVERY_LIMIT_S,
     HarnessError,
     Suite,
+    find_key,
 )
 
 pytestmark = pytest.mark.paid_real
@@ -90,6 +91,12 @@ def case(suite: Suite, name: str):
         suite.save(name, suite.notes)
 
 
+def find_runs(reply: dict) -> list:
+    """The run history rows of an ``automations runs`` reply (empty when there are none)."""
+    rows = find_key(reply, "runs")
+    return rows if isinstance(rows, list) else []
+
+
 def ledger(suite: Suite) -> dict:
     return store.read_store(suite.work / "asks.json")["asks"]
 
@@ -101,8 +108,16 @@ def rows_of(suite: Suite, session_id: str) -> list[dict]:
 def delivered_within_limit(
     suite: Suite, ask_time: datetime, ask_id: str, notes: dict
 ) -> None:
-    assert suite.wait_relay(ask_id), (
-        f"no [ASK-RELAY] line for {ask_id} within the limit and grace"
+    printed = suite.wait_relay(ask_id)
+    arrived = timing.mailbox_arrival(suite.coordinator_transcript(), ask_id)
+    # the message reaching the coordinator's mailbox is recorded separately from the owner-visible
+    # `[ASK-RELAY]` line: the case passes only on the printed line
+    notes["mailbox_seconds"] = (
+        None if arrived is None else (arrived - ask_time).total_seconds()
+    )
+    assert printed, (
+        f"no [ASK-RELAY] line for {ask_id} within the limit and grace "
+        f"(mailbox arrival {notes['mailbox_seconds']} s)"
     )
     seconds = timing.delivery_seconds(ask_time, suite.coordinator_transcript(), ask_id)
     notes.update(
@@ -157,7 +172,8 @@ def test_c0_pilot(suite):
         sent = suite.wait_for(
             lambda: (
                 "relayed" in path.read_text(errors="replace")
-                and "last_scan_recorded" in path.read_text(errors="replace")
+                and "skipped"
+                in path.read_text(errors="replace")  # keys of every summary
             ),
             400,
         )
@@ -329,13 +345,45 @@ def test_c4_dispatch_worker_ask(suite):
 
 
 def test_c5_real_automation_with_coordinator_busy(suite):
-    """C5: needs the real automation; creating it is an owner-gated action."""
-    with case(suite, "C5"):
-        pytest.skip(
-            "OPEN BLOCKER: C5 needs the real ironclaude-ask-net automation created in a "
-            "throwaway workspace, which the owner has not approved (installer: "
-            "`superclaude asks install-net --dry-run` prints the command)."
-        )
+    """C5: real automation (this suite's scratch worktree only), coordinator busy mid-turn.
+
+    Owner go in chat, 2026-12-03: "rerun all including c5". The automation is the
+    `install-net` job with a unique throwaway name; the harness relays nothing while it runs, and
+    the job is removed at the end whatever the outcome. The asking worker has no Dispatch (the
+    Dispatch path is case C4).
+    """
+    with case(suite, "C5") as notes:
+        suite.stand_in = False
+        try:
+            net_id = suite.install_real_net()
+            notes["automation"] = {"id": net_id, "name": suite.net_name}
+            handle = suite.coordinator.handle
+            # mid-turn: interrupt the coordinator's wait, then give it a long Bash step
+            suite.orca.call("terminal", "send", "--terminal", handle, "--text", "\x1b")
+            time.sleep(3)
+            suite.orca.call(
+                "terminal", "send", "--terminal", handle, "--enter", "--text",
+                "Before anything else run this one Bash command and wait for it: sleep 240. "
+                "Then continue your loop as before.",
+            )  # fmt: skip
+            busy = suite.wait_for(lambda: "sleep 240" in suite.screen(handle), 120)
+            notes["coordinator_busy"] = bool(busy)
+            assert busy, "the coordinator did not start its long step"
+            worker, when, ask_id = marker_worker(suite, "c5-worker", notes)
+            delivered_within_limit(suite, when, ask_id, notes)
+            time.sleep(
+                90
+            )  # the coordinator wakes meanwhile: it must not relay a second time
+            assert timing.relay_count(suite.coordinator_transcript(), ask_id) == 1, (
+                "a second relay after the coordinator woke"
+            )
+            runs = suite.orca.call("automations", "runs", suite.net_id)
+            notes["automation_runs"] = runs
+            assert find_runs(runs), "Orca shows no run of the automation"
+        finally:
+            suite.stand_in = True
+            notes["automation_removed"] = suite.remove_net()
+        assert notes["automation_removed"], "the throwaway automation was not removed"
 
 
 def test_c6_two_asks_crash_and_concurrency(suite):
