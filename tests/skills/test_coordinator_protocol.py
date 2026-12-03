@@ -393,3 +393,96 @@ def test_an_activation_heading_in_skill_md_fails(copy: Path) -> None:
     )
     with pytest.raises(AssertionError):
         check_skill_md(copy)
+
+
+# -- agreement with the owner standing orders (issue 1154) ---------------------------
+
+
+def check_refs_agree_with_orders(skill_dir: Path) -> None:
+    refs = skill_dir / "refs"
+    approval = (refs / "plan-approval.md").read_text(encoding="utf-8")
+    assert "without asking" in approval, "plan-approval: order O1 missing"
+    assert "read that passing result itself" in approval, (
+        "plan-approval: order O1 limit (the coordinator reads the review itself) missing"
+    )
+    assert "from the person's own answer, and only then" not in approval, (
+        "plan-approval: the old ending is back"
+    )
+    pull = (refs / "pull-request.md").read_text(encoding="utf-8")
+    assert "never asks a worker" not in pull, "pull-request: the old purpose is back"
+    assert "scope check" in pull, "pull-request: order O2 missing"
+    chain = (refs / "chain.md").read_text(encoding="utf-8")
+    assert "standing order" in chain, "chain: orders O5 and O6 missing"
+    gate = (refs / "merge-gate.md").read_text(encoding="utf-8")
+    assert "standing order O5" in gate and "typed go" in gate, (
+        "merge-gate: order O5 and the typed go for other pull requests missing"
+    )
+    closeout = (refs / "closeout.md").read_text(encoding="utf-8")
+    assert "standing order O5" in closeout, "closeout: order O5 missing"
+    skill = _skill_md(skill_dir)
+    for old in ("the person's own approval is recorded", "in a person-opened session"):
+        assert old not in skill, f"SKILL.md wave table: old wording {old!r}"
+    row3 = next((ln for ln in skill.splitlines() if ln.startswith("| 3 |")), "")
+    assert "(O1)" in row3 and "passed review on disk" in row3, (
+        "SKILL.md wave 3: order O1 missing"
+    )
+    row6 = next((ln for ln in skill.splitlines() if ln.startswith("| 6 |")), "")
+    assert "(O2, O3)" in row6 and "launch guard blocks it" in row6, (
+        "SKILL.md wave 6: orders O2 and O3 missing"
+    )
+    for wave in ("| 7 |", "| 8 |"):
+        row = next((ln for ln in skill.splitlines() if ln.startswith(wave)), "")
+        assert "standing order O5" in row, f"SKILL.md wave {wave[2]}: order O5 missing"
+
+
+def test_the_refs_and_the_wave_table_agree_with_the_standing_orders() -> None:
+    check_refs_agree_with_orders(SKILL_DIR)
+
+
+def test_the_old_plan_approval_ending_fails_the_agreement_check(copy: Path) -> None:
+    path = copy / "refs" / "plan-approval.md"
+    path.write_text(
+        path.read_text(encoding="utf-8")
+        + "Ends when: the person's approval is recorded from the person's own "
+        "answer, and only then is the worker told to go on.\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(AssertionError, match="the old ending is back"):
+        check_refs_agree_with_orders(copy)
+
+
+def test_a_pull_request_ref_without_the_scope_check_fails_the_agreement_check(
+    copy: Path,
+) -> None:
+    path = copy / "refs" / "pull-request.md"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace("scope check", ""), encoding="utf-8"
+    )
+    with pytest.raises(AssertionError, match="order O2 missing"):
+        check_refs_agree_with_orders(copy)
+
+
+def test_a_merge_gate_ref_without_order_o5_fails_the_agreement_check(
+    copy: Path,
+) -> None:
+    path = copy / "refs" / "merge-gate.md"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace("standing order O5", "an order"),
+        encoding="utf-8",
+    )
+    with pytest.raises(AssertionError, match="merge-gate: order O5"):
+        check_refs_agree_with_orders(copy)
+
+
+def test_a_wave_table_without_order_o1_fails_the_agreement_check(copy: Path) -> None:
+    _edit_skill(copy, "(O1)", "")
+    with pytest.raises(AssertionError, match="order O1 missing"):
+        check_refs_agree_with_orders(copy)
+
+
+def test_a_wave_table_without_orders_o2_and_o3_fails_the_agreement_check(
+    copy: Path,
+) -> None:
+    _edit_skill(copy, "(O2, O3)", "")
+    with pytest.raises(AssertionError, match="orders O2 and O3 missing"):
+        check_refs_agree_with_orders(copy)
