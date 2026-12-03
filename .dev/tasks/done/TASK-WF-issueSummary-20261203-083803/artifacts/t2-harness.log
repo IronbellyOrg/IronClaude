@@ -1,0 +1,31 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1118/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1118
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 20 items
+
+tests/paid/test_harness.py::test_the_listing_is_changed_plus_untracked_plus_sync_dev_files PASSED [  5%]
+tests/paid/test_harness.py::test_copy_verify_and_install PASSED          [ 10%]
+tests/paid/test_harness.py::test_a_different_set_or_hash_stops_the_run PASSED [ 15%]
+tests/paid/test_harness.py::test_nothing_outside_core_is_installed PASSED [ 20%]
+tests/paid/test_harness.py::test_orca_failures_are_harness_errors PASSED [ 25%]
+tests/paid/test_harness.py::test_reply_parsing_finds_nested_keys_and_run_ids PASSED [ 30%]
+tests/paid/test_harness.py::test_env_prefix_isolates_home_and_keeps_xdg PASSED [ 35%]
+tests/paid/test_harness.py::test_claude_command_is_one_line_and_quotes_the_prompt PASSED [ 40%]
+tests/paid/test_harness.py::test_claude_config_trusts_the_worktree_and_allows_orca PASSED [ 45%]
+tests/paid/test_harness.py::test_delivery_time_comes_from_the_two_transcripts PASSED [ 50%]
+tests/paid/test_harness.py::test_a_selection_gives_its_labels_in_array_order PASSED [ 55%]
+tests/paid/test_harness.py::test_a_push_line_gives_its_time_only_for_a_matching_needle PASSED [ 60%]
+tests/paid/test_harness.py::test_a_bash_orchestration_ask_gives_its_time_and_tool_use_id PASSED [ 65%]
+tests/paid/test_harness.py::test_the_real_net_command_uses_the_isolated_home_ledger_and_run PASSED [ 70%]
+tests/paid/test_harness.py::test_the_throwaway_automation_is_created_unique_and_removed PASSED [ 75%]
+tests/paid/test_harness.py::test_the_launch_retry_ignores_the_wrapper_warning PASSED [ 80%]
+tests/paid/test_harness.py::test_mailbox_arrival_is_the_tool_result_not_the_printed_line PASSED [ 85%]
+tests/paid/test_harness.py::test_the_launch_retry_resends_only_on_the_real_exec_failure PASSED [ 90%]
+tests/paid/test_harness.py::test_automation_sessions_join_the_budget_once PASSED [ 95%]
+tests/paid/test_harness.py::test_an_outstanding_bash_call_needs_its_tool_use_and_no_result PASSED [100%]
+
+============================== 20 passed in 1.46s ==============================
+rc=0

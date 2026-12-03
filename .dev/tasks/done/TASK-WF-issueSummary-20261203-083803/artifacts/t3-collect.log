@@ -1,0 +1,109 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1118/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1118
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 58 items
+
+<Dir issue-1118>
+  <Package tests>
+    <Package paid>
+      <Module test_budget.py>
+        The budget counter and the two switches of the paid suite (issue 980). Free: no session starts.
+        <Function test_the_counter_stops_at_the_cost_cap>
+        <Function test_the_counter_stops_at_the_call_cap>
+        <Function test_an_opus_model_id_is_rejected[claude-opus-5-5]>
+        <Function test_an_opus_model_id_is_rejected[Claude-OPUS-4]>
+        <Function test_an_opus_model_id_is_rejected[us.anthropic.opus-x]>
+        <Function test_an_opus_model_id_is_rejected[opus]>
+        <Function test_other_model_ids_are_accepted>
+        <Function test_an_unknown_cost_fails_closed[bad0]>
+        <Function test_an_unknown_cost_fails_closed[bad1]>
+        <Function test_admission_uses_the_ceiling_and_the_in_flight_reserve>
+        <Function test_two_failed_cases_and_at_most_two_retries>
+        <Function test_a_transcript_gives_calls_models_and_the_last_cost_state>
+        <Function test_a_running_session_is_priced_by_a_high_estimate_and_flagged>
+        <Function test_the_paid_tests_run_only_when_both_switches_are_set[True-env0-True]>
+        <Function test_the_paid_tests_run_only_when_both_switches_are_set[True-env1-False]>
+        <Function test_the_paid_tests_run_only_when_both_switches_are_set[False-env2-False]>
+        <Function test_the_paid_tests_run_only_when_both_switches_are_set[True-env3-False]>
+        <Function test_the_paid_tests_run_only_when_both_switches_are_set[False-env4-False]>
+        <Function test_the_collection_hook_skips_paid_real_with_a_message_naming_both_switches[False-env0-True]>
+        <Function test_the_collection_hook_skips_paid_real_with_a_message_naming_both_switches[True-env1-True]>
+        <Function test_the_collection_hook_skips_paid_real_with_a_message_naming_both_switches[False-env2-True]>
+        <Function test_the_collection_hook_skips_paid_real_with_a_message_naming_both_switches[True-env3-False]>
+      <Module test_gate_canary.py>
+        A paid_real canary that costs nothing: it runs only when both switches are set.
+        
+        It proves the gate end to end with the real pytest hooks: with no switch, or with only one,
+        it is skipped with the message that names both; with both it runs and passes.
+        <Function test_the_gate_is_open_only_when_both_switches_are_set>
+      <Module test_harness.py>
+        Free tests of the paid suite's mechanics (issue 980): no session starts, nothing is spent.
+        <Function test_the_listing_is_changed_plus_untracked_plus_sync_dev_files>
+        <Function test_copy_verify_and_install>
+        <Function test_a_different_set_or_hash_stops_the_run>
+        <Function test_nothing_outside_core_is_installed>
+        <Function test_orca_failures_are_harness_errors>
+        <Function test_reply_parsing_finds_nested_keys_and_run_ids>
+        <Function test_env_prefix_isolates_home_and_keeps_xdg>
+        <Function test_claude_command_is_one_line_and_quotes_the_prompt>
+        <Function test_claude_config_trusts_the_worktree_and_allows_orca>
+        <Function test_delivery_time_comes_from_the_two_transcripts>
+        <Function test_a_selection_gives_its_labels_in_array_order>
+        <Function test_a_push_line_gives_its_time_only_for_a_matching_needle>
+        <Function test_a_bash_orchestration_ask_gives_its_time_and_tool_use_id>
+        <Function test_the_real_net_command_uses_the_isolated_home_ledger_and_run>
+        <Function test_the_throwaway_automation_is_created_unique_and_removed>
+        <Function test_the_launch_retry_ignores_the_wrapper_warning>
+          A live-session screen that only says "ccsession-orca not found" must not resend the command.
+        <Function test_mailbox_arrival_is_the_tool_result_not_the_printed_line>
+        <Function test_the_launch_retry_resends_only_on_the_real_exec_failure>
+          Drive Suite._claude itself: the wrapper warning sends once, the exec failure resends.
+        <Function test_automation_sessions_join_the_budget_once>
+        <Function test_an_outstanding_bash_call_needs_its_tool_use_and_no_result>
+        <Function test_busy_when_the_relay_was_sent_inside_the_sleep_and_read_after_it>
+        <Function test_not_busy_when_delivered_at_is_before_the_sleep_started>
+        <Function test_not_busy_when_the_margin_does_not_fit_before_the_sleep_result>
+        <Function test_not_busy_when_the_mailbox_arrival_is_before_the_sleep_result>
+        <Function test_an_undecided_busy_input_is_not_busy_with_a_reason>
+        <Function test_the_sleep_window_pairs_the_tool_use_and_result_by_id>
+        <Function test_a_mailbox_only_c5_failure_still_records_the_busy_evidence>
+          The coordinator read the relay message but printed no `[ASK-RELAY]` line, so the case fails
+          before its verdict; the evidence is still collected: no ledger row, so no `delivered_at`.
+        <Function test_the_busy_prompt_carries_the_sleep_and_the_bash_timeout>
+      <Module test_terminal_asks_real.py>
+        The real paid suite for terminal asks (issue 980). Seven cases: pilot C0, then C1 to C6.
+        
+        Every test carries ``paid_real``: without BOTH ``--paid-run`` and ``IRONCLAUDE_PAID_RUN=1`` pytest
+        skips it, and a dry ``--collect-only`` lists all seven whatever the switches are. A paid run starts
+        real Claude sessions through Orca (see ``harness.py``) and stops at the first harness error, any
+        Opus model id, an unknown cost, the cost or call cap, or the second failed case.
+        
+        Pass and fail evidence per case is the table in
+        ``.dev/tasks/to-do/TASK-WF-planTheFixForIss-20261202-181322/artifacts/brainstorm/merged-requirements.md``
+        section 5.2; each test docstring repeats its row. A case that cannot run is skipped with
+        ``OPEN BLOCKER``: a skip is never a pass.
+        <Function test_c0_pilot>
+          C0 (pilot): model ids and cost resolve, precheck exits 0 with an ask pending, a fresh session sends.
+        <Function test_c1_marker_ask_without_dispatch>
+          C1: one row, channel poll, relayed within 10 minutes, a bare `continue` does not close it.
+        <Function test_c2_selection_ask>
+          C2: one `tu:` row, the three labels in array order, still pending after delivery.
+        <Function test_c3_no_relay_for_suggestion_or_quote>
+          C3: typed unsent text and a quoted marker sentence give no ledger row over 3 scans.
+        <Function test_c4_dispatch_worker_ask>
+          C4: a Dispatch worker's ask is one row, relayed within 10 minutes, with no second relay.
+        <Function test_c5_real_automation_with_coordinator_busy>
+          C5: real automation (this suite's scratch worktree only), coordinator busy mid-turn.
+          
+          Owner go in chat, 2026-12-03: "rerun all including c5". The automation is the
+          `install-net` job with a unique throwaway name; the harness relays nothing while it runs, and
+          the job is removed at the end whatever the outcome. The asking worker has no Dispatch (the
+          Dispatch path is case C4).
+        <Function test_c6_two_asks_crash_and_concurrency>
+          C6: a marker and a selection at once keep distinct ids; a crash and two passes behave.
+
+========================= 58 tests collected in 1.20s ==========================
+rc=0

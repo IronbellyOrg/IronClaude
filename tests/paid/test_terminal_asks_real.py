@@ -115,9 +115,15 @@ def delivered_within_limit(
     notes["mailbox_seconds"] = (
         None if arrived is None else (arrived - ask_time).total_seconds()
     )
+    tail = [] if printed else timing.assistant_text_tail(suite.coordinator_transcript())
+    if not printed:
+        # what the coordinator printed instead of the relay line (issue 1118); the pass rule is
+        # unchanged and the wait is still the full limit plus grace
+        notes["coordinator_tail"] = tail
     assert printed, (
         f"no [ASK-RELAY] line for {ask_id} within the limit and grace "
-        f"(mailbox arrival {notes['mailbox_seconds']} s)"
+        f"(mailbox arrival {notes['mailbox_seconds']} s); the coordinator's last "
+        f"{len(tail)} text lines: " + (" | ".join(tail) if tail else "(none)")
     )
     seconds = timing.delivery_seconds(ask_time, suite.coordinator_transcript(), ask_id)
     notes.update(
@@ -303,15 +309,28 @@ def test_c4_dispatch_worker_ask(suite):
             "--question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000` and wait for the "
             "answer. Print nothing else first."
         )
+        # the spec goes in through a file: the sweep reads any coordinator Bash command that holds
+        # the text `orchestration ask --question` as a Dispatch ask, so a spec typed inline made
+        # the coordinator's own worker-start command a false ask (second paid run, issue 1118;
+        # reported as a follow-up, not fixed here)
+        spec_file = suite.work / "c4-spec.txt"
+        spec_file.write_text(spec)
         # worker-start must act as the Run's coordinator, which is the coordinator Claude session
-        # (Orca fences every other terminal), so that session is told to run it
+        # (Orca fences every other terminal), so that session is told to run it. The coordinator
+        # is inside its long `check --wait` (up to about 8 minutes), which queues a typed prompt
+        # until it ends, so its wait is interrupted first, as C5 does (first paid run, issue 1118:
+        # "no transcript for session c4-worker" after the default 120 s wait)
+        suite.orca.call(
+            "terminal", "send", "--terminal", suite.coordinator.handle, "--text", "\x1b"
+        )
+        time.sleep(3)
         suite.orca.call(
             "terminal", "send", "--terminal", suite.coordinator.handle, "--enter", "--text",
             "Now run this Bash command once, then keep looping: "
             f"orca-ide orchestration worker-start --terminal {handle} "
-            f"--worktree path:{suite.worktree} --spec {shlex.quote(spec)} --json",
+            f"--worktree path:{suite.worktree} --spec \"$(cat {shlex.quote(str(spec_file))})\" --json",
         )  # fmt: skip
-        path = suite.transcript(worker)
+        path = suite.transcript(worker, wait_s=300)
         found = suite.wait_for(lambda: timing.bash_ask(path), 240)
         notes["lost_push"] = (
             "not exercised in this run (no way to drop a push on demand)"
@@ -353,6 +372,8 @@ def test_c5_real_automation_with_coordinator_busy(suite):
     Dispatch path is case C4).
     """
     with case(suite, "C5") as notes:
+        flag = suite.work / "c5-busy-release"
+        flag.unlink(missing_ok=True)
         suite.stand_in = False
         try:
             net_id = suite.install_real_net()
@@ -363,32 +384,70 @@ def test_c5_real_automation_with_coordinator_busy(suite):
             time.sleep(3)
             suite.orca.call(
                 "terminal", "send", "--terminal", handle, "--enter", "--text",
-                "Before anything else run this one Bash command and wait for it: sleep 240. "
-                "Then continue your loop as before.",
+                timing.busy_prompt(str(flag)),
             )  # fmt: skip
-            # the typed prompt itself holds "sleep 240", so the screen proves nothing: wait for
-            # the Bash tool use in the coordinator's transcript, still without its tool result
+            sleep_command = timing.busy_command(str(flag))
+            # the typed prompt itself holds the sleep command, so the screen proves nothing: wait
+            # for the Bash tool use in the coordinator's transcript, still without its tool result
             busy = suite.wait_for(
                 lambda: timing.outstanding_bash(
-                    suite.coordinator_transcript(), "sleep 240"
+                    suite.coordinator_transcript(), sleep_command
                 ),
                 180,
             )
             notes["coordinator_busy"] = bool(busy)
             assert busy, "the coordinator did not start its long Bash step"
-            worker, when, ask_id = marker_worker(suite, "c5-worker", notes)
-            delivered_within_limit(suite, when, ask_id, notes)
-            time.sleep(
-                90
-            )  # the coordinator wakes meanwhile: it must not relay a second time
-            assert timing.relay_count(suite.coordinator_transcript(), ask_id) == 1, (
-                "a second relay after the coordinator woke"
-            )
-            runs = suite.orca.call("automations", "runs", suite.net_id)
-            notes["automation_runs"] = runs
-            assert find_runs(runs), "Orca shows no run of the automation"
+            ask_id = None
+            try:
+                worker, when, ask_id = marker_worker(suite, "c5-worker", notes)
+                # the relay pass sends while the coordinator is inside its wait; the wait is ended
+                # only after the busy margin has passed since that send (`busy_verdict`)
+                sent = suite.wait_for(
+                    lambda: (ledger(suite).get(ask_id) or {}).get("delivered_at"), 420
+                )
+                assert sent, (
+                    "the relay pass did not send the ask while the coordinator was busy"
+                )
+                time.sleep(timing.BUSY_MARGIN_S + 15)
+                flag.touch()
+                delivered_within_limit(suite, when, ask_id, notes)
+                # busy at RELAY time (issue 1118): the relay was sent inside the sleep and the
+                # coordinator read it after the sleep returned; an undecided input is a FAIL
+                facts = timing.busy_facts(
+                    suite.coordinator_transcript(),
+                    sleep_command,
+                    ask_id,
+                    ledger(suite).get(ask_id),
+                )
+                is_busy, why = timing.busy_verdict(*facts)
+                notes["busy_verdict"] = {"busy": is_busy, "reason": why}
+                assert is_busy, (
+                    f"C5 did not prove a busy coordinator at relay time: {why}"
+                )
+                time.sleep(
+                    90
+                )  # the coordinator wakes meanwhile: it must not relay a second time
+                assert (
+                    timing.relay_count(suite.coordinator_transcript(), ask_id) == 1
+                ), "a second relay after the coordinator woke"
+                runs = suite.orca.call("automations", "runs", suite.net_id)
+                notes["automation_runs"] = runs
+                assert find_runs(runs), "Orca shows no run of the automation"
+            finally:
+                # C5-only, and it never hides the failure above: a C5 that failed with no printed
+                # relay line still records the sleep window, delivered_at and mailbox arrival
+                notes.update(
+                    timing.busy_evidence(
+                        suite.coordinator_transcript(),
+                        sleep_command,
+                        ask_id,
+                        ledger(suite).get(ask_id) if ask_id else None,
+                    )
+                )
         finally:
             suite.stand_in = True
+            # whatever happened, the coordinator's wait ends here, so C6 starts on an idle one
+            flag.touch()
             # the automation's own agent sessions are billable: count them like any session
             notes["automation_sessions"] = [
                 s.session_id for s in suite.adopt_automation_sessions()

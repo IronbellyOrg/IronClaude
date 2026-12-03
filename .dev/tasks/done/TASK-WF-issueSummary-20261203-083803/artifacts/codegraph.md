@@ -1,0 +1,2 @@
+run state: index_state=fresh access=mcp checked_at=2026-12-03T08:53:38Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/issue-1118 projectPath=/home/coder/workspaces/worktrees/IronClaude/issue-1118
+basis: codegraph_status "Changes since index: 0 added, 0 modified, 0 removed" (CODEGRAPH.md section 2 step 5); SUPERCLAUDE_CODEGRAPH_PRIMITIVES unset. Rows about files this run changes are leads, confirmed by Grep/Read before use.
