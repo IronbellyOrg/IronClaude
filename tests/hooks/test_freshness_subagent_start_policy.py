@@ -31,6 +31,7 @@ def _run_hook(home: Path, payload: str) -> subprocess.CompletedProcess[str]:
         text=True,
         capture_output=True,
         env=env,
+        cwd=home,  # the repo's own .claude/agents must not leak into the project lookup
         timeout=2,
         check=False,
     )
@@ -135,10 +136,12 @@ def _home(tmp_path, *, claude_md=_IMPORT, agents=None, policy=True):
     return tmp_path
 
 
-def _payload(agent_type, session="s"):
+def _payload(agent_type, session="s", cwd=None):
     data = {"session_id": session}
     if agent_type is not _MISSING:
         data["agent_type"] = agent_type
+    if cwd is not None:
+        data["cwd"] = str(cwd)
     return json.dumps(data)
 
 
@@ -249,6 +252,7 @@ def test_policy_copy_is_kept_when_the_skip_rule_does_not_hold(
         ".hidden",
         "plug:rev",
         "a b",
+        "general-purpose\n",
         _MISSING,
     ],
     ids=[
@@ -261,6 +265,7 @@ def test_policy_copy_is_kept_when_the_skip_rule_does_not_hold(
         "leading-dot",
         "colon",
         "space",
+        "trailing-newline",
         "missing-key",
     ],
 )
@@ -291,3 +296,48 @@ def test_counter_increments_on_every_call_whatever_the_hook_prints(tmp_path):
     for expected, agent_type in enumerate(["general-purpose", "Explore", "Plan"], 1):
         assert _run_hook(home, _payload(agent_type)).returncode == 0
         assert counter.read_text().strip() == str(expected)
+
+
+# --- project agent files win over the global one: keep the copy (PR 1146 review) ---
+
+
+def _project_agent(tmp_path, text, name="my-agent"):
+    project = tmp_path / "work" / "proj"
+    (project / ".claude" / "agents").mkdir(parents=True)
+    (project / ".claude" / "agents" / f"{name}.md").write_text(text)
+    return project
+
+
+@pytest.mark.parametrize(
+    "project_text",
+    [_agent_with("omitClaudeMd: true"), _PLAIN_AGENT],
+    ids=["project-omits", "project-plain"],
+)
+def test_project_agent_file_keeps_the_policy_copy(tmp_path, project_text):
+    home = _home(tmp_path / "home", agents={"my-agent": _PLAIN_AGENT})
+    project = _project_agent(tmp_path, project_text)
+    result = _run_hook(home, _payload("my-agent", cwd=project))
+    _assert_outcome(result, home, full=True)
+
+
+def test_project_agent_file_in_a_parent_directory_keeps_the_policy_copy(tmp_path):
+    home = _home(tmp_path / "home", agents={"my-agent": _PLAIN_AGENT})
+    project = _project_agent(tmp_path, _agent_with("omitClaudeMd: true"))
+    sub = project / "src" / "pkg"
+    sub.mkdir(parents=True)
+    _assert_outcome(_run_hook(home, _payload("my-agent", cwd=sub)), home, full=True)
+
+
+def test_project_agent_file_of_another_name_does_not_block_the_skip(tmp_path):
+    home = _home(tmp_path / "home", agents={"my-agent": _PLAIN_AGENT})
+    project = _project_agent(tmp_path, _PLAIN_AGENT, name="other-agent")
+    _assert_outcome(
+        _run_hook(home, _payload("my-agent", cwd=project)), home, full=False
+    )
+
+
+def test_relative_cwd_keeps_the_policy_copy(tmp_path):
+    home = _home(tmp_path / "home", agents={"my-agent": _PLAIN_AGENT})
+    _assert_outcome(
+        _run_hook(home, _payload("my-agent", cwd="work/proj")), home, full=True
+    )

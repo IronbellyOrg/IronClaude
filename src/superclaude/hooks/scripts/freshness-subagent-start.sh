@@ -35,15 +35,25 @@ BG_FILE="$STATE_DIR/bg-agents/$SESSION_ID.txt"
 # omitClaudeMd (not Explore or Plan), and a CLAUDE.md that imports the policy.
 skip_policy() {
     command -v jq >/dev/null 2>&1 || return 1
-    local agent_type
-    agent_type=$(printf '%s' "$INPUT" | jq -r \
+    local agent_type cwd
+    # jq -j adds no newline, and the trailing x keeps one that the value itself ends with.
+    agent_type=$(printf '%s' "$INPUT" | jq -j \
         'if type == "object" and (.agent_type | type) == "string" then .agent_type else "" end' \
-        2>/dev/null) || return 1
+        2>/dev/null; printf x) || return 1
+    agent_type=${agent_type%x}
     case "$agent_type" in
         ""|Explore|Plan) return 1 ;;
     esac
     [[ "$agent_type" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]] || return 1
     [ -r "$CLAUDE_MD" ] && grep -qxF '@BASH_INSPECTION_POLICY.md' "$CLAUDE_MD" 2>/dev/null || return 1
+    # A project agent file of the same name wins over the global one and is not read here: keep the copy.
+    cwd=$(printf '%s' "$INPUT" | jq -r 'if type == "object" and (.cwd | type) == "string" then .cwd else "" end' 2>/dev/null)
+    cwd=${cwd:-$PWD}
+    case "$cwd" in /*) ;; *) return 1 ;; esac
+    while [ -n "$cwd" ] && [ "$cwd" != "/" ]; do
+        [ "$cwd" != "$HOME" ] && [ -e "$cwd/.claude/agents/$agent_type.md" ] && return 1
+        cwd=${cwd%/*}
+    done
     local agent_file="$AGENTS_DIR/$agent_type.md"
     if [ -e "$agent_file" ]; then
         [ -f "$agent_file" ] && [ -r "$agent_file" ] || return 1

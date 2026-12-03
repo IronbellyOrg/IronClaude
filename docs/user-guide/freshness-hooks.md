@@ -86,9 +86,11 @@ decision; `decision` ∈ `allow`/`block`; `reason` ∈ `recent_read` / `no_prior
    sent. The hook skips its copy only when all of these hold: the subagent is
    `general-purpose` or an installed agent whose frontmatter has no
    `omitClaudeMd` line or `omitClaudeMd: false`; it is not `Explore` or `Plan`;
-   and `~/.claude/CLAUDE.md` has the line `@BASH_INSPECTION_POLICY.md`. Any
-   doubt (missing or odd `agent_type`, malformed input, no frontmatter) still
-   sends the full copy.
+   `~/.claude/CLAUDE.md` has the line `@BASH_INSPECTION_POLICY.md`; and no
+   `.claude/agents/<name>.md` of the same name exists in the session's
+   working directory or a parent of it (a project agent wins over the global
+   one and the hook does not read it). Any doubt (missing or odd `agent_type`,
+   malformed input, no frontmatter) still sends the full copy.
    The policy is advisory execution guidance, not a permission or security
    gate; adaptive diagnostics and mutations remain individual calls.
 
