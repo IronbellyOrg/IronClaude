@@ -1,0 +1,13 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261203-221811
+plan_path: ./TASK-WF-issueSummary-20261203-221811.md
+source_path: ./source.md
+source_origin: .dev/issues/788/issue-summary.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-788/.dev/reflect/pre-issueSummary-20261203222154/REPORT.md
+unresolved: []
