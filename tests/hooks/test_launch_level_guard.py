@@ -2378,6 +2378,19 @@ GIT_ORACLE = {
             "git stash -{a,a}",
             "git stash $A",
             "echo x | xargs git add -f",
+            # a separator inside quotes or after a backslash, and ANSI-C quoting, hide the
+            # option from the cut text (findings on PR 1161)
+            "git add 'a;b' -f .env",
+            'git add "a;b" -f .env',
+            'git add "a(b)" -f .env',
+            "git add 'a|b' -f .env",
+            "git add 'a&b' -f .env",
+            "git add a\\;b -f .env",
+            "git add $'\\x2df' .env",
+            "git add $'\\055f' .env",
+            'git add $"-f" .env',
+            "git add 'open -f .env",
+            "git add -A && echo 'fix(x): y'",  # declared over-block: a quoted ( ) on the line
         ],
     ),
     # `git stash push` also names git and push together, so it is class PUSH below
@@ -2401,6 +2414,8 @@ GIT_ORACLE = {
             'GIT_INDEX_FILE="$idx" git add -A',
             'git -C "$top" add -A',
             'git -C "$top" stash list',
+            "git add 'a b' src/a.py",  # quotes without a separator inside them
+            'git add "src/a.py" && ls',
             "git add . && ls *.py",
             "git add src/a.py && ls {a,b}",
             "git apply p.patch",

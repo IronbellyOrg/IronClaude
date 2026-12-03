@@ -2893,8 +2893,10 @@ def test_publish_pending_writes_the_word_alone_and_full_submit_with_its_branch(
     _nonce, path = mod.publish_pending("full-submit", "x/issue-1")
     assert path.read_text() == "full-submit\nx/issue-1\n"
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    _nonce, path = mod.publish_pending("full-submit", "a" * 255)  # the guards' limit
+    assert path.read_text() == "full-submit\n" + "a" * 255 + "\n"
     before = sorted(p.name for p in _pending_dir(home).iterdir())
-    for bad in (None, "has space", "a:b", "-lead", "a..b", "a//b", ""):
+    for bad in (None, "has space", "a:b", "-lead", "a..b", "a//b", "", "a" * 256):
         with pytest.raises(mod.BranchError):
             mod.publish_pending("full-submit", bad)
     with pytest.raises(mod.BranchError):

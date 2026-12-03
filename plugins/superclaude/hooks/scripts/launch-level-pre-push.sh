@@ -111,15 +111,19 @@ l2_actor() {
 # Issue 1143: the level record of the governed session, read after the selector has
 # accepted it. Sets L2_FS=1 when its first line is full-submit, and L2_BR to the branch on
 # its second line when that line is a usable branch name (the same characters, no "..",
-# no "//" as the L1 guard). A record that cannot be read leaves L2_FS=0: the selector
-# already validated this record, so the existing protected-ref rule stays the floor.
+# no "//" as the L1 guard). The selector has just named this session governed, so a record
+# that is gone, not a plain file of ours or not readable now fails closed: L2_FS=1 with no
+# branch, and every push is refused.
 l2_level() {
     local file rec first rest br
     L2_FS=0
     L2_BR=
     [[ -n $L2_SID ]] || return 0
     file=$L2_HOME/.claude/state/launch-level/sessions/$L2_SID
-    [[ -f $file && ! -L $file && -O $file ]] || return 0
+    if [[ ! -f $file || -L $file || ! -O $file || ! -r $file ]]; then
+        L2_FS=1
+        return 0
+    fi
     rec=
     IFS= read -r -N 300 rec <"$file" 2>/dev/null
     first=${rec%%$'\n'*}

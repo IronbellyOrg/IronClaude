@@ -67,7 +67,7 @@ ll_say() {
     LL-FORCE-ADD)
         b='a git command that stages or stores ignored files (git add -f, git apply with --index, --cached or -3, git stash -a), or an add, apply or stash command whose options the guard cannot read (a variable, a substitution, a glob or a brace).'
         w='A full-submit session must not publish ignored local files such as secrets.'
-        y='Add the files by name without -f: a file that is not ignored needs no -f, and an ignored file stays out of the commit. Write the command with no variable, substitution, glob or brace.' ;;
+        y='Add the files by name without -f: a file that is not ignored needs no -f, and an ignored file stays out of the commit. Write the command with no variable, substitution, glob, brace or $'"'"'..'"'"' quoting, and with no command separator or parenthesis inside quotes (run a git add and a quoted commit message as separate calls).' ;;
     LL-MERGE)
         b='a merge (git merge, git pull, gh pr merge, a call to a GitHub merge URL, or an MCP merge tool).'
         w='No launch level may merge; only a person reviews and merges.'
@@ -276,6 +276,35 @@ LL_RE_BR='^[A-Za-z0-9_][A-Za-z0-9._/-]{0,254}$'
 # segment of T after the subcommand (tsegs, cut at the same separators as segs) is refused too. Reads ws,
 # LL_S, LL_SI, LL_SN and tsegs from the caller; at full-submit the class blocks, below it
 # the class is allowed as before.
+# True (0) when a separator (; & | ( ) or a newline) sits inside quotes or after a backslash, or
+# a quote is left open: T has lost its quotes and backslashes before it is cut, so such a
+# separator would move an option into a segment with no git word.
+ll_quoted_sep() {
+    local s=$1 c q= i=0 n=${#1}
+    while ((i < n)); do
+        c=${s:i:1}
+        if [ -n "$q" ]; then
+            if [ "$c" = "$q" ]; then
+                q=
+            elif [ "$c" = '\' ] && [ "$q" = '"' ]; then
+                i=$((i + 1))
+                c=${s:i:1}
+                case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
+            else
+                case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
+            fi
+        elif [ "$c" = '\' ]; then
+            i=$((i + 1))
+            c=${s:i:1}
+            case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
+        elif [ "$c" = "'" ] || [ "$c" = '"' ]; then
+            q=$c
+        fi
+        i=$((i + 1))
+    done
+    [ -z "$q" ] || return 0
+    return 1
+}
 ll_forceadd_scan() {
     local j w hit=0 tseg=${tsegs[LL_SN]:-} rest
     # Only the text after the subcommand counts: a variable before git (the snapshot
@@ -284,6 +313,12 @@ ll_forceadd_scan() {
     # longer, never shorter.
     rest=${tseg#*"$LL_S"}
     case $rest in *[\$\*\?\[\{\}]* | *'`'*) hit=1 ;; esac
+    # Quoting that T cannot show: $'..' and $".." (Bash expands $'\x2df' to -f), and a
+    # separator inside quotes or after a backslash (git add 'a;b' -f .env). Refused
+    # whenever the command has any such text, so a quoted ; or ( ) in a commit message
+    # on the same command line as a git add is refused too: run the two as separate calls.
+    case $cmd in *'$'\'* | *'$"'*) hit=1 ;; esac
+    [ "$hit" = 1 ] || case $cmd in *[\'\"\\]*) ll_quoted_sep "$cmd" && hit=1 ;; esac
     for ((j = LL_SI + 1; hit == 0 && j < ${#ws[@]}; j++)); do
         w=${ws[j]}
         [ "$w" = -- ] && break
