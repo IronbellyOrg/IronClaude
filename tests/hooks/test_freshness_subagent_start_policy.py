@@ -113,3 +113,181 @@ def test_subagent_start_registration_is_synchronous_without_bash_counter():
         "~/.claude/hooks/require-orca-worktree-agent.sh",
         "~/.claude/hooks/launch-job-identity.sh",
     }
+
+
+# --- skip rule (issue 769): no second policy copy when CLAUDE.md already carries it ---
+
+_IMPORT = "@BASH_INSPECTION_POLICY.md\n"
+_MISSING = object()
+_PLAIN_AGENT = "---\nname: my-agent\ndescription: x\n---\n\nbody\n"
+
+
+def _home(tmp_path, *, claude_md=_IMPORT, agents=None, policy=True):
+    claude_dir = tmp_path / ".claude"
+    claude_dir.mkdir(parents=True, exist_ok=True)
+    if policy:
+        _install_policy(tmp_path)
+    if claude_md is not None:
+        (claude_dir / "CLAUDE.md").write_text(claude_md)
+    for name, text in (agents or {}).items():
+        (claude_dir / "agents").mkdir(parents=True, exist_ok=True)
+        (claude_dir / "agents" / f"{name}.md").write_text(text)
+    return tmp_path
+
+
+def _payload(agent_type, session="s"):
+    data = {"session_id": session}
+    if agent_type is not _MISSING:
+        data["agent_type"] = agent_type
+    return json.dumps(data)
+
+
+def _assert_outcome(result, home, *, full, session="s"):
+    assert result.returncode == 0
+    if full:
+        context = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+        assert context == POLICY.read_text(encoding="utf-8")
+    else:
+        assert result.stdout == ""
+    assert (home / f".claude/state/bg-agents/{session}.txt").read_text().strip() == "1"
+
+
+def _agent_with(line):
+    return f"---\nname: my-agent\n{line}\n---\n\nbody\n"
+
+
+_SKIP_CASES = [
+    pytest.param("general-purpose", _IMPORT, {}, id="general-purpose-with-import"),
+    pytest.param("my-agent", _IMPORT, {"my-agent": _PLAIN_AGENT}, id="custom-no-omit"),
+    pytest.param(
+        "my-agent",
+        _IMPORT,
+        {"my-agent": _agent_with("omitClaudeMd: false")},
+        id="custom-omit-false",
+    ),
+    pytest.param(
+        "my-agent",
+        _IMPORT,
+        {"my-agent": "---\nname: my-agent\n---\n\nomitClaudeMd: true\n"},
+        id="omit-text-only-in-body",
+    ),
+]
+
+_FULL_COPY_CASES = [
+    pytest.param("general-purpose", None, {}, id="gp-no-claude-md"),
+    pytest.param("general-purpose", "# notes\n", {}, id="gp-claude-md-without-import"),
+    pytest.param(
+        "general-purpose",
+        "see @BASH_INSPECTION_POLICY.md for details\n",
+        {},
+        id="gp-import-inside-sentence",
+    ),
+    pytest.param(
+        "my-agent",
+        _IMPORT,
+        {"my-agent": _agent_with("omitClaudeMd: true")},
+        id="custom-omit-true",
+    ),
+    pytest.param(
+        "my-agent",
+        _IMPORT,
+        {"my-agent": _agent_with("omitClaudeMd: yes")},
+        id="custom-omit-yes",
+    ),
+    pytest.param(
+        "my-agent",
+        _IMPORT,
+        {"my-agent": _agent_with("omitClaudeMd:")},
+        id="custom-omit-empty",
+    ),
+    pytest.param(
+        "general-purpose",
+        _IMPORT,
+        {"general-purpose": _agent_with("omitClaudeMd: true")},
+        id="gp-agent-file-omits",
+    ),
+    pytest.param(
+        "my-agent", _IMPORT, {"my-agent": "body only\n"}, id="custom-no-frontmatter"
+    ),
+    pytest.param(
+        "my-agent",
+        _IMPORT,
+        {"my-agent": "---\nname: my-agent\nbody\n"},
+        id="custom-unclosed-frontmatter",
+    ),
+    pytest.param("my-agent", _IMPORT, {}, id="custom-without-agent-file"),
+    pytest.param("Explore", _IMPORT, {"Explore": _PLAIN_AGENT}, id="explore"),
+    pytest.param("Plan", _IMPORT, {"Plan": _PLAIN_AGENT}, id="plan"),
+]
+
+
+@pytest.mark.parametrize(("agent_type", "claude_md", "agents"), _SKIP_CASES)
+def test_policy_copy_is_skipped_when_claude_md_carries_it(
+    tmp_path, agent_type, claude_md, agents
+):
+    home = _home(tmp_path, claude_md=claude_md, agents=agents)
+    _assert_outcome(_run_hook(home, _payload(agent_type)), home, full=False)
+
+
+@pytest.mark.parametrize(("agent_type", "claude_md", "agents"), _FULL_COPY_CASES)
+def test_policy_copy_is_kept_when_the_skip_rule_does_not_hold(
+    tmp_path, agent_type, claude_md, agents
+):
+    home = _home(tmp_path, claude_md=claude_md, agents=agents)
+    _assert_outcome(_run_hook(home, _payload(agent_type)), home, full=True)
+
+
+@pytest.mark.parametrize(
+    "agent_type",
+    [
+        "",
+        None,
+        5,
+        ["general-purpose"],
+        "../CLAUDE",
+        "a/b",
+        ".hidden",
+        "plug:rev",
+        "a b",
+        _MISSING,
+    ],
+    ids=[
+        "empty",
+        "null",
+        "number",
+        "list",
+        "dotdot-path",
+        "slash",
+        "leading-dot",
+        "colon",
+        "space",
+        "missing-key",
+    ],
+)
+def test_odd_agent_type_keeps_the_policy_copy(tmp_path, agent_type):
+    home = _home(tmp_path)
+    _assert_outcome(_run_hook(home, _payload(agent_type)), home, full=True)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    ["not json", "", "[]", "null", '"general-purpose"'],
+    ids=["not-json", "empty", "array", "null", "string"],
+)
+def test_malformed_input_keeps_the_policy_copy_and_counts_as_unknown(tmp_path, raw):
+    home = _home(tmp_path)
+    _assert_outcome(_run_hook(home, raw), home, full=True, session="unknown")
+
+
+def test_missing_policy_file_prints_nothing_but_still_counts(tmp_path):
+    home = _home(tmp_path, policy=False)
+    _assert_outcome(_run_hook(home, _payload("general-purpose")), home, full=False)
+
+
+def test_counter_increments_on_every_call_whatever_the_hook_prints(tmp_path):
+    # Counts only: it must hold for the skip and the full-copy path alike.
+    home = _home(tmp_path)
+    counter = home / ".claude/state/bg-agents/s.txt"
+    for expected, agent_type in enumerate(["general-purpose", "Explore", "Plan"], 1):
+        assert _run_hook(home, _payload(agent_type)).returncode == 0
+        assert counter.read_text().strip() == str(expected)
