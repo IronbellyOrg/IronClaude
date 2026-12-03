@@ -10,15 +10,19 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 
-from superclaude.cli.issue_watch import github
+from superclaude.cli.issue_watch import audit, github
 from superclaude.cli.issue_watch.predicates import (
     ADVANCE_MARKER_PREFIX,
     CLAIM_MARKER,
+    ROLE_READ_KINDS,
+    ApproverPolicy,
+    ApproverSnapshot,
     CommentEdit,
     DiscoveredIssue,
     EditEvidence,
@@ -32,7 +36,7 @@ from superclaude.cli.issue_watch.predicates import (
     approval_of,
 )
 
-from .conftest import FakeRunner, result
+from .conftest import FakeRunner, load_fixture, result, role_reply
 
 FIXTURES = Path(__file__).parent / "fixtures" / "_assumed_shape"
 NOW = datetime(2026, 11, 7, 12, 0, 0, tzinfo=timezone.utc)
@@ -706,7 +710,7 @@ def test_user_reads_login_id_and_date_from_the_g1_fixture__fr002(fake_runner) ->
 def test_every_assumed_shape_fixture_parses_and_is_labelled() -> None:
     """Stands in for the check-json hook that is not installed locally."""
     files = sorted(FIXTURES.glob("*.json"))
-    assert len(files) == 21  # the two launch replies of the live test are captured
+    assert len(files) == 25  # the two launch replies of the live test are captured
     for path in files:
         data = json.loads(path.read_text(encoding="utf-8"))
         assert data["_assumed_shape"] is True, path.name
@@ -1574,7 +1578,7 @@ def test_events_reads_the_rest_events_fixture__fr005_fr006(fake_runner) -> None:
         labels_now=("trigger-label", "approval-label"),
         trigger_label="trigger-label",
         approval_label="approval-label",
-        approvers={2002},
+        snapshot=ApproverSnapshot.static({2002}),
         store_created_at=utc(2025, 12, 31, 0, 0, 0),
     )
     assert (verdict.approved, verdict.reason) == (False, "not_approved")
@@ -2576,3 +2580,465 @@ def test_graphql_odd_end_cursor_on_the_last_page_is_still_complete__df19(
     runner = fake_runner(cursor_script(argv_for, [page([node(1)], False, "a b")]))
     got = read(runner, github.CallBudget(), 42, timeout)
     assert got.reason is None
+
+
+# --- role holders argv and the additive _rest_read parameters (issue 753, Task 4) ---
+
+
+def _role_page(argv_for, pages):
+    return {
+        tuple(argv_for(p)): ok(items, tuple(argv_for(p)))
+        for p, items in enumerate(pages, start=1)
+    }
+
+
+def _include_reply(status: str, headers: list[str], body: str, argv, rc=0):
+    head = "".join(f"{h}\n" for h in headers)
+    return result(stdout=f"{status}\n{head}\n{body}", returncode=rc, argv=argv)
+
+
+def test_role_holders_argv_is_literal_with_include_before_jq__t_argv() -> None:
+    argv = github.argv_role_holders("IronbellyOrg/IronClaude", "maintain", 1)
+    assert argv == [
+        "gh",
+        "api",
+        "--method",
+        "GET",
+        "repos/IronbellyOrg/IronClaude/collaborators",
+        "-F",
+        "permission=maintain",
+        "-F",
+        "affiliation=all",
+        "-F",
+        "per_page=100",
+        "-F",
+        "page=1",
+        "--include",
+        "--jq",
+        github.ROLE_HOLDERS_JQ,
+    ]
+    assert argv.index("--include") == argv.index("--jq") - 1
+    assert argv[-2] == "--jq"
+    for word in ("title", "body", "text", "message"):
+        assert word not in github.ROLE_HOLDERS_JQ
+    # The projection maps fields and never filters rows.
+    assert "select(" not in github.ROLE_HOLDERS_JQ
+    assert github.ROLE_PERMISSIONS == ("maintain", "admin")
+
+
+@pytest.mark.parametrize(
+    ("repo", "permission", "page"),
+    [
+        ("bad repo", "admin", 1),
+        ("IronbellyOrg/IronClaude", "write", 1),
+        ("IronbellyOrg/IronClaude", "admin", 0),
+        ("IronbellyOrg/IronClaude", "admin", 6),
+        ("IronbellyOrg/IronClaude", "admin", True),
+    ],
+)
+def test_role_holders_argv_rejects_bad_input(repo, permission, page) -> None:
+    with pytest.raises(ValueError):
+        github.argv_role_holders(repo, permission, page)
+
+
+def test_rest_read_with_no_budget_spends_no_per_issue_call(fake_runner) -> None:
+    def argv_for(page):
+        return github.argv_role_holders("IronbellyOrg/IronClaude", "admin", page)
+
+    runner = fake_runner(_role_page(argv_for, [[{"id": 1}, {"id": 2}]]))
+    got = github._rest_read(
+        runner, None, timeout, argv_for, lambda i: i["id"], "u", "i", False
+    )
+    assert (got.value, got.kind) == ((1, 2), "ok")
+    assert len(runner.calls) == 1
+    # The same read with a budget spends one per-issue call; with None it spends none.
+    budget = github.CallBudget()
+    github._rest_read(
+        runner, budget, timeout, argv_for, lambda i: i["id"], "u", "i", False
+    )
+    assert budget.calls == 1
+    assert budget.shared_calls == 0
+
+
+def test_rest_read_on_fail_receives_the_failing_reply(fake_runner) -> None:
+    def argv_for(page):
+        return github.argv_role_holders("IronbellyOrg/IronClaude", "admin", page)
+
+    argv = tuple(argv_for(1))
+    runner = fake_runner({argv: result(stderr="gh: HTTP 404", returncode=1, argv=argv)})
+    seen: list[github.Reply] = []
+
+    def on_fail(reply):
+        seen.append(reply)
+        return github.Read(None, "mapped", "mapped")
+
+    got = github._rest_read(
+        runner, None, timeout, argv_for, lambda i: i, "u", "i", False, on_fail=on_fail
+    )
+    assert (got.reason, got.kind) == ("mapped", "mapped")
+    assert len(seen) == 1 and seen[0].kind == "failed"
+    assert "HTTP 404" in seen[0].result.stderr
+
+
+def test_rest_read_include_headers_parses_the_same_items_as_the_bare_body(
+    fake_runner,
+) -> None:
+    items = [{"id": 5}, {"id": 6}]
+
+    def argv_for(page):
+        return github.argv_role_holders("IronbellyOrg/IronClaude", "admin", page)
+
+    argv = tuple(argv_for(1))
+    layout = _include_reply(
+        "HTTP/2.0 200 OK", ["Content-Type: application/json"], json.dumps(items), argv
+    )
+    with_headers = github._rest_read(
+        fake_runner({argv: layout}),
+        None,
+        timeout,
+        argv_for,
+        lambda i: i["id"],
+        "u",
+        "i",
+        False,
+        include_headers=True,
+    )
+    bare = github._rest_read(
+        fake_runner({argv: ok(items, argv)}),
+        None,
+        timeout,
+        argv_for,
+        lambda i: i["id"],
+        "u",
+        "i",
+        False,
+    )
+    assert with_headers.value == bare.value == (5, 6)
+
+
+def test_rest_read_include_headers_failure_keeps_retry_after(fake_runner) -> None:
+    def argv_for(page):
+        return github.argv_role_holders("IronbellyOrg/IronClaude", "admin", page)
+
+    argv = tuple(argv_for(1))
+    reply = _include_reply(
+        "HTTP/2.0 403 Forbidden",
+        ["Retry-After: 120"],
+        '{"message": "API rate limit exceeded"}',
+        argv,
+        rc=1,
+    )
+    reply = result(
+        stdout=reply.stdout,
+        stderr="gh: API rate limit exceeded (HTTP 403)",
+        returncode=1,
+        argv=argv,
+    )
+    got = github._rest_read(
+        fake_runner({argv: reply}),
+        None,
+        timeout,
+        argv_for,
+        lambda i: i,
+        "u",
+        "i",
+        False,
+        include_headers=True,
+    )
+    assert (got.reason, got.kind, got.retry_after_s) == ("u", "rate_limited", 120)
+
+
+# --- repo_role_holders, approver_snapshot and bounded_timeout_for (issue 753, Task 5) ---
+
+ROLE_REPO = "IronbellyOrg/IronClaude"
+INCLUDE_JSON = ["Content-Type: application/json"]
+
+
+def _policy(rule: str = "on") -> ApproverPolicy:
+    return ApproverPolicy(
+        ROLE_REPO, frozenset(), frozenset(), frozenset(), role_rule=rule
+    )
+
+
+def _role_row(i: int, role: object = "maintain", type_: str = "User", **perms) -> dict:
+    """One collaborator row in the observed shape (``permissions`` only when given)."""
+    row = {"login": f"user-{i}", "id": i, "type": type_, "role_name": role}
+    if perms:
+        row["permissions"] = perms
+    return row
+
+
+def _role_script(maintain=(), admin=()) -> dict:
+    """Script the two lists; a page is rows (an ``--include`` reply) or a result."""
+    script = {}
+    for permission, pages in (("maintain", maintain), ("admin", admin)):
+        for p, page in enumerate(pages, start=1):
+            argv = tuple(github.argv_role_holders(ROLE_REPO, permission, p))
+            if isinstance(page, list):
+                script[argv] = role_reply(page, INCLUDE_JSON, argv=argv)
+            else:
+                script[argv] = replace(page, argv=argv)
+    return script
+
+
+def _snapshot(fake_runner, maintain=(), admin=(), tf=timeout):
+    runner = fake_runner(_role_script(maintain, admin))
+    snap = github.approver_snapshot(_policy(), runner, tf, now=NOW)
+    return snap, runner
+
+
+def test_role_fixtures_follow_the_observed_shape_and_union_one_id_per_person(
+    fake_runner,
+) -> None:
+    maintain = load_fixture("gh_collaborators_maintain_with_admin.json")["payload"]
+    admin = load_fixture("gh_collaborators_admin.json")["payload"]
+    for row in maintain + admin:
+        assert set(row["permissions"]) == {
+            "admin",
+            "maintain",
+            "pull",
+            "push",
+            "triage",
+        }
+    snap, runner = _snapshot(fake_runner, [maintain], [admin])
+    assert (snap.role_state, snap.role_ids) == ("ok", frozenset({21, 22}))
+    assert snap.read_at == NOW
+    assert len(runner.calls) == 2
+
+
+def test_role_snapshot_unions_the_two_reads__t_role(fake_runner) -> None:
+    snap, _ = _snapshot(
+        fake_runner,
+        [[_role_row(11), _role_row(12)]],
+        [[_role_row(12, "admin"), _role_row(13, "admin")]],
+    )
+    assert (snap.role_state, snap.role_ids) == ("ok", frozenset({11, 12, 13}))
+    assert snap.role_read_kind is None
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        _role_row(11, "write"),
+        _role_row(11, "triage"),
+        _role_row(11, "custom-role"),
+        _role_row(11, "maintain", "Bot"),
+        _role_row(11, "admin", "Organization"),
+    ],
+)
+def test_role_non_holders_are_not_in_the_set__t_role(fake_runner, row) -> None:
+    snap, _ = _snapshot(fake_runner, [[row, _role_row(12)]], [[]])
+    assert snap.role_ids == frozenset({12})
+
+
+def test_role_row_without_the_optional_boolean_is_a_holder__t_role(
+    fake_runner,
+) -> None:
+    rows = [_role_row(11, admin=None), _role_row(12, maintain=None, admin=False)]
+    snap, _ = _snapshot(fake_runner, [rows], [[]])
+    assert snap.role_ids == frozenset({11, 12})
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        _role_row(11, "maintain", maintain=False),
+        _role_row(11, "admin", admin=False),
+        _role_row(11, None),
+        _role_row(11, ""),
+        _role_row(11, 5),
+        {"id": 11, "type": "User"},
+        _role_row(True),
+        _role_row(None),
+        _role_row(11, "maintain", maintain="yes"),
+    ],
+)
+def test_role_contradictory_or_incomplete_row_makes_it_unreadable__t_role(
+    fake_runner, row
+) -> None:
+    snap, _ = _snapshot(fake_runner, [[_role_row(12), row]], [[]])
+    assert (snap.role_state, snap.role_read_kind) == ("unreadable", "non_json")
+    assert snap.role_ids is None
+
+
+def test_role_page_two_transient_failure_drops_page_one__t_fail(fake_runner) -> None:
+    full = [_role_row(i) for i in range(1, 101)]
+    stderr = load_fixture("gh_stderr_http_502.json")["stderr"]
+    snap, runner = _snapshot(
+        fake_runner, [full, result(stderr=stderr, returncode=1)], [[_role_row(500)]]
+    )
+    assert (snap.role_state, snap.role_read_kind) == ("unreadable", "gh_timeout")
+    assert snap.role_ids is None
+    assert len(runner.calls) == 2  # the failed read stops at once
+
+
+def test_role_five_full_pages_are_incomplete__t_fail(fake_runner) -> None:
+    pages = [[_role_row(p * 1000 + i + 1) for i in range(100)] for p in range(5)]
+    snap, runner = _snapshot(fake_runner, pages)
+    assert (snap.role_state, snap.role_read_kind) == ("unreadable", "incomplete")
+    assert len(runner.calls) == github.PAGE_CAP
+
+
+@pytest.mark.parametrize(
+    ("fixture", "kind"),
+    [
+        ("gh_stderr_auth_401.json", "auth_failed"),
+        ("gh_stderr_http_403_plain.json", "cannot_list"),
+        ("gh_stderr_http_404.json", "cannot_list"),
+        ("gh_stderr_scope_read_project.json", "failed"),
+    ],
+)
+def test_role_stderr_fixtures_map_to_the_closed_kind__t_fail(
+    fake_runner, fixture, kind
+) -> None:
+    stderr = load_fixture(fixture)["stderr"]
+    snap, _ = _snapshot(fake_runner, [result(stderr=stderr, returncode=1)])
+    assert (snap.role_state, snap.role_read_kind) == ("unreadable", kind)
+    assert snap.wait_s is None
+
+
+RATE_STDERR = "gh: API rate limit exceeded (HTTP 403)"
+
+
+@pytest.mark.parametrize(
+    ("status", "stderr", "headers", "wait"),
+    [
+        ("HTTP/2.0 403 Forbidden", RATE_STDERR, ["Retry-After: 120"], 120),
+        ("HTTP/2.0 403 Forbidden", RATE_STDERR, None, 3600),
+        ("HTTP/2.0 403 Forbidden", RATE_STDERR, ["Retry-After: 99999"], 3600),
+        ("HTTP/2.0 403 Forbidden", RATE_STDERR, ["Retry-After: 0"], 3600),
+        (
+            "HTTP/2.0 429 Too Many Requests",
+            "gh: rate limit (HTTP 429)",
+            ["Retry-After: 120"],
+            120,
+        ),
+    ],
+)
+def test_role_rate_limit_wait_comes_from_retry_after__t_fail(
+    fake_runner, status, stderr, headers, wait
+) -> None:
+    reply = role_reply(
+        {"message": "API rate limit exceeded"},
+        headers,
+        status=status,
+        returncode=1,
+        stderr=stderr,
+    )
+    snap, _ = _snapshot(fake_runner, [reply])
+    assert snap.role_state == "rate_limited"
+    assert (snap.role_read_kind, snap.wait_s) == ("rate_limited", wait)
+
+
+def test_role_timeout_non_json_repeat_and_redirect_give_their_kinds__t_fail(
+    fake_runner,
+) -> None:
+    redirect = result(stdout="HTTP/2.0 302 Found\nLocation: https://x\n\n")
+    cases = [
+        (result(timed_out=True), "gh_timeout"),
+        (result(stdout="not json"), "non_json"),
+        ([_role_row(5), _role_row(5)], "incomplete"),
+        (redirect, "non_json"),
+    ]
+    for page, kind in cases:
+        snap, _ = _snapshot(fake_runner, [page])
+        assert (snap.role_state, snap.role_read_kind) == ("unreadable", kind)
+
+
+def test_role_every_kind_maps_into_the_closed_set_and_audits__t_fail(
+    fake_runner,
+) -> None:
+    assert set(github._ROLE_KINDS.values()) <= ROLE_READ_KINDS
+    pages = {
+        "timeout": result(timed_out=True),
+        "non_json": result(stdout="not json"),
+        "auth_failed": result(stderr="gh: HTTP 401", returncode=1),
+        "scope_missing": result(stderr="needs read:project", returncode=1),
+        "rate_limited": result(stderr=RATE_STDERR, returncode=1),
+        "transient": result(stderr="gh: HTTP 502", returncode=1),
+        "failed": result(stderr="boom", returncode=1),
+        "incomplete": [_role_row(5), _role_row(5)],
+    }
+    assert set(github._ROLE_KINDS) >= set(pages)
+    snaps = {k: _snapshot(fake_runner, [page])[0] for k, page in pages.items()}
+    snaps["budget_exhausted"], _ = _snapshot(fake_runner, [], tf=lambda: None)
+    snaps["cannot_list"], _ = _snapshot(
+        fake_runner, [result(stderr="gh: HTTP 404", returncode=1)]
+    )
+    for name, snap in snaps.items():
+        assert snap.role_read_kind in ROLE_READ_KINDS, name
+        built = audit.warning_line(
+            ts="2026-11-07T12:00:00Z",
+            host="box1",
+            login="octo",
+            cycle_id="c" * 32,
+            dry_run=False,
+            reason="approver_roles_unreadable",
+            role_read_kind=snap.role_read_kind,
+        )
+        assert built["role_read_kind"] == snap.role_read_kind, name
+    assert snaps["budget_exhausted"].role_read_kind == "budget_exhausted"
+    assert snaps["scope_missing"].role_read_kind == "failed"
+    assert snaps["transient"].role_read_kind == "gh_timeout"
+    unknown = github._role_result(github.Read(None, "x", "brand_new"))
+    assert unknown.kind == "failed"
+
+
+def test_role_endless_full_pages_stop_and_use_only_shared_calls__t_cost(
+    fake_runner,
+) -> None:
+    def endless(argv, cwd):
+        page = int(next(a for a in argv if a.startswith("page=")).split("=")[1])
+        rows = [_role_row(page * 1000 + i) for i in range(100)]
+        return role_reply(rows, INCLUDE_JSON, argv=tuple(argv))
+
+    script = {
+        tuple(github.argv_role_holders(ROLE_REPO, perm, p)): endless
+        for perm in github.ROLE_PERMISSIONS
+        for p in range(1, github.PAGE_CAP + 1)
+    }
+    runner = fake_runner(script)
+    budget = github.CallBudget()
+
+    def tf() -> float:
+        budget.spend_shared()
+        return 30.0
+
+    snap = github.approver_snapshot(_policy(), runner, tf, now=NOW)
+    assert (snap.role_state, snap.role_read_kind) == ("unreadable", "incomplete")
+    assert len(runner.calls) <= 2 * github.PAGE_CAP
+    assert budget.calls == 0
+    assert budget.shared_calls == len(runner.calls)
+
+
+def test_role_rule_off_makes_no_call__t_role(fake_runner) -> None:
+    runner = fake_runner({})
+    snap = github.approver_snapshot(_policy("off"), runner, timeout, now=NOW)
+    assert (snap.role_state, snap.role_ids, snap.role_read_kind) == ("off", None, None)
+    assert runner.calls == [] and runner.unexpected == []
+
+
+def test_bounded_timeout_for_stops_after_the_total__t_cost() -> None:
+    clock = {"t": NOW}
+
+    def now() -> datetime:
+        current = clock["t"]
+        clock["t"] = current + timedelta(seconds=35)
+        return current
+
+    asked: list[int] = []
+
+    def inner() -> float:
+        asked.append(1)
+        return 100.0
+
+    bounded = github.bounded_timeout_for(inner, now, 60)
+    assert github.ROLE_READ_TOTAL_S == 60
+    assert [bounded(), bounded(), bounded()] == [60, 25, None]
+    assert len(asked) == 2  # a spent budget never reaches timeout_for
+
+
+def test_bounded_timeout_for_passes_on_a_none_and_a_smaller_timeout() -> None:
+    fixed = lambda: NOW  # noqa: E731
+    assert github.bounded_timeout_for(lambda: None, fixed, 60)() is None
+    assert github.bounded_timeout_for(lambda: 12.0, fixed, 60)() == 12.0

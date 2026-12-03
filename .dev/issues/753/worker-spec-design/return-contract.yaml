@@ -1,0 +1,7 @@
+worker_contract_version: "1"
+worker_status: succeeded
+command: '/sc:design .dev/issues/753/worker-spec/merged-requirements.md --type architecture --format spec --unattended --report-dir .dev/issues/753/worker-spec-design'
+report_path: ".dev/issues/753/worker-spec-design/design-report.md"
+artifacts:
+  - ".dev/issues/753/worker-spec-design/handoff/2-design.md"
+reason: null

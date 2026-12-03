@@ -13,6 +13,8 @@ import pytest
 from superclaude.cli.issue_pipeline import approval_line
 from superclaude.cli.issue_pipeline import stage_predicates as sp
 from superclaude.cli.issue_watch.predicates import (
+    ApproverPolicy,
+    ApproverSnapshot,
     CommentEdit,
     EditEvidence,
     LabelEvent,
@@ -24,6 +26,7 @@ HOST = "host-login"
 OWNER = "owner-login"
 OWNER_ID = 111
 APPROVER_ID = 222
+ROLE_ID = 333  # holds maintain or admin, not in the approvers file
 LABEL = "plan-approved"
 H_A = "a" * 64
 H_B = "b" * 64
@@ -107,8 +110,9 @@ def run(
     plan_hash_now=H_A,
     assignees=(OWNER,),
     approvers=frozenset({OWNER_ID}),
+    snapshot: ApproverSnapshot | None = None,
 ) -> sp.StageStatus:
-    """Evaluate with the owner (``OWNER_ID``) as a listed approver; pass ``approvers=`` to change that."""
+    """Evaluate with the owner (``OWNER_ID``) as a listed approver; pass ``approvers=`` or ``snapshot=`` to change that."""
     return sp.evaluate(
         9,
         comments,
@@ -117,7 +121,7 @@ def run(
         plan_hash_now=plan_hash_now,
         host_login=HOST,
         assignees=assignees,
-        approvers=approvers,
+        snapshot=ApproverSnapshot.static(approvers) if snapshot is None else snapshot,
         approval_label=LABEL,
     )
 
@@ -202,7 +206,7 @@ def test_recorded_files_load_and_a_plan_less_issue_has_no_plan_reply() -> None:
         plan_hash_now=None,
         host_login="ironbelly",
         assignees=("ironbelly",),
-        approvers=frozenset(),
+        snapshot=ApproverSnapshot.static(frozenset()),
         approval_label=LABEL,
     )
     assert (status.state, status.approved, status.key) == ("no-plan-reply", False, None)
@@ -348,9 +352,81 @@ def test_a_matching_login_with_another_account_id_is_not_enough() -> None:
 
 
 def test_the_policy_needs_a_numeric_id_in_the_approvers_set() -> None:
-    assert sp._is_allowed_actor(OWNER_ID, {OWNER_ID}) is True
-    assert sp._is_allowed_actor(OWNER_ID, set()) is False
-    assert sp._is_allowed_actor(None, {OWNER_ID}) is False
+    listed = ApproverSnapshot.static({OWNER_ID})
+    assert sp._is_allowed_actor(OWNER_ID, listed).allowed is True
+    assert (
+        sp._is_allowed_actor(OWNER_ID, ApproverSnapshot.static(set())).allowed is False
+    )
+    unusable = sp._is_allowed_actor(None, listed)
+    assert (unusable.allowed, unusable.reason) == (False, "invalid_actor")
+
+
+def _role_snapshot(
+    role_ids=frozenset(), state="ok", excluded=frozenset(), static=frozenset()
+) -> ApproverSnapshot:
+    policy = ApproverPolicy(
+        "o/r", frozenset(static), frozenset(excluded), frozenset(), role_rule="on"
+    )
+    return ApproverSnapshot(
+        policy,
+        role_ids=frozenset(role_ids) if state == "ok" else None,
+        role_state=state,
+    )
+
+
+def test_a_role_only_actor_is_refused_with_the_rule_off_and_accepted_with_it_on() -> (
+    None
+):
+    comments = [plan_reply(10, 0), approving(11, 2, uid=ROLE_ID)]
+    events = [label_event(1, 2, uid=ROLE_ID)]
+    off = run(comments, events, approvers=frozenset({OWNER_ID}))
+    assert off.label.reason == "actor-not-allowed" and not off.label.accepted
+    assert off.comment.reason == "author-not-allowed" and not off.comment.accepted
+    assert (off.label.approver_source, off.label.approver_detail) == (
+        "none",
+        "not_member",
+    )
+    assert off.comment.approver_detail == "not_member"
+    on = run(comments, events, snapshot=_role_snapshot({ROLE_ID}))
+    assert on.label.accepted and on.comment.accepted and on.approved
+    assert (on.label.approver_source, on.comment.approver_source) == ("role", "role")
+
+
+def test_an_unreadable_roster_refuses_a_role_only_actor_and_keeps_a_static_one() -> (
+    None
+):
+    snap = _role_snapshot(state="unreadable", static={OWNER_ID})
+    role_only = run(
+        [plan_reply(10, 0), approving(11, 2, uid=ROLE_ID)],
+        [label_event(1, 2, uid=ROLE_ID)],
+        snapshot=snap,
+    )
+    assert role_only.label.reason == "actor-not-allowed"
+    assert role_only.comment.reason == "author-not-allowed"
+    assert role_only.label.approver_detail == "roles_unreadable"
+    assert role_only.comment.approver_detail == "roles_unreadable"
+    static = run(
+        [plan_reply(10, 0), approving(11, 2)], [label_event(1, 2)], snapshot=snap
+    )
+    assert static.label.accepted and static.comment.accepted
+    assert static.label.approver_source == "static"
+
+
+def test_an_excluded_id_is_refused_on_both_channels_whatever_its_role_or_file() -> None:
+    snap = _role_snapshot(
+        {ROLE_ID, OWNER_ID}, excluded={ROLE_ID, OWNER_ID}, static={OWNER_ID}
+    )
+    for uid in (ROLE_ID, OWNER_ID):
+        status = run(
+            [plan_reply(10, 0), approving(11, 2, uid=uid)],
+            [label_event(1, 2, uid=uid)],
+            snapshot=snap,
+        )
+        assert status.label.reason == "actor-not-allowed"
+        assert status.comment.reason == "author-not-allowed"
+        assert status.label.approver_detail == "excluded"
+        assert status.comment.approver_detail == "excluded"
+        assert not status.approved
 
 
 def test_comment_before_the_plan_reply_does_not_count() -> None:
@@ -397,7 +473,7 @@ def test_missing_edit_evidence_fails_closed() -> None:
         plan_hash_now=H_A,
         host_login=HOST,
         assignees=(OWNER,),
-        approvers=frozenset({OWNER_ID}),
+        snapshot=ApproverSnapshot.static(frozenset({OWNER_ID})),
         approval_label=LABEL,
     )
     assert status.comment.reason == "edit-unknown" and not status.approved
@@ -561,7 +637,7 @@ def _run_field(comments, events) -> sp.StageStatus:
         plan_hash_now=H_A,
         host_login=HOST,
         assignees=(OWNER,),
-        approvers=frozenset({APPROVER_ID}),
+        snapshot=ApproverSnapshot.static(frozenset({APPROVER_ID})),
         approval_label=FIELD_LABEL,
     )
 

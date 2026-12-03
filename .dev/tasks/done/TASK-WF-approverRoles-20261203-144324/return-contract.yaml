@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-approverRoles-20261203-144324
+plan_path: ./TASK-WF-approverRoles-20261203-144324.md
+source_path: ./source.md
+source_origin: .dev/issues/753/plan-source-r2.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/reflect/pre-approverRoles-20261203141851/REPORT.md
+unresolved:
+  - "Review record: the full review of the regenerated plan (package TASK-WF-approverRoles-20261203-141304) found 2 blocking findings; this package is its surgical repair (supersedes it). The re-review (changed lines plus prior blockers) returned PASS with B1 and QA-01 resolved and no new blocking finding: ./artifacts/re-review-1.md. The five Medium findings of the full review (N-04, M1, M2, M4, N-02) and the Medium and Note findings of the re-review stay open as follow-up candidates by design."
+supersedes: TASK-WF-approverRoles-20261203-141304
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 5, "note": 11}
+fix_cycles: 1

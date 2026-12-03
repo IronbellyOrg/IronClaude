@@ -1,0 +1,7 @@
+{
+  "_assumed_shape": true,
+  "source": "docs/designs/issue-watcher.md section 15 (gh stderr substrings) and issue 753 section 3.3: HTTP 404 on the collaborator list: UNVERIFIED",
+  "note": "The stderr text is assumed, not captured.",
+  "exit": 1,
+  "stderr": "gh: Not Found (HTTP 404)\n"
+}

@@ -88,8 +88,6 @@ SKIP_REASONS: dict[str, str] = {
     "approvers_file_exists": "an approvers file is there without a config; never overwritten (generation)",
     "account_read_failed": "gh api user could not be read (config generation)",
     "approver_read_failed": "a fixed approver login could not be turned into an id (generation)",
-    "maintainers_read_failed": "the repo's maintainers could not be read (config generation)",
-    "no_approvers": "no approver is left once the launch account is removed (config generation)",
     "generated_invalid": "the generated config failed its own validation and was removed (generation)",
     "path_in_tmp": "the Orca repo path is under /tmp (from the repo list)",
     "origin_unreadable": "git could not read the repo's origin (from the repo list)",

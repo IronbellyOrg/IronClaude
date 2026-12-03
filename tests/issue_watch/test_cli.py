@@ -30,7 +30,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from superclaude.cli.issue_watch import audit, cli, cycle, launch, record
+from superclaude.cli.issue_watch import audit, cli, cycle, github, launch, record
 from superclaude.cli.issue_watch import runner as runner_mod
 from superclaude.cli.issue_watch.cli import issue_watch_group
 from superclaude.cli.issue_watch.record import Entry
@@ -41,8 +41,11 @@ from .conftest import (
     FIXED_NOW,
     FailingStore,
     FakeClock,
+    FakeRunner,
+    load_fixture,
     make_config,
     make_deps,
+    role_reply,
 )
 from .conftest import result as command_result
 
@@ -370,7 +373,9 @@ def test_check_config_prints_the_mtime_and_count_and_writes_nothing(
         "configuration is valid\n"
         f"state_dir: {config.state_dir}\n"
         "approvers_file mtime: 2026-01-02T03:04:05Z\n"
-        "approvers_file entries: 2\n"
+        "approvers_file static_ids: 2\n"
+        "approver_roles: off\n"
+        "launch_account: unknown\n"
     )
     assert "7654321" not in result.output  # nothing else about the file
     assert not config.state_dir.exists()
@@ -384,7 +389,7 @@ def test_check_config_warns_when_an_approver_is_the_launch_account__r33(
     write_config(config_file, config, owner_account_id=1001)
     result = run_readonly(tmp_path, "check-config", "--config", str(config_file))
     assert result.exit_code == 0
-    assert "warning: approver_is_launch_account\n" in result.output
+    assert "warning: approver_is_launch_account (static_list)\n" in result.output
     assert "1001" not in result.output
 
 
@@ -417,6 +422,189 @@ def test_an_unknown_config_key_is_still_rejected_and_the_exclusion_key_is_checke
         write_config(config_file, config, approval_excluded_ids=bad)
         out = run_readonly(tmp_path, "check-config", "--config", str(config_file))
         assert out.exit_code == 2, bad
+
+
+# --- check-config --roles and cycle.roster_report (issue 753, Task 11) ---
+
+ROLE_HEAD = ["Content-Type: application/json"]
+
+
+def _role_rows(*ids: int) -> list[dict]:
+    return [
+        {"login": f"user-{i}", "id": i, "type": "User", "role_name": "maintain"}
+        for i in ids
+    ]
+
+
+def _roles_runner(monkeypatch, holders=(), failure=None) -> FakeRunner:
+    """Replace ``cli._make_runner`` with a FakeRunner scripting both role lists."""
+    script = {}
+    for permission, ids in (("maintain", holders), ("admin", ())):
+        argv = tuple(github.argv_role_holders(github.REPO, permission, 1))
+        script[argv] = (
+            failure
+            if failure is not None
+            else role_reply(_role_rows(*ids), ROLE_HEAD, argv=argv)
+        )
+    runner = FakeRunner(script)
+    monkeypatch.setattr(cli, "_make_runner", lambda: runner)
+    return runner
+
+
+def _collaborator_calls(runner: FakeRunner) -> list[tuple[str, ...]]:
+    return [a for a, _ in runner.calls if any("collaborators" in x for x in a)]
+
+
+def _check(tmp_path, config_file, *extra):
+    return run_readonly(tmp_path, "check-config", "--config", str(config_file), *extra)
+
+
+def test_check_config_roles_names_a_file_id_without_a_role__t_cfgcmd(
+    tmp_path, config, config_file, monkeypatch
+):
+    config.approvers_file.write_text("11\n99\n", "utf-8")
+    _roles_runner(monkeypatch, holders=[11])
+    result = _check(tmp_path, config_file, "--roles")
+    assert result.exit_code == 0, result.output
+    lines = result.output.splitlines()
+    assert "approver_roles_read: readable (1 holders)" in lines
+    assert "approvers_file_ids_without_role: 1" in lines
+    assert "approvers_file_id_without_role: 99" in lines
+    assert "approvers_file_id_without_role: 11" not in lines
+
+
+def test_check_config_roles_with_an_unreadable_roster_says_unknown__t_cfgcmd(
+    tmp_path, config, config_file, monkeypatch
+):
+    config.approvers_file.write_text("11\n99\n", "utf-8")
+    _roles_runner(monkeypatch, failure=command_result(stderr="boom", returncode=1))
+    result = _check(tmp_path, config_file, "--roles")
+    assert result.exit_code == 0, result.output
+    lines = result.output.splitlines()
+    assert "approver_roles_read: unreadable (failed)" in lines
+    assert "approvers_file_ids_without_role: unknown (failed)" in lines
+    assert "approvers_file_ids_without_role: 0" not in lines
+    assert not any(ln.startswith("approvers_file_id_without_role") for ln in lines)
+
+
+def test_check_config_roles_reports_who_gains_authority__t_cfgcmd(
+    tmp_path, config, config_file, monkeypatch
+):
+    config.approvers_file.write_text("11\n99\n", "utf-8")
+    write_config(config_file, config, approval_excluded_ids=[13])
+    _roles_runner(monkeypatch, holders=[11, 12, 13])
+    result = _check(tmp_path, config_file, "--roles")
+    assert result.exit_code == 0, result.output
+    lines = result.output.splitlines()
+    assert "approver_gains_authority: 12" in lines
+    assert "approver_gains_authority_count: 1" in lines
+    assert "approver_loses_authority_count: 0" in lines
+    for ident in ("13", "99", "11"):
+        assert f"approver_gains_authority: {ident}" not in lines
+        assert f"approver_loses_authority: {ident}" not in lines
+
+
+def test_check_config_roles_with_an_unreadable_roster_has_an_incomplete_transition__t_cfgcmd(
+    tmp_path, config, config_file, monkeypatch
+):
+    config.approvers_file.write_text("11\n99\n", "utf-8")
+    _roles_runner(monkeypatch, failure=command_result(timed_out=True))
+    result = _check(tmp_path, config_file, "--roles")
+    assert result.exit_code == 0, result.output
+    assert "transition: incomplete (gh_timeout)" in result.output.splitlines()
+    assert "approver_gains_authority" not in result.output
+
+
+def test_check_config_roles_reads_while_the_key_is_off_and_keeps_the_config__t_cfgcmd(
+    tmp_path, config, config_file, monkeypatch
+):
+    runner = _roles_runner(monkeypatch, holders=[1001])
+    result = _check(tmp_path, config_file, "--roles")
+    assert result.exit_code == 0, result.output
+    assert "approver_roles: off" in result.output.splitlines()
+    assert len(_collaborator_calls(runner)) == 2  # maintain, then admin
+    # The object the report is built from is not changed by the forced read.
+    before = replace(config)
+    cycle.roster_report(config, frozenset({1001}), runner, lambda: 20.0, read=True)
+    assert config == before
+    assert config.approver_roles is False
+
+
+def test_check_config_without_roles_and_key_absent_makes_no_gh_call__t_cfgcmd(
+    tmp_path, config_file, monkeypatch
+):
+    runner = FakeRunner({})
+    monkeypatch.setattr(cli, "_make_runner", lambda: runner)
+    result = _check(tmp_path, config_file)
+    assert result.exit_code == 0, result.output
+    assert runner.calls == []
+    assert "approver_roles_read" not in result.output
+
+
+def test_check_config_comment_only_file_is_valid_with_the_key_on__t_cfgcmd(
+    tmp_path, config, config_file, monkeypatch
+):
+    config.approvers_file.write_text("# nobody listed\n", "utf-8")
+    write_config(config_file, config, approver_roles="on", owner_account_id=1001)
+    _roles_runner(monkeypatch, holders=[12])
+    result = _check(tmp_path, config_file)
+    assert result.exit_code == 0, result.output
+    assert "approvers_file static_ids: 0" in result.output.splitlines()
+    assert "approver_roles: on" in result.output.splitlines()
+    assert "warning: no_approver_evidence" not in result.output
+    # The same file with the key absent is still invalid.
+    write_config(config_file, config)
+    off = _check(tmp_path, config_file)
+    assert off.exit_code == 2
+    assert_fallback(off.output, "approvers_invalid")
+
+
+def test_check_config_empty_file_with_an_unreadable_roster_warns__t_cfgcmd(
+    tmp_path, config, config_file, monkeypatch
+):
+    config.approvers_file.write_text("# nobody listed\n", "utf-8")
+    write_config(config_file, config, approver_roles="on")
+    _roles_runner(monkeypatch, failure=command_result(stderr="boom", returncode=1))
+    result = _check(tmp_path, config_file)
+    assert result.exit_code == 0, result.output
+    lines = result.output.splitlines()
+    assert "warning: no_approver_evidence" in lines
+    assert "warning: approver_roles_on_unreadable" in lines
+    assert "warning: owner_account_id_unset" in lines
+    assert "launch_account: unknown" in lines
+
+
+def test_check_config_plain_403_on_the_list_is_token_cannot_list__t_cfgcmd(
+    tmp_path, config_file, monkeypatch
+):
+    stderr = load_fixture("gh_stderr_http_403_plain.json")["stderr"]
+    _roles_runner(monkeypatch, failure=command_result(stderr=stderr, returncode=1))
+    result = _check(tmp_path, config_file, "--roles")
+    assert result.exit_code == 0, result.output
+    assert "approver_roles_read: token cannot list" in result.output.splitlines()
+
+
+def test_check_config_launch_account_warning_names_its_path__t_cfgcmd(
+    tmp_path, config, config_file
+):
+    config.approvers_file.write_text("7654321\n", "utf-8")
+    write_config(
+        config_file,
+        config,
+        owner_account_id=1001,
+        approval_launch_account_allowed=True,
+    )
+    result = _check(tmp_path, config_file)
+    assert result.exit_code == 0, result.output
+    lines = result.output.splitlines()
+    assert "warning: approver_is_launch_account (role_opt_in)" in lines
+    assert "warning: approver_is_launch_account (static_list)" not in lines
+
+
+def test_cli_module_prints_only_what_roster_report_returns__t_cfgcmd():
+    text = Path(cli.__file__).read_text(encoding="utf-8")
+    assert "approvers_file entries" not in text
+    assert "approver_is_launch_account" not in text
 
 
 def _bad_config(tmp_path, config, config_file):
@@ -908,6 +1096,7 @@ def test_status_json_has_exactly_the_design_fields(
         "stale",
         "retry",
         "cycle_streak",
+        "approver_roles_warning",
     }
     assert report == {
         "healthy": True,
@@ -959,6 +1148,7 @@ def test_status_json_has_exactly_the_design_fields(
             "unknown_exits": 0,
             "evidence": "missing",
         },
+        "approver_roles_warning": None,
     }
     assert runner_calls == []
 

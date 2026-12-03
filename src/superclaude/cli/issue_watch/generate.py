@@ -8,10 +8,10 @@ from GitHub (every call is a read), then writes the approvers file and the confi
    ``no_project``; several use the id of the defaults map when it names one of them, else give
    ``project_ambiguous``;
 3. the approvers (R4): the fixed logins of the defaults, turned into account ids with
-   ``gh api users/<login>``, plus the repository's maintainers from
-   ``gh api repos/<owner>/<name>/collaborators?permission=maintain``. The launch account's own
+   ``gh api users/<login>``. Repository roles are read by the loop itself (``approver_roles``
+   is written as ``"on"``), so no collaborators call is made here. The launch account's own
    id is never written to a generated approvers file (the warn-only exclusion of Task 9 stays the
-   owner's choice for a hand-written one).
+   owner's choice for a hand-written one); with no id left the file holds one comment line.
 
 The result is checked with ``cycle.load_config`` and ``cycle.validate_approvers`` before it is
 kept. A file that exists is never overwritten, and a generated config starts ``enabled: false``.
@@ -114,18 +114,6 @@ def argv_projects(repo: str) -> list[str]:
     ]
 
 
-def argv_maintainers(repo: str) -> list[str]:
-    return [
-        "gh",
-        "api",
-        "--method",
-        "GET",
-        f"repos/{_repo_arg(repo)}/collaborators?permission=maintain&per_page=100",
-        "--jq",
-        "[.[] | {id}]",
-    ]
-
-
 # --- reading -----------------------------------------------------------------------------
 
 
@@ -167,16 +155,6 @@ def _projects(runner: Runner, repo: str) -> list[str] | None:
     ):
         return None
     return ids
-
-
-def _maintainers(runner: Runner, repo: str) -> set[int] | None:
-    data = _json(runner.run(argv_maintainers(repo), TIMEOUT_S))
-    if not isinstance(data, list):
-        return None
-    ids = {_account_id(row.get("id")) for row in data if isinstance(row, dict)}
-    if len(ids) != len(data) or None in ids:
-        return None
-    return {i for i in ids if i is not None}
 
 
 # --- writing -----------------------------------------------------------------------------
@@ -236,20 +214,15 @@ def ensure_config(
         if found is None:
             return _skip(name, "approver_read_failed")
         approvers.add(found)
-    maintainers = _maintainers(runner, repo)
-    if maintainers is None:
-        return _skip(name, "maintainers_read_failed")
-    approvers |= maintainers
     approvers.discard(
         account
     )  # the launch account never approves from a generated file
-    if not approvers:
-        return _skip(name, "no_approvers")
 
     state_dir = base.state_dir.expanduser() / "issue-watch" / name
     raw = {
         "schema_version": cycle.SCHEMA_VERSION,
         "enabled": False,
+        "approver_roles": "on",
         "repo": repo,
         "project_id": project_id,
         "owner_account_id": account,
@@ -265,12 +238,16 @@ def ensure_config(
     staged = directory / f".{name}.json.new"
     wrote_approvers = False
     try:
-        _write_new(approvers_path, "".join(f"{i}\n" for i in sorted(approvers)))
+        _write_new(
+            approvers_path,
+            "".join(f"{i}\n" for i in sorted(approvers))
+            or "# approvers for the issue watcher\n",
+        )
         wrote_approvers = True
         staged.unlink(missing_ok=True)
         _write_new(staged, json.dumps(raw, indent=2, sort_keys=True) + "\n")
         cycle.load_config(staged)
-        cycle.validate_approvers(approvers_path)
+        cycle.validate_approvers(approvers_path, allow_empty=True)
         os.link(
             staged, config_path
         )  # fails if the config appeared meanwhile: no overwrite

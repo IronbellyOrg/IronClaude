@@ -43,7 +43,14 @@ from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from datetime import datetime
 
-from superclaude.cli.issue_watch.predicates import CommentEdit, EditEvidence, LabelEvent
+from superclaude.cli.issue_watch.predicates import (
+    ApproverSnapshot,
+    CommentEdit,
+    EditEvidence,
+    LabelEvent,
+    Verdict,
+    verdict,
+)
 
 STATUS_EVENT = "project_v2_item_status_changed"
 STAGE = "plan"
@@ -79,6 +86,8 @@ class ChannelResult:
     evidence_id: int | None = None  # label event id or comment id
     actor_id: int | None = None
     actor_is_host_login: bool = False
+    approver_source: str | None = None  # the verdict source: role, static or none
+    approver_detail: str | None = None  # the verdict reason, a closed word
 
 
 @dataclass(frozen=True)
@@ -131,15 +140,15 @@ def latest_plan_reply(
     return max(candidates, key=lambda c: (c.created_at, c.id), default=None)
 
 
-def _is_allowed_actor(account_id: int | None, approvers: Collection[int]) -> bool:
+def _is_allowed_actor(account_id: int | None, snapshot: ApproverSnapshot) -> Verdict:
     """The one approver policy, for the label and the comment channel.
 
-    Allowed means the numeric account id is in the approvers set. An assignee, a
+    The verdict of the approver snapshot for the numeric account id. An assignee, a
     login string or a match with the host login is not enough: the assignee set is
     read at check time, so it would make an old comment valid once its author is
     later assigned.
     """
-    return account_id is not None and account_id in approvers
+    return verdict(snapshot, account_id)
 
 
 def _edit_of(edits: EditEvidence, comment_id: int) -> CommentEdit | None:
@@ -150,7 +159,7 @@ def _label_channel(
     reply: CommentFact,
     events: Iterable[LabelEvent],
     approval_label: str,
-    approvers: Collection[int],
+    snapshot: ApproverSnapshot,
     host_login: str,
 ) -> tuple[ChannelResult, bool]:
     relevant = sorted(
@@ -180,13 +189,25 @@ def _label_channel(
         return ChannelResult(False, "label-removed", latest.id, latest.actor_id), True
     if latest.actor_type != "User":
         return ChannelResult(False, "actor-not-user", latest.id, latest.actor_id), False
-    if not _is_allowed_actor(latest.actor_id, approvers):
+    allowed = _is_allowed_actor(latest.actor_id, snapshot)
+    if not allowed.allowed:
         return ChannelResult(
-            False, "actor-not-allowed", latest.id, latest.actor_id
+            False,
+            "actor-not-allowed",
+            latest.id,
+            latest.actor_id,
+            approver_source=allowed.source,
+            approver_detail=allowed.reason,
         ), False
     return (
         ChannelResult(
-            True, "ok", latest.id, latest.actor_id, latest.actor_login == host_login
+            True,
+            "ok",
+            latest.id,
+            latest.actor_id,
+            latest.actor_login == host_login,
+            allowed.source,
+            allowed.reason,
         ),
         False,
     )
@@ -196,21 +217,26 @@ def _comment_channel(
     reply: CommentFact,
     comments: Iterable[CommentFact],
     edits: EditEvidence,
-    approvers: Collection[int],
+    snapshot: ApproverSnapshot,
     host_login: str,
 ) -> ChannelResult:
     assert reply.plan_marker is not None
     first_reason: str | None = (
         None  # why the latest candidate failed, when none is accepted
     )
+    first_verdict: Verdict | None = None  # the verdict behind first_reason, if any
     for comment in sorted(comments, key=lambda c: (c.created_at, c.id), reverse=True):
         if comment.approval_form is None:
             continue
         # Every other commenter is ignored: the repository is public.
-        if comment.author_type != "User" or not _is_allowed_actor(
-            comment.author_id, approvers
-        ):
-            first_reason = first_reason or "author-not-allowed"
+        allowed = (
+            _is_allowed_actor(comment.author_id, snapshot)
+            if comment.author_type == "User"
+            else None
+        )
+        if allowed is None or not allowed.allowed:
+            if first_reason is None:
+                first_reason, first_verdict = "author-not-allowed", allowed
             continue
         failure = _comment_failure(comment, reply, edits)
         if failure is not None:
@@ -222,8 +248,15 @@ def _comment_channel(
             comment.id,
             comment.author_id,
             comment.author_login == host_login,
+            allowed.source,
+            allowed.reason,
         )
-    return ChannelResult(False, first_reason or "no-comment")
+    return ChannelResult(
+        False,
+        first_reason or "no-comment",
+        approver_source=first_verdict.source if first_verdict else None,
+        approver_detail=first_verdict.reason if first_verdict else None,
+    )
 
 
 def _comment_failure(
@@ -255,13 +288,13 @@ def evaluate(
     plan_hash_now: str | None,
     host_login: str,
     assignees: Collection[str],
-    approvers: Collection[int],
+    snapshot: ApproverSnapshot,
     approval_label: str,
 ) -> StageStatus:
     """Apply the rules to one issue's evidence and return a closed result.
 
     ``assignees`` only feeds the ``assignee_is_host_login`` diagnostic; it never
-    approves (``_is_allowed_actor``: the numeric id must be in ``approvers``).
+    approves (``_is_allowed_actor``: the numeric id must pass the ``snapshot``).
     """
     comments = tuple(comments)
     events = tuple(events)
@@ -275,10 +308,8 @@ def evaluate(
         return _closed_plan("plan-reply-edited", reply.id)
     marker = reply.plan_marker
     changed = plan_hash_now is None or plan_hash_now != marker.plan_hash
-    label, revoked = _label_channel(
-        reply, events, approval_label, approvers, host_login
-    )
-    comment = _comment_channel(reply, comments, edits, approvers, host_login)
+    label, revoked = _label_channel(reply, events, approval_label, snapshot, host_login)
+    comment = _comment_channel(reply, comments, edits, snapshot, host_login)
     status_seen = any(
         e.event == STATUS_EVENT and e.created_at > reply.created_at for e in events
     )

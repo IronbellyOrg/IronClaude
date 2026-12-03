@@ -373,6 +373,28 @@ def load_fixture(name: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def role_reply(
+    rows: object,
+    headers: list[str] | None = None,
+    *,
+    argv: tuple[str, ...] = (),
+    status: str = "HTTP/2.0 200 OK",
+    returncode: int = 0,
+    stderr: str = "",
+) -> CommandResult:
+    """A scripted collaborator-list reply for ``FakeRunner``.
+
+    ``rows`` is the JSON body (a list of rows). ``headers`` None gives the bare body;
+    a list of ``Name: value`` lines gives the ``--include`` layout (status line,
+    headers, blank line, body) the role read asks for.
+    """
+    body = json.dumps(rows)
+    if headers is not None:
+        head = "".join(f"{h}\n" for h in headers)
+        body = f"{status}\n{head}\n{body}"
+    return result(stdout=body, stderr=stderr, returncode=returncode, argv=argv)
+
+
 def _stamp(value: object) -> object:
     """A ``datetime`` as the ``...Z`` text gh gives; any other value unchanged."""
     return format_utc(value) if isinstance(value, datetime) else value

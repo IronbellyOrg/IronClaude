@@ -121,6 +121,7 @@ REASON_TABLE: dict[str, tuple[str, int]] = {
     "clock_skew": ("warning", 0),
     "dry_run_shadow_reset": ("warning", 0),
     "reset_refused": ("warning", 2),
+    "approver_roles_unreadable": ("warning", 0),
     # Operator reset: decision line for an entry, warning line for the rate limit.
     "operator_reset": ("skip/warning", 0),
 }
@@ -335,11 +336,21 @@ _KEYS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     ),
     "decision": (
         _COMMON | {"issue", "approver_id", "approval_event_id", "approved_at"},
-        frozenset({"state", "note"}),
+        frozenset(
+            {
+                "state",
+                "note",
+                "approver_source",
+                "approver_detail",
+                "role_read_kind",
+            }
+        ),
     ),
     "warning": (
         _COMMON,
-        frozenset({"issue", "discovery_count", "clock_skew_s"}),
+        frozenset(
+            {"issue", "discovery_count", "clock_skew_s", "role_read_kind", "wait_s"}
+        ),
     ),
 }
 
@@ -363,7 +374,38 @@ _TYPES: dict[str, tuple[type, bool]] = {
     "discovery_count": (int, False),
     "clock_skew_s": (int, False),
     "note": (str, False),
+    "approver_source": (str, False),
+    "approver_detail": (str, False),
+    "role_read_kind": (str, False),
+    "wait_s": (int, False),
 }
+
+# Closed value sets of the approver keys. audit.py imports nothing, so these are
+# copies of predicates.VERDICT_SOURCES, VERDICT_REASONS and ROLE_READ_KINDS; a
+# test in test_audit.py pins them equal.
+_APPROVER_SOURCES = frozenset({"role", "static", "none"})
+_APPROVER_DETAILS = frozenset(
+    {
+        "allowed",
+        "invalid_actor",
+        "excluded",
+        "launch_account",
+        "roles_unreadable",
+        "not_member",
+    }
+)
+_ROLE_READ_KINDS = frozenset(
+    {
+        "rate_limited",
+        "incomplete",
+        "non_json",
+        "gh_timeout",
+        "budget_exhausted",
+        "auth_failed",
+        "failed",
+        "cannot_list",
+    }
+)
 
 
 _UTC_TS_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
@@ -409,6 +451,9 @@ _RULES: dict[str, Callable[[Any], bool]] = {
     "gh_calls": lambda v: v >= 0,
     "duration_ms": lambda v: v >= 0,
     "discovery_count": lambda v: v >= 0,
+    "approver_source": lambda v: v in _APPROVER_SOURCES,
+    "approver_detail": lambda v: v in _APPROVER_DETAILS,
+    "role_read_kind": lambda v: v in _ROLE_READ_KINDS,
 }
 
 
@@ -502,6 +547,9 @@ def decision_line(
     approval_event_id: int | None = None,
     approved_at: str | None = None,
     note: str | None = None,
+    approver_source: str | None = None,
+    approver_detail: str | None = None,
+    role_read_kind: str | None = None,
 ) -> dict:
     """Build a ``decision`` line; ``state`` only when an entry was written."""
     return line(
@@ -516,7 +564,13 @@ def decision_line(
         approver_id=approver_id,
         approval_event_id=approval_event_id,
         approved_at=approved_at,
-        **_optional(state=state, note=note),
+        **_optional(
+            state=state,
+            note=note,
+            approver_source=approver_source,
+            approver_detail=approver_detail,
+            role_read_kind=role_read_kind,
+        ),
     )
 
 
@@ -531,6 +585,8 @@ def warning_line(
     issue: int | None = None,
     discovery_count: int | None = None,
     clock_skew_s: int | None = None,
+    role_read_kind: str | None = None,
+    wait_s: int | None = None,
 ) -> dict:
     """Build a ``warning`` line."""
     return line(
@@ -542,7 +598,11 @@ def warning_line(
         dry_run=dry_run,
         reason=reason,
         **_optional(
-            issue=issue, discovery_count=discovery_count, clock_skew_s=clock_skew_s
+            issue=issue,
+            discovery_count=discovery_count,
+            clock_skew_s=clock_skew_s,
+            role_read_kind=role_read_kind,
+            wait_s=wait_s,
         ),
     )
 
