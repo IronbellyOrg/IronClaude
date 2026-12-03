@@ -24,6 +24,7 @@ from tests.skills.test_issue_estimate_apply import (
     _SHIPPED_TABLE,
     BEGIN,
     END,
+    OWNERS,
     REPO,
     _edit_table,
     _write_env,
@@ -53,7 +54,7 @@ def _wave(text: str, number: int) -> str:
 def test_wave4_names_the_estimate_job_and_what_it_runs():
     wave4 = _wave(CLAIM_MD.read_text(encoding="utf-8"), 4)
     for needle in (
-        "Step 4b: estimate job (shadow)",
+        "Step 4b: estimate job.",
         "gh issue view <N> --repo <R> --json title,body,comments",
         '> "<D>/issue.json"',
         "estimate_filter.py",
@@ -107,18 +108,23 @@ def test_wave4_names_the_estimate_job_and_what_it_runs():
         'uv run --no-project python "<skill base>/scripts/estimate_lookup.py" '
         "validate-breakdown"
     ) in wave4
-    # phase 1: the three lines stay with the worker
-    assert "`Complexity:`, `Effort estimate:` and `spec-route:` stay" in wave4
+    # phase 2: apply rewrites two lines, spec-route stays with the worker
+    assert (
+        "`apply` also rewrites the `Effort estimate:` line to the breakdown `Total:`"
+        " and the `Complexity:` line from the estimate; `spec-route:` stays"
+    ) in wave4
+    # a failed job leaves all three lines with the worker
+    assert "leaves `Complexity:`, `Effort estimate:` and `spec-route:` alone" in wave4
 
 
 def test_step_4b_sits_between_the_worker_bullets_and_the_missing_file_paragraph():
     claim = CLAIM_MD.read_text(encoding="utf-8")
     wave4 = _wave(claim, 4)
     bullet = wave4.index("- returns both paths.")
-    step = wave4.index("**Step 4b: estimate job (shadow).**")
+    step = wave4.index("**Step 4b: estimate job.**")
     missing = wave4.index("Missing or empty file: retry the worker once")
     assert bullet < step < missing
-    assert wave4.count("Step 4b: estimate job (shadow)") == 1
+    assert wave4.count("Step 4b: estimate job") == 1
     # the rubric heading still follows the paragraph, and the rubric is untouched
     assert missing < wave4.index("### Effort and complexity rubric (default D5)")
     assert "| simple | up to 4 hours of work in one area |" in wave4
@@ -310,9 +316,9 @@ def _json_line(done: subprocess.CompletedProcess, label: str) -> dict:
     return json.loads(done.stdout)
 
 
-def _claim(tmp_path: Path) -> SimpleNamespace:
+def _claim(tmp_path: Path, phase: int = 1) -> SimpleNamespace:
     """A claim folder ``D``, a checkout root and the lookup fixtures."""
-    env = _write_env(tmp_path / "checkout")
+    env = _write_env(tmp_path / "checkout", owners=dict(OWNERS, phase=phase))
     env.registry.write_text(json.dumps(REGISTRY), encoding="utf-8")
     digest = hashlib.sha256(env.registry.read_bytes()).hexdigest()
     _edit_table(env, lambda data: data["header"].update(registry_sha256=digest))
@@ -438,7 +444,7 @@ def _show_diff(before: str, after: str) -> None:
 
 
 def test_end_to_end_filter_agent_output_lookup_and_apply(tmp_path):
-    c = _claim(tmp_path)
+    c = _claim(tmp_path, phase=2)  # the shipped phase: the switch is live
     before = (c.d / "issue-summary.md").read_text(encoding="utf-8")
     others = _others(c.d)
 
@@ -472,11 +478,11 @@ def test_end_to_end_filter_agent_output_lookup_and_apply(tmp_path):
         "alpha",
         "beta",
     ]
-    assert result["status"] == "ok" and result["phase"] == 1
+    assert result["status"] == "ok" and result["phase"] == 2
     assert result["headline"] == {
-        "source": "unchanged",
-        "hours": None,
-        "complexity": None,
+        "source": "total",
+        "hours": "16",
+        "complexity": "complex",
     }
 
     # (e) the claim deletes the pointer at the end
@@ -495,7 +501,7 @@ def test_end_to_end_filter_agent_output_lookup_and_apply(tmp_path):
     )
     assert "- Total: 16 hours" in block_after
     assert block_after.splitlines()[1] == (
-        "## Effort breakdown (worker estimate, not measured, not used for routing)"
+        "## Effort breakdown (worker estimate, not measured)"
     )
     # the template block has the skeleton that apply writes
     skeleton = block_before.splitlines()
@@ -503,18 +509,22 @@ def test_end_to_end_filter_agent_output_lookup_and_apply(tmp_path):
     assert skeleton[:2] == written[:2]
     assert skeleton[-2].startswith("- Estimate basis: ") and skeleton[-1] == END
     assert written[-2].startswith("- Estimate basis: ") and written[-1] == END
-    # FR-26, FR-46: nothing outside the block changed, byte for byte
-    assert outside_after == outside_before
+    # FR-26, FR-46: outside the block only the two phase 2 lines changed
+    expected = outside_before.replace(
+        _line(before, "Effort estimate"), "- Effort estimate: 16 hours"
+    ).replace(_line(before, "Complexity"), "- Complexity: complex")
+    assert outside_after == expected
     assert _others(c.d) == others
     # FR-15, FR-16: the headline lines, once each
-    for label in ("Effort estimate", "Complexity", "spec-route", "Type"):
+    for label in ("spec-route", "Type"):
         assert _line(after, label) == _line(before, label)
     assert EFFORT_LINE.match(_line(after, "Effort estimate"))
-    assert _line(after, "Effort estimate") == "- Effort estimate: 6 hours"
+    assert _line(after, "Effort estimate") == "- Effort estimate: 16 hours"
+    assert _line(after, "Complexity") == "- Complexity: complex"
     # the shadow record
     record = json.loads((c.run / "result.json").read_text(encoding="utf-8"))
     print(f"[result.json] {json.dumps(record, sort_keys=True)}")
-    assert record["run"] == RUN and record["phase"] == 1
+    assert record["run"] == RUN and record["phase"] == 2
     assert record["total"] == "16" and record["basis"] == basis
     assert record["entries"] == ["alpha", "beta"]
     assert record["predicted_paths"] == [
@@ -526,8 +536,8 @@ def test_end_to_end_filter_agent_output_lookup_and_apply(tmp_path):
     assert record["agent_run_id"] == AGENT_ID
     assert record["modes"] == ["pragmatic", "ponytail"]
     assert record["isolation"] == "guarded"
-    assert record["headline"]["effort_estimate"] == "- Effort estimate: 6 hours"
-    assert record["headline"]["complexity"] == _line(before, "Complexity")
+    assert record["headline"]["effort_estimate"] == "- Effort estimate: 16 hours"
+    assert record["headline"]["complexity"] == "- Complexity: complex"
 
 
 def test_a_second_apply_run_is_idempotent(tmp_path):
@@ -614,7 +624,7 @@ def test_an_invalid_agent_output_takes_the_same_path_through_validate_breakdown(
     assert _split(after)[0] == _split(before)[0]
 
 
-def test_the_shipped_table_and_constants_write_the_block_and_keep_the_headline(
+def test_the_shipped_table_and_constants_write_the_block_and_set_the_headline_to_the_total(
     tmp_path,
 ):
     c = _claim(tmp_path)
@@ -668,11 +678,16 @@ def test_the_shipped_table_and_constants_write_the_block_and_keep_the_headline(
         c.run,
     )
     result = _json_line(done, "apply (shipped files)")
-    assert result["status"] == "ok" and result["phase"] == 1
+    assert result["status"] == "ok" and result["phase"] == 2
     after = (c.d / "issue-summary.md").read_text(encoding="utf-8")
-    assert _split(after)[0] == _split(before)[0]
+    # phase 2 sets the headline to the Total; with no structural word (no registry
+    # under this root) the Complexity line keeps the worker's value
+    assert _split(after)[0] == _split(before)[0].replace(
+        _line(before, "Effort estimate"), "- Effort estimate: 16 hours"
+    )
     assert "- Total: 16 hours" in _split(after)[1]
-    assert _line(after, "Effort estimate") == "- Effort estimate: 6 hours"
+    assert _line(after, "Effort estimate") == "- Effort estimate: 16 hours"
+    assert _line(after, "Complexity") == _line(before, "Complexity")
     assert (c.run / "result.json").is_file()
 
 

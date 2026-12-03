@@ -18,6 +18,7 @@ from superclaude.cli.estimate import (
     rebuild,
     survey,
     table,
+    transcripts,
     visibility,
 )
 
@@ -65,9 +66,26 @@ def build_dataset_command() -> None:
 
 @estimate_group.command("rebuild")
 @click.argument("first_snapshot_id")
-def rebuild_command(first_snapshot_id: str) -> None:
+@click.option(
+    "--rescan-transcripts",
+    is_flag=True,
+    help="Scan the session transcripts again instead of reading the interval file of the first snapshot.",
+)
+@click.option(
+    "--projects",
+    default=str(transcripts.PROJECTS),
+    show_default=True,
+    type=click.Path(file_okay=False),
+    help="Folder of session transcripts; read only with --rescan-transcripts.",
+)
+def rebuild_command(
+    first_snapshot_id: str, rescan_transcripts: bool, projects: str
+) -> None:
     """Rebuild snapshot FIRST_SNAPSHOT_ID with the subsystem registry (no network)."""
-    click.echo(f"new snapshot {rebuild.rebuild(first_snapshot_id)}")
+    new = rebuild.rebuild(
+        first_snapshot_id, projects=projects if rescan_transcripts else None
+    )
+    click.echo(f"new snapshot {new}")
 
 
 @estimate_group.command("table")

@@ -498,7 +498,9 @@ def test_cli_record_against_the_shipped_files_when_the_real_registry_exists(tmp_
         args[args.index(flag) + 1] = value
     assert _run(tmp_path, *args).returncode == 0
     record = _record(out)
-    assert record["thin"] is True and record["projected_hours"] is None
-    assert record["working_time"] is None and record["overhead"] is None
-    assert "owner values not set: floor, primary_idle_s, clock_end" in record["basis"]
-    assert record["isolation"] == "guarded" and record["phase"] == 1
+    assert (record["projected_hours"] is None) == record["thin"]
+    assert (record["working_time"] is None) == record["thin"]
+    assert record["basis"].startswith(("reference class ", "thin evidence "))
+    assert "owner values not set" not in record["basis"]
+    assert "allowance total_share 0" in record["basis"]
+    assert record["isolation"] == "guarded" and record["phase"] == 2

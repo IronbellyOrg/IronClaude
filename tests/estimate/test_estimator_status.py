@@ -1,22 +1,24 @@
 """Task 18: the status document of the claim estimator stays true.
 
-``.dev/estimation/evidence/estimator-status.md`` says what phase 1 built, what is
-blocked and which owner values are still empty. These tests keep it consistent with
-the files it describes:
+``.dev/estimation/evidence/estimator-status.md`` says what phase 2 (the switch)
+delivers, what is blocked and the owner values Clay set. These tests keep it
+consistent with the files it describes:
 
 * every key of the constants block of ``refs/estimate.md`` is named in it;
 * for every owner key (every key but ``phase``, ``registry_path`` and
-  ``table_path``) it states the value in a line of the form ``- `<key>`: `null` ``
-  and that stated value equals the value the block holds now. This is the plan's
-  rule "fails when an owner value is missing from the status file or is non-null",
-  made consistent with requirement R2-2, which lets Clay change a value without a
-  code change: when Clay sets a value, the test fails until he updates the
-  document, so the document cannot go stale unnoticed;
+  ``table_path``) it states the value in a line of the form
+  ``- `<key>`: `<JSON value>` `` and that stated value equals the value the block
+  holds now. Requirement R2-2 lets Clay change a value without a code change: when
+  he does, the test fails until he updates the document, so the document cannot go
+  stale unnoticed;
+* every owner value of the shipped block is set (Clay set them on 3 Dec 2026) and
+  ``phase`` is 2;
 * every decimal number or percentage of the paragraph under
   ``## What the evidence shows about growth with complexity`` is found in
-  ``table-report.md``;
-* the blockers (issue 772, the route-table approval, the missing prospective
-  records), the deferred ``backtest`` command and the unverified guard are named;
+  ``table-report.md`` of the snapshot ``941292874988`` (``TABLE_REPORT``);
+* issue 772 and Clay's approval of the route table behind the switch, the missing
+  prospective records that block adoption, the ``backtest`` command that is not
+  built and the unverified guard are named;
 * each of the seven subcommands of ``superclaude estimate`` is mentioned.
 
 Every test skips when ``.dev/estimation/evidence/`` is absent.
@@ -34,7 +36,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = REPO_ROOT / ".dev" / "estimation" / "evidence"
 STATUS = EVIDENCE / "estimator-status.md"
 TABLE_REPORT = (
-    REPO_ROOT / ".dev" / "estimation" / "dataset" / "4ee616f7a807" / "table-report.md"
+    REPO_ROOT / ".dev" / "estimation" / "dataset" / "941292874988" / "table-report.md"
 )
 ESTIMATE_MD = (
     REPO_ROOT
@@ -127,12 +129,12 @@ def test_every_owner_value_is_stated_and_equals_the_block():
     assert not problems, "; ".join(problems)
 
 
-def test_owner_values_are_null_in_the_shipped_block():
-    """The build never chooses an owner value, so the shipped block holds null."""
-    non_null = {
-        k: v for k, v in _constants().items() if k not in FIXED_KEYS and v is not None
-    }
-    assert not non_null, f"owner values set in the shipped block: {non_null}"
+def test_owner_values_are_set_in_the_shipped_block():
+    """Clay set every owner value on 3 Dec 2026 and the switch commit set phase 2."""
+    constants = _constants()
+    unset = [k for k, v in constants.items() if k not in FIXED_KEYS and v is None]
+    assert not unset, f"owner values still null in the shipped block: {unset}"
+    assert constants["phase"] == 2
 
 
 def test_growth_paragraph_figures_are_found_in_table_report():

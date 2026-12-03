@@ -1,0 +1,5 @@
+50f3d11e7e309714fd0e0521db96c67601811eb4 a5a7d412429bada78db2d4918438534174f2e08c
+
+- T3.AC1 met (manifest.json:13 equals policy-hash.txt:2; registry_sha256 at manifest.json:43 not null). T3.AC2 met (evidence lines 1-39 byte-identical; counts add up 55, 7, 62). T3.AC3 met (nothing under local/ in git status; check-ignore names .dev/estimation/.gitignore:1; privacy test 7 passed). T3.AC4 met (only the evidence file and the new snapshot changed outside .dev/tasks, .dev/issues, .dev/reflect).
+
+F1.1 sev=blocking trigger=B2 ac=scope at=.dev/estimation/evidence/dataset-rebuild-20261203.md:49 anchor=.dev/tasks/to-do/TASK-WF-finishIssue721Th-20261203-205450/TASK-WF-finishIssue721Th-20261203-205450.md:57 chk=n,y,n,n family=T3-evidence-false-claim fix=delete the parenthetical "(the plan does not require this)" from line 49 first=A1 origin=new: The evidence file says the plan does not require the manifest to name 4af79006e845 as input_snapshot. That is false: Task 3 tells the script to call build_dataset.run with input_snapshot="4af79006e845". No figure is affected.

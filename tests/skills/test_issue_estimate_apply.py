@@ -736,8 +736,12 @@ def test_each_missing_owner_value_is_named_and_makes_every_class_thin(
 @pytest.mark.skipif(
     not _REAL_REGISTRY.is_file(), reason="the real registry .dev/estimation is absent"
 )
-def test_every_class_of_the_shipped_table_is_thin_under_the_shipped_constants(tmp_path):
+def test_every_class_of_the_shipped_table_gets_a_phase_2_basis_under_the_shipped_constants(
+    tmp_path,
+):
     table = json.loads(_SHIPPED_TABLE.read_text(encoding="utf-8"))
+    header = table["header"]
+    snapshot = f"snapshot {header['snapshot_date']} {header['source_commit'][:7]}"
     family = next(
         f for f in table["families"] if f["class_key"] == el.STRUCTURAL_FAMILY
     )
@@ -752,6 +756,7 @@ def test_every_class_of_the_shipped_table_is_thin_under_the_shipped_constants(tm
     out.write_text(_breakdown(4, 3))
     validated = tmp_path / "validated.json"
     validated.write_text(json.dumps(el.parse_breakdown(out.read_text())))
+    shown = []
     for issue_type, word in cases:
         summary = tmp_path / "summary.md"
         summary.write_text(_summary_with_type(issue_type))
@@ -766,14 +771,24 @@ def test_every_class_of_the_shipped_table_is_thin_under_the_shipped_constants(tm
             "IronbellyOrg/IronClaude",
             str(_REPO_ROOT),
         )
-        assert result["status"] == "ok" and result["phase"] == 1
-        assert result["thin"] is True, (issue_type, word)
-        assert result["working_time"] is None and result["projected_hours"] is None
+        basis = result["basis"]
+        assert result["status"] == "ok" and result["phase"] == 2
+        assert "owner values not set" not in basis, (issue_type, word)
+        assert basis.endswith("; allowance total_share 0"), basis
+        assert (result["projected_hours"] is None) == result["thin"], basis
+        if result["thin"]:
+            assert result["working_time"] is None and "p50" not in basis
+            assert basis.startswith(("thin evidence ", "no records for class ")), basis
+        else:
+            assert basis.startswith("reference class "), basis
+            shown.append((issue_type, word))
+        if not basis.startswith("no records"):
+            assert snapshot in basis
         assert (
-            "owner values not set: floor, primary_idle_s, clock_end" in result["basis"]
+            _line(summary.read_text(), "Effort estimate")
+            == "- Effort estimate: 7 hours"
         )
-        assert not result["basis"].startswith("no table")
-        assert "p50" not in summary.read_text()
+    assert shown, "no class of the shipped table reaches the floor"
 
 
 # --- R2-1: complexity changes the projected time ----------------------------------
@@ -1654,10 +1669,19 @@ def test_cli_apply_against_the_shipped_files_when_the_real_registry_exists(tmp_p
         ("--root", str(_REPO_ROOT)),
     ):
         args[args.index(flag) + 1] = value
+    header = json.loads(_SHIPPED_TABLE.read_text(encoding="utf-8"))["header"]
     result = json.loads(_run(tmp_path, *args).stdout)
-    assert result["thin"] is True and result["projected_hours"] is None
-    assert result["working_time"] is None
-    assert "owner values not set: floor, primary_idle_s, clock_end" in result["basis"]
+    basis = result["basis"]
+    assert result["status"] == "ok" and result["phase"] == 2
+    assert basis.startswith(("reference class ", "thin evidence ")), basis
+    assert f"snapshot {header['snapshot_date']} {header['source_commit'][:7]}" in basis
+    assert "owner values not set" not in basis
+    assert "allowance total_share 0" in basis
+    assert (result["projected_hours"] is None) == result["thin"]
+    assert (
+        _line(env.summary.read_text(), "Effort estimate")
+        == "- Effort estimate: 7 hours"
+    )
 
 
 # --- static checks on the script text ---------------------------------------------
