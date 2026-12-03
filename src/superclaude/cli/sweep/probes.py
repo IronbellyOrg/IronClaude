@@ -24,7 +24,7 @@ from pathlib import Path
 
 import yaml
 
-from .asks import detect_asks
+from .asks import detect_asks, has_human_reply
 from .models import (
     CONTRACT_FILE,
     END_OF_PATH,
@@ -896,10 +896,9 @@ def _tail_from_bytes(
     readable = session_id is not None
     # Open asks (issue 980): read from the records already parsed above, no extra read.
     asks = detect_asks(parsed, path.stem, parse_time) if readable else ()
-    saw_assistant = any(
-        isinstance(r, dict) and r.get("type") == "assistant" and r.get("uuid")
-        for r in parsed
-    )
+    # A cut tail is known only when a person's reply is in it: a worker's own later messages
+    # settle no ask, so an unsettled ask can sit before the cut (WORKER-CONTRACT.md S14).
+    saw_reply = has_human_reply(parsed)
     return TranscriptTail(
         path=path,
         session_id=session_id,
@@ -910,7 +909,7 @@ def _tail_from_bytes(
         mtime=mtime,
         project_key=path.parent.name,
         asks=asks,
-        ask_coverage_unknown=readable and not complete and not saw_assistant,
+        ask_coverage_unknown=readable and not complete and not saw_reply,
     )
 
 

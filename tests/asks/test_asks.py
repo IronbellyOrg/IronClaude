@@ -57,14 +57,28 @@ def payload_of(
 
 
 def test_only_the_destination_projects_asks_are_kept(tmp_path):
+    base = tmp_path / "worktrees"
+    root = base / "IronClaude" / "issue-980"
+    sibling = base / "IronClaude" / "issue-981"
+    lookalike = (
+        base / "IronClaude-tools" / "issue-5"
+    )  # same prefix once `/` becomes `-`
+    for folder in (root, sibling, lookalike):
+        folder.mkdir(parents=True)
+    key = relay._project_key
     asks = [
-        an_ask("ask1:A:rec:u#0"),  # the checkout's own project
-        an_ask("ask1:B:rec:u#0", project_key=SIBLING_KEY),  # a sibling worktree
+        an_ask(
+            "ask1:A:rec:u#0", project_key=key(str(root))
+        ),  # the checkout's own project
+        an_ask("ask1:B:rec:u#0", project_key=key(str(sibling))),  # a sibling worktree
         an_ask("ask1:C:rec:u#0", project_key=FOREIGN_KEY),  # another project
+        an_ask("ask1:F:rec:u#0", project_key=key(str(lookalike))),  # prefix look-alike
         an_ask("ask1:D:tu:t", project_key=None, row_id="orca:term_1"),  # Run worker
         an_ask("ask1:E:tu:t", project_key=None, row_id="transcript:E"),  # unknown owner
     ]
-    kept = relay.own_project_asks(payload_of(tmp_path, asks))
+    payload = payload_of(tmp_path, asks)
+    payload["scope"]["root"] = str(root)
+    kept = relay.own_project_asks(payload)
     assert [a["ask_id"] for a in kept] == [
         "ask1:A:rec:u#0",
         "ask1:B:rec:u#0",
@@ -512,3 +526,26 @@ def test_a_scan_of_one_run_never_closes_another_runs_ask(tmp_path):
         ledger_file, [], NOW, coverage_complete=True, run_id="run_aaaaaaaaaaaa"
     )
     assert got["resolved"] == ["ask1:O:tu:t"]
+
+
+def test_another_runs_backlog_is_neither_sent_nor_a_reason_to_run(tmp_path, files):
+    ledger_file, run_ledger_file = files
+    other = an_ask("ask1:O:rec:u#0", project_key=OWN_KEY)
+    store.observe(
+        ledger_file, [other], NOW, coverage_complete=True, run_id="run_aaaaaaaaaaaa"
+    )
+    assert store.pending_relays(ledger_file, NOW, RUN) == []
+    assert [
+        r["ask_id"] for r in store.pending_relays(ledger_file, NOW, "run_aaaaaaaaaaaa")
+    ] == ["ask1:O:rec:u#0"]
+    payload = payload_of(tmp_path, [])  # this Run's scan sees no asks
+    sent = []
+    summary = relay.send(
+        NOW,
+        ledger_file,
+        run_ledger_file,
+        lambda: (payload, ""),
+        lambda *a: sent.append(a) or (True, "m"),
+    )
+    assert sent == [] and summary["relayed"] == []
+    assert relay.check(NOW, ledger_file, run_ledger_file, lambda: (payload, "")) == 1

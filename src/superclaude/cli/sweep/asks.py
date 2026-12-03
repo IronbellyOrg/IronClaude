@@ -290,6 +290,15 @@ def _dispatch_asks(
     return asks
 
 
+def has_human_reply(parsed: list[object]) -> bool:
+    """True when the records hold a person's own reply.
+
+    A cut tail with such a reply settles every ask before it and shows every ask after it, so its
+    ask coverage is known; a cut tail with none may hide an unsettled ask that began before it.
+    """
+    return any(_is_human_reply(r) for r in parsed if _usable(r))
+
+
 def detect_asks(
     parsed: list[object], session_id: str, parse_time: ParseTime
 ) -> tuple[AskEvidence, ...]:

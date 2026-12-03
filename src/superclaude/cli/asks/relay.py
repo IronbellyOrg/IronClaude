@@ -87,21 +87,28 @@ def _project_key(path: str) -> str:
 def own_project_asks(payload: dict) -> list[dict]:
     """The asks of the destination project only (WC-19): the sweep reads worktrees host-wide.
 
-    A transcript ask is kept when its Claude project folder is the checkout's own or sits under
-    the checkout's parent worktree folder; an ask of a Run-scoped worker (row id ``orca:...``)
+    A transcript ask is kept when its Claude project folder is the checkout's own or that of a
+    folder beside it under the checkout's parent worktree folder; an ask of a Run-scoped worker (row id ``orca:...``)
     is kept too. With no known root nothing from a transcript is kept. A dropped ask stays in the
     sweep report; it is only never recorded or relayed here.
     """
     root = (payload.get("scope") or {}).get("root")
-    own = prefix = None
+    own: set[str] | None = None
     if isinstance(root, str) and root:
-        own = _project_key(root)
-        prefix = _project_key(str(Path(root).parent)) + "-"
+        # The folder encoding is lossy (`/` and `-` both become `-`), so a prefix test would let
+        # `IronClaude-tools/issue-5` pass: compare against the real sibling folders instead.
+        own = {_project_key(root)}
+        try:
+            own |= {
+                _project_key(str(p)) for p in Path(root).parent.iterdir() if p.is_dir()
+            }
+        except OSError:
+            pass
     kept = []
     for ask in payload.get("asks") or []:
         key = ask.get("project_key")
         if isinstance(key, str) and own is not None:
-            if key == own or key.startswith(prefix):
+            if key in own:
                 kept.append(ask)
         elif key is None and str(ask.get("row_id", "")).startswith("orca:"):
             kept.append(ask)
@@ -193,7 +200,8 @@ def check(
             return 0
         if complete:
             run_ledger.record_scan(run_ledger_file, now)
-        return 0 if (store.pending_relays(ledger_file, now) or not complete) else 1
+        pending = store.pending_relays(ledger_file, now, single_run(payload))
+        return 0 if (pending or not complete) else 1
     except (LockTimeout, OSError, ValueError, KeyError, TypeError):
         return 0  # fail open: an error is never "nothing to relay"
 
@@ -215,7 +223,7 @@ def send(
     if complete:
         summary["last_scan_recorded"] = run_ledger.record_scan(run_ledger_file, now)
     run_id = single_run(payload)
-    for row in store.pending_relays(ledger_file, now):
+    for row in store.pending_relays(ledger_file, now, run_id):
         ask_id = row["ask_id"]
         if run_id is None:
             summary["failed"].append(

@@ -147,11 +147,15 @@ def observe(
     return {"new": new, "resolved": resolved}
 
 
-def pending_relays(path: Path, now: datetime) -> list[dict]:
-    """Rows that still need a relay, oldest first seen."""
+def pending_relays(path: Path, now: datetime, run_id: str | None = None) -> list[dict]:
+    """Rows that still need a relay, oldest first seen.
+
+    Only rows of ``run_id`` (or rows with no Run) are listed: another Run's backlog is neither
+    sent to this Run's coordinator nor a reason for this Run's precheck to start the agent.
+    """
     rows = read_store(path)["asks"].values()
     return sorted(
-        (r for r in rows if needs_relay(r, now)),
+        (r for r in rows if needs_relay(r, now) and r.get("run_id") in (None, run_id)),
         key=lambda r: (r.get("first_seen") or "", r["ask_id"]),
     )
 

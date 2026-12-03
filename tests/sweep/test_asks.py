@@ -389,3 +389,25 @@ def test_a_failed_bash_ask_result_does_not_settle_it(tmp_path):
         assert len(_tail(tmp_path, [ask, refused]).asks) == 1
     answered = _result("toolu_X")  # an ordinary result is the answer
     assert _tail(tmp_path, [ask, answered]).asks == ()
+
+
+def test_a_cut_tail_is_known_only_when_a_person_replied_in_it(tmp_path):
+    """The worker's own later messages settle no ask, so an older ask may hide before the cut."""
+    busy = [_text("assistant", f"working {i}") for i in range(40)]
+    path = tmp_path / f"{SID}.jsonl"
+    lines = [json.dumps(r) for r in busy]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    cut = read_transcript_tail(path, tmp_path)
+    assert cut.ask_coverage_unknown is False  # whole file read: nothing is hidden
+    # a tail that starts mid-file (cut) with only assistant records: unknown
+    big = "x" * 4000
+    many = [_text("assistant", big) for _ in range(120)]
+    path.write_text("\n".join(json.dumps(r) for r in many) + "\n", encoding="utf-8")
+    tail = read_transcript_tail(path, tmp_path)
+    assert tail.tail_complete is False and tail.ask_coverage_unknown is True
+    with_reply = [*many, _text("user", "Use format A.")]
+    path.write_text(
+        "\n".join(json.dumps(r) for r in with_reply) + "\n", encoding="utf-8"
+    )
+    tail = read_transcript_tail(path, tmp_path)
+    assert tail.tail_complete is False and tail.ask_coverage_unknown is False
