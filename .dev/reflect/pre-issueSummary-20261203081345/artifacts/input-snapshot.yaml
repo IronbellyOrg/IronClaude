@@ -1,0 +1,12 @@
+input_tree_sha256: 926236eb6db91846e91559c8a5689dcd85a71f9a972252a48718e727c1f2c76e
+# tree hash = sha256 of the sorted "<sha256>  <relpath>" lines of file_list, relative to the work-unit directory
+# .dev/tasks/to-do/TASK-WF-issueSummary-20261203-080938 (output root is outside it, so the output exclusion is a no-op)
+# shortcut: files the tasklist body names by repo path (closeout skill, tests) are not hashed (link depth 0), they are read-only inputs for this run; upgrade if another session edits them mid-run
+file_list:
+  - path: TASK-WF-issueSummary-20261203-080938.md
+    sha256: 9caf10b88f6523672e9e0899b52871486379fa378e2498880d2e468f739052f3
+  - path: artifacts/codegraph-grounding.md
+    sha256: 99562f1d58db68e8eee6d961b153e9d70ca56542523155db498858ab0e3c8927
+  - path: source.md
+    sha256: 724e0ab751de7649edf485cb9d9da7e9d4947a2098b882443b823c8a893bbf8a
+file_count: 3

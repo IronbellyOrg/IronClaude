@@ -1,0 +1,8 @@
+# Wave 2: Start the worker
+
+Scaffolding: this file is a placeholder. The wave body is owned by a later child of issue 716.
+
+Purpose: start one supervised worker for one issue and check that its launch was bound.
+Commands: `orca orchestration worker-start`, `superclaude coordinator state` (SPEC lines 144 to 149; the coordinator verb is not built yet).
+Template: none
+Ends when: the worker is running and its pending launch file is gone; otherwise the coordinator stops and escalates.
