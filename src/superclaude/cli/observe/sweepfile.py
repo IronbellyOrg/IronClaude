@@ -131,7 +131,9 @@ def find_sweep_dir(
 
 
 def _read_bytes(path: Path) -> tuple[bytes | None, str | None]:
-    flags = os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0)
+    # O_NONBLOCK: a FIFO with no writer must not hang the open; a regular file ignores the flag, and the
+    # fstat check below rejects the FIFO as not-regular.
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0)
     try:
         fd = os.open(path, flags)
     except FileNotFoundError:

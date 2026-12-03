@@ -198,7 +198,21 @@ def test_open_flags(tmp_path, monkeypatch):
         sweepfile.os, "open", lambda p, fl, *a: (seen.append(fl), real(p, fl, *a))[1]
     )
     assert read_sweep(tmp_path).state == OK
-    assert seen == [os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC]
+    assert seen == [os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC]
+
+
+def test_fifo_without_a_writer_does_not_block(tmp_path):
+    import threading
+
+    os.mkfifo(tmp_path / NAME)
+    out = []
+    worker = threading.Thread(
+        target=lambda: out.append(reasons(read_sweep(tmp_path))), daemon=True
+    )
+    worker.start()
+    worker.join(5)
+    assert not worker.is_alive(), "reading a FIFO named latest.json blocked"
+    assert out == [(UNAVAILABLE, "not-regular")]
 
 
 def test_oversize_file(tmp_path, monkeypatch):
