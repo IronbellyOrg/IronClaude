@@ -1,0 +1,13 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-TASK-WF-issueSummary-20261203223150/adversarial/merged-card.md"
+  convergence_score: 0.85
+  artifacts_dir: ".dev/reflect/pre-TASK-WF-issueSummary-20261203223150/adversarial/adversarial"
+  status: "partial"          # convergence blocked by two HIGH unaddressed invariants; depth standard has no Round 3
+  base_variant: "variant-2 (qa persona, opus class)"
+  unresolved_conflicts: 2    # INV-006, INV-011 carried into the merged output without a further debate round (plus a tie on C-009 resolved as Notes)
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-006, category: guard_conditions, assumption: "After Task 4 the template-02 grep on src/superclaude/agents prints nothing", severity: HIGH}
+    - {id: INV-011, category: interaction_effects, assumption: "Retire data can travel with each removal PR while the plan's whole-word name greps print nothing", severity: HIGH}

@@ -1,0 +1,33 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.85
+convergence_status: BLOCKED_BY_INVARIANTS   # score meets the 0.80 threshold; INV-006 and INV-011 (HIGH, UNADDRESSED) block convergence at depth standard
+base_variant: "variant-2 (reviewer-2-card.md, qa persona, opus class)"
+source_cards:
+  - .dev/reflect/pre-TASK-WF-issueSummary-20261203223150/reviewer-cards/reviewer-1-card.md
+  - .dev/reflect/pre-TASK-WF-issueSummary-20261203223150/reviewer-cards/reviewer-2-card.md
+merged_output_path: .dev/reflect/pre-TASK-WF-issueSummary-20261203223150/adversarial/merged-card.md
+artifacts_dir: .dev/reflect/pre-TASK-WF-issueSummary-20261203223150/adversarial/adversarial
+unaddressed_invariants:
+  - {id: INV-006, category: guard_conditions, severity: HIGH, carried_as: F-01}
+  - {id: INV-011, category: interaction_effects, severity: HIGH, carried_as: F-06}
+finding_counts_pre_validation: {blocking: 6, label_high: 0, medium: 5, note: 6}
+findings:
+  - {id: F-01, grade: "Blocking (Decision)", class: Drift}
+  - {id: F-02, grade: "Blocking (Missing)", class: Drift}
+  - {id: F-03, grade: "Blocking (Missing)", class: Drift}
+  - {id: F-04, grade: "Blocking (Missing)", class: Drift}
+  - {id: F-05, grade: "Blocking (Missing)", class: Drift}
+  - {id: F-06, grade: "Blocking (Decision)", class: Drift}
+  - {id: F-07, grade: Medium, class: Necessary}
+  - {id: F-08, grade: Medium, class: Necessary}
+  - {id: F-09, grade: Medium, class: Necessary}
+  - {id: F-10, grade: Medium, class: Necessary}
+  - {id: F-11, grade: Medium, class: Necessary}
+  - {id: N-01, grade: Note}
+  - {id: N-02, grade: Note}
+  - {id: N-03, grade: Note}
+  - {id: N-04, grade: Note}
+  - {id: N-05, grade: Note}
+  - {id: N-06, grade: Note}
+note: "Findings detail is in merged-card.md. Counts are before the evidence-validator gate."
