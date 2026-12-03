@@ -1,0 +1,10 @@
+# run	arm	set	started	ended	exit	served_ids	verdict
+# 2026-12-02T23:58:25Z PREFLIGHT ok: @wonsol in anthropic-only resolves ["claude-sonnet-5-5","claude-haiku-5-5"]
+# 2026-12-02T23:58:31Z PREFLIGHT smoke ok: aliases serve the pinned ids
+# 2026-12-02T23:58:31Z SCHEDULE: /home/coder/workspaces/worktrees/IronClaude/issue-1007/.dev/research/review-panel-unify/rp-10-gq1-results/set-AL/schedule.tsv; this part runs l11 l12
+# 2026-12-02T23:58:42Z SANDBOX master built at /tmp/gq1-sb-AL-3/master (HEAD 401f789cb)
+# 2026-12-02T23:58:42Z RUNS start (set AL part 3): session model claude-sonnet-5-5, at most 2 at once, timeout 7200s each
+l11	L	AL	2026-12-02T23:58:42Z	2026-12-03T00:17:11Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 1; guard blocks 0)
+l12	L	AL	2026-12-02T23:58:42Z	2026-12-03T00:25:22Z	0	claude-gw-tier1b,claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 1; guard blocks 0)
+# 2026-12-03T00:25:22Z RUNS finished (part 3 of set AL): valid runs among l11 l12: l11 l12 
+RUNS DONE

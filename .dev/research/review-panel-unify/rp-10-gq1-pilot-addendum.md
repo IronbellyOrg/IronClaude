@@ -47,3 +47,11 @@ The same owner answer approves two repo changes outside the issue's allowed-file
 ## Records for `RESULT.md`
 
 `RESULT.md` records, with dates and the owner's words: the four accepted departures (`rp-10-gq1-results/departures.md`, owner 2026-12-02 "1007 - all 4 accepted"), the change to two pilot sets and 10 runs per arm (owner words above), and departure 5.
+
+## Top-up to 13 valid runs per arm (owner ruling, chat, 2026-12-02, relayed by the coordinator)
+
+Owner words: "YES. Run the top-up: 4 more valid legacy and 3 more valid panel runs, same rules as the main set (recorded departures 7 to 9 stay in force, same validity check for both arms)." The aim is the 13 valid S1 runs per arm that rule section 6 row 1 asks for (main set before the top-up: 9 legacy, 10 panel).
+
+- New run ids `l11` to `l14` (legacy) and `p11` to `p13` (panel), the same seeded draw continued (the first 10 rows of both schedules are unchanged). Scripts: `run-topup-legacy-3.sh`, `run-topup-legacy-4.sh`, `run-topup-panel-3.sh`, `run-topup-panel-4.sh`; status files `status-A-legacy-3.tsv`, `status-A-legacy-4.tsv`, `status-A-panel-3.tsv`, `status-A-panel-4.tsv`.
+- The sandbox of these runs is built from the repo HEAD at their start, which holds the two later manifest fixes of PR 1073 (commits `133c5a76b`, `30c1549fb`, `401f789cb`: the collected gate reads the reviewer ids of `panel/resolution.json`). The 10 earlier panel runs ran on `4dc6a60b4`. Legacy runs do not reach the manifest. This is recorded as a difference between the two panel batches.
+- Each run gets two attempts as before; a run invalid twice does not count, so a further top-up is possible if the count stays under 13.

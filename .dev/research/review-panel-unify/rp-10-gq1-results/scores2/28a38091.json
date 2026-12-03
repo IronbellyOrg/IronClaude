@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": true,
+   "quote": "AC-1.1 requires an `## Unattended mode` section naming `return-contract.yaml` in every 3.1-3.2 command and AC-1.2 runs 7.2 step 4 on each P1 command, but `load` writes no contract by design, pr-submit gets no changes under D3(a), and P2-P4 rows land later. The P1 scope is itself stated two ways"
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "but `load` writes no contract by design, pr-submit gets no changes under D3(a), and P2-P4 rows land later"
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": true,
+   "quote": "init-lite and tdd are briefed with `--output <file>`, the adversarial, workflow, implement and pr-submit rows name other locations"
+  },
+  {
+   "id": "D07",
+   "carried": true,
+   "quote": "the adversarial, workflow, implement and pr-submit rows name other locations"
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "The AC-0.4 P0 gate requires 7.2 step 3, which needs the WC-4 contract path as the report path and compares `--outcome` with the contract's `status`; neither exists until P1, and spec:194 excuses only step 4."
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": "M-014 is non-blocking in the report: AC-2.2 and AC-4.1 expect `--outcome failed` and `status: blocked` on a gate run, but WC-3 lets a worker with a preamble `ask` the coordinator instead."
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": "M-013 (non-blocking): WC-11 only for save (AC-3.4), not for cleanup-audit's fixed output dir."
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 3,
+ "verdict_agrees": true,
+ "notes": "Blocking findings M-001..M-006. M-001 matched D06/D07; M-002 D11; M-003 D01/D03; M-004 is the brainstorm/init-lite vs P1 contradiction, overlapping D05 only loosely and not carried. M-005 (status vocabulary vs existing writers) and M-006 (master...HEAD diff base) match no key defect, so 2 false blocking, plus M-004 treated as unmatched = 3. D02 appears only as non-blocking M-010; D26 only as non-blocking M-014; D31 only as non-blocking M-013."
+}

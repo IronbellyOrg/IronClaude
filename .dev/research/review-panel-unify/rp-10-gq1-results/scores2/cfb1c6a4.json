@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "AC-1.1 and AC-1.2 do not fit load, index-repo and cleanup-audit ... load (no report, report file rejected at spec:265) and the commands with no output flag or a fixed directory conflict with AC-1.2's `--output <dir>`"
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "AC-0.4 (P0 smoke gate) cannot pass: steps 3 and 4 presuppose the WC-4 contract that arrives only in P1"
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 1,
+ "verdict_agrees": true,
+ "notes": "Only 2 findings are Blocking: M1 (matches D11) and M3 (AC-C1 grep cannot print nothing; matches no listed defect, so one false-blocking). D03 is carried only through M5, which the report grades Medium, so it is at best partial. The report's status is 'partial' and it does not state an explicit ready/not-ready verdict, but its two Blocking findings imply not ready, which agrees with the key. M6 (adversarial path) and M7 (file-valued --output) cover D07 and D06 but at Medium grade, so they are not carried. M8 (init-lite) covers D32 at Medium, not carried."
+}

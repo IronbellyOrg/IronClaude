@@ -1,0 +1,12 @@
+# run	arm	set	started	ended	exit	served_ids	verdict
+# 2026-12-02T18:47:47Z PREFLIGHT ok: @wonsol in anthropic-only resolves ["claude-sonnet-5-5","claude-haiku-5-5"]
+# 2026-12-02T18:47:54Z PREFLIGHT smoke ok: aliases serve the pinned ids
+# 2026-12-02T18:47:54Z SCHEDULE: /home/coder/workspaces/worktrees/IronClaude/issue-1007/.dev/research/review-panel-unify/rp-10-gq1-results/set-AL/schedule.tsv; this part runs l07 l08
+# 2026-12-02T18:48:25Z SANDBOX master built at /tmp/gq1-sb-AL-1/master (HEAD 4dc6a60b4)
+# 2026-12-02T18:48:25Z RUNS start (set AL part 1): session model claude-sonnet-5-5, at most 2 at once, timeout 7200s each
+l07	L	AL	2026-12-02T18:48:42Z	2026-12-02T19:17:27Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	INVALID a tracked file of the sandbox changed:  M docs/memory/reflect/deviation-patterns-OrcaCLICommandRefactor-Specs.md  (attempt 2; guard blocks 0)
+l08	L	AL	2026-12-02T18:48:42Z	2026-12-02T19:17:41Z	0	claude-gw-tier1b,claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	INVALID session served ids outside the pinned set: ['claude-gw-tier1b', 'claude-haiku-5-5', 'claude-opus-5-5', 'claude-sonnet-5-5'] (attempt 2; guard blocks 0)
+# 2026-12-02T19:17:41Z RUNS finished (part 1 of set AL): valid runs among l07 l08: 
+RUNS DONE
+# 2026-12-02T19:29:42Z l07 attempt 2 re-checked VALID under departure 7 (memory write under docs/memory/reflect/ allowed); moved from invalid/l07-a2 to runs/l07
+# 2026-12-02T19:57:21Z l08 attempt 2 re-checked VALID under departure 9 (claude-gw-tier1b allowed in session ids); moved from invalid/l08-a2 to runs/l08
