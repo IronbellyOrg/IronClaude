@@ -4782,6 +4782,44 @@ def test_the_adoption_bullet_reads_claim_status_and_keeps_stage_status_for_the_p
     assert "`stage-status` stays for the plan-hash approval only" in b
 
 
+# --- Source of a claim's level and stage (issue 918) ---
+
+
+def _h3_step() -> str:
+    found = [ln for ln in _duties().splitlines() if "**H3 Eligibility.**" in ln]
+    assert len(found) == 1, "expected one H3 step"
+    return found[0]
+
+
+def _check_adoption_level_source(bullet: str) -> None:
+    assert "launch-prompts.json" in bullet
+    assert bullet.index("launch-prompts.json") < bullet.index(
+        "`next-steps.md` are a copy"
+    )
+    assert "asks the owner and never guesses a level or a stage" in bullet
+    assert "A worker starts only at level `none`" in bullet
+    assert "never relaunched by the coordinator" in bullet
+
+
+def test_the_adoption_bullet_names_the_kept_claim_line_before_next_steps():
+    _check_adoption_level_source(_bullet("- **Adopt from sources"))
+
+
+def test_the_adoption_level_check_fails_when_the_ask_the_owner_rule_is_removed():
+    b = _bullet("- **Adopt from sources").replace(
+        "asks the owner and never guesses a level or a stage", "guesses"
+    )
+    with pytest.raises(AssertionError):
+        _check_adoption_level_source(b)
+
+
+def test_h3_compares_the_level_with_the_kept_claim_line_not_the_claim_file():
+    h3 = _h3_step()
+    assert "launch-prompts.json" in h3
+    assert "the kept claim line is the source" in h3
+    assert "the claim's own file is the source" not in h3
+
+
 # --- Post-merge finish (issue 771) ---
 
 
