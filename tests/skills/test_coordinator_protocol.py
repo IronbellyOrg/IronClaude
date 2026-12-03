@@ -24,8 +24,8 @@ WRITING_WAVES = {
 }
 WAVE_COUNT = 10
 MAX_REF_LINES = 25
-# Waves whose body is built (issue 785 built wave 0); every other ref is a short scaffold.
-BUILT_WAVES = {0}
+# Waves whose body is built (issue 785 built wave 0, issue 784 built the wave 9 result block); every other ref is a short scaffold.
+BUILT_WAVES = {0, 9}
 MAX_BUILT_REF_LINES = 60
 MAX_SKILL_LINES = 200
 
