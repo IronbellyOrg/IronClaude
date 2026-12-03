@@ -296,6 +296,46 @@ def test_foreign_show_path_is_replaced_by_the_list_path(env):
     assert_no_guard_row(payload)  # a replaced path is not a removed item
 
 
+def test_relative_contract_is_read_through_the_admitted_path(env):
+    # The show answer names a Zed folder; the brief names the report folder relatively.
+    # The contract must be looked for in Alpha's own worktree, not under the foreign path.
+    w = build(env)
+    env.sweep_root.contract("reports/run", worktree=w.a1, worker_status="blocked")
+    spec = "Do the work. --report-dir .dev/reports/run"
+    task = {"id": T_A1, "status": "dispatched", "spec": spec}
+    _canned(
+        env,
+        RUN,
+        workers=[_worker(D_A1, T_A1, RUN, w.a1)],
+        shows={D_A1: _show(D_A1, T_A1, w.a1, show_path=w.z1)},
+        tasks=[task],
+    )
+
+    payload = _payload(_run(env))
+
+    contract = w.a1 / ".dev" / "reports" / "run" / "return-contract.yaml"
+    assert f"contract {contract} worker_status blocked" in json.dumps(payload["rows"])
+    assert not [
+        s for s in payload["sources"] if "outside root" in (s["unscanned"] or "")
+    ]
+    assert_no_guard_row(payload)
+
+
+def test_symlinked_transcript_folder_of_another_project_is_not_read(env):
+    w = build(env)
+    projects = env.sweep_root.home / ".claude" / "projects"
+    (projects / probes._project_key(w.a2)).symlink_to(
+        projects / probes._project_key(w.z1)
+    )
+
+    payload = _payload(_run(env))
+
+    row = _source(payload, f"claude project {probes._project_key(w.a2)}")
+    assert row["unscanned"] == "project folder resolves elsewhere"
+    assert "ZED-MARKER" not in json.dumps(payload) + _markdown(payload)
+    assert_no_guard_row(payload)
+
+
 def test_mixed_run_publishes_no_foreign_ready_task(env):
     build(env)
 

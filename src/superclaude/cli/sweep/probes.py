@@ -1841,6 +1841,16 @@ def collect(
         worktrees.append(worktree)
         sources.extend(rows)
 
+    # An admitted worker's show answer may name a foreign folder; repair it now, because
+    # a relative contract path is placed against it (the guard below stays as a backstop).
+    orca_rows = [
+        replace(o, worktree_path=state.admitted_dispatches[o.dispatch])
+        if o.dispatch in state.admitted_dispatches
+        and o.worktree_path is not None
+        and not scope.contains(o.worktree_path)
+        else o
+        for o in orca_rows
+    ]
     contracts = _read_contracts(orca_rows, paths, started, sources, budget)
     transcripts = _read_transcripts(paths, sources, budget)
     state_dir = Path(
@@ -2011,6 +2021,20 @@ def _read_transcripts(
     for key in dict.fromkeys(_project_key(p) for p in paths):
         folder = home / ".claude" / "projects" / key
         name = f"claude project {key}"
+        try:
+            # A folder that is a symlink to another project's folder is never read.
+            elsewhere = (
+                folder.resolve() != (home / ".claude" / "projects").resolve() / key
+            )
+        except (OSError, RuntimeError):
+            elsewhere = True
+        if elsewhere:
+            sources.append(
+                SourceCoverage(
+                    name, "unscanned", None, "project folder resolves elsewhere"
+                )
+            )
+            continue
         try:
             with os.scandir(folder) as scan:
                 files = sorted(
