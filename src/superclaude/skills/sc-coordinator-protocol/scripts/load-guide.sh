@@ -14,7 +14,8 @@ case "$limit" in
     ;;
 esac
 
-out=$(timeout "$limit" orca skills get orchestration 2>/dev/null)
+# --kill-after: a command that ignores the terminate signal is killed 2 seconds later, so it cannot hang startup.
+out=$(timeout --kill-after=2 "$limit" orca skills get orchestration 2>/dev/null)
 rc=$?
 
 if [ "$rc" -ne 0 ]; then

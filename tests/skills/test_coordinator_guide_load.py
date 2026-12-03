@@ -117,6 +117,16 @@ def test_timeout_is_refused(tmp_path):
     _assert_refusal(result, 3, "command failed (exit 124)", work)
 
 
+def test_command_that_ignores_the_terminate_signal_is_killed_and_refused(tmp_path):
+    # Without --kill-after the loader would wait for this command forever.
+    bin_dir = tmp_path / "bin"
+    _fake_orca(bin_dir, "trap '' TERM\nwhile :; do :; done\n")
+    result, work = _run(
+        tmp_path, [bin_dir, *_system_path()], {"LOAD_GUIDE_TIMEOUT": "1"}
+    )
+    _assert_refusal(result, 3, "command failed (exit 137)", work)
+
+
 @pytest.mark.parametrize("limit", ["0", "00", "-1", "1.5", "abc"])
 def test_invalid_timeout_override_is_refused(tmp_path, limit):
     # GNU timeout reads 0 as "no limit"; a hung command must never block startup.

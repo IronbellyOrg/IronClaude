@@ -123,14 +123,18 @@ def check_installed_paths(skill_dir: Path) -> None:
 def check_loader_is_installed_only(skill_dir: Path) -> None:
     # A checkout's own copy of the loader is controlled by a repository contributor.
     text = (skill_dir / "SKILL.md").read_text()
-    if re.search(r"bash\s+\.claude/", text):
-        raise AssertionError(
-            "SKILL.md allows or tells the coordinator to run a checkout copy"
-        )
-    if (
-        "bash ~/.claude/skills/sc-coordinator-protocol/scripts/load-guide.sh"
-        not in text
-    ):
+    installed = "~/.claude/skills/sc-coordinator-protocol/scripts/load-guide.sh"
+    # Every path that names the loader must be the installed one, whatever the spelling
+    # of a checkout copy (`.claude/...`, `./.claude/...`, `$PWD/.claude/...`).
+    paths = re.findall(r"[^\s`(:]*load-guide\.sh", text)
+    if not paths:
+        raise AssertionError("SKILL.md must run the installed loader")
+    for path in paths:
+        if path != installed:
+            raise AssertionError(
+                f"SKILL.md names a loader other than the installed one: {path}"
+            )
+    if f"bash {installed}" not in text:
         raise AssertionError("SKILL.md must run the installed loader")
 
 
@@ -270,5 +274,24 @@ def test_allowing_a_checkout_copy_of_the_loader_fails_the_installed_only_check(
         )
         + "\nIn a development checkout, run `bash .claude/skills/x/load-guide.sh`.\n"
     )
+    with pytest.raises(AssertionError):
+        check_loader_is_installed_only(skill)
+
+
+@pytest.mark.parametrize(
+    "spelling",
+    [
+        "./.claude/skills/sc-coordinator-protocol/scripts/load-guide.sh",
+        "$PWD/.claude/skills/sc-coordinator-protocol/scripts/load-guide.sh",
+        "../.claude/skills/sc-coordinator-protocol/scripts/load-guide.sh",
+        "scripts/load-guide.sh",
+    ],
+)
+def test_other_spellings_of_a_checkout_loader_fail_the_installed_only_check(
+    tmp_path, spelling
+):
+    skill = _copy(tmp_path)
+    with (skill / "SKILL.md").open("a") as handle:
+        handle.write(f"\nIn a development checkout, run `bash {spelling}`.\n")
     with pytest.raises(AssertionError):
         check_loader_is_installed_only(skill)
