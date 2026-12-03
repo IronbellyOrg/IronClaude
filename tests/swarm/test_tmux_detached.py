@@ -402,6 +402,10 @@ def _assert_completion_bundle(root, out, spec, *, bundle_root=None):
     results = contract["output_files"]
     assert len(results) == count
     assert {r["index"] for r in results} == indices
+    for field in ("final_path", "meta_path", "raw_path"):
+        assert len({recorded(result[field]) for result in results}) == count, (
+            f"worker output paths are not distinct: {field}"
+        )
     merged = recorded(contract["merged_path"])
     assert merged == bundle_root / "merged.md"
     merged_body = merged.read_text()
@@ -497,6 +501,14 @@ def test_detached_parent_defers_completion_to_actual_child(
     copied = control_root / "bundle"
     shutil.copytree(out, copied)
     _assert_completion_bundle(control_root, out, spec, bundle_root=copied)
+    copied_contract = copied / "return-contract.yaml"
+    original_contract = copied_contract.read_bytes()
+    aliased = yaml.safe_load(original_contract)
+    aliased["output_files"][1]["raw_path"] = aliased["output_files"][0]["raw_path"]
+    copied_contract.write_text(yaml.safe_dump(aliased))
+    with pytest.raises(AssertionError, match="worker output paths are not distinct"):
+        _assert_completion_bundle(control_root, out, spec, bundle_root=copied)
+    copied_contract.write_bytes(original_contract)
     (copied / "merged.md").unlink()
     with pytest.raises(AssertionError, match="missing required artifact"):
         _assert_completion_bundle(control_root, out, spec, bundle_root=copied)
