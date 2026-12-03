@@ -1,0 +1,11 @@
+tests/commands/test_worktrees_command.py .............                   [100%]
+
+============ 9497 passed, 2 skipped, 2 xfailed in 354.62s (0:05:54) ============
+== lint
+Running linter...
+uv run ruff check .
+All checks passed!
+== verify-sync
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.

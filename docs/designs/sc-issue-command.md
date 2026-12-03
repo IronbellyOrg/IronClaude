@@ -63,9 +63,9 @@ Every row is binding. "Owner" is the issue author's comments of 2026-10-30; "Com
 
 > **Amended 2026-11-07:** `--claim` also takes `--pipeline worktree|full|none` (default `worktree`) and `--submit`; their STOP rules (`E-CLAIM-ONLY-FLAG`, `E-SUBMIT-NEEDS-FULL`) follow the existing ones. See `docs/designs/sc-issue-claim-pipeline-flag.md` section 4.
 
-> **Amended 2026-11-18:** the `--pipeline` default is `full` when a person types the command (not `worktree`); the issue watcher always passes `--pipeline none`. A `--submit` with no `--pipeline` still stops with `E-SUBMIT-NEEDS-FULL`.
+> **Amended 2026-11-18:** the `--pipeline` default is `full` when a person types the command (not `worktree`); the issue watcher then passed `--pipeline none` (dated 2026-11-18; it now passes the Pipeline value of the issue with its `--stage`, see B17 above). A `--submit` with no `--pipeline` still stops with `E-SUBMIT-NEEDS-FULL`.
 
-> **Amended 2026-11-18 (second):** with no `--pipeline` the level is picked from the issue: a bug or a simple or medium feature of 16 hours or less gets `full`; a complex feature, a feature over 16 hours or an issue that cannot be classified gets `worktree`. An explicit `--pipeline` always wins, and the issue watcher always passes `--pipeline none`. The rule lives in `refs/claim.md` Wave 5 of the skill.
+> **Amended 2026-11-18 (second):** with no `--pipeline` the level is picked from the issue: a bug or a simple or medium feature of 16 hours or less gets `full`; a complex feature, a feature over 16 hours or an issue that cannot be classified gets `worktree`. An explicit `--pipeline` always wins, and the issue watcher then passed `--pipeline none` (dated 2026-11-18; it now passes the Pipeline value of the issue with its `--stage`, see B17 above). The rule lives in `refs/claim.md` Wave 5 of the skill.
 
 ```text
 /sc:issue --claim <number|url>

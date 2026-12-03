@@ -1056,7 +1056,8 @@ def test_default_level_is_full_and_only_worktree_waits_for_a_person():
     worktree, full = rest.split("For `full`:", 1)
     assert "waits for a person" in worktree
     assert "waits for a person" not in before + full
-    assert "stops after implementation" in full
+    assert "stops after the last step" in full
+    assert "a Research or Debug chain is a single step" in full
 
 
 def test_default_level_rule_is_bug_full_complex_feature_worktree():

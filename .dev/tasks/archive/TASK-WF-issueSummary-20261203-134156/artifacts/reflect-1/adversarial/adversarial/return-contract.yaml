@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261203-134156/artifacts/reflect-1/adversarial/adversarial/merged-verdict.md"
+  convergence_score: 0.9545
+  artifacts_dir: ".dev/tasks/to-do/TASK-WF-issueSummary-20261203-134156/artifacts/reflect-1/adversarial/adversarial"
+  status: "success"
+  base_variant: "variant-3 (reviewer 3, refactorer)"
+  unresolved_conflicts: 1
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []   # Round 2.5 skipped at depth quick

@@ -1,0 +1,9 @@
+input_tree_sha256: c3ddc48a792111f430e249cc4cdc2e7b7d7c85bfdcd2952cba465dd4a62068e8   # sha256 of the sorted "<sha256> <path>" listing below, taken before codegraph-grounding.md was written (recorded as run)
+file_count: 2
+output_root_excluded: artifacts/reflect-1
+file_list:
+  - path: ./TASK-WF-issue774Fixes-20261203-140006.md
+    sha256: 8a112fdb4daf656420b297082a4144565c68116a1b4ad119c8975ee631208676
+  - path: ./source.md
+    sha256: 645f6076b576074f247fac2281c4d2aeaf5d79965d95285c96326e4d59c61d34
+note: artifacts/codegraph-grounding.md was added after this hash and is not part of the tree hash; plan and source.md are the inputs of this review

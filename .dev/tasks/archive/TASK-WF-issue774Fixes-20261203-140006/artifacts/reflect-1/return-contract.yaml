@@ -1,0 +1,114 @@
+contract_version: "1.9.0"
+status: success                      # no citation dropped; the plan's review verdict is FAIL (3 Blocking)
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-774/.dev/tasks/to-do/TASK-WF-issue774Fixes-20261203-140006/artifacts/reflect-1/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-774/.dev/tasks/to-do/TASK-WF-issue774Fixes-20261203-140006/artifacts/reflect-1/audit.log
+confidence_calibrated: 0.78
+escalation_rule_matched: null
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 1.0
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: []
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+third_party_api_grounding: []
+third_party_api_verified: false
+verification_ran: false
+verification_invocations: 0
+verification_failures: 0
+verification_regressions_detected: 0
+verification_skip_reason: null
+reachability_gate_ran: false
+reachability_ledger_path: null
+reachability_requirements_scanned: 0
+reachability_unreachable: 0
+reachability_unproven: 0
+reachability_real_boot_ran: false
+reachability_skip_reason: no-side-effect-requirements
+input_sha256: {tasklist: 8a112fdb4daf656420b297082a4144565c68116a1b4ad119c8975ee631208676, spec: 645f6076b576074f247fac2281c4d2aeaf5d79965d95285c96326e4d59c61d34}
+input_tree_sha256: c3ddc48a792111f430e249cc4cdc2e7b7d7c85bfdcd2952cba465dd4a62068e8
+input_tree_file_count: 2
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-774/.dev/tasks/to-do/TASK-WF-issue774Fixes-20261203-140006/artifacts/reflect-1/artifacts/input-snapshot.yaml
+input_drift_detected: false          # checked by inspection: plan and source.md unmodified since Wave 0
+input_drift_diff: null
+citations_total: 62
+citations_revalidated: 62
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+  - reviewer-cards/reviewer-3-card.md
+adversarial_artifacts_dir: adversarial/adversarial
+adversarial_convergence_score: 0.9412
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 3, label_high: 0, medium: 4, note: 4}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+telemetry:
+  reviewer_models: [sonnet, haiku, opus]
+  reviewer_personas: [analyzer, qa, refactorer]
+  degraded_components: [graph:degraded, calibrator-diversity, executor-class-unresolved]
+  fallback_path: null
+  executor_class_source: unknown
+  executor_class_resolved: false
+  executor_exclusion_degraded: false
+  identity_source: requested-pinned
+  identity_mismatch_suspected: true
+  zero_drop_flag: true
+  memory_hits: 1
+  memory_misses: 1
+  memory_retention_actions: 0
+  t2_engine_requested: legacy
+  t2_engine_effective: legacy

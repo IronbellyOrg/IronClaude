@@ -1,5 +1,8 @@
 """Stage predicates for the plan stage: the approval label and the ``approved`` comment.
 
+The approval is the organization issue field ``Approved``; "the approval label" below is
+the code's internal, label-shaped representation of it.
+
 Pure functions over the evidence types of ``issue_watch.predicates``
 (``LabelEvent``, ``CommentEdit``, ``EditEvidence``) and one projected-comment type
 defined here (``CommentFact``, filled by the jq projection of ``reads.py``).
@@ -14,9 +17,9 @@ Rules, written once:
 * The plan reply is the latest comment by the host login that carries the hidden marker
   ``<!-- sc:stage:plan id=<record-id> plan=<64 hex> -->``. It must be unedited since it
   was posted, and the plan files must still hash to the marker's value.
-* Label channel: applied after the plan reply, still applied, the actor is a ``User`` (not
-  a bot) and is listed in the approvers file (by id); an assignee who is not listed does
-  not approve.
+* Label channel (the approval, as the label-shaped value): applied after the plan reply,
+  still applied, the actor is a ``User`` (not a bot) and is listed in the approvers file
+  (by id); an assignee who is not listed does not approve.
 * Comment channel: the whole comment is ``approved`` or the long form; its author is a
   listed approver (by id) and a ``User``; every other commenter is ignored (the
   repository is public); created after the latest plan reply; never edited; a long form
