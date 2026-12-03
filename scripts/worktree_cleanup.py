@@ -298,6 +298,12 @@ def _with_cached(tail: tuple[str, ...]) -> tuple[str, ...]:
 _PATCH_TAIL = ("--binary", "--full-index", "--no-renames", *_DIFF_BASE, "HEAD")
 _NAMES_TAIL = ("--name-only", "-z", "--no-renames", "HEAD")
 _NUMSTAT_TAIL = ("--numstat", "-z", "--no-renames", "HEAD")
+# Every path a local commit adds or changes (rev-list --objects names a blob once, so
+# byte-identical files hide each other); a deletion is left out.
+_LOCAL_PATHS_TAIL = (
+    "--format=", "--name-only", "-z", "--no-renames", "-m", "--diff-filter=d",
+    "HEAD", "--not", "--remotes",
+)  # fmt: skip
 _WORKTREE_READ_TAILS: frozenset[tuple[str, tuple[str, ...]]] = frozenset(
     {
         ("diff", _PATCH_TAIL),
@@ -309,6 +315,7 @@ _WORKTREE_READ_TAILS: frozenset[tuple[str, tuple[str, ...]]] = frozenset(
         ("diff", ("--raw", "-z", "--no-renames", "--full-index", "--cached", "HEAD")),
         ("rev-list", ("--count", "HEAD", "--not", "--remotes")),
         ("rev-list", ("--objects", "HEAD", "--not", "--remotes")),
+        ("log", _LOCAL_PATHS_TAIL),
         ("fetch", ("--prune", "origin")),
     }
 )
@@ -2367,10 +2374,17 @@ def _sha256(path: str) -> str:
 
 
 def digest_of(path: str) -> str:
-    """SHA-256 of the link target text for a symlink (never followed), else of the bytes."""
+    """SHA-256 of the link target text for a symlink (never followed), else of the bytes.
+
+    A symlink's digest is made over its text behind a type prefix, so a regular file that
+    holds the same text never has the same digest (and never covers the link)."""
     if os.path.islink(path):
-        return hashlib.sha256(os.fsencode(os.readlink(path))).hexdigest()
+        return _link_digest(os.fsencode(os.readlink(path)))
     return _sha256(path)
+
+
+def _link_digest(target: bytes) -> str:
+    return hashlib.sha256(b"symlink\0" + target).hexdigest()
 
 
 def _bytes_have_secret(data: bytes) -> bool:
@@ -2768,14 +2782,12 @@ def archive_parts(folder: str, name: str = ARCHIVE_NAME) -> list[str]:
 
 def archive_members(parts: Sequence[str]) -> Iterator[tuple[str, str]]:
     """(path, sha256) of every regular file and symlink inside the archive, read back from
-    its bytes (a symlink's digest is that of its link text, as ``digest_of`` gives)."""
+    its bytes (a symlink's digest is that of its link text behind a type prefix, as
+    ``digest_of`` gives)."""
     with tarfile.open(fileobj=_ChainReader(parts), mode="r|gz") as tar:
         for member in tar:
             if member.issym():
-                yield (
-                    member.name,
-                    hashlib.sha256(os.fsencode(member.linkname)).hexdigest(),
-                )
+                yield member.name, _link_digest(os.fsencode(member.linkname))
                 continue
             if not member.isfile():
                 continue
@@ -3086,7 +3098,8 @@ def _bundle_local_commits(
     if count == 0:
         return b"", hashlib.sha256(b"").hexdigest()
     objects = _local_objects(runner, worktree)
-    for path in objects.values():
+    names = _read(runner, worktree, ["log", *_LOCAL_PATHS_TAIL]).split(b"\0")
+    for path in [*objects.values(), *(os.fsdecode(n) for n in names if n)]:
         if path and SECRET_NAME_RE.search(path):
             raise _Refuse(f"possible secret in {path} (in the local commits)")
     ids = sorted(objects)

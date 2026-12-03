@@ -943,21 +943,50 @@ def test_a_dangling_link_does_not_break_the_next_save_of_the_same_folder(wc, cas
     assert saved.splitlines() == [".dev/tasks/later.md"]  # the link was not saved twice
 
 
+def test_a_link_replacing_a_saved_file_with_the_same_text_is_saved_again(wc, case):
+    tasks = case.path / ".dev" / "tasks"
+    write(tasks / "thing", "target")
+    first = case.run()
+    assert first.ok, first.reason
+    (tasks / "thing").unlink()
+    (tasks / "thing").symlink_to("target")  # same text, now a link
+    second = case.run()
+    assert second.ok and second.folder == f"{BASE}-r2", second.reason
+    assert (Path(case.clone) / second.folder / "files/.dev/tasks/thing").is_symlink()
+
+
 def test_digest_of_reads_a_link_by_its_text_and_a_file_by_its_bytes(wc, tmp_path):
     (tmp_path / "f.txt").write_bytes(b"abc")
     assert wc.digest_of(str(tmp_path / "f.txt")) == hashlib.sha256(b"abc").hexdigest()
     link = tmp_path / "link"
     link.symlink_to("missing-target")
-    assert wc.digest_of(str(link)) == hashlib.sha256(b"missing-target").hexdigest()
+    assert wc.digest_of(str(link)) == link_digest(b"missing-target")
     link.unlink()
     link.symlink_to("other-target")
-    assert wc.digest_of(str(link)) == hashlib.sha256(b"other-target").hexdigest()
+    assert wc.digest_of(str(link)) == link_digest(b"other-target")
     folder = tmp_path / "dir"
     folder.mkdir()
     (tmp_path / "dir-link").symlink_to(folder)
+    assert wc.digest_of(str(tmp_path / "dir-link")) == link_digest(str(folder).encode())
+
+
+def link_digest(target: bytes) -> str:
+    return hashlib.sha256(b"symlink\0" + target).hexdigest()
+
+
+def test_a_link_never_has_the_digest_of_a_file_holding_its_text(wc, tmp_path):
+    (tmp_path / "file").write_bytes(b"target")
+    (tmp_path / "link").symlink_to("target")
+    assert wc.digest_of(str(tmp_path / "link")) != wc.digest_of(str(tmp_path / "file"))
+    top = tmp_path / "wt"
+    top.mkdir()
+    (top / "x").symlink_to("target")
+    out = tmp_path / "out"
+    out.mkdir()
+    parts = wc._write_archive(str(out), str(top), ["x"])
+    ((_name, member),) = wc.archive_members(parts)
     assert (
-        wc.digest_of(str(tmp_path / "dir-link"))
-        == hashlib.sha256(str(folder).encode()).hexdigest()
+        member == wc.digest_of(str(top / "x")) != hashlib.sha256(b"target").hexdigest()
     )
 
 
@@ -1038,7 +1067,7 @@ def test_an_archive_stores_a_link_as_a_link_and_a_nested_git_folder_as_git_embed
         assert sorted(tar.getnames()) == ["d/.git-embedded/HEAD", "d/link"]
         assert tar.getmember("d/link").issym()
     members = dict(wc.archive_members(parts))
-    assert members["d/link"] == hashlib.sha256(b"../outside-target").hexdigest()
+    assert members["d/link"] == link_digest(b"../outside-target")
     assert members["d/.git-embedded/HEAD"] == hashlib.sha256(b"ref\n").hexdigest()
 
 
@@ -1927,6 +1956,19 @@ def test_a_secret_named_file_added_in_a_local_commit_is_refused_by_name(case, tm
     assert (
         refused(case, tmp_path)
         == "saved copy failed: possible secret in .env.prod (in the local commits)"
+    )
+
+
+def test_a_secret_named_file_whose_bytes_equal_another_committed_file_is_refused(
+    case, tmp_path
+):
+    prep(case)
+    same = b"password = hunter2-not-a-known-token-shape\n"
+    local_commit(case, "aaa.txt", same)  # git lists the one blob under this name only
+    local_commit(case, "secrets.json", same, force=True)
+    assert (
+        refused(case, tmp_path)
+        == "saved copy failed: possible secret in secrets.json (in the local commits)"
     )
 
 

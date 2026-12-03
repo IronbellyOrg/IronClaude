@@ -573,6 +573,18 @@ WORKTREE_READS = [
     ["diff", "--raw", "-z", "--no-renames", "--full-index", "--cached", "HEAD"],
     ["rev-list", "--count", "HEAD", "--not", "--remotes"],
     ["rev-list", "--objects", "HEAD", "--not", "--remotes"],
+    [
+        "log",
+        "--format=",
+        "--name-only",
+        "-z",
+        "--no-renames",
+        "-m",
+        "--diff-filter=d",
+        "HEAD",
+        "--not",
+        "--remotes",
+    ],  # fmt: skip
     ["fetch", "--prune", "origin"],
 ]
 # (tail, needs standard input)
@@ -638,6 +650,20 @@ def test_a_new_shape_with_an_added_flag_or_another_ref_is_refused(wc, folders):
         ["rev-list", "--count", "main", "--not", "--remotes"],
         ["rev-list", "--objects", "HEAD", "--not", "--all"],
         ["rev-list", "--objects", "--all", "--reflog", "--indexed-objects"],
+        [
+            "log",
+            "--format=",
+            "--name-only",
+            "-z",
+            "--no-renames",
+            "-m",
+            "--diff-filter=d",
+            "HEAD",
+            "--not",
+            "--remotes",
+            "-p",
+        ],  # fmt: skip
+        ["log", "--name-only", "-z", "HEAD", "--not", "--remotes"],
         ["fetch", "--prune", "origin", "--force"],
         ["fetch", "--prune", "--force", "origin"],
         ["fetch", "--prune", "upstream"],
