@@ -950,15 +950,18 @@ def bounded_timeout_for(
 
     The start is taken at the first call. Elapsed time is checked first, so a
     spent budget never calls ``timeout_for``; otherwise the smaller of its answer
-    and the time left is returned.
+    and the time left is returned. Elapsed time never goes down: a backward
+    clock step cannot give time back (a forward step only ends the budget early).
     """
     start: list[datetime] = []
+    peak = [0.0]
 
     def bounded() -> float | None:
         current = now()
         if not start:
             start.append(current)
-        left = total_s - (current - start[0]).total_seconds()
+        peak[0] = max(peak[0], (current - start[0]).total_seconds())
+        left = total_s - peak[0]
         if left <= 0:
             return None
         allowed = timeout_for()

@@ -3038,6 +3038,18 @@ def test_bounded_timeout_for_stops_after_the_total__t_cost() -> None:
     assert len(asked) == 2  # a spent budget never reaches timeout_for
 
 
+def test_bounded_timeout_for_never_gets_time_back_from_a_backward_clock() -> None:
+    steps = iter([0, 50, -3600, -3600])
+
+    def now() -> datetime:
+        return NOW + timedelta(seconds=next(steps))
+
+    bounded = github.bounded_timeout_for(lambda: 100.0, now, 60)
+    assert [bounded(), bounded()] == [60, 10]
+    assert bounded() == 10  # the clock went back an hour: still 50 s spent
+    assert bounded() == 10
+
+
 def test_bounded_timeout_for_passes_on_a_none_and_a_smaller_timeout() -> None:
     fixed = lambda: NOW  # noqa: E731
     assert github.bounded_timeout_for(lambda: None, fixed, 60)() is None

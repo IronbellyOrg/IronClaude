@@ -832,7 +832,9 @@ class _Cycle:
         approver_detail: str | None = None,
     ) -> dict:
         kind = (
-            self.snapshot.role_read_kind if approver_detail == "roles_unreadable" else None
+            self.snapshot.role_read_kind
+            if approver_detail == "roles_unreadable"
+            else None
         )
         return audit.decision_line(
             approver_source=approver_source,
