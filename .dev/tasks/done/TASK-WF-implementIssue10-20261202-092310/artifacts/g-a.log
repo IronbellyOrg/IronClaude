@@ -1,0 +1,22 @@
+G-A gate run 2026-12-02T13:45:09Z on 6458cd615 (origin/integration 213dea054, an ancestor of HEAD)
+== make sync-dev
+exit=0
+   Hooks:     20 files
+   Templates: 52 files
+== make verify-sync
+exit=0
+
+✅ All components in sync.
+== make lint
+exit=0
+Running linter...
+uv run ruff check .
+All checks passed!
+== pytest
+exit=0
+    with cli_runner.isolated_filesystem() as fs:
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 1337 passed, 1 skipped, 5 warnings in 55.17s =================
+== grep -c def test_ test_verdict_mapping.py
+38

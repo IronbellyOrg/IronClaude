@@ -1,0 +1,5 @@
+start=faa8e6012b5940f1c4767893828f540dc14dd2a9 tree=773d897f971ffc4d21dcef3b0873eca64cb3208b
+T8.AC1 met .dev/tasks/to-do/TASK-WF-implementIssue10-20261202-092310/artifacts/g-a.log:2 (sync-dev, verify-sync, lint, pytest 1337 passed, grep 38)
+T8.AC2 unmet .dev/tasks/to-do/TASK-WF-implementIssue10-20261202-092310/artifacts/g-contract.log:3 findings F1.1 (the saved log holds a hand-filtered path list, not the git diff --stat output the task asked for)
+T8.AC3 met .dev/tasks/to-do/TASK-WF-implementIssue10-20261202-092310/artifacts/pr-body-notes.md:20 (G-Q1 line, wonsol, yes run live run, 2026-12-02)
+F1.1 sev=blocking trigger=B1 ac=T8.AC2 at=.dev/tasks/to-do/TASK-WF-implementIssue10-20261202-092310/artifacts/g-contract.log:3 anchor="the stat lists only" chk=y,n,n,n family=gate-log-format fix=append the literal git diff --stat origin/integration output to g-contract.log first=A1 origin=new: the log holds a hand-filtered path list under a heading, not the git diff --stat output the task asked for

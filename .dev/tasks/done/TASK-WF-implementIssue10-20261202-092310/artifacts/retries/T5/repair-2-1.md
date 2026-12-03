@@ -1,0 +1,4 @@
+35f9db540f9e60ab84e27e28df2719183caae63f
+reviewed=ac50f9da685a7260db15c7361e111ea747305293 ref=r2-1
+F2.1 sev=blocking trigger=B4 ac=scope at=.dev/research/review-panel-unify/rp-10-gq1-decision-rule.md:66 anchor="PASS means panel is not worse than legacy beyond the margin and the result is above the minimum detectable effect" chk=n,n,n,y family=pass-rule fix=Add the minimum-detectable-effect condition to the PASS row in section 6, or state why the non-inferiority rule replaces it, and make the inconclusive row match first=A1 origin=late: section 6 row 3 makes PASS only "lower bound above -0.10 on both measures"; the 0.176 minimum detectable effect is never part of the PASS test, and row 4 defines inconclusive as under the minimum detectable effect
+applied tree=24c55f9ff2d0ab7001302dda57e3d7cc2afa0b74

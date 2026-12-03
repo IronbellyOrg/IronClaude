@@ -1,0 +1,11 @@
+Mutation check of tests/cli/reflect/test_panel_engine.py (script /tmp/mutate.sh): each SKILL.md line was changed once, the matching test failed, the file was restored byte for byte (cmp: restored).
+OK    a-flag -> test_flag_line_accepts_panel_and_the_default_is_legacy, test_engine_values_match_the_manifest_layer
+OK    a-stage3 -> test_flag_line_accepts_panel_and_the_default_is_legacy
+OK    b-cmd -> test_every_panel_command_sits_in_the_shadow_and_panel_steps
+OK    c-requested -> test_panel_block_names_the_differences_and_keeps_the_legacy_debate
+OK    c-card -> test_panel_block_names_the_differences_and_keeps_the_legacy_debate
+OK    c-debate -> test_panel_block_names_the_differences_and_keeps_the_legacy_debate
+OK    f-engine -> test_flag_line_accepts_panel_and_the_default_is_legacy, test_engine_values_match_the_manifest_layer
+OK    g-wonsol -> test_panel_block_uses_wonsol_and_shadow_keeps_reflect_pre
+Tests (d), (e) and the resolution half of (g) exercise code (manifest, panel_lint, panel resolve), not SKILL.md text; test (e) carries its own negative case (a top-level key outside the stable list fails with L2).
+11 passed in the unmutated run: tests/cli/reflect/test_panel_engine.py
