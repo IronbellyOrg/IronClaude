@@ -1456,7 +1456,7 @@ def launch_scene(
     if hook:
         script = fake.home / ".claude" / "hooks" / "launch-level-guard.sh"
         script.parent.mkdir(parents=True)
-        script.write_text("#!/bin/sh\n# launch-level-guard-version: 3\n")
+        script.write_text("#!/bin/sh\n# launch-level-guard-version: 4\n")
         script.chmod(0o755 if hook == "exec" else 0o644)
         user_settings(fake).write_text(HOOKS_JSON.read_text())
     return wt
@@ -1534,7 +1534,7 @@ def test_la1_launch_argument_list_is_exact(
     [
         ("worktree", False, "worktree"),
         ("full", False, "full"),
-        ("full", True, "full-submit"),
+        ("full", True, "full-submit\nironbelly/issue-302\n"),
     ],
 )
 def test_la2_launch_record_is_private_and_published_before_the_launch(
@@ -2222,13 +2222,13 @@ IR4_CASES = {
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 0\n"
         ),
-        ["launch-level-guard-version: 3", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 4", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-one": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 1\n"
         ),
-        ["launch-level-guard-version: 3", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 4", "stale", "superclaude install --force"],
     ),
     "no-user-prompt-registration": (
         lambda f, wt: edit_settings(user_settings(f), drop("UserPromptSubmit", GUARD)),
@@ -2386,7 +2386,7 @@ def test_ir4_rejects_pre_integration_guard_version(
     script.write_text("#!/bin/sh\n# launch-level-guard-version: 2\n")
     (reason,) = module.enforcement_preflight(str(project))
     assert "stale" in reason
-    assert "launch-level-guard-version: 3" in reason
+    assert "launch-level-guard-version: 4" in reason
     assert "superclaude install --force" in reason
 
 
@@ -2866,6 +2866,130 @@ def test_pending_refuses_a_level_outside_the_guard_words(home: Path) -> None:
     )
     assert proc.returncode == 2
     assert not _pending_dir(home).exists()
+
+
+# --- full-submit record: the branch is read from the worktree (issue 1143) ---------
+
+
+def _module():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("orca_worktree_under_test", SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod  # a dataclass in the script looks its module up
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_publish_pending_writes_the_word_alone_and_full_submit_with_its_branch(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+    mod = _module()
+    for word in ("worktree", "full"):
+        _nonce, path = mod.publish_pending(word)
+        assert path.read_text() == word
+    _nonce, path = mod.publish_pending("full-submit", "x/issue-1")
+    assert path.read_text() == "full-submit\nx/issue-1\n"
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    _nonce, path = mod.publish_pending("full-submit", "a" * 255)  # the guards' limit
+    assert path.read_text() == "full-submit\n" + "a" * 255 + "\n"
+    before = sorted(p.name for p in _pending_dir(home).iterdir())
+    for bad in (None, "has space", "a:b", "-lead", "a..b", "a//b", "", "a" * 256):
+        with pytest.raises(mod.BranchError):
+            mod.publish_pending("full-submit", bad)
+    with pytest.raises(mod.BranchError):
+        mod.publish_pending("full", "x/issue-1")
+    assert sorted(p.name for p in _pending_dir(home).iterdir()) == before
+
+
+def test_issue_branch_accepts_only_the_branch_of_that_issue(
+    git_repo: Path,
+) -> None:
+    mod = _module()
+    ok = add_worktree(git_repo, "issue-1143", "ironbelly/issue-1143")
+    assert mod.issue_branch(ok, 1143) == "ironbelly/issue-1143"
+    with pytest.raises(mod.BranchError):
+        mod.issue_branch(ok, 114)  # another issue's number
+    longer = add_worktree(git_repo, "issue-11430", "ironbelly/issue-11430")
+    with pytest.raises(mod.BranchError):
+        mod.issue_branch(longer, 1143)  # issue-11430 is not issue-1143
+    named = add_worktree(git_repo, "issue-1143-words", "ironbelly/issue-1143-words")
+    assert mod.issue_branch(named, 1143) == "ironbelly/issue-1143-words"
+    other = add_worktree(git_repo, "attacker", "attacker")
+    with pytest.raises(mod.BranchError):
+        mod.issue_branch(other, 1143)
+    git(ok, "checkout", "--detach")
+    with pytest.raises(mod.BranchError):
+        mod.issue_branch(ok, 1143)
+
+
+def _pending_full_submit(home: Path, wt: Path, number: int, branch: str) -> dict:
+    env = dict(os.environ, HOME=str(home))
+    env.pop("CLAUDE_CONFIG_DIR", None)
+    return run_json(
+        "pending", "--level", "full-submit", "--number", str(number),
+        "--worktree", str(wt), "--handoff-branch", branch, env=env,
+    )  # fmt: skip
+
+
+def test_pending_full_submit_reads_the_branch_from_the_worktree(
+    home: Path, git_repo: Path
+) -> None:
+    wt = add_worktree(git_repo, "issue-302", "ironbelly/issue-302")
+    data = _pending_full_submit(home, wt, 302, "ironbelly/issue-302")
+    assert data["ok"] is True and data["branch"] == "ironbelly/issue-302"
+    record = _pending_dir(home) / data["nonce"]
+    assert record.read_text() == "full-submit\nironbelly/issue-302\n"
+
+
+def test_pending_full_submit_refuses_a_branch_the_worktree_does_not_hold(
+    home: Path, git_repo: Path
+) -> None:
+    wt = add_worktree(git_repo, "issue-302", "ironbelly/issue-302")
+    data = _pending_full_submit(home, wt, 302, "attacker")  # typed by an agent
+    assert data["ok"] is False and "differs" in data["detail"]
+    wrong_issue = _pending_full_submit(home, wt, 303, "ironbelly/issue-302")
+    assert (
+        wrong_issue["ok"] is False
+        and "not a branch of issue 303" in wrong_issue["detail"]
+    )
+    assert not _pending_dir(home).exists() or not list(_pending_dir(home).iterdir())
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--level", "full-submit"],
+        ["--level", "full-submit", "--number", "1", "--worktree", "w"],
+        ["--level", "full", "--handoff-branch", "x/issue-1"],
+        ["--level", "worktree", "--number", "1"],
+        ["--level", "full", "--worktree", "w"],
+    ],
+)
+def test_pending_flags_go_with_full_submit_only(home: Path, args: list[str]) -> None:
+    proc = run_script("pending", *args, env=dict(os.environ, HOME=str(home)))
+    assert proc.returncode == 2
+    assert not _pending_dir(home).exists()
+
+
+def test_launch_from_a_detached_head_works_below_full_submit_and_fails_at_it(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    git(wt, "checkout", "--detach")
+    refused = run_launch(fake_orca, git_repo, issue_dir, "full", submit=True)
+    assert refused["status"] == "failed" and "detached HEAD" in refused["detail"]
+    assert launch_calls(fake_orca) == []
+    assert not pending_dir(fake_orca).exists() or not list(
+        pending_dir(fake_orca).iterdir()
+    )
+    data = run_launch(fake_orca, git_repo, issue_dir, "full")
+    assert data["status"] == "launched"
+    (argv,) = launch_calls(fake_orca)
+    nonce = PROMPT_RE.match(argv[9]).group(1)
+    assert (pending_dir(fake_orca) / nonce).read_text() == "full"
 
 
 # --- worker settings (issue 942) -----------------------------------------------

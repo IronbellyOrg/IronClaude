@@ -1,0 +1,24 @@
+# Re-review report (UC-1 pre-execution), plan TASK-WF-issueSummaryRev1-20261203-141926
+
+Verdict: FAIL (3 blocking findings). Status: partial (cards only; no calibration, adversarial merge or evidence-validator agent, as in the first review; the orchestrator re-Read the code behind each blocking finding).
+Plan: .dev/tasks/to-do/TASK-WF-issueSummaryRev1-20261203-141926/TASK-WF-issueSummaryRev1-20261203-141926.md
+Baseline: .dev/tasks/archive/TASK-WF-issueSummary-20261203-140954/TASK-WF-issueSummary-20261203-140954.md
+Prior blockers B1 to B4: all three reviewers (sonnet, haiku, opus) decided each as RESOLVED, with evidence at the plan lines they cite.
+finding_counts: {blocking: 3, label_high: 0, medium: 4, note: 0}
+
+## Blocking findings
+
+F1 (R1-F1, R2-F1, R3-F3; Decision). The plan's two layers disagree on a full-submit record whose second line is invalid. Task 2 makes the identity script refuse such a record as `invalid level`, so the pre-push hook's selector (src/superclaude/hooks/scripts/launch-job-identity.sh:252-260) reports `unknown`, and the hook refuses an unknown actor only for the three protected refs (src/superclaude/hooks/scripts/launch-level-pre-push.sh:196-208). So Task 5's acceptance check "a missing or invalid branch line exits 1" cannot pass against the real selector, and Task 3's "still allow git commit" is untrue for that record because the identity adapter refuses every Bash call for an invalid record (launch-job-identity.sh:458-502 as cited by R3). Required fix: the identity script's `governed` accepts a `full-submit` record whose second line is any single printable line of at most 255 characters (the branch value is judged by the two guards, not by the selector); layer 1 and layer 2 each treat a second line that does not match the branch pattern as "no branch" (every push refused); the invalid-line tests in Tasks 2, 3 and 5 use the real selector; bare `worktree` and `full` records stay strict.
+
+F2 (R3-F1; Safety, verified: the subcommand table runs only for the command-position word, launch-level-guard.sh:715, while the push and commit checks scan the whole text at lines 604-607). A forced add that is not the first word, for example `find . -name .env -exec git add -f {} +`, is never classified, so a secret can be staged and then pushed to the issue's own branch. Required fix: Task 4 runs the forced-add scan for every `git` word and every dashed git word (`git-add`) in the command, ahead of the command-position `continue`, checking the options in that word's own segment; add `find . -name .env -exec git add -f {} +` to the refused cases and `git add . && ls *.py` and `git add . && git commit -m "fix {x}"` to the allowed cases at full-submit (the `$`, backtick, glob or brace fail-closed rule applies to the add or apply word's own segment, not to the whole command).
+
+F3 (R3-F2; Safety, [INFERRED] from git's documented behaviour, not run). `git stash -a` stores ignored files in a stash commit, and `git push origin refs/stash:x/issue-1` matches the guard's push pattern with destination `x/issue-1`, so ignored files reach the issue branch without a forced add; `stash` and `checkout` are on the unchecked list (launch-level-guard.sh:727). Required fix: at full-submit refuse `git stash` with `-a`, `--all` or a short-option cluster containing `a` (class FORCEADD, message LL-FORCE-ADD), and make Task 3 also refuse a push whose source (the part before the colon) is neither the recorded branch nor `HEAD`; add `git stash -a`, `git stash --all` and `git push origin refs/stash:x/issue-1` to the refused cases and `git stash`, `git stash -u` and `git push origin x/issue-1:x/issue-1` to the allowed cases; name the stash route in the declared limits only if a variant stays open.
+
+## Medium findings (not repaired in this loop; follow-up candidates)
+- M1 (R2-F2): tests/hooks/test_launch_level_guard_worker.py:369-395 calls `pending` with the level only; with Task 1's new required flags it needs a temporary worktree on an issue branch and all required arguments.
+- M2 (R1-F2): the plan does not say where OFFBRANCH and FORCEADD sit in the decision loop (launch-level-guard.sh:809); `git push origin main` raises both PROTECTED and OFFBRANCH and the test expects LL-PROTECTED, so OFFBRANCH must come after PROTECTED, and the design-doc precedence line (docs/designs/sc-issue-launch-level-hook.md:100) needs the same order.
+- M3 (R1-F3): LL_GLOB is set once per command (launch-level-guard.sh:464-465), so a whole-command rule would block ordinary steps (partly handled by F2's per-segment wording).
+- M4 (R1-F4): the loop's default arm is LL-BROKEN (launch-level-guard.sh:828), so FORCEADD and OFFBRANCH need explicit allow arms at W, WA and F.
+
+## Verified clean
+All four prior blockers resolved (three cards). Coverage of the six spec requirements by tasks is complete (R2).

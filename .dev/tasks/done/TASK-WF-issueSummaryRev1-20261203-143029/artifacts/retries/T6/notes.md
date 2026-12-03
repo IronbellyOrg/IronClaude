@@ -1,0 +1,4 @@
+cc929c4926757073da9a0f04d00a913da818abef
+A1 r1-1 F6.1 note src/superclaude/core/WORKER-CONTRACT.md:417 ac=T6.AC1 chk=n,n,n,n the plan text names the pending flag --branch; the contract, the script and the tests use --handoff-branch because tests/skills/test_issue_protocol.py (NEVER_FLAGS, the AST scan of orca_worktree.py) forbids the string constant --branch in that script; the same rename applies to Task 1's acceptance text for pending
+A1 r1-1 F6.2 note src/superclaude/core/WORKER-CONTRACT.md:417 ac=scope chk=n,n,n,n the sentence that the other levels take none of the three flags is a small addition that matches the script's parser refusals and gives no lower level a permission
+A1 note not run by the executor: make sync-dev (it writes the gitignored .claude copies and the launch guard of this session treats that as touching hooks), so no .claude path was touched or staged

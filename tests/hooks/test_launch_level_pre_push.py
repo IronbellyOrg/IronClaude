@@ -1197,3 +1197,96 @@ def test_fr101_bypass_reaches_remote_under_governed_actor(repo, lim):
     # Expected leak: a future fix that closes it flips this pin.
     assert r.rc == 0 and P not in r.err, f"{lim}: {r.err}"
     assert r.before != r.after and repo.remote_ref("main") == repo.b, lim
+
+
+# --- issue 1143: a full-submit session pushes only its recorded branch --------------
+FS_REC = "full-submit\nfeature\n"
+
+
+def set_record(repo, text):
+    path = repo.root / "sessions/old"
+    path.write_text(text)
+    path.chmod(0o600)
+
+
+def off_branch(r, ref, branch="feature"):
+    if branch:
+        line = (
+            f"{P} L2-OFF-BRANCH: a governed full-submit launch session may push "
+            f"only to refs/heads/{branch}, not to {ref}; the whole push was refused."
+        )
+    else:
+        line = (
+            f"{P} L2-OFF-BRANCH: a governed full-submit launch session whose record "
+            f"names no usable branch may not push to {ref}; the whole push was refused."
+        )
+    assert r.rc != 0 and line in r.err.splitlines(), r.err
+    assert r.before == r.after
+
+
+def test_l2_full_submit_pushes_its_recorded_branch(repo):
+    set_record(repo, FS_REC)
+    (r,) = repo.run("governed", [push("feature")])
+    allowed(r)
+    assert repo.remote_ref("feature") == repo.b
+
+
+@pytest.mark.parametrize(
+    "step, ref",
+    [
+        (push("alt"), "refs/heads/alt"),
+        (push("feature:other"), "refs/heads/other"),
+        (push("refs/heads/feature:refs/tags/v1"), "refs/tags/v1"),
+        (push(":feature2"), "refs/heads/feature2"),
+    ],
+)
+def test_l2_full_submit_refuses_any_other_ref(repo, step, ref):
+    set_record(repo, FS_REC)
+    repo.seed("feature", "feature2")
+    (r,) = repo.run("governed", [step])
+    off_branch(r, ref)
+
+
+def test_l2_one_off_branch_ref_refuses_the_whole_push(repo):
+    set_record(repo, FS_REC)
+    (r,) = repo.run("governed", [push("feature", "alt")])
+    off_branch(r, "refs/heads/alt")
+    assert repo.remote_ref("feature") is None
+
+
+def test_l2_protected_refs_keep_their_own_message_at_full_submit(repo):
+    set_record(repo, FS_REC)
+    (r,) = repo.run("governed", [push("feature:main")])
+    protected(r, "refs/heads/main")
+
+
+@pytest.mark.parametrize(
+    "record",
+    [
+        "full-submit",
+        "full-submit\n",
+        "full-submit\nbad branch\n",
+        "full-submit\nx..y\n",
+    ],
+)
+def test_l2_full_submit_without_a_usable_branch_pushes_nothing(repo, record):
+    # The real selector keeps these records governed (it does not judge the branch),
+    # so this hook, not the selector, refuses the push.
+    set_record(repo, record)
+    (r,) = repo.run("governed", [push("feature")])
+    off_branch(r, "refs/heads/feature", branch=None)
+
+
+@pytest.mark.parametrize("record", ["worktree\n", "full\n", "worktree", "full"])
+def test_l2_lower_levels_still_refuse_only_the_protected_refs(repo, record):
+    set_record(repo, record)
+    (r,) = repo.run("governed", [push("alt")])
+    allowed(r)
+    assert repo.remote_ref("alt") == repo.alt
+
+
+@pytest.mark.parametrize("actor", ["human", "unknown"])
+def test_l2_the_branch_rule_is_for_governed_sessions_only(repo, actor):
+    set_record(repo, FS_REC)
+    (r,) = repo.run(actor, [push("alt")])
+    allowed(r)
