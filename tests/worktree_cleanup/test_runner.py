@@ -608,9 +608,7 @@ def _stdin_for(tail):
     return IDS if tail[0] == "cat-file" else PATCH
 
 
-def test_every_new_read_shape_is_accepted_in_a_registered_worktree_only(
-    wc, folders
-):
+def test_every_new_read_shape_is_accepted_in_a_registered_worktree_only(wc, folders):
     r, wt, nested, other = folders
     for tail in WORKTREE_READS:
         r.check_allowed(["git", *tail], cwd=str(wt))
@@ -724,7 +722,18 @@ def test_restore_only_for_registered_saved_paths_in_a_worktree(wc, folders):
         ([*head, "inner.txt"], wt),
         (["git", "restore", "--staged", "--worktree", "src/x.py"], wt),
         (["git", "restore", "--worktree", "--", "src/x.py"], wt),
-        (["git", "restore", "--source=HEAD~1", "--staged", "--worktree", "--", "src/x.py"], wt),
+        (
+            [
+                "git",
+                "restore",
+                "--source=HEAD~1",
+                "--staged",
+                "--worktree",
+                "--",
+                "src/x.py",
+            ],
+            wt,
+        ),
         ([*head, "src/x.py"], other),
         ([*head, "inner.txt"], nested),  # a nested folder never gets a restore
         ([*head, "src/x.py"], None),
@@ -739,7 +748,9 @@ def test_registering_a_nested_folder_does_not_let_clean_touch_it(wc, folders):
     with pytest.raises(wc.RefusedCommand):
         r.check_allowed(argv, cwd=str(nested), stdin=b"inner.txt\0")
     r.register_saved(str(nested), ["inner.txt"])
-    r.check_allowed(argv, cwd=str(nested), stdin=b"inner.txt\0")  # saved_paths decides alone
+    r.check_allowed(
+        argv, cwd=str(nested), stdin=b"inner.txt\0"
+    )  # saved_paths decides alone
     # a registered worktree alone does not allow a clean either
     wt2 = nested.parent / "wt2"
     wt2.mkdir()
@@ -774,7 +785,9 @@ def test_bundle_shapes_need_a_registered_worktree_and_a_file_in_a_registered_tem
                 r.check_allowed(["git", *tail], cwd=bad)
 
 
-def test_a_bundle_file_outside_a_registered_tempdir_is_refused(wc, bundle_setup, tmp_path):
+def test_a_bundle_file_outside_a_registered_tempdir_is_refused(
+    wc, bundle_setup, tmp_path
+):
     r, wt, other, tmp = bundle_setup
     for f in (
         str(other / "b.bundle"),
@@ -789,7 +802,9 @@ def test_a_bundle_file_outside_a_registered_tempdir_is_refused(wc, bundle_setup,
                 r.check_allowed(["git", *tail], cwd=str(wt))
 
 
-def test_a_dotdot_or_symlink_escape_from_the_tempdir_is_refused(wc, bundle_setup, tmp_path):
+def test_a_dotdot_or_symlink_escape_from_the_tempdir_is_refused(
+    wc, bundle_setup, tmp_path
+):
     r, wt, other, tmp = bundle_setup
     (tmp / "link").symlink_to(other)  # a folder link out of the tempdir
     (tmp / "flink.bundle").symlink_to(other / "x.bundle")  # a file link out of it
@@ -804,7 +819,9 @@ def test_a_dotdot_or_symlink_escape_from_the_tempdir_is_refused(wc, bundle_setup
                 r.check_allowed(["git", *tail], cwd=str(wt))
 
 
-def test_a_bundle_shape_with_an_extra_flag_or_the_old_dash_form_is_refused(wc, bundle_setup):
+def test_a_bundle_shape_with_an_extra_flag_or_the_old_dash_form_is_refused(
+    wc, bundle_setup
+):
     r, wt, _o, tmp = bundle_setup
     f = str(tmp / "b.bundle")
     for tail in (
@@ -830,18 +847,26 @@ def test_registering_a_tempdir_does_not_let_clean_or_restore_touch_it(wc, bundle
     with pytest.raises(wc.RefusedCommand):
         r.check_allowed([*head, "x"], cwd=str(tmp))
     with pytest.raises(wc.RefusedCommand):
-        r.check_allowed(["xargs", "-0", "git", "clean", "-f", "-x", "--"], cwd=str(tmp), stdin=b"x\0")
+        r.check_allowed(
+            ["xargs", "-0", "git", "clean", "-f", "-x", "--"],
+            cwd=str(tmp),
+            stdin=b"x\0",
+        )
     with pytest.raises(wc.RefusedCommand):
         r.check_allowed([*head, "b.bundle"], cwd=str(wt))
 
 
-def test_the_tempdir_registry_is_not_read_by_saved_or_nested_checks(wc, folders, tmp_path):
+def test_the_tempdir_registry_is_not_read_by_saved_or_nested_checks(
+    wc, folders, tmp_path
+):
     r, wt, nested, _o = folders
     r.register_tempdir(str(wt))
     r.register_tempdir(str(nested))
     assert r.saved_paths == {} and r.nested == {str(nested)}
     with pytest.raises(wc.RefusedCommand):
-        r.check_allowed(["git", "restore", "--staged", "--worktree", "--", "x"], cwd=str(wt))
+        r.check_allowed(
+            ["git", "restore", "--staged", "--worktree", "--", "x"], cwd=str(wt)
+        )
 
 
 def test_the_registries_hold_real_paths(wc, tmp_path, never_run_runner):
@@ -920,9 +945,7 @@ PATCH_ARGV = ["git", "diff", *PATCH_FLAGS, "HEAD"]
 def test_a_binary_run_returns_the_raw_bytes_and_the_patch_round_trips(wc, edited):
     runner, path = edited
     res = runner.run(PATCH_ARGV, cwd=str(path), binary=True)
-    raw = subprocess.run(
-        PATCH_ARGV, cwd=path, capture_output=True, check=True
-    ).stdout
+    raw = subprocess.run(PATCH_ARGV, cwd=path, capture_output=True, check=True).stdout
     assert res.returncode == 0 and res.stdout_bytes == raw
     assert b"\xe9 \xff\xfe" in raw  # not valid UTF-8, never decoded
     assert res.stdout == ""
@@ -946,7 +969,9 @@ def test_a_binary_run_returns_the_raw_bytes_and_the_patch_round_trips(wc, edited
 def test_a_binary_run_refuses_output_over_the_cap(wc, edited, monkeypatch):
     runner, path = edited
     size = len(runner.run(PATCH_ARGV, cwd=str(path), binary=True).stdout_bytes)
-    runner.run(PATCH_ARGV, cwd=str(path), binary=True, max_bytes=size)  # exactly at the cap
+    runner.run(
+        PATCH_ARGV, cwd=str(path), binary=True, max_bytes=size
+    )  # exactly at the cap
     with pytest.raises(wc.OutputTooLarge):
         runner.run(PATCH_ARGV, cwd=str(path), binary=True, max_bytes=size - 1)
     monkeypatch.setattr(wc, "SAVE_MAX_BYTES", size - 1)
@@ -955,10 +980,10 @@ def test_a_binary_run_refuses_output_over_the_cap(wc, edited, monkeypatch):
     assert runner._read_cap is None  # the cap never leaks into a later text run
 
 
-def test_a_binary_run_with_a_canned_answer_is_checked_the_same_way(wc, runner_cls, tmp_path):
-    runner = runner_cls(
-        replies={"git": lambda argv, cwd: wc.Result(0, "x" * 20)}
-    )
+def test_a_binary_run_with_a_canned_answer_is_checked_the_same_way(
+    wc, runner_cls, tmp_path
+):
+    runner = runner_cls(replies={"git": lambda argv, cwd: wc.Result(0, "x" * 20)})
     runner.register_worktree(str(tmp_path))
     argv = ["git", "rev-list", "--objects", "HEAD", "--not", "--remotes"]
     assert runner.run(argv, cwd=str(tmp_path), binary=True).stdout_bytes == b"x" * 20
@@ -1054,7 +1079,11 @@ def test_no_call_that_deletes_a_file_and_no_rm_command():
     # The one exception: the private temporary bundle file of one save and its folder, removed
     # with os.unlink and os.rmdir inside _remove_scratch, which read_unshared_work calls in a
     # finally block.
-    owners = [f for f in ast.walk(tree) if isinstance(f, ast.FunctionDef) and f.name == "_remove_scratch"]
+    owners = [
+        f
+        for f in ast.walk(tree)
+        if isinstance(f, ast.FunctionDef) and f.name == "_remove_scratch"
+    ]
     assert len(owners) == 1
     exempt = {id(n) for n in ast.walk(owners[0])}
 
@@ -1066,9 +1095,17 @@ def test_no_call_that_deletes_a_file_and_no_rm_command():
             and node.func.attr in names
         )
 
-    inside = [n for n in ast.walk(owners[0]) if isinstance(n, ast.Call) and is_os_call(n, banned_attrs)]
+    inside = [
+        n
+        for n in ast.walk(owners[0])
+        if isinstance(n, ast.Call) and is_os_call(n, banned_attrs)
+    ]
     assert {n.func.attr for n in inside} == {"unlink", "rmdir"}
-    reader = [f for f in ast.walk(tree) if isinstance(f, ast.FunctionDef) and f.name == "read_unshared_work"]
+    reader = [
+        f
+        for f in ast.walk(tree)
+        if isinstance(f, ast.FunctionDef) and f.name == "read_unshared_work"
+    ]
     assert len(reader) == 1
     cleanup = [
         c
@@ -1076,11 +1113,19 @@ def test_no_call_that_deletes_a_file_and_no_rm_command():
         if isinstance(t, ast.Try)
         for stmt in t.finalbody
         for c in ast.walk(stmt)
-        if isinstance(c, ast.Call) and isinstance(c.func, ast.Name) and c.func.id == "_remove_scratch"
+        if isinstance(c, ast.Call)
+        and isinstance(c.func, ast.Name)
+        and c.func.id == "_remove_scratch"
     ]
-    assert cleanup, "_remove_scratch must be called in a finally block of read_unshared_work"
+    assert cleanup, (
+        "_remove_scratch must be called in a finally block of read_unshared_work"
+    )
     for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and id(node) not in exempt:
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and id(node) not in exempt
+        ):
             assert node.func.attr not in banned_attrs, ast.dump(node.func)
         # no argument list that starts with the string "rm"
         if isinstance(node, ast.List) and node.elts:

@@ -110,7 +110,9 @@ class Setup:
         commits counted from the refs fetched last time."""
         wc, path = self.wc, str(self.case.path)
         facts = dataclasses.replace(self.case.facts(), **OLD)
-        count = int(git_in(path, "rev-list", "--count", "HEAD", "--not", "--remotes").strip())
+        count = int(
+            git_in(path, "rev-list", "--count", "HEAD", "--not", "--remotes").strip()
+        )
         orca = None
         if self.with_orca:
             orca = wc.OrcaWorktree(
@@ -213,7 +215,9 @@ def test_a_superclaude_note_is_saved_and_cleared_only_after_the_verified_save(se
     assert done.status == "removed", done.reason
     verbs = setup.verbs()
     assert index_of(verbs, "push") < index_of(verbs, "xargs")
-    saved = (Path(setup.case.clone) / "IronClaude" / "example-user").rglob("saved-paths.txt")
+    saved = (Path(setup.case.clone) / "IronClaude" / "example-user").rglob(
+        "saved-paths.txt"
+    )
     assert note in next(saved).read_text().splitlines()
     clear = setup.runner.commands[index_of(verbs, "xargs")]
     assert clear.stdin_paths == 3
@@ -385,7 +389,9 @@ def test_a_saved_dangling_link_and_a_link_to_a_folder_do_not_stop_the_recheck(
     tasks.joinpath("to-dir").symlink_to(tmp_path)
     done = setup.remove()
     assert done.status == "removed", done.reason
-    assert any(c.stdin_paths == 4 for c in setup.runner.commands if c.argv[0] == "xargs")
+    assert any(
+        c.stdin_paths == 4 for c in setup.runner.commands if c.argv[0] == "xargs"
+    )
     assert not setup.case.path.exists()
 
 
@@ -800,8 +806,12 @@ def unshared_work(setup):
     local_commit(case)
     (w / "tracked.txt").write_bytes(b"one\ntwo\nthree\nfour\n")
     git_in(w, "add", "tracked.txt")
-    (w / "tracked.txt").write_bytes(b"one\ntwo\nthree\n")  # staged only: the file equals HEAD again
-    git_in(w, "mv", "latin.txt", "moved.txt")  # a staged rename, then edited (a non-UTF-8 text file)
+    (w / "tracked.txt").write_bytes(
+        b"one\ntwo\nthree\n"
+    )  # staged only: the file equals HEAD again
+    git_in(
+        w, "mv", "latin.txt", "moved.txt"
+    )  # a staged rename, then edited (a non-UTF-8 text file)
     (w / "moved.txt").write_bytes(b"caf\xe9\nline2 edited\nline3\n")
     write(w / ".superclaude" / "memory" / "note.md", "a note\n")
     return {
@@ -834,19 +844,31 @@ def test_a_reason_removes_a_worktree_with_every_kind_of_unshared_work(setup, tmp
     folder = saved_folder(done)
     assert saved_bytes(setup, folder, TRACKED) == want["working"]
     assert saved_bytes(setup, folder, STAGED) == want["staged"]
-    assert b"rename from latin.txt" in want["staged"] and b"moved.txt" in want["working"]  # a rename
-    assert ".superclaude/memory/note.md" in saved_bytes(setup, folder, "saved-paths.txt").decode()
+    assert (
+        b"rename from latin.txt" in want["staged"] and b"moved.txt" in want["working"]
+    )  # a rename
+    assert (
+        ".superclaude/memory/note.md"
+        in saved_bytes(setup, folder, "saved-paths.txt").decode()
+    )
     bundle = tmp_path / "check.bundle"
     bundle.write_bytes(saved_bytes(setup, folder, "local-commits.bundle"))
     git_in(setup.case.repo.main, "bundle", "verify", str(bundle))  # real git accepts it
     assert branch_listed(setup) and done.branch.startswith("kept (not fully merged")
     verbs = setup.verbs()
     restore = index_of(verbs, "restore")
-    assert index_of(verbs, "push") < restore < index_of(verbs, "xargs") < index_of(verbs, "worktree remove")
+    assert (
+        index_of(verbs, "push")
+        < restore
+        < index_of(verbs, "xargs")
+        < index_of(verbs, "worktree remove")
+    )
     assert any(s.startswith("restored ") for s in done.steps)
 
 
-def test_a_branch_with_an_upstream_and_no_local_commit_is_removed_with_the_worktree(setup):
+def test_a_branch_with_an_upstream_and_no_local_commit_is_removed_with_the_worktree(
+    setup,
+):
     prep(setup.case)
     git_in(setup.case.path, "push", "-q", "-u", "origin", "topic")
     (setup.case.path / "tracked.txt").write_bytes(b"one\ntwo\nthree\nfour\n")
@@ -855,7 +877,9 @@ def test_a_branch_with_an_upstream_and_no_local_commit_is_removed_with_the_workt
     assert done.branch == "removed" and not branch_listed(setup)
 
 
-def test_only_a_local_commit_runs_no_restore_and_leaves_no_terminal_closed_by_a_failed_one(setup_orca):
+def test_only_a_local_commit_runs_no_restore_and_leaves_no_terminal_closed_by_a_failed_one(
+    setup_orca,
+):
     prep(setup_orca.case)
     local_commit(setup_orca.case)
     done = setup_orca.remove_as()
@@ -865,7 +889,9 @@ def test_only_a_local_commit_runs_no_restore_and_leaves_no_terminal_closed_by_a_
     assert not any(s.startswith("restored") for s in done.steps)
 
 
-def test_a_staged_only_change_is_restored_and_the_index_is_clean_when_the_worktree_goes(setup_orca):
+def test_a_staged_only_change_is_restored_and_the_index_is_clean_when_the_worktree_goes(
+    setup_orca,
+):
     prep(setup_orca.case)
     w = setup_orca.case.path
     (w / "tracked.txt").write_bytes(b"one\ntwo\nthree\nfour\n")
@@ -882,10 +908,14 @@ def test_a_staged_only_change_is_restored_and_the_index_is_clean_when_the_worktr
     done = setup_orca.remove_as()
     assert done.status == "removed", done.reason
     assert ran(setup_orca, "restore")
-    assert seen["status"].strip() == ""  # the index and the working tree were clean at the removal
+    assert (
+        seen["status"].strip() == ""
+    )  # the index and the working tree were clean at the removal
 
 
-def test_tracked_edits_and_local_commits_with_no_dev_file_are_removed_with_both_saved(setup):
+def test_tracked_edits_and_local_commits_with_no_dev_file_are_removed_with_both_saved(
+    setup,
+):
     prep(setup.case)
     shutil.rmtree(setup.case.path / ".dev")
     local_commit(setup.case)
@@ -911,7 +941,10 @@ def test_live_edits_that_differ_from_the_saved_copy_at_the_restore_step_are_kept
 
     setup_orca.orca_replies[("terminal", "close")] = newer_edit
     done = setup_orca.remove_as()
-    assert (done.status, done.reason) == ("kept", "the tracked edits changed since they were saved")
+    assert (done.status, done.reason) == (
+        "kept",
+        "the tracked edits changed since they were saved",
+    )
     assert (w / "tracked.txt").read_bytes() == b"one\ntwo\nthree\nfive\n" and w.exists()
     assert not ran(setup_orca, "restore", "xargs", "worktree remove")
     assert not any(c[1:3] == ["worktree", "rm"] for c in setup_orca.orca_calls)
@@ -924,26 +957,38 @@ def test_a_step_that_fails_after_the_restore_puts_the_edits_back_and_names_the_s
     want = unshared_work(setup_orca)
     w = setup_orca.case.path
     if failing == "clean":
-        setup_orca.runner.replies["xargs"] = lambda argv, cwd: result(wc, 1, "", "cannot clean")
+        setup_orca.runner.replies["xargs"] = lambda argv, cwd: result(
+            wc, 1, "", "cannot clean"
+        )
     else:
-        setup_orca.orca_replies[("worktree", "rm")] = lambda argv, cwd: result(wc, 1, "", "refused to remove")
+        setup_orca.orca_replies[("worktree", "rm")] = lambda argv, cwd: result(
+            wc, 1, "", "refused to remove"
+        )
     done = setup_orca.remove_as()
     assert done.status == "failed" and "put back from the saved patches" in done.reason
     folder = saved_folder(done)
     assert f"{folder}/{TRACKED}" in done.reason and f"{folder}/{STAGED}" in done.reason
     assert w.exists()
-    assert raw_git(w, "diff", *PATCH_FLAGS, "HEAD") == want["working"]  # the edits are back, byte for byte
+    assert (
+        raw_git(w, "diff", *PATCH_FLAGS, "HEAD") == want["working"]
+    )  # the edits are back, byte for byte
     assert raw_git(w, "diff", *PATCH_FLAGS, "--cached", "HEAD") == want["staged"]
     assert ran(setup_orca, "apply")
 
 
-def test_edits_that_cannot_be_put_back_are_reported_with_the_saved_patch(wc, setup_orca):
+def test_edits_that_cannot_be_put_back_are_reported_with_the_saved_patch(
+    wc, setup_orca
+):
     unshared_work(setup_orca)
-    setup_orca.orca_replies[("worktree", "rm")] = lambda argv, cwd: result(wc, 1, "", "refused to remove")
+    setup_orca.orca_replies[("worktree", "rm")] = lambda argv, cwd: result(
+        wc, 1, "", "refused to remove"
+    )
     original = setup_orca.runner.run
 
     def no_apply(argv, cwd=None, stdin=None, **kw):
-        if argv[:2] == ["git", "apply"] and "--check" not in argv:  # the save's own checks still run
+        if (
+            argv[:2] == ["git", "apply"] and "--check" not in argv
+        ):  # the save's own checks still run
             return result(wc, 1, "", "error: patch failed")
         return original(argv, cwd=cwd, stdin=stdin, **kw)
 
@@ -953,9 +998,15 @@ def test_edits_that_cannot_be_put_back_are_reported_with_the_saved_patch(wc, set
     assert TRACKED in done.reason and "git apply failed" in done.reason
 
 
-def test_a_saved_copy_that_cannot_be_read_back_fails_before_anything_is_restored(wc, setup, monkeypatch):
+def test_a_saved_copy_that_cannot_be_read_back_fails_before_anything_is_restored(
+    wc, setup, monkeypatch
+):
     unshared_work(setup)
-    monkeypatch.setattr(wc, "_read_saved_item", lambda folder, name: b"other bytes" if name == TRACKED else b"")
+    monkeypatch.setattr(
+        wc,
+        "_read_saved_item",
+        lambda folder, name: b"other bytes" if name == TRACKED else b"",
+    )
     done = setup.remove_as()
     assert done.status == "failed" and "could not be read back" in done.reason
     assert not ran(setup, "restore", "xargs", "worktree remove")
@@ -965,12 +1016,16 @@ def test_a_reason_run_that_cannot_save_removes_and_restores_nothing(setup):
     prep(setup.case)
     (setup.case.path / "tracked.txt").write_text(f"one\nkey = {token_like()}\n")
     done = setup.remove_as()
-    assert done.status == "failed" and done.reason.startswith("saved copy failed: possible secret")
+    assert done.status == "failed" and done.reason.startswith(
+        "saved copy failed: possible secret"
+    )
     assert token_like() not in done.reason and setup.case.path.exists()
     assert not ran(setup, "restore", "xargs", "worktree remove")
 
 
-def test_a_commit_made_while_the_terminals_closed_is_a_change_and_nothing_is_restored(wc, setup_orca):
+def test_a_commit_made_while_the_terminals_closed_is_a_change_and_nothing_is_restored(
+    wc, setup_orca
+):
     prep(setup_orca.case)
     w = setup_orca.case.path
     (w / "tracked.txt").write_bytes(b"one\ntwo\nthree\nfour\n")
@@ -983,7 +1038,10 @@ def test_a_commit_made_while_the_terminals_closed_is_a_change_and_nothing_is_res
 
     setup_orca.orca_replies[("terminal", "close")] = commits
     done = setup_orca.remove_as()
-    assert (done.status, done.reason) == ("kept", "changed since the terminals were closed")
+    assert (done.status, done.reason) == (
+        "kept",
+        "changed since the terminals were closed",
+    )
     assert not ran(setup_orca, "restore", "xargs", "worktree remove")
     assert (w / "tracked.txt").read_bytes() == b"one\ntwo\nthree\nfour\n"
 
@@ -999,7 +1057,10 @@ def test_a_path_changed_while_the_terminals_closed_is_a_change(wc, setup_orca):
 
     setup_orca.orca_replies[("terminal", "close")] = other_path
     done = setup_orca.remove_as()
-    assert (done.status, done.reason) == ("kept", "changed since the terminals were closed")
+    assert (done.status, done.reason) == (
+        "kept",
+        "changed since the terminals were closed",
+    )
     assert not ran(setup_orca, "restore", "xargs")
 
 

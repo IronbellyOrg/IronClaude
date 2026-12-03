@@ -147,7 +147,11 @@ def test_ignored_superclaude_files_are_saved_but_not_its_build_output(wc, case):
             ".superclaude/.venv/lib/y.py",
         ],
     )
-    for rel in (".superclaude/ignored-note.md", ".superclaude/node_modules/pkg/x.js", ".superclaude/.venv/lib/y.py"):
+    for rel in (
+        ".superclaude/ignored-note.md",
+        ".superclaude/node_modules/pkg/x.js",
+        ".superclaude/.venv/lib/y.py",
+    ):
         write(case.path / rel, "x\n")
     result = case.run(facts=dataclasses.replace(facts, state=state))
     assert result.ok, result.reason
@@ -951,9 +955,10 @@ def test_digest_of_reads_a_link_by_its_text_and_a_file_by_its_bytes(wc, tmp_path
     folder = tmp_path / "dir"
     folder.mkdir()
     (tmp_path / "dir-link").symlink_to(folder)
-    assert wc.digest_of(str(tmp_path / "dir-link")) == hashlib.sha256(
-        str(folder).encode()
-    ).hexdigest()
+    assert (
+        wc.digest_of(str(tmp_path / "dir-link"))
+        == hashlib.sha256(str(folder).encode()).hexdigest()
+    )
 
 
 def test_a_link_is_scanned_by_its_text_and_a_folder_is_skipped_without_raising(
@@ -1004,7 +1009,9 @@ def test_a_socket_under_dev_is_refused_as_not_a_regular_file(wc, case, monkeypat
     import socket
 
     tasks = case.path / ".dev" / "tasks"
-    monkeypatch.chdir(tasks)  # a socket path is limited to about 108 bytes: bind a short name
+    monkeypatch.chdir(
+        tasks
+    )  # a socket path is limited to about 108 bytes: bind a short name
     sock = socket.socket(socket.AF_UNIX)
     try:
         sock.bind("s.sock")
@@ -1077,7 +1084,9 @@ def test_a_nested_folder_is_saved_as_git_embedded_and_verified_as_plain_files(wc
     assert result.ok, result.reason
     folder = Path(case.clone) / result.folder
     nested = folder / "files" / ".dev" / "nested"
-    assert (nested / ".git-embedded" / "HEAD").is_file() and not (nested / ".git").exists()
+    assert (nested / ".git-embedded" / "HEAD").is_file() and not (
+        nested / ".git"
+    ).exists()
     remote = case.remote_files(result.folder)
     assert not any("/.git/" in n for n in remote)
     assert f"{result.folder}/files/.dev/nested/.git-embedded/HEAD" in remote
@@ -1110,7 +1119,9 @@ def test_a_remote_url_with_a_plain_password_refuses_the_save_by_file_name(case, 
 def test_a_token_shaped_remote_credential_refuses_the_save_by_file_name(case):
     folder = make_nested(case)
     secret = token_like()
-    git_in(folder, "remote", "add", "origin", f"https://x:{secret}@example.invalid/r.git")
+    git_in(
+        folder, "remote", "add", "origin", f"https://x:{secret}@example.invalid/r.git"
+    )
     reason = scan(case, folder)
     assert reason == "possible secret in .dev/nested/.git/config"
     assert_names_only(reason, secret)
@@ -1214,7 +1225,9 @@ def test_a_nested_git_folder_that_has_another_object_store_is_refused(case, kind
 
 
 @pytest.mark.parametrize("kind", ["gc-clean", "commit-graph-and-midx"])
-def test_a_clean_repository_after_gc_commit_graph_and_multi_pack_index_passes(case, kind):
+def test_a_clean_repository_after_gc_commit_graph_and_multi_pack_index_passes(
+    case, kind
+):
     folder = make_nested(case)
     assert scan(case, folder) is None  # loose objects
     git_in(folder, "gc", "-q")
@@ -1235,7 +1248,8 @@ def test_plain_text_under_objects_that_holds_no_token_passes(case):
 
 
 @pytest.mark.parametrize(
-    "rel", ["objects/info/commit-graphs/notes.txt", "objects/info/packs", "objects/stray.txt"]
+    "rel",
+    ["objects/info/commit-graphs/notes.txt", "objects/info/packs", "objects/stray.txt"],
 )
 def test_a_token_in_a_file_under_objects_that_cat_file_never_reads_refuses_the_save(
     case, rel
@@ -1253,7 +1267,10 @@ def test_a_token_in_a_file_under_objects_that_cat_file_never_reads_refuses_the_s
 
 def test_a_password_url_in_a_file_under_objects_refuses_the_save(case):
     folder = make_nested(case)
-    write(folder / ".git" / "objects" / "info" / "extra", "u = https://a:hunter2pass@x.invalid/r\n")
+    write(
+        folder / ".git" / "objects" / "info" / "extra",
+        "u = https://a:hunter2pass@x.invalid/r\n",
+    )
     reason = scan(case, folder)
     assert reason == "possible secret in .dev/nested/.git/objects/info/extra"
     assert "hunter2pass" not in reason
@@ -1262,7 +1279,10 @@ def test_a_password_url_in_a_file_under_objects_refuses_the_save(case):
 def test_a_secret_named_file_under_objects_refuses_the_save_by_name(case):
     folder = make_nested(case)
     write(folder / ".git" / "objects" / "info" / "server.key", "plain\n")
-    assert scan(case, folder) == "possible secret in .dev/nested/.git/objects/info/server.key"
+    assert (
+        scan(case, folder)
+        == "possible secret in .dev/nested/.git/objects/info/server.key"
+    )
 
 
 def test_a_token_appended_to_a_real_pack_index_refuses_the_save(case):
@@ -1274,7 +1294,9 @@ def test_a_token_appended_to_a_real_pack_index_refuses_the_save(case):
     secret = token_like()
     # the last 40 bytes of an index are the pack's checksum and its own; a token there
     # leaves git able to read the pack once the pack's last 20 bytes agree
-    mark = b" " + secret.encode() + b"000"  # 40 bytes; the space keeps the token shape intact
+    mark = (
+        b" " + secret.encode() + b"000"
+    )  # 40 bytes; the space keeps the token shape intact
     for path, data in (
         (idx, idx.read_bytes()[:-40] + mark),
         (pack, pack.read_bytes()[:-20] + mark[:20]),
@@ -1294,13 +1316,17 @@ def test_a_link_under_objects_refuses_the_save(case, what):
         (objects / "info" / "link").symlink_to("../../HEAD")
     else:
         (objects / "linkdir").symlink_to("../refs")
-    assert scan(case, folder) == ".dev/nested has a link or special file in .git/objects"
+    assert (
+        scan(case, folder) == ".dev/nested has a link or special file in .git/objects"
+    )
 
 
 def test_a_pipe_under_objects_refuses_the_save_without_opening_it(case):
     folder = make_nested(case)
     os.mkfifo(folder / ".git" / "objects" / "info" / "pipe")
-    assert scan(case, folder) == ".dev/nested has a link or special file in .git/objects"
+    assert (
+        scan(case, folder) == ".dev/nested has a link or special file in .git/objects"
+    )
 
 
 def test_a_link_outside_objects_is_scanned_by_its_text_only(case, tmp_path):
@@ -1332,7 +1358,9 @@ def test_a_pack_header_file_without_an_index_refuses_the_save(case):
     assert scan(case, folder) == UNREAD
 
 
-def test_a_compressed_tmp_pack_file_refuses_the_save_though_a_raw_scan_sees_nothing(case):
+def test_a_compressed_tmp_pack_file_refuses_the_save_though_a_raw_scan_sees_nothing(
+    case,
+):
     folder = make_nested(case)
     blob = _zlib_token()
     assert token_like().encode() not in blob
@@ -1342,7 +1370,9 @@ def test_a_compressed_tmp_pack_file_refuses_the_save_though_a_raw_scan_sees_noth
     assert_names_only(reason, token_like())
 
 
-def test_a_file_named_like_a_loose_object_that_cat_file_did_not_list_refuses_the_save(case):
+def test_a_file_named_like_a_loose_object_that_cat_file_did_not_list_refuses_the_save(
+    case,
+):
     folder = make_nested(case)
     # 62 hex digits is a loose name of a sha256 store; this store is sha1, so git lists nothing
     name = "ab/" + "c" * 62
@@ -1361,7 +1391,12 @@ def test_a_failing_scan_command_refuses_the_save(
         return None
 
     c = Case(
-        wc, runner_cls, throwaway_repo, evidence_bare, tmp_path, replies={"git": handler}
+        wc,
+        runner_cls,
+        throwaway_repo,
+        evidence_bare,
+        tmp_path,
+        replies={"git": handler},
     )
     make_nested(c)
     assert scan(c, c.path / ".dev" / "nested") == (
@@ -1389,7 +1424,12 @@ def test_an_object_list_that_cannot_be_read_refuses_the_save(
         return None
 
     c = Case(
-        wc, runner_cls, throwaway_repo, evidence_bare, tmp_path, replies={"git": handler}
+        wc,
+        runner_cls,
+        throwaway_repo,
+        evidence_bare,
+        tmp_path,
+        replies={"git": handler},
     )
     folder = make_nested(c)
     assert scan(c, folder) == (
@@ -1440,7 +1480,9 @@ def test_an_unreadable_file_in_a_nested_git_folder_refuses_the_save_by_error_typ
     hidden = write(folder / ".git" / "objects" / "info" / "hidden", "plain\n")
     hidden.chmod(0)
     try:
-        assert scan(case, folder) == ".dev/nested could not be scanned (PermissionError)"
+        assert (
+            scan(case, folder) == ".dev/nested could not be scanned (PermissionError)"
+        )
     finally:
         hidden.chmod(0o600)
 
@@ -1452,12 +1494,34 @@ def test_a_folder_in_a_nested_git_folder_that_cannot_be_listed_is_not_skipped(ca
     write(closed / "note", f"{token_like()}\n")
     closed.chmod(0)
     try:
-        assert scan(case, folder) == ".dev/nested could not be scanned (PermissionError)"
+        assert (
+            scan(case, folder) == ".dev/nested could not be scanned (PermissionError)"
+        )
     finally:
         closed.chmod(0o700)
 
 
-def test_a_token_in_a_working_file_of_a_nested_folder_is_still_found_by_the_top_scan(case):
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read any file")
+def test_an_unreadable_folder_in_a_nested_checkout_refuses_the_save_and_writes_nothing(
+    case,
+):
+    folder = make_nested(case)
+    closed = folder / "closed"
+    write(closed / "note", "plain\n")
+    closed.chmod(0)
+    try:
+        result = case.run()
+    finally:
+        closed.chmod(0o700)
+    assert not result.ok
+    assert "a folder could not be listed (PermissionError)" in result.reason
+    assert not Path(case.clone).exists()
+    assert case.remote_files(BASE) == []
+
+
+def test_a_token_in_a_working_file_of_a_nested_folder_is_still_found_by_the_top_scan(
+    case,
+):
     make_nested(case)
     secret = token_like()
     write(case.path / ".dev" / "nested" / "new.txt", f"key = {secret}\n")
@@ -1504,13 +1568,17 @@ STAGED = "tracked-changes-staged.patch"
 
 def filler(seed: int, size: int = 12800) -> bytes:
     """Deterministic bytes that do not compress and hold no token shape."""
-    out = b"".join(hashlib.sha256(f"{seed}-{i}".encode()).digest() for i in range(size // 32))
+    out = b"".join(
+        hashlib.sha256(f"{seed}-{i}".encode()).digest() for i in range(size // 32)
+    )
     return b"\x00" + out
 
 
 def raw_git(cwd, *args) -> bytes:
     env = dict(os.environ, GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1")
-    return subprocess.run(["git", *args], cwd=cwd, env=env, check=True, capture_output=True).stdout
+    return subprocess.run(
+        ["git", *args], cwd=cwd, env=env, check=True, capture_output=True
+    ).stdout
 
 
 def prep(case):
@@ -1534,7 +1602,9 @@ def prep(case):
     git_in(main, "commit", "-q", "-m", "fixtures")
     case.origin = case.repo.use_local_bare_origin()
     git_in(case.path, "reset", "-q", "--hard", "main")
-    git_in(case.path, "update-ref", "refs/remotes/origin/main", "HEAD")  # a local commit now has a prerequisite
+    git_in(
+        case.path, "update-ref", "refs/remotes/origin/main", "HEAD"
+    )  # a local commit now has a prerequisite
     case.runner.register_worktree(str(case.path))
     return case
 
@@ -1584,21 +1654,30 @@ def hook_git(case, fn):
     case.runner.replies["git"] = handler
 
 
-def test_tracked_staged_and_local_work_are_saved_as_the_raw_git_output(wc, case, tmp_path):
+def test_tracked_staged_and_local_work_are_saved_as_the_raw_git_output(
+    wc, case, tmp_path
+):
     prep(case)
     w = case.path
     local_commit(case)
-    (w / "latin.txt").write_bytes(b"caf\xe9\nline2 edited\nline3\n")  # a non-UTF-8 text edit
+    (w / "latin.txt").write_bytes(
+        b"caf\xe9\nline2 edited\nline3\n"
+    )  # a non-UTF-8 text edit
     (w / "tracked.txt").write_bytes(b"one\ntwo\nthree\nfour\n")
     git_in(w, "add", "tracked.txt")
-    (w / "tracked.txt").write_bytes(b"one\ntwo\nthree\n")  # staged only: the file equals HEAD again
+    (w / "tracked.txt").write_bytes(
+        b"one\ntwo\nthree\n"
+    )  # staged only: the file equals HEAD again
     before = case.snapshot()
     work = read_work(case)
     assert isinstance(work, wc.UnsharedWork)
     assert case.snapshot() == before  # phase 1 writes nothing into the worktree
     assert work.working_patch == raw_git(w, "diff", *PATCH_FLAGS, "HEAD")
     assert work.staged_patch == raw_git(w, "diff", *PATCH_FLAGS, "--cached", "HEAD")
-    assert b"caf\xe9" in work.working_patch and work.paths == ("latin.txt", "tracked.txt")
+    assert b"caf\xe9" in work.working_patch and work.paths == (
+        "latin.txt",
+        "tracked.txt",
+    )
     assert work.tip == git_in(w, "rev-parse", "HEAD").strip()
     partial = tmp_path / "partial"
     partial.mkdir()
@@ -1611,17 +1690,30 @@ def test_tracked_staged_and_local_work_are_saved_as_the_raw_git_output(wc, case,
     assert (partial / "tracked-paths.txt").read_bytes() == b"latin.txt\ntracked.txt\n"
     assert (partial / "local-commits.bundle").read_bytes() == work.bundle
     verify = subprocess.run(
-        ["git", "bundle", "verify", str(partial / "local-commits.bundle")], cwd=w, capture_output=True
+        ["git", "bundle", "verify", str(partial / "local-commits.bundle")],
+        cwd=w,
+        capture_output=True,
     )
     assert verify.returncode == 0
-    assert saved.sums == {n: hashlib.sha256((partial / n).read_bytes()).hexdigest() for n in os.listdir(partial)}
+    assert saved.sums == {
+        n: hashlib.sha256((partial / n).read_bytes()).hexdigest()
+        for n in os.listdir(partial)
+    }
     assert (saved.tip, saved.paths) == (work.tip, work.paths)
-    assert (saved.working, saved.staged, saved.bundle) == (TRACKED, STAGED, "local-commits.bundle")
-    assert saved.objects_digest == work.objects_digest != hashlib.sha256(b"").hexdigest()
+    assert (saved.working, saved.staged, saved.bundle) == (
+        TRACKED,
+        STAGED,
+        "local-commits.bundle",
+    )
+    assert (
+        saved.objects_digest == work.objects_digest != hashlib.sha256(b"").hexdigest()
+    )
 
 
 @pytest.mark.parametrize("mode", ["local-only", "unstaged-only", "staged-only"])
-def test_an_empty_patch_is_recorded_as_none_with_no_file_and_no_check(wc, case, tmp_path, mode):
+def test_an_empty_patch_is_recorded_as_none_with_no_file_and_no_check(
+    wc, case, tmp_path, mode
+):
     prep(case)
     w = case.path
     if mode == "local-only":
@@ -1645,12 +1737,16 @@ def test_an_empty_patch_is_recorded_as_none_with_no_file_and_no_check(wc, case, 
     }[mode]
     assert (saved.working, saved.staged, applies, saved.bundle) == expected
     names = set(os.listdir(partial))
-    assert (TRACKED in names) == (saved.working != "none") and (STAGED in names) == (saved.staged != "none")
+    assert (TRACKED in names) == (saved.working != "none") and (STAGED in names) == (
+        saved.staged != "none"
+    )
     assert ("local-commits.bundle" in names) == (saved.bundle != "none")
 
 
 @pytest.mark.parametrize("staged", [False, True])
-def test_an_added_line_with_a_token_is_refused_before_anything_is_written(case, tmp_path, staged):
+def test_an_added_line_with_a_token_is_refused_before_anything_is_written(
+    case, tmp_path, staged
+):
     prep(case)
     secret, p = token_like(), case.path / "tracked.txt"
     p.write_text(f"one\ntwo\nthree\nkey = {secret}\n")
@@ -1658,7 +1754,10 @@ def test_an_added_line_with_a_token_is_refused_before_anything_is_written(case, 
         git_in(case.path, "add", "tracked.txt")
         p.write_text("one\ntwo\nthree\n")
     reason = refused(case, tmp_path, secret)
-    assert reason == f"saved copy failed: possible secret in an added line of {STAGED if staged else TRACKED}"
+    assert (
+        reason
+        == f"saved copy failed: possible secret in an added line of {STAGED if staged else TRACKED}"
+    )
 
 
 def test_an_edit_next_to_an_existing_token_fixture_is_not_refused(wc, case):
@@ -1666,14 +1765,21 @@ def test_an_edit_next_to_an_existing_token_fixture_is_not_refused(wc, case):
     text = (case.path / "fixture.txt").read_text().replace("\nb\n", "\nb edited\n")
     (case.path / "fixture.txt").write_text(text)
     work = read_work(case)
-    assert isinstance(work, wc.UnsharedWork) and token_like().encode() in work.working_patch  # as context
+    assert (
+        isinstance(work, wc.UnsharedWork)
+        and token_like().encode() in work.working_patch
+    )  # as context
 
 
-def test_an_added_line_that_starts_with_plus_plus_is_refused_and_headers_are_not_added_lines(wc, case, tmp_path):
+def test_an_added_line_that_starts_with_plus_plus_is_refused_and_headers_are_not_added_lines(
+    wc, case, tmp_path
+):
     prep(case)
     secret = token_like()
     (case.path / "tracked.txt").write_text(f"one\ntwo\nthree\n++{secret}\n")
-    assert b"\n+++" + secret.encode() in raw_git(case.path, "diff", "HEAD")  # it shows as +++
+    assert b"\n+++" + secret.encode() in raw_git(
+        case.path, "diff", "HEAD"
+    )  # it shows as +++
     reason = refused(case, tmp_path, secret)
     assert reason == f"saved copy failed: possible secret in an added line of {TRACKED}"
     patch = b"diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1,3 @@\n keep\n+real\n+++ not a header\n-gone\n--- also removed\n"
@@ -1685,7 +1791,9 @@ def test_a_token_shaped_file_name_in_a_patch_header_is_not_an_added_line(wc, cas
     prep(case)
     path = case.path / f"{token_like()}.txt"
     path.write_text("plain\nmore\n")
-    git_in(case.path, "add", path.name)  # a new tracked file: its name is in every header of the patch
+    git_in(
+        case.path, "add", path.name
+    )  # a new tracked file: its name is in every header of the patch
     work = read_work(case)
     assert isinstance(work, wc.UnsharedWork) and work.paths == (path.name,)
 
@@ -1697,7 +1805,11 @@ def test_a_binary_file_changed_between_the_two_reads_is_refused(case, tmp_path, 
     (w / "bin.dat").write_bytes(b"\x00\x01edited")
 
     def handler(argv, cwd):
-        is_patch = argv[1:2] == ["diff"] and "--binary" in argv and ("--cached" in argv) == (where == "index")
+        is_patch = (
+            argv[1:2] == ["diff"]
+            and "--binary" in argv
+            and ("--cached" in argv) == (where == "index")
+        )
         if is_patch:
             calls["n"] += 1
             if calls["n"] == 2:  # the second read of that patch
@@ -1708,14 +1820,20 @@ def test_a_binary_file_changed_between_the_two_reads_is_refused(case, tmp_path, 
         return None
 
     case.runner.replies["git"] = handler
-    reason = refused(case, tmp_path, untouched=False)  # the handler itself changes the worktree
-    assert reason == "saved copy failed: the worktree changed while it was being checked"
+    reason = refused(
+        case, tmp_path, untouched=False
+    )  # the handler itself changes the worktree
+    assert (
+        reason == "saved copy failed: the worktree changed while it was being checked"
+    )
     assert calls["n"] == 2
 
 
 def test_deleted_and_staged_deleted_binary_files_are_checked_by_name_only(wc, case):
     prep(case)
-    os.remove(case.path / "tokenbin.dat")  # a tracked binary whose old content holds a token shape
+    os.remove(
+        case.path / "tokenbin.dat"
+    )  # a tracked binary whose old content holds a token shape
     git_in(case.path, "rm", "-q", "tokenbin2.dat")
     work = read_work(case)
     assert isinstance(work, wc.UnsharedWork), getattr(work, "reason", "")
@@ -1733,7 +1851,10 @@ def test_a_token_in_a_changed_binary_file_is_refused_by_name(case, tmp_path, how
     if how == "staged-restored":
         git_in(case.path, "add", "bin2.dat")
         p.write_bytes(original)  # the working copy is the clean HEAD bytes again
-    assert refused(case, tmp_path, secret) == "saved copy failed: possible secret in bin2.dat"
+    assert (
+        refused(case, tmp_path, secret)
+        == "saved copy failed: possible secret in bin2.dat"
+    )
 
 
 @pytest.mark.parametrize("how", ["edited", "staged-restored", "deleted"])
@@ -1754,9 +1875,14 @@ def test_a_tracked_env_file_is_refused_by_name_in_every_state(case, tmp_path, ho
 def test_a_token_in_a_binary_file_committed_locally_is_refused_by_name(case, tmp_path):
     prep(case)
     secret = token_like()
-    local_commit(case, "localbin.dat", b"\x00local " + secret.encode() + b"\x00")  # not a blob already on the remote
+    local_commit(
+        case, "localbin.dat", b"\x00local " + secret.encode() + b"\x00"
+    )  # not a blob already on the remote
     reason = refused(case, tmp_path, secret)
-    assert reason == "saved copy failed: possible secret in localbin.dat (in the local commits)"
+    assert (
+        reason
+        == "saved copy failed: possible secret in localbin.dat (in the local commits)"
+    )
 
 
 def test_a_token_typed_into_a_local_merge_commit_is_refused(case, tmp_path):
@@ -1772,16 +1898,24 @@ def test_a_token_typed_into_a_local_merge_commit_is_refused(case, tmp_path):
     git_in(w, "add", "tracked.txt")
     git_in(w, "commit", "-q", "-m", "merge")
     reason = refused(case, tmp_path, secret)
-    assert reason == "saved copy failed: possible secret in tracked.txt (in the local commits)"
+    assert (
+        reason
+        == "saved copy failed: possible secret in tracked.txt (in the local commits)"
+    )
 
 
 def test_a_secret_named_file_added_in_a_local_commit_is_refused_by_name(case, tmp_path):
     prep(case)
     local_commit(case, ".env.prod", b"NAME=x\n", force=True)
-    assert refused(case, tmp_path) == "saved copy failed: possible secret in .env.prod (in the local commits)"
+    assert (
+        refused(case, tmp_path)
+        == "saved copy failed: possible secret in .env.prod (in the local commits)"
+    )
 
 
-def test_a_commit_that_lands_before_the_bundle_is_checked_is_refused(wc, case, tmp_path):
+def test_a_commit_that_lands_before_the_bundle_is_checked_is_refused(
+    wc, case, tmp_path
+):
     prep(case)
     local_commit(case)
     seen = {"n": 0}
@@ -1795,9 +1929,14 @@ def test_a_commit_that_lands_before_the_bundle_is_checked_is_refused(wc, case, t
 
     case.runner.replies["git"] = handler
     folders = record_tempdirs(case)
-    assert refused(case, tmp_path) == "saved copy failed: a commit landed while the save was running"
+    assert (
+        refused(case, tmp_path)
+        == "saved copy failed: a commit landed while the save was running"
+    )
     assert seen["n"] == 2
-    assert len(folders) == 1 and not os.path.exists(folders[0])  # the bundle was made, then the folder removed
+    assert len(folders) == 1 and not os.path.exists(
+        folders[0]
+    )  # the bundle was made, then the folder removed
 
 
 @pytest.mark.parametrize("failing", ["--numstat", "apply", "bundle"])
@@ -1813,18 +1952,24 @@ def test_a_failing_read_or_check_refuses_the_save(wc, case, tmp_path, failing):
 
     case.runner.replies["git"] = handler
     reason = refused(case, tmp_path)
-    assert reason == {
-        "--numstat": "saved copy failed: git diff failed",
-        "apply": f"saved copy failed: {TRACKED} does not match the live edits",
-        "bundle": "saved copy failed: git bundle failed",
-    }[failing]
+    assert (
+        reason
+        == {
+            "--numstat": "saved copy failed: git diff failed",
+            "apply": f"saved copy failed: {TRACKED} does not match the live edits",
+            "bundle": "saved copy failed: git bundle failed",
+        }[failing]
+    )
 
 
 def test_an_output_over_the_cap_refuses_the_save(wc, case, tmp_path, monkeypatch):
     prep(case)
     (case.path / "tracked.txt").write_bytes(b"one\ntwo\nthree\nfour\n")
     monkeypatch.setattr(wc, "SAVE_MAX_BYTES", 5)
-    assert refused(case, tmp_path) == "saved copy failed: git diff gave more output than a save may hold"
+    assert (
+        refused(case, tmp_path)
+        == "saved copy failed: git diff gave more output than a save may hold"
+    )
 
 
 def test_a_failed_fetch_refuses_and_a_stale_remote_ref_is_bundled_after_a_good_one(
@@ -1833,18 +1978,31 @@ def test_a_failed_fetch_refuses_and_a_stale_remote_ref_is_bundled_after_a_good_o
     prep(case)
     w = case.path
     local_commit(case)
-    git_in(w, "push", "-q", "origin", "topic")  # the remote-tracking ref origin/topic now holds the commit
-    git_in(case.origin, "update-ref", "-d", "refs/heads/topic")  # deleted on the remote; the ref stays local
+    git_in(
+        w, "push", "-q", "origin", "topic"
+    )  # the remote-tracking ref origin/topic now holds the commit
+    git_in(
+        case.origin, "update-ref", "-d", "refs/heads/topic"
+    )  # deleted on the remote; the ref stays local
     assert git_in(w, "rev-list", "--count", "HEAD", "--not", "--remotes").strip() == "0"
     case.runner.replies["git"] = lambda argv, cwd: (
         wc.Result(1, "", "boom") if argv[1:] == ["fetch", "--prune", "origin"] else None
     )
-    assert refused(case, tmp_path) == "saved copy failed: remote refs could not be refreshed"
+    assert (
+        refused(case, tmp_path)
+        == "saved copy failed: remote refs could not be refreshed"
+    )
     case.runner.replies.pop("git")  # the next fetch is the real one
     work = read_work(case)
     assert isinstance(work, wc.UnsharedWork) and work.bundle
-    (tmp_path / "stale.bundle").write_bytes(work.bundle)  # a test may use a file; the script never does
-    check = subprocess.run(["git", "bundle", "verify", str(tmp_path / "stale.bundle")], cwd=w, capture_output=True)
+    (tmp_path / "stale.bundle").write_bytes(
+        work.bundle
+    )  # a test may use a file; the script never does
+    check = subprocess.run(
+        ["git", "bundle", "verify", str(tmp_path / "stale.bundle")],
+        cwd=w,
+        capture_output=True,
+    )
     assert check.returncode == 0
 
 
@@ -1860,7 +2018,10 @@ def test_configured_external_diff_and_textconv_do_not_change_the_patch(wc, case)
     (w / "tracked.txt").write_text("one\ntwo\nthree\nfour\n")
     work = read_work(case)
     assert isinstance(work, wc.UnsharedWork), getattr(work, "reason", "")
-    assert work.working_patch.startswith(b"diff --git a/tracked.txt b/tracked.txt") and b"\x1b[" not in work.working_patch
+    assert (
+        work.working_patch.startswith(b"diff --git a/tracked.txt b/tracked.txt")
+        and b"\x1b[" not in work.working_patch
+    )
 
 
 def test_a_large_patch_and_a_large_bundle_are_saved_in_parts_that_join_back(
@@ -1875,7 +2036,10 @@ def test_a_large_patch_and_a_large_bundle_are_saved_in_parts_that_join_back(
     partial = tmp_path / "partial"
     partial.mkdir()
     wc.write_unshared_work(str(partial), work)
-    for name, data in ((TRACKED, work.working_patch), ("local-commits.bundle", work.bundle)):
+    for name, data in (
+        (TRACKED, work.working_patch),
+        ("local-commits.bundle", work.bundle),
+    ):
         parts = wc.archive_parts(str(partial), name)
         assert len(parts) >= 5 and not (partial / name).exists()
         assert all(Path(p).stat().st_size <= 2048 for p in parts)
@@ -1887,39 +2051,62 @@ def test_the_part_writer_names_its_parts_by_the_given_name(wc, tmp_path):
     writer = wc._PartWriter(str(tmp_path), 4, "item.bin")
     writer.write(b"abcdefghij")
     writer.close()
-    assert [Path(p).name for p in writer.parts] == ["item.bin.part-001", "item.bin.part-002", "item.bin.part-003"]
-    assert [Path(p).name for p in wc.archive_parts(str(tmp_path), "item.bin")] == [Path(p).name for p in writer.parts]
-
-
+    assert [Path(p).name for p in writer.parts] == [
+        "item.bin.part-001",
+        "item.bin.part-002",
+        "item.bin.part-003",
+    ]
+    assert [Path(p).name for p in wc.archive_parts(str(tmp_path), "item.bin")] == [
+        Path(p).name for p in writer.parts
+    ]
 
 
 # -- the private bundle folder: created, used and removed inside read_unshared_work ------------------
 
 
-def test_the_bundle_has_prerequisites_is_verified_by_real_git_and_its_folder_is_private_and_gone(wc, case):
+def test_the_bundle_has_prerequisites_is_verified_by_real_git_and_its_folder_is_private_and_gone(
+    wc, case
+):
     prep(case)
     base = git_in(case.path, "rev-parse", "HEAD").strip()
     local_commit(case)
     folders, seen = record_tempdirs(case), {}
 
     def at_verify(argv, cwd):
-        if argv[1:3] == ["bundle", "verify"]:  # the file exists here: git made it, git has not read it back yet
+        if argv[1:3] == [
+            "bundle",
+            "verify",
+        ]:  # the file exists here: git made it, git has not read it back yet
             seen["mode"] = stat.S_IMODE(os.stat(os.path.dirname(argv[3])).st_mode)
             seen["file"] = os.path.exists(argv[3])
             seen["registered"] = os.path.dirname(argv[3]) in case.runner.tempdirs
 
-    hook_git(case, at_verify)  # observes only; every command, verify included, runs for real
+    hook_git(
+        case, at_verify
+    )  # observes only; every command, verify included, runs for real
     work = read_work(case)
     assert isinstance(work, wc.UnsharedWork), getattr(work, "reason", "")
-    assert ("-" + base).encode() in work.bundle[:512]  # the bundle names a prerequisite commit
-    assert len(folders) == 1 and seen == {"mode": 0o700, "file": True, "registered": True}
+    assert ("-" + base).encode() in work.bundle[
+        :512
+    ]  # the bundle names a prerequisite commit
+    assert len(folders) == 1 and seen == {
+        "mode": 0o700,
+        "file": True,
+        "registered": True,
+    }
     folder = os.path.realpath(folders[0])
-    assert not os.path.commonpath([folder, os.path.realpath(case.clone)]) == os.path.realpath(case.clone)
-    assert not os.path.exists(folders[0]) and case.runner.tempdirs == set()  # gone as soon as it returns
+    assert not os.path.commonpath(
+        [folder, os.path.realpath(case.clone)]
+    ) == os.path.realpath(case.clone)
+    assert (
+        not os.path.exists(folders[0]) and case.runner.tempdirs == set()
+    )  # gone as soon as it returns
     shapes = [c.argv[1:3] for c in case.runner.commands if c.argv[1] == "bundle"]
     assert shapes == [["bundle", "create"], ["bundle", "verify"]]
     files = {c.argv[3] for c in case.runner.commands if c.argv[1] == "bundle"}
-    assert len(files) == 1 and files == {os.path.join(folders[0], "local-commits.bundle")}
+    assert len(files) == 1 and files == {
+        os.path.join(folders[0], "local-commits.bundle")
+    }
 
 
 def test_a_failed_bundle_verify_refuses_and_removes_the_folder(wc, case, tmp_path):
@@ -1928,14 +2115,24 @@ def test_a_failed_bundle_verify_refuses_and_removes_the_folder(wc, case, tmp_pat
     folders = record_tempdirs(case)
 
     def corrupt(argv, cwd):
-        if argv[1:3] == ["bundle", "verify"]:  # between create and verify; git verifies the damaged file
+        if argv[1:3] == [
+            "bundle",
+            "verify",
+        ]:  # between create and verify; git verifies the damaged file
             with open(argv[3], "wb") as fh:  # no longer a bundle: git itself rejects it
                 fh.write(b"not a bundle\n")
 
     hook_git(case, corrupt)
     assert refused(case, tmp_path) == "saved copy failed: git bundle failed"
-    assert len(folders) == 1 and not os.path.exists(folders[0]) and case.runner.tempdirs == set()
-    assert [c.argv[1:3] for c in case.runner.commands if c.argv[1] == "bundle"] == [["bundle", "create"], ["bundle", "verify"]]
+    assert (
+        len(folders) == 1
+        and not os.path.exists(folders[0])
+        and case.runner.tempdirs == set()
+    )
+    assert [c.argv[1:3] for c in case.runner.commands if c.argv[1] == "bundle"] == [
+        ["bundle", "create"],
+        ["bundle", "verify"],
+    ]
 
 
 def test_an_exception_in_the_save_still_removes_the_folder(wc, case):
@@ -1950,10 +2147,16 @@ def test_an_exception_in_the_save_still_removes_the_folder(wc, case):
     hook_git(case, boom)
     with pytest.raises(RuntimeError):
         read_work(case)
-    assert len(folders) == 1 and not os.path.exists(folders[0]) and case.runner.tempdirs == set()
+    assert (
+        len(folders) == 1
+        and not os.path.exists(folders[0])
+        and case.runner.tempdirs == set()
+    )
 
 
-def test_a_folder_that_cannot_be_removed_is_named_and_the_original_reason_stays(wc, case, tmp_path, monkeypatch):
+def test_a_folder_that_cannot_be_removed_is_named_and_the_original_reason_stays(
+    wc, case, tmp_path, monkeypatch
+):
     prep(case)
     local_commit(case)
     folders = record_tempdirs(case)
@@ -1988,7 +2191,9 @@ def test_a_folder_that_cannot_be_removed_is_named_and_the_original_reason_stays(
     assert case.runner.tempdirs == set()
 
 
-def test_a_bundle_file_over_the_cap_is_refused_from_its_size_before_it_is_read(wc, tmp_path, monkeypatch):
+def test_a_bundle_file_over_the_cap_is_refused_from_its_size_before_it_is_read(
+    wc, tmp_path, monkeypatch
+):
     big = tmp_path / "big.bundle"
     big.write_bytes(b"x" * 10)
     monkeypatch.setattr(wc, "SAVE_MAX_BYTES", 5)
@@ -2008,7 +2213,9 @@ def test_no_commit_to_bundle_means_no_folder_is_made(wc, case):
     (case.path / "tracked.txt").write_bytes(b"one\ntwo\nthree\nfour\n")
     folders = record_tempdirs(case)
     assert isinstance(read_work(case), wc.UnsharedWork)
-    assert folders == [] and not [c for c in case.runner.commands if c.argv[1] == "bundle"]
+    assert folders == [] and not [
+        c for c in case.runner.commands if c.argv[1] == "bundle"
+    ]
 
 
 # -- a save under a stated reason (--as): no merged pull request needed ------------------------------
@@ -2025,27 +2232,42 @@ def remote_bytes(case, folder, name):
     return raw_git(case.bare, "show", f"main:{folder}/{name}")
 
 
-def test_a_reason_saves_without_a_pull_request_and_the_manifest_records_the_identities(wc, case):
+def test_a_reason_saves_without_a_pull_request_and_the_manifest_records_the_identities(
+    wc, case
+):
     prep(case)
     local_commit(case)
     res = as_reason(case)
     assert res.ok, res.reason
-    assert re.fullmatch(r"IronClaude/IronbellyOrg/\d{4}-\d\d-\d\d_abandoned_topic", res.folder)
+    assert re.fullmatch(
+        r"IronClaude/IronbellyOrg/\d{4}-\d\d-\d\d_abandoned_topic", res.folder
+    )
     assert res.verified == f"VERIFIED {res.folder} files={res.files}"
-    assert len(case.remote_files(res.folder)) == res.files  # the folder is on the evidence remote
+    assert (
+        len(case.remote_files(res.folder)) == res.files
+    )  # the folder is on the evidence remote
     manifest = remote_bytes(case, res.folder, "MANIFEST.md").decode()
     assert "- reason: abandoned\n" in manifest
     assert f"- tip: {git_in(case.path, 'rev-parse', 'HEAD').strip()}\n" in manifest
     assert re.search(r"^- objects-digest: [0-9a-f]{64}$", manifest, re.M)
-    assert "- tracked-changes.patch: none\n" in manifest and "- tracked-changes-staged.patch: none\n" in manifest
+    assert (
+        "- tracked-changes.patch: none\n" in manifest
+        and "- tracked-changes-staged.patch: none\n" in manifest
+    )
     assert "pull request" not in manifest and "merge date" not in manifest
-    assert res.tip == git_in(case.path, "rev-parse", "HEAD").strip() and len(res.objects_digest) == 64
+    assert (
+        res.tip == git_in(case.path, "rev-parse", "HEAD").strip()
+        and len(res.objects_digest) == 64
+    )
 
 
 def test_without_a_reason_a_missing_or_open_pull_request_is_still_refused(wc, case):
     prep(case)
     assert case.run(pr=None).reason == "saved copy failed: no merged pull request"
-    assert case.run(pr=make_pr(wc, state="OPEN")).reason == "saved copy failed: no merged pull request"
+    assert (
+        case.run(pr=make_pr(wc, state="OPEN")).reason
+        == "saved copy failed: no merged pull request"
+    )
     assert not os.path.exists(case.clone)
 
 
@@ -2057,28 +2279,54 @@ def test_tracked_edits_and_local_commits_are_saved_with_no_dev_file(wc, case):
     res = as_reason(case)
     assert res.ok, res.reason
     names = sorted(n.rsplit("/", 1)[1] for n in case.remote_files(res.folder))
-    assert names == ["MANIFEST.md", "local-commits.bundle", "tracked-changes.patch", "tracked-paths.txt"]
-    assert remote_bytes(case, res.folder, TRACKED) == raw_git(case.path, "diff", *PATCH_FLAGS, "HEAD")
-    assert res.patch_digests == {TRACKED: hashlib.sha256(remote_bytes(case, res.folder, TRACKED)).hexdigest()}
-    assert res.bundle_digest == hashlib.sha256(remote_bytes(case, res.folder, "local-commits.bundle")).hexdigest()
+    assert names == [
+        "MANIFEST.md",
+        "local-commits.bundle",
+        "tracked-changes.patch",
+        "tracked-paths.txt",
+    ]
+    assert remote_bytes(case, res.folder, TRACKED) == raw_git(
+        case.path, "diff", *PATCH_FLAGS, "HEAD"
+    )
+    assert res.patch_digests == {
+        TRACKED: hashlib.sha256(remote_bytes(case, res.folder, TRACKED)).hexdigest()
+    }
+    assert (
+        res.bundle_digest
+        == hashlib.sha256(
+            remote_bytes(case, res.folder, "local-commits.bundle")
+        ).hexdigest()
+    )
     assert res.tracked_paths == ("tracked.txt",) and res.saved_paths == frozenset()
 
 
-def test_the_commit_of_a_reason_save_has_no_pull_request_number_and_is_not_foreign(wc, case):
+def test_the_commit_of_a_reason_save_has_no_pull_request_number_and_is_not_foreign(
+    wc, case
+):
     prep(case)
     (case.path / "tracked.txt").write_bytes(b"one\ntwo\nthree\nfour\n")
-    res = as_reason(case, "oneoff", pr=make_pr(wc))  # a pull request that is given is not used for the name
+    res = as_reason(
+        case, "oneoff", pr=make_pr(wc)
+    )  # a pull request that is given is not used for the name
     assert res.ok, res.reason
     subject = git_in(case.clone, "log", "-1", "--format=%s").strip()
     assert subject.startswith(wc.ARCHIVE_SUBJECT_PREFIX) and " oneoff topic" in subject
-    assert "pr700" not in subject and "2026-11-10" not in subject and "_pr700_" not in res.folder
-    assert remote_bytes(case, res.folder, TRACKED) == raw_git(case.path, "diff", *PATCH_FLAGS, "HEAD")
+    assert (
+        "pr700" not in subject
+        and "2026-11-10" not in subject
+        and "_pr700_" not in res.folder
+    )
+    assert remote_bytes(case, res.folder, TRACKED) == raw_git(
+        case.path, "diff", *PATCH_FLAGS, "HEAD"
+    )
     again = as_reason(case, "oneoff")  # the commit made above is not treated as foreign
     assert again.ok and again.folder == res.folder
 
 
 @pytest.mark.parametrize("change", ["commit", "edit"])
-def test_an_unchanged_state_reuses_the_folder_and_a_changed_one_writes_r2(wc, case, change):
+def test_an_unchanged_state_reuses_the_folder_and_a_changed_one_writes_r2(
+    wc, case, change
+):
     prep(case)
     (case.path / "tracked.txt").write_bytes(b"one\ntwo\nthree\nfour\n")
     first = as_reason(case)
@@ -2086,7 +2334,9 @@ def test_an_unchanged_state_reuses_the_folder_and_a_changed_one_writes_r2(wc, ca
     heads = git_in(case.bare, "rev-list", "--count", "main").strip()
     second = as_reason(case)
     assert second.ok and second.folder == first.folder
-    assert git_in(case.bare, "rev-list", "--count", "main").strip() == heads  # nothing new was written
+    assert (
+        git_in(case.bare, "rev-list", "--count", "main").strip() == heads
+    )  # nothing new was written
     assert second.tip == first.tip and second.patch_digests == first.patch_digests
     if change == "commit":
         local_commit(case)
@@ -2097,19 +2347,30 @@ def test_an_unchanged_state_reuses_the_folder_and_a_changed_one_writes_r2(wc, ca
     assert len(case.remote_files(third.folder)) == third.files
 
 
-def test_the_folder_name_of_a_reason_uses_branch_words_or_the_folder_name_for_detached(wc, case):
+def test_the_folder_name_of_a_reason_uses_branch_words_or_the_folder_name_for_detached(
+    wc, case
+):
     facts = case.facts()
-    moved = dataclasses.replace(facts, worktree=dataclasses.replace(facts.worktree, branch="who/fix-it_now"))
+    moved = dataclasses.replace(
+        facts, worktree=dataclasses.replace(facts.worktree, branch="who/fix-it_now")
+    )
     name = lambda reason, f: wc.folder_name(None, "IronbellyOrg/IronClaude", reason, f)  # noqa: E731
     base, subject = name("abandoned", moved)
     assert base.endswith("_abandoned_who-fix-it_now") and subject == "who-fix-it_now"
-    assert name("detached", moved)[0].endswith("_detached_topic")  # the worktree folder is called topic
+    assert name("detached", moved)[0].endswith(
+        "_detached_topic"
+    )  # the worktree folder is called topic
     assert name("closed-pr12", dataclasses.replace(facts, last_commit_ts=None)) is None
     assert name("abandoned", dataclasses.replace(facts, origin=None)) is None
-    assert re.fullmatch(r"IronClaude/IronbellyOrg/\d{4}-\d\d-\d\d_closed-pr12_topic", name("closed-pr12", facts)[0])
+    assert re.fullmatch(
+        r"IronClaude/IronbellyOrg/\d{4}-\d\d-\d\d_closed-pr12_topic",
+        name("closed-pr12", facts)[0],
+    )
 
 
-def test_a_secret_in_the_tracked_edits_stops_a_reason_save_before_the_clone_is_touched(wc, case):
+def test_a_secret_in_the_tracked_edits_stops_a_reason_save_before_the_clone_is_touched(
+    wc, case
+):
     prep(case)
     (case.path / "tracked.txt").write_text(f"one\ntwo\nthree\nkey = {token_like()}\n")
     res = as_reason(case)

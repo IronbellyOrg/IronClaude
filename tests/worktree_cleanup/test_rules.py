@@ -727,11 +727,15 @@ def test_an_unreadable_process_entry_keeps_rule6_unless_it_is_an_outside_helper(
         )
 
     d = wc.decide(
-        dataclasses.replace(inp, procs=scan_for("p1", "chrome-sandbox", "chrome-sandbox\0--x"))
+        dataclasses.replace(
+            inp, procs=scan_for("p1", "chrome-sandbox", "chrome-sandbox\0--x")
+        )
     )
     assert d.rule != 6
     d = wc.decide(
-        dataclasses.replace(inp, procs=scan_for("p2", "chrome-sandbox", f"chrome-sandbox\0{wt}"))
+        dataclasses.replace(
+            inp, procs=scan_for("p2", "chrome-sandbox", f"chrome-sandbox\0{wt}")
+        )
     )
     assert (d.rule, d.reason) == (6, "in use: process 88 (chrome-sandbox)")
     d = wc.decide(dataclasses.replace(inp, procs=scan_for("p3", "bash", "bash")))
@@ -922,13 +926,31 @@ def test_rule_2_under_closed_pr_and_landed_pr_checks_the_label_against_the_pull_
 def test_a_pull_request_that_cannot_be_read_is_unread_and_one_gh_does_not_know_is_a_verdict(
     wc, good
 ):
-    failed = reasoned(wc, good, "closed-pr7", reason_pr_failure="gh pr view failed: HTTP 502")
+    failed = reasoned(
+        wc, good, "closed-pr7", reason_pr_failure="gh pr view failed: HTTP 502"
+    )
     d = wc.decide(failed)
     assert (d.rule, d.unread) == (2, True)
     assert d.reason == "pull request lookup failed: gh pr view failed: HTTP 502"
     unknown = wc.decide(reasoned(wc, good, "landed-pr7"))
     assert (unknown.rule, unknown.unread) == (2, False)
     assert unknown.reason == "pull request #7 not found (label landed-pr7)"
+
+
+@pytest.mark.parametrize(
+    "label", ["oneoff", "abandoned", "cancelled", "closed-pr7", "landed-pr7"]
+)
+def test_an_issue_lookup_failure_keeps_the_worktree_as_unread_under_every_reason(
+    wc, good, label
+):
+    pr = pr_n(wc, "CLOSED" if label.startswith("closed") else "MERGED")
+    inp = reasoned(
+        wc, good, label, reason_pr=pr,
+        issues=wc.IssueFacts((), ("issue lookup failed: gh pr list failed: HTTP 502",)),
+    )  # fmt: skip
+    d = wc.decide(inp)
+    assert (d.decision, d.rule, d.unread) == ("kept", 4, True)
+    assert d.reason == "issue lookup failed: gh pr list failed: HTTP 502"
 
 
 def test_rule_1_stops_keeping_detached_head_only_for_the_detached_label(wc, good):
@@ -942,7 +964,9 @@ def test_rule_1_stops_keeping_detached_head_only_for_the_detached_label(wc, good
 
 @pytest.mark.parametrize("count", [0, 1, 40])
 def test_rule_3_under_a_reason_never_keeps_for_a_count_that_was_read(wc, good, count):
-    inp = reasoned(wc, good, "abandoned", local_commits=count, after=wc.AfterPr("ahead", 3))
+    inp = reasoned(
+        wc, good, "abandoned", local_commits=count, after=wc.AfterPr("ahead", 3)
+    )
     assert wc._rule3(inp) is None
     assert wc.decide(inp).decision == "removable"
 
@@ -992,7 +1016,9 @@ def test_rule_5_under_a_reason_accepts_tracked_edits_but_nothing_else(wc, good):
     [("issue-open", 4), ("untracked", 5), ("process", 6), ("nested", 6), ("idle", 7),
      ("young", 7), ("pinned", 8), ("keep-file", 8)],
 )  # fmt: skip
-def test_rules_4_5_6_7_and_8_still_keep_the_worktree_under_a_reason(wc, good, name, rule):
+def test_rules_4_5_6_7_and_8_still_keep_the_worktree_under_a_reason(
+    wc, good, name, rule
+):
     inp, _rule, _reason = case(wc, good, name)
     inp = dataclasses.replace(
         inp, reason="abandoned", pr_lookup=wc.PrLookup(True, None), local_commits=0
@@ -1003,5 +1029,13 @@ def test_rules_4_5_6_7_and_8_still_keep_the_worktree_under_a_reason(wc, good, na
 def test_a_reason_makes_the_save_needed_even_with_no_dev_file(wc, good):
     inp = reasoned(wc, good, "abandoned", save_state=wc.SAVE_NEEDED)
     assert wc.decide(inp).saved_copy == "needed"
-    assert wc.decide(dataclasses.replace(inp, save_state="verified")).saved_copy == "saved and checked"
-    assert wc.decide(dataclasses.replace(inp, reason=None, pr_lookup=good.pr_lookup)).saved_copy == "none needed"
+    assert (
+        wc.decide(dataclasses.replace(inp, save_state="verified")).saved_copy
+        == "saved and checked"
+    )
+    assert (
+        wc.decide(
+            dataclasses.replace(inp, reason=None, pr_lookup=good.pr_lookup)
+        ).saved_copy
+        == "none needed"
+    )

@@ -768,7 +768,14 @@ def canned_git(world, fetch_ok=True, count_ok=True):
         if argv[1:4] == ["fetch", "--prune", "origin"]:
             if not fetch_ok:
                 return wc.Result(1, "", "fatal: unable to access the remote")
-            git_in(cwd, "fetch", "-q", "--prune", str(remote), "+refs/heads/*:refs/remotes/origin/*")
+            git_in(
+                cwd,
+                "fetch",
+                "-q",
+                "--prune",
+                str(remote),
+                "+refs/heads/*:refs/remotes/origin/*",
+            )
             return wc.Result(0, "", "")
         if not count_ok and argv[1:3] == ["rev-list", "--count"]:
             return wc.Result(128, "", "fatal: bad object")
@@ -778,7 +785,11 @@ def canned_git(world, fetch_ok=True, count_ok=True):
 
 
 def commands_of(world, *words):
-    return [i for i, c in enumerate(world.runner.commands) if all(w in c.argv for w in words)]
+    return [
+        i
+        for i, c in enumerate(world.runner.commands)
+        if all(w in c.argv for w in words)
+    ]
 
 
 def test_retire_as_dry_run_reads_the_last_fetched_refs_and_says_so(world, capsys):
@@ -854,6 +865,68 @@ def test_a_label_that_contradicts_the_pull_request_is_kept_with_exit_64(
     assert "contradicts label landed-pr5" in capsys.readouterr().err
 
 
+def two_prs(world, wc, body_of_closed):
+    """Branch ``old`` with an older closed pull request 5 and a newer merged pull request 9;
+    only pull request 5 can name an issue (#44, open) and only in its body."""
+    path = world.add("old", state="")
+    head = world.head("old")
+
+    def row(number, state, merged, body):
+        return {
+            "number": number, "state": state, "headRefOid": head, "headRefName": "old",
+            "author": {"login": "example-user"}, "mergedAt": merged, "title": "t",
+            "body": body, "closingIssuesReferences": [],
+        }  # fmt: skip
+
+    older = row(5, "CLOSED", None, body_of_closed)
+    newer = row(9, "MERGED", "2026-11-10T12:00:00Z", "")
+    world.gh_override[("pr", "list")] = lambda argv: wc.Result(
+        0, json.dumps([older, newer]), ""
+    )
+
+    def view(argv):
+        if argv[3] == "5":
+            return wc.Result(0, json.dumps(older), "")
+        return wc.Result(1, "", "no pull request found")
+
+    world.gh_override[("pr", "view")] = view
+    world.gh_override[("issue", "view")] = lambda argv: wc.Result(
+        0, '{"state": "OPEN"}', ""
+    )
+    return path
+
+
+def test_an_issue_named_only_by_the_label_pull_request_keeps_the_worktree(
+    wc, world, capsys
+):
+    two_prs(world, wc, "see #44")
+    assert world.run("retire", "old", "--as", "closed-pr5") == 64
+    assert "issue #44 is open" in capsys.readouterr().err
+    assert world.removal_commands() == []
+
+
+def test_the_same_worktree_without_that_reference_is_still_removable(wc, world):
+    two_prs(world, wc, "nothing to see")
+    assert world.run("retire", "old", "--as", "closed-pr5") == 0
+
+
+def test_the_reason_pull_request_is_asked_for_every_field_the_lookup_reads(wc, world):
+    two_prs(world, wc, "")
+    world.run("retire", "old", "--as", "closed-pr5")
+    views = [c.argv for c in world.runner.commands if c.argv[1:3] == ["pr", "view"]]
+    assert any(a[3] == "5" and wc.PR_JSON_FIELDS in a for a in views)
+
+
+def test_a_failed_pull_request_lookup_under_a_reason_is_an_unread_fact_exit_69(
+    wc, world, capsys
+):
+    world.add("gone", state="")
+    world.gh_override[("pr", "list")] = lambda argv: wc.Result(1, "", "HTTP 502")
+    assert world.run("retire", "gone", "--as", "oneoff") == 69
+    assert "issue lookup failed: gh pr list failed" in capsys.readouterr().err
+    assert world.paths["gone"].exists() and world.removal_commands() == []
+
+
 # -- archive --as, through main ---------------------------------------------------------------------
 
 
@@ -913,13 +986,19 @@ def test_archive_as_with_apply_saves_and_prints_verified(world, capsys):
     kept = saved_on_remote(world)
     assert any(n.endswith("/MANIFEST.md") and "_abandoned_gone" in n for n in kept)
     assert world.paths["gone"].exists()
-    assert [c for c in world.removal_commands() if c[-3:-1] != ["push", "origin"]] == []  # only the evidence push
+    assert [
+        c for c in world.removal_commands() if c[-3:-1] != ["push", "origin"]
+    ] == []  # only the evidence push
 
 
-def test_archive_as_apply_saves_a_nested_folder_with_its_own_git_as_git_embedded(world, capsys):
+def test_archive_as_apply_saves_a_nested_folder_with_its_own_git_as_git_embedded(
+    world, capsys
+):
     add_nested(world.add("gone", state=""))
     canned_git(world)
-    assert world.run("archive", "gone", "--as", "abandoned", "--apply") == 0  # no earlier register_saved
+    assert (
+        world.run("archive", "gone", "--as", "abandoned", "--apply") == 0
+    )  # no earlier register_saved
     assert "VERIFIED " in capsys.readouterr().out
     kept = saved_on_remote(world)
     assert any(".git-embedded" in n for n in kept)
@@ -976,7 +1055,9 @@ def add_unshared_work(world, name="gone"):
     return path
 
 
-def test_retire_as_without_apply_prints_the_table_and_runs_no_write_command_and_no_fetch(world, capsys):
+def test_retire_as_without_apply_prints_the_table_and_runs_no_write_command_and_no_fetch(
+    world, capsys
+):
     path = add_unshared_work(world)
     before = world.snapshot()
     assert world.run("retire", "gone", "--as", "abandoned") == 0
@@ -984,11 +1065,16 @@ def test_retire_as_without_apply_prints_the_table_and_runs_no_write_command_and_
     assert "dry run: nothing was removed" in shown and "| gone" in shown
     assert not commands_of(world, "fetch") and world.removal_commands() == []
     verbs = world.verbs()
-    assert not any(v.startswith(("git restore", "git apply", "git add", "git commit")) for v in verbs)
+    assert not any(
+        v.startswith(("git restore", "git apply", "git add", "git commit"))
+        for v in verbs
+    )
     assert path.exists() and world.snapshot() == before
 
 
-def test_retire_as_apply_removes_the_worktree_and_saves_everything_through_main(world, capsys):
+def test_retire_as_apply_removes_the_worktree_and_saves_everything_through_main(
+    world, capsys
+):
     from .test_safety import forbidden  # imported here: test_safety imports this module
 
     path = add_unshared_work(world)
@@ -1007,23 +1093,35 @@ def test_retire_as_apply_removes_the_worktree_and_saves_everything_through_main(
     for rec in world.runner.commands:
         argv = rec.argv
         assert forbidden(rec, world.clone) == [], argv
-        assert "--force" not in argv and "-D" not in argv and os.path.basename(argv[0]) != "rm"
+        assert (
+            "--force" not in argv
+            and "-D" not in argv
+            and os.path.basename(argv[0]) != "rm"
+        )
         if "push" in argv:
             assert rec.cwd == world.clone  # no push outside the evidence clone
             assert not any(t == "--delete" or t.startswith(":") for t in argv[1:])
-    assert git_in(world.repo.main, "branch", "--list", "gone").strip()  # the local-only commit keeps it
+    assert git_in(
+        world.repo.main, "branch", "--list", "gone"
+    ).strip()  # the local-only commit keeps it
 
 
 @pytest.mark.parametrize("what", ["issue", "process", "nested", "secret"])
-def test_retire_as_apply_stops_with_a_named_cause_and_removes_nothing(wc, world, capsys, what):
+def test_retire_as_apply_stops_with_a_named_cause_and_removes_nothing(
+    wc, world, capsys, what
+):
     from .test_archive import token_like
 
     name = "issue-42-x" if what == "issue" else "gone"
     path = world.add(name, state="")
     canned_git(world)
     if what == "issue":
-        world.gh_override[("pr", "view")] = lambda argv: wc.Result(1, "", "no pull request found")
-        world.gh_override[("issue", "view")] = lambda argv: wc.Result(0, '{"state": "OPEN"}', "")
+        world.gh_override[("pr", "view")] = lambda argv: wc.Result(
+            1, "", "no pull request found"
+        )
+        world.gh_override[("issue", "view")] = lambda argv: wc.Result(
+            0, '{"state": "OPEN"}', ""
+        )
     elif what == "process":
         world.proc = str(make_fake_proc(world.tmp / "proc2", {4242: str(path)}))
     elif what == "nested":
@@ -1032,7 +1130,9 @@ def test_retire_as_apply_stops_with_a_named_cause_and_removes_nothing(wc, world,
         write(path / "README.md", f"example\nkey = {token_like()}\n")
     code = world.run("retire", name, "--as", "abandoned", "--apply")
     shown = capsys.readouterr()
-    err = shown.out + shown.err  # a refusal by a rule is on stderr, a failed removal on stdout
+    err = (
+        shown.out + shown.err
+    )  # a refusal by a rule is on stderr, a failed removal on stdout
     assert code != 0 and path.exists()
     cause = {
         "issue": "issue #42 is open", "process": "in use: process 4242",
@@ -1043,7 +1143,9 @@ def test_retire_as_apply_stops_with_a_named_cause_and_removes_nothing(wc, world,
     assert not any(v.startswith(("git restore", "git apply")) for v in world.verbs())
 
 
-def test_prune_never_passes_a_reason_and_removes_only_a_merged_worktree(wc, world, monkeypatch):
+def test_prune_never_passes_a_reason_and_removes_only_a_merged_worktree(
+    wc, world, monkeypatch
+):
     world.add("done")  # merged
     world.add("gone", state="")  # no pull request: prune keeps it
     seen = []
@@ -1057,5 +1159,7 @@ def test_prune_never_passes_a_reason_and_removes_only_a_merged_worktree(wc, worl
     assert world.run("prune", "--apply") == 0
     assert seen == [None]
     assert not world.paths["done"].exists() and world.paths["gone"].exists()
-    assert not commands_of(world, "fetch", "--prune", "origin")  # no fetch of a worktree's refs
+    assert not commands_of(
+        world, "fetch", "--prune", "origin"
+    )  # no fetch of a worktree's refs
     assert not any(v.startswith(("git restore", "git apply")) for v in world.verbs())

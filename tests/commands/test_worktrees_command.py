@@ -13,7 +13,14 @@ COMMAND = ROOT / "src/superclaude/commands/worktrees.md"
 GUIDE = ROOT / "docs/user-guide/commands.md"
 SCRIPT = ROOT / "scripts/worktree_cleanup.py"
 OPTION_ROWS = ["list", "archive", "retire", "prune", "--apply", "--as", "--out"]
-REASON_LABELS = ["oneoff", "abandoned", "cancelled", "detached", "closed-pr<N>", "landed-pr<N>"]
+REASON_LABELS = [
+    "oneoff",
+    "abandoned",
+    "cancelled",
+    "detached",
+    "closed-pr<N>",
+    "landed-pr<N>",
+]
 THREE_WAY = (
     "Plain `archive` writes to the evidence repository without `--apply` and removes nothing; "
     "`archive --as` does not (it is a dry run without `--apply`); "
@@ -273,7 +280,12 @@ def test_the_run_evidence_handover_script_only_points_to_the_apply_form(tmp_path
     assert script.is_file(), f"missing handover script {script}"
     source = script.read_text(encoding="utf-8")
     run = subprocess.run(
-        ["bash", str(script)], cwd=tmp_path, env={}, capture_output=True, text=True, timeout=30
+        ["bash", str(script)],
+        cwd=tmp_path,
+        env={},
+        capture_output=True,
+        text=True,
+        timeout=30,
     )
     assert run.returncode != 0
     for verb in ("archive", "retire"):

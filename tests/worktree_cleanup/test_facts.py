@@ -424,7 +424,10 @@ def test_superclaude_files_are_saved_state_and_the_uv_cache_is_generated(wc):
     s = wc.classify_status(raw)
     assert s.ignored_dev == [".superclaude/memory/reflect/note.md"]
     assert s.untracked_dev == [".superclaude/notes/new.md"]
-    assert s.ignored_generated == [".superclaude/.gitignore", "relative-home/.cache/uv/x"]
+    assert s.ignored_generated == [
+        ".superclaude/.gitignore",
+        "relative-home/.cache/uv/x",
+    ]
     assert s.ignored_unknown == [".env"] and s.untracked_outside_dev == []
 
 
@@ -697,11 +700,17 @@ def _denied_entry(wc, tmp_path, name, comm, cmdline):
 def test_unreadable_outside_helper_is_ignored_only_when_cmdline_clears_the_worktree(
     wc, tmp_path
 ):
-    wt, scan = _denied_entry(wc, tmp_path, "p1", "chrome-sandbox", "/opt/chrome-sandbox --x")
-    assert scan.ok and scan.unreadable == ((501, "chrome-sandbox", "/opt/chrome-sandbox --x"),)
+    wt, scan = _denied_entry(
+        wc, tmp_path, "p1", "chrome-sandbox", "/opt/chrome-sandbox --x"
+    )
+    assert scan.ok and scan.unreadable == (
+        (501, "chrome-sandbox", "/opt/chrome-sandbox --x"),
+    )
     assert wc.processes_inside(scan, str(wt)) == []
     # the command line names the worktree: kept
-    wt, scan = _denied_entry(wc, tmp_path, "p2", "chrome-sandbox", f"chrome-sandbox {wt}/x")
+    wt, scan = _denied_entry(
+        wc, tmp_path, "p2", "chrome-sandbox", f"chrome-sandbox {wt}/x"
+    )
     assert wc.processes_inside(scan, str(wt)) == [(501, "chrome-sandbox")]
     # another command name: kept
     wt, scan = _denied_entry(wc, tmp_path, "p3", "bash", "bash -c true")

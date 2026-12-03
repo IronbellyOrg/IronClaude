@@ -352,11 +352,15 @@ def test_assess_with_a_reason_and_no_pull_request_needs_a_save_not_a_keep(wc, wo
     assert got.decision.saved_copy == "needed"
     assert (got.inp.local_commits, got.inp.fetched) == (1, True)
     assert got.inp.facts.state.changed_tracked == ["README.md"]
-    assert any(c.argv[1:4] == ["fetch", "--prune", "origin"] for c in world.runner.commands)
+    assert any(
+        c.argv[1:4] == ["fetch", "--prune", "origin"] for c in world.runner.commands
+    )
     # the same worktree without a reason is kept, as before
     plain = entry(None, False)
     assert (plain.decision.rule, plain.decision.reason) == (2, "no pull request")
-    assert plain.inp.save_state == wc.SAVE_NOT_NEEDED and plain.inp.local_commits is None
+    assert (
+        plain.inp.save_state == wc.SAVE_NOT_NEEDED and plain.inp.local_commits is None
+    )
 
 
 def test_git_branch_d_refuses_after_a_squash_merge(throwaway_repo):
