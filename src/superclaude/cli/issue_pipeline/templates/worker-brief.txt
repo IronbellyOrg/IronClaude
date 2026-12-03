@@ -4,7 +4,8 @@
 # {STAGE} (one of the four closed stage words), {NONCE} (a 32-hex launch nonce) and, in the round
 # section only, {ROUND} and {PRS} (validated whole numbers, rendered as digits and `#21, #15`). The six fixed lines below (Guard, Chain,
 # On a blocked gate, Local commit, Outward actions, Secrets) are copied from section 5 of
-# src/superclaude/core/WORKER-CONTRACT.md; a test keeps the two copies equal. The
+# src/superclaude/core/WORKER-CONTRACT.md; a test keeps the two copies equal. At level full-submit the [submit-commit] and
+# [submit-outward] lines below replace Local commit and Outward actions. The
 # Worktree line differs on purpose: the coordinator fills the path of the worktree the claim script
 # made. The four level none rows run no /sc:implement, /task, a commit or a push, and the debug row
 # has no --fix. The launch row (governed levels) runs the chain of the rendered launch prompt, which
@@ -25,6 +26,10 @@ Worktree: path:<existing worktree>
 Outward actions: none; the coordinator performs every push, PR, comment, install and paid run.
 Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.
 Relaunch: for this already claimed issue, In review and every Status other than Implement start no new watcher claim. At Implement, level none is skipped before re-arm; otherwise an approver's move can re-arm the claim only when the watcher's last observed Status was Backlog, Ready or In review and no newer coordinator advance marker blocks it; re-arm does not guarantee a worker start. After a person's recorded move out of In review to Research, Spec, Plan or Debug, the coordinator sends that stage's command into this existing session only after a fresh claim-status read confirms eligibility and the agent is live with an idle, empty prompt; a dead agent is not relaunched and a person decides. A move to Ready, Backlog, In progress or Done starts nothing for this claim.
+[submit-commit]
+Local commit: authorized only for the submit steps of the launch prompt, after its regression gate passes; never on master or main.
+[submit-outward]
+Outward actions: only the push of your own feature branch and the pull request through /sc:pr-submit --monitor 3 that the launch prompt names, including that run's own review replies, thread resolutions, re-trigger comments and clean-review summary comment; the coordinator performs every other push, merge, comment, install and paid run.
 [marker]
 Launch marker: [sc-launch:v1:{NONCE}]
 [handoff]

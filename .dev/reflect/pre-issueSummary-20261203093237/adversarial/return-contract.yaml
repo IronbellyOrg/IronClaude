@@ -1,0 +1,20 @@
+return_contract:
+  merged_output_path: .dev/reflect/pre-issueSummary-20261203093237/adversarial/merged-verdict.md
+  convergence_score: 0.93
+  artifacts_dir: .dev/reflect/pre-issueSummary-20261203093237/adversarial/
+  status: partial
+  base_variant: variant-1 (analyzer card)
+  unresolved_conflicts: 1
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants:
+    - id: INV-001
+      category: sufficiency_challenge
+      assumption: the saved patch and bundle are written on every reason run
+      severity: HIGH
+    - id: INV-002
+      category: state_variables
+      assumption: local remote-tracking refs say which commits are pushed
+      severity: HIGH
+  notes: Convergence status BLOCKED_BY_INVARIANTS (depth standard has no Round 3). Quantitative scoring not computed (variants are findings cards); recorded in base-selection.md.

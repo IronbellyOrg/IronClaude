@@ -1,0 +1,138 @@
+diff --git a/tests/skills/test_closeout_protocol.py b/tests/skills/test_closeout_protocol.py
+index 24ce272b9..ca97a8ece 100644
+--- a/tests/skills/test_closeout_protocol.py
++++ b/tests/skills/test_closeout_protocol.py
+@@ -391,6 +391,14 @@ if [ "${1:-}" = "remote" ] && [ "${2:-}" = "get-url" ] && [ "${3:-}" = "origin"
+     printf '%s\\n' "$FAKE_ORIGIN_URL"
+     exit 0
+ fi
++# FAKE_GIT_FAIL_REV: a diff-tree call that names this revision fails with exit 1.
++if [ -n "${FAKE_GIT_FAIL_REV:-}" ] && [ "${1:-}" = "diff-tree" ]; then
++    for arg in "$@"; do
++        if [ "$arg" = "$FAKE_GIT_FAIL_REV" ]; then
++            exit 1
++        fi
++    done
++fi
+ exec "$REAL_GIT" "$@"
+ """
+ 
+@@ -543,11 +551,20 @@ class Scratch:
+         self.state = json.loads(self.state_path.read_text(encoding="utf-8"))
+         return self.state
+ 
+-    def git(self, cwd: Path, *args: str, check: bool = True) -> str:
++    def git(
++        self,
++        cwd: Path,
++        *args: str,
++        check: bool = True,
++        env_extra: dict[str, str] | None = None,
++    ) -> str:
+         res = subprocess.run(
+             [str(GIT), *args],
+             cwd=cwd,
+-            env={k: v for k, v in self.env().items() if k != "FAKE_ORIGIN_URL"},
++            env={
++                **{k: v for k, v in self.env().items() if k != "FAKE_ORIGIN_URL"},
++                **(env_extra or {}),
++            },
+             text=True,
+             capture_output=True,
+             timeout=60,
+@@ -627,16 +644,48 @@ class Scratch:
+         self,
+         number: int,
+         extra: dict[str, str | None | tuple[str, str]] | None = None,
++        *,
++        drop: tuple[str, ...] = (),
++        message: str | None = None,
++        author_date: str | None = None,
+     ) -> str:
+-        self.git(self.seed, "merge", "-q", "--squash", f"pr-{number}")
++        """Squash ``pr-<n>``; ``drop`` names files the merge loses (a simulated bad merge).
++
++        ``message`` and ``author_date`` apply to the squash commit only.
++        """
++        self.git(self.seed, "merge", "-q", "--squash", f"pr-{number}", check=not drop)
++        for name in drop:
++            self.git(self.seed, "checkout", "-q", "HEAD", "--", name)
+         if extra:
+             for name, content in extra.items():
+                 (self.seed / name).write_text(content or "", encoding="utf-8")
+                 self.git(self.seed, "add", "--", name)
+-        self.git(self.seed, "commit", "-q", "-m", f"squash (#{number})")
++        self.git(
++            self.seed,
++            "commit",
++            "-q",
++            "-m",
++            message or f"squash (#{number})",
++            env_extra={"GIT_AUTHOR_DATE": author_date} if author_date else None,
++        )
+         return self._finish_merge(number)
+ 
+-    def merge_commit(self, number: int) -> str:
++    def merge_commit(self, number: int, *, drop: tuple[str, ...] = ()) -> str:
++        """Merge ``pr-<n>`` with a merge commit; ``drop`` names files the merge loses."""
++        if drop:
++            self.git(
++                self.seed,
++                "merge",
++                "-q",
++                "--no-ff",
++                "--no-commit",
++                f"pr-{number}",
++                check=False,
++            )
++            for name in drop:
++                self.git(self.seed, "checkout", "-q", "HEAD", "--", name)
++            self.git(self.seed, "commit", "-q", "-m", f"Merge pull request #{number}")
++            return self._finish_merge(number)
+         self.git(
+             self.seed,
+             "merge",
+@@ -814,6 +863,43 @@ def _expect_line(res: Result, token: str, code: int, **want: str) -> dict[str, s
+     return got
+ 
+ 
++def _lost_file_setup(scratch: Scratch, number: int) -> None:
++    """A two-commit pull request on old.txt then keep.txt, after a base change of old.txt."""
++    scratch.pr_branch(number, [{"old.txt": "pr old\n"}, {"keep.txt": "pr keep\n"}])
++    scratch.commit_files(scratch.seed, {"old.txt": "base old\n"}, "base changes old")
++    scratch.git(scratch.seed, "push", "-q", "origin", "main")
++
++
++def _merge_file_names(scratch: Scratch, merge: str) -> set[str]:
++    return set(
++        scratch.git(
++            scratch.seed,
++            "diff-tree",
++            "-r",
++            "--no-renames",
++            "--name-only",
++            f"{merge}^1",
++            merge,
++        ).split()
++    )
++
++
++def test_helper_squash_drop_loses_the_dropped_file(scratch: Scratch) -> None:
++    _lost_file_setup(scratch, 60)
++    merge = scratch.squash(60, drop=("old.txt",))
++    names = _merge_file_names(scratch, merge)
++    assert "keep.txt" in names and "old.txt" not in names
++
++
++def test_helper_merge_commit_drop_loses_the_dropped_file(scratch: Scratch) -> None:
++    _lost_file_setup(scratch, 60)
++    merge = scratch.merge_commit(60, drop=("old.txt",))
++    names = _merge_file_names(scratch, merge)
++    assert "keep.txt" in names and "old.txt" not in names
++    parents = scratch.git(scratch.seed, "rev-list", "--parents", "-n", "1", merge)
++    assert len(parents.split()) == 3, "a two-parent merge commit"
++
++
+ def test_truth_script_source_has_no_ancestry_and_no_python() -> None:
+     text = BRANCH_LANDED.read_text(encoding="utf-8")
+     for word in FORBIDDEN_IN_SCRIPT:

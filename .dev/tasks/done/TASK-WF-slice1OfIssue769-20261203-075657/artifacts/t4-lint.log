@@ -1,0 +1,5 @@
+1 file left unchanged
+== ruff check
+All checks passed!
+== ruff format --check
+2 files already formatted

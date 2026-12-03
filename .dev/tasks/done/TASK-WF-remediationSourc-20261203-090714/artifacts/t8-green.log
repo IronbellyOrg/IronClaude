@@ -1,0 +1,8 @@
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+
+✅ All components in sync.
+
+======================= 322 passed in 159.04s (0:02:39) ========================

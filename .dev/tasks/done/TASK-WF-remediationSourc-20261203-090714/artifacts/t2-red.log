@@ -1,0 +1,73 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1120/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1120
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 311 items / 306 deselected / 5 selected
+
+tests/skills/test_closeout_protocol.py::test_truth_squash_that_lost_a_file_is_differs FAILED [ 20%]
+tests/skills/test_closeout_protocol.py::test_truth_two_parent_merge_that_dropped_a_file_is_differs FAILED [ 40%]
+tests/skills/test_closeout_protocol.py::test_truth_rebase_that_adds_then_deletes_a_file_is_same FAILED [ 60%]
+tests/skills/test_closeout_protocol.py::test_truth_squash_with_the_newest_pull_request_subject_still_differs FAILED [ 80%]
+tests/skills/test_closeout_protocol.py::test_truth_retry_that_cannot_read_the_commits_is_unchecked FAILED [100%]
+
+=================================== FAILURES ===================================
+________________ test_truth_squash_that_lost_a_file_is_differs _________________
+tests/skills/test_closeout_protocol.py:1011: in test_truth_squash_that_lost_a_file_is_differs
+    _expect_line(out, "MERGED", 0, match="differs", merge=merge)
+tests/skills/test_closeout_protocol.py:888: in _expect_line
+    assert got.get(key) == value, (key, line)
+E   AssertionError: ('match', 'MERGED pr=61 by=octo merge=e657bdf28709e8aa7021cf80e82890d2c9ed40db base=main head=0bd809f45e2106b823ef01ec9950de420a02c846 match=same url=https://github.com/acme/widgets/pull/61')
+E   assert 'same' == 'differs'
+E     
+E     - differs
+E     + same
+__________ test_truth_two_parent_merge_that_dropped_a_file_is_differs __________
+tests/skills/test_closeout_protocol.py:1023: in test_truth_two_parent_merge_that_dropped_a_file_is_differs
+    _expect_line(out, "MERGED", 0, match="differs", merge=merge)
+tests/skills/test_closeout_protocol.py:888: in _expect_line
+    assert got.get(key) == value, (key, line)
+E   AssertionError: ('match', 'MERGED pr=62 by=octo merge=0ce237d9f954290c7246335f9eaec76d69bfca95 base=main head=9a6ac42b486a39040a687736e5bd164cd92c475e match=same url=https://github.com/acme/widgets/pull/62')
+E   assert 'same' == 'differs'
+E     
+E     - differs
+E     + same
+___________ test_truth_rebase_that_adds_then_deletes_a_file_is_same ____________
+tests/skills/test_closeout_protocol.py:1037: in test_truth_rebase_that_adds_then_deletes_a_file_is_same
+    _expect_line(out, "MERGED", 0, match="same", merge=merge)
+tests/skills/test_closeout_protocol.py:888: in _expect_line
+    assert got.get(key) == value, (key, line)
+E   AssertionError: ('match', 'MERGED pr=63 by=octo merge=e2d0638d787033acfd71dec39020fa5241503bfd base=main head=5d7c3acf9b6f2bfb92f4c07f2dc555de3853fa8f match=differs url=https://github.com/acme/widgets/pull/63')
+E   assert 'differs' == 'same'
+E     
+E     - same
+E     + differs
+_____ test_truth_squash_with_the_newest_pull_request_subject_still_differs _____
+tests/skills/test_closeout_protocol.py:1063: in test_truth_squash_with_the_newest_pull_request_subject_still_differs
+    _expect_line(out, "MERGED", 0, match="differs", merge=merge)
+tests/skills/test_closeout_protocol.py:888: in _expect_line
+    assert got.get(key) == value, (key, line)
+E   AssertionError: ('match', 'MERGED pr=64 by=octo merge=abc9cbed69e6502c3c1d40a52c6d7d1589fa65d7 base=main head=76d22e1842b9c62a05cfbc922e5089da5b1bec4c match=same url=https://github.com/acme/widgets/pull/64')
+E   assert 'same' == 'differs'
+E     
+E     - differs
+E     + same
+__________ test_truth_retry_that_cannot_read_the_commits_is_unchecked __________
+tests/skills/test_closeout_protocol.py:1082: in test_truth_retry_that_cannot_read_the_commits_is_unchecked
+    _expect_line(out, "MERGED", 0, match="unchecked", merge=merge)
+tests/skills/test_closeout_protocol.py:888: in _expect_line
+    assert got.get(key) == value, (key, line)
+E   AssertionError: ('match', 'MERGED pr=65 by=octo merge=fb9531cc8886ba8fe2714604600eba03cbc0ced7 base=main head=37a1189f55ca30ac3e3f93b6404f45ca6392838e match=same url=https://github.com/acme/widgets/pull/65')
+E   assert 'same' == 'unchecked'
+E     
+E     - unchecked
+E     + same
+=========================== short test summary info ============================
+FAILED tests/skills/test_closeout_protocol.py::test_truth_squash_that_lost_a_file_is_differs
+FAILED tests/skills/test_closeout_protocol.py::test_truth_two_parent_merge_that_dropped_a_file_is_differs
+FAILED tests/skills/test_closeout_protocol.py::test_truth_rebase_that_adds_then_deletes_a_file_is_same
+FAILED tests/skills/test_closeout_protocol.py::test_truth_squash_with_the_newest_pull_request_subject_still_differs
+FAILED tests/skills/test_closeout_protocol.py::test_truth_retry_that_cannot_read_the_commits_is_unchecked
+====================== 5 failed, 306 deselected in 2.59s =======================
+rc=1

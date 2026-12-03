@@ -114,8 +114,19 @@ def _governed(
         if prs is not None
         else []
     )
+    head = sections["head"]
+    if (
+        level == "full-submit"
+    ):  # the one level whose launch prompt commits, pushes and opens a PR
+        swap = {
+            "Local commit: not authorized": sections["submit-commit"][0],
+            "Outward actions: none; the coordinator performs every push, PR, comment, install and paid run.": sections[
+                "submit-outward"
+            ][0],
+        }
+        head = [swap.get(line, line) for line in head]
     lines = [
-        *sections["head"],
+        *head,
         *sections["marker"],
         *handoff,
         *rounds,
