@@ -1,0 +1,35 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261203-121700
++slug: TASK-WF-issueSummary-20261203-122825
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-03"
+@@ -40,12 +40,13 @@
+ 
+ Depends on: Task 1
+ 
+-In the WC-21 section of `src/superclaude/core/WORKER-CONTRACT.md`, add the second clause: a coordinator MUST escalate a worker's question to the person only after it has looked for the answer in this order: the issue text, the code, the docs, then a web search. A question that one of these answers is answered from that source and is not escalated. A question that all four leave open is escalated together with what was checked in each, in that order. Source: "What the issue asks for" in `./source.md`.
++In the WC-21 section of `src/superclaude/core/WORKER-CONTRACT.md`, add the second clause: a coordinator MUST escalate a worker's question to the person only after it has looked for the answer in this order: the issue text, the code, the docs, then a web search. A question that one of these answers is answered from that source and is not escalated. A question that all four leave open is escalated together with what was checked in each, in that order. These four checks apply to questions of fact only: a question that needs a decision or an approval (a question of scope, priority, a change or an outward action) goes to the person as WC-18 item 5 says and MUST NOT be answered from the issue text, the code, the docs or a web search. Source: "What the issue asks for" in `./source.md`.
+ 
+ Acceptance criteria:
+ - The clause lists the four checks in the order issue text, code, docs, web search, in one sentence a reader can follow top to bottom.
+ - The clause states both outcomes: answered from the source that has the answer, or escalated with the four checks recorded.
+ - The clause says nothing about row numbers or labels.
++- The clause says the four checks apply to questions of fact only, and that a question needing a decision or an approval goes to the person as WC-18 item 5 says and is never answered from those sources.
+ 
+ ## Phase 3: One rule with WC-18
+ 
+@@ -66,7 +67,7 @@
+ 
+ Depends on: Task 3
+ 
+-In `tests/skills/test_worker_contract.py`, add entries to the `RULE_PHRASES` dict (after the peer entries that end with `peer-applies-to-issue-pipeline-duties`), one per clause and each a literal phrase copied from the new WC-21 text: `escalate-unnamed-skill-agent-deletion`, `escalate-question-check-order`, `escalate-question-wc18-one-rule`. Each uses `None` as first element like the peer entries. The existing parametrized tests `test_contract_states_rule` and `test_rule_check_fails_when_rule_removed` then check each phrase is present and that removing it fails the check.
++In `tests/skills/test_worker_contract.py`, add entries to the `RULE_PHRASES` dict (after the peer entries that end with `peer-applies-to-issue-pipeline-duties`), one per clause and each a literal phrase copied from the new WC-21 text: `escalate-unnamed-skill-agent-deletion`, `escalate-question-check-order`, `escalate-question-wc18-one-rule`, `escalate-question-facts-only` (the sentence that limits the four checks to questions of fact). Each uses `None` as first element like the peer entries. The existing parametrized tests `test_contract_states_rule` and `test_rule_check_fails_when_rule_removed` then check each phrase is present and that removing it fails the check.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/skills/test_worker_contract.py -q -k "escalate"` selects and passes the new entries for both the present and the removed variant.
