@@ -10,7 +10,7 @@ handoff_action: none
 handoff_output_path: null
 reflect_status: partial
 reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/tasks/to-do/TASK-WF-designSpec-20261203-123603/reflect/REPORT.md
-unresolved: ["review_verdict FAIL: six Blocking findings stay open after the one regenerate (M2-01 to M2-06, see reflect/adversarial/merged-output.md); the plan is refused by /sc:implement until they are fixed", "three DECISION NEEDED lines stay open by order (data source and Q2 and Q3; who runs the sweep; items 5 and 7 and Q7)"]
+unresolved: ["review_verdict FAIL: six Blocking findings stay open after the one regenerate (M2-01 to M2-06, see reflect/adversarial/merged-output.md); the plan is refused by /sc:implement until they are fixed", "pull request 1137: after the Augment review, the text of M2-01 to M2-06 and six Medium findings was edited in the plan; /sc:reflect has not re-reviewed that text, so review_verdict stays FAIL until it does", "three DECISION NEEDED lines stay open by order (data source and Q2 and Q3; who runs the sweep; items 5 and 7 and Q7)"]
 review_verdict: FAIL
 open_blockers: ["M2-01", "M2-02", "M2-03", "M2-04", "M2-05", "M2-06"]
 fix_cycles: 0
