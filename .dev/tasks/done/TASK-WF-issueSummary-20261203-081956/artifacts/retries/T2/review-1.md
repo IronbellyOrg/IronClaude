@@ -1,0 +1,5 @@
+d71ef6f6f2e75087ea8a3d0b4027912161595728 tree=d3eb43be541c67777812c1ce00dfff149d41e9cb
+T2.AC1 met src/superclaude/skills/sc-coordinator-protocol/SKILL.md:11,16 (Wave 0 first; first Bash block names the loader); refs/wave-0-load-guide.md:1
+T2.AC2 met src/superclaude/skills/sc-coordinator-protocol/refs/wave-0-load-guide.md:18,26-28; src/superclaude/core/WORKER-CONTRACT.md:91,41,65
+T2.AC3 met Makefile:112-123; .claude/skills/sc-coordinator-protocol/SKILL.md:1 (supplied sync evidence)
+F1.1 sev=blocking trigger=B4 ac=scope at=src/superclaude/skills/sc-coordinator-protocol/SKILL.md:22 anchor="it lives only in the loader and the Wave 0 reference, never in the worker contract" chk=n,n,n,y family=refusal-code-placement fix=Refer to the refusal code defined in the Wave 0 reference instead of repeating its literal value first=A1 origin=new: The skill body duplicates the provisional refusal code outside its permitted locations. (Reviewer called it a non-blocking note; the parent derives severity from the answers: constraint=y with an anchor whose words are in the plan Constraints, so blocking.)
