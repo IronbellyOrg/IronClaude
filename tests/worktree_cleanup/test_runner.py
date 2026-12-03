@@ -552,7 +552,7 @@ def test_read_and_named_write_shapes_are_allowed(wc, never_run_runner):
 # --- the shapes of the reason save ----------------------------------------------------
 
 PATCH_FLAGS = [
-    "--binary", "--full-index", "--no-ext-diff", "--no-textconv", "--no-color",
+    "--binary", "--full-index", "--no-renames", "--no-ext-diff", "--no-textconv", "--no-color",
     "--src-prefix=a/", "--dst-prefix=b/",
 ]  # fmt: skip
 OID = "a" * 40

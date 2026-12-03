@@ -1559,7 +1559,7 @@ def test_a_file_that_changes_while_the_nested_scan_runs_is_not_saved(
 # -- unshared work: tracked edits as patches, local-only commits as a bundle (Task 7) ---------------
 
 PATCH_FLAGS = (
-    "--binary", "--full-index", "--no-ext-diff", "--no-textconv", "--no-color",
+    "--binary", "--full-index", "--no-renames", "--no-ext-diff", "--no-textconv", "--no-color",
     "--src-prefix=a/", "--dst-prefix=b/",
 )  # fmt: skip
 TRACKED = "tracked-changes.patch"
@@ -1652,6 +1652,23 @@ def hook_git(case, fn):
         fn(argv, cwd)
 
     case.runner.replies["git"] = handler
+
+
+def test_a_staged_binary_rename_is_scanned_and_saved_not_refused(wc, case):
+    prep(case)
+    git_in(case.path, "mv", "bin.dat", "moved.dat")  # a pure rename of a binary file
+    work = read_work(case)
+    assert isinstance(work, wc.UnsharedWork), work
+    assert b"rename from" not in work.staged_patch
+    assert (
+        b"deleted file mode" in work.staged_patch and b"moved.dat" in work.staged_patch
+    )
+
+
+def test_a_staged_binary_rename_with_a_token_is_still_refused(wc, case, tmp_path):
+    prep(case)
+    git_in(case.path, "mv", "tokenbin.dat", "moved.dat")
+    assert "moved.dat" in refused(case, tmp_path)
 
 
 def test_tracked_staged_and_local_work_are_saved_as_the_raw_git_output(

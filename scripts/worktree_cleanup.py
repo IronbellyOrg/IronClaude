@@ -295,7 +295,7 @@ def _with_cached(tail: tuple[str, ...]) -> tuple[str, ...]:
     return (*tail[:-1], "--cached", tail[-1])
 
 
-_PATCH_TAIL = ("--binary", "--full-index", *_DIFF_BASE, "HEAD")
+_PATCH_TAIL = ("--binary", "--full-index", "--no-renames", *_DIFF_BASE, "HEAD")
 _NAMES_TAIL = ("--name-only", "-z", "--no-renames", "HEAD")
 _NUMSTAT_TAIL = ("--numstat", "-z", "--no-renames", "HEAD")
 _WORKTREE_READ_TAILS: frozenset[tuple[str, tuple[str, ...]]] = frozenset(

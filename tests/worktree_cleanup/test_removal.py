@@ -845,8 +845,9 @@ def test_a_reason_removes_a_worktree_with_every_kind_of_unshared_work(setup, tmp
     assert saved_bytes(setup, folder, TRACKED) == want["working"]
     assert saved_bytes(setup, folder, STAGED) == want["staged"]
     assert (
-        b"rename from latin.txt" in want["staged"] and b"moved.txt" in want["working"]
-    )  # a rename
+        b"rename from" not in want["staged"] + want["working"]
+        and b"moved.txt" in want["working"]
+    )  # a rename is saved as a deletion plus an addition
     assert (
         ".superclaude/memory/note.md"
         in saved_bytes(setup, folder, "saved-paths.txt").decode()
