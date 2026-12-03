@@ -2395,6 +2395,11 @@ GIT_ORACLE = {
             "git add --pathspec-from-file=<(printf .env) -f",
             "git add --pathspec-from-file=<(printf .env) --force",
             "git apply >(cat) --cached p.patch",
+            # intent-to-add records an ignored file in the index (Codex security finding)
+            "git apply -N leak.patch",
+            "git apply --intent-to-add leak.patch",
+            "git apply --int leak.patch",
+            "git apply -RN leak.patch",
         ],
     ),
     # `git stash push` also names git and push together, so it is class PUSH below

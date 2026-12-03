@@ -330,8 +330,8 @@ ll_forceadd_scan() {
             [[ $w == -[!-]* && $w == *f* ]] && hit=1
             [[ ${#w} -ge 3 && --force == "$w"* ]] && hit=1 ;;
         apply)
-            [[ $w == -[!-]* && $w == *3* ]] && hit=1
-            [[ ${#w} -ge 3 && (--index == "$w"* || --cached == "$w"* || --3way == "$w"*) ]] && hit=1 ;;
+            [[ $w == -[!-]* && ($w == *3* || $w == *N*) ]] && hit=1
+            [[ ${#w} -ge 3 && (--index == "$w"* || --cached == "$w"* || --3way == "$w"* || --intent-to-add == "$w"*) ]] && hit=1 ;;
         stash)
             [[ $w == -[!-]* && $w == *a* ]] && hit=1
             [[ ${#w} -ge 3 && --all == "$w"* ]] && hit=1 ;;
