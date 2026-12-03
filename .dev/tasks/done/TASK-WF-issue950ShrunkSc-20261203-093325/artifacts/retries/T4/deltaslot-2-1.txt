@@ -1,0 +1,27 @@
+diff --git a/src/superclaude/hooks/scripts/worker-stop-guard.sh b/src/superclaude/hooks/scripts/worker-stop-guard.sh
+index 63acaa675..b63d20094 100755
+--- a/src/superclaude/hooks/scripts/worker-stop-guard.sh
++++ b/src/superclaude/hooks/scripts/worker-stop-guard.sh
+@@ -18,6 +18,9 @@ set -f
+ umask 077
+ exec 2>/dev/null
+ 
++# dispatchStatus values of an open dispatch in Orca's worker-list (R-1), space separated.
++WSG_OPEN_STATUSES="dispatched"
++
+ WSG_T0=${EPOCHREALTIME:-}
+ 
+ # This hook never fails a stop: any exit status, including an unset variable or a
+@@ -130,9 +133,9 @@ fi
+ #     is not accepted) means unknown. Read-only, no retry, no transcript. The deadline
+ #     is 4 s from the script start; each call gets min(2.5, remaining - 0.5) s plus a
+ #     0.5 s kill-after, and is skipped when under 1 s remains.
+-#     shortcut: an open dispatch is only the status named here (observed on a live row,
+-#     see tests/hooks/fixtures/worker_stop/README.md); add a status there if Orca adds one.
+-WSG_OPEN_STATUSES="dispatched"
++#     shortcut: an open dispatch is only the status in WSG_OPEN_STATUSES (top of the
++#     script; observed on a live row, see tests/hooks/fixtures/worker_stop/README.md);
++#     add a status there if Orca adds one.
+ WSG_IDENT=unknown
+ WSG_IDENT_REASON=not_checked
+ WSG_TASK_ID=

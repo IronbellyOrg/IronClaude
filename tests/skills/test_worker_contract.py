@@ -410,6 +410,8 @@ RULE_PHRASES = {
         [
             "The coordinator never resends a mailbox copy of an answer",
             "type ONE copy into the terminal",
+            "A1b, within 1 minute of every reply, before any ack is seen: the coordinator reads the worker's screen",
+            "Only when the probe positively shows an idle, empty prompt, it types ONE copy (the L2 nudge)",
             "A4, at 15 minutes: L5 report to the person",
         ],
     ),

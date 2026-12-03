@@ -1,0 +1,4 @@
+3c3ee2a1722322fed691a0ea7def727e2ca0bc04 8c91c0c3657d080ee579368ba3d7d8a12a7f81c5
+T4.AC1: met src/superclaude/hooks/scripts/worker-stop-guard.sh:6 (bash -n ok; no transcript_path or launch-level; only worker-list after orca orchestration)
+T4.AC2: met src/superclaude/hooks/scripts/worker-stop-guard.sh:230 (resolver reached only through wsg_resolve_identity; mode off, no handle, stop_hook_active true and agent_id exit or return before any call)
+F1.1 sev=blocking trigger=B4 ac=scope at=src/superclaude/hooks/scripts/worker-stop-guard.sh:135 anchor="keep them in one named constant `WSG_OPEN_STATUSES` at the top of the script" chk=n,n,n,y family=open-statuses-placement fix=move WSG_OPEN_STATUSES into the Settings block near the top of the script, before the input read first=A1 origin=new: The constant sits at line 135, after the payload filter block; the task says it goes at the top of the script.

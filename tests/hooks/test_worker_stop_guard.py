@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -100,14 +101,26 @@ def test_script_is_executable_with_version_line_and_passes_bash_n():
     assert os.access(HOOK, os.X_OK)
     lines = HOOK.read_text().splitlines()
     assert lines[0] == "#!/bin/bash"
-    assert "# worker-stop-guard-version: 1" in lines[:10]
+    assert "# worker-stop-guard-version: 2" in lines[:10]
     assert subprocess.run([BASH, "-n", str(HOOK)]).returncode == 0
 
 
-def test_script_text_never_names_launch_level_or_orca_orchestration():
+def test_script_text_names_only_the_worker_list_verb_and_no_transcript():
     text = HOOK.read_text()
     assert "launch-level" not in text
-    assert "orca orchestration" not in text
+    assert "transcript_path" not in text
+    verbs = set(re.findall(r"orca orchestration ([a-z-]+)", text))
+    assert verbs <= {"worker-list"}
+    for verb in (
+        "send",
+        "ask",
+        "check",
+        "task-list",
+        "dispatch-show",
+        "heartbeat",
+        "status",
+    ):
+        assert f"orca orchestration {verb}" not in text
 
 
 # --- filters: nothing is written ---------------------------------------------
@@ -244,6 +257,7 @@ FIELDS = {
     "decision",
     "reason_code",
     "blocks",
+    "identity_reason",
     "elapsed_ms",
     "orca_exit",
     "ask_message_id",
@@ -262,6 +276,7 @@ def test_row_has_every_field_and_decision_allow_with_unknown_signals(tmp_path):
     assert set(row) == FIELDS
     assert row["version"] == 1
     assert row["decision"] == "allow"
+    assert row["identity_reason"] == "tool_missing"
     assert row["session_id"] == "sess-1"
     assert row["hook_event_name"] == "Stop"
     assert row["signals"] == dict.fromkeys(
