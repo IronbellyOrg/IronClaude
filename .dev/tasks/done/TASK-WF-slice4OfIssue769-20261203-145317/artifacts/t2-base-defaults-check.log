@@ -1,0 +1,18 @@
+== base data in place (git show origin/integration:src/superclaude/cli/user_settings_defaults.json)
+[false,false]
+== pytest of the 10 new cases against the base data
+FAILED tests/cli/test_install_user_setup.py::test_settings_defaults_add_the_two_startup_keys[missing-file]
+FAILED tests/cli/test_install_user_setup.py::test_settings_defaults_add_the_two_startup_keys[empty-object]
+FAILED tests/cli/test_install_user_setup.py::test_settings_defaults_never_change_an_existing_startup_key[only-artifact]
+FAILED tests/cli/test_install_user_setup.py::test_settings_defaults_never_change_an_existing_startup_key[only-fraction]
+FAILED tests/cli/test_install_user_setup.py::test_settings_defaults_never_change_an_existing_startup_key[artifact-false]
+FAILED tests/cli/test_install_user_setup.py::test_settings_defaults_keep_other_keys_and_hooks_beside_the_startup_keys
+FAILED tests/cli/test_install_user_setup.py::test_settings_defaults_second_run_changes_nothing
+FAILED tests/cli/test_install_user_setup.py::test_defaults_ship_the_two_startup_keys
+================== 8 failed, 2 passed, 57 deselected in 2.42s ==================
+== edited data restored
+cmp: no difference
+[0.006,false]
+== pytest of the same cases against the edited data
+
+====================== 10 passed, 57 deselected in 0.49s =======================

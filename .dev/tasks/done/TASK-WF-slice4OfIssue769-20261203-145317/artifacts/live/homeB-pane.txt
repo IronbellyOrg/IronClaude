@@ -1,0 +1,50 @@
+claude: ccsession-orca not found, starting claude without session naming
+ ▐▛███▛█   Claude Code v2.1.335
+▝▜██████▀  claude-gw-tier1b[1m] with high effort · API Usage Billing
+ ▝▝   ▝▝   /tmp/ic769-live.unIzzfoV/work
+
+⚠ 2 MCP servers need authentication · run /mcp
+
+▎ Auto mode is now Claude Code's default permission mode.
+▎ Auto mode lets Claude handle permission prompts automatically. Claude checks each tool call for risky actions and prompt injection before executing, runs the ones it assesses as lower-risk, and
+▎ blocks the rest.
+▎ https://code.claude.com/docs/en/permission-modes
+
+❯ List the names of every tool you can call whose name starts with Artifact. If there is none, answer exactly NONE.
+
+● NONE
+
+✻ Brewed for 0s · done 3:41 PM
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)                                                                                                                                                    23685 tokens
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,6 @@
+== the venv python has no ruff module (the two failing tests call sys.executable -m ruff)
+/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.venv/bin/python3: No module named ruff
+== the two failing tests with ruff available (uv run --with ruff)
+tests/cli/eval/test_claude_process_adapter.py .............              [100%]
+
+============================= 13 passed in 18.86s ==============================
