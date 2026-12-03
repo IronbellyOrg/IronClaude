@@ -32,7 +32,7 @@ def _run_hook(home: Path, payload: str) -> subprocess.CompletedProcess[str]:
         capture_output=True,
         env=env,
         cwd=home,  # the repo's own .claude/agents must not leak into the project lookup
-        timeout=2,
+        timeout=20,  # a loaded CI runner can take over 2 s; the lock test asserts its own bound
         check=False,
     )
 
