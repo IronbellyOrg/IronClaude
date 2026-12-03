@@ -1,0 +1,17 @@
+calibrator_model_class: sonnet
+reviewer_model_classes: [haiku, opus]
+executor_model_class: sonnet
+calibrator_diversity: full
+executor_calibrator_collision: true
+note: "Calibrator class is disjoint from the reviewer classes. Only three model classes exist, so the executor (the orchestrating session, sonnet slot) and the calibrator share a class; the three-way partition is degraded for that pair only."
+tier1_card:
+  C: 0.69
+  dimensions: {citation_grounding: 0.85, coverage_completeness: 0.70, classification_clarity: 0.60, risk_surface: 0.75, actionability: 0.55}
+reviewer_1_card:
+  C: 0.81
+  dimensions: {citation_grounding: 0.80, coverage_completeness: 0.80, classification_clarity: 0.85, risk_surface: 0.75, actionability: 0.85}
+  spot_checks: ["tests/sweep/test_asks.py:394-451", "tests/asks/test_asks.py:498-509", "src/superclaude/cli/sweep/probes.py:608-649"]
+reviewer_2_card:
+  C: 0.78
+  dimensions: {citation_grounding: 0.80, coverage_completeness: 0.85, classification_clarity: 0.70, risk_surface: 0.80, actionability: 0.75}
+  spot_checks: []

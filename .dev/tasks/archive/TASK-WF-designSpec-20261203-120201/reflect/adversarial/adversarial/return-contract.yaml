@@ -1,0 +1,17 @@
+return_contract:
+  merged_output_path: ".dev/tasks/to-do/TASK-WF-designSpec-20261203-120201/reflect/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/tasks/to-do/TASK-WF-designSpec-20261203-120201/reflect/adversarial/adversarial"
+  status: "partial"
+  base_variant: "variant-2 (qa, opus class)"
+  unresolved_conflicts: 2
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: sufficiency_challenge, assumption: "A Q3 gate on Task 8 alone is enough", severity: HIGH}
+    - {id: INV-002, category: interaction_effects, assumption: "Task 16 depending on Tasks 14 and 15 is a free fix", severity: HIGH}
+notes:
+  - "status partial because the invariant gate blocked convergence; both HIGH items were checked by the orchestrator and incorporated into the merged findings (M-01, M-11)"
+  - "SendMessage was blocked by the launch-level guard, so Round 2 used fresh subagents that read the transcript"
+  - "Position-bias dual pass was run by one scorer agent in two orders; the quantitative layer is a script (/tmp/quant706.py)"
