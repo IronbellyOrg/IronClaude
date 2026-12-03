@@ -48,7 +48,10 @@ def check_block(text: str, *, last: bool, template: bool = False) -> dict:
         assert words == OUTCOMES, "the ref must list the three outcome words"
         return body
     assert body["outcome"] in OUTCOMES, "outcome is not a closeout status word"
-    assert isinstance(body["issue"], int) and not isinstance(body["issue"], bool)
+    if body["issue"] is None:
+        assert body["outcome"] == "stopped", "only a stop may precede the issue"
+    else:
+        assert isinstance(body["issue"], int) and not isinstance(body["issue"], bool)
     assert body["pr"] is None or (
         isinstance(body["pr"], int) and not isinstance(body["pr"], bool)
     )
@@ -73,6 +76,7 @@ def test_normal_fixture_parses_with_all_five_fields() -> None:
 def test_early_stop_fixture_still_prints_one_block() -> None:
     body = check_block((FIXTURES / "early_stop.md").read_text(), last=True)
     assert body["outcome"] == "stopped"
+    assert body["issue"] is None
     assert body["pr"] is None
     assert len(body["escalations"]) >= 1
     assert body["stop"] in _error_codes()
@@ -100,6 +104,12 @@ def test_the_normal_fixture_with_an_extra_round_key_fails() -> None:
 
 def test_a_block_missing_a_key_fails() -> None:
     text = (FIXTURES / "early_stop.md").read_text().replace("  pr: null\n", "")
+    with pytest.raises(AssertionError):
+        check_block(text, last=True)
+
+
+def test_a_null_issue_on_a_finished_run_fails() -> None:
+    text = (FIXTURES / "normal.md").read_text().replace("issue: 1100", "issue: null")
     with pytest.raises(AssertionError):
         check_block(text, last=True)
 

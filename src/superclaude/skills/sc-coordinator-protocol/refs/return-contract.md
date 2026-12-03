@@ -13,7 +13,7 @@ Print it once for each issue's workflow, as the last thing the session prints, w
 
 ```yaml
 coordinator_return:
-  issue: <number>
+  issue: <number or null>
   pr: <number or null>
   outcome: complete | partial | stopped
   escalations: ["<item>: <one sentence: why it waits on a person, and the one next step>"]
@@ -25,6 +25,7 @@ coordinator_return:
 - `outcome: complete`: the issue's workflow settled and nothing waits on a person. `escalations` is `[]` and `stop` is `null`.
 - `outcome: partial`: work is left. The closeout hand-back of work that is not done (issue 771) feeds this value, and so does a worker that is not settled (issue 800). Every item that waits on a person has one sentence in `escalations`.
 - `outcome: stopped`: the session stopped early. The block is still printed, `stop` holds the STOP code that fired and `escalations` says what a person must do. Until issue 783 defines the stop codes, `stop` is one of the codes in the error table of `SKILL.md`.
+- `issue`: the issue number, or `null` only when the session stops at startup before any issue was identified (the command takes no arguments, so a failed guide load comes first); then `outcome` is `stopped`.
 - `pr`: the pull request number, or `null` when none was opened.
 - `escalations`: written as the `escalations` list of the `/sc:closeout` result (section 3.3 of `docs/designs/sc-closeout.md`). A person answers in chat, by a dashboard response or through the coordinator relay.
 
