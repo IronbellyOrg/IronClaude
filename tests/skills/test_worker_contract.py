@@ -4793,6 +4793,11 @@ def _h3_step() -> str:
 
 def _check_adoption_level_source(bullet: str) -> None:
     assert "launch-prompts.json" in bullet
+    # the "reads only" list names the file, so it cannot contradict the source order
+    assert bullet.index("launch-prompts.json") < bullet.index(
+        ".dev/issues/<N>/issue-summary.md"
+    )
+    assert "the `launch_prompt` of the `claimed` entry in `dispatch.json`" in bullet
     assert bullet.index("launch-prompts.json") < bullet.index(
         "`next-steps.md` are a copy"
     )
@@ -4813,10 +4818,11 @@ def test_the_adoption_level_check_fails_when_the_ask_the_owner_rule_is_removed()
         _check_adoption_level_source(b)
 
 
-def test_h3_compares_the_level_with_the_kept_claim_line_not_the_claim_file():
+def test_h3_compares_the_level_with_the_launch_prompt_not_the_claim_file():
     h3 = _h3_step()
+    assert "the `launch_prompt` of the `claimed` entry" in h3
     assert "launch-prompts.json" in h3
-    assert "the kept claim line is the source" in h3
+    assert "so the launch prompt is the source" in h3
     assert "the claim's own file is the source" not in h3
 
 
