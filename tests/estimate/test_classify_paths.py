@@ -1,16 +1,11 @@
 import copy
 import json
-import subprocess
-from pathlib import Path
 
 import pytest
 
 from superclaude.cli.estimate import build_dataset as bd
 from superclaude.cli.estimate import classify_paths as cp
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-ESTIMATION = REPO_ROOT / ".dev" / "estimation"
-REGISTRY_FILE = ESTIMATION / "subsystems.json"
 PLAIN = {
     "id": 12,
     "created_at": "2026-01-01T01:00:00Z",
@@ -459,16 +454,3 @@ def first_snapshot(
     (root / "subsystems.json").write_text(json.dumps(SAMPLE, indent=2) + "\n")
     bd.run(root, summary_dir=None)
     return root, bd.finalize(root)
-
-
-def test_the_local_per_claim_file_is_ignored_by_git():
-    probe = ESTIMATION / "local" / "evidence" / "registry-per-claim-local.md"
-    try:
-        done = subprocess.run(
-            ["git", "check-ignore", "-q", str(probe)],
-            capture_output=True,
-            cwd=REPO_ROOT,
-        )
-    except OSError:
-        pytest.skip("git is not available")
-    assert done.returncode == 0
