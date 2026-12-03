@@ -1,0 +1,95 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-designSpec-20261202-195237
++slug: TASK-WF-designSpec-20261202-201552
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-02"
+@@ -147,7 +147,7 @@
+ - With `--json` the whole standard output parses with `json.loads` (one object, nothing else), for exit codes 0 and 1.
+ - `tests/cli/test_issue_pipeline_registered.py` still passes.
+ 
+-## Task 7: Run the check inside `handoff-create`
++## Task 7: Run the check inside `handoff-create` and update the handoff test inputs
+ 
+ Depends on: Task 6
+ 
+@@ -155,20 +155,24 @@
+ 
+ A `violated` result raises `handoff.HandoffError("route-floor")`, so the verb prints `refused:route-floor` and exits 1 through `_run_record`. A bad-input result raises `HandoffError("route-floor-unchecked")`. Failed and blocked outcomes are not checked. The level, `--submit`, `--stage` and the repo are not inputs to the check. No change to `ERROR_CODES` in `src/superclaude/cli/issue_pipeline/handoff.py` (it types a stored record field, not a refusal).
+ 
++The new hook refuses the placeholder input files the existing handoff tests write; update them in this task so no existing test is red after it:
++
++- In `tests/issue_pipeline/test_handoff_cli.py`, change the `inputs` fixture (lines 26-33) so `issue-summary.md` holds `- Type: bug` and `- Complexity: simple` lines and `next-steps.md` holds one valid step line (for example one backticked `/sc:troubleshoot` step), keeping the launch prompt text as a plain non-stage file.
++- In `tests/issue_pipeline/test_handoff_concurrency.py`, change the input files written at lines 125-129 the same way.
++
+ Acceptance criteria:
+ - A ready handoff whose `next-steps.md` is the issue 963 shape for a feature complex summary prints `refused:route-floor`, exits 1 and writes no record (`handoff-show` lists none).
+ - A ready handoff with an unknown level and a violating chain prints `refused:bad-level`, not `refused:route-floor`.
+ - A ready handoff for a held chain, a bug or a simple feature is written exactly as before and its stored sha256 values equal the sha256 of the files that were checked.
+ - A `--stage` option given with no rendered stage block in the launch prompt never exempts; a launch prompt with a rendered stage block returns `not applicable (stage)` and the handoff is written.
++- `uv run pytest tests/issue_pipeline/test_handoff_cli.py tests/issue_pipeline/test_handoff_concurrency.py` passes (the existing handoff tests, with the updated placeholder inputs).
+ 
+-## Task 8: Update the handoff test inputs and add the hook tests
++## Task 8: Add the hook tests
+ 
+ Depends on: Task 7
+ 
+-The new hook refuses the placeholder input files the existing handoff tests write. Update them and add tests (requirements TR-05 handoff part, TR-06, TR-07 verb and handoff part, TR-12, TR-29 and TR-30 at the CLI level; `./source.md` section 8).
++Task 7 already updated the placeholder inputs of the existing handoff tests. Add tests (requirements TR-05 handoff part, TR-06, TR-07 verb and handoff part, TR-12, TR-29 and TR-30 at the CLI level; `./source.md` section 8).
+ 
+-- In `tests/issue_pipeline/test_handoff_cli.py`, change the `inputs` fixture (lines 26-33) so `issue-summary.md` holds `- Type: bug` and `- Complexity: simple` lines and `next-steps.md` holds one valid step line (for example one backticked `/sc:troubleshoot` step), keeping the launch prompt text as a plain non-stage file.
+-- In `tests/issue_pipeline/test_handoff_concurrency.py`, change the input files written at lines 125-129 the same way.
+ - Add tests: the issue 963 shape for a feature complex summary is refused with `refused:route-floor` and no record is written; the same call for a held chain is written; a `--stage plan` option with an ordinary prompt does not exempt; a launch prompt with a rendered `Stage: spec. ` line exempts; the verb `route-floor check` and `handoff-create` give the same decision for the same three files (parity); a failed outcome with no input files is still written; the refusal output holds the reason word and no launch advice; an unknown level with a violating chain is refused as `bad-level`; a design step with no `--output` and one with no append are refused for a non-stage claim and not for a stage claim.
+ - Add tests for the verb as step 2a calls it (no `--launch-prompt`): a feature medium chain with a design step without `--output`, and one without the append, each exit 1 with the reasons `design-output-missing` and `design-append-missing`; the default rows exit 0.
+ 
+@@ -302,7 +306,7 @@
+ 
+ ## Phase 7: Closeout judges done without the Fix approach
+ 
+-## Task 17: Remove the Fix approach from the closeout criteria
++## Task 17: Remove the Fix approach from the closeout criteria and update its plugin mirror
+ 
+ Edit the closeout skill (requirements FR-24, FR-25; owner decisions 6 and 7; `./source.md` section 4.8). Files under `src/superclaude/skills/sc-closeout-protocol/`:
+ 
+@@ -313,26 +317,18 @@
+ - `scripts/settle.sh` line 476: `SOURCES = "test_plan acceptance done_when other"`.
+ - `tests/skills/test_closeout_protocol.py` line 3858, inside `test_done_check_text_is_in_the_skill`: change the pinned phrase "the issue's own plan and done criteria" to "the issue's own done criteria" (the test pins the old phrase; the new done-check text must not contain `src/superclaude/`, which the same test checks at lines 3866-3874).
+ - `docs/designs/sc-closeout.md`: read lines 346 and 351 and update each that names the Fix approach or `fix_approach` as a done-criterion (line 346 is the template line); leave line 23, a dated owner ruling, and lines 717-718, which refer to the plan of building the document.
++- Copy the three changed files `refs/done-check.md`, `templates/done-verdict.md` and `scripts/settle.sh` byte for byte to the mirror under `plugins/superclaude/skills/sc-closeout-protocol/` in this same task, and keep the executable bit of `settle.sh`. The mirror is hand-maintained (see the docstring of `tests/commands/test_closeout_command.py` line 135); touch no other plugin file.
+ 
+ Acceptance criteria:
+ - `grep -c fix_approach` prints `0` for `refs/done-check.md`, `templates/done-verdict.md` and `scripts/settle.sh` in `src/superclaude/skills/sc-closeout-protocol/`.
+ - A done verdict that cites a `[fix_approach]` criterion is refused by `settle.sh` as a word outside the closed sets; a done verdict with `[acceptance]` and `[test_plan]` criteria still passes.
+-- `uv run pytest tests/skills/test_closeout_protocol.py` passes with no exception. The mirror test `tests/commands/test_closeout_command.py::test_closeout_plugin_mirror_is_a_byte_copy_of_src` fails until Task 18 copies the three files.
+-
+-## Task 18: Update the plugin mirror of the closeout skill
+-
+-Depends on: Task 17
+-
+-Copy the three changed files byte for byte to the mirror under `plugins/superclaude/skills/sc-closeout-protocol/`: `refs/done-check.md`, `templates/done-verdict.md` and `scripts/settle.sh`. Keep the executable bit of `settle.sh`. The mirror is hand-maintained (see the docstring of `tests/commands/test_closeout_command.py` line 135); this task does not touch any other plugin file.
+-
+-Acceptance criteria:
++- `uv run pytest tests/skills/test_closeout_protocol.py tests/commands/test_closeout_command.py` passes, including `tests/commands/test_closeout_command.py::test_closeout_plugin_mirror_is_a_byte_copy_of_src` (requirement TR-25).
+ - `diff -q` between each of the three source files and its plugin copy prints nothing.
+-- `tests/commands/test_closeout_command.py::test_closeout_plugin_mirror_is_a_byte_copy_of_src` passes (this existing test is requirement TR-25).
+ - `settle.sh` in the plugin tree is still executable.
+ 
+-## Task 19: Test closeout without a Fix approach criterion
++## Task 18: Test closeout without a Fix approach criterion
+ 
+-Depends on: Task 12, Task 15, Task 17, Task 18
++Depends on: Task 12, Task 15, Task 17
+ 
+ Add tests to `tests/skills/test_closeout_protocol.py` (requirements TR-22, TR-23, TR-24; `./source.md` sections 4.8 and 8), using the file's existing verdict harness (`verdict_text`, `issue_with_verdict`, `make_world`, `scratch`, the `MALFORMED` mutation table at lines 1700-1744 and `_no_write_and_refused`):
+ 
+@@ -344,4 +340,4 @@
+ Acceptance criteria:
+ - `uv run pytest tests/skills/test_closeout_protocol.py tests/commands/test_closeout_command.py` passes.
+ - Putting `fix_approach` back into the `settle.sh` source list in a temporary copy makes the new refusal test fail.
+-- After the last skill edit of Tasks 12 to 18, `make sync-dev && make verify-sync` exits 0 (requirement acceptance criterion 9 of `.dev/brainstorms/20261202-154852-issue-claim-brainstorm-design-floor/merged-requirements.md`).
++- After the last skill edit of Tasks 12 to 17, `make sync-dev && make verify-sync` exits 0 (requirement acceptance criterion 9 of `.dev/brainstorms/20261202-154852-issue-claim-brainstorm-design-floor/merged-requirements.md`).

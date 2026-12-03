@@ -1,0 +1,6 @@
+-handoff_status: written | already | blocked | not_requested
++handoff_status: written | already | blocked | refused | not_requested
+-For `--pipeline none` no worktree is created: `worktree_status` is `not_requested` and `worktree_path`, `work
++For `--pipeline none` no worktree is created: `worktree_status` is `not_requested` and `worktree_path`, `work
++| The route floor check (Wave 5 step 2a) fails a second time after the one rewrite, the check of step 4a fail
++<Only with --pipeline none and without --stage: "Route floor: <held | not applicable>; next-steps.md sha256 <

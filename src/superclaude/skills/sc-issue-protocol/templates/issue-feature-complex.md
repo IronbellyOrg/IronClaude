@@ -72,11 +72,13 @@ As a <role>, I want <capability>, so that <benefit>. Write "Not known yet" when 
 
 ## Fix approach
 
+Status: proposed at filing; not an approved plan.
+
 Repo: <owner/repo>. Base branch: <branch>.
 
 Allowed files: <repo-relative paths the change may touch>; keep the diff under <n> changed lines (an estimate). Stop and ask first if a change would leave the allowed files, needs a GitHub write, or breaks a test that pins existing wording.
 
-Commands, in order: <the SC commands or skills to run, for example /sc:workflow, then /sc:implement, then /sc:pr-submit --monitor 3>.
+Commands, in order: <the SC commands or skills to run: for a medium or complex feature /sc:brainstorm, then /sc:design, then /sc:workflow, then /sc:implement; for a simple feature /sc:workflow, then /sc:implement, then /sc:pr-submit --monitor 3>.
 
 Steps, in order:
 

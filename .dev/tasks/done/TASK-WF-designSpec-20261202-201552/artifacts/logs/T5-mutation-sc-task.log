@@ -1,0 +1,4 @@
+FAILED tests/issue_pipeline/test_route_floor.py::test_a_broken_order_or_a_missing_step_is_refused[sc-task-before-both]
+FAILED tests/issue_pipeline/test_route_floor.py::test_sc_task_is_a_build_step_of_the_floor
+========================= 2 failed, 64 passed in 1.56s =========================
+mutation=sc-task-not-a-build-step

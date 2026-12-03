@@ -94,7 +94,7 @@ Run it after a pull request merged, whether the coordinator or a person merged i
 What it does, in order:
 
 1. Reads the pull request state first. Only a merged pull request goes on; any other state stops the run with nothing written.
-2. Decides whether the issue is done by reading the issue's own criteria (Fix approach, Test plan, acceptance criteria or a "Done when" list) against what the pull request delivered. The words `Fixes`, `Closes` and `Refs` decide nothing. A done issue is closed once with a note saying why and who merged. An issue that is not done stays open with one short note of what remains, and the unmet criteria come back in the result. A case it cannot tell is escalated.
+2. Decides whether the issue is done by reading the issue's own criteria (Test plan, acceptance criteria or a "Done when" list; the Fix approach is read for what was planned and is never a criterion) against what the pull request delivered. The words `Fixes`, `Closes` and `Refs` decide nothing. A done issue is closed once with a note saying why and who merged. An issue that is not done stays open with one short note of what remains, and the unmet criteria come back in the result. A case it cannot tell is escalated.
 3. Settles the work report entry and sets the worker's Orca task to completed, each after a read. If the report command or the Run is missing, that item says so and is escalated, not skipped.
 
 It prints one YAML result block last, with the status of the issue, the entry and the task. It never merges, never reopens an issue, never edits or deletes a comment, and never stops or messages a worker. "Completed" means merged: it never says "deployed".

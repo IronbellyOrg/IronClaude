@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261202-201552
+plan_path: ./TASK-WF-designSpec-20261202-201552.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261202-154852-issue-claim-brainstorm-design-floor/design-spec.md plus section 12 (revision of the first plan)
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1083/.dev/reflect/pre-designSpec-20261202200207/REPORT.md
+unresolved:
+  - "reflect_status success records the re-review verdict of the repair (scope: changed lines plus prior blockers, 0 new findings), not a full review of the plan; the full reviews are .dev/reflect/pre-designSpec-20261202184122/REPORT.md (first plan) and .dev/reflect/pre-designSpec-20261202200207/REPORT.md (second plan)"
+  - "Medium findings left open on purpose (follow-up candidates, listed in .dev/reflect/pre-designSpec-20261202200207/adversarial/adversarial/merged-findings.md): M-01 acceptance criterion 2 is not run as one command; M-02 TR-04 repair clause not pinned by a wiring test; M-03 Task 7 order sentence overstates which refusals keep their reasons; M-04 step 4a keeps a result line that --json does not print; M-05 Task 9 stub should use the sys.executable shebang; M-06 Task 18 test must call scratch.save_state()"
+  - "Task 19 was added after the owner approved the plan (no re-review): it edits one sentence in each of docs/user-guide/orchestrator-mode.md:95, docs/user-guide/commands.md:398 and docs/designs/sc-issue-command.md:289. The plan after that edit was not reviewed again. The follow-up issue for sc-recommend/SKILL.md:60 is filed by the coordinator"
+supersedes: TASK-WF-designSpec-20261202-195237
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 6, "note": 6}
+fix_cycles: 1
