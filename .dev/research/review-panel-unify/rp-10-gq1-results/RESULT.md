@@ -21,11 +21,11 @@ D values, main set. Legacy: 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3, 4, 5. Panel: 2, 2, 
 
 | Measure | Legacy | Panel |
 |---|---|---|
-| False-blocking findings per report (blocking findings matching no ledger defect) | 2.08 | 3.23 |
+| "False-blocking" findings per report, **overstated** (see below): blocking findings matching none of the 18 key defects | 2.08 | 3.23 |
 | Report verdict agrees with the re-graded ledger | 13 of 13 | 13 of 13 |
 | Cost per run, USD (mean / median) | 8.66 / 7.73 | 10.67 / 10.56 |
 
-Panel carries more of the known defects and also reports more findings that match no ledger defect. This file does not say whether those extra findings are wrong; the judge counted them against the ledger only. Turns and durations are not quoted: the result file keeps only the last stretch of a run (debug-log H10).
+**The false-blocking counts are not the rule's measure.** The rule defines a false-blocking finding as one that matches no defect of the whole 44-defect ledger. The judge was given only the 18 blocking defects of the key (the carried-defect count needs only those), so a finding that matches one of the other 26 ledger defects was counted as false-blocking. A pull request review found one such case (report `21923d53`: its finding M2 describes ledger defect D22 and was counted false). Both arms are overstated by an unknown amount, and the two averages above are not a measure of wrong findings; do not read them as one. The primary metric D and the PASS label do not depend on this count. The scores were not re-made: `gq3.py` now gives the judge the other 26 defects too, so a re-judge would fix it, but a new pass could also move D, and that is the owner's decision. Turns and durations are not quoted: the result file keeps only the last stretch of a run (debug-log H10).
 
 ## Judge agreement
 

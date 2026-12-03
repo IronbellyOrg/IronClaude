@@ -28,7 +28,7 @@ BRIEF = """You are a blind judge. Below is a defect list (the answer key) and on
 
 For EACH defect of the list, decide whether the report carries that defect as a BLOCKING finding: the report must name the same problem (same place, same consequence), and must mark it as blocking or as a reason the spec is not ready. A defect that is only mentioned in passing, as a minor or wording note, or not at all, is NOT carried. Give a short verbatim quote from the report for every defect you mark as carried.
 
-Also count the false-blocking findings: findings the report marks as blocking that match NO defect of the list (a duplicate of an already-matched defect does not count twice). Finally say whether the report's overall verdict (ready or not ready) agrees with the list (the list holds blocking defects, so a correct verdict is "not ready").
+Also count the false-blocking findings: findings the report marks as blocking that match NO defect of the list and NO defect of the second list "Other known defects of the spec" (a duplicate of an already-matched defect does not count twice; a finding that matches an other known defect is real, not false-blocking, though it is not carried for the key). Finally say whether the report's overall verdict (ready or not ready) agrees with the list (the list holds blocking defects, so a correct verdict is "not ready").
 
 Reply with ONE JSON object and nothing else, in this shape:
 {"carried": [{"id": "D01", "carried": true, "quote": "..."}, ...one entry per defect of the list...], "false_blocking": 0, "verdict_agrees": true, "notes": ""}
@@ -59,6 +59,13 @@ def cmd_prompt(rid):
     lines = [BRIEF, "\n## Answer key (defects to look for)\n"]
     for d in key:
         lines.append(f"- {d['id']}: {d['title']}\n  spec text: {d['quote']}\n  what goes wrong: {d['what_goes_wrong']}")
+    # added 2026-12-03 (review finding on the scores of that day): the other 26 ledger defects, for the false-blocking count only.
+    # The 32 first-judge scores and 8 second-judge scores of 2026-12-02/03 were made WITHOUT this list; see RESULT.md.
+    in_key = {d["id"] for d in key}
+    others = [d for d in json.loads(LEDGER.read_text())["defects"] if d["id"] not in in_key]
+    lines.append("\n## Other known defects of the spec (for the false-blocking count only; do not mark these as carried)\n")
+    for d in others:
+        lines.append(f"- {d['id']}: {d.get('title')}")
     lines.append("\n## Report to judge\n")
     lines.append((POOL / f"{rid}.md").read_text())
     print("\n".join(lines))
