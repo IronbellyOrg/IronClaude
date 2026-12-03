@@ -1,0 +1,6 @@
+271a4389513aaf1932ea1a60df6edce5617a51ad
+A3 r3-1 F3.1 minor scripts/worktree_cleanup.py:2607 ac=T6.AC5 n,n,n,n A symlink outside .git/objects whose own name is secret-shaped (for example .git/id_rsa) is no longer refused by name; only its link text is published and that text is scanned. Follow-up candidate: run SECRET_NAME_RE on the symlink branch.
+A3 r3-1 F3.2 minor scripts/worktree_cleanup.py:2527 ac=scope n,n,n,n A loose object file counts as read when its id is in the cat-file list; a crafted loose file that repeats a packed object's id with other compressed bytes is not read. Harmless for accidental secrets.
+A3 r3-1 F3.3 note scripts/worktree_cleanup.py:2378 ac=scope n,n,n,n The 1024-byte tail is shorter than an unbounded JWT first segment, so a token over 1 KiB that straddles a 1 MiB block boundary could be missed; the top-level file_has_secret has the same limit.
+superseded A1 r1-1 F1.2 minor scripts/worktree_cleanup.py:2913-2916 ac=T6.AC2 n,n,n,n A nested folder named like a secret file is not refused by name (reverted tree).
+superseded A1 r1-1 F1.3 minor scripts/worktree_cleanup.py:2360 ac=T6.AC3 n,n,n,n https://:plainpassword@host is not caught by the first URL pattern (reverted tree; the attempt 3 pattern uses bounded parts).

@@ -1,0 +1,2 @@
+624c2c9144fcb118ec2c23e6a2ffbac71fbcba02
+A1 r1-1 F1.1 minor scripts/worktree_cleanup.py:2021 ac=scope n,n,n,n Under a fixed label (oneoff, abandoned, cancelled, detached) rule 2 returns None whatever pr_lookup.ok says, so when the gh pr list lookup failed the closing-issue references of rule 4 were not read and rule 4 can pass. Follow-up candidate: keep with the pull request lookup failed prefix so it exits 69.

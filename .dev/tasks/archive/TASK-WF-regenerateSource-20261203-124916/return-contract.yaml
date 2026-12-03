@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-regenerateSource-20261203-124916
+plan_path: ./TASK-WF-regenerateSource-20261203-124916.md
+source_path: ./source.md
+source_origin: file
+strategy: systematic
+depth: standard
+handoff_action: none
+reflect_status: skipped
+reflect_report_path: null
+unresolved:
+  - "Review after the regenerate (two reviewers) found 8 blocking findings NB1 to NB8; the run may regenerate only once, so the route was escalate. The package is marked FAIL and /sc:implement refuses it until a person repairs them. Findings and fixes are in ./artifacts/review-regenerate.md."
+  - "finding_counts below is the count of the review that triggered the regenerate (blocking 6); the review of this package counted blocking 8, label_high 3, medium 7."
+  - "The six blockers of the previous package (F1, F2, F3, N2, R3-QA-01, R3-QA-02) are fixed in this plan."
+  - "SUPERSEDED by TASK-WF-regenerateSource-20261203-130342: do not run /sc:implement on this package."
+review_verdict: FAIL
+open_blockers: ["NB1", "NB2", "NB3", "NB4", "NB5", "NB6", "NB7", "NB8"]
+supersedes: TASK-WF-regenerateSource-20261203-121217
+remediation_route: regenerate
+finding_counts: {"blocking": 6, "label_high": 4, "medium": 3, "note": 1}
+superseded_by: TASK-WF-regenerateSource-20261203-130342
