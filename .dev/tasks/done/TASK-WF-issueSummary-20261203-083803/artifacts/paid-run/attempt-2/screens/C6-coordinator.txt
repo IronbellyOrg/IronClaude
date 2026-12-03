@@ -1,0 +1,31 @@
+● Should the report use the short format or the long one? And which colour do you want: red, green, or blue? · summary
+● Bash(orca-ide orchestration check --ack delivery_af8703beaed6 --json)
+  ⎿  {
+       "id": "6053dd84-1ba2-437f-94ca-03a2b6e3df76",
+       "ok": true,
+     … +18 lines (ctrl+o to expand)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +119 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● [PUSH-SEEN] heartbeat alive
+● Bash(orca-ide orchestration check --ack delivery_10e2ecb548b2 --json)
+  ⎿  {
+       "id": "6d137fe1-fe07-47e2-a308-0374e87cab13",
+       "ok": true,
+     … +18 lines (ctrl+o to expand)
+  Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {"_keepalive":true,"_heartbeat":true,"elapsedMs":195023,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":210023,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":225024,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":240023,"deadlineMs":500000}
+     … +12 lines (4m 1s · timeout 10m)
+     (ctrl+b to run in background)
+· Moonwalking… (7m 45s · ↓ 1.1k tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

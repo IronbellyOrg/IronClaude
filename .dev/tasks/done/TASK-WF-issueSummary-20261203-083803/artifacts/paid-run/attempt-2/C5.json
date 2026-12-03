@@ -1,0 +1,32 @@
+{
+ "case": "C5",
+ "started": "2026-12-03T10:24:48.647867+00:00",
+ "automation": {
+  "id": "ad32ae0d-3319-4864-9244-01bc26fe3bff",
+  "name": "ironclaude-ask-net-c5-416e7d"
+ },
+ "coordinator_busy": false,
+ "automation_sessions": [
+  "1e603cff-53fa-452a-bd08-88431d44baae"
+ ],
+ "automation_removed": true,
+ "costs": {
+  "coordinator": {
+   "cost_usd": 6.597,
+   "basis": "estimate",
+   "calls": 13,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c4-worker": {
+   "cost_usd": 5.9289,
+   "basis": "estimate",
+   "calls": 10,
+   "models": [
+    "glm-5.3"
+   ]
+  }
+ },
+ "total_usd": 32.6564
+}

@@ -236,6 +236,17 @@ def _strip_marker(text: str) -> str:
     return text[len(MARKER) :].strip() if text.startswith(MARKER) else text
 
 
+def _first_line_key(text: str) -> str:
+    """Compare key of a question: its first line, whitespace collapsed and case folded.
+
+    A marker ask's question is the marker line plus the option lines under it, while a Bash
+    ``--question`` is one line, so the two are compared by their first line. The cut comes
+    before the collapse, which would turn the newlines into spaces (issue 1118)."""
+    text = text.strip()
+    first = text.splitlines()[0] if text else ""
+    return " ".join(first.split()).casefold()
+
+
 def _bash_questions(records: list[dict]) -> list[tuple[int, str]]:
     """``(record index, --question text)`` of every Bash ``orca orchestration ask`` call, answered
     or not."""
@@ -336,14 +347,17 @@ def detect_asks(
     # exchange means no person's reply between the two records; a later, independent decision
     # with the same wording is its own ask.
     index = {r["uuid"]: k for k, r in enumerate(records)}
-    bash = [(k, _strip_marker(q)) for k, q in _bash_questions(records)]
+    bash = [(k, _first_line_key(_strip_marker(q))) for k, q in _bash_questions(records)]
 
     def is_copy(ask: AskEvidence) -> bool:
         m = index.get(ask.record_uuid)
         if m is None:
             return False
+        key = _first_line_key(ask.question)
         for b, q in bash:
-            if not q or not (q in ask.question or ask.question in q):
+            # equal first lines only: a short Bash question must not hide a longer marker that
+            # merely contains it (issue 1118, "Use A" against "Use A or B?")
+            if not q or q != key:
                 continue
             low, high = sorted((m, b))
             if not any(_is_human_reply(r) for r in records[low + 1 : high]):

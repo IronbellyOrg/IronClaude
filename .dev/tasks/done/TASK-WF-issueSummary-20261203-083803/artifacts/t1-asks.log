@@ -1,0 +1,47 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1118/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1118
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 36 items
+
+tests/sweep/test_asks.py::test_marker_line_in_the_last_assistant_text_is_an_ask PASSED [  2%]
+tests/sweep/test_asks.py::test_words_that_merely_contain_the_marker_are_not_an_ask[I will print DECISION NEEDED: later.] PASSED [  5%]
+tests/sweep/test_asks.py::test_words_that_merely_contain_the_marker_are_not_an_ask[See the rule: `DECISION NEEDED:` ends a message.] PASSED [  8%]
+tests/sweep/test_asks.py::test_words_that_merely_contain_the_marker_are_not_an_ask[  DECISION NEEDED: indented is not the start of the line] PASSED [ 11%]
+tests/sweep/test_asks.py::test_words_that_merely_contain_the_marker_are_not_an_ask[> DECISION NEEDED: quoted] PASSED [ 13%]
+tests/sweep/test_asks.py::test_words_that_merely_contain_the_marker_are_not_an_ask[decision needed: wrong case] PASSED [ 16%]
+tests/sweep/test_asks.py::test_words_that_merely_contain_the_marker_are_not_an_ask[merge the pull request] PASSED [ 19%]
+tests/sweep/test_asks.py::test_marker_inside_a_code_fence_is_not_an_ask_but_an_unbalanced_fence_is PASSED [ 22%]
+tests/sweep/test_asks.py::test_two_marker_lines_in_one_record_get_two_ids PASSED [ 25%]
+tests/sweep/test_asks.py::test_pending_selection_is_an_ask_with_options_in_order PASSED [ 27%]
+tests/sweep/test_asks.py::test_a_selection_stays_pending_94_minutes_with_no_tool_result PASSED [ 30%]
+tests/sweep/test_asks.py::test_a_bash_orchestration_ask_is_a_tu_ask PASSED [ 33%]
+tests/sweep/test_asks.py::test_a_bash_ask_is_settled_only_by_its_own_tool_result PASSED [ 36%]
+tests/sweep/test_asks.py::test_a_timeout_result_does_not_settle_a_bash_ask PASSED [ 38%]
+tests/sweep/test_asks.py::test_a_marker_line_that_repeats_the_bash_question_is_the_same_ask PASSED [ 41%]
+tests/sweep/test_asks.py::test_a_short_bash_question_does_not_hide_a_longer_marker_that_contains_it PASSED [ 44%]
+tests/sweep/test_asks.py::test_a_marker_with_option_lines_that_repeats_the_bash_question_is_one_ask PASSED [ 47%]
+tests/sweep/test_asks.py::test_a_marker_whose_prefix_stands_alone_on_its_line_matches_the_bash_question PASSED [ 50%]
+tests/sweep/test_asks.py::test_a_decorated_marker_copy_counts_as_a_separate_ask PASSED [ 52%]
+tests/sweep/test_asks.py::test_other_bash_commands_and_resume_waits_are_not_asks PASSED [ 55%]
+tests/sweep/test_asks.py::test_selection_is_settled_only_by_its_own_tool_result PASSED [ 58%]
+tests/sweep/test_asks.py::test_unrelated_user_records_do_not_settle_a_marker_ask PASSED [ 61%]
+tests/sweep/test_asks.py::test_a_later_human_reply_settles_a_marker_ask PASSED [ 63%]
+tests/sweep/test_asks.py::test_a_later_assistant_record_marks_the_ask_moved_on_but_keeps_it_open PASSED [ 66%]
+tests/sweep/test_asks.py::test_api_request_blob_copies_neither_mint_nor_settle_an_ask PASSED [ 69%]
+tests/sweep/test_asks.py::test_ask_cut_off_by_the_first_line_drop_yields_no_ask_and_keeps_tail_incomplete PASSED [ 72%]
+tests/sweep/test_asks.py::test_malformed_records_are_skipped_not_fatal[message-string] PASSED [ 75%]
+tests/sweep/test_asks.py::test_malformed_records_are_skipped_not_fatal[message-list] PASSED [ 77%]
+tests/sweep/test_asks.py::test_malformed_records_are_skipped_not_fatal[input-list] PASSED [ 80%]
+tests/sweep/test_asks.py::test_malformed_records_are_skipped_not_fatal[options-string] PASSED [ 83%]
+tests/sweep/test_asks.py::test_existing_constructors_keep_working_with_the_new_fields PASSED [ 86%]
+tests/sweep/test_asks.py::test_an_earlier_marker_stays_open_after_the_workers_own_later_message PASSED [ 88%]
+tests/sweep/test_asks.py::test_a_failed_bash_ask_result_does_not_settle_it PASSED [ 91%]
+tests/sweep/test_asks.py::test_a_cut_tail_is_known_only_when_a_person_replied_in_it PASSED [ 94%]
+tests/sweep/test_asks.py::test_a_marker_copy_of_an_answered_bash_ask_does_not_come_back PASSED [ 97%]
+tests/sweep/test_asks.py::test_a_later_independent_marker_with_the_same_words_is_still_an_ask PASSED [100%]
+
+============================== 36 passed in 1.38s ==============================
+rc=0
