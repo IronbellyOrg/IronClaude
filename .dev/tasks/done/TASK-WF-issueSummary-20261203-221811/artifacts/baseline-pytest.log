@@ -1,0 +1,52 @@
+Using CPython 3.11.15
+Creating virtual environment at: .venv
+   Building superclaude @ file:///home/coder/workspaces/worktrees/IronClaude/issue-788
+      Built superclaude @ file:///home/coder/workspaces/worktrees/IronClaude/issue-788
+Installed 27 packages in 28ms
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-788
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 972 items
+
+tests/issue_pipeline/test_approval_concurrency.py ..                     [  0%]
+tests/issue_pipeline/test_approval_crash.py ...                          [  0%]
+tests/issue_pipeline/test_approval_line.py ............................  [  3%]
+tests/issue_pipeline/test_approval_record.py ........................... [  6%]
+..........................                                               [  8%]
+tests/issue_pipeline/test_brief.py ..................................... [ 12%]
+........................................................................ [ 20%]
+........................................................................ [ 27%]
+..                                                                       [ 27%]
+tests/issue_pipeline/test_claim_status.py .............................. [ 30%]
+..                                                                       [ 30%]
+tests/issue_pipeline/test_complete.py .................................. [ 34%]
+........................................................................ [ 41%]
+......................                                                   [ 44%]
+tests/issue_pipeline/test_complete_cli.py .........................      [ 46%]
+tests/issue_pipeline/test_handoff.py ................................... [ 50%]
+................................                                         [ 53%]
+tests/issue_pipeline/test_handoff_cli.py ............................... [ 56%]
+.....                                                                    [ 57%]
+tests/issue_pipeline/test_handoff_concurrency.py .....                   [ 57%]
+tests/issue_pipeline/test_handoff_crash.py .....                         [ 58%]
+tests/issue_pipeline/test_membership_parity.py ......................... [ 60%]
+........................................................................ [ 68%]
+.......................                                                  [ 70%]
+tests/issue_pipeline/test_plan_hash.py ...............                   [ 72%]
+tests/issue_pipeline/test_reads.py .....................                 [ 74%]
+tests/issue_pipeline/test_release.py ..............................      [ 77%]
+tests/issue_pipeline/test_release_docs.py .                              [ 77%]
+tests/issue_pipeline/test_route_floor.py ............................... [ 80%]
+...................................                                      [ 84%]
+tests/issue_pipeline/test_stage_predicates.py .......................... [ 87%]
+...................                                                      [ 88%]
+tests/issue_pipeline/test_stage_status.py .............................. [ 92%]
+............                                                             [ 93%]
+tests/issue_pipeline/test_stage_steps.py ............................... [ 96%]
+..........................                                               [ 99%]
+tests/issue_pipeline/test_steps_check_cli.py ........                    [100%]
+
+============================= 972 passed in 14.25s =============================
