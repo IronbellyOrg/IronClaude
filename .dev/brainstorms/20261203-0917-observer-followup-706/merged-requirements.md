@@ -94,7 +94,7 @@ Owner question (iii), the dimension keys: "May the four dimensions the sweep fil
 Owner question (iv), who runs the sweep: "The observer never runs the sweep. Who runs it, and how often?"
 - A scheduled job: a new file at a fixed interval; the age limit is set from that interval.
 - The coordinator, in its loop: fresh while the coordinator runs, stale when it stops.
-- By hand only: sweep facts usually show as stale.
+- By hand only: sweep facts are often old; the view shows each fact's age and the note "no age limit set", and never labels them stale.
 No recommendation: this is an operating fact only the owner can give.
 
 ### 2.2 Item 5, open a session from the view
@@ -178,7 +178,7 @@ Numbered so each is testable. [item n] refers to the issue's item numbering.
 <!-- Source: FR-11, FR-13 incorporated from V3 FR-27 to FR-34, FR-40 reduced (Change 6, probe INV-002, INV-005, INV-011); FR-12 base FR-9; FR-14, FR-15 incorporated from V3 FR-36 to FR-39 (Change 7, probe INV-006, INV-015) with base FR-7 merged in -->
 - FR-11 The observer opens the file once, checks on the opened handle that it is a regular file, and reads a bounded number of bytes from that handle. Duplicate JSON object keys reject the file. One bad row does not reject the file; that row's facts show "unknown". [item 1]
 - FR-12 A failed read, parse error or schema mismatch shows "sweep data unavailable" as the read status and leaves every Orca-derived fact untouched; sweep facts then come only from last good data as FR-13 allows, or show "unknown". [item 1]
-- FR-13 Every sweep-derived fact shows its age, computed from `collected.end`; a timestamp in the future shows "clock skew". After a failed read, the last good data stays visible labelled stale, with an expiry, and only for the Run scope it was read for. The size and age limits are set from the real sweep cadence (P-2) and from a 100-session fixture, not from numbers in this spec. [item 1]
+- FR-13 Every sweep-derived fact shows its age, computed from `collected.end`; a timestamp in the future shows "clock skew". After a failed read, the last good data stays visible only when an age limit is set: it is labelled stale, only for the Run scope it was read for, and it expires at the expiry derived from that limit. With no age limit set, nothing is kept after a failed read: the sweep facts show "unknown", and no fact is labelled stale. The size and age limits are set from the real sweep cadence (P-2) and from a 100-session fixture, not from numbers in this spec. [item 1]
 - FR-14 Every string read from the file, including `report_path` and paths, passes the observer's sanitizer before display, export or log. [constraint]
 - FR-15 Exports and logs use an allow-list of fields; the observer ignores unknown keys and the `asks` key. Question text stays on screen only, via the existing question channel. Error messages never quote file content. [constraint]
 
@@ -212,7 +212,7 @@ Numbered so each is testable. [item n] refers to the issue's item numbering.
 | 5 open session | an Orca verb that is UNVERIFIED, plus #727 | disclose, show path and dispatch id |
 | 7 text, watcher | answer to 2.3; watcher source UNVERIFIED | facts only, ask relay line, watcher unavailable |
 | P-1 JSON file | a sweep change (`<stem>.json` beside the report) | the observer has nothing to read; items 2 to 4 stay blocked |
-| P-2 sweep runner | owner answer to 2.1 (iv) | every sweep fact shows stale |
+| P-2 sweep runner | owner answer to 2.1 (iv) | every sweep fact shows its age and "no age limit set"; none is labelled stale; after a failed read the facts show "unknown" |
 | `repository` key | a sweep change reading `origin` | no issue URL, number only |
 
 If the owner answers 2.1 with (a), yes, yes and names a runner, items 2-4 can be specified with no further owner decision except the two source gaps above (pull request link, step producer), which are design-time findings, not owner choices.

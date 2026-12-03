@@ -23,7 +23,7 @@ What the owner gets with the recommended answers (the shortfall, stated before a
 | Q1 | Data source (2.1 i) | (a) the sweep's v1 JSON plus additive keys, also saved as a file | (b) v2: WP-1 becomes a version bump and every reader (ask relay) changes first; (c) report parsing: WP-1 and WP-2 are dropped and a text parser is designed instead; (d) own collection: this design does not apply |
 | Q2 | May the observer read one local file besides Orca (2.1 ii) | Yes | No: only WP-0 and WP-4 (without sweep-file cases) can proceed |
 | Q3 | May four dimensions become JSON keys (2.1 iii) | Yes | No: `detail.dimensions` is dropped; item 4 shows nothing new |
-| Q4 | Who runs the sweep, how often (2.1 iv) | Open; no assumed answer | Sets the age limit (section 5.4); until answered, the view shows ages and never says "stale" |
+| Q4 | Who runs the sweep, how often (2.1 iv) | Open; no assumed answer | Sets the age limit (section 5.4); until answered, the view shows ages, never says "stale", and shows "unknown" after a failed read |
 | Q5 | Item 5 (2.2) | (b) disclose; path and dispatch id to copy | (a) needs an Orca verb nobody has verified; blocked on #727 |
 | Q6 | Item 7 (2.3) | Facts only, watcher unavailable, ask-relay line | (b) advice text needs a text owner and a review; not designed here |
 | Q7 | Read-only boundary (2.4) | Read-only here; stable ids only | Not designed here |
@@ -181,7 +181,7 @@ SweepRowFacts (frozen):
 
 - Age comes from `collected.end`, computed with the injected clock the view already uses (`view.py:559`). A `collected_end` more than `SKEW_TOLERANCE_S` in the future shows "clock skew". The constant is 1.0 s: the file is written on the same host, so skew beyond clock rounding is a fault; the number has no field evidence and is revisited if the file ever crosses hosts.
 - "stale" is shown only when `--sweep-max-age <seconds>` is given. With no limit the view shows the age and the note "no age limit set". The limit comes from the owner's answer to Q4 (P-2); no number is built in, and `safety_net.limit_seconds` is never used for it (it is the 600 s ask delivery limit, `report.py:18-21,69`).
-- After a failed read the collector keeps the previous `OK` read as last good. The view shows its facts labelled "stale (last good, read <age> ago)" only while all hold: the scope root and Runs equal those of the failed read's folder, and, when a limit is set, the age is under four times the limit. After that the facts show "unknown". Orca facts are never touched by any of this (FR-12).
+- With a limit set, after a failed read the collector keeps the previous `OK` read as last good. The view shows its facts labelled "stale (last good, read <age> ago)" only while both hold: the scope root and Runs equal those of the failed read's folder, and the age is under four times the limit. After that the facts show "unknown". With no limit set, no last good data is shown: after a failed read the sweep facts show "unknown" at once, and nothing is labelled stale. Orca facts are never touched by any of this (FR-12).
 
 ### 5.5 Join and what the row shows (FR-4 to FR-7, FR-17 to FR-19)
 
