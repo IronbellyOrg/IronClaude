@@ -28,5 +28,8 @@ def test_watcher_design_no_longer_says_never_run_live():
 
 def test_how_we_work_qualifies_outward_actions_with_full_submit():
     text = _text("src/superclaude/core/HOW-WE-WORK.md")
-    assert "The one exception is the governed Full Submit agent's own scoped commit, push and pull request" in text
+    assert (
+        "The one exception is the governed Full Submit agent's own scoped commit, push and pull request"
+        in text
+    )
     assert "the coordinator cannot reuse that go for its own push or merge" in text
