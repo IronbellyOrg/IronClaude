@@ -1,0 +1,6 @@
+== git status --short outside .dev/tasks (the three delivery files)
+ M CLAUDE.md
+ M docs/developer-guide/technical-architecture.md
+ M tests/core/test_project_claude_md_absolute_rules.py
+== staged .claude paths (count)
+0

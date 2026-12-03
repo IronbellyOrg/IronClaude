@@ -1,0 +1,12 @@
+# implement ledger — source: ./TASK-WF-slice5OfIssue769-20261203-160435.md — created: 2026-12-03T16:06:47Z
+PLAN: sha256=bc499b5a0d64124e8c135f5f9fb48ff2271ed1ad5fb0dfb712f01d4fa7b3f7b7 source_sha256=d745f3073efcfd4fccb4bf5078317f73373b337c98c3042e2b465af048c7bf07
+T1: start sha=26191cdf77bef6e625d1ae13ade8103512685d3e
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3 evidence=T1.AC1@docs/developer-guide/technical-architecture.md:569,T1.AC2@./artifacts/t1-archive-hashes.log:2-5,T1.AC3@./artifacts/t1-tests.log:3,T1.AC3@docs/developer-guide/technical-architecture.md:341 extras=lint:skip,typecheck:skip,test:pass files=docs/developer-guide/technical-architecture.md
+T2: start sha=d5344b41a0edcb4209f85ac931811871047dc233
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@./artifacts/t2-claims-check.log:1-37,T2.AC2@CLAUDE.md:104-124,T2.AC2@./artifacts/t2-tests.log:3,T2.AC2@./artifacts/t2-hunks.log:11,T2.AC3@./artifacts/t2-size.log:2 extras=lint:skip,typecheck:skip,test:pass files=CLAUDE.md
+T3: start sha=69802ec88197f55f23e902bdf70a3f0973e97fd9
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3 evidence=T3.AC1@tests/core/test_project_claude_md_absolute_rules.py:208-257,T3.AC1@./artifacts/t3-tests.log:3,T3.AC2@./artifacts/t3-base-claude-check.log:9,T3.AC2@./artifacts/t3-base-claude-check.log:11,T3.AC3@tests/core/test_project_claude_md_absolute_rules.py:113-121 extras=lint:pass,typecheck:skip,test:pass files=tests/core/test_project_claude_md_absolute_rules.py
+T4: start sha=65a68fc895b77c37aea72d0b1c6a903b8ee37d56
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=T4.AC1@./artifacts/t4-pytest-regression.log:355,T4.AC1@./artifacts/t4-pytest-audit.log:3,T4.AC1@./artifacts/t4-pytest-rest.log:791,T4.AC1@./artifacts/t4-lint.log:1-4,T4.AC1@./artifacts/t4-verify-sync.log:6,T4.AC2@./artifacts/t4-size.log:1-3,T4.AC3@./artifacts/t4-git-status.log:2-4,notes@./artifacts/retries/T4/notes.md:1-2 extras=lint:pass,typecheck:skip,test:pass files=CLAUDE.md,docs/developer-guide/technical-architecture.md,tests/core/test_project_claude_md_absolute_rules.py
+FINAL: pass evidence=CLAUDE.md:106,tests/core/test_project_claude_md_absolute_rules.py:171-257,docs/developer-guide/technical-architecture.md:569,./artifacts/t4-pytest-rest.log:791,./artifacts/t4-size.log:1 state=929a74e939e5e32fe5b3f5803d48e86182ad557f27d7871876032a5af290f21f
+ARCHIVE: start id=TASK-WF-slice5OfIssue769-20261203-160435 token=a8aee89867b9914f

@@ -1,0 +1,7 @@
+== pytest tests/core/test_project_claude_md_absolute_rules.py
+
+============================== 27 passed in 2.01s ==============================
+== count of the archive heading
+1
+== git diff --numstat
+115	0	docs/developer-guide/technical-architecture.md

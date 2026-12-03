@@ -1,0 +1,11 @@
+old-file line ranges this task may change: [(102, 131), (132, 173), (174, 190), (191, 200), (262, 267)]
+hunk old lines 104-130 (new +104,1): inside an allowed range = True
+hunk old lines 134-135 (new +107,0): inside an allowed range = True
+hunk old lines 137-171 (new +109,5): inside an allowed range = True
+hunk old lines 174-178 (new +116,1): inside an allowed range = True
+hunk old lines 180-186 (new +118,1): inside an allowed range = True
+hunk old lines 188-189 (new +120,1): inside an allowed range = True
+hunk old lines 193-199 (new +124,1): inside an allowed range = True
+hunk old lines 262-264 (new +187,1): inside an allowed range = True
+hunk old lines 266-266 (new +189,1): inside an allowed range = True
+all hunks inside the allowed ranges: True
