@@ -4,12 +4,36 @@ Enforcement type: STATIC (command file text).
 """
 
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMAND = ROOT / "src/superclaude/commands/worktrees.md"
 
-OPTION_ROWS = ["list", "archive", "retire", "prune", "--apply", "--out"]
+GUIDE = ROOT / "docs/user-guide/commands.md"
+SCRIPT = ROOT / "scripts/worktree_cleanup.py"
+OPTION_ROWS = ["list", "archive", "retire", "prune", "--apply", "--as", "--out"]
+REASON_LABELS = ["oneoff", "abandoned", "cancelled", "detached", "closed-pr<N>", "landed-pr<N>"]
+THREE_WAY = (
+    "Plain `archive` writes to the evidence repository without `--apply` and removes nothing; "
+    "`archive --as` does not (it is a dry run without `--apply`); "
+    "and `prune` without `--apply` writes only its local report files."
+)
+PERSON_ONLY = (
+    "Let the coordinator or a worker pass `--as`; the coordinator route stays exactly "
+    "`archive <worktree>` then `retire <worktree> --apply`"
+)
+# Derived from _rule1 to _rule8 of scripts/worktree_cleanup.py; used word for word in both files.
+RULES_UNDER_AS = (
+    "Under `--as <label>` four rules change. "
+    "Rule 1 no longer keeps a detached worktree when the label is `detached`. "
+    "Rule 2 is the label: `closed-pr<N>` needs pull request N on this worktree's branch "
+    "closed without merging, `landed-pr<N>` needs it merged, and the other four labels "
+    "need no pull request. "
+    "Rule 3 keeps the worktree only when the commits on no remote branch could not be counted. "
+    "Rule 5 no longer keeps changed tracked files. "
+    "For `retire --as` the other rules apply as written."
+)
 FORBIDDEN_OPTIONS = ["--force", "--yes", "--unattended"]
 STOP_SENTENCE = (
     "`/sc:worktrees` runs only inside an IronClaude checkout "
@@ -64,7 +88,7 @@ def test_frontmatter_fields():
     assert "personas" in fields
     assert (
         fields["argument-hint"]
-        == '"<list|archive|retire|prune> [<worktree>] [--apply] [--out <dir>]"'
+        == '"<list|archive|retire|prune> [<worktree>] [--as <label>] [--apply] [--out <dir>]"'
     )
 
 
@@ -117,8 +141,61 @@ def test_apply_is_passed_only_when_typed():
         "Boundaries"
     )
     assert "`list`, `retire` and `prune` are dry runs unless you type `--apply`" in text
-    # archive is the one verb that writes without --apply (to the evidence repo only)
-    assert "`archive` is the one verb that writes without it" in text
+    # plain archive writes to the evidence repo without --apply; archive --as and prune do not
+    assert THREE_WAY in text
+    assert "is the one verb that writes without it" not in text
+
+
+def test_the_three_way_description_is_in_both_surfaces():
+    guide = GUIDE.read_text(encoding="utf-8")
+    section = guide.split("### `/sc:worktrees`", 1)[1].split("\n### ", 1)[0]
+    for body in (_text(), section):
+        assert THREE_WAY in body
+        assert "is the one verb that writes without it" not in body
+
+
+def test_the_rule_changes_under_as_are_one_shared_block_in_both_surfaces():
+    guide = GUIDE.read_text(encoding="utf-8")
+    section = guide.split("### `/sc:worktrees`", 1)[1].split("\n### ", 1)[0]
+    assert RULES_UNDER_AS in _text()
+    assert RULES_UNDER_AS in section
+
+
+def test_the_shared_block_matches_the_script():
+    """The labels and the detached skip that the block describes are in the script."""
+    code = SCRIPT.read_text(encoding="utf-8")
+    assert 'REASON_FIXED = ("oneoff", "abandoned", "cancelled", "detached")' in code
+    assert "(closed|landed)-pr[0-9]+" in code
+    assert '(wt.detached or not wt.branch) and i.reason != "detached"' in code
+    assert "if i.local_commits is None:" in code
+    assert "if s.changed_tracked and not i.reason:" in code
+
+
+def test_as_is_on_archive_and_retire_only_with_the_six_labels():
+    usage = _section("Usage")
+    assert "archive <worktree> [--as <label> [--apply]]" in usage
+    assert "retire <worktree> [--as <label>] [--apply]" in usage
+    assert "prune [--apply] [--out <dir>]" in usage and "prune [--as" not in usage
+    assert "[--as <label>]" in _frontmatter()["argument-hint"]
+    row = next(
+        ln for ln in _section("Options").splitlines() if ln.startswith("| `--as")
+    )
+    for label in REASON_LABELS:
+        assert f"`{label}`" in row, label
+    assert "`archive` and `retire` only, never `prune` or `list`" in row
+    assert "`archive --as` is a dry run until `--apply`" in row
+    assert (
+        "A worktree holding a nested checkout is saved by `archive --as` "
+        "but still kept by `retire --as`"
+    ) in row
+    assert "reason a person states (--as)" in _frontmatter()["description"]
+    assert "saved and removed with a stated reason" in _text()
+
+
+def test_as_is_person_only_and_the_coordinator_route_is_unchanged():
+    will_not = _section("Boundaries").split("**Will Not:**", 1)[1]
+    assert PERSON_ONLY in will_not
+    assert "The reason is typed by a person" in _section("Options")
 
 
 def test_no_text_says_every_verb_is_a_dry_run():
@@ -189,3 +266,21 @@ def test_no_em_or_en_dash():
 
 def test_the_command_is_thin():
     assert len(_text().splitlines()) <= 110
+
+
+def test_the_run_evidence_handover_script_only_points_to_the_apply_form(tmp_path):
+    script = ROOT / "docs/designs/issue-881-run-evidence-handover/archive-workspace.sh"
+    assert script.is_file(), f"missing handover script {script}"
+    source = script.read_text(encoding="utf-8")
+    run = subprocess.run(
+        ["bash", str(script)], cwd=tmp_path, env={}, capture_output=True, text=True, timeout=30
+    )
+    assert run.returncode != 0
+    for verb in ("archive", "retire"):
+        form = f"/sc:worktrees {verb} <worktree> --as <label>"
+        assert f"{form} --apply" in run.stdout
+        # every printed form carries --apply
+        assert run.stdout.count(form) == run.stdout.count(f"{form} --apply")
+    assert not re.search(r"(^|[;&|]\s*)rm\s", source, re.M)
+    assert "git push" not in source
+    assert "git branch -D" not in source

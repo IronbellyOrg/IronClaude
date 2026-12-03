@@ -1,0 +1,66 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-regenerateSource-20261203-132138
++slug: TASK-WF-regenerateSource-20261203-133034
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-03"
+@@ -24,7 +24,7 @@
+ - No command the script runs may use `--force`, `git branch -D`, the `rm` program, a push to a source repo or a remote branch delete. The removal verb `orca worktree rm` is allowed; the check that proves this reuses `forbidden()` from `tests/worktree_cleanup/test_safety.py`, which reads `rm` as the program name. Every new command goes through the `Runner.check_allowed` allowlist with an exact shape, and no new shape uses a leading `-C` (the existing generic `-C` handling stays unchanged). No new code deletes or truncates a file. No output may name an agent or a model.
+ - No em dash or en dash in any new or edited file.
+ - Edit installed primitives under `src/superclaude/` and run `make sync-dev`; never stage anything under `.claude/`.
+-- Every new rule gets a test that fails when the rule is removed. Tests go in `tests/worktree_cleanup/` next to the existing files and use fixtures that exist: the shared ones in `tests/worktree_cleanup/conftest.py` (`wc`, `runner_cls`, `throwaway_repo`, `local_origin_repo`, `evidence_bare`, `never_run_runner` and the helper `git_in`), the `case` fixture that exists only in `tests/worktree_cleanup/test_archive.py`, and for each other test module the helper that module already defines (read the module before naming it). `case` is not moved into `conftest.py`. Tests use real git repositories in temporary folders; no test contacts a network. A test that needs a working `git fetch --prune origin` in a worktree whose origin must still be accepted as ours sets `url.<local bare repo path>.insteadOf` for the origin address with `git_in`, so `parse_origin` sees the real address and the fetch goes to the local bare repo; a direct `archive_worktree` test can use `use_local_bare_origin` of `throwaway_repo` instead.
++- Every new rule gets a test that fails when the rule is removed. Tests go in `tests/worktree_cleanup/` next to the existing files and use fixtures that exist: the shared ones in `tests/worktree_cleanup/conftest.py` (`wc`, `runner_cls`, `throwaway_repo`, `local_origin_repo`, `evidence_bare`, `never_run_runner` and the helper `git_in`), the `case` fixture that exists only in `tests/worktree_cleanup/test_archive.py`, and for each other test module the helper that module already defines (read the module before naming it). `case` is not moved into `conftest.py`. Tests use real git repositories in temporary folders; no test contacts a network. A test through `main` that needs a working `git fetch --prune origin` (the canned-fetch recipe) keeps the real GitHub origin of `throwaway_repo` and answers the command `git fetch --prune origin` through the canned-reply hook of `runner_cls` (the replies hook in `tests/worktree_cleanup/conftest.py`): for a success case the handler runs a real `git fetch --prune <local bare repo path> +refs/heads/*:refs/remotes/origin/*` in the worktree with `git_in` and returns a zero `Result`; for a failure case it returns a non-zero `Result`. Direct `archive_worktree` tests keep `use_local_bare_origin` and build the origin facts by hand.
+ 
+ ## Phase 1: Stop three false keeps
+ 
+@@ -103,7 +103,7 @@
+ - With `reason="abandoned"` and no pull request, `_rule2` returns None; with `reason="landed-pr7"` and pull request 7 closed unmerged, `_rule2` keeps with a reason naming the mismatch; with `closed-pr7` and pull request 7 on another branch, it keeps.
+ - With `reason="detached"` a detached-HEAD worktree is not kept by rule 1; with any other reason it still is.
+ - With a reason, an open linked issue, a process inside, a nested checkout, a pin, an idle time under the floor and an untracked file outside `.dev` and `.superclaude` each still keep the worktree.
+-- With a reason and a known local-only count above zero, rule 3 does not keep. With a reason and a failed fetch or a failed count the worktree is kept as an unread fact and `main` returns exit 69, also with `landed-pr<N>` on a branch whose pull request is merged (where `after` is known).
++- With a reason and a known local-only count above zero, rule 3 does not keep. With a reason and a failed fetch or a failed count the worktree is kept as an unread fact and `main` returns exit 69, also with `landed-pr<N>` on a branch whose pull request is merged (where `after` is known); the tests through `main` use the canned-fetch recipe from Constraints.
+ - With a reason, a worktree with no `.dev` or `.superclaude` file and only a tracked edit (or only a local-only commit) is assessed as needing a save, not as "save not needed".
+ - The `retire --as` dry run reaches the fetch and count lookups with the folder already registered (it is not refused by the allowlist).
+ - A dry run with a reason runs no `git fetch` and says it read the last fetched refs; a run with `--apply` fetches first.
+@@ -190,8 +190,9 @@
+ - With `reason=None` and no merged pull request the result is still `saved copy failed: no merged pull request`.
+ - The saved patch read back from the evidence remote equals the live edits byte for byte (compared in the test with the raw `git diff` output), and a later run does not treat the commit made by this one as foreign.
+ - `archive <w> --as abandoned` without `--apply`, run through `main`, runs no save command (the command log of the `Runner` holds no `git add`, `git commit` or `git push` in the evidence clone, and no `git fetch` in any folder) and prints that it was a dry run.
+-- `archive <w> --as abandoned --apply`, run through `main`, exits 0, prints the `VERIFIED` line and leaves the folder on the evidence remote, also for a worktree that holds a nested folder with its own `.git` (saved as `.git-embedded`, with no earlier `register_saved`).
++- `archive <w> --as abandoned --apply`, run through `main`, exits 0, prints the `VERIFIED` line and leaves the folder on the evidence remote, also for a worktree that holds a nested folder with its own `.git` (saved as `.git-embedded`, with no earlier `register_saved`); the fetch in this test uses the canned-fetch recipe from Constraints.
+ - `archive <w> --as abandoned --apply` with a process whose working folder is inside the worktree (fake proc root) exits non-zero and saves nothing, with or without a live Orca terminal; a nested checkout alone does not stop it.
++- `archive <w> --as abandoned --apply` run through `main` with a failed process scan (a proc folder that cannot be listed) exits non-zero with the "process scan failed" reason and saves nothing, with and without a live Orca terminal.
+ - Each new test fails when the reason branch is removed.
+ 
+ ## Phase 4: Remove under a reason
+@@ -206,7 +207,7 @@
+ 
+ Acceptance criteria:
+ - `retire <w> --as abandoned` without `--apply` prints the table and "dry run: nothing was removed" and runs no write command and no `git fetch`.
+-- `retire <w> --as abandoned --apply` on a worktree with a tracked edit, a staged-only change, a renamed file, a local-only commit and an ignored `.superclaude` note ends with status `removed`, the saved folder on the evidence remote holds both patches, the bundle and the note, the worktree is gone and the branch is kept as "not fully merged" (`git branch -d` refuses it) while the bundle holds the local-only commit.
++- `retire <w> --as abandoned --apply` on a worktree with a tracked edit, a staged-only change, a renamed file, a local-only commit and an ignored `.superclaude` note ends with status `removed`, the saved folder on the evidence remote holds both patches, the bundle and the note, the worktree is gone and the branch is kept as "not fully merged" (`git branch -d` refuses it) while the bundle holds the local-only commit; the fetch in this test uses the canned-fetch recipe from Constraints.
+ - The same run on a worktree with no local-only commit whose branch has an upstream also removes the branch.
+ - `retire <w> --as abandoned --apply` on a clean worktree whose only change is a local-only commit ends `removed`, runs no restore, and the Orca terminals are not left closed by a failed restore.
+ - `retire <w> --as abandoned --apply` on a worktree whose only tracked change is staged while its working file equals `HEAD` runs the restore, leaves the index clean and ends `removed`.
+@@ -222,7 +223,7 @@
+ 
+ Depends on: Task 3
+ 
+-Edit `src/superclaude/commands/worktrees.md`: add `--as <label>` to the `argument-hint` and the Usage block for `archive` and `retire` only; add an Options row listing the six labels, saying the reason is typed by a person, that `archive --as` is a dry run until `--apply`, what is refused, and that a worktree holding a nested checkout is saved by `archive --as` but still kept by `retire --as`; in the frontmatter `description` and the opening paragraph say a worktree with no merged pull request can be saved and removed with a stated reason; in Boundaries add under Will Not: "Let the coordinator or a worker pass `--as`; the coordinator route stays exactly `archive <worktree>` then `retire <worktree> --apply`". Keep the existing sentences that `tests/commands/test_worktrees_command.py` pins (the STOP sentence, `RUN_LINE`, the `--apply` boundary sentences and the coordinator yes sentences). Edit `docs/user-guide/commands.md` (the `/sc:worktrees` section and its table row) to match. Then run `make sync-dev` and `make verify-sync`.
++Edit `src/superclaude/commands/worktrees.md`: add `--as <label>` to the `argument-hint` and the Usage block for `archive` and `retire` only; add an Options row listing the six labels, saying the reason is typed by a person, that `archive --as` is a dry run until `--apply`, what is refused, and that a worktree holding a nested checkout is saved by `archive --as` but still kept by `retire --as`; in the frontmatter `description` and the opening paragraph say a worktree with no merged pull request can be saved and removed with a stated reason; in Boundaries add under Will Not: "Let the coordinator or a worker pass `--as`; the coordinator route stays exactly `archive <worktree>` then `retire <worktree> --apply`". Replace the existing sentence in that file that says archive is the one verb that writes without `--apply` with the same three-way description as the user guide: plain `archive` writes to the evidence repository without `--apply`, `archive --as` does not (it is a dry run without `--apply`), and `prune` without `--apply` writes only its local report files. Update the matching pinned assertion in `tests/commands/test_worktrees_command.py` (around lines 119 to 121). Keep the other sentences that test pins (the STOP sentence, `RUN_LINE`) and every coordinator authorization sentence as they are. Edit `docs/user-guide/commands.md` (the `/sc:worktrees` section and its table row) to match. Then run `make sync-dev` and `make verify-sync`.
+ 
+ Add tests in `tests/commands/test_worktrees_command.py`: the command file names `--as` with the six labels, says `--as` is typed by the person and is not on `prune`, and the existing coordinator tests stay unchanged and green.
+ 
+@@ -230,6 +231,7 @@
+ - `src/superclaude/commands/worktrees.md` shows `--as` in the argument hint, Usage, Options and Boundaries, with no em or en dash, and `make verify-sync` passes.
+ - `tests/commands/test_worktrees_command.py` passes, including the unchanged coordinator tests, and a new test fails when the person-only sentence is removed.
+ - `docs/user-guide/commands.md` lists `--as` for `archive` and `retire` and says plain `archive` writes to the evidence repository without `--apply`, `archive --as` does not (it is a dry run without `--apply`), and `prune` without `--apply` writes only its local report files.
++- `src/superclaude/commands/worktrees.md` carries the same three-way description as the user guide, and the pinned assertion in `tests/commands/test_worktrees_command.py` checks it.
+ 
+ ## Task 11: Prepare the run-evidence handover for the side tool
+ 

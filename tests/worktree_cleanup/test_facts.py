@@ -410,6 +410,24 @@ def test_classify_status_edge_cases(wc):
     assert wc.classify_status("junk\0??x\0").untracked_outside_dev == []
 
 
+def test_superclaude_files_are_saved_state_and_the_uv_cache_is_generated(wc):
+    raw = "\0".join(
+        [
+            "!! .superclaude/memory/reflect/note.md",
+            "?? .superclaude/notes/new.md",
+            "!! .superclaude/.gitignore",
+            "!! relative-home/.cache/uv/x",
+            "!! .env",
+            "",
+        ]
+    )
+    s = wc.classify_status(raw)
+    assert s.ignored_dev == [".superclaude/memory/reflect/note.md"]
+    assert s.untracked_dev == [".superclaude/notes/new.md"]
+    assert s.ignored_generated == [".superclaude/.gitignore", "relative-home/.cache/uv/x"]
+    assert s.ignored_unknown == [".env"] and s.untracked_outside_dev == []
+
+
 def test_keep_file_git_operation_and_nested_checkout(wc, runner_cls, throwaway_repo):
     path = throwaway_repo.add_worktree("busy")
     write(path / ".worktree-keep", "")
@@ -659,6 +677,41 @@ def test_scan_ignores_a_vanished_entry_and_another_users_entry(wc, tmp_path):
     assert wc.scan_processes(str(proc), readlink=exits_while_checking).cwds == ()
 
 
+def _denied_entry(wc, tmp_path, name, comm, cmdline):
+    """A fake proc with one own-user entry whose cwd is denied; cmdline None means unreadable."""
+    wt = tmp_path / "wt"
+    wt.mkdir(exist_ok=True)
+    proc = fake_proc(tmp_path / name, {501: wt})
+    (proc / "501" / "comm").write_text(comm + "\n", encoding="utf-8")
+    if cmdline is not None:
+        (proc / "501" / "cmdline").write_bytes(cmdline.replace(" ", "\0").encode())
+
+    def denied(path):
+        raise PermissionError(13, "Permission denied", path)
+
+    return wt, wc.scan_processes(
+        str(proc), my_uid=7, readlink=denied, uid_of=lambda p: 7
+    )
+
+
+def test_unreadable_outside_helper_is_ignored_only_when_cmdline_clears_the_worktree(
+    wc, tmp_path
+):
+    wt, scan = _denied_entry(wc, tmp_path, "p1", "chrome-sandbox", "/opt/chrome-sandbox --x")
+    assert scan.ok and scan.unreadable == ((501, "chrome-sandbox", "/opt/chrome-sandbox --x"),)
+    assert wc.processes_inside(scan, str(wt)) == []
+    # the command line names the worktree: kept
+    wt, scan = _denied_entry(wc, tmp_path, "p2", "chrome-sandbox", f"chrome-sandbox {wt}/x")
+    assert wc.processes_inside(scan, str(wt)) == [(501, "chrome-sandbox")]
+    # another command name: kept
+    wt, scan = _denied_entry(wc, tmp_path, "p3", "bash", "bash -c true")
+    assert scan.ok and wc.processes_inside(scan, str(wt)) == [(501, "bash")]
+    # the command line cannot be read: kept
+    wt, scan = _denied_entry(wc, tmp_path, "p4", "chrome-sandbox", None)
+    assert scan.unreadable == ((501, "chrome-sandbox", None),)
+    assert wc.processes_inside(scan, str(wt)) == [(501, "chrome-sandbox")]
+
+
 def test_scan_fails_for_any_other_error(wc, tmp_path):
     wt = tmp_path / "wt"
     wt.mkdir()
@@ -673,7 +726,9 @@ def test_scan_fails_for_any_other_error(wc, tmp_path):
         raise PermissionError(13, "Permission denied", path)
 
     own = wc.scan_processes(str(proc), my_uid=7, readlink=denied, uid_of=lambda p: 7)
-    assert own.ok is False and "401" in own.failure
+    # an own-user denial no longer fails the scan; the entry is kept as unreadable
+    assert own.ok is True and [u[0] for u in own.unreadable] == [401]
+    assert wc.processes_inside(own, str(wt)) == [(401, "proc401")]
 
     # the owner check itself fails for another reason
     def broken_owner(path):

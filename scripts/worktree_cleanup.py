@@ -42,9 +42,12 @@ import os
 import re
 import shlex
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
+import tempfile
+import threading
 import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -86,6 +89,7 @@ BUILD_OUTPUT_NAMES = frozenset(
 )
 BUILD_OUTPUT_PATHS = (
     (".serena", "cache"),
+    (".cache", "uv"),
     (".claude", "agents"),
     (".claude", "commands"),
     (".claude", "hooks"),
@@ -143,6 +147,43 @@ class Result:
     returncode: int
     stdout: str = ""
     stderr: str = ""
+    # Raw output of a binary run (see Runner.run); None for an ordinary text run.
+    stdout_bytes: bytes | None = None
+
+
+# The most raw output one saved read may return (a patch, a bundle, an object list).
+SAVE_MAX_BYTES = 268435456
+_READ_CHUNK = 65536  # a binary run reads its output in blocks of at most this size
+_STDERR_KEEP = 65536  # a binary run keeps this much of the error output, drains the rest
+
+
+class OutputTooLarge(RefusedCommand):
+    """A binary run returned more than the cap, so its output is never used."""
+
+
+def _feed(pipe: Any, data: bytes) -> None:
+    """Write the input of a child in its own thread, so a large input cannot block the reader."""
+    try:
+        pipe.write(data)
+    except OSError:
+        pass
+    finally:
+        try:
+            pipe.close()
+        except OSError:
+            pass
+
+
+def _slurp(pipe: Any, sink: list[bytes]) -> None:
+    """Drain the error output of a child, keeping only the first part of it."""
+    kept = 0
+    while True:
+        block = pipe.read(_READ_CHUNK)
+        if not block:
+            return
+        if kept < _STDERR_KEEP:
+            sink.append(block[: _STDERR_KEEP - kept])
+            kept += len(sink[-1])
 
 
 def _plain(token: str) -> str:
@@ -239,6 +280,59 @@ _GIT_READ_SHAPES: dict[str, _GitShape] = {
     "diff": (frozenset({"--quiet"}), (), 0, None, True),
 }
 
+
+# Exact argument tails (after the verb) that run only in a folder registered with
+# ``register_worktree``. Nothing outside this table and the read table above is a read of
+# a worktree: a tail that is not listed here is refused or falls to the table above.
+_DIFF_BASE = (
+    "--no-ext-diff", "--no-textconv", "--no-color", "--src-prefix=a/", "--dst-prefix=b/"
+)  # fmt: skip
+
+
+def _with_cached(tail: tuple[str, ...]) -> tuple[str, ...]:
+    return (*tail[:-1], "--cached", tail[-1])
+
+
+_PATCH_TAIL = ("--binary", "--full-index", *_DIFF_BASE, "HEAD")
+_NAMES_TAIL = ("--name-only", "-z", "--no-renames", "HEAD")
+_NUMSTAT_TAIL = ("--numstat", "-z", "--no-renames", "HEAD")
+_WORKTREE_READ_TAILS: frozenset[tuple[str, tuple[str, ...]]] = frozenset(
+    {
+        ("diff", _PATCH_TAIL),
+        ("diff", _with_cached(_PATCH_TAIL)),
+        ("diff", _NAMES_TAIL),
+        ("diff", _with_cached(_NAMES_TAIL)),
+        ("diff", _NUMSTAT_TAIL),
+        ("diff", _with_cached(_NUMSTAT_TAIL)),
+        ("diff", ("--raw", "-z", "--no-renames", "--full-index", "--cached", "HEAD")),
+        ("rev-list", ("--count", "HEAD", "--not", "--remotes")),
+        ("rev-list", ("--objects", "HEAD", "--not", "--remotes")),
+        ("fetch", ("--prune", "origin")),
+    }
+)
+# The same, but each reads standard input: object ids for cat-file, a patch or a bundle
+# for the others.
+_CAT_FILE_TAIL = ("--batch",)
+_APPLY_CHECK_TAILS = (("--check", "--reverse"), ("--check", "--reverse", "--cached"))
+_APPLY_ROLLBACK_TAILS = (
+    (),
+    ("--reverse",),
+    ("--cached",),
+    ("--reverse", "--cached"),
+)
+# A bundle is written to, and verified from, a file in a private temporary folder
+# (``register_tempdir``); the file path sits between the first word and the rest.
+_BUNDLE_CREATE_REST = ("HEAD", "--not", "--remotes")
+_RESTORE_HEAD = ("--staged", "--worktree", "--")
+# Read shapes for a nested repository (a folder registered with ``register_nested``).
+_NESTED_READ_TAILS: frozenset[tuple[str, tuple[str, ...]]] = frozenset(
+    {
+        ("cat-file", ("--batch-all-objects", "--batch")),
+        ("rev-list", ("--objects", "--all", "--reflog", "--indexed-objects")),
+    }
+)
+_OBJECT_ID_RE = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
+
 _GH_VALUE_FLAGS = frozenset({"--repo", "--head", "--state", "--json", "--limit"})
 
 
@@ -261,11 +355,44 @@ class Runner:
     # Worktree selectors whose Orca terminals may be closed (every other rule passed
     # and the save is verified).
     close_authorized: set[str] = field(default_factory=set)
+    # Real paths of the worktrees being handled, and of the nested folders that hold their
+    # own .git. Kept apart from saved_paths: neither one lets git clean or git restore
+    # touch a path (only saved_paths does that).
+    worktrees: set[str] = field(default_factory=set)
+    nested: set[str] = field(default_factory=set)
+    # Real paths of the private temporary folders a bundle file may live in.
+    tempdirs: set[str] = field(default_factory=set)
+    # The output cap of the binary run now in progress (None for a text run).
+    _read_cap: int | None = field(default=None, init=False, repr=False)
 
     # -- authorization registered by the pipeline --------------------------------
 
     def register_saved(self, worktree: str, paths: list[str]) -> None:
         self.saved_paths.setdefault(os.path.realpath(worktree), set()).update(paths)
+
+    def register_worktree(self, folder: str) -> None:
+        self.worktrees.add(os.path.realpath(folder))
+
+    def register_nested(self, folders: Sequence[str]) -> None:
+        self.nested.update(os.path.realpath(f) for f in folders)
+
+    def register_tempdir(self, folder: str) -> None:
+        self.tempdirs.add(os.path.realpath(folder))
+
+    def unregister_tempdir(self, folder: str) -> None:
+        self.tempdirs.discard(os.path.realpath(folder))
+
+    def _check_bundle_file(self, path: str) -> None:
+        """Refuse unless ``path`` is a plain child of a registered temporary folder."""
+        ok = (
+            os.path.isabs(path)
+            and ".." not in path.split(os.sep)
+            and os.path.dirname(os.path.realpath(path)) in self.tempdirs
+        )
+        if not ok:
+            raise RefusedCommand(
+                "a bundle file must be a plain child of a registered temporary folder"
+            )
 
     def authorize_close(self, selector: str) -> None:
         self.close_authorized.add(selector)
@@ -291,7 +418,7 @@ class Runner:
             raise RefusedCommand("empty command")
         prog = os.path.basename(argv[0])
         if prog == "git":
-            self._check_git(argv[1:], cwd)
+            self._check_git(argv[1:], cwd, stdin)
         elif prog == "gh":
             self._check_gh(argv[1:])
         elif prog == "orca":
@@ -317,7 +444,9 @@ class Runner:
 
     # git ----------------------------------------------------------------------
 
-    def _check_git(self, args: list[str], cwd: str | None) -> None:
+    def _check_git(
+        self, args: list[str], cwd: str | None, stdin: bytes | None = None
+    ) -> None:
         rest = list(args)
         helper = False
         while rest and rest[0] in ("-C", "-c"):
@@ -342,6 +471,8 @@ class Runner:
             raise RefusedCommand(
                 "the credential helper option is allowed only on the evidence push"
             )
+        if self._check_git_save(verb, tail, cwd, stdin):
+            return
         if verb in _GIT_READ_SHAPES:
             flags, prefixes, low, high, dashdash = _GIT_READ_SHAPES[verb]
             plain, _paths = _match(
@@ -368,6 +499,91 @@ class Runner:
             self._check_git_evidence(verb, tail, cwd)
         else:
             raise RefusedCommand(f"git {verb} is not on the allowlist")
+
+    def _check_git_save(
+        self, verb: str, tail: list[str], cwd: str | None, stdin: bytes | None
+    ) -> bool:
+        """The shapes of the reason save. True when one is accepted, False when the verb
+        and tail are not one of them (the older tables then decide), RefusedCommand when
+        the shape is named but its folder, input or paths are wrong."""
+        real = os.path.realpath(cwd) if cwd is not None else None
+        key = (verb, tuple(tail))
+        in_worktree = real is not None and real in self.worktrees
+
+        def need_worktree() -> None:
+            if not in_worktree:
+                raise RefusedCommand(
+                    f"git {verb} {' '.join(tail)} runs only in a registered worktree"
+                )
+
+        def need_input() -> bytes:
+            if not stdin:
+                raise RefusedCommand(f"git {verb} needs its input on standard input")
+            return stdin
+
+        if key in _WORKTREE_READ_TAILS:
+            need_worktree()
+            return True
+        nested = key in _NESTED_READ_TAILS
+        if nested or (verb == "cat-file" and tuple(tail) == _CAT_FILE_TAIL):
+            if nested and not (real is not None and real in self.nested):
+                raise RefusedCommand(
+                    f"git {verb} {' '.join(tail)} runs only in a registered nested folder"
+                )
+            if not nested:
+                need_worktree()
+                self._check_object_ids(need_input())
+            elif stdin:  # --batch-all-objects reads no input; any input must still be ids
+                self._check_object_ids(stdin)
+            return True
+        if verb == "cat-file":
+            raise RefusedCommand("git cat-file is allowed only as: cat-file --batch")
+        if verb == "apply":
+            if tuple(tail) in _APPLY_CHECK_TAILS + _APPLY_ROLLBACK_TAILS:
+                need_worktree()
+                need_input()
+                return True
+            raise RefusedCommand(
+                "git apply is allowed only with a patch on standard input and "
+                "--check/--reverse/--cached, never a file argument"
+            )
+        if verb == "bundle":
+            create = len(tail) == 5 and tail[0] == "create" and tuple(tail[2:]) == _BUNDLE_CREATE_REST
+            verify = len(tail) == 2 and tail[0] == "verify"
+            if not (create or verify):
+                raise RefusedCommand(
+                    "git bundle is allowed only as: bundle create <file> HEAD --not "
+                    "--remotes, bundle verify <file>"
+                )
+            need_worktree()
+            self._check_bundle_file(tail[1])
+            return True
+        if verb == "restore":
+            need_worktree()
+            paths = tail[len(_RESTORE_HEAD) :]
+            if tuple(tail[: len(_RESTORE_HEAD)]) != _RESTORE_HEAD or not paths:
+                raise RefusedCommand(
+                    "git restore is allowed only as: restore --staged --worktree -- <paths>"
+                )
+            allowed = self.saved_paths.get(real or "", set())
+            outside = [p for p in paths if p not in allowed]
+            if outside:
+                raise RefusedCommand(
+                    f"git restore refused for a path not in the saved list: {outside[0]}"
+                )
+            return True
+        return False
+
+    @staticmethod
+    def _check_object_ids(data: bytes) -> None:
+        try:
+            lines = data.decode("ascii").split("\n")
+        except UnicodeDecodeError:
+            raise RefusedCommand("git cat-file input is not object ids") from None
+        if lines[-1] == "":
+            lines.pop()
+        if not lines or not all(_OBJECT_ID_RE.fullmatch(x) for x in lines):
+            raise RefusedCommand("git cat-file input is not object ids")
 
     @staticmethod
     def _check_git_worktree(tail: list[str]) -> None:
@@ -530,11 +746,33 @@ class Runner:
         argv: list[str],
         cwd: str | None = None,
         stdin: bytes | None = None,
+        binary: bool = False,
+        max_bytes: int | None = None,
     ) -> Result:
+        """Run one allowlisted command.
+
+        With ``binary`` the output comes back raw in ``Result.stdout_bytes`` (never decoded
+        as text), read in blocks and stopped at ``max_bytes`` (default ``SAVE_MAX_BYTES``);
+        more output than that raises ``OutputTooLarge``.
+        """
         self.check_allowed(argv, cwd, stdin)
         n_paths = len([p for p in stdin.split(b"\0") if p]) if stdin else 0
         self.commands.append(CommandRecord(list(argv), cwd, n_paths))
-        return self._execute(argv, cwd, stdin)
+        if not binary:
+            return self._execute(argv, cwd, stdin)
+        cap = SAVE_MAX_BYTES if max_bytes is None else max_bytes
+        self._read_cap = cap
+        try:
+            res = self._execute(argv, cwd, stdin)
+        finally:
+            self._read_cap = None
+        if res.stdout_bytes is None:  # a canned answer that carries text only
+            res = dataclasses.replace(
+                res, stdout_bytes=res.stdout.encode("utf-8", "surrogateescape")
+            )
+        if len(res.stdout_bytes) > cap:
+            raise OutputTooLarge(f"output of git {self._git_verb(argv[1:])} is over the cap")
+        return res
 
     @staticmethod
     def _git_verb(args: list[str]) -> str:
@@ -560,7 +798,10 @@ class Runner:
         # A read such as git status must not refresh the index of the worktree it reads.
         env["GIT_OPTIONAL_LOCKS"] = "0"
         env.pop("GIT_EXTERNAL_DIFF", None)
-        if os.path.basename(argv[0]) == "xargs":
+        if os.path.basename(argv[0]) == "xargs" or (
+            os.path.basename(argv[0]) == "git"
+            and self._git_verb(argv[1:]) in ("restore", "clean")
+        ):
             env["GIT_LITERAL_PATHSPECS"] = "1"
         if not self._needs_token(argv):
             for name in TOKEN_NAMES:
@@ -568,6 +809,47 @@ class Runner:
         return env
 
     def _execute(self, argv: list[str], cwd: str | None, stdin: bytes | None) -> Result:
+        cap = self._read_cap
+        if cap is not None:
+            # A binary run: read the output in blocks and stop at the cap instead of
+            # capturing everything first.
+            try:
+                child = subprocess.Popen(
+                    argv,
+                    cwd=cwd,
+                    stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    env=self._env_for(argv),
+                )
+            except OSError as exc:
+                return Result(127, "", f"{type(exc).__name__}: {exc}")
+            err: list[bytes] = []
+            threads = [threading.Thread(target=_slurp, args=(child.stderr, err))]
+            if stdin is not None:
+                threads.append(threading.Thread(target=_feed, args=(child.stdin, stdin)))
+            for t in threads:
+                t.start()
+            chunks: list[bytes] = []
+            got = 0
+            while got <= cap:
+                block = child.stdout.read(min(_READ_CHUNK, cap + 1 - got))
+                if not block:
+                    break
+                chunks.append(block)
+                got += len(block)
+            if got > cap:
+                child.kill()
+            child.stdout.close()
+            code = child.wait()
+            for t in threads:
+                t.join()
+            return Result(
+                code,
+                "",
+                b"".join(err).decode("utf-8", "replace"),
+                stdout_bytes=b"".join(chunks),
+            )
         try:
             proc = subprocess.run(
                 argv,
@@ -934,7 +1216,11 @@ def parse_origin(url: str) -> OriginInfo | None:
 
 @dataclass
 class LocalState:
-    """``git status --porcelain --ignored`` split into the groups rules 5 needs."""
+    """``git status --porcelain --ignored`` split into the groups rules 5 needs.
+
+    The ``*_dev`` fields hold ``.dev`` paths and also ``.superclaude`` paths (both are
+    saved state), except the generated ``.superclaude/.gitignore``.
+    """
 
     changed_tracked: list[str] = field(default_factory=list)
     untracked_outside_dev: list[str] = field(default_factory=list)
@@ -964,7 +1250,10 @@ def classify_status(raw: str) -> LocalState:
         if "R" in xy or "C" in xy:
             i += 1  # the next field is the original path of a rename or copy
         parts = PurePosixPath(path).parts
-        under_dev = bool(parts) and parts[0] == ".dev"
+        if xy == "!!" and parts == (".superclaude", ".gitignore"):
+            state.ignored_generated.append(path)
+            continue
+        under_dev = bool(parts) and parts[0] in (".dev", ".superclaude")
         if xy == "??":
             (state.untracked_dev if under_dev else state.untracked_outside_dev).append(
                 path
@@ -1147,6 +1436,28 @@ class ProcScan:
     ] = ()  # (pid, real working folder, command name)
     notes: tuple[str, ...] = ()
     failure: str = ""
+    # own-user entries whose cwd was denied: (pid, command name, command line or None)
+    unreadable: tuple[tuple[int, str, str | None], ...] = ()
+
+
+# An unreadable entry of one of these commands is ignored when its command line is read
+# and does not name the worktree; every other unreadable entry keeps the worktree.
+OUTSIDE_HELPER_COMMANDS = frozenset({"chrome-sandbox"})
+
+
+def _read_comm_and_cmdline(entry: str) -> tuple[str, str | None]:
+    try:
+        with open(os.path.join(entry, "comm"), encoding="utf-8") as handle:
+            command = handle.read().strip() or "?"
+    except OSError:
+        command = "?"
+    try:
+        with open(os.path.join(entry, "cmdline"), "rb") as handle:
+            raw = handle.read()
+    except OSError:
+        return command, None
+    text = raw.replace(b"\0", b" ").decode("utf-8", "replace").strip()
+    return command, (text or None)
 
 
 def scan_processes(
@@ -1168,6 +1479,7 @@ def scan_processes(
         return ProcScan(False, failure=f"cannot list {proc_root}: {exc.strerror}")
     cwds: list[tuple[int, str, str]] = []
     notes: list[str] = []
+    unreadable: list[tuple[int, str, str | None]] = []
     for name in sorted(n for n in names if n.isdigit()):
         pid, entry = int(name), os.path.join(proc_root, name)
         try:
@@ -1184,28 +1496,42 @@ def scan_processes(
             if owner != my_uid:
                 notes.append(f"pid {pid}: another user's process, ignored")
                 continue
-            return ProcScan(
-                False, failure=f"pid {pid}: permission denied for its own user"
-            )
+            command, cmdline = _read_comm_and_cmdline(entry)
+            unreadable.append((pid, command, cmdline))
+            if command in OUTSIDE_HELPER_COMMANDS and cmdline is not None:
+                notes.append(
+                    f"pid {pid}: unreadable {command} entry, ignored unless its command line names the worktree"
+                )
+            continue
         except OSError as exc:
             return ProcScan(False, failure=f"pid {pid}: {exc.strerror}")
-        try:
-            with open(os.path.join(entry, "comm"), encoding="utf-8") as handle:
-                command = handle.read().strip()
-        except OSError:
-            command = "?"
-        cwds.append((pid, os.path.realpath(target), command or "?"))
-    return ProcScan(True, tuple(cwds), tuple(notes))
+        command, _ = _read_comm_and_cmdline(entry)
+        cwds.append((pid, os.path.realpath(target), command))
+    return ProcScan(True, tuple(cwds), tuple(notes), unreadable=tuple(unreadable))
 
 
 def processes_inside(scan: ProcScan, worktree_path: str) -> list[tuple[int, str]]:
-    """(pid, command) of every process whose working folder is inside the worktree."""
+    """(pid, command) of every process that may be inside the worktree.
+
+    An unreadable entry counts unless it is a named outside helper whose command line was
+    read and does not name the worktree.
+    """
     top = os.path.realpath(worktree_path)
-    return [
+    found = [
         (pid, command)
         for pid, cwd, command in scan.cwds
         if cwd == top or cwd.startswith(top + os.sep)
     ]
+    for pid, command, cmdline in scan.unreadable:
+        if (
+            command in OUTSIDE_HELPER_COMMANDS
+            and cmdline is not None
+            and top not in cmdline
+            and worktree_path not in cmdline
+        ):
+            continue
+        found.append((pid, command))
+    return found
 
 
 # --- GitHub facts: own pull request, landed check, issues ---------------------
@@ -1608,10 +1934,22 @@ class RuleInputs:
     own_folder: bool = False
     # False when the Orca worktree list could not be read: pinned and terminal facts are unknown
     orca_known: bool = True
+    # The --as label, when a person states why the worktree is finished (None: the normal
+    # rules). The facts below are read by ``assess`` only when a reason is set.
+    reason: str | None = None
+    reason_pr: PullRequest | None = None  # pull request N of closed-pr<N> / landed-pr<N>
+    reason_pr_failure: str = ""  # why pull request N could not be read ("" when it was)
+    local_commits: int | None = None  # commits on no remote ref; None when not read
+    local_failure: str = ""  # why the count could not be read
+    fetched: bool = False  # the refs were fetched just before the count
 
+
+# Fixed start of the keep reason when the local-only commit count could not be read.
+LOCAL_UNREAD = "local commit count unread"
 
 # Reasons that come from a fact that could not be read (a lookup failure, exit 69).
 UNREAD_PREFIXES = (
+    LOCAL_UNREAD,
     "origin lookup failed",
     "pull request lookup failed",
     "landed check said UNKNOWN",
@@ -1643,8 +1981,11 @@ def _has_dev_files(state: LocalState | None) -> bool:
     return bool(state and (state.untracked_dev or state.ignored_dev))
 
 
-def saved_copy_cell(state: LocalState | None, save_state: str) -> str:
-    if not _has_dev_files(state):
+def saved_copy_cell(
+    state: LocalState | None, save_state: str, forced: bool = False
+) -> str:
+    """``forced``: a stated reason makes the save needed even with no .dev file."""
+    if not _has_dev_files(state) and not forced:
         return "none needed"
     if save_state == SAVE_VERIFIED:
         return "saved and checked"
@@ -1670,12 +2011,37 @@ def _rule1(i: RuleInputs) -> str | None:
         return "locked"
     if name_guard(wt.path):
         return "on the name guard (infrastructure folder)"
-    if wt.detached or not wt.branch:
+    if (wt.detached or not wt.branch) and i.reason != "detached":
         return "detached HEAD"
     return None
 
 
+def _rule2_reason(i: RuleInputs, label: str) -> str | None:
+    """closed-pr<N> and landed-pr<N>: the label must agree with pull request N."""
+    kind, _, digits = label.partition("-pr")
+    number = int(digits)
+    if i.reason_pr_failure:
+        return f"pull request lookup failed: {i.reason_pr_failure}"
+    pr = i.reason_pr
+    if pr is None:
+        return f"pull request #{number} not found (label {label})"
+    branch = i.facts.worktree.branch
+    if pr.branch != branch:
+        return (
+            f"pull request #{number} is on branch {pr.branch or '?'}, "
+            f"not this worktree's branch (label {label})"
+        )
+    if pr.state == "OPEN":
+        return f"pull request #{number} is open"
+    if pr.state != ("CLOSED" if kind == "closed" else "MERGED"):
+        what = "merged" if pr.state == "MERGED" else "closed, not merged"
+        return f"pull request #{number} is {what}, which contradicts label {label}"
+    return None
+
+
 def _rule2(i: RuleInputs) -> str | None:
+    if i.reason:
+        return _rule2_reason(i, i.reason) if REASON_PR_RE.fullmatch(i.reason) else None
     lookup = i.pr_lookup
     if lookup is None or not lookup.ok:
         why = lookup.reason if lookup else "not looked up"
@@ -1700,6 +2066,12 @@ def _rule2(i: RuleInputs) -> str | None:
 
 
 def _rule3(i: RuleInputs) -> str | None:
+    if i.reason:
+        # every commit on no remote ref is bundled by the save, so a count that was read
+        # never keeps the worktree; a count that was not read does
+        if i.local_commits is None:
+            return f"{LOCAL_UNREAD}: {i.local_failure or 'not read'}"
+        return None
     after = i.after
     if after is None or after.relation == "unknown":
         return "HEAD is not the pull request's head"
@@ -1732,7 +2104,7 @@ def _rule5(i: RuleInputs) -> str | None:
     s = i.facts.state
     if s is None:
         return "ignored local state: git status could not be read"
-    if s.changed_tracked:
+    if s.changed_tracked and not i.reason:  # under a reason they are saved as patches
         return f"{_plural(len(s.changed_tracked), 'changed tracked file')}"
     if s.untracked_outside_dev:
         return f"{_plural(len(s.untracked_outside_dev), 'untracked file')} outside .dev"
@@ -1799,7 +2171,7 @@ def _rule8(i: RuleInputs) -> str | None:
 
 def decide(i: RuleInputs) -> Decision:
     """The eight rules in order; the first that fails is the reason. Pure: starts no process."""
-    cell = saved_copy_cell(i.facts.state, i.save_state)
+    cell = saved_copy_cell(i.facts.state, i.save_state, forced=bool(i.reason))
     note = ""
     for number, rule in enumerate(
         (_rule1, _rule2, _rule3, _rule4, _rule5, _rule6, _rule7, _rule8), 1
@@ -1809,13 +2181,19 @@ def decide(i: RuleInputs) -> Decision:
         else:
             reason = rule(i)
         if reason is not None:
-            after_unknown = number == 3 and (
-                i.after is None
-                or i.after.relation == "unknown"
-                or i.after.commits_after is None
+            after_unknown = (
+                number == 3
+                and not i.reason
+                and (
+                    i.after is None
+                    or i.after.relation == "unknown"
+                    or i.after.commits_after is None
+                )
             )
             unread = reason.startswith(UNREAD_PREFIXES) or after_unknown
             return Decision("kept", number, reason, "", cell, unread)
+    if i.reason:
+        note = f"as {i.reason}" + (f"; {note}" if note else "")
     return Decision("removable", None, "", note, cell)
 
 
@@ -1848,6 +2226,8 @@ def table_row(i: RuleInputs, d: Decision, repo_name: str = "") -> dict[str, str]
         issue_cell = ", ".join(parts) if parts else "none found"
     idle = f.idle_days(i.now)
     reason = d.reason or d.note
+    if i.reason and d.reason:  # a removable row already carries the label in its note
+        reason = f"{d.reason} (as {i.reason})"
     return {
         "repo": repo_name or os.path.basename(f.worktree.repo_path.rstrip("/")),
         "folder": os.path.basename(f.worktree.path.rstrip("/")),
@@ -1896,6 +2276,7 @@ PUSH_ATTEMPTS = 3
 ARCHIVE_NAME = "ignored.tar.gz"
 SAVED_PATHS_NAME = "saved-paths.txt"
 MANIFEST_NAME = "MANIFEST.md"
+GIT_EMBEDDED = ".git-embedded"  # how a nested ``.git`` folder is named in the evidence repo
 
 # Names that look like secrets; matched on the saved path, never on the content.
 SECRET_NAME_RE = re.compile(
@@ -1941,6 +2322,14 @@ class ArchiveResult:
     # SHA-256 of each saved path as it was when saved; the removal re-checks them
     digests: Mapping[str, str] = field(default_factory=dict)
     scratch: str = ""  # a partial folder left behind by a failed save, named in the log
+    # a save under a reason (Task 9 reads these): SHA-256 of each non-empty patch by file
+    # name, of the bundle file (empty when none), the union of the changed paths, and the
+    # identities the folder was filed under
+    patch_digests: Mapping[str, str] = field(default_factory=dict)
+    bundle_digest: str = ""
+    tracked_paths: tuple[str, ...] = ()
+    tip: str = ""
+    objects_digest: str = ""
 
 
 def _fail(why: str, scratch: str = "") -> ArchiveResult:
@@ -1955,14 +2344,34 @@ def _sha256(path: str) -> str:
     return digest.hexdigest()
 
 
+def digest_of(path: str) -> str:
+    """SHA-256 of the link target text for a symlink (never followed), else of the bytes."""
+    if os.path.islink(path):
+        return hashlib.sha256(os.fsencode(os.readlink(path))).hexdigest()
+    return _sha256(path)
+
+
+def _bytes_have_secret(data: bytes) -> bool:
+    return any(rx.search(data) for rx in SECRET_CONTENT_RES)
+
+
 def file_has_secret(path: str) -> bool:
-    """True when the file holds token-shaped content. The match itself is never kept."""
+    """True when the file holds token-shaped content. The match itself is never kept.
+
+    A symlink is read by its link text only (it is never opened); a directory (a submodule
+    pointer, a nested folder) and any other non-regular entry has no raw bytes to scan.
+    """
+    mode = os.lstat(path).st_mode
+    if stat.S_ISLNK(mode):
+        return _bytes_have_secret(os.fsencode(os.readlink(path)))
+    if not stat.S_ISREG(mode):
+        return False
     keep = 256  # longest token shape that can straddle two blocks
     tail = b""
     with open(path, "rb") as handle:
         for block in iter(lambda: handle.read(1 << 20), b""):
             data = tail + block
-            if any(rx.search(data) for rx in SECRET_CONTENT_RES):
+            if _bytes_have_secret(data):
                 return True
             tail = data[-keep:]
     return False
@@ -1976,8 +2385,53 @@ def first_secret(worktree: str, rels: Sequence[str]) -> str | None:
     return None
 
 
+# scheme://user:password@host, the password being any non-empty text. Every part is bounded.
+_URL_CREDENTIAL_PATTERN = r"[A-Za-z][A-Za-z0-9+.-]{0,30}://[^/\s:@]{1,256}:[^/\s@]{1,256}@"
+_URL_CREDENTIAL_RE = re.compile(_URL_CREDENTIAL_PATTERN)
+_URL_CREDENTIAL_BYTES_RE = re.compile(_URL_CREDENTIAL_PATTERN.encode("ascii"))
+
+
+def url_credential(text: str) -> bool:
+    """True when the text holds a URL whose userinfo carries a password."""
+    return _URL_CREDENTIAL_RE.search(text) is not None
+
+
+def _scan_stream(path: str) -> bool:
+    """True when a regular file holds a token shape or a URL password anywhere in its bytes.
+
+    Read in 1 MiB blocks with a tail kept between them, so a match split across two blocks
+    is still found. A file that is not regular (lstat) is never opened and gives False.
+    """
+    if not stat.S_ISREG(os.lstat(path).st_mode):
+        return False
+    keep = 1024  # longer than every bounded shape above
+    tail = b""
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            data = tail + block
+            if _bytes_have_secret(data) or _URL_CREDENTIAL_BYTES_RE.search(data):
+                return True
+            tail = data[-keep:]
+    return False
+
+
+def stored_name(rel: str) -> str:
+    """The name a saved path has in the evidence repo: a ``.git`` folder cannot be held
+    there, so every path part named ``.git`` is stored as ``.git-embedded``."""
+    return "/".join(GIT_EMBEDDED if part == ".git" else part for part in rel.split("/"))
+
+
+def _inside_top(path: str, top: str) -> bool:
+    return path == top or path.startswith(top + os.sep)
+
+
 def check_save_paths(worktree: str, rels: Sequence[str]) -> str | None:
-    """Why a path cannot be saved safely (None when all can): only plain regular files."""
+    """Why a path cannot be saved safely (None when all can).
+
+    A regular file is saved, and so is a symlink (the link itself is stored and is never
+    followed) and a folder that holds its own ``.git`` (see ``expand_nested``). A device,
+    socket or pipe, or any other folder, is refused.
+    """
     top = os.path.realpath(worktree)
     for rel in rels:
         parts = PurePosixPath(rel).parts
@@ -1990,18 +2444,222 @@ def check_save_paths(worktree: str, rels: Sequence[str]) -> str | None:
         ):
             return f"unusable file name {rel!r}"
         full = os.path.join(worktree, rel)
-        if os.path.islink(full) or not os.path.isfile(full):
+        if os.path.islink(full):
+            # only the place the link sits in must be inside; its target is never read
+            if not _inside_top(os.path.realpath(os.path.dirname(full)), top):
+                return f"{rel} is outside the worktree"
+            continue
+        if os.path.isdir(full) and os.path.lexists(os.path.join(full, ".git")):
+            if not _inside_top(os.path.realpath(full), top):
+                return f"{rel} is outside the worktree"
+            continue
+        if not os.path.isfile(full):
             return f"{rel} is not a regular file"
         if not os.path.realpath(full).startswith(top + os.sep):
             return f"{rel} is outside the worktree"
     return None
 
 
-class _PartWriter:
-    """A write-only stream that rolls over to a new part file every ``limit`` bytes."""
+def expand_nested(worktree: str, rels: Sequence[str]) -> tuple[list[str], list[str]]:
+    """List every nested git folder among ``rels`` file by file.
 
-    def __init__(self, folder: str, limit: int) -> None:
-        self.folder, self.limit = folder, limit
+    Returns (the paths with each nested folder replaced by the files and symlinks under
+    it, the real paths of every folder that holds its own ``.git``). Nothing is followed:
+    a symlink is listed as itself. A path that is not a nested folder is kept as it is.
+    """
+    out: list[str] = []
+    nested: list[str] = []
+    for rel in rels:
+        base = rel.rstrip("/")
+        full = os.path.join(worktree, base)
+        if (
+            os.path.islink(full)
+            or not os.path.isdir(full)
+            or not os.path.lexists(os.path.join(full, ".git"))
+        ):
+            out.append(rel)
+            # a path git listed on its own may still sit inside a nested git folder
+            for parent in PurePosixPath(base).parents:
+                if str(parent) != "." and os.path.lexists(
+                    os.path.join(worktree, str(parent), ".git")
+                ):
+                    nested.append(os.path.realpath(os.path.join(worktree, str(parent))))
+            continue
+        for dirpath, dirs, names in os.walk(full):
+            here = os.path.relpath(dirpath, worktree).replace(os.sep, "/")
+            if os.path.lexists(os.path.join(dirpath, ".git")):
+                nested.append(os.path.realpath(dirpath))
+            out.extend(f"{here}/{n}" for n in sorted(names))
+            for d in sorted(dirs):
+                if os.path.islink(os.path.join(dirpath, d)):
+                    out.append(f"{here}/{d}")
+    return out, sorted(set(nested))
+
+
+def _display(folder: str, worktree: str | None) -> str:
+    if worktree is None:
+        return folder
+    return os.path.relpath(folder, os.path.realpath(worktree)).replace(os.sep, "/")
+
+
+def _git_object_hit(data: bytes) -> tuple[str | None, bool, set[str]]:
+    """Scan the output of ``git cat-file --batch-all-objects --batch``.
+
+    Returns (the id of the first object with token-shaped bytes, whether the output could
+    be read as a list of objects, the ids of the objects read). The matched text is never
+    kept.
+    """
+    ids: set[str] = set()
+    pos, size_all = 0, len(data)
+    while pos < size_all:
+        end = data.find(b"\n", pos)
+        head = data[pos:end].split(b" ") if end >= 0 else []
+        if len(head) != 3 or not head[2].isdigit():
+            return None, False, ids
+        start = end + 1
+        stop = start + int(head[2])
+        if stop >= size_all or data[stop] != 10:  # an object is followed by a newline
+            return None, False, ids
+        oid = head[0].decode("ascii", "replace")
+        ids.add(oid)
+        if any(rx.search(data, start, stop) for rx in SECRET_CONTENT_RES):
+            return oid, True, ids
+        pos = stop + 1
+    return None, True, ids
+
+
+_LOOSE_OBJECT_RE = re.compile(r"^objects/([0-9a-f]{2})/([0-9a-f]{38}|[0-9a-f]{62})$")
+_PACK_RE = re.compile(r"^objects/pack/(pack-[0-9a-f]+)\.pack$")
+
+
+def _looks_like_git_data(path: str) -> bool:
+    """True when the first bytes are a zlib header (a loose object) or ``PACK``."""
+    with open(path, "rb") as handle:
+        head = handle.read(4)
+    if head == b"PACK":
+        return True
+    return len(head) >= 2 and head[0] & 0x0F == 8 and ((head[0] << 8) | head[1]) % 31 == 0
+
+
+def _unread_git_data(gitdir: str, rel: str, ids: set[str]) -> bool:
+    """True when a file under ``objects/`` holds compressed git data that git did not read.
+
+    Only a loose object whose id ``cat-file`` listed, or a pack whose ``.idx`` is a regular
+    file next to it, is read. This only ever refuses; it never lets a file skip a scan.
+    shortcut: a valid pack that has its .idx could hide extra bytes the index never points
+    to (closing that needs git verify-pack, which is not an allowed command), and a stray
+    file compressed with gzip or another non-git format is scanned only as raw bytes, the
+    same limit every top-level saved file already has.
+    """
+    if not _looks_like_git_data(os.path.join(gitdir, rel.replace("/", os.sep))):
+        return False
+    loose = _LOOSE_OBJECT_RE.match(rel)
+    if loose and loose.group(1) + loose.group(2) in ids:
+        return False
+    pack = _PACK_RE.match(rel)
+    if pack:
+        idx = os.path.join(gitdir, "objects", "pack", pack.group(1) + ".idx")
+        try:
+            return not stat.S_ISREG(os.lstat(idx).st_mode)
+        except FileNotFoundError:
+            return True
+    return True
+
+
+def scan_nested_repos(
+    runner: Runner, folders: Sequence[str], worktree: str | None = None
+) -> str | None:
+    """Why the nested git folders cannot be saved safely (None when all can).
+
+    Reads every object of each store (reachable or not), the path names in its history,
+    and then every file of its ``.git``, ``objects/`` included, byte for byte. A reason
+    names the folder, file or path only and never holds the matched text. Writes nothing.
+    """
+    runner.register_nested(folders)
+    for folder in folders:
+        name = _display(folder, worktree)
+        gitdir = os.path.join(folder, ".git")
+        if os.path.islink(gitdir) or not os.path.isdir(gitdir):
+            return f"{name} has a .git that is not a folder of its own"
+        if any(
+            os.path.lexists(os.path.join(gitdir, sub))
+            for sub in ("modules", "worktrees", os.path.join("objects", "info", "alternates"))
+        ):
+            return f"{name} does not keep all its objects in its own .git"
+        try:
+            objects = runner.run(
+                ["git", "cat-file", "--batch-all-objects", "--batch"],
+                cwd=folder,
+                binary=True,
+            )
+            listing = runner.run(
+                ["git", "rev-list", "--objects", "--all", "--reflog", "--indexed-objects"],
+                cwd=folder,
+                binary=True,
+            )
+        except RefusedCommand:
+            return f"{name} could not be scanned (its git output is too large)"
+        if objects.returncode != 0 or listing.returncode != 0:
+            return f"{name} could not be scanned (git failed)"
+        oid, readable, ids = _git_object_hit(objects.stdout_bytes or b"")
+        if not readable:
+            return f"{name} could not be scanned (its object list could not be read)"
+        if oid:
+            return f"possible secret in a git object of {name} ({oid})"
+        for line in (listing.stdout_bytes or b"").decode("utf-8", "replace").split("\n"):
+            _oid, _, path = line.partition(" ")
+            if path and SECRET_NAME_RE.search(path):
+                return f"possible secret in {name}: a secret-named path in its history ({path})"
+        problem = _scan_git_folder(gitdir, name, ids)
+        if problem:
+            return problem
+    return None
+
+
+def _raise(exc: OSError) -> None:
+    raise exc
+
+
+def _scan_git_folder(gitdir: str, name: str, ids: set[str]) -> str | None:
+    """Walk the whole ``.git`` (nothing is pruned) and scan every file's bytes."""
+    try:
+        for dirpath, dirs, names in os.walk(gitdir, onerror=_raise):
+            here = os.path.relpath(dirpath, gitdir).replace(os.sep, "/")
+            here = "" if here == "." else here + "/"
+            for entry in [*sorted(dirs), *sorted(names)]:
+                rel = here + entry
+                full = os.path.join(dirpath, entry)
+                in_objects = rel == "objects" or rel.startswith("objects/")
+                mode = os.lstat(full).st_mode
+                if stat.S_ISDIR(mode):
+                    continue
+                if stat.S_ISLNK(mode):
+                    if in_objects:
+                        return f"{name} has a link or special file in .git/objects"
+                    text = os.fsencode(os.readlink(full))
+                    if _bytes_have_secret(text) or _URL_CREDENTIAL_BYTES_RE.search(text):
+                        return f"possible secret in {name}/.git/{rel}"
+                    continue
+                if not stat.S_ISREG(mode):
+                    if in_objects:
+                        return f"{name} has a link or special file in .git/objects"
+                    return f"{name} has a special file in .git ({rel})"
+                if SECRET_NAME_RE.search(rel) or _scan_stream(full):
+                    return f"possible secret in {name}/.git/{rel}"
+                if in_objects and _unread_git_data(gitdir, rel, ids):
+                    return f"{name} has git data in .git/objects that git did not read"
+    except OSError as exc:
+        return f"{name} could not be scanned ({type(exc).__name__})"
+    return None
+
+
+class _PartWriter:
+    """A write-only stream that rolls over to a new part file every ``limit`` bytes.
+
+    The parts are named ``<name>.part-001``, ``<name>.part-002`` and so on."""
+
+    def __init__(self, folder: str, limit: int, name: str) -> None:
+        self.folder, self.limit, self.name = folder, limit, name
         self.parts: list[str] = []
         self._handle: Any = None
         self._room = 0
@@ -2013,7 +2671,7 @@ class _PartWriter:
                 if self._handle is not None:
                     self._handle.close()
                 path = os.path.join(
-                    self.folder, f"{ARCHIVE_NAME}.part-{len(self.parts) + 1:03d}"
+                    self.folder, f"{self.name}.part-{len(self.parts) + 1:03d}"
                 )
                 self.parts.append(path)
                 self._handle, self._room = open(path, "xb"), self.limit
@@ -2055,22 +2713,29 @@ class _ChainReader:
         return out
 
 
-def archive_parts(folder: str) -> list[str]:
-    """The archive files of a saved folder, in joining order (one file, or numbered parts)."""
-    single = os.path.join(folder, ARCHIVE_NAME)
+def archive_parts(folder: str, name: str = ARCHIVE_NAME) -> list[str]:
+    """The files of one saved item of a folder, in joining order (one file, or numbered parts)."""
+    single = os.path.join(folder, name)
     if os.path.isfile(single):
         return [single]
     return sorted(
         os.path.join(folder, n)
         for n in os.listdir(folder)
-        if n.startswith(f"{ARCHIVE_NAME}.part-")
+        if n.startswith(f"{name}.part-")
     )
 
 
 def archive_members(parts: Sequence[str]) -> Iterator[tuple[str, str]]:
-    """(path, sha256) of every regular file inside the archive, read back from its bytes."""
+    """(path, sha256) of every regular file and symlink inside the archive, read back from
+    its bytes (a symlink's digest is that of its link text, as ``digest_of`` gives)."""
     with tarfile.open(fileobj=_ChainReader(parts), mode="r|gz") as tar:
         for member in tar:
+            if member.issym():
+                yield (
+                    member.name,
+                    hashlib.sha256(os.fsencode(member.linkname)).hexdigest(),
+                )
+                continue
             if not member.isfile():
                 continue
             digest, source = hashlib.sha256(), tar.extractfile(member)
@@ -2079,26 +2744,412 @@ def archive_members(parts: Sequence[str]) -> Iterator[tuple[str, str]]:
             yield member.name, digest.hexdigest()
 
 
+def _settle_parts(writer: _PartWriter) -> list[str]:
+    """One part becomes the plain file; several stay numbered. Returns the files written."""
+    if len(writer.parts) == 1:
+        plain = os.path.join(writer.folder, writer.name)
+        os.rename(writer.parts[0], plain)
+        return [plain]
+    return writer.parts
+
+
 def _write_archive(folder: str, worktree: str, rels: Sequence[str]) -> list[str]:
-    writer = _PartWriter(folder, ARCHIVE_PART_BYTES)
+    writer = _PartWriter(folder, ARCHIVE_PART_BYTES, ARCHIVE_NAME)
     try:
         with tarfile.open(fileobj=writer, mode="w|gz") as tar:
             for rel in rels:
-                tar.add(os.path.join(worktree, rel), arcname=rel, recursive=False)
+                # a symlink is stored as a symlink (dereference stays off), never followed
+                tar.add(
+                    os.path.join(worktree, rel),
+                    arcname=stored_name(rel),
+                    recursive=False,
+                )
     finally:
         writer.close()
-    if len(writer.parts) == 1:
-        os.rename(writer.parts[0], os.path.join(folder, ARCHIVE_NAME))
-        return [os.path.join(folder, ARCHIVE_NAME)]
-    return writer.parts
+    return _settle_parts(writer)
+
+
+# --- unshared work: tracked edits and local-only commits (a save under a reason) ------------
+
+TRACKED_PATCH_NAME = "tracked-changes.patch"
+STAGED_PATCH_NAME = "tracked-changes-staged.patch"
+TRACKED_PATHS_NAME = "tracked-paths.txt"
+BUNDLE_NAME = "local-commits.bundle"
+NO_PATCH = "none"  # what is recorded for a patch with nothing in it (no file is written)
+
+
+@dataclass(frozen=True)
+class UnsharedWork:
+    """What phase 1 read, scanned and checked. Nothing of it is written yet."""
+
+    working_patch: bytes  # git diff HEAD, empty when there is no tracked edit
+    staged_patch: bytes  # git diff --cached HEAD, empty when nothing is staged
+    paths: tuple[str, ...]  # union of both name lists (renames, deletions, staged-only)
+    bundle: bytes  # empty when no commit is on no remote
+    tip: str  # HEAD id when the objects were scanned
+    objects_digest: str  # SHA-256 of the sorted object ids the bundle carries
+
+
+@dataclass(frozen=True)
+class UnsharedSaved:
+    """What phase 2 wrote; Tasks 8 and 9 read it."""
+
+    sums: Mapping[str, str]  # SHA-256 of each file (parts joined), by file name
+    written: tuple[str, ...]  # every file or part written into the partial folder
+    tip: str
+    objects_digest: str
+    paths: tuple[str, ...]
+    working: str  # TRACKED_PATCH_NAME, or "none"
+    staged: str  # STAGED_PATCH_NAME, or "none"
+    bundle: str  # BUNDLE_NAME, or "none"
+
+
+class _Refuse(Exception):
+    """A phase 1 step that refuses the save; the text names a file or path, never a value."""
+
+
+def _read(runner: Runner, worktree: str, args: Sequence[str], stdin: bytes | None = None) -> bytes:
+    """Raw output of one allowlisted git read in the worktree; refuses on failure or size."""
+    try:
+        res = runner.run(["git", *args], cwd=worktree, stdin=stdin, binary=True)
+    except OutputTooLarge:
+        raise _Refuse(f"git {args[0]} gave more output than a save may hold") from None
+    except RefusedCommand:
+        raise _Refuse(f"git {args[0]} could not be run") from None
+    if res.returncode != 0:
+        raise _Refuse(f"git {args[0]} failed")
+    return res.stdout_bytes or b""
+
+
+def _read_tracked(runner: Runner, worktree: str) -> tuple[bytes, bytes, tuple[str, ...]]:
+    """(working-tree patch, staged patch, union of the changed paths), all raw."""
+    patches, names = [], set()
+    for tail in (_PATCH_TAIL, _with_cached(_PATCH_TAIL)):
+        patches.append(_read(runner, worktree, ["diff", *tail]))
+    for tail in (_NAMES_TAIL, _with_cached(_NAMES_TAIL)):
+        names.update(os.fsdecode(n) for n in _read(runner, worktree, ["diff", *tail]).split(b"\0") if n)
+    return patches[0], patches[1], tuple(sorted(names))
+
+
+def _binary_paths(numstat: bytes) -> list[str]:
+    """Paths git counts as binary (``-`` for both counts) in ``diff --numstat -z`` output."""
+    out = []
+    for rec in numstat.split(b"\0"):
+        if not rec:
+            continue
+        parts = rec.split(b"\t", 2)
+        if len(parts) != 3:
+            raise _Refuse("git diff gave a change list that could not be read")
+        if parts[0] == b"-" and parts[1] == b"-":
+            out.append(os.fsdecode(parts[2]))
+    return out
+
+
+def _added_text(patch: bytes) -> bytes:
+    """The text of every added line of a patch, joined by newlines.
+
+    A line is added when it starts with ``+`` inside a hunk (after an ``@@`` line), so one
+    whose own text starts with ``++`` counts; the ``+++ `` and ``--- `` file header lines
+    come before the first ``@@`` of a file section and are skipped.
+    """
+    added, in_hunk = [], False
+    for line in patch.split(b"\n"):
+        if line.startswith(b"diff --git "):
+            in_hunk = False
+        elif line.startswith(b"@@"):
+            in_hunk = True
+        elif in_hunk and line.startswith(b"+"):
+            added.append(line[1:])
+    return b"\n".join(added)
+
+
+def _object_hit(runner: Runner, worktree: str, ids: Sequence[str]) -> str | None:
+    """The id of the first listed object with token-shaped bytes; refuses an unreadable list.
+
+    Reads each object raw through ``git cat-file --batch`` (the ids on standard input).
+    """
+    if not ids:
+        return None
+    data = _read(runner, worktree, ["cat-file", *_CAT_FILE_TAIL], ("\n".join(ids) + "\n").encode("ascii"))
+    hit, readable, seen = _git_object_hit(data)
+    if hit:
+        return hit
+    if not readable or seen != set(ids):
+        raise _Refuse("git objects could not be read back")
+    return None
+
+
+def _new_blob_ids(staged: bytes) -> dict[str, str]:
+    """path -> new-side blob id, from the ``index <old>..<new>`` line of each file section.
+
+    The staged patch is made with ``--full-index``, so the ids are complete (``diff --raw``
+    prints abbreviated ids even with that flag, and ``cat-file --batch`` is allowed full ids
+    only). With ``--no-renames`` a section header is ``diff --git a/<path> b/<path>``; a
+    header that does not have that shape (a quoted name) gives no entry, so the path is
+    refused later rather than read wrongly.
+    """
+    out: dict[str, str] = {}
+    path: str | None = None
+    for line in staged.split(b"\n"):
+        if line.startswith(b"diff --git "):
+            rest = line[len(b"diff --git ") :]
+            half = (len(rest) - 5) // 2
+            same = len(rest) % 2 == 1 and rest == b"a/" + rest[2 : 2 + half] + b" b/" + rest[2 : 2 + half]
+            path = os.fsdecode(rest[2 : 2 + half]) if same else None
+        elif path is not None and path not in out and line.startswith(b"index "):
+            ids = line.split(b" ")[1].split(b"..")
+            if len(ids) == 2:
+                out[path] = ids[1].decode("ascii", "replace")
+    return out
+
+
+def _staged_binary_hit(runner: Runner, worktree: str, staged: bytes, binary: Sequence[str]) -> str | None:
+    """The first staged binary path whose index blob holds a token shape (a deletion is skipped)."""
+    blob_of = _new_blob_ids(staged)
+    ids: dict[str, str] = {}
+    for path in binary:
+        blob = blob_of.get(path, "")
+        if not _OBJECT_ID_RE.fullmatch(blob):
+            raise _Refuse(f"{path} could not be matched in the staged patch")
+        if set(blob) <= {"0"}:  # a staged deletion: its name was checked, it is never read
+            continue
+        ids[blob] = path
+    hit = _object_hit(runner, worktree, list(ids))
+    return ids[hit] if hit else None
+
+
+def _scan_tracked(runner: Runner, worktree: str, working: bytes, staged: bytes, paths: Sequence[str]) -> None:
+    """Every scan of the tracked edits; refuses with a path or a patch name only."""
+    for path in paths:  # deleted and renamed-away paths are checked by name too
+        if "\n" in path:
+            raise _Refuse("a changed path has a line break in its name")
+        if SECRET_NAME_RE.search(path):
+            raise _Refuse(f"possible secret in {path}")
+    for name, patch in ((TRACKED_PATCH_NAME, working), (STAGED_PATCH_NAME, staged)):
+        if _bytes_have_secret(_added_text(patch)):
+            raise _Refuse(f"possible secret in an added line of {name}")
+    binary_w = _binary_paths(_read(runner, worktree, ["diff", *_NUMSTAT_TAIL]))
+    binary_s = _binary_paths(_read(runner, worktree, ["diff", *_with_cached(_NUMSTAT_TAIL)]))
+    for path in binary_w:
+        # a path gone from the working tree is a deletion: its name is checked, it is never read
+        if os.path.lexists(os.path.join(worktree, path)) and first_secret(worktree, [path]):
+            raise _Refuse(f"possible secret in {path}")
+    if binary_s:
+        hit = _staged_binary_hit(runner, worktree, staged, binary_s)
+        if hit:
+            raise _Refuse(f"possible secret in {hit}")
+
+
+def _read_head(runner: Runner, worktree: str) -> str:
+    head = _read(runner, worktree, ["rev-parse", "HEAD"]).decode("ascii", "replace").strip()
+    if not _OBJECT_ID_RE.fullmatch(head):
+        raise _Refuse("the HEAD commit could not be read")
+    return head
+
+
+def _local_objects(runner: Runner, worktree: str) -> dict[str, str]:
+    """object id -> path name ('' when none) of everything a bundle of the local commits holds."""
+    out: dict[str, str] = {}
+    listing = _read(runner, worktree, ["rev-list", "--objects", "HEAD", "--not", "--remotes"])
+    for line in listing.split(b"\n"):
+        if line:
+            oid, _, path = line.decode("utf-8", "surrogateescape").partition(" ")
+            out.setdefault(oid, path)
+    return out
+
+
+def _remove_scratch(runner: Runner, folders: Sequence[str]) -> list[str]:
+    """Remove each private temporary folder and the files in it; return the ones that stay.
+
+    The only code of this script that deletes anything: the bundle file of one save and
+    its folder (``os.unlink`` then ``os.rmdir``), made by ``_bundle_local_commits`` and
+    removed by ``read_unshared_work`` in a finally block. Nothing outside those folders is
+    touched, and a link in one is unlinked, never followed.
+    """
+    left: list[str] = []
+    for folder in folders:
+        try:
+            for name in os.listdir(folder):
+                os.unlink(os.path.join(folder, name))
+            os.rmdir(folder)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            left.append(folder)
+        runner.unregister_tempdir(folder)
+    return left
+
+
+def _bundle_file_bytes(file: str) -> bytes:
+    """The bytes of the bundle file, refused above ``SAVE_MAX_BYTES`` (checked before it is read)."""
+    if os.stat(file).st_size > SAVE_MAX_BYTES:
+        raise _Refuse("git bundle gave more output than a save may hold")
+    with open(file, "rb") as fh:
+        data = fh.read(SAVE_MAX_BYTES + 1)
+    if len(data) > SAVE_MAX_BYTES:
+        raise _Refuse("git bundle gave more output than a save may hold")
+    return data
+
+
+def _bundle_local_commits(
+    runner: Runner, worktree: str, tip: str, scratch: list[str]
+) -> tuple[bytes, str]:
+    """(bundle bytes, objects digest) of the commits on no remote; (b'', digest of nothing) if none.
+
+    The bundle is a file in a private temporary folder (mode 700, outside the evidence
+    folder, registered with the runner). The folder is added to ``scratch`` the moment it
+    exists, so ``read_unshared_work`` removes it whatever happens here.
+    """
+    try:
+        count = int(_read(runner, worktree, ["rev-list", "--count", "HEAD", "--not", "--remotes"]).strip())
+    except ValueError:
+        raise _Refuse("the local commit count could not be read") from None
+    if count == 0:
+        return b"", hashlib.sha256(b"").hexdigest()
+    objects = _local_objects(runner, worktree)
+    for path in objects.values():
+        if path and SECRET_NAME_RE.search(path):
+            raise _Refuse(f"possible secret in {path} (in the local commits)")
+    ids = sorted(objects)
+    hit = _object_hit(runner, worktree, ids)
+    if hit:
+        where = objects[hit]
+        raise _Refuse(
+            f"possible secret in {where} (in the local commits)" if where else f"possible secret in a local commit object ({hit})"
+        )
+    folder = tempfile.mkdtemp(prefix="wc-bundle-")  # mode 700
+    scratch.append(folder)
+    runner.register_tempdir(folder)
+    file = os.path.join(folder, BUNDLE_NAME)
+    _read(runner, worktree, ["bundle", "create", file, *_BUNDLE_CREATE_REST])
+    _read(runner, worktree, ["bundle", "verify", file])
+    bundle = _bundle_file_bytes(file)
+    if not bundle:
+        raise _Refuse("git bundle gave no bytes")
+    if _read_head(runner, worktree) != tip or sorted(_local_objects(runner, worktree)) != ids:
+        raise _Refuse("a commit landed while the save was running")
+    return bundle, hashlib.sha256("\n".join(ids).encode("ascii")).hexdigest()
+
+
+def _read_unshared(runner: Runner, worktree: str, scratch: list[str]) -> UnsharedWork:
+    if runner.run(["git", "fetch", "--prune", "origin"], cwd=worktree).returncode != 0:
+        raise _Refuse("remote refs could not be refreshed")
+    working, staged, paths = _read_tracked(runner, worktree)
+    _scan_tracked(runner, worktree, working, staged, paths)
+    checks = (
+        (TRACKED_PATCH_NAME, working, _APPLY_CHECK_TAILS[0]),
+        (STAGED_PATCH_NAME, staged, _APPLY_CHECK_TAILS[1]),
+    )
+    for name, patch, tail in checks:  # an empty patch is recorded as none and not checked
+        if patch and runner.run(["git", "apply", *tail], cwd=worktree, stdin=patch).returncode != 0:
+            raise _Refuse(f"{name} does not match the live edits")
+    tip = _read_head(runner, worktree)
+    bundle, digest = _bundle_local_commits(runner, worktree, tip, scratch)
+    # every scan and check is done: nothing may have changed while they ran
+    if _read_tracked(runner, worktree) != (working, staged, paths) or _read_head(runner, worktree) != tip:
+        raise _Refuse("the worktree changed while it was being checked")
+    return UnsharedWork(working, staged, paths, bundle, tip, digest)
+
+
+def read_unshared_work(runner: Runner, facts: WorktreeFacts) -> UnsharedWork | ArchiveResult:
+    """Phase 1: read, scan and check the tracked edits and the local-only commits, in memory.
+
+    Writes nothing. Returns the work, or a failed ``ArchiveResult`` ("saved copy failed: ...")
+    that names a path only. Only a run with ``--apply`` reaches it: it refreshes the
+    remote-tracking refs with ``git fetch --prune origin`` (the worktree must be registered
+    with ``Runner.register_worktree``).
+    """
+    scratch: list[str] = []
+    left: list[str] = []
+    outcome: UnsharedWork | ArchiveResult
+    try:
+        try:
+            outcome = _read_unshared(runner, facts.worktree.path, scratch)
+        except _Refuse as why:
+            outcome = _fail(str(why))
+        except RefusedCommand:
+            outcome = _fail("a git command was refused")
+        except OSError as exc:
+            outcome = _fail(f"a file could not be read ({type(exc).__name__})")
+    finally:
+        # the private bundle folder is gone before this returns, on every path
+        left = _remove_scratch(runner, scratch)
+        pending = sys.exc_info()[1]
+        if left and pending is not None and hasattr(pending, "add_note"):
+            pending.add_note(f"the temporary folder {', '.join(left)} could not be removed")
+    if left:  # reported by name; the original reason stays in front of it
+        note = f"the temporary folder {', '.join(left)} could not be removed"
+        if isinstance(outcome, ArchiveResult):
+            return dataclasses.replace(outcome, reason=f"{outcome.reason}; {note}")
+        return _fail(note)
+    return outcome
+
+
+def write_unshared_work(partial: str, work: UnsharedWork) -> UnsharedSaved:
+    """Phase 2: write what phase 1 passed into the partial folder, as raw bytes.
+
+    Each file goes through the part writer (split at ``ARCHIVE_PART_BYTES``). An empty patch
+    gets no file and is recorded as ``none``; so does a missing bundle. Nothing is copied,
+    deleted or truncated.
+    """
+    sums: dict[str, str] = {}
+    written: list[str] = []
+
+    def put(name: str, data: bytes) -> str:
+        writer = _PartWriter(partial, ARCHIVE_PART_BYTES, name)
+        try:
+            writer.write(data)
+        finally:
+            writer.close()
+        written.extend(_settle_parts(writer))
+        sums[name] = hashlib.sha256(data).hexdigest()
+        return name
+
+    working = put(TRACKED_PATCH_NAME, work.working_patch) if work.working_patch else NO_PATCH
+    staged = put(STAGED_PATCH_NAME, work.staged_patch) if work.staged_patch else NO_PATCH
+    if work.paths:
+        put(TRACKED_PATHS_NAME, b"".join(os.fsencode(p) + b"\n" for p in work.paths))
+    bundle = put(BUNDLE_NAME, work.bundle) if work.bundle else NO_PATCH
+    return UnsharedSaved(sums, tuple(written), work.tip, work.objects_digest, work.paths, working, staged, bundle)
 
 
 def _clean_name(text: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "-", text).strip(".-")
 
 
-def folder_name(pr: PullRequest, repo_slug: str) -> tuple[str, str] | None:
-    """(relative folder, subject) by the folder convention; None when a part is missing."""
+def _commit_date(facts: WorktreeFacts) -> str | None:
+    """YYYY-MM-DD (UTC) of the last commit of the worktree, None when it is unknown."""
+    if facts.last_commit_ts is None:
+        return None
+    return datetime.fromtimestamp(facts.last_commit_ts, timezone.utc).strftime("%Y-%m-%d")
+
+
+def folder_name(
+    pr: PullRequest | None,
+    repo_slug: str,
+    reason: str | None = None,
+    facts: WorktreeFacts | None = None,
+) -> tuple[str, str] | None:
+    """(relative folder, subject) by the folder convention; None when a part is missing.
+
+    Under a reason the folder is ``<repo>/<owner>/<last commit date>_<label>_<branch words>``
+    (the words come from the worktree folder name for a detached head or the label
+    ``detached``); the pull request is not used.
+    """
+    if reason is not None:
+        if facts is None or facts.origin is None:
+            return None
+        owner, date = _clean_name(facts.origin.owner), _commit_date(facts)
+        branch = facts.worktree.branch
+        if reason == "detached" or not branch:
+            branch = os.path.basename(facts.worktree.path.rstrip("/"))
+        subject = _clean_name(branch.replace("/", "-"))
+        if not owner or not date or not subject:
+            return None
+        repo = _clean_name(repo_slug.split("/")[-1])
+        return f"{repo}/{owner}/{date}_{reason}_{subject}", subject
+    if pr is None:
+        return None
     author, merged = _clean_name(pr.author), (pr.merged_at or "")[:10]
     if not author or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", merged):
         return None
@@ -2145,16 +3196,25 @@ def sync_evidence_clone(
     return None
 
 
+def _walk_entries(top: str) -> Iterator[str]:
+    """Every file and symlink under ``top``; a symlink to a folder counts as a file (as
+    ``git ls-tree`` counts it) and is never followed."""
+    for dirpath, dirs, names in os.walk(top):
+        for name in names:
+            yield os.path.join(dirpath, name)
+        for name in dirs:
+            if os.path.islink(os.path.join(dirpath, name)):
+                yield os.path.join(dirpath, name)
+
+
 def _folder_digests(clone: str, folder: str) -> dict[str, set[str]]:
     """path -> digests of what a saved folder holds (copied files and archive members)."""
     base, found = os.path.join(clone, folder), {}
     top = os.path.join(base, "files")
-    for dirpath, _dirs, names in os.walk(top):
-        for name in names:
-            full = os.path.join(dirpath, name)
-            found.setdefault(
-                os.path.relpath(full, top).replace(os.sep, "/"), set()
-            ).add(_sha256(full))
+    for full in _walk_entries(top):
+        found.setdefault(os.path.relpath(full, top).replace(os.sep, "/"), set()).add(
+            digest_of(full)
+        )
     parts = archive_parts(base)
     if parts:
         for name, digest in archive_members(parts):
@@ -2162,8 +3222,31 @@ def _folder_digests(clone: str, folder: str) -> dict[str, set[str]]:
     return found
 
 
+_IDENTITY_LINE_RE = re.compile(r"^- (tip|objects-digest|tracked-changes\.patch|tracked-changes-staged\.patch): (\S+)$")
+_BUNDLE_ROW_RE = re.compile(r"^\| local-commits\.bundle \| ([0-9a-f]{64}) \|$")
+
+
+def _folder_identity(clone: str, folder: str) -> dict[str, str] | None:
+    """What a saved folder's MANIFEST.md records as its identity: ``tip``, ``objects-digest``,
+    the two patch digests (``none`` for an empty patch) and the bundle digest. None when the
+    manifest does not hold all four identity lines (a save without a reason). Compares
+    identities only; the bundle bytes are never read."""
+    found: dict[str, str] = {}
+    with open(os.path.join(clone, folder, MANIFEST_NAME), encoding="utf-8") as handle:
+        for line in handle.read().splitlines():
+            hit = _IDENTITY_LINE_RE.match(line)
+            if hit:
+                found.setdefault(hit.group(1), hit.group(2))
+            row = _BUNDLE_ROW_RE.match(line)
+            if row:
+                found["bundle"] = row.group(1)
+    if not {"tip", "objects-digest", TRACKED_PATCH_NAME, STAGED_PATCH_NAME} <= found.keys():
+        return None
+    return found
+
+
 def _count_files(folder: str) -> int:
-    return sum(len(names) for _d, _s, names in os.walk(folder))
+    return sum(1 for _entry in _walk_entries(folder))
 
 
 def _verify_folder(runner: Runner, clone: str, folder: str) -> str | None:
@@ -2249,26 +3332,43 @@ def _publish_pending_commits(runner: Runner, clone: str) -> str | None:
 
 
 def _manifest(
-    facts: WorktreeFacts, pr: PullRequest, repo_slug: str, saved_at: str, count: int,
-    sums: Mapping[str, str],
+    facts: WorktreeFacts, pr: PullRequest | None, repo_slug: str, saved_at: str, count: int,
+    sums: Mapping[str, str], reason: str | None = None, saved: UnsharedSaved | None = None,
 ) -> str:  # fmt: skip
     def one_line(text: str) -> str:
         return " ".join(text.split()).replace("|", "/")
 
     rows = "\n".join(f"| {name} | {sums[name]} |" for name in sorted(sums))
-    return (
-        f"# Saved copy of {os.path.basename(facts.worktree.path)}\n\n"
-        f"- source repo: {repo_slug}\n"
-        f"- branch: {facts.worktree.branch}\n"
-        f"- pull request: [#{pr.number} {one_line(pr.title)}](https://github.com/{repo_slug}/pull/{pr.number})\n"
-        f"- merge date: {(pr.merged_at or '')[:10]}\n"
-        f"- worktree head: {facts.head}\n"
-        f"- pull request head: {pr.head_oid}\n"
-        f"- worktree folder: {facts.worktree.path}\n"
-        f"- saved at (UTC): {saved_at}\n"
-        f"- files saved: {count}\n\n"
-        f"## Checksums (SHA-256)\n\n| file | sha256 |\n|---|---|\n{rows}\n"
-    )
+    lines = [
+        f"# Saved copy of {os.path.basename(facts.worktree.path)}\n",
+        f"- source repo: {repo_slug}",
+        f"- branch: {facts.worktree.branch or 'detached'}",
+    ]
+    if reason is not None:
+        lines.append(f"- reason: {reason}")
+    if pr is not None:
+        lines.append(
+            f"- pull request: [#{pr.number} {one_line(pr.title)}](https://github.com/{repo_slug}/pull/{pr.number})"
+        )
+        if reason is None or pr.merged_at:
+            lines.append(f"- merge date: {(pr.merged_at or '')[:10]}")
+    lines.append(f"- worktree head: {facts.head}")
+    if pr is not None:
+        lines.append(f"- pull request head: {pr.head_oid}")
+    if saved is not None:
+        lines += [
+            f"- tip: {saved.tip}",
+            f"- objects-digest: {saved.objects_digest}",
+        ]
+        for name, kept in ((TRACKED_PATCH_NAME, saved.working), (STAGED_PATCH_NAME, saved.staged)):
+            lines.append(f"- {name}: {sums[name] if kept != NO_PATCH else NO_PATCH}")
+    lines += [
+        f"- worktree folder: {facts.worktree.path}",
+        f"- saved at (UTC): {saved_at}",
+        f"- files saved: {count}\n",
+        f"## Checksums (SHA-256)\n\n| file | sha256 |\n|---|---|\n{rows}\n",
+    ]
+    return "\n".join(lines)
 
 
 def archive_worktree(
@@ -2279,15 +3379,21 @@ def archive_worktree(
     evidence_repo: str,
     now: datetime | None = None,
     log: Callable[[str], None] | None = None,
+    reason: str | None = None,
 ) -> ArchiveResult:
     """Save the untracked and ignored ``.dev`` files of a merged worktree and verify the copy.
 
     Reads and copies only: nothing inside the worktree is changed. Every failure reason
     begins "saved copy failed" and a failed save deletes nothing (its scratch folder stays
     and is named in the log).
+
+    With ``reason`` (the --as label) no merged pull request is needed: the tracked edits
+    are saved as patches and the commits on no remote ref as a bundle too (the worktree
+    must be registered with ``Runner.register_worktree``), and an earlier folder is reused
+    only when its manifest records the same tip, objects digest and patch digests.
     """
     say = log or (lambda _m: None)
-    if pr is None or pr.state != "MERGED":
+    if reason is None and (pr is None or pr.state != "MERGED"):
         return _fail("no merged pull request")
     if facts.state is None or facts.origin is None or not facts.present:
         return _fail("the worktree facts could not be read")
@@ -2300,27 +3406,64 @@ def archive_worktree(
         p
         for p in set(facts.state.ignored_dev)
         if "__pycache__" not in PurePosixPath(p).parts
+        and not (
+            PurePosixPath(p).parts[:1] == (".superclaude",)
+            and {"node_modules", ".venv"} & set(PurePosixPath(p).parts)
+        )
     )
-    if not untracked and not ignored:
+    if not untracked and not ignored and reason is None:
         return ArchiveResult(True, verified="nothing to save")
     problem = check_save_paths(worktree, untracked + ignored)
     if problem:
         return _fail(problem)
+    # a nested git folder is listed file by file, and each file is checked as a plain one
     try:
-        secret = first_secret(worktree, untracked + ignored)
-        digests_now = {
-            p: _sha256(os.path.join(worktree, p)) for p in untracked + ignored
-        }
+        untracked, nested_u = expand_nested(worktree, untracked)
+        ignored, nested_i = expand_nested(worktree, ignored)
+    except OSError as exc:
+        return _fail(f"a folder could not be listed ({type(exc).__name__})")
+    untracked, ignored = sorted(set(untracked)), sorted(set(ignored) - set(untracked))
+    problem = check_save_paths(worktree, untracked + ignored)
+    if problem:
+        return _fail(problem)
+    stored = {p: stored_name(p) for p in untracked + ignored}
+    if len(set(stored.values())) != len(stored):
+        return _fail("two saved paths would have the same name in the saved copy")
+    nested = sorted({*nested_u, *nested_i})
+    top = os.path.realpath(worktree)
+    scanned = tuple(_display(f, top) + "/.git/" for f in nested)
+    # every scan runs before anything is written; the digests come first, so a file that
+    # changes after them fails the digest check in the copy loop
+    try:
+        digests_now = {p: digest_of(os.path.join(worktree, p)) for p in stored}
+        problem = scan_nested_repos(runner, nested, worktree)
+        if problem:
+            return _fail(problem)
+        secret = first_secret(
+            worktree, [p for p in stored if not p.startswith(scanned)]
+        )
     except (OSError, ValueError) as exc:
         return _fail(f"a file could not be read ({type(exc).__name__})")
     if secret:
         return _fail(f"possible secret in {secret}")
-    naming = folder_name(pr, repo_slug)
+    by_stored = {s: p for p, s in stored.items()}
+    naming = folder_name(pr, repo_slug, reason, facts)
     if naming is None:
+        if reason is not None:
+            return _fail(
+                "the worktree has no owner, last commit date or branch name to file it under"
+            )
         return _fail(
             "the pull request has no author, merge date or branch name to file it under"
         )
     base, subject = naming
+    work: UnsharedWork | None = None
+    if reason is not None:
+        # tracked edits and local-only commits: read, scanned and checked before anything is written
+        read = read_unshared_work(runner, facts)
+        if isinstance(read, ArchiveResult):
+            return read
+        work = read
     problem = sync_evidence_clone(runner, evidence_dir, evidence_repo)
     if problem:
         return _fail(problem)
@@ -2345,20 +3488,48 @@ def archive_worktree(
         why = _verify_folder(runner, evidence_dir, folder)
         if why:
             return _fail(why)
-    todo_untracked = [p for p in untracked if digests_now[p] not in held.get(p, set())]
-    todo_ignored = [p for p in ignored if digests_now[p] not in held.get(p, set())]
+    def covered(p: str) -> bool:
+        return digests_now[p] in held.get(stored[p], set())
+
+    todo_untracked = [p for p in untracked if not covered(p)]
+    todo_ignored = [p for p in ignored if not covered(p)]
     every = frozenset(untracked + ignored)
-    if existing and not todo_untracked and not todo_ignored:
-        n = _count_files(os.path.join(evidence_dir, existing[-1]))
+    patch_digests: dict[str, str] = {}
+    if work is not None:
+        for name, data in ((TRACKED_PATCH_NAME, work.working_patch), (STAGED_PATCH_NAME, work.staged_patch)):
+            if data:
+                patch_digests[name] = hashlib.sha256(data).hexdigest()
+    extra: dict[str, Any] = {}
+    reused = existing[-1:] if reason is None else []
+    if work is not None:
+        live = {
+            "tip": work.tip,
+            "objects-digest": work.objects_digest,
+            TRACKED_PATCH_NAME: patch_digests.get(TRACKED_PATCH_NAME, NO_PATCH),
+            STAGED_PATCH_NAME: patch_digests.get(STAGED_PATCH_NAME, NO_PATCH),
+        }
+        try:
+            # identities only: the bundle bytes differ from run to run and are not compared
+            same = [
+                (c, ident)
+                for c in existing
+                if (ident := _folder_identity(evidence_dir, c)) is not None
+                and {k: ident[k] for k in live} == live
+            ]
+        except OSError as exc:
+            return _fail(f"an earlier saved folder could not be read ({type(exc).__name__})")
+        reused = [same[-1][0]] if same else []
+        extra = dict(
+            patch_digests=patch_digests,
+            bundle_digest=same[-1][1].get("bundle", "") if same else "",
+            tracked_paths=work.paths, tip=work.tip, objects_digest=work.objects_digest,
+        )  # fmt: skip
+    if reused and not todo_untracked and not todo_ignored:
+        n = _count_files(os.path.join(evidence_dir, reused[0]))
         return ArchiveResult(
-            True,
-            "",
-            existing[-1],
-            n,
-            every,
-            f"VERIFIED {existing[-1]} files={n}",
-            digests_now,
-        )
+            True, "", reused[0], n, every, f"VERIFIED {reused[0]} files={n}",
+            digests_now, **extra,
+        )  # fmt: skip
     free = [c for c in candidates if c not in existing]
     if not free:
         return _fail("this pull request already has three saved folders")
@@ -2372,22 +3543,31 @@ def archive_worktree(
     try:
         os.makedirs(partial)
         for rel in todo_untracked:
-            target = os.path.join(partial, "files", rel)
+            source = os.path.join(worktree, rel)
+            target = os.path.join(partial, "files", stored[rel])
             os.makedirs(os.path.dirname(target), exist_ok=True)
-            shutil.copy2(os.path.join(worktree, rel), target)
-            if _sha256(target) != digests_now[rel]:
+            if os.path.islink(source):  # the link is copied, never what it points at
+                os.symlink(os.readlink(source), target)
+            else:
+                shutil.copy2(source, target)
+            if digest_of(target) != digests_now[rel]:
                 return _fail(f"{rel} changed after it was checked for secrets", partial)
-        parts = _write_archive(partial, worktree, todo_ignored)
-        members = list(archive_members(parts))
+        unshared: UnsharedSaved | None = None
+        if work is not None:
+            unshared = write_unshared_work(partial, work)
+        # under a reason a folder with no ignored file gets no empty archive
+        parts = _write_archive(partial, worktree, todo_ignored) if todo_ignored or reason is None else []
+        members = list(archive_members(parts)) if parts else []
         in_archive = sorted(name for name, _digest in members)
-        if in_archive != sorted(todo_ignored):
+        if in_archive != sorted(stored[p] for p in todo_ignored):
             return _fail(
                 "the archive does not list the files it was made from", partial
             )
         for name, digest in members:
-            if digest != digests_now[name]:
+            if digest != digests_now[by_stored[name]]:
                 return _fail(
-                    f"{name} changed after it was checked for secrets", partial
+                    f"{by_stored[name]} changed after it was checked for secrets",
+                    partial,
                 )
         if len(parts) == 1:
             listing = runner.run(["tar", "-tzf", parts[0]], cwd=partial)
@@ -2396,25 +3576,36 @@ def archive_worktree(
             )
             if listing.returncode != 0 or names != in_archive:
                 return _fail("tar could not read the archive back", partial)
-        saved = sorted(todo_untracked + in_archive)
-        with open(
-            os.path.join(partial, SAVED_PATHS_NAME), "w", encoding="utf-8"
-        ) as handle:
-            handle.write("".join(f"{p}\n" for p in saved))
+        # saved-paths.txt keeps the original path, also where it is stored as .git-embedded
+        saved = sorted(todo_untracked + [by_stored[n] for n in in_archive])
         sums = {os.path.basename(p): _sha256(p) for p in parts}
-        sums[SAVED_PATHS_NAME] = _sha256(os.path.join(partial, SAVED_PATHS_NAME))
+        if saved or reason is None:
+            with open(
+                os.path.join(partial, SAVED_PATHS_NAME), "w", encoding="utf-8"
+            ) as handle:
+                handle.write("".join(f"{p}\n" for p in saved))
+            sums[SAVED_PATHS_NAME] = _sha256(os.path.join(partial, SAVED_PATHS_NAME))
+        if unshared is not None:
+            sums.update(unshared.sums)
         with open(
             os.path.join(partial, MANIFEST_NAME), "w", encoding="utf-8"
         ) as handle:
-            handle.write(_manifest(facts, pr, repo_slug, saved_at, len(saved), sums))
+            handle.write(
+                _manifest(facts, pr, repo_slug, saved_at, len(saved), sums, reason, unshared)
+            )
         os.makedirs(os.path.dirname(final), exist_ok=True)
         os.rename(partial, final)
     except (OSError, ValueError, tarfile.TarError) as exc:
         return _fail(f"copy failed ({type(exc).__name__})", partial)
 
-    date = (pr.merged_at or "")[:10]
     suffix = folder[len(base) :]
-    message = f"{ARCHIVE_SUBJECT_PREFIX}{base.split('/')[0]}): {date} pr{pr.number} {subject}{suffix}"
+    if reason is not None:  # no pull request number or merge date: the label and the commit date
+        date = _commit_date(facts) or ""
+        message = f"{ARCHIVE_SUBJECT_PREFIX}{base.split('/')[0]}): {date} {reason} {subject}{suffix}"
+    else:
+        assert pr is not None
+        date = (pr.merged_at or "")[:10]
+        message = f"{ARCHIVE_SUBJECT_PREFIX}{base.split('/')[0]}): {date} pr{pr.number} {subject}{suffix}"
     if runner.run(["git", "add", "--", folder], cwd=evidence_dir).returncode != 0:
         return _fail("the saved folder could not be staged")
     if (
@@ -2431,8 +3622,10 @@ def archive_worktree(
     if problem:
         return _fail(problem)
     n = _count_files(final)
+    if unshared is not None:
+        extra["bundle_digest"] = unshared.sums.get(BUNDLE_NAME, "")
     return ArchiveResult(
-        True, "", folder, n, every, f"VERIFIED {folder} files={n}", digests_now
+        True, "", folder, n, every, f"VERIFIED {folder} files={n}", digests_now, **extra
     )
 
 
@@ -2460,27 +3653,94 @@ def _inside(path: str, top: str) -> bool:
     return real == base or real.startswith(base + os.sep)
 
 
+def _read_saved_item(folder: str, name: str) -> bytes:
+    """One saved item of an evidence folder, its parts joined in memory ('' when absent)."""
+    out = []
+    for part in archive_parts(folder, name):
+        with open(part, "rb") as handle:
+            out.append(handle.read())
+    return b"".join(out)
+
+
+def _read_saved_edits(
+    evidence_dir: str, saved: ArchiveResult
+) -> tuple[bytes, bytes, tuple[str, ...]] | str:
+    """(working patch, staged patch, paths) read back from the verified saved folder, or the
+    problem text. Each patch must match the digest recorded when it was saved; an empty one
+    has no file."""
+    base = os.path.join(evidence_dir, saved.folder)
+    try:
+        patches = []
+        for name in (TRACKED_PATCH_NAME, STAGED_PATCH_NAME):
+            data, want = _read_saved_item(base, name), saved.patch_digests.get(name)
+            if (hashlib.sha256(data).hexdigest() != want) if want else bool(data):
+                return f"the saved copy of {name} could not be read back as it was saved"
+            patches.append(data)
+        listed = _read_saved_item(base, TRACKED_PATHS_NAME)
+    except OSError as exc:
+        return f"the saved patches could not be read back ({type(exc).__name__})"
+    paths = tuple(os.fsdecode(p) for p in listed.split(b"\n") if p)
+    if paths != saved.tracked_paths:
+        return f"the saved {TRACKED_PATHS_NAME} could not be read back as it was saved"
+    return patches[0], patches[1], paths
+
+
+def _put_edits_back(runner: Runner, path: str, working: bytes, staged: bytes) -> str | None:
+    """Re-apply the saved patches (the staged one with ``--cached``) unless the live edits
+    already equal them. None when the edits are in place, else the problem text."""
+    try:
+        if _read_tracked(runner, path)[:2] == (working, staged):
+            return None  # nothing was taken away
+        for patch, tail in ((working, ()), (staged, ("--cached",))):
+            if patch:
+                done = runner.run(["git", "apply", *tail], cwd=path, stdin=patch)
+                if done.returncode != 0:
+                    return f"git apply failed: {_refusal_text(done.stderr)}"
+        if _read_tracked(runner, path)[:2] != (working, staged):
+            return "the edits put back could not be matched to the saved patches"
+    except (_Refuse, RefusedCommand, OSError) as exc:
+        return f"the edits could not be put back ({type(exc).__name__})"
+    return None
+
+
+def _count_local(runner: Runner, path: str) -> int | None:
+    """Commits on no remote ref, read from the refs as they are now (no fetch)."""
+    res = runner.run(["git", "rev-list", "--count", "HEAD", "--not", "--remotes"], cwd=path)
+    text = res.stdout.strip()
+    return int(text) if res.returncode == 0 and text.isdigit() else None
+
+
 def remove_worktree(
     runner: Runner,
     inp: RuleInputs,
-    pr: PullRequest,
+    pr: PullRequest | None,
     evidence_dir: str,
     evidence_repo: str,
     proc_root: str = "/proc",
     log: Callable[[str], None] | None = None,
+    reason: str | None = None,
 ) -> RemovalResult:
     """Remove one removable worktree, step by step; every step fails closed (apply only).
 
     Callers run this only under ``--apply``. A worktree that is not removable by the eight
     rules is refused here too, so a tracked edit or a commit after the pull request is never
     archived, never has terminals closed and is never cleared.
+
+    ``reason`` is the --as label (``retire`` only; ``prune`` never passes one). With it no
+    merged pull request is needed: the save always runs and holds the tracked edits as
+    patches and the local-only commits as a bundle, the re-check compares HEAD, the changed
+    paths and the local commit count with the save, and the tracked edits are restored
+    (``git restore``) before the worktree is removed without ``--force``. They are put back
+    from the saved patches when a later step fails.
     """
     say = log or (lambda _m: None)
     steps: list[str] = []
     facts, orca = inp.facts, inp.orca
     wt = facts.worktree
-    if _has_dev_files(facts.state) and inp.save_state == SAVE_NOT_NEEDED:
+    if (reason is not None or _has_dev_files(facts.state)) and inp.save_state == SAVE_NOT_NEEDED:
         inp = dataclasses.replace(inp, save_state=SAVE_NEEDED)
+    if reason is not None and inp.reason != reason:
+        inp = dataclasses.replace(inp, reason=reason)
     first = decide(inp)
     if first.decision != "removable":
         return RemovalResult("failed" if first.unread else "kept", first.reason)
@@ -2492,15 +3752,28 @@ def remove_worktree(
 
     # 1. save
     verified, digests = "", {}
-    if _has_dev_files(facts.state):
+    saved: ArchiveResult | None = None
+    local_before: int | None = None
+    if reason is not None or _has_dev_files(facts.state):
+        if reason is not None:  # the save reads the worktree with git, so it is registered
+            runner.register_worktree(wt.path)
         saved = archive_worktree(
-            runner, facts, pr, evidence_dir, evidence_repo, log=say
+            runner, facts, pr, evidence_dir, evidence_repo, log=say, reason=reason
         )
         if not saved.ok:
             return RemovalResult("failed", saved.reason, tuple(steps))
         runner.register_saved(wt.path, sorted(saved.saved_paths))
         verified, digests = saved.verified, saved.digests
         steps.append(f"saved: {verified}")
+        if reason is not None:  # what the re-check compares with, read once the save is done
+            local_before = _count_local(runner, wt.path)
+            if local_before is None:
+                return RemovalResult(
+                    "failed",
+                    "re-check failed: the local commits could not be counted after the save",
+                    tuple(steps),
+                    verified=verified,
+                )
 
     # 2. close the Orca terminals, only now: every rule passed and the save is verified
     if orca is not None and orca.live_terminal_count > 0:
@@ -2552,15 +3825,41 @@ def remove_worktree(
             for p in digests
         )
     )
-    after = commits_after_pr(runner, wt.path, again.head, pr.head_oid)
-    if after.relation == "unknown":
-        return RemovalResult(
-            "failed",
-            f"re-check failed: {after.reason}",
-            tuple(steps),
-            verified=verified,
+    if reason is not None:
+        # a new or moved commit, or a path changed since the save, is a change
+        assert saved is not None
+        try:
+            paths_now = _read_tracked(runner, wt.path)[2]
+            local_now = _count_local(runner, wt.path)
+        except (_Refuse, RefusedCommand) as exc:
+            return RemovalResult(
+                "failed", f"re-check failed: {exc}", tuple(steps), verified=verified
+            )
+        if local_now is None:
+            return RemovalResult(
+                "failed",
+                "re-check failed: the local commits could not be counted",
+                tuple(steps),
+                verified=verified,
+            )
+        moved = (
+            again.head != saved.tip
+            or paths_now != saved.tracked_paths
+            or local_now != local_before
         )
-    if changed or after.relation not in ("same", "ancestor"):
+        unchanged = not (changed or moved)
+    else:
+        assert pr is not None
+        after = commits_after_pr(runner, wt.path, again.head, pr.head_oid)
+        if after.relation == "unknown":
+            return RemovalResult(
+                "failed",
+                f"re-check failed: {after.reason}",
+                tuple(steps),
+                verified=verified,
+            )
+        unchanged = not changed and after.relation in ("same", "ancestor")
+    if not unchanged:
         return RemovalResult(
             "kept",
             "changed since the terminals were closed",
@@ -2584,34 +3883,99 @@ def remove_worktree(
         )
     steps.append("checked again")
 
-    # 4. clear exactly the saved files
-    if digests:
-        paths = sorted(digests)
-        stdin = b"".join(p.encode("utf-8", "surrogateescape") + b"\0" for p in paths)
-        cleared = runner.run(
-            ["xargs", "-0", "git", "clean", "-f", "-x", "--"], cwd=wt.path, stdin=stdin
-        )
-        if cleared.returncode != 0:
-            return RemovalResult(
-                "failed",
-                f"clearing the saved files failed: {_refusal_text(cleared.stderr)}",
-                tuple(steps),
-                verified=verified,
+    # restore the tracked edits, so the worktree can go without --force. Only the verified
+    # saved copy is allowed to stand in for them: the live patches must equal it.
+    held: tuple[bytes, bytes] | None = None  # the saved patches, when they were taken away
+    if reason is not None:
+        assert saved is not None
+        read_back = _read_saved_edits(evidence_dir, saved)
+        if isinstance(read_back, str):
+            return RemovalResult("failed", read_back, tuple(steps), verified=verified)
+        working, staged, saved_paths = read_back
+        if working or staged:  # skipped only when there is no tracked edit and no staged change
+            try:
+                live = _read_tracked(runner, wt.path)[:2]
+            except (_Refuse, RefusedCommand) as exc:
+                return RemovalResult(
+                    "failed", f"re-check failed: {exc}", tuple(steps), verified=verified
+                )
+            if live != (working, staged):
+                return RemovalResult(
+                    "kept",
+                    "the tracked edits changed since they were saved",
+                    tuple(steps),
+                    verified=verified,
+                )
+            runner.register_saved(wt.path, list(saved_paths))
+            held = (working, staged)
+            restored = runner.run(
+                ["git", "restore", *_RESTORE_HEAD, *saved_paths], cwd=wt.path
             )
-        steps.append(f"cleared {len(paths)} saved files")
+            if restored.returncode != 0:
+                where = f"{saved.folder}/{TRACKED_PATCH_NAME}"
+                back = _put_edits_back(runner, wt.path, working, staged)
+                return RemovalResult(
+                    "failed",
+                    f"restoring the tracked edits failed: {_refusal_text(restored.stderr)}; "
+                    + (
+                        "the edits are still in the worktree"
+                        if back is None
+                        else f"the edits could not be put back ({back}); saved patch {where}"
+                    ),
+                    tuple(steps),
+                    verified=verified,
+                )
+            steps.append(f"restored {len(saved_paths)} tracked paths")
 
-    # 5. remove the worktree
-    if orca is not None:
-        removal = runner.run(
-            ["orca", "worktree", "rm", "--worktree", orca.selector], cwd=main_checkout
+    def failed_after_restore(why: str) -> RemovalResult:
+        """A step after the restore failed: the saved patches are re-applied, and the result
+        names the saved folder and patch, which would otherwise be the only copy."""
+        if held is None:
+            return RemovalResult("failed", why, tuple(steps), verified=verified)
+        assert saved is not None
+        names = ", ".join(
+            f"{saved.folder}/{n}"
+            for n in (TRACKED_PATCH_NAME, STAGED_PATCH_NAME)
+            if n in saved.patch_digests
         )
-    else:
-        removal = runner.run(["git", "worktree", "remove", wt.path], cwd=main_checkout)
-    if removal.returncode != 0:
-        why = _refusal_text(removal.stderr or removal.stdout)
+        back = _put_edits_back(runner, wt.path, *held)
+        outcome = (
+            "the tracked edits were put back from the saved patches"
+            if back is None
+            else f"the tracked edits could NOT be put back ({back})"
+        )
         return RemovalResult(
-            "failed", f"removal refused: {why}", tuple(steps), verified=verified
+            "failed", f"{why}; {outcome}; saved patch: {names}", tuple(steps), verified=verified
         )
+
+    try:
+        # 4. clear exactly the saved files
+        if digests:
+            paths = sorted(digests)
+            stdin = b"".join(p.encode("utf-8", "surrogateescape") + b"\0" for p in paths)
+            cleared = runner.run(
+                ["xargs", "-0", "git", "clean", "-f", "-x", "--"], cwd=wt.path, stdin=stdin
+            )
+            if cleared.returncode != 0:
+                return failed_after_restore(
+                    f"clearing the saved files failed: {_refusal_text(cleared.stderr)}"
+                )
+            steps.append(f"cleared {len(paths)} saved files")
+
+        # 5. remove the worktree
+        if orca is not None:
+            removal = runner.run(
+                ["orca", "worktree", "rm", "--worktree", orca.selector], cwd=main_checkout
+            )
+        else:
+            removal = runner.run(["git", "worktree", "remove", wt.path], cwd=main_checkout)
+        if removal.returncode != 0:
+            why = _refusal_text(removal.stderr or removal.stdout)
+            return failed_after_restore(f"removal refused: {why}")
+    except (OSError, RefusedCommand) as exc:
+        if held is None:
+            raise  # nothing was taken from the worktree; the caller reports it
+        return failed_after_restore(f"{type(exc).__name__} while removing")
     steps.append("removed the worktree")
 
     # 6. the local branch, with -d only
@@ -2628,7 +3992,7 @@ def remove_worktree(
 
 def _safe_sha(path: str) -> str | None:
     try:
-        return _sha256(path)
+        return digest_of(path)
     except OSError:
         return None
 
@@ -2725,8 +4089,29 @@ def settings(env: Mapping[str, str]) -> dict[str, object]:
     }
 
 
+REASON_FIXED = ("oneoff", "abandoned", "cancelled", "detached")
+REASON_PR_RE = re.compile(r"(closed|landed)-pr[0-9]+")
+
+
+def parse_reason(text: str) -> str:
+    """Return the --as label if it is one of the allowed ones, else raise a usage error."""
+    if text in REASON_FIXED or REASON_PR_RE.fullmatch(text):
+        return text
+    raise argparse.ArgumentTypeError(
+        f"invalid reason {text!r}: use one of {', '.join(REASON_FIXED)}, closed-pr<N>, landed-pr<N>"
+    )
+
+
+class UsageParser(argparse.ArgumentParser):
+    """Every usage error exits with EXIT_USAGE (64) instead of argparse's status 2."""
+
+    def error(self, message: str):
+        self.print_usage(sys.stderr)
+        self.exit(EXIT_USAGE, f"{self.prog}: error: {message}\n")
+
+
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
+    parser = UsageParser(
         prog="worktree_cleanup",
         description=(
             "Remove git worktrees of our own repos once their work is finished. "
@@ -2747,8 +4132,10 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         description=(
             "Save the untracked and ignored .dev files of one merged worktree to the "
             "evidence repo and check the copy against GitHub; removes nothing. "
-            "Not built: the patch-and-bundle save of tracked edits or later commits "
-            "that the spec mentions. A worktree with such changes is never archived."
+            "Without --as the worktree needs a merged pull request. With --as <label> a "
+            "person states why a worktree with no merged pull request is finished: "
+            "tracked edits are then saved as patches and commits on no remote branch "
+            "as a bundle, and a worktree with a secret in them is refused."
         ),
     )
     p_archive.add_argument("worktree", help="worktree path or unique folder name")
@@ -2756,6 +4143,17 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         "retire", help="remove one worktree whose work is safe (needs --apply)"
     )
     p_retire.add_argument("worktree", help="worktree path or unique folder name")
+    for p in (p_archive, p_retire):
+        p.add_argument(
+            "--as",
+            dest="reason",
+            type=parse_reason,
+            default=None,
+            metavar="LABEL",
+            help="why the worktree is finished without a merged pull request: "
+            + ", ".join(REASON_FIXED)
+            + ", closed-pr<N> or landed-pr<N>",
+        )
     sub.add_parser(
         "prune",
         help="run the same decision for every worktree (removes only with --apply)",
@@ -2835,6 +4233,66 @@ def find_worktrees(runner: Runner, cwd: str) -> Found:
     return Found(pairs, notes, failures, orca_known=listed.ok)
 
 
+def _read_reason_pr(
+    runner: Runner, repo_slug: str, label: str
+) -> tuple[PullRequest | None, str]:
+    """(pull request N, failure) for closed-pr<N> / landed-pr<N>; a number gh does not
+    know is (None, "") so the rule can say so, any other failure is an unread fact."""
+    number = label.partition("-pr")[2]
+    res = _gh(
+        runner,
+        [
+            "pr", "view", number, "--repo", repo_slug, "--json",
+            "number,state,mergedAt,headRefName,headRefOid",
+        ],
+    )  # fmt: skip
+    if res.returncode != 0:
+        if _not_found(res):
+            return None, ""
+        return None, f"gh pr view failed: {_first_line(res.stderr)}"
+    try:
+        doc = json.loads(res.stdout)
+    except (ValueError, TypeError):
+        doc = None
+    if not isinstance(doc, dict) or not isinstance(doc.get("state"), str):
+        return None, "gh pr view gave an unreadable reply"
+    return (
+        PullRequest(
+            number=int(number),
+            state=doc["state"].upper(),
+            head_oid=str(doc.get("headRefOid") or ""),
+            author="",
+            merged_at=doc.get("mergedAt") or None,
+            title="",
+            body="",
+            closing=(),
+            branch=str(doc.get("headRefName") or ""),
+        ),
+        "",
+    )
+
+
+def _count_local_commits(
+    runner: Runner, path: str, fetch: bool
+) -> tuple[int | None, str]:
+    """(commits on no remote ref, failure). The fetch updates local remote-tracking refs
+    only; without ``fetch`` (a dry run) the count reads the refs fetched last time."""
+    try:
+        if fetch:
+            done = runner.run(["git", "fetch", "--prune", "origin"], cwd=path)
+            if done.returncode != 0:
+                return None, f"git fetch failed: {_first_line(done.stderr)}"
+        res = runner.run(
+            ["git", "rev-list", "--count", "HEAD", "--not", "--remotes"], cwd=path
+        )
+    except RefusedCommand as exc:
+        return None, f"refused: {exc}"
+    text = res.stdout.strip()
+    if res.returncode != 0 or not text.isdigit():
+        return None, "git rev-list could not count them"
+    return int(text), ""
+
+
 def assess(
     runner: Runner,
     cfg: Mapping[str, object],
@@ -2844,8 +4302,15 @@ def assess(
     now: float,
     own_paths: Sequence[str],
     orca_known: bool = True,
+    reason: str | None = None,
+    fetch: bool = False,
 ) -> Entry:
-    """Read every fact of one worktree and apply the eight rules."""
+    """Read every fact of one worktree and apply the eight rules.
+
+    ``reason`` is the --as label; with it, pull request N of a closed-pr<N> or landed-pr<N>
+    label is read, and the local-only commits are counted (after a ``git fetch --prune
+    origin`` when ``fetch`` is true, else from the refs fetched last time).
+    """
     facts = gather_facts(runner, wt, orca)
     inp = RuleInputs(
         facts=facts,
@@ -2855,6 +4320,7 @@ def assess(
         procs=scan,
         own_folder=is_own_folder(wt.path, own_paths),
         orca_known=orca_known,
+        reason=reason,
     )
     pr: PullRequest | None = None
     repo_name = os.path.basename(wt.repo_path.rstrip("/"))
@@ -2873,7 +4339,21 @@ def assess(
         inp = dataclasses.replace(
             inp, pr_lookup=lookup, landed=landed, after=after, issues=issues
         )
-    if _has_dev_files(facts.state):
+        if reason:
+            reason_pr, pr_failure = None, ""
+            if REASON_PR_RE.fullmatch(reason):
+                reason_pr, pr_failure = _read_reason_pr(runner, slug, reason)
+            count, count_failure = _count_local_commits(runner, wt.path, fetch)
+            inp = dataclasses.replace(
+                inp,
+                reason_pr=reason_pr,
+                reason_pr_failure=pr_failure,
+                local_commits=count,
+                local_failure=count_failure,
+                fetched=fetch,
+            )
+    # a stated reason saves tracked edits and local-only commits too, so the save is needed
+    if reason or _has_dev_files(facts.state):
         inp = dataclasses.replace(inp, save_state=SAVE_NEEDED)
     return Entry(inp, pr, decide(inp), repo_name)
 
@@ -2966,9 +4446,12 @@ def _apply_removal(
     locks: RepoLocks,
     proc_root: str,
     note: Callable[[str], None],
+    reason: str | None = None,
 ) -> tuple[str, str, str]:
-    """(status, reason, saved copy cell) for one removable worktree under --apply."""
-    if entry.pr is None:
+    """(status, reason, saved copy cell) for one removable worktree under --apply.
+
+    ``reason`` is the --as label of ``retire``; ``prune`` never passes one."""
+    if entry.pr is None and reason is None:
         return "failed", "no merged pull request to remove it under", ""
     if not locks.acquire(entry.inp.facts.worktree.repo_path):
         if locks.error:
@@ -2977,7 +4460,7 @@ def _apply_removal(
     try:
         done = remove_worktree(
             runner, entry.inp, entry.pr, str(cfg["evidence_dir"]),
-            str(cfg["evidence_repo"]), proc_root, note,
+            str(cfg["evidence_repo"]), proc_root, note, reason,
         )  # fmt: skip
     except (OSError, RefusedCommand) as exc:
         return "failed", f"{type(exc).__name__} while removing", ""
@@ -3124,15 +4607,24 @@ def _one_worktree(
     if args.verb == "retire" and _inside(cwd, wt.path):
         print("error: run retire from outside the worktree", file=sys.stderr)
         return EXIT_USAGE
+    runner.register_worktree(wt.path)  # so the lookups of assess are allowed
+    if args.reason and not args.apply:
+        print(
+            "note: dry run, so no git fetch ran; the local commits were counted "
+            "from the refs fetched last time"
+        )
+    scan = scan_processes(proc_root)
     entry = assess(
         runner,
         cfg,
         wt,
         orca,
-        scan_processes(proc_root),
+        scan,
         now,
         [cwd, os.path.abspath(__file__)],
         found.orca_known,
+        reason=args.reason,
+        fetch=bool(args.apply),
     )
     row = table_row(entry.inp, entry.decision, entry.repo_name)
     d = entry.decision
@@ -3141,6 +4633,35 @@ def _one_worktree(
             print(render_markdown([row]))
             print(f"error: cannot archive: {d.reason}", file=sys.stderr)
             return EXIT_FAILED if d.unread else EXIT_USAGE
+        if args.reason:
+            # owner ruling: any process inside refuses, with or without a live Orca terminal;
+            # rule 6's nested-checkout keep does not apply to a save
+            if not scan.ok:
+                print(render_markdown([row]))
+                print(
+                    f"error: cannot archive: in use: the process scan failed ({scan.failure})",
+                    file=sys.stderr,
+                )
+                return EXIT_FAILED
+            inside = processes_inside(scan, wt.path)
+            if inside:
+                print(render_markdown([row]))
+                pid, command = inside[0]
+                print(
+                    f"error: cannot archive: in use: process {pid} ({command})",
+                    file=sys.stderr,
+                )
+                return EXIT_USAGE
+            if not args.apply:
+                facts = entry.inp.facts
+                slug = f"{facts.origin.owner}/{facts.origin.repo}" if facts.origin else ""
+                naming = folder_name(entry.pr, slug, args.reason, facts)
+                print(render_markdown([row]))
+                print(
+                    "dry run: nothing was saved; add --apply to save into "
+                    f"{naming[0] if naming else 'a folder named from the worktree'}"
+                )
+                return EXIT_OK
         if not locks.acquire(wt.repo_path):
             print(
                 f"error: {locks.error or 'another run holds the lock'}", file=sys.stderr
@@ -3149,7 +4670,7 @@ def _one_worktree(
         try:
             saved = archive_worktree(
                 runner, entry.inp.facts, entry.pr, str(cfg["evidence_dir"]),
-                str(cfg["evidence_repo"]), log=log,
+                str(cfg["evidence_repo"]), log=log, reason=args.reason,
             )  # fmt: skip
         except (OSError, RefusedCommand) as exc:
             print(f"error: saved copy failed: {type(exc).__name__}", file=sys.stderr)
@@ -3167,8 +4688,10 @@ def _one_worktree(
     if not args.apply:
         print("dry run: nothing was removed; add --apply to remove it")
         return EXIT_OK
-    status, reason, _cell = _apply_removal(runner, cfg, entry, locks, proc_root, log)
-    print(f"{status}: {reason}")
+    status, why, _cell = _apply_removal(
+        runner, cfg, entry, locks, proc_root, log, reason=args.reason
+    )
+    print(f"{status}: {why}")
     if status == "removed":
         return EXIT_OK
     return EXIT_FAILED if status == "failed" else EXIT_USAGE

@@ -6,6 +6,7 @@ Git runs on throwaway repositories under ``tmp_path`` with a local bare evidence
 
 from __future__ import annotations
 
+import argparse
 import dataclasses
 import hashlib
 import json
@@ -690,3 +691,371 @@ def test_a_real_change_during_the_terminal_close_is_still_kept(wc, world, capsys
     assert not any(c[:2] == ["xargs", "-0"] for c in world.removal_commands())
     assert world.run("retire", "done", "--apply") == 64
     assert path.exists()
+
+
+# -- --as: the reason label and exit 64 for every usage error ------------------------------------
+
+
+def test_as_is_parsed_and_carried_on_archive_and_retire(wc):
+    a = wc.parse_args(["archive", "w", "--as", "abandoned"])
+    assert (a.verb, a.worktree, a.reason) == ("archive", "w", "abandoned")
+    r = wc.parse_args(["retire", "w", "--as", "closed-pr12", "--apply"])
+    assert (r.verb, r.reason, r.apply) == ("retire", "closed-pr12", True)
+    assert wc.parse_args(["archive", "w"]).reason is None
+    assert wc.parse_args(["retire", "w", "--apply"]).reason is None
+
+
+@pytest.mark.parametrize(
+    "label",
+    ["oneoff", "abandoned", "cancelled", "detached", "closed-pr1", "landed-pr4096"],
+)
+def test_parse_reason_accepts_exactly_the_six_label_shapes(wc, label):
+    assert wc.parse_reason(label) == label
+
+
+@pytest.mark.parametrize(
+    "label",
+    ["", "nonsense", "closed-pr", "landed-pr", "closed-prx", "Abandoned", "oneoff ",
+     "closed-pr1 ", "closed-pr-1", "landed-pr١", "xclosed-pr1"],
+)  # fmt: skip
+def test_parse_reason_refuses_anything_else(wc, label):
+    with pytest.raises(argparse.ArgumentTypeError):
+        wc.parse_reason(label)
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ("prune", "--as", "abandoned"),
+        ("list", "--as", "abandoned"),
+        ("archive", "w", "--as", "nonsense"),
+        ("archive", "w", "--as", "closed-pr"),
+        ("retire", "w", "--as", "nonsense", "--apply"),
+        ("retire", "w", "--as"),
+    ],
+)
+def test_a_bad_or_misplaced_as_exits_64_with_the_usage_on_stderr(world, capsys, argv):
+    with pytest.raises(SystemExit) as exc:
+        world.run(*argv)
+    assert exc.value.code == 64
+    err = capsys.readouterr().err
+    assert "usage:" in err and "error:" in err
+    assert world.removal_commands() == []
+
+
+def test_any_other_usage_error_also_exits_64_not_2(world, capsys):
+    with pytest.raises(SystemExit) as exc:
+        world.run("nonsense-verb")
+    assert exc.value.code == 64
+    with pytest.raises(SystemExit) as exc:
+        world.run()
+    assert exc.value.code == 64
+
+
+# -- --as: the rules under a stated reason, through main --------------------------------------------
+
+
+def canned_git(world, fetch_ok=True, count_ok=True):
+    """Answer ``git fetch --prune origin`` without the network: a success runs a real fetch
+    from a local bare repository into the remote-tracking refs, a failure is a non-zero reply."""
+    wc = world.wc
+    remote = world.tmp / "remote.git"
+    if not remote.exists():
+        git_in(world.tmp, "init", "-q", "--bare", "-b", "main", str(remote))
+        git_in(world.repo.main, "push", "-q", str(remote), "main")
+
+    def handler(argv, cwd):
+        if argv[1:4] == ["fetch", "--prune", "origin"]:
+            if not fetch_ok:
+                return wc.Result(1, "", "fatal: unable to access the remote")
+            git_in(cwd, "fetch", "-q", "--prune", str(remote), "+refs/heads/*:refs/remotes/origin/*")
+            return wc.Result(0, "", "")
+        if not count_ok and argv[1:3] == ["rev-list", "--count"]:
+            return wc.Result(128, "", "fatal: bad object")
+        return None
+
+    world.runner.replies["git"] = handler
+
+
+def commands_of(world, *words):
+    return [i for i, c in enumerate(world.runner.commands) if all(w in c.argv for w in words)]
+
+
+def test_retire_as_dry_run_reads_the_last_fetched_refs_and_says_so(world, capsys):
+    world.add("gone", state="")  # a branch with no pull request
+    assert world.run("retire", "gone", "--as", "abandoned") == 0
+    shown = capsys.readouterr().out
+    assert "no git fetch ran" in shown and "refs fetched last time" in shown
+    assert "dry run: nothing was removed" in shown and "as abandoned" in shown
+    # the count ran in the registered folder (the allowlist did not refuse it); no fetch
+    assert commands_of(world, "rev-list", "--count", "--remotes")
+    assert not commands_of(world, "fetch")
+    assert world.removal_commands() == []
+
+
+def test_retire_as_with_apply_fetches_before_it_counts(world):
+    world.add("gone", state="")
+    canned_git(world)
+    world.run("retire", "gone", "--as", "abandoned", "--apply")
+    fetch = commands_of(world, "fetch", "--prune", "origin")
+    count = commands_of(world, "rev-list", "--count", "--remotes")
+    assert fetch and count and fetch[0] < count[0]
+
+
+def test_without_a_reason_nothing_is_fetched_and_no_commit_is_counted(world):
+    world.add("done")
+    assert world.run("retire", "done") == 0
+    assert not commands_of(world, "fetch") and not commands_of(world, "--remotes")
+
+
+def test_a_failed_fetch_is_exit_69_and_removes_nothing(world, capsys):
+    world.add("gone", state="")
+    canned_git(world, fetch_ok=False)
+    assert world.run("retire", "gone", "--as", "abandoned", "--apply") == 69
+    assert "local commit count unread: git fetch failed" in capsys.readouterr().err
+    assert world.paths["gone"].exists() and world.removal_commands() == []
+
+
+def test_a_failed_count_is_exit_69_in_the_dry_run(world, capsys):
+    world.add("gone", state="")
+    canned_git(world, count_ok=False)
+    assert world.run("retire", "gone", "--as", "abandoned") == 69
+    assert "local commit count unread" in capsys.readouterr().err
+    assert world.removal_commands() == []
+
+
+def test_a_failed_fetch_is_exit_69_also_when_the_pull_request_is_merged_and_after_is_known(
+    wc, world, capsys
+):
+    world.add("done")  # merged pull request 700, HEAD is its head
+    canned_git(world, fetch_ok=False)
+    world.gh_override[("pr", "view")] = lambda argv: wc.Result(
+        0,
+        json.dumps({"number": 700, "state": "MERGED", "mergedAt": "2026-11-10T12:00:00Z",
+                    "headRefName": "done", "headRefOid": world.head("done")}),
+        "",
+    )  # fmt: skip
+    assert world.run("retire", "done", "--as", "landed-pr700", "--apply") == 69
+    assert "local commit count unread" in capsys.readouterr().err
+    assert world.paths["done"].exists() and world.removal_commands() == []
+
+
+def test_a_label_that_contradicts_the_pull_request_is_kept_with_exit_64(
+    wc, world, capsys
+):
+    world.add("done", state="")
+    world.gh_override[("pr", "view")] = lambda argv: wc.Result(
+        0,
+        json.dumps({"number": 5, "state": "CLOSED", "mergedAt": None,
+                    "headRefName": "done", "headRefOid": "a" * 40}),
+        "",
+    )  # fmt: skip
+    assert world.run("retire", "done", "--as", "landed-pr5") == 64
+    assert "contradicts label landed-pr5" in capsys.readouterr().err
+
+
+# -- archive --as, through main ---------------------------------------------------------------------
+
+
+def saved_on_remote(world):
+    return git_in(world.bare, "ls-tree", "-r", "--name-only", "main").splitlines()
+
+
+def evidence_writes(world):
+    return [
+        c.argv for c in world.runner.commands
+        if c.argv[1] in ("add", "commit", "push") and c.cwd == world.clone
+    ]  # fmt: skip
+
+
+def with_live_session(world, name):
+    """The worktree is listed with a live terminal."""
+    world.listed.add(name)
+    base = world.orca
+
+    def handler(argv, cwd):
+        res = base(argv, cwd)
+        if tuple(argv[1:3]) == ("worktree", "ps"):
+            doc = json.loads(res.stdout)
+            for row in doc["result"]["worktrees"]:
+                row["liveTerminalCount"] = 2
+            return world.wc.Result(0, json.dumps(doc), "")
+        return res
+
+    world.runner.replies["orca"] = handler
+
+
+def add_nested(path):
+    nested = path / ".dev" / "nested"
+    nested.mkdir(parents=True)
+    git_in(nested, "init", "-q", "-b", "main")
+    write(nested / "a.txt", "hello\n")
+    git_in(nested, "add", "-A")
+    git_in(nested, "commit", "-q", "-m", "one")
+
+
+def test_archive_as_without_apply_is_a_dry_run_that_runs_no_save_command(world, capsys):
+    world.add("gone", state="")
+    assert world.run("archive", "gone", "--as", "abandoned") == 0
+    shown = capsys.readouterr().out
+    assert "dry run" in shown and "_abandoned_gone" in shown and "VERIFIED" not in shown
+    assert evidence_writes(world) == [] and not Path(world.clone).exists()
+    assert not commands_of(world, "fetch") and saved_on_remote(world) == ["README.md"]
+
+
+def test_archive_as_with_apply_saves_and_prints_verified(world, capsys):
+    world.add("gone", state="")
+    canned_git(world)
+    assert world.run("archive", "gone", "--as", "abandoned", "--apply") == 0
+    shown = capsys.readouterr().out
+    line = next(ln for ln in shown.splitlines() if ln.startswith("VERIFIED "))
+    assert "_abandoned_gone" in line
+    kept = saved_on_remote(world)
+    assert any(n.endswith("/MANIFEST.md") and "_abandoned_gone" in n for n in kept)
+    assert world.paths["gone"].exists()
+    assert [c for c in world.removal_commands() if c[-3:-1] != ["push", "origin"]] == []  # only the evidence push
+
+
+def test_archive_as_apply_saves_a_nested_folder_with_its_own_git_as_git_embedded(world, capsys):
+    add_nested(world.add("gone", state=""))
+    canned_git(world)
+    assert world.run("archive", "gone", "--as", "abandoned", "--apply") == 0  # no earlier register_saved
+    assert "VERIFIED " in capsys.readouterr().out
+    kept = saved_on_remote(world)
+    assert any(".git-embedded" in n for n in kept)
+    assert not any("/.git/" in n for n in kept)
+
+
+@pytest.mark.parametrize("live", [False, True])
+def test_archive_as_apply_with_a_process_inside_saves_nothing(world, capsys, live):
+    path = world.add("gone", state="")
+    canned_git(world)
+    world.proc = str(make_fake_proc(world.tmp / "proc2", {4242: str(path)}))
+    if live:
+        with_live_session(world, "gone")
+    assert world.run("archive", "gone", "--as", "abandoned", "--apply") != 0
+    assert "in use: process 4242 (proc4242)" in capsys.readouterr().err
+    assert evidence_writes(world) == [] and not Path(world.clone).exists()
+
+
+@pytest.mark.parametrize("live", [False, True])
+def test_archive_as_apply_with_a_failed_process_scan_saves_nothing(world, capsys, live):
+    world.add("gone", state="")
+    canned_git(world)
+    world.proc = str(world.tmp / "no-such-proc")  # a proc folder that cannot be listed
+    if live:
+        with_live_session(world, "gone")
+    assert world.run("archive", "gone", "--as", "abandoned", "--apply") == 69
+    assert "process scan failed" in capsys.readouterr().err
+    assert evidence_writes(world) == [] and not Path(world.clone).exists()
+
+
+def test_a_nested_checkout_keeps_retire_as_but_not_archive_as(world, capsys):
+    add_nested(world.add("gone", state=""))
+    canned_git(world)
+    assert world.run("retire", "gone", "--as", "abandoned") == 64  # rule 6 keeps it
+    assert "holds another checkout" in capsys.readouterr().err
+    assert world.run("archive", "gone", "--as", "abandoned", "--apply") == 0
+
+
+# -- retire --as, through main ----------------------------------------------------------------------
+
+
+def add_unshared_work(world, name="gone"):
+    """A worktree with a tracked edit, a staged rename and a staged new file, a local-only
+    commit and a .superclaude note, on top of the .dev note World adds."""
+    path = world.add(name, state="")
+    write(path / "b.txt", "local\n")
+    git_in(path, "add", "b.txt")
+    git_in(path, "commit", "-q", "-m", "a commit on no remote")
+    git_in(path, "mv", "README.md", "READ.md")
+    write(path / "READ.md", "example\nedited\n")
+    write(path / "a.txt", "staged\n")
+    git_in(path, "add", "a.txt")
+    write(path / ".superclaude" / "memory" / "note.md", "a note\n")
+    return path
+
+
+def test_retire_as_without_apply_prints_the_table_and_runs_no_write_command_and_no_fetch(world, capsys):
+    path = add_unshared_work(world)
+    before = world.snapshot()
+    assert world.run("retire", "gone", "--as", "abandoned") == 0
+    shown = capsys.readouterr().out
+    assert "dry run: nothing was removed" in shown and "| gone" in shown
+    assert not commands_of(world, "fetch") and world.removal_commands() == []
+    verbs = world.verbs()
+    assert not any(v.startswith(("git restore", "git apply", "git add", "git commit")) for v in verbs)
+    assert path.exists() and world.snapshot() == before
+
+
+def test_retire_as_apply_removes_the_worktree_and_saves_everything_through_main(world, capsys):
+    from .test_safety import forbidden  # imported here: test_safety imports this module
+
+    path = add_unshared_work(world)
+    canned_git(world)
+    assert world.run("retire", "gone", "--as", "abandoned", "--apply") == 0
+    assert "removed:" in capsys.readouterr().out and not path.exists()
+    saved = saved_on_remote(world)
+    names = {n.rsplit("/", 1)[1] for n in saved if "_abandoned_gone" in n}
+    assert names >= {
+        "MANIFEST.md", "local-commits.bundle", "saved-paths.txt", "tracked-changes-staged.patch",
+        "tracked-changes.patch", "tracked-paths.txt", "note.md",
+    }  # fmt: skip
+    assert any(v.startswith("git restore") for v in world.verbs())
+    # the whole command log of the run: nothing that could lose work
+    assert world.runner.commands
+    for rec in world.runner.commands:
+        argv = rec.argv
+        assert forbidden(rec, world.clone) == [], argv
+        assert "--force" not in argv and "-D" not in argv and os.path.basename(argv[0]) != "rm"
+        if "push" in argv:
+            assert rec.cwd == world.clone  # no push outside the evidence clone
+            assert not any(t == "--delete" or t.startswith(":") for t in argv[1:])
+    assert git_in(world.repo.main, "branch", "--list", "gone").strip()  # the local-only commit keeps it
+
+
+@pytest.mark.parametrize("what", ["issue", "process", "nested", "secret"])
+def test_retire_as_apply_stops_with_a_named_cause_and_removes_nothing(wc, world, capsys, what):
+    from .test_archive import token_like
+
+    name = "issue-42-x" if what == "issue" else "gone"
+    path = world.add(name, state="")
+    canned_git(world)
+    if what == "issue":
+        world.gh_override[("pr", "view")] = lambda argv: wc.Result(1, "", "no pull request found")
+        world.gh_override[("issue", "view")] = lambda argv: wc.Result(0, '{"state": "OPEN"}', "")
+    elif what == "process":
+        world.proc = str(make_fake_proc(world.tmp / "proc2", {4242: str(path)}))
+    elif what == "nested":
+        add_nested(path)
+    else:
+        write(path / "README.md", f"example\nkey = {token_like()}\n")
+    code = world.run("retire", name, "--as", "abandoned", "--apply")
+    shown = capsys.readouterr()
+    err = shown.out + shown.err  # a refusal by a rule is on stderr, a failed removal on stdout
+    assert code != 0 and path.exists()
+    cause = {
+        "issue": "issue #42 is open", "process": "in use: process 4242",
+        "nested": "holds another checkout", "secret": "possible secret",
+    }[what]  # fmt: skip
+    assert cause in err and token_like() not in err
+    assert world.removal_commands() == []
+    assert not any(v.startswith(("git restore", "git apply")) for v in world.verbs())
+
+
+def test_prune_never_passes_a_reason_and_removes_only_a_merged_worktree(wc, world, monkeypatch):
+    world.add("done")  # merged
+    world.add("gone", state="")  # no pull request: prune keeps it
+    seen = []
+    real = wc.remove_worktree
+
+    def spy(*args, **kwargs):
+        seen.append(kwargs.get("reason"))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(wc, "remove_worktree", spy)
+    assert world.run("prune", "--apply") == 0
+    assert seen == [None]
+    assert not world.paths["done"].exists() and world.paths["gone"].exists()
+    assert not commands_of(world, "fetch", "--prune", "origin")  # no fetch of a worktree's refs
+    assert not any(v.startswith(("git restore", "git apply")) for v in world.verbs())

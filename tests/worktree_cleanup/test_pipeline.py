@@ -328,6 +328,37 @@ def test_git_worktree_remove_without_force_refuses_dirty_and_removes_ignored_onl
     assert not ignored.exists()
 
 
+def test_assess_with_a_reason_and_no_pull_request_needs_a_save_not_a_keep(wc, world):
+    from .test_verbs import FAR, canned_git
+
+    path = world.add("gone", state="", dev=False)  # no .dev or .superclaude file at all
+    _new_commit(path)  # a commit on no remote ref
+    _tracked_edit(path)
+    canned_git(world)
+    found = wc.find_worktrees(world.runner, str(world.tmp))
+    (wt, orca), _problem = wc.resolve_selector(found, "gone")
+    world.runner.register_worktree(wt.path)
+    cfg = wc.settings(world.env())
+
+    def entry(reason, fetch):
+        return wc.assess(
+            world.runner, cfg, wt, orca, wc.scan_processes(world.proc), FAR,
+            [str(world.tmp)], True, reason=reason, fetch=fetch,
+        )  # fmt: skip
+
+    got = entry("abandoned", True)
+    assert got.decision.decision == "removable", got.decision.reason
+    assert got.inp.save_state == wc.SAVE_NEEDED
+    assert got.decision.saved_copy == "needed"
+    assert (got.inp.local_commits, got.inp.fetched) == (1, True)
+    assert got.inp.facts.state.changed_tracked == ["README.md"]
+    assert any(c.argv[1:4] == ["fetch", "--prune", "origin"] for c in world.runner.commands)
+    # the same worktree without a reason is kept, as before
+    plain = entry(None, False)
+    assert (plain.decision.rule, plain.decision.reason) == (2, "no pull request")
+    assert plain.inp.save_state == wc.SAVE_NOT_NEEDED and plain.inp.local_commits is None
+
+
 def test_git_branch_d_refuses_after_a_squash_merge(throwaway_repo):
     repo = throwaway_repo
     path = repo.add_worktree("topic")

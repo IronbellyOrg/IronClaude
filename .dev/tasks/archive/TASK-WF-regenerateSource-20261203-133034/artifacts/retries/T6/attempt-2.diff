@@ -1,0 +1,1001 @@
+diff --git a/scripts/worktree_cleanup.py b/scripts/worktree_cleanup.py
+index 1ff079d3a..7a643de8d 100644
+--- a/scripts/worktree_cleanup.py
++++ b/scripts/worktree_cleanup.py
+@@ -42,6 +42,7 @@ import os
+ import re
+ import shlex
+ import shutil
++import stat
+ import subprocess
+ import sys
+ import tarfile
+@@ -2254,6 +2255,7 @@ PUSH_ATTEMPTS = 3
+ ARCHIVE_NAME = "ignored.tar.gz"
+ SAVED_PATHS_NAME = "saved-paths.txt"
+ MANIFEST_NAME = "MANIFEST.md"
++GIT_EMBEDDED = ".git-embedded"  # how a nested ``.git`` folder is named in the evidence repo
+ 
+ # Names that look like secrets; matched on the saved path, never on the content.
+ SECRET_NAME_RE = re.compile(
+@@ -2313,14 +2315,34 @@ def _sha256(path: str) -> str:
+     return digest.hexdigest()
+ 
+ 
++def digest_of(path: str) -> str:
++    """SHA-256 of the link target text for a symlink (never followed), else of the bytes."""
++    if os.path.islink(path):
++        return hashlib.sha256(os.fsencode(os.readlink(path))).hexdigest()
++    return _sha256(path)
++
++
++def _bytes_have_secret(data: bytes) -> bool:
++    return any(rx.search(data) for rx in SECRET_CONTENT_RES)
++
++
+ def file_has_secret(path: str) -> bool:
+-    """True when the file holds token-shaped content. The match itself is never kept."""
++    """True when the file holds token-shaped content. The match itself is never kept.
++
++    A symlink is read by its link text only (it is never opened); a directory (a submodule
++    pointer, a nested folder) and any other non-regular entry has no raw bytes to scan.
++    """
++    mode = os.lstat(path).st_mode
++    if stat.S_ISLNK(mode):
++        return _bytes_have_secret(os.fsencode(os.readlink(path)))
++    if not stat.S_ISREG(mode):
++        return False
+     keep = 256  # longest token shape that can straddle two blocks
+     tail = b""
+     with open(path, "rb") as handle:
+         for block in iter(lambda: handle.read(1 << 20), b""):
+             data = tail + block
+-            if any(rx.search(data) for rx in SECRET_CONTENT_RES):
++            if _bytes_have_secret(data):
+                 return True
+             tail = data[-keep:]
+     return False
+@@ -2334,8 +2356,34 @@ def first_secret(worktree: str, rels: Sequence[str]) -> str | None:
+     return None
+ 
+ 
++# scheme://user:password@host, the password being any non-empty text
++_URL_CREDENTIAL_RE = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^/\s:@]+:[^/\s@]+@")
++
++
++def url_credential(text: str) -> bool:
++    """True when the text holds a URL whose userinfo carries a password."""
++    return _URL_CREDENTIAL_RE.search(text) is not None
++
++
++def stored_name(rel: str) -> str:
++    """The name a saved path has in the evidence repo: a ``.git`` folder cannot be held
++    there, so every path part named ``.git`` is stored as ``.git-embedded``."""
++    return "/".join(
++        GIT_EMBEDDED if part == ".git" else part for part in rel.split("/")
++    )
++
++
++def _inside_top(path: str, top: str) -> bool:
++    return path == top or path.startswith(top + os.sep)
++
++
+ def check_save_paths(worktree: str, rels: Sequence[str]) -> str | None:
+-    """Why a path cannot be saved safely (None when all can): only plain regular files."""
++    """Why a path cannot be saved safely (None when all can).
++
++    A regular file is saved, and so is a symlink (the link itself is stored and is never
++    followed) and a folder that holds its own ``.git`` (see ``expand_nested``). A device,
++    socket or pipe, or any other folder, is refused.
++    """
+     top = os.path.realpath(worktree)
+     for rel in rels:
+         parts = PurePosixPath(rel).parts
+@@ -2348,13 +2396,209 @@ def check_save_paths(worktree: str, rels: Sequence[str]) -> str | None:
+         ):
+             return f"unusable file name {rel!r}"
+         full = os.path.join(worktree, rel)
+-        if os.path.islink(full) or not os.path.isfile(full):
++        if os.path.islink(full):
++            # only the place the link sits in must be inside; its target is never read
++            if not _inside_top(os.path.realpath(os.path.dirname(full)), top):
++                return f"{rel} is outside the worktree"
++            continue
++        if os.path.isdir(full) and os.path.lexists(os.path.join(full, ".git")):
++            if not _inside_top(os.path.realpath(full), top):
++                return f"{rel} is outside the worktree"
++            continue
++        if not os.path.isfile(full):
+             return f"{rel} is not a regular file"
+         if not os.path.realpath(full).startswith(top + os.sep):
+             return f"{rel} is outside the worktree"
+     return None
+ 
+ 
++def expand_nested(
++    worktree: str, rels: Sequence[str]
++) -> tuple[list[str], list[str]]:
++    """List every nested git folder among ``rels`` file by file.
++
++    Returns (the paths with each nested folder replaced by the files and symlinks under
++    it, the real paths of every folder that holds its own ``.git``). Nothing is followed:
++    a symlink is listed as itself. A path that is not a nested folder is kept as it is.
++    """
++    out: list[str] = []
++    nested: list[str] = []
++    for rel in rels:
++        base = rel.rstrip("/")
++        full = os.path.join(worktree, base)
++        if (
++            os.path.islink(full)
++            or not os.path.isdir(full)
++            or not os.path.lexists(os.path.join(full, ".git"))
++        ):
++            out.append(rel)
++            # a path git listed on its own may still sit inside a nested git folder
++            for parent in PurePosixPath(base).parents:
++                if str(parent) != "." and os.path.lexists(
++                    os.path.join(worktree, str(parent), ".git")
++                ):
++                    nested.append(os.path.realpath(os.path.join(worktree, str(parent))))
++            continue
++        for dirpath, dirs, names in os.walk(full):
++            here = os.path.relpath(dirpath, worktree).replace(os.sep, "/")
++            if os.path.lexists(os.path.join(dirpath, ".git")):
++                nested.append(os.path.realpath(dirpath))
++            out.extend(f"{here}/{n}" for n in sorted(names))
++            for d in sorted(dirs):
++                if os.path.islink(os.path.join(dirpath, d)):
++                    out.append(f"{here}/{d}")
++    return out, sorted(set(nested))
++
++
++def _display(folder: str, worktree: str | None) -> str:
++    if worktree is None:
++        return folder
++    return os.path.relpath(folder, os.path.realpath(worktree)).replace(os.sep, "/")
++
++
++def _git_object_hit(data: bytes) -> tuple[str | None, bool]:
++    """Scan the output of ``git cat-file --batch-all-objects --batch``.
++
++    Returns (the id of the first object with token-shaped bytes, whether the output could
++    be read as a list of objects). The matched text is never kept.
++    """
++    pos, size_all = 0, len(data)
++    while pos < size_all:
++        end = data.find(b"\n", pos)
++        head = data[pos:end].split(b" ") if end >= 0 else []
++        if len(head) != 3 or not head[2].isdigit():
++            return None, False
++        start = end + 1
++        stop = start + int(head[2])
++        if stop >= size_all or data[stop] != 10:  # an object is followed by a newline
++            return None, False
++        if any(rx.search(data, start, stop) for rx in SECRET_CONTENT_RES):
++            return head[0].decode("ascii", "replace"), True
++        pos = stop + 1
++    return None, True
++
++
++_LOOSE_OBJECT_RE = re.compile(r"^[0-9a-f]{2}/(?:[0-9a-f]{38}|[0-9a-f]{62})$")
++_PACK_FILE_RE = re.compile(r"^pack/(pack-[0-9a-f]+)\.(pack|idx|rev|bitmap|mtimes)$")
++
++
++def _has_unread_object_file(gitdir: str) -> bool:
++    """True when ``.git/objects`` holds a file that ``git cat-file`` would not read.
++
++    Only loose objects, packs with their ``.idx`` and a few git-written index files pass.
++    Nothing is followed: a symlink always counts as unread.
++    """
++    root = os.path.join(gitdir, "objects")
++    if not os.path.isdir(root):
++        return True
++    for dirpath, dirs, names in os.walk(root):
++        here = os.path.relpath(dirpath, root).replace(os.sep, "/")
++        here = "" if here == "." else here + "/"
++        if any(os.path.islink(os.path.join(dirpath, d)) for d in dirs):
++            return True
++        for n in names:
++            rel = here + n
++            if not stat.S_ISREG(os.lstat(os.path.join(dirpath, n)).st_mode):
++                return True
++            if _LOOSE_OBJECT_RE.match(rel) or rel in ("info/packs", "info/commit-graph"):
++                continue
++            if rel.startswith("info/commit-graphs/"):
++                continue
++            m = _PACK_FILE_RE.match(rel)
++            if not m:
++                return True
++            need = ".idx" if m.group(2) == "pack" else ".pack"
++            if not os.path.isfile(os.path.join(root, "pack", m.group(1) + need)):
++                return True
++    return False
++
++
++def scan_nested_repos(
++    runner: Runner, folders: Sequence[str], worktree: str | None = None
++) -> str | None:
++    """Why the nested git folders cannot be saved safely (None when all can).
++
++    Reads every object of each store (reachable or not), the path names in its history,
++    and every file of its ``.git`` except ``objects/``. A reason names the folder, file or
++    path only and never holds the matched text. Writes nothing.
++    """
++    runner.register_nested(folders)
++    for folder in folders:
++        name = _display(folder, worktree)
++        gitdir = os.path.join(folder, ".git")
++        if os.path.islink(gitdir) or not os.path.isdir(gitdir):
++            return f"{name} has a .git that is not a folder of its own"
++        if any(
++            os.path.lexists(os.path.join(gitdir, sub))
++            for sub in ("modules", "worktrees", os.path.join("objects", "info", "alternates"))
++        ):
++            return f"{name} does not keep all its objects in its own .git"
++        try:
++            unread = _has_unread_object_file(gitdir)
++        except OSError as exc:
++            return f"{name} could not be scanned ({type(exc).__name__})"
++        if unread:
++            return f"{name} has a file in .git/objects that git cannot read, so it was not scanned"
++        try:
++            objects = runner.run(
++                ["git", "cat-file", "--batch-all-objects", "--batch"],
++                cwd=folder,
++                binary=True,
++            )
++            listing = runner.run(
++                ["git", "rev-list", "--objects", "--all", "--reflog", "--indexed-objects"],
++                cwd=folder,
++                binary=True,
++            )
++        except RefusedCommand:
++            return f"{name} could not be scanned (its git output is too large)"
++        if objects.returncode != 0 or listing.returncode != 0:
++            return f"{name} could not be scanned (git failed)"
++        oid, readable = _git_object_hit(objects.stdout_bytes or b"")
++        if not readable:
++            return f"{name} could not be scanned (its object list could not be read)"
++        if oid:
++            return f"possible secret in a git object of {name} ({oid})"
++        for line in (listing.stdout_bytes or b"").decode("utf-8", "replace").split("\n"):
++            _oid, _, path = line.partition(" ")
++            if path and SECRET_NAME_RE.search(path):
++                return f"possible secret in {name}: a secret-named path in its history ({path})"
++        try:
++            rels: list[str] = []
++            for dirpath, dirs, names in os.walk(gitdir):
++                here = os.path.relpath(dirpath, gitdir)
++                if here == ".":
++                    dirs[:] = [d for d in dirs if d != "objects"]
++                    here = ""
++                rels.extend(os.path.join(here, n) for n in names)
++                rels.extend(
++                    os.path.join(here, d)
++                    for d in dirs
++                    if os.path.islink(os.path.join(dirpath, d))
++                )
++            rels = [r.replace(os.sep, "/") for r in sorted(rels)]
++            hit = first_secret(gitdir, rels)
++            if hit is None:
++                for rel in rels:
++                    full = os.path.join(gitdir, rel)
++                    mode = os.lstat(full).st_mode
++                    if stat.S_ISLNK(mode):
++                        text = os.fsencode(os.readlink(full)).decode("latin-1")
++                    elif stat.S_ISREG(mode):
++                        with open(full, "rb") as handle:
++                            text = handle.read().decode("latin-1")
++                    else:
++                        continue
++                    if url_credential(text):
++                        hit = rel
++                        break
++        except OSError as exc:
++            return f"{name} could not be scanned ({type(exc).__name__})"
++        if hit is not None:
++            return f"possible secret in {name}/.git/{hit}"
++    return None
++
++
+ class _PartWriter:
+     """A write-only stream that rolls over to a new part file every ``limit`` bytes."""
+ 
+@@ -2426,9 +2670,16 @@ def archive_parts(folder: str) -> list[str]:
+ 
+ 
+ def archive_members(parts: Sequence[str]) -> Iterator[tuple[str, str]]:
+-    """(path, sha256) of every regular file inside the archive, read back from its bytes."""
++    """(path, sha256) of every regular file and symlink inside the archive, read back from
++    its bytes (a symlink's digest is that of its link text, as ``digest_of`` gives)."""
+     with tarfile.open(fileobj=_ChainReader(parts), mode="r|gz") as tar:
+         for member in tar:
++            if member.issym():
++                yield (
++                    member.name,
++                    hashlib.sha256(os.fsencode(member.linkname)).hexdigest(),
++                )
++                continue
+             if not member.isfile():
+                 continue
+             digest, source = hashlib.sha256(), tar.extractfile(member)
+@@ -2442,7 +2693,12 @@ def _write_archive(folder: str, worktree: str, rels: Sequence[str]) -> list[str]
+     try:
+         with tarfile.open(fileobj=writer, mode="w|gz") as tar:
+             for rel in rels:
+-                tar.add(os.path.join(worktree, rel), arcname=rel, recursive=False)
++                # a symlink is stored as a symlink (dereference stays off), never followed
++                tar.add(
++                    os.path.join(worktree, rel),
++                    arcname=stored_name(rel),
++                    recursive=False,
++                )
+     finally:
+         writer.close()
+     if len(writer.parts) == 1:
+@@ -2503,16 +2759,25 @@ def sync_evidence_clone(
+     return None
+ 
+ 
++def _walk_entries(top: str) -> Iterator[str]:
++    """Every file and symlink under ``top``; a symlink to a folder counts as a file (as
++    ``git ls-tree`` counts it) and is never followed."""
++    for dirpath, dirs, names in os.walk(top):
++        for name in names:
++            yield os.path.join(dirpath, name)
++        for name in dirs:
++            if os.path.islink(os.path.join(dirpath, name)):
++                yield os.path.join(dirpath, name)
++
++
+ def _folder_digests(clone: str, folder: str) -> dict[str, set[str]]:
+     """path -> digests of what a saved folder holds (copied files and archive members)."""
+     base, found = os.path.join(clone, folder), {}
+     top = os.path.join(base, "files")
+-    for dirpath, _dirs, names in os.walk(top):
+-        for name in names:
+-            full = os.path.join(dirpath, name)
+-            found.setdefault(
+-                os.path.relpath(full, top).replace(os.sep, "/"), set()
+-            ).add(_sha256(full))
++    for full in _walk_entries(top):
++        found.setdefault(
++            os.path.relpath(full, top).replace(os.sep, "/"), set()
++        ).add(digest_of(full))
+     parts = archive_parts(base)
+     if parts:
+         for name, digest in archive_members(parts):
+@@ -2521,7 +2786,7 @@ def _folder_digests(clone: str, folder: str) -> dict[str, set[str]]:
+ 
+ 
+ def _count_files(folder: str) -> int:
+-    return sum(len(names) for _d, _s, names in os.walk(folder))
++    return sum(1 for _entry in _walk_entries(folder))
+ 
+ 
+ def _verify_folder(runner: Runner, clone: str, folder: str) -> str | None:
+@@ -2668,15 +2933,34 @@ def archive_worktree(
+     problem = check_save_paths(worktree, untracked + ignored)
+     if problem:
+         return _fail(problem)
++    # a nested git folder is listed file by file, and each file is checked as a plain one
+     try:
+-        secret = first_secret(worktree, untracked + ignored)
+-        digests_now = {
+-            p: _sha256(os.path.join(worktree, p)) for p in untracked + ignored
+-        }
++        untracked, nested_u = expand_nested(worktree, untracked)
++        ignored, nested_i = expand_nested(worktree, ignored)
++    except OSError as exc:
++        return _fail(f"a folder could not be listed ({type(exc).__name__})")
++    untracked, ignored = sorted(set(untracked)), sorted(set(ignored) - set(untracked))
++    problem = check_save_paths(worktree, untracked + ignored)
++    if problem:
++        return _fail(problem)
++    stored = {p: stored_name(p) for p in untracked + ignored}
++    if len(set(stored.values())) != len(stored):
++        return _fail("two saved paths would have the same name in the saved copy")
++    # every scan runs before anything is written
++    try:
++        problem = scan_nested_repos(runner, sorted({*nested_u, *nested_i}), worktree)
++        if problem:
++            return _fail(problem)
++        secret = first_secret(
++            worktree,
++            [p for p in untracked + ignored if ".git" not in p.split("/")],
++        )
++        digests_now = {p: digest_of(os.path.join(worktree, p)) for p in stored}
+     except (OSError, ValueError) as exc:
+         return _fail(f"a file could not be read ({type(exc).__name__})")
+     if secret:
+         return _fail(f"possible secret in {secret}")
++    by_stored = {s: p for p, s in stored.items()}
+     naming = folder_name(pr, repo_slug)
+     if naming is None:
+         return _fail(
+@@ -2707,8 +2991,11 @@ def archive_worktree(
+         why = _verify_folder(runner, evidence_dir, folder)
+         if why:
+             return _fail(why)
+-    todo_untracked = [p for p in untracked if digests_now[p] not in held.get(p, set())]
+-    todo_ignored = [p for p in ignored if digests_now[p] not in held.get(p, set())]
++    def covered(p: str) -> bool:
++        return digests_now[p] in held.get(stored[p], set())
++
++    todo_untracked = [p for p in untracked if not covered(p)]
++    todo_ignored = [p for p in ignored if not covered(p)]
+     every = frozenset(untracked + ignored)
+     if existing and not todo_untracked and not todo_ignored:
+         n = _count_files(os.path.join(evidence_dir, existing[-1]))
+@@ -2734,22 +3021,27 @@ def archive_worktree(
+     try:
+         os.makedirs(partial)
+         for rel in todo_untracked:
+-            target = os.path.join(partial, "files", rel)
++            source = os.path.join(worktree, rel)
++            target = os.path.join(partial, "files", stored[rel])
+             os.makedirs(os.path.dirname(target), exist_ok=True)
+-            shutil.copy2(os.path.join(worktree, rel), target)
+-            if _sha256(target) != digests_now[rel]:
++            if os.path.islink(source):  # the link is copied, never what it points at
++                os.symlink(os.readlink(source), target)
++            else:
++                shutil.copy2(source, target)
++            if digest_of(target) != digests_now[rel]:
+                 return _fail(f"{rel} changed after it was checked for secrets", partial)
+         parts = _write_archive(partial, worktree, todo_ignored)
+         members = list(archive_members(parts))
+         in_archive = sorted(name for name, _digest in members)
+-        if in_archive != sorted(todo_ignored):
++        if in_archive != sorted(stored[p] for p in todo_ignored):
+             return _fail(
+                 "the archive does not list the files it was made from", partial
+             )
+         for name, digest in members:
+-            if digest != digests_now[name]:
++            if digest != digests_now[by_stored[name]]:
+                 return _fail(
+-                    f"{name} changed after it was checked for secrets", partial
++                    f"{by_stored[name]} changed after it was checked for secrets",
++                    partial,
+                 )
+         if len(parts) == 1:
+             listing = runner.run(["tar", "-tzf", parts[0]], cwd=partial)
+@@ -2758,7 +3050,8 @@ def archive_worktree(
+             )
+             if listing.returncode != 0 or names != in_archive:
+                 return _fail("tar could not read the archive back", partial)
+-        saved = sorted(todo_untracked + in_archive)
++        # saved-paths.txt keeps the original path, also where it is stored as .git-embedded
++        saved = sorted(todo_untracked + [by_stored[n] for n in in_archive])
+         with open(
+             os.path.join(partial, SAVED_PATHS_NAME), "w", encoding="utf-8"
+         ) as handle:
+@@ -2990,7 +3283,7 @@ def remove_worktree(
+ 
+ def _safe_sha(path: str) -> str | None:
+     try:
+-        return _sha256(path)
++        return digest_of(path)
+     except OSError:
+         return None
+ 
+diff --git a/tests/worktree_cleanup/test_archive.py b/tests/worktree_cleanup/test_archive.py
+index 44e7d88e9..5562eac66 100644
+--- a/tests/worktree_cleanup/test_archive.py
++++ b/tests/worktree_cleanup/test_archive.py
+@@ -538,17 +538,20 @@ def test_ordinary_file_names_and_text_do_not_trip_the_check(wc, tmp_path):
+     assert not wc.file_has_secret(str(path))
+ 
+ 
+-def test_only_plain_regular_files_are_saved(wc, case):
++def test_regular_files_and_links_are_saved_but_not_devices_or_pipes(wc, case):
+     link = case.path / ".dev" / "tasks" / "link.md"
+     link.symlink_to(case.path / ".dev" / "tasks" / "a b.md")
+     state = case.facts().state
+-    state = dataclasses.replace(
+-        state, untracked_dev=[*state.untracked_dev, ".dev/tasks/link.md"]
+-    )
+-    result = case.run(facts=dataclasses.replace(case.facts(), state=state))
+-    assert (
+-        result.reason == "saved copy failed: .dev/tasks/link.md is not a regular file"
++    assert ".dev/tasks/link.md" in state.untracked_dev
++    # a pipe is still refused, and it is never opened
++    os.mkfifo(case.path / ".dev" / "tasks" / "pipe")
++    piped = dataclasses.replace(
++        state, untracked_dev=[*state.untracked_dev, ".dev/tasks/pipe"]
+     )
++    result = case.run(facts=dataclasses.replace(case.facts(), state=piped))
++    assert result.reason == "saved copy failed: .dev/tasks/pipe is not a regular file"
++    os.remove(case.path / ".dev" / "tasks" / "pipe")
++    assert case.run().ok  # the link is saved
+     bad = dataclasses.replace(case.facts().state, untracked_dev=[".dev/../README.md"])
+     assert case.run(
+         facts=dataclasses.replace(case.facts(), state=bad)
+@@ -850,3 +853,423 @@ def test_the_step_never_runs_a_command_the_runner_would_refuse(wc, case):
+         for c in case.runner.commands
+     )
+     assert ("add",) in verbs and ("commit",) in verbs and ("tar", "-tzf") in verbs
++
++
++# -- Task 6: symlinks saved as symlinks, nested git folders saved as .git-embedded --------------------
++
++
++def _spy_on_open(wc, monkeypatch):
++    """Record every path the script opens, so a test can prove a link target never was."""
++    import builtins
++
++    opened: list[str] = []
++
++    def spy(file, *args, **kwargs):
++        if isinstance(file, (str, bytes, os.PathLike)):
++            opened.append(os.path.realpath(os.fsdecode(file)))
++        return builtins.open(file, *args, **kwargs)
++
++    monkeypatch.setattr(wc, "open", spy, raising=False)
++    return opened
++
++
++def test_links_under_dev_are_saved_as_links_and_verified_without_opening_a_target(
++    wc, case, tmp_path, monkeypatch
++):
++    import tarfile
++
++    outside = tmp_path / "outside.txt"
++    outside.write_text("outside\n", encoding="utf-8")
++    outdir = tmp_path / "outdir"
++    outdir.mkdir()
++    (outdir / "inner.txt").write_text("inner\n", encoding="utf-8")
++    tasks = case.path / ".dev" / "tasks"
++    tasks.joinpath("to-file").symlink_to("a b.md")
++    tasks.joinpath("to-outside").symlink_to(outside)
++    tasks.joinpath("to-dir").symlink_to(outdir)
++    tasks.joinpath("dangling").symlink_to("nowhere/at-all")
++    ignored = case.path / ".dev" / "local"
++    ignored.joinpath("ignored-link").symlink_to(outside)
++    ignored.joinpath("ignored-dir-link").symlink_to(outdir)
++    opened = _spy_on_open(wc, monkeypatch)
++    result = case.run()
++    assert result.ok, result.reason
++    assert not {str(outside), str(outdir), str(outdir / "inner.txt")} & set(opened)
++    folder = Path(case.clone) / result.folder
++    for name, target in {
++        "to-file": "a b.md", "to-outside": str(outside), "to-dir": str(outdir),
++        "dangling": "nowhere/at-all",
++    }.items():  # fmt: skip
++        copy = folder / "files" / ".dev" / "tasks" / name
++        assert copy.is_symlink() and os.readlink(copy) == target
++    with tarfile.open(folder / "ignored.tar.gz") as tar:
++        assert tar.getmember(".dev/local/ignored-link").issym()
++        assert tar.getmember(".dev/local/ignored-dir-link").issym()
++        assert not tar.getmember(".dev/local/ignored-dir-link").isdir()
++    saved = (folder / "saved-paths.txt").read_text().splitlines()
++    for rel in (
++        ".dev/tasks/to-file", ".dev/tasks/to-outside", ".dev/tasks/to-dir",
++        ".dev/tasks/dangling", ".dev/local/ignored-link", ".dev/local/ignored-dir-link",
++    ):  # fmt: skip
++        assert rel in saved
++    assert result.saved_paths == frozenset(saved)
++    # the file count includes every link, also the links to folders (ls-tree counts them)
++    remote = case.remote_files(result.folder)
++    assert f"{result.folder}/files/.dev/tasks/to-dir" in remote
++    assert result.files == len(remote) == wc._count_files(str(folder))
++    assert wc._verify_folder(case.runner, case.clone, result.folder) is None
++    assert result.digests[".dev/tasks/to-dir"] == wc.digest_of(str(tasks / "to-dir"))
++    # a second run finds every link already saved and writes no new folder
++    again = case.run()
++    assert again.ok and again.folder == result.folder
++
++
++def test_a_dangling_link_does_not_break_the_next_save_of_the_same_folder(wc, case):
++    (case.path / ".dev" / "tasks" / "dangling").symlink_to("nowhere")
++    first = case.run()
++    assert first.ok, first.reason
++    write(case.path / ".dev" / "tasks" / "later.md", "later\n")
++    second = case.run()
++    assert second.ok and second.folder == f"{BASE}-r2"
++    saved = (Path(case.clone) / second.folder / "saved-paths.txt").read_text()
++    assert saved.splitlines() == [".dev/tasks/later.md"]  # the link was not saved twice
++
++
++def test_digest_of_reads_a_link_by_its_text_and_a_file_by_its_bytes(wc, tmp_path):
++    (tmp_path / "f.txt").write_bytes(b"abc")
++    assert wc.digest_of(str(tmp_path / "f.txt")) == hashlib.sha256(b"abc").hexdigest()
++    link = tmp_path / "link"
++    link.symlink_to("missing-target")
++    assert wc.digest_of(str(link)) == hashlib.sha256(b"missing-target").hexdigest()
++    link.unlink()
++    link.symlink_to("other-target")
++    assert wc.digest_of(str(link)) == hashlib.sha256(b"other-target").hexdigest()
++    folder = tmp_path / "dir"
++    folder.mkdir()
++    (tmp_path / "dir-link").symlink_to(folder)
++    assert wc.digest_of(str(tmp_path / "dir-link")) == hashlib.sha256(
++        str(folder).encode()
++    ).hexdigest()
++
++
++def test_a_link_is_scanned_by_its_text_and_a_folder_is_skipped_without_raising(
++    wc, tmp_path
++):
++    token_file = tmp_path / "token.txt"
++    token_file.write_text(token_like(), encoding="utf-8")
++    (tmp_path / "to-token").symlink_to(token_file)  # its target holds a token
++    assert not wc.file_has_secret(str(tmp_path / "to-token"))  # never followed
++    (tmp_path / "token-text").symlink_to("x/" + token_like() + "/y")
++    assert wc.file_has_secret(str(tmp_path / "token-text"))
++    (tmp_path / "dangling").symlink_to("nowhere")
++    assert not wc.file_has_secret(str(tmp_path / "dangling"))
++    (tmp_path / "sub").mkdir()
++    assert wc.first_secret(str(tmp_path), ["sub", "to-token", "dangling"]) is None
++    (tmp_path / ".env").mkdir()  # a folder is still checked by its name
++    assert wc.first_secret(str(tmp_path), ["sub", ".env"]) == ".env"
++
++
++def test_check_save_paths_takes_links_and_nested_folders_but_not_pipes_or_escapes(
++    wc, case, tmp_path
++):
++    nested = case.path / ".dev" / "nested"
++    nested.mkdir()
++    git_in(nested, "init", "-q", "-b", "main")
++    (case.path / ".dev" / "tasks" / "dangling").symlink_to("nowhere")
++    (case.path / ".dev" / "tasks" / "up").symlink_to(tmp_path)
++    ok = [".dev/tasks/dangling", ".dev/tasks/up", ".dev/nested", ".dev/nested/"]
++    assert wc.check_save_paths(str(case.path), ok) is None
++    os.mkfifo(case.path / ".dev" / "tasks" / "pipe")
++    assert wc.check_save_paths(str(case.path), [".dev/tasks/pipe"]) == (
++        ".dev/tasks/pipe is not a regular file"
++    )
++    (case.path / ".dev" / "plain-dir").mkdir()  # a folder without its own .git
++    assert wc.check_save_paths(str(case.path), [".dev/plain-dir"]).endswith(
++        "is not a regular file"
++    )
++    # a link whose own place is reached through a link to another folder is outside
++    (tmp_path / "elsewhere").mkdir()
++    (tmp_path / "elsewhere" / "inner").symlink_to("x")
++    (case.path / ".dev" / "escape").symlink_to(tmp_path / "elsewhere")
++    assert wc.check_save_paths(str(case.path), [".dev/escape/inner"]) == (
++        ".dev/escape/inner is outside the worktree"
++    )
++
++
++def test_an_archive_stores_a_link_as_a_link_and_a_nested_git_folder_as_git_embedded(
++    wc, tmp_path
++):
++    import tarfile
++
++    top = tmp_path / "wt"
++    (top / "d" / ".git").mkdir(parents=True)
++    (top / "d" / ".git" / "HEAD").write_text("ref\n", encoding="utf-8")
++    (top / "d" / "link").symlink_to("../outside-target")
++    out = tmp_path / "out"
++    out.mkdir()
++    parts = wc._write_archive(str(out), str(top), ["d/.git/HEAD", "d/link"])
++    with tarfile.open(parts[0]) as tar:
++        assert sorted(tar.getnames()) == ["d/.git-embedded/HEAD", "d/link"]
++        assert tar.getmember("d/link").issym()
++    members = dict(wc.archive_members(parts))
++    assert members["d/link"] == hashlib.sha256(b"../outside-target").hexdigest()
++    assert members["d/.git-embedded/HEAD"] == hashlib.sha256(b"ref\n").hexdigest()
++
++
++def test_a_symlink_to_a_folder_under_a_saved_folder_counts_as_a_file(wc, tmp_path):
++    (tmp_path / "saved" / "sub").mkdir(parents=True)
++    (tmp_path / "saved" / "real.txt").write_text("x", encoding="utf-8")
++    (tmp_path / "saved" / "to-dir").symlink_to(tmp_path / "saved" / "sub")
++    (tmp_path / "saved" / "dangling").symlink_to("nowhere")
++    assert wc._count_files(str(tmp_path / "saved")) == 3
++
++
++# nested git folders
++
++
++def make_nested(case, where=".dev/nested"):
++    folder = case.path / where
++    folder.mkdir(parents=True)
++    git_in(folder, "init", "-q", "-b", "main")
++    write(folder / "a.txt", "hello\n")
++    git_in(folder, "add", "-A")
++    git_in(folder, "commit", "-q", "-m", "one")
++    return folder
++
++
++def scan(case, folder):
++    return case.wc.scan_nested_repos(case.runner, [str(folder)], str(case.path))
++
++
++def assert_names_only(reason, secret):
++    assert reason and secret not in reason
++
++
++def test_a_clean_nested_repository_passes_the_scan(case):
++    assert scan(case, make_nested(case)) is None
++
++
++def test_a_nested_folder_is_saved_as_git_embedded_and_verified_as_plain_files(wc, case):
++    import tarfile
++
++    make_nested(case)
++    make_nested(case, ".dev/local/nested2")  # the same, under an ignored folder
++    result = case.run()
++    assert result.ok, result.reason
++    folder = Path(case.clone) / result.folder
++    nested = folder / "files" / ".dev" / "nested"
++    assert (nested / ".git-embedded" / "HEAD").is_file() and not (nested / ".git").exists()
++    remote = case.remote_files(result.folder)
++    assert not any("/.git/" in n for n in remote)
++    assert f"{result.folder}/files/.dev/nested/.git-embedded/HEAD" in remote
++    assert f"{result.folder}/files/.dev/nested/a.txt" in remote
++    modes = git_in(case.bare, "ls-tree", "-r", "main", result.folder)
++    assert not any(line.startswith("160000") for line in modes.splitlines())
++    saved = (folder / "saved-paths.txt").read_text().splitlines()
++    assert ".dev/nested/.git/HEAD" in saved  # the original path is recorded
++    assert ".dev/local/nested2/.git/HEAD" in saved
++    assert not any(".git-embedded" in p for p in saved)
++    with tarfile.open(folder / "ignored.tar.gz") as tar:
++        assert ".dev/local/nested2/.git-embedded/HEAD" in tar.getnames()
++    assert result.saved_paths == frozenset(saved)
++    assert wc._verify_folder(case.runner, case.clone, result.folder) is None
++    assert case.run().folder == result.folder  # a second run finds it all covered
++
++
++def test_a_remote_url_with_a_plain_password_refuses_the_save_by_file_name(case, capsys):
++    folder = make_nested(case)
++    url = "https://someone:hunter2pass@example.invalid/r.git"
++    git_in(folder, "remote", "add", "origin", url)
++    reason = scan(case, folder)
++    assert reason == "possible secret in .dev/nested/.git/config"
++    result = case.run()
++    assert result.reason == f"saved copy failed: {reason}"
++    assert not Path(case.clone).exists()  # nothing was written
++    assert "hunter2pass" not in " ".join(case.notes) + capsys.readouterr().out
++
++
++def test_a_token_shaped_remote_credential_refuses_the_save_by_file_name(case):
++    folder = make_nested(case)
++    secret = token_like()
++    git_in(folder, "remote", "add", "origin", f"https://x:{secret}@example.invalid/r.git")
++    reason = scan(case, folder)
++    assert reason == "possible secret in .dev/nested/.git/config"
++    assert_names_only(reason, secret)
++
++
++def test_a_url_without_a_password_is_not_a_credential(wc):
++    assert not wc.url_credential("url = https://example.invalid/r.git\n")
++    assert not wc.url_credential("url = git@example.invalid:r.git\n")
++    assert not wc.url_credential("url = https://user@example.invalid/r.git\n")
++    assert wc.url_credential("url = https://user:pw@example.invalid/r.git\n")
++
++
++def _commit_secret(folder, name="s.txt", branch=None):
++    if branch:
++        git_in(folder, "checkout", "-q", "-b", branch)
++    write(folder / name, f"key = {token_like()}\n")
++    git_in(folder, "add", name)
++    git_in(folder, "commit", "-q", "-m", "secret")
++
++
++def test_a_token_only_on_a_branch_that_is_not_checked_out_refuses_the_save(case):
++    folder = make_nested(case)
++    _commit_secret(folder, branch="other")
++    git_in(folder, "checkout", "-q", "main")
++    assert not (folder / "s.txt").exists()
++    reason = scan(case, folder)
++    assert reason.startswith("possible secret in a git object of .dev/nested (")
++    assert_names_only(reason, token_like())
++
++
++def test_a_token_only_in_a_plain_stash_refuses_the_save(case):
++    folder = make_nested(case)
++    write(folder / "a.txt", f"hello {token_like()}\n")
++    git_in(folder, "stash")
++    assert (folder / "a.txt").read_text() == "hello\n"
++    reason = scan(case, folder)
++    assert reason.startswith("possible secret in a git object of .dev/nested")
++    assert_names_only(reason, token_like())
++
++
++def test_a_token_only_in_an_unreachable_blob_refuses_the_save(case, tmp_path):
++    folder = make_nested(case)
++    loose = write(tmp_path / "loose.txt", f"{token_like()}\n")
++    git_in(folder, "hash-object", "-w", str(loose))
++    reason = scan(case, folder)
++    assert reason.startswith("possible secret in a git object of .dev/nested")
++    assert_names_only(reason, token_like())
++
++
++def test_a_token_only_in_a_staged_blob_refuses_the_save(case):
++    folder = make_nested(case)
++    write(folder / "staged.txt", f"{token_like()}\n")
++    git_in(folder, "add", "staged.txt")
++    os.remove(folder / "staged.txt")
++    reason = scan(case, folder)
++    assert reason.startswith("possible secret in a git object of .dev/nested")
++    assert_names_only(reason, token_like())
++
++
++def test_a_token_only_in_a_deleted_file_of_an_old_commit_refuses_the_save(case):
++    folder = make_nested(case)
++    _commit_secret(folder)
++    git_in(folder, "rm", "-q", "s.txt")
++    git_in(folder, "commit", "-q", "-m", "remove it")
++    reason = scan(case, folder)
++    assert reason.startswith("possible secret in a git object of .dev/nested")
++    assert_names_only(reason, token_like())
++
++
++def test_a_secret_named_file_in_the_history_refuses_the_save_by_name(case):
++    folder = make_nested(case)
++    write(folder / ".env", "NAME=placeholder\n")
++    git_in(folder, "add", "-f", ".env")
++    git_in(folder, "commit", "-q", "-m", "env")
++    git_in(folder, "rm", "-q", ".env")
++    git_in(folder, "commit", "-q", "-m", "drop")
++    reason = scan(case, folder)
++    assert reason == (
++        "possible secret in .dev/nested: a secret-named path in its history (.env)"
++    )
++
++
++@pytest.mark.parametrize("kind", ["gitfile", "modules", "worktrees", "alternates"])
++def test_a_nested_git_folder_that_has_another_object_store_is_refused(case, kind):
++    import shutil
++
++    folder = make_nested(case)
++    git = folder / ".git"
++    if kind == "gitfile":
++        shutil.rmtree(git)
++        git.write_text("gitdir: /somewhere/else\n", encoding="utf-8")
++    elif kind == "alternates":
++        write(git / "objects" / "info" / "alternates", "/elsewhere/objects\n")
++    else:
++        (git / kind).mkdir()
++    reason = scan(case, folder)
++    assert reason and ".dev/nested" in reason and "/elsewhere" not in reason
++    result = case.run()
++    assert not result.ok and result.reason == f"saved copy failed: {reason}"
++    assert not Path(case.clone).exists()
++
++
++@pytest.mark.parametrize(
++    "rel", ["objects/stray.txt", "objects/pack/tmp_pack_x", "objects/pack/pack-abc123.pack"]
++)
++def test_a_nested_git_file_that_git_cannot_read_under_objects_is_refused(case, rel):
++    folder = make_nested(case)
++    write(folder / ".git" / rel, "x\n")
++    assert scan(case, folder) == (
++        ".dev/nested has a file in .git/objects that git cannot read, so it was not scanned"
++    )
++
++
++def test_a_nested_repository_with_loose_and_packed_objects_still_passes(case):
++    folder = make_nested(case)
++    assert scan(case, folder) is None  # loose objects
++    git_in(folder, "gc", "-q")
++    assert any((folder / ".git" / "objects" / "pack").glob("*.pack"))
++    assert scan(case, folder) is None  # packed objects
++
++
++@pytest.mark.parametrize("failing", ["cat-file", "rev-list"])
++def test_a_failing_scan_command_refuses_the_save(
++    wc, runner_cls, throwaway_repo, evidence_bare, tmp_path, failing
++):
++    def handler(argv, cwd):
++        if failing in argv and ("--indexed-objects" in argv or "--batch" in argv):
++            return _result(wc, 1, "", "boom")
++        return None
++
++    c = Case(
++        wc, runner_cls, throwaway_repo, evidence_bare, tmp_path, replies={"git": handler}
++    )
++    make_nested(c)
++    assert scan(c, c.path / ".dev" / "nested") == (
++        ".dev/nested could not be scanned (git failed)"
++    )
++    assert not c.run().ok and not Path(c.clone).exists()
++
++
++def test_a_scan_output_over_the_cap_refuses_the_save(wc, case, monkeypatch):
++    folder = make_nested(case)
++    assert scan(case, folder) is None
++    monkeypatch.setattr(wc, "SAVE_MAX_BYTES", 10)
++    reason = scan(case, folder)
++    assert reason == ".dev/nested could not be scanned (its git output is too large)"
++    result = case.run()
++    assert not result.ok and not Path(case.clone).exists()
++
++
++def test_an_object_list_that_cannot_be_read_refuses_the_save(
++    wc, runner_cls, throwaway_repo, evidence_bare, tmp_path
++):
++    def handler(argv, cwd):
++        if "--batch-all-objects" in argv:
++            return wc.Result(0, "", "", stdout_bytes=b"not an object list\n")
++        return None
++
++    c = Case(
++        wc, runner_cls, throwaway_repo, evidence_bare, tmp_path, replies={"git": handler}
++    )
++    folder = make_nested(c)
++    assert scan(c, folder) == (
++        ".dev/nested could not be scanned (its object list could not be read)"
++    )
++
++
++def test_nested_scans_run_only_through_the_registered_nested_shapes(case):
++    folder = make_nested(case)
++    assert scan(case, folder) is None
++    shapes = [tuple(c.argv) for c in case.runner.commands]
++    assert ("git", "cat-file", "--batch-all-objects", "--batch") in shapes
++    assert (
++        "git", "rev-list", "--objects", "--all", "--reflog", "--indexed-objects",
++    ) in shapes  # fmt: skip
++    assert os.path.realpath(folder) in case.runner.nested
++
++
++def test_a_changed_path_that_is_a_folder_does_not_make_first_secret_raise(wc, case):
++    make_nested(case)
++    assert wc.first_secret(str(case.path), [".dev/nested", ".dev/nested/"]) is None
+diff --git a/tests/worktree_cleanup/test_removal.py b/tests/worktree_cleanup/test_removal.py
+index f0be04ce3..361520678 100644
+--- a/tests/worktree_cleanup/test_removal.py
++++ b/tests/worktree_cleanup/test_removal.py
+@@ -319,6 +319,57 @@ def test_a_saved_file_edited_after_the_save_is_never_cleared(wc, setup_orca):
+     assert (path / ".dev" / "tasks" / "a b.md").read_text() == "newer bytes\n"
+ 
+ 
++def test_a_link_whose_target_text_changes_after_the_save_is_never_cleared(
++    wc, setup_orca
++):
++    path = setup_orca.case.path
++    (path / ".dev" / "tasks" / "dangling").symlink_to("first-target")
++
++    def repoints_the_link(argv, cwd):
++        os.remove(path / ".dev" / "tasks" / "dangling")
++        (path / ".dev" / "tasks" / "dangling").symlink_to("second-target")
++        return result(wc)
++
++    setup_orca.orca_replies[("terminal", "close")] = repoints_the_link
++    done = setup_orca.remove()
++    assert (done.status, done.reason) == (
++        "kept",
++        "changed since the terminals were closed",
++    )
++    assert os.readlink(path / ".dev" / "tasks" / "dangling") == "second-target"
++    assert not any(c.argv[0] == "xargs" for c in setup_orca.runner.commands)
++
++
++def test_a_saved_dangling_link_and_a_link_to_a_folder_do_not_stop_the_recheck(
++    wc, setup, tmp_path
++):
++    tasks = setup.case.path / ".dev" / "tasks"
++    tasks.joinpath("dangling").symlink_to("nowhere")
++    tasks.joinpath("to-dir").symlink_to(tmp_path)
++    done = setup.remove()
++    assert done.status == "removed", done.reason
++    assert any(c.stdin_paths == 4 for c in setup.runner.commands if c.argv[0] == "xargs")
++    assert not setup.case.path.exists()
++
++
++def test_a_link_that_vanishes_after_the_save_is_a_change_not_an_unreadable_file(
++    wc, setup_orca
++):
++    path = setup_orca.case.path
++    (path / ".dev" / "tasks" / "gone").symlink_to("nowhere")
++
++    def removes_it(argv, cwd):
++        os.remove(path / ".dev" / "tasks" / "gone")
++        return result(wc)
++
++    setup_orca.orca_replies[("terminal", "close")] = removes_it
++    done = setup_orca.remove()
++    assert (done.status, done.reason) == (
++        "kept",
++        "changed since the terminals were closed",
++    )
++
++
+ def test_a_process_still_inside_after_the_close_keeps_the_worktree(wc, setup_orca):
+     proc = make_fake_proc(setup_orca.tmp / "busy-proc", {42: str(setup_orca.case.path)})
+     done = setup_orca.remove(proc_root=str(proc))

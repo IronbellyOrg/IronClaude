@@ -14,9 +14,11 @@ unresolved:
   - "Review verdict FAIL: 6 blocking findings stay open after 2 fix cycles (the cap): F1, F2, F3, N2, R3-QA-01, R3-QA-02. Fixes are listed in ./artifacts/rereview-cycle2.md. /sc:implement refuses this package until they are repaired."
   - "The two re-reviews of this run were focused two-reviewer passes of a surgical revision (changed lines plus prior blockers), not full tier 2 reflect runs. The full tier 2 run of the first plan is .dev/reflect/pre-issueSummary-20261203093237/REPORT.md (on integration)."
   - "finding_counts below is the count the last fix cycle was routed from (blocking 4); the review that closed the loop counted blocking 6, label_high 4, medium 3, note 1 (see ./artifacts/rereview-cycle2.md)."
+  - "SUPERSEDED by TASK-WF-regenerateSource-20261203-124916: do not run /sc:implement on this package."
 supersedes: TASK-WF-regenerateSource-20261203-120118
 remediation_route: surgical
 finding_counts: {"blocking": 4, "label_high": 2, "medium": 2, "note": 1}
 review_verdict: FAIL
 open_blockers: ["F1", "F2", "F3", "N2", "R3-QA-01", "R3-QA-02"]
 fix_cycles: 2
+superseded_by: TASK-WF-regenerateSource-20261203-124916
