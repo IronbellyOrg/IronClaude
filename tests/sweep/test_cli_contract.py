@@ -958,6 +958,34 @@ _ROW = {
         "worktree": str,
         "reason": (str, type(None)),
     },
+    # Issue 706, additive: the per-row detail object (schema_version stays 1).
+    "detail": {
+        "worktree_path": (str, type(None)),
+        "branch": (str, type(None)),
+        "origin_repo": (str, type(None)),
+        "links": {
+            # ``links.issue`` is an object for some rows and null for others; _misfits has no
+            # union of shapes, so the leaf form (dict, NoneType) pins only its type here. The
+            # object's own keys are pinned in tests/sweep/test_report.py.
+            "issue": (dict, type(None)),
+            "pull_request": type(None),
+        },
+        "dimensions": {
+            "lifecycle": str,
+            "health": str,
+            "result": str,
+            "freshness": str,
+        },
+        "summary": (str, type(None)),
+        "source": {
+            "worktree_path": str,
+            "branch": str,
+            "origin_repo": str,
+            "links": str,
+            "dimensions": str,
+            "summary": str,
+        },
+    },
 }
 _WORKTREE = {
     "path": str,
@@ -970,6 +998,9 @@ _WORKTREE = {
     "shared_package_ids": [str],
     "removable": str,
     "removable_reason": (str, type(None)),
+    # Issue 706, additive: the worktree's branch and lower-cased owner/name of its origin.
+    "branch": (str, type(None)),
+    "origin_repo": (str, type(None)),
 }
 GOLDEN_V1 = {
     "schema_version": int,
@@ -1603,3 +1634,122 @@ def test_publish_unlink_failure_after_a_successful_link_leaves_one_complete_repo
     assert _temp_files(env.sweeps) == [temp.name]
     assert temp.read_bytes() == report.read_bytes()
     assert os.stat(report).st_nlink == 2
+
+
+# =========================================================================================
+# The JSON pair beside the report (issue 706, task 6)
+# =========================================================================================
+
+
+def _jsons(folder: Path) -> list[str]:
+    return sorted(p.name for p in folder.iterdir() if p.name.endswith(".json"))
+
+
+def _json_link_fails(monkeypatch, state: dict) -> None:
+    """Make ``os.link`` fail for a ``.json`` name while ``state["fail"]`` is true."""
+
+    def link(real, src, dst, *args, **kwargs):
+        if state["fail"] and str(dst).endswith(".json"):
+            raise OSError(errno.EPERM, "Operation not permitted")
+        return real(src, dst, *args, **kwargs)
+
+    _fail_in_commands(monkeypatch, commands.os, "link", link)
+
+
+def test_a_run_publishes_the_report_and_its_json_pair_and_a_same_second_run_pairs_again(
+    env,
+):
+    _world(env)
+
+    first = _payload(_run(env, "--run", RUN))
+    second = _payload(_run(env, "--run", RUN))
+
+    assert _reports(env.sweeps) == [f"{STEM}-2.md", f"{STEM}.md"]
+    assert _jsons(env.sweeps) == [f"{STEM}-2.json", f"{STEM}.json"]
+    for payload, name in ((first, STEM), (second, f"{STEM}-2")):
+        assert payload["report_path"] == str(env.sweeps / f"{name}.md")
+        assert json.loads((env.sweeps / f"{name}.json").read_text("utf-8")) == payload
+    assert _temp_files(env.sweeps) == []
+
+
+def test_a_failing_json_publish_is_one_stderr_line_and_changes_nothing_else(
+    env, monkeypatch
+):
+    _world(env)
+    normal = _run(env, "--run", RUN)
+    normal_payload = _payload(normal)
+    for name in (f"{STEM}.md", f"{STEM}.json"):
+        (env.sweeps / name).unlink()
+    state = {"fail": True}
+    _json_link_fails(monkeypatch, state)
+
+    result = _run(env, "--run", RUN)
+
+    assert result.exit_code == 0
+    assert result.stderr == (
+        "[sweep publish] json file not written: "
+        "cannot link json: [Errno 1] Operation not permitted\n"
+    )
+    assert result.stdout == normal.stdout
+    assert json.loads(result.stdout) == normal_payload
+    assert _reports(env.sweeps) == [f"{STEM}.md"]
+    assert _jsons(env.sweeps) == []
+    assert _temp_files(env.sweeps) == []
+
+
+def test_a_failed_json_publish_then_a_same_second_run_never_leaves_a_mismatched_pair(
+    env, monkeypatch
+):
+    _world(env)
+    state = {"fail": True}
+    _json_link_fails(monkeypatch, state)
+    _payload_ok = _run(env, "--run", RUN)
+    assert _payload_ok.exit_code == 0
+    state["fail"] = False
+
+    second = _payload(_run(env, "--run", RUN))
+
+    assert second["report_path"] == str(env.sweeps / f"{STEM}-2.md")
+    assert _reports(env.sweeps) == [f"{STEM}-2.md", f"{STEM}.md"]
+    assert _jsons(env.sweeps) == [f"{STEM}-2.json"]  # never <stem>.json for -2.md
+
+
+def test_a_taken_json_name_is_never_replaced_or_swapped_for_another(env):
+    _world(env)
+    env.sweeps.mkdir(parents=True)
+    (env.sweeps / f"{STEM}.json").write_bytes(b"not ours\n")
+
+    result = _run(env, "--run", RUN)
+
+    assert result.exit_code == 0
+    assert result.stderr.startswith(
+        "[sweep publish] json file not written: json name already taken: "
+    )
+    assert result.stderr.count("\n") == 1
+    assert (env.sweeps / f"{STEM}.json").read_bytes() == b"not ours\n"
+    assert _jsons(env.sweeps) == [f"{STEM}.json"]
+    assert _reports(env.sweeps) == [f"{STEM}.md"]
+
+
+def test_a_json_that_is_linked_but_whose_temp_file_cannot_be_removed_is_not_reported_as_unwritten(
+    env, monkeypatch
+):
+    _world(env)
+    calls = {"n": 0}
+
+    def unlink(real, path, *args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 2:  # the temp file of the json pair, after its link succeeded
+            raise OSError(errno.EPERM, "Operation not permitted")
+        return real(path, *args, **kwargs)
+
+    _fail_in_commands(monkeypatch, commands.os, "unlink", unlink)
+
+    result = _run(env, "--run", RUN)
+
+    assert result.exit_code == 0
+    assert "json file not written" not in result.stderr
+    assert _jsons(env.sweeps) == [f"{STEM}.json"]
+    assert json.loads((env.sweeps / f"{STEM}.json").read_text("utf-8")) == _payload(
+        result
+    )

@@ -19,6 +19,11 @@ JSON v1 key ``safety_net`` (issue 980, additive): ``last_scan_at`` (when ``super
 relay`` last finished a complete scan, None when none is recorded), ``limit_seconds`` (the
 delivery limit) and ``lapsed`` (True when the last scan is older than the limit, None when it
 is unknown), so a lapsed monitor shows on the dashboard as well as in the report.
+
+JSON v1 key ``rows[].detail`` (issue 706, additive): ``worktree_path``, ``branch``, ``origin_repo``,
+``links`` (``issue`` read from the branch name, ``pull_request`` always null), ``dimensions``
+(``lifecycle``, ``health``, ``result``, ``freshness``), ``summary`` and ``source``; each
+``worktrees[]`` entry also gains ``branch`` and ``origin_repo``.
 """
 
 from __future__ import annotations
@@ -819,12 +824,71 @@ def render(result: SweepResult, ctx: SweepContext) -> str:
     return "\n\n".join(section(result, ctx) for section in SECTIONS) + "\n"
 
 
+# Issue 706: the only repositories whose issue links are written as URLs. The value is the
+# worktree's own ``origin_repo`` (lower-cased owner/name), never Orca's stored project id.
+LINKABLE_REPOS: frozenset[str] = frozenset({"ironbellyorg/ironclaude"})
+# An optional "<login>/", then "issue-<N>", then optionally "-<words>".
+_ISSUE_BRANCH = re.compile(r"^(?:[^/]+/)?issue-(\d+)(?:-.+)?$")
+_DETAIL_SOURCE = {
+    "worktree_path": "orca",
+    "branch": "git",
+    "origin_repo": "git",
+    "links": "derived",
+    "dimensions": "sweep",
+    "summary": "derived",
+}
+
+
+def _norm_path(path: str) -> str:
+    return path.rstrip("/") or "/"
+
+
+def issue_link(branch: str | None, origin_repo: str | None) -> dict[str, object] | None:
+    """``{"number", "url", "basis"}`` read from the branch name, or None without an issue number."""
+    m = None if branch is None else _ISSUE_BRANCH.match(branch)
+    if m is None:
+        return None
+    number = int(m.group(1))
+    url = (
+        f"https://github.com/{origin_repo}/issues/{number}"
+        if origin_repo in LINKABLE_REPOS
+        else None
+    )
+    return {"number": number, "url": url, "basis": "branch name"}
+
+
+def _row_detail(
+    r: ClassifiedRow, by_path: dict[str, WorktreeState]
+) -> dict[str, object]:
+    path = None if r.row.orca is None else r.row.orca.worktree_path
+    wt = None if path is None else by_path.get(_norm_path(path))
+    branch = None if wt is None or wt.branch is None else sanitize(wt.branch)
+    origin = None if wt is None or wt.origin_repo is None else sanitize(wt.origin_repo)
+    return {
+        "worktree_path": None if path is None else sanitize(path),
+        "branch": branch,
+        "origin_repo": origin,
+        "links": {"issue": issue_link(branch, origin), "pull_request": None},
+        "dimensions": {
+            "lifecycle": r.row.lifecycle,
+            "health": r.row.health,
+            "result": r.row.result,
+            "freshness": r.row.freshness,
+        },
+        "summary": sanitize(
+            f"{r.classification.class_name}: {r.classification.evidence}"
+        ),
+        "source": dict(_DETAIL_SOURCE),
+    }
+
+
 def to_json(
     result: SweepResult, ctx: SweepContext, report_path: str
 ) -> dict[str, object]:
     """The JSON v1 object (DESIGN 7.4): every key present, values sanitized but never cut."""
     summary = result.summary
     counts = summary["counts"]
+    by_path = {_norm_path(w.path): w for w in result.worktrees}
     return {
         "schema_version": JSON_SCHEMA_VERSION,
         "observed_at": _iso(ctx.now),
@@ -865,6 +929,7 @@ def to_json(
                     if r.safe.reason is None
                     else sanitize(r.safe.reason),
                 },
+                "detail": _row_detail(r, by_path),
             }
             for r in result.rows
         ],
@@ -885,6 +950,10 @@ def to_json(
                 "removable_reason": (
                     None if w.removable_reason is None else sanitize(w.removable_reason)
                 ),
+                "branch": None if w.branch is None else sanitize(w.branch),
+                "origin_repo": None
+                if w.origin_repo is None
+                else sanitize(w.origin_repo),
             }
             for w in result.worktrees
         ],

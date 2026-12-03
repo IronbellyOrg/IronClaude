@@ -1,0 +1,10 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designSpec-20261203-132054
+remediation_route: surgical
+finding_counts: {"blocking": 4, "label_high": 0, "medium": 6, "note": 3}
+review_verdict: FAIL
+open_blockers: ["N1"]
+fix_cycles: 1
+unresolved:
+  - "SUPERSEDED by TASK-WF-designSpec-20261203-134138: do not run /sc:implement on this package."
+superseded_by: TASK-WF-designSpec-20261203-134138
