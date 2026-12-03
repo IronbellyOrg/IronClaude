@@ -824,13 +824,17 @@ RULE_PHRASES = {
     "escalate-unnamed-skill-agent-deletion": (
         None,
         [
-            "MUST escalate to the person before it admits a worker's change that deletes a skill file or an agent file that the issue text does not name"
+            "MUST escalate to the person before it admits a worker's change that deletes a skill file or an agent file that the issue text does not name",
+            "It MUST hold that change out of the merge and out of the next step until the person answers.",
+            "A deletion that the issue text names is not escalated by this clause.",
         ],
     ),
     "escalate-question-check-order": (
         None,
         [
-            "MUST escalate a worker's question to the person only after it has looked for the answer in this order: the issue text, the code, the docs, then a web search"
+            "MUST escalate a worker's question to the person only after it has looked for the answer in this order: the issue text, the code, the docs, then a web search",
+            "A question that one of these answers is answered from that source and is not escalated.",
+            "A question that all four leave open is escalated together with what was checked in each, in that order.",
         ],
     ),
     "escalate-question-wc18-one-rule": (
