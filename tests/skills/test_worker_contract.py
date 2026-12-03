@@ -4863,6 +4863,12 @@ _WO_CLOSING = (
     "step 4 and leaves the renames of step 2 done, so a leftover file never causes an advance."
 )
 _WO_LOAD_BEARING = [_WO_STEP2_NO_SEND, _WO_ONCE, _WO_CLOSING]
+_WO_CLAIM_STOP = (
+    "When that read shows that an issue with a live worker is closed, assigned to someone "
+    "other than the own login, or edited since approval, tell the person once, noting it in "
+    "the run note, and run no step 3 or 4 for that issue until a later read shows none of "
+    "the three."
+)
 
 
 def _bullet(start: str) -> str:
@@ -4952,6 +4958,20 @@ def test_the_wake_order_reads_claim_status_first_and_stops_when_the_read_fails()
         in wake
     )
     assert "the run note records the live Status it cleaned for" in wake
+
+
+def test_the_wake_order_stops_steps_3_and_4_for_a_closed_reassigned_or_edited_issue():
+    wake = _bullet("- **Wake order.**")
+    assert wake.count(_WO_CLAIM_STOP) == 1
+    assert (
+        wake.index("so no walk and no send")
+        < wake.index(_WO_CLAIM_STOP)
+        < wake.index("(2) Leftover files")
+    )
+    assert (
+        "closed, assigned to someone other than the own login, or edited since approval"
+        in wake
+    )
 
 
 def test_the_run_note_bullet_states_its_writers_and_the_m04_rule():
