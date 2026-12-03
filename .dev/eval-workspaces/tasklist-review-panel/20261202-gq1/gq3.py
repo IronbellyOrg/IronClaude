@@ -106,9 +106,17 @@ def interval(d_l, d_p):
     return diff, se, diff - 1.645 * se, diff + 1.645 * se
 
 
-def label(d_l, d_p, b_size):
+def first_run_invalid_twice(set_name, run):
+    """Rule section 6 row 1: the first scheduled run of an arm is INVALID twice in a row (the harness cannot run that engine)."""
+    runs = G / f"set-{set_name}" / "runs"
+    return (runs / "invalid" / f"{run}-a1").is_dir() and (runs / "invalid" / f"{run}-a2").is_dir() and not (runs / run / "VALID").exists()
+
+
+def label(d_l, d_p, b_size, first_twice=()):
     if b_size == 0:
         return "INVALID (set B is empty)"
+    if first_twice:
+        return f"INVALID (row 1: the first scheduled run of an arm was invalid twice in a row: {', '.join(first_twice)})"
     if min(len(d_l), len(d_p)) < 13:
         return f"INVALID (row 1: fewer than 13 valid S1 runs in an arm: legacy {len(d_l)}, panel {len(d_p)})"
     diff, se, lo, hi = interval(d_l, d_p)
@@ -142,7 +150,8 @@ def cmd_tally(kinds):
         if min(len(d["L"]), len(d["P"])) >= 2:
             diff, se, lo, hi = interval(d["L"], d["P"])
             print(f"  diff (panel - legacy) {diff:+.2f}, SE {se:.2f}, one-sided 95% interval [{lo:+.2f}, {hi:+.2f}], 1.645 x SE = {1.645 * se:.2f}")
-        print(f"  label under the frozen rule (section 6): {label(d['L'], d['P'], b)}")
+        twice = tuple(r for s, r in (("AL", "l01"), ("AP", "p01")) if first_run_invalid_twice(s, r))
+        print(f"  label under the frozen rule (section 6): {label(d['L'], d['P'], b, twice)}")
 
 
 def main():
@@ -162,4 +171,5 @@ def main():
         sys.exit(2)
 
 
-main()
+if __name__ == "__main__":
+    main()

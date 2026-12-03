@@ -2,7 +2,7 @@
 
 Context for a reader with no history. G-Q1 is the quality check that decides whether reflect's default Tier 2 engine may flip from `legacy` (the long-standing reviewer rotation) to `panel` (the shared review panel, template `wonsol`). Both engines review the same spec (the S1 spec, input 9); a blind judge counts how many of 18 known blocking defects each report carries; the frozen rule `.dev/research/review-panel-unify/rp-10-gq1-decision-rule.md` says in advance how those counts decide the label. The rule was committed before any run and is not edited. This file replaces the earlier version of 2026-12-02, which said no run had started.
 
-**A PASS does not flip the default.** The default of `--t2-engine` stays `legacy` in this branch. A flip needs the owner's card in chat and is a separate change (rule section 7). Pull request 1073 changes no default.
+**A PASS does not flip the default by itself.** The flip needed the owner's card in chat. Pull request 1073 changed no default. The owner gave the card on 2026-12-03 ("FLIP AND MERGE") and the flip is the separate change of pull request 1110, which makes `panel` the default (rule section 7).
 
 ## Outcome
 
@@ -73,7 +73,7 @@ Changes of design the owner ordered, recorded in `rp-10-gq1-pilot-addendum.md`: 
 ## What follows
 
 - The label is **PASS** under the frozen rule. It is not changed after the fact.
-- No file that sets the default was changed. Rule section 7 lists what a flip would change (`SKILL.md` lines 87, 311, 328, 471 to 473 and 970 to 972, plus two test files); that is a separate step needing the owner's card in chat. No `NO-FLIP.md` is written, and the earlier `NO-FLIP.md` of 2026-12-02 describes the superseded INVALID result.
-- Pull request 1073 stays on hold.
+- Pull request 1073 (the opt-in engine) changed no default and is merged. The flip is pull request 1110: the owner's card of 2026-12-03 ("FLIP AND MERGE"), then `SKILL.md` lines 87, 311, 328, 471 to 473 and 970 to 972 plus the pinned default tests of rule section 7 (and two further tests that pinned `default legacy`). Until 1110 is merged the default on the base branch stays `legacy`.
+- No `NO-FLIP.md` is written; the earlier `NO-FLIP.md` of 2026-12-02 describes the superseded INVALID result.
 
-G-Q1: PASS (`.dev/research/review-panel-unify/rp-10-gq1-results/RESULT.md`, last line). The default stays `legacy` until the owner decides the flip.
+G-Q1: PASS (`.dev/research/review-panel-unify/rp-10-gq1-results/RESULT.md`, last line).

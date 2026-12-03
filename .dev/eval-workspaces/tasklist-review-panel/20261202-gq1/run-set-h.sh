@@ -12,7 +12,8 @@
 # Session persistence is ON (the transcript is kept under the part's home, debug-log H7); the earlier l01 and l02 had it off.
 set -u -o pipefail
 SET=${1:?set AL, AP or AH}
-PART=${2:?part 1 or 2}
+PART=${2:?part number}
+case "$PART" in ''|*[!0-9]*) echo "part must be a number" >&2; exit 2 ;; esac  # PART builds the paths that are deleted below
 shift 2
 RUNS=("$@")
 [ "${#RUNS[@]}" -gt 0 ] || { echo "no run ids" >&2; exit 2; }
@@ -139,6 +140,9 @@ run_attempt() { # run arm attempt -> sets VERDICT
   git -C "$SB" status --porcelain --untracked-files=no >"$R/sandbox-status.txt" 2>&1
   git -C "$SB" diff >"$R/sandbox-diff.txt" 2>&1
   if [ "$VERDICT" = VALID ] && [ -n "$(PY tracked-bad "$R/sandbox-status.txt")" ]; then VERDICT="INVALID a tracked file of the sandbox changed: $(PY tracked-bad "$R/sandbox-status.txt" | head -c 160 | tr '\n' ' ')"; fi
+  # frozen rule section 4: a killed or timed-out process is invalid. Added 2026-12-03 after a review finding; all 34 VALID rows
+  # of the status files of the runs already made have exit 0, so no counted run is affected.
+  if [ "$VERDICT" = VALID ] && [ "$code" -ne 0 ]; then VERDICT="INVALID the claude process exited with $code"; fi
   [ "$VERDICT" = VALID ] && : >"$R/VALID"
   blocks=$(cat "$R/stop-guard.count" 2>/dev/null || echo 0)
   st "$run" "$arm" "$SET" "$started" "$ended" "$code" "${served:-none}" "$VERDICT (attempt $att; guard blocks $blocks)"
