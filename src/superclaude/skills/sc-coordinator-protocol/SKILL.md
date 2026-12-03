@@ -1,6 +1,6 @@
 ---
 name: sc:coordinator-protocol
-description: "Behavioral protocol skeleton for /sc:coordinator: the long-running session of one project that plans work, starts one worker per Task and reads each worker's report. This version holds the layout only: a file table, a table of numbered waves whose refs are read one at a time, and three stub-first output templates; the wave bodies arrive with later items."
+description: "Behavioral protocol skeleton for /sc:coordinator: the long-running session of one project that plans work, starts one worker per Task and reads each worker's report. This version holds the layout (a file table, a table of numbered waves whose refs are read one at a time, three stub-first output templates) and the built Wave 0, which loads the running Orca's own orchestration guide and stops if it cannot be read; the other wave bodies arrive with later items."
 allowed-tools: Read, Write, Edit, Bash
 ---
 
@@ -12,7 +12,7 @@ mcp-servers: []
 
 # /sc:coordinator protocol
 
-The command (`~/.claude/commands/sc/coordinator.md`) holds the Activation section that makes the session load this skill before any other output; the project `.claude/commands/sc/coordinator.md` copy serves a dev checkout. This skill is a skeleton: it fixes the layout of the coordinator's runtime workflow and leaves each wave's body to a later item. Every ref below says so in its own text.
+The command (`~/.claude/commands/sc/coordinator.md`) holds the Activation section that makes the session load this skill before any other output; the project `.claude/commands/sc/coordinator.md` copy serves a dev checkout. This skill fixes the layout of the coordinator's runtime workflow. Wave 0 is built; every other wave's body is left to a later item, and its ref says so in its own text.
 
 `<skill base>` is the directory that holds this `SKILL.md` (`~/.claude/skills/sc-coordinator-protocol/` when installed; the project `.claude/skills/sc-coordinator-protocol/` copy in a dev checkout). Read other skill files from the installed copy first and from the project copy second.
 
@@ -20,7 +20,8 @@ The command (`~/.claude/commands/sc/coordinator.md`) holds the Activation sectio
 
 | Path (skill-relative) | Loaded or used |
 |---|---|
-| `refs/orca-guide.md` | wave 0 only: the slot where Orca's own orchestration guide is learned |
+| `refs/orca-guide.md` | wave 0 only: how the guide is loaded, the refusal rule and the precedence rule |
+| `scripts/load-guide.sh` | wave 0: prints the running Orca's orchestration guide to standard output only |
 | `refs/wake.md` | wave 1 only: read the wake, save the state, then answer it |
 | `refs/start-worker.md` | wave 2 only: start one worker for one issue |
 | `refs/plan-approval.md` | wave 3 only: the person's approval of the worker's plan |
@@ -34,13 +35,28 @@ The command (`~/.claude/commands/sc/coordinator.md`) holds the Activation sectio
 | `templates/escalation.md` | wave 5: the stub of an escalation to the person |
 | `templates/handoff.md` | wave 8: the stub of a hand-back of work that is not done |
 
+## Wave 0: Load the orchestration guide
+
+Run the loader once, first, before any other step of this skill:
+
+```bash
+bash ~/.claude/skills/sc-coordinator-protocol/scripts/load-guide.sh
+```
+
+Run only this installed copy. A checkout's own copy of the loader is never run, because a repository contributor controls it. Read `refs/orca-guide.md` now for the exit codes, the refusal and the precedence rule.
+
+- Exit 0: the guide text is on standard output; keep it in context only and go to Wave 1.
+- Exit 3 or 4: stop here. Do not start any worker. Report `E-COORD-NO-GUIDE` and its reason to the person.
+
+Waves 1 to 9 start only after Wave 0 succeeded. Where the loaded guide allows more than `~/.claude/WORKER-CONTRACT.md` or the approved plan allows, the contract and the plan win.
+
 ## Waves
 
 Run the waves in order. Each ref is read only when the session reaches that wave; no wave body lives in this file. The commands named in a wave row are the planned ones; a verb marked "not built" in its ref does not exist yet.
 
 | Wave | Name | Ref | Commands | Template | Ends when |
 |---|---|---|---|---|---|
-| 0 | Orca guide slot | `refs/orca-guide.md` | none yet (issue 785 names them) | none | Orca's orchestration guide has been read and its commands are known |
+| 0 | Load the orchestration guide | `refs/orca-guide.md` | `bash ~/.claude/skills/sc-coordinator-protocol/scripts/load-guide.sh` | none | the loader exited 0 and the guide text is in context, or startup stopped on exit 3 or 4 |
 | 1 | Wake and adopt | `refs/wake.md` | `superclaude coordinator wake-check`, `state`, `wake-ack` | none | the issue state is saved and the ack is written after it |
 | 2 | Start the worker | `refs/start-worker.md` | `orca orchestration worker-start`, `superclaude coordinator state` | none | the worker is running and its pending launch file is gone |
 | 3 | Plan approval | `refs/plan-approval.md` | `superclaude coordinator plan-check`, `state` | none | the person's own approval is recorded, then the worker goes on |
@@ -61,12 +77,15 @@ Every output file (entry, escalation, hand-back) is written as a copy of its tem
 
 | Code | When | What the session does next |
 |---|---|---|
+| `E-COORD-NO-GUIDE` | the loader exits 3 or 4 (the guide command is missing, failed, timed out or returned empty text) | stop before any other wave, start no worker and report the reason once; no retry loop |
 | `E-COORD-NOT-A-PERSON-SESSION` | the session was started as a worker by Orca | stop before any wave and print that the coordinator is never a worker |
 | `E-COORD-REF-MISSING` | a ref named in the wave table cannot be read at its wave | stop at that wave, name the file and escalate |
 | `E-COORD-TEMPLATE-MISSING` | a template named in the wave table cannot be read when its wave writes a file | stop at that wave, name the file and escalate |
 
 ## Will Do
 
+- Run the loader first, before any Run lookup or worker start, and keep the guide text in context only.
+- Let `~/.claude/WORKER-CONTRACT.md` and the approved plan override any broader permission in the guide.
 - Plan the work of one project, create one Orca Task per unit of work and start one worker per Task.
 - Read each worker's report, answer it by rule or escalate it to the person.
 - Read each wave's ref only when the session reaches that wave.
@@ -76,6 +95,8 @@ Every output file (entry, escalation, hand-back) is written as a copy of its tem
 
 ## Will Not Do
 
+- Store, copy or paraphrase the guide in a file.
+- Start a worker before Wave 0 has succeeded.
 - Treat an assignment as the trigger to start work.
 - Hold a standing permission to merge or to close an issue.
 - Restart work that was handed back without a new approval from the person.

@@ -27,8 +27,18 @@
 # Exit 0 only for MERGED.
 #
 # For MERGED only, match= compares the files the pull request held with the files the
-# merge changed, by file name, with a three-dot diff and one diff-tree per merge
-# commit. A two-dot diff of a branch tip against the base on a stale branch is
+# merge changed, by file name, with a three-dot diff and a diff-tree of the merge
+# commit against its first parent. When that differs and the pull request had several
+# commits, one retry compares the net change of that many newest commits on the base,
+# but only after each of them reads the same (author time and subject) as the pull
+# request's own commit at the same place. That is a cheap check, not proof that the
+# commits are the same: the author time has whole-second precision, and two unrelated
+# commits can share it and a subject. A two-parent merge prints no line, so it never
+# passes. A squash has its own author time and subject, so it fails the first pair
+# unless both were made equal to the pull request's. If every pair does match, only
+# the file names of the net change are compared, and that can hide a lost file when
+# another of those commits touches the same name.
+# A two-dot diff of a branch tip against the base on a stale branch is
 # actively misleading, so none is used. The only write is git fetch of the base
 # branch and refs/pull/<N>/head, which touches objects and FETCH_HEAD only.
 # Contract: no stdin read, no prompt.
@@ -151,12 +161,24 @@ files_held() {
     git diff --no-renames --name-only "${merge}~$1...${head}" </dev/null 2>/dev/null
 }
 
-# files_merged <K>: what the merge changed, one commit at a time, each anchored on
-# the merge commit; the union of the K newest commits against their first parents.
+# files_merged <K>: what the K newest commits on the base changed, as one net change:
+# the merge commit against its K-th ancestor (for K=1 that is its first parent).
 files_merged() {
-    local i=0
+    git diff-tree -r --no-renames --name-only "${merge}~$1" "$merge" </dev/null 2>/dev/null || return 1
+}
+
+# rebase_pairs <K>: 0 when each of the K newest commits on the base reads the same as
+# the pull request commit at the same place (author time and subject), 1 when one
+# differs or prints nothing (a two-parent merge prints no line), 2 when a call fails.
+# It walks from the newest commit and returns at the first pair that decides.
+rebase_pairs() {
+    local i=0 a b
     while [ "$i" -lt "$1" ]; do
-        git diff-tree -r --no-renames --name-only "${merge}~${i}^1" "${merge}~${i}" </dev/null 2>/dev/null || return 1
+        a=$(git diff-tree -s --no-renames --format='%at %s' "${merge}~${i}" </dev/null 2>/dev/null) || return 2
+        b=$(git diff-tree -s --no-renames --format='%at %s' "${head}~${i}" </dev/null 2>/dev/null) || return 2
+        if [ -z "$a" ] || [ "$a" != "$b" ]; then
+            return 1
+        fi
         i=$((i + 1))
     done
 }
@@ -186,12 +208,20 @@ if [ "$fetch_ok" -eq 1 ] && git fetch --quiet origin "$base" "refs/pull/$PR/head
         match="same"
     elif [ "$rc" -eq 1 ]; then
         match="differs"
-        # A rebase merge leaves one commit per pull request commit: try that many.
+        # A rebase merge leaves one commit per pull request commit, each with the same
+        # author time and subject: compare the net change of that many commits, but only
+        # when every one of them reads the same as its pull request commit.
         if [ "$ncommits" -gt 1 ]; then
-            same_sets "$ncommits"
+            rebase_pairs "$ncommits"
             rc=$?
             if [ "$rc" -eq 0 ]; then
-                match="same"
+                same_sets "$ncommits"
+                rc=$?
+                if [ "$rc" -eq 0 ]; then
+                    match="same"
+                elif [ "$rc" -eq 2 ]; then
+                    match="unchecked"
+                fi
             elif [ "$rc" -eq 2 ]; then
                 match="unchecked"
             fi

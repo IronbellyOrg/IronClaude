@@ -1,7 +1,7 @@
 ---
 name: coordinator
 version: "1.0.0"
-description: "Open the coordinator session of one project: it plans work, starts one worker per Task and reads each worker's report. This version is the layout skeleton; the wave bodies arrive with later items"
+description: "Open the coordinator session of one project: it plans work, starts one worker per Task and reads each worker's report. Wave 0 loads the running Orca's own orchestration guide first and stops if it cannot be read; the other wave bodies arrive with later items"
 category: workflow
 complexity: advanced
 mcp-servers: []
@@ -13,7 +13,7 @@ argument-hint: ""
 
 `/sc:coordinator` opens the long-running session of one project. The session plans the work, creates one Orca Task per unit of work, starts one worker per Task and reads each worker's report, then waits for the person where the plan says so. It is for a person, or for a coordinator session that a script started on the person's recorded authorization. It is never a worker.
 
-This command is a skeleton. The skill fixes the layout (a file table, ten numbered waves whose refs are read one at a time, three stub-first output templates); the wave bodies arrive with later items.
+The skill fixes the layout (a file table, ten numbered waves whose refs are read one at a time, three stub-first output templates). Wave 0 is built: it reads the orchestration guide of the Orca version that is running, keeps the text in context only, and stops without starting any worker when the guide cannot be read. The other wave bodies arrive with later items.
 
 Terms: `Coordinator` is the working branch and worktree of the coordinator, `coordinators` is its records branch, and the session is named `COORD-<RepoName>`.
 
@@ -34,6 +34,8 @@ The skill writes each output file (a work report entry, an escalation, a hand-ba
 ## Boundaries
 
 **Will:**
+- Run the loader first, before any Run lookup or worker start, and keep the guide text in context only.
+- Let `~/.claude/WORKER-CONTRACT.md` and the approved plan override any broader permission in the guide.
 - Plan the work of one project, create one Orca Task per unit of work and start one worker per Task.
 - Read each worker's report, answer it by rule or escalate it to the person.
 - Read each wave's ref only when the session reaches that wave.
@@ -42,6 +44,8 @@ The skill writes each output file (a work report entry, an escalation, a hand-ba
 - Print one result last, also after a stop.
 
 **Will Not:**
+- Store, copy or paraphrase the guide in a file.
+- Start a worker before Wave 0 has succeeded.
 - Treat an assignment as the trigger to start work.
 - Hold a standing permission to merge or to close an issue.
 - Restart work that was handed back without a new approval from the person.
@@ -56,7 +60,7 @@ The skill writes each output file (a work report entry, an escalation, a hand-ba
 > Skill sc:coordinator-protocol
 
 Do NOT proceed with protocol execution using only this command file.
-The full behavioral specification is in `~/.claude/skills/sc-coordinator-protocol/SKILL.md` (the project `.claude/skills/sc-coordinator-protocol/SKILL.md` copy in a dev checkout).
+The full behavioral specification is in `~/.claude/skills/sc-coordinator-protocol/SKILL.md` (the project `.claude/skills/sc-coordinator-protocol/SKILL.md` copy in a dev checkout). Wave 0 of the skill runs its loader first; on exit 3 or 4 the coordinator starts no worker and reports the refusal to the person.
 
 ## STOP rules (checked after Activation)
 

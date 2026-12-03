@@ -32,8 +32,8 @@ _PACKAGE = "TASK-RESEARCH-recommend-refresh-20261024-044336"
 # Commands shipped after the frozen routing-refresh research package was written:
 # issue #323 (codegraph adoption, Phase 3) adds /sc:graph and /sc:impact, and
 # issue #302 adds /sc:issue, issue #668 adds /sc:closeout and issue #687 adds
-# /sc:worktrees. The package is frozen, so the shipped set is compared minus these
-# additions.
+# /sc:worktrees, and issue #785 adds /sc:coordinator. The package is frozen, so the
+# shipped set is compared minus these additions.
 _POST_REFRESH_ADDITIONS = {"closeout", "coordinator", "graph", "impact", "issue", "spec-panel-stoprule", "sweep", "worktrees"}  # fmt: skip
 # Commands removed after the frozen package was written: /sc:spawn (replaced by
 # Orca), build, save, load, improve, cli-portify, index, index-repo and

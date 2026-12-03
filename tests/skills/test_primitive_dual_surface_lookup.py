@@ -56,6 +56,9 @@ def _home_only_skill_lines(text: str) -> list[str]:
     """Lines that name an installed skill path without its project `.claude/skills/<name>/` twin."""
     bad = []
     for line in text.splitlines():
+        # The Wave 0 loader runs from the installed copy only: a checkout copy is controlled by a contributor.
+        if "scripts/load-guide.sh" in line:
+            continue
         for name in _HOME_SKILL.findall(line):
             if not re.search(rf"(?<!~/)\.claude/skills/{re.escape(name)}/", line):
                 bad.append(line.strip())
@@ -79,3 +82,5 @@ def test_a_home_only_skill_path_is_caught():
         + " The project `.claude/skills/sc-coordinator-protocol/SKILL.md` copy serves a dev checkout."
     )
     assert _home_only_skill_lines(both) == []
+    loader = "bash ~/.claude/skills/sc-coordinator-protocol/scripts/load-guide.sh"
+    assert _home_only_skill_lines(loader) == []

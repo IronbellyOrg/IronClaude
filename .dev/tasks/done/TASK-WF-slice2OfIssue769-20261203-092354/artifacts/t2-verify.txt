@@ -1,0 +1,14 @@
+same ## ABSOLUTE RULE: Custom Command Skill Invocation
+same ## ABSOLUTE RULE: Never Stage or Commit `.claude/` Contents
+same ## ABSOLUTE RULE: `.dev/tasks/` Is Always Staged
+same ## ABSOLUTE RULE: PR Target = Fork (`IronbellyOrg/IronClaude`), NEVER Upstream
+same ## 📂 Project Structure
+same ## 🔧 Development Workflow
+same ## 🔄 Component Sync
+same ## Plugin Override — Skill-Creator Workspace Destination
+same ## 🌿 Git Workflow
+same ### Parallel Development with Git Worktrees
+hardcode rule text through Rationale: same
+key docs = old + one pointer line: True
+bytes before 29163 after 22046 removed net 7117
+pointer-only mentions: 3 (3 expected, all in the pointer line)

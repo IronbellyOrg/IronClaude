@@ -1,0 +1,10 @@
+input_tree_sha256: computed-over-file_list-below
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-081431/TASK-WF-issueSummary-20261203-081431.md
+    sha256: f2fd4b8acc4a9b996ed0dc4fdf54bbaa178d3bef8f8b1bea9bb8c4c96d778130
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-081431/source.md
+    sha256: 91fc0dd0b3e909780ed689cf5d98a4166df9162cb713dac8ccfcd75016c3e5cd
+file_count: 2
+note: >
+  The plan package's artifacts/ directory is not in the input tree (the tasklist links no file by relative path).
+  The output root .dev/reflect/pre-issueSummary-20261203081639 does not overlap any input.

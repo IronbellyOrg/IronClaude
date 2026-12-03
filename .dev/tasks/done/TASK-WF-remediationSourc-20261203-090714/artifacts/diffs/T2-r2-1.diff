@@ -1,0 +1,185 @@
+diff --git a/tests/skills/test_closeout_protocol.py b/tests/skills/test_closeout_protocol.py
+index ca97a8ece..d1fde814f 100644
+--- a/tests/skills/test_closeout_protocol.py
++++ b/tests/skills/test_closeout_protocol.py
+@@ -607,9 +607,16 @@ class Scratch:
+         self.git(self.root, "clone", "-q", str(self.origin), str(self.work))
+ 
+     def commit_files(
+-        self, repo: Path, files: dict[str, str | None | tuple[str, str]], msg: str
++        self,
++        repo: Path,
++        files: dict[str, str | None | tuple[str, str]],
++        msg: str,
++        author_date: str | None = None,
+     ) -> str:
+-        """Commit changes: text writes, ``None`` deletes, ``("mv", new)`` renames."""
++        """Commit changes: text writes, ``None`` deletes, ``("mv", new)`` renames.
++
++        ``author_date`` pins the author time of this one commit.
++        """
+         for name, content in files.items():
+             if content is None:
+                 self.git(repo, "rm", "-q", "--", name)
+@@ -620,22 +627,41 @@ class Scratch:
+                 path.parent.mkdir(parents=True, exist_ok=True)
+                 path.write_text(content, encoding="utf-8")
+                 self.git(repo, "add", "--", name)
+-        self.git(repo, "commit", "-q", "--allow-empty", "-m", msg)
++        self.git(
++            repo,
++            "commit",
++            "-q",
++            "--allow-empty",
++            "-m",
++            msg,
++            env_extra={"GIT_AUTHOR_DATE": author_date} if author_date else None,
++        )
+         return self.git(repo, "rev-parse", "HEAD").strip()
+ 
+     def head(self) -> str:
+         return self.git(self.seed, "rev-parse", "HEAD").strip()
+ 
+     def pr_branch(
+-        self, number: int, commits: list[dict[str, str | None | tuple[str, str]]]
++        self,
++        number: int,
++        commits: list[dict[str, str | None | tuple[str, str]]],
++        author_dates: list[str] | None = None,
+     ) -> str:
+-        """Create ``pr-<n>`` from the current base tip and keep ``refs/pull/<n>/head``."""
++        """Create ``pr-<n>`` from the current base tip and keep ``refs/pull/<n>/head``.
++
++        ``author_dates`` pins the author time of each commit, one per commit.
++        """
+         self.ensure_repos()
+         branch = f"pr-{number}"
+         self.git(self.seed, "checkout", "-q", "-b", branch, "main")
+         head = ""
+         for index, files in enumerate(commits):
+-            head = self.commit_files(self.seed, files, f"pr {number} commit {index}")
++            head = self.commit_files(
++                self.seed,
++                files,
++                f"pr {number} commit {index}",
++                author_dates[index] if author_dates else None,
++            )
+         self.git(self.seed, "push", "-q", "origin", f"{branch}:refs/pull/{number}/head")
+         self.git(self.seed, "checkout", "-q", "main")
+         return head
+@@ -863,11 +889,23 @@ def _expect_line(res: Result, token: str, code: int, **want: str) -> dict[str, s
+     return got
+ 
+ 
+-def _lost_file_setup(scratch: Scratch, number: int) -> None:
+-    """A two-commit pull request on old.txt then keep.txt, after a base change of old.txt."""
+-    scratch.pr_branch(number, [{"old.txt": "pr old\n"}, {"keep.txt": "pr keep\n"}])
+-    scratch.commit_files(scratch.seed, {"old.txt": "base old\n"}, "base changes old")
++def _lost_file_setup(
++    scratch: Scratch,
++    number: int,
++    base_subject: str = "base changes old",
++    pr_dates: list[str] | None = None,
++) -> str:
++    """A two-commit pull request on old.txt then keep.txt, after a base change of old.txt.
++
++    ``pr_dates`` pins the author time of the two pull request commits.
++    Returns the pull request head.
++    """
++    head = scratch.pr_branch(
++        number, [{"old.txt": "pr old\n"}, {"keep.txt": "pr keep\n"}], pr_dates
++    )
++    scratch.commit_files(scratch.seed, {"old.txt": "base old\n"}, base_subject)
+     scratch.git(scratch.seed, "push", "-q", "origin", "main")
++    return head
+ 
+ 
+ def _merge_file_names(scratch: Scratch, merge: str) -> set[str]:
+@@ -964,6 +1002,87 @@ def test_truth_rebase_merge_needs_the_second_try(scratch: Scratch) -> None:
+     _check_git_calls(calls)
+ 
+ 
++def test_truth_squash_that_lost_a_file_is_differs(scratch: Scratch) -> None:
++    head = _lost_file_setup(scratch, 61)
++    merge = scratch.squash(61, drop=("old.txt",))
++    _merged_state(scratch, 61, merge, head, commits=2)
++    scratch.clear_calls()
++    out = scratch.run(BRANCH_LANDED, "61")
++    _expect_line(out, "MERGED", 0, match="differs", merge=merge)
++    _check_git_calls(scratch.git_calls())
++
++
++def test_truth_two_parent_merge_that_dropped_a_file_is_differs(
++    scratch: Scratch,
++) -> None:
++    head = _lost_file_setup(scratch, 62)
++    merge = scratch.merge_commit(62, drop=("old.txt",))
++    _merged_state(scratch, 62, merge, head, commits=2)
++    scratch.clear_calls()
++    out = scratch.run(BRANCH_LANDED, "62")
++    _expect_line(out, "MERGED", 0, match="differs", merge=merge)
++    _check_git_calls(scratch.git_calls())
++
++
++def test_truth_rebase_that_adds_then_deletes_a_file_is_same(scratch: Scratch) -> None:
++    head = scratch.pr_branch(
++        63, [{"tmp.txt": "t\n"}, {"keep.txt": "k\n"}, {"tmp.txt": None}]
++    )
++    scratch.commit_files(scratch.seed, {"base2.txt": "moved\n"}, "base moves on")
++    scratch.git(scratch.seed, "push", "-q", "origin", "main")
++    merge = scratch.rebase_merge(63)
++    _merged_state(scratch, 63, merge, head, commits=3)
++    scratch.clear_calls()
++    out = scratch.run(BRANCH_LANDED, "63")
++    _expect_line(out, "MERGED", 0, match="same", merge=merge)
++    _check_git_calls(scratch.git_calls())
++
++
++def test_truth_squash_with_the_newest_pull_request_subject_still_differs(
++    scratch: Scratch,
++) -> None:
++    # The base commit and the squash carry the subjects of the pull request's two
++    # commits, so a check on subjects alone would read both pairs as equal. Only the
++    # author time tells the squash from the pull request commit. Every time here is
++    # pinned for its own commit, so the test does not depend on the clock.
++    head = _lost_file_setup(
++        scratch,
++        64,
++        base_subject="pr 64 commit 0",
++        pr_dates=["2000-01-01T00:00:00Z", "2000-01-01T00:00:01Z"],
++    )
++    merge = scratch.squash(
++        64,
++        drop=("old.txt",),
++        message="pr 64 commit 1",
++        author_date="2001-02-03T04:05:06Z",
++    )
++    _merged_state(scratch, 64, merge, head, commits=2)
++    scratch.clear_calls()
++    out = scratch.run(BRANCH_LANDED, "64")
++    _expect_line(out, "MERGED", 0, match="differs", merge=merge)
++    _check_git_calls(scratch.git_calls())
++
++
++def test_truth_retry_that_cannot_read_the_commits_is_unchecked(
++    scratch: Scratch,
++) -> None:
++    head = scratch.pr_branch(
++        65, [{"a.txt": "a\n"}, {"b.txt": "b\n"}, {"keep.txt": "k3\n"}]
++    )
++    scratch.commit_files(scratch.seed, {"base2.txt": "moved\n"}, "base moves on")
++    scratch.git(scratch.seed, "push", "-q", "origin", "main")
++    merge = scratch.rebase_merge(65)
++    _merged_state(scratch, 65, merge, head, commits=3)
++    scratch.clear_calls()
++    # Pair 0 reads fine and is equal; the read of the pull request commit head~1 fails.
++    out = scratch.run(
++        BRANCH_LANDED, "65", env=scratch.env(FAKE_GIT_FAIL_REV=f"{head}~1")
++    )
++    _expect_line(out, "MERGED", 0, match="unchecked", merge=merge)
++    _check_git_calls(scratch.git_calls())
++
++
+ def test_truth_squash_that_renames_a_file_is_same_only_with_no_renames(
+     scratch: Scratch,
+ ) -> None:

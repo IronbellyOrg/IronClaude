@@ -221,9 +221,7 @@ def test_held_lock_prints_retry_and_exits_75(folder, inputs) -> None:
         assert create.exit_code == 75
 
 
-def test_full_submit_is_created_listed_and_its_reservation_is_refused(
-    folder, inputs
-) -> None:
+def _reserve_full_submit(folder, inputs) -> dict:
     res = _run(*_create_args(folder, inputs, **{"--level": "full"}), "--submit")
     assert res.exit_code == 0, res.output
     rec = _show(folder)[0]
@@ -233,7 +231,26 @@ def test_full_submit_is_created_listed_and_its_reservation_is_refused(
         "--set", "cleanup.claim=blocked", "--set", "cleanup.reason=claim-handle-unknown",
         "--set", f"execution.nonce={'a' * 32}", "--set", "execution.start_intent_id=i-1",
     )  # fmt: skip
-    out = json.loads(go.output)
+    return json.loads(go.output)
+
+
+def test_full_submit_is_created_listed_and_its_reservation_goes_through(
+    folder, inputs
+) -> None:
+    out = _reserve_full_submit(folder, inputs)
+    assert out["status"] == "written" and out["state"] == "start-reserved"
+    assert out["revision"] == 2
+    assert list((folder / "handoff").glob("*.start-intent"))
+    assert _show(folder)[0]["revision"] == 2
+
+
+def test_full_submit_reservation_is_refused_when_the_switch_is_patched_false(
+    folder, inputs, monkeypatch
+) -> None:
+    from superclaude.cli.issue_pipeline import handoff
+
+    monkeypatch.setattr(handoff, "SUBMIT_AUTHORIZED", False)
+    out = _reserve_full_submit(folder, inputs)
     assert out["status"] == "blocked" and out["reason"] == "submit-not-authorized"
     assert out["revision"] == 1
     assert not list((folder / "handoff").glob("*.start-intent"))

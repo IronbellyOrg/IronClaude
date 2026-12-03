@@ -1,0 +1,43 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1120/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1120
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 312 items / 280 deselected / 32 selected
+
+tests/skills/test_closeout_protocol.py::test_truth_script_source_has_no_ancestry_and_no_python PASSED [  3%]
+tests/skills/test_closeout_protocol.py::test_truth_squash_merge_is_merged_and_same PASSED [  6%]
+tests/skills/test_closeout_protocol.py::test_truth_merge_commit_is_same_with_one_try PASSED [  9%]
+tests/skills/test_closeout_protocol.py::test_truth_rebase_merge_needs_the_second_try PASSED [ 12%]
+tests/skills/test_closeout_protocol.py::test_truth_squash_that_lost_a_file_is_differs PASSED [ 15%]
+tests/skills/test_closeout_protocol.py::test_truth_two_parent_merge_that_dropped_a_file_is_differs PASSED [ 18%]
+tests/skills/test_closeout_protocol.py::test_truth_rebase_that_adds_then_deletes_a_file_is_same PASSED [ 21%]
+tests/skills/test_closeout_protocol.py::test_truth_squash_with_the_newest_pull_request_subject_still_differs PASSED [ 25%]
+tests/skills/test_closeout_protocol.py::test_truth_retry_that_cannot_read_the_commits_is_unchecked PASSED [ 28%]
+tests/skills/test_closeout_protocol.py::test_truth_squash_that_renames_a_file_is_same_only_with_no_renames PASSED [ 31%]
+tests/skills/test_closeout_protocol.py::test_truth_squash_that_deletes_a_file_is_same PASSED [ 34%]
+tests/skills/test_closeout_protocol.py::test_truth_a_pull_request_that_was_not_the_last_one_merged_is_same PASSED [ 37%]
+tests/skills/test_closeout_protocol.py::test_truth_a_merge_that_changed_other_files_is_differs PASSED [ 40%]
+tests/skills/test_closeout_protocol.py::test_truth_missing_merge_commit_prints_unknown_and_unchecked PASSED [ 43%]
+tests/skills/test_closeout_protocol.py::test_truth_merged_by_nobody_named_prints_unknown_login PASSED [ 46%]
+tests/skills/test_closeout_protocol.py::test_truth_merged_by_a_person_carries_the_login PASSED [ 50%]
+tests/skills/test_closeout_protocol.py::test_truth_open_prints_open_and_runs_no_fetch PASSED [ 53%]
+tests/skills/test_closeout_protocol.py::test_truth_closed_without_merge_prints_closed_and_runs_no_fetch PASSED [ 56%]
+tests/skills/test_closeout_protocol.py::test_truth_no_such_pull_request_prints_none PASSED [ 59%]
+tests/skills/test_closeout_protocol.py::test_truth_gh_failure_and_non_json_are_unknown PASSED [ 62%]
+tests/skills/test_closeout_protocol.py::test_truth_url_for_another_repository_is_refused PASSED [ 65%]
+tests/skills/test_closeout_protocol.py::test_truth_url_for_this_repository_uses_only_the_number PASSED [ 68%]
+tests/skills/test_closeout_protocol.py::test_truth_bad_arguments_print_usage[argv0] PASSED [ 71%]
+tests/skills/test_closeout_protocol.py::test_truth_bad_arguments_print_usage[argv1] PASSED [ 75%]
+tests/skills/test_closeout_protocol.py::test_truth_bad_arguments_print_usage[argv2] PASSED [ 78%]
+tests/skills/test_closeout_protocol.py::test_truth_bad_arguments_print_usage[argv3] PASSED [ 81%]
+tests/skills/test_closeout_protocol.py::test_truth_bad_arguments_print_usage[argv4] PASSED [ 84%]
+tests/skills/test_closeout_protocol.py::test_truth_bad_arguments_print_usage[argv5] PASSED [ 87%]
+tests/skills/test_closeout_protocol.py::test_truth_no_origin_or_not_github_is_no_origin PASSED [ 90%]
+tests/skills/test_closeout_protocol.py::test_truth_missing_jq_is_no_jq PASSED [ 93%]
+tests/skills/test_closeout_protocol.py::test_truth_ignores_stdin_and_prints_one_line PASSED [ 96%]
+tests/skills/test_closeout_protocol.py::test_truth_never_prints_a_secret PASSED [100%]
+
+====================== 32 passed, 280 deselected in 4.92s ======================
+rc=0

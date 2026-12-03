@@ -24,6 +24,9 @@ WRITING_WAVES = {
 }
 WAVE_COUNT = 10
 MAX_REF_LINES = 25
+# Waves whose body is built (issue 785 built wave 0); every other ref is a short scaffold.
+BUILT_WAVES = {0}
+MAX_BUILT_REF_LINES = 60
 MAX_SKILL_LINES = 200
 
 # Same shape as the audit in tests/skills/test_worker_contract.py (WRITE_VERB_RE).
@@ -144,12 +147,13 @@ def check_refs(skill_dir: Path) -> None:
     for row in _waves(skill_dir):
         ref = skill_dir / _unquote(row["ref"])
         lines = ref.read_text(encoding="utf-8").splitlines()
-        assert len(lines) <= MAX_REF_LINES, (
-            f"{ref.name}: more than {MAX_REF_LINES} lines"
-        )
+        built = int(row["wave"]) in BUILT_WAVES
+        cap = MAX_BUILT_REF_LINES if built else MAX_REF_LINES
+        assert len(lines) <= cap, f"{ref.name}: more than {cap} lines"
         assert lines[0].startswith(f"# Wave {row['wave']}"), f"{ref.name}: heading"
         body = "\n".join(lines)
-        assert "Scaffolding" in body, f"{ref.name}: not declared as scaffolding"
+        if not built:
+            assert "Scaffolding" in body, f"{ref.name}: not declared as scaffolding"
         assert re.search(r"\bissue\s+\d{3}\b", body), f"{ref.name}: no owning issue"
         assert f"Template: {_unquote(row['template'])}" in body.replace("`", ""), (
             f"{ref.name}: its template line disagrees with the wave table"
@@ -160,8 +164,8 @@ def check_refs(skill_dir: Path) -> None:
             )
         assert not WRITE_VERB_RE.search(body), f"{ref.name}: a write verb"
     wave0 = (skill_dir / "refs" / "orca-guide.md").read_text(encoding="utf-8")
-    assert "only provides the slot for issue 785" in wave0
-    assert "does not itself say to load Orca's skill" in wave0
+    assert "Scaffolding" not in wave0, "wave 0 is built, not scaffolding"
+    assert "scripts/load-guide.sh" in wave0 and "E-COORD-NO-GUIDE" in wave0
 
 
 def check_templates_stub_first(skill_dir: Path) -> None:
@@ -245,7 +249,7 @@ def check_text_rules(skill_dir: Path) -> None:
 
 def test_every_listed_file_exists_and_every_file_is_listed() -> None:
     check_file_table(SKILL_DIR)
-    assert len(_table_paths(SKILL_DIR)) == 13
+    assert len(_table_paths(SKILL_DIR)) == 14
 
 
 def test_wave_table_has_ten_waves_each_with_ref_template_and_ending_check() -> None:
@@ -355,6 +359,17 @@ def test_an_unlisted_stop_code_fails_the_code_check(copy: Path) -> None:
     path.write_text(
         path.read_text(encoding="utf-8") + "E-COORD-OTHER\n", encoding="utf-8"
     )
+    with pytest.raises(AssertionError):
+        check_codes(copy)
+
+
+def test_dropping_the_no_guide_row_fails_the_code_check(copy: Path) -> None:
+    row = next(
+        ln
+        for ln in _skill_md(copy).splitlines()
+        if ln.startswith("| `E-COORD-NO-GUIDE`")
+    )
+    _edit_skill(copy, row + "\n", "")
     with pytest.raises(AssertionError):
         check_codes(copy)
 

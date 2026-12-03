@@ -1,0 +1,1 @@
+Slice 1 of issue 769: write tests/agents/test_agent_frontmatter_policy.py and tests/core/test_project_claude_md_absolute_rules.py as specified in section 8 item 1 of /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issuecleanup/open-issue-review-20261203/decisions/769-full-context.md
