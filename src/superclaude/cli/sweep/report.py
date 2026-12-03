@@ -7,11 +7,13 @@ publication of the report (the one write) lives in ``commands``, never here.
 
 JSON v1 key ``asks`` (issue 980, additive, schema_version stays 1): one object per open ask
 in the transcript tails read, oldest first, one entry per ask id. Keys: ``ask_id``,
-``kind`` (``marker`` or ``selection``), ``row_id`` (the session row that holds it),
+``kind`` (``marker``, ``selection`` or ``dispatch``), ``row_id`` (the session row that holds it),
 ``question`` (sanitized, never cut), ``options`` (``[{"label", "description"}]`` in the order
 shown), ``record_time``, ``age_seconds``, ``past_limit`` (True when older than the 10 minute
-delivery limit of WORKER-CONTRACT.md S14, None when the age is unknown), ``moved_on``,
-``multi_select`` and ``alias``. The dashboard of issues 409 and 716 reads this key.
+delivery limit of WORKER-CONTRACT.md S14, None when the age is unknown),
+``past_degraded_limit`` (the same against the 15 minute degraded limit), ``moved_on``,
+``multi_select``, ``alias`` and ``project_key`` (the Claude project folder of the session's
+transcript, None without one). The dashboard of issues 409 and 716 reads this key.
 
 JSON v1 key ``safety_net`` (issue 980, additive): ``last_scan_at`` (when ``superclaude asks
 relay`` last finished a complete scan, None when none is recorded), ``limit_seconds`` (the
@@ -73,8 +75,9 @@ ASKS_NONE = (
 )
 ASKS_LIMIT_LINE = (
     "Delivery limit: 10 minutes from the record time (15 when degraded). Past limit is "
-    "yes when the ask is older than that. Seen is not resolved: the sweep does not know "
-    "whether an ask was relayed."
+    "yes when the ask is older than 10 minutes; the sweep cannot see whether delivery is "
+    "degraded, so the JSON also carries past_degraded_limit (older than 15 minutes). "
+    "Seen is not resolved: the sweep does not know whether an ask was relayed."
 )
 LAPSE_LINE = (
     "Safety net lapsed: last sweep older than the delivery limit (last complete ask scan "
@@ -322,6 +325,11 @@ def _open_asks(result: SweepResult, ctx: SweepContext) -> list:
 
 def _past_limit(age: int | None) -> bool | None:
     return None if age is None else age > ASK_DELIVERY_LIMIT_S
+
+
+def _past_degraded_limit(age: int | None) -> bool | None:
+    """The sweep cannot see whether delivery is degraded: this is the 15 minute reading."""
+    return None if age is None else age > ASK_DEGRADED_LIMIT_S
 
 
 def _options_text(options: tuple) -> str:
@@ -876,9 +884,17 @@ def to_json(
                 "record_time": _iso(ask.record_ts),
                 "age_seconds": age,
                 "past_limit": _past_limit(age),
+                "past_degraded_limit": _past_degraded_limit(age),
                 "moved_on": ask.moved_on,
                 "multi_select": ask.multi_select,
                 "alias": None if ask.alias is None else sanitize(ask.alias),
+                # the Claude project folder of the session's transcript (None when the row
+                # has no transcript): lets the ask relay keep only its own project's asks
+                "project_key": (
+                    None
+                    if r.row.transcript_path is None
+                    else sanitize(r.row.transcript_path.parent.name)
+                ),
             }
             for ask, r, age in _open_asks(result, ctx)
         ],

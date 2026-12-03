@@ -612,21 +612,26 @@ def test_marker_ask_is_listed_with_age_flag_and_the_question(ctx):
     # the row is in the asks group, not repeated as a contract question
     assert "transcript:S1" not in block(text, "## Waiting on a person (a)")
     payload = report.to_json(result, ctx, "/r.md")
-    assert payload["asks"] == [
-        {
-            "ask_id": "ask1:S1:rec:u-1#0",
-            "kind": "marker",
-            "row_id": "transcript:S1",
-            "question": "Merge PR 12?",
-            "options": [],
-            "record_time": "2026-11-08T11:40:00Z",
-            "age_seconds": 1200,
-            "past_limit": True,
-            "moved_on": False,
-            "multi_select": False,
-            "alias": None,
-        }
-    ]
+    assert (
+        payload["asks"]
+        == [
+            {
+                "ask_id": "ask1:S1:rec:u-1#0",
+                "kind": "marker",
+                "row_id": "transcript:S1",
+                "question": "Merge PR 12?",
+                "options": [],
+                "record_time": "2026-11-08T11:40:00Z",
+                "age_seconds": 1200,
+                "past_limit": True,
+                "past_degraded_limit": True,  # 20 minutes old, past the 15 minute reading too
+                "moved_on": False,
+                "multi_select": False,
+                "alias": None,
+                "project_key": None,  # this row has no transcript file
+            }
+        ]
+    )
 
 
 def test_selection_ask_lists_every_option_in_order_and_is_inside_the_limit(ctx):

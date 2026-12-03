@@ -29,17 +29,79 @@ def an_ask(
         "row_id": "transcript:S1",
         "question": question,
         "options": [],
+        "project_key": OWN_KEY,
     }
     base.update(kw)
     return base
 
 
-def payload_of(tmp_path: Path, asks: list[dict], *, unknown: bool = False) -> dict:
+ROOT = "/home/w/worktrees/IronClaude/issue-980"
+OWN_KEY = "-home-w-worktrees-IronClaude-issue-980"
+SIBLING_KEY = "-home-w-worktrees-IronClaude-issue-981"
+FOREIGN_KEY = "-home-w-worktrees-OtherProject-issue-5"
+
+
+def payload_of(
+    tmp_path: Path, asks: list[dict], *, unknown: bool = False, sources=()
+) -> dict:
     report = tmp_path / "report.md"
     report.write_text(
         "## Asks\n" + ("Ask coverage unknown: x\n" if unknown else "ok\n")
     )
-    return {"asks": asks, "scope": {"runs": [RUN]}, "report_path": str(report)}
+    return {
+        "asks": asks,
+        "scope": {"runs": [RUN], "root": ROOT},
+        "sources": list(sources),
+        "report_path": str(report),
+    }
+
+
+def test_only_the_destination_projects_asks_are_kept(tmp_path):
+    asks = [
+        an_ask("ask1:A:rec:u#0"),  # the checkout's own project
+        an_ask("ask1:B:rec:u#0", project_key=SIBLING_KEY),  # a sibling worktree
+        an_ask("ask1:C:rec:u#0", project_key=FOREIGN_KEY),  # another project
+        an_ask("ask1:D:tu:t", project_key=None, row_id="orca:term_1"),  # Run worker
+        an_ask("ask1:E:tu:t", project_key=None, row_id="transcript:E"),  # unknown owner
+    ]
+    kept = relay.own_project_asks(payload_of(tmp_path, asks))
+    assert [a["ask_id"] for a in kept] == [
+        "ask1:A:rec:u#0",
+        "ask1:B:rec:u#0",
+        "ask1:D:tu:t",
+    ]
+    no_root = payload_of(tmp_path, asks)
+    no_root["scope"] = {"runs": [RUN]}
+    assert [a["ask_id"] for a in relay.own_project_asks(no_root)] == ["ask1:D:tu:t"]
+
+
+def test_a_foreign_ask_is_never_recorded_or_sent(tmp_path, files):
+    ledger_file, run_ledger_file = files
+    payload = payload_of(tmp_path, [an_ask("ask1:C:rec:u#0", project_key=FOREIGN_KEY)])
+    sent = []
+    summary = relay.send(
+        NOW,
+        ledger_file,
+        run_ledger_file,
+        lambda: (payload, ""),
+        lambda *a: sent.append(a) or (True, "m"),
+    )
+    assert sent == [] and summary["relayed"] == []
+    assert store.read_store(ledger_file)["asks"] == {}
+
+
+@pytest.mark.parametrize(
+    "name", ["claude project -home-x", "transcript /home/x/s.jsonl"]
+)
+def test_an_unreadable_transcript_source_makes_coverage_unknown(tmp_path, name):
+    bad = {"name": name, "coverage": "unscanned", "unscanned": "not readable"}
+    assert relay.coverage_unknown(payload_of(tmp_path, [], sources=[bad]))
+    fine = {"name": name, "coverage": "3 files", "unscanned": None}
+    other = {"name": "orca worktree ps", "coverage": "x", "unscanned": "down"}
+    assert not relay.coverage_unknown(payload_of(tmp_path, [], sources=[fine, other]))
+    broken = payload_of(tmp_path, [])
+    del broken["sources"]
+    assert relay.coverage_unknown(broken)  # no sources list: fail open
 
 
 @pytest.fixture
@@ -431,3 +493,22 @@ def test_run_sweep_passes_the_run_id_to_the_sweep(monkeypatch):
     assert seen["argv"][-2:] == ["--run", "run_abcdef123456"]
     relay.run_sweep()
     assert "--run" not in seen["argv"]
+
+
+def test_a_scan_of_one_run_never_closes_another_runs_ask(tmp_path):
+    ledger_file = tmp_path / "asks.json"
+    other = an_ask("ask1:O:tu:t", row_id="orca:term_9", project_key=None)
+    store.observe(
+        ledger_file, [other], NOW, coverage_complete=True, run_id="run_aaaaaaaaaaaa"
+    )
+    # a later complete scan of ANOTHER Run does not list it: it was never in that scan
+    got = store.observe(ledger_file, [], NOW, coverage_complete=True, run_id=RUN)
+    assert got["resolved"] == []
+    assert (
+        store.read_store(ledger_file)["asks"]["ask1:O:tu:t"]["resolution"] == "pending"
+    )
+    # the scan of its own Run that no longer lists it does close it
+    got = store.observe(
+        ledger_file, [], NOW, coverage_complete=True, run_id="run_aaaaaaaaaaaa"
+    )
+    assert got["resolved"] == ["ask1:O:tu:t"]

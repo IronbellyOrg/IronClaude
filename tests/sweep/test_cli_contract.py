@@ -969,9 +969,11 @@ GOLDEN_V1 = {
             "record_time": (str, type(None)),
             "age_seconds": (int, type(None)),
             "past_limit": (bool, type(None)),
+            "past_degraded_limit": (bool, type(None)),
             "moved_on": bool,
             "multi_select": bool,
             "alias": (str, type(None)),
+            "project_key": (str, type(None)),
         }
     ],
     # Issue 980, additive: the ask safety net's last complete scan, for the dashboard.

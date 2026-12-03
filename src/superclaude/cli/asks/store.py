@@ -83,12 +83,18 @@ def needs_relay(row: dict, now: datetime) -> bool:
 
 
 def observe(
-    path: Path, asks: list[dict], now: datetime, coverage_complete: bool
+    path: Path,
+    asks: list[dict],
+    now: datetime,
+    coverage_complete: bool,
+    run_id: str | None = None,
 ) -> dict:
     """Record the asks of one scan; return ``{"new": [...], "resolved": [...]}`` (ask ids).
 
     A pending ask that is missing from a COMPLETE scan becomes ``reply_observed``; with unknown
-    coverage no row is ever closed. A reappearing resolved ask is pending again.
+    coverage no row is ever closed. A reappearing resolved ask is pending again. The ledger is
+    shared by every Run, so a row remembers the Run of the scan that saw it and only a scan of
+    that same Run (or a row with no Run) can close it: another Run's scan never saw it.
     """
     stamp = iso_utc(now)
     new: list[str] = []
@@ -112,12 +118,15 @@ def observe(
                     "payload_hash": digest,
                     "first_seen": stamp,
                     "last_seen": stamp,
+                    "run_id": run_id,
                     "delivery": "open",
                     "resolution": "pending",
                 }
                 new.append(ask_id)
                 continue
             row["last_seen"] = stamp
+            if run_id is not None:
+                row["run_id"] = run_id
             if row.get("payload_hash") != digest:
                 row["conflict"] = True  # quarantined: never sent again
             if row.get("resolution") != "pending":
@@ -125,7 +134,12 @@ def observe(
                 row.pop("resolved_at", None)
         if coverage_complete:
             for ask_id, row in rows.items():
-                if ask_id not in seen and row.get("resolution") == "pending":
+                in_scope = row.get("run_id") in (None, run_id)
+                if (
+                    ask_id not in seen
+                    and in_scope
+                    and row.get("resolution") == "pending"
+                ):
                     row["resolution"] = "reply_observed"
                     row["resolved_at"] = stamp
                     resolved.append(ask_id)

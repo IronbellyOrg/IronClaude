@@ -65,7 +65,47 @@ def coverage_unknown(payload: dict) -> bool:
         text = Path(payload["report_path"]).read_text(encoding="utf-8")
     except (KeyError, OSError, TypeError):
         return True  # fail open: an unreadable report is unknown coverage
-    return COVERAGE_MARK in text
+    if COVERAGE_MARK in text:
+        return True
+    # A transcript or project folder that could not be read leaves no tail and no marker, so its
+    # asks would look answered: any such unscanned source makes the coverage unknown.
+    sources = payload.get("sources")
+    if not isinstance(sources, list):
+        return True
+    return any(
+        isinstance(s, dict)
+        and s.get("unscanned")
+        and str(s.get("name", "")).startswith(("claude project ", "transcript "))
+        for s in sources
+    )
+
+
+def _project_key(path: str) -> str:
+    return re.sub(r"[^A-Za-z0-9]", "-", path)
+
+
+def own_project_asks(payload: dict) -> list[dict]:
+    """The asks of the destination project only (WC-19): the sweep reads worktrees host-wide.
+
+    A transcript ask is kept when its Claude project folder is the checkout's own or sits under
+    the checkout's parent worktree folder; an ask of a Run-scoped worker (row id ``orca:...``)
+    is kept too. With no known root nothing from a transcript is kept. A dropped ask stays in the
+    sweep report; it is only never recorded or relayed here.
+    """
+    root = (payload.get("scope") or {}).get("root")
+    own = prefix = None
+    if isinstance(root, str) and root:
+        own = _project_key(root)
+        prefix = _project_key(str(Path(root).parent)) + "-"
+    kept = []
+    for ask in payload.get("asks") or []:
+        key = ask.get("project_key")
+        if isinstance(key, str) and own is not None:
+            if key == own or key.startswith(prefix):
+                kept.append(ask)
+        elif key is None and str(ask.get("row_id", "")).startswith("orca:"):
+            kept.append(ask)
+    return kept
 
 
 def single_run(payload: dict) -> str | None:
@@ -130,7 +170,13 @@ def _scan(
     if payload is None:
         return None, False, reason
     complete = not coverage_unknown(payload)
-    store.observe(ledger_file, payload["asks"], now, coverage_complete=complete)
+    store.observe(
+        ledger_file,
+        own_project_asks(payload),
+        now,
+        coverage_complete=complete,
+        run_id=single_run(payload),
+    )
     return payload, complete, "" if complete else "ask coverage unknown"
 
 

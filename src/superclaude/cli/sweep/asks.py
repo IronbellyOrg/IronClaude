@@ -111,49 +111,41 @@ def _marker_lines(text_blocks: list[str]) -> list[tuple[int, int, str]]:
 def _marker_asks(
     records: list[dict], session_id: str, parse_time: ParseTime
 ) -> list[AskEvidence]:
-    last = next(
-        (
-            k
-            for k in range(len(records) - 1, -1, -1)
-            if records[k]["type"] == "assistant" and _text_of(records[k]).strip()
-        ),
-        None,
-    )
-    if last is None:
-        return []
-    record = records[last]
-    # A later person's reply settles the ask; a bare nudge, a tool result or an injected
-    # record does not.
-    if any(_is_human_reply(r) for r in records[last + 1 :]):
-        return []
-    moved_on = any(r["type"] == "assistant" for r in records[last + 1 :])
-    blocks = [
-        b["text"]
-        for b in _blocks(record)
-        if b.get("type") == "text" and isinstance(b.get("text"), str)
-    ]
-    marks = _marker_lines(blocks)
     asks: list[AskEvidence] = []
-    for n, (i, j, rest) in enumerate(marks):
-        lines = blocks[i].splitlines()
-        end = len(lines)
-        for i2, j2, _ in marks[n + 1 :]:
-            if i2 == i:
-                end = j2
-            break
-        body = "\n".join([rest, *lines[j + 1 : end]]).strip()
-        alias = _ALIAS.search(lines[j])
-        asks.append(
-            AskEvidence(
-                ask_id=f"ask1:{session_id}:rec:{record['uuid']}#{n}",
-                kind="marker",
-                question=body,
-                record_uuid=record["uuid"],
-                record_ts=parse_time(record.get("timestamp")),
-                moved_on=moved_on,
-                alias=alias.group(1) if alias else None,
+    for last, record in enumerate(records):
+        if record["type"] != "assistant" or not _text_of(record).strip():
+            continue
+        # A later person's reply settles the ask; a bare nudge, a tool result, an injected
+        # record and the worker's own later messages do not (WORKER-CONTRACT.md S14).
+        if any(_is_human_reply(r) for r in records[last + 1 :]):
+            continue
+        moved_on = any(r["type"] == "assistant" for r in records[last + 1 :])
+        blocks = [
+            b["text"]
+            for b in _blocks(record)
+            if b.get("type") == "text" and isinstance(b.get("text"), str)
+        ]
+        marks = _marker_lines(blocks)
+        for n, (i, j, rest) in enumerate(marks):
+            lines = blocks[i].splitlines()
+            end = len(lines)
+            for i2, j2, _ in marks[n + 1 :]:
+                if i2 == i:
+                    end = j2
+                break
+            body = "\n".join([rest, *lines[j + 1 : end]]).strip()
+            alias = _ALIAS.search(lines[j])
+            asks.append(
+                AskEvidence(
+                    ask_id=f"ask1:{session_id}:rec:{record['uuid']}#{n}",
+                    kind="marker",
+                    question=body,
+                    record_uuid=record["uuid"],
+                    record_ts=parse_time(record.get("timestamp")),
+                    moved_on=moved_on,
+                    alias=alias.group(1) if alias else None,
+                )
             )
-        )
     return asks
 
 
@@ -221,7 +213,10 @@ _ORCA_ASK = re.compile(r"\borchestration\s+ask\b")
 _QUESTION_ARG = re.compile(r"--question(?:\s+|=)(?:'([^']*)'|\"([^\"]*)\"|(\S+))")
 # A tool result that only says the wait timed out leaves the question pending in Orca, so it is
 # not the answer. UNVERIFIED against a live capture (decision record INV-011; paid case C4).
-_PENDING_RESULT = re.compile(r"timed out|timeout|--resume", re.IGNORECASE)
+_PENDING_RESULT = re.compile(
+    r"timed out|timeout|--resume|\"ok\"\s*:\s*false|dispatch_inactive|sender_not_assignee",
+    re.IGNORECASE,
+)
 
 
 def _result_text(block: dict) -> str:
@@ -255,6 +250,7 @@ def _dispatch_asks(
         if r["type"] == "user"
         for b in _blocks(r)
         if b.get("type") == "tool_result"
+        and not b.get("is_error")
         and not _PENDING_RESULT.search(_result_text(b))
     }
     asks: list[AskEvidence] = []

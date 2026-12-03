@@ -350,3 +350,42 @@ def test_existing_constructors_keep_working_with_the_new_fields():
     now = datetime(2026, 12, 2, tzinfo=timezone.utc)
     tail = TranscriptTail(Path("x.jsonl"), None, False, None, None, False, now, "p")
     assert tail.asks == () and tail.ask_coverage_unknown is False
+
+
+def test_an_earlier_marker_stays_open_after_the_workers_own_later_message(tmp_path):
+    """S14: a worker's own later message settles nothing (only a person's reply does)."""
+    ask = _text(
+        "assistant", "DECISION NEEDED: use A or B?", ts="2026-12-02T10:00:00.000Z"
+    )
+    later = _text(
+        "assistant", "waiting, meanwhile I tidy up", ts="2026-12-02T10:03:00.000Z"
+    )
+    tail = _tail(tmp_path, [ask, later])
+    (found,) = tail.asks
+    assert found.question == "use A or B?" and found.moved_on is True
+    reply = _text("user", "Use format A.", ts="2026-12-02T10:04:00.000Z")
+    assert _tail(tmp_path, [ask, later, reply]).asks == ()
+
+
+def test_a_failed_bash_ask_result_does_not_settle_it(tmp_path):
+    """A refused ask (no active Dispatch) never reached anyone, so it is still an ask."""
+    ask = _bash("toolu_X", ORCA_ASK)
+    for body, extra in (
+        ('{"ok": false, "error": {"code": "dispatch_inactive"}}', {}),
+        ("Error: Exit code 1", {"is_error": True}),
+    ):
+        refused = _rec(
+            "user",
+            [
+                {
+                    "type": "tool_result",
+                    "tool_use_id": "toolu_X",
+                    "content": body,
+                    **extra,
+                }
+            ],
+            "2026-12-02T10:01:00.000Z",
+        )
+        assert len(_tail(tmp_path, [ask, refused]).asks) == 1
+    answered = _result("toolu_X")  # an ordinary result is the answer
+    assert _tail(tmp_path, [ask, answered]).asks == ()
