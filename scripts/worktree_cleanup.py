@@ -334,8 +334,13 @@ _APPLY_ROLLBACK_TAILS = (
 _BUNDLE_CREATE_REST = ("HEAD", "--not", "--remotes")
 _RESTORE_HEAD = ("--staged", "--worktree", "--")
 # Read shapes for a nested repository (a folder registered with ``register_nested``).
+# Every path any commit of the history touched (rev-list --objects names a blob once).
+_NESTED_PATHS_TAIL = (
+    "--format=", "--name-only", "-z", "--no-renames", "-m", "--all", "--reflog",
+)  # fmt: skip
 _NESTED_READ_TAILS: frozenset[tuple[str, tuple[str, ...]]] = frozenset(
     {
+        ("log", _NESTED_PATHS_TAIL),
         ("cat-file", ("--batch-all-objects", "--batch")),
         ("rev-list", ("--objects", "--all", "--reflog", "--indexed-objects")),
     }
@@ -2376,11 +2381,15 @@ def _sha256(path: str) -> str:
 def digest_of(path: str) -> str:
     """SHA-256 of the link target text for a symlink (never followed), else of the bytes.
 
-    A symlink's digest is made over its text behind a type prefix, so a regular file that
-    holds the same text never has the same digest (and never covers the link)."""
+    Each digest is made over a type prefix (``symlink\\0`` or ``file\\0``) and then the
+    content, so a regular file never has the digest of a link, whatever its bytes are."""
     if os.path.islink(path):
         return _link_digest(os.fsencode(os.readlink(path)))
-    return _sha256(path)
+    digest = hashlib.sha256(b"file\0")
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def _link_digest(target: bytes) -> str:
@@ -2564,7 +2573,10 @@ def _git_object_hit(data: bytes) -> tuple[str | None, bool, set[str]]:
             return None, False, ids
         oid = head[0].decode("ascii", "replace")
         ids.add(oid)
-        if any(rx.search(data, start, stop) for rx in SECRET_CONTENT_RES):
+        if any(
+            rx.search(data, start, stop)
+            for rx in (*SECRET_CONTENT_RES, _URL_CREDENTIAL_BYTES_RE)
+        ):
             return oid, True, ids
         pos = stop + 1
     return None, True, ids
@@ -2652,9 +2664,16 @@ def scan_nested_repos(
                 cwd=folder,
                 binary=True,
             )
+            history = runner.run(
+                ["git", "log", *_NESTED_PATHS_TAIL], cwd=folder, binary=True
+            )
         except RefusedCommand:
             return f"{name} could not be scanned (its git output is too large)"
-        if objects.returncode != 0 or listing.returncode != 0:
+        if (
+            objects.returncode != 0
+            or listing.returncode != 0
+            or history.returncode != 0
+        ):
             return f"{name} could not be scanned (git failed)"
         oid, readable, ids = _git_object_hit(objects.stdout_bytes or b"")
         if not readable:
@@ -2665,6 +2684,10 @@ def scan_nested_repos(
             (listing.stdout_bytes or b"").decode("utf-8", "replace").split("\n")
         ):
             _oid, _, path = line.partition(" ")
+            if path and SECRET_NAME_RE.search(path):
+                return f"possible secret in {name}: a secret-named path in its history ({path})"
+        for raw in (history.stdout_bytes or b"").split(b"\0"):
+            path = os.fsdecode(raw)
             if path and SECRET_NAME_RE.search(path):
                 return f"possible secret in {name}: a secret-named path in its history ({path})"
         problem = _scan_git_folder(gitdir, name, ids)
@@ -2791,7 +2814,7 @@ def archive_members(parts: Sequence[str]) -> Iterator[tuple[str, str]]:
                 continue
             if not member.isfile():
                 continue
-            digest, source = hashlib.sha256(), tar.extractfile(member)
+            digest, source = hashlib.sha256(b"file\0"), tar.extractfile(member)
             for block in iter(lambda: source.read(1 << 20), b""):
                 digest.update(block)
             yield member.name, digest.hexdigest()
@@ -3003,7 +3026,8 @@ def _scan_tracked(
         if SECRET_NAME_RE.search(path):
             raise _Refuse(f"possible secret in {path}")
     for name, patch in ((TRACKED_PATCH_NAME, working), (STAGED_PATCH_NAME, staged)):
-        if _bytes_have_secret(_added_text(patch)):
+        added = _added_text(patch)
+        if _bytes_have_secret(added) or _URL_CREDENTIAL_BYTES_RE.search(added):
             raise _Refuse(f"possible secret in an added line of {name}")
     binary_w = _binary_paths(_read(runner, worktree, ["diff", *_NUMSTAT_TAIL]))
     binary_s = _binary_paths(

@@ -600,6 +600,16 @@ WORKTREE_WITH_INPUT = [
 NESTED_READS = [
     ["cat-file", "--batch-all-objects", "--batch"],
     ["rev-list", "--objects", "--all", "--reflog", "--indexed-objects"],
+    [
+        "log",
+        "--format=",
+        "--name-only",
+        "-z",
+        "--no-renames",
+        "-m",
+        "--all",
+        "--reflog",
+    ],
 ]
 IDS = (OID + "\n" + OID256 + "\n").encode()
 PATCH = b"diff --git a/f b/f\n"

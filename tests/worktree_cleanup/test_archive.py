@@ -957,7 +957,10 @@ def test_a_link_replacing_a_saved_file_with_the_same_text_is_saved_again(wc, cas
 
 def test_digest_of_reads_a_link_by_its_text_and_a_file_by_its_bytes(wc, tmp_path):
     (tmp_path / "f.txt").write_bytes(b"abc")
-    assert wc.digest_of(str(tmp_path / "f.txt")) == hashlib.sha256(b"abc").hexdigest()
+    assert (
+        wc.digest_of(str(tmp_path / "f.txt"))
+        == hashlib.sha256(b"file\0abc").hexdigest()
+    )
     link = tmp_path / "link"
     link.symlink_to("missing-target")
     assert wc.digest_of(str(link)) == link_digest(b"missing-target")
@@ -972,6 +975,20 @@ def test_digest_of_reads_a_link_by_its_text_and_a_file_by_its_bytes(wc, tmp_path
 
 def link_digest(target: bytes) -> str:
     return hashlib.sha256(b"symlink\0" + target).hexdigest()
+
+
+def test_a_file_holding_the_link_prefix_and_text_never_covers_the_link(wc, tmp_path):
+    (tmp_path / "file").write_bytes(b"symlink\0target")
+    (tmp_path / "link").symlink_to("target")
+    assert wc.digest_of(str(tmp_path / "link")) != wc.digest_of(str(tmp_path / "file"))
+    top = tmp_path / "wt"
+    top.mkdir()
+    (top / "f").write_bytes(b"symlink\0target")
+    out = tmp_path / "out"
+    out.mkdir()
+    parts = wc._write_archive(str(out), str(top), ["f"])
+    ((_n, member),) = wc.archive_members(parts)
+    assert member == wc.digest_of(str(top / "f"))  # the archive and the file agree
 
 
 def test_a_link_never_has_the_digest_of_a_file_holding_its_text(wc, tmp_path):
@@ -1068,7 +1085,7 @@ def test_an_archive_stores_a_link_as_a_link_and_a_nested_git_folder_as_git_embed
         assert tar.getmember("d/link").issym()
     members = dict(wc.archive_members(parts))
     assert members["d/link"] == link_digest(b"../outside-target")
-    assert members["d/.git-embedded/HEAD"] == hashlib.sha256(b"ref\n").hexdigest()
+    assert members["d/.git-embedded/HEAD"] == hashlib.sha256(b"file\0ref\n").hexdigest()
 
 
 def test_a_symlink_to_a_folder_under_a_saved_folder_counts_as_a_file(wc, tmp_path):
@@ -1218,6 +1235,21 @@ def test_a_token_only_in_a_deleted_file_of_an_old_commit_refuses_the_save(case):
     reason = scan(case, folder)
     assert reason.startswith("possible secret in a git object of .dev/nested")
     assert_names_only(reason, token_like())
+
+
+def test_a_secret_named_historical_file_equal_to_another_file_is_refused_by_name(case):
+    folder = make_nested(case)
+    same = "password = hunter2-not-a-known-token-shape\n"
+    write(folder / "aaa.txt", same)
+    write(folder / "secrets.json", same)
+    git_in(folder, "add", "-A")
+    git_in(folder, "commit", "-q", "-m", "both")
+    git_in(folder, "rm", "-q", "secrets.json")
+    git_in(folder, "commit", "-q", "-m", "drop")
+    reason = scan(case, folder)
+    assert reason == (
+        "possible secret in .dev/nested: a secret-named path in its history (secrets.json)"
+    )
 
 
 def test_a_secret_named_file_in_the_history_refuses_the_save_by_name(case):
@@ -1956,6 +1988,35 @@ def test_a_secret_named_file_added_in_a_local_commit_is_refused_by_name(case, tm
     assert (
         refused(case, tmp_path)
         == "saved copy failed: possible secret in .env.prod (in the local commits)"
+    )
+
+
+URL_PASSWORD = b"url = https://user:hunter2pass@example.invalid/r\n"
+
+
+def test_a_url_password_in_a_tracked_edit_is_refused(case, tmp_path):
+    prep(case)
+    (case.path / "tracked.txt").write_bytes(b"one\ntwo\nthree\n" + URL_PASSWORD)
+    assert refused(case, tmp_path) == (
+        "saved copy failed: possible secret in an added line of tracked-changes.patch"
+    )
+
+
+def test_a_url_password_in_a_staged_edit_is_refused(case, tmp_path):
+    prep(case)
+    (case.path / "tracked.txt").write_bytes(b"one\ntwo\nthree\n" + URL_PASSWORD)
+    git_in(case.path, "add", "tracked.txt")
+    (case.path / "tracked.txt").write_bytes(b"one\ntwo\nthree\n")  # staged only
+    assert refused(case, tmp_path).endswith(
+        "an added line of tracked-changes-staged.patch"
+    )
+
+
+def test_a_url_password_in_a_local_commit_is_refused(case, tmp_path):
+    prep(case)
+    local_commit(case, "u.txt", URL_PASSWORD)
+    assert refused(case, tmp_path) == (
+        "saved copy failed: possible secret in u.txt (in the local commits)"
     )
 
 
