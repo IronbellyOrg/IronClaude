@@ -821,6 +821,38 @@ RULE_PHRASES = {
             "Rule WC-18 (peer coordinator question, read-only) applies to every duty listed in this subsection."
         ],
     ),
+    # Escalation checks (issue 801, WC-21): one entry per clause, so that
+    # test_rule_check_fails_when_rule_removed removes each clause on its own.
+    "escalate-unnamed-skill-agent-deletion": (
+        None,
+        [
+            "MUST escalate to the person before it admits a worker's change that deletes a skill file or an agent file that the issue text does not name",
+            "It MUST hold that change out of the merge and out of the next step until the person answers.",
+            "A deletion that the issue text names is not escalated by this clause.",
+        ],
+    ),
+    "escalate-question-check-order": (
+        None,
+        [
+            "MUST escalate a worker's question to the person only after it has looked for the answer in this order: the issue text, the code, the docs, then a web search",
+            "A question that one of these answers is answered from that source and is not escalated.",
+            "A question that all four leave open is escalated together with what was checked in each, in that order.",
+        ],
+    ),
+    "escalate-question-wc18-one-rule": (
+        None,
+        [
+            "MUST ask that project's open coordinator under WC-18 (read-only)",
+            "WC-21 and WC-18 read as one rule",
+        ],
+    ),
+    "escalate-question-facts-only": (
+        None,
+        [
+            "These four checks apply to questions of fact only",
+            "MUST NOT be answered from the issue text, the code, the docs or a web search",
+        ],
+    ),
     # Project scope of every listing (issue 1094, WC-19): one entry per clause, so that
     # test_rule_check_fails_when_rule_removed removes each clause on its own.
     "scope-own-project-only": (
@@ -1691,6 +1723,34 @@ def test_scope_rule_sits_directly_before_wc18():
     assert len(section.splitlines()) > 5, "WC-19 section must not be empty"
     after = text[text.index(_SCOPE_HEADING) + len(section) :]
     assert after.startswith("### WC-18. Peer coordinator question (read-only)")
+
+
+_ESCALATION_HEADING = "### WC-21. Escalation checks before a coordinator acts"
+
+
+def test_escalation_rule_sits_after_wc18_and_before_the_duties():
+    # Placed after WC-18 so the WC-19 and WC-18 section scans above are unchanged.
+    text = _contract()
+    assert text.count(_ESCALATION_HEADING) == 1
+    at = text.index(_ESCALATION_HEADING)
+    assert text.index("### WC-18. Peer coordinator question (read-only)") < at
+    assert at < text.index("### Issue pipeline duties")
+
+
+def test_escalation_question_clause_lists_the_four_checks_in_order():
+    text = _contract()
+    section = text[
+        text.index(_ESCALATION_HEADING) : text.index("### Issue pipeline duties")
+    ]
+    start = section.index("MUST escalate a worker's question to the person only after")
+    clause = section[
+        start : section.index("A question that one of these answers", start)
+    ]
+    positions = [
+        re.search(rf"\b{re.escape(word)}\b", clause).start()
+        for word in ("issue text", "code", "docs", "web search")
+    ]
+    assert positions == sorted(positions) and len(set(positions)) == 4
 
 
 def test_wc3_wc13_wc17_do_not_point_to_the_scope_rule():
