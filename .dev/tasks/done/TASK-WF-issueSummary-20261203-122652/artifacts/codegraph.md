@@ -1,0 +1,2 @@
+run state: index_state=fresh access=mcp checked_at=2026-12-03T12:29:01Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/issue-802 projectPath=/home/coder/workspaces/worktrees/IronClaude/issue-802
+graph:unsupported-language: settle.sh is shell and is not indexed (languages: python, typescript, javascript, yaml); Grep and Read serve T1 and T4/T5 files. Python test file lookups may use codegraph.

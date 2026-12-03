@@ -29,6 +29,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from superclaude.cli.audit.credential_scanner import _SECRET_PATTERNS, scan_content
 from tests.skills.test_issue_worker_agents import gh_lines_missing_repo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -2081,6 +2082,144 @@ def test_verdict_refuses_an_agent_or_model_name_or_a_dash(
     _expect_line(res, "ISSUE", 0, how="closed_now")
     body = comments_of(scratch)[0]["body"]
     assert name not in body and "2 files changed." in body
+
+
+# A synthetic token, joined at run time so no complete token-shaped literal sits here.
+TOKEN_SAMPLE = "ghp_" + "a" * 36
+DASH_REASON = "settle: the text holds an em dash or an en dash"
+TOKEN_REASON = "settle: the text holds a token-shaped string"
+UNCHECKED_REASON = "settle: the text could not be checked for token-shaped strings"
+
+TEXT_GATE_ROWS = [
+    pytest.param("Written " + EM_DASH + " in one line.", DASH_REASON, id="dash"),
+    pytest.param(f"The value is {TOKEN_SAMPLE} today.", TOKEN_REASON, id="token"),
+    pytest.param("Written in plain words today.", None, id="normal"),
+]
+
+
+def _stays_private(res: Result, scratch: Scratch, text: str) -> None:
+    """The text reaches no stdout, stderr or recorded gh call when it was refused."""
+    assert text not in res.stdout and text not in res.stderr
+    assert text not in str(scratch.gh_calls())
+
+
+@pytest.mark.parametrize(("text", "reason_line"), TEXT_GATE_ROWS)
+def test_text_gate_table_for_the_verdict_reason(
+    scratch: Scratch, text: str, reason_line: str | None
+) -> None:
+    """A dash or a token in the verdict reason is refused with a fixed reason."""
+    make_world(scratch)
+    res = issue_with_verdict(scratch, verdict_text(reason=text))
+    if reason_line is None:
+        _expect_line(res, "ISSUE", 0, how="closed_now")
+        assert text in comments_of(scratch)[0]["body"]
+        return
+    _no_write_and_refused(res, scratch)
+    assert reason_line in res.stderr
+    assert "verdict refused" in res.stderr
+    _stays_private(res, scratch, text)
+    assert TOKEN_SAMPLE not in res.stdout + res.stderr
+
+
+@pytest.mark.parametrize(("text", "reason_line"), TEXT_GATE_ROWS)
+def test_text_gate_table_for_the_what_sentence(
+    scratch: Scratch, text: str, reason_line: str | None
+) -> None:
+    """A refused --what sentence is replaced by the default one and the issue closes."""
+    make_world(scratch)
+    res = issue_with_verdict(scratch, verdict_text(), what=text)
+    _expect_line(res, "ISSUE", 0, how="closed_now")
+    body = comments_of(scratch)[0]["body"]
+    if reason_line is None:
+        assert text in body
+        return
+    assert reason_line in res.stderr
+    assert "2 files changed." in body and text not in body
+    _stays_private(res, scratch, text)
+
+
+GREP_SHIM = """#!/bin/bash
+# Fails (status 2) only for the new token check: quiet, extended and -e together.
+q=0; E=0; e=0
+for a in "$@"; do
+    case "$a" in -q) q=1 ;; -E) E=1 ;; -e) e=1 ;; esac
+done
+if [ "$q" = 1 ] && [ "$E" = 1 ] && [ "$e" = 1 ]; then
+    exit 2
+fi
+exec REAL_GREP "$@"
+"""
+
+
+@pytest.mark.parametrize(
+    "text", [f"The value is {TOKEN_SAMPLE} today.", "Plain words."]
+)
+def test_text_gate_fails_closed_when_the_token_check_cannot_run(
+    scratch: Scratch, text: str
+) -> None:
+    """A grep status above 1 refuses, even for a clean sentence: a fail-open build fails."""
+    real_grep = shutil.which("grep", path="/usr/bin:/bin")
+    assert real_grep is not None
+    shim = scratch.bin_dir / "grep"
+    shim.write_text(GREP_SHIM.replace("REAL_GREP", real_grep), encoding="utf-8")
+    shim.chmod(0o755)
+    make_world(scratch)
+    res = issue_with_verdict(scratch, verdict_text(reason=text))
+    _no_write_and_refused(res, scratch)
+    assert UNCHECKED_REASON in res.stderr
+    _stays_private(res, scratch, TOKEN_SAMPLE)
+
+
+# One synthetic sample per scanner pattern, joined at run time. The generic_token
+# sample keeps every hyphen-free run under 20 characters, so a port that lost the
+# hyphen of the character class would not refuse it.
+_AWS = "Ab1/" * 10
+TOKEN_SAMPLES = {
+    "aws_access_key": "AKIA" + "ABCDEFGHIJKLMNOP",
+    "aws_secret_key": "aws_secret_access_key=" + _AWS,  # pragma: allowlist secret
+    "github_token": "ghp_" + "b" * 36,
+    "github_classic_token": "ghp_" + "c" * 36,
+    "generic_api_key": "api_key = " + "k1" * 10,  # pragma: allowlist secret
+    "generic_token": "token: " + "abcdefghij-abcdefghij-abcdefghij",
+    "generic_password": "password = " + "Zq7!" * 3,  # pragma: allowlist secret
+    "private_key": "-----BEGIN " + "RSA PRIVATE KEY" + "-----",
+    "slack_token": "xox" + "b-" + "1234567890abc",  # pragma: allowlist secret
+    "stripe_key": "sk_" + "live_" + "a1" * 12,
+}
+
+
+def test_token_samples_cover_every_scanner_pattern() -> None:
+    """A new scanner pattern fails here until it gets a sample and a shell entry."""
+    scanner_names = {name for name, _ in _SECRET_PATTERNS}
+    assert set(TOKEN_SAMPLES) == scanner_names, sorted(
+        scanner_names ^ set(TOKEN_SAMPLES)
+    )
+
+
+@pytest.mark.parametrize("name", sorted(TOKEN_SAMPLES))
+def test_the_gate_refuses_what_the_scanner_finds(scratch: Scratch, name: str) -> None:
+    sample = TOKEN_SAMPLES[name]
+    line = f"The value is {sample} today."
+    assert scan_content("sample", line).real_secret_count >= 1, name
+    make_world(scratch)
+    res = issue_with_verdict(scratch, verdict_text(reason=line))
+    _no_write_and_refused(res, scratch)
+    assert TOKEN_REASON in res.stderr, name
+    _stays_private(res, scratch, sample)
+
+
+def test_the_gate_does_not_reuse_the_scanner_placeholder_exclusion(
+    scratch: Scratch,
+) -> None:
+    """The scanner skips a line that holds a placeholder word; the gate still refuses."""
+    line = "The placeholder value is " + "ghp_" + "x" * 36 + " today."
+    found = scan_content("sample", line)
+    assert found.real_secret_count == 0 and found.placeholder_count >= 1
+    make_world(scratch)
+    res = issue_with_verdict(scratch, verdict_text(reason=line))
+    _no_write_and_refused(res, scratch)
+    assert TOKEN_REASON in res.stderr
+    _stays_private(res, scratch, "ghp_" + "x" * 36)
 
 
 def test_verdict_names_inside_a_path_are_not_refused(scratch: Scratch) -> None:

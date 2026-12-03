@@ -80,7 +80,7 @@ The count is the `remaining=<k>` value of the `AUDIT` line. A test reads this se
 
 ## 4. The note's one sentence
 
-The closing note carries one sentence, `--what`, written by the model: one plain sentence from the pull request's files, at most 25 words. Without `--what`, or when the sentence fails the title, name or dash checks of section 6, the script writes "`<n>` files changed." in its place.
+The closing note carries one sentence, `--what`, written by the model: one plain sentence from the pull request's files, at most 25 words. Without `--what`, or when the sentence fails the title, name, dash or token checks of section 6, the script writes "`<n>` files changed." in its place.
 
 ## 5. Completed and deployed
 
@@ -94,13 +94,16 @@ No output names the agent or the model, and the pull request title is never quot
 
 `scripts/deny-names.txt` holds the names (it is the one accepted place that lists them). The script refuses a verdict file, and replaces a `--what` sentence, whose text holds a listed name, the target pull request's title (any letter case), an em dash or an en dash, or the text of a closeout marker (`sc:closeout pr=`), which only this script writes, so a criterion copied from an issue can never plant one in a posted note. Matching rule for a name: case-insensitive, as a whole word; a name inside a path or file-name token (a run of letters, digits, underscore, dot, slash and hyphen that holds a slash, or a dot followed by a letter or digit, such as `skills/x.md` or `.config/settings.json`) is not a match, so a criterion that cites a repository path passes.
 
+The same refusal covers a token-shaped string: a key, token or password written the way the credential scanner of the audit command looks for them (an access key, a GitHub or Slack or Stripe token, a private key header, or a password, token or API key written as a name, a colon or equals sign and a long value). The script reads the text with `grep`, prints only the fixed line "the text holds a token-shaped string", and never prints or copies the match. If the check itself cannot run (`grep` fails), the text is refused with the fixed line "the text could not be checked for token-shaped strings"; nothing is sent. The scanner's placeholder exclusion is not applied, so a token-shaped string is refused even when its line holds a placeholder word.
+
 ## 7. Known limits
 
 These state what the scripts do today and change no behaviour.
 
 - The issue lookup (`repos/<R>/issues/<N>` and the state read) depends on the REST request budget of the account that runs the closeout; when that budget is used up the item is `escalated why=issue_lookup_failed`.
 - A merger's profile name may read like an organisation's name; the note uses it as GitHub gives it.
-- The word for "released to production" has no runtime guard beyond the title, name and dash checks; the templates never write it and the model is told not to.
+- The word for "released to production" has no runtime guard beyond the title, name, dash and token checks; the templates never write it and the model is told not to.
+- The generic password and token patterns can refuse an ordinary sentence that holds the word password or token, a colon or equals sign and a long word; reword the text. The shell patterns use plain spaces and ASCII character classes, so a value behind a non-breaking space is not seen the way the scanner sees it.
 - `note=` describes this run only (section 2).
 - A repeated run may add one more note when the account that runs the closeout does not pass the marker tests (its own note is then not read back as the marker); the approved sentence for that case is unchanged.
 - The caps of the evidence step cut what they cut: `--limit 10` on the two pull request searches cannot show `truncated=yes` by itself.
