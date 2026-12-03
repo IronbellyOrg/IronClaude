@@ -249,6 +249,29 @@ def _rule_waiting_signal(row: SessionRow, ctx: SweepContext) -> Classification |
     return None
 
 
+def _rule_terminal_ask(row: SessionRow, ctx: SweepContext) -> Classification | None:
+    """An open ask in the transcript tail (WORKER-CONTRACT.md S14): the worker waits on a person.
+
+    It applies to every row with a readable tail, with or without a Dispatch, and sits before
+    ``working`` so an ask is never shown as only working or idle. Its evidence names each ask id,
+    the session and the record time; the report groups rows by ask id.
+    """
+    if not row.asks or row.transcript_readable is False:
+        return None
+    parts = []
+    for ask in row.asks:
+        when = (
+            ask.record_ts.isoformat() if ask.record_ts is not None else "time unknown"
+        )
+        moved = "; the worker moved on" if ask.moved_on else ""
+        parts.append(
+            f"{ask.kind} ask {ask.ask_id} in session {row.id} at {when}{moved}"
+        )
+    return _classification(
+        C_WAITING, "terminal_ask", "open " + "; open ".join(parts), "a"
+    )
+
+
 def _rule_working(row: SessionRow, ctx: SweepContext) -> Classification | None:
     # The four conditions of DESIGN 7.2 (SP-24), with the names captured from a running
     # worker on 2026-11-16: projection.liveness.verdict "live", projection.outcome
@@ -348,6 +371,7 @@ RULES: tuple[Rule, ...] = (
     Rule("orca_exit_proof", _rule_orca_exit_proof),
     Rule("fenced", _rule_fenced),
     Rule("waiting_signal", _rule_waiting_signal),
+    Rule("terminal_ask", _rule_terminal_ask),
     Rule("working", _rule_working),
     Rule("finished", _rule_finished),
     Rule("idle", _rule_idle),
@@ -911,6 +935,10 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             lifecycle=_lifecycle(o),
             health=_health(contract),
             result=_result(contract),
+            asks=tail.asks if tail is not None else (),
+            ask_coverage_unknown=tail.ask_coverage_unknown
+            if tail is not None
+            else False,
         )
         forced = list(joins.forced.get(o.dispatch, ()))
         if o.dispatch in conflicts:
@@ -940,6 +968,8 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             row_id=f"transcript:{sid}",
             freshness=("stale" if stale else "fresh") if age_ok else "unknown",
             freshness_age_s=int((ctx.now - last).total_seconds()) if age_ok else None,
+            asks=tail.asks,
+            ask_coverage_unknown=tail.ask_coverage_unknown,
         )
         flags = _source_flags(inp.sources, None, tail.path)
         built.append((row, notes, flags, source))

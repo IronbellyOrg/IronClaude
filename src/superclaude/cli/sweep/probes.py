@@ -24,6 +24,7 @@ from pathlib import Path
 
 import yaml
 
+from .asks import detect_asks
 from .models import (
     CONTRACT_FILE,
     END_OF_PATH,
@@ -874,6 +875,7 @@ def _tail_from_bytes(
     path: Path, data: bytes, complete: bool, mtime: datetime
 ) -> TranscriptTail:
     stamps: list[datetime] = []
+    parsed: list[object] = []
     session_id: str | None = None
     last_ts: datetime | None = None
     for line in data.decode("utf-8", "replace").splitlines():
@@ -882,6 +884,7 @@ def _tail_from_bytes(
         record = _json_or_none(line)
         if not isinstance(record, dict):
             continue  # a last line cut mid-object, or not an object
+        parsed.append(record)
         ts = parse_time(record.get("timestamp"))
         sid = record.get("sessionId")
         if ts is not None:
@@ -891,6 +894,12 @@ def _tail_from_bytes(
             last_ts = ts  # only a complete record sets the last time (a trailing
             # record without a timestamp must not blank it)
     readable = session_id is not None
+    # Open asks (issue 980): read from the records already parsed above, no extra read.
+    asks = detect_asks(parsed, path.stem, parse_time) if readable else ()
+    saw_assistant = any(
+        isinstance(r, dict) and r.get("type") == "assistant" and r.get("uuid")
+        for r in parsed
+    )
     return TranscriptTail(
         path=path,
         session_id=session_id,
@@ -900,6 +909,8 @@ def _tail_from_bytes(
         tail_complete=complete,
         mtime=mtime,
         project_key=path.parent.name,
+        asks=asks,
+        ask_coverage_unknown=readable and not complete and not saw_assistant,
     )
 
 

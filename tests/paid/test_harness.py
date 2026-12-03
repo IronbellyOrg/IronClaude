@@ -1,0 +1,234 @@
+"""Free tests of the paid suite's mechanics (issue 980): no session starts, nothing is spent."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+
+from tests.paid import harness, overlay, timing
+from tests.paid.harness import HarnessError, Orca
+
+
+def git(repo: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+
+
+@pytest.fixture
+def repo(tmp_path):
+    r = tmp_path / "repo"
+    for rel, text in {
+        "src/superclaude/core/WORKER-CONTRACT.md": "v1",
+        "src/superclaude/a.py": "a",
+        "tests/t.py": "t",
+        ".gitignore": ".claude/*\n",
+    }.items():
+        (r / rel).parent.mkdir(parents=True, exist_ok=True)
+        (r / rel).write_text(text)
+    git(r, "init", "-q", "-b", "base")
+    git(r, "-c", "user.name=t", "-c", "user.email=t@t", "add", "-A")
+    git(r, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "base")
+    git(r, "checkout", "-q", "-b", "work")
+    (r / "src/superclaude/core/WORKER-CONTRACT.md").write_text("v2")  # changed
+    (r / "src/superclaude/new.py").write_text("new")  # untracked
+    (r / ".claude").mkdir()
+    (r / ".claude/skill.md").write_text("synced")  # git-ignored sync-dev output
+    (r / ".claude/settings.local.json").write_text("private")
+    return r
+
+
+def test_the_listing_is_changed_plus_untracked_plus_sync_dev_files(repo):
+    got = overlay.listing(repo, "base", run_sync=False)
+    assert got == [
+        ".claude/skill.md",
+        "src/superclaude/core/WORKER-CONTRACT.md",
+        "src/superclaude/new.py",
+    ]  # a.py and t.py are unchanged; the private settings file is never copied
+
+
+def test_copy_verify_and_install(repo, tmp_path):
+    files = overlay.listing(repo, "base", run_sync=False)
+    dest = tmp_path / "scratch"
+    recorded = overlay.copy_overlay(repo, dest, files)
+    overlay.verify_overlay(repo, dest, recorded, files)
+    config = tmp_path / "config"
+    installed = overlay.install_core(repo, config, files)
+    assert installed == {"WORKER-CONTRACT.md": overlay.sha256_of(repo / files[1])}
+    assert (config / "WORKER-CONTRACT.md").read_text() == "v2"
+
+
+def test_a_different_set_or_hash_stops_the_run(repo, tmp_path):
+    files = overlay.listing(repo, "base", run_sync=False)
+    dest = tmp_path / "scratch"
+    recorded = overlay.copy_overlay(repo, dest, files)
+    with pytest.raises(overlay.OverlayError, match="set differs"):
+        overlay.verify_overlay(
+            repo, dest, recorded, files + ["src/superclaude/late.py"]
+        )
+    (repo / "src/superclaude/new.py").write_text("edited after the copy")
+    with pytest.raises(overlay.OverlayError, match="hash differs"):
+        overlay.verify_overlay(repo, dest, recorded, files)
+
+
+def test_nothing_outside_core_is_installed(repo, tmp_path):
+    assert overlay.install_core(repo, tmp_path / "c", ["src/superclaude/new.py"]) == {}
+
+
+def test_orca_failures_are_harness_errors():
+    ok = Orca(lambda a: (0, json.dumps({"ok": True, "result": {"x": 1}})))
+    assert ok.call("a", "b") == {"x": 1}
+    for reply in [(1, "{}"), (0, "not json"), (0, json.dumps({"ok": False}))]:
+        with pytest.raises(HarnessError):
+            Orca(lambda a, r=reply: r).call("a", "b")
+
+
+def test_reply_parsing_finds_nested_keys_and_run_ids():
+    obj = {
+        "outer": [{"terminal": {"handle": "term_1"}}],
+        "run": {"id": "run_abcdef123456"},
+    }
+    assert harness.find_key(obj, "handle") == "term_1"
+    assert harness.find_key(obj, "missing") is None
+    assert harness.run_id_of({"x": ["no", "nothing"]}) is None
+
+
+def test_env_prefix_isolates_home_and_keeps_xdg(tmp_path):
+    p = harness.env_prefix(Path("/real"), tmp_path / "iso", {"XDG_STATE_HOME": "/s"})
+    assert f"HOME={tmp_path / 'iso'}" in p
+    assert "XDG_STATE_HOME=/s" in p and "XDG_CONFIG_HOME=/real/.config" in p
+
+
+def test_claude_command_is_one_line_and_quotes_the_prompt():
+    cmd = harness.claude_command("HOME=/h", "haiku", "sid", "say 'hi'\nthen stop")
+    assert "\n" not in cmd and cmd.startswith(
+        "HOME=/h claude --model haiku --session-id sid "
+    )
+    assert harness.claude_command("HOME=/h", "haiku", "sid", "").endswith(
+        "--session-id sid"
+    )
+
+
+def test_claude_config_trusts_the_worktree_and_allows_orca(tmp_path):
+    harness.write_claude_config(tmp_path, Path("/wt"))
+    state = json.loads((tmp_path / ".claude.json").read_text())
+    assert state["projects"]["/wt"]["hasTrustDialogAccepted"] is True
+    allow = json.loads((tmp_path / ".claude/settings.json").read_text())["permissions"][
+        "allow"
+    ]
+    assert "Bash(orca-ide:*)" in allow
+
+
+def write_transcript(path: Path, records: list[dict]) -> Path:
+    path.write_text("\n".join(json.dumps(r) for r in records))
+    return path
+
+
+def assistant(ts: str, text: str, uuid: str = "u1") -> dict:
+    return {
+        "type": "assistant",
+        "uuid": uuid,
+        "timestamp": ts,
+        "message": {"content": [{"type": "text", "text": text}]},
+    }
+
+
+def test_delivery_time_comes_from_the_two_transcripts(tmp_path):
+    worker = write_transcript(
+        tmp_path / "w.jsonl",
+        [
+            assistant(
+                "2026-12-02T10:00:00Z", "hi\nDECISION NEEDED: A or B?\nA: x", "rec9"
+            )
+        ],
+    )
+    when, uuid = timing.marker_ask(worker)
+    ask_id = timing.marker_ask_id("sid", uuid)
+    assert ask_id == "ask1:sid:rec:rec9#0"
+    coordinator = write_transcript(
+        tmp_path / "c.jsonl",
+        [assistant("2026-12-02T10:04:30Z", f"[ASK-RELAY] {ask_id}\nA or B?\n1. A")],
+    )
+    assert timing.delivery_seconds(when, coordinator, ask_id) == 270
+    assert timing.relay_count(coordinator, ask_id) == 1
+    assert timing.delivery_seconds(when, coordinator, "ask1:other") is None
+    assert timing.options_in_order(timing.relay_text(coordinator, ask_id), ["A", "B"])
+    assert not timing.suggestion_relayed(coordinator, "run the tests")
+    assert timing.suggestion_relayed(coordinator, "a or b")
+
+
+def test_a_selection_gives_its_labels_in_array_order(tmp_path):
+    record = {
+        "type": "assistant",
+        "timestamp": "2026-12-02T10:00:00Z",
+        "message": {
+            "content": [
+                {
+                    "type": "tool_use",
+                    "id": "toolu_1",
+                    "name": "AskUserQuestion",
+                    "input": {
+                        "questions": [
+                            {"options": [{"label": "Red"}, {"label": "Blue"}]}
+                        ]
+                    },
+                }
+            ]
+        },
+    }
+    when, tool_id, labels = timing.selection_ask(
+        write_transcript(tmp_path / "s.jsonl", [record])
+    )
+    assert (tool_id, labels) == ("toolu_1", ["Red", "Blue"])
+    assert when == datetime(2026, 12, 2, 10, 0, tzinfo=timezone.utc)
+    assert timing.selection_ask_id("sid", tool_id) == "ask1:sid:tu:toolu_1"
+
+
+def test_a_push_line_gives_its_time_only_for_a_matching_needle(tmp_path):
+    coordinator = write_transcript(
+        tmp_path / "c.jsonl",
+        [
+            assistant(
+                "2026-12-02T10:05:00Z", "[PUSH-SEEN] question Ask use A or B? first"
+            )
+        ],
+    )
+    assert timing.push_seen(coordinator, "use a or b") == datetime(
+        2026, 12, 2, 10, 5, tzinfo=timezone.utc
+    )
+    assert timing.push_seen(coordinator, "other") is None
+
+
+def test_a_bash_orchestration_ask_gives_its_time_and_tool_use_id(tmp_path):
+    def bash(command):
+        return {
+            "type": "assistant",
+            "timestamp": "2026-12-02T10:00:00Z",
+            "message": {
+                "content": [
+                    {
+                        "type": "tool_use",
+                        "id": "toolu_9",
+                        "name": "Bash",
+                        "input": {"command": command},
+                    }
+                ]
+            },
+        }
+
+    path = write_transcript(
+        tmp_path / "b.jsonl",
+        [bash("ls"), bash("orca-ide orchestration ask --question 'q?'")],
+    )
+    when, tool_id = timing.bash_ask(path)
+    assert tool_id == "toolu_9" and when.year == 2026
+    assert (
+        timing.bash_ask(
+            write_transcript(
+                tmp_path / "n.jsonl", [bash("orca-ide orchestration ask --resume m")]
+            )
+        )
+        is None
+    )

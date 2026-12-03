@@ -36,6 +36,7 @@ from superclaude.cli.sweep.classify import (
 )
 from superclaude.cli.sweep.models import (
     CLASSES,
+    AskEvidence,
     Classification,
     ClassifiedRow,
     ContractRecord,
@@ -84,6 +85,7 @@ UNSCANNED_CONTRACT = "unscanned: contract not readable"
 HEADINGS = [
     "## Source coverage",
     "## Waiting on a person (a)",
+    "## Asks waiting for the owner",
     "## Waiting on a person (b)",
     "### Ready Tasks needing ownership review (creator not observable in Phase 1)",
     "## Could not determine",
@@ -547,12 +549,208 @@ def test_heading_order_equals_section_7_5(ctx, build):
     assert re.search(r"(?m)^## Sessions \(\d+/\d+\)$", text)
 
 
-def test_sections_tuple_has_twelve_functions_and_render_joins_them(ctx):
+def test_sections_tuple_has_thirteen_functions_and_render_joins_them(ctx):
     result = full_result(ctx)
-    assert len(report.SECTIONS) == 12
+    assert len(report.SECTIONS) == 13  # twelve, plus the asks group of issue 980
     assert report.render(result, ctx) == (
         "\n\n".join(section(result, ctx) for section in report.SECTIONS) + "\n"
     )
+
+
+# ===========================================================================================
+# Asks waiting for the owner (issue 980, WORKER-CONTRACT.md S14)
+# ===========================================================================================
+
+ASKS = "## Asks waiting for the owner"
+
+
+def an_ask(**kw) -> AskEvidence:
+    base = dict(
+        ask_id="ask1:S1:rec:u-1#0",
+        kind="marker",
+        question="Merge PR 12?",
+        record_uuid="u-1",
+        record_ts=datetime(
+            2026, 11, 8, 11, 40, tzinfo=UTC
+        ),  # 20 minutes before ctx.now
+    )
+    base.update(kw)
+    return AskEvidence(**base)
+
+
+def ask_row(row_id: str = "transcript:S1", *asks: AskEvidence) -> ClassifiedRow:
+    return crow(
+        row_id, WAITING, "terminal_ask", kind="a", asks=asks, transcript_readable=True
+    )
+
+
+def test_marker_ask_is_listed_with_age_flag_and_the_question(ctx):
+    result = result_of(ctx, [ask_row("transcript:S1", an_ask())])
+    text = report.render(result, ctx)
+    ((headers, body),) = tables(block(text, ASKS))
+    assert headers == [
+        "Ask ID",
+        "Handle",
+        "Kind",
+        "Age",
+        "Past limit",
+        "Question",
+        "Options",
+    ]
+    assert body == [
+        {
+            "Ask ID": "ask1:S1:rec:u-1#0",
+            "Handle": "transcript:S1",
+            "Kind": "marker",
+            "Age": "20m",
+            "Past limit": "yes",
+            "Question": "Merge PR 12?",
+            "Options": "none",
+        }
+    ]
+    assert "Delivery limit: 10 minutes" in block(text, ASKS)
+    # the row is in the asks group, not repeated as a contract question
+    assert "transcript:S1" not in block(text, "## Waiting on a person (a)")
+    payload = report.to_json(result, ctx, "/r.md")
+    assert payload["asks"] == [
+        {
+            "ask_id": "ask1:S1:rec:u-1#0",
+            "kind": "marker",
+            "row_id": "transcript:S1",
+            "question": "Merge PR 12?",
+            "options": [],
+            "record_time": "2026-11-08T11:40:00Z",
+            "age_seconds": 1200,
+            "past_limit": True,
+            "moved_on": False,
+            "multi_select": False,
+            "alias": None,
+        }
+    ]
+
+
+def test_selection_ask_lists_every_option_in_order_and_is_inside_the_limit(ctx):
+    ask = an_ask(
+        ask_id="ask1:S2:tu:toolu_77",
+        kind="selection",
+        question="Push merge?",
+        tool_use_id="toolu_77",
+        options=(("Yes", "push now"), ("No", "stay local"), ("chat", "talk first")),
+        record_ts=datetime(2026, 11, 8, 11, 55, tzinfo=UTC),
+    )
+    result = result_of(ctx, [ask_row("orca:D2", ask)])
+    text = report.render(result, ctx)
+    ((_, body),) = tables(block(text, ASKS))
+    assert body[0]["Options"] == "1. Yes; 2. No; 3. chat"
+    assert (body[0]["Age"], body[0]["Past limit"], body[0]["Kind"]) == (
+        "5m",
+        "no",
+        "selection",
+    )
+    item = report.to_json(result, ctx, "/r.md")["asks"][0]
+    assert [o["label"] for o in item["options"]] == ["Yes", "No", "chat"]
+    assert item["options"][0] == {"label": "Yes", "description": "push now"}
+    assert item["past_limit"] is False and item["age_seconds"] == 300
+
+
+@pytest.mark.parametrize("build", [full_result, empty_result], ids=["full", "empty"])
+def test_no_ask_says_none_and_is_not_an_all_clear(ctx, build):
+    result = build(ctx)
+    text = report.render(result, ctx)
+    section = block(text, ASKS)
+    assert report.ASKS_NONE in section.splitlines()
+    assert NO_RECORDS not in section  # the full report still prints it nowhere
+    assert report.to_json(result, ctx, "/r.md")["asks"] == []
+
+
+def test_a_500_character_question_is_printed_whole_in_the_report_and_the_json(ctx):
+    question = "q" * 250 + " " + "w" * 249
+    assert len(question) == 500
+    result = result_of(ctx, [ask_row("transcript:S1", an_ask(question=question))])
+    text = report.render(result, ctx)
+    ((_, body),) = tables(block(text, ASKS))
+    assert body[0]["Question"] == question and "..." not in body[0]["Question"]
+    assert report.to_json(result, ctx, "/r.md")["asks"][0]["question"] == question
+
+
+def test_one_ask_held_by_two_rows_is_one_entry_and_oldest_asks_come_first(ctx):
+    same = an_ask()
+    newer = an_ask(
+        ask_id="ask1:S3:rec:u-3#0", record_ts=datetime(2026, 11, 8, 11, 58, tzinfo=UTC)
+    )
+    rows = [
+        ask_row("orca:D1", same),
+        ask_row("transcript:S1", same),
+        ask_row("transcript:S3", newer),
+    ]
+    result = result_of(ctx, rows)
+    ((_, body),) = tables(block(report.render(result, ctx), ASKS))
+    assert [b["Ask ID"] for b in body] == ["ask1:S1:rec:u-1#0", "ask1:S3:rec:u-3#0"]
+    assert len(report.to_json(result, ctx, "/r.md")["asks"]) == 2
+
+
+LAPSE = "last sweep older than the delivery limit"
+
+
+def with_scan(ctx: SweepContext, minutes_ago: float | None) -> SweepContext:
+    when = None if minutes_ago is None else ctx.now - timedelta(minutes=minutes_ago)
+    return replace(ctx, last_scan_at=when)
+
+
+def test_lapsed_net_shows_the_scan_time_and_the_lapse_line_in_header_and_footer(ctx):
+    old = with_scan(ctx, 20)  # older than the 10 minute delivery limit
+    result = result_of(old)
+    text = report.render(result, old)
+    assert "Last complete ask scan: 2026-11-08T11:40:00Z" in header_block(text)
+    assert LAPSE in header_block(text)
+    footer = text.split("Inspection only.", 1)[1]
+    assert LAPSE in footer and footer.rstrip().endswith("Report complete")
+    safety = report.to_json(result, old, "/r.md")["safety_net"]
+    assert safety == {
+        "last_scan_at": "2026-11-08T11:40:00Z",
+        "limit_seconds": 600,
+        "lapsed": True,
+    }
+
+
+@pytest.mark.parametrize("minutes_ago", [0, 5, 10])
+def test_a_scan_inside_the_limit_prints_the_time_and_no_lapse_line(ctx, minutes_ago):
+    fresh = with_scan(ctx, minutes_ago)
+    result = result_of(fresh)
+    text = report.render(result, fresh)
+    assert "Last complete ask scan:" in header_block(text)
+    assert LAPSE not in text
+    assert report.to_json(result, fresh, "/r.md")["safety_net"]["lapsed"] is False
+
+
+def test_an_unknown_or_future_scan_time_gives_no_lapse_line(ctx):
+    unknown = with_scan(ctx, None)
+    text = report.render(result_of(unknown), unknown)
+    assert "Last complete ask scan" not in text and LAPSE not in text
+    assert report.NO_SCAN_LINE in block(text, ASKS)
+    assert report.to_json(result_of(unknown), unknown, "/r.md")["safety_net"] == {
+        "last_scan_at": None,
+        "limit_seconds": 600,
+        "lapsed": None,
+    }
+    future = with_scan(ctx, -30)
+    assert LAPSE not in report.render(result_of(future), future)
+    assert (
+        report.to_json(result_of(future), future, "/r.md")["safety_net"]["lapsed"]
+        is None
+    )
+
+
+def test_ask_text_is_sanitized_and_coverage_unknown_is_listed(ctx):
+    hostile = an_ask(question="go | [x](http://e) \x1b[31mred\x1b[0m")
+    unknown = crow("transcript:S9", UNKNOWN, "fallback", ask_coverage_unknown=True)
+    result = result_of(ctx, [ask_row("transcript:S1", hostile), unknown])
+    section = block(report.render(result, ctx), ASKS)
+    assert (
+        "\x1b" not in section and "[x](http" not in section
+    )  # escaped, not a live link
+    assert r"go \| \[x\]" in section
+    assert "Ask coverage unknown" in section and "transcript:S9" in section
 
 
 @pytest.mark.parametrize("build", [full_result, empty_result], ids=["full", "empty"])
@@ -1177,6 +1375,7 @@ RULE_CLASS = {
     "orca_exit_proof": (STALLED, None),
     "fenced": (FENCED, None),
     "waiting_signal": (WAITING, "b"),
+    "terminal_ask": (WAITING, "a"),
     "working": (WORKING, None),
     "finished": (FINISHED, None),
     "idle": (IDLE, None),

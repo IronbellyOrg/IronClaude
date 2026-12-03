@@ -146,6 +146,7 @@ markers = [
     "p0: P0 priority acceptance tests",
     "regression: Mandatory regression-gate tests (e.g. TM-0 per-phase turn-budget starvation guard)",
     "observe_real_process: observer test that may start a real child process (lifts the subprocess guard)",
+    "paid_real: real model sessions that cost money (issue 980); skipped unless BOTH the --paid-run option and IRONCLAUDE_PAID_RUN=1 are set",
 ]
 
 [tool.coverage.run]

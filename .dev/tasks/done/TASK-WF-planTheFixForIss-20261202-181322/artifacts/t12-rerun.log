@@ -1,0 +1,13 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-980
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 35 items
+
+tests/cli/eval/test_claude_process_adapter.py .............              [ 37%]
+tests/paid/test_budget.py .....................                          [ 97%]
+tests/paid/test_gate_canary.py s                                         [100%]
+
+======================== 34 passed, 1 skipped in 2.25s =========================

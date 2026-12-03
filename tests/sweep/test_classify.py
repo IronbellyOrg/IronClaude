@@ -37,6 +37,7 @@ from superclaude.cli.sweep.models import (
     CLASSES,
     PACKAGE_STATES,
     SAFE_VALUES,
+    AskEvidence,
     ContractRecord,
     OrcaObservation,
     PackageRecord,
@@ -177,6 +178,7 @@ def tail(
     complete: bool = True,
     readable: bool = True,
     mtime: datetime | None = None,
+    asks: tuple[AskEvidence, ...] = (),
 ) -> TranscriptTail:
     name = sid or "unnamed"
     return TranscriptTail(
@@ -188,6 +190,7 @@ def tail(
         tail_complete=complete,
         mtime=mtime if mtime is not None else (last or at(12)),
         project_key="key",
+        asks=asks,
     )
 
 
@@ -274,6 +277,17 @@ def assert_no_sp16(result) -> None:
 # ===========================================================================================
 
 
+def marker_ask(now: datetime, ask_id: str = "ask1:S:rec:u-1#0") -> AskEvidence:
+    """An open marker ask as the transcript reader yields it (issue 980)."""
+    return AskEvidence(
+        ask_id=ask_id,
+        kind="marker",
+        question="Merge PR 12?",
+        record_uuid="u-1",
+        record_ts=now - 10 * MINUTE,
+    )
+
+
 def _rule_cases(now: datetime) -> dict[str, tuple[SessionRow, str, str | None]]:
     # Rule 5 (working) holds the four conditions captured from a running worker on
     # 2026-11-16: liveness `live`, outcome `in_progress`, agentWait present and null.
@@ -317,6 +331,16 @@ def _rule_cases(now: datetime) -> dict[str, tuple[SessionRow, str, str | None]]:
             WAITING,
             "a",
         ),
+        "terminal_ask": (
+            row(
+                person_started=True,
+                transcript_readable=True,
+                last_activity=now - HOUR,
+                asks=(marker_ask(now),),
+            ),
+            WAITING,
+            "a",
+        ),
         "working": (row(orca=live_unwaiting), WORKING, None),
         "finished": (
             row(
@@ -353,6 +377,7 @@ RULE_NAMES = [
     "orca_exit_proof",
     "fenced",
     "waiting_signal",
+    "terminal_ask",
     "working",
     "finished",
     "idle",
@@ -1348,6 +1373,54 @@ def test_r2_b1_row_with_no_observable_start_never_joins_by_path_b(path_b):
 # ===========================================================================================
 # R3-B1 path-B window fixtures
 # ===========================================================================================
+
+
+def test_terminal_ask_without_a_dispatch_is_waiting_by_rule_terminal_ask(now):
+    """A person-started or unbound session with an open marker ask is not idle or active."""
+    ask = marker_ask(now)
+    s = tail("S", now - 10 * MINUTE, asks=(ask,))
+    result = run(sweep_input(now, transcripts=[s]), make_ctx(now))
+    c = by_id(result)["transcript:S"]
+    assert c.row.orca is None
+    assert (c.classification.class_name, c.classification.rule) == (
+        WAITING,
+        "terminal_ask",
+    )
+    assert c.classification.waiting_kind == "a"
+    assert ask.ask_id in c.classification.evidence
+    assert "in session S" in c.classification.evidence
+    assert (now - 10 * MINUTE).isoformat() in c.classification.evidence
+
+
+def test_the_same_ask_on_a_dispatch_row_and_by_polling_is_one_row(path_b):
+    """The Dispatch row and its joined transcript are one row, so one ask is one entry."""
+    now = at(12)
+    ask = marker_ask(now)
+    d1 = pane_row("D1", at(10), None, "dispatched")
+    s = tail("S", **S_TAIL, first=at(10, 5), asks=(ask,))
+    result = b_result([d1], [s])
+    assert set(by_id(result)) == {"orca:D1"}
+    c = by_id(result)["orca:D1"]
+    assert c.row.asks == (ask,)
+    assert c.classification.rule == "terminal_ask"
+    assert sum(ask.ask_id in r.classification.evidence for r in result.rows) == 1
+
+
+def test_a_grey_suggestion_like_last_text_is_not_a_terminal_ask(now, tmp_path):
+    """Typed or suggested text never reaches a transcript; a plain last line is no ask."""
+    path = tmp_path / "S.jsonl"
+    record = {
+        "type": "assistant",
+        "uuid": "u-9",
+        "sessionId": "S",
+        "timestamp": "2026-11-08T11:50:00.000Z",
+        "message": {"content": [{"type": "text", "text": "merge the pull request"}]},
+    }
+    path.write_text(json.dumps(record) + "\n", encoding="utf-8")
+    read = probes.read_transcript_tail(path)
+    assert read.asks == ()
+    result = run(sweep_input(now, transcripts=[read]), make_ctx(now))
+    assert all(c.classification.rule != "terminal_ask" for c in result.rows)
 
 
 def test_path_b_window_open_row_joins(path_b):

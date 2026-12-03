@@ -1176,7 +1176,8 @@ def test_pr1_prompt_levels_keep_only_their_own_block(tmp_path: Path) -> None:
     worktree, full = worktree_out.read_text(), full_out.read_text()
     assert "Level: worktree." in worktree and "Level: full." not in worktree
     assert "Level: full." in full and "Level: worktree." not in full
-    assert "Waiting for approval" in worktree and "Waiting for approval" not in full
+    wait_line = "DECISION NEEDED: approve the plan at <path>?"
+    assert wait_line in worktree and wait_line not in full
     assert "owner asked for the commit" not in worktree + full
 
 

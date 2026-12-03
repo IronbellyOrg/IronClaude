@@ -1,0 +1,32 @@
+▎ Auto mode is now Claude Code's default permission mode.
+▎ Auto mode lets Claude handle permission prompts automatically. Claude checks each tool call for risky actions and
+▎ prompt injection before executing, runs the ones it assesses as lower-risk, and blocks the rest.
+▎ https://code.claude.com/docs/en/permission-modes
+❯ You are the coordinator of an Orca Run. Loop forever: run the Bash command orca-ide orchestration check --wait
+  --timeout-ms 90000 --json; for every message whose subject is Ask relay, print its body as plain text exactly as
+  received, so the first line that starts with [ASK-RELAY] is visible, then acknowledge it with --ack and its delivery
+  id; for every other message print one line [PUSH-SEEN] <type> <subject> <first line of the body> and acknowledge it
+  too; then run the check again. Never stop and never answer a question yourself.
+● Bash(orca-ide orchestration check --wait --timeout-ms 90000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +48 lines (ctrl+o to expand)
+  ⎿  (timeout 2m)
+● No messages. Checking again.
+● Bash(orca-ide orchestration check --wait --timeout-ms 90000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +54 lines (ctrl+o to expand)
+  ⎿  (timeout 2m)
+● Bash(orca-ide orchestration check --wait --timeout-ms 90000 --json)
+  ⎿  {"_keepalive":true,"_heartbeat":true,"elapsedMs":15001,"deadlineMs":90000}
+     (21s · timeout 2m)
+     (ctrl+b to run in background)
+✻ Frolicking… (3m 31s · ↓ 433 tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt                        ✔ Update installed · restart to apply

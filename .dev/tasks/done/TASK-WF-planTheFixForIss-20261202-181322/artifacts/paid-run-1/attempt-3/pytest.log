@@ -1,0 +1,31 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-980/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-980
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 7 items
+
+tests/paid/test_terminal_asks_real.py::test_c0_pilot FAILED              [ 14%]
+tests/paid/test_terminal_asks_real.py::test_c1_marker_ask_without_dispatch SKIPPEDrdinator) [ 28%]
+tests/paid/test_terminal_asks_real.py::test_c2_selection_ask SKIPPEDcoordinator) [ 42%]
+tests/paid/test_terminal_asks_real.py::test_c3_no_relay_for_suggestion_or_quote SKIPPEDrdinator) [ 57%]
+tests/paid/test_terminal_asks_real.py::test_c4_dispatch_worker_ask SKIPPEDrdinator) [ 71%]
+tests/paid/test_terminal_asks_real.py::test_c5_real_automation_with_coordinator_busy SKIPPEDrdinator) [ 85%]
+tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency SKIPPEDrdinator) [100%]
+
+=================================== FAILURES ===================================
+________________________________ test_c0_pilot _________________________________
+tests/paid/test_terminal_asks_real.py:131: in test_c0_pilot
+    coordinator = suite.coordinator_transcript()
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/paid/harness.py:373: in coordinator_transcript
+    return self.coordinator.transcript or self.transcript(self.coordinator)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/paid/harness.py:309: in transcript
+    raise HarnessError(f"no transcript for session {session.name}")
+E   tests.paid.harness.HarnessError: no transcript for session coordinator
+=========================== short test summary info ============================
+SKIPPED [6] tests/paid/test_terminal_asks_real.py:74: OPEN BLOCKER: the suite stopped earlier: no transcript for session coordinator
+=================== 1 failed, 6 skipped in 137.89s (0:02:17) ===================
+exit=1

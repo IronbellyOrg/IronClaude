@@ -1,0 +1,39 @@
+{
+ "case": "C2",
+ "started": "2026-12-03T00:49:20.936735+00:00",
+ "costs": {
+  "coordinator": {
+   "cost_usd": 5.5342,
+   "basis": "estimate",
+   "calls": 10,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c0-worker": {
+   "cost_usd": 1.3259,
+   "basis": "estimate",
+   "calls": 1,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c0-sender": {
+   "cost_usd": 3.0534,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c1-worker": {
+   "cost_usd": 0.341,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "glm-5.3"
+   ]
+  }
+ },
+ "total_usd": 10.2545
+}

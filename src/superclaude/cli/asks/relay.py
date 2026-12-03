@@ -1,0 +1,191 @@
+"""Scan the sweep for open asks and relay each one once (issue 980, decision record 4.2 to 4.4).
+
+``check`` is the automation's precheck: exit 0 means "run the paid agent" (something to relay,
+coverage unknown, or the scan failed), exit 1 means a complete scan found nothing to relay. Every
+error fails open (exit 0), so a broken scan never looks like "nothing to relay". ``send`` relays
+each unrelayed ask to the Run's coordinator with ``orca orchestration send --to run:<id> --type
+status`` (``escalation`` is refused for a sender that is not an active Dispatch: live paid run,
+``sender_not_assignee``). Both record the time of a complete scan in the run ledger (``last_scan_at``), which
+the sweep report shows and flags when it is older than the delivery limit.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+from collections.abc import Callable
+from datetime import datetime
+from pathlib import Path
+
+from superclaude.cli.sweep import ledger as run_ledger
+from superclaude.cli.sweep.ledger import LockTimeout, orca_runner
+
+from . import store
+
+SWEEP_TIMEOUT_S = (
+    110  # the sweep's own budget is 90 s; the precheck's outer limit is 120 s
+)
+COVERAGE_MARK = "Ask coverage unknown"
+SUBJECT = "Ask relay"
+
+Sweep = Callable[[], tuple[dict | None, str]]
+Sender = Callable[[str, str, str], tuple[bool, str | None]]
+
+
+def run_sweep(run_id: str | None = None) -> tuple[dict | None, str]:
+    """Run ``superclaude sweep run`` (for ``run_id`` when given, else the Run bound to this
+    terminal) and return its parsed JSON, or ``(None, reason)``."""
+    exe = shutil.which("superclaude") or "superclaude"
+    try:
+        proc = subprocess.run(
+            [exe, "sweep", "run", *(["--run", run_id] if run_id else [])],
+            capture_output=True,
+            text=True,
+            timeout=SWEEP_TIMEOUT_S,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return None, f"sweep did not run: {type(exc).__name__}"
+    if proc.returncode != 0:
+        return None, f"sweep exited {proc.returncode}: {proc.stderr.strip()[-200:]}"
+    try:
+        payload = json.loads(proc.stdout)
+    except ValueError:
+        return None, "sweep printed no JSON"
+    if not isinstance(payload, dict) or not isinstance(payload.get("asks"), list):
+        return None, "sweep JSON has no asks list"
+    return payload, ""
+
+
+def coverage_unknown(payload: dict) -> bool:
+    """True when the report says an ask may sit outside a cut transcript tail, or cannot be read."""
+    try:
+        text = Path(payload["report_path"]).read_text(encoding="utf-8")
+    except (KeyError, OSError, TypeError):
+        return True  # fail open: an unreadable report is unknown coverage
+    return COVERAGE_MARK in text
+
+
+def single_run(payload: dict) -> str | None:
+    """The one Run id the sweep read, or None when it read none or several."""
+    runs = (payload.get("scope") or {}).get("runs")
+    ok = isinstance(runs, list) and len(runs) == 1 and isinstance(runs[0], str)
+    return runs[0] if ok and re.fullmatch(run_ledger.RUN_ID_RE, runs[0]) else None
+
+
+def format_body(row: dict) -> str:
+    """The relay message: the id line, the handle, then the question and options word for word."""
+    lines = [
+        f"[ASK-RELAY] {row['ask_id']}",
+        f"Kind: {row.get('kind')}  Handle: {row.get('row_id')}  First seen: {row.get('first_seen')}",
+        "",
+        str(row.get("question") or ""),
+    ]
+    for i, opt in enumerate(row.get("options") or [], 1):
+        label, desc = opt.get("label", ""), opt.get("description", "")
+        lines.append(f"{i}. {label}" + (f" - {desc}" if desc else ""))
+    if row.get("duplicate_possible"):
+        lines.append("(a copy of this ask may already have been sent)")
+    return "\n".join(lines)
+
+
+def orca_send(run_id: str, subject: str, body: str) -> tuple[bool, str | None]:
+    """Send one status message to the Run's coordinator; ``(accepted, message id or None)``."""
+    args = [
+        "orchestration",
+        "send",
+        "--to",
+        f"run:{run_id}",
+        "--type",
+        "status",
+        "--subject",
+        subject,
+        "--body",
+        body,
+        "--json",
+    ]
+    try:
+        code, out = orca_runner(args)
+        data = json.loads(out)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return False, None
+    if code != 0 or not isinstance(data, dict) or data.get("ok") is not True:
+        return False, None
+    result = data.get("result")
+    message = (
+        (result.get("id") or result.get("messageId"))
+        if isinstance(result, dict)
+        else None
+    )
+    return True, str(message) if message else "sent"
+
+
+def _scan(
+    sweep: Sweep, ledger_file: Path, now: datetime
+) -> tuple[dict | None, bool, str]:
+    """One scan: observe its asks and record a complete scan. ``(payload, complete, reason)``."""
+    payload, reason = sweep()
+    if payload is None:
+        return None, False, reason
+    complete = not coverage_unknown(payload)
+    store.observe(ledger_file, payload["asks"], now, coverage_complete=complete)
+    return payload, complete, "" if complete else "ask coverage unknown"
+
+
+def check(
+    now: datetime,
+    ledger_file: Path,
+    run_ledger_file: Path,
+    sweep: Sweep = run_sweep,
+) -> int:
+    """The precheck exit code: 0 to run the relay agent, 1 only when a complete scan found nothing."""
+    try:
+        payload, complete, _ = _scan(sweep, ledger_file, now)
+        if payload is None:
+            return 0
+        if complete:
+            run_ledger.record_scan(run_ledger_file, now)
+        return 0 if (store.pending_relays(ledger_file, now) or not complete) else 1
+    except (LockTimeout, OSError, ValueError, KeyError, TypeError):
+        return 0  # fail open: an error is never "nothing to relay"
+
+
+def send(
+    now: datetime,
+    ledger_file: Path,
+    run_ledger_file: Path,
+    sweep: Sweep = run_sweep,
+    sender: Sender = orca_send,
+) -> dict:
+    """Relay every unrelayed ask once; return a summary dict (also what the agent reports)."""
+    summary: dict = {"scan": "failed", "relayed": [], "failed": [], "skipped": []}
+    payload, complete, reason = _scan(sweep, ledger_file, now)
+    if payload is None:
+        summary["reason"] = reason
+        return summary
+    summary["scan"] = "complete" if complete else "coverage-unknown"
+    if complete:
+        summary["last_scan_recorded"] = run_ledger.record_scan(run_ledger_file, now)
+    run_id = single_run(payload)
+    for row in store.pending_relays(ledger_file, now):
+        ask_id = row["ask_id"]
+        if run_id is None:
+            summary["failed"].append(
+                {"ask_id": ask_id, "reason": "no single Run to send to"}
+            )
+            continue
+        if not store.begin_relay(ledger_file, ask_id, now):
+            summary["skipped"].append(
+                ask_id
+            )  # another pass holds it, or it is delivered
+            continue
+        ok, receipt = sender(
+            run_id, SUBJECT, format_body(store.read_store(ledger_file)["asks"][ask_id])
+        )
+        store.finish_relay(ledger_file, ask_id, now, ok, receipt)
+        (summary["relayed"] if ok else summary["failed"]).append(
+            ask_id if ok else {"ask_id": ask_id, "reason": "the send was not accepted"}
+        )
+    return summary

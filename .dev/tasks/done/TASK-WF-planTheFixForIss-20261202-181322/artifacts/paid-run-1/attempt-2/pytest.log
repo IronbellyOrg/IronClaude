@@ -1,0 +1,61 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-980/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-980
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 7 items
+
+tests/paid/test_terminal_asks_real.py::test_c0_pilot ERROR               [ 14%]
+tests/paid/test_terminal_asks_real.py::test_c1_marker_ask_without_dispatch ERROR [ 28%]
+tests/paid/test_terminal_asks_real.py::test_c2_selection_ask ERROR       [ 42%]
+tests/paid/test_terminal_asks_real.py::test_c3_no_relay_for_suggestion_or_quote ERROR [ 57%]
+tests/paid/test_terminal_asks_real.py::test_c4_dispatch_worker_ask ERROR [ 71%]
+tests/paid/test_terminal_asks_real.py::test_c5_real_automation_with_coordinator_busy ERROR [ 85%]
+tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency ERROR [100%]
+
+==================================== ERRORS ====================================
+_______________________ ERROR at setup of test_c0_pilot ________________________
+tests/paid/test_terminal_asks_real.py:64: in suite
+    s.setup()
+tests/paid/harness.py:270: in setup
+    raise HarnessError(f"run-use failed in the relay shell (exit {code})")
+E   tests.paid.harness.HarnessError: run-use failed in the relay shell (exit 1)
+____________ ERROR at setup of test_c1_marker_ask_without_dispatch _____________
+tests/paid/test_terminal_asks_real.py:64: in suite
+    s.setup()
+tests/paid/harness.py:270: in setup
+    raise HarnessError(f"run-use failed in the relay shell (exit {code})")
+E   tests.paid.harness.HarnessError: run-use failed in the relay shell (exit 1)
+___________________ ERROR at setup of test_c2_selection_ask ____________________
+tests/paid/test_terminal_asks_real.py:64: in suite
+    s.setup()
+tests/paid/harness.py:270: in setup
+    raise HarnessError(f"run-use failed in the relay shell (exit {code})")
+E   tests.paid.harness.HarnessError: run-use failed in the relay shell (exit 1)
+__________ ERROR at setup of test_c3_no_relay_for_suggestion_or_quote __________
+tests/paid/test_terminal_asks_real.py:64: in suite
+    s.setup()
+tests/paid/harness.py:270: in setup
+    raise HarnessError(f"run-use failed in the relay shell (exit {code})")
+E   tests.paid.harness.HarnessError: run-use failed in the relay shell (exit 1)
+________________ ERROR at setup of test_c4_dispatch_worker_ask _________________
+tests/paid/test_terminal_asks_real.py:64: in suite
+    s.setup()
+tests/paid/harness.py:270: in setup
+    raise HarnessError(f"run-use failed in the relay shell (exit {code})")
+E   tests.paid.harness.HarnessError: run-use failed in the relay shell (exit 1)
+_______ ERROR at setup of test_c5_real_automation_with_coordinator_busy ________
+tests/paid/test_terminal_asks_real.py:64: in suite
+    s.setup()
+tests/paid/harness.py:270: in setup
+    raise HarnessError(f"run-use failed in the relay shell (exit {code})")
+E   tests.paid.harness.HarnessError: run-use failed in the relay shell (exit 1)
+___________ ERROR at setup of test_c6_two_asks_crash_and_concurrency ___________
+tests/paid/test_terminal_asks_real.py:64: in suite
+    s.setup()
+tests/paid/harness.py:270: in setup
+    raise HarnessError(f"run-use failed in the relay shell (exit {code})")
+E   tests.paid.harness.HarnessError: run-use failed in the relay shell (exit 1)
+============================== 7 errors in 16.77s ==============================
+exit=1

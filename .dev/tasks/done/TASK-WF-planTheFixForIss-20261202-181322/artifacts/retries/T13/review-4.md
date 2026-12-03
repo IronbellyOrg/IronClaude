@@ -1,0 +1,2 @@
+F1.1, F1.3, F2.1, F2.2, F3.1, F3.2 resolved (reviews 2 to 4).
+F4.1 ac=T13.AC5 at=tests/paid/test_terminal_asks_real.py:304 anchor="Exactly one row, joined to `tu:` (not `unjoined`)" (merged-requirements.md:288) chk=y,n,n,n family=c4-join: C4 asserts a `rec:` id; the table names a `tu:` join to the Dispatch worker's pending Bash ask. src/superclaude/cli/sweep/asks.py detects marker asks (`rec:`) and AskUserQuestion selections (`tu:`) only, not a Bash `orca orchestration ask`. OPEN: owner ruling needed (see DECISION NEEDED).
