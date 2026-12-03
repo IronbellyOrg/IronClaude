@@ -59,7 +59,7 @@ The approval is the organization issue field `Approved` (single select, option `
 
 ## 7. Credentials
 
-The launch-level guard is text-only, and the launch account is also an approver, so launched agents and workers should hold a token with no issues or projects write, or the watcher should run under a dedicated launch login. Until then the first-run report and `check-config` print `warning: approver_is_launch_account` when the approvers file holds the launch account.
+The launch-level guard is text-only. The launch account does not approve through its maintain or admin role: it approves only when it is hand-listed in the approvers file or the config sets `approval_launch_account_allowed` to `true`. Where it does approve, launched agents and workers should hold a token with no issues or projects write, or the watcher should run under a dedicated launch login. Until then the first-run report and `check-config` print `warning: approver_is_launch_account (static_list)` when the approvers file holds the launch account and `warning: approver_is_launch_account (role_opt_in)` when `approval_launch_account_allowed` is `true`. The generator no longer reads the repository's maintainers: the config it writes holds `"approver_roles": "on"`, and the watcher reads the maintain and admin role holders itself in every cycle, so the watcher's token must be allowed to list the repository's collaborators (the read-only check of 2026-12-03 confirmed this once, for one host's `gh` credential only; `docs/designs/issue-watcher-setup.md` section 3.6).
 
 ## 8. Hosts must install guard version 2
 

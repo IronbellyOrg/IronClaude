@@ -1,0 +1,43 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-approverRoles-20261203-141304
++slug: TASK-WF-approverRoles-20261203-144324
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-03"
+@@ -20,7 +20,7 @@
+ - Part 3 of the source (revision 1) records why the first plan failed its review and wins over parts 1 and 2 where they differ, except for the owner decisions. This plan implements each of its five blocking fixes: the closed role-read kind table (Task 5), the header path for the wait (Tasks 4 and 5), the FR-024 verb keys (Tasks 7 and 8), the invalid-id parity rows (Tasks 6 and 14) and the roster warning on `status` (Task 10).
+ - No task makes a live GitHub call with a real token. The one read-only collaborator listing was run on 2026-12-03 with the owner's go (`.dev/issues/753/owner-decisions.md`, "Second answers"). Its result: the list read works with the host's `gh` credential (gate U-3 confirmed for that credential only); each row has `id`, `type`, `role_name` and a `permissions` hash with `admin`, `maintain`, `pull`, `push`, `triage` (U-2 observed once on one organization repository); the `permission=maintain` read also returned the admin (U-1: "maintain and above" observed once, so both reads stay); the core rate limit is 5000 per hour (U-7). Still UNVERIFIED: a personal repository (U-4), large rosters (U-8, U-9), the per-user endpoint (U-5), propagation delay (U-6) and gate U-10, whether `gh api --include` combined with `--jq` prints the header block before the filtered body. Every test uses `FakeRunner` scripts from `tests/issue_watch/conftest.py` and fixtures under `tests/issue_watch/fixtures/_assumed_shape/`.
+ - The import-graph test `tests/issue_watch/test_module_boundaries.py` must pass unchanged: `predicates.py` imports no sibling module, `github.py` imports only `runner` and `predicates`, and no new module is created in `src/superclaude/cli/issue_watch/` or `src/superclaude/cli/issue_pipeline/`.
+-- With `approver_roles` absent or `"off"` the watcher and the verbs give today's answers, with exactly these additions: the Implement re-arm check now honours `approval_excluded_ids` (FR-004), decision lines carry the detail keys, `status` gains one key, and verb outputs gain additive keys. No role data is ever written to disk, to a cache file or to the store (NFR-006).
++- With `approver_roles` absent or `"off"` the watcher and the verbs give today's answers, with exactly these additions: the Implement re-arm check now honours `approval_excluded_ids` (FR-004), decision lines carry the detail keys, `status` gains one key, and verb outputs gain additive keys. No new file, cache or state key holds role data (NFR-006); the existing first-run report and the audit log may carry the lines `roster_report` returns and closed words, and nothing else is stored.
+ - Every task leaves `uv run pytest tests/issue_watch tests/issue_pipeline -q` and `make lint` passing. Use UV for every Python command. Do not edit anything under `.claude/`.
+ - The watcher cycle class is `_Cycle` in `src/superclaude/cli/issue_watch/cycle.py` (the design text says `Cycle`); `_Cand` is a plain dataclass there. Line numbers below were read at design time and can drift by a few lines: locate by symbol name.
+ - Requirement ids (FR, AC, NFR, INV, U) are those of the merged requirements named in the source. Closed word sets used by several tasks: verdict reason `allowed`, `invalid_actor`, `excluded`, `launch_account`, `roles_unreadable`, `not_member`; verdict source `role`, `static`, `none`; role state `off`, `ok`, `unreadable`, `rate_limited`; role read kind `rate_limited`, `incomplete`, `non_json`, `gh_timeout`, `budget_exhausted`, `auth_failed`, `failed`, `cannot_list`; role rule `off`, `on`.
+@@ -231,7 +231,7 @@
+ - A comment-only file with `approver_roles: "on"` and a readable roster exits 0 and prints `approvers_file static_ids: 0`; the same file with the key absent exits with `approvers_invalid` as today; an empty file with the key `on` and an unreadable roster prints `warning: no_approver_evidence`.
+ - Without `--roles` and with the key absent `check-config` makes no `gh` call (a `FakeRunner` with an empty script records none). The line pinned at `tests/issue_watch/test_cli.py:373` is updated to the new wording.
+ - A plain HTTP 403 on the list read prints `approver_roles_read: token cannot list` and the exit code is 0.
+-- `grep` finds no `approvers_file entries` text and no second launch-account warning outside `roster_report`.
++- `grep` finds no `approvers_file entries` text and no launch-account warning text in `src/superclaude/cli/issue_watch/cli.py` other than the printing of what `roster_report` returns.
+ 
+ ## Task 12: Print the same roster and launch-account lines in the first run
+ 
+@@ -239,11 +239,12 @@
+ 
+ Edit `src/superclaude/cli/issue_watch/first_run.py` and `tests/issue_watch/test_first_run.py`. Source sections: FR-017, FR-023, DD-9, DD-12, part 3 (R2-06); T-CFGCMD.
+ 
+-At the config step (about lines 230-245) keep `cycle.validate_setup(config)` and replace the inline launch-account test and the count line by `cycle.roster_report(config, static_ids, runner, <timeout>, read=config.approver_roles)` using the `runner` the function already holds, appending exactly the lines it returns to the report `lines` list. The first run writes nothing new and makes no role read when the key is off.
++At the config step (about lines 230-245) keep `cycle.validate_setup(config)` and replace the inline launch-account test and the count line by `cycle.roster_report(config, static_ids, runner, <timeout>, read=config.approver_roles)` using the `runner` the function already holds, appending exactly the lines it returns to the report `lines` list. The first run creates no new file and makes no role read when the key is off.
+ 
+ Acceptance criteria:
+ - With the rule off, the first-run report differs from today's in exactly these lines and no others: the count line now reads `approvers_file static_ids: <n>`, the new `approver_roles: off` line is present, and the launch-account warning carries its path; no role read occurs (empty-script `FakeRunner` records none).
+ - With the rule on, the report contains the roster line and the gains and loses lines from a scripted roster reply, and `warning: approver_is_launch_account (static_list)` when the launch account is hand-listed.
++- `grep -rn approver_is_launch_account src/superclaude/cli/issue_watch` finds the warning text only inside `roster_report` in `cycle.py`, and the mention in the `first_run.py` module docstring is updated or removed.
+ - Every existing test in `tests/issue_watch/test_first_run.py` passes after updating only the wording lines named above.
+ 
+ ## Task 13: Stop the generator reading maintainers, write `approver_roles: "on"`, and drop the old reason texts

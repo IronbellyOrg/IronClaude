@@ -67,6 +67,8 @@ _TOP_KEYS = frozenset(
         "approvers_file",
         "state_dir",
         "approval_excluded_ids",
+        "approver_roles",
+        "approval_launch_account_allowed",
         "repo",
     }
 )
@@ -112,6 +114,10 @@ class Config:
     """Account ids whose approval never counts (R33); empty by default."""
     repo: str = github.REPO
     """The ``owner/name`` the watcher serves; the fork when the key is absent."""
+    approver_roles: bool = False
+    """True when ``approver_roles`` is ``"on"``: maintain and admin holders approve."""
+    approval_launch_account_allowed: bool = False
+    """True lets the launch account approve through its role (owner decision 1)."""
 
 
 def _invalid(detail: str) -> ConfigError:
@@ -277,6 +283,13 @@ def load_config(path: str | os.PathLike[str]) -> Config:
     if not github.valid_repo(repo):
         raise _invalid("repo must be owner/name (letters, digits, . _ - only)")
 
+    roles = raw.get("approver_roles", "off")
+    if roles not in ("off", "on") or type(roles) is not str:
+        raise _invalid('approver_roles must be the string "off" or "on"')
+    launch_allowed = raw.get("approval_launch_account_allowed", False)
+    if type(launch_allowed) is not bool:
+        raise _invalid("approval_launch_account_allowed must be true or false")
+
     for key in ("worktree", "approvers_file"):
         if not _is_abs_path(raw.get(key)):
             raise _invalid(f"{key} must be an absolute path (a ~ is not expanded)")
@@ -305,6 +318,8 @@ def load_config(path: str | os.PathLike[str]) -> Config:
         state_dir=state_dir,
         approval_excluded_ids=frozenset(excluded),
         repo=repo,
+        approver_roles=roles == "on",
+        approval_launch_account_allowed=launch_allowed,
     )
 
 
@@ -320,11 +335,14 @@ def _approvers_invalid(detail: str) -> ConfigError:
     return ConfigError("approvers_invalid", detail)
 
 
-def validate_approvers(path: str | os.PathLike[str]) -> frozenset[int]:
+def validate_approvers(
+    path: str | os.PathLike[str], *, allow_empty: bool = False
+) -> frozenset[int]:
     """Return the approver account ids in ``path`` (design 4.2, FR-027).
 
     The file must be a regular file (a symlink is refused), owned by the
-    effective UID, not group- or other-writable, and hold at least one id. Blank
+    effective UID, not group- or other-writable, and hold at least one id unless
+    ``allow_empty`` (set when ``approver_roles`` is on). Blank
     lines and lines starting with ``#`` are ignored; any other line must be a
     decimal id. Any failure is ``ConfigError("approvers_invalid")``.
     """
@@ -381,14 +399,16 @@ def validate_approvers(path: str | os.PathLike[str]) -> frozenset[int]:
                 "the approvers file holds a line that is not an account id"
             )
         ids.add(int(text_line))
-    if not ids:
+    if not ids and not allow_empty:
         raise _approvers_invalid("the approvers file holds no account id")
     return frozenset(ids)
 
 
-def approvers_summary(path: str | os.PathLike[str]) -> tuple[str, int]:
+def approvers_summary(
+    path: str | os.PathLike[str], *, allow_empty: bool = False
+) -> tuple[str, int]:
     """Return the file's mtime as a UTC ``Z`` string and its id count (R10)."""
-    count = len(validate_approvers(path))
+    count = len(validate_approvers(path, allow_empty=allow_empty))
     mtime = datetime.fromtimestamp(os.stat(path).st_mtime, tz=timezone.utc)
     return mtime.strftime(_UTC_TS_FORMAT), count
 
@@ -399,7 +419,125 @@ def validate_setup(config: Config) -> frozenset[int]:
         raise ConfigError(
             "worktree_invalid", "the worktree is not an existing directory"
         )
-    return validate_approvers(config.approvers_file)
+    return validate_approvers(config.approvers_file, allow_empty=config.approver_roles)
+
+
+def approver_policy(
+    config: Config,
+    static_ids: frozenset[int],
+    *,
+    launch_ids: frozenset[int],
+) -> predicates.ApproverPolicy:
+    """Build the approver policy for ``config``: the one seam issue 900 changes."""
+    return predicates.ApproverPolicy(
+        repo=config.repo,
+        static_ids=static_ids,
+        excluded_ids=config.approval_excluded_ids,
+        launch_ids=launch_ids,
+        role_rule="on" if config.approver_roles else "off",
+        launch_by_role=config.approval_launch_account_allowed,
+    )
+
+
+def roster_report(
+    config: Config,
+    static_ids: frozenset[int],
+    runner: Runner,
+    timeout_for: Callable[[], float | None],
+    *,
+    read: bool,
+    clock: Clock | None = None,
+) -> list[str]:
+    """Return every operator line about the approvers; the one owner of them (DD-9).
+
+    Writes nothing. ``read`` False makes no GitHub call. ``read`` True reads the
+    role holders once with the role rule forced ``on`` (the configuration is not
+    changed), so ``--roles`` works while the key is off. Only ids and closed words
+    appear (NFR-005).
+    """
+    owner = config.owner_account_id
+    roles_on = config.approver_roles
+    lines = [
+        f"approvers_file static_ids: {len(static_ids)}",
+        f"approver_roles: {'on' if roles_on else 'off'}",
+    ]
+    if owner is None:
+        lines.append("launch_account: unknown")
+    elif owner not in config.approval_excluded_ids:
+        if owner in static_ids:
+            lines.append("warning: approver_is_launch_account (static_list)")
+        if config.approval_launch_account_allowed:
+            lines.append("warning: approver_is_launch_account (role_opt_in)")
+    warnings: list[str] = []
+    if roles_on and owner is None:
+        warnings.append("warning: owner_account_id_unset")
+    if read:
+        lines.extend(
+            _roster_read_lines(config, static_ids, runner, timeout_for, clock, warnings)
+        )
+    return lines + warnings
+
+
+def _roster_read_lines(
+    config: Config,
+    static_ids: frozenset[int],
+    runner: Runner,
+    timeout_for: Callable[[], float | None],
+    clock: Clock | None,
+    warnings: list[str],
+) -> list[str]:
+    """The lines of one role read; appends its warnings to ``warnings``."""
+    clock = clock or SystemClock()
+    owner = config.owner_account_id
+    launch_ids = frozenset() if owner is None else frozenset({owner})
+    policy = replace(
+        approver_policy(config, static_ids, launch_ids=launch_ids), role_rule="on"
+    )
+    snap = github.approver_snapshot(
+        policy,
+        runner,
+        github.bounded_timeout_for(timeout_for, clock.now, github.ROLE_READ_TOTAL_S),
+        now=clock.now(),
+    )
+    readable = snap.role_state == "ok"
+    kind = snap.role_read_kind
+    holders = snap.role_ids or frozenset()
+    lines: list[str] = []
+    if readable:
+        lines.append(f"approver_roles_read: readable ({len(holders)} holders)")
+        missing = sorted(i for i in static_ids if i not in holders)
+        lines.append(f"approvers_file_ids_without_role: {len(missing)}")
+        lines.extend(f"approvers_file_id_without_role: {i}" for i in missing)
+        # Gains and losses come from the one membership function: the same role
+        # ids judged once with the rule off and once with it on.
+        off = replace(snap, policy=replace(policy, role_rule="off"))
+        gains: list[int] = []
+        loses: list[int] = []
+        for i in sorted(static_ids | holders):
+            before = predicates.verdict(off, i).allowed
+            after = predicates.verdict(snap, i).allowed
+            if after and not before:
+                gains.append(i)
+            elif before and not after:
+                loses.append(i)
+        lines.append(f"approver_gains_authority_count: {len(gains)}")
+        lines.extend(f"approver_gains_authority: {i}" for i in gains)
+        lines.append(f"approver_loses_authority_count: {len(loses)}")
+        lines.extend(f"approver_loses_authority: {i}" for i in loses)
+    else:
+        if kind == "cannot_list":
+            lines.append("approver_roles_read: token cannot list")
+        else:
+            lines.append(f"approver_roles_read: unreadable ({kind})")
+        lines.append(f"approvers_file_ids_without_role: unknown ({kind})")
+        lines.append(f"transition: incomplete ({kind})")
+    if not static_ids and (
+        not readable or not any(predicates.verdict(snap, i).allowed for i in holders)
+    ):
+        warnings.append("warning: no_approver_evidence")
+    if config.approver_roles and not readable:
+        warnings.append("warning: approver_roles_on_unreadable")
+    return lines
 
 
 class Clock(Protocol):
@@ -577,6 +715,9 @@ class _Cand:
     # What undoes a re-arm: the removed ``claimed`` entry and the old floor.
     undo: tuple[Entry, datetime | None] | None = None
     marked: bool = False  # True while ``mark_pending`` is in the document
+    # Who allowed or denied the approval, from the verdict (closed words only).
+    approver_source: str | None = None
+    approver_detail: str | None = None
 
 
 class _LastResult:
@@ -607,6 +748,9 @@ class _Cycle:
         self.login: str | None = None
         self.account_id: int | None = None
         self.approvers: frozenset[int] = frozenset()
+        self.snapshot = predicates.ApproverSnapshot.static(
+            (), deps.config.approval_excluded_ids
+        )
         self.doc: StoreDoc | None = None
         self.dirty = False
         self.stop_reason: str | None = None
@@ -662,7 +806,7 @@ class _Cycle:
             raise _Stop("state_dir_unwritable") from None
         self.dirty = False
 
-    def _warn(self, reason: str, **fields: int) -> None:
+    def _warn(self, reason: str, **fields: int | str | None) -> None:
         self.lines.append(
             audit.warning_line(
                 ts=self._ts(),
@@ -684,8 +828,18 @@ class _Cycle:
         event_id: int | None,
         approved_at: datetime | None,
         note: str | None = None,
+        approver_source: str | None = None,
+        approver_detail: str | None = None,
     ) -> dict:
+        kind = (
+            self.snapshot.role_read_kind
+            if approver_detail == "roles_unreadable"
+            else None
+        )
         return audit.decision_line(
+            approver_source=approver_source,
+            approver_detail=approver_detail,
+            role_read_kind=kind,
             ts=self._ts(),
             host=self.deps.host,
             login=self.login,
@@ -715,7 +869,17 @@ class _Cycle:
             and e.approval_event_id != a.approval_event_id
         )
         note = "re-approved" if reapproved else None
-        self.lines.append(self._decision(reason, c.n, state, *ids, note))
+        self.lines.append(
+            self._decision(
+                reason,
+                c.n,
+                state,
+                *ids,
+                note,
+                c.approver_source,
+                c.approver_detail,
+            )
+        )
 
     def _rate_stop(self) -> _Stop:
         """A rate limit with no header to read: clamp to 3600 s (DF-51, C22)."""
@@ -744,6 +908,9 @@ class _Cycle:
                 raise _Stop("not_enabled")
             try:
                 self.approvers = validate_setup(deps.config)
+                self.snapshot = predicates.ApproverSnapshot.static(
+                    self.approvers, deps.config.approval_excluded_ids
+                )
             except ConfigError as exc:
                 raise _Stop(exc.reason) from None
         except _Stop as stop:
@@ -778,6 +945,32 @@ class _Cycle:
             raise _Stop("gh_timeout")
         if not self._origin_ok(timeout):
             raise _Stop("origin_mismatch")
+        # One role read per cycle, in memory only. A failed read leaves a snapshot
+        # that denies a role-only actor; it never stops the cycle (FR-018).
+        launch_ids = frozenset(
+            i for i in (self.account_id, self.deps.config.owner_account_id) if i
+        )
+        policy = approver_policy(
+            self.deps.config, self.approvers, launch_ids=launch_ids
+        )
+        self.snapshot = github.approver_snapshot(
+            policy,
+            self.deps.runner,
+            github.bounded_timeout_for(
+                self._tf_shared, self.now, github.ROLE_READ_TOTAL_S
+            ),
+            now=self.now(),
+        )
+        snap = self.snapshot
+        if snap.policy.role_rule == "on" and snap.role_state in (
+            "unreadable",
+            "rate_limited",
+        ):
+            self._warn(
+                github.ROLE_UNREADABLE_REASON,
+                role_read_kind=snap.role_read_kind,
+                wait_s=snap.wait_s if snap.role_state == "rate_limited" else None,
+            )
         self._sweep()
         issues = self._discover()
         by_number = {i.number: i for i in issues}
@@ -989,10 +1182,11 @@ class _Cycle:
             ),
             trigger_label=cfg.trigger_label,
             approval_label=cfg.approval_label,
-            approvers=self.approvers,
+            snapshot=self.snapshot,
             store_created_at=self.doc.created_at,
-            excluded_ids=cfg.approval_excluded_ids,
         )
+        c.approver_source = result.approver_source
+        c.approver_detail = result.approver_detail
         if not result.approved:
             raise _Skip(fallback or result.reason or "not_approved")
         c.approval = result
@@ -1083,13 +1277,16 @@ class _Cycle:
         status_events = self._val(
             github.status_events(d.runner, self.budget, c.n, self._tf, repo=cfg.repo)
         )
-        why = predicates.implement_mover_check(
+        mover = predicates.implement_mover(
             status_events,  # type: ignore[arg-type]
             cfg.project_id,
-            self.approvers,
+            self.snapshot,
         )
-        if why is not None:
-            raise _Skip(why)
+        if mover.verdict is not None:
+            c.approver_source = mover.verdict.source
+            c.approver_detail = mover.verdict.reason
+        if mover.reason is not None:
+            raise _Skip(mover.reason)
         # A move that is not later than the launch, or than the replay of a lost
         # launch, is the old one the entry already consumed (issue 819), not a new
         # approver move.
@@ -1263,10 +1460,12 @@ class _Cycle:
             labels_now=snap.labels,
             trigger_label=cfg.trigger_label,
             approval_label=cfg.approval_label,
-            approvers=self.approvers,
+            snapshot=self.snapshot,
             store_created_at=self.doc.created_at,
-            excluded_ids=cfg.approval_excluded_ids,
         )
+        # An unreadable roster is a deferral, not a verdict: no write, no line.
+        if not again.approved and again.approver_detail == "roles_unreadable":
+            raise _Transient
         # A voided approval, or a newer approval event (edits are not re-read), fails.
         if (
             not again.approved
@@ -1346,10 +1545,11 @@ class _Cycle:
             labels_now=labels_now,
             trigger_label=cfg.trigger_label,
             approval_label=cfg.approval_label,
-            approvers=self.approvers,
+            snapshot=self.snapshot,
             store_created_at=self.doc.created_at,
-            excluded_ids=cfg.approval_excluded_ids,
         )
+        if not again.approved and again.approver_detail == "roles_unreadable":
+            raise _Transient
         if (
             not again.approved
             or again.approval_event_id != c.approval.approval_event_id
@@ -1861,6 +2061,34 @@ def _last_skip_reasons(log: audit.AuditLog | None) -> dict[int, str]:
     return out
 
 
+def _roles_warning(log: audit.AuditLog | None) -> dict | None:
+    """The newest ``approver_roles_unreadable`` warning of the last cycle, or None.
+
+    The warning is written before its cycle's ``cycle`` line: a warning still
+    pending at the end belongs to a cycle in progress; a ``cycle`` line settles it,
+    and a cycle with no such warning clears the last one. Same errors as
+    ``_last_skip_reasons``.
+    """
+    if log is None:
+        return None
+    try:
+        tail = log.read_tail()
+    except (OSError, ValueError, RecursionError):
+        return None
+    pending = settled = None
+    for item in tail.lines:  # oldest first
+        kind = item.get("kind")
+        if kind == "cycle":
+            settled, pending = pending, None
+        elif kind == "warning" and item.get("reason") == "approver_roles_unreadable":
+            read_kind, wait = item.get("role_read_kind"), item.get("wait_s")
+            pending = {
+                "role_read_kind": read_kind if type(read_kind) is str else None,
+                "wait_s": wait if type(wait) is int else None,
+            }
+    return pending or settled
+
+
 def status_report(
     store: Store,
     audit: audit.AuditLog | None,
@@ -1964,6 +2192,7 @@ def status_report(
         "stale": stale,
         "retry": retry,
         "cycle_streak": _streak_for(audit).as_json(),
+        "approver_roles_warning": _roles_warning(audit),
     }
 
 

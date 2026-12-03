@@ -62,7 +62,7 @@ It lists five commands: `once`, `status`, `check-config`, `init-state` and `rese
 superclaude issue-watch check-config
 ```
 
-It writes nothing. Exit 0 means the configuration, the worktree directory and the approvers file are valid; it prints `configuration is valid`, the state directory, the approvers file's modification time and the number of approver ids. A failure is exit 2 and a one-line reason on stderr. The configuration file and the approvers file do not exist yet, so come back to this step at the end of section 3.
+It writes nothing. Exit 0 means the configuration, the worktree directory and the approvers file are valid; it prints `configuration is valid`, the state directory, the approvers file's modification time and then the approver lines of section 3.3 (the number of ids in the file, the `approver_roles` setting and the launch-account line). `check-config --roles` also reads the repository's roster of people who hold the maintain or admin role (section 3.2). A failure is exit 2 and a one-line reason on stderr. The configuration file and the approvers file do not exist yet, so come back to this step at the end of section 3.
 
 ## 2. The configuration file
 
@@ -95,6 +95,9 @@ Replace every placeholder value. The fields:
 | `owner_account_id` | no | absent | A whole number from 1 up to 10^20 minus 1. When present, a cycle whose logged-in account has another id exits 2 with `account_id_mismatch` |
 | `worktree` | yes | none | An absolute path to an existing directory |
 | `approvers_file` | yes | none | An absolute path to the file of section 3 |
+| `approval_excluded_ids` | no | empty | A list of account ids whose approval never counts. It wins over every other source (section 3.1) |
+| `approver_roles` | no | `"off"` | The string `"off"` or `"on"` (not a JSON boolean). `"on"` makes everyone who holds the maintain or admin role on the repository an approver (section 3.1) and allows an approvers file with no ids. Set it to `"on"` only by the procedure of section 3.4 |
+| `approval_launch_account_allowed` | no | `false` | A JSON boolean. `true` lets the launch account approve through its role (section 3.1) |
 | `state_dir` | no | `${XDG_STATE_HOME:-$HOME/.local/state}/superclaude/issue-watch/` | An absolute path, not on a network filesystem (nfs, nfs4, cifs, smb3, sshfs, fuse.sshfs, 9p); the check is skipped if the mount table cannot be read |
 
 Rules that are easy to miss:
@@ -106,11 +109,11 @@ Rules that are easy to miss:
 
 ## 3. The approvers file
 
-The approvers file lists the GitHub accounts whose approval counts. An approval (the issue field `Approved` set to `Yes`) counts only when it was set by a user account that is in this file.
+Who may approve is decided by one rule (section 3.1), the same for the watcher's approval check, the Implement re-arm check, `stage-status` and `claim-status`. An approval (the issue field `Approved` set to `Yes`) counts only when it was set by a user account that passes that rule. The approvers file is one input of the rule: an additional, static list of GitHub accounts whose approval counts. It is no longer the only list.
 
 - One decimal account id per line, for example `1234567`. The id is the number, not the login. No spaces around it and no leading zero.
 - A line that starts with `#` in the first column is a comment. Blank lines are ignored. Any other line makes the whole file invalid.
-- At least one id. Duplicates are merged.
+- At least one id, unless `approver_roles` is `"on"`: then a file that holds only comment lines and blank lines is valid, because the role holders approve without being listed. Duplicates are merged.
 - It must be a regular file (a symlink is refused), owned by the user that runs the watcher, and not writable by group or other.
 
 A safe way to create it, with the owner as the only approver (replace the id):
@@ -123,9 +126,90 @@ chmod 600 ~/.config/superclaude/issue-watch-approvers.txt
 
 How to find an account id is an owner action to verify, because the design does not state it. The watcher itself reads the id of the logged-in account from `gh api user`, so `gh api user --jq .id` is expected to print your own id. For another person, `gh api users/<login> --jq .id` is expected to work but is not verified here. Compare the number you get with the account before you trust it.
 
-`check-config` prints only the file's modification time (UTC) and the number of ids, nothing else about its content. Note both values after each deliberate edit, so that you can notice a change you did not make.
+`check-config` prints the file's modification time (UTC) and the number of ids, and with it the approver lines of section 3.3. Note the time and the count after each deliberate edit, so that you can notice a change you did not make.
 
 Now run `superclaude issue-watch check-config` again. It must exit 0 before you go on.
+
+### 3.1 The rule
+
+One function decides, in this order, for the account that set the `Approved` field:
+
+1. An id in `approval_excluded_ids` never approves. Exclusions win over every other source, including the approvers file and the role.
+2. An id in the approvers file approves. This holds for the launch account too, when you hand-list it.
+3. The launch account (the account the watcher is logged in as, and `owner_account_id` when set) does not approve through its role, unless the config sets `approval_launch_account_allowed` to `true`.
+4. When `approver_roles` is `"on"`, every account that holds the maintain or admin role on the repository approves, without being listed. When the roster could not be read, nobody approves through a role (section 3.2).
+5. Everyone else does not approve.
+
+Role holders always approve when `approver_roles` is `"on"`; the approvers file is an additional static list beside them. With `approver_roles` absent or `"off"` the answers are the same as before this rule, with one change: the Implement re-arm check now honours `approval_excluded_ids`, as the approval check always did. The generated configs of section 17 write `"approver_roles": "on"`; a config you wrote by hand stays `"off"` until you activate it (section 3.4).
+
+### 3.2 The role read, the fail-closed rule, the staleness bound and the cost
+
+The watcher reads the roster once per cycle, and each verb (`stage-status`, `claim-status`) reads it once per run. Nothing is stored: the roster lives in memory for that cycle or run. The read is two list calls of the collaborators endpoint, one for each permission filter, `maintain` and `admin`. Each call is this command line (`<n>` is the page number, starting at 1):
+
+```bash
+gh api --method GET repos/<owner>/<name>/collaborators -F permission=<maintain|admin> -F affiliation=all -F per_page=100 -F page=<n> --include --jq '[.[] | {id, type, role_name, permissions: {admin: .permissions.admin, maintain: .permissions.maintain}}]'
+```
+
+A row counts as a role holder only when its `type` is `User` and its `role_name` is exactly `maintain` or `admin`; a custom repository role does not count. A row that has no `role_name`, or whose `permissions` flag for its own role is `false`, contradicts itself and makes the whole read fail.
+
+**Fail-closed rule.** A read that fails, times out, is rate limited, returns something that is not the expected JSON or a malformed row, or cannot be shown to be complete, gives no approval through roles. The accounts on the approvers file still approve, and exclusions still apply. The failure is one of these closed words, named in the audit log and in the reports: `rate_limited`, `incomplete`, `non_json`, `gh_timeout`, `budget_exhausted`, `auth_failed`, `failed` and `cannot_list` (the token is not allowed to list collaborators).
+
+**A total roster outage is a cycle-level warning, not only per-candidate denials.** When the rule is on and the roster is unreadable, the cycle writes one `warning` line with the reason `approver_roles_unreadable` before it looks at any issue (the keys `role_read_kind`, and `wait_s` for a rate limit). The cycle does not stop. Each role-only approval is denied, and its decision line carries the detail `roles_unreadable`. `superclaude issue-watch status` shows the latest such warning: the line `approver roles unreadable: <kind>` (with `(wait <n>s)` for a rate limit), and the key `approver_roles_warning` of `status --json` (`null` when the last cycle wrote none). A cycle that wrote no such warning clears it.
+
+**Staleness bound.** A person who is demoted stops approving at the next cycle that starts after the change is visible to GitHub: at most one cron period plus 240 s (the cycle deadline). GitHub's own delay between a role change and the list reflecting it was not measured (gate U-6, section 3.6).
+
+**Cost.** 2 extra `gh` calls per cycle for each repository while each filter fits one page of 100 rows, at most 10 calls. At the five-minute cron of FU-2 that is about 24 calls an hour; at a one-minute cron, about 120. The role read has its own 60 s total budget.
+
+### 3.3 What `check-config` prints about approvers
+
+After `configuration is valid`, `state_dir` and `approvers_file mtime`, `check-config` prints these lines. The flag `--roles` reads the roster even when `approver_roles` is `"off"` (it makes one read with the rule forced on and changes nothing); with the key `"on"` the read is made without the flag.
+
+- `approvers_file static_ids: <n>` and `approver_roles: off` or `approver_roles: on`.
+- `launch_account: unknown` when `owner_account_id` is not set.
+- `warning: approver_is_launch_account (static_list)`: the approvers file lists the launch account. `warning: approver_is_launch_account (role_opt_in)`: `approval_launch_account_allowed` is `true`. Neither is printed when the launch account is in `approval_excluded_ids`. A warning only.
+- `warning: owner_account_id_unset`: `approver_roles` is `on` and `owner_account_id` is not set, so the check cannot name the launch account from the configuration.
+- With a role read: `approver_roles_read: readable (<n> holders)`, or `approver_roles_read: token cannot list`, or `approver_roles_read: unreadable (<kind>)`.
+- When readable: `approvers_file_ids_without_role: <n>` with one `approvers_file_id_without_role: <id>` line for each such id (people on the file who hold no role: the residue to prune), then `approver_gains_authority_count: <n>` with one `approver_gains_authority: <id>` line each, and `approver_loses_authority_count: <n>` with one `approver_loses_authority: <id>` line each. These are the ids whose answer changes when the rule goes from `off` to `on`.
+- When not readable: `approvers_file_ids_without_role: unknown (<kind>)` and `transition: incomplete (<kind>)`.
+- `warning: no_approver_evidence`: the approvers file has no ids and the roster gives nobody who can approve or could not be read, so as it stands nobody can approve.
+- `warning: approver_roles_on_unreadable`: `approver_roles` is `on` and the read was not `readable`.
+
+The first-run report (`first-run.txt`) holds the same lines, from the same code.
+
+### 3.4 Activation and rollback of `approver_roles`
+
+Do these steps in this order, for each host that runs a watcher:
+
+1. Install the code on every host first, with the configuration unchanged. Until step 4 the role rule is off: there is no role read and no new warning, and the only change is that the Implement re-arm check honours `approval_excluded_ids`. A config that holds `approver_roles` on a host that still has the old code stops with `config_invalid` (fails closed), which is why this step comes first.
+2. On each host run `superclaude issue-watch check-config --roles`.
+3. Read three things: the line `approver_roles_read: readable (<n> holders)`, the transition report (`approver_gains_authority` and `approver_loses_authority`) and the `approvers_file_id_without_role` lines.
+4. A report other than `readable` blocks activation. Do not set the key. Fix the cause (for the closed words, see section 3.2) and run step 2 again.
+5. The owner reads the report and answers in chat. Only after that answer does the agent set `"approver_roles": "on"` in that host's configuration file. The configuration file is the only record of this; nothing else is created.
+6. Watch `superclaude issue-watch status` and the audit log for `approver_roles_unreadable` warnings and for decision lines whose `approver_detail` is `roles_unreadable`. One such warning per cycle means the roster read is failing; accounts on the approvers file still approve.
+
+**Rollback.** Set `approver_roles` to `"off"` (or remove the key). The next cycle gives the earlier answers; no code is removed.
+
+### 3.5 Accepted gap: a stored plan approval
+
+A plan approval row that is already stored on disk still releases a worker after the person who gave it is demoted, because nothing re-checks the approver at release (`release.py` was not changed). Owner decision 5 of 2026-12-03 declined that re-check, and the owner chose that no issue is filed for this gap. The demotion takes effect for the watcher's approval check, the Implement re-arm check, `stage-status` and `claim-status`, not for the release of a worker from a stored plan row.
+
+### 3.6 Rollout gates and the read-only check of 2026-12-03
+
+The rollout rests on facts about the GitHub list endpoint. Gate U-3 asks whether the watcher's token can list collaborators; gates U-1 and U-2 ask what the filter and a list row mean. On 2026-12-03 the owner allowed one read-only check, and it was run once: two list calls (`permission=maintain`, then `permission=admin`, `affiliation=all`, `per_page=100`, page 1) and one read of the rate-limit endpoint, on the repository `IronbellyOrg/IronClaude`, with the `gh` credential of the host where the check was run (scopes `gist`, `project`, `read:org`, `repo`, `workflow`). Nothing was written to GitHub, and no login or id was recorded. The scope of each result is exactly what is stated here:
+
+| Gate | Status | What was checked on 2026-12-03 |
+|---|---|---|
+| U-3 the token can list | Confirmed once, for that host's `gh` credential only | Both list calls succeeded. A watcher on another host or under another token is not covered. |
+| U-2 the keys of a list row | Observed once, on one organization repository | Each row had `id`, `type`, `role_name` and a `permissions` hash with `admin`, `maintain`, `pull`, `push` and `triage`. `permissions.maintain` was present on every row, so a missing key was not observed (the code still handles it). `type` was `User` on every row. |
+| U-1 meaning of the filter | Observed once, on that repository | The `maintain` read returned 3 rows (1 `admin`, 2 `maintain`), and the single row of the `admin` read was already among them: "maintain and above". One sample. Both reads stay. |
+| U-7 rate limit | Observed | The core limit is 5000 per hour (4782 remaining at that time). |
+| U-4 a personal repository | Open | Not checked. The repository above is owned by an organization. |
+| U-5 the per-user endpoint | Open | Not checked. |
+| U-6 propagation delay after a role change | Open | Not timed. |
+| U-8, U-9 large rosters | Open | Not applicable to that repository (3 holders, one page). |
+| U-10 does `gh api --include` combined with `--jq` print the header block before the filtered body | Open | Not run. If the layout is different the read fails closed with the kind `non_json`. |
+
+Every open gate fails closed in the code: an unexpected answer gives no approval through roles.
 
 ## 4. Label setup
 
@@ -211,7 +295,7 @@ There are two kinds of line to read:
 Compare these with what you expect, for each issue you prepared in section 6:
 
 - An issue you prepared correctly shows `launched` in a dry-run decision line, with the `approver_id` of the approver you used.
-- An issue you prepared wrongly shows the skip reason that names the mistake. It helps to prepare one deliberately wrong issue, for example one approved by an account that is not in the approvers file (which gives `not_approved`), to see that the watcher refuses it.
+- An issue you prepared wrongly shows the skip reason that names the mistake. It helps to prepare one deliberately wrong issue, for example one approved by an account that is neither in the approvers file nor a role holder of section 3.1 (which gives `not_approved`), to see that the watcher refuses it.
 - At most one issue is reported as would-launch per cycle, and the candidates after it are not examined in that cycle. At most 50 would-launch decisions are made in any 24 hours; after that the reason is `day_cap`. A dry run records no launch for an issue, so the same issue may be reported as would-launch again in a later cycle (each report counts toward the day cap); judge by the first.
 - `status` reflects real cycles only. Until the first real cycle, `status` reports no completed cycle and exits 1. That is expected during the shadow run and is not an error.
 
@@ -377,7 +461,7 @@ What to do for each:
 
 ### 10.2 Reason codes
 
-The audit log accepts only the 76 names of `REASON_TABLE` in the package's `audit.py` (the table below lists 75 of them; the other one is `ready_level_none`, described in `issue-watcher-status-pipelines.md` section 14.11); a name outside the table cannot be written. The rows are grouped by exit code and then by the kind of line that carries the reason. Two names, `cycle_complete` and `cycle_crashed`, are [PROPOSAL] names added while the watcher was built; confirm or rename them after the shadow run.
+The audit log accepts only the 77 names of `REASON_TABLE` in the package's `audit.py` (the table below lists 76 of them; the other one is `ready_level_none`, described in `issue-watcher-status-pipelines.md` section 14.11); a name outside the table cannot be written. The rows are grouped by exit code and then by the kind of line that carries the reason. Two names, `cycle_complete` and `cycle_crashed`, are [PROPOSAL] names added while the watcher was built; confirm or rename them after the shadow run.
 
 | Exit | Line | Reason | Meaning |
 |---|---|---|---|
@@ -385,7 +469,7 @@ The audit log accepts only the 76 names of `REASON_TABLE` in the package's `audi
 | 0 | cycle | `disabled_mid_cycle` | `DISABLED` appeared just before the launch; nothing was started |
 | 0 | cycle | `not_enabled` | `enabled` is `false` and this was not a dry run; no external call was made |
 | 0 | cycle | `cycle_complete` [PROPOSAL] | The cycle ran to its end with no stop |
-| 0 | decision, skip | `not_approved` | No approval counts: the label is absent or was removed later, or its latest application was not by a user account in the approvers file |
+| 0 | decision, skip | `not_approved` | No approval counts: the label is absent or was removed later, or its latest application was not by a user account that passes the rule of section 3.1 (in the approvers file, or a maintain or admin role holder when `approver_roles` is `"on"`, and not excluded). When the roster was unreadable, the decision line carries the detail `roles_unreadable` (see the warning `approver_roles_unreadable` below) |
 | 0 | decision, skip | `approval_before_trigger` | The approval is not strictly later than the trigger label |
 | 0 | decision, skip | `approval_before_init` | The approval is at or before the store's creation time (section 5) |
 | 0 | decision, skip | `events_incomplete` | The label history cannot be trusted: two label events in the same second, or no trigger label event found |
@@ -406,7 +490,7 @@ The audit log accepts only the 76 names of `REASON_TABLE` in the package's `audi
 | 0 | decision, skip | `implement_source_unknown` | The issue is in Implement and the watcher has no record of the Status it came from |
 | 0 | decision, skip | `implement_source_invalid` | The issue is in Implement and came from a Status other than Backlog, Ready or In review |
 | 0 | decision, skip | `implement_coordinator_move` | The move to Implement was made by the watcher's own login (an advance marker newer than the last observed Status) |
-| 0 | decision, skip | `implement_mover_unauthorized` | The newest Project Status move was not a move to Implement by a person on the approvers file |
+| 0 | decision, skip | `implement_mover_unauthorized` | The newest Project Status move was not a move to Implement by a person who passes the rule of section 3.1 (the approvers file, or a role holder when `approver_roles` is `"on"`; `approval_excluded_ids` is honoured). When the roster was unreadable, a role-only mover is refused here |
 | 0 | decision, skip | `implement_move_not_newer` | A claimed issue was not re-armed: its move to Implement is not newer than the launch, or than the replay of a lost launch, so it is the move the entry already used. Move the issue out of Implement and back in to re-arm it |
 | 0 | decision, skip | `implement_level_none` | The issue is in Implement and its Pipeline is None |
 | 0 | decision, skip | `retry_due` | A dry run only: an `unknown` entry is due for its one replay; nothing was written or started |
@@ -422,6 +506,7 @@ The audit log accepts only the 76 names of `REASON_TABLE` in the package's `audi
 | 0 | decision, note | `re-approved` | Not a reason: the value of the `note` key, written when the approval event differs from the stored one |
 | 0 | warning | `discovery_count` | 80 or more trigger-labelled issues were found; at 100 the exit is 4 |
 | 0 | warning | `clock_skew` | GitHub's clock and the machine's clock differ by more than 60 seconds |
+| 0 | warning | `approver_roles_unreadable` | `approver_roles` is `"on"` and the role read failed: one line per cycle, with `role_read_kind` (a closed word of section 3.2) and `wait_s` for a rate limit. The cycle goes on; no one is approved through a role. `status` shows the latest one |
 | 0 | warning | `dry_run_shadow_reset` | `dry-run.json` could not be read and was replaced by an empty one |
 | 0 | decision or warning | `operator_reset` | Written by `reset`: a decision line for a reset issue, a warning line for `--rate-limit` |
 | 1 | cycle | `cycle_crashed` [PROPOSAL] | An unexpected exception ended `once`; written to stderr only |
@@ -658,7 +743,7 @@ These rules hold from the moment `enabled` is `true`:
 - **Remove the trigger label from issues that are claimed** (risk R3). The watcher reads at most 100 open trigger-labelled issues assigned to its login and ends exit 4 (`truncated`) at 100, so claimed issues that keep the label eventually stop all dispatch. The `discovery_count` warning appears at 80. The command is shown below the list.
 - **Run one enabled workspace per GitHub login** (OD-8 of the design). The local record cannot see another workspace, so two enabled workspaces on one login could launch the same issue twice. Every audit line carries `host`, so a double enablement shows up as lines from two hosts for one `login`. Every workspace also multiplies the GitHub calls. By the design's proposed figures, one workspace makes 2 calls in an idle cycle (24 an hour, 0.48% of the 5,000-an-hour limit) and at most 37 in a busy one.
 - **Leave an approved issue alone.** Any edit to the title or body, or a comment by someone other than the watcher's login, made at or after the approval time makes the issue `edited_after_approval`, and anyone who can comment can cause that (risk R17). The issue waits until you set the `Approved` field again: clear it, wait a few seconds, and set it to `Yes` as one of the approvers (section 5).
-- **Change the approvers file deliberately.** It is the only list of who can approve. After each edit, run `check-config` and compare the modification time and the count with your notes (section 3; risk R10).
+- **Change the approvers file deliberately.** It is an additional, static list of who can approve; with `approver_roles` `"on"`, the maintain and admin role holders approve as well, and `approval_excluded_ids` overrides both. After each edit, run `check-config` and compare the modification time, the count and, with `--roles`, the transition report with your notes (section 3; risk R10). Removing a person's role takes effect within one cron period plus 240 s, but an id that is still in the file keeps approving until you remove it.
 - **Expect sessions to stay open.** A launched session runs until it ends (risk R7 of the design). The watcher starts at most one session per cycle and at most 50 in 24 hours, so look at the open sessions now and then. Since 2026-11-17 each of those claim sessions ends after its comments at level `none` (the only level that launches while the ship gate is closed) and the coordinator, not the watcher, starts the worker in worktree `issue-<N>` (before that date the claim started a governed agent of its own at the default `worktree` level, superseded). Risk to monitor: the watcher's caps count only its own launches, not the workers a coordinator starts, so the number of open sessions can be higher than the caps suggest (see `docs/designs/issue-pipeline-fu1.md`).
 - **Check `status` regularly.** It lists `stale` entries (section 11) and shows the day cap used.
 
@@ -760,7 +845,7 @@ The design accepts R10 to R18. R19 (this runbook) is accepted by the owner for n
 
 | Id | Risk | Mitigation or acceptance |
 |---|---|---|
-| R10 | An approver who is demoted, removed or compromised stays valid until you edit the approvers file | `check-config` prints the file's modification time and count; follow-up FU-9; accepted |
+| R10 | An approver who is demoted, removed or compromised stays valid until you edit the approvers file | Closed for role holders (issue 753): with `approver_roles` `"on"`, a demoted person stops approving within one cron period plus 240 s (section 3.2). The remaining residue is a file, generated or hand-written, that still holds a demoted person's id: that id keeps approving until you remove it, as a static id. `check-config --roles` lists the file ids that hold no role (`approvers_file_id_without_role`). The stricter rule is tracked by issue 1138. A stored plan approval row still releases a worker after its approver is demoted (section 3.5; accepted, no issue filed) |
 | R11 | A restored older store allows launches that already happened | Restoring a backup of the store is unsupported |
 | R12 | Two stores on one login (two workspaces) can launch an issue twice | One enabled workspace per login; the `host` key on every audit line; the API cost multiplies by the number of workspaces |
 | R13 | Edits or comments made after the re-read reach the session | The deployment gate and the permission mode recorded per session kind in the live-test record (section 14.1.2) |
@@ -769,7 +854,7 @@ The design accepts R10 to R18. R19 (this runbook) is accepted by the owner for n
 | R16 | Clock jumps distort the lease, the backoff, the day cap and the ordering, but never the launch count | Accepted; the 300-second tolerance for claim markers and the `clock_skew` warning make a skew visible |
 | R17 | Any commenter can stall an approved issue until it is approved again | Set the `Approved` field again (section 13) |
 | R18 | The integer-only prompt keeps issue text out of the prompt but not out of the session, because the claim reads title, body and comments | The deployment gate, the permission mode recorded per session kind in the live-test record (section 14.1.2; a verdict of `default` still runs allow-listed tools without a prompt), and the rule "unchanged since approval"; accepted |
-| R19 (this runbook) | An approval is trusted by login only: while the owner and the AI helpers share one login (#722) the watcher cannot tell a person's approval from an agent's, whatever the number of approvers (#753) | The `Approved` field is set by hand (section 13), the `approver_is_launch_account` warning of `check-config`, and the verdict of section 14.1.2; accepted by the owner for now (2026-12-03) |
+| R19 (this runbook) | An approval is trusted by login only: while the owner and the AI helpers share one login (#722) the watcher cannot tell a person's approval from an agent's, whatever the number of approvers (#753) | The `Approved` field is set by hand (section 13), the `warning: approver_is_launch_account (static_list)` or `(role_opt_in)` line of `check-config` (the launch account does not approve through its role unless it is hand-listed or `approval_launch_account_allowed` is `true`), and the verdict of section 14.1.2; accepted by the owner for now (2026-12-03) |
 
 ### 15.2 When to revisit the design
 
@@ -799,7 +884,7 @@ None of these is built by this work.
 | FU-6 | Per-actor permission checks in the launched session | After #722 gives agents their own login |
 | FU-7 | Track the nine revisit conditions of section 15.2 | Ongoing |
 | FU-8 | Automatic retry with `--retry-launch`: built as W11 (issue 819) behind the gate `AUTO_RETRY_ALLOWED`, which is False; the live test (steps U1 to U12) is still open, so the watcher does not replay yet (section 11.4) | After FU-1 confirms the retry command and a reviewed commit opens the gate |
-| FU-9 | Approver role check, if the collaborator permission endpoint works with a workspace token | When the approver set grows |
+| FU-9 | The role check itself is built (issue 753, section 3). What is left: confirm that the token every watcher host uses can list collaborators (gate U-3 was confirmed once, for one host's `gh` credential on 2026-12-03; section 3.6) | Before `approver_roles` is set to `"on"` on a host (`check-config --roles` reads `readable`) |
 | FU-10 | SLO review with `cycle.slo_numbers` (section 10.5) | After 7 days live |
 | FU-11 | A size bound or pruning rule for finished entries, which are never removed and grow by about 2,200 a year at the day cap | When the store is above 1 MiB |
 | FU-12 | Replace the network-filesystem deny-list for `state_dir` with an allow-list of local filesystem types | When per-host facts are gathered |
@@ -828,11 +913,11 @@ Every item below is run by the owner, except the live test and its record (secti
 
 On a host with the Coder template, nothing in sections 2 to 5 is done by hand. The cron entry runs `superclaude issue-watch run-all` (see `docs/designs/issue-watcher-zero-setup-coder-handoff.md` for the line). For every repository Orca knows, the loop does this:
 
-1. Finds or creates the config `~/.config/superclaude/issue-watch.d/<name>.json` and its approvers file from the defaults file `~/.config/superclaude/issue-watch-defaults.json` (the Project and approvers are read from GitHub).
+1. Finds or creates the config `~/.config/superclaude/issue-watch.d/<name>.json` and its approvers file from the defaults file `~/.config/superclaude/issue-watch-defaults.json` (the Project is read from GitHub, and so is the account id of each fixed approver login of the defaults; the generator makes no read of the repository's roster). The generated config holds `"approver_roles": "on"` and `enabled: false`; the generated approvers file holds the fixed logins' ids without the launch account's id, or one comment line when none is left. People who hold the maintain or admin role are read by the watcher itself in every cycle (section 3.2).
 2. Runs the first-run check (config, trigger label, state, dry run, lock test, restart test). The trigger label is created here and nowhere else. A passing check sets `enabled` to `true`; a failing one leaves it `false` and the reason is in `<state dir>/first-run.txt`.
 3. Before each child it checks the repository's `Coordinator` worktree (path `/home/coder/workspaces/worktrees/<repo>/Coordinator`, `origin` equal to the repository), the trigger label, the `Approved` field and the Project (the repository has one Project, or several with the defaults map naming the configured one; otherwise the reasons are `no_project`, `project_ambiguous` or `project_mismatch`). A repository that fails is skipped with a reason and nothing is created.
 
-To approve an issue, a person in the approvers file sets the issue field `Approved` to `Yes` (not a label) after the owner has set the Status (Research, Spec, Plan, Implement, Debug or Ready) and the Pipeline (a Ready issue needs one: at None nothing starts). The ship gate is open, so every Pipeline level launches; with the gate set back to closed only Pipeline None launches and other levels end with `level_gated`. The observations that were not run are listed in `docs/designs/sc-issue-launch-level-hook.md` section 19.8. The coordinator moves the Status to `In review` when a run succeeds. A coordinator must be running for each repository (session `COORD-<RepoName>`).
+To approve an issue, a person who passes the rule of section 3.1 (in the approvers file, or holding the maintain or admin role) sets the issue field `Approved` to `Yes` (not a label) after the owner has set the Status (Research, Spec, Plan, Implement, Debug or Ready) and the Pipeline (a Ready issue needs one: at None nothing starts). The ship gate is open, so every Pipeline level launches; with the gate set back to closed only Pipeline None launches and other levels end with `level_gated`. The observations that were not run are listed in `docs/designs/sc-issue-launch-level-hook.md` section 19.8. The coordinator moves the Status to `In review` when a run succeeds. A coordinator must be running for each repository (session `COORD-<RepoName>`).
 
 Check a host without changing anything: `superclaude issue-watch run-all --dry-run`. A real sweep (without `--dry-run`) exits 75 when another sweep is running; a dry run takes no lock and never does.
 

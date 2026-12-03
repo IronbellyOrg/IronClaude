@@ -1,10 +1,11 @@
 """Tests for the audit log: reason table pin, line builders, writer, rotation.
 
-The 76 reason names and the (kind, exit) table below are literal copies of the
+The 77 reason names and the (kind, exit) table below are literal copies of the
 closed reason table (spec lines 330-358 plus the five proposals DF-02, DF-03,
 DF-22 and DF-57, and the two Gate C proposals ``cycle_complete`` (exit 0) and
 ``cycle_crashed`` (exit 1), fix findings C-2 and C-3, ``ready_level_none``
-of issue 1057, and the nine W11 retry reasons of the retry design, section 5).
+of issue 1057, the nine W11 retry reasons of the retry design, section 5, and
+``approver_roles_unreadable`` of issue 753).
 They are never imported
 from the module under test and never read from the design or spec (decision
 DF-31), so adding or removing a name in ``audit.py`` fails the pin test.
@@ -37,7 +38,7 @@ from .conftest import FakeClock
 MIB = 1024 * 1024
 ROTATE_AT = 5 * MIB
 
-# The 76 reason names, in the order of the reason table.
+# The 77 reason names, in the order of the reason table.
 EXPECTED_NAMES = [
     "config_invalid",
     "approvers_invalid",
@@ -114,6 +115,7 @@ EXPECTED_NAMES = [
     "clock_skew",
     "dry_run_shadow_reset",
     "reset_refused",
+    "approver_roles_unreadable",
     "operator_reset",
 ]
 
@@ -194,6 +196,7 @@ EXPECTED_TABLE = {
     "clock_skew": ("warning", 0),
     "dry_run_shadow_reset": ("warning", 0),
     "reset_refused": ("warning", 2),
+    "approver_roles_unreadable": ("warning", 0),
     "operator_reset": ("skip/warning", 0),
 }
 
@@ -247,12 +250,12 @@ def names_in(directory) -> list[str]:
 # ---------------------------------------------------------------- reason table
 
 
-def test_reasons_pin_76_names__ac14_fr020_nfr006():
-    assert len(EXPECTED_NAMES) == 76
-    assert len(set(EXPECTED_NAMES)) == 76
+def test_reasons_pin_77_names__ac14_fr020_nfr006():
+    assert len(EXPECTED_NAMES) == 77
+    assert len(set(EXPECTED_NAMES)) == 77
     assert isinstance(REASONS, frozenset)
     assert REASONS == frozenset(EXPECTED_NAMES)
-    assert len(REASON_TABLE) == 76
+    assert len(REASON_TABLE) == 77
     assert list(REASON_TABLE) == EXPECTED_NAMES
     assert REASON_TABLE["ready_level_none"] == ("skip", 0)
 
@@ -904,6 +907,69 @@ def test_warning_line_reset_refused__ac17_fr026(ts):
     assert built["reason"] == "reset_refused"
     assert built["issue"] == 9
     assert REASON_TABLE["reset_refused"] == ("warning", 2)
+
+
+def test_warning_line_approver_roles_unreadable__issue753(ts):
+    built = warning_line(
+        **common(ts, reason="approver_roles_unreadable"),
+        role_read_kind="rate_limited",
+        wait_s=120,
+    )
+    assert built["role_read_kind"] == "rate_limited"
+    assert built["wait_s"] == 120
+    assert REASON_TABLE["approver_roles_unreadable"] == ("warning", 0)
+    bare = warning_line(**common(ts, reason="approver_roles_unreadable"))
+    assert "role_read_kind" not in bare
+    assert "wait_s" not in bare
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"role_read_kind": "bogus"},
+        {"role_read_kind": "failed", "wait_s": "120"},
+        {"role_read_kind": "failed", "wait_s": True},
+        {"wait_s": None},
+    ],
+)
+def test_warning_line_rejects_bad_role_keys__issue753(ts, extra):
+    with pytest.raises(ValueError):
+        line(
+            "warning",
+            **common(ts, reason="approver_roles_unreadable"),
+            **extra,
+        )
+
+
+def test_decision_line_approver_keys__issue753(ts):
+    built = decision_line(
+        **common(ts, reason="not_approved"),
+        issue=5,
+        approver_source="role",
+        approver_detail="allowed",
+        role_read_kind="gh_timeout",
+    )
+    assert built["approver_source"] == "role"
+    assert built["approver_detail"] == "allowed"
+    assert built["role_read_kind"] == "gh_timeout"
+    plain = decision_line(**common(ts, reason="not_approved"), issue=5)
+    for key in ("approver_source", "approver_detail", "role_read_kind"):
+        assert key not in plain
+    for key, bad in (
+        ("approver_detail", "nope"),
+        ("approver_source", "nope"),
+        ("role_read_kind", "nope"),
+    ):
+        with pytest.raises(ValueError):
+            decision_line(**common(ts, reason="not_approved"), issue=5, **{key: bad})
+
+
+def test_audit_closed_sets_equal_predicates__issue753():
+    from superclaude.cli.issue_watch import predicates
+
+    assert audit._APPROVER_DETAILS == predicates.VERDICT_REASONS
+    assert audit._APPROVER_SOURCES == predicates.VERDICT_SOURCES
+    assert audit._ROLE_READ_KINDS == predicates.ROLE_READ_KINDS
 
 
 def test_warning_line_dry_run_shadow_reset__ac13_fr019(ts):

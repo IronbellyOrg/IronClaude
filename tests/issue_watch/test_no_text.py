@@ -77,8 +77,10 @@ CLOSED_KEYS = {
     "cycle": _COMMON_KEYS
     | {"exit", "gh_calls", "duration_ms", "discovery_count", "clock_skew_s"},
     "decision": _COMMON_KEYS
-    | {"issue", "approver_id", "approval_event_id", "approved_at", "state", "note"},
-    "warning": _COMMON_KEYS | {"issue", "discovery_count", "clock_skew_s"},
+    | {"issue", "approver_id", "approval_event_id", "approved_at", "state", "note"}
+    | {"approver_source", "approver_detail", "role_read_kind"},
+    "warning": _COMMON_KEYS
+    | {"issue", "discovery_count", "clock_skew_s", "role_read_kind", "wait_s"},
 }
 FALLBACK_KEYS = {"kind", "ts", "host", "exit", "reason"}
 
@@ -819,12 +821,14 @@ def _every_builder_argv() -> list[list[str]]:
         argvs.append(github.argv_edits(7, after))
         argvs.append(github.argv_project_items(7, after))
     argvs.append(github.argv_reread(7))
+    for permission in github.ROLE_PERMISSIONS:
+        argvs.append(github.argv_role_holders(github.REPO, permission, 1))
     return argvs
 
 
 def test_no_argv_builder_asks_gh_for_text():
     argvs = _every_builder_argv()
-    assert len(argvs) == 2 + 2 * github.PAGE_CAP + 4 + 1
+    assert len(argvs) == 2 + 2 * github.PAGE_CAP + 4 + 1 + len(github.ROLE_PERMISSIONS)
     for argv in argvs:
         assert text_requests(argv) == [], argv
     # The one allowed use of ``.body`` is the boolean marker test of G4.

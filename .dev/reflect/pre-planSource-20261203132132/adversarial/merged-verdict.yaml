@@ -1,0 +1,244 @@
+# Merged consolidated review: reflect Wave 4, sc-adversarial-protocol Mode A (depth standard).
+# Citation prefixes: plan: = plan_path; spec: = source.md beside it; merged: = .dev/issues/753/worker-spec/merged-requirements.md;
+# bare code paths are under src/superclaude/cli/issue_watch/ (watcher cli.py = issue_watch/cli.py) unless prefixed P/ (= src/superclaude/cli/issue_pipeline/);
+# test paths are under tests/issue_watch/.
+# card_weight = sum of blind calibration C of the source cards that raised or confirmed the finding / 2.50 (card1 0.78, card2 0.87, card3 0.85).
+verdict: FAIL
+plan_path: /home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/tasks/to-do/TASK-WF-planSource-20261203-131231/TASK-WF-planSource-20261203-131231.md
+source_cards:
+  - {card: card1, path: /home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/reflect/pre-planSource-20261203132132/reviewer-cards/reviewer-1-card.md, persona: analyzer, C: 0.78, card_verdict: FAIL}
+  - {card: card2, path: /home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/reflect/pre-planSource-20261203132132/reviewer-cards/reviewer-2-card.md, persona: qa, C: 0.87, card_verdict: FAIL}
+  - {card: card3, path: /home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/reflect/pre-planSource-20261203132132/reviewer-cards/reviewer-3-card.md, persona: refactorer, C: 0.85, card_verdict: FAIL}
+grading_rule: "BLOCKING only if (Decision) correcting it changes a named decision/acceptance check/number the plan rests on, (Missing) a required deliverable/behaviour is absent in substance, or (Safety) following the plan would widen authority, lose data or break a safety boundary. Real defects nothing named rests on are Medium; form-only defects are Note. Only BLOCKING produces FAIL."
+debate: {rounds: 2, invariant_probe: true, convergence: 1.0, base_card: card3}
+
+findings:
+  # ---------------- BLOCKING ----------------
+  - id: F-01
+    title: Role-read failure kinds fall outside the closed set, so a role-read timeout or 5xx crashes the watcher cycle
+    grade: BLOCKING
+    basis: Decision
+    affected_action: "Task 5 failure mapping (plan:103 'existing kinds', plan:105 no-time = gh_timeout) and Task 7 check plan:146; written by Task 10 through Task 3's closed audit set"
+    evidence: [plan:25, plan:73, plan:103, plan:105, plan:146, github.py:489-507, github.py:617-618, github.py:725, github.py:746-747, cycle.py:756-759, cycle.py:762-767]
+    fix_task: 5
+    fix: "In Task 5 add one table that wraps the finished Read in repo_role_holders and maps every Reply kind (timeout, transient, scope_missing, failed, auth_failed, rate_limited, non_json), incomplete and _NO_CALL onto the eight closed words, naming one word for no-time (plan:105 gh_timeout, merged:609 allows either), and add a test over every kind; then fix plan:146's expected word (INV-004: on_fail alone cannot see _NO_CALL, incomplete or non_json)."
+    sources: [card1, card2, card3]
+    card_weight: 1.00
+    status: CONFIRMED
+  - id: F-02
+    title: No header path, so the 120 s rate-limit wait cannot be read and wait_s is always the 3600 s clamp
+    grade: BLOCKING
+    basis: Decision
+    affected_action: "Task 4 argv (plan:87) and _rest_read parameters (plan:88); Task 5 check plan:111; Task 10 check plan:195; spec T-FAIL spec:339"
+    evidence: [plan:87, plan:88, plan:104, plan:111, plan:195, spec:339, github.py:446-451, github.py:493-494, github.py:517-535, github.py:555-568, github.py:743-745, test_security_invariants.py:312]
+    fix_task: 4
+    fix: "In Task 4 add --include (placed before --jq) to argv_role_holders and a third additive include_headers parameter through _rest_read to _call so ok pages are split from headers, extend the argv and no-text scans, and keep Task 5's wait_s 120 check (INV-003: --include without include_headers makes every ok page non_json); whether gh api --include combines with --jq is UNVERIFIED and needs one recorded reply."
+    sources: [card1, card2, card3]
+    card_weight: 1.00
+    status: CONFIRMED
+  - id: R2-02=R3-01
+    title: stage-status and claim-status output keys differ from FR-024, which Tasks 7 and 8 cite
+    grade: BLOCKING
+    basis: Missing
+    affected_action: "Task 7 result dict keys (plan:140) and Task 8 ClaimStatus.lines() additions (plan:156); AC-024.1 and AC-024.2"
+    evidence: [plan:137, plan:140, plan:153, plan:156, merged:405-411, spec:284, spec:408, spec:410-419]
+    fix_task: 7
+    fix: "In Tasks 7 and 8 emit the FR-024 keys approver_role_state (including off), approver_evidence_read_at, role_read_kind when not ok, launch_account known|unknown and the fixed approver_evidence: verb_snapshot, add AC-024.1 and AC-024.2 as checks, and note that AC-024.2's role_read_kind failed becomes cannot_list under R-5 (spec:273)."
+    sources: [card2, card3]
+    card_weight: 0.69
+    status: CONFIRMED
+  - id: R2-03
+    title: The invalid-id rows of the parity test cannot pass through claim-status or the mover
+    grade: BLOCKING
+    basis: Decision
+    affected_action: "Task 15 parity table rows True, 0, -5, None (plan:268) and its acceptance 'passes for every row' (plan:272); Task 6 mover precondition actor_id > 0 (plan:125)"
+    evidence: [plan:15, plan:125, plan:268, plan:272, spec:363-364, github.py:657-660, github.py:852-855, P/claim_status.py:123, predicates.py:107, predicates.py:125, predicates.py:401]
+    fix_task: 15
+    fix: "In Task 15 test the invalid-id rows through typed inputs to approval_of and verdict only, and state that claim-status (scripted events) and the mover refuse them before the verdict (as the bot row at spec:364 does); in Task 6 run verdict before the actor_id > 0 test or document the refusal; never loosen _pos_int at the trust boundary."
+    sources: [card2]
+    card_weight: 0.35
+    status: CONFIRMED
+  - id: R2-08=F-17
+    title: The status output does not show the latest roster warning that FR-015 requires, so a total role outage looks healthy
+    grade: BLOCKING
+    basis: Missing
+    affected_action: "No task changes cycle.status_report; Task 10 writes only the audit warning line"
+    evidence: [merged:288, spec:390, plan:186-197, cycle.py:1953-1966, cli.py:216-219]
+    fix_task: 10
+    fix: "In Task 10 add to status_report the latest approver_roles_unreadable warning (role_read_kind, wait_s) read from the audit tail with the _last_skip_reasons pattern, shown only while it is newer than the newest cycle line, plus tests for an outage, a recovered roster and a cycle with no candidate (INV-006)."
+    sources: [card2]
+    card_weight: 0.35
+    status: CONFIRMED
+
+  # ---------------- Medium ----------------
+  - id: F-03
+    title: tests/issue_watch/test_no_text.py keeps its own closed audit key copy that no task updates
+    grade: Medium
+    basis: none
+    affected_action: "Task 10 decision and warning line keys checked by assert_closed_audit"
+    evidence: [test_no_text.py:73-82, test_no_text.py:113-120, test_no_text.py:211, plan:22, plan:23, plan:85, plan:197]
+    fix_task: 10
+    fix: "List tests/issue_watch/test_no_text.py in Task 10 and add approver_source, approver_detail, role_read_kind to decision and role_read_kind, wait_s to warning in CLOSED_KEYS (INV-011: five entries, two kinds)."
+    sources: [card1, card2, card3]
+    card_weight: 1.00
+    status: CONFIRMED
+  - id: F-04
+    title: Task 8 uses Task 7's 60 s budget helper but does not depend on Task 7
+    grade: Medium
+    basis: none
+    affected_action: "Task 8 dependency line"
+    evidence: [plan:151, plan:157]
+    fix_task: 8
+    fix: "Add Task 7 to Task 8's 'Depends on' line."
+    sources: [card1, card2, card3]
+    card_weight: 1.00
+    status: CONFIRMED
+  - id: F-07
+    title: The 60 s total role-read budget has no clock to test against
+    grade: Medium
+    basis: none
+    affected_action: "Task 7 helper and its two-35-s-call check"
+    evidence: [plan:140, plan:146, plan:157, P/cli.py:528-529, conftest.py:73-76, conftest.py:92, conftest.py:95-111]
+    fix_task: 7
+    fix: "Have the Task 7 helper take an injected monotonic clock and drive it in the test with FakeClock.advance alongside FakeRunner.timeouts."
+    sources: [card1, card3]
+    card_weight: 0.65
+    status: CONFIRMED
+  - id: F-09
+    title: Task 16 leaves stale statements in the docs it edits
+    grade: Medium
+    basis: none
+    affected_action: "Task 16 doc edit list and its grep-only acceptance"
+    evidence: [plan:280, plan:285-287]
+    fix_task: 16
+    fix: "Add docs/designs/issue-watcher-setup.md:126 and :661, docs/designs/issue-watcher.md:157, :886 and :997, and issue-watcher-zero-setup-coder-handoff.md:61 to Task 16 and check that none of them still describe the old rule."
+    sources: [card1, card3]
+    card_weight: 0.65
+    status: CONFIRMED
+  - id: R1-01
+    title: An unreadable roster at the retry re-checks closes retry allowances through _DEFINITE_NO (latent while the retry gate is closed)
+    grade: Medium
+    basis: none
+    affected_action: "Task 9 wiring of the snapshot into _revalidate and _approval_still_binds on the _replay path (plan:173)"
+    evidence: [plan:173, plan:176-180, cycle.py:526-528, cycle.py:1271-1275, cycle.py:1353-1358, cycle.py:1480-1481, cycle.py:1526, cycle.py:1533-1539, cycle.py:1551-1552, cycle.py:1566-1568, cycle.py:1576-1578, cycle.py:1601-1603, launch.py:107, test_auto_retry_gate.py:57-59, cli.py:349-355]
+    fix_task: 9
+    fix: "In Task 9 treat verdict reason roles_unreadable at _revalidate and _approval_still_binds inside _replay as a deferral with no store write (keyed on the verdict reason, not on snapshot state, and not raised on the _launch path, per INV-002), and add a test with AUTO_RETRY_ALLOWED monkeypatched True."
+    sources: [card1]
+    card_weight: 0.31
+    status: PARTLY
+  - id: R1-04
+    title: Unreadable-roster behaviour on the re-arm route is untested
+    grade: Medium
+    basis: none
+    affected_action: "Task 9 acceptance checks"
+    evidence: [plan:176-180, cycle.py:1086-1092, cycle.py:1105]
+    fix_task: 9
+    fix: "Add a Task 9 check that an unreadable roster denies a role-only re-arm mover with implement_mover_unauthorized and writes nothing before record.rearm."
+    sources: [card1]
+    card_weight: 0.31
+    status: CONFIRMED
+  - id: R2-01
+    title: check-config --roles with the key off builds a roles-off policy, whose snapshot makes no read
+    grade: Medium
+    basis: none
+    affected_action: "Task 12 roster_report policy construction"
+    evidence: [plan:56, plan:104, plan:221, plan:222, plan:225-229, spec:388, spec:415]
+    fix_task: 12
+    fix: "In Task 12 build the read policy with role_rule forced to on when read is true, leaving the config unchanged, and add a check with the key absent plus --roles that the roster is read."
+    sources: [card2]
+    card_weight: 0.35
+    status: CONFIRMED
+  - id: R2-04
+    title: Test ownership is incomplete (T-FAIL cases, credential change, rule-off parity rows, role_reply fixture); absorbs F-16 and F-19
+    grade: Medium
+    basis: none
+    affected_action: "Task 5, Task 9 and Task 15 acceptance checks"
+    evidence: [spec:327, spec:339, spec:342, spec:348, plan:103, plan:107-113, plan:180, plan:268]
+    fix_task: 5
+    fix: "Add to Task 5 the 429, timeout, non-JSON, repeated-id and redirect cases, to Task 9 the credential-change case, and to Task 15 every parity row with the rule off; the role_reply fixture is optional (spec:327)."
+    sources: [card2, card3]
+    card_weight: 0.69
+    status: PARTLY
+  - id: R2-05=F-05
+    title: Task 6's transitional test that the legacy mover form still authorizes is not retired by Task 11
+    grade: Medium
+    basis: none
+    affected_action: "Task 6 acceptance (plan:130) vs Task 11 removal (plan:205-210)"
+    evidence: [plan:129-130, plan:203, plan:205, plan:209-210]
+    fix_task: 11
+    fix: "In Task 11 turn the two transitional tests into checks that the removed forms raise TypeError (or adopt card3's option of migrating in one step in Task 6, which removes Task 11)."
+    sources: [card1, card2, card3]
+    card_weight: 1.00
+    status: CONFIRMED
+  - id: R2-06=F-06
+    title: The roster_report output contract is split between Tasks 12 and 13
+    grade: Medium
+    basis: none
+    affected_action: "Task 12 roster_report vs check_config_command lines; Task 13 first-run expectations"
+    evidence: [plan:221, plan:222, plan:237, plan:240-242, first_run.py:230-245, cli.py:236]
+    fix_task: 12
+    fix: "Make roster_report the one owner of the count line, the approver_roles line and the launch-account warning with its path; check_config_command and first_run only print what it returns; and change Task 13's 'only the renamed count wording' to name the new count line."
+    sources: [card1, card2, card3]
+    card_weight: 1.00
+    status: CONFIRMED
+  - id: R2-07+F-10
+    title: Task 16's activation procedure omits the readable-report gate and the owner's chat answer
+    grade: Medium
+    basis: none
+    affected_action: "Task 16 runbook activation order"
+    evidence: [plan:282, plan:285, spec:388, spec:389, merged:335, merged:380, merged:393, plan:38, plan:221]
+    fix_task: 16
+    fix: "Add to the Task 16 activation procedure and its acceptance checks that a report other than readable blocks activation and that the owner reads the report and answers in chat before the agent sets approver_roles to on."
+    sources: [card1, card2, card3]
+    card_weight: 1.00
+    status: CONFIRMED
+  - id: R3-02
+    title: roster_report recomputes authority by set arithmetic, duplicating verdict and tripping Task 15's scan
+    grade: Medium
+    basis: none
+    affected_action: "Task 12 transition report computation"
+    evidence: [plan:221, plan:269, plan:273, spec:68]
+    fix_task: 12
+    fix: "In Task 12 build the rule-off and rule-on snapshots and call predicates.verdict for every id in the static list plus the role holders, so both sets come from the one membership function."
+    sources: [card3]
+    card_weight: 0.34
+    status: CONFIRMED
+  - id: INV-005
+    title: The watcher role read has no total time budget and can push discovery past the launch cutoff
+    grade: Medium
+    basis: none
+    affected_action: "Task 9 snapshot build in _steps with self._tf_shared"
+    evidence: [plan:140, plan:172, cycle.py:37-43, cycle.py:454-456, cycle.py:637-642, spec:71]
+    fix_task: 9
+    fix: "Give the watcher's role read a total time budget (as the verbs get in Task 7) so ten slow calls cannot use the 120 s launch window."
+    sources: [invariant-probe]
+    card_weight: 0.00
+    status: CONFIRMED
+
+  # ---------------- Note ----------------
+  - {id: F-08=INV-007, title: "Task 5 says 'stops after 10 list calls'; a fail-fast read stops at 5", grade: Note, basis: none, affected_action: "Task 5 check plan:112", evidence: [plan:102, plan:112, github.py:765, merged:423], fix_task: 5, fix: "Say 'at most 10 list calls' or state that the admin read still runs after the maintain read fails.", sources: [card1, card3], card_weight: 0.65, status: PARTLY}
+  - {id: R1-03, title: "Task 5's shared_calls check needs a counting timeout_for", grade: Note, basis: none, affected_action: "Task 5 check plan:112", evidence: [plan:112, cycle.py:637-642], fix_task: 5, fix: "State that the Task 5 test passes a timeout_for that calls spend_shared, as _tf_shared does.", sources: [card1], card_weight: 0.31, status: PARTLY}
+  - {id: F-11, title: "Task 4 does not name the collaborators path form the argv scan must accept", grade: Note, basis: none, affected_action: "Task 4 check plan:92", evidence: [plan:92, test_security_invariants.py:90-92, test_security_invariants.py:310-319], fix_task: 4, fix: "Name the new repos/<repo>/collaborators path pattern and form in Task 4.", sources: [card1, card3], card_weight: 0.65, status: CONFIRMED}
+  - {id: F-12, title: "Task 5 places the gh_stderr fixtures in fixtures/captured; they are in fixtures/_assumed_shape", grade: Note, basis: none, affected_action: "Task 5 fixture path", evidence: [plan:103, conftest.py:348], fix_task: 5, fix: "Point Task 5 at fixtures/_assumed_shape and add plain-403 and 404 stderr fixtures.", sources: [card3], card_weight: 0.34, status: CONFIRMED}
+  - {id: F-13, title: "Task 3 puts the closed-value check in line() instead of the module's _RULES table", grade: Note, basis: none, affected_action: "Task 3", evidence: [plan:73, audit.py:398-427], fix_task: 3, fix: "Use the _RULES table and _check_value pattern.", sources: [card3], card_weight: 0.34, status: CONFIRMED}
+  - {id: F-14, title: "Task 10 sets the detail 'before raising _Skip' but accepted approvals return without raising", grade: Note, basis: none, affected_action: "Task 10 _approve", evidence: [plan:188, cycle.py:996-999], fix_task: 10, fix: "Set the _Cand detail fields on the accepted path too.", sources: [card3], card_weight: 0.34, status: CONFIRMED}
+  - {id: F-15, title: "Task 11 caller anchors drifted and miss test_predicates.py exclusion and mover cases", grade: Note, basis: none, affected_action: "Task 11 caller list", evidence: [plan:205, test_github.py:1572, test_predicates.py:113-119, test_predicates.py:782-783], fix_task: 11, fix: "Update the anchors and add the missed callers.", sources: [card3], card_weight: 0.34, status: CONFIRMED}
+  - {id: F-18, title: "Task 12 does not say where check-config --roles gets its runner and timeout", grade: Note, basis: none, affected_action: "Task 12", evidence: [cli.py:79-81], fix_task: 12, fix: "Use _make_runner() and name the timeout source.", sources: [card3], card_weight: 0.34, status: CONFIRMED}
+  - {id: F-20, title: "About half of the spec ids are cited by no task", grade: Note, basis: none, affected_action: "Source sections lines of every task", evidence: [plan:31, plan:100], fix_task: 1, fix: "Add the AC and test ids to each task's Source sections line.", sources: [card1], card_weight: 0.31, status: PARTLY}
+  - {id: R3-03, title: "_rearm is rewritten twice and the mover wrapper loses its only production caller", grade: Note, basis: none, affected_action: "Tasks 9 and 10 _rearm", evidence: [plan:173, plan:188, cycle.py:1086], fix_task: 9, fix: "Have Task 9 call implement_mover directly and keep the wrapper as spec:197-198 asks.", sources: [card3], card_weight: 0.34, status: CONFIRMED}
+  - {id: R3-04, title: "Task 3 says the existing audit tests pass unchanged but the reason count and table change", grade: Note, basis: none, affected_action: "Task 3 check plan:78", evidence: [plan:78, test_audit.py:250-256, test_audit.py:286-290], fix_task: 3, fix: "Reword plan:78 to name the count and EXPECTED_TABLE updates.", sources: [card3], card_weight: 0.34, status: CONFIRMED}
+  - {id: R3-05, title: "Task 11 expects TypeError but a positional collection raises AttributeError", grade: Note, basis: none, affected_action: "Task 11 check plan:209", evidence: [plan:209], fix_task: 11, fix: "Add an explicit isinstance check or reword the acceptance.", sources: [card3], card_weight: 0.34, status: CONFIRMED}
+  - {id: R3-06, title: "The name snapshot is already used in _stage_status", grade: Note, basis: none, affected_action: "Task 7", evidence: [plan:140, P/cli.py:577], fix_task: 7, fix: "Name the approver snapshot approver_snap.", sources: [card3], card_weight: 0.34, status: CONFIRMED}
+  - {id: R3-07=INV-010, title: "A jq select in the role projection would make a full page look short and truncate the roster", grade: Note, basis: none, affected_action: "Task 4 projection", evidence: [plan:87, github.py:763-764], fix_task: 4, fix: "Say the projection maps fields and never filters rows.", sources: [card3], card_weight: 0.34, status: CONFIRMED}
+
+rejected_findings:
+  - {id: R1-02, sources: [card1], reason: "Withdrawn by its author in Round 1: spec:73 lists roster_report.py in DD-9's rejected-alternative column, so the spec does not contradict itself."}
+  - {id: R2-09, sources: [card2], reason: "Audits the coverage matrix (a review artifact), not the plan; conceded by its author."}
+  - {id: "R2-07 Safety basis", sources: [card2], reason: "Finding kept at Medium; activation with an unreadable roster grants no authority (plan:38, merged:380) and a readable roster grants what owner decision 1 approved (plan:19)."}
+  - {id: "R1-01 BLOCKING grade", sources: [card1], reason: "Finding kept at Medium/PARTLY; the data-loss path runs only from _recover_unknown, which returns while launch.AUTO_RETRY_ALLOWED is False (launch.py:107, pinned by test_auto_retry_gate.py:57-59); its author revised the grade after INV-001."}
+  - {id: "F-03 BLOCKING grade", sources: [card1, card2, card3], reason: "Finding kept at Medium; the only fitting fix is forced by the green-suite gate (plan:23) and plan:197, so nothing named changes."}
+
+counts:
+  blocking: 5
+  medium: 13
+  note: 14

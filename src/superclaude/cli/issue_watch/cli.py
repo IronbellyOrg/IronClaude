@@ -164,6 +164,12 @@ def _print_status(report: dict) -> None:
     if streak["evidence"] != "complete":
         streak_line += f" [evidence: {streak['evidence']}]"
     click.echo(streak_line)
+    roles = report.get("approver_roles_warning")
+    if roles is not None:
+        line = f"approver roles unreadable: {roles['role_read_kind']}"
+        if roles["wait_s"] is not None:
+            line += f" (wait {roles['wait_s']}s)"
+        click.echo(line)
     counts = report["counts"]
     click.echo(
         "counts: " + (", ".join(f"{k}={counts[k]}" for k in sorted(counts)) or "none")
@@ -221,30 +227,37 @@ def status_command(as_json: bool, config_path: Path) -> None:
 
 
 @issue_watch_group.command("check-config")
+@click.option(
+    "--roles",
+    "roles",
+    is_flag=True,
+    help="Read the repository roster and report who gains or loses authority.",
+)
 @_config_option
-def check_config_command(config_path: Path) -> None:
-    """Validate the configuration, worktree and approvers file; write nothing."""
+def check_config_command(roles: bool, config_path: Path) -> None:
+    """Validate the configuration, worktree and approvers file; write nothing.
+
+    Reads the roster from GitHub only with --roles or when approver_roles is on.
+    """
     config = _load_config(config_path)
     try:
-        cycle.validate_setup(config)
-        mtime, count = cycle.approvers_summary(config.approvers_file)
+        static_ids = cycle.validate_setup(config)
+        mtime, _ = cycle.approvers_summary(
+            config.approvers_file, allow_empty=config.approver_roles
+        )
     except cycle.ConfigError as exc:
         _config_exit(exc)
     click.echo("configuration is valid")
     click.echo(f"state_dir: {config.state_dir}")
     click.echo(f"approvers_file mtime: {mtime}")
-    click.echo(f"approvers_file entries: {count}")
-    # The launch account is also an approver: its own approval would count (R33).
-    # Setting approval_excluded_ids in the configuration excludes it.
-    try:
-        approvers = cycle.validate_approvers(config.approvers_file)
-    except cycle.ConfigError as exc:
-        _config_exit(exc)
-    if (
-        config.owner_account_id in approvers
-        and config.owner_account_id not in config.approval_excluded_ids
+    for line in cycle.roster_report(
+        config,
+        static_ids,
+        _make_runner(),
+        lambda: cycle.GH_TIMEOUT_S,
+        read=roles or config.approver_roles,
     ):
-        click.echo("warning: approver_is_launch_account")
+        click.echo(line)
 
 
 @issue_watch_group.command("init-state")

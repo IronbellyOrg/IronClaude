@@ -6,6 +6,7 @@ import json
 import re
 import shutil
 import subprocess
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -15,7 +16,9 @@ from superclaude.cli.issue_pipeline import approval_record, plan_hash, reads
 from superclaude.cli.issue_pipeline import cli as cli_mod
 from superclaude.cli.issue_pipeline.cli import issue_pipeline_group
 from superclaude.cli.issue_watch import github as gh
+from superclaude.cli.issue_watch.predicates import ApproverPolicy
 from superclaude.cli.issue_watch.runner import CommandResult
+from tests.issue_watch.conftest import FakeClock
 
 pytestmark = pytest.mark.skipif(
     shutil.which("jq") is None, reason="jq is needed to run the projections"
@@ -50,8 +53,20 @@ EXPECTED_KEYS = {
     "adoption_state",
     "row_state",
     "row_evidence_count",
+    "approver_role_state",
+    "approver_evidence_read_at",
+    "launch_account",
+    "approver_evidence",
 }
-CHANNEL_KEYS = {"accepted", "reason", "evidence_id", "actor_id", "actor_is_host_login"}
+CHANNEL_KEYS = {
+    "accepted",
+    "reason",
+    "evidence_id",
+    "actor_id",
+    "actor_is_host_login",
+    "approver_source",
+    "approver_detail",
+}
 VOCAB = {
     "no-plan-reply",
     "plan-reply-invalid",
@@ -114,6 +129,10 @@ class World:
         self.field_nodes: list[dict] = []  # G8 nodes: the Approved field events (R35)
         self.edited: dict[int, str] = {}
         self.argvs: list[list[str]] = []
+        self.timeouts: list[float] = []
+        # collaborator-list replies by permission: rows (one page), a CommandResult or
+        # a callable (argv) -> CommandResult; unset means the call is not scripted.
+        self.roles: dict[str, object] = {}
         self._next = 100
 
     def _id(self) -> int:
@@ -203,10 +222,22 @@ class World:
 
     def run(self, argv, timeout, *, cwd=None) -> CommandResult:
         self.argvs.append(list(argv))
+        self.timeouts.append(timeout)
         named = self.named_repo(argv)
         assert named in (None, self.repo), (
             f"{named} was read from the {self.repo} world"
         )
+        if any(a.endswith("/collaborators") for a in argv):
+            permission = next(a[11:] for a in argv if a.startswith("permission="))
+            reply = self.roles[permission]
+            if callable(reply):
+                return reply(argv)
+            if isinstance(reply, CommandResult):
+                return reply
+            return ok(
+                "HTTP/2.0 200 OK\ncontent-type: application/json\n\n"
+                + json.dumps(reply)
+            )
         if argv[:3] == ["gh", "api", "graphql"] and "timelineItems" in argv[4]:
             # The Approved field events (R35): none in these tests.
             return ok(
@@ -299,12 +330,15 @@ def invoke(
     label: str = LABEL,
     repo: str = REPO,
     config_repo: str | None = None,
+    policy: ApproverPolicy | None = None,
 ):
+    if policy is None:
+        policy = ApproverPolicy(repo, frozenset(approvers), frozenset(), frozenset())
     monkeypatch.setattr(cli_mod, "_make_runner", lambda: world)
     monkeypatch.setattr(
         cli_mod,
         "_load_stage_inputs",
-        lambda path: (label, approvers, config_repo or repo),
+        lambda path: (label, policy, config_repo or repo),
     )
     return CliRunner().invoke(
         issue_pipeline_group,
@@ -313,7 +347,11 @@ def invoke(
 
 
 def assert_closed(out: dict) -> None:
-    assert set(out) == EXPECTED_KEYS
+    # role_read_kind appears only when the roster could not be read
+    assert set(out) - {"role_read_kind"} == EXPECTED_KEYS
+    assert ("role_read_kind" in out) == (
+        out["approver_role_state"] in ("unreadable", "rate_limited")
+    )
     assert set(out["approvals"]) == {"label", "comment"}
     for channel in out["approvals"].values():
         assert set(channel) == CHANNEL_KEYS
@@ -339,6 +377,7 @@ def status(
     plan_dir: Path,
     *extra: str,
     approvers=frozenset({APPROVER_ID}),
+    policy: ApproverPolicy | None = None,
 ) -> dict:
     result = invoke(
         world,
@@ -349,6 +388,7 @@ def status(
         "plan.md",
         *extra,
         approvers=approvers,
+        policy=policy,
     )
     assert result.exit_code == 0, result.output
     out = json.loads(result.output)
@@ -832,12 +872,17 @@ def test_load_stage_inputs_removes_the_excluded_ids_from_the_approvers_file(
 ) -> None:
     config = _write_config(tmp_path, approval_excluded_ids=[222])
     (tmp_path / "approvers").write_text("111\n222\n")  # the file keeps its 0600 mode
-    _label, approvers, repo = cli_mod._load_stage_inputs(config)
-    assert approvers == frozenset({111}) and repo == REPO
+    _label, policy, repo = cli_mod._load_stage_inputs(config)
+    # the file keeps both ids; the exclusion is the policy's, applied by the verdict
+    assert policy.static_ids == frozenset({111, 222}) and repo == REPO
+    assert policy.excluded_ids == frozenset({222})
+    assert not isinstance(policy, frozenset)
     (tmp_path / "plain").mkdir()  # no exclusions: both ids stay
     plain = _write_config(tmp_path / "plain")
     (tmp_path / "plain" / "approvers").write_text("111\n222\n")
-    assert cli_mod._load_stage_inputs(plain)[1] == frozenset({111, 222})
+    plain_policy = cli_mod._load_stage_inputs(plain)[1]
+    assert plain_policy.static_ids == frozenset({111, 222})
+    assert plain_policy.excluded_ids == frozenset() and plain_policy.role_rule == "off"
 
 
 def test_an_excluded_id_in_the_approvers_file_approves_on_neither_channel(
@@ -877,3 +922,210 @@ def test_a_repo_that_matches_the_configs_is_accepted(
     result = _stage_cli(world, monkeypatch, config, "--repo", OTHER.lower())
     assert result.exit_code == 0, result.output
     assert world.argvs
+
+
+# --- approver roles on the plan-approval route (issue 753, Task 7) ----------------------
+
+ROLE_ID = 999  # holds maintain on the repository; not in the approvers file
+ROLE_POLICY = ApproverPolicy(
+    REPO, frozenset({APPROVER_ID}), frozenset(), frozenset(), role_rule="on"
+)
+ROLE_FAIL_403 = CommandResult(
+    ("gh",),
+    1,
+    "",
+    "gh: Must have push access to view repository collaborators. (HTTP 403)\n",
+    False,
+    None,
+    0.0,
+)
+INCLUDE_HEAD = "HTTP/2.0 200 OK\ncontent-type: application/json\n\n"
+
+
+def _holder(uid: int, role: str = "maintain") -> dict:
+    return {
+        "id": uid,
+        "type": "User",
+        "role_name": role,
+        "permissions": {"admin": role == "admin", "maintain": role == "maintain"},
+    }
+
+
+def _role_world(plan_dir: Path, uid: int = ROLE_ID, **roles: object) -> World:
+    """An approval by account ``uid`` on both channels; ``roles`` scripts the roster."""
+    world = World()
+    world.plan_reply(plan_sha(plan_dir))
+    world.comment("approved", T1, login="role-user", uid=uid)
+    world.label("labeled", T1, login="role-user", uid=uid)
+    world.roles = {"maintain": [_holder(ROLE_ID)], "admin": []} | roles
+    return world
+
+
+def test_a_role_only_actor_is_refused_with_the_rule_off_and_accepted_with_it_on(
+    monkeypatch, plan_dir: Path
+) -> None:
+    off = status(_role_world(plan_dir), monkeypatch, plan_dir)
+    assert off["approved"] is False
+    assert off["approvals"]["comment"]["reason"] == "author-not-allowed"
+    assert off["approvals"]["label"]["reason"] == "actor-not-allowed"
+    assert off["approver_role_state"] == "off"
+    world = _role_world(plan_dir)
+    on = status(world, monkeypatch, plan_dir, policy=ROLE_POLICY)
+    assert on["approved"] is True
+    for channel in ("comment", "label"):
+        assert on["approvals"][channel]["accepted"] is True
+        assert on["approvals"][channel]["approver_source"] == "role"
+    assert any(a[4].endswith("/collaborators") for a in world.argvs if len(a) > 4)
+
+
+def test_a_readable_roster_is_reported_with_its_read_time(
+    monkeypatch, plan_dir: Path
+) -> None:
+    out = status(_role_world(plan_dir), monkeypatch, plan_dir, policy=ROLE_POLICY)
+    assert out["approver_role_state"] == "ok"
+    assert out["approver_evidence"] == "verb_snapshot"
+    assert re.fullmatch(
+        r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", out["approver_evidence_read_at"]
+    )
+    assert "role_read_kind" not in out
+
+
+def test_a_plain_403_on_the_list_is_unreadable_cannot_list_and_exits_zero(
+    monkeypatch, plan_dir: Path
+) -> None:
+    world = _role_world(plan_dir, maintain=ROLE_FAIL_403)
+    result = invoke(
+        world,
+        monkeypatch,
+        "--plan-dir",
+        str(plan_dir),
+        "--plan-file",
+        "plan.md",
+        policy=ROLE_POLICY,
+    )
+    assert result.exit_code == 0, result.output
+    out = json.loads(result.output)
+    assert_closed(out)
+    assert out["approver_role_state"] == "unreadable"
+    assert out["role_read_kind"] == "cannot_list"
+    assert out["approver_evidence_read_at"] is None
+    assert out["approver_evidence"] == "verb_snapshot"
+
+
+def test_an_unreadable_roster_refuses_a_role_only_actor_and_keeps_a_static_one(
+    monkeypatch, plan_dir: Path
+) -> None:
+    refused = status(
+        _role_world(plan_dir, maintain=ROLE_FAIL_403),
+        monkeypatch,
+        plan_dir,
+        policy=ROLE_POLICY,
+    )
+    assert refused["approved"] is False
+    assert refused["approvals"]["comment"]["reason"] == "author-not-allowed"
+    assert refused["approvals"]["label"]["reason"] == "actor-not-allowed"
+    for channel in ("comment", "label"):
+        assert refused["approvals"][channel]["approver_detail"] == "roles_unreadable"
+    kept = status(
+        _role_world(plan_dir, uid=APPROVER_ID, maintain=ROLE_FAIL_403),
+        monkeypatch,
+        plan_dir,
+        policy=ROLE_POLICY,
+    )
+    assert kept["approved"] is True
+    assert kept["approvals"]["label"]["approver_source"] == "static"
+
+
+def test_an_excluded_id_is_refused_on_both_channels_whatever_its_role_or_file(
+    monkeypatch, plan_dir: Path
+) -> None:
+    policy = ApproverPolicy(
+        REPO,
+        frozenset({APPROVER_ID, ROLE_ID}),
+        frozenset({APPROVER_ID, ROLE_ID}),
+        frozenset(),
+        role_rule="on",
+    )
+    for uid in (ROLE_ID, APPROVER_ID):
+        out = status(
+            _role_world(plan_dir, uid=uid), monkeypatch, plan_dir, policy=policy
+        )
+        assert out["approved"] is False
+        assert out["approvals"]["comment"]["reason"] == "author-not-allowed"
+        assert out["approvals"]["label"]["reason"] == "actor-not-allowed"
+        assert out["approvals"]["label"]["approver_detail"] == "excluded"
+        assert out["approvals"]["comment"]["approver_detail"] == "excluded"
+
+
+def _two_page_world(plan_dir: Path, clock: FakeClock, second: CommandResult) -> World:
+    """Page 1 of the maintain list is full; ``second`` answers page 2. Each call costs 35 s."""
+
+    def page(argv) -> CommandResult:
+        clock.advance(35)
+        if int(next(a[5:] for a in argv if a.startswith("page="))) != 1:
+            return second
+        rows = [_holder(i) for i in range(1, gh.PAGE_SIZE + 1)]
+        return ok(INCLUDE_HEAD + json.dumps(rows))
+
+    world = World()
+    world.plan_reply(plan_sha(plan_dir))
+    world.roles = {"maintain": page, "admin": []}
+    return world
+
+
+def _role_timeouts(world: World) -> list[float]:
+    return [
+        t
+        for argv, t in zip(world.argvs, world.timeouts)
+        if any(a.endswith("/collaborators") for a in argv)
+    ]
+
+
+def _run_status(world: World, clock: FakeClock, plan_dir: Path) -> dict:
+    return cli_mod._stage_status(
+        ISSUE,
+        world,
+        LABEL,
+        ROLE_POLICY,
+        None,
+        plan_dir,
+        ["plan.md"],
+        REPO,
+        clock_now=clock.now,
+    )
+
+
+def test_the_role_read_has_one_total_of_sixty_seconds_across_its_pages(
+    plan_dir: Path,
+) -> None:
+    clock = FakeClock(datetime(2026, 12, 3, 12, 0, 0, tzinfo=timezone.utc))
+    timed_out = CommandResult(("gh",), None, "", "", True, None, 0.0)
+    world = _two_page_world(plan_dir, clock, timed_out)
+    out = _run_status(world, clock, plan_dir)
+    assert _role_timeouts(world) == [60, 25]  # the second page gets what is left
+    assert out["approver_role_state"] == "unreadable"
+    assert out["role_read_kind"] == "gh_timeout"
+
+
+def test_a_third_call_after_the_total_is_spent_never_starts(plan_dir: Path) -> None:
+    clock = FakeClock(datetime(2026, 12, 3, 12, 0, 0, tzinfo=timezone.utc))
+    full_page_two = ok(
+        INCLUDE_HEAD
+        + json.dumps([_holder(i) for i in range(1001, 1001 + gh.PAGE_SIZE)])
+    )
+    world = _two_page_world(plan_dir, clock, full_page_two)
+    out = _run_status(world, clock, plan_dir)
+    assert _role_timeouts(world) == [60, 25]  # no third call was made
+    assert out["approver_role_state"] == "unreadable"
+    assert out["role_read_kind"] == "budget_exhausted"
+
+
+def test_stage_status_with_no_owner_account_id_prints_launch_account_unknown(
+    monkeypatch, plan_dir: Path
+) -> None:
+    world = World()
+    world.plan_reply(plan_sha(plan_dir))
+    assert status(world, monkeypatch, plan_dir)["launch_account"] == "unknown"
+    known = ApproverPolicy(REPO, frozenset({APPROVER_ID}), frozenset(), frozenset({1}))
+    out = status(world, monkeypatch, plan_dir, policy=known)
+    assert out["launch_account"] == "known"
