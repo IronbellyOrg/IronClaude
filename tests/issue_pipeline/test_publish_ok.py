@@ -16,6 +16,7 @@ HEAD = "0123456789abcdef" * 2 + "01234567"  # 40 lowercase hex
 HEAD2 = "fedcba9876543210" * 2 + "fedcba98"
 PKG = "TASK-WF-demo-20261204-000001"
 PKG2 = "TASK-WF-demo-20261204-000002"
+REPO = "acme/demo"
 T = "2026-12-04T10:00:00Z"
 
 
@@ -32,7 +33,9 @@ def _cli(store: Path, *args: str):
     )
 
 
-def _order(store: Path, issue: int = 9, head: str = HEAD, pkgs=(PKG,)):
+def _order(
+    store: Path, issue: int = 9, head: str = HEAD, pkgs=(PKG,), repo: str = REPO
+):
     return _cli(
         store,
         "--issue",
@@ -44,6 +47,8 @@ def _order(store: Path, issue: int = 9, head: str = HEAD, pkgs=(PKG,)):
         "chat-1",
         "--actor",
         "owner",
+        "--repo",
+        repo,
     )
 
 
@@ -53,6 +58,7 @@ def test_a_row_is_created_and_read_back(store: Path) -> None:
     row = ar.publish_ok_read(store, 9)
     assert row is not None
     assert row["kind"] == "publish_ok" and row["issue"] == 9 and row["head"] == HEAD
+    assert row["repository"] == REPO
     assert row["packages"] == [PKG] and row["state"] == "recorded"
     assert row["evidence"]["channel"] == "chat" and row["evidence"]["actor"] == "owner"
     path = store / "publish-ok" / "issue-9.json"
@@ -111,6 +117,40 @@ def test_malformed_evidence_or_actor_is_refused(
     assert result.exit_code == 1 and result.output.strip() == f"refused:{reason}"
 
 
+@pytest.mark.parametrize(
+    "repo", ["", "acme", "acme/", "/demo", "acme/de mo", "a/b/c", "acme/demo\n"]
+)
+def test_a_missing_or_malformed_repository_is_refused(store: Path, repo) -> None:
+    """Pull request 1214, finding 6: the row always names the repository it is for."""
+    result = _order(store, repo=repo)
+    assert result.exit_code == 1 and result.output.strip() == "refused:bad-repo"
+    assert ar.publish_ok_read(store, 9) is None
+
+
+def test_a_call_without_the_repo_option_is_refused(store: Path) -> None:
+    result = _cli(
+        store,
+        "--issue",
+        "9",
+        "--head",
+        HEAD,
+        "--package",
+        PKG,
+        "--evidence-id",
+        "chat-1",
+        "--actor",
+        "owner",
+    )
+    assert result.exit_code == 1 and result.output.strip() == "refused:bad-repo"
+    assert ar.publish_ok_read(store, 9) is None
+
+
+def test_revoke_takes_no_repo_option(store: Path) -> None:
+    _order(store)
+    result = _cli(store, "--issue", "9", "--revoke", "--repo", REPO)
+    assert result.exit_code == 1 and result.output.strip() == "refused:bad-args"
+
+
 def test_a_second_call_replaces_the_row(store: Path) -> None:
     _order(store, head=HEAD, pkgs=(PKG,))
     _order(store, head=HEAD2, pkgs=(PKG, PKG2))
@@ -162,7 +202,9 @@ def test_a_row_that_is_not_exactly_the_shape_is_row_invalid(store: Path) -> None
     with pytest.raises(ar.ApprovalError):
         ar.publish_ok_read(store, 9)
     # a row filed under another issue's name is invalid for that issue
-    good = ar.publish_ok_record(store, 9, HEAD, [PKG], "chat-1", "owner", T)["row"]
+    good = ar.publish_ok_record(store, 9, HEAD, [PKG], "chat-1", "owner", REPO, T)[
+        "row"
+    ]
     path.write_text(json.dumps(good))
     (store / "publish-ok" / "issue-11.json").write_text(json.dumps(good))
     with pytest.raises(ar.ApprovalError):

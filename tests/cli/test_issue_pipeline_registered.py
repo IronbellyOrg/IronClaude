@@ -21,6 +21,7 @@ def test_issue_pipeline_group_is_registered() -> None:
         "--package",
         "--evidence-id",
         "--actor",
+        "--repo",
         "--revoke",
         "--store",
     ):

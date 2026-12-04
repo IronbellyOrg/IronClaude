@@ -1083,12 +1083,13 @@ DEFAULT_STORE = "~/.claude/state/launch-level"
 
 # The publish-ok row schema, copied from superclaude.cli.issue_pipeline.approval_record
 # (``_valid_publish_row``): this script is installed on its own and uses the standard library
-# only, so it cannot import that module. tests/skills/test_plan_gate.py compares the two on
-# a matrix of rows so they cannot drift apart.
+# only, so it cannot import that module. tests/skills/test_plan_gate_record_schema.py compares
+# the two on a matrix of rows so they cannot drift apart.
 _PUBLISH_KEYS = frozenset(
     {
         "kind",
         "issue",
+        "repository",
         "head",
         "packages",
         "evidence",
@@ -1099,6 +1100,7 @@ _PUBLISH_KEYS = frozenset(
 )
 _PUBLISH_EVIDENCE_KEYS = frozenset({"channel", "id", "actor", "time"})
 _PUBLISH_HEAD = re.compile(r"[0-9a-f]{40}")
+_PUBLISH_REPOSITORY = re.compile(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}")
 _PUBLISH_PACKAGE = re.compile(
     r"TASK-WF-[a-z][A-Za-z0-9]{0,15}-[0-9]{8}-[0-9]{6}(?:-[2-9])?"
 )
@@ -1117,6 +1119,8 @@ def _valid_publish_row(row, issue):
     if row["kind"] != "publish_ok" or type(row["issue"]) is not int:
         return False
     if row["issue"] != issue or row["state"] not in ("recorded", "revoked"):
+        return False
+    if not _publish_match(_PUBLISH_REPOSITORY, row["repository"]):
         return False
     if not _publish_match(_PUBLISH_HEAD, row["head"]):
         return False
@@ -1143,13 +1147,30 @@ def _valid_publish_row(row, issue):
     )
 
 
+def _origin_repository(root):
+    """The canonical ``owner/repo`` of the checkout's origin, or ``None`` when it cannot be read.
+
+    The same reduction as the ``REPO`` line of ``/sc:pr-submit`` Wave 0: strip ``ssh://host/``,
+    ``git@host:``, ``http(s)://host/`` and a trailing ``.git``.
+    """
+    try:
+        url = _git(root, "remote", "get-url", "origin").strip()
+    except RemediateError:
+        return None
+    for pattern in (r"^ssh://[^/]+/", r"^git@[^:]+:", r"^https?://[^/]+/", r"\.git$"):
+        url = re.sub(pattern, "", url)
+    return url if _publish_match(_PUBLISH_REPOSITORY, url) else None
+
+
 def _gate_record(root, store, issue, refusals):
     """(row, reason): the owner's publish-ok row when it may lift ``refusals``, else why not.
 
     Read with the standard library only. The row lifts a refusal only while it is
-    ``recorded``, names this issue, its head equals the checkout's HEAD, it lists every
-    refused package id, and every refusal is a failed review (E-PLAN-REVIEW-FAIL): a
-    contract-shape refusal (E-PLAN-CONTRACT) is never lifted by a record.
+    ``recorded``, names this issue, names the repository of this checkout's origin (the store
+    is global to the machine), its head equals the checkout's HEAD, it lists every refused
+    package id, and every refusal is a failed review (E-PLAN-REVIEW-FAIL): a contract-shape
+    refusal (E-PLAN-CONTRACT) is never lifted by a record. A row with no repository field is
+    malformed and lifts nothing.
     """
     path = Path(os.path.expanduser(str(store))) / "publish-ok" / f"issue-{issue}.json"
     if not os.path.lexists(path):
@@ -1166,6 +1187,17 @@ def _gate_record(root, store, issue, refusals):
         return None, f"the publish-ok record is {row.get('state')!r}, not recorded"
     if any(r["code"] != "E-PLAN-REVIEW-FAIL" for r in refusals):
         return None, "a contract refusal (E-PLAN-CONTRACT) is never lifted by a record"
+    origin = _origin_repository(root)
+    if origin is None:
+        return (
+            None,
+            "the repository of origin cannot be read, so the record is not bound",
+        )
+    if origin != row["repository"]:
+        return None, (
+            f"the publish-ok record is for repository {row['repository']}, "
+            f"this checkout's origin is {origin}"
+        )
     if _git(root, "rev-parse", "HEAD").strip() != row["head"]:
         return None, "the publish-ok record head does not match HEAD (the head moved)"
     missing = sorted({r["package"] for r in refusals} - set(row["packages"]))

@@ -43,6 +43,7 @@ def good_row(head=HEAD40, packages=(PID,)):
     return {
         "kind": "publish_ok",
         "issue": 9,
+        "repository": "acme/demo",
         "head": head,
         "packages": sorted(set(packages)),
         "evidence": {
@@ -66,6 +67,11 @@ def mutations():
         fn(row)
         out[name] = row
 
+    edit("no-repository", lambda r: r.pop("repository"))
+    edit("repository-empty", lambda r: r.update(repository=""))
+    edit("repository-no-owner", lambda r: r.update(repository="demo"))
+    edit("repository-three-parts", lambda r: r.update(repository="a/b/c"))
+    edit("repository-not-string", lambda r: r.update(repository=5))
     edit("no-evidence", lambda r: r.pop("evidence"))
     edit("no-created-at", lambda r: r.pop("created_at"))
     edit("no-updated-at", lambda r: r.pop("updated_at"))
@@ -118,6 +124,7 @@ def _repo_with_committed_failed_package(tmp_path):
     git("commit", "-q", "-m", "base")
     git("update-ref", "refs/remotes/origin/integration", "HEAD")
     git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/integration")
+    git("remote", "add", "origin", "https://github.com/acme/demo.git")
     plan = b"# plan\n"
     import hashlib
 
@@ -168,6 +175,9 @@ def test_a_complete_row_for_the_head_lifts_the_refusal(tmp_path):
 @pytest.mark.parametrize(
     "name",
     [
+        "no-repository",
+        "repository-empty",
+        "repository-no-owner",
         "no-evidence",
         "no-created-at",
         "evidence-missing-time",

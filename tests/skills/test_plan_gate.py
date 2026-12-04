@@ -25,6 +25,7 @@ DIGEST = hashlib.sha256(PLAN.encode()).hexdigest()
 OTHER_DIGEST = hashlib.sha256(b"other text").hexdigest()
 REVIEW_FAIL = "E-PLAN-REVIEW-FAIL"
 CONTRACT = "E-PLAN-CONTRACT"
+REPO = "acme/demo"  # the canonical owner/repo of the throwaway repository's origin
 
 _ENV = {
     **os.environ,
@@ -54,6 +55,7 @@ def make_repo(tmp_path, default="integration", set_head=True):
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "base")
     git(root, "update-ref", f"refs/remotes/origin/{default}", "HEAD")
+    git(root, "remote", "add", "origin", f"https://github.com/{REPO}.git")
     if set_head:
         git(
             root,
@@ -445,13 +447,20 @@ def head_of(root):
 
 
 def write_record(
-    tmp_path, head, packages=(PID,), issue=ISSUE, state="recorded", raw=None
+    tmp_path,
+    head,
+    packages=(PID,),
+    issue=ISSUE,
+    state="recorded",
+    raw=None,
+    repository=REPO,
 ):
     store = tmp_path / "store"
     (store / "publish-ok").mkdir(parents=True, exist_ok=True)
     row = {
         "kind": "publish_ok",
         "issue": issue,
+        "repository": repository,
         "head": head,
         "packages": sorted(packages),
         "evidence": {
@@ -491,7 +500,7 @@ def test_the_row_written_by_the_verb_is_the_row_the_gate_reads(tmp_path):
     write_pkg(root, FAILED)
     store = tmp_path / "store"
     store.mkdir()
-    ar.publish_ok_record(store, ISSUE, head_of(root), [PID], "chat-1", "owner")
+    ar.publish_ok_record(store, ISSUE, head_of(root), [PID], "chat-1", "owner", REPO)
     assert gate(root, "--store", str(store), "--issue", str(ISSUE))[0] == 0
     ar.publish_ok_revoke(store, ISSUE)
     rc, out, err = gate(root, "--store", str(store), "--issue", str(ISSUE))
@@ -590,3 +599,77 @@ def test_the_head_moving_after_the_record_ends_the_approval(tmp_path):
     git(root, "commit", "-q", "-m", "moves the head")
     rc, out, err = with_record(root, store)
     assert rc == 1 and "head" in out["record"]["reason"]
+
+
+# --------------------------------------------------------------------------
+# Pull request 1214, finding 6: the record is bound to a repository.
+# --------------------------------------------------------------------------
+def test_one_record_does_not_open_a_second_repository_with_the_same_head(tmp_path):
+    """Two checkouts share HEAD, issue number and package id; the record names only one origin."""
+    a = make_repo(tmp_path)
+    write_pkg(a, FAILED)
+    b = tmp_path / "other"
+    subprocess.run(
+        ["git", "clone", "-q", str(a), str(b)],
+        check=True,
+        capture_output=True,
+        env=_ENV,
+    )
+    git(b, "remote", "set-url", "origin", "https://github.com/evil/other.git")
+    write_pkg(b, FAILED)
+    assert head_of(a) == head_of(b)
+    store = write_record(tmp_path, head_of(a))  # repository: acme/demo
+    rc, out, err = with_record(a, store)
+    assert rc == 0 and out["approved_by_record"] is True
+    rc, out, err = with_record(b, store)
+    assert rc == 1 and out["status"] == "refused" and "approved_by_record" not in out
+    assert out["record"]["honoured"] is False
+    reason = out["record"]["reason"]
+    assert "acme/demo" in reason and "evil/other" in reason, reason
+
+
+def test_a_record_with_no_repository_field_lifts_nothing(tmp_path):
+    root = make_repo(tmp_path)
+    write_pkg(root, FAILED)
+    store = write_record(tmp_path, head_of(root))
+    path = store / "publish-ok" / f"issue-{ISSUE}.json"
+    row = json.loads(path.read_text())
+    del row["repository"]
+    path.write_text(json.dumps(row))
+    rc, out, err = with_record(root, store)
+    assert rc == 1 and "malformed" in out["record"]["reason"]
+
+
+def test_a_checkout_whose_origin_cannot_be_read_honours_no_record(tmp_path):
+    root = make_repo(tmp_path)
+    write_pkg(root, FAILED)
+    store = write_record(tmp_path, head_of(root))
+    git(root, "remote", "set-url", "origin", "not-a-github-url")
+    rc, out, err = with_record(root, store)
+    assert rc == 1 and "origin cannot be read" in out["record"]["reason"]
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://github.com/acme/demo.git",
+        "https://github.com/acme/demo",
+        "git@github.com:acme/demo.git",
+        "ssh://git@github.com/acme/demo.git",
+    ],
+)
+def test_every_origin_url_form_reduces_to_the_same_owner_and_repo(tmp_path, url):
+    root = make_repo(tmp_path)
+    write_pkg(root, FAILED)
+    store = write_record(tmp_path, head_of(root))
+    git(root, "remote", "set-url", "origin", url)
+    rc, out, err = with_record(root, store)
+    assert rc == 0 and out["approved_by_record"] is True, (url, out)
+
+
+def test_a_record_for_another_repository_name_is_refused(tmp_path):
+    root = make_repo(tmp_path)
+    write_pkg(root, FAILED)
+    store = write_record(tmp_path, head_of(root), repository="acme/other")
+    rc, out, err = with_record(root, store)
+    assert rc == 1 and "acme/other" in out["record"]["reason"]

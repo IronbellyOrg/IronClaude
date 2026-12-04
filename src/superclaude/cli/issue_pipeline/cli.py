@@ -453,6 +453,12 @@ def record_mark_command(
 @click.option("--evidence-id", default=None, help="The owner's chat order id.")
 @click.option("--actor", default=None, help="Actor id.")
 @click.option(
+    "--repo",
+    default=None,
+    help="owner/repo of the issue's repository (the checkout's origin); the gate honours "
+    "the row only there.",
+)
+@click.option(
     "--revoke", is_flag=True, help="End the issue's row; give no other option."
 )
 @click.option(
@@ -467,24 +473,32 @@ def publish_ok_command(
     packages: tuple[str, ...],
     evidence_id: str | None,
     actor: str | None,
+    repo: str | None,
     revoke: bool,
     store: Path | None,
 ) -> None:
     """Record the owner's order to publish a failed plan, or end it (coordinator only).
 
     Prints one closed word: recorded, revoked, or refused:<reason>. The row binds the
-    order to HEAD and to the package ids; the plan gate honours it only while both match.
+    order to the repository, HEAD and the package ids; the plan gate honours it only
+    while all three match.
     """
     root = store if store is not None else release.default_store()
     try:
         if revoke:
-            if head or packages or evidence_id or actor:
+            if head or packages or evidence_id or actor or repo:
                 raise approval_record.ApprovalError("bad-args")
             approval_record.publish_ok_revoke(root, issue)
             click.echo("revoked")
         else:
             approval_record.publish_ok_record(
-                root, issue, head or "", list(packages), evidence_id or "", actor or ""
+                root,
+                issue,
+                head or "",
+                list(packages),
+                evidence_id or "",
+                actor or "",
+                repo or "",
             )
             click.echo("recorded")
     except approval_record.ApprovalError as exc:

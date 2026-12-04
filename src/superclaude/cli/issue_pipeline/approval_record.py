@@ -399,10 +399,12 @@ PUBLISH_CHANNELS = ("chat",)
 PUBLISH_STATES = ("recorded", "revoked")
 _HEAD = re.compile(r"[0-9a-f]{40}")
 _PACKAGE = re.compile(r"TASK-WF-[a-z][A-Za-z0-9]{0,15}-[0-9]{8}-[0-9]{6}(?:-[2-9])?")
+_REPOSITORY = re.compile(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}")
 _PUBLISH_KEYS = frozenset(
     {
         "kind",
         "issue",
+        "repository",
         "head",
         "packages",
         "evidence",
@@ -427,6 +429,8 @@ def _valid_publish_row(row: object, issue: int) -> bool:
     if row["kind"] != "publish_ok" or type(row["issue"]) is not int:
         return False
     if row["issue"] != issue or row["state"] not in PUBLISH_STATES:
+        return False
+    if not _matches(_REPOSITORY, row["repository"]):
         return False
     if not _matches(_HEAD, row["head"]):
         return False
@@ -476,9 +480,14 @@ def publish_ok_record(
     packages: list[str],
     evidence_id: str,
     actor: str,
+    repository: str,
     now: str | None = None,
 ) -> dict[str, Any]:
-    """Write (or replace) the row of ``issue``: the owner's order for this head and these packages."""
+    """Write (or replace) the row of ``issue``: the owner's order for this head and these packages.
+
+    ``repository`` is the canonical ``owner/repo`` of the checkout's origin. The store is global
+    to the machine, so the gate honours the row only in the repository it names.
+    """
     _need(_HEAD, head, "bad-head")
     if not isinstance(packages, (list, tuple)) or not packages:
         raise ApprovalError("bad-package")
@@ -486,6 +495,7 @@ def publish_ok_record(
         _need(_PACKAGE, p, "bad-package")
     _need(_ID, evidence_id, "bad-evidence-id")
     _need(_ID, actor, "bad-actor")
+    _need(_REPOSITORY, repository, "bad-repo")
     stamp = _need(_TIME, now or _now(), "bad-time")
     if Path(store).is_symlink():
         raise ApprovalError("bad-dir")
@@ -496,6 +506,7 @@ def publish_ok_record(
         row = {
             "kind": "publish_ok",
             "issue": issue,
+            "repository": repository,
             "head": head,
             "packages": sorted(set(packages)),
             "evidence": {
