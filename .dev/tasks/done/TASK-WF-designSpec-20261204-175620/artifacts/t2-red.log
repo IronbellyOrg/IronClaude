@@ -1,0 +1,115 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1168
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 184 items / 151 deselected / 33 selected
+
+tests/worktree_cleanup/test_archive.py FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF [100%]
+
+=================================== FAILURES ===================================
+E   AssertionError: assert None == 'possible secret in .dev/nested: a secret-named path in its history (id_rsa)'
+     +  where None = scan(<tests.worktree_cleanup.test_archive.Case object at 0x7094fd7f22d0>, PosixPath('/tmp/pytest-of-coder/pytest-1784/test_a_secret_named_path_only_0/repo/wts/topic/.dev/nested'))
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1297: AssertionError: assert None == 'possible secret in .dev/nested: a secret-named path in its history (id_rsa)'
+E   AssertionError: assert None == 'possible secret in .dev/nested: a secret-named path in its history (id_rsa)'
+     +  where None = scan(<tests.worktree_cleanup.test_archive.Case object at 0x7094fd228490>, PosixPath('/tmp/pytest-of-coder/pytest-1784/test_a_secret_named_path_only_1/repo/wts/topic/.dev/nested'))
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1297: AssertionError: assert None == 'possible secret in .dev/nested: a secret-named path in its history (id_rsa)'
+E   AssertionError: assert None == 'possible secret in .dev/nested: a secret-named path in its history (id_rsa)'
+     +  where None = scan(<tests.worktree_cleanup.test_archive.Case object at 0x7094fd25ba90>, PosixPath('/tmp/pytest-of-coder/pytest-1784/test_a_secret_named_path_only_2/repo/wts/topic/.dev/nested'))
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1297: AssertionError: assert None == 'possible secret in .dev/nested: a secret-named path in its history (id_rsa)'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1348: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1348: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1348: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1348: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1348: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1348: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1348: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1348: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1375: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1375: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1375: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1375: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1375: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1375: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1375: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1375: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1375: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1375: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1375: AttributeError: module 'worktree_cleanup' has no attribute '_secret_tree_entry'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1389: AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1389: AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1389: AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1389: AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1389: AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1389: AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1389: AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1389: AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1389: AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+E   AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1389: AttributeError: module 'worktree_cleanup' has no attribute '_secret_name_part'
+E   AttributeError: <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'> has no attribute '_secret_tree_entry'
+/home/coder/workspaces/worktrees/IronClaude/issue-1168/tests/worktree_cleanup/test_archive.py:1399: AttributeError: <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'> has no attribute '_secret_tree_entry'
+=========================== short test summary info ============================
+FAILED tests/worktree_cleanup/test_archive.py::test_a_secret_named_path_only_in_a_dangling_object_refuses_the_save_by_name[commit]
+FAILED tests/worktree_cleanup/test_archive.py::test_a_secret_named_path_only_in_a_dangling_object_refuses_the_save_by_name[tree]
+FAILED tests/worktree_cleanup/test_archive.py::test_a_secret_named_path_only_in_a_dangling_object_refuses_the_save_by_name[commit-packed]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_reads_valid_trees[sha1-tree]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_reads_valid_trees[sha256-tree]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_reads_valid_trees[empty-tree]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_reads_valid_trees[directory-entry]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_reads_valid_trees[gitlink-entry]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_reads_valid_trees[newline-name]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_reads_valid_trees[zero-padded-mode]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_reads_valid_trees[blob-record-is-not-parsed]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_refuses_unreadable_trees[junk-bytes]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_refuses_unreadable_trees[no-nul]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_refuses_unreadable_trees[mode-not-octal]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_refuses_unreadable_trees[empty-mode]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_refuses_unreadable_trees[mode-too-long]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_refuses_unreadable_trees[empty-name]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_refuses_unreadable_trees[truncated-id]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_refuses_unreadable_trees[trailing-bytes]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_refuses_unreadable_trees[sha256-header-sha1-id]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_refuses_unreadable_trees[unknown-id-width]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_tree_entry_parser_refuses_unreadable_trees[name-holding-slash]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_per_part_name_rule_matches_the_full_path_rule[.env]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_per_part_name_rule_matches_the_full_path_rule[x/.env.local]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_per_part_name_rule_matches_the_full_path_rule[a/.env.d/x.txt]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_per_part_name_rule_matches_the_full_path_rule[secrets/readme.md]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_per_part_name_rule_matches_the_full_path_rule[k.pem]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_per_part_name_rule_matches_the_full_path_rule[a.pem/x]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_per_part_name_rule_matches_the_full_path_rule[dir/id_rsa]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_per_part_name_rule_matches_the_full_path_rule[ok/notes.md]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_per_part_name_rule_matches_the_full_path_rule[credentials/a]
+FAILED tests/worktree_cleanup/test_archive.py::test_the_per_part_name_rule_matches_the_full_path_rule[docs/notes.md]
+FAILED tests/worktree_cleanup/test_archive.py::test_a_tree_object_that_cannot_be_parsed_refuses_the_save_with_the_exact_reason
+===================== 33 failed, 151 deselected in 11.35s ======================

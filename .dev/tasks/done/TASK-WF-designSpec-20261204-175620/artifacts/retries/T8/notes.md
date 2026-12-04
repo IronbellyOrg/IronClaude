@@ -1,0 +1,2 @@
+b399958c1511eb877fb61927234c502efa06ac8c
+A1 r1-1 F1.1 note scripts/worktree_cleanup.py:2470 ac=T8.AC3 n,n,n,n Note, existing text. The `_scan_stream` docstring says "a match split across two blocks is still found". The new shortcut comment five lines below says a JWT or key header longer than 1 KiB split at a block edge is missed. The sentence was there before this task and the diff did not change it, so it is not a false claim this task delivered. It now sits next to the residual the task records, and only the wording is affected.

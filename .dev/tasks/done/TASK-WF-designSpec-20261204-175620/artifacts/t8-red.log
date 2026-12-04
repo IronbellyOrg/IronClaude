@@ -1,0 +1,14 @@
+
+tests/worktree_cleanup/test_archive.py F                                 [100%]
+
+=================================== FAILURES ===================================
+_ test_file_has_secret_finds_a_token_longer_than_the_old_tail_across_a_block_edge _
+tests/worktree_cleanup/test_archive.py:503: in test_file_has_secret_finds_a_token_longer_than_the_old_tail_across_a_block_edge
+    assert wc.file_has_secret(str(path)) is True
+E   AssertionError: assert False is True
+E    +  where False = <function file_has_secret at 0x770887d06fc0>('/tmp/pytest-of-coder/pytest-1818/test_file_has_secret_finds_a_t0/long.log')
+E    +    where <function file_has_secret at 0x770887d06fc0> = <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'>.file_has_secret
+E    +    and   '/tmp/pytest-of-coder/pytest-1818/test_file_has_secret_finds_a_t0/long.log' = str(PosixPath('/tmp/pytest-of-coder/pytest-1818/test_file_has_secret_finds_a_t0/long.log'))
+=========================== short test summary info ============================
+FAILED tests/worktree_cleanup/test_archive.py::test_file_has_secret_finds_a_token_longer_than_the_old_tail_across_a_block_edge
+====================== 1 failed, 237 deselected in 1.01s =======================

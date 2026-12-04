@@ -1,0 +1,53 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1168
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 1369 items
+
+tests/worktree_cleanup/test_archive.py ................................. [  2%]
+........................................................................ [  7%]
+........................................................................ [ 12%]
+....................................................                     [ 16%]
+tests/worktree_cleanup/test_automation_definition.py .........           [ 17%]
+tests/worktree_cleanup/test_facts.py ................................... [ 19%]
+..............................................................           [ 24%]
+tests/worktree_cleanup/test_git_facts.py .................               [ 25%]
+tests/worktree_cleanup/test_pipeline.py ..................               [ 27%]
+tests/worktree_cleanup/test_removal.py ................................. [ 29%]
+....................                                                     [ 30%]
+tests/worktree_cleanup/test_rules.py ................................... [ 33%]
+........................................................................ [ 38%]
+........................................................                 [ 42%]
+tests/worktree_cleanup/test_runner.py .................................. [ 45%]
+........................................................................ [ 50%]
+..........................................                               [ 53%]
+tests/worktree_cleanup/test_safety.py .................................. [ 56%]
+........................................................                 [ 60%]
+tests/worktree_cleanup/test_verbs.py ................................... [ 62%]
+................................................                         [ 66%]
+tests/commands/test_auggie_review_remediation_chain.py ............      [ 67%]
+tests/commands/test_auggie_review_revagent.py ............               [ 68%]
+tests/commands/test_closeout_command.py ..........                       [ 68%]
+tests/commands/test_coordinator_command.py ...........                   [ 69%]
+tests/commands/test_frontmatter_delimiters.py .                          [ 69%]
+tests/commands/test_git_command.py ....................                  [ 71%]
+tests/commands/test_graph_command.py ................................... [ 73%]
+.................                                                        [ 74%]
+tests/commands/test_help_command.py ......                               [ 75%]
+tests/commands/test_help_text_fixes.py .................                 [ 76%]
+tests/commands/test_impact_command.py .................................. [ 79%]
+...............................................                          [ 82%]
+tests/commands/test_issue_command.py ................................... [ 85%]
+.............................                                            [ 87%]
+tests/commands/test_pragmatic_plain_english.py .....                     [ 87%]
+tests/commands/test_research_command.py ..                               [ 87%]
+tests/commands/test_routing_plugin_parity.py ......                      [ 88%]
+tests/commands/test_sweep_command.py ................................... [ 90%]
+........................................................................ [ 95%]
+..............                                                           [ 96%]
+tests/commands/test_workflow_command.py .......................          [ 98%]
+tests/commands/test_worktrees_command.py ...................             [100%]
+
+======================= 1369 passed in 70.41s (0:01:10) ========================
