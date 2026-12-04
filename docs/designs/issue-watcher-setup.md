@@ -615,7 +615,7 @@ The `evidence` word:
 - `missing`: no audit file was read. The three audit numbers print `none`; `stale_count` still comes from the store.
 - `error`: an audit file could not be read (`read_error` says so). The numbers cover only the lines read before the failure.
 
-Read `evidence` before you read a number: a week of numbers needs `complete` and an `oldest_line_ts` at least 7 days before now.
+Read `evidence` before you read a number: a week of numbers needs `complete`, a `skipped_lines` of 0 (`evidence` does not count damaged lines, which are left out of every number) and an `oldest_line_ts` at least 7 days before now.
 
 ### 10.6 Seven-day review (FU-10)
 
