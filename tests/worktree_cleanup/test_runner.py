@@ -580,6 +580,7 @@ WORKTREE_READS = [
         "-z",
         "--no-renames",
         "-m",
+        "--root",
         "--diff-filter=d",
         "HEAD",
         "--not",
@@ -610,6 +611,7 @@ NESTED_READS = [
         "--all",
         "--reflog",
     ],
+    ["ls-files", "-z", "--cached"],
 ]
 IDS = (OID + "\n" + OID256 + "\n").encode()
 PATCH = b"diff --git a/f b/f\n"
@@ -667,6 +669,7 @@ def test_a_new_shape_with_an_added_flag_or_another_ref_is_refused(wc, folders):
             "-z",
             "--no-renames",
             "-m",
+            "--root",
             "--diff-filter=d",
             "HEAD",
             "--not",
@@ -692,6 +695,7 @@ def test_a_new_shape_with_an_added_flag_or_another_ref_is_refused(wc, folders):
         ["cat-file", "--batch", "--follow-symlinks"],
         ["cat-file", "-p", "HEAD"],
         ["cat-file", "--batch-all-objects", "--batch"],  # nested only
+        ["ls-files", "-z", "--cached"],  # nested only
     ]
     for tail in bad:
         with pytest.raises(wc.RefusedCommand):

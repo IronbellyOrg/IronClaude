@@ -491,6 +491,19 @@ def test_the_secret_check_finds_a_token_split_across_read_blocks(wc, tmp_path):
     assert wc.file_has_secret(str(clean)) is False
 
 
+def test_file_has_secret_finds_a_token_longer_than_the_old_tail_across_a_block_edge(
+    wc, tmp_path
+):
+    # a JWT whose first segment runs 500 bytes: the 1 MiB block edge falls 400 bytes in, so
+    # its "eyJ" start is further back than the old 256-byte tail kept
+    jwt = b"eyJ" + b"A" * 500 + b"." + b"B" * 20 + b"." + b"C" * 20
+    path = tmp_path / "long.log"
+    path.write_bytes(b"x" * ((1 << 20) - 400) + jwt + b" " + b"y" * 50)
+    assert path.read_bytes().index(b"eyJ") == (1 << 20) - 400
+    assert wc.file_has_secret(str(path)) is True
+    assert wc._scan_stream(str(path)) is True
+
+
 @pytest.mark.parametrize(
     "prefix", ["github" + "_pat_", "sk" + "-", "AKIA", "xox" + "b-"]
 )
@@ -1024,6 +1037,23 @@ def test_a_link_is_scanned_by_its_text_and_a_folder_is_skipped_without_raising(
     assert wc.first_secret(str(tmp_path), ["sub", ".env"]) == ".env"
 
 
+def test_file_has_secret_checks_link_text_for_urls_only_when_asked(wc, tmp_path):
+    url = b"https://u:hunter2pass@db.corp.internal/r"
+    (tmp_path / "url-text").symlink_to(url.decode())  # the link text itself is the URL
+    link = str(tmp_path / "url-text")
+    assert wc.file_has_secret(link) is False
+    assert wc.file_has_secret(link, urls=True) is True
+    (tmp_path / "url.txt").write_bytes(url)  # a link whose target holds the URL
+    (tmp_path / "to-url").symlink_to(tmp_path / "url.txt")
+    assert (
+        wc.file_has_secret(str(tmp_path / "to-url"), urls=True) is False
+    )  # never opened
+    assert (
+        wc.file_has_secret(str(tmp_path / "url.txt")) is False
+    )  # the default is token-only
+    assert wc.file_has_secret(str(tmp_path / "url.txt"), urls=True) is True
+
+
 def test_check_save_paths_takes_links_and_nested_folders_but_not_pipes_or_escapes(
     wc, case, tmp_path
 ):
@@ -1265,6 +1295,191 @@ def test_a_secret_named_file_in_the_history_refuses_the_save_by_name(case):
     )
 
 
+@pytest.mark.parametrize("kind", ["commit", "tree", "commit-packed"])
+def test_a_secret_named_path_only_in_a_dangling_object_refuses_the_save_by_name(
+    case, tmp_path, kind
+):
+    folder = make_nested(case)
+    plain = write(tmp_path / "plain.txt", "plain\n")
+    blob = git_in(folder, "hash-object", "-w", str(plain)).strip()
+    git_in(folder, "update-index", "--add", "--cacheinfo", f"100644,{blob},keys/id_rsa")
+    tree = git_in(folder, "write-tree").strip()
+    if kind != "tree":
+        git_in(folder, "commit-tree", tree, "-m", "dangling")  # no ref, no reflog entry
+    git_in(folder, "update-index", "--force-remove", "keys/id_rsa")
+    if kind == "commit-packed":
+        git_in(folder, "repack", "-a", "-d", "--keep-unreachable", "-q")
+    # the preconditions that make this the gap: no name check can see the path
+    listing = raw_git(
+        folder, "rev-list", "--objects", "--all", "--reflog", "--indexed-objects"
+    )
+    history = raw_git(
+        folder, "log", "--format=", "--name-only", "-z", "--no-renames", "-m", "--all",
+        "--reflog",
+    )  # fmt: skip
+    assert b"id_rsa" not in listing and b"id_rsa" not in history
+    assert tree.encode() in raw_git(
+        folder, "cat-file", "--batch-all-objects", "--batch-check"
+    )
+    reason = (
+        "possible secret in .dev/nested: a secret-named path in its history (id_rsa)"
+    )
+    assert scan(case, folder) == reason
+    result = case.run()
+    assert not result.ok and result.reason == "saved copy failed: " + reason
+    assert not Path(case.clone).exists()
+
+
+_ID20 = bytes(range(20))
+_ID32 = bytes(range(32))
+
+
+def _object_record(body, hex_len=40, kind=b"tree"):
+    """One ``cat-file --batch`` record: ``<oid> <type> <len>``, the body, a newline."""
+    return b"%s %s %d\n" % (b"a" * hex_len, kind, len(body)) + body + b"\n"
+
+
+@pytest.mark.parametrize(
+    "data, expected",
+    [
+        pytest.param(
+            _object_record(b"100644 a.txt\0" + _ID20 + b"40000 docs\0" + _ID20),
+            None,
+            id="sha1-tree",
+        ),
+        pytest.param(
+            _object_record(
+                b"100644 a.txt\0" + _ID32 + b"40000 docs\0" + _ID32, hex_len=64
+            ),
+            None,
+            id="sha256-tree",
+        ),
+        pytest.param(_object_record(b""), None, id="empty-tree"),
+        pytest.param(
+            _object_record(b"40000 secrets\0" + _ID20), "secrets", id="directory-entry"
+        ),
+        pytest.param(
+            _object_record(b"160000 id_rsa\0" + _ID20), "id_rsa", id="gitlink-entry"
+        ),
+        pytest.param(
+            _object_record(b"100644 docs\n.env\0" + _ID20), ".env", id="newline-name"
+        ),
+        pytest.param(
+            _object_record(b"040000 .env.d\0" + _ID20), ".env.d", id="zero-padded-mode"
+        ),
+        pytest.param(
+            _object_record(b"100644 id_rsa\0" + _ID20, kind=b"blob"),
+            None,
+            id="blob-record-is-not-parsed",
+        ),
+    ],
+)
+def test_the_tree_entry_parser_reads_valid_trees(wc, data, expected):
+    assert wc._secret_tree_entry(data) == expected
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param(_object_record(b"abcde"), id="junk-bytes"),
+        pytest.param(_object_record(b"100644 x"), id="no-nul"),
+        pytest.param(_object_record(b"10x644 x\0" + _ID20), id="mode-not-octal"),
+        pytest.param(_object_record(b" x\0" + _ID20), id="empty-mode"),
+        pytest.param(_object_record(b"1006440 x\0" + _ID20), id="mode-too-long"),
+        pytest.param(_object_record(b"100644 \0" + _ID20), id="empty-name"),
+        pytest.param(_object_record(b"100644 x\0" + _ID20[:10]), id="truncated-id"),
+        pytest.param(
+            _object_record(b"100644 x\0" + _ID20 + b"10"), id="trailing-bytes"
+        ),
+        pytest.param(
+            _object_record(b"100644 x\0" + _ID20, hex_len=64),
+            id="sha256-header-sha1-id",
+        ),
+        pytest.param(
+            _object_record(b"100644 x\0" + _ID20, hex_len=50), id="unknown-id-width"
+        ),
+        pytest.param(_object_record(b"100644 a/b\0" + _ID20), id="name-holding-slash"),
+    ],
+)
+def test_the_tree_entry_parser_refuses_unreadable_trees(wc, data):
+    with pytest.raises(ValueError):
+        wc._secret_tree_entry(data)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        ".env", "x/.env.local", "a/.env.d/x.txt", "secrets/readme.md", "k.pem", "a.pem/x",
+        "dir/id_rsa", "ok/notes.md", "credentials/a", "docs/notes.md",
+    ],
+)  # fmt: skip
+def test_the_per_part_name_rule_matches_the_full_path_rule(wc, path):
+    parts = path.split("/")
+    prefixes = ["/".join(parts[: i + 1]) for i in range(len(parts))]
+    full = any(wc.SECRET_NAME_RE.search(prefix) for prefix in prefixes)
+    assert full == (wc._secret_name_part(path) is not None)
+
+
+def test_a_tree_object_that_cannot_be_parsed_refuses_the_save_with_the_exact_reason(
+    case, monkeypatch
+):
+    def raise_value_error(data):
+        raise ValueError("a tree object could not be read")
+
+    folder = make_nested(case)
+    monkeypatch.setattr(case.wc, "_secret_tree_entry", raise_value_error)
+    assert scan(case, folder) == (
+        ".dev/nested could not be scanned (a tree object could not be read)"
+    )
+
+
+def _index_only_path(case, name):
+    """A nested repository whose index holds ``name`` sharing the blob of ``a.txt``."""
+    folder = make_nested(case)
+    blob = git_in(folder, "hash-object", "-w", str(folder / "a.txt")).strip()
+    git_in(folder, "update-index", "--add", "--cacheinfo", f"100644,{blob},{name}")
+    return folder  # no working file, no write-tree, no commit
+
+
+@pytest.mark.parametrize(
+    "name, part",
+    [("secrets.json", "secrets.json"), ("secrets/a.txt", "secrets")],
+)
+def test_an_index_only_secret_named_path_sharing_a_blob_refuses_the_save_by_name(
+    case, name, part
+):
+    folder = _index_only_path(case, name)
+    index = raw_git(folder, "ls-files", "-z", "--cached")
+    assert b"a.txt" in index and name.encode() in index
+    listing = raw_git(
+        folder, "rev-list", "--objects", "--all", "--reflog", "--indexed-objects"
+    )
+    history = raw_git(folder, "log", *case.wc._NESTED_PATHS_TAIL)
+    assert name.encode() not in listing and name.encode() not in history
+    reason = (
+        f"possible secret in .dev/nested: a secret-named path in its index ({part})"
+    )
+    assert scan(case, folder) == reason
+    result = case.run()
+    assert not result.ok and not Path(case.clone).exists()
+
+
+def test_an_index_name_holding_a_newline_refuses_with_a_single_line_reason(case):
+    try:
+        folder = _index_only_path(case, "docs\n.env")
+    except subprocess.CalledProcessError as exc:  # a git that rejects such a path
+        pytest.skip(f"update-index refused a newline in a path: {exc.returncode}")
+    reason = scan(case, folder)
+    assert reason is not None and "\n" not in reason
+    assert reason.endswith("a secret-named path in its index (.env)")
+
+
+def test_a_clean_index_only_path_sharing_a_blob_is_not_refused(case):
+    folder = _index_only_path(case, "b.txt")
+    assert b"b.txt" in raw_git(folder, "ls-files", "-z", "--cached")
+    assert scan(case, folder) is None
+
+
 @pytest.mark.parametrize("kind", ["gitfile", "modules", "worktrees", "alternates"])
 def test_a_nested_git_folder_that_has_another_object_store_is_refused(case, kind):
     import shutil
@@ -1402,6 +1617,17 @@ def test_a_link_outside_objects_is_scanned_by_its_text_only(case, tmp_path):
     assert scan(case, folder) == "possible secret in .dev/nested/.git/url-link"
 
 
+def test_a_secret_named_link_in_a_nested_git_folder_refuses_the_save_by_name(
+    case, tmp_path
+):
+    folder = make_nested(case)
+    target = write(tmp_path / "plain.txt", "harmless\n")
+    (folder / ".git" / "plain-link").symlink_to(target)  # a benign name and plain text
+    assert scan(case, folder) is None
+    (folder / ".git" / "id_rsa").symlink_to(target)  # the text holds no token shape
+    assert scan(case, folder) == "possible secret in .dev/nested/.git/id_rsa"
+
+
 UNREAD = ".dev/nested has git data in .git/objects that git did not read"
 
 
@@ -1442,12 +1668,14 @@ def test_a_file_named_like_a_loose_object_that_cat_file_did_not_list_refuses_the
     assert scan(case, folder) == UNREAD
 
 
-@pytest.mark.parametrize("failing", ["cat-file", "rev-list"])
+@pytest.mark.parametrize("failing", ["cat-file", "rev-list", "ls-files"])
 def test_a_failing_scan_command_refuses_the_save(
     wc, runner_cls, throwaway_repo, evidence_bare, tmp_path, failing
 ):
     def handler(argv, cwd):
-        if failing in argv and ("--indexed-objects" in argv or "--batch" in argv):
+        if failing in argv and (
+            "--indexed-objects" in argv or "--batch" in argv or "--cached" in argv
+        ):
             return _result(wc, 1, "", "boom")
         return None
 
@@ -1506,6 +1734,7 @@ def test_nested_scans_run_only_through_the_registered_nested_shapes(case):
     assert (
         "git", "rev-list", "--objects", "--all", "--reflog", "--indexed-objects",
     ) in shapes  # fmt: skip
+    assert ("git", "ls-files", "-z", "--cached") in shapes
     assert os.path.realpath(folder) in case.runner.nested
 
 
@@ -1907,7 +2136,9 @@ def test_a_binary_file_changed_between_the_two_reads_is_refused(case, tmp_path, 
     assert calls["n"] == 2
 
 
-def test_deleted_and_staged_deleted_binary_files_are_checked_by_name_only(wc, case):
+def test_deleted_binary_files_are_name_checked_and_their_head_blobs_scanned_for_urls_only(
+    wc, case
+):
     prep(case)
     os.remove(
         case.path / "tokenbin.dat"
@@ -1917,7 +2148,9 @@ def test_deleted_and_staged_deleted_binary_files_are_checked_by_name_only(wc, ca
     assert isinstance(work, wc.UnsharedWork), getattr(work, "reason", "")
     assert work.paths == ("tokenbin.dat", "tokenbin2.dat")
     read = [c.argv for c in case.runner.commands if c.argv[1] == "cat-file"]
-    assert read == []  # the staged deletion has an all-zero blob id and is never read
+    # the staged deletion has an all-zero new blob id and is never read; the one HEAD blob
+    # both files share is read once (a token shape there is not refused, only a URL password)
+    assert read == [["git", "cat-file", "--batch"]]
 
 
 @pytest.mark.parametrize("how", ["working", "staged-restored"])
@@ -1933,6 +2166,51 @@ def test_a_token_in_a_changed_binary_file_is_refused_by_name(case, tmp_path, how
         refused(case, tmp_path, secret)
         == "saved copy failed: possible secret in bin2.dat"
     )
+
+
+URL_BIN_TAIL = b"\x00https://user:hunter2pass@db.corp.internal/r\x00"
+# the 1 MiB block edge falls inside the password, so a match needs more than the old
+# 256 bytes of the first block
+EDGE_BIN = (
+    b"\x00"
+    + b"x" * ((1 << 20) - 300)
+    + b" https://"
+    + b"u" * 200
+    + b":"
+    + b"p" * 200
+    + b"@db.corp.internal/r\x00"
+)
+
+
+@pytest.mark.parametrize("how", ["working", "staged-restored"])
+@pytest.mark.parametrize("place", ["in-block", "across-the-block-edge"])
+def test_a_url_password_in_an_unstaged_binary_change_is_refused(
+    case, tmp_path, place, how
+):
+    prep(case)
+    path = case.path / "bin2.dat"
+    original = path.read_bytes()
+    changed = original + URL_BIN_TAIL if place == "in-block" else EDGE_BIN
+    path.write_bytes(changed)
+    if how == "staged-restored":
+        git_in(case.path, "add", "bin2.dat")
+        path.write_bytes(original)  # the working copy is the clean HEAD bytes again
+    cached = ["--cached"] if how == "staged-restored" else []
+    numstat = raw_git(
+        case.path, "diff", "--numstat", "-z", "--no-renames", *cached, "HEAD"
+    )
+    assert numstat == b"-\t-\tbin2.dat\0"  # git counts it as binary
+    reason = refused(case, tmp_path, "hunter2pass")
+    assert reason == "saved copy failed: possible secret in bin2.dat"
+    assert not Path(case.clone).exists()
+
+
+def test_a_clean_unstaged_binary_change_is_saved(wc, case):
+    prep(case)
+    path = case.path / "bin2.dat"
+    path.write_bytes(path.read_bytes() + b"\x00clean\x00")
+    work = read_work(case)
+    assert isinstance(work, wc.UnsharedWork), getattr(work, "reason", "")
 
 
 @pytest.mark.parametrize("how", ["edited", "staged-restored", "deleted"])
@@ -2020,6 +2298,315 @@ def test_a_url_password_in_a_local_commit_is_refused(case, tmp_path):
     )
 
 
+CONTEXT_REASON = "saved copy failed: possible secret in a context or removed line of "
+DB_URL_LINE = b"url = https://user:hunter2pass@db.corp.internal/r\n"
+
+
+@pytest.mark.parametrize("staged", [False, True])
+@pytest.mark.parametrize("line", ["context", "removed"])
+def test_a_url_password_on_a_context_or_removed_line_is_refused(
+    case, tmp_path, line, staged
+):
+    head = b"a\n" + DB_URL_LINE + b"b\n"
+    (case.repo.main / "cfg.txt").write_bytes(head)  # committed and pushed by prep
+    prep(case)
+    path = case.path / "cfg.txt"
+    path.write_bytes(
+        b"a\n" + DB_URL_LINE + b"b edited\n" if line == "context" else b"a\nb\n"
+    )
+    if staged:
+        git_in(case.path, "add", "cfg.txt")
+        path.write_bytes(head)  # the working copy is the HEAD bytes again
+    diff = raw_git(
+        case.path, "diff", *PATCH_FLAGS, *(["--cached"] if staged else []), "HEAD"
+    )
+    holders = [ln for ln in diff.split(b"\n") if b"hunter2pass" in ln]
+    assert holders and all(
+        ln[:1] == (b" " if line == "context" else b"-") for ln in holders
+    )
+    reason = refused(case, tmp_path, "hunter2pass")
+    assert reason == CONTEXT_REASON + (STAGED if staged else TRACKED)
+    assert not Path(case.clone).exists()
+
+
+def _header_tail_fixture(case, first_line):
+    """``func.txt`` whose first line git picks as the function context of a later hunk."""
+    pad = b"    pad\n" * 6
+    (case.repo.main / "func.txt").write_bytes(first_line + pad + b"    last\n")
+    prep(case)
+    path = case.path / "func.txt"
+    head = path.read_bytes()
+    path.write_bytes(head.replace(b"    last\n", b"    last edited\n"))
+    return path, head
+
+
+def _header_tails(diff):
+    return [ln.split(b"@@", 2)[2] for ln in diff.split(b"\n") if ln.startswith(b"@@")]
+
+
+@pytest.mark.parametrize("staged", [False, True])
+def test_a_url_password_in_a_hunk_header_tail_is_refused(case, tmp_path, staged):
+    path, head = _header_tail_fixture(
+        case, b"DATABASE_URL=postgres://app:hunter2pass@db.corp.internal/x\n"
+    )
+    if staged:
+        git_in(case.path, "add", "func.txt")
+        path.write_bytes(head)
+    diff = raw_git(
+        case.path, "diff", *PATCH_FLAGS, *(["--cached"] if staged else []), "HEAD"
+    )
+    holders = [ln for ln in diff.split(b"\n") if b"hunter2pass" in ln]
+    assert holders and all(
+        ln.startswith(b"@@") and b"hunter2pass" in ln.split(b"@@", 2)[2]
+        for ln in holders
+    )
+    reason = refused(case, tmp_path, "hunter2pass")
+    assert reason == CONTEXT_REASON + (STAGED if staged else TRACKED)
+
+
+def _measured_header_tail_cut(tmp_path):
+    """The longest function-context text this git keeps in a hunk header, measured."""
+    probe = tmp_path / "probe"
+    probe.mkdir()
+    git_in(probe, "init", "-q")
+    (probe / "long.txt").write_bytes(
+        b"A" * 200 + b"\n" + b"    pad\n" * 6 + b"    last\n"
+    )
+    git_in(probe, "add", "long.txt")
+    git_in(probe, "commit", "-q", "-m", "long")
+    (probe / "long.txt").write_bytes(
+        b"A" * 200 + b"\n" + b"    pad\n" * 6 + b"    last edited\n"
+    )
+    tails = _header_tails(raw_git(probe, "diff", "HEAD"))
+    assert len(tails) == 1
+    return len(tails[0]) - 1  # the tail starts with one space
+
+
+def test_git_cuts_a_hunk_header_tail_at_the_known_length(wc, tmp_path):
+    assert _measured_header_tail_cut(tmp_path) == wc._HUNK_TAIL_CUT
+
+
+def test_a_hunk_header_tail_cut_inside_a_url_password_is_refused(case, tmp_path):
+    wc = case.wc
+    cut = _measured_header_tail_cut(tmp_path)
+    path, _head = _header_tail_fixture(
+        case,
+        b"DATABASE_URL=postgres://app:" + b"p" * (cut + 10) + b"@db.corp.internal/x\n",
+    )
+    tails = _header_tails(raw_git(case.path, "diff", *PATCH_FLAGS, "HEAD"))
+    assert len(tails) == 1 and len(tails[0]) == cut + 1
+    assert b"://app:" in tails[0] and b"@" not in tails[0]
+    assert refused(case, tmp_path) == CONTEXT_REASON + TRACKED
+    assert cut == wc._HUNK_TAIL_CUT
+
+
+def test_a_documentation_url_on_a_context_line_or_header_tail_is_not_refused(wc, case):
+    pad = b"    pad\n"
+    (case.repo.main / "doc.txt").write_bytes(
+        b"DATABASE_URL=postgres://user:pass@localhost/db\n"
+        + pad * 4
+        + b"    https://u:pw@db.example.test/x\n"
+        + pad
+        + b"    last\n"
+    )
+    prep(case)
+    path = case.path / "doc.txt"
+    path.write_bytes(path.read_bytes().replace(b"    last\n", b"    last edited\n"))
+    diff = raw_git(case.path, "diff", *PATCH_FLAGS, "HEAD")
+    assert any(b"user:pass@localhost" in t for t in _header_tails(diff))
+    assert any(
+        ln.startswith(b" ") and b"u:pw@db.example.test" in ln
+        for ln in diff.split(b"\n")
+    )
+    work = read_work(case)
+    assert isinstance(work, wc.UnsharedWork), getattr(work, "reason", "")
+
+
+def test_a_real_credential_after_a_documentation_url_on_a_context_line_is_refused(
+    case, tmp_path
+):
+    head = b"a\nurl = https://u:pw@localhost/ and https://u:hunter2pass@db.corp.internal/\nb\n"
+    (case.repo.main / "cfg.txt").write_bytes(head)
+    prep(case)
+    (case.path / "cfg.txt").write_bytes(head.replace(b"b\n", b"b edited\n"))
+    diff = raw_git(case.path, "diff", *PATCH_FLAGS, "HEAD")
+    holders = [ln for ln in diff.split(b"\n") if b"hunter2pass" in ln]
+    assert holders and all(ln[:1] == b" " for ln in holders)  # on a context line only
+    assert refused(case, tmp_path, "hunter2pass") == CONTEXT_REASON + TRACKED
+
+
+def _labels(count, tld=b"test"):
+    return b"https://u:pw@" + b".".join([b"a"] * count) + b"." + tld + b"/x"
+
+
+DOC_HOST_PROBES = [
+    (b"https://u:pw@localhost:5432@evil.net/", True),
+    (b'https://u:pw@localhost"@evil.net/', True),
+    (b"https://u:pw@localhost\\@evil.net/", True),
+    (b"https://u:pw@localhost)@evil.net/", True),
+    (b'"postgres://u:pw@localhost"', False),
+    (b"https://u:pw@localhost?x=1", False),
+    (b"https://u:pw@localhost#frag", False),
+    (b"(https://u:pw@db.example.test)", False),
+    (b"postgres://u:pw@LOCALHOST/db", False),
+    (b"postgres://u:pw@localhost:5432/db", False),
+    (b"postgres://u:pw@[::1]:8080/", False),
+    (b"postgres://user:pass@localhost", False),
+    (b"https://u:pw@api.example.com/x", False),
+    (b"scheme://user:password@host.example, the password", False),
+    (b"https://u:pw@localhost.evil.net/", True),
+    (b"https://u:pw@127.0.0.1.evil.net/", True),
+    (b"https://u:pw@example.com.evil.net/", True),
+    (b"https://u:pw@localhost@evil.net/", True),
+    (b"a https://u:pw@localhost/ b https://u:pw@evil.net/", True),
+    (b'{"a":"postgres://u:pw@localhost","b":"x@y.z/"}', True),  # accepted false refusal
+    (b"https://u:pw@0.0.0.0/", True),  # accepted false refusal
+    (b"https://u:pw@127.0.0.2/", True),  # accepted false refusal
+    (b"https://u:pw@localhost./", True),  # accepted false refusal
+    (b"https://u:pw@db.corp.internal/r", True),
+    # review 1206, finding one: a long documentation name is exempt up to the cap
+    (_labels(10), False),
+    (_labels(126), False),
+    (_labels(130), True),  # accepted false refusal: beyond the 126-label cap
+]
+
+
+@pytest.mark.parametrize("probe, refuses", DOC_HOST_PROBES)
+def test_documentation_host_exemption_probes(wc, probe, refuses):
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+    assert wc._URL_CREDENTIAL_BYTES_RE.search(probe)  # the strict pattern is unchanged
+
+
+@pytest.mark.parametrize("where", ["added-line", "staged-binary", "nested-git-file"])
+def test_a_documentation_host_password_still_refuses_outside_context_lines(
+    case, tmp_path, where
+):
+    if where == "added-line":
+        prep(case)
+        (case.path / "tracked.txt").write_bytes(
+            b"one\ntwo\nthree\nurl = https://user:hunter2pass@localhost/r\n"
+        )
+        assert refused(case, tmp_path, "hunter2pass") == (
+            "saved copy failed: possible secret in an added line of " + TRACKED
+        )
+    elif where == "staged-binary":
+        prep(case)
+        p = case.path / "bin2.dat"
+        original = p.read_bytes()
+        p.write_bytes(original + b"\x00https://user:hunter2pass@localhost/r\x00")
+        git_in(case.path, "add", "bin2.dat")
+        p.write_bytes(original)
+        assert refused(case, tmp_path, "hunter2pass") == (
+            "saved copy failed: possible secret in bin2.dat"
+        )
+    else:
+        folder = make_nested(case)
+        git_in(
+            folder,
+            "remote",
+            "add",
+            "origin",
+            "https://someone:hunter2pass@localhost/r.git",
+        )
+        assert scan(case, folder) == "possible secret in .dev/nested/.git/config"
+
+
+HEAD_REASON = "saved copy failed: possible secret in the HEAD version of "
+HEAD_URL_BIN = b"\x00\x01head https://user:hunter2pass@db.corp.internal/r\x00"
+HEAD_DOC_BIN = b"\x00\x01head https://user:pw@localhost/r\x00"
+CAT_FILE_BATCH = ["git", "cat-file", "--batch"]
+
+
+def _cat_file_reads(case):
+    return [c.argv for c in case.runner.commands if c.argv[1] == "cat-file"]
+
+
+@pytest.mark.parametrize(
+    "how", ["deleted-working", "deleted-staged", "modified-working"]
+)
+def test_a_url_password_in_the_head_version_of_a_changed_binary_is_refused(
+    case, tmp_path, how
+):
+    (case.repo.main / "urlbin.dat").write_bytes(
+        HEAD_URL_BIN
+    )  # committed and pushed by prep
+    prep(case)
+    path = case.path / "urlbin.dat"
+    if how == "deleted-working":
+        os.remove(path)
+    elif how == "deleted-staged":
+        git_in(case.path, "rm", "-q", "urlbin.dat")
+    else:
+        path.write_bytes(b"\x00\x01clean edit\x00")
+    cached = ["--cached"] if how == "deleted-staged" else []
+    numstat = raw_git(
+        case.path, "diff", "--numstat", "-z", "--no-renames", *cached, "HEAD"
+    )
+    assert numstat == b"-\t-\t" + b"urlbin.dat\0"  # git counts it as binary
+    patch = raw_git(case.path, "diff", *PATCH_FLAGS, *cached, "HEAD")
+    old_id = re.search(rb"^index ([0-9a-f]+)\.\.", patch, re.M).group(1).decode()
+    assert old_id == git_in(case.path, "rev-parse", "HEAD:urlbin.dat").strip()
+    assert b"hunter2pass" in raw_git(case.path, "show", "HEAD:urlbin.dat")
+    assert (
+        not path.exists() or b"hunter2pass" not in path.read_bytes()
+    )  # only HEAD has it
+    reason = refused(case, tmp_path, "hunter2pass")
+    assert reason == HEAD_REASON + "urlbin.dat"
+    assert not Path(case.clone).exists()
+
+
+@pytest.mark.parametrize(
+    "name, data", [("bin.dat", None), ("docbin.dat", HEAD_DOC_BIN)]
+)
+def test_a_deleted_binary_file_without_a_real_url_password_is_saved(
+    wc, case, name, data
+):
+    if data is not None:
+        (case.repo.main / name).write_bytes(data)  # a documentation host: not a secret
+    prep(case)
+    os.remove(case.path / name)
+    work = read_work(case)
+    assert isinstance(work, wc.UnsharedWork), getattr(work, "reason", "")
+    assert work.paths == (name,)
+    assert _cat_file_reads(case) == [CAT_FILE_BATCH]  # the one HEAD blob, read once
+
+
+def test_a_staged_new_binary_only_is_saved_with_one_read_of_its_blob(wc, case):
+    prep(case)
+    (case.path / "fresh.dat").write_bytes(b"\x00\x03fresh")
+    git_in(case.path, "add", "fresh.dat")  # old id all zeros in both patches
+    work = read_work(case)
+    assert isinstance(work, wc.UnsharedWork), getattr(work, "reason", "")
+    assert work.paths == ("fresh.dat",)
+    assert _cat_file_reads(case) == [
+        CAT_FILE_BATCH
+    ]  # the staged blob; no empty second read
+
+
+def test_a_text_only_save_reads_no_object(wc, case):
+    prep(case)
+    (case.path / "tracked.txt").write_bytes(b"one\ntwo\nthree\nfour\n")
+    work = read_work(case)
+    assert isinstance(work, wc.UnsharedWork), getattr(work, "reason", "")
+    assert _cat_file_reads(case) == []
+
+
+def test_old_binary_hit_refuses_what_it_cannot_match_or_read_back(wc, case):
+    prep(case)
+    runner, tree = case.runner, str(case.path)
+    name = wc.TRACKED_PATCH_NAME
+    none = (name, b"", ["x.dat"])  # no section for the path at all
+    with pytest.raises(wc._Refuse, match=f"x.dat could not be matched in {name}"):
+        wc._old_binary_hit(runner, tree, [none])
+    zeros, ghost = "0" * 40, "1" * 40  # an object that is not in the repository
+    patch = f"diff --git a/x.dat b/x.dat\nindex {ghost}..{zeros} 100644\n".encode()
+    with pytest.raises(wc._Refuse, match="git objects could not be read back"):
+        wc._old_binary_hit(runner, tree, [(name, patch, ["x.dat"])])
+    assert (
+        wc._old_binary_hit(runner, tree, [(name, b"", [])]) is None
+    )  # nothing to read
+
+
 def test_a_secret_named_file_whose_bytes_equal_another_committed_file_is_refused(
     case, tmp_path
 ):
@@ -2031,6 +2618,43 @@ def test_a_secret_named_file_whose_bytes_equal_another_committed_file_is_refused
         refused(case, tmp_path)
         == "saved copy failed: possible secret in secrets.json (in the local commits)"
     )
+
+
+def _orphan_root_with_twin(case, twin):
+    """A local root commit holding a.txt and ``twin`` (the same bytes), with log.showRoot off."""
+    prep(case)
+    w = case.path
+    git_in(w, "checkout", "-q", "--orphan", "lonely")
+    git_in(w, "rm", "-r", "-q", "--cached", ".")  # unstages; deletes no file
+    (w / "a.txt").write_bytes(b"same\n")
+    (w / twin).write_bytes(b"same\n")
+    git_in(w, "add", "-f", "a.txt", twin)
+    git_in(w, "commit", "-q", "-m", "root")
+    git_in(w, "config", "log.showRoot", "false")
+
+
+def test_a_secret_name_hidden_by_a_byte_identical_file_in_a_local_root_commit_is_refused(
+    case, tmp_path
+):
+    _orphan_root_with_twin(case, "secrets.json")
+    # the blob is listed once, under a.txt (it sorts first), and the old log tail prints no
+    # path for a root commit under the setting, so neither read names secrets.json
+    objects = raw_git(case.path, "rev-list", "--objects", "HEAD", "--not", "--remotes")
+    old_log = raw_git(
+        case.path, "log", "--format=", "--name-only", "-z", "--no-renames", "-m",
+        "--diff-filter=d", "HEAD", "--not", "--remotes",
+    )  # fmt: skip
+    assert b"secrets.json" not in objects and b"secrets.json" not in old_log
+    assert (
+        refused(case, tmp_path)
+        == "saved copy failed: possible secret in secrets.json (in the local commits)"
+    )
+
+
+def test_a_harmless_twin_in_a_local_root_commit_is_saved(wc, case):
+    _orphan_root_with_twin(case, "b.txt")
+    work = read_work(case)
+    assert isinstance(work, wc.UnsharedWork), getattr(work, "reason", "")
 
 
 def test_a_commit_that_lands_before_the_bundle_is_checked_is_refused(
@@ -2057,6 +2681,52 @@ def test_a_commit_that_lands_before_the_bundle_is_checked_is_refused(
     assert len(folders) == 1 and not os.path.exists(
         folders[0]
     )  # the bundle was made, then the folder removed
+
+
+def test_an_object_list_that_changes_after_the_bundle_is_refused(wc, case, tmp_path):
+    prep(case)
+    local_commit(case)
+    objects_argv = ["git", "rev-list", "--objects", "HEAD", "--not", "--remotes"]
+    seen = {"n": 0, "fired": 0}
+
+    def handler(argv, cwd):
+        if argv == objects_argv:
+            seen["n"] += 1
+            if seen["n"] == 2:  # the re-read after the bundle exists
+                seen["fired"] += 1
+                real = raw_git(case.path, *objects_argv[1:])
+                return wc.Result(0, "", "", stdout_bytes=real + b"f" * 40 + b"\n")
+        return None
+
+    case.runner.replies["git"] = handler
+    assert (
+        refused(case, tmp_path)
+        == "saved copy failed: a commit landed while the save was running"
+    )
+    assert seen == {"n": 2, "fired": 1}  # the injected reply was the one that refused
+
+
+def test_a_head_that_moves_after_every_check_is_refused(wc, case, tmp_path):
+    prep(case)
+    (case.path / "tracked.txt").write_bytes(
+        b"one\ntwo\nthree\nfour\n"
+    )  # no local commit
+    seen = {"n": 0, "fired": 0}
+
+    def handler(argv, cwd):
+        if argv == ["git", "rev-parse", "HEAD"]:
+            seen["n"] += 1
+            if seen["n"] == 2:  # the final read, after every scan and check
+                seen["fired"] += 1
+                return wc.Result(0, "", "", stdout_bytes=b"f" * 40 + b"\n")
+        return None
+
+    case.runner.replies["git"] = handler
+    assert (
+        refused(case, tmp_path)
+        == "saved copy failed: the worktree changed while it was being checked"
+    )
+    assert seen == {"n": 2, "fired": 1}
 
 
 @pytest.mark.parametrize("failing", ["--numstat", "apply", "bundle"])

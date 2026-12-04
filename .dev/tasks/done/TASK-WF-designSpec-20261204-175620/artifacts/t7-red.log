@@ -1,0 +1,40 @@
+_ test_a_url_password_in_the_head_version_of_a_changed_binary_file_is_refused[modified-working] _
+tests/worktree_cleanup/test_archive.py:2455: in test_a_url_password_in_the_head_version_of_a_changed_binary_file_is_refused
+    reason = refused(case, tmp_path, "hunter2pass")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/worktree_cleanup/test_archive.py:1877: in refused
+    assert isinstance(res, case.wc.ArchiveResult) and not res.ok
+E   AssertionError: assert (False)
+E    +  where False = isinstance(UnsharedWork(working_patch=b'diff --git a/urlbin.dat b/urlbin.dat\nindex 6031321041b3d9fde37ebdd5db7b7f0701d4440a..59d...c98ae7825991be61a26aa228360842a3e2', objects_digest='e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'), <class 'worktree_cleanup.ArchiveResult'>)
+E    +    where <class 'worktree_cleanup.ArchiveResult'> = <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'>.ArchiveResult
+E    +      where <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'> = <tests.worktree_cleanup.test_archive.Case object at 0x799faf0a9ed0>.wc
+_ test_a_deleted_binary_file_without_a_real_url_password_is_saved[bin.dat-None] _
+tests/worktree_cleanup/test_archive.py:2469: in test_a_deleted_binary_file_without_a_real_url_password_is_saved
+    assert _cat_file_reads(case) == [CAT_FILE_BATCH]  # the one HEAD blob, read once
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: assert [] == [['git', 'cat...', '--batch']]
+E     
+E     Right contains one more item: ['git', 'cat-file', '--batch']
+E     Use -v to get more diff
+_ test_a_deleted_binary_file_without_a_real_url_password_is_saved[docbin.dat-\x00\x01head https://user:pw@localhost/r\x00] _
+tests/worktree_cleanup/test_archive.py:2469: in test_a_deleted_binary_file_without_a_real_url_password_is_saved
+    assert _cat_file_reads(case) == [CAT_FILE_BATCH]  # the one HEAD blob, read once
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: assert [] == [['git', 'cat...', '--batch']]
+E     
+E     Right contains one more item: ['git', 'cat-file', '--batch']
+E     Use -v to get more diff
+________ test_old_binary_hit_refuses_what_it_cannot_match_or_read_back _________
+tests/worktree_cleanup/test_archive.py:2496: in test_old_binary_hit_refuses_what_it_cannot_match_or_read_back
+    wc._old_binary_hit(runner, tree, [none])
+    ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_old_binary_hit'
+=========================== short test summary info ============================
+FAILED tests/worktree_cleanup/test_archive.py::test_deleted_binary_files_are_name_checked_and_their_head_blobs_scanned_for_urls_only
+FAILED tests/worktree_cleanup/test_archive.py::test_a_url_password_in_the_head_version_of_a_changed_binary_file_is_refused[deleted-working]
+FAILED tests/worktree_cleanup/test_archive.py::test_a_url_password_in_the_head_version_of_a_changed_binary_file_is_refused[deleted-staged]
+FAILED tests/worktree_cleanup/test_archive.py::test_a_url_password_in_the_head_version_of_a_changed_binary_file_is_refused[modified-working]
+FAILED tests/worktree_cleanup/test_archive.py::test_a_deleted_binary_file_without_a_real_url_password_is_saved[bin.dat-None]
+FAILED tests/worktree_cleanup/test_archive.py::test_a_deleted_binary_file_without_a_real_url_password_is_saved[docbin.dat-\x00\x01head https://user:pw@localhost/r\x00]
+FAILED tests/worktree_cleanup/test_archive.py::test_old_binary_hit_refuses_what_it_cannot_match_or_read_back
+================= 7 failed, 2 passed, 228 deselected in 20.52s =================
