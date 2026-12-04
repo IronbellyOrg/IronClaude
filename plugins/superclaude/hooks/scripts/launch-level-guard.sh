@@ -7,7 +7,7 @@
 # governed; every other session is ordinary and never blocked (FR-L-53).
 # Ten-part layout (DD-1); part 8 holds the section 5.2 classifiers (Skill, Bash,
 # Monitor, edits, Agent/Task, Cron/Schedule, escape and MCP tools); others NONE.
-# launch-level-guard-version: 3
+# launch-level-guard-version: 4
 
 # 1. Settings
 export LC_ALL=C
@@ -458,8 +458,10 @@ if [ "$LL_BRANCH" = tool ]; then
             # `issue-pipeline handoff-create` and `handoff-mark` write the handoff record the
             # coordinator starts the work agent from; a bound worker must not run them (the
             # unbound claim agent can). `handoff-show` is read-only and stays allowed.
+# `issue-pipeline publish-ok` writes the owner's order to publish a failed plan (issue 1147);
+# a bound worker must not run it. The read-only plan gate (`remediate.py gate`) stays allowed.
             # Not matched: names built from strings (getattr, importlib with a split name).
-            case $T in *release-worker* | *release_worker* | *issue-pipeline*adopt-* | *issue-pipeline*record-* | *issue-pipeline*handoff-mark* | *issue-pipeline*handoff-create* | *issue_pipeline*release* | *issue_pipeline*approval_record* | *issue-pipeline[[:space:]]complete[[:space:]]* | *issue-pipeline[[:space:]]complete | *issue-pipeline[[:space:]]advance[[:space:]]* | *issue-pipeline[[:space:]]advance | *issue_pipeline*advance* | *issue_pipeline.complete* | *issue_pipeline/complete.py* | *issue_pipeline*import*complete* | *issue_pipeline*complete.run*) LL_CLASSES+='TAMPER ' ;; esac
+            case $T in *release-worker* | *release_worker* | *issue-pipeline*adopt-* | *issue-pipeline*record-* | *issue-pipeline*publish-ok* |*issue-pipeline*handoff-mark* | *issue-pipeline*handoff-create* | *issue_pipeline*release* | *issue_pipeline*approval_record* | *issue-pipeline[[:space:]]complete[[:space:]]* | *issue-pipeline[[:space:]]complete | *issue-pipeline[[:space:]]advance[[:space:]]* | *issue-pipeline[[:space:]]advance | *issue_pipeline*advance* | *issue_pipeline.complete* | *issue_pipeline/complete.py* | *issue_pipeline*import*complete* | *issue_pipeline*complete.run*) LL_CLASSES+='TAMPER ' ;; esac
             LL_CL=0 LL_CF=0 LL_SA=0 # a claude word; a claude launch flag word (whole command); an orca send or ask word
             LL_GLOB=0 # once per command: a glob character in the text
             case $T in *[\*\?\[\{]*) LL_GLOB=1 ;; esac

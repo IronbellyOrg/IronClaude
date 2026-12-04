@@ -19,6 +19,7 @@ from superclaude.pr_submit.conflicts import merge_parent_ok
 from superclaude.pr_submit.fsm import (
     needs_rebase,
     origin_ok,
+    plan_gate_ok,
     pr_branch_ok,
     pr_head_ok,
     pr_target_ok,
@@ -188,6 +189,34 @@ def test_head_binding_cross_repo_rule():
         )
 
 
+def test_plan_gate_ok_accepts_only_an_ok_result():
+    """Issue 1147: Wave 0 reads the workflow gate's JSON with this check."""
+    assert plan_gate_ok('{"status": "ok", "refusals": [], "packages": []}') is True
+    assert plan_gate_ok('{"status": "ok"}') is True
+
+
+@pytest.mark.parametrize(
+    "result",
+    [
+        '{"status": "refused", "refusals": [{"package": "TASK-WF-x-20260101-000000"}]}',
+        '{"status": "ok", "refusals": [{"package": "TASK-WF-x-20260101-000000"}]}',
+        '{"refusals": []}',
+        '{"status": "OK"}',
+        "not json",
+        '{"status": "ok"',
+        "[]",
+        '"ok"',
+        "null",
+        "",
+        "   ",
+        None,
+        0,
+    ],
+)
+def test_plan_gate_ok_fails_closed(result):
+    assert plan_gate_ok(result) is False
+
+
 def test_resume_branch_only_check():
     """On resume with a dangling push, only the branch is checked (local HEAD may already
     be the fix commit); the recorded target branch must be the PR head branch."""
@@ -237,3 +266,27 @@ def test_push_parent_ok_still_rejects_a_valid_merge_commit():
     checks stay disjoint and `push_parent_ok` is unchanged."""
     assert merge_parent_ok([SHA, OTHER_SHA], SHA, OTHER_SHA) is True
     assert push_parent_ok([SHA, OTHER_SHA], SHA) is False
+
+
+def test_wave0_plan_gate_bullet_is_in_the_skill_and_says_what_it_is():
+    """Issue 1147: Wave 0 runs the gate before creating anything, and says it is prose."""
+    from pathlib import Path
+
+    skill = (
+        Path(__file__).resolve().parents[2]
+        / "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md"
+    ).read_text(encoding="utf-8")
+    bullet = next(
+        ln for ln in skill.splitlines() if ln.startswith("- **Wave 0 plan gate")
+    )
+    assert "before `gh pr create` and before a `--pr <N>` attach" in bullet
+    assert "remediate.py gate --root . --base origin/<base>" in bullet
+    assert "--base origin/<base> --issue <N>`" in bullet
+    assert "publish-ok record for that issue can lift a failed review" in bullet
+    assert "superclaude.pr_submit.fsm.plan_gate_ok(result_json)" in bullet
+    assert "status `terminal_halted`, reason `plan_gate_refused`" in bullet
+    assert "a convergence point, not a deterministic layer" in bullet
+    assert "may already have pushed" in bullet
+    # it sits inside Wave 0, before the head binding that follows `gh pr create`
+    assert skill.index("- **Wave 0 (all ordinals):**") < skill.index(bullet)
+    assert skill.index(bullet) < skill.index("- **Wave 0 head binding")

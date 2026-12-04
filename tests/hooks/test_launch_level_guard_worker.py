@@ -531,3 +531,40 @@ def test_a_bound_worker_may_still_run_handoff_show(tmp_path):
 def test_an_unbound_session_may_run_handoff_create(tmp_path):
     command = "superclaude issue-pipeline handoff-create .dev/issues/12/handoff"
     assert _allowed(_run(_bash(command), tmp_path))
+
+
+# --- issue 1147: `issue-pipeline publish-ok` is the coordinator's alone ------------
+PUBLISH_OK = (
+    "superclaude issue-pipeline publish-ok --issue 9 --head "
+    + "0123456789abcdef0123456789abcdef01234567"
+    + " --package TASK-WF-demo-20261204-000001 --evidence-id chat-1 --actor owner"
+)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        PUBLISH_OK,
+        "uv run " + PUBLISH_OK,
+        "cd /tmp && " + PUBLISH_OK,
+        "superclaude issue-pipeline publish-ok --issue 9 --revoke",
+    ],
+)
+def test_a_bound_worker_cannot_run_publish_ok(tmp_path, command):
+    _bind_worker(tmp_path)
+    _assert_decision(
+        _run(_bash(command), tmp_path), tmp_path, "LL-TAMPER", "W", text=True
+    )
+
+
+def test_an_unbound_session_may_run_publish_ok(tmp_path):
+    assert _allowed(_run(_bash(PUBLISH_OK), tmp_path))
+
+
+def test_a_bound_worker_may_still_run_the_read_only_plan_gate(tmp_path):
+    _bind_worker(tmp_path)
+    gate = (
+        "uv run --no-project ~/.claude/skills/sc-workflow-protocol/scripts/"
+        "remediate.py gate --root . --issue 9"
+    )
+    assert _allowed(_run(_bash(gate), tmp_path))

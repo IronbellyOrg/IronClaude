@@ -1,0 +1,14 @@
+fixture                                                                  gate (git)   prototype (no git) match
+FAIL package the branch adds (A1)                                        refuse       refuse             yes
+clean reviewed package (A23)                                             pass         pass               yes
+never-reviewed package (A22)                                             pass         pass               yes
+plan text edited after its review (D3)                                   refuse       refuse             yes
+verdict with no digest (D1)                                              refuse       refuse             yes
+open_blockers block list (A4)                                            refuse       refuse             yes
+nested reflect contract only (A12)                                       pass         pass               yes
+FAIL predecessor in archive/ + passing replacement (A15)                 pass         pass               yes
+FAIL package already on the base, untouched by the branch (A16)          pass         refuse             NO
+FAIL package + valid publish-ok record for the pushed commit             pass         pass               yes
+same record, but the pushed commit is a different head                   pass         refuse             NO
+
+mismatches: 2 of 11

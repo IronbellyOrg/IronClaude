@@ -13,3 +13,15 @@ def test_issue_pipeline_group_is_registered() -> None:
     result = CliRunner().invoke(main, ["issue-pipeline", "--help"])
     assert result.exit_code == 0
     assert "plan-hash" in result.output
+    assert "publish-ok" in result.output  # issue 1147: the owner's publish order verb
+    sub = CliRunner().invoke(main, ["issue-pipeline", "publish-ok", "--help"])
+    assert sub.exit_code == 0
+    for option in (
+        "--head",
+        "--package",
+        "--evidence-id",
+        "--actor",
+        "--revoke",
+        "--store",
+    ):
+        assert option in sub.output

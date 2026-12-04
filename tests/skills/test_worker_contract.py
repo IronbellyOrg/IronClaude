@@ -2943,6 +2943,14 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
         "gh pr",
+        "- **Wave 0 plan gate (every ordinal, before `gh pr create` and before a `--pr <N>` attach):** run `uv run --no-project ~/.claude/skills/sc-workflow-protocol/scripts/remediate.py gate --root . --base origin/<base> --issue <N>` (`<N>` is the issue number the launch prompt names; the owner's publish-ok record for that issue can lift a failed review for the head it names; the project copy `.claude/skills/sc-workflow-protocol/scripts/remediate.py` is the second place to look; `<base>` is the base branch resolved above, and without `--base` the gate uses the repository's own default branch) and read its JSON output with `superclaude.pr_submit.fsm.plan_gate_ok(result_json)`. A refusal (exit 1, `status: refused`) → HALT before anything is created, with status `terminal_halted`, reason `plan_gate_refused`, and name each refused package id and key from its `refusals` list. This step is prose that the agent runs: a convergence point, not a deterministic layer. A worker may already have pushed before it reaches this step, so the gate cannot undo a push that has happened.",
+    ): (
+        "never-worker",
+        "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
+    ),
+    (
+        "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
+        "gh pr",
         '- **Wave 0 conflict check (L1+ only; L0 skips it):** after the head binding, read `gh pr view <N> --repo "$REPO" --json baseRefName,mergeable,mergeStateStatus` (re-read an `UNKNOWN` up to 3 times, 10 s apart) and normalise it with `superclaude.pr_submit.conflicts.mergeability_hint`. Only `conflicting` or a persistent `unknown` loads `refs/conflict-mechanical.md` and runs `scripts/probe-merge.sh`; follow that ref to classify, print the plan before any edit, and route with `conflict_action(hook="wave0")` (Tier 3 at L3 halts here: `terminal_halted`, reason `conflict_tier3`, nothing touched). Any other hint is Tier 0: report "<N> commits behind, no conflicts" (or the `BLOCKED` reason) and continue; no ref is loaded.',
     ): (
         "never-worker",
@@ -4071,7 +4079,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md",
         "git push",
-        "5. Push the current feature branch with `git push origin <branch>`, never `master` or `main`, and never with `--force` or `--force-with-lease`.",
+        "6. Push the current feature branch with `git push origin <branch>`, never `master` or `main`, and never with `--force` or `--force-with-lease`.",
     ): (
         "never-worker",
         "/sc:issue is on the never-as-worker list; this instruction is rendered into the launched agent's prompt only when the owner passes --submit, and no worker runs it",
@@ -5283,3 +5291,49 @@ def test_walkthrough_cases_are_covered_by_phrases(case):
     block = _post_merge_block()
     for phrase in _PM_WALKTHROUGH[case]:
         assert phrase in block, (case, phrase)
+
+
+# --- issue 1147: the Full Submit go does not cover a plan the gate refuses -------
+def test_1147_the_two_wc9_sentences_stay_unchanged():
+    text = _contract()
+    assert "and no brief can turn it on (decision D4)" in text
+    assert "A worker or the coordinator never types the run line." in text
+
+
+def test_1147_the_full_submit_go_is_conditioned_on_the_plan_gate():
+    text = _contract()
+    for phrase in (
+        "That go does not cover a plan package whose review failed",
+        "pushes only when the gate passes",
+        "The exception does not cover a plan package that the plan gate refuses",
+        "the owner's publish-ok record is the only way past a refusal",
+        "it is conditioned on the plan gate passing at push time, on the head the "
+        "launched agent reported in its stop line, or on a publish-ok record that "
+        "is valid for that head",
+        "the record binds the order to the head and to the refused package ids and "
+        "ends when the head moves",
+        "the coordinator never types the run line and never pushes",
+    ):
+        assert phrase in text, phrase
+
+
+def test_1147_the_coordinator_may_write_the_record_only_under_the_grant_row():
+    text = _contract()
+    assert (
+        "the coordinator may write that record, with `superclaude issue-pipeline "
+        "publish-ok`, when the owner's own chat order names the publish and only "
+        "under that issue's grant row"
+    ) in text
+    duty = text.split("- **Publish order (issue 1147).**", 1)[1].split("\n", 1)[0]
+    assert "only under that issue's grant row" in duty
+    assert "records the Ruling line, and never types the run line" in duty
+    assert "resume at the plan gate step with no new commit" in duty
+    assert "never lifted by a record" in duty
+
+
+def test_1147_every_relayed_order_that_opens_a_pull_request_carries_the_stop_sentence():
+    text = _contract()
+    duty = text.split("- **Order wording (issue 1147).**", 1)[1].split("\n", 1)[0]
+    assert "includes opening a pull request" in duty
+    assert "if the plan review fails, stop and report" in duty
+    assert "issue-881 and issue-706" in duty
