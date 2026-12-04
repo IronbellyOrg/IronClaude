@@ -23,7 +23,11 @@ import pytest
 
 from superclaude.cli.issue_watch import audit, cycle, github, record
 from superclaude.cli.issue_watch.launch import LaunchOutcome, RetryOutcome
-from superclaude.cli.issue_watch.predicates import format_utc
+from superclaude.cli.issue_watch.predicates import (
+    ApproverSnapshot,
+    format_utc,
+    verdict,
+)
 
 from .conftest import (
     APPROVER_ID,
@@ -1474,6 +1478,61 @@ def test_load_approvers_failed_cache_write_only_loses_the_fallback__issue900(tmp
     (tmp_path / "state").rmdir()  # the copy cannot be written
     got, _ = _load(config, _src_reply())
     assert (got.origin, got.ids) == ("fresh", frozenset({1001, 2002}))
+
+
+def test_approver_policy_source_mode_drops_the_launch_account_from_the_list__issue900(
+    tmp_path,
+):
+    policy = cycle.approver_policy(
+        _src_config(tmp_path), frozenset({1001, 2002}), launch_ids=frozenset({2002})
+    )
+    assert policy.static_ids == frozenset({1001})
+    snapshot = ApproverSnapshot(policy)
+    assert verdict(snapshot, 1001).allowed
+    host = verdict(snapshot, 2002)
+    assert (host.allowed, host.reason) == (False, "launch_account")
+
+
+def test_approver_policy_source_mode_leaves_the_role_route_to_an_opted_in_host__issue900(
+    tmp_path,
+):
+    config = replace(
+        _src_config(tmp_path, roles=True), approval_launch_account_allowed=True
+    )
+    policy = cycle.approver_policy(
+        config, frozenset({1001, 2002}), launch_ids=frozenset({2002})
+    )
+    snapshot = ApproverSnapshot(policy, role_ids=frozenset({2002}), role_state="ok")
+    assert policy.static_ids == frozenset({1001})
+    assert (verdict(snapshot, 2002).allowed, verdict(snapshot, 2002).source) == (
+        True,
+        "role",
+    )
+
+
+def test_approver_policy_file_mode_keeps_a_hand_listed_launch_account__issue900(
+    tmp_path,
+):
+    policy = cycle.approver_policy(
+        make_config(tmp_path), frozenset({1001, 2002}), launch_ids=frozenset({2002})
+    )
+    assert policy.static_ids == frozenset({1001, 2002})
+    assert verdict(ApproverSnapshot(policy), 2002).allowed
+
+
+def test_roster_report_source_mode_says_the_listed_launch_account_is_ignored__issue900(
+    tmp_path,
+):
+    config = replace(_src_config(tmp_path), owner_account_id=2002)
+    lines = cycle.roster_report(
+        config,
+        frozenset({1001, 2002}),
+        FakeRunner({}),
+        lambda: 30.0,
+        read=False,
+    )
+    assert "warning: approver_is_launch_account (static_list_ignored)" in lines
+    assert "warning: approver_is_launch_account (static_list)" not in lines
 
 
 def test_load_approvers_file_mode_is_the_old_behaviour__issue900(tmp_path):
@@ -8488,10 +8547,15 @@ def test_roles_off_makes_no_role_read__t_off(tmp_path, tmp_state, gh_world):
 
 
 def _source_world(gh_world, tmp_path, **config_over):
+    """A source-mode world whose host account is not the listed approver (1001).
+
+    A host that is on the list does not approve its own launches in source mode
+    (``approver_policy``), so the default world's host (``OWN_ID`` = 1001) is moved.
+    """
     config = make_config(
         tmp_path, approvers_file=None, approvers_source=SRC, **config_over
     )
-    return gh_world(config=config)
+    return gh_world(config=config, account_id=OWN_ID + 1)
 
 
 def _warnings_of(lines, reason):
@@ -8510,6 +8574,17 @@ def test_source_mode_accepts_a_listed_approver_and_refuses_an_unlisted_one__issu
     world.clock.advance(60)
     res, _ = _run(tmp_path, tmp_state, world)
     assert (9, "launched") in _decisions(_lines_of(tmp_state, res))
+
+
+def test_source_mode_refuses_an_approval_from_the_listed_host_account__issue900(
+    tmp_path, tmp_state, gh_world
+):
+    world = _source_world(gh_world, tmp_path)
+    world.account_id = APPROVER_ID  # the host signs in as a listed approver
+    world.issue(9, events=_ev(world))  # approved by that same account
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "not_approved")]
+    assert _entry(tmp_state, 9) is None
 
 
 def test_source_mode_cycle_line_names_the_commit_and_costs_one_call__issue900(

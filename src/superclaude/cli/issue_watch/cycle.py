@@ -656,7 +656,16 @@ def approver_policy(
     *,
     launch_ids: frozenset[int],
 ) -> predicates.ApproverPolicy:
-    """Build the approver policy for ``config``: the one seam issue 900 changes."""
+    """Build the approver policy for ``config``: the one seam issue 900 changes.
+
+    With ``approvers_source`` the list is one file shared by every host, so it cannot
+    leave out each host's own login the way a generated local file did. The launch
+    accounts are therefore dropped from the list ids here: a host signed in as a
+    listed approver does not approve its own launches (it still can by role, when
+    ``approval_launch_account_allowed`` is true). File mode keeps its hand-listing rule.
+    """
+    if config.approvers_source is not None:
+        static_ids = static_ids - launch_ids
     return predicates.ApproverPolicy(
         repo=config.repo,
         static_ids=static_ids,
@@ -696,7 +705,8 @@ def roster_report(
         lines.append("launch_account: unknown")
     elif owner not in config.approval_excluded_ids:
         if owner in static_ids:
-            lines.append("warning: approver_is_launch_account (static_list)")
+            kind = "static_list_ignored" if config.approvers_source else "static_list"
+            lines.append(f"warning: approver_is_launch_account ({kind})")
         if config.approval_launch_account_allowed:
             lines.append("warning: approver_is_launch_account (role_opt_in)")
     warnings: list[str] = []
