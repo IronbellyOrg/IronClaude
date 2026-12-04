@@ -1,0 +1,16 @@
+selected_tier: 2
+fired_rule_number: 4   # coverage_degraded pre-filter blocks every STOP row (Step 1B.2b); first escalation row that matches is rule 4 (S_domains >= 3)
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 8
+escalation_reason: "inferred_count 39 > parsed_count 0 (parsed-sparse, T1 stop forbidden); S_domains 4 (code, tests, rule text, config); calibrated C 0.84 < 0.85 (rule 6 also matches)"
+inputs:
+  C: 0.84
+  S_scope: 10
+  S_domains: 4
+  S_dev_density: 0.1538
+  coverage_pct: null
+  coverage_pct_union: 0.8462
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null

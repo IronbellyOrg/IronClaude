@@ -1,0 +1,13 @@
+# common.py lines 56-62 and 402-406 at archive/pr-684-agent-work-report
+56:     return str(repo_root())
+57: 
+58: 
+59: def state_dir():
+60:     d = repo_root() / ".dev" / "coordinator"
+61:     d.mkdir(parents=True, exist_ok=True)
+62:     return d
+402: # Where Clay opens the page: a local web address, which Orca opens in its own browser when clicked (a file://
+403: # link opens the file as code; CLAY, 2026-11-05). page.py --open starts the local server when it is down.
+404: REPORT_PORT = 8765
+405: REPORT_URL = f"http://127.0.0.1:{REPORT_PORT}/report.html"
+406: # Header lines about the helper itself; they lead the report, the page and the summary.
