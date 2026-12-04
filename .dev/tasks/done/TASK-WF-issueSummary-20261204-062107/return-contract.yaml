@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261204-062107
+plan_path: ./TASK-WF-issueSummary-20261204-062107.md
+source_path: ./source.md
+source_origin: .dev/issues/1102/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1102/.dev/reflect/pre-issueSummary-20261204054333/REPORT.md
+unresolved:
+  - "reflect_status describes the first review (status partial: the evidence gate dropped 5 citations; verdict FAIL, 3 blocking findings). Both fix cycles ran; the re-review of this package (review 3 of 3, changed lines plus prior blockers) is PASS with notes: .dev/reflect/pre-issueSummary-20261204054333/rereview-2/report.md"
+  - "Task 14 can only end outcome: blocked while the user-level copies of the command and skill still say default 2 and hard cap 5; updating them is outside this plan (re-review note N2)"
+  - "Medium and Note findings not repaired by design (listed in REPORT.md): A1 hand-off line for the feature PR, A3, M-INV008, M-INV009, R2, N1, N2, A4, A6 to A9"
+supersedes: TASK-WF-issueSummary-20261204-061509
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 1}
+fix_cycles: 2

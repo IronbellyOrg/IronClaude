@@ -1,7 +1,7 @@
 # Agent Template: Worker Family
 
 <!-- CLASSIFICATION: TEMPLATE — Worker Agent Family -->
-<!-- COVERS: rf-assembler -->
+<!-- COVERS: none (no agent in src/superclaude/agents/ follows this template today) -->
 <!-- SOURCE: 04-worker-family-extraction.md research findings -->
 
 ---
@@ -99,7 +99,7 @@ tools:
 <!-- ======================== OPTION A ========================== -->
 <!-- Team-Protocol: Standard worker with teammates                -->
 <!-- Use when: Agent receives work from and reports to teammates   -->
-<!-- Examples: rf-assembler                                        -->
+<!-- Examples: none in the current agent set                       -->
 <!-- ============================================================ -->
 
 ## Your Teammates
@@ -185,8 +185,8 @@ tools:
 <!-- SPECIALIZATION: DOMAIN_PREREQUISITE_SECTIONS — Add any sections that must appear
      BEFORE the workflow. These are entirely GENERATE content — unique per agent.
 
-     Every Worker agent has different prerequisite sections. Examples from existing agents:
-     - rf-assembler: "What You Receive" — describes spawn prompt contents and expected inputs
+     Every Worker agent has different prerequisite sections. Example:
+     - an assembly agent: "What You Receive" — describes spawn prompt contents and expected inputs
 
      Author these sections based on what THIS agent needs to know before starting its workflow.
      There is no shared structure here — each agent's prerequisites are completely different.
@@ -231,8 +231,8 @@ tools:
      teammates, and what outputs to produce.
      For orchestrators: use "### Phase N:" instead of "### Step N:".
 
-     Workflow patterns observed across existing Worker agents:
-     - rf-assembler (6 steps): Read inputs → Write header → Assemble sections → Cross-reference → Cross-check → Final review
+     Example workflow pattern:
+     - an assembly agent (6 steps): Read inputs → Write header → Assemble sections → Cross-reference → Cross-check → Final review
 
      Each step should include:
      - What action to perform
@@ -291,8 +291,8 @@ tools:
      have NO shared rules across the family. Each agent's rules reflect its unique
      domain constraints.
 
-     Common PATTERNS observed (but content differs per agent):
-     - rf-assembler: incremental writing, preserve fidelity, no fabrication, follow template
+     Example PATTERNS (content differs per agent):
+     - an assembly agent: incremental writing, preserve fidelity, no fabrication, follow template
 
      Author rules that enforce the critical constraints for THIS agent's domain.
      Number each rule. Use **BOLD** for rule names. -->
@@ -308,8 +308,8 @@ tools:
      The 4-bullet pattern is identical across all Worker agents — only the domain
      verbs, actions, and examples change. Replace all [placeholders] below.
 
-     Examples of domain terms from existing agents:
-     - rf-assembler: DOMAIN_VERB="assemble documents", DOMAIN_ACTION="assembling",
+     Example of domain terms for an assembly agent:
+     - DOMAIN_VERB="assemble documents", DOMAIN_ACTION="assembling",
        DOMAIN_MEMORY_ITEMS="assembly patterns, template quirks, prior output structures",
        DOMAIN_SAVE_ITEMS="effective assembly sequences, cross-reference techniques, contradiction resolution patterns",
        DOMAIN_RECORD_INSTRUCTION="Record template interpretation notes — how you resolved structural ambiguities in assembly templates",
@@ -372,4 +372,4 @@ Update your agent memory as you [domain-verb]. This builds institutional knowled
 | Spawns and manages other agents | **B: Orchestrator** |
 | Operates independently (subagent, no team comms) | **C: Standalone** |
 
-**Hybrid case:** If an agent both receives work AND spawns sub-agents (e.g., rf-assembler can be spawned as a subagent but also coordinates with rf-qa), use Option A as the base and add spawning sections from Option B as needed in the DOMAIN_DETAIL_SECTIONS zone.
+**Hybrid case:** If an agent both receives work AND spawns sub-agents (e.g., an assembly agent that can be spawned as a subagent but also coordinates with a QA agent), use Option A as the base and add spawning sections from Option B as needed in the DOMAIN_DETAIL_SECTIONS zone.

@@ -2176,3 +2176,75 @@ def test_report_gives_no_advice_to_delete_anything_under_dev_tasks(ctx):
     banned = re.compile(r"delete|remove|rm |clean", re.IGNORECASE)
     for line in mentions:
         assert banned.search(line) is None, line
+
+
+# --- Issue 954, Task 8: the kept-copy labels reach both report formats ---------------------------------
+
+KEPT_SOURCES = (
+    ("contract D1", "read (kept copy)", 5, None),
+    ("contract D3", "unscanned", None, "kept copy refused: hash mismatch"),
+    (
+        "contract D4",
+        "read (kept copy; window check skipped: dispatch_ended absent)",
+        7,
+        None,
+    ),
+    ("contract D5", "read (kept copy; window start unknown)", 9, None),
+    (
+        "contract D6",
+        "unscanned",
+        None,
+        "kept copy refused: kept_at outside the dispatch window",
+    ),
+)
+
+
+def _kept_report_result(ctx):
+    finished = obs("D1", outcome="succeeded", status="completed")
+    conflict = obs("D2", outcome="failed", status="completed")
+    kept_paths = {
+        d: Path(f"/sweep-root/.dev/run-contracts/{d}/return-contract.yaml")
+        for d in ("D1", "D2")
+    }
+    inp = sweep_input(
+        ctx.now,
+        orca_rows=(finished, conflict),
+        contracts=(
+            ContractRecord(
+                path=kept_paths["D1"], worker_status="succeeded", kept_dispatch="D1"
+            ),
+            ContractRecord(
+                path=kept_paths["D2"], worker_status="succeeded", kept_dispatch="D2"
+            ),
+        ),
+        sources=tuple(SourceCoverage(*s) for s in KEPT_SOURCES),
+    )
+    return classify_all(inp, ctx)
+
+
+def test_the_kept_copy_labels_reach_the_text_report_and_the_json(ctx):
+    # report.py already prints each source's coverage and unscanned text, and each row's evidence
+    # and notes, through ``sanitize`` (lines 305-319 and 905-928); this test shows that sanitize
+    # leaves every kept-copy label as written, so report.py needs no edit.
+    result = _kept_report_result(ctx)
+    text = report.render(result, ctx)
+    payload = report.to_json(result, ctx, "/r.md")
+
+    sources = {s["name"]: s for s in payload["sources"]}
+    for name, coverage, _, unscanned in KEPT_SOURCES:
+        assert sources[name]["coverage"] == coverage
+        assert sources[name]["unscanned"] == unscanned
+        assert coverage in text
+        if unscanned:
+            assert f"unscanned: {unscanned}" in text
+
+    rows = {r["row_id"]: r for r in payload["rows"]}
+    assert rows["orca:D1"]["class"] == FINISHED
+    assert "parsed kept copy" in rows["orca:D1"]["evidence"]
+    assert "parsed kept copy" in text
+    assert rows["orca:D2"]["class"] == UNKNOWN
+    assert (
+        "conflict: kept copy disagrees with the Orca outcome"
+        in rows["orca:D2"]["notes"]
+    )
+    assert "conflict: kept copy disagrees with the Orca outcome" in text

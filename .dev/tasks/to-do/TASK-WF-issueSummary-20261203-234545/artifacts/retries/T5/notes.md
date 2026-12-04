@@ -1,0 +1,2 @@
+09ff59de22bfc941b3d29b225e0539249886100a
+A1 r1-1 F1.1 note docs/designs/issue-watcher-setup.md:891 ac=scope amiss:n,false:n,harm:n,constraint:n The phrase "so your go to enable is given knowing that the poll-launched mode is still unread" is pre-existing hand-path wording (origin inherited) in a paragraph that now covers both paths; on the automatic path no separate "go to enable" exists. Optional rewording: "so you read the record knowing that the poll-launched mode is still unread". Not edited (inherited text, no blocker).

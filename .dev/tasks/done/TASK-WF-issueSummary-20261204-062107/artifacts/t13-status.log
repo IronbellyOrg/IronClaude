@@ -1,0 +1,49 @@
+$ git status --short
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/codegraph.md
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T1/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T1/q0-head
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T10/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T10/q0-head
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T11/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T11/q0-head
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T12/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T12/q0-head
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T13/q0-head
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T2/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T2/q0-head
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T3/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T3/q0-head
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T4/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T4/q0-head
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T5/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T5/q0-head
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T6/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T6/q0-head
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T7/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T7/q0-head
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T8/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T8/q0-head
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T9/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/retries/T9/q0-head
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/t12-pr_submit-tests.log
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/t13-lint.log
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/t13-preexisting-failures.log
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/t13-sync-verify.log
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/t13-test.log
+A  .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/progress.md
+M  docs/testing/v5.0.0/user/D07-pr-submit.md
+M  docs/user-guide/commands.md
+M  docs/user-guide/flags.md
+M  src/superclaude/commands/pr-submit.md
+M  src/superclaude/pr_submit/fsm.py
+M  src/superclaude/pr_submit/loop_guard.py
+M  src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+M  src/superclaude/skills/sc-pr-submit-protocol/refs/loop-guard.md
+M  tests/pr_submit/test_edge_cases.py
+M  tests/pr_submit/test_loop_guard.py
+M  tests/pr_submit/test_skill_parse.py
+?? .dev/issues/1102/
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261204-062107/artifacts/t13-status.log
+
+staged paths under the dev-copy folder: 0
+modified tracked paths outside the plan set: 0

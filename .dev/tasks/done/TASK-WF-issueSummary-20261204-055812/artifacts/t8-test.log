@@ -1,0 +1,16 @@
+== git grep -w rf-analyst/rf-task-researcher in the template
+grep exit code 1 (1 = no match)
+== HTML comment openers vs closers
+open=55 close=55
+== pytest
+...                                                                      [100%]
+
+============================== 89 passed in 3.70s ==============================
+== diffstat
+ .../templates/documents/agent_template_analysis.md | 158 ++++++++++-----------
+ 1 file changed, 74 insertions(+), 84 deletions(-)
+== after fix pass: git grep -w rf-analyst/rf-task-researcher
+grep exit code 1 (1 = no match)
+== comment openers/closers: open=55 close=55
+
+============================== 89 passed in 3.62s ==============================

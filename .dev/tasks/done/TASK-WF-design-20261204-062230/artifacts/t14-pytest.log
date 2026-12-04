@@ -1,0 +1,8 @@
+# T14 evidence (orchestrator, 2026-12-04T07:16:41Z)
+## uv run pytest tests/skills/test_issue_protocol.py -q
+============================= 391 passed in 2.70s ==============================
+## the two existing pins at test_skill_will_and_will_not_match_the_command_file and test_command_and_skill_agree_on_the_new_create_boundaries
+============================== 2 passed in 0.41s ===============================
+## temporary edit: the fourth yaml block deleted from SKILL.md (restored from a byte-identical backup, sha256 75638ac4f934...)
+FAILED tests/skills/test_issue_protocol.py::test_st10_claim_return_contract_has_the_ten_fields_and_keeps_the_old_ones
+======================== 1 failed, 390 passed in 2.69s =========================

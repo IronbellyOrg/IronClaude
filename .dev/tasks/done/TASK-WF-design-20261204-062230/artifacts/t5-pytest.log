@@ -1,0 +1,28 @@
+# T5 evidence (orchestrator, 2026-12-04T06:54:31Z)
+## uv run pytest tests/skills/test_issue_prepare.py -q (helper restored, sha256 42ee9ce4...)
+...                                                                      [100%]
+
+============================== 40 passed in 1.24s ==============================
+## temporary edits to the helper, each reverted from a byte-identical backup; the safety scan is an autouse fixture, so its failures show as teardown ERRORs
+## temporary edit A: read_login sends the word Approved in its argument list
+======================== 40 passed, 34 errors in 1.78s =========================
+## temporary edit B: move() sends the mutation twice
+      1 =================== 4 failed, 36 passed, 16 errors in 1.51s ====================
+      1 ERROR tests/skills/test_issue_prepare.py::test_a_denied_assignee_write_does_not_stop_the_others
+      1 ERROR tests/skills/test_issue_prepare.py::test_a_denied_label_write_does_not_stop_the_others
+      1 ERROR tests/skills/test_issue_prepare.py::test_a_denied_project_write_names_the_missing_scope
+      1 ERROR tests/skills/test_issue_prepare.py::test_a_missing_pipeline_field_does_not_stop_the_status_write
+      1 ERROR tests/skills/test_issue_prepare.py::test_a_write_that_is_not_applied_is_reported_after_the_read_back[assignee]
+## temporary edit C: read_issue prints the raw issue JSON (title, body, comments)
+      1 ========================= 5 failed, 35 passed in 1.49s =========================
+      1 FAILED tests/skills/test_issue_prepare.py::test_no_issue_text_reaches_stdout_or_the_out_file
+## after the fix pass (the scan joins the arguments with a space)
+## temporary edit D (after the fix pass): the helper sends the label-creating call when the label is missing
+FAILED tests/skills/test_issue_prepare.py::test_a_trigger_label_missing_in_the_repository_is_never_created
+ERROR tests/skills/test_issue_prepare.py::test_a_trigger_label_missing_in_the_repository_is_never_created
+==================== 1 failed, 39 passed, 1 error in 1.42s =====================
+## temporary edit E (after the fix pass): the approval read uses a non-GET method and still names Approved
+======================== 40 passed, 31 errors in 1.72s =========================
+## final run, helper restored
+
+============================== 40 passed in 1.35s ==============================

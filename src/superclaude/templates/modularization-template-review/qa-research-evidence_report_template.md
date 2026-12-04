@@ -58,8 +58,8 @@ consumers:
 
 WHAT THIS IS:
 This is the /task-builder A.8 research quality gate's evidence-verification
-report, produced by Agent 3 of the 5-agent research-gate lens set (2
-rf-analyst + 2 rf-qa + 1 rf-qa-qualitative). This lens confirms that every
+report, produced by Agent 3 of the 5-agent research-gate lens set. This lens
+confirms that every
 claim in every research file cites a real file path and line number, and
 that no cited path or claim is hallucinated.
 

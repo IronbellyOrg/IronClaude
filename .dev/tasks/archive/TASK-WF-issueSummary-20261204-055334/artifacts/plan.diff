@@ -1,0 +1,42 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261204-052215
++slug: TASK-WF-issueSummary-20261204-055334
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-04"
+@@ -55,7 +55,6 @@
+ Acceptance criteria:
+ - `git grep -w rf-analyst -- src/superclaude/agents` prints nothing.
+ - The Fix Cycles rule line in `src/superclaude/agents/rf-qa.md` is unchanged (`git diff` of that file shows only the line 146 paragraph and wording tied to it).
+-- `uv run pytest tests/audit/test_dnsp_all_agents_fail_bypass.py -q` still reads rf-qa and passes for it (full pass after Task 6).
+ 
+ ## Task 4: Update the frontmatter policy test
+ 
+@@ -86,7 +85,7 @@
+ These tests read `src/superclaude/agents/rf-analyst.md` through `RF_ANALYST_SRC`, so they fail once the file is gone. In `tests/audit/test_dnsp_all_agents_fail_bypass.py` (lines 12, 60, 63, 278), `tests/audit/test_dnsp_dedup_collapse.py` (lines 8, 53, 57, 158, 167), `tests/audit/test_dnsp_does_not_serialize_cohort.py` (lines 9, 39, 59, 63, 227, 243, 260, 271, 307) and `tests/audit/test_dnsp_twice_exhaust.py` (lines 30, 40, 64, 68, 140, 251, 256, 291, 347, 368): delete the `RF_ANALYST_SRC` constant, make `WRAPPER_SOURCES` and the two `agent_sites` tuples (twice_exhaust lines 347 and 368) hold only `RF_QA_SRC` and `RF_QA_QUAL_SRC`, change docstring and comment wording from "four sites" and "four wrapper sites" to the real count of sites after the change (read each file to count), drop `rf-analyst.md` from file lists in the docstrings, and rename the sample identifiers `rf-analyst-partition-N` and `spawn-log-rf-analyst-partition-2*.txt` to `rf-qa-partition-N` and `spawn-log-rf-qa-partition-2*.txt`. Keep every behaviour check and the pinned Fix Cycles sha256 as they are.
+ 
+ Acceptance criteria:
+-- `uv run pytest tests/audit -q` passes, with the same number of test functions per file as before except for parametrisations that were per-site.
++- `uv run pytest tests/audit -q` (including `tests/audit/test_dnsp_all_agents_fail_bypass.py`, which reads only rf-qa and rf-qa-qualitative once the rf-analyst constant is gone; M1) passes, with the same number of test functions per file as before except for parametrisations that were per-site.
+ - `git grep -n -w rf-analyst -- tests/audit` prints nothing.
+ 
+ ## Task 7: Update the cap-edits table and its byte copy
+@@ -153,11 +152,12 @@
+ 
+ ## Task 14: Update the user guide agents page
+ 
+-`docs/user-guide/agents.md` documents business personas as current agents. Delete the `### frontend-architect` section (line 302 onward) and the `### learning-guide` section (line 630 onward), remove the `@agent-frontend-architect` example at line 51 and the keyword-routing and command-matrix rows at lines 826, 835, 846, 849 and 850, and remove or replace the two names in every "Works Best With" line and in the combination lists (lines 20, 104, 127, 207, 326, 402, 514, 598, 626, 654, 664, 672, 676, 677, 686, 752, 856, 868, 869, 899, 909, 933) with kept agents that fit (for example technical-writer for documentation, system-architect or quality-engineer for UI testing); delete a combination line when no kept agent fits. If line 42 or the page's intro states a count or list that includes the removed agents, correct it. The page does not name business-panel-experts today; leave the `/sc:business-panel` command wording alone.
++`docs/user-guide/agents.md` documents business personas as current agents. Delete the `### frontend-architect` section (line 302 onward) and the `### learning-guide` section (line 630 onward), remove the `@agent-frontend-architect` example at line 51 and only the keyword rows at lines 826 and 835, edit (do not delete) the command rows at lines 846, 849 and 850: drop learning-guide from the supporting cells of 846 and 850, and give 849 (/sc:explain) a replacement primary agent, socratic-mentor or technical-writer (M2); and remove or replace the two names in every "Works Best With" line and in the combination lists (lines 20, 104, 127, 207, 326, 402, 514, 598, 626, 654, 664, 672, 676, 677, 686, 752, 856, 868, 869, 899, 909, 933) with kept agents that fit (for example technical-writer for documentation, system-architect or quality-engineer for UI testing); delete a combination line when no kept agent fits. If line 42 or the page's intro states a count or list that includes the removed agents, correct it. The page does not name business-panel-experts today; leave the `/sc:business-panel` command wording alone.
+ 
+ Acceptance criteria:
+ - `git grep -n -w -e frontend-architect -e learning-guide -- docs/user-guide` prints nothing, and no heading, table or code fence in `docs/user-guide/agents.md` is left unbalanced.
+ - Every agent name still used in the page's "Works Best With" and combination lines exists as a file in `src/superclaude/agents/`.
++- Every `/sc:` command row present in `docs/user-guide/agents.md` before Task 14 is still present after it (M2).
+ 
+ ## Task 15: Update the architecture reference and the severity-rule page
+ 
