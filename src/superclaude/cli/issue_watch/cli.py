@@ -2,7 +2,9 @@
 
 Part 1: the group, the shared ``--config`` option, ``build_deps`` and the verbs
 ``once``, ``status``, ``check-config`` and ``init-state``. Part 2: ``reset``
-(design 4.1, DF-03, DF-04, DF-57). This module only
+(design 4.1, DF-03, DF-04, DF-57). Part 3: the read-only ``slo`` verb, which
+prints the four service-level numbers of every audit file (design 10.3, issue
+820). This module only
 sequences calls into the package and maps results to exit codes; it holds no
 business logic and never imports ``subprocess`` (every command runs through
 ``runner.SubprocessRunner``). It never catches ``SystemExit`` or
@@ -102,7 +104,7 @@ def _load_config(config_path: Path, *, platform: bool = True) -> cycle.Config:
 def issue_watch_group():
     """Poll GitHub for approved issues and start one Orca claim session each.
 
-    Run `once` from a timer. `status` and `check-config` are read-only;
+    Run `once` from a timer. `status`, `slo` and `check-config` are read-only;
     `init-state` creates the state directory; `reset` forfeits a guarantee.
 
     Examples:
@@ -112,6 +114,7 @@ def issue_watch_group():
         superclaude issue-watch init-state
         superclaude issue-watch once --dry-run
         superclaude issue-watch status --json
+        superclaude issue-watch slo --json
     """
 
 
@@ -224,6 +227,54 @@ def status_command(as_json: bool, config_path: Path) -> None:
         if not report["healthy"] or report["cycle_streak"]["alert"]
         else 0
     )
+
+
+def _print_slo(report: dict) -> None:
+    """The text form of ``slo``: one ``key: value`` line per report key (design 10.3)."""
+
+    def number(value: float | None, spec: str) -> str:
+        return "none" if value is None else format(value, spec)
+
+    click.echo(
+        f"approval_to_launch_p95_s: {number(report['approval_to_launch_p95_s'], 'g')}"
+    )
+    click.echo(f"cycle_exit0_share: {number(report['cycle_exit0_share'], '.4f')}")
+    click.echo(
+        "claimed_within_lease_share: "
+        f"{number(report['claimed_within_lease_share'], '.4f')}"
+    )
+    click.echo(f"stale_count: {report['stale_count']}")
+    click.echo(f"window_days: {report['window_days']}")
+    click.echo(f"evidence: {report['evidence']}")
+    click.echo(f"lines_read: {report['lines_read']}")
+    click.echo(f"skipped_lines: {report['skipped_lines']}")
+    click.echo(f"files_read: {', '.join(report['files_read']) or 'none'}")
+    click.echo(f"oldest_line_ts: {report['oldest_line_ts'] or 'none'}")
+    click.echo(f"read_error: {report['read_error'] or 'none'}")
+
+
+@issue_watch_group.command("slo")
+@click.option("--json", "as_json", is_flag=True, help="Print the report as JSON.")
+@_config_option
+def slo_command(as_json: bool, config_path: Path) -> None:
+    """Report the four service-level numbers over every audit file (read-only).
+
+    Exit 0 whenever the report could be computed (it is a report, not an alert);
+    2 for an invalid configuration; 6 for an unreadable or missing store.
+    """
+    config = _load_config(config_path, platform=False)
+    clock = cycle.SystemClock()
+    try:
+        report = cycle.slo_report(
+            FileStore(config.state_dir), audit.AuditLog(config.state_dir), clock.now()
+        )
+    except StoreError as exc:
+        click.echo(f"issue-watch: {exc.reason}", err=True)
+        sys.exit(_EXIT_STORE)
+    if as_json:
+        click.echo(json.dumps(report, indent=2, sort_keys=True))
+    else:
+        _print_slo(report)
 
 
 @issue_watch_group.command("check-config")

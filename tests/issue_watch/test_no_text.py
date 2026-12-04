@@ -83,6 +83,20 @@ CLOSED_KEYS = {
     | {"issue", "discovery_count", "clock_skew_s", "role_read_kind", "wait_s"},
 }
 FALLBACK_KEYS = {"kind", "ts", "host", "exit", "reason"}
+# The closed key set of ``slo --json``, written out here for the same reason.
+SLO_KEYS = {
+    "approval_to_launch_p95_s",
+    "cycle_exit0_share",
+    "claimed_within_lease_share",
+    "stale_count",
+    "window_days",
+    "lines_read",
+    "skipped_lines",
+    "files_read",
+    "oldest_line_ts",
+    "evidence",
+    "read_error",
+}
 
 
 def hostile_stderr(sign: str = "") -> str:
@@ -311,6 +325,12 @@ class Run:
     def status(self):
         self.command("status", "status")
         self.command("status --json", "status", "--json")
+        self.slo()
+
+    def slo(self):
+        """The read-only SLO report in both forms; it must exit 0 over a valid store."""
+        for label, args in (("slo", ("slo",)), ("slo --json", ("slo", "--json"))):
+            assert self.command(label, *args).exit_code == 0, label
 
     def check(self, skip: tuple[str, ...] = ()) -> None:
         assert_no_text(self.state_dir, self.outputs, self.spy, self.launcher, skip)
@@ -624,6 +644,7 @@ def test_rotated_audit_files_are_scanned_and_stay_clean(
     run.once(label="once 2")
     rotated = run.state_dir / "audit.jsonl.1"
     assert rotated.exists(), "the second cycle did not rotate the audit log"
+    run.slo()  # reads the rotated file too, and its padding line
     in_rotated = {
         json.loads(raw)["cycle_id"]
         for raw in rotated.read_text("utf-8").splitlines()
@@ -633,6 +654,46 @@ def test_rotated_audit_files_are_scanned_and_stay_clean(
     assert rotated in assert_state_dir_clean(run.state_dir)
     assert run.spy.canary_served()
     run.check()
+
+
+def test_slo_prints_only_the_closed_key_set_over_audit_lines_that_carry_text(
+    tmp_path, tmp_state, monkeypatch
+):
+    """Extra text keys and values on audit lines never reach ``slo`` output."""
+    run = Run(tmp_path, tmp_state, monkeypatch)
+    hostile_cycle = {
+        "kind": "cycle",
+        "ts": "2026-11-07T11:00:00Z",
+        "reason": "cycle_complete",
+        "exit": 0,
+        "dry_run": False,
+        "title": SENT,
+        "body": SENT,
+        "text": SENT,
+    }
+    hostile_decision = {
+        "kind": "decision",
+        "ts": "2026-11-07T10:00:00Z",
+        "reason": "launched",
+        "issue": 7,
+        "approved_at": "2026-11-07T09:55:00Z",
+        "dry_run": False,
+        "login": SENT,
+        "note": SENT,
+    }
+    (run.state_dir / "audit.jsonl").write_text(
+        "".join(json.dumps(ln) + "\n" for ln in (hostile_decision, hostile_cycle)),
+        encoding="utf-8",
+    )
+
+    run.slo()
+
+    report = json.loads(run.outputs["slo --json"])
+    assert set(report) == SLO_KEYS
+    assert report["lines_read"] == 2  # the lines were read, their text was not printed
+    assert report["files_read"] == ["audit.jsonl"]
+    for label, text in run.outputs.items():
+        assert STEM not in text.upper(), f"the canary reached {label}: {text!r}"
 
 
 # ==============================================================================
