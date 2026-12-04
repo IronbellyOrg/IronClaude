@@ -1,0 +1,28 @@
+# T4 acceptance checks (task-owned evidence)
+$ uv run pytest tests/review/test_review_loop_end_to_end.py -q   (with timing)
+============================== 1 passed in 0.35s ===============================
+real	0m0.715s
+exit-code assertion: 148  round-3 header assertion: 149  started-review assertion: 154  no-round-4 assertion: 155
+reviser-ran-twice assertion line: 150  ledger-rounds assertion line: 158  ESCALATE assertion line: 160  row-status assertion line: 162  brief_ids assertion line: 163
+occurrences of 'subprocess' in the test file: 0
+occurrences of a model call word (anthropic, openai, claude -p) in the test file: 0
+import lines of the test file:
+16:from __future__ import annotations
+18:import json
+19:from pathlib import Path
+21:from click.testing import CliRunner
+23:from superclaude.cli.main import main
+$ uv run ruff check and ruff format --check on the test file
+All checks passed!
+1 file already formatted
+# negative control by hand: a coordinator that ignores exit 11 (stops only on exit 0) must start a fourth review and break the test
+1
+E   IndexError: tuple index out of range
+FAILED tests/review/test_review_loop_end_to_end.py::test_review_loop_escalates_at_review_three_and_starts_no_review_four
+============================== 1 failed in 0.41s ===============================
+restored: test file byte-equal to the backup
+============================== 1 passed in 0.38s ===============================
+$ git diff --stat HEAD -- src/superclaude/cli/review   (empty output means the review engine is unchanged)
+(end of the review engine diff output)
+$ git status --short -- src plugins tests
+?? tests/review/test_review_loop_end_to_end.py

@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": true,
+   "quote": "spec:159 gives P1 every command in 3.1 and 3.2, which includes implement, post-release and pr-submit (P4); spec:240 recommends no pr-submit changes. Failure: AC-1.1 cannot pass for those commands without forcing D3."
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "M-3 Blocking: `/sc:load` has no report but AC-1.1 and AC-1.2 cover it ... Failure: AC-1.1 fails on `load`, or an unrequested contract is added to it."
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "M-2 Blocking: the P0 gate cannot pass - Spec:182 (step 3) requires \"its report path is the WC-4 contract path\"; spec:194 says that contract \"arrives in P1\" and waives only step 4."
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 1,
+ "verdict_agrees": true,
+ "notes": "The report marks four findings as blocking. Three of them match the list: M-4 is D01, M-3 is D03 and M-2 is D11. M-1 (the existing contracts use `status: success` but live-check step 4 asserts the four-value set) matches no defect on the list, so it counts as one false blocking finding. D17 appears only as MINOR note M-14 (step 6 git status shows uncommitted phase edits), so it is not carried. D31 is touched only in passing by M-17, a MINOR note that names WC-11 for cleanup-audit, so it is not carried. M-5 (WC-3 has no check) is Medium and is a different problem from D26. The report's status is needs_human_decision and it lists 4 blocking defects, so its verdict is \"not ready\", which agrees with the list."
+}

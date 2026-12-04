@@ -1,0 +1,2 @@
+c6ac7868b5285f097c9ece9fda9270c8ac3ccaa0 8f15c85904759682b5dd3b767f8c5577a5263ecb
+F1.1 ac=scope at=docs/reference/review-panel-callers.md:32 anchor=src/superclaude/agents/rf-qa-qualitative.md:806 chk=n,y,n,n family=helper-routes-completeness fix=add rf-qa-qualitative.md as a row and say four files: The document says three more files call other review helpers, but rf-qa-qualitative.md:806 has the same fixcheck instruction. first=A1 origin=new sev=blocking trigger=B2

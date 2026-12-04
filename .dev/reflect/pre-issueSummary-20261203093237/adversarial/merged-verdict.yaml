@@ -1,0 +1,100 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.93
+base_variant: variant-1 (analyzer card)
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+finding_counts:
+  blocking: 6
+  label_high: 6
+  medium: 11
+  note: 3
+unaddressed_invariants:
+  - id: INV-001
+    category: sufficiency_challenge
+    severity: HIGH
+  - id: INV-002
+    category: state_variables
+    severity: HIGH
+findings:
+  - id: M-01
+    tasks: [7, 8]
+    grade: Blocking (missing)
+    summary: The reason path never saves a patch or bundle when no .dev file exists or an earlier saved folder holds the files (:2304-2305, :2495, :2876-2877, :2348-2361).
+  - id: M-02
+    tasks: [5, 8]
+    grade: Blocking (safety)
+    summary: The patch is lossy (utf-8 replace, diff filters on) and ignores the staged version, yet the restore deletes edits on a matching second run of the same command.
+  - id: M-03
+    tasks: [5, 6, 7]
+    grade: Blocking (safety)
+    summary: The local-commit bundle and .git-embedded are pushed without any secret scan; first_secret must not follow symlinks.
+  - id: M-04
+    tasks: [3]
+    grade: Blocking (missing)
+    summary: argparse usage errors exit 2, so the required exit 64 cannot pass without an ArgumentParser.error override.
+  - id: M-05
+    tasks: [5, 8]
+    grade: Blocking (safety)
+    summary: Stale remote-tracking refs make unpushed commits look pushed, so git branch -d can delete the only copy; fetch --prune first.
+  - id: M-06
+    tasks: [2]
+    grade: Blocking (decision)
+    summary: Ignoring an unreadable own-user process on the strength of its command line weakens a fail-closed guard; require positive evidence and a fake proc root in tests.
+  - id: M-07
+    tasks: [4, 5]
+    grade: Medium
+    summary: The rev-list --not --remotes shape is added in Task 5 but needed in Task 4.
+  - id: M-08
+    tasks: [4]
+    grade: Medium
+    summary: The closed-pr and landed-pr lookup belongs in assess and a new RuleInputs field, and must check the pull request belongs to the branch.
+  - id: M-09
+    tasks: [7]
+    grade: Medium
+    summary: pr=None has no source for the folder author part or the commit message, and the archive( prefix must stay.
+  - id: M-10
+    tasks: [3, 4]
+    grade: Medium
+    summary: The detached label has no branch words and no pull request lookup; define or drop it.
+  - id: M-11
+    tasks: [8]
+    grade: Medium
+    summary: Renamed and deleted tracked paths need the old path restored or git worktree remove refuses.
+  - id: M-12
+    tasks: [4]
+    grade: Medium
+    summary: Rule-3 keeps under a reason are read as unread facts and end with exit 69 (:1812-1816, :2868-2870).
+  - id: M-13
+    tasks: [5]
+    grade: Medium
+    summary: New git commands (bundle verify, bundle create, restore) need cwd and path rules in Runner._check_git.
+  - id: M-14
+    tasks: [5, 7]
+    grade: Medium
+    summary: Patch and bundle are not split at ARCHIVE_PART_BYTES, so a large bundle blocks retirement.
+  - id: M-15
+    tasks: [8]
+    grade: Medium
+    summary: A removal refused after the restore leaves the saved patch as the only copy; refuse before restoring or print the patch path.
+  - id: M-16
+    tasks: [6]
+    grade: Medium
+    summary: Task 6 is required scope but has no anchor in source.md, and rule 6 versus retire --as for a nested checkout is unresolved.
+  - id: M-17
+    tasks: [10]
+    grade: Medium (decision)
+    summary: Handover text is a scope choice the owner confirms; name the follow-up as an owner decision.
+  - id: M-18
+    tasks: [8]
+    grade: Note
+    summary: No new pipeline test case is assigned; add one to test_pipeline.py or say why test_verbs.py is enough.
+  - id: M-19
+    tasks: [8, Constraints]
+    grade: Note (wording)
+    summary: Reword "no rm" to allow the orca worktree rm verb and reuse forbidden() from test_safety.py.
+  - id: M-20
+    tasks: [4, 8]
+    grade: Note
+    summary: Open own pull request with abandoned, shared restore and clean path list, .superclaude node_modules and .venv size, rule 4 keeping open-issue worktrees.

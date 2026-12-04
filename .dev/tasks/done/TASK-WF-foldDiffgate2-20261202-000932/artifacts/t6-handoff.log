@@ -1,0 +1,16 @@
+MB=ca3435a9bd91feccad28811a70d9d692baa1887e
+== owner direction quoted at source.md line 36
+- Owner direction (2026-12-01 22:57 UTC): build this change set as the findings and the pull request 1035 description say, that is the Diffgate fold and the written record of the retired variants (Ledger, Ponytail, Armb); open it with `/sc:pr-submit --monitor 3 --base integration`, with `Refs #877` (or `Fixes #877` only if it completes the issue); never merge.
+== hand-off paragraph of the plan (Task 6)
+151:Hand-off for the owner's session (MF-3; carried text: no
+== each point of source.md:36 against the hand-off paragraph
+present in both: /sc:pr-submit --monitor 3 --base integration
+present in both: Refs #877
+present in both: Fixes #877
+present in both: never merge
+== quoted files exist in the located package folder
+test -f ok: .dev/tasks/to-do/TASK-WF-foldDiffgate2-20261202-000932/artifacts/retirements.md
+test -f ok: .dev/tasks/to-do/TASK-WF-foldDiffgate2-20261202-000932/artifacts/t5-checks.log
+== closing block of t5-checks.log
+BASE: ca3435a9bd91feccad28811a70d9d692baa1887e
+== post-open check (step 5 of the hand-off) is the owner's and runs after the pull request opens; it is not run here

@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": false,
+   "quote": "M-5 (MEDIUM): `load` contradicts AC-1.1 and AC-1.2 ... Resolvable with a one-line exclusion."
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": "M-8 (MEDIUM): WC-4 path and fields. The contract path is undefined for file-valued or fixed `--output` (tdd, init-lite, cleanup-audit, index-repo"
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 5,
+ "verdict_agrees": true,
+ "notes": "The report explicitly marks two findings as blocking: M-1 (stale baseline / drift from the checkout) and M-2 (AC-C1 'no file calls Orca' is false here). Its verdict also gives three HIGH findings as reasons the spec is not ready: M-3 (status vs worker_status, retry-of), M-4 (acceptance commands can pass vacuously) and M-7 (AC-0.4 wrapper check never runs). None of these five matches a defect in the list, so I counted all five as false-blocking. Counting only the two marked blocking gives 2. D03 (load, M-5) and D06 (file-valued --output, M-8) are raised, but only at MEDIUM, and M-5 is called resolvable with a one-line exclusion, so neither counts as carried. D31 is touched only in passing, through M-8's mention of cleanup-audit and index-repo and M-9's 'WC-11 beyond save', both MEDIUM. The 'not safe' verdict agrees with the list."
+}

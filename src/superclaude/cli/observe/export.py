@@ -64,6 +64,8 @@ def _row_line(row: RowView) -> str:
     ]
     if row.flags:
         fields.append(("flags", ", ".join(row.flags)))
+    if row.sweep_lifecycle is not None:  # only with the sweep shown; a closed word
+        fields.append(("sweepLifecycle", row.sweep_lifecycle))
     line = " | ".join(f"{name}={value}" for name, value in fields)
     return sanitize(line, "line")  # one line per row, whatever the identifier held
 
@@ -81,6 +83,11 @@ def record_text(view: View) -> str:
         view.ledger_title,
     ]
     lines.extend(view.ledger_empty)
+    if view.sweep_state is not None:  # the two root sweep facts, after the header lines
+        age = ""
+        if view.sweep_age_seconds is not None:
+            age = f" | sweepAgeSeconds={view.sweep_age_seconds}"
+        lines.append(f"sweepState={view.sweep_state}{age}")
     lines.extend(_row_line(row) for row in view.all_rows)
     lines.extend(_question_lines(view))
     return "\n".join(sanitize(line, "line") for line in lines) + "\n"
@@ -152,6 +159,8 @@ def _row_dict(view_row: RowView) -> dict:
     absent = sorted(_KEY_OF_ATTR[a] for a in raw.absent_fields if a in _KEY_OF_ATTR)
     if absent:
         out["absentFields"] = absent
+    if view_row.sweep_lifecycle is not None:
+        out["sweepLifecycle"] = view_row.sweep_lifecycle
     return out
 
 
@@ -204,6 +213,12 @@ def snapshot_dict(view: View) -> dict:
         "counts": _unknown(meta.counts),
         "rows": [_row_dict(row) for row in view.all_rows],
     }
+    if (
+        view.sweep_state is not None
+    ):  # optional fields, present only with the sweep shown
+        snapshot["sweepState"] = view.sweep_state
+        if view.sweep_age_seconds is not None:
+            snapshot["sweepAgeSeconds"] = view.sweep_age_seconds
     if view.questions is not None:
         snapshot["questions"] = _questions_dict(view.questions)
     if meta.collection_state is not None:

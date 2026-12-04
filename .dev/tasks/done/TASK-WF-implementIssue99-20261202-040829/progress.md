@@ -1,0 +1,14 @@
+# implement ledger — source: ./TASK-WF-implementIssue99-20261202-040829.md — created: 2026-12-02T04:18:48Z
+PLAN: sha256=c1270bdc910ac92c5c7e3c8aba54c964244eef258a1ac92e37fe6d220e2a4524 source_sha256=19488af895771500634466a06c86c073a033f436a8a547352c2032d0932ab025
+T1: start sha=531405d7ba8f57fe45fbb5951bdd89f37ccf8068
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3 evidence=T1.AC1@./artifacts/ga-run.log:494,T1.AC2@./artifacts/ga-run.log:380,T1.AC3@./artifacts/deletion-before.txt:1 extras=lint:pass,typecheck:skip,test:pass files=.dev/tasks/to-do/TASK-WF-implementIssue99-20261202-040829/artifacts/ga-run.log,.dev/tasks/to-do/TASK-WF-implementIssue99-20261202-040829/artifacts/deletion-before.txt
+T2: start sha=29ad775036e4e93eca92ab2b01d6002553b8ee71
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@tests/cli/reflect/test_panel_contract_lint.py:182,T2.AC1@./artifacts/ga-run.log:500-512,T2.AC2@tests/cli/reflect/test_panel_contract_lint.py:195,T2.AC3@./artifacts/ga-run.log:523-528 extras=lint:pass,typecheck:skip,test:pass files=tests/cli/reflect/test_panel_contract_lint.py
+T3: start sha=f3b547a1f1833f8f520e703796f91a2c63ad8ad5
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3 evidence=T3.AC1@./artifacts/shadow-runs-fates.md:9-21,T3.AC2@./artifacts/shadow-runs-fates.md:77-114,T3.AC3@./artifacts/deletion-after.txt:417-441 extras=lint:skip,typecheck:skip,test:skip files=.dev/tasks/to-do/TASK-WF-implementIssue99-20261202-040829/artifacts/shadow-runs-fates.md,.dev/tasks/to-do/TASK-WF-implementIssue99-20261202-040829/artifacts/deletion-after.txt
+T4: start sha=d7cd0b3595be184d0ceaf1df9f2ef56c83e7a57c
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=T4.AC1@./artifacts/890-lost-files.md:12-15,T4.AC2@./artifacts/890-lost-files.md:5-8,T4.AC3@./artifacts/890-lost-files.md:3,notes@./artifacts/retries/T4/notes.md:1-2 extras=lint:skip,typecheck:skip,test:skip files=.dev/tasks/to-do/TASK-WF-implementIssue99-20261202-040829/artifacts/890-lost-files.md
+T5: start sha=9b8eee700bfd6abd49bd675a94c4e7baa68b0598
+T5: complete verdict=compliant ac=T5.AC1,T5.AC2,T5.AC3 evidence=T5.AC1@.dev/research/review-panel-unify/rp-1-baseline-and-evidence-accounting.md:41-53,T5.AC2@.dev/research/review-panel-unify/rp-1-baseline-and-evidence-accounting.md:68-88,T5.AC3@./artifacts/ga-run.log:494,notes@./artifacts/retries/T5/notes.md:1-2 extras=lint:skip,typecheck:skip,test:skip files=.dev/research/review-panel-unify/rp-1-baseline-and-evidence-accounting.md
+FINAL: pass evidence=T1.AC1@./artifacts/ga-run.log:494,T2.AC2@tests/cli/reflect/test_panel_contract_lint.py:195,T3.AC1@./artifacts/shadow-runs-fates.md:9-21,T4.AC1@./artifacts/890-lost-files.md:12-15,T5.AC1@.dev/research/review-panel-unify/rp-1-baseline-and-evidence-accounting.md:41-53 state=9a9e465cf4d83a2b078224d4faa7d0ef7c78b6391c9f217225111364e3988dd9
+ARCHIVE: start id=TASK-WF-implementIssue99-20261202-040829 token=8def45eb1224ef83

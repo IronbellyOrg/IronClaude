@@ -1,0 +1,1 @@
+index_state=stale-pending-references access=none checked_at=2026-12-03T12:23:15Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/issue-799 token=graph:stale (codegraph_status reported 192619 pending references from an interrupted index run); Grep/Read floor used

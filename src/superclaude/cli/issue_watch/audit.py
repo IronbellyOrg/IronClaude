@@ -12,15 +12,17 @@ clock for a decision.
 
 from __future__ import annotations
 
+import contextlib
 import datetime
 import json
 import os
 import re
 import socket
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import IO, Any, NamedTuple
 
 # Closed reason table: name -> (kind, exit).
 REASON_TABLE: dict[str, tuple[str, int]] = {
@@ -87,7 +89,13 @@ REASON_TABLE: dict[str, tuple[str, int]] = {
     "implement_source_invalid": ("skip", 0),
     "implement_coordinator_move": ("skip", 0),
     "implement_mover_unauthorized": ("skip", 0),
+    "implement_move_not_newer": ("skip", 0),
     "implement_level_none": ("skip", 0),
+    "ready_level_none": ("skip", 0),
+    # W11 retry skips: the dry-run notice, and a replay refused because the stage
+    # prompt changed. retry_no_prompt and retry_id_unusable are status-only.
+    "retry_due": ("skip", 0),
+    "retry_stage_changed": ("skip", 0),
     # Entry reasons.
     "prompt_invalid": ("entry", 7),
     "revalidation_transient": ("entry", 7),
@@ -98,6 +106,14 @@ REASON_TABLE: dict[str, tuple[str, int]] = {
     "claim_not_observed": ("entry", 0),
     "launched": ("entry", 0),
     "claimed": ("entry", 0),
+    # W11 retry of an unknown launch (one replay per entry).
+    "retry_started": ("entry", 0),
+    "retry_launched": ("entry", 0),
+    "retry_unknown": ("entry", 7),
+    "retry_refused": ("entry", 7),
+    "retry_protocol_fault": ("entry", 7),
+    "retry_spawn_error": ("entry", 7),
+    "retry_not_attempted": ("entry", 0),
     # Decision note, used only as the value of a ``note`` key.
     "re-approved": ("note", 0),
     # Warning reasons.
@@ -105,6 +121,7 @@ REASON_TABLE: dict[str, tuple[str, int]] = {
     "clock_skew": ("warning", 0),
     "dry_run_shadow_reset": ("warning", 0),
     "reset_refused": ("warning", 2),
+    "approver_roles_unreadable": ("warning", 0),
     # Operator reset: decision line for an entry, warning line for the rate limit.
     "operator_reset": ("skip/warning", 0),
 }
@@ -113,6 +130,22 @@ REASONS = frozenset(REASON_TABLE)
 
 ROTATE_BYTES = 5 * 1024 * 1024
 _ROTATIONS = 4
+
+# Read budget of ``AuditLog.read_tail`` for ``status``: bytes read in total, across
+# the current file and ``.1``. Unmeasured; tune after the FU-1 live numbers. A
+# poller runs ``status`` every cycle, so it keeps this small budget (a pin test keeps
+# it below ``ROTATE_BYTES``). The reader no longer depends on that: ``_read_chain``
+# keeps every handle open and skips a file whose ``(st_dev, st_ino)`` equals one
+# already read, so a rotation between two ``open`` calls never counts a line twice
+# and a larger budget is safe (design section 10.3, constraint DC-1).
+STATUS_TAIL_BYTES = 256 * 1024
+
+# Read budget of ``AuditLog.read_history`` for the SLO report: enough for the whole
+# rotation set, ``audit.jsonl`` plus ``.1`` to ``.4`` (``_ROTATIONS + 1`` files, each
+# rotated at ``ROTATE_BYTES``), plus 1 MiB because a file ends a few lines past
+# ``ROTATE_BYTES`` (rotation runs once per cycle, under the lock). About 26 MiB, read
+# once per report by an operator, never by the poller.
+HISTORY_TAIL_BYTES = (_ROTATIONS + 1) * ROTATE_BYTES + 1024 * 1024
 
 
 def _fsync_dir(path: Path) -> None:
@@ -126,6 +159,77 @@ def _fsync_dir(path: Path) -> None:
 def _encode(line: dict) -> bytes:
     text = json.dumps(line, sort_keys=True, ensure_ascii=True)
     return (text + "\n").encode("ascii")
+
+
+@dataclass(frozen=True)
+class AuditTail:
+    """What ``AuditLog.read_tail`` found.
+
+    ``lines`` holds the parsed audit lines of every ``kind``, oldest first.
+    ``skipped`` counts damaged complete lines only, never the partial first line
+    of a budget cut. ``files_read`` names the files (basenames, oldest first)
+    from which at least one byte was read; ``()`` means no audit evidence at all.
+    ``exhausted`` is true when the budget stopped the reader before the start of a
+    file it was allowed to read. ``read_error`` is ``"audit_unreadable"`` after an
+    ``OSError`` other than a missing file, else ``None``.
+    """
+
+    lines: tuple[dict, ...]
+    skipped: int
+    files_read: tuple[str, ...]
+    exhausted: bool
+    read_error: str | None
+
+
+class _Slice(NamedTuple):
+    lines: list[bytes]
+    consumed: int
+    reached_start: bool
+    dropped_first: bool
+
+
+def _tail_raw_lines(handle: IO[bytes], size: int, budget: int) -> _Slice:
+    """Return the complete raw lines of the last ``budget`` bytes of one open file.
+
+    The first byte of a window that does not start the file is a look-behind byte
+    and is charged to the budget: when it is a newline the first line starts at the
+    second byte, otherwise the first line is partial and is dropped (never counted
+    as damage). A final piece without a newline may be an append in flight and is
+    dropped as well. No JSON is parsed here.
+    """
+    n = min(size, budget)
+    start = size - n
+    handle.seek(start)
+    data = handle.read(n)
+    consumed = len(data)
+    dropped_first = False
+    if start > 0:
+        if data[:1] == b"\n":
+            data = data[1:]
+        else:
+            newline = data.find(b"\n")
+            data = b"" if newline < 0 else data[newline + 1 :]
+            dropped_first = True
+    pieces = data.split(b"\n")
+    pieces.pop()  # empty after a final newline, else a torn last line (not counted)
+    return _Slice(pieces, consumed, start == 0, dropped_first)
+
+
+def _parse_tail_lines(raw: list[bytes]) -> tuple[list[dict], int]:
+    """Parse complete raw lines; count each damaged one instead of raising."""
+    lines: list[dict] = []
+    skipped = 0
+    for piece in raw:
+        try:
+            value = json.loads(piece.decode("ascii"))
+        except (UnicodeError, ValueError, RecursionError):
+            skipped += 1
+            continue
+        if not isinstance(value, dict) or not isinstance(value.get("kind"), str):
+            skipped += 1
+            continue
+        lines.append(value)
+    return lines, skipped
 
 
 class AuditLog:
@@ -163,6 +267,101 @@ class AuditLog:
         os.replace(base, f"{base}.1")
         _fsync_dir(self.state_dir)
 
+    def read_tail(self, *, budget_bytes: int = STATUS_TAIL_BYTES) -> AuditTail:
+        """Read the newest audit lines within ``budget_bytes`` bytes in total.
+
+        Read-only and lock-free: plain ``open(..., "rb")``, sizes from ``fstat`` on
+        the open handle, never ``O_CREAT``, ``append`` or ``rotate_if_needed``.
+        ``audit.jsonl.1`` is joined only when the current file was read from its
+        start and budget remains, so a gap is never bridged. Files ``.2`` to ``.4``
+        are never opened here (``read_history`` reads them). ``OSError`` becomes
+        ``read_error``; a damaged line is counted in ``skipped``.
+        """
+        paths = [self.path, self.path.with_name(self.path.name + ".1")]
+        return self._read_chain(paths, budget_bytes)
+
+    def read_history(self, *, budget_bytes: int = HISTORY_TAIL_BYTES) -> AuditTail:
+        """Read the newest audit lines of the whole rotation set, oldest first.
+
+        Same rules as ``read_tail`` (read-only, lock-free, plain ``open(..., "rb")``,
+        sizes from ``fstat``, never ``O_CREAT``, ``OSError`` becomes ``read_error``,
+        a damaged line is counted in ``skipped``), but over ``audit.jsonl`` and
+        ``.1`` to ``.4`` with ``HISTORY_TAIL_BYTES`` by default. An older file is
+        joined only when every newer file was read from its start, so a gap is never
+        bridged; a missing file in the set is passed over; the handle-identity guard
+        of ``_read_chain`` keeps a rotation during the read from counting a line twice.
+        """
+        paths = [self.path] + [
+            self.path.with_name(f"{self.path.name}.{n}")
+            for n in range(1, _ROTATIONS + 1)
+        ]
+        return self._read_chain(paths, budget_bytes)
+
+    def _read_chain(self, paths: Sequence[Path], budget_bytes: int) -> AuditTail:
+        """Read the newest lines of ``paths`` (newest file first) within the budget.
+
+        The walk behind ``read_tail``. Every handle stays open until the read ends,
+        and each is identified by ``(st_dev, st_ino)`` from ``os.fstat`` on the open
+        handle. A file whose identity equals one already read is skipped and the
+        walk goes on with the next name: a rotation between two ``open`` calls can
+        make one inode answer to two names, and its lines must count once. An older
+        file is joined only when every newer file was read from its start and budget
+        remains, so a gap is never bridged; a missing file is passed over. An
+        ``OSError`` on the first path returns no evidence; on a later path it keeps
+        the lines already read and sets ``read_error``.
+        """
+        remaining = budget_bytes
+        read: list[tuple[str, list[bytes]]] = []  # (name, raw lines), newest first
+        seen: set[tuple[int, int]] = set()
+        read_error: str | None = None
+        exhausted = False
+        reached_start = True  # a missing newer file has nothing newer
+        with contextlib.ExitStack() as stack:
+            for index, path in enumerate(paths):
+                if index > 0 and (not reached_start or remaining <= 0):
+                    break
+                try:
+                    handle = stack.enter_context(open(path, "rb"))
+                except FileNotFoundError:
+                    continue
+                except OSError:
+                    if index == 0:
+                        return AuditTail((), 0, (), False, "audit_unreadable")
+                    read_error = "audit_unreadable"
+                    break
+                try:
+                    info = os.fstat(handle.fileno())
+                    identity = (info.st_dev, info.st_ino)
+                    if identity in seen:
+                        continue
+                    sl = _tail_raw_lines(handle, info.st_size, remaining)
+                except OSError:
+                    if index == 0:
+                        return AuditTail((), 0, (), False, "audit_unreadable")
+                    read_error = "audit_unreadable"
+                    break
+                seen.add(identity)
+                remaining -= sl.consumed
+                reached_start = sl.reached_start
+                if sl.consumed > 0:
+                    read.append((path.name, sl.lines))
+                # Conservative when no budget is left for a file still to come.
+                if not reached_start or (remaining <= 0 and index < len(paths) - 1):
+                    exhausted = True
+        lines: list[dict] = []
+        skipped = 0
+        for _, raw in reversed(read):
+            parsed, damaged = _parse_tail_lines(raw)
+            lines += parsed
+            skipped += damaged
+        return AuditTail(
+            tuple(lines),
+            skipped,
+            tuple(name for name, _ in reversed(read)),
+            exhausted,
+            read_error,
+        )
+
 
 _COMMON = frozenset({"kind", "ts", "host", "login", "cycle_id", "dry_run", "reason"})
 
@@ -174,11 +373,21 @@ _KEYS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     ),
     "decision": (
         _COMMON | {"issue", "approver_id", "approval_event_id", "approved_at"},
-        frozenset({"state", "note"}),
+        frozenset(
+            {
+                "state",
+                "note",
+                "approver_source",
+                "approver_detail",
+                "role_read_kind",
+            }
+        ),
     ),
     "warning": (
         _COMMON,
-        frozenset({"issue", "discovery_count", "clock_skew_s"}),
+        frozenset(
+            {"issue", "discovery_count", "clock_skew_s", "role_read_kind", "wait_s"}
+        ),
     ),
 }
 
@@ -202,7 +411,38 @@ _TYPES: dict[str, tuple[type, bool]] = {
     "discovery_count": (int, False),
     "clock_skew_s": (int, False),
     "note": (str, False),
+    "approver_source": (str, False),
+    "approver_detail": (str, False),
+    "role_read_kind": (str, False),
+    "wait_s": (int, False),
 }
+
+# Closed value sets of the approver keys. audit.py imports nothing, so these are
+# copies of predicates.VERDICT_SOURCES, VERDICT_REASONS and ROLE_READ_KINDS; a
+# test in test_audit.py pins them equal.
+_APPROVER_SOURCES = frozenset({"role", "static", "none"})
+_APPROVER_DETAILS = frozenset(
+    {
+        "allowed",
+        "invalid_actor",
+        "excluded",
+        "launch_account",
+        "roles_unreadable",
+        "not_member",
+    }
+)
+_ROLE_READ_KINDS = frozenset(
+    {
+        "rate_limited",
+        "incomplete",
+        "non_json",
+        "gh_timeout",
+        "budget_exhausted",
+        "auth_failed",
+        "failed",
+        "cannot_list",
+    }
+)
 
 
 _UTC_TS_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
@@ -248,6 +488,9 @@ _RULES: dict[str, Callable[[Any], bool]] = {
     "gh_calls": lambda v: v >= 0,
     "duration_ms": lambda v: v >= 0,
     "discovery_count": lambda v: v >= 0,
+    "approver_source": lambda v: v in _APPROVER_SOURCES,
+    "approver_detail": lambda v: v in _APPROVER_DETAILS,
+    "role_read_kind": lambda v: v in _ROLE_READ_KINDS,
 }
 
 
@@ -341,6 +584,9 @@ def decision_line(
     approval_event_id: int | None = None,
     approved_at: str | None = None,
     note: str | None = None,
+    approver_source: str | None = None,
+    approver_detail: str | None = None,
+    role_read_kind: str | None = None,
 ) -> dict:
     """Build a ``decision`` line; ``state`` only when an entry was written."""
     return line(
@@ -355,7 +601,13 @@ def decision_line(
         approver_id=approver_id,
         approval_event_id=approval_event_id,
         approved_at=approved_at,
-        **_optional(state=state, note=note),
+        **_optional(
+            state=state,
+            note=note,
+            approver_source=approver_source,
+            approver_detail=approver_detail,
+            role_read_kind=role_read_kind,
+        ),
     )
 
 
@@ -370,6 +622,8 @@ def warning_line(
     issue: int | None = None,
     discovery_count: int | None = None,
     clock_skew_s: int | None = None,
+    role_read_kind: str | None = None,
+    wait_s: int | None = None,
 ) -> dict:
     """Build a ``warning`` line."""
     return line(
@@ -381,7 +635,11 @@ def warning_line(
         dry_run=dry_run,
         reason=reason,
         **_optional(
-            issue=issue, discovery_count=discovery_count, clock_skew_s=clock_skew_s
+            issue=issue,
+            discovery_count=discovery_count,
+            clock_skew_s=clock_skew_s,
+            role_read_kind=role_read_kind,
+            wait_s=wait_s,
         ),
     )
 

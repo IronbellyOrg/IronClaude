@@ -1,0 +1,8 @@
+MOVED ./artifacts/section-hashes.sh -> .dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/retries/T1/artifacts-2/section-hashes.sh
+MOVED ./artifacts/draft-hashes.txt -> .dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/retries/T1/artifacts-2/draft-hashes.txt
+MOVED ./artifacts/changed-cited-files.tsv -> .dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/retries/T1/artifacts-2/changed-cited-files.tsv
+MOVED ./artifacts/change-feed.md -> .dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/retries/T1/artifacts-2/change-feed.md
+SWEEP refs/superclaude/implement/TASK-WF-revisionRequest2-20261130-223045/retry/T1/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED .dev/issues/761/gap-coverage-761.draft.md
+DONE

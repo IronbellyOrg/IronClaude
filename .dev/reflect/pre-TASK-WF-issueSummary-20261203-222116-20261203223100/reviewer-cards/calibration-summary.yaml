@@ -1,0 +1,22 @@
+# Blind calibration results (confidence-calibrator agent, class opus; reflection 5-dimension rubric, plain mean)
+# Reviewer classes requested: sonnet, haiku, opus. Models the reviewers actually ran as (self-reported): card 1 claude-gw-tier1b, card 2 GPT-5.5, card 3 claude-gw-tier1a.
+# calibrator_diversity: degraded (the calibrator class opus is also a requested reviewer class; reviewer 3 requested opus). Recorded honestly; no disjoint class was available among the aliases.
+t1_card:
+  path: .dev/reflect/pre-TASK-WF-issueSummary-20261203-222116-20261203223100/t1-card.md
+  calibrated_C: 0.43
+  dimensions: {citation_grounding: 0.75, coverage_completeness: 0.45, deviation_classification_clarity: 0.20, risk_surface_coverage: 0.45, recommendation_actionability: 0.30}
+  recommendation: ESCALATE (low_confidence)
+reviewer_cards:
+  - card: reviewer-cards/reviewer-1-card.md
+    calibrated_C: 0.83
+    dimensions: {citation_grounding: 0.88, coverage_completeness: 0.85, deviation_classification_clarity: 0.80, risk_surface_coverage: 0.85, recommendation_actionability: 0.75}
+    citations_not_fully_verified: [F2 line 1991 does not mention section 8.5 (it cites runbook :384, which is the 8.5 text); F4 plan:22 names neither path (tension, not exclusion); INF ids are the orchestrator's labels]
+  - card: reviewer-cards/reviewer-2-card.md
+    calibrated_C: 0.88
+    dimensions: {citation_grounding: 0.95, coverage_completeness: 0.95, deviation_classification_clarity: 0.90, risk_surface_coverage: 0.80, recommendation_actionability: 0.80}
+    citations_not_fully_verified: []
+    note: requested class haiku but self-reported GPT-5.5; model_class recorded as requested, model_observed as reported
+  - card: reviewer-cards/reviewer-3-card.md
+    calibrated_C: 0.86
+    dimensions: {citation_grounding: 0.92, coverage_completeness: 0.85, deviation_classification_clarity: 0.85, risk_surface_coverage: 0.80, recommendation_actionability: 0.88}
+    citations_not_fully_verified: [F8 claim that cycle.py never calls first_run was not checked by the calibrator]

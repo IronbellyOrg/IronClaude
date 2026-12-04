@@ -1,0 +1,155 @@
+# negative witness: unmodified settle.sh, 2026-12-01T22:55:05Z
+$ uv run pytest tests/skills/test_closeout_protocol.py -k not_merged -q -p no:cacheprovider
+    assert res.code == 1 and res.lines == [line]
+E   AssertionError: assert (1 == 1 and ['ISSUE escal...ct note=none'] == ['ISSUE escal...ed note=none']
+E    +  where 1 = Result(stdout='ISSUE escalated n=12 links=closing why=no_verdict note=none\n', stderr='', code=1).code
+E     
+E     At index 0 diff: 'ISSUE escalated n=12 links=closing why=no_verdict note=none' != 'ISSUE escalated n=12 why=not_merged note=none'
+E     Use -v to get more diff)
+_____ test_not_merged_every_step_refuses_and_writes_nothing[issue-CLOSED] ______
+tests/skills/test_closeout_protocol.py:4205: in test_not_merged_every_step_refuses_and_writes_nothing
+    assert res.code == 1 and res.lines == [line]
+E   AssertionError: assert (1 == 1 and ['ISSUE escal...ct note=none'] == ['ISSUE escal...ed note=none']
+E    +  where 1 = Result(stdout='ISSUE escalated n=12 links=closing why=no_verdict note=none\n', stderr='', code=1).code
+E     
+E     At index 0 diff: 'ISSUE escalated n=12 links=closing why=no_verdict note=none' != 'ISSUE escalated n=12 why=not_merged note=none'
+E     Use -v to get more diff)
+______ test_not_merged_every_step_refuses_and_writes_nothing[audit-OPEN] _______
+tests/skills/test_closeout_protocol.py:4205: in test_not_merged_every_step_refuses_and_writes_nothing
+    assert res.code == 1 and res.lines == [line]
+E   AssertionError: assert (1 == 1 and ['AUDIT escal...ct note=none'] == ['AUDIT escal...ed note=none']
+E    +  where 1 = Result(stdout='AUDIT escalated n=12 links=closing why=no_verdict note=none\n', stderr='', code=1).code
+E     
+E     At index 0 diff: 'AUDIT escalated n=12 links=closing why=no_verdict note=none' != 'AUDIT escalated n=12 why=not_merged note=none'
+E     Use -v to get more diff)
+_____ test_not_merged_every_step_refuses_and_writes_nothing[audit-CLOSED] ______
+tests/skills/test_closeout_protocol.py:4205: in test_not_merged_every_step_refuses_and_writes_nothing
+    assert res.code == 1 and res.lines == [line]
+E   AssertionError: assert (1 == 1 and ['AUDIT escal...ct note=none'] == ['AUDIT escal...ed note=none']
+E    +  where 1 = Result(stdout='AUDIT escalated n=12 links=closing why=no_verdict note=none\n', stderr='', code=1).code
+E     
+E     At index 0 diff: 'AUDIT escalated n=12 links=closing why=no_verdict note=none' != 'AUDIT escalated n=12 why=not_merged note=none'
+E     Use -v to get more diff)
+_____ test_not_merged_every_step_refuses_and_writes_nothing[evidence-OPEN] _____
+tests/skills/test_closeout_protocol.py:4205: in test_not_merged_every_step_refuses_and_writes_nothing
+    assert res.code == 1 and res.lines == [line]
+E   AssertionError: assert (0 == 1)
+E    +  where 0 = Result(stdout='EVIDENCE ok prs=1 comments=0 events=0 truncated=no dir=/tmp/pytest-of-coder/pytest-37/test_not_merged_every_step_ref4/tmp/sc-closeout-acme__widgets__34.iQQuga\n', stderr='', code=0).code
+____ test_not_merged_every_step_refuses_and_writes_nothing[evidence-CLOSED] ____
+tests/skills/test_closeout_protocol.py:4205: in test_not_merged_every_step_refuses_and_writes_nothing
+    assert res.code == 1 and res.lines == [line]
+E   AssertionError: assert (0 == 1)
+E    +  where 0 = Result(stdout='EVIDENCE ok prs=1 comments=0 events=0 truncated=no dir=/tmp/pytest-of-coder/pytest-37/test_not_merged_every_step_ref5/tmp/sc-closeout-acme__widgets__34.KrA9Nz\n', stderr='', code=0).code
+______ test_not_merged_every_step_refuses_and_writes_nothing[entry-OPEN] _______
+tests/skills/test_closeout_protocol.py:4205: in test_not_merged_every_step_refuses_and_writes_nothing
+    assert res.code == 1 and res.lines == [line]
+E   AssertionError: assert (2 == 1)
+E    +  where 2 = Result(stdout='SETTLE_FAIL usage\n', stderr='settle: unknown argument --pr\n', code=2).code
+_____ test_not_merged_every_step_refuses_and_writes_nothing[entry-CLOSED] ______
+tests/skills/test_closeout_protocol.py:4205: in test_not_merged_every_step_refuses_and_writes_nothing
+    assert res.code == 1 and res.lines == [line]
+E   AssertionError: assert (2 == 1)
+E    +  where 2 = Result(stdout='SETTLE_FAIL usage\n', stderr='settle: unknown argument --pr\n', code=2).code
+_______ test_not_merged_every_step_refuses_and_writes_nothing[task-OPEN] _______
+tests/skills/test_closeout_protocol.py:4205: in test_not_merged_every_step_refuses_and_writes_nothing
+    assert res.code == 1 and res.lines == [line]
+E   AssertionError: assert (0 == 1)
+E    +  where 0 = Result(stdout='TASK settled id=task_1 how=completed\n', stderr='', code=0).code
+______ test_not_merged_every_step_refuses_and_writes_nothing[task-CLOSED] ______
+tests/skills/test_closeout_protocol.py:4205: in test_not_merged_every_step_refuses_and_writes_nothing
+    assert res.code == 1 and res.lines == [line]
+E   AssertionError: assert (0 == 1)
+E    +  where 0 = Result(stdout='TASK settled id=task_1 how=completed\n', stderr='', code=0).code
+__ test_not_merged_every_step_refuses_and_writes_nothing[task_dispatch-OPEN] ___
+tests/skills/test_closeout_protocol.py:4205: in test_not_merged_every_step_refuses_and_writes_nothing
+    assert res.code == 1 and res.lines == [line]
+E   AssertionError: assert (0 == 1)
+E    +  where 0 = Result(stdout='TASK settled id=task_1 how=completed dispatch=dispatched\n', stderr='', code=0).code
+_ test_not_merged_every_step_refuses_and_writes_nothing[task_dispatch-CLOSED] __
+tests/skills/test_closeout_protocol.py:4205: in test_not_merged_every_step_refuses_and_writes_nothing
+    assert res.code == 1 and res.lines == [line]
+E   AssertionError: assert (0 == 1)
+E    +  where 0 = Result(stdout='TASK settled id=task_1 how=completed dispatch=dispatched\n', stderr='', code=0).code
+_ test_not_merged_every_step_refuses_and_writes_nothing[entry_issue_open-OPEN] _
+tests/skills/test_closeout_protocol.py:4205: in test_not_merged_every_step_refuses_and_writes_nothing
+    assert res.code == 1 and res.lines == [line]
+E   AssertionError: assert (2 == 1)
+E    +  where 2 = Result(stdout='SETTLE_FAIL usage\n', stderr='settle: unknown argument --pr\n', code=2).code
+_ test_not_merged_every_step_refuses_and_writes_nothing[entry_issue_open-CLOSED] _
+tests/skills/test_closeout_protocol.py:4205: in test_not_merged_every_step_refuses_and_writes_nothing
+    assert res.code == 1 and res.lines == [line]
+E   AssertionError: assert (2 == 1)
+E    +  where 2 = Result(stdout='SETTLE_FAIL usage\n', stderr='settle: unknown argument --pr\n', code=2).code
+_______ test_not_merged_a_draft_pull_request_is_refused_like_an_open_one _______
+tests/skills/test_closeout_protocol.py:4219: in test_not_merged_a_draft_pull_request_is_refused_like_an_open_one
+    assert res.lines == ["AUDIT escalated n=12 why=not_merged note=none"]
+E   AssertionError: assert ['AUDIT escal...ct note=none'] == ['AUDIT escal...ed note=none']
+E     
+E     At index 0 diff: 'AUDIT escalated n=12 links=closing why=no_verdict note=none' != 'AUDIT escalated n=12 why=not_merged note=none'
+E     Use -v to get more diff
+_ test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token[entry-gh_fails] _
+tests/skills/test_closeout_protocol.py:4249: in test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token
+    assert res.code == 1, (res.stdout, res.stderr)
+E   AssertionError: ('SETTLE_FAIL usage
+E     ', 'settle: unknown argument --pr
+E     ')
+E   assert 2 == 1
+E    +  where 2 = Result(stdout='SETTLE_FAIL usage\n', stderr='settle: unknown argument --pr\n', code=2).code
+_ test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token[entry-not_json] _
+tests/skills/test_closeout_protocol.py:4249: in test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token
+    assert res.code == 1, (res.stdout, res.stderr)
+E   AssertionError: ('SETTLE_FAIL usage
+E     ', 'settle: unknown argument --pr
+E     ')
+E   assert 2 == 1
+E    +  where 2 = Result(stdout='SETTLE_FAIL usage\n', stderr='settle: unknown argument --pr\n', code=2).code
+_ test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token[task-gh_fails] _
+tests/skills/test_closeout_protocol.py:4249: in test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token
+    assert res.code == 1, (res.stdout, res.stderr)
+E   AssertionError: ('TASK settled id=task_1 how=completed
+E     ', '')
+E   assert 0 == 1
+E    +  where 0 = Result(stdout='TASK settled id=task_1 how=completed\n', stderr='', code=0).code
+_ test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token[task-not_json] _
+tests/skills/test_closeout_protocol.py:4249: in test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token
+    assert res.code == 1, (res.stdout, res.stderr)
+E   AssertionError: ('TASK settled id=task_1 how=completed
+E     ', '')
+E   assert 0 == 1
+E    +  where 0 = Result(stdout='TASK settled id=task_1 how=completed\n', stderr='', code=0).code
+________ test_not_merged_entry_without_a_pull_request_is_a_usage_error _________
+tests/skills/test_closeout_protocol.py:4296: in test_not_merged_entry_without_a_pull_request_is_a_usage_error
+    assert res.code == 2
+E   AssertionError: assert 0 == 2
+E    +  where 0 = Result(stdout='ENTRY settled key=k1 how=moved\n', stderr='', code=0).code
+_______________ test_not_merged_check_accepts_the_new_why_token ________________
+tests/skills/test_closeout_protocol.py:4304: in test_not_merged_check_accepts_the_new_why_token
+    assert res.code == 0 and res.lines == ["CHECK ok"]
+E   AssertionError: assert (2 == 0)
+E    +  where 2 = Result(stdout='CHECK_FAIL ISSUE\n', stderr='', code=2).code
+=========================== short test summary info ============================
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[issue-OPEN]
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[issue-CLOSED]
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[audit-OPEN]
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[audit-CLOSED]
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[evidence-OPEN]
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[evidence-CLOSED]
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[entry-OPEN]
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[entry-CLOSED]
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[task-OPEN]
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[task-CLOSED]
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[task_dispatch-OPEN]
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[task_dispatch-CLOSED]
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[entry_issue_open-OPEN]
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_every_step_refuses_and_writes_nothing[entry_issue_open-CLOSED]
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_a_draft_pull_request_is_refused_like_an_open_one
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token[entry-gh_fails]
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token[entry-not_json]
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token[task-gh_fails]
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_an_unreadable_pull_request_keeps_the_lookup_token[task-not_json]
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_entry_without_a_pull_request_is_a_usage_error
+FAILED tests/skills/test_closeout_protocol.py::test_not_merged_check_accepts_the_new_why_token
+================ 21 failed, 11 passed, 272 deselected in 5.07s =================
+rc=1
+
+# other tests of the file, run after Task 1 (not part of the -k not_merged run above): 272 passed, 32 deselected in 148.66s, rc=0

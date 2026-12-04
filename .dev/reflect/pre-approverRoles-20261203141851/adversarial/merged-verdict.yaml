@@ -1,0 +1,253 @@
+# Merged consolidated review: second review of the issue 753 plan (reflect Wave 4, sc-adversarial-protocol Mode A).
+# Fallback: advocate statements never returned; Rounds 1, 2 and the invariant probe were run by the orchestrator in session,
+# with every disputed claim settled by Reading the cited lines (see adversarial/debate-transcript.md).
+verdict: FAIL
+merge_method: adversarial
+fallback_mode: true
+plan_path: /home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/tasks/to-do/TASK-WF-approverRoles-20261203-141304/TASK-WF-approverRoles-20261203-141304.md
+source_path: /home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/tasks/to-do/TASK-WF-approverRoles-20261203-141304/source.md
+source_cards:
+  - {card: reviewer-1, path: /home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/reflect/pre-approverRoles-20261203141851/reviewer-cards/reviewer-1-card.md, verdict: PASS, weight_C: 0.78}
+  - {card: reviewer-2, path: /home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/reflect/pre-approverRoles-20261203141851/reviewer-cards/reviewer-2-card.md, verdict: FAIL, weight_C: 0.81}
+  - {card: reviewer-3, path: /home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/reflect/pre-approverRoles-20261203141851/reviewer-cards/reviewer-3-card.md, verdict: FAIL, weight_C: 0.83}
+convergence_score: 0.88
+base_variant: reviewer-3
+artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-753/.dev/reflect/pre-approverRoles-20261203141851/adversarial/adversarial
+
+findings:
+  - id: B1 (reviewer-3)
+    title: "Constraint plan:23 forbids any role data on disk, but Task 12 must write role-holder ids into the first-run report file"
+    grade: BLOCKING
+    basis: Decision
+    affected_action: "Accepting Task 12 under /sc:implement (per-task QA and FINAL pass)"
+    evidence:
+      - "plan:23 ('No role data is ever written to disk, to a cache file or to the store (NFR-006)')"
+      - "merged-requirements.md:457 (NFR-006 says only: no new file, cache or state key holds role data)"
+      - "plan:242 ('The first run writes nothing new'), plan:246 (report must contain the roster line and the gains and loses lines)"
+      - "plan:223 (roster_report also emits approvers_file_id_without_role and gains/loses id lines)"
+      - "first_run.py:224-225 (done() writes the report via _write_report), first_run.py:240 (directory = config.state_dir)"
+      - "plan:200 (Task 10 decision lines with approver_source role also go to the on-disk audit log)"
+      - "sc-implement-protocol/SKILL.md:106; refs/qa.md:52, :61, :311 (a quoted Constraints breach blocks; FINAL returns issues)"
+    fix_task: "Constraints (plan:23) and Task 12 (plan:242)"
+    fix: "Reword plan:23 to the NFR-006 text (no new file, cache or state key holds role data) and say the existing first-run report and audit log may carry the roster_report and decision lines, and change Task 12's 'writes nothing new' to 'creates no new file'."
+    sources: [reviewer-3]
+    status: CONFIRMED
+    debate: "Facts agreed by all; reviewer-1 would grade Medium. Graded BLOCKING because Task 12's acceptance check (plan:246) cannot pass the executor's quoted-constraint check as written, and the constraint's stated reason (NFR-006) does not say what plan:23 says."
+
+  - id: QA-01 (reviewer-2)
+    title: "Task 11's grep for a second launch-account warning cannot pass until Task 12 edits first_run.py"
+    grade: BLOCKING
+    basis: Decision
+    affected_action: "Accepting Task 11 (per-task QA) before Task 12 runs"
+    evidence:
+      - "plan:234 (grep finds no second launch-account warning outside roster_report)"
+      - "plan:219 (Task 11 edits cycle.py, cli.py, test_cli.py only)"
+      - "plan:238, plan:242 (Task 12 depends on Task 11 and owns the first_run.py replacement)"
+      - "first_run.py:242-245 (inline warning: approver_is_launch_account)"
+      - "refs/qa.md:15, :52, :340 (AC checked at task completion; editing text reserved for another task is a quoted-constraint-breach)"
+    fix_task: "Task 11 (plan:234) and Task 12 (plan:244-247)"
+    fix: "Move the 'no second launch-account warning outside roster_report' grep from Task 11's acceptance criteria to Task 12's, or scope Task 11's grep to src/superclaude/cli/issue_watch/cli.py."
+    sources: [reviewer-2]
+    status: CONFIRMED
+    debate: "Card 2 graded it MEDIUM in its table and Blocking (Decision) in its text; the merge rule (an acceptance check that cannot pass as written) makes it BLOCKING. Conceded by reviewer-1 and reviewer-3 positions."
+
+  - id: N-04 (reviewer-1)
+    title: "Task 7 adds a parameter `now` to _stage_status, which already uses `now` for the plan hash"
+    grade: Medium
+    basis: none
+    affected_action: "Task 7 implementation of _stage_status"
+    evidence: ["plan:146", "P/cli.py:587-592 (now: str | None, used at :597)"]
+    fix_task: "Task 7"
+    fix: "Name the clock parameter clock_now (or rename the local plan-hash variable) in _stage_status and claim_status."
+    sources: [reviewer-1]
+    status: CONFIRMED
+
+  - id: M1 (reviewer-3)
+    title: "bounded_timeout_for has no 5 s GH_FLOOR_S floor"
+    grade: Medium
+    basis: none
+    affected_action: "Task 5 helper used by the watcher (Task 9) and the verbs (Tasks 7, 8)"
+    evidence: ["plan:107", "cycle.py:42 (GH_FLOOR_S = 5.0)", "cycle.py:446-451 (Deadline floor)", "tests/issue_watch/conftest.py:1137-1143 (gh_world asserts 5-20 s, FR-029)"]
+    fix_task: "Task 5"
+    fix: "Have bounded_timeout_for return None when less than GH_FLOOR_S remains and add a test where 4 s are left."
+    sources: [reviewer-3]
+    status: PARTLY
+    note: "The 'duplicates Deadline, use a monotonic clock' part is rejected: source:453 (F-07) requires an injected now callable."
+
+  - id: M2 (reviewer-3)
+    title: "_Transient for roles_unreadable in _revalidate becomes record.fail on the first-launch path"
+    grade: Medium
+    basis: none
+    affected_action: "Task 9 _revalidate change"
+    evidence: ["plan:181 (claim that no first launch reaches the re-check with an unreadable roster)", "cycle.py:1260-1275 (events re-read, newest approval judged)", "cycle.py:1402-1405 (_launch maps _Transient to _fail)", "cycle.py:1298-1304 (_fail writes record.fail, exit 7)"]
+    fix_task: "Task 9"
+    fix: "Raise _Transient for roles_unreadable only on the retry path (a retrying keyword on _revalidate set by _replay) and add a first-launch test where a newer role-only approval arrives with an unreadable roster."
+    sources: [reviewer-3]
+    status: CONFIRMED
+    debate: "Contradicts reviewer-1's 'unreachable' claim; the shared snapshot covers the roster, not the re-read events. No launch occurs, so not Safety; no named check rests on it."
+
+  - id: M4 (reviewer-3)
+    title: "Task 5 Depends-on omits Task 3"
+    grade: Medium
+    basis: none
+    affected_action: "Task ordering metadata"
+    evidence: ["plan:99", "plan:115 (audit.line with role_read_kind and approver_roles_unreadable, added by Task 3)", "source:453 (F-04: dependencies are real)"]
+    fix_task: "Task 5"
+    fix: "Add Task 3 to Task 5's Depends on line."
+    sources: [reviewer-3]
+    status: CONFIRMED
+
+  - id: N-02 (reviewer-1), alias N4 (reviewer-3)
+    title: "Task 12 names no timeout for roster_report; Task 11 claims an injectable clock the signature lacks"
+    grade: Medium
+    basis: none
+    affected_action: "Tasks 11 and 12 implementation and tests"
+    evidence: ["plan:221 (signature without clock)", "plan:223 ('injectable for tests')", "plan:225 (check-config caller names no timeout_for)", "plan:242 (<timeout> placeholder)"]
+    fix_task: "Task 11 and Task 12"
+    fix: "Add a now/clock keyword to roster_report and name the timeout callable for both the check-config and first-run callers."
+    sources: [reviewer-1, reviewer-3]
+    status: CONFIRMED
+
+  - id: M3 (reviewer-3)
+    title: "status clears approver_roles_warning after pre-snapshot stop cycles"
+    grade: Note
+    basis: none
+    affected_action: "Task 10 status rule"
+    evidence: ["plan:202", "source:449", "cycle.py:740-760 (not_enabled, config, lock_held stops)", "cycle.py:807-809 (rate_limited stop)"]
+    fix_task: "Task 10 (or Task 15 docs)"
+    fix: "Record as an accepted gap of the spec rule, or clear pending only on cycle lines whose reason is not a pre-snapshot stop."
+    sources: [reviewer-3]
+    status: PARTLY
+    note: "Plan follows source:449 exactly; regraded from Medium to Note."
+
+  - id: N-03 (reviewer-1)
+    title: "Task 9 demotion check for the retry re-check does not name the AUTO_RETRY_ALLOWED monkeypatch"
+    grade: Note
+    basis: none
+    affected_action: "Task 9 test setup"
+    evidence: ["plan:187", "plan:189", "cycle.py:1481-1482", "launch.py:107"]
+    fix_task: "Task 9"
+    fix: "Add 'with launch.AUTO_RETRY_ALLOWED monkeypatched to True' to the retry clause at plan:187."
+    sources: [reviewer-1]
+    status: PARTLY
+    note: "Regraded from Medium: the outcome is reachable and plan:189 shows the pattern."
+
+  - id: N-05 (reviewer-1)
+    title: "Order inside bounded_timeout_for can count a call that never starts"
+    grade: Note
+    basis: none
+    affected_action: "Task 5"
+    evidence: ["plan:107", "cycle.py:637-642 (_tf_shared spends on any non-None timeout)"]
+    fix_task: "Task 5"
+    fix: "Say: check elapsed time first, then call timeout_for()."
+    sources: [reviewer-1]
+    status: CONFIRMED
+
+  - id: N-06 (reviewer-1)
+    title: "Role-list jq projection must wrap its output in an array"
+    grade: Note
+    basis: none
+    affected_action: "Task 4 argv_role_holders"
+    evidence: ["plan:88", "github.py:59-62 (EVENTS_JQ uses [.[] | {...}])"]
+    fix_task: "Task 4"
+    fix: "Add 'wrapped in [...] like EVENTS_JQ' to the projection description."
+    sources: [reviewer-1]
+    status: CONFIRMED
+
+  - id: N-07 (reviewer-1), alias N3 (reviewer-3)
+    title: "The excluded_ids= grep in Task 6 will have legitimate hits"
+    grade: Note
+    basis: none
+    affected_action: "Task 6 acceptance check"
+    evidence: ["plan:136"]
+    fix_task: "Task 6"
+    fix: "Narrow the grep to the approval_of and implement_mover_check call sites."
+    sources: [reviewer-1, reviewer-3]
+    status: CONFIRMED
+
+  - id: N1 (reviewer-3)
+    title: "Task 6 file list omits tests/issue_watch/test_cycle.py"
+    grade: Note
+    basis: none
+    affected_action: "Task 6 scope"
+    evidence: ["plan:126", "plan:135"]
+    fix_task: "Task 6"
+    fix: "Add tests/issue_watch/test_cycle.py to Task 6's edited files."
+    sources: [reviewer-3]
+    status: CONFIRMED
+
+  - id: N2 (reviewer-3)
+    title: "approver_evidence_read_at is also null for rate_limited"
+    grade: Note
+    basis: none
+    affected_action: "Task 7 wording"
+    evidence: ["plan:147", "plan:106"]
+    fix_task: "Task 7"
+    fix: "Add rate_limited to the null cases."
+    sources: [reviewer-3]
+    status: CONFIRMED
+
+  - id: N5 (reviewer-3)
+    title: "first_run.py has no count line today"
+    grade: Note
+    basis: none
+    affected_action: "Task 12 wording"
+    evidence: ["plan:242", "plan:245", "first_run.py:242-245"]
+    fix_task: "Task 12"
+    fix: "Say the count line is added, not replaced."
+    sources: [reviewer-3]
+    status: CONFIRMED
+
+  - id: N6 (reviewer-3)
+    title: "_rearm is rewritten in three tasks"
+    grade: Note
+    basis: none
+    affected_action: "Tasks 6, 9, 10"
+    evidence: ["plan:129", "plan:182", "plan:199"]
+    fix_task: "Task 6"
+    fix: "Optionally call implement_mover directly in Task 6; follows source order, rework only."
+    sources: [reviewer-3]
+    status: CONFIRMED
+
+  - id: N7 (reviewer-3)
+    title: "wait_s ignores x-ratelimit-reset"
+    grade: Note
+    basis: none
+    affected_action: "Task 5"
+    evidence: ["plan:106", "source:446"]
+    fix_task: "none (spec-mandated)"
+    fix: "No plan change; the source requires Retry-After or 3600."
+    sources: [reviewer-3]
+    status: PARTLY
+
+  - id: QA-02 (reviewer-2)
+    title: "Coverage matrix lacks four requirement spans (plan owns all four)"
+    grade: Note
+    basis: none
+    affected_action: "Coverage matrix accounting, not the plan"
+    evidence: ["coverage-matrix.yaml:1610-1668", "source:453", "source:455", "source:457", "source:458"]
+    fix_task: "none (matrix)"
+    fix: "Add matrix rows mapped to Tasks 5, 9, 11 and 14."
+    sources: [reviewer-2]
+    status: PARTLY
+
+first_review_blockers:
+  - {id: F-01, title: "closed role-read kind table", status: fixed, evidence: ["plan:105", "plan:115", "github.py:486-507", "source:445"], marked_fixed_by: [reviewer-1, reviewer-2, reviewer-3]}
+  - {id: F-02, title: "header path for the wait", status: fixed, note: "gate U-10 open, fails closed", evidence: ["plan:88-89", "plan:106", "plan:114", "source:446"], marked_fixed_by: [reviewer-1, reviewer-2, reviewer-3]}
+  - {id: R2-02/R3-01, title: "FR-024 verb keys", status: fixed, evidence: ["plan:147", "plan:152", "plan:165", "plan:170", "source:447"], marked_fixed_by: [reviewer-1, reviewer-2, reviewer-3]}
+  - {id: R2-03, title: "invalid-id parity rows", status: fixed, evidence: ["plan:128", "plan:135", "plan:274", "source:448"], marked_fixed_by: [reviewer-1, reviewer-2, reviewer-3]}
+  - {id: R2-08/F-17, title: "roster warning on status", status: fixed, evidence: ["plan:202", "plan:210", "source:449"], marked_fixed_by: [reviewer-1, reviewer-2, reviewer-3]}
+
+rejected_findings:
+  - id: N-01 (reviewer-1)
+    title: "Verbs take launch_ids only from owner_account_id"
+    reason: "Not a defect. merged-requirements.md:182 (FR-005) defines the verb launch set as owner_account_id plus the verb's own account only when it equals owner_account_id, says a maintainer running a verb is not the launch account, and accepts an empty set printed as launch_account: unknown whose answer may differ from the cycle's (FR-024). The plan follows it (plan:146, plan:156, plan:166) and Task 11 warns owner_account_id_unset (plan:224); the proposed fix would contradict FR-005. Not Safety, not Medium."
+  - id: N8 (reviewer-3)
+    title: "T1 card cites Deadline at wrong lines"
+    reason: "About another review card, not the plan."
+  - id: "reviewer-1 M2 'no defect' check"
+    reason: "Contradicted by cycle.py:1260-1275 and :1402-1405 (see M2)."
+
+counts: {blocking: 2, medium: 5, note: 11}
+blocking_ids: [B1, QA-01]
+unresolved_conflicts: 3   # grade-only residuals: B1 (reviewer-1 would say Medium), M3, N-02

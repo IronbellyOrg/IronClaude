@@ -307,6 +307,107 @@ def test_settings_defaults_refuse_malformed_file(tmp_path: Path) -> None:
     assert "left untouched" in message
 
 
+# Issue 769: the two startup-size keys are added only when absent.
+_FRACTION = "skillListingBudgetFraction"
+_ARTIFACT = "enableArtifact"
+
+
+def _seed_settings(home: Path, content: dict) -> Path:
+    path = home / ".claude" / "settings.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(content))
+    return path
+
+
+def _backups(home: Path) -> list[Path]:
+    return sorted((home / ".claude").glob("settings.json.bak.*"))
+
+
+@pytest.mark.parametrize(
+    ("existing", "backups"),
+    [(None, 0), ({}, 1)],
+    ids=["missing-file", "empty-object"],
+)
+def test_settings_defaults_add_the_two_startup_keys(
+    tmp_path: Path, existing: dict | None, backups: int
+) -> None:
+    if existing is not None:
+        _seed_settings(tmp_path, existing)
+    ok, message = setup.apply_settings_defaults(home=tmp_path)
+    assert ok, message
+    settings = _settings(tmp_path)
+    assert settings[_FRACTION] == 0.006
+    assert settings[_ARTIFACT] is False
+    assert "skillOverrides" not in settings
+    assert len(_backups(tmp_path)) == backups
+
+
+@pytest.mark.parametrize(
+    ("existing", "expected"),
+    [
+        ({_FRACTION: 0.01, _ARTIFACT: True}, {_FRACTION: 0.01, _ARTIFACT: True}),
+        ({_ARTIFACT: True}, {_FRACTION: 0.006, _ARTIFACT: True}),
+        ({_FRACTION: 0.01}, {_FRACTION: 0.01, _ARTIFACT: False}),
+        ({_ARTIFACT: False}, {_FRACTION: 0.006, _ARTIFACT: False}),
+        ({_FRACTION: 0, _ARTIFACT: None}, {_FRACTION: 0, _ARTIFACT: None}),
+    ],
+    ids=["both-kept", "only-artifact", "only-fraction", "artifact-false", "odd-values"],
+)
+def test_settings_defaults_never_change_an_existing_startup_key(
+    tmp_path: Path, existing: dict, expected: dict
+) -> None:
+    _seed_settings(tmp_path, existing)
+    ok, message = setup.apply_settings_defaults(home=tmp_path)
+    assert ok, message
+    settings = _settings(tmp_path)
+    assert {key: settings[key] for key in (_FRACTION, _ARTIFACT)} == expected
+
+
+def test_settings_defaults_keep_other_keys_and_hooks_beside_the_startup_keys(
+    tmp_path: Path,
+) -> None:
+    user = {
+        "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "mine.sh"}]}]},
+        "env": {"MY_VAR": "1"},
+        "model": "sonnet",
+        "skillOverrides": {"my-skill": "off"},
+        "customKey": {"a": [1, 2]},
+    }
+    _seed_settings(tmp_path, user)
+    ok, message = setup.apply_settings_defaults(home=tmp_path)
+    assert ok, message
+    settings = _settings(tmp_path)
+    assert settings[_FRACTION] == 0.006 and settings[_ARTIFACT] is False
+    for key, value in user.items():
+        if key == "env":  # nested maps are filled entry by entry; the user entry stays
+            assert value.items() <= settings[key].items()
+        else:
+            assert settings[key] == value
+
+
+def test_settings_defaults_second_run_changes_nothing(tmp_path: Path) -> None:
+    path = _seed_settings(tmp_path, {})
+    ok, message = setup.apply_settings_defaults(home=tmp_path)
+    assert ok, message
+    assert _settings(tmp_path)[_FRACTION] == 0.006
+    assert _settings(tmp_path)[_ARTIFACT] is False
+    content, backups = path.read_bytes(), _backups(tmp_path)
+    assert len(backups) == 1
+    assert setup.apply_settings_defaults(home=tmp_path) == (
+        True,
+        "✅ Settings defaults: already present",
+    )
+    assert path.read_bytes() == content
+    assert _backups(tmp_path) == backups
+
+
+def test_defaults_ship_the_two_startup_keys() -> None:
+    defaults = _defaults()
+    assert defaults[_FRACTION] == 0.006 and isinstance(defaults[_FRACTION], float)
+    assert defaults[_ARTIFACT] is False
+    assert "skillOverrides" not in defaults
+
+
 def test_orca_skills_skip_when_orca_is_absent(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(setup.shutil, "which", lambda _name: None)
     assert setup.install_orca_skills(home=tmp_path) == (

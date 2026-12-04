@@ -1,0 +1,290 @@
+diff --git a/src/superclaude/cli/issue_watch/cycle.py b/src/superclaude/cli/issue_watch/cycle.py
+index 5ea6d1a6c..ac29e99a2 100644
+--- a/src/superclaude/cli/issue_watch/cycle.py
++++ b/src/superclaude/cli/issue_watch/cycle.py
+@@ -1854,3 +1854,100 @@ def slo_numbers(lines: Iterable[dict], doc: StoreDoc, now: datetime) -> SloNumbe
+         claimed_within_lease_share=reached / due if due else None,
+         stale_count=sum(1 for e in doc.entries.values() if _is_stale(e, now)),
+     )
++
++
++# The closed list of W6 verdict codes, in the order of the rule table (design 7.1).
++SHADOW_CODES = (
++    "unknown_reason",
++    "stderr_fallback_seen",
++    "no_cron_log",
++    "empty_selection",
++    "truncated_coverage",
++)
++# The keys of the one JSON line ``audit.stderr_fallback`` writes.
++_STDERR_FALLBACK_KEYS = frozenset({"kind", "ts", "host", "exit", "reason"})
++
++
++@dataclass(frozen=True)
++class ShadowVerdict:
++    """The W6 verdict: ``result`` plus counts and closed codes, never any text."""
++
++    result: str  # "pass", "fail" or "inconclusive"
++    coverage: dict[str, int]
++    mismatches: dict[str, int]
++    codes: tuple[str, ...]
++
++
++def _is_stderr_fallback_line(text: object) -> bool:
++    """True when a cron-log line is the JSON object ``stderr_fallback`` writes."""
++    if not isinstance(text, str):
++        return False
++    try:
++        value = json.loads(text)
++    except (ValueError, RecursionError):
++        return False
++    return isinstance(value, dict) and set(value) == _STDERR_FALLBACK_KEYS
++
++
++def shadow_acceptance(
++    lines: Iterable[dict],
++    cron_lines: Iterable[str] | None,
++    *,
++    complete: bool = True,
++) -> ShadowVerdict:
++    """Reduce the shadow-run audit lines and the cron log to a W6 verdict.
++
++    Pure: no I/O, no clock. ``lines`` are audit lines (oldest first);
++    ``cron_lines`` are the text lines of the operator's cron log, or ``None`` when
++    none was supplied; ``complete`` says every audit source was read to the point
++    the caller needs (``not tail.exhausted and tail.read_error is None``). Unlike
++    ``cycle_streak``, dry-run ``cycle`` lines count: the shadow run consists of
++    them. A fail outranks an inconclusive, and an inconclusive is never a pass.
++    Cron text is counted and never echoed.
++    """
++    audit_lines = cycle_lines = dry_run_lines = unknown_reason = 0
++    for ln in lines:
++        if not isinstance(ln, dict):
++            continue
++        audit_lines += 1
++        if ln.get("kind") != "cycle":
++            continue
++        cycle_lines += 1
++        dry_run_lines += ln.get("dry_run") is True
++        reason = ln.get("reason")
++        if not isinstance(reason, str) or reason not in audit.REASONS:
++            unknown_reason += 1
++    cron_total = cron_fallback = 0
++    for text in cron_lines or ():
++        cron_total += 1
++        cron_fallback += _is_stderr_fallback_line(text)
++    found = {
++        "unknown_reason": unknown_reason > 0,
++        "stderr_fallback_seen": cron_fallback > 0,
++        "no_cron_log": cron_lines is None,
++        "empty_selection": cycle_lines == 0,
++        "truncated_coverage": not complete,
++    }
++    codes = tuple(code for code in SHADOW_CODES if found[code])
++    if found["unknown_reason"] or found["stderr_fallback_seen"]:
++        result = "fail"
++    elif codes:
++        result = "inconclusive"
++    else:
++        result = "pass"
++    return ShadowVerdict(
++        result=result,
++        coverage={
++            "audit_lines": audit_lines,
++            "cycle_lines": cycle_lines,
++            "dry_run_cycle_lines": dry_run_lines,
++            "cron_lines": cron_total,
++            "cron_fallback_lines": cron_fallback,
++            "cron_other_lines": cron_total - cron_fallback,
++        },
++        mismatches={
++            "unknown_reason": unknown_reason,
++            "stderr_fallback": cron_fallback,
++        },
++        codes=codes,
++    )
+
+### NEW UNTRACKED FILE (full contents): tests/issue_watch/test_shadow_acceptance.py
+     1	"""Tests for ``cycle.shadow_acceptance``: the W6 shadow-run acceptance reducer.
+     2	
+     3	Expected values are literals worked out from design 7.1 (the rule table, the
+     4	count keys and the closed code list); none is computed by the code under test.
+     5	"""
+     6	
+     7	from __future__ import annotations
+     8	
+     9	import json
+    10	
+    11	import pytest
+    12	
+    13	from superclaude.cli.issue_watch import cycle
+    14	
+    15	PLANTED = (
+    16	    "PLANTED-TITLE",
+    17	    "PLANTED-BODY",
+    18	    "PLANTED-CRON-TEXT",
+    19	    "PLANTED-STDERR-HOST",
+    20	    "PLANTED-STDERR-REASON",
+    21	)
+    22	
+    23	
+    24	def _cycle(reason: str = "not_approved", *, dry_run: bool = True, **extra) -> dict:
+    25	    return {
+    26	        "kind": "cycle",
+    27	        "exit": 0,
+    28	        "reason": reason,
+    29	        "dry_run": dry_run,
+    30	        **extra,
+    31	    }
+    32	
+    33	
+    34	def _fallback(**over) -> str:
+    35	    """The one JSON line ``audit.stderr_fallback`` writes (exactly five keys)."""
+    36	    line = {
+    37	        "kind": "cycle",
+    38	        "ts": "2026-12-01T10:00:00Z",
+    39	        "host": "h",
+    40	        "exit": 2,
+    41	        "reason": "config_invalid",
+    42	    }
+    43	    line.update(over)
+    44	    return json.dumps(line)
+    45	
+    46	
+    47	CLEAN_AUDIT = [
+    48	    _cycle("not_approved"),
+    49	    {"kind": "decision", "reason": "not_approved", "dry_run": True},
+    50	    _cycle("day_cap"),
+    51	    _cycle("cycle_complete", dry_run=False),
+    52	]
+    53	CLEAN_CRON = ["2026-12-01 10:00 issue-watch: ok", "plain text", ""]
+    54	
+    55	
+    56	def test_a_clean_fixture_passes_with_exact_counts():
+    57	    verdict = cycle.shadow_acceptance(CLEAN_AUDIT, CLEAN_CRON)
+    58	    assert verdict.result == "pass"
+    59	    assert verdict.codes == ()
+    60	    assert verdict.coverage == {
+    61	        "audit_lines": 4,
+    62	        "cycle_lines": 3,
+    63	        "dry_run_cycle_lines": 2,
+    64	        "cron_lines": 3,
+    65	        "cron_fallback_lines": 0,
+    66	        "cron_other_lines": 3,
+    67	    }
+    68	    assert verdict.mismatches == {"unknown_reason": 0, "stderr_fallback": 0}
+    69	
+    70	
+    71	@pytest.mark.parametrize("reason", ["made_up_reason", None, 5, ["not_approved"]])
+    72	def test_a_cycle_line_with_an_unnamed_reason_fails(reason):
+    73	    lines = [_cycle("not_approved"), _cycle(reason)]
+    74	    verdict = cycle.shadow_acceptance(lines, CLEAN_CRON)
+    75	    assert verdict.result == "fail"
+    76	    assert verdict.codes == ("unknown_reason",)
+    77	    assert verdict.mismatches["unknown_reason"] == 1
+    78	
+    79	
+    80	def test_a_stderr_fallback_line_in_the_cron_log_fails():
+    81	    verdict = cycle.shadow_acceptance(CLEAN_AUDIT, ["ok", _fallback(), "ok"])
+    82	    assert verdict.result == "fail"
+    83	    assert verdict.codes == ("stderr_fallback_seen",)
+    84	    assert verdict.coverage["cron_fallback_lines"] == 1
+    85	    assert verdict.coverage["cron_other_lines"] == 2
+    86	    assert verdict.mismatches["stderr_fallback"] == 1
+    87	
+    88	
+    89	@pytest.mark.parametrize(
+    90	    "text",
+    91	    [
+    92	        json.dumps({"kind": "cycle", "ts": "t", "host": "h", "exit": 2}),  # a key short
+    93	        _fallback(extra="x"),  # a key more
+    94	        json.dumps(["kind", "ts", "host", "exit", "reason"]),  # not an object
+    95	        '{"kind": "cycle", "ts": "t", "host"',  # torn
+    96	        "[" * 20_000 + "]" * 20_000,  # too deep to parse
+    97	        "",
+    98	    ],
+    99	)
+   100	def test_other_cron_lines_are_not_stderr_fallbacks(text):
+   101	    verdict = cycle.shadow_acceptance(CLEAN_AUDIT, [text])
+   102	    assert verdict.result == "pass"
+   103	    assert verdict.coverage["cron_other_lines"] == 1
+   104	
+   105	
+   106	@pytest.mark.parametrize(
+   107	    ("lines", "cron", "complete", "code"),
+   108	    [
+   109	        (CLEAN_AUDIT, None, True, "no_cron_log"),
+   110	        ([], CLEAN_CRON, True, "empty_selection"),
+   111	        (
+   112	            [{"kind": "decision", "reason": "x", "dry_run": True}],
+   113	            [],
+   114	            True,
+   115	            "empty_selection",
+   116	        ),
+   117	        (CLEAN_AUDIT, CLEAN_CRON, False, "truncated_coverage"),
+   118	    ],
+   119	    ids=["no-cron-log", "empty-selection", "no-cycle-line", "truncated"],
+   120	)
+   121	def test_missing_evidence_is_inconclusive_and_never_a_pass(lines, cron, complete, code):
+   122	    verdict = cycle.shadow_acceptance(lines, cron, complete=complete)
+   123	    assert verdict.result == "inconclusive"
+   124	    assert verdict.codes == (code,)
+   125	
+   126	
+   127	def test_an_empty_cron_log_is_not_a_missing_one():
+   128	    assert cycle.shadow_acceptance(CLEAN_AUDIT, []).result == "pass"
+   129	
+   130	
+   131	def test_a_fail_outranks_every_inconclusive():
+   132	    verdict = cycle.shadow_acceptance([_cycle("made_up_reason")], None, complete=False)
+   133	    assert verdict.result == "fail"
+   134	    assert verdict.codes == ("unknown_reason", "no_cron_log", "truncated_coverage")
+   135	
+   136	
+   137	def test_every_code_comes_from_the_closed_list():
+   138	    assert cycle.SHADOW_CODES == (
+   139	        "unknown_reason",
+   140	        "stderr_fallback_seen",
+   141	        "no_cron_log",
+   142	        "empty_selection",
+   143	        "truncated_coverage",
+   144	    )
+   145	    verdict = cycle.shadow_acceptance([], None, complete=False)
+   146	    assert set(verdict.codes) <= set(cycle.SHADOW_CODES)
+   147	
+   148	
+   149	def test_planted_text_never_reaches_the_verdict():  # AC-17
+   150	    audit_lines = [
+   151	        _cycle("not_approved", title="PLANTED-TITLE", body="PLANTED-BODY"),
+   152	        _cycle("made_up_reason", title="PLANTED-TITLE"),
+   153	    ]
+   154	    cron = [
+   155	        "PLANTED-CRON-TEXT",
+   156	        _fallback(host="PLANTED-STDERR-HOST", reason="PLANTED-STDERR-REASON"),
+   157	    ]
+   158	    verdict = cycle.shadow_acceptance(audit_lines, cron)
+   159	    assert verdict.result == "fail"
+   160	    shown = repr(verdict)
+   161	    for secret in PLANTED:
+   162	        assert secret not in shown
+   163	
+   164	
+   165	def test_dry_run_cycle_lines_count_and_do_not_change_a_pass():
+   166	    lines = [_cycle("not_approved", dry_run=True) for _ in range(5)]
+   167	    verdict = cycle.shadow_acceptance(lines, CLEAN_CRON)
+   168	    assert verdict.result == "pass"
+   169	    assert verdict.coverage["cycle_lines"] == 5
+   170	    assert verdict.coverage["dry_run_cycle_lines"] == 5
+   171	
+   172	
+   173	def test_non_dict_lines_are_ignored_and_input_is_read_once():
+   174	    mixed = ["text", None, 5, _cycle("not_approved")]
+   175	    verdict = cycle.shadow_acceptance(iter(mixed), iter(CLEAN_CRON))
+   176	    assert verdict.result == "pass"
+   177	    assert verdict.coverage["audit_lines"] == 1
+   178	    assert verdict.coverage["cron_lines"] == 3
+   179	
+   180	
+   181	def test_a_dry_run_string_is_not_counted_as_a_dry_run():
+   182	    verdict = cycle.shadow_acceptance([_cycle("not_approved", dry_run="true")], [])
+   183	    assert verdict.coverage["dry_run_cycle_lines"] == 0

@@ -1,0 +1,192 @@
+diff --git a/plugins/superclaude/skills/sc-closeout-protocol/SKILL.md b/plugins/superclaude/skills/sc-closeout-protocol/SKILL.md
+index ba52829ac..cffb9e7ae 100644
+--- a/plugins/superclaude/skills/sc-closeout-protocol/SKILL.md
++++ b/plugins/superclaude/skills/sc-closeout-protocol/SKILL.md
+@@ -60,11 +60,11 @@ Run the waves in order. `<PR>` is the pull request number (the command gave it a
+ 
+ 1. **Wave 0, intake.** Read the arguments the command validated. Resolve `origin` (`git remote get-url origin`; no origin or a remote that is not GitHub is STOP `E-NO-ORIGIN`, and a URL naming another repo is STOP `E-FOREIGN-REPO`). Run `gh auth status` (failure is STOP `E-GH-AUTH`, before any other call). Check that `jq` is on the path (missing is STOP `E-NO-JQ`).
+ 2. **Wave 1, truth check.** Run `<skill base>/scripts/branch-landed.sh <PR>` and keep its one line. Only `MERGED` goes on. Any other verdict (`OPEN`, `CLOSED`, `NONE`, `UNKNOWN`) is STOP `E-NOT-MERGED` with the verdict in the message: nothing is written, and the run ends with the result block, status `stopped`. Keep the `match=` value (`same`, `differs` or `unchecked`), the merger (`by=`), the merge commit and the base branch for the later steps and the block.
+-3. **Wave 2, settle.** `<M>` below is the `match=` value, passed as `--match <M>` to every step. With `differs` each step prints `escalated why=merge_differs` and writes nothing, so the rule lives in the script. A step that escalates does not stop the next one.
++3. **Wave 2, settle.** `<M>` below is the `match=` value, passed as `--match <M>` to every step. With `differs` each step prints `escalated why=merge_differs` and writes nothing, so the rule lives in the script. Right after that check every step also refuses a pull request that has not merged: it prints `escalated why=not_merged` and writes nothing, also when the step is run by hand. A step that escalates does not stop the next one.
+    - **(a) The find pass.** `<skill base>/scripts/settle.sh issue <PR> [--issue <N>] --match <M>` with no `--verdict`. Its line either ends the issue item (closed issue, a marker note, reopened, no issue, `merge_differs`) or says `why=no_verdict` with `n=<N>` for an open issue, which means the done-check is needed.
+    - **(b) The done-check, only when (a) said `no_verdict` for an open issue and `<M>` is not `differs`.** Run `<skill base>/scripts/settle.sh evidence <PR> --issue <N>`; its `EVIDENCE` line gives `dir=<path>`, a private temporary directory outside the checkout. Read `<dir>/evidence.md` and `refs/done-check.md` and nothing else, and run no `gh` or `git` command of your own. Copy `templates/done-verdict.md` to `<dir>/done-verdict.md` (stub first), investigate, and fill it in place, listing what you checked in every verdict. Then run `settle.sh issue <PR> --issue <N> --verdict <dir>/done-verdict.md --dir <dir> --match <M> --what "<one plain sentence>"`, where the sentence follows the note rule of `refs/settle.md` (about the pull request's files, 25 words at most, no title, no name, no dash). When `evidence` prints `EVIDENCE fail why=gh_failed` there is no verdict file to write: make the next `issue` call without `--verdict`, which gives `no_verdict`, and do not retry the reads.
+-   - **(c) Entry and task.** Run `settle.sh entry --key <key> [--issue-open] --match <M>` and `settle.sh task <PR> [--issue <N>] [--issue-done] [--dispatch <id>] --match <M>`. `<key>` is `--entry-key` when given, else `<owner>__<repo>__<N>`. Pass `--issue-open` when the issue item did not end closed (`left_open`, `unclear`, `no_verdict`, `reopened` or any escalation); `--match differs` is still checked first. Pass `--dispatch` when it was given to the command: that dispatch's task is completed whatever the verdict. Without it the task is found by its title `<owner>/<repo>#<N>` (so pass `--issue <N>` whenever an issue number exists), and only when the issue item ended closed by a done verdict: pass `--issue-done` exactly when the `ISSUE` line is `settled how=closed_now`, or `already_final how=already_closed` with `note=posted` or `note=already_there`. Without `--dispatch` and without `--issue-done` (a `not_done` or unclear verdict, or no verdict) the script prints `escalated why=not_reached` and chooses no task, because a pull request can name any issue number. The title must match exactly one task that is not yet final (none is `none_found`, several are `escalated why=task_lookup_failed`). When no issue number exists (`no_issue_named`, `several_issues`, `not_an_issue` or `issue_lookup_failed`), the entry item is not reached unless `--entry-key` was given and the task item is not reached unless `--dispatch` was given: set such an item to `escalated why=not_reached` yourself (sentence in `refs/settle.md`).
+-   - **(d) The audit, only when the `ISSUE` line shows `links=closing` and `<M>` is not `differs`.** The issue may be open, already closed (by the merge or by a person) or closed by this run; the audit reads the link and the verdict and never the state. If (b) ran, reuse its `<dir>` and its verdict file. Otherwise run `settle.sh evidence <PR> --issue <N>`, copy and fill `templates/done-verdict.md` in `<dir>/done-verdict.md` as in (b), then run `settle.sh audit <PR> --issue <N> --verdict <dir>/done-verdict.md --dir <dir> --match <M>`. When `evidence` prints `EVIDENCE fail why=gh_failed` there is no verdict file to write: skip the audit and print `audit: not_run`; the `check` step is not affected. Its `AUDIT` line, `AUDIT <status> n=<N> links=<closing, refs or none> how=<token> note=none`, goes into the `audit` field of the result (`refs/result.md`). The status is `clear` (`how=not_closing` or `how=done`), `flagged` (`how=remaining`, ending `remaining=<k>`) or `escalated` (`why=<token>`, one of `issue_lookup_failed`, `no_verdict`, `unclear`, `merge_differs`, `no_issue_named`, `several_issues` or `not_an_issue`); `refs/settle.md` section 2 has the shapes. The audit only reports: it writes nothing, never changes the `ISSUE` line, the issue, the entry or the task, and the words `Fixes`, `Closes` and `Refs` still decide no item status. A `flagged` line (`remaining=<k>`) means the pull request named the issue with a closing word while the done-check lists `<k>` criteria not delivered.
++   - **(c) Entry and task.** Run `settle.sh entry --key <key> [--issue-open] --pr <PR> --match <M>` and `settle.sh task <PR> [--issue <N>] [--issue-done] [--dispatch <id>] --match <M>`. `<key>` is `--entry-key` when given, else `<owner>__<repo>__<N>`. Pass `--issue-open` when the issue item did not end closed (`left_open`, `unclear`, `no_verdict`, `reopened` or any escalation); `--match differs` is still checked first. Pass `--dispatch` when it was given to the command: that dispatch's task is completed whatever the verdict. Without it the task is found by its title `<owner>/<repo>#<N>` (so pass `--issue <N>` whenever an issue number exists), and only when the issue item ended closed by a done verdict: pass `--issue-done` exactly when the `ISSUE` line is `settled how=closed_now`, or `already_final how=already_closed` with `note=posted` or `note=already_there`. Without `--dispatch` and without `--issue-done` (a `not_done` or unclear verdict, or no verdict) the script prints `escalated why=not_reached` and chooses no task, because a pull request can name any issue number. The title must match exactly one task that is not yet final (none is `none_found`, several are `escalated why=task_lookup_failed`). When no issue number exists (`no_issue_named`, `several_issues`, `not_an_issue` or `issue_lookup_failed`), the entry item is not reached unless `--entry-key` was given and the task item is not reached unless `--dispatch` was given: set such an item to `escalated why=not_reached` yourself (sentence in `refs/settle.md`).
++   - **(d) The audit, only when the `ISSUE` line shows `links=closing` and `<M>` is not `differs`.** The issue may be open, already closed (by the merge or by a person) or closed by this run; the audit reads the link and the verdict and never the state. If (b) ran, reuse its `<dir>` and its verdict file. Otherwise run `settle.sh evidence <PR> --issue <N>`, copy and fill `templates/done-verdict.md` in `<dir>/done-verdict.md` as in (b), then run `settle.sh audit <PR> --issue <N> --verdict <dir>/done-verdict.md --dir <dir> --match <M>`. When `evidence` prints `EVIDENCE fail why=gh_failed` there is no verdict file to write: skip the audit and print `audit: not_run`; the `check` step is not affected. Its `AUDIT` line, `AUDIT <status> n=<N> links=<closing, refs or none> how=<token> note=none`, goes into the `audit` field of the result (`refs/result.md`). The status is `clear` (`how=not_closing` or `how=done`), `flagged` (`how=remaining`, ending `remaining=<k>`) or `escalated` (`why=<token>`, one of `issue_lookup_failed`, `no_verdict`, `unclear`, `merge_differs`, `not_merged`, `no_issue_named`, `several_issues` or `not_an_issue`); `refs/settle.md` section 2 has the shapes. The audit only reports: it writes nothing, never changes the `ISSUE` line, the issue, the entry or the task, and the words `Fixes`, `Closes` and `Refs` still decide no item status. A `flagged` line (`remaining=<k>`) means the pull request named the issue with a closing word while the done-check lists `<k>` criteria not delivered.
+ 4. **Wave 3, check and return.** Load `refs/result.md` and `templates/result.md`. Run `<skill base>/scripts/settle.sh check`, giving it the three item lines (`ISSUE`, `ENTRY`, `TASK`) on standard input. On `CHECK_FAIL <item>` set that item to `escalated why=not_reached` and the result status to `partial`; never print an item with no final status. Print the one result block of `templates/result.md`, filled in. For an issue line `settled ... how=left_open`, or an `audit` that is `flagged` (`refs/result.md`, the hand-back section), copy the hand-back values as `refs/result.md` says (`issue.remaining[]` from the unmet criteria of the verdict file, `issue.remaining_file`, `issue.handback_text`) and leave the temporary directory in place; do not delete it.
+ 
+ ## Return contract
+@@ -87,6 +87,7 @@ Print the result block last, also after a stop. It is printed from wave 0 on: a
+ | `why=unclear` (verdict `unclear_escalate`) or `why=no_verdict` (no usable verdict) | Not a stop: the issue item is `escalated`, nothing is written to the issue; the task is completed only through `--dispatch` (otherwise `why=not_reached`); the entry gets `--issue-open` |
+ | `why=reopened`, or `why=issue_lookup_failed` from the reopen guard or the permission lookup of a marker's author | Not a stop: the issue item is `escalated`, nothing is written; the entry gets `--issue-open` |
+ | `match=differs` (`why=merge_differs`) | Not a stop: all three items are `escalated`, nothing is written, status `partial` |
++| `why=not_merged` (a hand-run step on a pull request whose `mergedAt` is empty) | Not a stop: that item is `escalated`, nothing is written or changed, the sentence is in `refs/settle.md` |
+ | `why=note_failed` (the note was not posted or its marker was not read back) | Not a stop: the issue is not closed; the other two items still run |
+ | `why=close_failed` | Not a stop: one note is on the open issue; a rerun closes it and posts no second note |
+ | Entry: `why=surface_absent` or `why=entry_command_failed` | Not a stop: that item is `escalated` with its sentence |
+diff --git a/plugins/superclaude/skills/sc-closeout-protocol/refs/result.md b/plugins/superclaude/skills/sc-closeout-protocol/refs/result.md
+index 80c1d4869..16802a8b0 100644
+--- a/plugins/superclaude/skills/sc-closeout-protocol/refs/result.md
++++ b/plugins/superclaude/skills/sc-closeout-protocol/refs/result.md
+@@ -24,7 +24,7 @@ Print one YAML block last, also after a stop. It is the only output; there is no
+ 
+ `status` of an item is one of the four words `settled`, `already_final`, `none_found`, `escalated` (`refs/settle.md`). `detail` is the `how` or `why` token of its line. `issue.note` is the `note=` value of the `ISSUE` line: `posted` (this run posted the note, the done note or the not-done note), `already_there` (a note with the marker was already on the issue), `none` (no note was written or found) or `null` (the run stopped before the issue item). `task.dispatch` is the `dispatch=` value of the `TASK` line, or `null`.
+ 
+-The `audit` field (`closeout.audit`) is not an item: it adds no `escalations` entry, never turns `complete` into `partial`, and never changes the `ISSUE` line. It is `not_run` when step (d) did not run: the `ISSUE` line has no `links=closing`, `--match differs` was passed, `evidence` printed `EVIDENCE fail why=gh_failed` (so no verdict file exists), or the run stopped before the issue item. Otherwise it is the `AUDIT` line without its first word, its `n=`, `links=` and `note=` values, so that `AUDIT clear n=12 links=closing how=done note=none` prints `clear how=done` and `AUDIT flagged n=12 links=closing how=remaining note=none remaining=2` prints `flagged remaining=2`; an escalated audit prints `escalated why=<token>`. The line shape is `AUDIT <status> n=<N> links=<closing, refs or none> how=<token> note=none` (`refs/settle.md` section 2): the `how` tokens are `not_closing`, `done` and `remaining`, and the `why` tokens are `issue_lookup_failed`, `no_verdict`, `unclear`, `merge_differs`, `no_issue_named`, `several_issues` and `not_an_issue`. A flagged audit does not reopen or edit the issue; it is reported and handed back (below).
++The `audit` field (`closeout.audit`) is not an item: it adds no `escalations` entry, never turns `complete` into `partial`, and never changes the `ISSUE` line. It is `not_run` when step (d) did not run: the `ISSUE` line has no `links=closing`, `--match differs` was passed, `evidence` printed `EVIDENCE fail why=gh_failed` (so no verdict file exists), or the run stopped before the issue item. Otherwise it is the `AUDIT` line without its first word, its `n=`, `links=` and `note=` values, so that `AUDIT clear n=12 links=closing how=done note=none` prints `clear how=done` and `AUDIT flagged n=12 links=closing how=remaining note=none remaining=2` prints `flagged remaining=2`; an escalated audit prints `escalated why=<token>`. The line shape is `AUDIT <status> n=<N> links=<closing, refs or none> how=<token> note=none` (`refs/settle.md` section 2): the `how` tokens are `not_closing`, `done` and `remaining`, and the `why` tokens are `issue_lookup_failed`, `no_verdict`, `unclear`, `merge_differs`, `not_merged`, `no_issue_named`, `several_issues` and `not_an_issue`. A flagged audit does not reopen or edit the issue; it is reported and handed back (below).
+ 
+ An `escalations` entry is the fixed sentence from `refs/settle.md` for its `why` token. For `why=unclear` the sentence is followed by the verdict's `unsettled:` and `question:` lines, copied as they are; they are the only text in the block that the model wrote.
+ 
+@@ -63,7 +63,7 @@ The orchestrator may call the skill (`Skill sc:closeout-protocol`), which is the
+ <S>settle.sh evidence <PR> --issue N                                            one line with dir=D; writes the evidence file (read only)
+ <S>settle.sh audit <PR> --issue N --verdict F --dir D [--match M]               one line, an AUDIT line; writes nothing
+ <S>settle.sh issue <PR> --issue N --verdict F --dir D [--what TEXT] [--match M] one line
+-<S>settle.sh entry --key <key> [--issue-open] [--match M]                       one line
++<S>settle.sh entry --key <key> [--issue-open] --pr <PR> [--match M]              one line
+ <S>settle.sh task <PR> [--issue N] [--issue-done] [--dispatch ID | --title T] [--match M]  one line
+ <S>settle.sh check                                                              reads the three lines on standard input
+ ```
+diff --git a/plugins/superclaude/skills/sc-closeout-protocol/refs/settle.md b/plugins/superclaude/skills/sc-closeout-protocol/refs/settle.md
+index 8f03b5ad6..93042143b 100644
+--- a/plugins/superclaude/skills/sc-closeout-protocol/refs/settle.md
++++ b/plugins/superclaude/skills/sc-closeout-protocol/refs/settle.md
+@@ -22,18 +22,18 @@ Each script step prints one stdout line: `<ITEM> <status> <key>=<value> ... how=
+ | `ISSUE` | `ISSUE <status> n=<N> links=<closing, refs or none> how=<token> note=<posted, already_there or none>`; `why=<token>` replaces `how=<token>` when escalated; a `settled` line with `how=left_open` ends with `remaining=<k>`; an `already_final` line may end with `reason=<state reason read as data>` |
+ | `ENTRY` | `ENTRY <status> key=<key> how=<token>` or `... why=<token>` |
+ | `TASK` | `TASK <status> id=<id> how=<token>` or `... why=<token>`; with `--dispatch` it carries `dispatch=<state read>` |
+-| `EVIDENCE` | `EVIDENCE ok prs=<k> comments=<c> events=<e> truncated=<yes or no> dir=<path>` or `EVIDENCE fail why=gh_failed` |
++| `EVIDENCE` | `EVIDENCE ok prs=<k> comments=<c> events=<e> truncated=<yes or no> dir=<path>`, `EVIDENCE escalated why=<merge_differs or not_merged>` or `EVIDENCE fail why=gh_failed` |
+ | `CHECK` | `CHECK ok` or `CHECK_FAIL <item>` |
+ 
+-The audit step (`settle.sh audit`, step (d) of the skill) prints its own line, `AUDIT <status> n=<N> links=<closing, refs or none> how=<token> note=none`, with the status `clear` or `flagged`. A `flagged` line ends with `remaining=<k>`, and `why=<token>` replaces `how=<token>` when it is `escalated`. A lookup stop prints only what is known by then: `n=` is missing for `not_an_issue`, `no_issue_named`, `several_issues`, for `issue_lookup_failed` before the issue is found and for `merge_differs` without `--issue`, and `links=` is missing for `merge_differs` and for `issue_lookup_failed` before the link is read. Exit 0 for `clear` and `flagged`, exit 1 for `escalated`. The `audit` field of the result block (`closeout.audit`) is `not_run` when the step did not run, else this line in its short form (`refs/result.md`). It is a report only: it writes nothing and never changes the `ISSUE` line or the issue, and the link word still decides no status of the issue item. Its `how` tokens are `not_closing` (the pull request does not name the issue with a closing word, so no verdict is read), `done` (the verdict says every criterion is delivered) and `remaining` (the verdict lists `<k>` criteria that are not delivered, so the closing word named an issue that still has items left). Its `why` tokens are the ones of the issue step: `issue_lookup_failed`, `no_verdict` and `unclear`, `merge_differs` when `--match differs` is passed, and `no_issue_named`, `several_issues` and `not_an_issue` from the issue lookup; their sentences are in section 3. The state of the issue (open, closed by the merge, or closed by this run) does not change the audit, so a still open or reopened issue is audited like a closed one.
++The audit step (`settle.sh audit`, step (d) of the skill) prints its own line, `AUDIT <status> n=<N> links=<closing, refs or none> how=<token> note=none`, with the status `clear` or `flagged`. A `flagged` line ends with `remaining=<k>`, and `why=<token>` replaces `how=<token>` when it is `escalated`. A lookup stop prints only what is known by then: `n=` is missing for `not_an_issue`, `no_issue_named`, `several_issues`, for `issue_lookup_failed` before the issue is found and for `merge_differs` without `--issue`, and `links=` is missing for `merge_differs` and for `issue_lookup_failed` before the link is read. Exit 0 for `clear` and `flagged`, exit 1 for `escalated`. The `audit` field of the result block (`closeout.audit`) is `not_run` when the step did not run, else this line in its short form (`refs/result.md`). It is a report only: it writes nothing and never changes the `ISSUE` line or the issue, and the link word still decides no status of the issue item. Its `how` tokens are `not_closing` (the pull request does not name the issue with a closing word, so no verdict is read), `done` (the verdict says every criterion is delivered) and `remaining` (the verdict lists `<k>` criteria that are not delivered, so the closing word named an issue that still has items left). Its `why` tokens are the ones of the issue step: `issue_lookup_failed`, `no_verdict` and `unclear`, `merge_differs` when `--match differs` is passed, `not_merged` when the pull request has not merged, and `no_issue_named`, `several_issues` and `not_an_issue` from the issue lookup; their sentences are in section 3. The state of the issue (open, closed by the merge, or closed by this run) does not change the audit, so a still open or reopened issue is audited like a closed one.
+ 
+ Closed sets of `how` tokens: issue `closed_now`, `already_closed`, `left_open`; entry `moved`, `already_closed`, `issue_open`; task `completed`, `already_completed`, `already_failed`.
+ 
+-Closed sets of `why` tokens: issue `no_issue_named`, `several_issues`, `not_an_issue`, `issue_lookup_failed`, `no_verdict`, `unclear`, `reopened`, `note_failed`, `close_failed`; entry `surface_absent`, `entry_command_failed`; task `no_orca`, `no_orca_run`, `task_lookup_failed`, `write_failed`; for all three `merge_differs`; for any item `not_reached` (the skill sets it when the check fails an item). The evidence step alone also prints `gh_failed`.
++Closed sets of `why` tokens: issue `no_issue_named`, `several_issues`, `not_an_issue`, `issue_lookup_failed`, `no_verdict`, `unclear`, `reopened`, `note_failed`, `close_failed`; entry `surface_absent`, `entry_command_failed`; task `no_orca`, `no_orca_run`, `task_lookup_failed`, `write_failed`; for all three `merge_differs` and `not_merged`; for any item `not_reached` (the skill sets it when the check fails an item). The evidence step alone also prints `gh_failed`.
+ 
+ The `note=` rule: it describes this run. `posted` means this run posted the note, `already_there` means a note with the marker was already on the issue when this run read it, `none` means no note was written or found. It is on every `ISSUE` line.
+ 
+-`--match differs` is checked first in every step, before any read or write: the step prints `escalated why=merge_differs` and writes nothing, also when a `done` verdict is passed and also when `--issue-open` is passed. `--issue-open` means the issue item did not end closed; the entry step then prints `already_final how=issue_open` and does not run the report command.
++`--match differs` is checked first in every step, before any read or write: the step prints `escalated why=merge_differs` and writes nothing, also when a `done` verdict is passed and also when `--issue-open` is passed. Right after it, every step reads the pull request once and refuses one that has not merged (its `mergedAt` is empty, whatever its state): the step prints `escalated why=not_merged` and writes nothing, before any other read or write of the step. A pull request that cannot be read keeps the step's own lookup token (`issue_lookup_failed`, `gh_failed`, `entry_command_failed` or `task_lookup_failed`) and is never reported as `not_merged`. `--issue-open` means the issue item did not end closed; the entry step then prints `already_final how=issue_open` and does not run the report command.
+ 
+ The task title uses the issue number `<N>` (the title is `<owner>/<repo>#<N>`); the task result text uses the pull request number `<PR>` (`merged <owner>/<repo>#<PR>`).
+ 
+@@ -59,6 +59,7 @@ Each `why` token has one fixed sentence, so the same words come out whoever call
+ | task | `task_lookup_failed` | The task could not be looked up. Run `orca orchestration task-list` in the coordinator's session and set it by hand. |
+ | task | `write_failed` | Setting the task failed. Set it by hand with `orca orchestration task-update --status completed`. |
+ | all three | `merge_differs` | The merge changed different files than the pull request held. Check it, then run closeout again. |
++| any | `not_merged` | The pull request has not merged, so nothing was checked and nothing was changed. Run closeout again after it merges. |
+ | any | `not_reached` | Closeout did not reach this item. Run closeout again. |
+ 
+ ### The hand-back sentence
+diff --git a/plugins/superclaude/skills/sc-closeout-protocol/scripts/settle.sh b/plugins/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
+index b15c186bf..afcbe247f 100755
+--- a/plugins/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
++++ b/plugins/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
+@@ -14,12 +14,14 @@
+ # Usage   : settle.sh issue    <PR> [--issue N] [--match M] [--verdict F --dir D] [--what TEXT]
+ #           settle.sh evidence <PR> --issue N [--match M]     (prints dir=<path> on its line)
+ #           settle.sh audit    <PR> [--issue N] [--match M] [--verdict F --dir D]   (reads only)
+-#           settle.sh entry    --key <key> [--issue-open] [--match M]
++#           settle.sh entry    --key <key> [--issue-open] --pr <PR> [--match M]
+ #           settle.sh task     <PR> [--issue N] [--issue-done] [--dispatch ID | --title T] [--match M]
+ #           settle.sh check                                    (reads three lines on stdin)
+ #           <PR> is a number or #<number>. --match carries the match= value of the
+ #           branch-landed.sh line; with "differs" every step prints
+-#           "escalated why=merge_differs" and writes nothing. --dir D is required with
++#           "escalated why=merge_differs" and writes nothing. Next, every step reads the
++#           pull request and, when it has not merged (empty mergedAt), prints
++#           "escalated why=not_merged" and writes nothing. --dir D is required with
+ #           --verdict and is the dir= value of the EVIDENCE line. The repository is the
+ #           origin remote of the current directory and nothing else; every gh call
+ #           names it with --repo.
+@@ -763,6 +765,11 @@ load_pr() {
+     PRJ=$(gh pr view "$PR" --repo "$GH_REPO" --json number,title,body,closingIssuesReferences,mergedAt,mergedBy,mergeCommit,changedFiles </dev/null 2>/dev/null) ||
+         issue_out escalated why=issue_lookup_failed none
+     jq -e 'type == "object"' >/dev/null 2>&1 <<<"$PRJ" || issue_out escalated why=issue_lookup_failed none
++    # A pull request that has not merged (empty mergedAt) is refused before anything else is read.
++    if ! jq -e '(.mergedAt // "") != ""' >/dev/null 2>&1 <<<"$PRJ"; then
++        ISSUE_N=$OPT_ISSUE
++        issue_out escalated why=not_merged none
++    fi
+     PR_TITLE=$(jq -r '.title // ""' <<<"$PRJ" | head -n 1)
+     PR_FILES=$(jq -r '.changedFiles // ((.files // []) | length) // 0' <<<"$PRJ" 2>/dev/null)
+     [ -n "$PR_FILES" ] || PR_FILES=0
+@@ -956,6 +963,12 @@ cmd_evidence() {
+     tpr=$(gh pr view "$PR" --repo "$GH_REPO" --json body,files,changedFiles,baseRefName,mergedAt,closingIssuesReferences,statusCheckRollup </dev/null 2>/dev/null) ||
+         ev_fail "the pull request could not be read"
+     jq -e 'type == "object"' >/dev/null 2>&1 <<<"$tpr" || ev_fail "the pull request answer is not JSON"
++    # A pull request that has not merged (empty mergedAt) is refused: no evidence is kept.
++    if ! jq -e '(.mergedAt // "") != ""' >/dev/null 2>&1 <<<"$tpr"; then
++        rm -rf -- "$EV_DIR"
++        printf 'EVIDENCE escalated why=not_merged\n'
++        exit 1
++    fi
+     tl=$(gh api "repos/$GH_REPO/issues/$n/timeline?per_page=100" </dev/null 2>/dev/null) ||
+         ev_fail "the timeline could not be read"
+     jq -e 'type == "array"' >/dev/null 2>&1 <<<"$tl" || ev_fail "the timeline answer is not a list"
+@@ -1082,7 +1095,7 @@ cmd_evidence() {
+ # ---------------------------------------------------------------------------
+ 
+ cmd_entry() {
+-    local key="" issue_open=0 match=""
++    local key="" issue_open=0 match="" has_pr=0
+     while [ $# -gt 0 ]; do
+         once "$1"
+         case "$1" in
+@@ -1091,6 +1104,7 @@ cmd_entry() {
+                 key=$2
+                 shift 2
+                 ;;
++            --pr) need_value "$1" $#; parse_pr "$2"; has_pr=1; shift 2 ;;
+             --issue-open) issue_open=1; shift ;;
+             --match) need_value "$1" $#; set_match "$2"; match=$OPT_MATCH; shift 2 ;;
+             *) setfail usage "unknown argument $1" ;;
+@@ -1104,6 +1118,19 @@ cmd_entry() {
+         printf 'ENTRY escalated key=%s why=merge_differs\n' "$key"
+         exit 1
+     fi
++    [ "$has_pr" -eq 1 ] || setfail usage "entry needs --pr"
++    resolve_repo
++    # A pull request that has not merged (empty mergedAt) is refused, also with --issue-open.
++    local epj
++    epj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || epj=""
++    if ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$epj"; then
++        printf 'ENTRY escalated key=%s why=entry_command_failed\n' "$key"
++        exit 1
++    fi
++    if ! jq -e '(.mergedAt // "") != ""' >/dev/null 2>&1 <<<"$epj"; then
++        printf 'ENTRY escalated key=%s why=not_merged\n' "$key"
++        exit 1
++    fi
+     if [ "$issue_open" -eq 1 ]; then
+         printf 'ENTRY already_final key=%s how=issue_open\n' "$key"
+         exit 0
+@@ -1195,6 +1222,11 @@ cmd_task() {
+         printf 'task: no --dispatch and the issue did not end closed by a done verdict, so no task is chosen by its title\n' >&2
+         task_out escalated why=not_reached
+     fi
++    # A pull request that has not merged (empty mergedAt) is refused before any Orca call.
++    local tpj
++    tpj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || task_out escalated why=task_lookup_failed
++    jq -e 'type == "object"' >/dev/null 2>&1 <<<"$tpj" || task_out escalated why=task_lookup_failed
++    jq -e '(.mergedAt // "") != ""' >/dev/null 2>&1 <<<"$tpj" || task_out escalated why=not_merged
+     make_work
+ 
+     command -v orca >/dev/null 2>&1 || task_out escalated why=no_orca
+diff --git a/plugins/superclaude/skills/sc-closeout-protocol/templates/result.md b/plugins/superclaude/skills/sc-closeout-protocol/templates/result.md
+index f3ccf1365..8beb16250 100644
+--- a/plugins/superclaude/skills/sc-closeout-protocol/templates/result.md
++++ b/plugins/superclaude/skills/sc-closeout-protocol/templates/result.md
+@@ -9,7 +9,7 @@ closeout:
+   merge_commit: <first 7 characters or null>
+   match: same | differs | unchecked | null
+   pr_links_issue: closing | refs | none | null
+-  audit: not_run | clear how=<not_closing or done> | flagged remaining=<k> | escalated why=<issue_lookup_failed, no_verdict, unclear, merge_differs, no_issue_named, several_issues or not_an_issue>
++  audit: not_run | clear how=<not_closing or done> | flagged remaining=<k> | escalated why=<issue_lookup_failed, no_verdict, unclear, merge_differs, not_merged, no_issue_named, several_issues or not_an_issue>
+   issue:
+     number: <number or null>
+     status: <settled | already_final | none_found | escalated | null>

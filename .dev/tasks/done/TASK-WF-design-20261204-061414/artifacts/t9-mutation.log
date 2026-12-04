@@ -1,0 +1,1 @@
+mutation check (the route-floor refusal in _route_floor_gate replaced by raise AssertionError, which the CLI runner turns into exit 1 with no refusal text): test_handoff_create_makes_no_network_call failed (1 failed; "refused:route-floor" missing from the output); refusal restored afterwards

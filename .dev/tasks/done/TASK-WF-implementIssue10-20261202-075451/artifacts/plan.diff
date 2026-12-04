@@ -1,0 +1,31 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-implementIssue10-20261202-072416
++slug: TASK-WF-implementIssue10-20261202-075451
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-02"
+@@ -16,7 +16,7 @@
+ 
+ ## Constraints
+ 
+-- Code changes stay in src/superclaude/cli/review/ and tests/review/ (with the fixture folder tests/review/fixtures/). Allowed source files: ledger.py, findings.py, findings_v2.py, verify_cmd.py. Allowed test files: test_review_ledger.py, test_review_findings.py, test_review_findings_v2.py, test_review_verify_citations.py, the new test_review_stoprule_roundtrip.py, and test_review_default_template.py (owner card D5-A, RP-4 plan section 6.5). ledger_cmd.py changes only if the mapping needs a command, and this plan adds none.
++- Code changes stay in src/superclaude/cli/review/ and tests/review/ (with the fixture folder tests/review/fixtures/). Allowed source files: ledger.py, findings.py, findings_v2.py, verify_cmd.py. Allowed test files: test_review_ledger.py, test_review_findings.py, test_review_findings_v2.py, test_review_verify_citations.py, the new test_review_stoprule_roundtrip.py, and test_review_default_template.py (owner card D5-A, RP-4 plan section 6.5). Also test_review_panel.py and test_review_panel_live7.py, edited only when Task 7 decides to relax that file's wonsol assert (M1). ledger_cmd.py changes only if the mapping needs a command, and this plan adds none.
+ - Reflect stays untouched: no change under src/superclaude/cli/reflect/ or src/superclaude/skills/sc-reflect-protocol/, and no change to tests/cli/reflect/test_verdict_mapping.py. Edit src/superclaude/ and never the .claude/ copies.
+ - cluster.py and card_convert.py are not allowed files and import findings_v2._check_citation (and card_convert.py imports findings._ID and findings.flat); tests/review/test_review_cluster.py:794 pins what cluster.py imports. Keep every one of those names importable, and do not rename findings private helpers (the RP-4 section C1 public-helper rename belongs to issue 1043).
+ - The shared citation check stays advisory, as verify_cmd._check is today. Do not add a hard-fail parameter: issue 1041 owns that and reuses the function built here.
+@@ -111,8 +111,8 @@
+ 
+ Load stoprule.py by path with importlib exactly as tests/skills/test_stoprule_script.py lines 20-24 do. Build a finalized review-3 report from the real fixture: drive stoprule's own commands the way that test file does (begin, seal, grade-prep and apply-grades with canned grader replies, finalize) where an existing helper makes that practical, otherwise write the records with stoprule's own pure functions (chained, final_records, verdict_record, render_tail). Either way the built report must pass stoprule.py check with exit 0, so the fixture is a real report and not a lookalike. Tests, each its own function:
+ 
+-- Round trip: from_stoprule maps the report; the result passes ledger.load after ledger.save, verdict and capture work, the digest equals the sha256 of the fence text, and the derivable counts match: the verdict record's confirmed count equals the number of open blocking rows (len of brief_ids), and the critical-plus-major count of rows equals stoprule.label_counts m0_label_cm for this fixture (no claim is dropped before the seal in it). The outside-scope count stays in stoprule's count command and is not compared (RP-4 table 3 row 1).
+-- Status map: the scaffolded resolved prior becomes a resolved row, the unresolved prior becomes an open blocking row, and a minor claim becomes an open non-blocking row.
++- Round trip: from_stoprule maps the report; the result passes ledger.load after ledger.save, verdict and capture work, the digest equals the sha256 of the fence text, and the derivable counts match: the verdict record's confirmed count equals the number of open blocking rows that come from claims, prior rows excluded (M2), and the critical-plus-major count of rows that come from claims with no prior equals stoprule.label_counts m0_label_cm for this fixture (M2; no claim is dropped before the seal in it). The outside-scope count stays in stoprule's count command and is not compared (RP-4 table 3 row 1).
++- Status map: the scaffolded resolved prior becomes a resolved row, the unresolved prior becomes an open blocking row, and a minor claim becomes an open non-blocking row; assert the two prior rows separately from the claim rows (M2).
+ - One refusal test for each case from_stoprule refuses that ledger.py:150-157 does not cover (no fence, no sentinel or wrong digest, unsealed, seal hash mismatch after editing a claim line, not finalized, an unconfirmed claim), each asserting StopruleMapError and the case name in the message; for the seal-hash case also assert stoprule.py check exits 6 on the same edited file.
+ - Cap agreement: the default of stoprule's --cap argument (stoprule.py line 1940, read through build_parser), ledger.new_ledger's cap_reviews and stoprule.CAP_SENTENCE ("at most 2 fix cycles (3 reviews)") agree, and ledger._decision returns ESCALATE for a FAIL at review 3 and REVISE at review 2. Do not use or mention reflect's _REFLECT_MAX_REVIEWERS (panel.py line 73): it caps reviewers per round and is a different number.
+ - Continuing the imported ledger: merge_round on it for the next round is refused by the existing round-number check (pins the shortcut of Task 5).

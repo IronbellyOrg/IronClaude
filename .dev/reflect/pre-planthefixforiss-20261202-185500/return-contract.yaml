@@ -1,0 +1,26 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 1
+report_path: .dev/reflect/pre-planthefixforiss-20261202-185500/REPORT.md
+audit_log_path: .dev/reflect/pre-planthefixforiss-20261202-185500/audit.log
+confidence_calibrated: null
+escalation_rule_matched: null
+onboarding_ran: false
+coverage_pct: 1.0
+coverage_pct_union: 0.96
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: []
+citations_total: 0
+citations_revalidated: 0
+citations_dropped: 0
+evidence_validator_ran: false
+reviewer_cards: []
+adversarial_unavailable: false
+remediation_offered: false
+remediation_plan_path: null
+finding_counts: {blocking: 0, label_high: 0, medium: 2, note: 1}
+needs_human_decision: false
+degraded_components: [tier2-not-run, confidence-calibrator-not-run, evidence-validator-not-run, "graph:stale"]

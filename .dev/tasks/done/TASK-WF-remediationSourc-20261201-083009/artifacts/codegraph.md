@@ -1,0 +1,1 @@
+codegraph: index_state=fresh access=mcp checked_at=2026-12-01T21:12:40Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/issue-890 projectPath=/home/coder/workspaces/worktrees/IronClaude/issue-890

@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261203-083803
+plan_path: ./TASK-WF-issueSummary-20261203-083803.md
+source_path: ./source.md
+source_origin: .dev/issues/1118/issue-summary.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1118/.dev/reflect/pre-issueSummary-20261203080302/REPORT.md
+unresolved:
+  - "reflect_status records the re-review verdict (PASS, review 3 of 3, scope: changed lines plus the two prior blockers), not a full review of the plan."
+  - "9 Medium and 4 Note findings of the second full review stay open as follow-up candidates (merged-review-card.md in the reflect run folder); no fix pass touches them."
+supersedes: TASK-WF-issueSummary-20261203-075553
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 9, "note": 4}
+fix_cycles: 1

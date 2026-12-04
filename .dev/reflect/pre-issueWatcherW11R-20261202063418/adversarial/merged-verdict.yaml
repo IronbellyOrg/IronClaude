@@ -1,0 +1,3 @@
+merge_method: adversarial-fallback
+note: sc-adversarial-protocol Mode A ran via one debate-orchestrator agent; rebuttal rounds, the invariant probe and the merge step were done by that agent from its own re-read (see return-contract.yaml in this folder, fallback_mode true)
+merged_card: ../merged-card.md

@@ -1,0 +1,126 @@
+{
+  "parsed_ids": [],
+  "parsed_count": 0,
+  "inferred_valid": 11,
+  "inferred_dropped_at_emission": [],
+  "coverage_pct": null,
+  "coverage_pct_union": 0.9091,
+  "unmapped_requirements_union": [
+    "INF-006"
+  ],
+  "S_scope": 13,
+  "S_dev_density": 0.0909,
+  "coverage_degraded": "parsed-sparse",
+  "matrix": [
+    {
+      "requirement_id": "INF-001",
+      "source": "inferred",
+      "citation": "source.md:11",
+      "matched_task_ids": [
+        "Task 1"
+      ],
+      "match_method": "containment",
+      "ratio": 0.6
+    },
+    {
+      "requirement_id": "INF-002",
+      "source": "inferred",
+      "citation": "source.md:11",
+      "matched_task_ids": [
+        "Task 6"
+      ],
+      "match_method": "containment",
+      "ratio": 0.625
+    },
+    {
+      "requirement_id": "INF-003",
+      "source": "inferred",
+      "citation": "source.md:11",
+      "matched_task_ids": [
+        "Task 8"
+      ],
+      "match_method": "containment",
+      "ratio": 0.6667
+    },
+    {
+      "requirement_id": "INF-004",
+      "source": "inferred",
+      "citation": "source.md:11",
+      "matched_task_ids": [
+        "Task 9"
+      ],
+      "match_method": "containment",
+      "ratio": 0.8
+    },
+    {
+      "requirement_id": "INF-005",
+      "source": "inferred",
+      "citation": "source.md:11",
+      "matched_task_ids": [
+        "Task 13"
+      ],
+      "match_method": "containment",
+      "ratio": 0.6667
+    },
+    {
+      "requirement_id": "INF-006",
+      "source": "inferred",
+      "citation": "source.md:13",
+      "matched_task_ids": [],
+      "match_method": "none",
+      "ratio": 0.5556
+    },
+    {
+      "requirement_id": "INF-007",
+      "source": "inferred",
+      "citation": "source.md:25",
+      "matched_task_ids": [
+        "Task 5"
+      ],
+      "match_method": "containment",
+      "ratio": 0.8333
+    },
+    {
+      "requirement_id": "INF-008",
+      "source": "inferred",
+      "citation": "source.md:27",
+      "matched_task_ids": [
+        "Task 1"
+      ],
+      "match_method": "containment",
+      "ratio": 0.9091
+    },
+    {
+      "requirement_id": "INF-009",
+      "source": "inferred",
+      "citation": "source.md:29",
+      "matched_task_ids": [
+        "Task 10"
+      ],
+      "match_method": "containment",
+      "ratio": 0.6667
+    },
+    {
+      "requirement_id": "INF-010",
+      "source": "inferred",
+      "citation": "source.md:30",
+      "matched_task_ids": [
+        "Task 5"
+      ],
+      "match_method": "containment",
+      "ratio": 1.0
+    },
+    {
+      "requirement_id": "INF-011",
+      "source": "inferred",
+      "citation": "source.md:7",
+      "matched_task_ids": [
+        "Task 1"
+      ],
+      "match_method": "containment",
+      "ratio": 0.7
+    }
+  ],
+  "input_tree_sha256": "352dfdeeae34d18bc772a34726b3aa2ff6df4dac8e130db72479b072d8664928",
+  "input_tree_file_count": 36
+}

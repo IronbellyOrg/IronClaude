@@ -1,0 +1,4 @@
+# git status check (T15.AC2), 2026-12-03T01:46:55Z
+staged paths under .claude/ or .dev/issues/: 0
+?? .dev/issues/980/
+?? .dev/tasks/to-do/TASK-WF-planTheFixForIss-20261202-181322/artifacts/t15-git-status.log

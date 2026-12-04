@@ -1,0 +1,12 @@
+# run	arm	set	started	ended	exit	served_ids	verdict
+# 2026-12-02T18:47:47Z PREFLIGHT ok: @wonsol in anthropic-only resolves ["claude-sonnet-5-5","claude-haiku-5-5"]
+# 2026-12-02T18:47:54Z PREFLIGHT smoke ok: aliases serve the pinned ids
+# 2026-12-02T18:47:54Z SCHEDULE: /home/coder/workspaces/worktrees/IronClaude/issue-1007/.dev/research/review-panel-unify/rp-10-gq1-results/set-AH/schedule.tsv; this part runs h01 h02
+# 2026-12-02T18:48:24Z SANDBOX master built at /tmp/gq1-sb-AH-1/master (HEAD 4dc6a60b4)
+# 2026-12-02T18:48:24Z RUNS start (set AH part 1): session model claude-sonnet-5-5, at most 2 at once, timeout 7200s each
+h01	P	AH	2026-12-02T18:48:42Z	2026-12-02T19:24:05Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 1; guard blocks 0)
+h02	P	AH	2026-12-02T18:48:42Z	2026-12-02T19:31:21Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	INVALID reviewer cards 2 with model_class ['?', '?'], wanted exactly sonnet and haiku (attempt 1; guard blocks 0)
+h02	P	AH	2026-12-02T19:31:24Z	2026-12-02T19:57:48Z	0	claude-gw-tier1b,claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 2; guard blocks 1)
+# 2026-12-02T19:57:48Z RUNS finished (part 1 of set AH): valid runs among h01 h02: h01 h02 
+RUNS DONE
+# 2026-12-02T19:57:55Z h02: attempt 1 counts (valid under departure 8); attempt 2 also valid but not counted, kept in runs/not-counted/h02-a2

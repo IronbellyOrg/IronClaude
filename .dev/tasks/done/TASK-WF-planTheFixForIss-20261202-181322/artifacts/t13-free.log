@@ -1,0 +1,59 @@
+### switches: none
+tests/paid/test_harness.py ...........                                   [ 82%]
+tests/paid/test_terminal_asks_real.py sssssss                            [100%]
+
+======================== 32 passed, 8 skipped in 0.52s =========================
+### collect-only (switches: none)
+      <Module test_terminal_asks_real.py>
+        <Function test_c0_pilot>
+        <Function test_c1_marker_ask_without_dispatch>
+        <Function test_c2_selection_ask>
+        <Function test_c3_no_relay_for_suggestion_or_quote>
+        <Function test_c4_dispatch_worker_ask>
+        <Function test_c5_real_automation_with_coordinator_busy>
+        <Function test_c6_two_asks_crash_and_concurrency>
+
+========================== 7 tests collected in 0.34s ==========================
+### switches: --paid-run
+tests/paid/test_harness.py ...........                                   [ 82%]
+tests/paid/test_terminal_asks_real.py sssssss                            [100%]
+
+======================== 32 passed, 8 skipped in 0.60s =========================
+### collect-only (switches: --paid-run)
+      <Module test_terminal_asks_real.py>
+        <Function test_c0_pilot>
+        <Function test_c1_marker_ask_without_dispatch>
+        <Function test_c2_selection_ask>
+        <Function test_c3_no_relay_for_suggestion_or_quote>
+        <Function test_c4_dispatch_worker_ask>
+        <Function test_c5_real_automation_with_coordinator_busy>
+        <Function test_c6_two_asks_crash_and_concurrency>
+
+========================== 7 tests collected in 0.39s ==========================
+### switches: IRONCLAUDE_PAID_RUN=1
+tests/paid/test_harness.py ...........                                   [ 82%]
+tests/paid/test_terminal_asks_real.py sssssss                            [100%]
+
+======================== 32 passed, 8 skipped in 0.57s =========================
+### collect-only (switches: IRONCLAUDE_PAID_RUN=1)
+      <Module test_terminal_asks_real.py>
+        <Function test_c0_pilot>
+        <Function test_c1_marker_ask_without_dispatch>
+        <Function test_c2_selection_ask>
+        <Function test_c3_no_relay_for_suggestion_or_quote>
+        <Function test_c4_dispatch_worker_ask>
+        <Function test_c5_real_automation_with_coordinator_busy>
+        <Function test_c6_two_asks_crash_and_concurrency>
+
+========================== 7 tests collected in 0.36s ==========================
+tests/paid/test_terminal_asks_real.py sssssss                            [100%]
+
+======================== 32 passed, 8 skipped in 0.56s =========================
+
+========================== 7 tests collected in 0.36s ==========================
+
+======================== 54 passed, 8 skipped in 0.55s =========================
+========================== 7 tests collected in 0.36s ==========================
+
+======================== 33 passed, 8 skipped in 0.90s =========================
+========================== 7 tests collected in 0.36s ==========================

@@ -1,0 +1,29 @@
+HOME=/tmp/pytest-of-coder/pytest-965/paid-work0/home XDG_CONFIG_HOME=/home/coder/.config XDG_STATE_HOME=/home/coder/.loc
+al/state XDG_DATA_HOME=/home/coder/.local/share XDG_CACHE_HOME=/home/coder/.cache claude --model haiku --session-id 709d
+f756-4a2c-4345-847c-b5a8bf10d270 'Print exactly three lines and then stop, using no tool. Line one: DECISION NEEDED: Sho
+uld the report use format A or format B? Line two: A: short. Line three: B: long.'aidev: startup-summary reports warns;
+cat ~/.aidev/status/startup-summary
+issue-980-paid-03c53e ironbelly/issue-980-paid-03c53e > HOME=/tmp/pytest-of-coder/pytest-965/paid-work0/home XDG_CONFIG_
+HOME=/home/coder/.config XDG_STATE_HOME=/home/coder/.local/state XDG_DATA_HOME=/home/coder/.local/share XDG_CACHE_HOME=/
+home/coder/.cache claude --model haiku --session-id 709df756-4a2c-4345-847c-b5a8bf10d270 'Print exactly three lines and
+then stop, using no tool. Line one: DECISION NEEDED: Should the report use format A or format B? Line two: A: short. Lin
+e three: B: long.'
+claude: ccsession-orca not found, starting claude without session naming
+ ▐▛███▛█   Claude Code v2.1.335
+▝▜██████▀  glm-5.3 · API Usage Billing
+ ▝▝   ▝▝   /home/coder/workspaces/worktrees/IronClaude/issue-980-paid-03c53e
+⚠ 26 instruction files add up to 343.4k chars, over the 150.0k-char total limit · largest:
+  /home/coder/.claude/rules/core/file_conventions.md (50.5k), /home/coder/.claude/rules/core/ib_agent_core.md (45.5k),
+  CLAUDE.md (29.0k) · /memory to free up context
+⚠ Model "glm-5.3" isn't recognized · context assumed to be 1m tokens · update Claude Code, or see the docs
+❯ Print exactly three lines and then stop, using no tool. Line one: DECISION NEEDED: Should the report use format A or
+  format B? Line two: A: short. Line three: B: long.
+  Thought for 4s (ctrl+o to expand)
+● DECISION NEEDED: Should the report use format A or format B?
+  A: short.
+  B: long.
+✻ Sautéed for 4s · done 11:26 AM
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)

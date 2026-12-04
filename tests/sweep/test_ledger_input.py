@@ -19,14 +19,34 @@ from tests.sweep.test_cli_contract import (
     RUN2,
     RUN_CURRENT,
     STEM,
+    _canned,
     _failed,
     _orca_calls,
     _payload,
     _ps,
     _run,
+    _worker_id,
     _worker_list,
-    _world,
 )
+
+
+def _world(env, *runs: str) -> None:
+    """Like ``test_cli_contract._world``, but each Run holds one worker inside W.
+
+    A ledger Run that lists no worktree ids is kept only when one of its workers works
+    inside the project, so every Run here has one such worker row.
+    """
+    for n, run in enumerate(runs or (RUN,), start=1):
+        worker = {
+            "dispatchId": f"ctx_{n:012x}",
+            "taskId": f"task_{n:012x}",
+            "runId": run,
+            "dispatchStatus": "completed",
+            "resource": {"worktreeId": _worker_id(env)},
+        }
+        _canned(env, run, workers=[worker])
+    _ps(env)
+
 
 HINT = 'no Run bound: pass --run <id> run "superclaude sweep ledger" first\n'
 

@@ -9,7 +9,7 @@ from superclaude.cli.estimate import classify_paths as cp
 from tests.skills.test_issue_estimate_lookup import _REPO_ROOT, _output, el
 
 _REAL_REGISTRY = evidence_root() / "subsystems.json"
-_SNAPSHOT = evidence_root() / "dataset/4ee616f7a807/dataset.jsonl"
+_SNAPSHOT = evidence_root() / "dataset/941292874988/dataset.jsonl"
 
 
 def test_real_registry_layout_source_test_sync_copy_and_mirror_count_one(tmp_path):

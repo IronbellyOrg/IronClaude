@@ -71,6 +71,8 @@ ENTRY_KEYS = [
     "updated_at",
     "lease_expires_at",
     "last_reason",
+    "retry_at",
+    "launch_prompt",
 ]
 
 
@@ -103,6 +105,8 @@ def entry_raw(n: int = 7, **over: object) -> dict:
         "updated_at": T0,
         "lease_expires_at": None,
         "last_reason": None,
+        "retry_at": None,
+        "launch_prompt": None,
     }
     return _apply(raw, over)
 
@@ -129,7 +133,7 @@ def failed_entry_raw(n: int = 9) -> dict:
 def store_raw(**over: object) -> dict:
     """A valid on-disk document with one ``pending`` and one ``failed`` entry."""
     raw = {
-        "schema_version": 2,
+        "schema_version": 3,
         "created_at": "2026-11-07T10:00:00Z",
         "next_permitted_at": None,
         "last_completed_cycle_at": "2026-11-07T11:30:00Z",
@@ -178,7 +182,7 @@ def hold(store: FileStore):
 def test_valid_document_loads_with_int_keys_and_aware_times(tmp_state):
     put(tmp_state, store_raw())
     doc = tmp_state.load()
-    assert doc.schema_version == 2
+    assert doc.schema_version == 3
     assert doc.created_at == datetime(2026, 11, 7, 10, 0, tzinfo=timezone.utc)
     assert sorted(doc.entries) == [7, 9]
     assert sorted(doc.considered) == [7, 9]
@@ -417,8 +421,8 @@ def test_ac22_naive_or_non_z_time_is_store_invalid__nfr011(tmp_state, place, bad
 
 @pytest.mark.parametrize(
     "version",
-    [True, False, "1", 1.0, None, 3, 99, 0, -1],
-    ids=["true", "false", "str", "float", "null", "three", "99", "zero", "minus1"],
+    [True, False, "1", 1.0, None, 4, 99, 0, -1],
+    ids=["true", "false", "str", "float", "null", "four", "99", "zero", "minus1"],
 )
 def test_ac22_bad_schema_version_is_store_invalid__nfr011(tmp_state, version):
     assert_invalid(tmp_state, json.dumps(store_raw(schema_version=version)).encode())
@@ -439,6 +443,8 @@ def v0_raw() -> dict:
     raw = store_raw(schema_version=0, seen_status={}, rearmed={})
     for key in ("seen_status", "rearmed"):  # a v0/v1 document has neither map
         del raw[key]
+    for entry in raw["entries"].values():
+        del entry["retry_at"], entry["launch_prompt"]
     raw["legacy_note"] = "kept only in v0"
     return raw
 
@@ -450,7 +456,7 @@ def v0_to_v1(doc: dict) -> dict:
     return new
 
 
-V0_STEPS = {0: v0_to_v1, 1: record.MIGRATIONS[1]}
+V0_STEPS = {0: v0_to_v1, 1: record.MIGRATIONS[1], 2: record.MIGRATIONS[2]}
 EMPTY_MAPS = {"seen_status": {}, "rearmed": {}}
 
 
@@ -458,7 +464,7 @@ def test_ac22_migrate_keeps_every_entry_and_consumed_at__nfr011():
     old = v0_raw()
     snapshot = json.dumps(old, sort_keys=True)
     moved = migrate(old, migrations=V0_STEPS)
-    assert moved["schema_version"] == 2
+    assert moved["schema_version"] == 3
     assert json.dumps(old, sort_keys=True) == snapshot  # input never mutated
     assert moved["entries"] == store_raw()["entries"]
     doc = validate(moved)
@@ -474,14 +480,14 @@ def test_migrate_current_version_is_returned_as_is():
 
 
 def test_migrations_ship_the_v1_step_and_default_has_no_step_for_v0():
-    assert set(record.MIGRATIONS) == {1}
+    assert set(record.MIGRATIONS) == {1, 2}
     with pytest.raises(StoreError) as info:
         migrate(v0_raw())
     assert info.value.reason == "store_invalid"
 
 
 def test_ac22_migrate_chains_steps_in_order__nfr011(monkeypatch):
-    monkeypatch.setattr(record, "SCHEMA_VERSION", 3)
+    monkeypatch.setattr(record, "SCHEMA_VERSION", 4)
     order: list[int] = []
 
     def step(v: int):
@@ -492,10 +498,11 @@ def test_ac22_migrate_chains_steps_in_order__nfr011(monkeypatch):
         return run
 
     out = migrate(
-        {"schema_version": 0}, migrations={0: step(0), 1: step(1), 2: step(2)}
+        {"schema_version": 0},
+        migrations={0: step(0), 1: step(1), 2: step(2), 3: step(3)},
     )
-    assert order == [0, 1, 2]
-    assert out["schema_version"] == 3
+    assert order == [0, 1, 2, 3]
+    assert out["schema_version"] == 4
 
 
 @pytest.mark.parametrize(
@@ -506,7 +513,7 @@ def test_ac22_migrate_chains_steps_in_order__nfr011(monkeypatch):
         ({}, {}),
         ({"schema_version": True}, {}),
         ({"schema_version": "0"}, {0: v0_to_v1}),
-        ({"schema_version": 3}, {0: v0_to_v1}),
+        ({"schema_version": 4}, {0: v0_to_v1}),
         ({"schema_version": 0}, {}),
         ({"schema_version": 0}, {0: lambda d: {**d, "schema_version": 0}}),
         ({"schema_version": 0}, {0: lambda d: {**d, "schema_version": 2}}),
@@ -556,7 +563,7 @@ def test_ac22_saving_a_migrated_store_writes_the_current_version__nfr011(tmp_sta
     store = FileStore(tmp_state.state_dir, migrations=V0_STEPS)
     store.save(store.load())
     written = json.loads((tmp_state.state_dir / "dispatch.json").read_bytes())
-    assert written["schema_version"] == 2
+    assert written["schema_version"] == 3
     assert "legacy_note" not in written
     assert store.load().entries[7].consumed_at == FIXED_NOW
     assert store.migrated is False
@@ -1817,12 +1824,12 @@ def test_ac17_init_state_writes_an_empty_store_stamped_with_now__fr026(tmp_path)
     store = init_state(tmp_path / "state", FIXED_NOW)
     doc = store.load()
     assert doc.created_at == FIXED_NOW
-    assert doc.schema_version == 2
+    assert doc.schema_version == 3
     assert doc.next_permitted_at is None
     assert doc.last_completed_cycle_at is None
     assert (dict(doc.considered), doc.consumed_log, dict(doc.entries)) == ({}, (), {})
     assert json.loads((store.state_dir / "dispatch.json").read_bytes()) == {
-        "schema_version": 2,
+        "schema_version": 3,
         "created_at": T0,
         "next_permitted_at": None,
         "last_completed_cycle_at": None,
@@ -2396,25 +2403,141 @@ def v1_raw() -> dict:
     """A version 1 store: no ``seen_status`` and no ``rearmed``."""
     raw = store_raw(schema_version=1)
     del raw["seen_status"], raw["rearmed"]
+    for entry in raw["entries"].values():
+        del entry["retry_at"], entry["launch_prompt"]
     return raw
 
 
-def test_a_version_1_store_loads_migrated_and_is_saved_at_version_2(tmp_state):
+def test_a_version_1_store_loads_migrated_and_is_saved_at_version_3(tmp_state):
     put(tmp_state, v1_raw())
     doc = tmp_state.load()
     assert tmp_state.migrated is True
-    assert doc.schema_version == 2
+    assert doc.schema_version == 3
     assert (dict(doc.seen_status), dict(doc.rearmed)) == ({}, {})
     assert sorted(doc.entries) == [7, 9]
     tmp_state.save(doc)
     written = json.loads((tmp_state.state_dir / "dispatch.json").read_bytes())
-    assert written["schema_version"] == 2
+    assert written["schema_version"] == 3
     assert written["seen_status"] == {} and written["rearmed"] == {}
     assert tmp_state.load() == doc and tmp_state.migrated is False
 
 
-def test_a_version_3_store_is_still_refused(tmp_state):
-    assert_invalid(tmp_state, json.dumps(store_raw(schema_version=3)).encode())
+def test_a_version_4_store_is_still_refused(tmp_state):
+    assert_invalid(tmp_state, json.dumps(store_raw(schema_version=4)).encode())
+
+
+# ---------------------------------------- schema 3: retry_at and launch_prompt (W11)
+
+
+def v2_raw() -> dict:
+    """A version 2 store: entries have neither ``retry_at`` nor ``launch_prompt``."""
+    raw = store_raw(schema_version=2)
+    raw["entries"]["8"] = entry_raw(
+        8,
+        state="unknown",
+        last_reason="launch_unknown",
+        updated_at="2026-11-07T12:30:00Z",
+    )
+    for entry in raw["entries"].values():
+        del entry["retry_at"], entry["launch_prompt"]
+    return raw
+
+
+def test_a_version_2_store_migrates_with_the_retry_stamp(tmp_state):
+    put(tmp_state, v2_raw())
+    doc = tmp_state.load()
+    assert tmp_state.migrated is True
+    assert doc.schema_version == 3
+    assert doc.entries[8].retry_at == datetime(2026, 11, 7, 12, 30, tzinfo=timezone.utc)
+    assert doc.entries[7].retry_at is None and doc.entries[9].retry_at is None
+    assert all(e.launch_prompt is None for e in doc.entries.values())
+    tmp_state.save(doc)
+    assert tmp_state.load() == doc and tmp_state.migrated is False
+
+
+def test_the_2_to_3_migration_is_pure_and_does_not_mutate_its_input():
+    old = v2_raw()
+    snapshot = json.dumps(old, sort_keys=True)
+    moved = record._migrate_2_to_3(old)
+    assert json.dumps(old, sort_keys=True) == snapshot
+    assert moved["entries"]["8"]["retry_at"] == "2026-11-07T12:30:00Z"
+    assert moved["entries"]["7"]["retry_at"] is None
+    assert moved["entries"]["8"]["launch_prompt"] is None
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        {"schema_version": 2},
+        {**store_raw(schema_version=2), "entries": []},
+        {**store_raw(schema_version=2), "entries": {"7": 5}},
+        {
+            **store_raw(schema_version=2),
+            "entries": {"7": {k: v for k, v in entry_raw(7).items() if k != "state"}},
+        },
+        {
+            **store_raw(schema_version=2),
+            "entries": {
+                "7": {k: v for k, v in entry_raw(7).items() if k != "updated_at"}
+            },
+        },
+    ],
+    ids=["no-entries", "entries-list", "entry-not-dict", "no-state", "no-updated-at"],
+)
+def test_a_damaged_version_2_store_is_store_invalid_not_a_crash(tmp_state, raw):
+    assert_invalid(tmp_state, json.dumps(raw).encode())
+
+
+def test_retry_fields_round_trip(tmp_state):
+    raw = store_raw(
+        entries={
+            "7": entry_raw(
+                7,
+                state="unknown",
+                retry_at="2026-11-07T12:30:00Z",
+                launch_prompt="hello",
+            )
+        }
+    )
+    put(tmp_state, raw)
+    doc = tmp_state.load()
+    assert doc.entries[7].retry_at == datetime(2026, 11, 7, 12, 30, tzinfo=timezone.utc)
+    assert doc.entries[7].launch_prompt == "hello"
+    tmp_state.save(doc)
+    written = json.loads((tmp_state.state_dir / "dispatch.json").read_bytes())
+    assert written["entries"]["7"]["retry_at"] == "2026-11-07T12:30:00Z"
+    assert written["entries"]["7"]["launch_prompt"] == "hello"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [5, ["x"], {"a": 1}, True, "x" * 201],
+    ids=["int", "list", "dict", "bool", "long"],
+)
+def test_a_hostile_launch_prompt_is_store_invalid(tmp_state, bad):
+    assert_invalid(tmp_state, json.dumps(with_entry(launch_prompt=bad)).encode())
+
+
+def test_a_launch_prompt_of_200_characters_is_valid():
+    assert (
+        validate(with_entry(launch_prompt="x" * 200)).entries[7].launch_prompt
+        == "x" * 200
+    )
+
+
+@pytest.mark.parametrize("bad", ["yesterday", 5, "2026-11-07 12:00:00"])
+def test_a_bad_retry_at_is_store_invalid(tmp_state, bad):
+    assert_invalid(tmp_state, json.dumps(with_entry(retry_at=bad)).encode())
+
+
+def test_mark_pending_writes_the_launch_prompt():
+    doc = validate(store_raw(entries={}))
+    ctx = dataclasses.replace(CTX, launch_prompt="the prompt")
+    after = record.mark_pending(doc, 7, ctx, FIXED_NOW)
+    assert after.entries[7].launch_prompt == "the prompt"
+    assert after.entries[7].retry_at is None
+    plain = record.mark_pending(doc, 7, CTX, FIXED_NOW)
+    assert plain.entries[7].launch_prompt is None
 
 
 def test_seen_status_and_rearmed_round_trip(tmp_state):
@@ -2523,3 +2646,199 @@ def test_a_version_1_dry_run_file_still_loads_and_save_keeps_version_1(tmp_path)
     saved = json.loads((tmp_path / record.DRY_RUN_FILE).read_text())
     assert saved["schema_version"] == 1
     assert record.load_dry_run(tmp_path) == (doc, False)
+
+
+# ---------------------------------------------- W11: retry_due, T-14 and T-15
+# The retry reasons join audit.REASONS in a later task, so these cases build
+# documents with ``_with_entry`` and read ``doc.entries`` directly instead of
+# going through ``doc_of`` / ``ent`` (which check ``last_reason``).
+
+ORCA_ID = "1764662400000-" + "ab12" * 8
+RETRY_NOW = FIXED_NOW + timedelta(hours=2)
+
+
+def retry_entry(**over: object) -> Entry:
+    """Issue 7 as a replayable ``unknown`` entry; ``over`` overrides fields."""
+    base = dataclasses.replace(
+        doc_in("unknown").entries[7], operation_id=ORCA_ID, launch_prompt="go"
+    )
+    return dataclasses.replace(base, **over)
+
+
+def retry_doc(**over: object) -> StoreDoc:
+    return record._with_entry(doc_in(None), retry_entry(**over))
+
+
+RETRY_DUE_CASES = [
+    ("not_unknown", {"state": "launched"}),
+    ("retry_closed", {"retry_at": FIXED_NOW}),
+    ("retry_no_id", {"operation_id": None}),
+    ("retry_id_unusable", {"operation_id": "op-1"}),
+    ("retry_id_unusable", {"operation_id": "1764662400000-" + "AB12" * 8}),
+    ("retry_no_prompt", {"launch_prompt": None}),
+    ("retry_context_changed", {"launch_cwd": None}),
+    ("retry_too_old", {"pending_at": None}),
+    ("retry_too_old", {"pending_at": RETRY_NOW - timedelta(hours=24)}),
+    (None, {}),
+    (None, {"pending_at": RETRY_NOW - timedelta(hours=24) + timedelta(seconds=1)}),
+]
+
+
+@pytest.mark.parametrize("expected, over", RETRY_DUE_CASES)
+def test_retry_due_returns_the_first_failing_reason_or_none__w11(expected, over):
+    assert record.retry_due(retry_entry(**over), RETRY_NOW) == expected
+
+
+def test_retry_due_checks_the_reasons_in_the_documented_order__w11():
+    worst = retry_entry(
+        state="claimed",
+        retry_at=FIXED_NOW,
+        operation_id=None,
+        launch_prompt=None,
+        launch_cwd=None,
+        pending_at=None,
+    )
+    order = []
+    for field, value in [
+        ("state", "unknown"),
+        ("retry_at", None),
+        ("operation_id", ORCA_ID),
+        ("launch_prompt", "go"),
+        ("launch_cwd", "/work/repo"),
+        ("pending_at", FIXED_NOW),
+    ]:
+        order.append(record.retry_due(worst, RETRY_NOW))
+        worst = dataclasses.replace(worst, **{field: value})
+    assert order == [
+        "not_unknown",
+        "retry_closed",
+        "retry_no_id",
+        "retry_no_prompt",
+        "retry_context_changed",
+        "retry_too_old",
+    ]
+    assert record.retry_due(worst, RETRY_NOW) is None
+
+
+def test_retry_due_takes_a_max_age_and_is_pure__w11():
+    entry = retry_entry()
+    before = copy.deepcopy(entry)
+    assert record.RETRY_MAX_AGE == timedelta(hours=24)
+    assert record.retry_due(entry, RETRY_NOW, max_age=timedelta(hours=1)) == (
+        "retry_too_old"
+    )
+    assert entry == before
+
+
+@pytest.mark.parametrize("reason", ["retry_started", "retry_not_attempted"])
+def test_t14_closes_the_retry_allowance_and_leaves_updated_at__w11(reason):
+    before = retry_doc()
+    after = record.mark_retry_closed(before, 7, reason, NOW_B)
+    assert after.entries[7] == dataclasses.replace(
+        before.entries[7], retry_at=NOW_B, last_reason=reason
+    )
+    assert after.entries[7].updated_at == FIXED_NOW
+    assert before.entries[7].retry_at is None
+
+
+@pytest.mark.parametrize("reason", ["launch_unknown", "retry_launched", "", None])
+def test_t14_refuses_a_reason_that_is_not_a_close_reason__w11(reason):
+    with pytest.raises(ValueError):
+        record.mark_retry_closed(retry_doc(), 7, reason, NOW_B)
+
+
+def test_t14_table_rejects_unintended_edges__w11():
+    cases = [
+        retry_doc(retry_at=FIXED_NOW),
+        record._with_entry(
+            doc_in(None), retry_entry(retry_at=FIXED_NOW, last_reason="retry_started")
+        ),
+        doc_in(None),
+    ]
+    cases += [
+        record._with_entry(doc_in(None), retry_entry(state=s))
+        for s in ("pending", "launched", "failed", "abandoned", "claimed")
+    ]
+    for doc in cases:
+        for reason in ("retry_started", "retry_not_attempted"):
+            with pytest.raises(TransitionError):
+                record.mark_retry_closed(doc, 7, reason, NOW_B)
+
+
+def started_doc(**over: object) -> StoreDoc:
+    return retry_doc(retry_at=FIXED_NOW, last_reason="retry_started", **over)
+
+
+def test_t15_success_launches_with_a_sixty_minute_lease__w11():
+    before = started_doc()
+    after = record.mark_retry_outcome(before, 7, "retry_launched", NOW_B)
+    got = after.entries[7]
+    assert got == dataclasses.replace(
+        before.entries[7],
+        state="launched",
+        lease_expires_at=NOW_B + timedelta(minutes=60),
+        updated_at=NOW_B,
+        last_reason="retry_launched",
+    )
+    assert got.operation_id == ORCA_ID
+    assert got.retry_at == FIXED_NOW
+    assert got.launches == 1
+    assert before.entries[7].state == "unknown"
+
+
+@pytest.mark.parametrize(
+    "reason",
+    ["retry_unknown", "retry_refused", "retry_protocol_fault", "retry_spawn_error"],
+)
+def test_t15_a_refused_or_lost_reply_changes_only_the_reason__w11(reason):
+    before = started_doc()
+    after = record.mark_retry_outcome(before, 7, reason, NOW_B)
+    assert after.entries[7] == dataclasses.replace(
+        before.entries[7], last_reason=reason
+    )
+    got = after.entries[7]
+    assert (got.operation_id, got.launches, got.updated_at, got.retry_at) == (
+        ORCA_ID,
+        1,
+        FIXED_NOW,
+        FIXED_NOW,
+    )
+    assert got.state == "unknown"
+    assert got.lease_expires_at is None
+
+
+@pytest.mark.parametrize(
+    "reason", ["launch_unknown", "retry_started", "launched", None]
+)
+def test_t15_refuses_a_reason_that_is_not_an_outcome__w11(reason):
+    with pytest.raises(ValueError):
+        record.mark_retry_outcome(started_doc(), 7, reason, NOW_B)
+
+
+def test_t15_table_rejects_unintended_edges__w11():
+    cases = [
+        retry_doc(),  # retry_at not set
+        retry_doc(last_reason="retry_started"),  # retry_at not set
+        retry_doc(retry_at=FIXED_NOW, last_reason="retry_not_attempted"),
+        retry_doc(retry_at=FIXED_NOW, last_reason="retry_unknown"),
+        doc_in(None),
+    ]
+    cases += [
+        record._with_entry(
+            doc_in(None),
+            retry_entry(state=s, retry_at=FIXED_NOW, last_reason="retry_started"),
+        )
+        for s in ("pending", "launched", "failed", "abandoned", "claimed")
+    ]
+    for doc in cases:
+        for reason in sorted(record._RETRY_OUTCOME_REASONS):
+            with pytest.raises(TransitionError):
+                record.mark_retry_outcome(doc, 7, reason, NOW_B)
+
+
+def test_t15_cannot_run_twice_so_a_retry_is_at_most_one_replay__w11():
+    once = record.mark_retry_outcome(started_doc(), 7, "retry_unknown", NOW_B)
+    with pytest.raises(TransitionError):
+        record.mark_retry_outcome(once, 7, "retry_launched", NOW_B)
+    with pytest.raises(TransitionError):
+        record.mark_retry_closed(once, 7, "retry_started", NOW_B)

@@ -1,0 +1,45 @@
+calibrator_model_class: claude-gw-tier1a (independent blind calibrator; card only, no production trail)
+calibration: blind
+per_dimension:
+  citation_grounding:
+    score: 0.93
+    reason: Nearly every claim carries a plan, spec or repo line citation and all 11 sampled citations resolved; the few unchecked claims (gh --include with --jq, FR-023 wording, extra output keys) are honestly marked [INFERRED].
+  coverage_completeness:
+    score: 0.80
+    reason: The matrix union coverage is 0.8103, below the 0.90 floor, and parsed coverage is 0.0; the card explains why, reviews the 15 unmapped rows by hand and keeps an explicit gap registry (G-1 to G-7, D-1), which is the 0.60-0.84 band.
+  deviation_classification_clarity:
+    score: 0.55
+    reason: Each finding has one severity (BLOCKING, MEDIUM or NOTE) and the gap registry has states, but no deviation is placed in the rubric's {Aligned, Refinement, Drift, Regression} categories.
+  risk_surface_coverage:
+    score: 0.85
+    reason: Names the regression candidates (a ValueError inside the cycle breaks FR-018 and NFR-004, the suite goes red at Task 10) and structural risks (task order or parallel runs, no clock to test against, stale docs passing grep checks); blast-radius reasoning is thinner for the MEDIUM items.
+  recommendation_actionability:
+    score: 0.85
+    reason: Most fixes name a target task and the change to make; F-07, F-10 and F-19 are more advisory and give no success criterion.
+C: 0.80
+citations_checked:
+  - {ref: "plan:25 (closed role read kind set, eight words)", resolved: true}
+  - {ref: "plan:37 / plan:73 (closed sets; line() rejects other values)", resolved: true}
+  - {ref: "plan:103 / plan:105 (existing kinds; no time gives gh_timeout)", resolved: true}
+  - {ref: "github.py:482-508 classify returns timeout/transient/scope_missing/failed (F-01)", resolved: true}
+  - {ref: "github.py:708-710, :725, :746-747 (_call None, _NO_CALL budget_exhausted) (F-01)", resolved: true}
+  - {ref: "plan:87, plan:104, plan:111 (argv without --include; wait_s 120 check) (F-02)", resolved: true}
+  - {ref: "github.py:517-535, :555-568, :604-614, :717-718, :743-745 (headers need --include; Read has no CommandResult) (F-02)", resolved: true}
+  - {ref: "tests/issue_watch/test_no_text.py:73-82 and :113-120 (CLOSED_KEYS copy, assert_closed_audit) (F-03)", resolved: true}
+  - {ref: "plan:85, plan:190, plan:197, plan:23 (Task 4 file list, warning and decision keys, green rule) (F-03)", resolved: true}
+  - {ref: "plan:151 / plan:157 (Task 8 depends on 2, 5, 6 but uses the Task 7 helper) (F-04)", resolved: true}
+  - {ref: "plan:129-130 (transitional tests) (F-05)", resolved: true}
+  - {ref: "plan:112 and spec:340 (stops after 10 list calls) (F-08)", resolved: true}
+  - {ref: "audit.py:398-427 (_RULES and _check_value) (F-13)", resolved: true}
+  - {ref: "cycle.py:996-999 (_approve returns without raising when accepted) (F-14)", resolved: true}
+  - {ref: "spec:339 T-FAIL (F-02 / G-5)", resolved: true}
+  - {ref: "spec:342 T-OFF (F-19)", resolved: true}
+notes:
+  - All three BLOCKING findings (F-01, F-02, F-03) were checked against the cited code and plan lines and hold.
+  - spec:339 lists rate-limited 403 and 429 with Retry-After but does not name 120 seconds; the 120 comes from plan:111. The F-02 claim that T-FAIL cannot be met is a fair reading but slightly broader than the spec text.
+  - The card's 3.5 of 5 grade and its severities were read but not used as inputs.
+  - Deviation clarity is scored low only because the card uses a severity taxonomy instead of the rubric's four categories; the findings themselves are clearly separated.
+  - Coverage is below the 0.90 floor on the matrix numbers, so C is under 0.85 and the rubric's threshold guidance makes this an automatic ESCALATE.
+  - The card cites github.py, audit.py and cycle.py without the src/superclaude/cli/issue_watch/ prefix; they were resolved at that path.
+  - Not checked by the calibrator: ranges for F-06, F-07, F-09, F-11, F-12, F-15 to F-18, and the coverage-matrix numbers.
+  - The calibrator had a read tool only and could not write this file; the orchestrator saved its result verbatim.

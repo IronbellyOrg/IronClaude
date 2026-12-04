@@ -1,0 +1,13 @@
+
+============================= 683 passed in 11.72s =============================
+pytest rc=0
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+lint rc=0
+   Templates: 52 files
+sync rc=0
+
+✅ All components in sync.
+verify rc=0

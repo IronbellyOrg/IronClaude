@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-w10BSource-20261202-053034
++slug: TASK-WF-w10BSource-20261202-053413
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-02"
+@@ -43,7 +43,7 @@
+ - `docs/designs/issue-watcher-live-test.md` exists, and its first screen says in plain words that the live test has not run and the gates stay closed. The file does not state the value of `enabled`.
+ - `./artifacts/start-commit.txt` holds a 40-character commit id equal to `git rev-parse HEAD` at the start of the run, and a later `git merge-base --is-ancestor` of that id and `HEAD` succeeds.
+ - The five verdict names appear exactly as in section 14.1.2, and the text `--allow-dangerously-skip-permissions is not bypass` is stated. The never-take-a-verdict-from list in the file has the same seven items as line 645 of the runbook, checked by reading both.
+-- The distinct tokens of the file are listed by `grep -oE -- '--[A-Za-z-]*(dangerously-skip-permissions|settings)[^ ]*' docs/designs/issue-watcher-live-test.md | sort | uniq -c`, and the list holds only `--dangerously-skip-permissions`, `--allow-dangerously-skip-permissions` and `--settings` (with the elided `{...}` form only), each without `=` or a value. `grep -n -- '--settings' docs/designs/issue-watcher-live-test.md | grep -v -- '--settings {\.\.\.}'` prints nothing.
++- The distinct tokens of the file are listed by `grep -oE -- '--[A-Za-z-]*(dangerously-skip-permissions|settings)' docs/designs/issue-watcher-live-test.md | sort | uniq -c`, and the list holds only `--dangerously-skip-permissions`, `--allow-dangerously-skip-permissions` and `--settings` (with the elided `{...}` form only), each without `=` or a value. A second check, `grep -nE -- '--(allow-)?dangerously-skip-permissions=|--settings=' docs/designs/issue-watcher-live-test.md`, prints nothing, and `grep -nE -- '--settings[[:space:]=]*.?\{' docs/designs/issue-watcher-live-test.md | grep -vE -- '--settings \{\.\.\.\}'` prints nothing, so no flag carries `=` and no `--settings` JSON content appears, while prose that only names a flag passes.
+ - The versions written equal the output of `orca --version` and `claude --version` run at write time.
+ 
+ ## Phase 2: The permission-mode record
+@@ -83,7 +83,7 @@
+ - The process total in the table equals the number of lines `pgrep -x claude` printed at write time, and the zero, one, two and more counts add up to that total (any distribution is acceptable).
+ - The line numbers written for `launch_argv`, `retry_argv` and the claim launcher block match a fresh Read of those two files at write time.
+ - The section states "not a verdict source", and the context table is never cited as evidence in the permission-mode table of Task 2.
+-- No raw argv, environment value, token value or `--settings` JSON content appears, checked with the token commands of Task 1's acceptance criteria.
++- No raw argv, environment value, token value or `--settings` JSON content appears: `grep -nE -- 'sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|[A-Z_]*(TOKEN|SECRET|PASSWORD|API_KEY)=|Bearer [A-Za-z0-9._-]{8,}|^[[:space:]]*([0-9]+[[:space:]]+)?([^ ]*/)?claude --' docs/designs/issue-watcher-live-test.md` prints nothing (it flags key and token shapes, secret assignments, and a line that starts with a pasted `claude --` argv).
+ 
+ ## Phase 3: The dropped gate and the gaps
+ 

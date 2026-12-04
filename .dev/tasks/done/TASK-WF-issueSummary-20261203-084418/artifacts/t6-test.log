@@ -1,0 +1,20 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-782/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-782
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 10 items
+
+tests/commands/test_coordinator_command.py::test_frontmatter_fields PASSED [ 10%]
+tests/commands/test_coordinator_command.py::test_the_usage_stop_comes_before_activation PASSED [ 20%]
+tests/commands/test_coordinator_command.py::test_activation_names_the_skill_and_both_paths PASSED [ 30%]
+tests/commands/test_coordinator_command.py::test_boundaries_match_the_skill_will_do_and_will_not_do PASSED [ 40%]
+tests/commands/test_coordinator_command.py::test_size_paths_unattended_worker_rule_and_glossary PASSED [ 50%]
+tests/commands/test_coordinator_command.py::test_the_command_takes_no_flags PASSED [ 60%]
+tests/commands/test_coordinator_command.py::test_removing_the_activation_section_fails PASSED [ 70%]
+tests/commands/test_coordinator_command.py::test_changing_one_boundary_bullet_fails PASSED [ 80%]
+tests/commands/test_coordinator_command.py::test_an_unattended_section_or_a_source_path_fails PASSED [ 90%]
+tests/commands/test_coordinator_command.py::test_a_missing_glossary_line_fails PASSED [100%]
+
+============================= 10 passed in 19.38s ==============================

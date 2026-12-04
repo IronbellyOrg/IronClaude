@@ -22,6 +22,7 @@ from pathlib import Path
 import pytest
 
 from superclaude.cli.issue_watch import audit, cycle, github, record
+from superclaude.cli.issue_watch.launch import LaunchOutcome, RetryOutcome
 from superclaude.cli.issue_watch.predicates import format_utc
 
 from .conftest import (
@@ -34,15 +35,18 @@ from .conftest import (
     OWN_LOGIN,
     T_APPROVED,
     T_TRIGGER,
+    CrashingStore,
     FailingStore,
     FakeClock,
     FakeLauncher,
+    FakeRunner,
     label_event,
     launched_outcome,
     load_fixture,
     make_config,
     make_deps,
     marker_comment,
+    role_reply,
     spawn_error_outcome,
     unknown_outcome,
 )
@@ -962,6 +966,105 @@ def test_validate_setup_bad_approvers_with_a_good_worktree__fr027(tmp_path):
     _expect("approvers_invalid", "not an account id", cycle.validate_setup, config)
 
 
+@pytest.mark.parametrize("value", ["yes", "ON", "On", True, 1, None, ["on"]])
+def test_load_config_rejects_a_bad_approver_roles__t_cfg(tmp_path, value):
+    path = _write_config(tmp_path, approver_roles=value)
+    _expect("config_invalid", "approver_roles", cycle.load_config, path)
+
+
+def test_load_config_approver_roles_values__t_cfg(tmp_path):
+    assert cycle.load_config(_write_config(tmp_path)).approver_roles is False
+    off = _write_config(tmp_path, approver_roles="off")
+    assert cycle.load_config(off).approver_roles is False
+    on = _write_config(tmp_path, approver_roles="on")
+    assert cycle.load_config(on).approver_roles is True
+
+
+@pytest.mark.parametrize("value", ["true", 1, 0, None, "on"])
+def test_load_config_rejects_a_bad_launch_account_allowed__t_cfg(tmp_path, value):
+    path = _write_config(tmp_path, approval_launch_account_allowed=value)
+    _expect(
+        "config_invalid", "approval_launch_account_allowed", cycle.load_config, path
+    )
+
+
+def test_load_config_launch_account_allowed_values__t_cfg(tmp_path):
+    absent = cycle.load_config(_write_config(tmp_path))
+    assert absent.approval_launch_account_allowed is False
+    on = _write_config(tmp_path, approval_launch_account_allowed=True)
+    assert cycle.load_config(on).approval_launch_account_allowed is True
+
+
+def test_load_config_unknown_key_is_still_refused_with_the_new_keys__t_cfg(tmp_path):
+    path = _write_config(tmp_path, approver_roles="on", approver_role="on")
+    _expect("config_invalid", "unknown", cycle.load_config, path)
+
+
+def test_validate_approvers_allow_empty__t_cfg(tmp_path):
+    empty = _approvers(tmp_path, "", name="empty")
+    comments = _approvers(tmp_path, "# only\n\n", name="comments")
+    for path in (empty, comments):
+        _expect("approvers_invalid", "no account id", cycle.validate_approvers, path)
+        result = cycle.validate_approvers(path, allow_empty=True)
+        assert result == frozenset()
+        assert type(result) is frozenset
+
+
+def test_validate_approvers_allow_empty_keeps_the_other_refusals__t_cfg(tmp_path):
+    bad = _approvers(tmp_path, "12x\n", name="bad")
+    writable = _approvers(tmp_path, "5\n", mode=0o660, name="writable")
+    target = _approvers(tmp_path, "5\n", name="target")
+    link = tmp_path / "link"
+    link.symlink_to(target)
+    for allow in (False, True):
+        _expect(
+            "approvers_invalid",
+            "not an account id",
+            lambda p, a=allow: cycle.validate_approvers(p, allow_empty=a),
+            bad,
+        )
+        for path in (writable, link):
+            with pytest.raises(cycle.ConfigError) as caught:
+                cycle.validate_approvers(path, allow_empty=allow)
+            assert caught.value.reason == "approvers_invalid"
+
+
+def test_approvers_summary_passes_allow_empty__t_cfg(tmp_path):
+    path = _approvers(tmp_path, "# none\n", name="none")
+    assert cycle.approvers_summary(path, allow_empty=True)[1] == 0
+    _expect("approvers_invalid", "no account id", cycle.approvers_summary, path)
+
+
+def test_validate_setup_empty_file_depends_on_approver_roles__t_cfg(tmp_path):
+    comments = _approvers(tmp_path, "# nobody\n", name="comments")
+    on = make_config(tmp_path, approvers_file=comments, approver_roles=True)
+    assert cycle.validate_setup(on) == frozenset()
+    off = make_config(tmp_path, approvers_file=comments)
+    _expect("approvers_invalid", "no account id", cycle.validate_setup, off)
+
+
+def test_approver_policy_fields__t_cfg(tmp_path):
+    config = make_config(
+        tmp_path,
+        repo="octo/repo",
+        approval_excluded_ids=frozenset({9}),
+        approver_roles=True,
+        approval_launch_account_allowed=True,
+    )
+    policy = cycle.approver_policy(config, frozenset({1, 2}), launch_ids=frozenset({3}))
+    assert policy.repo == "octo/repo"
+    assert policy.static_ids == frozenset({1, 2})
+    assert policy.excluded_ids == frozenset({9})
+    assert policy.launch_ids == frozenset({3})
+    assert policy.role_rule == "on"
+    assert policy.launch_by_role is True
+    plain = cycle.approver_policy(
+        make_config(tmp_path), frozenset(), launch_ids=frozenset()
+    )
+    assert plain.role_rule == "off"
+    assert plain.launch_by_role is False
+
+
 def test_validate_setup_reasons_exit_2__fr027():
     assert cycle.exit_for("worktree_invalid") == 2
     assert cycle.exit_for("approvers_invalid") == 2
@@ -1690,6 +1793,18 @@ def _break_store_wrong_shape(tmp_state):
     (tmp_state.state_dir / "dispatch.json").write_text('{"schema_version": 1}')
 
 
+def _break_store_v2_without_entries(tmp_state):
+    (tmp_state.state_dir / "dispatch.json").write_text('{"schema_version": 2}')
+
+
+def _break_store_v2_entry_without_state(tmp_state):
+    path = tmp_state.state_dir / "dispatch.json"
+    raw = json.loads(path.read_text("utf-8"))
+    raw["schema_version"] = 2
+    raw["entries"] = {"9": {"issue": 9, "updated_at": "2026-11-07T12:00:00Z"}}
+    path.write_text(json.dumps(raw))
+
+
 def _break_lock_missing(tmp_state):
     (tmp_state.state_dir / "lock").unlink()
 
@@ -1705,6 +1820,8 @@ def _break_lock_is_a_directory(tmp_state):
         (_break_store_missing, "store_missing"),
         (_break_store_garbage, "store_invalid"),
         (_break_store_wrong_shape, "store_invalid"),
+        (_break_store_v2_without_entries, "store_invalid"),
+        (_break_store_v2_entry_without_state, "store_invalid"),
         (_break_lock_missing, "lock_missing"),
         (_break_lock_is_a_directory, "lock_invalid"),
     ],
@@ -2417,6 +2534,10 @@ def _trace(world) -> list[str]:
         names[tuple(github.argv_edits(n))] = f"edits:{n}"
         names[tuple(github.argv_project_items(n))] = f"items:{n}"
         names[tuple(github.argv_reread(n))] = f"reread:{n}"
+    for permission in github.ROLE_PERMISSIONS:
+        for page in range(1, github.PAGE_CAP + 1):
+            argv = github.argv_role_holders(world.config.repo, permission, page)
+            names[tuple(argv)] = "roles"
     out = []
     for argv, _ in world.runner.calls:
         if argv[0] == "git":
@@ -2887,6 +3008,11 @@ def test_a_launch_keeps_its_prompt_for_the_status_retry_command__r23(
             [{"pipeline": "Full Submit"}],
             [{"pipeline": "Worktree"}],
             id="pipeline-lowered-to-worktree",
+        ),
+        pytest.param(
+            [{"status": "Ready", "pipeline": "Worktree"}],
+            [{"status": "Ready", "pipeline": None}],
+            id="ready-pipeline-lowered-to-none",
         ),
     ],
 )
@@ -3489,9 +3615,13 @@ def test_the_launch_steps_run_in_the_fr014_order_and_pending_is_durable__fr010_f
             "updated_at": _SHADOW_AT,
             "lease_expires_at": None,
             "last_reason": None,
+            "retry_at": None,
+            "launch_prompt": _CLAIM_9,
         }
     }
     assert launcher.calls == [(ORCA_PATH, str(world.config.worktree), _CLAIM_9, 120.0)]
+    # After the launch the stored prompt is the one the launcher received.
+    assert _entry(tmp_state, 9).launch_prompt == launcher.calls[0][2]
     probe_at = next(i for i, (a, _) in enumerate(world.runner.calls) if "skills" in a)
     assert world.runner.timeouts[probe_at] == 10.0
     entry = _entry(tmp_state, 9)
@@ -4249,6 +4379,8 @@ def test_a_dry_run_reports_would_launch_and_writes_nothing_but_the_shadow__fr019
         "approver_id": APPROVER_ID,
         "approval_event_id": _APPROVAL_ID,
         "approved_at": "2026-11-07T12:02:00Z",
+        "approver_source": "static",
+        "approver_detail": "allowed",
     }
     cycle_line = _the_cycle_line(lines)
     assert (cycle_line["dry_run"], cycle_line["exit"], cycle_line["gh_calls"]) == (
@@ -5143,7 +5275,12 @@ def _v0_store(tmp_state) -> record.FileStore:
     )
     path.write_bytes(json.dumps(raw).encode())
     return record.FileStore(
-        tmp_state.state_dir, migrations={0: _v0_to_v1, 1: record.MIGRATIONS[1]}
+        tmp_state.state_dir,
+        migrations={
+            0: _v0_to_v1,
+            1: record.MIGRATIONS[1],
+            2: record.MIGRATIONS[2],
+        },
     )
 
 
@@ -5158,7 +5295,7 @@ def test_a_real_cycle_saves_a_migrated_store_at_the_current_version__df17_c9(
     assert (res.exit_code, res.reason) == (5, "rate_limited")
     written = json.loads(path.read_text(encoding="utf-8"))
     assert path.read_bytes() != before
-    assert written["schema_version"] == record.SCHEMA_VERSION == 2
+    assert written["schema_version"] == record.SCHEMA_VERSION == 3
     assert "legacy_note" not in written
     assert deps.runner.calls == []
 
@@ -5175,6 +5312,58 @@ def test_a_dry_run_migrates_in_memory_and_never_writes_the_store__df17_fr019_c9(
     assert path.read_bytes() == before  # byte-identical: not even the migration
     assert json.loads(before)["schema_version"] == 0
     assert deps.runner.calls == []
+
+
+def _v2_store(tmp_state) -> None:
+    """Rewrite the store as schema 2 with an ``unknown`` entry, behind a rate limit."""
+    path = tmp_state.state_dir / "dispatch.json"
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    now = format_utc(CYCLE_NOW)
+    entry = {
+        "issue": 9,
+        "state": "unknown",
+        "attempts": 0,
+        "launches": 1,
+        "operation_id": None,
+        "approver_id": None,
+        "approval_event_id": None,
+        "approved_at": None,
+        "launch_cwd": None,
+        "launch_login": None,
+        "launch_account_id": None,
+        "consumed_at": now,
+        "pending_at": now,
+        "created_at": now,
+        "updated_at": now,
+        "lease_expires_at": None,
+        "last_reason": "launch_unknown",
+    }
+    raw.update(
+        schema_version=2,
+        entries={"9": entry},
+        next_permitted_at=format_utc(CYCLE_NOW + timedelta(hours=1)),
+    )
+    path.write_bytes(json.dumps(raw).encode())
+
+
+def test_a_real_cycle_saves_a_schema_2_store_migrated_to_3(tmp_path, tmp_state):
+    _v2_store(tmp_state)
+    deps = make_deps(tmp_path, tmp_state)
+    res = cycle.run_cycle(deps, False)
+    assert (res.exit_code, res.reason) == (5, "rate_limited")
+    written = json.loads((tmp_state.state_dir / "dispatch.json").read_text("utf-8"))
+    assert written["schema_version"] == 3
+    assert written["entries"]["9"]["retry_at"] == format_utc(CYCLE_NOW)
+    assert written["entries"]["9"]["launch_prompt"] is None
+
+
+def test_a_dry_run_does_not_save_a_schema_2_store(tmp_path, tmp_state):
+    _v2_store(tmp_state)
+    path = tmp_state.state_dir / "dispatch.json"
+    before = path.read_bytes()
+    res = cycle.run_cycle(make_deps(tmp_path, tmp_state), True)
+    assert (res.exit_code, res.reason) == (5, "rate_limited")
+    assert path.read_bytes() == before
 
 
 # -- C-10: S1, nothing after a launch-step outcome ---------------------------------
@@ -5523,7 +5712,7 @@ def test_gh_world_serves_the_default_authorized_status_move_a_spec_list_and_a_fa
 # -- B1, B2, B3: the launch from each source Status ---------------------------
 
 
-@pytest.mark.parametrize("source", ["Backlog", "Ready", "In review"])
+@pytest.mark.parametrize("source", ["Backlog", "In review"])
 def test_implement_from_a_source_status_launches_with_the_first_runs_marker_on_the_issue__b1(
     tmp_path, tmp_state, gh_world, source
 ):
@@ -5600,6 +5789,10 @@ def test_a_full_day_cap_ends_day_cap_and_the_rearm_is_undone__b3(
         ("Plan", "implement_source_invalid"),
         ("Debug", "implement_source_invalid"),
         ("Done", "implement_source_invalid"),
+        # Issue 1057: Ready is the source of /sc:recommend, not of Implement, and a
+        # Ready run in progress (Ready, then In progress) is not a source either.
+        ("Ready", "implement_source_invalid"),
+        ("In progress", "implement_source_invalid"),
         (None, "implement_source_unknown"),
     ],
 )
@@ -5718,6 +5911,33 @@ def test_a_move_not_made_by_an_approver_ends_implement_mover_unauthorized_and_le
     ]
     assert deps.launcher.calls == []
     assert _reads(world, 9)[:3] == ["items", "advance", "status"]
+    _untouched(tmp_state, seeded, before)
+    assert tmp_state.load().rearmed == {}
+
+
+def test_an_excluded_id_that_moves_the_issue_to_implement_is_refused__t_verdict(
+    tmp_path, tmp_state, gh_world
+):
+    """FR-004: the mover is on the approvers file but excluded, so it does not re-arm."""
+    config = make_config(tmp_path, approval_excluded_ids=frozenset({APPROVER_ID}))
+    world = gh_world(config=config)
+    other = 4242  # approves the issue; the excluded APPROVER_ID is the Status mover
+    approvers = config.approvers_file
+    approvers.write_text(f"{APPROVER_ID}\n{other}\n", encoding="utf-8")
+    approvers.chmod(0o600)
+    world.issue(
+        9,
+        items=[{"status": "Implement", "pipeline": "Worktree"}],
+        markers=[_mark(_T_MARK)],
+        events=_ev(world, approver=other),
+    )
+    seeded = _claimed_run(tmp_state)
+    before = tmp_state.load()
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [
+        (9, "implement_mover_unauthorized")
+    ]
+    assert deps.launcher.calls == []
     _untouched(tmp_state, seeded, before)
     assert tmp_state.load().rearmed == {}
 
@@ -6023,6 +6243,116 @@ def test_a_launched_implement_keeps_implement_recorded(tmp_path, tmp_state, gh_w
     assert tmp_state.load().seen_status[9][0] == "Implement"
 
 
+def test_implement_launch_unknown_then_claimed_is_not_rearmed_by_the_same_move(
+    tmp_path, tmp_state, gh_world
+):
+    """Source 4.9.3 step 1: the move that caused a launch must not re-arm it.
+
+    An Implement launch ends ``unknown`` (``_launch`` puts the source Status back
+    into ``seen_status``), the claim marker then appears and T-10 gives
+    ``claimed``. The live Status is still the approver's move to Implement, made
+    before the entry's ``pending_at``: it is not newer than the launch.
+    """
+    world = _world(gh_world, markers=[])
+    _fresh(tmp_state, "In review")
+    launcher = FakeLauncher(
+        lambda i: unknown_outcome() if i == 1 else launched_outcome()
+    )
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)  # cycle 1
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launch_unknown")]
+    unknown = _entry(tmp_state, 9)
+    assert unknown.state == "unknown"
+    assert tmp_state.load().seen_status[9][0] == "In review"  # restored
+    assert unknown.pending_at is not None
+    status_event = github.status_events(
+        world.runner, github.CallBudget(), 9, lambda: 10.0
+    ).value[0]
+    assert status_event.created_at < unknown.pending_at  # the move came first
+
+    world.update(9, markers=[_mark(unknown.pending_at + timedelta(seconds=30))])
+    world.clock.advance(60)
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)  # cycle 2: T-10
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "claimed")]
+    claimed = _entry(tmp_state, 9)
+    assert claimed.state == "claimed"
+
+    world.clock.advance(60)
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)  # cycle 3
+    assert len(launcher.calls) == 1, "a second Implement session was launched"
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "implement_move_not_newer")]
+    assert _entry(tmp_state, 9) == claimed
+    assert _entry(tmp_state, 9).launches == claimed.launches
+    assert tmp_state.load().rearmed == {}  # the refusal did not re-arm
+
+
+def test_an_approvers_move_after_the_launch_still_re_arms_a_claimed_implement_entry(
+    tmp_path, tmp_state, gh_world
+):
+    """The passing direction: a move later than ``pending_at`` plus the allowance re-arms."""
+    world = _world(gh_world, markers=[])
+    _fresh(tmp_state, "In review")
+    launcher = FakeLauncher(
+        lambda i: unknown_outcome() if i == 1 else launched_outcome()
+    )
+    _run(tmp_path, tmp_state, world, launcher=launcher)  # cycle 1: unknown
+    pending_at = _entry(tmp_state, 9).pending_at
+    assert pending_at is not None
+    world.update(9, markers=[_mark(pending_at + timedelta(seconds=30))])
+    world.clock.advance(60)
+    _run(tmp_path, tmp_state, world, launcher=launcher)  # cycle 2: claimed
+    assert _entry(tmp_state, 9).state == "claimed"
+
+    later = pending_at + timedelta(seconds=cycle.SKEW_WARN_S + 1)
+    world.update(9, status_events=[{"created_at": later}])
+    world.clock.advance(60)
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)  # cycle 3
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert len(launcher.calls) == 2
+    assert 9 in tmp_state.load().rearmed
+
+
+# -- Issue 1057: a Ready claim, no stage ------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("pipeline", "level"),
+    [("Worktree", "worktree"), ("Full", "full"), ("Full Submit", "full --submit")],
+)
+def test_a_ready_item_launches_the_claim_without_a_stage__i1057(
+    tmp_path, tmp_state, gh_world, pipeline, level
+):
+    world = gh_world()
+    world.issue(9, items=[{"status": "Ready", "pipeline": pipeline}])
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _prompts(deps) == [f"/sc:issue --claim 9 --pipeline {level}"]
+    assert tmp_state.load().seen_status[9][0] == "Ready"
+
+
+@pytest.mark.parametrize("pipeline", [None, "", "None"])
+def test_a_ready_item_at_pipeline_none_starts_nothing__i1057(
+    tmp_path, tmp_state, gh_world, pipeline
+):
+    """Owner: 'A Pipeline is required, so no claim starts.'"""
+    world = gh_world()
+    world.issue(9, items=[{"status": "Ready", "pipeline": pipeline}])
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "ready_level_none")]
+    assert deps.launcher.calls == []
+    assert tmp_state.load().entries == {}
+
+
+def test_a_claimed_ready_entry_stays_dispatched_while_the_item_is_at_ready__i1057(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world, status="Ready")
+    _claimed_run(tmp_state, seen=None)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "already_dispatched")]
+    assert deps.launcher.calls == []
+    assert tmp_state.load().seen_status[9] == ("Ready", CYCLE_NOW)
+
+
 # -- level none and the unchanged checks --------------------------------------
 
 
@@ -6115,3 +6445,2095 @@ def test_a_dry_run_on_a_store_no_real_cycle_has_seen_shows_the_unknown_source__a
     assert res.would_launch is None
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "implement_source_unknown")]
     assert deps.launcher.calls == []
+
+
+# -- classify_cycle and cycle_streak (issue 816, W8) ---------------------------------
+# The expected values below are literals worked out from design 6.1 and 6.2 and the
+# edge-case matrix E1 to E28 of the requirements; none is computed by the code under
+# test and none is read from ``audit.REASON_TABLE``.
+
+_STREAK_FILES = ("audit.jsonl",)
+_DEFAULT_REASON = {
+    0: "cycle_complete",
+    1: "cycle_crashed",
+    2: "config_invalid",
+    3: "gh_timeout",
+    4: "truncated",
+    5: "rate_limited",
+    6: "state_dir_unwritable",
+    7: "spawn_error",
+    75: "lock_held",
+    99: "gh_timeout",
+}
+
+
+def _cyc(code, reason=None, *, dry_run=False) -> dict:
+    """A minimal ``cycle`` line: only the keys the reducer reads."""
+    return {
+        "kind": "cycle",
+        "exit": code,
+        "reason": _DEFAULT_REASON[code] if reason is None else reason,
+        "dry_run": dry_run,
+    }
+
+
+def _streak(lines, **facts) -> dict:
+    facts.setdefault("files_read", _STREAK_FILES)
+    return cycle.cycle_streak(lines, **facts).as_json()
+
+
+@pytest.mark.parametrize(
+    ("reason", "code", "expected"),
+    [
+        ("config_invalid", 2, "neutral"),
+        ("approvers_invalid", 2, "neutral"),
+        ("platform_unsupported", 2, "neutral"),
+        ("worktree_invalid", 2, "neutral"),
+        ("origin_mismatch", 2, "neutral"),
+        ("orca_not_found", 2, "neutral"),
+        ("account_id_mismatch", 2, "neutral"),
+        ("store_invalid", 6, "bad"),
+        ("store_missing", 6, "bad"),
+        ("lock_missing", 6, "bad"),
+        ("lock_invalid", 6, "bad"),
+        ("state_dir_unwritable", 6, "bad"),
+        ("login_invalid", 3, "bad"),
+        ("gh_auth_failed", 3, "bad"),
+        ("gh_timeout", 3, "bad"),
+        ("gh_non_json", 3, "bad"),
+        ("project_read_failed", 3, "bad"),
+        ("truncated", 4, "bad"),
+        ("discovery_duplicate", 4, "bad"),
+        ("rate_limited", 5, "bad"),
+        ("rate_limit_clamped", 5, "bad"),
+        ("prompt_invalid", 7, "bad"),
+        ("revalidation_transient", 7, "bad"),
+        ("spawn_error", 7, "bad"),
+        ("launch_unknown", 7, "bad"),
+        ("lock_held", 75, "neutral"),
+        ("cycle_crashed", 1, "neutral"),
+        ("cycle_complete", 0, "good"),
+        ("disabled", 0, "neutral"),
+        ("disabled_mid_cycle", 0, "neutral"),
+        ("not_enabled", 0, "neutral"),
+        ("not_a_known_reason", 0, "neutral"),
+    ],
+)
+def test_classify_cycle_covers_every_exit_and_exit_0_reason(reason, code, expected):
+    assert cycle.classify_cycle(_cyc(code, reason)) == expected
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        (_cyc(3, dry_run=True), "neutral"),  # a dry run neither raises nor clears
+        (_cyc(0, dry_run=True), "neutral"),
+        (_cyc(99), "neutral"),  # outside the table: neither good nor bad
+        (_cyc(True), None),  # a bool is not an exit code (E18)
+        (_cyc(3, dry_run="false"), None),  # a string is not a bool (E20)
+        (_cyc(3, dry_run=None), None),
+        (_cyc("3", "gh_timeout"), None),
+        ({"kind": "cycle", "reason": "gh_timeout", "dry_run": False}, None),
+    ],
+)
+def test_classify_cycle_dry_runs_and_malformed_lines(line, expected):
+    assert cycle.classify_cycle(line) == expected
+
+
+def test_alert_exits_and_the_exit_values_of_the_reason_table_are_pinned():
+    assert cycle.ALERT_EXITS == frozenset({3, 4, 5, 6, 7})
+    assert cycle.ALERT_EXITS <= frozenset(range(1, 8))
+    assert cycle.STREAK_THRESHOLD == 3
+    exits = {exit_code for _kind, exit_code in audit.REASON_TABLE.values()}
+    # A new reason with a new exit value fails here until it is classified.
+    assert exits <= {0, 1, 2, 3, 4, 5, 6, 7, 75}
+
+
+def _streak_expect(count, evidence, *, alert=False, reason=None, skipped=0, unknown=0):
+    return {
+        "count": count,
+        "alert": alert,
+        "last_bad_reason": reason,
+        "window_complete": evidence == "complete",
+        "skipped_lines": skipped,
+        "unknown_exits": unknown,
+        "evidence": evidence,
+    }
+
+
+_NOT_ENABLED = _cyc(0, "not_enabled")
+_FUTURE_KIND = {"kind": "note", "reason": "re-approved", "dry_run": False}
+
+
+@pytest.mark.parametrize(
+    ("lines", "facts", "expected"),
+    [
+        pytest.param(
+            [], {"files_read": ()}, _streak_expect(0, "missing"), id="E1-empty"
+        ),
+        pytest.param([_cyc(0)], {}, _streak_expect(0, "complete"), id="E2-one-good"),
+        pytest.param(
+            [_cyc(5)],
+            {},
+            _streak_expect(1, "short", reason="rate_limited"),
+            id="E3-one-bad",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(4), _cyc(0)],
+            {},
+            _streak_expect(0, "complete"),
+            id="E4-cleared",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(4), _cyc(5)],
+            {},
+            _streak_expect(3, "complete", alert=True, reason="rate_limited"),
+            id="E5-alert",
+        ),
+        pytest.param(
+            [_cyc(3), _FUTURE_KIND, _cyc(4), _FUTURE_KIND, _cyc(5)],
+            {},
+            _streak_expect(3, "complete", alert=True, reason="rate_limited"),
+            id="E8-other-kinds-ignored",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(75), _cyc(4), _cyc(75), _cyc(5)],
+            {},
+            _streak_expect(3, "complete", alert=True, reason="rate_limited"),
+            id="E9-75-neutral",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(1), _cyc(4), _cyc(2), _cyc(5)],
+            {},
+            _streak_expect(3, "complete", alert=True, reason="rate_limited"),
+            id="E10-1-and-2-neutral",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(3), _cyc(0)],
+            {},
+            _streak_expect(0, "complete"),
+            id="E11-good",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(3), _cyc(3), _cyc(0), _cyc(4), _cyc(5)],
+            {},
+            _streak_expect(2, "complete", reason="rate_limited"),
+            id="E12-cleared-then-two",
+        ),
+        pytest.param(
+            [_cyc(5), _cyc(4), _cyc(3)],
+            {"files_read": ("audit.jsonl.1", "audit.jsonl")},
+            _streak_expect(3, "complete", alert=True, reason="gh_timeout"),
+            id="E13-across-the-file-boundary",
+        ),
+        pytest.param(
+            [_cyc(4), _cyc(3)],
+            {},
+            _streak_expect(2, "short", reason="gh_timeout"),
+            id="E14-two-bad-and-nothing-older",
+        ),
+        pytest.param(
+            [_cyc(3, dry_run=True)] * 3,
+            {},
+            _streak_expect(0, "short"),
+            id="E16-dry-run-bad-excluded",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(4), _cyc(0, dry_run=True)],
+            {},
+            _streak_expect(2, "short", reason="truncated"),
+            id="E17-dry-run-cannot-clear",
+        ),
+        pytest.param(
+            [_cyc(True)],
+            {},
+            _streak_expect(0, "short", skipped=1),
+            id="E18-bool-exit",
+        ),
+        pytest.param(
+            [_cyc(99)],
+            {},
+            _streak_expect(0, "short", unknown=1),
+            id="E19-unknown-exit",
+        ),
+        pytest.param(
+            [_cyc(3, dry_run="false")],
+            {},
+            _streak_expect(0, "short", skipped=1),
+            id="E20-string-dry-run",
+        ),
+        pytest.param(
+            [_cyc(6)],
+            {},
+            _streak_expect(1, "short", reason="state_dir_unwritable"),
+            id="E26-exit-6-counts",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(4), _cyc(5), _NOT_ENABLED],
+            {},
+            _streak_expect(3, "complete", alert=True, reason="rate_limited"),
+            id="E27-planned-stop-cannot-clear",
+        ),
+        pytest.param(
+            [_cyc(4), _cyc(5), _cyc(3), _cyc(75), _cyc(75)],
+            {"files_read": ("audit.jsonl.1", "audit.jsonl")},
+            _streak_expect(3, "complete", alert=True, reason="gh_timeout"),
+            id="E28-neutral-exits-do-not-decide",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(4), _cyc(5), _cyc(0)],
+            {},
+            _streak_expect(0, "complete"),
+            id="three-bad-then-one-good-clears",
+        ),
+        pytest.param(
+            [_cyc(3), _cyc(4)],
+            {"exhausted": True},
+            _streak_expect(2, "limited", reason="truncated"),
+            id="two-bad-with-a-cut-window-is-limited",
+        ),
+        pytest.param(
+            [_cyc(3, "not_in_the_table")],
+            {},
+            _streak_expect(1, "short", reason="unknown_reason"),
+            id="bad-line-with-an-unknown-reason",
+        ),
+        pytest.param(
+            [_cyc(3, ["unhashable"])],
+            {},
+            _streak_expect(1, "short", reason="unknown_reason"),
+            id="bad-line-with-a-non-string-reason",
+        ),
+        pytest.param(
+            [_cyc(0)],
+            {"skipped": 4, "files_read": ()},
+            _streak_expect(0, "complete", skipped=4),
+            id="reader-skips-are-carried",
+        ),
+    ],
+)
+def test_cycle_streak_table(lines, facts, expected):
+    assert _streak(lines, **facts) == expected
+
+
+def test_a_decided_window_wins_over_a_read_error():
+    streak = _streak([_cyc(3), _cyc(4), _cyc(5)], read_error="audit_unreadable")
+    assert streak["evidence"] == "complete"
+    assert streak["alert"] is True
+    assert streak["read_error"] == "audit_unreadable"
+
+
+def test_an_undecided_window_with_a_read_error_is_an_error_and_never_alerts():
+    streak = _streak([_cyc(3), _cyc(4)], read_error="audit_unreadable")
+    assert streak["evidence"] == "error"
+    assert streak["alert"] is False
+
+
+def test_as_json_holds_only_ints_bools_and_closed_tokens():
+    plain = _streak([_cyc(3)])
+    assert "read_error" not in plain
+    for key, value in plain.items():
+        assert isinstance(value, (int, bool, str, type(None))), key
+    assert set(plain) == {
+        "count",
+        "alert",
+        "last_bad_reason",
+        "window_complete",
+        "skipped_lines",
+        "unknown_exits",
+        "evidence",
+    }
+    assert _streak([], files_read=(), read_error="audit_unreadable")["read_error"] == (
+        "audit_unreadable"
+    )
+
+
+# -- the cycle_streak key of status_report ------------------------------------------
+
+_DEFAULT_STREAK = {
+    "count": 0,
+    "alert": False,
+    "last_bad_reason": None,
+    "window_complete": False,
+    "skipped_lines": 0,
+    "unknown_exits": 0,
+    "evidence": "missing",
+}
+
+
+def _status_store(tmp_state):
+    """The store of ``tmp_state`` with a cycle completed at ``FIXED_NOW``."""
+    tmp_state.save(replace(tmp_state.load(), last_completed_cycle_at=FIXED_NOW))
+    return tmp_state
+
+
+def _bad_audit_line(i: int, code: int, reason: str) -> dict:
+    return audit.cycle_line(
+        ts="2026-11-07T12:00:00Z",
+        host="test-host",
+        login="owner-login",
+        cycle_id=f"{i:032x}",
+        dry_run=False,
+        exit_code=code,
+        reason=reason,
+        gh_calls=1,
+        duration_ms=1,
+    )
+
+
+def test_status_report_cycle_streak_default_without_an_audit_log(tmp_state):
+    store = _status_store(tmp_state)
+    report = cycle.status_report(store, None, FIXED_NOW + timedelta(seconds=120))
+    assert report["cycle_streak"] == _DEFAULT_STREAK
+
+
+def test_status_report_cycle_streak_default_for_a_state_dir_with_no_audit_file(
+    tmp_state,
+):
+    store = _status_store(tmp_state)
+    log = audit.AuditLog(tmp_state.state_dir)
+    report = cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
+    assert report["cycle_streak"] == _DEFAULT_STREAK
+    assert "read_error" not in report["cycle_streak"]
+    assert not (tmp_state.state_dir / "audit.jsonl").exists()  # a read creates nothing
+
+
+def test_status_report_cycle_streak_counts_three_bad_lines_and_keeps_healthy(
+    tmp_state,
+):
+    store = _status_store(tmp_state)
+    log = audit.AuditLog(tmp_state.state_dir)
+    for i, (code, reason) in enumerate(
+        [(3, "gh_timeout"), (5, "rate_limited"), (7, "spawn_error")], start=1
+    ):
+        log.append(_bad_audit_line(i, code, reason))
+    report = cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
+    assert report["healthy"] is True  # age 120 s: the age rule is unchanged
+    assert report["cycle_streak"] == {
+        "count": 3,
+        "alert": True,
+        "last_bad_reason": "spawn_error",  # the reason of the newest bad line
+        "window_complete": True,
+        "skipped_lines": 0,
+        "unknown_exits": 0,
+        "evidence": "complete",
+    }
+
+
+def test_status_report_reads_the_store_first_so_a_store_error_wins(
+    tmp_path, monkeypatch
+):
+    def forbidden(self, **kwargs):
+        raise AssertionError("the audit log must not be read when the store fails")
+
+    monkeypatch.setattr(audit.AuditLog, "read_tail", forbidden)
+    log = audit.AuditLog(tmp_path / "state")
+    with pytest.raises(record.StoreError):
+        cycle.status_report(record.FileStore(tmp_path / "state"), log, FIXED_NOW)
+
+
+def test_status_report_contains_an_injected_permission_error_on_the_audit_open(
+    tmp_state, monkeypatch
+):
+    store = _status_store(tmp_state)
+    log = audit.AuditLog(tmp_state.state_dir)
+    log.append(_bad_audit_line(1, 3, "gh_timeout"))
+
+    def denied(*args, **kwargs):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(audit, "open", denied, raising=False)
+    report = cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
+    assert report["cycle_streak"]["evidence"] == "error"
+    assert report["cycle_streak"]["read_error"] == "audit_unreadable"
+    assert report["cycle_streak"]["alert"] is False
+
+
+def test_status_report_contains_an_oserror_raised_by_read_tail_itself(
+    tmp_state, monkeypatch
+):
+    store = _status_store(tmp_state)
+
+    def denied(self, **kwargs):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(audit.AuditLog, "read_tail", denied)
+    log = audit.AuditLog(tmp_state.state_dir)
+    report = cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
+    assert report["cycle_streak"]["evidence"] == "error"
+    assert report["cycle_streak"]["read_error"] == "audit_unreadable"
+    assert report["cycle_streak"]["alert"] is False
+
+
+def test_status_report_does_not_hide_a_programming_error_in_the_audit_read(
+    tmp_state, monkeypatch
+):
+    store = _status_store(tmp_state)
+
+    def broken(self, **kwargs):
+        raise RuntimeError("a bug")
+
+    monkeypatch.setattr(audit.AuditLog, "read_tail", broken)
+    with pytest.raises(RuntimeError):
+        cycle.status_report(store, audit.AuditLog(tmp_state.state_dir), FIXED_NOW)
+
+
+# ==============================================================================
+# Issue 819, Task 9: the W11 recovery pass and the replay (source 4.2 to 4.7)
+#
+# ``launch.AUTO_RETRY_ALLOWED`` is False in the source. Every case that exercises the
+# pass opens the gate with ``monkeypatch`` (the ``gate_open`` fixture); the one case
+# that leaves it closed is ``test_retry_gate_closed_is_today``. No case starts Orca:
+# the launcher is ``FakeLauncher`` (or ``OrcaLauncher`` over a scripted ``FakeRunner``).
+# ==============================================================================
+
+
+def _op(n: int = 9) -> str:
+    """An operation id in Orca's (unverified) format: 13 digits, a dash, 32 hex."""
+    return f"{1764662400000 + n}-{n:032x}"
+
+
+_OP = _op(9)
+
+
+def _rprompt(n: int = 9) -> str:
+    return f"/sc:issue --claim {n} --pipeline none --stage research"
+
+
+@pytest.fixture
+def gate_open(monkeypatch):
+    monkeypatch.setattr(cycle.launch, "AUTO_RETRY_ALLOWED", True)
+
+
+def _lost(n: int = 9) -> LaunchOutcome:
+    """A first launch whose reply was lost but whose id is known."""
+    return LaunchOutcome("unknown", _op(n), "timeout")
+
+
+def _replied(kind: str = "launched", detail: str = "ok") -> RetryOutcome:
+    return RetryOutcome(kind, detail)  # type: ignore[arg-type]
+
+
+def _seed_unknown(
+    tmp_state, world, n: int = 9, *, prompt: object = "auto", op: object = "auto"
+):
+    """An ``unknown`` entry written ten minutes ago that the pass may replay."""
+    ctx = record.PendingContext(
+        approver_id=APPROVER_ID,
+        approval_event_id=_APPROVAL_ID,
+        approved_at=T_APPROVED,
+        launch_cwd=str(world.config.worktree),
+        launch_login=OWN_LOGIN,
+        launch_account_id=OWN_ID,
+        launch_prompt=_rprompt(n) if prompt == "auto" else prompt,  # type: ignore[arg-type]
+    )
+    doc = record.mark_pending(tmp_state.load(), n, ctx, _PENDING_AT)
+    doc = record.mark_unknown(
+        doc,
+        n,
+        _op(n) if op == "auto" else op,  # type: ignore[arg-type]
+        _PENDING_AT,
+    )
+    tmp_state.save(doc)
+    return doc.entries[n]
+
+
+def _again(tmp_path, tmp_state, world, launcher, seconds: float = 300):
+    """Move the clock on, then run one more real cycle."""
+    world.clock.advance(seconds)
+    return _run(tmp_path, tmp_state, world, launcher=launcher)
+
+
+def test_retry_gate_closed_is_today(tmp_path, tmp_state, gh_world):
+    """FR-10: the shipped gate is False, so an eligible ``unknown`` entry is left alone."""
+    assert cycle.launch.AUTO_RETRY_ALLOWED is False
+    world = gh_world()
+    world.issue(9)
+    seeded = _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert (res.exit_code, res.reason) == (0, "cycle_complete")
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "already_dispatched")]
+    assert _trace(world) == ["user", "origin", "discover", "comments:9"]
+    assert launcher.calls == [] and launcher.retry_calls == []
+    assert _entry(tmp_state, 9) == seeded
+
+
+def test_retry_first_lost_then_retry_launched(tmp_path, tmp_state, gh_world, gate_open):
+    world = gh_world()
+    world.issue(9)
+    launcher = FakeLauncher([_lost()], retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)  # a real first launch
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launch_unknown")]
+    first = _entry(tmp_state, 9)
+    assert (first.state, first.operation_id, first.launches) == ("unknown", _OP, 1)
+    assert first.launch_prompt == _rprompt(9) and first.retry_at is None
+
+    res, _ = _again(tmp_path, tmp_state, world, launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_launched")]
+    assert (res.exit_code, res.launched_issue, res.attempted_issue) == (0, 9, None)
+    worktree = str(world.config.worktree)
+    assert launcher.retry_calls == [
+        (ORCA_PATH, worktree, _rprompt(9), _OP, cycle.LAUNCH_TIMEOUT_S)
+    ]
+    assert launcher.retry_argvs == [
+        cycle.launch.retry_argv(ORCA_PATH, worktree, _rprompt(9), _OP)
+    ]
+    assert len(launcher.calls) == 1  # the replay is not a fresh launch
+    now = world.clock.now()
+    entry = _entry(tmp_state, 9)
+    assert (entry.state, entry.last_reason) == ("launched", "retry_launched")
+    assert (entry.operation_id, entry.launches) == (_OP, 1)
+    assert (entry.retry_at, entry.updated_at) == (now, now)
+    assert entry.lease_expires_at == now + record.LEASE
+    assert entry.pending_at == first.pending_at
+
+
+def test_retry_also_lost(tmp_path, tmp_state, gh_world, gate_open):
+    world = gh_world()
+    world.issue(9)
+    seeded = _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[_replied("unknown", "timeout")])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_unknown")]
+    assert (res.exit_code, res.reason) == (7, "retry_unknown")
+    assert (res.attempted_issue, res.launched_issue) == (9, None)
+    assert _entry(tmp_state, 9) == replace(
+        seeded, retry_at=world.clock.now(), last_reason="retry_unknown"
+    )
+    after = _entry(tmp_state, 9)
+    res, _ = _again(tmp_path, tmp_state, world, launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "already_dispatched")]
+    assert len(launcher.retry_calls) == 1  # the allowance is spent
+    assert _entry(tmp_state, 9) == after
+
+
+def test_retry_refused_unknown_id(tmp_path, tmp_state, gh_world, gate_open):
+    """A refusal (Orca does not know the id) is recorded and never retried again."""
+    world = gh_world()
+    world.issue(9)
+    seeded = _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[_replied("refused", "refused")])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_refused")]
+    assert (res.exit_code, res.reason, res.attempted_issue) == (7, "retry_refused", 9)
+    entry = _entry(tmp_state, 9)
+    assert entry == replace(
+        seeded, retry_at=world.clock.now(), last_reason="retry_refused"
+    )
+    assert (entry.state, entry.operation_id, entry.launches) == ("unknown", _OP, 1)
+    _again(tmp_path, tmp_state, world, launcher)
+    assert len(launcher.retry_calls) == 1
+
+
+@pytest.mark.parametrize(
+    ("outcome", "reason", "state"),
+    [
+        (_replied("launched", "ok"), "retry_launched", "launched"),
+        (_replied("unknown", "timeout"), "retry_unknown", "unknown"),
+        (_replied("unknown", "non_json"), "retry_unknown", "unknown"),
+        (_replied("refused", "refused"), "retry_refused", "unknown"),
+        (
+            _replied("protocol_fault", "error_envelope"),
+            "retry_protocol_fault",
+            "unknown",
+        ),
+        (_replied("protocol_fault", "id_mismatch"), "retry_protocol_fault", "unknown"),
+        (_replied("spawn_error", "spawn_error"), "retry_spawn_error", "unknown"),
+    ],
+)
+def test_retry_outcome_reasons_and_exit_codes(
+    tmp_path, tmp_state, gh_world, gate_open, outcome, reason, state
+):
+    world = gh_world()
+    world.issue(9)
+    _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[outcome])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, reason)]
+    assert res.exit_code == (0 if reason == "retry_launched" else 7)
+    entry = _entry(tmp_state, 9)
+    assert (entry.state, entry.last_reason) == (state, reason)
+
+
+def test_retry_skipped_marker_present(tmp_path, tmp_state, gh_world, gate_open):
+    """FR-6: a claim marker means the session ran: T-10, no replay, nothing spent."""
+    world = gh_world()
+    seeded = _seed_unknown(tmp_state, world)
+    world.issue(9, listed=0, markers=[_mark(seeded.pending_at + timedelta(seconds=30))])
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "claimed")]
+    entry = _entry(tmp_state, 9)
+    assert (entry.state, entry.retry_at) == ("claimed", None)
+    assert launcher.retry_calls == [] and launcher.calls == []
+    assert not _probed(world) and "reread" not in _reads(world, 9)
+
+
+@pytest.mark.parametrize(
+    "outcome",
+    [
+        _replied("launched", "ok"),
+        _replied("unknown", "timeout"),
+        _replied("refused", "refused"),
+        _replied("protocol_fault", "error_envelope"),
+        _replied("spawn_error", "spawn_error"),
+    ],
+)
+def test_retry_never_reaches_failed_state(
+    tmp_path, tmp_state, gh_world, gate_open, outcome
+):
+    """No reply reaches ``failed``, ``abandoned`` or a fresh ``pending`` (T-4)."""
+    world = gh_world()
+    world.issue(9)
+    seeded = _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[outcome])
+    for _ in range(4):
+        _run(tmp_path, tmp_state, world, launcher=launcher)
+        world.clock.advance(300)
+        entry = _entry(tmp_state, 9)
+        assert entry.state in ("unknown", "launched")
+        assert (entry.attempts, entry.launches) == (0, 1)
+        assert (entry.pending_at, entry.consumed_at) == (
+            seeded.pending_at,
+            seeded.consumed_at,
+        )
+        assert entry.operation_id == _OP
+    assert len(launcher.retry_calls) == 1 and launcher.calls == []
+
+
+def test_marker_read_failure_defers_unspent(tmp_path, tmp_state, gh_world, gate_open):
+    """An unreadable marker defers that entry only; the pass goes on to the next."""
+    world = gh_world()
+    world.issue(9)
+    world.issue(10)
+    nine = _seed_unknown(tmp_state, world, 9)
+    _seed_unknown(tmp_state, world, 10)
+    world.fail("comments", "timeout", n=9)
+    launcher = FakeLauncher(retry_outcomes=[_replied(), _replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [
+        (9, "marker_unreadable"),
+        (10, "retry_launched"),
+    ]
+    assert _entry(tmp_state, 9) == nine  # no write, the allowance is not spent
+    assert _reads(world, 9) == ["comments"]
+    assert [c[2:4] for c in launcher.retry_calls] == [(_rprompt(10), _op(10))]
+    res, _ = _again(tmp_path, tmp_state, world, launcher)  # the read works now
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_launched")]
+    assert len(launcher.retry_calls) == 2
+
+
+def test_one_replay_halts_all_dispatch(tmp_path, tmp_state, gh_world, gate_open):
+    """A replay uses the launch slot: no fresh launch and no second revalidation."""
+    world = gh_world()
+    world.issue(9)
+    world.issue(10)  # a fresh, fully eligible issue
+    world.issue(11)
+    _seed_unknown(tmp_state, world, 9)
+    eleven = _seed_unknown(tmp_state, world, 11)
+    launcher = FakeLauncher(retry_outcomes=[_replied(), _replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_launched")]
+    assert res.launched_issue == 9
+    assert launcher.calls == []
+    assert len(launcher.retry_calls) == 1
+    assert _reads(world, 10) == [] and _reads(world, 11) == []
+    assert _entry(tmp_state, 10) is None
+    assert _entry(tmp_state, 11) == eleven  # waits for the next cycle (D-2)
+    res, _ = _again(tmp_path, tmp_state, world, launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(11, "retry_launched")]
+
+
+def test_returned_recovery_text_is_never_executed(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    """FR-12: ``recoveryCommand``, ``nextSteps`` and ``launchRequest`` are only text."""
+    world = gh_world()
+    world.issue(9)
+    _seed_unknown(tmp_state, world)
+    worktree = world.config.worktree
+    argv = tuple(cycle.launch.retry_argv(ORCA_PATH, worktree, _rprompt(9), _OP))
+    other = "1764662499999-ffffffffffffffffffffffffffffffff"
+    reply = {
+        "ok": False,
+        "error": {"code": "operation_unknown", "message": "no such launch"},
+        "recoveryCommand": "touch /tmp/iw-pwned",
+        "nextSteps": [f"{ORCA_PATH} agent launch --retry-launch {other}", "rm -rf /"],
+        "launchRequest": {"argv": [ORCA_PATH, "agent", "launch", "--prompt", "x"]},
+    }
+    # The launcher has its own runner: the replay's 120 s timeout is not a gh timeout.
+    orca = FakeRunner({argv: command_result(stdout=json.dumps(reply), returncode=1)})
+    res, _ = _run(tmp_path, tmp_state, world, launcher=cycle.launch.OrcaLauncher(orca))
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_refused")]
+    assert orca.calls == [(argv, str(worktree))]  # the one stored-values argv, once
+    assert orca.unexpected == []
+    flat = " ".join(" ".join(a) for a, _ in [*world.runner.calls, *orca.calls])
+    assert "pwned" not in flat and other not in flat and "rm -rf" not in flat
+
+
+# -- probe cases -----------------------------------------------------------------
+
+
+def test_a_stale_prompt_slot_gives_no_replay(tmp_path, tmp_state, gh_world, gate_open):
+    """The entry has no bound prompt: ``launch-prompts.json`` is not a replay source."""
+    world = gh_world()
+    world.issue(9)
+    seeded = _seed_unknown(tmp_state, world, prompt=None)
+    cycle._remember_prompt(tmp_state.state_dir, 9, _rprompt(9))  # a valid kept prompt
+    assert record.retry_due(seeded, world.clock.now()) == "retry_no_prompt"
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "already_dispatched")]
+    assert launcher.retry_calls == [] and not _probed(world)
+    assert "reread" not in _reads(world, 9)
+    assert _entry(tmp_state, 9) == seeded
+
+
+def test_stage_drift_after_approval_closes_the_allowance(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    """The Status moved to Spec after the research launch: ``retry_stage_changed``."""
+    world = gh_world()
+    world.issue(9, items=[{"status": "Spec", "pipeline": None}], listed=0)
+    seeded = _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_stage_changed")]
+    assert res.exit_code == 0
+    assert _entry(tmp_state, 9) == replace(
+        seeded, retry_at=world.clock.now(), last_reason="retry_not_attempted"
+    )
+    assert launcher.retry_calls == []
+    assert _trace(world).count("origin") == 1  # the origin gate was never reached
+    _again(tmp_path, tmp_state, world, launcher)
+    assert launcher.retry_calls == []  # closed for good
+
+
+_AFTER_APPROVAL = T_APPROVED + timedelta(minutes=5)
+
+
+@pytest.mark.parametrize(
+    "edits",
+    [
+        {"edited_at": _AFTER_APPROVAL},
+        {
+            "comments": [
+                {
+                    "id": 5,
+                    "author": "other-user",
+                    "created_at": _AFTER_APPROVAL,
+                    "edited_at": None,
+                }
+            ]
+        },
+    ],
+    ids=["body_edited", "foreign_comment"],
+)
+def test_edit_after_approval_closes_the_allowance_without_a_replay(
+    tmp_path, tmp_state, gh_world, gate_open, edits
+):
+    """The approval binds the content: a non-approver's edit after it ends the replay."""
+    world = gh_world()
+    world.issue(9, listed=0, edits=edits)
+    seeded = _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "edited_after_approval")]
+    assert res.exit_code == 0 and launcher.retry_calls == [] and launcher.calls == []
+    assert _entry(tmp_state, 9) == replace(
+        seeded, retry_at=world.clock.now(), last_reason="retry_not_attempted"
+    )
+    assert _trace(world).count("origin") == 1  # the origin gate was never reached
+    _again(tmp_path, tmp_state, world, launcher)
+    assert launcher.retry_calls == []  # closed for good
+
+
+@pytest.mark.parametrize("how", ["withdrawn", "replaced"])
+def test_approval_changed_after_revalidation_closes_the_allowance_without_a_replay(
+    tmp_path, tmp_state, gh_world, gate_open, how
+):
+    """Step 4 re-validates the approval against its own events read."""
+    world = gh_world()
+    other = 4242
+    approvers = world.config.approvers_file
+    approvers.write_text(f"{APPROVER_ID}\n{other}\n", encoding="utf-8")
+    approvers.chmod(0o600)
+    world.issue(9, listed=0)
+    if how == "withdrawn":
+        after = _ev(world, approval=None)
+    else:
+        later = label_event(
+            3,
+            "labeled",
+            world.config.approval_label,
+            T_APPROVED + timedelta(minutes=1),
+            actor_id=other,
+            actor_login=OWN_LOGIN,
+        )
+        after = [*_ev(world), later]
+    seeded = _seed_unknown(tmp_state, world)
+    # The 1st events read is the revalidation's, the 2nd is step 4's.
+    _on_nth(world, "events", 9, 2, lambda: world.update(9, events=after))
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_not_attempted")]
+    assert res.exit_code == 0 and launcher.retry_calls == []
+    assert _entry(tmp_state, 9) == replace(
+        seeded, retry_at=world.clock.now(), last_reason="retry_not_attempted"
+    )
+
+
+@pytest.mark.parametrize("which", ["trigger_label", "approval_label"])
+def test_label_removed_after_revalidation_closes_the_allowance_without_a_replay(
+    tmp_path, tmp_state, gh_world, gate_open, which
+):
+    """A label taken off between the re-read and step 4's events read ends the replay."""
+    world = gh_world()
+    world.issue(9, listed=0)
+    removed = label_event(
+        3,
+        "unlabeled",
+        getattr(world.config, which),
+        T_APPROVED + timedelta(minutes=1),
+        actor_id=2001,
+        actor_login="issue-author",
+    )
+    after = [*_ev(world), removed]
+    seeded = _seed_unknown(tmp_state, world)
+    # The 1st events read is the revalidation's, the 2nd is step 4's.
+    _on_nth(world, "events", 9, 2, lambda: world.update(9, events=after))
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_not_attempted")]
+    assert res.exit_code == 0 and launcher.retry_calls == []
+    assert _entry(tmp_state, 9) == replace(
+        seeded, retry_at=world.clock.now(), last_reason="retry_not_attempted"
+    )
+
+
+def test_a_label_removed_in_the_same_second_it_was_added_counts_as_removed(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    """Equal timestamps have no tie order: the removal wins (the safe reading)."""
+    world = gh_world()
+    world.issue(9, listed=0)
+    when = T_APPROVED + timedelta(minutes=1)
+    name = world.config.trigger_label
+    pair = [
+        label_event(3, "unlabeled", name, when, actor_id=2001, actor_login="a"),
+        label_event(4, "labeled", name, when, actor_id=2001, actor_login="a"),
+    ]
+    after = [*_ev(world), *pair]
+    seeded = _seed_unknown(tmp_state, world)
+    _on_nth(world, "events", 9, 2, lambda: world.update(9, events=after))
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_not_attempted")]
+    assert launcher.retry_calls == []
+    assert _entry(tmp_state, 9) == replace(
+        seeded, retry_at=world.clock.now(), last_reason="retry_not_attempted"
+    )
+
+
+def test_an_edit_made_after_the_origin_gate_still_closes_the_allowance(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    """Step 7b repeats the edit check right before the durable save and the replay."""
+    world = gh_world()
+    world.issue(9, listed=0)
+    seeded = _seed_unknown(tmp_state, world)
+    # The 1st edits read is step 4's, the 2nd is step 7b's.
+    _on_nth(
+        world,
+        "edits",
+        9,
+        2,
+        lambda: world.update(9, edits={"edited_at": _AFTER_APPROVAL}),
+    )
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "edited_after_approval")]
+    assert launcher.retry_calls == []
+    assert _entry(tmp_state, 9) == replace(
+        seeded, retry_at=world.clock.now(), last_reason="retry_not_attempted"
+    )
+
+
+def test_own_comment_after_approval_does_not_block_the_replay(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    """The watcher's own comments (its claim marker) are not an edit by a person."""
+    world = gh_world()
+    own = {
+        "id": 6,
+        "author": OWN_LOGIN,
+        "created_at": _AFTER_APPROVAL,
+        "edited_at": None,
+    }
+    world.issue(9, listed=0, edits={"comments": [own]})
+    _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_launched")]
+    assert len(launcher.retry_calls) == 1
+
+
+def test_edits_read_failure_defers_the_replay_unspent(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world = gh_world()
+    world.issue(9, listed=0)
+    world.fail("edits", "failed", n=9)
+    seeded = _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "edits_unreadable")]
+    assert launcher.retry_calls == []
+    assert _entry(tmp_state, 9) == seeded  # no write, the allowance is not spent
+
+
+@pytest.mark.parametrize(
+    "spec",
+    [
+        lambda w: {"reread": {"state": "closed"}},
+        lambda w: {"assignees": ["someone-else"]},
+        lambda w: {"assignees": []},
+        lambda w: {"events": _ev(w, approval=None)},
+        lambda w: {"labels": [w.config.trigger_label]},
+    ],
+    ids=["closed", "assigned_other", "unassigned", "approval_removed", "label_removed"],
+)
+def test_a_definite_no_closes_the_allowance_without_a_replay(
+    tmp_path, tmp_state, gh_world, gate_open, spec
+):
+    world = gh_world()
+    world.issue(9, listed=0)
+    world.update(9, **spec(world))
+    seeded = _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_not_attempted")]
+    assert res.exit_code == 0 and launcher.retry_calls == []
+    assert _entry(tmp_state, 9) == replace(
+        seeded, retry_at=world.clock.now(), last_reason="retry_not_attempted"
+    )
+    _again(tmp_path, tmp_state, world, launcher)
+    assert launcher.retry_calls == []
+
+
+def test_two_unknown_entries_first_closed_by_a_definite_no_second_replayed_next_cycle(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world = gh_world()
+    world.issue(9, listed=0, reread={"state": "closed"})
+    world.issue(10, listed=0)
+    nine = _seed_unknown(tmp_state, world, 9)
+    ten = _seed_unknown(tmp_state, world, 10)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_not_attempted")]
+    assert launcher.retry_calls == [] and not res.launched_issue
+    assert _entry(tmp_state, 9).retry_at == world.clock.now()
+    assert _entry(tmp_state, 10) == ten and _reads(world, 10) == []  # D-2
+    res, _ = _again(tmp_path, tmp_state, world, launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(10, "retry_launched")]
+    assert [c[2:4] for c in launcher.retry_calls] == [(_rprompt(10), _op(10))]
+    assert _entry(tmp_state, 9).retry_at is not None and nine.retry_at is None
+
+
+def test_a_transient_read_defers_with_no_write(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world = gh_world()
+    world.issue(9, listed=0)
+    seeded = _seed_unknown(tmp_state, world)
+    world.fail("reread", "timeout", n=9)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == []
+    assert launcher.retry_calls == [] and _entry(tmp_state, 9) == seeded
+    res, _ = _again(tmp_path, tmp_state, world, launcher)  # the read works now
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_launched")]
+
+
+def test_the_ship_gate_defers_a_replay_unspent(
+    tmp_path, tmp_state, gh_world, gate_open, monkeypatch
+):
+    monkeypatch.setattr(cycle.launch, "GOVERNED_LEVELS_ALLOWED", False)
+    world = gh_world()
+    world.issue(9, listed=0, items=[{"status": "Spec", "pipeline": "Worktree"}])
+    prompt = "/sc:issue --claim 9 --pipeline worktree --stage spec"
+    seeded = _seed_unknown(tmp_state, world, prompt=prompt)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "level_gated")]
+    assert launcher.retry_calls == [] and _entry(tmp_state, 9) == seeded
+    monkeypatch.setattr(cycle.launch, "GOVERNED_LEVELS_ALLOWED", True)
+    res, _ = _again(tmp_path, tmp_state, world, launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_launched")]
+
+
+def test_a_clock_step_does_not_open_a_second_replay(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world = gh_world()
+    world.issue(9)
+    _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[_replied("unknown", "timeout")])
+    _run(tmp_path, tmp_state, world, launcher=launcher)
+    spent = _entry(tmp_state, 9)
+    for step in (-7200, +3600, +90000, -90000):  # back, forward, past 24 h, back
+        _again(tmp_path, tmp_state, world, launcher, step)
+        assert _entry(tmp_state, 9) == spent
+    assert len(launcher.retry_calls) == 1
+
+
+@pytest.mark.parametrize(
+    "op",
+    [
+        "op-test-0001",
+        "1764662400009-" + "G" * 32,
+        "1764662400009-" + "a" * 31,
+        "x" * 128,
+    ],
+)
+def test_a_malformed_id_never_reaches_orca(
+    tmp_path, tmp_state, gh_world, gate_open, op
+):
+    world = gh_world()
+    world.issue(9)
+    seeded = _seed_unknown(tmp_state, world, op=op)
+    assert record.retry_due(seeded, world.clock.now()) == "retry_id_unusable"
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "already_dispatched")]
+    assert launcher.retry_calls == [] and not _probed(world)
+    assert _entry(tmp_state, 9) == seeded
+
+
+def test_a_replay_ends_launched_then_claimed_and_no_rearm_follows(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    """Source 4.9.3 step 3: lost, replayed, claimed; the old move does not re-arm."""
+    world = _world(
+        gh_world, markers=[]
+    )  # Implement, Worktree; Status move before launch
+    _fresh(tmp_state, "In review")
+    launcher = FakeLauncher([_lost()], retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launch_unknown")]
+    assert _entry(tmp_state, 9).launch_prompt == _PROMPT
+
+    res, _ = _again(tmp_path, tmp_state, world, launcher, 60)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_launched")]
+    launched = _entry(tmp_state, 9)
+    assert launched.state == "launched"
+    assert launcher.retry_calls[0][2] == _PROMPT
+
+    world.update(9, markers=[_mark(launched.pending_at + timedelta(seconds=30))])
+    res, _ = _again(tmp_path, tmp_state, world, launcher, 60)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "claimed")]
+    claimed = _entry(tmp_state, 9)
+
+    res, _ = _again(tmp_path, tmp_state, world, launcher, 60)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "implement_move_not_newer")]
+    assert _entry(tmp_state, 9) == claimed
+    assert len(launcher.calls) == 1 and len(launcher.retry_calls) == 1
+    assert tmp_state.load().rearmed == {}
+
+
+def test_a_move_made_before_the_replay_is_consumed_by_the_replay(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    """A move later than the skew allowance but before the replay is not a new move."""
+    world = _world(gh_world, markers=[])
+    _fresh(tmp_state, "In review")
+    launcher = FakeLauncher([_lost(), launched_outcome()], retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launch_unknown")]
+    pending_at = _entry(tmp_state, 9).pending_at
+    assert pending_at is not None
+
+    move = pending_at + timedelta(seconds=cycle.SKEW_WARN_S + 30)  # before the replay
+    world.update(9, status_events=[{"created_at": move}])
+    res, _ = _again(tmp_path, tmp_state, world, launcher, 120)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_launched")]
+    launched = _entry(tmp_state, 9)
+    assert launched.retry_at is not None and launched.retry_at > move
+
+    world.update(9, markers=[_mark(launched.retry_at + timedelta(seconds=30))])
+    res, _ = _again(tmp_path, tmp_state, world, launcher, 60)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "claimed")]
+    claimed = _entry(tmp_state, 9)
+
+    res, _ = _again(tmp_path, tmp_state, world, launcher, 60)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "implement_move_not_newer")]
+    assert _entry(tmp_state, 9) == claimed
+    assert len(launcher.calls) == 1 and len(launcher.retry_calls) == 1
+    assert tmp_state.load().rearmed == {}
+
+    later = launched.retry_at + timedelta(seconds=cycle.SKEW_WARN_S + 1)
+    world.update(9, status_events=[{"created_at": later}])
+    res, _ = _again(tmp_path, tmp_state, world, launcher, 60)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]  # a later move
+    assert len(launcher.calls) == 2
+
+
+# -- M-12: a retained entry whose issue left discovery ------------------------------
+
+
+def test_retained_undiscovered_entry_requires_all_current_guards(
+    tmp_path, tmp_state, gh_world, monkeypatch
+):
+    """M-12. Discovery lists open issues with the trigger label assigned to the
+    watcher (``argv_discover``); ``set_seen_status`` keeps the Status record only of
+    issues in that list whenever any issue is observed or launched. So a replayed
+    Implement entry whose issue left discovery, in a cycle that examined another issue
+    first, has no record: the replay is deferred by ``implement_source_unknown``."""
+    world = _world(gh_world, markers=[], listed=0)  # issue 9 left discovery
+    world.issue(10)  # an unrelated, discovered and eligible issue
+    _seed_unknown(tmp_state, world, prompt=_PROMPT)
+    _seed_doc(tmp_state, seen_status={9: ("In review", _SEEN_AT)})
+    # The gate is closed: this cycle is today's flow and launches issue 10.
+    _run(tmp_path, tmp_state, world, launcher=FakeLauncher([launched_outcome()]))
+    after_prune = tmp_state.load()
+    assert 9 not in after_prune.seen_status and 10 in after_prune.seen_status
+    seeded = _entry(tmp_state, 9)
+
+    monkeypatch.setattr(cycle.launch, "AUTO_RETRY_ALLOWED", True)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _again(tmp_path, tmp_state, world, launcher)
+    lines = _lines_of(tmp_state, res)
+    assert [d for d in _decisions(lines) if d[0] == 9] == [
+        (9, "implement_source_unknown")
+    ]
+    assert launcher.retry_calls == []
+    assert _entry(tmp_state, 9) == seeded and seeded.retry_at is None  # unspent
+
+
+def test_a_retained_undiscovered_entry_with_its_status_record_still_replays(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    """The record is still there in the first cycle after the issue left discovery."""
+    world = _world(gh_world, markers=[], listed=0)
+    _seed_unknown(tmp_state, world, prompt=_PROMPT)
+    _seed_doc(tmp_state, seen_status={9: ("In review", _SEEN_AT)})
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_launched")]
+    assert _reads(world, 9) == [
+        "comments",
+        "reread",
+        "events",
+        "items",
+        "edits",
+        "events",
+        "edits",  # step 7b repeats the check just before the replay
+        "events",
+    ]
+    assert _entry(tmp_state, 9).state == "launched"
+
+
+@pytest.mark.parametrize(
+    ("seen", "reason"),
+    [
+        (None, "implement_source_unknown"),
+        ("Research", "implement_source_invalid"),
+        ("Implement", "implement_source_invalid"),
+    ],
+)
+def test_an_implement_source_skip_defers_without_spending_the_retry(
+    tmp_path, tmp_state, gh_world, gate_open, seen, reason
+):
+    """M-09: only a person's action closes the allowance; a source skip defers."""
+    world = _world(gh_world, markers=[], listed=0)
+    seeded = _seed_unknown(tmp_state, world, prompt=_PROMPT)
+    if seen is not None:
+        _seed_doc(tmp_state, seen_status={9: (seen, _SEEN_AT)})
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, reason)]
+    assert launcher.retry_calls == [] and _entry(tmp_state, 9) == seeded
+
+
+# -- the save, the deadline and the day cap ---------------------------------------------
+
+
+def test_retry_reservation_save_failure_starts_no_process(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world = gh_world()
+    world.issue(9)
+    seeded = _seed_unknown(tmp_state, world)
+    store = FailingStore(tmp_state, fail_saves=(1,))  # the T-14 reservation save
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res = cycle.run_cycle(world.deps(tmp_path, store, launcher=launcher), False)
+    assert (res.exit_code, res.reason) == (6, "state_dir_unwritable")
+    assert launcher.retry_calls == [] and store.saves == 1
+    assert tmp_state.load().entries[9] == seeded  # nothing reserved on disk
+
+
+class _ClockedStore(FailingStore):
+    """A store whose ``at_save``-th save also moves the clock on by ``seconds``."""
+
+    def __init__(self, real, clock, at_save: int, seconds: float) -> None:
+        super().__init__(real)
+        self.clock, self.at_save, self.seconds = clock, at_save, seconds
+        self.saved: list[record.StoreDoc] = []
+
+    def save(self, doc) -> None:
+        super().save(doc)
+        self.saved.append(doc)
+        if self.saves == self.at_save:
+            self.clock.advance(self.seconds)
+
+
+def test_retry_deadline_deferral_and_rollback_after_save(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    # (a) the 120 s cut-off passes during the origin check: deferred, nothing written
+    world = gh_world()
+    world.issue(9, listed=0)
+    seeded = _seed_unknown(tmp_state, world)
+    _on_nth(world, "origin", None, 2, lambda: world.clock.advance(130))
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "budget_exhausted")]
+    assert launcher.retry_calls == [] and _entry(tmp_state, 9) == seeded
+
+    # (b) it passes during the reservation save: the document is put back, unspent
+    world = gh_world()
+    world.issue(9, listed=0)
+    store = _ClockedStore(tmp_state, world.clock, at_save=1, seconds=130)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res = cycle.run_cycle(world.deps(tmp_path, store, launcher=launcher), False)
+    assert [d for d in _decisions(_lines_of(tmp_state, res))] == [
+        (9, "budget_exhausted")
+    ]
+    reserved = store.saved[0].entries[9]  # the reservation was saved first
+    assert reserved.last_reason == "retry_started" and reserved.retry_at is not None
+    assert store.saved[1].entries[9] == seeded  # the rollback save
+    assert launcher.retry_calls == [] and _entry(tmp_state, 9) == seeded
+    world.clock.advance(300)  # the next cycle replays: the retry was not spent
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_launched")]
+
+
+def test_retry_is_not_charged_to_the_day_cap(
+    tmp_path, tmp_state, gh_world, gate_open, monkeypatch
+):
+    monkeypatch.setattr(cycle, "DAY_CAP", 1)  # the one launch of the entry used it
+    world = gh_world()
+    world.issue(9)
+    seeded = _seed_unknown(tmp_state, world)
+    assert record.day_cap_count(tmp_state.load(), world.clock.now()) == 1
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_launched")]
+    doc = tmp_state.load()
+    entry = doc.entries[9]
+    assert (entry.launches, entry.consumed_at) == (1, seeded.consumed_at)
+    assert record.day_cap_count(doc, world.clock.now()) == 1  # unchanged
+    assert doc.consumed_log == ()
+
+
+def test_retry_success_then_lease_expiry_and_late_marker(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world = gh_world()
+    world.issue(9)
+    seeded = _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    _run(tmp_path, tmp_state, world, launcher=launcher)
+    entry = _entry(tmp_state, 9)
+    assert (entry.state, entry.lease_expires_at) == (
+        "launched",
+        world.clock.now() + record.LEASE,
+    )
+    res, _ = _again(tmp_path, tmp_state, world, launcher, 3601)  # the lease ran out
+    lines = _lines_of(tmp_state, res)
+    assert _decisions(lines) == [(9, "claim_not_observed"), (9, "already_dispatched")]
+    abandoned = _entry(tmp_state, 9)
+    assert (abandoned.state, abandoned.last_reason) == (
+        "abandoned",
+        "claim_not_observed",
+    )
+    world.update(9, markers=[_mark(seeded.pending_at + timedelta(seconds=45))])
+    res, _ = _again(tmp_path, tmp_state, world, launcher, 60)  # the late marker
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "claimed")]
+    assert _entry(tmp_state, 9).state == "claimed"
+    assert len(launcher.retry_calls) == 1 and launcher.calls == []
+
+
+# -- the reply envelopes, mapped by ``retry_outcome_of`` and never to launched wrongly --
+
+_OTHER_ID = "1764662499999-ffffffffffffffffffffffffffffffff"
+_ENVELOPES = {
+    "id_on_stderr_only": dict(
+        stdout="", stderr=json.dumps({"result": {"operationId": _OP}}), code=0
+    ),
+    "conflicting_ids": dict(
+        stdout=json.dumps({"result": {"operationId": _OTHER_ID}}),
+        stderr=json.dumps({"result": {"operationId": _OP}}),
+        code=0,
+    ),
+    "id_beside_an_error_object": dict(
+        stdout=json.dumps(
+            {
+                "result": {"operationId": _OP},
+                "error": {"code": "x", "operationId": _OTHER_ID},
+            }
+        ),
+        stderr="",
+        code=0,
+    ),
+    "valid_id_in_the_launch_envelope": dict(
+        stdout=json.dumps({"receipt": {"operation_id": _OP}}), stderr="", code=0
+    ),
+    "valid_id_at_the_top_level": dict(
+        stdout=json.dumps({"operationId": _OP}), stderr="", code=0
+    ),
+}
+_ENVELOPE_REASONS = {
+    "id_on_stderr_only": "retry_unknown",
+    "conflicting_ids": "retry_protocol_fault",
+    "id_beside_an_error_object": "retry_protocol_fault",
+    "valid_id_in_the_launch_envelope": "retry_unknown",
+    "valid_id_at_the_top_level": "retry_unknown",
+}
+
+
+@pytest.mark.parametrize("name", list(_ENVELOPES))
+def test_a_misplaced_or_conflicting_id_is_never_a_launch(
+    tmp_path, tmp_state, gh_world, gate_open, name
+):
+    spec = _ENVELOPES[name]
+    world = gh_world()
+    world.issue(9)
+    _seed_unknown(tmp_state, world)
+    argv = tuple(
+        cycle.launch.retry_argv(ORCA_PATH, world.config.worktree, _rprompt(9), _OP)
+    )
+    reply = command_result(
+        stdout=spec["stdout"], stderr=spec["stderr"], returncode=spec["code"]
+    )
+    launcher = cycle.launch.OrcaLauncher(FakeRunner({argv: reply}))
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    reason = _ENVELOPE_REASONS[name]
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, reason)]
+    entry = _entry(tmp_state, 9)
+    assert (entry.state, entry.last_reason) == ("unknown", reason)
+    assert res.launched_issue is None and res.exit_code == 7
+
+
+def test_no_fresh_relaunch_across_failures_and_restarts(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world = gh_world()
+    world.issue(9)
+    first = FakeLauncher([_lost()], retry_outcomes=[_replied("refused", "refused")])
+    _run(tmp_path, tmp_state, world, launcher=first)  # the first launch is lost
+    _again(tmp_path, tmp_state, world, first)  # the replay is refused
+    assert (len(first.calls), len(first.retry_calls)) == (1, 1)
+    spent = _entry(tmp_state, 9)
+    later: list[FakeLauncher] = []
+    for seconds in (300, 3600, 100_000, 100_000):  # restarts, past the 24 h limit too
+        restarted = FakeLauncher()  # any launch or replay would fail the test
+        later.append(restarted)
+        world.clock.advance(seconds)
+        deps = world.deps(
+            tmp_path, record.FileStore(tmp_state.state_dir), launcher=restarted
+        )
+        cycle.run_cycle(deps, False)
+        assert _entry(tmp_state, 9) == spent
+    assert all(not f.calls and not f.retry_calls for f in later)
+
+
+# -- the dry run (N-01, B1, B2) ------------------------------------------------------------
+
+
+def _state_files(tmp_state) -> dict[str, bytes]:
+    return _snapshot(tmp_state)
+
+
+def test_a_dry_run_of_a_replay_changes_no_store_and_no_shadow_file(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world = gh_world()
+    world.issue(9)
+    _seed_unknown(tmp_state, world)
+    before = _state_files(tmp_state)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, dry_run=True, launcher=launcher)
+    assert res.exit_code == 0 and res.would_launch == 9 and res.probe == "skipped"
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_due")]
+    assert all(ln["dry_run"] for ln in res.lines)
+    assert _state_files(tmp_state) == before  # the store bytes are unchanged
+    assert not (tmp_state.state_dir / record.DRY_RUN_FILE).exists()
+    assert launcher.retry_calls == [] and launcher.calls == [] and not _probed(world)
+
+
+def test_a_dry_run_of_a_replay_leaves_a_prior_shadow_file_as_it_was(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world = gh_world()
+    world.issue(9)
+    _seed_unknown(tmp_state, world)
+    earlier = CYCLE_NOW - timedelta(hours=2)
+    record.save_dry_run(
+        tmp_state.state_dir,
+        record.DryRunDoc(considered={9: earlier}, shadow_launches=(earlier,)),
+    )
+    before = _state_files(tmp_state)
+    res, _ = _run(tmp_path, tmp_state, world, dry_run=True)
+    assert res.would_launch == 9
+    assert _state_files(tmp_state) == before  # dispatch.json and dry-run.json alike
+
+
+def test_a_mixed_dry_run_reports_the_replay_and_adds_no_shadow_launch(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    """N-01: a replay-eligible entry N and an eligible fresh issue M."""
+    world = gh_world()
+    world.issue(9)  # N: the replay-eligible ``unknown`` entry
+    world.issue(10)  # M: a fresh, eligible issue
+    _seed_unknown(tmp_state, world)
+    before = _state_files(tmp_state)
+    deps = world.deps(tmp_path, tmp_state, launcher=FakeLauncher())
+    cyc = cycle._Cycle(deps, True)
+    res = cyc.run()
+    assert res.would_launch == 9  # N's issue number, not M's
+    assert cyc.would_retry is True and cyc.halt is True
+    assert cyc.shadow is not None and cyc.shadow.shadow_launches == ()
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_due")]
+    assert _reads(world, 10) == []  # M was never examined
+    assert _state_files(tmp_state) == before
+    assert not (tmp_state.state_dir / record.DRY_RUN_FILE).exists()
+    assert not any("would retry" in json.dumps(ln) for ln in res.lines)
+
+
+def test_a_dry_run_with_the_gate_closed_is_today(tmp_path, tmp_state, gh_world):
+    """Gate False: a dry run reports the fresh issue and saves its shadow file."""
+    world = gh_world()
+    world.issue(9)
+    world.issue(10)
+    _seed_unknown(tmp_state, world)
+    deps = world.deps(tmp_path, tmp_state, launcher=FakeLauncher())
+    cyc = cycle._Cycle(deps, True)
+    res = cyc.run()
+    assert (res.would_launch, cyc.would_retry) == (10, False)
+    assert cyc.shadow is not None and len(cyc.shadow.shadow_launches) == 1
+    assert (tmp_state.state_dir / record.DRY_RUN_FILE).exists()
+
+
+# ==============================================================================
+# Issue 753, Task 9: one role snapshot per cycle, and the retry re-check deferral
+# ==============================================================================
+
+_ROLE_HEAD = ["Content-Type: application/json"]
+_ROLE_RATE_STDERR = "gh: API rate limit exceeded (HTTP 403)"
+_ROLE_ONLY = 21
+_SECOND_ROLE_ONLY = 22
+
+
+def _role_row(i: int, role: str) -> dict:
+    perms = {"admin": role == "admin", "maintain": True}
+    return {
+        "login": f"user-{i}",
+        "id": i,
+        "type": "User",
+        "role_name": role,
+        "permissions": perms,
+    }
+
+
+class _Roles:
+    """The two collaborator lists of one world, editable between cycles.
+
+    ``fail`` (a ``CommandResult``) is served for every read while it is set.
+    """
+
+    def __init__(self, world, maintain=(), admin=()) -> None:
+        self.maintain = list(maintain)
+        self.admin = list(admin)
+        self.fail = None
+        for permission in github.ROLE_PERMISSIONS:
+            for page in range(1, github.PAGE_CAP + 1):
+                argv = tuple(
+                    github.argv_role_holders(world.config.repo, permission, page)
+                )
+                world.runner.script[argv] = lambda a, cwd, p=permission: self._reply(
+                    p, a
+                )
+
+    def _reply(self, permission, argv):
+        if self.fail is not None:
+            return replace(self.fail, argv=tuple(argv))
+        ids = self.maintain if permission == "maintain" else self.admin
+        rows = [_role_row(i, permission) for i in ids]
+        return role_reply(rows, _ROLE_HEAD, argv=tuple(argv))
+
+
+def _roles_world(gh_world, tmp_path, maintain=(), admin=(), **config_over):
+    config = make_config(tmp_path, approver_roles=True, **config_over)
+    world = gh_world(config=config)
+    return world, _Roles(world, maintain, admin)
+
+
+def _role_calls(world) -> list[tuple[str, ...]]:
+    return [
+        argv
+        for argv, _ in world.runner.calls
+        if argv[0] == "gh" and len(argv) > 4 and argv[4].endswith("/collaborators")
+    ]
+
+
+def _unreadable_roster():
+    return command_result(timed_out=True)
+
+
+def _rate_limited_roster():
+    return role_reply(
+        {"message": "API rate limit exceeded"},
+        ["Retry-After: 120"],
+        status="HTTP/2.0 403 Forbidden",
+        returncode=1,
+        stderr=_ROLE_RATE_STDERR,
+    )
+
+
+def _seed_role_unknown(tmp_state, world, n=9, *, approver=_ROLE_ONLY, prompt=None):
+    """An ``unknown`` entry approved by ``approver``, written ten minutes ago."""
+    ctx = record.PendingContext(
+        approver_id=approver,
+        approval_event_id=_APPROVAL_ID,
+        approved_at=T_APPROVED,
+        launch_cwd=str(world.config.worktree),
+        launch_login=OWN_LOGIN,
+        launch_account_id=OWN_ID,
+        launch_prompt=_rprompt(n) if prompt is None else prompt,
+    )
+    doc = record.mark_pending(tmp_state.load(), n, ctx, _PENDING_AT)
+    doc = record.mark_unknown(doc, n, _op(n), _PENDING_AT)
+    tmp_state.save(doc)
+    return doc.entries[n]
+
+
+def _direct_cycle(world, tmp_path, tmp_state, *, state, ids=()):
+    """A ``_Cycle`` with a hand-made snapshot, to call one re-check on its own."""
+    cyc = cycle._Cycle(world.deps(tmp_path, tmp_state), False)
+    cyc.login, cyc.account_id = OWN_LOGIN, OWN_ID
+    cyc.doc = tmp_state.load()
+    policy = cycle.approver_policy(
+        world.config, frozenset({APPROVER_ID}), launch_ids=frozenset({OWN_ID})
+    )
+    cyc.snapshot = cycle.predicates.ApproverSnapshot(
+        policy,
+        role_ids=frozenset(ids) if state == "ok" else None,
+        role_state=state,
+        role_read_kind=None if state == "ok" else "gh_timeout",
+    )
+    approval = cycle.predicates.ApprovalResult(
+        True, None, _ROLE_ONLY, _APPROVAL_ID, T_APPROVED
+    )
+    return cyc, cycle._Cand(9, None, None, approval=approval)
+
+
+def test_roles_off_makes_no_role_read__t_off(tmp_path, tmp_state, gh_world):
+    world = gh_world()
+    world.issue(9)
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _role_calls(world) == []
+    assert not any("collaborators" in " ".join(a) for a, _ in world.runner.calls)
+
+
+def test_roles_on_costs_exactly_two_more_gh_calls_for_one_candidate__t_cost(
+    tmp_path, tmp_state, gh_world
+):
+    off = gh_world()
+    off.issue(9)
+    _run(tmp_path, tmp_state, off)
+    state2 = record.init_state(tmp_path / "state2", FIXED_NOW)
+    world, _ = _roles_world(gh_world, tmp_path, maintain=[_ROLE_ONLY])
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    res = cycle.run_cycle(world.deps(tmp_path, state2), False)
+    assert _decisions(_lines_of(state2, res)) == [(9, "launched")]
+    assert len(_role_calls(world)) == 2  # one page per filter
+    assert len(world.gh_argvs) == len(off.gh_argvs) + 2
+
+
+def test_roles_on_accepts_a_role_only_approver_at_every_call_site__t_cycle(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    """Issue 8 passes the retry re-checks, issue 9 the first approval and the re-read."""
+    world, _ = _roles_world(gh_world, tmp_path, maintain=[_ROLE_ONLY])
+    stage_changed = _rprompt(8).replace("research", "spec")
+    world.issue(8, listed=0, events=_ev(world, approver=_ROLE_ONLY))
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    _seed_role_unknown(tmp_state, world, 8, prompt=stage_changed)
+    launcher = FakeLauncher(lambda n: launched_outcome(), retry_outcomes=[])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    # retry_stage_changed comes after both approval re-checks of the replay.
+    assert _decisions(_lines_of(tmp_state, res)) == [
+        (8, "retry_stage_changed"),
+        (9, "launched"),
+    ]
+    assert len(_role_calls(world)) == 2  # one snapshot for the whole cycle
+
+
+def test_a_promoted_approver_is_accepted_in_the_next_cycle_with_no_file_change__t_cycle(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_world(gh_world, tmp_path)
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    approvers = world.config.approvers_file.read_bytes()
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "not_approved")]
+    assert _entry(tmp_state, 9) is None
+    roles.maintain.append(_ROLE_ONLY)
+    world.clock.advance(60)
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert world.config.approvers_file.read_bytes() == approvers
+
+
+def test_a_demoted_approver_stops_approving_a_new_candidate__t_cycle(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_world(gh_world, tmp_path, admin=[_SECOND_ROLE_ONLY])
+    world.issue(9, events=_ev(world, approver=_SECOND_ROLE_ONLY))
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    roles.admin.clear()
+    world.issue(10, events=_ev(world, approver=_SECOND_ROLE_ONLY))
+    world.clock.advance(60)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert (10, "not_approved") in _decisions(_lines_of(tmp_state, res))
+    assert _entry(tmp_state, 10) is None
+    assert all("claim 10" not in p for p in _prompts(deps))
+
+
+def _rearm_by(gh_world, tmp_path, tmp_state, mover, **roster):
+    world, roles = _roles_world(gh_world, tmp_path, **roster)
+    world.issue(
+        9,
+        items=[{"status": "Implement", "pipeline": "Worktree"}],
+        markers=[_mark(_T_MARK)],
+        status_events=[{"actor_id": mover}],
+    )
+    return world, roles, _claimed_run(tmp_state)
+
+
+def test_a_role_only_mover_re_arms_while_it_holds_the_role__t_cycle(
+    tmp_path, tmp_state, gh_world
+):
+    world, _, _ = _rearm_by(
+        gh_world, tmp_path, tmp_state, _SECOND_ROLE_ONLY, maintain=[_SECOND_ROLE_ONLY]
+    )
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert tmp_state.load().rearmed == {9: CYCLE_NOW}
+
+
+@pytest.mark.parametrize("how", ["demoted", "unreadable"])
+def test_a_role_only_mover_without_a_readable_role_is_refused__t_cycle(
+    tmp_path, tmp_state, gh_world, gate_open, how
+):
+    world, roles, seeded = _rearm_by(
+        gh_world, tmp_path, tmp_state, _SECOND_ROLE_ONLY, maintain=[]
+    )
+    if how == "unreadable":
+        roles.fail = _unreadable_roster()
+    before = tmp_state.load()
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [
+        (9, "implement_mover_unauthorized")
+    ]
+    assert deps.launcher.calls == []
+    _untouched(tmp_state, seeded, before)
+    assert tmp_state.load().rearmed == {}
+
+
+def test_a_demoted_approver_closes_the_retry_allowance__t_cycle(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world, _ = _roles_world(gh_world, tmp_path, maintain=[])
+    world.issue(9, listed=0, events=_ev(world, approver=_SECOND_ROLE_ONLY))
+    seeded = _seed_role_unknown(tmp_state, world, 9, approver=_SECOND_ROLE_ONLY)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_not_attempted")]
+    assert launcher.retry_calls == []
+    assert _entry(tmp_state, 9) == replace(
+        seeded, retry_at=world.clock.now(), last_reason="retry_not_attempted"
+    )
+    cyc, c = _direct_cycle(world, tmp_path, tmp_state, state="ok", ids=())
+    assert cyc._approval_still_binds(c, T_APPROVED) == "retry_not_attempted"
+
+
+@pytest.mark.parametrize("fail", [_unreadable_roster, _rate_limited_roster])
+def test_a_failed_role_read_denies_a_role_only_approver_and_stops_nothing__t_cycle(
+    tmp_path, tmp_state, gh_world, fail
+):
+    world, roles = _roles_world(gh_world, tmp_path)
+    roles.fail = fail()
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    world.issue(10)  # approved by a person on the approvers file
+    next_at = tmp_state.load().next_permitted_at
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [
+        (9, "not_approved"),
+        (10, "launched"),
+    ]
+    assert _entry(tmp_state, 9) is None
+    assert _prompts(deps) == ["/sc:issue --claim 10 --pipeline none --stage research"]
+    assert (res.exit_code, res.reason) == (0, "cycle_complete")
+    assert tmp_state.load().next_permitted_at == next_at
+    assert len(_role_calls(world)) == 1  # the first failure ends the read
+
+
+def test_an_unreadable_roster_at_the_retry_re_check_leaves_the_allowance__t_cycle(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world, roles = _roles_world(gh_world, tmp_path)
+    roles.fail = _unreadable_roster()
+    world.issue(9, listed=0, events=_ev(world, approver=_ROLE_ONLY))
+    seeded = _seed_role_unknown(tmp_state, world, 9)
+    before = tmp_state.load()
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == []  # a deferral writes no line
+    assert launcher.retry_calls == [] and launcher.calls == []
+    assert _entry(tmp_state, 9) == seeded
+    assert tmp_state.load().entries == before.entries
+    world.clock.advance(300)  # the allowance is still there once the roster reads
+    roles.fail, roles.maintain = None, [_ROLE_ONLY]
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_launched")]
+
+
+def test_both_retry_re_checks_defer_on_an_unreadable_roster__t_cycle(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world, _ = _roles_world(gh_world, tmp_path)
+    world.issue(9, listed=0, events=_ev(world, approver=_ROLE_ONLY))
+    _seed_role_unknown(tmp_state, world, 9)
+    before = tmp_state.load()
+    for call, args in (
+        ("_revalidate", ()),
+        ("_approval_still_binds", (T_APPROVED,)),
+    ):
+        cyc, c = _direct_cycle(world, tmp_path, tmp_state, state="unreadable")
+        with pytest.raises(cycle._Transient):
+            getattr(cyc, call)(c, *args)
+        assert cyc.lines == [] and not cyc.dirty and cyc.doc == before
+    assert tmp_state.load() == before
+    # A readable roster that does not list the actor still closes the allowance.
+    cyc, c = _direct_cycle(world, tmp_path, tmp_state, state="ok", ids=())
+    assert cyc._approval_still_binds(c, T_APPROVED) == "retry_not_attempted"
+    with pytest.raises(cycle._Skip) as skip:
+        cyc._revalidate(c)
+    assert skip.value.reason == "revalidation_failed"
+
+
+def test_an_unreadable_roster_on_the_first_launch_path_records_nothing__t_cycle(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_world(gh_world, tmp_path)
+    roles.fail = _unreadable_roster()
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    before = tmp_state.load()
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "not_approved")]
+    assert (res.exit_code, res.reason) == (0, "cycle_complete")
+    assert deps.launcher.calls == [] and _entry(tmp_state, 9) is None
+    assert tmp_state.load().entries == before.entries
+    assert not _probed(world)
+
+
+def test_a_slow_role_read_stops_after_the_total_and_keeps_the_launch_window__t_cost(
+    tmp_path, tmp_state, gh_world
+):
+    world, _ = _roles_world(gh_world, tmp_path)
+
+    def slow(argv, cwd):
+        world.clock.advance(35)
+        page = int(next(a for a in argv if a.startswith("page=")).split("=")[1])
+        perm = next(a for a in argv if a.startswith("permission=")).split("=")[1]
+        base = page * 1000 + (0 if perm == "maintain" else 500)
+        rows = [_role_row(base + i, perm) for i in range(github.PAGE_SIZE)]
+        return role_reply(rows, _ROLE_HEAD, argv=tuple(argv))
+
+    for permission in github.ROLE_PERMISSIONS:
+        for page in range(1, github.PAGE_CAP + 1):
+            argv = github.argv_role_holders(world.config.repo, permission, page)
+            world.runner.script[tuple(argv)] = slow
+    world.issue(9)  # a person on the approvers file approved it
+    res, _ = _run(tmp_path, tmp_state, world)
+    role_argvs = set(_role_calls(world))
+    seen = [
+        timeout
+        for (argv, _), timeout in zip(world.runner.calls, world.runner.timeouts)
+        if argv in role_argvs
+    ]
+    assert seen == [20.0, 20.0]  # the third call would start after the 60 s total
+    assert world.clock.monotonic() == 70.0
+    assert world.clock.monotonic() < cycle.LAUNCH_CUTOFF_S
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert (res.exit_code, res.reason) == (0, "cycle_complete")
+
+
+def test_two_repositories_never_share_a_snapshot__t_iso(tmp_path, tmp_state, gh_world):
+    world_a, _ = _roles_world(gh_world, tmp_path, maintain=[_ROLE_ONLY])
+    world_a.issue(9, events=_ev(world_a, approver=_ROLE_ONLY))
+    res, _ = _run(tmp_path, tmp_state, world_a)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    other = "Other-Org/Other-Repo"
+    state_b = record.init_state(tmp_path / "state_b", FIXED_NOW)
+    world_b, _ = _roles_world(gh_world, tmp_path, repo=other, maintain=[])
+    world_b.issue(9, events=_ev(world_b, approver=_ROLE_ONLY))
+    res = cycle.run_cycle(world_b.deps(tmp_path, state_b), False)
+    assert _decisions(_lines_of(state_b, res)) == [(9, "not_approved")]
+    assert all(f"repos/{other}/" in argv[4] for argv in _role_calls(world_b))
+
+
+def test_two_hosts_never_share_a_snapshot__t_iso(tmp_path, tmp_state, gh_world):
+    world, roles = _roles_world(gh_world, tmp_path, maintain=[_ROLE_ONLY])
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    deps = world.deps(tmp_path, tmp_state, host="host-a")
+    res = cycle.run_cycle(deps, False)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    roles.maintain.clear()
+    world.issue(10, events=_ev(world, approver=_ROLE_ONLY))
+    world.clock.advance(60)
+    res = cycle.run_cycle(world.deps(tmp_path, tmp_state, host="host-b"), False)
+    assert (10, "not_approved") in _decisions(_lines_of(tmp_state, res))
+    assert len(_role_calls(world)) == 4
+
+
+def test_a_changed_credential_builds_a_fresh_snapshot__t_iso(
+    tmp_path, tmp_state, gh_world
+):
+    world, _ = _roles_world(gh_world, tmp_path, maintain=[_ROLE_ONLY, 1002])
+    world.issue(9, events=_ev(world, approver=1002))
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]  # a role
+    assert len(_role_calls(world)) == 2
+    world.login, world.account_id = "other-login", 1002  # 1002 is the launch account
+    world.issue(10, events=_ev(world, approver=1002))
+    world.clock.advance(60)
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert (10, "not_approved") in _decisions(_lines_of(tmp_state, res))
+    assert len(_role_calls(world)) == 4  # a second read, not the first snapshot
+
+
+def test_a_replayed_approval_keeps_the_fail_closed_answer__t_replay(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_world(gh_world, tmp_path)
+    roles.fail = _unreadable_roster()
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    for _ in range(2):  # the same approval event is read again by the next cycle
+        res, _ = _run(tmp_path, tmp_state, world)
+        assert _decisions(_lines_of(tmp_state, res)) == [(9, "not_approved")]
+        assert _entry(tmp_state, 9) is None
+        world.clock.advance(60)
+
+
+def test_a_crash_between_the_role_read_and_the_commit_keeps_the_fail_closed_answer__t_replay(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_world(gh_world, tmp_path, maintain=[_ROLE_ONLY])
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    crashing = replace(
+        world.deps(tmp_path, tmp_state), store=CrashingStore(tmp_state, "C1")
+    )
+    with pytest.raises(SystemExit):
+        cycle.run_cycle(crashing, False)
+    assert _entry(tmp_state, 9) is None  # nothing of the role read was stored
+    roles.fail = _unreadable_roster()
+    world.clock.advance(60)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "not_approved")]
+    assert deps.launcher.calls == [] and _entry(tmp_state, 9) is None
+
+
+# ==============================================================================
+# Issue 753, Task 10: approver detail on decision lines, the roster warning
+# ==============================================================================
+
+
+def _roles_warnings(lines) -> list[dict]:
+    return [
+        ln
+        for ln in _of_kind(lines, "warning")
+        if ln["reason"] == "approver_roles_unreadable"
+    ]
+
+
+def _status_warning(tmp_state, world):
+    store = _status_store(tmp_state)
+    log = audit.AuditLog(tmp_state.state_dir)
+    return cycle.status_report(store, log, world.clock.now())["approver_roles_warning"]
+
+
+def test_unreadable_roster_two_role_only_candidates_one_warning__t_cycle(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_world(gh_world, tmp_path)
+    roles.fail = _unreadable_roster()
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    world.issue(10, events=_ev(world, approver=_SECOND_ROLE_ONLY))
+    res, _ = _run(tmp_path, tmp_state, world)
+    lines = _lines_of(tmp_state, res)
+    decisions = _of_kind(lines, "decision")
+    assert [(d["issue"], d["reason"]) for d in decisions] == [
+        (9, "not_approved"),
+        (10, "not_approved"),
+    ]
+    for d in decisions:
+        assert d["approver_detail"] == "roles_unreadable"
+        assert d["role_read_kind"] == "gh_timeout"
+    (warning,) = _roles_warnings(lines)
+    assert warning["role_read_kind"] == "gh_timeout" and "wait_s" not in warning
+    assert lines.index(warning) < lines.index(_the_cycle_line(lines))
+
+
+def test_unreadable_roster_without_candidates_still_warns__t_cycle(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_world(gh_world, tmp_path)
+    roles.fail = _unreadable_roster()
+    res, _ = _run(tmp_path, tmp_state, world)
+    (warning,) = _roles_warnings(_lines_of(tmp_state, res))
+    assert warning["role_read_kind"] == "gh_timeout"
+
+
+def test_rate_limited_roster_warns_with_wait_and_keeps_next_permitted__t_cycle(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_world(gh_world, tmp_path)
+    roles.fail = _rate_limited_roster()
+    next_at = tmp_state.load().next_permitted_at
+    res, _ = _run(tmp_path, tmp_state, world)
+    (warning,) = _roles_warnings(_lines_of(tmp_state, res))
+    assert warning["role_read_kind"] == "rate_limited" and warning["wait_s"] == 120
+    assert tmp_state.load().next_permitted_at == next_at
+
+
+def test_accepted_and_denied_decisions_carry_source_and_detail__t_cycle(
+    tmp_path, tmp_state, gh_world
+):
+    world, _ = _roles_world(gh_world, tmp_path, maintain=[_ROLE_ONLY])
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    res, _ = _run(tmp_path, tmp_state, world)
+    (role_line,) = _of_kind(_lines_of(tmp_state, res), "decision")
+    assert role_line["approver_source"] == "role"
+    assert "role_read_kind" not in role_line
+    world.issue(10)  # the static approver, in the next cycle (one launch per cycle)
+    world.clock.advance(60)
+    res, _ = _run(tmp_path, tmp_state, world)
+    by_issue = {d["issue"]: d for d in _of_kind(_lines_of(tmp_state, res), "decision")}
+    assert by_issue[10]["approver_source"] == "static"
+    world2, _ = _roles_world(
+        gh_world,
+        tmp_path,
+        maintain=[_ROLE_ONLY],
+        approval_excluded_ids=frozenset({_ROLE_ONLY}),
+    )
+    world2.issue(9, events=_ev(world2, approver=_ROLE_ONLY))
+    state2 = record.init_state(tmp_path / "state2", FIXED_NOW)
+    res = cycle.run_cycle(world2.deps(tmp_path, state2), False)
+    (denied,) = _of_kind(_lines_of(state2, res), "decision")
+    assert denied["reason"] == "not_approved"
+    assert denied["approver_detail"] == "excluded"
+
+
+def test_rule_off_writes_no_warning_and_only_source_and_detail__t_off(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9)
+    res, _ = _run(tmp_path, tmp_state, world)
+    lines = _lines_of(tmp_state, res)
+    assert _roles_warnings(lines) == []
+    (d,) = _of_kind(lines, "decision")
+    assert d["approver_source"] == "static" and d["approver_detail"] == "allowed"
+    assert "role_read_kind" not in d
+    assert _status_warning(tmp_state, world) is None
+
+
+def test_status_roster_warning_follows_the_last_cycle__t_status(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_world(gh_world, tmp_path)
+    roles.fail = _unreadable_roster()
+    _run(tmp_path, tmp_state, world)  # an outage cycle with no candidate
+    assert _status_warning(tmp_state, world) == {
+        "role_read_kind": "gh_timeout",
+        "wait_s": None,
+    }
+    world.clock.advance(60)
+    roles.fail = _rate_limited_roster()
+    _run(tmp_path, tmp_state, world)
+    assert _status_warning(tmp_state, world) == {
+        "role_read_kind": "rate_limited",
+        "wait_s": 120,
+    }
+    world.clock.advance(300)
+    roles.fail = None
+    _run(tmp_path, tmp_state, world)  # a readable roster clears it
+    assert _status_warning(tmp_state, world) is None
+
+
+def test_status_roster_warning_pending_cycle_in_progress__t_status(tmp_state):
+    log = audit.AuditLog(tmp_state.state_dir)
+    log.append(
+        audit.warning_line(
+            ts="2026-11-07T12:00:00Z",
+            host="h",
+            login="l",
+            cycle_id="a" * 32,
+            dry_run=False,
+            reason="approver_roles_unreadable",
+            role_read_kind="gh_timeout",
+        )
+    )
+    assert cycle._roles_warning(log) == {"role_read_kind": "gh_timeout", "wait_s": None}
+
+
+def test_read_prompts_is_public_and_the_private_name_is_gone__i770(tmp_state):
+    assert callable(cycle.read_prompts)
+    assert not hasattr(cycle, "_read_prompts")
+
+
+def test_read_prompts_reads_none_for_a_missing_or_bad_file__i770(tmp_state):
+    prompts = tmp_state.state_dir / cycle.PROMPTS_FILE
+    assert cycle.read_prompts(tmp_state.state_dir) == {}  # missing file
+    prompts.write_text("{not json", encoding="utf-8")
+    assert cycle.read_prompts(tmp_state.state_dir) == {}  # invalid JSON
+    prompts.write_text('["a", "b"]', encoding="utf-8")
+    assert cycle.read_prompts(tmp_state.state_dir) == {}  # not an object
+
+
+def test_read_prompts_keeps_only_the_string_pairs__i770(tmp_state):
+    prompts = tmp_state.state_dir / cycle.PROMPTS_FILE
+    prompts.write_text(
+        json.dumps({"9": "/sc:issue --claim 9", "10": 5, "11": None, "12": "ok"}),
+        encoding="utf-8",
+    )
+    assert cycle.read_prompts(tmp_state.state_dir) == {
+        "9": "/sc:issue --claim 9",
+        "12": "ok",
+    }
+
+
+def test_read_prompts_returns_a_valid_file_unchanged__i770(tmp_state):
+    prompts = tmp_state.state_dir / cycle.PROMPTS_FILE
+    data = {"7": "/sc:issue --claim 7 --pipeline none --stage plan"}
+    prompts.write_text(json.dumps(data), encoding="utf-8")
+    assert cycle.read_prompts(tmp_state.state_dir) == data

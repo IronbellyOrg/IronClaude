@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-design-20261204-062230
+plan_path: ./TASK-WF-design-20261204-062230.md
+source_path: ./source.md
+source_origin: .dev/issues/773/design.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-773/.dev/reflect/pre-design-20261204055955/rereview-1/REVIEW.md
+unresolved:
+  - "reflect_status is the re-review verdict (PASS, scope: changed lines plus the 3 prior blockers), not a full review of this plan; the full first review of the replaced plan is .dev/reflect/pre-design-20261204055955/REPORT.md (verdict FAIL, 3 blocking, fixed here)"
+  - "4 Medium and 7 Note findings of the first review, and 3 non-blocking findings of the re-review, were not repaired by design; they are listed as follow-up candidates in REPORT.md and rereview-1/REVIEW.md"
+  - "the Wave 4R checkout digest did not include the submodule step because the launch guard blocks git submodule; no submodule file was touched by the reviser as far as the tracked-file digest shows"
+supersedes: TASK-WF-design-20261204-055333
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 4, "note": 7}
+fix_cycles: 1

@@ -434,13 +434,19 @@ def read_ledger(path: Path) -> dict | None:
 
 
 @contextlib.contextmanager
-def locked(path: Path, timeout: float = LOCK_TIMEOUT_SECONDS) -> Iterator[None]:
-    """Exclusive ``flock`` on the sidecar ``run-ledger.lock``; ``LockTimeout`` after ``timeout`` s."""
+def locked(
+    path: Path, timeout: float = LOCK_TIMEOUT_SECONDS, lock_name: str = LOCK_NAME
+) -> Iterator[None]:
+    """Exclusive ``flock`` on the sidecar ``run-ledger.lock``; ``LockTimeout`` after ``timeout`` s.
+
+    ``lock_name`` picks another sidecar in the same folder: the ask ledger of issue 980 takes
+    its own lock (``asks.lock``) and so never waits on this ledger's.
+    """
     # Imported here, not at module level: ``main`` imports this module for every command, so a
     # platform without fcntl must still import the CLI.
     import fcntl  # shortcut: fcntl is Linux and macOS only, add msvcrt locking if Windows is ever needed
 
-    lock_file = Path(path).parent / LOCK_NAME
+    lock_file = Path(path).parent / lock_name
     lock_file.parent.mkdir(parents=True, exist_ok=True)
     with open(lock_file, "a") as handle:
         deadline = time.monotonic() + timeout
@@ -506,7 +512,42 @@ def merge_hook_entries(
             by_id[entry["id"]] = runs[-1]
         elif "hook_added" not in existing["reasons"]:
             existing["reasons"].append("hook_added")
-    return {**new_ledger, "runs": runs, "counts": compute_counts(runs)}
+    merged = {**new_ledger, "runs": runs, "counts": compute_counts(runs)}
+    carried = (current_ledger or {}).get(LAST_SCAN_KEY)
+    if carried is not None and LAST_SCAN_KEY not in merged:
+        merged[LAST_SCAN_KEY] = (
+            carried  # a rebuild never erases the safety net's last scan
+        )
+    return merged
+
+
+LAST_SCAN_KEY = "last_scan_at"
+
+
+def last_scan(path: Path) -> datetime | None:
+    """When the ask safety net last finished a complete scan (issue 980), or None.
+
+    The time lives in the run ledger under ``last_scan_at``: a missing ledger, a missing key or
+    a value that does not parse gives None and never raises. Only ``superclaude asks relay``
+    writes it (``record_scan``); the sweep itself only reads it, so the sweep stays read-only.
+    """
+    data = read_ledger(path)
+    return parse_time(data.get(LAST_SCAN_KEY)) if data is not None else None
+
+
+def record_scan(path: Path, when: datetime) -> bool:
+    """Write ``last_scan_at``; True when written, False when there is no readable ledger.
+
+    Takes the lock and keeps ``generated_at`` unchanged, as ``add_run`` does. It never creates
+    a ledger: an empty one would tell the sweep that no Run is worth reading.
+    """
+    with locked(path):
+        data = read_ledger(path)
+        if data is None:
+            return False
+        data[LAST_SCAN_KEY] = iso_utc(when)
+        write_atomic(path, data)
+    return True
 
 
 def add_run(path: Path, run_id: str, now: datetime | None = None) -> bool:

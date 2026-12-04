@@ -1,0 +1,3 @@
+bd7bdb4f4a10130eae11f5200f45e19f312a27bf
+A1 r1-1 F1.1 note tests/hooks/test_launch_level_guard_with_identity.py:117 ac=T3.AC4 chk=n,n,n,n that file still binds the one-word full-submit record (now the refuse-all-pushes case) and runs no invalid-second-line case through the guard and the real selector together; the selector alone is covered by tests/hooks/test_launch_job_identity.py and the guard alone by tests/hooks/test_launch_level_guard.py
+A1 r1-1 F1.2 note ac=T3.AC4 chk=n,n,n,n the rest of this finding line was cut off in the reviewer's result and could not be recovered; every AC was marked met, so it carries no unmet mark

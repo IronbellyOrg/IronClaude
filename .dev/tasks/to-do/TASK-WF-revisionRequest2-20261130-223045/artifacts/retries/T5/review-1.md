@@ -1,0 +1,9 @@
+c4014de353cb493c51b6acf03e7e48e8d0ea6cf8 tree=9f1ba8a5a681956a39a3e91b54e8c2e07f7d0862
+(AC marks of the reviewer, condensed; citations kept)
+T5.AC1 unmet T5.AC1@.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/evidence-698.md:25 (F1.1; all other items, statuses and Q1 to Q6 hold)
+T5.AC2 met T5.AC2@.dev/issues/761/gap-coverage-761.draft.md:268
+T5.AC3 met T5.AC3@.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/change-feed.md:270 to :284 (every sub-claim of the ten gaps that cite the sources is named; owner addition met for gaps 1, 7, 8, 12 and row U-34)
+T5.AC4 met T5.AC4@.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/draft-hashes.txt:7
+F1.1 sev=blocking trigger=B2 ac=T5.AC1 at=.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/evidence-698.md:25 anchor=docs/user-guide/cli-groups.md:84 (at pin 02076ed80ce47ac078d15bfacec47827b6722953) chk=n,y,n,n family=citation fix=move cli-groups.md:84 from the (d) list of D-1 to the (b) list, as the doc line for "release-worker releases only when a live approval row exists" first=start origin=new: D-1 lists cli-groups.md:84 as a doc that says the guard is only a seatbelt (option d); at the pin that line documents the release-worker arguments and the live-approval-row check, option (b), and holds none of the words guard, seatbelt or control; the (d) status still holds on fu1.md:36 and issue-pipeline-guard-g2.md:28.
+F1.2 sev=minor trigger=none ac=T5.AC2 at=.dev/issues/761/gap-coverage-761.draft.md:268 anchor=none chk=n,n,n,n family=register-read-time fix=add the Task 5 read window to the read-time column of S-241 first=A1 origin=new: the read-time column of S-241 (and S-63) holds only the earlier reads; the Task 5 re-read times are in the note and in the feed, which is the register's convention for re-reads.
+F1.1 resolved

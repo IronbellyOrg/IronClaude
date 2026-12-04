@@ -1,0 +1,244 @@
+snapshot for draft hash b3c0bbadc44118a78c2c7be57d0ac9811704a8c5d638ba9f44cf06fc07e1f19c; valid until the final file exists and its P2 block names a different hash
+
+Draft path: .dev/issues/761/gap-coverage-761.draft.md
+Draft sha256 (sha256sum): b3c0bbadc44118a78c2c7be57d0ac9811704a8c5d638ba9f44cf06fc07e1f19c
+
+== 1. Summary table (18 rows; the same rows as the section `summary` of the draft) ==
+
+Totals: `fully` 1 (gap 9, by the default O-2), `partly` 15, `not at all` 2 (gaps 13 and 14), `n/a` 0. The recount of every roll-up from the sub-claim rows found no entry that differs.
+
+| gap | title | premise | coverage | state | owner issue | simplification | slot |
+|---|---|---|---|---|---|---|---|
+| 1 | Humans work by clicking in GitHub. | still applies | `partly` | `planned-unscheduled` (G1.c3 `decided`) | #773 | conditional: the login that writes Approved is an approver (R38 (A)) | S1 |
+| 2 | The two approvals will be done by agents anyway, by hand, every time. | still applies | `partly` | `planned-unscheduled` | #776 (#722 first for the claim half) | conditional: the summary comment and any edit come before Approved is set (R37); the login that writes Approved is an approver (R38 (A)); the plan route adds no check before work starts (R38 (A)) | S2 |
+| 3 | Issues don't move between stages. | still applies | `partly` | `planned-scheduled` (#772, the decision); `planned-unscheduled` (#891, the build and chain work) | #772 question (a); #891 | owner decision required: #772 question (a) | S3 |
+| 4 | The coordinator has no skill, agent or command. | still applies; G4.c3 `premise stale` | `partly` | `planned-unscheduled` (#782, #785); `none` for the reconciliation of G4.c4 | #782 and #785 (umbrella #716) | not applicable | S4 |
+| 5 | Nothing hands a claim to the coordinator. | still applies; G5.c3 `premise stale` in part | `partly` | `planned-unscheduled` (#770, #757) | #770 (#757 only if option (a) is chosen) | not applicable | S5 |
+| 6 | No single point of contact, and no way to reach us. | still applies | `partly` | `planned-unscheduled` (#781, #727, #808, #794) | #781 and #727 (push notice: #808) | not applicable | S6 |
+| 7 | Maybe a lot of moving pieces. | opinion, not a checkable claim | `partly` (G7.c2 only) | `planned-scheduled` (G7.c2); `planned-unscheduled` (the review of #773) | #777 | owner decision required: R38 (A), R38 (B), R38 (C) | S7 |
+| 8 | Any comment after approval cancels it, silently. | still applies; the last sentence "No open issue changes this." is `premise stale` | `partly` | `decided` (R37, the cancel rule); `planned-unscheduled` (#775) | #775 (R37 is the ruling) | not applicable | S8 |
+| 9 | Plan approval on every stage. | still applies | `fully` (default O-2) | `planned-unscheduled` | #776 | not applicable | S9 |
+| 10 | No build step through the watcher. | still applies; G10.c2 `premise stale` in part | `partly` | `planned-scheduled` (#772, the decision); `planned-unscheduled` (#891, the build trigger) | #891 and #772 | not applicable | S10 |
+| 11 | Nothing carries work to the finish. | still applies; G11.c1 second half only, G11.c3 `premise stale` in part | `partly` | `planned-scheduled` (#771); `planned-unscheduled` (#799); #683 and #711 `built, not wired` (count as none) | #771 | not applicable | S11 |
+| 12 | Workers that die wait for a person. | still applies in part (`premise stale` in part) | `partly` | `planned-scheduled` (#774 part B); `planned-unscheduled` (dependants #793, #788, #869) | #774 part B | not applicable | S12 |
+| 13 | Throughput is low. | still applies in part; G13.c1 `premise stale` | `not at all` | `none` for G13.c2 to G13.c4; G13.c1 `built` (Coder PR #526, outside the roll-up) | none (no owner issue); #774 A.8 owns the IronClaude docs side of G13.c1 | not applicable | S13 |
+| 14 | Only IronbellyOrg repos are watched by default. | still applies | `not at all` | `none` | none (no owner issue) | not applicable | S14 |
+| 15 | Silent skips and a hidden stop. | still applies for G15.c1 to G15.c3; G15.c4 `premise stale` | `partly` | `planned-scheduled` (#816); `planned-unscheduled` (#775 option (b)); `none` for G15.c2; G15.c4 `built` (PR #759, outside the roll-up) | #816 (#775 option (b) for one skip reason) | not applicable | S15 |
+| 16 | A dead coordinator may not be restarted. | still applies; the failure itself is UNVERIFIED | `partly` | G16.c1 `planned-scheduled` (Coder#552, by a `volatile` plan row; board Backlog); G16.c2 `none` for separating claim tabs | Coder#552 (G16.c1); #925 for the name only | not applicable | S16 |
+| 17 | The shared login can approve its own work. | still applies | `partly` | G17.c1 `planned-scheduled` (#698) with answers `decided` and a `built` opt-in exclusion on the watcher route (PR #707); G17.c2 `planned-unscheduled` (#722, #928) | #698 (G17.c1); #722 (G17.c2) | not applicable | S17 |
+| 18 | Docs out of date | still applies; G18.c2 partly stale | `partly` | `planned-scheduled` (#774, #772); `planned-unscheduled` (#823, the runbook twin of G18.c6) | #774 (G18.c1, c2, c4, c5, c6); #772 (G18.c3, c7); #823 (runbook twin) | not applicable | S18 |
+
+Slot check: every one of the 18 entries carries a slot, S1 to S18 in gap order, IDs unique and contiguous from S1. Gap 9 is `fully` but its only cover (#776) is `planned-unscheduled`; the other 17 are not `fully`. No gap is without a live sub-claim.
+
+== 2. Conflict register (K-1 to K-7, as written in the section `conflicts` of the draft) ==
+
+Index of the draft (ID, gaps, answer owner, dependants and neighbours):
+
+| ID | gaps | answer owner | dependants and neighbours |
+|---|---|---|---|
+| K-1 restart | 12 | #774 part B | dependants #788, #793, #869; neighbours #901 (not cover), #339 |
+| K-2 hand-over | 5 | #770 | #790 (carries a conflicting decided text), #757 only if option (a) is chosen |
+| K-3 stage flow | 3, 9, 10 | #772 question (a) | #891, #733 (item B8, named by #772), #776 (gap 9) |
+| K-4 approvers | 17 | two questions: #722 (how to tell who approved) and #698 (the approver rule text) | #753, #818, #900 |
+| K-5 never closes | 11 | R38 (owner ruling, S-03 line 64) until Clay rules (O-6) | #771 |
+| K-6 docs | 18 | one owner per sentence (table in K-6) | #774 part A, #772, #823 |
+| K-7 coordinator restart | 16 | one owner per sub-claim: Coder#552 (the restart check) and #925 (the claim-tab question) | Coder#516, Coder#531, Coder#515, PR Coder#553 |
+
+What the owner must decide, per row (the line "what the owner must decide" of each K row, verbatim):
+
+- K-1 restart (gap 12), answer owner #774 part B: which rule governs a worker started for a watcher-claimed issue (the L4 rows of lines 155 to 160, or line 303); whether the budget is 1 per rolling 60 minutes and 2 per lineage or "at most once an hour"; and the backlog-record choice named in #774's fourth question.
+- K-2 hand-over (gap 5), answer owner #770: which of (a), (b) or (c), or which mix; where the claim list lives (#770 question 2 proposes the existing `dispatch.json` store); and whether #790's decided text is to stand for #770.
+- K-3 stage flow (gaps 3, 9, 10), answer owner #772 question (a) (Ryan's answer, `E1-ryan.md:372`): (a) whether Status chains through the watcher or only shows progress; (b) whether a build step through the watcher exists; (d) which of the three descriptions of Full is meant and how the Worktree-with-Plan conflict is removed; and whether the ship gate stays open (a decision #772 lists as out of scope).
+- K-4 approvers (gap 17), answer owners #722 (how to tell who approved when the owner and the AI helpers share one login) and #698 (which rule text decides who is an approver): which solution of #722 (or none: "Status quo" is its option 3); whether #753's automatic maintainer and admin rule and its launch-account change stand next to #698's "approvers file only"; and whether a second approver is warned about (E1 text), flagged or refused (#818).
+- K-5 never closes (gap 11), answer owner R38, an owner ruling (S-03 line 64), until Clay rules on O-6; #771 carries the work that depends on the answer: whether "closes" in R38 (D) covers an issue or only a pull request, so that closeout may close a finished issue; and, if the narrow reading stands, how R38's text is annotated (a story decision does not amend it).
+- K-6 docs (gap 18), answer owner one per sentence (the draft's K-6 table: #774 for "approval label", "person-opened coordinator", "the coordinator does every push and merge", "nothing manual", "never run live" and the cadence; #772 for Full "implements", "one local commit", "move the Status back" and Worktree against Plan; #823 for 14.1 against 17): the meaning of Full (#772 (d)) before any of the Full wording is edited; whether the runbook contradiction waits for the S17 live test (#823); whether the backlog requirements are updated or kept as a record (#774's fourth question).
+- K-7 coordinator restart (gap 16), answer owner per sub-claim: (16a) Coder#552, (16b) #925: whether a stable name makes a relaunch resume the saved conversation (#925 item 2 and Coder#531); how a live session holding the name is handled (refuse or fall back to an auto-name); whether the restart check matches on the `COORD-<repo>` name instead of any connected Claude terminal; and whether a script-started coordinator is covered by the contract (it reads so at the baseline).
+
+== 3. Open slots S1 to S18: question and options, as written in the entries ==
+
+(The labelled recommendation, the "Also for Clay" line and the re-check list of each slot are in the entry of the draft. Slots hold no answer; answers are written only after G2.)
+
+--- S1 (gap 1) ---
+Question: which of the five setup items in #773 (assignment, Status, Pipeline, trigger label and per-issue grant) may an agent set on the owner's say-so through `/sc:issue`, under which GitHub login, and does `Approved` stay a hand step?
+Options, from #773's own list:
+  - (a) the agent sets assignment, Status, Pipeline and trigger label; the per-issue grant stays the owner's yes in chat, recorded by the agent as the contract says; `Approved` stays a hand step (#773 as written: "stop before `Approved`").
+  - (b) the agent sets only some of those four (the owner names which).
+  - (c) none: all five stay hand steps and #773 stays a record.
+  - Login (#773 open question 1): the owner's own login, or a separate account ("If not, which account?"; a separate agent account is the one solution named in #722's title).
+
+--- S2 (gap 2) ---
+Question: which of the two approvals (the claim approval, the `Approved` field; the plan approval, the reply bound to the plan hash through `check-approval`) may an agent skill give on the owner's chat yes, and does the claim half wait for the identity decision in #722?
+Options, from #776's own list (its backlog review, step 1: "which approvals a skill may set (claim, plan, neither)"; "both" follows from its question "Which of the two approvals may such a skill set"):
+  - (a) both: one thin skill reads the issue or the plan, gives a plain summary, takes the yes, no or feedback and then sets `Approved` (claim) or records the reply through `check-approval` (plan), as the gap proposes.
+  - (b) the plan approval only: the skill covers the plan stage on the existing WC-17 path; the claim approval stays a hand step until #722 is decided.
+  - (c) the claim approval only (the plan approval stays as the contract has it).
+  - (d) neither: both stay chat-and-record work as the contract describes (S-04 line 57) and #776 closes as a ruling.
+  - Also asked by #776 and carried by the gap 9 entry (not decided here): what Research, Spec and Debug workers do at plan approval.
+
+--- S3 (gap 3) ---
+Question: should the Status chain Research to Spec to Plan through the watcher, or only show progress while the Pipeline field carries the work (#772 (a)), does a build step through the watcher exist at all (#772 (b), #891), and who answers?
+Options, from #772's own list:
+  - (a) chain: the Status moves Research to Spec to Plan through the watcher (and, with (b) yes, on to Implement as #891 specifies); #891 stays in scope; the `claimed` skip (`cycle.py:981-982`) has to change or a coordinator move has to start the next stage.
+  - (a) progress only: the Pipeline field carries the work and the Status only shows progress (the gap's suggestion); #891's moves become the coordinator's Status writes and its Implement trigger is decided by (b).
+  - (b) a build step through the watcher: yes (an Implement Status or one run through to Implement, #891), or no (the brief keeps its four rows; #733 item B8 stays out of scope).
+  - (c) a code check that a stage claim holds only its stage command: yes or no (gap 10 carries it).
+  - (d) fix the four relaunch passages and the Worktree and Plan wording, and say which of the three descriptions of Full is meant (gap 10 carries the Full wording; the relaunch sentence is gap 3's G3.c2).
+
+--- S4 (gap 4) ---
+Question: which items of #716 stand under R38, starting with the skill (#782, C1) and the guide load (#785, C4); is the coordinator started as a skill call or kept as a standing agent that is told to load the skill (the question on #716 of 2026-11-24, held in K-2); and who owns the change to the launch prompt in the Coder script so that the standing coordinator starts `/sc:coordinator` and loads Orca's guide?
+Options, from the review on #716 (S-100, 2026-11-24T14:23:00Z) and the six closed items that carry owner rulings (#796, #798, #803, #804, #805, #806):
+  - (a) reconcile first: "Have the coordinator refresh the issue's item-by-item scope against the merged watcher and current worker contract before commissioning implementation", then start the skeleton.
+  - (b) skeleton first: "Start with the retained coordinator skill skeleton and its file/template tests (C1-C2, C4, C6 and C25)" now (#782, #783, #785, #787; C25 is inside #782), and reconcile C14 to C17, C22 and C23 later.
+  - (c) close items R38 rejects one by one by an owner decision in chat, as six items were (#796, #798, #803, #804, #805 on 2026-11-25, and #806).
+
+--- S5 (gap 5) ---
+Question: how does a watcher claim reach the standing coordinator, and how does it learn that a launched agent's `result.md` has appeared: which of #770's options (a), (b), (c), or which mix; and, whichever is chosen, is the statement at `WORKER-CONTRACT.md:302` and `issue-watcher-status-pipelines.md:75` ("noticed through the `/sc:sweep` report") corrected, or does the sweep start to read the file?
+Options, from #770's own list:
+  - (a) "The model-free scheduled wake task of issue 757 ... also lists claims the coordinator has not adopted yet, and new `result.md` files, and wakes the coordinator for them."
+  - (b) "The watcher starts the work through the standing coordinator instead of a separate short-lived claim session, or the claim session is cut down to a hand-off message."
+  - (c) "A new list verb in `issue-pipeline` (unadopted claims and new results) plus a wake-time step in the contract that says to run it."
+
+--- S6 (gap 6) ---
+Question: which route gives a person one place to ask "where does this stand?" and to send a message to one coordinator: the dashboard of #727 only, contact agents (#781) next to it, or both tried on one project; and for the other half of the gap, does the owner want a push notice to a person when a coordinator needs a decision, and through which sender?
+Options, from #781's and #727's own lists:
+  - (a) "Could both routes be tried on a small scale, for example one project and one contact agent, before choosing?" (#781)
+  - (b) "We are also happy to fold it into 727 if Ryan prefers." (#781), so that the agent set is decided in "the best set of agents to (a) coordinate work and (b) talk with the person and handle new questions and requests" (#727 owner answer)
+  - (c) the dashboard route alone, with "the 1.8 "you are needed in the coordinator session" notice" as "the whole plan" for conversations that need a person (#727)
+  - for the notice: #808's "one capped notice ... (an Orca unread mark, optionally a ClickUp message)" after an escalation entry, "for the rows the owner allows", or only #727's 1.8 notice.
+
+--- S7 (gap 7) ---
+Question: who decides which pieces of the chain may be cut, merged or kept after the map exists, and may the "small review of the whole chain" in #773's last criterion be folded into #777 so that one issue holds it?
+Options, from #777's and #773's own lists:
+  - (a) write the map first (#777, owner Ryan, under `docs/designs/` as the story decided), then decide cuts from it; fold #773's last criterion into #777, as #773's backlog review suggests ("Link or fold #773's last acceptance criterion into #777").
+  - (b) keep both: #773's review waits "after the related answers" (#722 and #698) and #777's map goes first; #777 question 3 ("Should the map be reviewed again once 773, 776, 770 and 775 are built, to see what manual steps are left?") is answered yes.
+  - (c) keep the chain unchanged: record the decision #773's Fix step 5 allows ("a decision to keep the chain unchanged if that is the answer") and treat #777 as a record only.
+
+--- S8 (gap 8) ---
+Question: after an issue is approved, which of the four changes in #775 does the owner want, in what order, and does the rule that "an edit to the issue body, a comment or the title after the approval still voids it" (R37) stay as it is, with or without the exemption for the watcher's own login; and if a comment cancels an approval, who is told, and where?
+Options, from #775's own list:
+  - (a) "Say it plainly": state in the issue template text and the runbook exactly what cancels an approval; "changes no behavior".
+  - (b) "Make the skip visible outside a local log": a line in watcher status output, a short issue comment, or an alert; an issue comment is a new GitHub write and needs the owner's agreement.
+  - (c) "Make re-approval one step": one command, or the skill for the two human approvals.
+  - (d) "Let only comments by approvers and the owner cancel an approval, not every commenter."
+  - and the three open questions: which of (a) to (d) and in what order; whether the own-login exemption stays; who should be told where (a status line, an issue comment or an alert).
+
+--- S9 (gap 9) ---
+Question: what should a Research, Spec or Debug worker do at the plan-approval line of its brief, given that it writes a report and the approval code (`stage_predicates.py:45`) knows only plans?
+Options, from #776's own list (its Problem 2 question and its backlog review step 3):
+  - (A) The `Plan approval:` line appears only in the Plan row of the brief: "move the `Plan approval:` line from `[head]` into the plan row only (small change to `worker-brief.txt` and the test at `test_brief.py:279`)". A report worker then never asks for an approval.
+  - (B) The approval machinery accepts a stage: "add a stage argument to `stage_predicates.py` / `plan_hash`", "so a report can be approved the same way a plan is".
+  - and the evidence step #776 asks for first: read one earlier level-none Research worker transcript, or one live run, to see what the worker does today (criterion 5).
+
+--- S10 (gap 10) ---
+Question: should a build step through the watcher exist at all (#772 (b), #891), and, before any build step, should a code check hold a stage claim to its stage command (#772 (c))? Who answers: the issue owner, Ryan (`E1-ryan.md:372`; `772.md:23`).
+Options, from #772's own list:
+  - (b) yes: a build step through the watcher exists, as #891's Implement Status trigger or as a Full claim that runs on to `/sc:implement`; #891 stays in scope, `launch-prompt.md:45` must allow implement on that route, the brief row left out by #733 item B8 has to be decided, and (c) is answered with it.
+  - (b) no: no build step through the watcher; the brief keeps its four rows; the person-typed route of `launch-prompt.md:25` is removed for the Plan stage (#772 acceptance 4); #891's Implement criteria are narrowed or closed by its owner.
+  - (c) yes: a test fails when a stage claim's `next-steps.md` holds more than its stage command (#772 Step 4 and acceptance 5); or (c) no: "only the stage command" stays prose.
+  - (d) fix lines 25 and 45 in text, "without adding permission to implement during a Plan stage" (#772 Step 3), and say which description of Full is meant (gap 18 carries the Full wording, K-6).
+
+--- S11 (gap 11) ---
+Question: which reading of R38 (D) stands: "(D) A person's typed go for every push and merge; the coordinator never merges or closes on its own." Reading 1 (narrow, the Iteration 3 text and #771): "closes" means a pull request; "R38 covers merging only, closeout may close a finished issue" (`E1-ryan.md:223`), so the coordinator may run `/sc:closeout`, which closes a done issue. Reading 2 (broad, the sentence as written; no object is named): the coordinator also never closes an issue on its own, so the closing write waits for a person's typed `/sc:closeout <PR>`, which is what the routing guide says today (S-168 line 365: "the owner ... runs `/sc:closeout`"). Which stands? Who answers: Clay for R38 (K-5, O-6); then the issue owner, Ryan, for #771's questions 1 to 3 (`E1-ryan.md:218` and `:223`).
+Options, from #771's own list:
+  - Post-merge duty (question 1): "a duty on the coordinator's next wake"; or "a line in the result comment telling the person which command to type"; or the person (open question: "Who runs `/sc:closeout` after a merge: the coordinator, the person, or a scheduled run?").
+  - Hand-back (question 2): the hand-back goes to the coordinator, which then starts "the missing work as a new Task under the same rules"; or it tells the person ("If you prefer that the person always decides, which note should they see, and where?").
+  - Waiting for the merge (question 3): something watches the pull request "until it is merged or closed", or "If the coordinator already sees merged pull requests somewhere, where is that?"
+  - Cleanup (open question): "Should the `/sc:worktrees` schedule stay opt-in and off, with the coordinator calling it only for worktrees it created?"
+  - Merge into #716, offered by #771: "this issue can be merged into #716, or #716 can point here for the post-merge part."
+
+--- S12 (gap 12) ---
+Question: which rule governs a worker that Orca reports as `exited` when it was started for a watcher-claimed issue: may the coordinator restart it on its own, within a budget, or does a person decide each time? Two passages of `WORKER-CONTRACT.md` say opposite things (K-1: lines 155 to 160 against line 303). #774 part B asks it: "Which rule and budget, if any, should apply?" Who answers: Ryan, owner of #774 ("This part needs Ryan's answer at the start of the story", `E1-ryan.md:388`); Clay's question on #716 asks the same.
+Options, from #774's own list:
+  - Option 1, #774's suggestion (labelled there "a question, not an agreed rule"): "allow a restart of an exited worker on Orca's positive stall proof, with a small budget such as the existing 1 per 60 minutes and 2 per lineage, and reword line 303 to match. A stalled but live worker would still wait for the person." This is also the direction of the story text, "Yes, on Orca's proof that the worker exited" (`E1-ryan.md:388`).
+  - Option 2, the other side of K-1: line 303 governs (never relaunch a dead worker by itself; "WC-6 and the person decide"), and the L4 rows are reworded so that a restart needs the person's recorded stop. The words "if any" in #774's question allow it.
+  - Budget: "1 per rolling 60 minutes, 2 per lineage" (lines 155 and 160) or "at most once an hour" (`E1-ryan.md:388`).
+  - Backlog record (#774 question 4): update the documents under `.dev/releases/backlog/issue-watcher-zero-setup/`, or keep them as the record of the day with "a one-line note that later changes replaced rows R9, R17, R19 and R25".
+
+--- S13 (gap 13) ---
+Question: do the two launch limits stay as they are (one launch per run across all repositories, and 6 per repository in a rolling 24 hours; both fixed in code, `cycle.py:35` and `:36`), and if the owner wants them looked at, where is that done: on #820 W12 (the seven-day review) or in a new issue? The pace has no owner issue; Clay raised it on #717 ("We would suggest revisiting both once the first runs show where work queues.") and nobody replied. Who answers: Clay (he raised it; the closing comments of #450 and #811 are by ironbelly); his 24 Nov call "fine to start" (S-25) is re-confirmed under default O-4, not taken as the answer. Nothing is filed by this plan; the slot only asks.
+Options (candidate follow-ups; none is filed; the choice between the two follow-ups is the one that the task and the story leave to the owner):
+  - Option 1, leave it: keep both limits as the first-live-run values that Clay's comment calls right ("look right for a first live run"), write the decision in the Decided block and the pull request, and open nothing. Fits the story rule that nothing new is filed for a gap unless the owner chooses.
+  - Option 2, a comment on #820 (W12): ask that the written review of the first 7 live days also read `day cap used` and count the `day_cap` skips, and decide whether 6 and 1 stay. #820 already says "review the result with the owner" and its "Done when" is "a written review of the four numbers exists after the first 7 live days."; it has no owner, no Iteration and no reader for `slo_numbers` yet (no caller in `src`).
+  - Option 3, a new issue: a measurement of the queue (the real daily launch count and the `day_cap` skips from the audit lines) and a decision on the two constants, with the code change that `issue-watcher-setup.md:234` says any change needs ("If one of them has to change, that is a code change, not a configuration edit.").
+
+--- S14 (gap 14) ---
+Question: are IronbellyGroup repositories to be watched by the issue watcher, and if so, where does the owners list live and who adds the owner? Today only `("IronbellyOrg",)` is served (`defaults.py:30`), the key `allowed_owners` of `issue-watch-defaults.json` is the way to add one (`defaults.py:153` to `:155`), and no issue plans either. Clay asked this on #717 ("Is adding IronbellyGroup planned, and where should the owners list live?") and nobody replied. Who answers: Clay (he asked) with Ryan (the 24 Nov PASS1 note reads "no, unless Ryan says it is not planned", S-25 line 22); his 24 Nov call "thinks it is planned" is re-confirmed under default O-4, not taken as the answer. Nothing is filed by this plan; the slot only asks.
+Options (there is no owner issue with a list of its own; these are candidate follow-ups, none filed):
+  - Option 1, leave it: keep `("IronbellyOrg",)` as the default, record in the Decided block and the pull request that IronbellyGroup is not watched and that the owners list is the `allowed_owners` key of the defaults file, and open nothing.
+  - Option 2, add the owner by the defaults file: ask the Coder template (R1) to save `issue-watch-defaults.json` with `"allowed_owners": ["IronbellyOrg", "IronbellyGroup"]`, after checking that each IronbellyGroup repository to be watched has a Project with the `Approved` field and an approver (`generate.py:223` to `:247`). That is Coder work (a Coder issue, not filed here) and no IronClaude code change.
+  - Option 3, a note on #815: record on #815 that a fine-grained token covers one owner, so a later move to that token must keep a second credential or stay on the login if IronbellyGroup is added. No code; it keeps the constraint where the token work will be read.
+
+--- S15 (gap 15) ---
+Question: what must the alert work of #816 show beyond exit 3 to 7, and is the trigger label to be removed when a claim finishes? (1) The Iteration 3 text says the check covers skipped issues and the stop at 100 ("yes to both") but #816's "Done when" tests only exit 3 to 7, so the skipped issues, with their reasons, and the 80 warning have no place yet where a person sees them without reading `audit.jsonl`. (2) The trigger label is never removed (the Greps above); the runbook leaves it to the operator, and at 100 open labelled issues assigned to the watcher's login in one repository the watcher stops. Clay asked on #717 whether removing it when a claim finishes is acceptable or whether it is kept on purpose; nobody answered. Who answers: Ryan, the #816 owner (E1 lane for Ryan), for (1) and (2); Clay asked both. The follow-up recorded here is one comment on #816 (not posted by this plan), never a second issue: it asks Ryan to name where skipped issues and their reasons are shown (the audit-log reader of #814 is the piece that can show them without a GitHub write), whether the 80 warning is in scope, and whether the label question of #717 is answered.
+Options (there is no option list in #816; these come from Clay's question on #717 and the E1 decision):
+  - Option 1, leave as decided: #816 stays as written (alert on exit 3 to 7), the label stays on a claimed issue and the runbook duty (`issue-watcher-setup.md:565`) stays by hand.
+  - Option 2, widen #816 by a comment: its reader also reports skipped issues with their reasons and the 80 warning, in the place Ryan names (a status line, the ClickUp message or both); the label rule stays as it is.
+  - Option 3, option 2 and remove the trigger label when a claim finishes (Clay's label question on #717): this needs a writer and a change of the rule that only `complete.py` and `repo_init.py` may write (`issue-watcher.md:958`, `test_security_invariants.py:12` to `:15`), and a reading of R35 "stays".
+
+--- S16 (gap 16) ---
+Question: how must the restart check of `coordinator-ensure` tell the standing coordinator from a watcher claim tab in the same worktree, and who confirms that a claim tab really stays connected? (1) At the Coder pin any connected Claude terminal in the Coordinator worktree makes the script log "ok" and start nothing (`coordinator-ensure:65`, `:121` to `:126`), and the watcher launches its claim sessions into that same worktree (`launch.py:159`, `generate.py:256`); whether a finished claim tab stays connected is UNVERIFIED. (2) Coder#552 asks for "a stated rule" for a worktree with several terminals and #925 asks for a stable `COORD-<Repo>` name; neither says that a claim tab is separated, and #925 as worded names a claim session the same way. Who answers: Clay, named owner of Coder#552, #925, #516 and #531 in the rows of the volatile Iteration 4 plan (Coder#552 and #925, the two that are on a board, have no assignee there); the follow-up recorded here is one comment on Coder#552 and one on #925 (not posted by this plan), never a new issue.
+Options (the issue texts give these; there is no option list in one place):
+  - Option 1, run the live check of Coder#516's comment first (after a level-none claim finishes, `orca terminal list --json`, then stop the coordinator and read the next run's log), and decide on its result. If the claim tab does not stay connected, the gap closes as a non-problem.
+  - Option 2, state the rule in Coder#552 as a name match: the restart check counts only a terminal whose session name is `COORD-<Repo>` (the fix suggested in Coder#516), after #925 ships; this needs #925 to say that a claim session in the folder `Coordinator` is not given that name (or is given another), and which of "refuse with a clear message" or "fall back to an auto-name" applies, as #925 rule 2 asks ("State which.").
+  - Option 3, leave the rule of PR Coder#553 as it is (count, warn above one, start nothing), accept that a connected claim tab counts as the coordinator, and keep the by-hand "close the extras" duty of the warning text.
+  - Option 4 (a proposal in a tracked draft spec, not an issue's text): give each claim agent its own worktree, so the Coordinator worktree holds only the coordinator (D07 item 8, S-47 FR-70; the spec's own OA-23 asks the owner to pick the route after the X-001 live check). It would end the miscount at its source and would change `generate.py:256`, `launch.py:152` to `:165` and the owner decision of 2026-11-18; no issue carries it.
+
+--- S17 (gap 17) ---
+Question: is the shared login accepted for now with a recorded decision, or is one of #722's solutions chosen, and does the approver rule of #698 stand next to #753's rule that the launch account counts when it is an admin? (1) At the baseline an approval by an account whose id is on the list counts, and the plan-approval route also counts an assignee, which for a claimed issue is the launch login (`predicates.py:253` to `:261`; `stage_predicates.py:136`); the exclusion `approval_excluded_ids` is opt-in, empty by default and not used on this host; nothing can tell a person from a helper on the same login (#722). (2) Clay's 24 Nov PASS1 call "not really a problem", with the recorded decision "accepted for now, revisit when more people use one workspace" asked for in a comment on #722 with no reply, is input only (default O-4): does it stand as the decision? Who answers: Clay, named owner of #722 in the story, and Ryan, owner of #698, #753, #818 and #900 in the story lines and the epic E1; the follow-up recorded here is one comment on #722 and one on #698 (not posted by this plan), never a new issue.
+Options (the issue texts give these; there is no option list in one place). From #722 (its own list of four): (1) "Two tiers plus a separate agent GitHub account (the debated proposal)": Tier 1 chat-only answers plus Tier 2, a merge or the `Approved` label needs the chat go plus an approving review by the `ironbelly` account, and a second GitHub account for the agents with `ironbelly` signed out of agent hosts. (2) "Chat-only rule, no new account": "Do only Tier 1." (3) "Status quo": every merge typed by hand, and "merge automation, coordinator autostart, real-repo watcher switch-on and the worker-binding flip stay off". (4) "Not evaluated yet": "a GitHub App (a bot identity) instead of a second user account". From #698, for the approver rule (its done-when 2): (a) "approval counts only from an account id in the approvers file and is bound to the assignee set at approval time"; (b) "the owner records that the assignee branch is accepted". The owner's answers of 2026-11-29 already chose "approvers file only; the assignee clause is removed" and put "Assigned at the time of approval" (2b) as a later option; they are listed here so the owner can confirm them next to #753 (K-4), not to reopen them.
+
+--- S18 (gap 18) ---
+Question: confirm one owner per sentence of gap 18 and answer what each owner is waiting for. (1) c1, c2, c4, c5, c6 belong to #774 (Ryan): does the requirements record (R9, R17, R19, R25) stay as the day's record with a note, or is it updated (#774 question 4)? (2) c3 and c7 belong to #772 (Ryan): which description of Full is the intended one (#772 (d))? #774 then applies the wording, including the pinned test `test_issue_protocol.py:878` to `:880`. (3) the runbook twin of c6 belongs to #823 (Leandro): does it wait for a captured live test (its text), or is the contradiction of sections 14.1 and 17 fixed earlier by #774 A.6, or is #823 dropped ("or the owner records in chat that it is dropped" in its Done when)? Who answers: Ryan for (1) and (2), Leandro for (3), and Clay where the story says the issue owner decides ("Clay decides at the start of the story", `761.md:23`). The follow-up recorded here is one comment on each of #772, #774 and #823 (not posted by this plan), never a new issue.
+Options (the issue texts give these). From #774 question 4: (a) update the documents under `.dev/releases/backlog/issue-watcher-zero-setup/`; (b) keep them "as the record of decisions made on the day", with "a one-line note that later changes replaced rows R9, R17, R19 and R25". From #772 Problem 2, the three descriptions of Full: (i) the command text: `full` "also implements, with no commit and no push"; (ii) the watcher design table: "the stage command plus one local commit of the report"; (iii) the launch prompt: "make no commit". From #823: build after the S17 live tests, or drop it on the owner's word in chat.
+
+== 4. The `differs` list (decided cover against evidence verdict) ==
+
+Each line gives the gap, the cover the story names (with the story line), the evidence verdict of the entry and the limiting quote of the entry's `differs` mark. Gap 9 has no mark (`decided cover: #776 (761.md:32), evidence verdict fully; no differs`), and the #900 line of gap 17 reads "differs: none in substance".
+
+- Gap 1: #773 (761.md:30), `partly`, differs: "The approval itself, including setting the `Approved` field."
+- Gap 2: #776 (761.md:32), `partly`, differs: "Which of the two approvals may such a skill set, and which must stay a hand step?"
+- Gap 3: #891 and #772 (761.md:33, 761.md:34), `partly`, differs: "Each problem is a question for the owner, not a verdict."
+- Gap 4: #716 C1 and C4, that is #782 and #785 (761.md:35 to 761.md:37), `partly`, differs: "Nothing in this item is built yet." (#782 body)
+- Gap 5: #770 (761.md:38), `partly`, differs: "This is a question and some options for Ryan, not a verdict."
+- Gap 6: #781 (761.md:40), `partly`, differs: "It is a question and an offer, not a decision."
+- Gap 7: #777 (761.md:30 and 761.md:31), `partly`, differs: "The map supports a decision on which gaps to close first, without implementing any of them here."
+- Gap 8: #775 (761.md:42), `partly`, differs: "Could the owner choose from these options and their order? None is decided."
+- Gap 10: #891 and #772 (761.md:33, 761.md:34), `partly`, differs: "Each problem is a question for the owner, not a verdict."
+- Gap 11: #771 (761.md:43), `partly`, differs: "These are questions and options, not decisions about how Ryan's work should change."
+- Gap 12: #793 (761.md:44), `not at all` as owner of either sub-claim, differs: "Nothing in this item is built yet."; #901 (761.md:45), `not at all`, differs: "Assumption: do not type into a busy, unknown-state, or person-prompt session; respect existing restart and approval rules."; #774 (761.md:46), `partly`, differs: "This part needs Ryan's answer at the start of the story: ask, then record the answer here and in the pull request."
+- Gap 13: #816 (761.md:47), `not at all`, differs: "What to build: make `issue-watch status` read the audit log and exit non-zero after three consecutive cycles that end with exit 3, 4, 5, 6 or 7, and choose where the alert goes."; Clay's comment on #717 (761.md:47 and 761.md:48), `not at all`, differs: line 48 limits the citing to "gap 15".
+- Gap 14: #816 (761.md:47), `not at all`, differs: "What to build: make `issue-watch status` read the audit log and exit non-zero after three consecutive cycles that end with exit 3, 4, 5, 6 or 7, and choose where the alert goes."; Clay's comment on #717 (761.md:47 and 761.md:48), `not at all`, differs: line 48 limits the citing to "gap 15".
+- Gap 15: #816 (761.md:47), `partly`, differs: "What to build: make `issue-watch status` read the audit log and exit non-zero after three consecutive cycles that end with exit 3, 4, 5, 6 or 7, and choose where the alert goes."; Clay's comment on #717 (761.md:48), `not at all`, differs: the comment is a question, "Would removing the label when a claim finishes be acceptable, or is the label kept on purpose?"
+- Gap 16: Coder#516 (761.md:49), `partly`, differs: "If the coordinator ends while a claim tab is still open, the script may log "ok" and not start a new one."; Coder#531 (761.md:50), `not at all`, differs: "After a workspace restart, `coordinator-ensure` resumes the saved coordinator conversation for that project when one exists, and starts a new one only when none exists."
+- Gap 17: #698 (761.md:51), `partly`, differs: "Nothing is implemented yet."; #722 (761.md:52), `partly`, differs: "Parked for human debate. Do not build anything yet."
+- Gap 18: #774 (761.md:46), `fully` for the sentences if done as written (`partly` for G18.c4), capped to `partly` by K-6, differs: A.4 lists three of the four live lines of G18.c4 (`WORKER-CONTRACT.md:324` is the fourth); #823 (761.md:54), `partly`, differs: "Nothing in this item is built yet."
+
+== 5. Open questions O-1 to O-8 (source section 7; the Decided block of .dev/issues/761/issue-summary.md was re-read for this file) ==
+
+The Decided block (lines 41 to 48) holds the owner instruction of 28 Nov 2026, the story's question and decided text, the scope line and three session entries of 29 Nov (the review-route override, its outcome and the third repair cycle), which say they are not an answer to any of O-1 to O-8. No entry is attributed to Clay in his own words as an answer to O-1 to O-8, so every default stands, as `./artifacts/decided-answers.txt` says.
+
+- O-1: final path of the coverage document (default `.dev/releases/backlog/issue-watcher-zero-setup/gap-coverage-761.md`; alternative `docs/designs/`). Status: default.
+- O-2: whether `fully` needs a built cover (default: no). Status: default.
+- O-3: when the #761 comment is posted (default: after the G2 go, once the pull request is open). Status: default.
+- O-4: whether the 24 Nov PASS1 calls stand (default: re-confirm each). Status: default.
+- O-5: whether a comment counts as a repository change (default: yes, held to G2). Status: default.
+- O-6: #771's reading of R38 (D) (see slot S11). Status: default (#771's reading of R38 is not settled; the Decided block holds no answer from Clay).
+- O-7: Clay's #717 comment as cover for gaps 13 and 14 (default: not cover). Status: default.
+- O-8: gap 16 owners (default: per sub-claim, confirmed by the re-read). Status: default.
+
+None of the eight is `answered (Clay, <date>)`.
+
+== 6. Publish steps ==
+
+The publish steps P1 to P5 are out of this plan's scope. They are in `./source.md` sections 3.5 and 3.6 (`.dev/tasks/to-do/TASK-WF-designRev1-20261129-030455/source.md`). Story step 9 requires a P2 block quoting a go typed after the second print of this summary.
+
+== 7. Status line of the draft and scope line ==
+
+Status line of the draft (verbatim, line 5 of the draft):
+status: draft, not approved. STOP at G2: no git add, commit, push, comment or filing until Clay types go in this session
+
+The STOP string (byte for byte):
+STOP at G2: no git add, commit, push, comment or filing until Clay types go in this session
+
+Scope line:
+`.dev/tasks` is staged by repository rule and is not a breach of this STOP; every other path stays unstaged until Clay's go.

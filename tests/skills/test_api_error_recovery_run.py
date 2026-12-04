@@ -364,6 +364,27 @@ def test_control_treating_input_acceptance_as_progress_would_send_twice(
 # --- the real CLI, when it is installed --------------------------------------------
 
 
+def _claude_binary() -> str:
+    """The real Claude Code binary, never a launcher script that rewrites the credentials.
+
+    The workspace's ``claude`` is a wrapper that runs ``unset ANTHROPIC_API_KEY`` and routes
+    through ccsession, so the test's dummy key never reaches the CLI: it halts with an auth
+    error before it makes any request, and the scripted gateway sees none. The wrapper names the
+    real binary in ``claude_bin="..."``; use that one when it exists.
+    """
+    path = shutil.which("claude")
+    if path is None:
+        return "claude"
+    try:
+        head = Path(path).read_text(encoding="utf-8", errors="ignore")[:4000]
+    except OSError:
+        return path
+    if not head.startswith("#!"):
+        return path
+    named = re.search(r'^claude_bin="([^"]+)"', head, re.MULTILINE)
+    return named.group(1) if named and Path(named.group(1)).exists() else path
+
+
 def _real_cli_env(base_url: str, config_dir: str) -> dict:
     env = os.environ.copy()
     for key in list(env):
@@ -401,7 +422,7 @@ def test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_messag
     with fw.FakeGateway((500, 200)) as gw:
         master, slave = pty.openpty()
         command = [
-            "claude", "Reply with the word OK", "--bare", "--ax-screen-reader",
+            _claude_binary(), "Reply with the word OK", "--bare", "--ax-screen-reader",
             "--model", "claude-gw-tier2", "--tools", "", "--disable-slash-commands",
             "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
         ]  # fmt: skip

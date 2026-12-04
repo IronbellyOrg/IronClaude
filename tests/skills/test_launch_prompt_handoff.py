@@ -191,6 +191,153 @@ def test_c9_secrets_line_in_every_prompt_equals_the_contract(level, submit, stag
     assert lines[0] == contract[0]
 
 
+# Issue 980: the marker rule of the `common` block. MARKER_SENTENCE is the one sentence
+# that the worker contract (WC-20) and the launch prompt both carry word for word.
+MARKER_SENTENCE = (
+    "end that message with one line that starts exactly `DECISION NEEDED:` at the "
+    "start of the line, followed by the question and, for a choice, the options."
+)
+MARKER_PARAGRAPH_START = "Marker rule: whenever you need a decision"
+
+
+def _check_marker_rule(text: str) -> None:
+    assert text.count(MARKER_SENTENCE) == 1, (
+        "marker sentence is not present exactly once"
+    )
+    paragraphs = [ln for ln in text.splitlines() if ln.startswith("Marker rule:")]
+    assert len(paragraphs) == 1, "expected exactly one Marker rule paragraph"
+    assert paragraphs[0].startswith(MARKER_PARAGRAPH_START)
+    assert MARKER_SENTENCE in paragraphs[0]
+
+
+@pytest.mark.parametrize("stage", STAGES)
+@pytest.mark.parametrize("submit", [False, True])
+@pytest.mark.parametrize("level", LEVELS)
+def test_marker_rule_in_every_prompt_once(level, submit, stage):
+    _check_marker_rule(_render(level, submit, stage))
+    _check_marker_rule(_render(level, submit, stage, round_no=2, prior_prs=(15,)))
+
+
+def test_marker_sentence_in_the_prompt_equals_the_contract():
+    """The contract (WC-20) carries the same sentence as the template, word for word."""
+    contract = CONTRACT.read_text(encoding="utf-8")
+    assert contract.count(MARKER_SENTENCE) == 1
+    template = TEMPLATE.read_text(encoding="utf-8")
+    assert template.count(MARKER_SENTENCE) == 1
+    rendered = _render("worktree", False)
+    for text in (contract, template, rendered):
+        found = re.findall(r"end that message with one line .*? the options\.", text)
+        assert found == [MARKER_SENTENCE]
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda t: t.replace("DECISION NEEDED:", "DECISION NEEDED"),
+        lambda t: t.replace("starts exactly", "starts with"),
+        lambda t: t.replace("at the start of the line", "somewhere in the message"),
+        lambda t: t.replace(MARKER_SENTENCE, ""),
+    ],
+    ids=["no-colon", "paraphrased-start", "paraphrased-position", "dropped"],
+)
+def test_marker_check_fails_when_the_rule_is_paraphrased_or_dropped(mutate):
+    text = _render("worktree", False)
+    _check_marker_rule(text)
+    with pytest.raises(AssertionError):
+        _check_marker_rule(mutate(text))
+
+
+# Issue 980: the claimed-session channel and the delivery time. Both sentences are carried
+# word for word by the worker contract (the "Asks from a claimed session" rule) and by the
+# `common` block of the launch prompt, so a claim without `--submit` and with `--submit`
+# both state them and a change in only one file fails below.
+CLAIMED_SENTENCE = (
+    "The agent that the coordinator starts for a claimed issue with `worker-start` is "
+    "bound to the project's one Run, so an ask it sends with the preamble's `ask` "
+    "arrives in the coordinator's inbox; a session without a live Dispatch, the claim "
+    "session included, has no `ask` and ends its message with the marker line instead."
+)
+DELIVERY_SENTENCE = (
+    "An ask reaches the owner within 10 minutes of the message that holds it "
+    "(15 minutes when degraded), on the push channel and on the polling channel alike."
+)
+DELIVERY_TIME = re.compile(
+    r"within (\d+) minutes of the message that holds it \((\d+) minutes when degraded\)"
+)
+
+
+def _check_claimed_rule(text: str) -> None:
+    assert text.count(CLAIMED_SENTENCE) == 1, (
+        "claimed-session sentence not exactly once"
+    )
+    assert text.count(DELIVERY_SENTENCE) == 1, "delivery sentence not exactly once"
+
+
+def _check_delivery_time_equal(contract: str, prompt: str) -> None:
+    found = DELIVERY_TIME.findall(contract), DELIVERY_TIME.findall(prompt)
+    assert len(found[0]) == 1 and len(found[1]) == 1, "delivery time not stated once"
+    assert found[0] == found[1], f"delivery time differs: {found[0]} vs {found[1]}"
+
+
+@pytest.mark.parametrize("stage", STAGES)
+@pytest.mark.parametrize("submit", [False, True], ids=["no-submit", "submit"])
+@pytest.mark.parametrize("level", LEVELS)
+def test_claimed_session_rule_and_delivery_time_in_every_prompt_equal_the_contract(
+    level, submit, stage
+):
+    contract = CONTRACT.read_text(encoding="utf-8")
+    _check_claimed_rule(contract)
+    prompt = _render(level, submit, stage)
+    _check_claimed_rule(prompt)
+    _check_delivery_time_equal(contract, prompt)
+
+
+@pytest.mark.parametrize(
+    "side, old, new",
+    [
+        (
+            "contract",
+            "within 10 minutes of the message",
+            "within 12 minutes of the message",
+        ),
+        (
+            "prompt",
+            "within 10 minutes of the message",
+            "within 12 minutes of the message",
+        ),
+        ("prompt", "(15 minutes when degraded)", "(20 minutes when degraded)"),
+        ("contract", "(15 minutes when degraded)", "(20 minutes when degraded)"),
+    ],
+    ids=["contract-limit", "prompt-limit", "prompt-degraded", "contract-degraded"],
+)
+def test_changing_the_delivery_time_in_only_one_file_fails(side, old, new):
+    contract = CONTRACT.read_text(encoding="utf-8")
+    prompt = _render("full", True)
+    _check_delivery_time_equal(contract, prompt)
+    if side == "contract":
+        contract = contract.replace(old, new)
+    else:
+        prompt = prompt.replace(old, new)
+    with pytest.raises(AssertionError):
+        _check_delivery_time_equal(contract, prompt)
+
+
+def test_the_claimed_sentence_check_fails_when_the_wording_differs():
+    prompt = _render("worktree", False)
+    _check_claimed_rule(prompt)
+    with pytest.raises(AssertionError):
+        _check_claimed_rule(
+            prompt.replace("the claim session included", "claim sessions too")
+        )
+
+
+def test_worktree_wait_line_is_a_marker_line():
+    """The approval wait ends in a marker line, not the old free-text wait phrase."""
+    text = _render("worktree", False)
+    assert "DECISION NEEDED: approve the plan at <path>?" in text
+    assert "Waiting for approval" not in text
+
+
 def test_c9_result_block_still_three_lines():
     text = _render("full", True)
     fence = text.split("Last step", 1)[1].split("```text\n", 1)[1].split("```", 1)[0]
@@ -205,10 +352,24 @@ def test_c9_skill_states_no_script_checks_the_choice():
     assert SKILL_SENTENCE in SKILL.read_text(encoding="utf-8")
 
 
-def test_c9_brief_is_unchanged():
+def test_c9_brief_carries_the_secrets_line_equal_to_the_contract():
+    """The coordinator brief holds the one `Secrets:` line of the contract (issue 790 follow-up)."""
     from superclaude.cli.issue_pipeline import brief
 
-    assert "Secrets:" not in brief.build(452, "plan")
+    contract = _contract_secrets_lines()
+    assert contract == [SECRETS]
+    for text in (
+        brief.build(452, "plan"),
+        brief.build(452, "implement", None, "a" * 32, "full-submit"),
+    ):
+        lines = text.splitlines()
+        assert [line for line in lines if line.startswith("Secrets:")] == contract
+        assert lines.index(contract[0]) == (
+            next(
+                i for i, line in enumerate(lines) if line.startswith("Outward actions:")
+            )
+            + 1
+        )
 
 
 # --- hand-back round block (owner ruling R2) -------------------------------

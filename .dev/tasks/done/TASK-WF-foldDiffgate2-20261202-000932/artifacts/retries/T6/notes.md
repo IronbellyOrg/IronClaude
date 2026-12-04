@@ -1,0 +1,4 @@
+c357fd80502f7d4650e7f39650dbde81b3f704e1
+A3 r3-1 F3.1 minor .dev/tasks/to-do/TASK-WF-foldDiffgate2-20261202-000932/artifacts/t6_scope.sh:2 ac=scope n,n,n,n the header comment of the scope script still lists staging, which now runs separately and is logged in t6-stage.log; only the comment is out of date
+A3 r3-1 F3.2 note .dev/tasks/to-do/TASK-WF-foldDiffgate2-20261202-000932/artifacts/t6-scope.log:15 ac=T6.AC3 n,n,n,n attempt 2 had already staged the superseded packages, so this run's empty untracked half does not by itself show they were accepted as untracked paths; the tracked half accepts them (t6-scope.log:12)
+superseded A1 r1-1 F1.3 minor /tmp/impl877/t6_scope.sh:21-23 ac=scope n,n,n,n the four pinned test files are allowed without the cross-check against t3-revert-probe.log; no outcome changes since none of the four is changed

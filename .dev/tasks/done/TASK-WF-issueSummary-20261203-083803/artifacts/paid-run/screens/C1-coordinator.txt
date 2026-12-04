@@ -1,0 +1,32 @@
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +107 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Should the report use format A (short) or format B (long)? · summary
+● Bash(orca-ide orchestration check --ack delivery_2e731f8f1ab5 --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +95 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● I'm asking whether the report should use format A (short) or format B (long). · summary
+● Bash(orca-ide orchestration check --ack delivery_e7043140a231 --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +216 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {"_keepalive":true,"_heartbeat":true,"elapsedMs":120019,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":135025,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":150025,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":165029,"deadlineMs":500000}
+     … +7 lines (2m 49s · timeout 10m)
+     (ctrl+b to run in background)
+✢ Pollinating… (17m 1s · ↓ 926 tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

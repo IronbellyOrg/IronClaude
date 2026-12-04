@@ -15,7 +15,12 @@ from pathlib import Path
 import pytest
 
 from superclaude.cli.issue_watch import audit, cycle, github, launch, record
-from superclaude.cli.issue_watch.launch import LaunchOutcome, launch_argv
+from superclaude.cli.issue_watch.launch import (
+    LaunchOutcome,
+    RetryOutcome,
+    launch_argv,
+    retry_argv,
+)
 from superclaude.cli.issue_watch.predicates import format_utc
 from superclaude.cli.issue_watch.record import FileStore, Store, StoreDoc
 from superclaude.cli.issue_watch.runner import CommandResult
@@ -269,12 +274,22 @@ class FakeLauncher:
         *,
         raises: BaseException | type[BaseException] | None = None,
         on_call: Callable[[], None] | None = None,
+        retry_outcomes: list[RetryOutcome]
+        | Callable[[int], RetryOutcome]
+        | None = None,
+        retry_raises: BaseException | type[BaseException] | None = None,
     ) -> None:
         self._outcomes = outcomes if callable(outcomes) else list(outcomes or [])
         self.raises = raises
         self.on_call = on_call
         self.calls: list[tuple[str, str, str, float]] = []
         self.argvs: list[list[str]] = []
+        self._retry_outcomes = (
+            retry_outcomes if callable(retry_outcomes) else list(retry_outcomes or [])
+        )
+        self.retry_raises = retry_raises
+        self.retry_calls: list[tuple[str, str, str, str, float]] = []
+        self.retry_argvs: list[list[str]] = []
 
     def launch(
         self, orca: str, worktree: Path, prompt: str, timeout: float
@@ -292,6 +307,32 @@ class FakeLauncher:
         if not self._outcomes:
             raise AssertionError("FakeLauncher: no outcome left for this launch")
         return self._outcomes.pop(0)
+
+    def retry(
+        self,
+        orca: str,
+        worktree: Path,
+        prompt: str,
+        operation_id: str,
+        timeout: float,
+    ) -> RetryOutcome:
+        """Record a replay in ``retry_calls``, then raise or return the next outcome.
+
+        ``retry_outcomes`` (a list, or a callable of the 1-based call number) and
+        ``retry_raises`` script it. ``retry_argvs`` holds the argv ``retry_argv``
+        builds, so a prompt or id the real launcher refuses raises ``ValueError``
+        here and records nothing. An exhausted list fails the test.
+        """
+        argv = retry_argv(orca, worktree, prompt, operation_id)
+        self.retry_calls.append((orca, str(worktree), prompt, operation_id, timeout))
+        self.retry_argvs.append(argv)
+        if self.retry_raises is not None:
+            raise self.retry_raises
+        if callable(self._retry_outcomes):
+            return self._retry_outcomes(len(self.retry_calls))
+        if not self._retry_outcomes:
+            raise AssertionError("FakeLauncher: no outcome left for this retry")
+        return self._retry_outcomes.pop(0)
 
 
 # ==============================================================================
@@ -320,9 +361,38 @@ T_APPROVED = FIXED_NOW + timedelta(minutes=2)
 CYCLE_NOW = FIXED_NOW + timedelta(hours=1)
 
 
+CAPTURED_DIR = Path(__file__).parent / "fixtures" / "captured"
+"""Replies recorded from the real host (the live test), not assumed."""
+
+
 def load_fixture(name: str) -> dict:
-    """Return one ``_assumed_shape`` fixture; each call parses a fresh copy."""
-    return json.loads((FIXTURE_DIR / name).read_text(encoding="utf-8"))
+    """Return one captured or ``_assumed_shape`` fixture; a fresh copy each call."""
+    path = CAPTURED_DIR / name
+    if not path.is_file():
+        path = FIXTURE_DIR / name
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def role_reply(
+    rows: object,
+    headers: list[str] | None = None,
+    *,
+    argv: tuple[str, ...] = (),
+    status: str = "HTTP/2.0 200 OK",
+    returncode: int = 0,
+    stderr: str = "",
+) -> CommandResult:
+    """A scripted collaborator-list reply for ``FakeRunner``.
+
+    ``rows`` is the JSON body (a list of rows). ``headers`` None gives the bare body;
+    a list of ``Name: value`` lines gives the ``--include`` layout (status line,
+    headers, blank line, body) the role read asks for.
+    """
+    body = json.dumps(rows)
+    if headers is not None:
+        head = "".join(f"{h}\n" for h in headers)
+        body = f"{status}\n{head}\n{body}"
+    return result(stdout=body, stderr=stderr, returncode=returncode, argv=argv)
 
 
 def _stamp(value: object) -> object:

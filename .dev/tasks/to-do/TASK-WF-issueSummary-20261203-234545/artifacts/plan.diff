@@ -1,0 +1,24 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261203-231929
++slug: TASK-WF-issueSummary-20261203-234545
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-03"
+@@ -135,9 +135,10 @@
+ 
+ Depends on: Task 7, Task 8
+ 
+-This task runs last, so nothing waits behind it. List the pull requests of this branch with `gh pr list --repo IronbellyOrg/IronClaude --head <branch> --state all --json number`, then read the changed files of each with `gh pr view <number> --repo IronbellyOrg/IronClaude --json files` and take the one whose changed files include `docs/designs/issue-watcher-setup.md`. A plan-stage pull request that carries only the plan does not qualify. In `docs/designs/issue-watcher-live-test.md` add one line under Part B (after the "Still NOT RUN" line, near line 134; re-read the file first) in the form "Runbook rewrite for issue 823: pull request <number>", using the name for the item that the owner chose in decision 3 (for example "PR E", or only "issue 823"). When no pull request carries the runbook change yet, end blocked and say so: the line is then added in a follow-up commit on the same branch once that pull request exists. Never merge, close or comment on a pull request.
++This task is re-runnable: run it again after the branch is pushed. List the pull requests of this branch with `gh pr list --repo IronbellyOrg/IronClaude --head <branch> --state all --json number,state`. A pull request qualifies when `gh pr diff <number> --repo IronbellyOrg/IronClaude --name-only` lists `docs/designs/issue-watcher-setup.md`; a plan-stage pull request that carries only the plan does not. In `docs/designs/issue-watcher-live-test.md` add one line under Part B (after the "Still NOT RUN" line, near line 134; re-read the file first) in the form "Runbook rewrite for issue 823: pull request <number>", using the name for the item that the owner chose in decision 3 (for example "PR E", or only "issue 823"). Count the open qualifying pull requests. Exactly one: add the line, or correct the existing line that starts "Runbook rewrite for issue 823:" instead of adding a second. Two or more, or only merged ones: end blocked and say so, and add no line. None: write ./artifacts/task9-pending.md saying that no pull request carries the runbook change yet, add no line and end partial. The named follow-up is this same task re-run after the push, checked by the last acceptance bullet. Never merge, close or comment on a pull request.
+ 
+ Acceptance criteria:
+-- The record holds exactly one line naming a pull request, and `gh pr view <number> --repo IronbellyOrg/IronClaude --json files` lists `docs/designs/issue-watcher-setup.md` among its changed files.
++- The record holds exactly one line that starts "Runbook rewrite for issue 823:", it names the qualifying pull request, `gh pr diff <number> --repo IronbellyOrg/IronClaude --name-only` lists `docs/designs/issue-watcher-setup.md`, and line 93 (the existing line naming pull request 1027) is unchanged.
+ - The line does not start with a U-step or B-step id, so `tests/issue_watch/test_auto_retry_gate.py` still reads the same results and passes.
+ - The task never merges, closes or comments on the pull request; the merge state is left to the coordinator's closeout.
++- When no pull request qualifies, ./artifacts/task9-pending.md exists, the record gains no line, and the task ends partial; when two or more open ones qualify, or only merged ones, the task ends blocked and the record gains no line.

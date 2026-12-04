@@ -179,6 +179,7 @@ _KEY_PHRASES = [
     "keeps the launcher's",
     "own `.dev/` notes",
     "issue 881",
+    "the coordinator may, after the person's yes",
 ]
 
 

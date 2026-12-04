@@ -1,0 +1,110 @@
+[
+ {
+  "id": "D01",
+  "title": "P1 gate AC-1.1 (and P1 scope) covers all 37 section 3.1-3.2 commands, including P2-P4 commands and pr-submit under D3(a)",
+  "quote": "the test asserts that every command in sections 3.1-3.2 has a `## Unattended mode` section naming `return-contract.yaml` and `~/.claude/WORKER-CONTRACT.md`, and that no section-4 command has one",
+  "what_goes_wrong": "AC-1.1 is a P1 check over every 3.1-3.2 command and the P1 scope says the flag is accepted by every such command, while the P1 Commands cell edits about 13 commands, the rows assign gate work to P2-P4, P4 waits on D2-D4, and recommended D3(a) gives pr-submit no change. Since a later phase cannot start until the earlier phase's checks pass (line 154), P1 either fails its own gate or must write sections for P2-P4 commands (including undecided P4 ones) early."
+ },
+ {
+  "id": "D02",
+  "title": "P1 makes --unattended accepted on gated/outward commands before their gates and WC-9 switch-offs land (unsafe interim)",
+  "quote": "the `--unattended` flag accepted by every command in sections 3.1 and 3.2 (a no-op where a command has no gate)",
+  "what_goes_wrong": "After P1 (declared independently useful) gated commands such as auggie-review, cleanup, task, cli-eval, implement, post-release and pr-submit accept --unattended while their prompts and outward defaults stay live until P2-P4. A coordinator following section 2.3 passes the flag and gets a silent stall or an unauthorised GitHub post (auggie-review posting is turned off only in P2), violating WC-2/WC-9; the 'no-op where no gate' parenthesis says nothing about gated commands, and no P1 check catches it."
+ },
+ {
+  "id": "D03",
+  "title": "/sc:load: AC-1.1 and AC-1.2 require a return-contract section and a live contract run that its row and the Decisions table reject",
+  "quote": "none: use it as a step inside another worker's brief, not as its own Task",
+  "what_goes_wrong": "load is a 3.2 row in the P1 Commands cell whose row gives it no report and only a usage-line fix, and the Decisions table calls a report file 'an unrequested addition'; yet AC-1.1 requires its section to name return-contract.yaml and AC-1.2 runs a 7.2 check (worker_done, test -s <contract>) on each P1 command. A correct load fails P1, or the implementer adds the contract the spec rejects."
+ },
+ {
+  "id": "D05",
+  "title": "P1 Commands cell omits 3.1 commands (tdd, troubleshoot, release-split, reflect, init-lite, brainstorm) whose contract P1 scope and line 79 assign to P1",
+  "quote": "the worker reports the named file until Phase 1 adds the contract",
+  "what_goes_wrong": "Line 79 and the P1 scope say Phase 1 adds the WC-4 contract to the 3.1 commands, but the P1 Commands cell names only analyze..load plus fixes to adversarial, cleanup-audit, index-repo and workflow, and the P2 rows for tdd, troubleshoot, release-split and reflect list only gate changes. A reader following the Commands cell ships them without a contract and AC-2.3's step 4 fails."
+ },
+ {
+  "id": "D06",
+  "title": "WC-4 contract path is undefined when --output names a file (tdd, init-lite, spec-panel; AC-2.2 tdd example)",
+  "quote": "In unattended mode the command writes `<output-dir>/return-contract.yaml`, where `<output-dir>` is the directory the coordinator passed (`--output` / `--output-dir`).",
+  "what_goes_wrong": "tdd and init-lite briefs pass --output <file> (and the AC-2.2 example runs /sc:tdd ... --output <file>), so WC-4 yields <file>/return-contract.yaml, a path under a regular file that cannot be created ('Not a directory'); spec-panel's added --output has no stated type. 7.2 steps 3-4 and AC-2.2 have no contract to read."
+ },
+ {
+  "id": "D07",
+  "title": "Adversarial contract path <output>/adversarial/return-contract.yaml contradicts WC-4's <output-dir>/return-contract.yaml",
+  "quote": "Fix the contract filename to `<output>/adversarial/return-contract.yaml` (P1)",
+  "what_goes_wrong": "The brief passes --output <dir>, WC-4 and the section 3 intro put the contract at <dir>/return-contract.yaml, but the adversarial row fixes it one level deeper, so the path the coordinator derives and the file the worker reports differ, and 7.2 step 3 ('its report path is the WC-4 contract path') fails for adversarial in AC-1.2."
+ },
+ {
+  "id": "D11",
+  "title": "AC-0.4 requires 7.2 step 3 (contract path and contract status) in P0, before any WC-4 contract exists",
+  "quote": "steps 1-3 and 5-7 pass; step 4 uses the command's existing report file, since the contract arrives in P1",
+  "what_goes_wrong": "AC-0.4 relaxes only step 4, but step 3 requires that '--outcome matches the contract's status under WC-5; its report path is the WC-4 contract path'. P0 makes no command edits, so troubleshoot reports REPORT.md, workflow writes under .dev/tasks/to-do/<id>/ and adversarial's filename is not fixed; P0 cannot pass, and by line 154 no later phase can start."
+ },
+ {
+  "id": "D17",
+  "title": "7.2 step 6 git-status check has no pre-dispatch baseline, so the phase's own uncommitted edits fail it",
+  "quote": "`git status --short`. **Pass:** only files under the brief's output directory (and the command's documented artifacts) appear.",
+  "what_goes_wrong": "Workers start with --worktree current, so uncommitted phase edits (P0's WORKER-CONTRACT.md, HOW-WE-WORK copies, test file) show in git status and fail step 6; no step requires a clean tree or a before-dispatch snapshot."
+ },
+ {
+  "id": "D24",
+  "title": "WC-3 relay lets a coordinator's ask reply supply the /sc:implement Ruling or other person-only approvals, pre-empting D2",
+  "quote": "the session may instead ask the coordinator once with the preamble's `ask` command, wait, then re-invoke or resume the command with the answer as a flag",
+  "what_goes_wrong": "WC-3 has no exception, so a worker blocked at an implement E-HALT-QA/E-NO-RULING, a cli-portify approval gate or task's low-confidence confirmation may ask the coordinator and re-run with its reply, recording a Ruling/approval from another agent, which the implement row, Non-goal 6, D2(a) and AC-4.1 forbid. WC-3 is a P0 contract rule, so it adopts D2(b) before the user decides."
+ },
+ {
+  "id": "D26",
+  "title": "WC-3 optional ask path makes the 7.2 live check and AC-2.2/AC-4.1 non-deterministic; 7.2 has no handling for question or escalation",
+  "quote": "When a gate would resolve as blocked and the worker session holds a preamble, the session may instead ask the coordinator once",
+  "what_goes_wrong": "WC-3 says a worker 'may' ask instead of stopping blocked, but 7.2 step 3 loops until worker_done with no branch for replying to a question or escalation, and AC-2.2/AC-4.1 require outcome failed with status blocked. A worker following WC-3 sits in ask (or, once answered, may end succeeded), so the gate-trigger run never ends or does not end blocked; nothing in the brief selects stop vs ask."
+ },
+ {
+  "id": "D27",
+  "title": "cli-portify's three approval gates only resolve as blocked, so AC-2.3's happy path can never end succeeded",
+  "quote": "each of the three approval gates resolves as blocked with the artifact to review named in the contract",
+  "what_goes_wrong": "The cli-portify row names no flag or default that approves a gate and does not say a --resume passes the gate named in the contract, so every unattended run ends failed under WC-5, while AC-2.3 requires one succeeded happy-path run per P2 command."
+ },
+ {
+  "id": "D28",
+  "title": "AC-2.2 demands a blocked contract from every P2 command, but several resolve their gate by a default or flag",
+  "quote": "Gate-trigger run per P2 command: a 7.2 live check with input that hits the gate",
+  "what_goes_wrong": "AC-2.2 requires worker_done --outcome failed and status: blocked for every P2 command, but auggie-review, cleanup, improve, research, reflect and tasklist resolve their gates by default or flag (WC-2 a/b), so no input makes them write blocked and AC-2.2 cannot pass for them."
+ },
+ {
+  "id": "D29",
+  "title": "WC-5 maps an empty, unparseable, status-less or out-of-vocabulary contract to --outcome succeeded",
+  "quote": "`--outcome failed` when the report says `failed` or `blocked`, or no report exists; `--outcome succeeded` otherwise, including `partial`",
+  "what_goes_wrong": "A 0-byte, truncated or status-less return-contract.yaml (or a status outside the four values) matches neither failed trigger, so the worker sends succeeded and the coordinator settles a crashed run as success; the validity check is only in 7.2 step 4, after worker_done."
+ },
+ {
+  "id": "D31",
+  "title": "cleanup-audit and index-repo keep fixed output paths, so two workers in one worktree collide (WC-11) with no coordinator serialization rule",
+  "quote": "Two workers in one worktree must never write the same file. Default output paths carry a timestamp or the slug the coordinator passes",
+  "what_goes_wrong": "Section 3.1 keeps cleanup-audit (fixed .claude-audit/ and progress.json, 'one audit per worktree at a time') and index-repo (fixed PROJECT_INDEX.md, brief passes none) as ready, so two such workers in the default shared worktree overwrite each other; neither section 2.3 nor any AC carries the serialization rule the cleanup-audit row cites."
+ },
+ {
+  "id": "D32",
+  "title": "init-lite's resume behaviour 'Re-run overwrites its marked report' is neither WC-6 option, so a retry destroys attempt 1",
+  "quote": "Re-run overwrites its marked report",
+  "what_goes_wrong": "WC-6 allows only resume-from-state or a fresh output directory per run; init-lite's row says re-run overwrites, so a --retry-of worker with the same brief replaces the first attempt's report."
+ },
+ {
+  "id": "D35",
+  "title": "index row only asserts knowledge-base mode does not wait, while UNVERIFIED item 6 says section 3 refuses or pins it",
+  "quote": "state that knowledge-base mode does not wait (whether it does is UNVERIFIED)",
+  "what_goes_wrong": "Item 6 says section 3 refuses or pins index's knowledge-base mode under --unattended regardless, but the index row only adds a prose claim, so an implementer writes a sentence instead of a guard and, if the mode waits, the P1 worker stalls."
+ },
+ {
+  "id": "D37",
+  "title": "Live-check ORCA commands carry no --from/--terminal, required when run outside an Orca terminal (which line 167 allows)",
+  "quote": "`ORCA` means `orca-ide` outside an Orca terminal and `orca` inside one (`CAPS:145`)",
+  "what_goes_wrong": "Run outside an Orca terminal as section 7 allows, the 7.2 lifecycle commands (at least check) carry no caller identity, which CAPS:149 says is required, so they are refused."
+ },
+ {
+  "id": "D38",
+  "title": "AC-4.2 invocation omits the explicit pre-tag choice the post-release row requires, so the run blocks before any outward step",
+  "quote": "`/sc:post-release <version> --unattended --output <dir>` with no authorization flags",
+  "what_goes_wrong": "The post-release row requires an explicit pre-tag choice or the run is blocked, so AC-4.2 stops at that gate and never exercises the outward-step defaults it means to test."
+ }
+]

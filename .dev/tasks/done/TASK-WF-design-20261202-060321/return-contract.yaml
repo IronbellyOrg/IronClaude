@@ -1,0 +1,17 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-design-20261202-060321
+plan_path: ./TASK-WF-design-20261202-060321.md
+source_path: ./source.md
+source_origin: .dev/issues/1057/design.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1057/.dev/reflect/pre-design-20261202055500/REPORT.md
+unresolved:
+  - "Reflect: full Tier 2 ran on the first plan (archived); the regenerated plan had one delta re-review and its repairs were not re-reviewed; no adversarial merge and no evidence-validator run (see the report Limits)."
+supersedes: TASK-WF-design-20261202-055019
+remediation_route: regenerate
+finding_counts: {"blocking": 6, "label_high": 0, "medium": 5, "note": 6}

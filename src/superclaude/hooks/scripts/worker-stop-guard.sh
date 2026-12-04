@@ -1,10 +1,14 @@
 #!/bin/bash
-# Worker Stop guard, issue 950, work package W1: the log-only skeleton.
-# Registered on Stop. It never blocks a stop, never calls Orca and never sends an
-# Orca message: stdout stays empty and every exit status is 0. The only thing it
-# may do is append one log row for a session that has an Orca terminal handle.
-# worker-stop-guard-version: 1
-# Design: .dev/issues/950/worker-design/design-report.md (row W1, K1 K2 K3 K10).
+# Worker Stop guard, issue 950: the log-only guard with one-source worker identity.
+# Registered on Stop. It never blocks a stop and never sends an Orca message: stdout
+# stays empty and every exit status is 0. For a session that has an Orca terminal
+# handle it appends one log row. Its only Orca call is the read-only
+# `orca orchestration worker-list` (R-1): the session is logged as a worker only when
+# the newest row for this terminal's handle shows an open dispatch; any other outcome
+# (no row, an Orca error, a timeout) is logged as unknown and the stop is allowed (R-2).
+# It reads no transcript (R-3) and never blocks, in any mode (R-4).
+# worker-stop-guard-version: 2
+# Design: .dev/issues/950/worker-design/design-report.md (K1 K2 K3 K10; identity narrowed to one source).
 
 # 1. Settings
 export LC_ALL=C
@@ -13,6 +17,9 @@ set -u -o pipefail
 set -f
 umask 077
 exec 2>/dev/null
+
+# dispatchStatus values of an open dispatch in Orca's worker-list (R-1), space separated.
+WSG_OPEN_STATUSES="dispatched"
 
 WSG_T0=${EPOCHREALTIME:-}
 
@@ -120,6 +127,111 @@ if [ "$WSG_HAVE_JQ" = 1 ]; then
     fi
 fi
 
+# 4b. Worker identity from one source (R-1 to R-3): Orca's worker-list. The newest row
+#     for this terminal's handle decides: open means identity yes, anything else
+#     (no row, a closed row, a missing tool, an Orca error, a timeout, an answer that
+#     is not accepted) means unknown. Read-only, no retry, no transcript. The deadline
+#     is 4 s from the script start; each call gets min(2.5, remaining - 0.5) s plus a
+#     0.5 s kill-after, and is skipped when under 1 s remains.
+#     shortcut: an open dispatch is only the status in WSG_OPEN_STATUSES (top of the
+#     script; observed on a live row, see tests/hooks/fixtures/worker_stop/README.md);
+#     add a status there if Orca adds one.
+WSG_IDENT=unknown
+WSG_IDENT_REASON=not_checked
+WSG_TASK_ID=
+WSG_DISPATCH_ID=
+WSG_ORCA_EXIT=null
+WSG_PAGE=
+
+wsg_elapsed_ms() {
+    local t1 t0i
+    if [[ $WSG_T0 =~ ^[0-9]+\.[0-9]+$ && ${EPOCHREALTIME:-} =~ ^[0-9]+\.[0-9]+$ ]]; then
+        t1=${EPOCHREALTIME/./}
+        t0i=${WSG_T0/./}
+        echo $(((t1 - t0i) / 1000))
+    else
+        echo 0
+    fi
+}
+
+# One worker-list call (page cursor in $1, may be empty). Sets WSG_PAGE and
+# WSG_ORCA_EXIT; returns 0 only for an accepted answer, else sets WSG_IDENT_REASON.
+wsg_worker_list() {
+    local rem t out rc args
+    rem=$((4000 - $(wsg_elapsed_ms)))
+    if [ "$rem" -lt 1000 ]; then
+        WSG_IDENT_REASON=deadline
+        return 1
+    fi
+    t=$((rem - 500))
+    [ "$t" -le 2500 ] || t=2500
+    args=(orchestration worker-list --limit 20 --json)
+    [ -z "$1" ] || args+=(--cursor "$1")
+    out=$(
+        timeout -k 0.5 "$(printf '%d.%03d' $((t / 1000)) $((t % 1000)))" orca "${args[@]}" | head -c 262144
+        exit "${PIPESTATUS[0]}"
+    )
+    rc=$?
+    WSG_ORCA_EXIT=$rc
+    case $rc in
+    0) ;;
+    124 | 137)
+        WSG_IDENT_REASON=orca_timeout
+        return 1
+        ;;
+    *)
+        WSG_IDENT_REASON=orca_exit_nonzero
+        return 1
+        ;;
+    esac
+    if ! printf '%s' "$out" | jq -e '.ok == true and (.result.workers | type) == "array"' >/dev/null 2>&1; then
+        WSG_IDENT_REASON=orca_json_bad
+        return 1
+    fi
+    WSG_PAGE=$out
+}
+
+wsg_resolve_identity() {
+    local cursor= page=0 line status task disp more
+    [ "$WSG_HAVE_JQ" = 1 ] && [ "$WSG_PAYLOAD_OK" = 1 ] && [ "$WSG_STOP_ACTIVE" = false ] || return 0
+    if ! { command -v orca && command -v timeout && command -v head; } >/dev/null 2>&1; then
+        WSG_IDENT_REASON=tool_missing
+        return 0
+    fi
+    while [ "$page" -lt 3 ]; do
+        page=$((page + 1))
+        wsg_worker_list "$cursor" || return 0
+        line=$(printf '%s' "$WSG_PAGE" | jq -r --arg h "$ORCA_TERMINAL_HANDLE" '
+            [.result.workers[] | select(.agentTerminalHandle == $h)] | first // empty
+            | [(.dispatchStatus | tostring), (.taskId | tostring), (.dispatchId | tostring)] | join("\t")') || {
+            WSG_IDENT_REASON=orca_json_bad
+            return 0
+        }
+        if [ -n "$line" ]; then
+            IFS=$'\t' read -r status task disp <<<"$line"
+            if [[ " $WSG_OPEN_STATUSES " != *" $status "* ]]; then
+                WSG_IDENT_REASON=row_not_open
+            elif [[ $task =~ ^task_[0-9a-f]{12}$ && $disp =~ ^ctx_[0-9a-f]{12}$ ]]; then
+                WSG_IDENT=yes
+                WSG_TASK_ID=$task
+                WSG_DISPATCH_ID=$disp
+                WSG_IDENT_REASON=open_dispatch
+            else
+                WSG_IDENT_REASON=orca_json_bad
+            fi
+            return 0
+        fi
+        more=$(printf '%s' "$WSG_PAGE" | jq -r '.result.page.hasMore == true') || more=false
+        cursor=$(printf '%s' "$WSG_PAGE" | jq -r '.result.page.nextCursor // empty') || cursor=
+        if [ "$more" != true ] || [ -z "$cursor" ]; then
+            WSG_IDENT_REASON=no_row
+            return 0
+        fi
+    done
+    WSG_IDENT_REASON=no_row
+}
+wsg_resolve_identity
+
 # 5. Facts for the row. Names only: payload field names and the names of ORCA_* and
 #    CLAUDE_CODE_* variables, never their values. The one value taken from the
 #    environment is CLAUDE_CODE_SESSION_ID, and only when it matches the id pattern.
@@ -225,23 +337,26 @@ else
         --arg time "$WSG_NOW" --arg mode "$WSG_MODE" --arg msrc "$WSG_MODE_SOURCE" \
         --argjson mtime "$WSG_MTIME" --arg reason "$WSG_REASON" --argjson facts "$WSG_FACTS" \
         --argjson elapsed "$WSG_ELAPSED" --arg esid "$WSG_ESID" --arg orca "$WSG_ORCA_ON_PATH" \
+        --arg ident "$WSG_IDENT" --arg task "$WSG_TASK_ID" --arg disp "$WSG_DISPATCH_ID" \
+        --arg ireason "$WSG_IDENT_REASON" --argjson oexit "$WSG_ORCA_EXIT" \
         --argjson eo "$(wsg_env_names ORCA_)" --argjson ec "$(wsg_env_names CLAUDE_CODE_)" '{
             version: 1,
             time: $time,
             session_id: $facts.sid,
             payload_session_id: $facts.sid,
-            task_id: null,
-            dispatch_id: null,
+            task_id: (if $task == "" then null else $task end),
+            dispatch_id: (if $disp == "" then null else $disp end),
             mode: $mode,
             mode_source: $msrc,
             mode_file_mtime: $mtime,
-            signals: {identity: "unknown", settled: "unknown", fenced: "unknown",
+            signals: {identity: $ident, settled: "unknown", fenced: "unknown",
                       pending_ask: "unknown", interrupt: "unknown"},
+            identity_reason: $ireason,
             decision: "allow",
             reason_code: $reason,
             blocks: null,
             elapsed_ms: $elapsed,
-            orca_exit: null,
+            orca_exit: $oexit,
             ask_message_id: null,
             env_session_id: (if $esid == "" then null else $esid end),
             hook_event_name: $facts.hev,

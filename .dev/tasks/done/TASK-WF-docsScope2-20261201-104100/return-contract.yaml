@@ -1,0 +1,17 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-docsScope2-20261201-104100
+plan_path: ./TASK-WF-docsScope2-20261201-104100.md
+source_path: ./source.md
+source_origin: .dev/issues/916/docs-scope-2.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-916/.dev/reflect/pre-docsScope-20261201095932/REPORT.md
+unresolved: ["the reflect review of the first plan was partial (4 Blocking findings, so the regenerate route replaced the plan once); the re-review of this plan was a single read-only reflect-reviewer pass on the whole plan (no heterogeneous ensemble, no adversarial merge) and found 0 Blocking: .dev/reflect/pre-docsScope-20261201095932/rereview-1-card.md", "Medium follow-up left open by design: N1 (Task 4 asks the guide paragraph to say the 12 agents name a tier picker id, a fact its own statements-vs-test check cannot trace to a test line; the agent files' model lines are the evidence)", "Notes left open: N2 (alias wording could suggest fable), N3 (plugin search pattern misses most cleanup-audit lines), N4 (make lint runs an unpinned ruff), N5 (two wording mismatches in the plan)"]
+supersedes: TASK-WF-docsScope-20261201-095750
+remediation_route: regenerate
+finding_counts: {"blocking": 4, "label_high": 0, "medium": 5, "note": 4}
+fix_cycles: 1

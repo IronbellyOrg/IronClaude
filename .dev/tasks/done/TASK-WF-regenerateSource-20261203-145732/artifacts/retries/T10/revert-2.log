@@ -1,0 +1,6 @@
+SWEEP refs/superclaude/implement/TASK-WF-regenerateSource-20261203-145732/retry/T10/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED docs/user-guide/commands.md
+RESTORED src/superclaude/commands/worktrees.md
+RESTORED tests/commands/test_worktrees_command.py
+DONE

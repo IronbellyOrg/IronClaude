@@ -1,0 +1,22 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-890/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-890
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 4 items
+
+.dev/eval-workspaces/tasklist-review-panel/20261116-levers-report/tests/test_joint_report.py::test_lever_needs_difference_and_lower_bound PASSED [ 25%]
+.dev/eval-workspaces/tasklist-review-panel/20261116-levers-report/tests/test_joint_report.py::test_as_run_uses_the_moved_aside_original_and_substituted_uses_the_rerun PASSED [ 50%]
+.dev/eval-workspaces/tasklist-review-panel/20261116-levers-report/tests/test_joint_report.py::test_as_run_drops_a_cell_whose_moved_aside_original_was_never_judged PASSED [ 75%]
+.dev/eval-workspaces/tasklist-review-panel/20261116-levers-report/tests/test_joint_report.py::test_blocking_recall_counts_only_answer_key_blocking_ids FAILED [100%]
+
+=================================== FAILURES ===================================
+___________ test_blocking_recall_counts_only_answer_key_blocking_ids ___________
+.dev/eval-workspaces/tasklist-review-panel/20261116-levers-report/tests/test_joint_report.py:108: in test_blocking_recall_counts_only_answer_key_blocking_ids
+    assert v["blocking_found_fraction"] == 1 / 3  # the old numerator gave 4/3
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   assert 1.3333333333333333 == (1 / 3)
+=========================== short test summary info ============================
+FAILED .dev/eval-workspaces/tasklist-review-panel/20261116-levers-report/tests/test_joint_report.py::test_blocking_recall_counts_only_answer_key_blocking_ids
+========================= 1 failed, 3 passed in 0.32s ==========================

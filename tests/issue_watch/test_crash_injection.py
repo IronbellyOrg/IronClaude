@@ -14,11 +14,13 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import timedelta
 from typing import NamedTuple
 
 import pytest
 
-from superclaude.cli.issue_watch import cycle, github
+from superclaude.cli.issue_watch import cycle, github, record
+from superclaude.cli.issue_watch.launch import RetryOutcome
 from superclaude.cli.issue_watch.record import Entry, FileStore
 
 from .conftest import (
@@ -375,3 +377,81 @@ def test_c5_crash_after_the_outcome_save_loses_only_the_audit_lines__nfr005(
     assert rig.rerun_launcher.calls == []
     assert rig.launcher_calls == 1
     assert rig.launched_decisions() == []  # that one audit line is the only loss
+
+
+# ==============================================================================
+# W11: the replay of an ``unknown`` launch is written ahead (issue 819, Task 9)
+#
+# The gate is opened with ``monkeypatch``; the entry was lost ten minutes ago. At
+# every crash point the replay runs at most once across the crash and five reruns,
+# and a fresh launch never runs (T-14 is saved before the process may start).
+# ==============================================================================
+
+RETRY_OP = f"{1764662400000 + ISSUE}-{ISSUE:032x}"
+REPLAYED = RetryOutcome("launched", "ok")
+
+
+def _retry_rig(tmp_path, tmp_state, gh_world, crash_launcher) -> Rig:
+    rig = Rig(tmp_path, tmp_state, gh_world, crash_launcher=crash_launcher)
+    ctx = record.PendingContext(
+        approver_id=APPROVER_ID,
+        approval_event_id=int(T_APPROVED.timestamp()),
+        approved_at=T_APPROVED,
+        launch_cwd=str(rig.world.config.worktree),
+        launch_login=OWN_LOGIN,
+        launch_account_id=OWN_ID,
+        launch_prompt=PROMPT,
+    )
+    at = CYCLE_NOW - timedelta(minutes=10)
+    doc = record.mark_pending(tmp_state.load(), ISSUE, ctx, at)
+    tmp_state.save(record.mark_unknown(doc, ISSUE, RETRY_OP, at))
+    rig.rerun_launcher = FakeLauncher(_launched_every_time, retry_outcomes=[REPLAYED])
+    return rig
+
+
+@pytest.mark.parametrize(
+    ("point", "replays_in_crash", "replays_in_reruns", "entry_after_crash"),
+    [
+        ("C1", 0, 1, ("unknown", "launch_unknown", None)),  # before the T-14 save
+        ("C3", 0, 0, ("unknown", "retry_started", "set")),  # after it
+        ("during", 1, 0, ("unknown", "retry_started", "set")),  # in the replay
+        ("C4", 1, 0, ("unknown", "retry_started", "set")),  # before the final save
+        ("C5", 1, 0, ("launched", "retry_launched", "set")),  # after the final save
+    ],
+)
+def test_retry_write_ahead_crash(
+    tmp_path,
+    tmp_state,
+    gh_world,
+    monkeypatch,
+    point,
+    replays_in_crash,
+    replays_in_reruns,
+    entry_after_crash,
+):
+    monkeypatch.setattr(cycle.launch, "AUTO_RETRY_ALLOWED", True)
+    if point == "during":
+        crasher = FakeLauncher(
+            _launched_every_time, retry_raises=SystemExit("crash during the replay")
+        )
+        store = FileStore(tmp_state.state_dir)
+    else:
+        crasher = FakeLauncher(_launched_every_time, retry_outcomes=[REPLAYED])
+        store = CrashingStore(tmp_state, point)
+    rig = _retry_rig(tmp_path, tmp_state, gh_world, crasher)
+    rig.crash(store)
+    assert len(crasher.retry_calls) == replays_in_crash
+    state, reason, retry_at = entry_after_crash
+    entry = rig.entry()
+    assert (entry.state, entry.last_reason) == (state, reason)
+    assert (entry.retry_at is not None) == (retry_at == "set")
+    assert (entry.operation_id, entry.launches) == (RETRY_OP, 1)
+
+    rig.reruns()
+    again = rig.rerun_launcher.retry_calls
+    assert len(again) == replays_in_reruns
+    assert len(crasher.retry_calls) + len(again) <= 1  # at most one replay ever
+    assert rig.launcher_calls == 0  # and never a fresh launch
+    final = rig.entry()
+    assert final.retry_at is not None and final.launches == 1
+    assert final.operation_id == RETRY_OP

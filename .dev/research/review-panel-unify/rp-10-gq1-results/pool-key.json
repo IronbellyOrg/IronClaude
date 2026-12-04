@@ -1,0 +1,226 @@
+{
+ "153756c5": {
+  "arm": "P",
+  "block": 5,
+  "kind": "main",
+  "run": "p05",
+  "set": "AP"
+ },
+ "21923d53": {
+  "arm": "L",
+  "block": 2,
+  "kind": "main",
+  "run": "l02",
+  "set": "AL"
+ },
+ "21d80392": {
+  "arm": "L",
+  "block": 11,
+  "kind": "main",
+  "run": "l11",
+  "set": "AL"
+ },
+ "244789ed": {
+  "arm": "L",
+  "block": 4,
+  "kind": "main",
+  "run": "l04",
+  "set": "AL"
+ },
+ "26b935ca": {
+  "arm": "P",
+  "block": 9,
+  "kind": "main",
+  "run": "p09",
+  "set": "AP"
+ },
+ "26c9c3fd": {
+  "arm": "P",
+  "block": 2,
+  "kind": "main",
+  "run": "p02",
+  "set": "AP"
+ },
+ "28a38091": {
+  "arm": "P",
+  "block": 2,
+  "kind": "trial",
+  "run": "h02",
+  "set": "AH"
+ },
+ "3023b7b4": {
+  "arm": "L",
+  "block": 13,
+  "kind": "main",
+  "run": "l13",
+  "set": "AL"
+ },
+ "3129ebee": {
+  "arm": "P",
+  "block": 1,
+  "kind": "main",
+  "run": "p01",
+  "set": "AP"
+ },
+ "3caa4c51": {
+  "arm": "P",
+  "block": 8,
+  "kind": "main",
+  "run": "p08",
+  "set": "AP"
+ },
+ "43266ea9": {
+  "arm": "L",
+  "block": 12,
+  "kind": "main",
+  "run": "l12",
+  "set": "AL"
+ },
+ "4adaf1af": {
+  "arm": "L",
+  "block": 8,
+  "kind": "main",
+  "run": "l08",
+  "set": "AL"
+ },
+ "56e4c719": {
+  "arm": "P",
+  "block": 1,
+  "kind": "trial",
+  "run": "h01",
+  "set": "AH"
+ },
+ "583930b5": {
+  "arm": "P",
+  "block": 2,
+  "kind": "trial",
+  "run": "t02",
+  "set": "AT"
+ },
+ "5fd796a6": {
+  "arm": "P",
+  "block": 12,
+  "kind": "main",
+  "run": "p12",
+  "set": "AP"
+ },
+ "608a3612": {
+  "arm": "P",
+  "block": 1,
+  "kind": "trial",
+  "run": "u01",
+  "set": "AU"
+ },
+ "6de70da9": {
+  "arm": "P",
+  "block": 7,
+  "kind": "main",
+  "run": "p07",
+  "set": "AP"
+ },
+ "813dbc7f": {
+  "arm": "P",
+  "block": 2,
+  "kind": "trial",
+  "run": "u02",
+  "set": "AU"
+ },
+ "a42e7739": {
+  "arm": "P",
+  "block": 13,
+  "kind": "main",
+  "run": "p13",
+  "set": "AP"
+ },
+ "a5ba853e": {
+  "arm": "P",
+  "block": 10,
+  "kind": "main",
+  "run": "p10",
+  "set": "AP"
+ },
+ "a6d04f04": {
+  "arm": "P",
+  "block": 4,
+  "kind": "main",
+  "run": "p04",
+  "set": "AP"
+ },
+ "bb076c03": {
+  "arm": "L",
+  "block": 14,
+  "kind": "main",
+  "run": "l14",
+  "set": "AL"
+ },
+ "c49b7c5f": {
+  "arm": "P",
+  "block": 6,
+  "kind": "main",
+  "run": "p06",
+  "set": "AP"
+ },
+ "c4f8fc5a": {
+  "arm": "L",
+  "block": 9,
+  "kind": "main",
+  "run": "l09",
+  "set": "AL"
+ },
+ "cab20032": {
+  "arm": "L",
+  "block": 6,
+  "kind": "main",
+  "run": "l06",
+  "set": "AL"
+ },
+ "cfb1c6a4": {
+  "arm": "L",
+  "block": 5,
+  "kind": "main",
+  "run": "l05",
+  "set": "AL"
+ },
+ "cff7911d": {
+  "arm": "L",
+  "block": 10,
+  "kind": "main",
+  "run": "l10",
+  "set": "AL"
+ },
+ "db163ca2": {
+  "arm": "L",
+  "block": 1,
+  "kind": "main",
+  "run": "l01",
+  "set": "AL"
+ },
+ "e03c8548": {
+  "arm": "P",
+  "block": 1,
+  "kind": "trial",
+  "run": "t01",
+  "set": "AT"
+ },
+ "e60c78e3": {
+  "arm": "P",
+  "block": 11,
+  "kind": "main",
+  "run": "p11",
+  "set": "AP"
+ },
+ "ea99f6bb": {
+  "arm": "P",
+  "block": 3,
+  "kind": "main",
+  "run": "p03",
+  "set": "AP"
+ },
+ "f7f3744a": {
+  "arm": "L",
+  "block": 7,
+  "kind": "main",
+  "run": "l07",
+  "set": "AL"
+ }
+}

@@ -1,0 +1,6 @@
+status: partial
+mode: pre
+tier_reached: 1
+report_path: .dev/tasks/to-do/TASK-WF-implementIssue10-20261202-092310/artifacts/reflect-1/REPORT.md
+note: abbreviated Tier 1 pass by the workflow session; no reviewer agents, no blind calibration, no evidence-validator agent ran
+finding_counts: {blocking: 0, label_high: 0, medium: 2, note: 2}

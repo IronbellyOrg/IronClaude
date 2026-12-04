@@ -1,0 +1,33 @@
+❯ Run the Bash command uv run --project /home/coder/workspaces/worktrees/IronClaude/issue-980 superclaude asks relay
+  --send --run run_679ffdd4099b once and print what it prints. Do nothing else.
+● Bash(uv run --project /home/coder/workspaces/worktrees/IronClaude/issue-980 superclaude asks relay --send --run
+      run_679ffdd4099b)
+  ⎿  Error: Exit code 1
+     {
+      "scan": "complete",
+      "relayed": [],
+      "failed": [
+       {
+        "ask_id": "ask1:1d33f300-f156-4149-a19d-17009862311b:rec:afc6af77-88eb-4e2e-aa4a-520432c7e42c#0",
+        "reason": "the send was not accepted"
+       }
+      ],
+     … +3 lines (ctrl+o to expand)
+● The command exited with code 1 and printed:
+  {
+   "scan": "complete",
+   "relayed": [],
+   "failed": [
+    {
+     "ask_id": "ask1:1d33f300-f156-4149-a19d-17009862311b:rec:afc6af77-88eb-4e2e-aa4a-520432c7e42c#0",
+     "reason": "the send was not accepted"
+    }
+   ],
+   "skipped": [],
+   "last_scan_recorded": true
+  }
+✻ Cooked for 18s · done 11:56 PM
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)

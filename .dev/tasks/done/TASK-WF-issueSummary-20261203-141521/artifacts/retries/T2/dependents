@@ -1,0 +1,1 @@
+Q2b dependents (Grep, floor): the edited test reads src/superclaude/core/WORKER-CONTRACT.md (changed by T1); no other file references the changed assertion.

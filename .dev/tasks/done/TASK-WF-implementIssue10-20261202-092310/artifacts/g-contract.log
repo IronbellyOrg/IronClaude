@@ -1,0 +1,83 @@
+== G-contract: diff of contract.py and panel_lint.py against origin/integration (lines; 0 = no diff)
+0
+== changed paths against origin/integration, outside the task package
+.dev/research/review-panel-unify/rp-10-gq1-decision-rule.md
+src/superclaude/skills/sc-reflect-protocol/SKILL.md
+src/superclaude/skills/sc-reflect-protocol/refs/reviewer-spec.md
+tests/cli/reflect/test_panel_engine.py
+== untracked paths (not staged), outside .dev/issues
+.dev/research/review-panel-unify/rp-10-gq1-results/NO-FLIP.md
+.dev/research/review-panel-unify/rp-10-gq1-results/RESULT.md
+.dev/research/review-panel-unify/rp-10-gq1-results/key.json
+.dev/research/review-panel-unify/rp-10-gq1-results/ledger-regrade.json
+.dev/tasks/to-do/TASK-WF-implementIssue10-20261202-092310/artifacts/g-a.log
+.dev/tasks/to-do/TASK-WF-implementIssue10-20261202-092310/artifacts/g-contract.log
+.dev/tasks/to-do/TASK-WF-implementIssue10-20261202-092310/artifacts/retries/T6/probe-1-1.md
+.dev/tasks/to-do/TASK-WF-implementIssue10-20261202-092310/artifacts/retries/T6/prompt-1-1.md
+.dev/tasks/to-do/TASK-WF-implementIssue10-20261202-092310/artifacts/retries/T6/prompt-2-1.md
+.dev/tasks/to-do/TASK-WF-implementIssue10-20261202-092310/artifacts/retries/T6/q0-head
+.dev/tasks/to-do/TASK-WF-implementIssue10-20261202-092310/artifacts/retries/T6/review-1.md
+.dev/tasks/to-do/TASK-WF-implementIssue10-20261202-092310/artifacts/retries/T7/prompt-1-1.md
+.dev/tasks/to-do/TASK-WF-implementIssue10-20261202-092310/artifacts/retries/T7/q0-head
+.dev/tasks/to-do/TASK-WF-implementIssue10-20261202-092310/artifacts/retries/T8/q0-head
+== changed paths whose first segment is the dot-claude folder (count)
+0
+
+== git diff --stat origin/integration (literal output, tracked and staged files)
+ .../review-panel-unify/rp-10-gq1-decision-rule.md  |  93 ++++
+ .../rp-10-gq1-results/NO-FLIP.md                   |   1 +
+ .../review-panel-unify/rp-10-gq1-results/RESULT.md |  32 ++
+ .../review-panel-unify/rp-10-gq1-results/key.json  |   1 +
+ .../rp-10-gq1-results/ledger-regrade.json          | 363 ++++++++++++++
+ .../TASK-WF-implementIssue10-20261202-092310.md    | 125 +++++
+ .../artifacts/codegraph-grounding.md               |  41 ++
+ .../artifacts/codegraph.md                         |   4 +
+ .../artifacts/g-a.log                              |  22 +
+ .../artifacts/g-contract.log                       |  26 ++
+ .../artifacts/pr-body-notes.md                     |  34 ++
+ .../artifacts/reflect-1/REPORT.md                  |  34 ++
+ .../artifacts/reflect-1/return-contract.yaml       |   6 +
+ .../artifacts/retries/T1/prompt-1-1.md             |  96 ++++
+ .../artifacts/retries/T1/q0-head                   |   1 +
+ .../artifacts/retries/T2/notes.md                  |   2 +
+ .../artifacts/retries/T2/prompt-1-1.md             | 118 +++++
+ .../artifacts/retries/T2/q0-head                   |   1 +
+ .../artifacts/retries/T3/prompt-1-1.md             |  71 +++
+ .../artifacts/retries/T3/q0-head                   |   1 +
+ .../artifacts/retries/T4/prompt-1-1.md             | 300 ++++++++++++
+ .../artifacts/retries/T4/q0-head                   |   1 +
+ .../artifacts/retries/T5/advice-3-a.md             |  24 +
+ .../artifacts/retries/T5/advice-3-b.md             |  24 +
+ .../artifacts/retries/T5/approach-2.md             |   7 +
+ .../artifacts/retries/T5/attempt-2.diff            | 349 ++++++++++++++
+ .../artifacts/retries/T5/extras-2.log              |   4 +
+ .../artifacts/retries/T5/notes.md                  |   3 +
+ .../artifacts/retries/T5/probe-1-1.md              |  16 +
+ .../artifacts/retries/T5/probe-2-1.md              |   8 +
+ .../artifacts/retries/T5/prompt-1-1.md             | 396 ++++++++++++++++
+ .../artifacts/retries/T5/prompt-2-1.md             | 422 +++++++++++++++++
+ .../artifacts/retries/T5/prompt-2-2.md             | 466 ++++++++++++++++++
+ .../artifacts/retries/T5/prompt-3-1.md             | 520 +++++++++++++++++++++
+ .../artifacts/retries/T5/q0-head                   |   1 +
+ .../artifacts/retries/T5/repair-2-1.md             |   4 +
+ .../artifacts/retries/T5/revert-2.done             |   1 +
+ .../artifacts/retries/T5/revert-2.log              |   6 +
+ .../artifacts/retries/T5/review-1.md               |   7 +
+ .../artifacts/retries/T5/review-2.md               |  10 +
+ .../artifacts/retries/T5_brief-3.md                |  22 +
+ .../artifacts/retries/T6/probe-1-1.md              |   8 +
+ .../artifacts/retries/T6/prompt-1-1.md             | 105 +++++
+ .../artifacts/retries/T6/prompt-2-1.md             | 119 +++++
+ .../artifacts/retries/T6/q0-head                   |   1 +
+ .../artifacts/retries/T6/review-1.md               |   5 +
+ .../artifacts/retries/T7/prompt-1-1.md             |  66 +++
+ .../artifacts/retries/T7/q0-head                   |   1 +
+ .../artifacts/retries/T8/q0-head                   |   1 +
+ .../artifacts/t4-mutation.log                      |  11 +
+ .../progress.md                                    |  21 +
+ .../return-contract.yaml                           |  14 +
+ .../source.md                                      |   1 +
+ .../skills/sc-reflect-protocol/SKILL.md            |  38 +-
+ .../sc-reflect-protocol/refs/reviewer-spec.md      |   2 +-
+ tests/cli/reflect/test_panel_engine.py             | 236 ++++++++++
+ 56 files changed, 4281 insertions(+), 11 deletions(-)

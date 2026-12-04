@@ -1,0 +1,88 @@
+== main pytest run
+tests/commands/test_graph_command.py ................................... [ 55%]
+.................                                                        [ 56%]
+tests/commands/test_help_command.py ......                               [ 56%]
+tests/commands/test_help_text_fixes.py .................                 [ 57%]
+tests/commands/test_impact_command.py .................................. [ 59%]
+...............................................                          [ 62%]
+tests/commands/test_issue_command.py ................................... [ 64%]
+......................                                                   [ 65%]
+tests/commands/test_pragmatic_plain_english.py .....                     [ 66%]
+tests/commands/test_research_command.py ..                               [ 66%]
+tests/commands/test_routing_plugin_parity.py ......                      [ 66%]
+tests/commands/test_sweep_command.py ................................... [ 68%]
+........................................................................ [ 72%]
+..............                                                           [ 73%]
+tests/commands/test_workflow_command.py .......................          [ 74%]
+tests/commands/test_worktrees_command.py .............                   [ 75%]
+tests/recommend/test_best_model.py ........                              [ 76%]
+tests/recommend/test_cache.py ...............                            [ 77%]
+tests/recommend/test_cli_registration.py ....                            [ 77%]
+tests/recommend/test_dispatch.py ...............                         [ 78%]
+tests/recommend/test_eval_pipeline.py .....                              [ 78%]
+tests/recommend/test_plugin_eval.py ........                             [ 78%]
+tests/recommend/test_routing_refresh.py ................................ [ 80%]
+........................................................................ [ 85%]
+.......................................                                  [ 87%]
+tests/recommend/test_telemetry.py .........                              [ 87%]
+tests/core/test_claude_md_routing_block.py ......                        [ 88%]
+tests/core/test_claude_md_worktree_rule.py .....                         [ 88%]
+tests/core/test_codegraph_guide.py ...............                       [ 89%]
+tests/core/test_default_branch_agreement.py .                            [ 89%]
+tests/core/test_how_we_work_routing_table.py ........................... [ 90%]
+...................................                                      [ 93%]
+tests/core/test_how_we_work_worktree_policy.py ......................... [ 94%]
+........................................................................ [ 98%]
+...........                                                              [ 99%]
+tests/core/test_orca_session_launch_guidance.py .....                    [ 99%]
+tests/core/test_research_config.py ....                                  [ 99%]
+tests/core/test_research_routing_rule.py ...                             [100%]
+
+======================= 1714 passed, 1 skipped in 17.03s =======================
+main-pytest-exit=0
+== make lint
+
+=== Check 11: Contract Constant Anti-Duplication (Contract #5 + #8) ===
+  ✅ [Check 11]: no contract-constant duplications
+
+=== Checks 5/7: NEEDS DESIGN (skipped) ===
+  ℹ️  Check 5 (inline protocol detection) — pending design
+  ℹ️  Check 7 (activation references correct skill) — pending design
+
+=== Summary ===
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+make-lint-exit=0
+== make sync-dev
+🔄 Syncing src/superclaude/ → .claude/ for local development...
+✅ Sync complete.
+   Skills:    29 directories
+   Agents:    54 files
+   Commands:  37 files
+   Hooks:     20 files
+   Templates: 52 files
+make-sync-dev-exit=0
+== make verify-sync
+  ✅ modularization-template-review/pipeline-complete_report_template.md
+  ✅ modularization-template-review/qa-source-fidelity_template.md
+  ✅ modularization-template-review/qa-research-depth_report_template.md
+  ✅ modularization-template-review/web-research_template.md
+
+=== Installer Registration ===
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+make-verify-sync-exit=0
+front-matter src/superclaude/commands/spec-panel.md exit=0
+front-matter plugins/superclaude/commands/spec-panel.md exit=0
+== staged paths under .claude/ (expect none)
+none
+== result: every check passed (main pytest exit 0 with 1714 passed and 1 skipped; make lint, make verify-sync and both front-matter checks exit 0); no failure exists, so no base replay in a clone was needed and no PRE-EXISTING line is written
+BASE: ca3435a9bd91feccad28811a70d9d692baa1887e

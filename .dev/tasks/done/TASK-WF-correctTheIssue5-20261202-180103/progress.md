@@ -1,0 +1,8 @@
+# implement ledger — source: ./TASK-WF-correctTheIssue5-20261202-180103.md — created: 2026-12-02T20:38:57Z
+PLAN: sha256=84d9104476985267afa0b008bb471ab5249b865e14ac694136b1997ba134861f source_sha256=979c0c6eb42d1058d66077b15bb600232fcf4c95a4e88444bba8f268a299a7fb
+T1: start sha=49b1b2afd3ba3bc0e268f83d2c139ed3e443bc97
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4,T1.AC5,T1.AC6,T1.AC7,T1.AC8 evidence=T1.AC1@tests/swarm/test_tmux_detached.py:407-450,T1.AC2@tests/swarm/test_tmux_detached.py:298-320,T1.AC3@tests/swarm/test_tmux_detached.py:311-335,T1.AC4@tests/swarm/test_tmux_detached.py:337-359,T1.AC5@tests/swarm/test_tmux_detached.py:361-391,T1.AC6@tests/swarm/test_tmux_detached.py:392-400,T1.AC7@tests/swarm/test_tmux_detached.py:401-461,T1.AC8@./artifacts/task-1-tests.txt:64-121,./artifacts/task-1-review.md:5-12,./artifacts/task-1-extras.txt:4-62 extras=lint:fail,typecheck:skip,test:pass files=tests/swarm/test_tmux_detached.py
+T2: start sha=ae5e1b06fca4ae586beee5d09b57aee5da000f87
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@tests/swarm/test_tmux_detached.py:464-563,T2.AC2@tests/swarm/test_tmux_detached.py:278-289,T2.AC2@tests/swarm/test_tmux_detached.py:477-563,T2.AC3@./artifacts/task-2-tests.txt:152-359,./artifacts/task-2-review.md:11-21,./artifacts/task-2-extras.txt:5-31 extras=lint:pass,typecheck:skip,test:pass files=tests/swarm/test_tmux_detached.py
+FINAL: pass evidence=./artifacts/final-review.md:13-61,./artifacts/final-state-before.json:1,./artifacts/final-state-after.json:1 state=1e9977b71a01e7b5bdf45d3ea875b37272789fdffafc3e11948f4428e63f1ae0
+ARCHIVE: start id=TASK-WF-correctTheIssue5-20261202-180103 token=298c771c099afbba

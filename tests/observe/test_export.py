@@ -360,3 +360,202 @@ def test_the_record_keeps_the_question_lines_in_a_failed_state(fake_clock):
     assert "FAILED (consumer-fenced)" in text
     assert "this terminal does not hold the named Run" in text
     assert text.count("reason unknown") == 2
+
+
+# -- the sweep facts the export may carry (issue 706, stage 2, task 7) ----------------------------
+
+import dataclasses as _dc  # noqa: E402
+import logging as _logging  # noqa: E402
+
+from superclaude.cli.observe.sweepfile import (  # noqa: E402
+    SweepRead,
+    SweepRowFacts,
+    read_sweep,
+)
+from superclaude.cli.observe.view import SWEEP_STATES  # noqa: E402
+from tests.observe.test_render import ok_message, r3_rows  # noqa: E402
+from tests.observe.test_snapshot_schema import SCHEMA  # noqa: E402
+from tests.observe.test_sweepfile import doc, orca_row  # noqa: E402
+
+try:
+    from jsonschema import Draft7Validator as _Validator
+except ImportError:  # pragma: no cover
+    _Validator = None
+
+_MARK = "MARKER-7c1e"
+
+
+def _sweep_view(clock, read, limit=600.0, show=True, session=None):
+    runner = FakeRunner([], [(0, json.dumps(make_envelope(make_rows(2, 1), total=2)))])
+    result = Collector(LiveSource(runner, FakeDiscover([])), clock).run_once()
+    result = _dc.replace(result, sweep=read)
+    return build_view(result, session or Session(), clock, limit, show)
+
+
+def _good(clock, age=30, rows=None, **over):
+    data = dict(
+        state="OK",
+        file_name="latest.json",
+        collected_end=clock.wall() - age,
+        scope_runs=("run-0",),
+        rows=rows or {},
+        folder="/repo/.dev/sweeps",
+    )
+    data.update(over)
+    return SweepRead(**data)
+
+
+def test_no_sweep_content_reaches_the_record_the_snapshot_or_a_log(
+    fake_clock, tmp_path, caplog
+):
+    marked = orca_row(
+        1,
+        row_id="orca:w-001",
+        evidence=f"evidence {_MARK}-ev",
+        policy=f"policy {_MARK}-po",
+        safe_to_close={"terminal": False, "worktree": False, "reason": f"{_MARK}-sc"},
+    )
+    marked["detail"].update(
+        summary=f"summary {_MARK}-su",
+        recommendation=f"rec {_MARK}-re",
+        branch=f"branch/{_MARK}-br",
+        worktree_path=f"/wt/{_MARK}-wt",
+    )
+    marked["detail"]["links"]["issue"]["url"] = f"https://x.invalid/{_MARK}-iu"
+    marked["detail"]["dimensions"]["lifecycle"] = f"{_MARK}-lc"
+    other = orca_row(2, row_id="orca:w-002")  # a normal closed lifecycle word
+    sweep = doc(
+        rows=[marked, other],
+        asks=[{"ask_id": "a1", "question": f"ask {_MARK}-ak", "row_id": "orca:w-001"}],
+        scope={"runs": ["run-0"], "root": "/repo", "worktrees": 1},
+    )
+    (tmp_path / "latest.json").write_text(json.dumps(sweep), encoding="utf-8")
+    read = read_sweep(tmp_path)
+    assert f"{_MARK}-ak" not in repr(read)  # the reader never holds the asks
+    questions = r3_rows([("w-001", f"question {_MARK}-qs")])
+    worker = (0, json.dumps(make_envelope(make_rows(2, 1), total=2)))
+    runner = FakeRunner([], [routed_runner_responses(worker, ok_message(questions))])
+    result = Collector(
+        LiveSource(runner, FakeDiscover([])),
+        fake_clock,
+        run_id=QRUN,
+        questions=True,
+        link=True,
+    ).run_once()
+    result = _dc.replace(result, sweep=read)
+    first = build_view(result, Session(), fake_clock, 600.0, True)
+    identity = next(r.identity for r in first.all_rows if r.dispatch_id == "w-001")
+    session = Session(
+        focus="inspector",
+        selected=identity,
+        expanded=frozenset({"recommendation", "watcher state"}),
+        selected_question=(QRUN, "msg_000000000000"),
+    )
+    with caplog.at_level(_logging.DEBUG):
+        view = build_view(result, session, fake_clock, 600.0, True)
+        record = record_text(view)
+        snapshot = snapshot_json(view)
+    # sanity: the markers are on the screen (the inspector and the question), so the check
+    # below is a real one
+    on_screen = repr(view.inspector) + repr(view.questions)
+    for tag in ("ev", "po", "sc", "su", "re", "br", "wt", "iu", "qs"):
+        assert f"{_MARK}-{tag}" in on_screen, tag
+    for tag in ("ev", "po", "sc", "su", "re", "br", "wt", "iu", "ak", "qs", "lc"):
+        assert f"{_MARK}-{tag}" not in record + snapshot + caplog.text, tag
+    rows = {r["dispatchId"]: r for r in json.loads(snapshot)["rows"]}
+    assert rows["w-001"]["sweepLifecycle"] == "unknown"  # a marker word is not exported
+    assert rows["w-002"]["sweepLifecycle"] == "running"  # a closed word is exported
+
+
+def test_the_record_and_the_snapshot_carry_exactly_the_three_sweep_keys_and_the_schema(
+    fake_clock,
+):
+    read = _good(fake_clock, 42, rows={"w-001": SweepRowFacts(lifecycle="running")})
+    view = _sweep_view(fake_clock, read)
+    record = record_text(view).splitlines()
+    snapshot = json.loads(snapshot_json(view))
+    assert "sweepState=ok | sweepAgeSeconds=42" in record
+    assert {k for k in snapshot if k.startswith("sweep")} == {
+        "sweepState",
+        "sweepAgeSeconds",
+    }
+    assert snapshot["sweepState"] == "ok" and snapshot["sweepAgeSeconds"] == 42
+    words = {r["dispatchId"]: r["sweepLifecycle"] for r in snapshot["rows"]}
+    assert words == {"w-001": "running", "w-002": "unknown"}
+    assert any(
+        ln.startswith("dispatchId=w-001") and ln.endswith("sweepLifecycle=running")
+        for ln in record
+    )
+    # the schema file lists exactly these three optional fields
+    props = SCHEMA["properties"]
+    assert {k for k in props if k.startswith("sweep")} == {
+        "sweepState",
+        "sweepAgeSeconds",
+    }
+    assert set(props["sweepState"]["enum"]) == set(SWEEP_STATES)
+    row_props = SCHEMA["definitions"]["row"]["properties"]
+    assert {k for k in row_props if k.startswith("sweep")} == {"sweepLifecycle"}
+    assert not any(
+        k.startswith("sweep")
+        for k in (*SCHEMA["required"], *SCHEMA["definitions"]["row"]["required"])
+    )  # optional
+    if _Validator is not None:
+        _Validator(SCHEMA).validate(snapshot)
+
+
+@pytest.mark.parametrize(
+    "case, state, age",
+    [
+        ("good", "ok", 30),
+        ("stale", "stale", 700),
+        ("skewed", "skewed", None),
+        ("future-within-tolerance", "ok", 0),
+        ("no-collected-end", "ok", None),
+        ("absent", "none", None),
+        ("unavailable", "unavailable", None),
+        ("not-configured", "notConfigured", None),
+        ("no-read", "unavailable", None),
+        ("failed-with-last-good", "unavailable", None),
+    ],
+)
+def test_every_state_of_the_sweep_line_exports_one_enum_value_and_the_right_age(
+    fake_clock, case, state, age
+):
+    clock = fake_clock
+    reads = {
+        "good": _good(clock, 30),
+        "stale": _good(clock, 700),
+        "skewed": _good(clock, -3600),
+        "future-within-tolerance": _good(clock, -0.4),
+        "no-collected-end": _good(clock, 0, collected_end=None),
+        "absent": SweepRead(state="ABSENT", reason="no-file", folder="/f"),
+        "unavailable": SweepRead(state="UNAVAILABLE", reason="parse", folder="/f"),
+        "not-configured": SweepRead(state="NOT_CONFIGURED"),
+        "no-read": None,
+        "failed-with-last-good": SweepRead(
+            state="UNAVAILABLE",
+            reason="parse",
+            folder="/repo/.dev/sweeps",
+            last_good=_good(
+                clock, 60, rows={"w-001": SweepRowFacts(lifecycle="running")}
+            ),
+        ),
+    }
+    view = _sweep_view(clock, reads[case])
+    snapshot = json.loads(snapshot_json(view))
+    assert snapshot["sweepState"] == state and state in SWEEP_STATES
+    assert snapshot.get("sweepAgeSeconds") == age
+    if _Validator is not None:
+        _Validator(SCHEMA).validate(
+            snapshot
+        )  # an age within tolerance is 0, never negative
+    if case in ("failed-with-last-good", "absent", "unavailable", "not-configured"):
+        # last-good facts are never exported, and a read with no usable rows has none
+        assert all(r["sweepLifecycle"] == "unknown" for r in snapshot["rows"])
+
+
+def test_with_the_sweep_off_none_of_the_three_fields_appears(fake_clock):
+    read = _good(fake_clock, 30, rows={"w-001": SweepRowFacts(lifecycle="running")})
+    view = _sweep_view(fake_clock, read, show=False)
+    assert "sweep" not in record_text(view).lower()
+    assert "sweep" not in snapshot_json(view).lower()

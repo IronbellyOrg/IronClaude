@@ -1,0 +1,6 @@
+# uv run pytest tests/skills/test_coordinator_return_contract.py -q
+============================== 7 passed in 0.06s ==============================
+# uv run pytest tests/skills -k coordinator -q
+===================== 100 passed, 4447 deselected in 6.49s =====================
+# uv run ruff check tests/skills/test_coordinator_return_contract.py
+All checks passed!

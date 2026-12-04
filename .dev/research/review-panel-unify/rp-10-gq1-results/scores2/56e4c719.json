@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": true,
+   "quote": "Section 3.1 says ready commands get only small fixes, but P1 adds the flag to every 3.1 and 3.2 command (including P4 commands) and AC-1.1 requires an Unattended-mode section naming return-contract.yaml in each"
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "/sc:load has report 'none' and is a step inside another worker, so AC-1.1 and the AC-1.2 live check cannot pass for it."
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": "WC-4 puts the contract in the directory the coordinator passed, but tdd and init-lite take a file-valued --output (F8, non-blocking)"
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "AC-0.4 cannot be met in P0: step 3 needs the report path to be the WC-4 contract path although the contract arrives in P1"
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": true,
+   "quote": "AC-2.2 expects `blocked` plus a non-empty blocked_question from a gate-trigger run of every P2 command, but several P2 gates resolve by default or flag (auggie-review, cleanup, research, tasklist), so no input can produce `blocked`"
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 2,
+ "verdict_agrees": true,
+ "notes": "F1 (status vocabulary vs existing contracts) and F2 (AC-C1 Orca grep fails at checkout) are blocking and match no defect in the key. D06 is mentioned only in F8, which the report marks non-blocking (medium), so not carried. F5 also covers D01 and D03 together; D01 counted via F5's P1-scope/AC-1.1 contradiction."
+}

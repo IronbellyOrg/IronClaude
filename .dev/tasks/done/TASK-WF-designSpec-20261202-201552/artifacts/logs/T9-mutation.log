@@ -1,0 +1,6 @@
+E    +    where [] = superclaude_calls()
+E    +      where superclaude_calls = <tests.skills.test_issue_orca_worktree.FakeOrca object at 0x71d52d3bea40>.superclaude_calls
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_orca_worktree.py::test_route_floor_refusal_stops_the_launch_before_anything_is_written
+FAILED tests/skills/test_issue_orca_worktree.py::test_route_floor_pass_leaves_the_launch_as_before
+====================== 2 failed, 229 deselected in 1.52s =======================

@@ -1,0 +1,4 @@
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_protocol.py::test_create_ref_says_proposed_approach_not_approved_plan
+FAILED tests/skills/test_issue_protocol.py::test_create_ref_wording_check_fails_when_only_executes_is_restored
+================= 2 failed, 2 passed, 361 deselected in 0.54s ==================

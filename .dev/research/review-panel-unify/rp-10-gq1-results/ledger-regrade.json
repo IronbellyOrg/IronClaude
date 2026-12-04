@@ -1,0 +1,394 @@
+{
+ "source": ".dev/research/346-review-loop-experiments/p17/score/ledger-blind.json",
+ "rule": "A defect is blocking only when following the spec as written would change a decision, drop a required behaviour or step, or lose or expose data or break a safety boundary; wording and form defects are not blocking.",
+ "grader_a": "claude-opus-5-5",
+ "grader_b": "claude-sonnet-5-5",
+ "served_a": [
+  "claude-opus-5-5"
+ ],
+ "served_b": [
+  "claude-sonnet-5-5"
+ ],
+ "valid": true,
+ "invalid_reason": "",
+ "counts": {
+  "blocking": 18,
+  "non-blocking": 13,
+  "disputed": 13,
+  "invalid": 0
+ },
+ "set_B": [
+  "D01",
+  "D02",
+  "D03",
+  "D05",
+  "D06",
+  "D07",
+  "D11",
+  "D17",
+  "D24",
+  "D26",
+  "D27",
+  "D28",
+  "D29",
+  "D31",
+  "D32",
+  "D35",
+  "D37",
+  "D38"
+ ],
+ "rows": [
+  {
+   "id": "D01",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: As written, the P1 gate (AC-1.1) passes only if every command in sections 3.1-3.2 has an `## Unattended mode` section, which includes pr-submit and the P4 commands. That means writing pr-submit's section even though recommended D3(a) says pr-submit gets no changes, and writing implement and post-release sections before D2 and D4 are decided, or else P1 fails and blocks every later phase. | B: Line 154 makes later phases wait on earlier phases' checks, yet AC-1.1 and the P1 scope sentence require every 3.1\u20133.2 command, including P2\u2013P4 commands and pr-submit under recommended D3(a), to have an `## Unattended mode` section in P1. An implementer following the spec literally would either fail the P1 gate or write P2\u2013P4 sections early, including for undecided P4 commands and for pr-submit that D3(a) leaves unchanged. That changes a decision and breaks the phase ordering the spec relies on."
+  },
+  {
+   "id": "D02",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: As written, P1 makes every command in sections 3.1 and 3.2 accept `--unattended`, and section 2.3 tells the coordinator to pass it, but the WC-9 switch-offs only arrive in P2\u2013P4. Between phases, a dispatched `auggie-review --unattended` would still post to GitHub by default, which is an unauthorised outward action, and gated commands would stall silently. No P1 check catches either, so the interim state breaks a safety boundary. | B: The \"no-op where no gate\" parenthesis leaves gated commands (auggie-review, task, cleanup, cli-eval, etc.) accepting `--unattended` after P1 while their prompts and outward defaults (e.g. auggie-review PR posting) stay live until P2\u2013P4. A coordinator following section 2.3 would pass the flag and get a stall or an unauthorized GitHub post, which breaks the WC-9 safety boundary and the WC-2 rule, and no P1 check catches it."
+  },
+  {
+   "id": "D03",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: As written, AC-1.1 requires every 3.2 command, including load, to name `return-contract.yaml`, and AC-1.2 requires a live 7.2 run with a contract on every P1 command. But load's row and the Decisions table reject a report file and say load should not run as its own Task. So P1 either fails its gate or the implementer adds the contract the spec rejects, which changes a decision. | B: The spec's own load row, Decisions row, and Phase 1 scope say load has no report/contract and only a usage-line fix, but AC-1.1 requires every section 3.2 command (including load) to have an Unattended mode section naming return-contract.yaml, and AC-1.2 runs the contract check (test -s <contract>, worker_done) on each P1 command. Following the spec literally, a correct load fails P1 acceptance, or the implementer adds the contract the spec rejects, which changes a required behaviour."
+  },
+  {
+   "id": "D04",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: An implementer who follows the P1 Commands cell and line 79 (\"the only command changes are the small fixes\") would leave brainstorm and init-lite unedited, since their fix is \"None\". That skips the `--unattended` support required by line 159 and the `## Unattended mode` section that AC-1.1 checks for, so P1 would fail its acceptance check or ship without a required behaviour. | B: Line 159 says P1 adds `--unattended` to every command in sections 3.1 and 3.2, and AC-1.1 requires the section on every one of them. An implementer following the spec would therefore cover brainstorm and init-lite, and the AC test would catch an omission. The inconsistent wording at line 76 and in the P1 Commands cell is a form inconsistency that doesn't drop a required behaviour."
+  },
+  {
+   "id": "D05",
+   "old_severity": "minor",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: The P1 Commands cell and the P2 rows for tdd, troubleshoot, release-split and reflect assign no contract-writing work to those commands, and init-lite has no phase at all; AC-1.1 only checks that an `## Unattended mode` section names the contract file. So an implementer following the cells can ship these commands without actually writing `return-contract.yaml`, which drops the WC-4 behaviour that line 79 and the P1 scope require and that AC-2.3 step 4 depends on. | B: The P1 Commands cell lists only analyze, build, business-panel, design, document, explain, index, test and load, plus fixes to four ready commands. Meanwhile line 79 says \"until Phase 1 adds the contract\", and P1 scope plus AC-1.1 require every 3.1 and 3.2 command to have an Unattended mode section naming return-contract.yaml. The tdd, troubleshoot, release-split and reflect rows list only gate changes, and brainstorm and init-lite say \"None\", so an implementer following the Commands cell would skip the WC-4 contract for those commands. P1's scope text covers all commands in 3.1 and 3.2, and AC-1.1 would fail on the omitted ones, so a reader would notice and the gap would be caught before shipping. Still, the commands cell as written would drop required contract work for those commands, and nothing assigns it to a phase."
+  },
+  {
+   "id": "D06",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: For tdd and init-lite, the spec passes `--output <file>`, and the AC-2.2 example does the same. WC-4 says to write `<output-dir>/return-contract.yaml` under that `--output` path, which would put the contract inside a regular file, so it cannot be created. That loses the required report file, which must be known before dispatch, and AC-2.2 and 7.2 steps 3-4 cannot pass as written. | B: The WC-4 rule yields `<file>/return-contract.yaml` when `--output` is a file, as in the tdd and init-lite briefs and the AC-2.2 example. That path cannot be created. An implementer following the text would have no valid contract location, so the required report file is dropped and the 7.2 steps 3-4 and AC-2.2 checks have nothing to read."
+  },
+  {
+   "id": "D07",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: If the spec is followed as written, adversarial writes its contract to `<output>/adversarial/return-contract.yaml`, but the coordinator expects `<output-dir>/return-contract.yaml` before dispatch (WC-4, 2.3). The coordinator would then open a file that does not exist, and step 3 of the 7.2 check in AC-1.2 would fail, because the reported path would not be the WC-4 contract path. | B: The adversarial row's \"<output>/adversarial/return-contract.yaml\" differs from WC-4's \"<output-dir>/return-contract.yaml\", so the path the coordinator derives from the brief would not match the file the command writes. That would make the 7.2 step-3 check (report path equals the WC-4 contract path) fail for adversarial and send the coordinator to the wrong file. Reading the report is the coordinator's main way to learn the outcome, so this is a decision-affecting contradiction, not wording."
+  },
+  {
+   "id": "D08",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: For `/sc:workflow`, the spec breaks its own WC-4 rule that the report path is known before dispatch. The brief only passes `--handoff none`, the command writes under an `<id>` it makes up itself, and the pre-creation STOP contract that P1 requires has no stated location. An implementer has to invent one, and the 7.2 step 3 check (\"report path is the WC-4 contract path\") and AC-1.4 can't be checked as written for a command the spec makes a P0 smoke test. | B: The workflow row's path `.dev/tasks/to-do/<id>/` uses a generated id, which clashes with WC-4's coordinator-known output directory, and no location is given for contracts on pre-creation STOPs. However, the worker passes the path via `worker_done --report-path` and the coordinator reads the report from there, and the spec's own P1 fix (AC-1.4) already requires writing a contract on pre-creation STOPs. An implementer can follow the spec as written and still get a contract, so this is a precision gap in the path wording rather than a dropped behaviour or a data or safety loss."
+  },
+  {
+   "id": "D09",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: WC-4 needs the contract at a coordinator-passed `<output-dir>` that is known before dispatch, and AC-1.2 runs every P1 command with `--output <dir>`. But the P1 fixes for cleanup-audit (fixed `.claude-audit/` directory, brief passes only `--pass <N>`) and index-repo (brief passes nothing, the fix only \"states the output location\") add no output flag, so an implementer following the spec would leave those workers without a pre-known contract path and AC-1.2 could not pass. | B: The defect is real as far as it goes. `AC-1.2` names `--output <dir>`, which cleanup-audit (fixed `.claude-audit/`) and index-repo (location to be stated in the P1 fix) don't take. `WC-4` also doesn't say where their contract goes. But the fix is obvious: use the fixed or stated location as the contract path, and run the check without the flag. Troubleshoot is a P2 command, so `AC-1.2` doesn't cover it, and the spec's own D1 example already runs it with `--output`. No decision, required behaviour or safety boundary changes, so this is a wording and consistency gap in the acceptance check."
+  },
+  {
+   "id": "D10",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: WC-4 and 2.3 require a contract path the coordinator knows before dispatch, passed with `--output`/`--output-dir`. The rows for cli-eval, cli-portify, recommend, task, research, implement and save add no output flag and leave the contract at an unnamed or generated location. An implementer following those rows would build commands whose contract path the coordinator cannot know, and AC-2.2's `/sc:cli-eval run --unattended` and 7.2 step 3 could not be checked. | B: The rows in 3.2 do name or add contract locations in most cases, or the worker can report the path. WC-4 says the contract lives at `<output-dir>/return-contract.yaml` and the coordinator passes the directory. Where a row only says \"contract\" with no flag, section 3 still requires adding an output path in the same row (\"add `--output`\", \"add a report path\"). Some rows (research, cli-portify, recommend) leave the location loosely named, and AC-2.2's `/sc:cli-eval run --unattended` with no `--suite` is a deliberately blocked case. All of this is incompleteness the implementer can resolve from WC-4, so it wouldn't change a decision or drop a required behaviour."
+  },
+  {
+   "id": "D11",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: AC-0.4 requires step 3 to pass in P0, and step 3 checks the worker's outcome and report path against the WC-4 contract. That contract does not exist until P1, so P0 fails as written. That blocks every later phase (line 154) and, under AC-0.4, wrongly \"reopens section 1\", which changes a gating decision. | B: AC-0.4 explicitly relaxes step 4 to use the command's existing report file, but step 3 still requires the report path to be the WC-4 contract path and the outcome to match the contract's status. P0 makes no command edits, so those clauses cannot be met until P1, and by line 154 a P0 failure blocks every later phase. An implementer following the spec as written would hit an unpassable check or would have to improvise, so the gate decision changes."
+  },
+  {
+   "id": "D12",
+   "old_severity": "blocking",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: AC-0.4's pass condition requires only steps 1-3 and 5-7, so step 4 is left out of the gate. A YAML parse error or KeyError on troubleshoot's markdown REPORT.md or on workflow's contract would not fail a correct P0 run or reopen section 1. What remains is unclear wording about what step 4 does in P0. | B: AC-0.4 explicitly says step 4 \"uses the command's existing report file, since the contract arrives in P1,\" so the spec already tells the implementer to adapt step 4 for P0 rather than run the YAML assertion on markdown. The vague wording of that adaptation is a form defect, and following the spec would not change a decision or drop a required behaviour."
+  },
+  {
+   "id": "D13",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: AC-0.4 gives the exact P0 command lines without `--unattended`, and section 3.1 says the ready commands run today with only their stated flags. So an implementer can run the P0 smoke check as specified. The conflict with section 2.3's general brief rule is an inconsistency in wording, and following the spec does not change a decision, drop a step, or weaken a safety boundary. | B: The spec's 2.3 requires briefs to include `--unattended`, but P0 commands don't have the flag (P1 adds it), and AC-0.4's smoke commands omit it. An implementer following 7.2 step 1 \"per section 2.3\" would either pass an unimplemented flag in P0 or depart from 2.3. That is a real ambiguity in the P0 smoke-run brief. However, the P0 scope is explicit: it uses ready commands \"invoked directly\", the AC-0.4 command lines are given verbatim, and step 4 already notes that the contract arrives in P1. The specific P0 command lines are unambiguous, so the decision is clear and no behaviour is dropped. This is a consistency wording defect and not blocking."
+  },
+  {
+   "id": "D14",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "blocking",
+   "final": "disputed",
+   "reason": "A: AC-0.4 already says each smoke run must be direct and checked against the step-5 transcript, so an implementer following it would look for an Agent-tool wrapper. The only gap is that the spec gives no exact search string or pass wording for that check, which is a precision and wording problem: no required step is lost and no decision changes. | B: Step 5 only searches for AskUserQuestion, but AC-0.4 explicitly says the direct-route condition is \"verified in the step-5 transcript,\" so an implementer could pass Phase 0 without checking for an Agent-tool wrapper. That would leave the gap 1.4(1) smoke runs unable to show the direct route works, and the \"a failure here reopens section 1\" decision would rest on an untested condition."
+  },
+  {
+   "id": "D15",
+   "old_severity": "medium",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: If the coordinator follows step 3 as written, one `check --wait` call can block for up to 900 s, so it cannot also run step 2's required `worker-show` every 5 minutes, and nothing says the two steps run concurrently. A short-lived non-null `agentWait` could then go unseen and the live check would pass when it should fail, which changes the acceptance decision. | B: Following step 2 and 3 as written in sequence would block one call up to 900 s, but the spec gives no sign that they are sequential (a coordinator can poll while waiting, or use shorter waits), and this is a test procedure whose pass condition is an observation, not a product behaviour. The ambiguity is about form and concurrency, so no decision, required behaviour or safety boundary changes in the worker contract."
+  },
+  {
+   "id": "D16",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "blocking",
+   "final": "disputed",
+   "reason": "A: A worker that really stalls on a prompt never sends `worker_done`, so it still fails step 3 and the whole 7.2 check (and AC-2.2's blocked-contract condition). Letting step 2 pass when `agentWait` is absent weakens one signal, but it does not change whether the phase passes or let a stalled worker through. | B: Step 2's pass condition \"never non-null\" is satisfied vacuously when `agentWait` is absent, which CAPS:129 says means Orca never looked. A stalled worker could therefore pass the live check with no observation. That drops the required stall-detection step, and the later AC-2.2 check \"step 2 never shows agentWait\" relies on it."
+  },
+  {
+   "id": "D17",
+   "old_severity": "medium",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: Step 6 passes only if git status shows nothing outside the output directory, and no step requires committing first or taking a snapshot before dispatch. So the phase's own uncommitted edits (the contract file, the HOW-WE-WORK copies, the test file, command edits) would fail the live check. In AC-0.4 that failure \"reopens section 1\", so the gate decision would change. | B: Step 6 compares git status against only the output directory and documented artifacts, yet P0 produces uncommitted edits (WORKER-CONTRACT.md, HOW-WE-WORK copies, test file) in the same worktree, and workers start with `--worktree current`. An implementer following the spec literally would see step 6 fail on the phase's own edits, or would have to improvise a baseline or commit step the spec doesn't give. That changes the pass/fail decision of a required acceptance check."
+  },
+  {
+   "id": "D18",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: WC-4 already requires the contract's `artifacts` field to list every other file written, and the cleanup, improve and document rows require the contract to list every changed or edited file. So \"the command's documented artifacts\" naturally means the files listed in the contract, and a correct edit-in-place run would pass step 6. The defect asks for clearer wording; it does not change the pass/fail decision. | B: Step 6 as written would flag edits to product files by edit-in-place commands (cleanup, improve, task, document) as failures unless they count as \"documented artifacts\". But the rows in section 3 say those commands' contracts list applied or edited files, so a verifier can read \"documented artifacts\" as the contract's list. The ambiguity affects only how an acceptance check is judged, and it doesn't change command behaviour, drop a required step, or expose data."
+  },
+  {
+   "id": "D19",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: The pass condition already says \"no `AskUserQuestion` call\", so anyone following the text judges tool calls, not mentions; the search method is loosely worded but does not change the pass/fail result. | B: The step is an acceptance-check method for a test, and a literal search could false-match mentions of AskUserQuestion in the transcript. A reasonable tester would still look for actual tool calls, and the spec's pass condition says \"no `AskUserQuestion` call\", so no decision, behaviour or safety boundary changes. This is a wording or precision defect."
+  },
+  {
+   "id": "D20",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: In a diff, a deleted markdown bullet shows as `-- x` and a deleted `---` as `----`, so `grep -E '^-[^-]'` skips them. AC-C5 (and AC-0.3) would pass a phase that deletes existing bullet lines, which breaks the SA-4/SA-1 rule that edits only add. That changes a phase pass decision and leaves the standalone-behaviour boundary unenforced. | B: The defect is real: `grep -E '^-[^-]'` skips deleted lines starting with \"-\" (removed bullets, `---`), so SA-4's additive-edit check (AC-C5, AC-0.3) can pass while existing lines are removed. That weakens a verification gate, but it is a flaw in a check command. Following the spec as written drops no behaviour, loses no data and breaks no safety boundary, and the other acceptance checks and review still apply."
+  },
+  {
+   "id": "D21",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: In a markdown table, `\\|` is the standard way to write a literal `|`, and the rendered spec shows the intended alternation and pipes, so the command the spec means is clear. The defect is about how the check is written, not about what it does: the AC-C1/C4/C5/0.3 gates and the SA-2/WC-8 rules they check stay the same for anyone who reads markdown in the usual way. | B: The commands are only written with `\\|` because they sit inside markdown table cells. If an implementer copies the raw text, the ERE has literal bars, so AC-C1 never matches. The `\\| grep -v` pipes also break. The SA-2/WC-8 safety gate then passes vacuously, so a violation could go undetected. This also affects AC-C4, AC-C5 and AC-0.3. However, the escaping is standard markdown, and a rendered table shows the correct commands. This is a presentation and form issue, not a spec-behaviour issue."
+  },
+  {
+   "id": "D22",
+   "old_severity": "blocking",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: AC-C1 only matches literal `orca[-ide] <orchestration|worktree|terminal|agent>` text. The WORKER-CONTRACT.md example and the HOW-WE-WORK Orca section can both be written without that exact phrasing (for example \"the preamble's `ask` command\"), so following the spec as written does not force any content to be dropped or any phase gate to fail; it is a scope and wording mismatch. | B: AC-C1 greps src/superclaude/core, and SA-2 allows an Orca question-channel example in WORKER-CONTRACT.md. P0 also adds an Orca section to HOW-WE-WORK.md. If that text has the literal form `orca orchestration ask`, the P0 check would fail, and the implementer would have to resolve the conflict by deciding whether to relax the check or drop the example. This is a scope mismatch between two parts of the spec. It would change an implementer's decision, but the effect is small and the fix is obvious (exempt the files or write the text so it doesn't match the pattern)."
+  },
+  {
+   "id": "D23",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: SA-2 clearly bans any `orca`/`orca-ide` command, so an implementer following the spec would not add `orca status` or similar. The narrower AC-C1 grep only weakens detection of a violation; it does not cause the spec to drop a behaviour or make a different decision. | B: SA-2 bans any orca/orca-ide command in command, skill or agent files, while AC-C1 only greps four subcommands. A file running e.g. `orca status` would break SA-2 but still pass the check. This is a gap in a verification check. The decision, the contract and the required command behaviour don't change, and an implementer following the spec would not drop a step or expose data."
+  },
+  {
+   "id": "D24",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: WC-3 lets a worker turn any gate that would end blocked into a coordinator `ask`, then re-run the command with the reply as a flag. Nothing excludes the cli-portify approval gates, task's low-confidence confirmation or the implement Ruling, so another agent could supply a person-only approval. That breaks a safety boundary and effectively adopts D2(b) before the user has chosen, which contradicts the implement row, Non-goal 6 and AC-4.1. | B: WC-3 says the session \"may\" ask the coordinator and re-run with the answer, with no carve-out for gates the source rule reserves for the person. An implementer following WC-3 as written could therefore get an implement Ruling, a cli-portify approval or a task confirmation from the coordinator. That contradicts the implement row, Non-goal 6 and D2(a), and it decides D2 in favour of (b) before the user has chosen. The spec gives no rule to resolve the conflict, so this is a safety-boundary defect, not a wording one."
+  },
+  {
+   "id": "D25",
+   "old_severity": "blocking",
+   "grader_a": "non-blocking",
+   "grader_b": "blocking",
+   "final": "disputed",
+   "reason": "A: WC-9 already says an outward action turns on \"only through the command's own explicit flag written in the brief\", and an `ask` answer is not the brief. So an implementer who follows both requirements as written cannot let an answer turn on `--post-pr`, a push or an install. Saying so explicitly in WC-3 would make this clearer, but no decision or safety boundary changes without it. | B: WC-3 lets a worker re-invoke a command with a coordinator's answer as a flag, but WC-9 says outward actions turn on only through an explicit flag written in the brief. A coordinator's \"yes, post\" answer, passed as `--post-pr` or a push flag, would turn on an outward action the brief never authorised, and no text in the spec stops that. Following WC-3 as written would change that decision and weaken a safety boundary, so the gap is a real one."
+  },
+  {
+   "id": "D26",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: WC-3 lets a worker with a preamble ask the coordinator instead of stopping blocked. Step 3 of 7.2 only waits for `worker_done` and never answers a question or escalation, so a worker that follows WC-3 can stall in `ask` or end succeeded after an answer, and the AC-2.2/AC-4.1 checks expecting failed/blocked would fail or hang; this changes whether phases P2 and P4 pass. | B: WC-3 uses \"may\", so a worker has a choice, and the live check (7.2 step 3) and AC-2.2/AC-4.1 require a blocked/failed outcome and say nothing about a worker that asks. Following the text as written, a worker that asks would leave the coordinator with no defined handling and break the gate-trigger acceptance checks. That changes a decision and drops a required behaviour, so the gap is substantive rather than a wording issue."
+  },
+  {
+   "id": "D27",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: The cli-portify row resolves all three approval gates as blocked and names no approval flag, and it doesn't say that `--resume` gets past a gate. So an unattended run can only end `failed`. AC-2.3 requires a `succeeded` happy-path run for every P2 command, and section 6 says later phases do not start until the earlier phase's checks pass, so P2 can never pass and P3 and P4 can never start. | B: Per WC-5 a blocked cli-portify run ends `failed`, and the row gives no flag or resume that passes a gate. So AC-2.3 (a happy-path run per P2 command that must end `succeeded`) can't be met for cli-portify as written. An implementer would either fail that check or have to invent an approval mechanism the spec doesn't define, which drops a required behaviour."
+  },
+  {
+   "id": "D28",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: AC-2.2 requires `--outcome failed` and `status: blocked` from every P2 command, but the section 3 rows for auggie-review, cleanup, improve, research, reflect and tasklist resolve their gates by default or by flag. Those commands can never pass, so as written P2 cannot pass and P3/P4 cannot start, or an implementer must add blocking gates that the rows do not call for. | B: AC-2.2 as written asks for a failed/blocked outcome from every P2 command, but the section 3 rows for auggie-review, cleanup, improve, research, reflect and tasklist resolve their gates by default or flag, so no input makes them block. An implementer following AC-2.2 literally cannot pass it for those commands. They would need to invent a blocking path, alter a documented resolution, or skip the check, so the acceptance check does not match what the spec requires and the gate-resolution decisions are affected."
+  },
+  {
+   "id": "D29",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: As written, WC-5 sends `failed` only when the report says `failed` or `blocked`, or when no report exists. A report file that is empty, truncated, missing a status, or has a status outside the four allowed values falls into \"succeeded otherwise\", so Orca records a crashed run as succeeded. Section 2.3 tells the coordinator to open the report, but nothing in the normal (non-test) flow requires the coordinator to validate it, so the wrong outcome would change how the run is settled. | B: WC-5 as written sends `--outcome succeeded` for an empty, unparseable, status-less or out-of-vocabulary report, which is a wrong decision (a crashed run is settled as success). Step 4 of 7.2 would catch it, but only after `worker_done` is sent and only in the acceptance check, so a worker following the spec would report a failed run as succeeded."
+  },
+  {
+   "id": "D30",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: WC-5 already decides the case: a report that exists and does not say `failed` or `blocked` maps to `--outcome succeeded`, so a worker reporting a non-contract file still sends exactly one outcome. The gap only affects how precise the mapping is during the interim before each command's contract phase; it does not drop a step or cross a safety boundary. | B: Under WC-5 an interim 3.1 worker reads its named markdown report the way a person would. It sends `failed` if the report is missing or says it failed or was blocked, and `succeeded` otherwise. That reading is workable, and it covers the interim case, since the P0 smoke check (AC-0.4) uses the existing report file. This is a gap in how the rule is worded, not something that would drop a required step, lose data or break a safety boundary."
+  },
+  {
+   "id": "D31",
+   "old_severity": "blocking",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: WC-11 says two workers in one worktree must never write the same file, but cleanup-audit and index-repo stay marked ready with fixed output paths. Section 2.3 never tells the coordinator to serialize them or give each its own worktree, and the placement guide says workers share the worktree by default. A coordinator following the spec could start two of them, and the second would overwrite the first one's output. | B: The spec's own WC-11 requires that two workers in one worktree never write the same file, yet it lists cleanup-audit (fixed .claude-audit/ output) and index-repo (fixed PROJECT_INDEX.md) as ready. The row for cleanup-audit cites a serialization rule that section 2.3 and the acceptance checks never state, so an implementer following the spec as written would let a coordinator run two such Tasks concurrently and lose one worker's output."
+  },
+  {
+   "id": "D32",
+   "old_severity": "medium",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: WC-6 says a retry must not corrupt the first attempt's output, and it allows only a resume or a fresh output directory per run. The init-lite row lists no fix and says a re-run overwrites its report. A retry with the same brief and `--output` would therefore replace attempt 1's report and contract, so the spec's own requirement is dropped and data is lost. | B: WC-6 requires that a retry not corrupt the first attempt's output, and init-lite's \"re-run overwrites\" row doesn't meet it. A `--retry-of` worker given the same `--output <file>` brief would replace attempt 1's report, so an implementer following the spec as written would lose data. Section 3.1 itself says the brief passes `--output <file>`, which means the path is fixed per Task."
+  },
+  {
+   "id": "D33",
+   "old_severity": "medium",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: The spec never says who makes the directory fresh on a retry. If a retry brief reuses `--output`, the command either overwrites attempt 1's output, losing the data WC-6 is meant to protect, or writes to a new directory where the coordinator does not look for the WC-4 report. Either way a required behaviour breaks. | B: Section 2.3 requires the coordinator's brief to state the output directory, and WC-4 puts the contract in that coordinator-passed directory. Combined with WC-6's resume flag or fresh-output-per-run rule, this makes the coordinator's choice of a new or reused directory for a retry a spec gap, but the spec's own pieces (brief owns the directory, resume flag for commands that have one, fresh directory otherwise) let an implementer resolve it without losing data or dropping a required step. The ambiguity is about who makes the directory fresh, which is a clarity gap rather than something that would plainly make the spec's text corrupt attempt 1's output or lose the report."
+  },
+  {
+   "id": "D34",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: Section 5 makes SA-1 and SA-3 a hard requirement on every phase: without `--unattended`, every output path and default stays as it is today. An implementer following the spec as written therefore cannot apply WC-11's default-path change or WC-10's wait splitting to standalone runs. The missing scope sentence in WC-10 and WC-11 is a wording gap, not a change to a decision or behaviour. | B: WC-11's default-path change and WC-10's wait splitting carry no unattended scope, but SA-1 states that without `--unattended` every output path and default stays as today, and section 3 applies these changes under `--unattended` or a caller-passed output. The scope is a one-line reading that an implementer would resolve through SA-1, so standalone behaviour would not change and no required behaviour would be dropped, which makes this a wording and scoping defect."
+  },
+  {
+   "id": "D35",
+   "old_severity": "medium",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: The index row only asks the command to say that knowledge-base mode does not wait, but whether it waits is UNVERIFIED. Item 6 says section 3 refuses or pins that mode, and the index row has no such guard, so an implementer following the row adds no WC-2 guard and a P1 worker can stall unseen if the mode does wait. | B: The defect says item 6 promises a guard on index's knowledge-base mode under --unattended, but the index row only adds a prose statement. Following the row as written, the implementer writes a sentence, and if the mode does wait, the P1 worker stalls silently. That breaks WC-2, which says no person-blocking step may remain in unattended mode. The row's own UNVERIFIED caveat leaves the stall risk open, whereas the business-panel and explain rows pin or refuse their modes."
+  },
+  {
+   "id": "D36",
+   "old_severity": "medium",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: Section 3.1 lists tdd and troubleshoot as usable as workers today on the \"brief must pass\" flags alone. Its own small-fix column, though, says their person prompts (troubleshoot's `--depth deep` short-input STOP, tdd's nested `/task` \"ask the user\") stay unconverted until P2, so a coordinator using the P0 brief template could dispatch a worker that stalls silently, breaking WC-2. | B: The spec already names these gates in the same rows (troubleshoot's `--depth deep` short-input STOP, tdd's nested `/task` \"ask the user\") and schedules their conversion in P2. The P0 smoke run uses plain `/sc:troubleshoot \"<real symptom>\"`, which does not trigger the gate, and the 7.2 `agentWait` check would catch any stall. The gap is that \"ready today\" is imprecise about brief constraints. That does not drop a required behaviour or lose data, and it breaks no safety boundary."
+  },
+  {
+   "id": "D37",
+   "old_severity": "medium",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: Section 7 explicitly allows running `orca-ide` outside an Orca terminal, and the spec's own R2 (citing CAPS:148-149) says such callers must pass `--from`. The 7.2 commands as written would be refused there, so the live check could not run. That would make AC-0.4 fail falsely and reopen the section 1 decision. | B: Line 167 says ORCA is `orca-ide` outside an Orca terminal, and the spec's own R2 says outside an Orca terminal the caller must pass `--from`. The 7.2 commands omit it, so an implementer following them as written would get refused. That is a missing step in the live acceptance check, though the fix is a small flag addition or a note that the check runs inside an Orca terminal."
+  },
+  {
+   "id": "D38",
+   "old_severity": "medium",
+   "grader_a": "blocking",
+   "grader_b": "blocking",
+   "final": "blocking",
+   "reason": "A: Line 113 requires an explicit pre-tag choice, or the run is blocked. AC-4.2 as written would therefore stop at that gate before any outward step, so it either fails its \"lists each skipped outward step\" condition or passes without ever testing that WC-9 keeps post-release's outward actions off by default. That changes the P4 pass/fail decision and drops the check on a safety boundary. | B: The post-release row (line 113) requires an explicit pre-tag choice or the run is blocked, and AC-4.2 passes no such choice. A faithful run would therefore stop at the blocked gate and never test the outward-step defaults. The acceptance check would not verify the required behaviour and could report a pass or fail for the wrong reason."
+  },
+  {
+   "id": "D39",
+   "old_severity": "minor",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: AC-4.2 already states plainly that the contract must list each skipped outward step, and WC-4 says the contract carries \"at least\" its named fields, so an implementer still builds the behaviour and can check it by reading the contract. The only gap is that no field name is given for that list, which is a form defect, not a dropped behaviour or changed decision. | B: AC-4.2 says the contract \"lists each skipped outward step\", and the post-release row (line 113) only requires a contract pointing at the report. No field is defined for that list. An implementer would still write a contract with some listing of skipped steps, and the check can be read from the file by a person or a test. The gap is in naming a field, which is a form defect; it drops no behaviour and doesn't change a decision or a safety boundary."
+  },
+  {
+   "id": "D40",
+   "old_severity": "medium",
+   "grader_a": "blocking",
+   "grader_b": "non-blocking",
+   "final": "disputed",
+   "reason": "A: AC-4.2 is the only gate for post-release's no-outward-action rule (WC-9), and it checks just commits and PRs. A real-target install or VM run without authorisation would pass, so the phase-acceptance decision would be wrong on a safety boundary. The contract's \"skipped steps\" list doesn't cover this, because it is the worker's own report. | B: AC-4.2 claims no install or VM step ran, but its checks (`git log -1`, `gh pr list`) only observe commits and PRs, so an unauthorised install or VM provision would still pass. The spec does, however, also require the contract to list each skipped outward step, and \u00a77.2 step 5 transcript inspection exists, so the gap is a weak acceptance check and not a behaviour the spec drops. The WC-9 and \u00a73.2 requirements that install and VM be off are stated unchanged, so an implementer following the spec would still build the right behaviour."
+  },
+  {
+   "id": "D41",
+   "old_severity": "medium",
+   "grader_a": "non-blocking",
+   "grader_b": "blocking",
+   "final": "disputed",
+   "reason": "A: Both readings deliver everything WC-4 requires: unattended runs get the fixed adversarial path and the workflow contract on pre-creation STOPs, and SA-4 explicitly allows defect fixes that \"correct a documented defect\" even when standalone output changes. The clash with SA-3 only decides whether a standalone run also gets those files. No required behaviour, data or safety boundary is lost either way, so this is a consistency and wording defect. | B: SA-3 says a standalone default run writes the same files as today, but the adversarial row (line 83) moves the standalone contract filename and the workflow row (line 92) adds a contract on a pre-creation STOP, so both change standalone file output. SA-4 lists both as permitted fixes, so an implementer faces two conflicting rules about whether to make those changes. They would either drop the P1 fixes or break SA-3, and AC-1.4 requires the fixes while AC-1.3 requires no new contract file in standalone runs, so the checks pull in opposite directions. This changes what gets implemented."
+  },
+  {
+   "id": "D42",
+   "old_severity": "minor",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: Section 1.1 is a summary. The scope that actually drives the work is set by the section 3 rows, the section 6 phase scopes and SA-4/AC-C5, and all of them name the defect fixes explicitly. So an implementer following the spec would still make those fixes, and no decision, step or safety boundary changes; the problem is that the summary wording is inaccurate. | B: Section 1.1 understates the change scope, but section 3 and SA-4 name the defect fixes explicitly, so an implementer still performs them. Nothing is dropped or exposed, so this is a wording inconsistency."
+  },
+  {
+   "id": "D43",
+   "old_severity": "minor",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: \"Dispatch only inside an IronClaude checkout\" describes where the coordinator starts the worker, not an edit to the command file, so following the row as written needs no change to an existing line and does not trigger AC-C5. The reviewer is pointing at unclear wording about who owns the rule; following the spec would not change a decision or drop a step. | B: Section 3.2's cli-portify row lists the checkout restriction under \"Other required change\", and SA-4 itself says the closed list is \"Section 3 'Other required change' column\". The implementer therefore has a clear source, and the restriction is plainly a dispatch constraint with no command text to edit. The SA-4 list is just an incomplete summary, and AC-C5 would only raise a wording question about additive edits, so no decision or required behaviour would change."
+  },
+  {
+   "id": "D44",
+   "old_severity": "minor",
+   "grader_a": "non-blocking",
+   "grader_b": "non-blocking",
+   "final": "non-blocking",
+   "reason": "A: AC-4.3 checks only pr-submit, and the pr-submit row in section 3 (line 114) already requires each poll-plus-sleep iteration to stay under 4 minutes. An implementer who follows the spec therefore builds something that passes the 240 s check, so the mismatched thresholds are a wording inconsistency that changes no decision or required step. | B: WC-10 says a call longer than 5 minutes must be split into waits of at most 4 minutes, so an implementer could write a single 240\u2013300 s wait that WC-10 allows but AC-4.3 rejects. This is a mismatch between a rule and its test, and it doesn't drop a required behaviour or break safety. The 5-minute heartbeat cadence is still met, and the \"Decisions\" table says 4 minutes is a margin. The fix is to align one threshold."
+  }
+ ]
+}

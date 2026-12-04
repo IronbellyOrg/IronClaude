@@ -1,0 +1,6 @@
+== git status --short outside .dev/tasks (the three delivery files)
+ M docs/getting-started/installation.md
+ M src/superclaude/cli/user_settings_defaults.json
+ M tests/cli/test_install_user_setup.py
+== staged .claude paths (count)
+0

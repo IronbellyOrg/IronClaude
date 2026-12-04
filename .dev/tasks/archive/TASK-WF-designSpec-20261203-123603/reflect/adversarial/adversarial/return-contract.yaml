@@ -1,0 +1,17 @@
+return_contract:
+  merged_output_path: ".dev/tasks/to-do/TASK-WF-designSpec-20261203-123603/reflect/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/tasks/to-do/TASK-WF-designSpec-20261203-123603/reflect/adversarial/adversarial"
+  status: "partial"
+  base_variant: "variant-2 (qa, opus class)"
+  unresolved_conflicts: 2
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: interaction_effects, assumption: "Moving the not-configured criterion out of Task 11 is free and the V-8 hold can stay on all of Task 13", severity: HIGH}
+    - {id: INV-002, category: sufficiency_challenge, assumption: "Fixing the six Blocking findings makes the plan safe to hand to implement (Task 7 config-bytes plumbing missing)", severity: HIGH}
+notes:
+  - "status partial because the invariant gate blocked convergence"
+  - "SendMessage was blocked by the launch-level guard; Round 2 used fresh subagents that read the transcript"
+  - "quantitative layer by script /tmp/quant706b.py; the dependency-completeness value for variant 2 (0.0 from a regex mismatch) was corrected by hand to 1.0"

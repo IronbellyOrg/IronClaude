@@ -1,0 +1,2 @@
+a1301aba777df5da629049cae2ef926fc89da917
+A1 r1-1 F1.2 note .dev/tasks/to-do/TASK-WF-docsScope2-20261201-104100/artifacts/t4-tests.log:1 ac=T4.AC4 chk=amiss:n,false:n,harm:n,constraint:n the log is a six-line tail that starts at test_model_alias_policy.py at 65%, has no command line and no progress line for the two other test files; the pass result (424 passed) is present and nothing contradicts it

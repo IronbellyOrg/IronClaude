@@ -1,0 +1,18 @@
+selected_tier: 2
+fired_rule_number: 5            # pre-filter coverage_degraded=parsed-sparse already forbids every STOP row; rule 5 (S_dev_density 0.65 > 0.20) also fires; rule 6 (C 0.62 < 0.85) would fire as well
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 6.0            # recording only; 5-signal estimate by the orchestrator
+per_signal_breakdown:
+  scope_size: 2                 # 14 tasks, 19 input files
+  task_count: 2
+  blast_radius: 1               # one subsystem, many mirrored statements of the same two numbers
+  spec_density: 1               # 20 inferred rows, 0 labeled
+  ambiguity_signals: 0
+escalation_reason: "Spec has no labeled requirement ids (parsed 0, inferred 20), so the parse-density guard forbids a Tier-1 stop; S_dev_density 0.65 (deterministic matcher, lexical-loss inflated); calibrated confidence of the Tier-1 card 0.62."
+confidence_calibrated_t1: 0.62
+calibrator_model_class: sonnet-alias (claude-gw-tier1b)
+calibrator_diversity: degraded  # the only class outside the reviewer pool is the executor's own class
+t2_engine_requested: null       # flag not passed; legacy engine
+t2_engine_effective: legacy
+panel_fallback_reason: null

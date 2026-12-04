@@ -897,4 +897,4 @@ def test_two_builds_of_a_registry_table_are_byte_identical(tmp_path):
 
 # ---- the stored snapshot ----
 
-STORED_SNAPSHOT = ESTIMATION / "dataset" / "4ee616f7a807"
+# Historical snapshot rebuilds run explicitly in acceptance/estimate/.

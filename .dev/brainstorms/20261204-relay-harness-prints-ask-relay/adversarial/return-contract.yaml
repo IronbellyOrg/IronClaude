@@ -1,0 +1,19 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261204-relay-harness-prints-ask-relay/adversarial/merged-output.md"
+  convergence_score: 0.96
+  artifacts_dir: ".dev/brainstorms/20261204-relay-harness-prints-ask-relay/adversarial/"
+  status: "success"
+  base_variant: "opus:refactorer"
+  unresolved_conflicts: 1
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+  notes:
+    unresolved_conflict_ids: ["C-005"]
+    convergence_basis: "23 of 24 diff points with a unanimous final approach; one dissent (C-005)"
+    rounds: "Round 1, Round 2, Round 2.5 invariant probe, Round 3 (held by the invariant gate)"
+    invariant_gate: "5 HIGH findings (INV-001, INV-004, INV-006, INV-009, INV-015) opened by Round 2.5 and Round 3; all resolved as requirements by all three advocates; the resolutions are specifications and are not proven in code"
+    base_selection: "scores C 0.947, A 0.922, B 0.918; tiebreaker read as covering every variant within 5% of the leader (strict reading of the top two gives A); B chosen; see base-selection.md"
+    variant_map: "A = variant-1-opus-architect.md, B = variant-2-opus-refactorer.md, C = variant-3-haiku-qa.md"
+    merge_validation: "structure PASS (unit headings and requirement headings share heading level 3), references 203 of 203 resolved, 0 new contradictions (merge-log.md)"

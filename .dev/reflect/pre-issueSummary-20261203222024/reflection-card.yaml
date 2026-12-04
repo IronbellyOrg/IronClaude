@@ -1,0 +1,76 @@
+card: tier-1 reflection (UC-1, pre-execution)
+subject: a 2-task plan that adds one sentence to a contract's Wake order and one test that pins it
+hypothesis_source: inline-orchestrator
+coverage:
+  parsed_requirements: 0
+  inferred_requirements: 8
+  matched_by_containment: 5
+  unmapped_by_containment: [INF-004, INF-007, INF-008]
+  coverage_pct: null
+  coverage_pct_union: 0.625
+  S_dev_density: 0.375
+  note: the three unmapped rows are negative or no-change requirements (no body hash or state file; no change to claim_status.py; coordinator skill text). The plan states each of them in its Constraints and in the Task 1 body, which the containment rule does not read because it compares only against task items.
+inferred_rows:
+  - id: INF-001
+    quote: "when the coordinator's `claim-status` read at a wake shows that an issue with a live worker is closed, assigned to someone other than the own login, or edited since approval, the coordinator reports it to the person once and stops further sends and advances for that issue."
+    cite: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-221223/source.md:11
+  - id: INF-002
+    quote: "Add that sentence to the Wake order in `WORKER-CONTRACT.md`"
+    cite: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-221223/source.md:11
+  - id: INF-003
+    quote: "make sure a test with a fake `gh` shows `claim-status` ok is false for a closed, a reassigned and an edited issue (those three cases mostly exist already)"
+    cite: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-221223/source.md:11
+  - id: INF-004
+    quote: "Do not add a body hash or a per-issue state file: both were dropped."
+    cite: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-221223/source.md:11
+  - id: INF-005
+    quote: "Existing closed, reassigned and edited cases; check they assert `ok` is false, add what is missing"
+    cite: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-221223/source.md:19
+  - id: INF-006
+    quote: "Pins contract sentences; a pin for the new sentence belongs here"
+    cite: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-221223/source.md:20
+  - id: INF-007
+    quote: "Coordinator skill text that may need to agree with the new Wake order sentence"
+    cite: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-221223/source.md:21
+  - id: INF-008
+    quote: "The read that reports state, assignee and `edited_since_approval`; no change expected"
+    cite: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-221223/source.md:18
+findings:
+  - id: C1
+    claim: The plan finds the design-note pin that the source does not mention. test_the_wake_order_text_is_the_same_in_the_duties_and_the_design_note requires the whole contract Wake order bullet to be a substring of the design note, so editing only WORKER-CONTRACT.md would fail that test.
+    cite: tests/skills/test_worker_contract.py:4943
+    status: grounded
+  - id: C2
+    claim: The insertion point (inside step 1, after "so no walk and no send.", before "(2) Leftover files") keeps every pinned marker in order. _leftover_rule_holds only reads the markers (1) to (4), and the failed-read test only needs the existing phrase, which stays.
+    cite: tests/skills/test_worker_contract.py:4879
+    status: grounded
+  - id: C3
+    claim: The three ok-false cases already exist and assert exit code 1, and claim_status_command exits 1 exactly when `not result.ok`, so no new claim-status test is needed.
+    cite: src/superclaude/cli/issue_pipeline/cli.py:912
+    status: grounded
+  - id: C4
+    claim: ClaimStatus.ok is false for state closed, assignee other and edited_since_approval yes, so the new sentence matches what the read reports.
+    cite: src/superclaude/cli/issue_pipeline/claim_status.py:78
+    status: grounded
+  - id: C5
+    claim: The sentence adds "noting it in the run note" as the way to make "once" hold. The run note is an existing per-issue record of the Wake order, but the source says no per-issue state file is added; whether the run note counts as such a file is not shown by the contract text.
+    cite: src/superclaude/core/WORKER-CONTRACT.md:452
+    status: grounded
+  - id: C6
+    claim: The sentence stops steps 3 and 4 only. Step 2 (renaming leftover files) still runs for that issue, which sends nothing and advances nothing, so "stops further sends and advances" holds.
+    cite: src/superclaude/core/WORKER-CONTRACT.md:453
+    status: grounded
+  - id: C7
+    claim: The coordinator skill's wake.md is a placeholder with no Wake order text, so the source's "may need to agree" row needs no edit.
+    cite: src/superclaude/skills/sc-coordinator-protocol/refs/wake.md:3
+    status: grounded
+  - id: C8
+    claim: "[INFERRED] The phrase 'an issue with a live worker' has no machine meaning in the contract; step 1 reads claim-status for each issue, so the sentence applies to every issue the coordinator reads."
+    status: inferred
+risks:
+  - The new sentence text is stored three times (contract, design note, pin test constant) and must stay byte-identical; the existing containment test covers contract vs design note only, the new test covers contract vs constant.
+  - A reader may take "tell the person once" to need a record that is not named in the sentence (see C5).
+recommendations:
+  - R1 file: src/superclaude/core/WORKER-CONTRACT.md; change: none to the plan; verifier: uv run pytest tests/skills/test_worker_contract.py -q after Task 1
+  - R2 file: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-221223/TASK-WF-issueSummary-20261203-221223.md; change: state in Task 2 that the exact sentence is copied, not retyped, between the three places; verifier: the containment test at tests/skills/test_worker_contract.py:4943 passes
+self_reported_confidence: 0.80

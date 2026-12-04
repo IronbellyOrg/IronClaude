@@ -1,0 +1,6 @@
+spec-panel-armb.md absent
+spec-panel-diffgate.md absent
+spec-panel-ledger.md absent
+spec-panel-ponytail.md absent
+spec-panel-stoprule.md absent
+source_plugin_unchanged_exit_status=0

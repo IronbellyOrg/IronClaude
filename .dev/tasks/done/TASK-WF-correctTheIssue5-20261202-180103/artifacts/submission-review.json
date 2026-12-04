@@ -1,0 +1,26 @@
+{
+  "agent": "quality-engineer",
+  "findings": [
+    {
+      "title": "Require separate output files for each expected worker",
+      "category": "correctness",
+      "severity_hint": "high",
+      "file": "tests/swarm/test_tmux_detached.py",
+      "line": 412,
+      "line_range_end": 415,
+      "in_diff": true,
+      "evidence": "        final = recorded(result[\"final_path\"])\n        if result[\"path\"]:\n            assert recorded(result[\"path\"]) == final\n        assert recorded(result[\"raw_path\"]).read_text() == raw_body",
+      "why": "Blocking (Missing): the required complete-bundle check does not establish that every expected worker has its own final, metadata and raw files. Distinct result indices are checked, but recorded paths are taken from those same records and accumulated into a set, so all three records can point to one surviving worker's files. The fixture intentionally gives all workers the same stub model/body, and the checked metadata has no index, so a bundle with only one worker file triple plus three aliased records and matching repeated merge sections passes these assertions and the inventory. This leaves missing per-worker output undetected in the acceptance check this delivery is meant to retain.",
+      "recommendation": "In the existing helper, require count distinct resolved final paths, count distinct resolved metadata paths and count distinct resolved raw paths, associated with the expected worker indices. Keep this test-only; no new product metadata fields are needed.",
+      "cross_references": [
+        "tests/swarm/test_tmux_detached.py:304-315",
+        "tests/swarm/test_tmux_detached.py:379-401",
+        "tests/swarm/test_tmux_detached.py:402-443",
+        "src/superclaude/cli/swarm/commands.py:1078-1127",
+        ".dev/tasks/done/TASK-WF-correctTheIssue5-20261202-180103/TASK-WF-correctTheIssue5-20261202-180103.md:38-43"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "notes_for_orchestrator": "FAIL. One Blocking (Missing) finding: the retained full-bundle acceptance helper can accept three result indices backed by a single worker file triple because it never requires distinct worker paths. This is a static counterexample to the test's coverage, not a claim that the current product emits aliased paths. Read both supplied diffs completely: submission-test.diff lines 1-464 and submission-evidence.diff lines 1-2981, including every archived, frozen/blocked and completed task-package entry and captured raw result. Read the complete current test module and relevant live detached argv/cwd, worker path stamping, prompt/stub-body and metadata implementations. The eight-case subprocess matrix runs the entire captured emitted argv unchanged with its cwd and timeout; explicit --output/snapshot checks catch missing child --output, and parsed nonempty content checks reject zero-exit staging-only output. Intact copied-bundle control precedes deletion of copied merged.md and the required assertion failure. Both real lifecycle variants retain guards, separate-parent completion waiting, the shared bundle helper and unique-session cleanup. The coordinator's sys.executable/tool-directory discovery and offline UV python -m CLI correction removes the workspace-specific interpreter/PATH dependency without repairing child argv. Ruff-format changes are presentation-only. Current child environments are explicit minimal dictionaries, and the changed live cases consistently use a private TMUX_TMPDIR and name-only inventory; the unrelated original transport-survival test is unchanged. Checked all supplied publication evidence visually and with credential-format/assignment and credential-keyword searches; no embedded credential value was detected. Variable names, artifact digests and workflow state identifiers were not mistaken for credentials. Historical inherited-environment execution and failed assertions/lint remain raw history, not current failures or isolation proof; residual shared-server state remains UNKNOWN, with no exposure-absence claim. Did not redo the prior managed FINAL/workflow review, reopen the four deferred metadata/documentation candidates, inspect the abandoned worktree, or alter diagnostic counters. Used Read/Grep because the supplied index is stale. No product/tests/subprocess/tmux/network/Git operations executed; only this JSON report was written. The first report Edit was freshness-blocked, then the report was Read and the same Edit succeeded."
+}

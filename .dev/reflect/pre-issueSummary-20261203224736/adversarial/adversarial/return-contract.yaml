@@ -1,0 +1,16 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-787/.dev/reflect/pre-issueSummary-20261203224736/adversarial/merged-output.md"
+  convergence_score: 0.88
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-787/.dev/reflect/pre-issueSummary-20261203224736/adversarial/adversarial"
+  status: "success"
+  base_variant: "opus:qa"
+  unresolved_conflicts: 2
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []
+# Notes
+# - unresolved_conflicts counts the two points the advocates still disagreed on at the end of Round 2
+#   (C-002 fix wording for B2, C-006 grade of M1). Both were settled by the orchestrator with reasons
+#   recorded in merged-output.md and refactor-plan.md; neither changes the verdict.
+# - verdict of the merged card: FAIL (3 Blocking (Decision): B1, B2, B3; 1 Medium: M1; 5 Notes: N1 to N5)

@@ -1,0 +1,3 @@
+# uv run pytest tests/skills/test_coordinator_protocol.py tests/skills/test_coordinator_startup_contract.py tests/skills/test_coordinator_guide_load.py -q
+============================== 45 passed in 1.22s ==============================
+rc=0

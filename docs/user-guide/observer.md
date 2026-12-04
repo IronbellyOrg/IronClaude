@@ -44,7 +44,7 @@ One row per worker that Orca reports. Under the header you see:
 - **The ledger table.** Columns at 116 and 80 columns: the worker's next-action kind exactly as Orca gives it (`kind`), the dispatch id, whether the worker is alive, its status and the age of the evidence. The 160-column table adds the Run and the worker state.
   - A worker shows one green `ACTIVE` badge only when its dispatch status, terminal state and outcome are `active`, `active` and `none`. Any other combination, including a missing value, is shown as three separate raw values (for example `blocked/active/none`). A value Orca did not send is shown as `unknown`, never as `0` or `none`.
   - Liveness is a dot (`o` in ASCII mode). Any state other than alive is spelled out next to the dot.
-  - A frozen worker carries the frozen marker in its status cell. A worker that changed since you marked a baseline carries a star.
+  - The frozen marker appears in a status cell only when you replay a fixture (`--fixture`); a live run never shows it, because Orca does not report a policy-frozen state. A worker that changed since you marked a baseline carries a star.
 - **The footer.** The key list and `shown 8/54`: rows on screen against rows collected. Historical rows are hidden until you press `h`; the hidden count is shown first (`26 historical hidden (h)`).
 
 Example, 116 columns, ASCII (from `--fixture base`, synthetic data):
@@ -95,12 +95,13 @@ If the height is too small for the desk, the desk is replaced by a one-line noti
 | `j` / `k` (or Down / Up) | Move the selection through the worker rows. The selection follows the worker, not the line number, when rows reorder. |
 | `Enter` | Open the inspector for the selected worker: every id in full, wrapped, and `unknown (absent in source)` for any field Orca did not send. |
 | `d` / `u` (in the inspector) | Scroll down and up. A line says `n more fields below (d)`. |
+| `r` / `w` / `x` (in the inspector, when the sweep group is shown) | `r` opens or closes the sweep's recommendation text for the row, `w` the watcher state (the ask relay's last complete scan and whether delivery was on time when the sweep ran), `x` closes both. Both are closed by default and stay as you set them when you move to another row. |
 | `Esc` | Close the inspector (or clear the selected question). |
 | `/` | Filter rows by text. `Enter` applies, counts show filtered against global totals (`k of n`). |
 | `h` | Show or hide historical rows. |
 | `m` | Mark now. Workers that change afterwards are starred and `changed since HH:MM (n)` appears. |
 | `n` / `p` | Select the next or previous question (questions screen only). |
-| `e` | Export: write the plain-text record to a new file. It does not write the JSON snapshot, which a live session rewrites by itself (see [Files](#files-it-writes)). |
+| `e` | Export: write the plain-text record to a new file. It does not write the JSON snapshot, which a live session rewrites by itself (see [Files](#files-it-writes)). The file name carries the time to the whole second, so two exports in the same second overwrite each other. |
 | `q` or Ctrl-C | Quit. The terminal is restored; Ctrl-Z then `fg` also repaints correctly. |
 
 There is no refresh key. The observer reads Orca once every 15 seconds, with at most 5 Orca calls per read, and repaints at least twice a second so ages move.
@@ -120,12 +121,30 @@ The shown key list is shortened to the most used keys; the others still work.
 
 | Trigger | File | Mode |
 |---|---|---|
-| `e` in the live screen | `observe-<timestamp>.txt`, the plain-text record only, under `${XDG_STATE_HOME:-~/.local/state}/superclaude/observe/` | 600 |
+| `e` in the live screen | `observe-<timestamp>.txt`, the plain-text record only, under `${XDG_STATE_HOME:-~/.local/state}/superclaude/observe/`. The time in the name is to the whole second, so two exports in the same second overwrite each other | 600 |
 | A live session (automatic, no key) | `snapshot.json` in that same folder, or at the path given by `--snapshot FILE`. It is overwritten once per read cycle, so it is the latest state, not a copy saved at export time | 600 |
 | A `--fixture` session | A snapshot only when you pass `--snapshot FILE`; no automatic file | 600 |
 | `--once` | The plain-text record on standard output; a snapshot only when you add `--snapshot` | n/a |
 
 The record and the snapshot hold ids, times and counts. They never hold question text, message bodies, prompts, tokens or secrets.
+
+## Keeping the sweep file fresh
+
+The observer shows facts from the sweep (`superclaude sweep run`, see [Orchestrator mode](orchestrator-mode.md)) in the row detail: the sweep's class and rule, its evidence, its own "next inspection" sentence and the state of the ask relay. It only **reads** one local file and never runs the sweep.
+
+- **The file.** Every successful `sweep run` swaps the same JSON it prints onto `latest.json` in the sweep folder by rename, so the observer never reads a half file. The observer opens only that file and never lists the folder, so the folder's size does not matter. Until the first `sweep run` after you upgrade there is no `latest.json`, and the screen says so.
+- **History.** The sweep keeps one hour of its own timestamped reports in that folder and deletes its own older ones after each successful run. The hour is one constant in the sweep code, `HISTORY_RETENTION_SECONDS`, which can be raised when you want more history for debugging. The first run after the upgrade also removes the older timestamped files. This applies to the default folder `<checkout>/.dev/sweeps` only; a folder given with `--output` is never trimmed and gets no `latest.json`.
+- **Where the observer looks.** In the sweep folder of the checkout it runs in (`.dev/sweeps` of the nearest parent folder), or in the folder you give with `--sweep-dir <checkout>/.dev/sweeps`. A replay (`--fixture`) reads only its own fixture file.
+- **How old is too old.** The sweep line shows the file's age and says `stale` once it is older than `--sweep-max-age`. The default is 1200 seconds (20 minutes), two intervals of the schedule below. The limit cannot be switched off (0 is refused); give a larger number to raise it.
+- **The schedule.** Nothing in this change installs a crontab. On the owner's host on 2026-12-03 the crontab ran only `superclaude sweep ledger`. To keep the file fresh, add a job that runs the sweep every 10 minutes. It follows the pattern of the ledger job in the [Run ledger guide](run-ledger.md), with its own lock and log file so the two jobs never make each other skip a run, and the same explicit `PATH` (the folder of `superclaude` and of the Orca CLI shim, because the sweep calls Orca):
+
+```text
+PATH=<folder of superclaude>:<folder of the Orca CLI shim>:/usr/local/bin:/usr/bin:/bin
+3-59/10 * * * * flock -n "$HOME/.local/state/superclaude/sweep-run.cron.lock" superclaude sweep run --root <checkout> >> "$HOME/.local/state/superclaude/sweep-run.cron.log" 2>&1
+```
+
+- **`--root` is needed.** `sweep run` finds its checkout from the current folder, and a cron job has none, so the line names the checkout.
+- **A Run is needed.** Without `--run`, a cron job has no terminal-bound Run and reads the Run ledger instead, so the ledger job (`superclaude sweep ledger`) must exist first; without it the sweep stops with `run "superclaude sweep ledger" first`.
 
 ## What the screen will not tell you
 

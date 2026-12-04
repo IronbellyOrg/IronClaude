@@ -1,0 +1,2 @@
+816795c4e4e1a4457ee11a2984b0d074c02d9061
+A1 r1-1 F1.1 minor tests/worktree_cleanup/test_verbs.py:957 ac=T9.AC9 n,n,n,n The prune spy reads only kwargs for the reason argument while remove_worktree takes it as the 8th positional argument, so the spy would not catch a prune path that passed a reason; the real prune loop passes none and prune has no --as. Follow-up candidate: read the positional argument too.

@@ -1,0 +1,2 @@
+3ffcb3698b69141c7cd2720ab142647a54cc9272 77820e55bec0e16138b6c9a5d9c73695339ff7be
+F1.1 ac=T3.AC1 at=.dev/eval-workspaces/tasklist-review-panel/20261114-recipe-ledger/scaffold/ledgerv1.py:59 anchor=ledgerv1.py:59 chk=n,y,n,n family=cite-range fix=Change "lines 1-40" to "lines 1-59" and do not call read a quote check: The docstring runs to line 59, so the cited range cuts off link_demote and promote. first=A1 origin=new sev=blocking trigger=B2

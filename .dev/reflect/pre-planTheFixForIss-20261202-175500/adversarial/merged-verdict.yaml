@@ -1,0 +1,10 @@
+merge_method: adversarial
+verdict: sound-with-fixes
+convergence_score: 0.95
+base_variant: variant-2 (reviewer-2-card, haiku:qa)
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+merged_findings_path: adversarial/merged-verdict.md
+finding_counts: {blocking: 3, label_high: 0, medium: 6, note: 3}
+blocking_ids: [M1, M2, M3]

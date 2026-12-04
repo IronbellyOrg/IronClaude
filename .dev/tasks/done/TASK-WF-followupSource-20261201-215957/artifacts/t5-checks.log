@@ -1,0 +1,27 @@
+== pytest
+tests/docs/test_retired_docs_absent.py ..                                [ 98%]
+tests/docs/test_tavily_doc_alignment.py .....                            [100%]
+
+============================= 476 passed in 2.25s ==============================
+== make sync-dev then verify-sync
+
+✅ All components in sync.
+== make lint
+Running linter...
+uv run ruff check .
+All checks passed!
+== changelog diff
+ CHANGELOG.md | 1 +
+ 1 file changed, 1 insertion(+)
+== diff stat against origin/integration (tracked files)
+ CHANGELOG.md                                       |  1 +
+ src/superclaude/core/CLAUDE.md                     |  2 +-
+ src/superclaude/core/ISSUE-FULL.md                 |  6 ++--
+ src/superclaude/core/ISSUE-TIERS.md                |  4 +--
+ .../templates/issue-bug-complex.md                 |  2 +-
+ .../templates/issue-bug-simple.md                  |  2 +-
+ tests/cli/test_issue_body_templates.py             | 42 ++++++++++++++++++++++
+ tests/skills/test_issue_protocol.py                | 11 ++++++
+ 8 files changed, 62 insertions(+), 8 deletions(-)
+== untracked outside .dev
+none

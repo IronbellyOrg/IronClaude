@@ -32,3 +32,34 @@ def test_questions_on_screen_fits_the_height(
     assert len(lines) <= allowed or policy.too_small, (
         f"{len(lines)} rows at height {height}, width {width}"
     )
+
+
+# -- the longer inspector with the sweep group (issue 706, stage 2, task 9) ---------------------------
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("height", (12, 24, 40, 44))
+@pytest.mark.parametrize("expanded", (False, True))
+def test_the_inspector_with_the_sweep_group_fits_the_height(
+    fake_clock, width, height, expanded
+):
+    import superclaude.cli.observe.view as view_module
+    from superclaude.cli.observe.view import Session, build_view
+    from tests.observe.test_render import framed_screen_lines
+    from tests.observe.test_sweep_items import _inspecting
+    from tests.observe.test_sweep_join import _facts, _read
+
+    read = _read(fake_clock, {"w-001": _facts(1)})
+    both = frozenset({"recommendation", "watcher state"}) if expanded else frozenset()
+    saved = view_module.JOIN_ENABLED
+    view_module.JOIN_ENABLED = True
+    try:
+        session, view = _inspecting(fake_clock, read, both)
+        assert isinstance(session, Session) and build_view  # the inspector is open
+        lines = framed_screen_lines(view, policy_for(width, height=height))
+    finally:
+        view_module.JOIN_ENABLED = saved
+    policy = policy_for(width, height=height)
+    assert len(lines) <= policy.height or policy.too_small, (
+        f"{len(lines)} rows at height {height}, width {width}"
+    )

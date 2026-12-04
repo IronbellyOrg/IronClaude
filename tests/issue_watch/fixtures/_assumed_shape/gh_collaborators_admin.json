@@ -1,0 +1,15 @@
+{
+  "_assumed_shape": true,
+  "source": "Observed once on 2026-12-03 on one organization repository with the host gh credential (issue 753, owner-decisions.md 'Second answers'): row shape id, type, role_name, permissions{admin, maintain, pull, push, triage}. UNVERIFIED for personal repositories and large rosters.",
+  "note": "The permission=admin read: the admin row that the maintain read returned as well.",
+  "payload": [
+    {
+      "login": "admin-one",
+      "id": 22,
+      "type": "User",
+      "site_admin": false,
+      "role_name": "admin",
+      "permissions": {"admin": true, "maintain": true, "push": true, "triage": true, "pull": true}
+    }
+  ]
+}

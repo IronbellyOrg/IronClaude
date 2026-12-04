@@ -1,0 +1,12 @@
+# implement ledger — source: ./TASK-WF-slice4OfIssue769-20261203-145317.md — created: 2026-12-03T14:58:08Z
+PLAN: sha256=f5f57064cb457ed55f7c2f02654bffff58576a7257141b267fcccc57b901e505 source_sha256=19a103b157cd7bcad31360df645b82a42a1d96edcad616532a653f5e22b63286
+T1: start sha=89a62751e1a9412e5b99b842d709c595f216afc3
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3 evidence=T1.AC1@src/superclaude/cli/user_settings_defaults.json:10-11,T1.AC1@./artifacts/t1-checks.log:2,T1.AC2@./artifacts/t1-checks.log:6-7,T1.AC3@./artifacts/t1-checks.log:11,T1.AC3@./artifacts/t1-checks.log:15 extras=lint:skip,typecheck:skip,test:pass files=src/superclaude/cli/user_settings_defaults.json
+T2: start sha=2d62c68ee106fda74a51bb623e88dd07956bc0b0
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@tests/cli/test_install_user_setup.py:310-410,T2.AC2@./artifacts/t2-base-defaults-check.log:12,T2.AC2@./artifacts/t2-base-defaults-check.log:14,T2.AC3@tests/cli/test_install_user_setup.py:310-410 extras=lint:pass,typecheck:skip,test:pass files=tests/cli/test_install_user_setup.py
+T3: start sha=f9b8e9ddc11f95d40121bd01a8a32098274e93c6
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4 evidence=T3.AC1@docs/getting-started/installation.md:374-379,T3.AC2@./artifacts/t3-key-wording-check.md:5-7,T3.AC3@./artifacts/t3-pytest-regression.log:352,T3.AC3@./artifacts/t3-pytest-audit.log:108,T3.AC3@./artifacts/t3-pytest-rest.log:787,T3.AC3@./artifacts/t3-lint.log:1-4,T3.AC3@./artifacts/t3-verify-sync.log:3,T3.AC4@./artifacts/t3-git-status.log:2-4 extras=lint:pass,typecheck:skip,test:pass files=docs/getting-started/installation.md
+T4: start sha=697ec892ffa245c2855da620083bf2d59e4b65ae
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=T4.AC1@./artifacts/live-check.md:30,T4.AC1@./artifacts/live-check.md:14-15,T4.AC2@./artifacts/live-check.md:28,T4.AC3@./artifacts/live-check.md:25-27,notes@./artifacts/retries/T4/notes.md:1-2 extras=lint:skip,typecheck:skip,test:skip files=./artifacts/live-check.md
+FINAL: pass evidence=src/superclaude/cli/user_settings_defaults.json:10-11,tests/cli/test_install_user_setup.py:310-409,docs/getting-started/installation.md:374-379,./artifacts/t3-pytest-rest.log:787,./artifacts/live-check.md:30 state=08d01a6f74365fea2e39e42e02220ce97d964456ff5ee3d9b26c92846f29f924
+ARCHIVE: start id=TASK-WF-slice4OfIssue769-20261203-145317 token=1299c76ba786d5a5

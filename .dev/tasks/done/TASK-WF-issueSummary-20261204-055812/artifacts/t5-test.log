@@ -1,0 +1,11 @@
+== pytest tests/unit/test_cli_install.py
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 94 items
+
+tests/unit/test_cli_install.py ......................................... [ 43%]
+.....................................................                    [100%]
+
+============================== 94 passed in 1.88s ==============================
+== six names in tests/unit
+grep exit code 1 (1 = no match)

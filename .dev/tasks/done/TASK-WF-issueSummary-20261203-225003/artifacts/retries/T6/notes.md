@@ -1,0 +1,4 @@
+cbf1c07a2b5cfa17032055edd213c6dd004a85e2
+A1 r1-2 F1.2 note tests/issue_watch/test_slo_helper.py:517 ac=T6.AC2 amiss:n,false:n,harm:n,constraint:n the cut test removes the whole older file; a budget that cuts inside a file (reached_start false) has no test of its own in this file (the same branch is tested in test_audit_reader.py)
+A1 r1-2 F1.3 note tests/issue_watch/test_slo_helper.py:7-9 ac=scope amiss:n,false:n,harm:n,constraint:n the module docstring says the slo_report cases write a real store file and read through read_history; the store-error cases write no store and the OSError case replaces read_history
+superseded A1 r1-1 F1.1 note tests/issue_watch/test_slo_helper.py:3-7 ac=scope amiss:n,false:y,harm:n,constraint:n (inherited text, capped at note) the module docstring was untrue for the slo_report cases; rewritten before the second review

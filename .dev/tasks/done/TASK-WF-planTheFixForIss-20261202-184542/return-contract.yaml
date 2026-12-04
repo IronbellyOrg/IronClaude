@@ -1,0 +1,14 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-planTheFixForIss-20261202-184542
+plan_path: ./TASK-WF-planTheFixForIss-20261202-184542.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1094/.dev/reflect/pre-planthefixforiss-20261202-185500/REPORT.md
+unresolved:
+  - "Advisory reflect ran Tier 1 inline only: the spec has one labeled id so the parse-density guard requires Tier 2, which was not run; no calibrator or evidence-validator agent ran. Two Medium notes (brainstorm step is read as a decision record; Task 2 needs the orca CLI) are in the reflect report."

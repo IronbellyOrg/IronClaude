@@ -1,0 +1,22 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: "reviewer-2 (qa, opus class)"
+source_cards:
+  - .dev/reflect/pre-design-20261204055304/reviewer-cards/reviewer-1-card.md
+  - .dev/reflect/pre-design-20261204055304/reviewer-cards/reviewer-2-card.md
+merged_output_path: .dev/reflect/pre-design-20261204055304/adversarial/merged-verdict.md
+adversarial_artifacts_dir: .dev/reflect/pre-design-20261204055304/adversarial/adversarial
+judge_identity: unknown   # sc-adversarial-protocol scores inline in the orchestrating session (claude-gw-tier1b); no separate judge record
+judge_class_collision: unknown
+debate_skipped_similar: false
+findings:
+  - {id: F1, grade: "Blocking (Decision)", where: "plan Task 4 acceptance (plan:69)", claim: "names a test that still passes when the sentence is removed; the failing test is test_route_floor_guarantee_paragraph_is_honest"}
+  - {id: N1, grade: "Blocking (Decision)", where: "plan Task 4 mandated text (plan:65, source.md:42)", claim: "the added parenthetical repeats the pinned phrase 'a typed `--stage`', so the mutation test fails; reword so each pinned phrase occurs once"}
+  - {id: F2, grade: "Medium", where: "plan Task 8 comment text (plan:100)", claim: "list of refusals before the floor check omits issue-dir-mismatch (cli.py:243)"}
+  - {id: N2, grade: "Medium", where: "plan Task 8 comment text (plan:100)", claim: "says an unknown level reports route-floor; the code skips the gate for an unknown level (cli.py:264) and reports bad-level"}
+  - {id: F3, grade: "Note", where: "plan Task 9 (plan:111)", claim: "depends only on Task 8"}
+  - {id: F8, grade: "Note", where: "plan Task 3 (plan:59)", claim: "tests/skills/test_worker_contract.py pins H2 text and is not in the run"}
+  - {id: F9, grade: "Note", where: "plan Task 2 (plan:45)", claim: "enforce tests 3 and 4 pass on today's code"}
+  - {id: INV-002, grade: "Note", where: "plan Task 5", claim: "the assertion that step 4a names floor is already true on the old text"}
+  - {id: INV-003, grade: "Note", where: "plan Task 4", claim: "the guarantee paragraph must stay one line"}

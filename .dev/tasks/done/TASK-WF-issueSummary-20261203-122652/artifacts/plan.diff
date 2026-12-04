@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261203-122240
++slug: TASK-WF-issueSummary-20261203-122652
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-03"
+@@ -45,7 +45,7 @@
+ 
+ Depends on: Task 1
+ 
+-In `tests/skills/test_closeout_protocol.py`, near `test_verdict_refuses_an_agent_or_model_name_or_a_dash` (line 2065), add one parametrized table test over three rows: a text with an em dash, a text with a synthetic token, and a normal sentence. Build the token at run time from pieces (for example `"ghp_" + "a" * 36`). Each row runs in both places a text enters the gate, with the outcome that place really has. In the verdict `reason` (through `verdict_text` and `issue_with_verdict`): the dash row and the token row are refused through `_no_write_and_refused` (exit 1, `why=no_verdict`, `writes(scratch) == []`) and stderr holds the fixed reason line of the row (and may also hold the `verdict refused` line); the normal row closes as `closed_now` and posts the note. In the `--what` sentence (through `run_issue` with a valid verdict): the dash row and the token row end `closed_now` and the posted note (`comments_of(scratch)`) holds the default `N files changed.` sentence and none of the row's text; the normal row posts the sentence itself. For the token row, also assert the token text appears in neither `res.stdout` nor `res.stderr`, nor in any recorded `gh` call (`scratch.gh_calls()`).
++In `tests/skills/test_closeout_protocol.py`, near `test_verdict_refuses_an_agent_or_model_name_or_a_dash` (line 2065), add one parametrized table test over three rows: a text with an em dash, a text with a synthetic token, and a normal sentence. Build the token at run time from pieces (for example `"ghp_" + "a" * 36`). Each row runs in both places a text enters the gate, with the outcome that place really has. In the verdict `reason` (through `verdict_text` and `issue_with_verdict`): the dash row and the token row are refused through `_no_write_and_refused` (exit 1, `why=no_verdict`, `writes(scratch) == []`) and stderr holds the fixed reason line of the row (and may also hold the `verdict refused` line); the normal row closes as `closed_now` and posts the note. In the `--what` sentence (through `run_issue` with a valid verdict): the dash row and the token row end `closed_now` and the posted note (`comments_of(scratch)`) holds the default `N files changed.` sentence and none of the row's text; the normal row posts the sentence itself. For the token row, also assert the token text appears in neither `res.stdout` nor `res.stderr`, nor in any recorded `gh` call (`scratch.gh_calls()`). N-1: add a second test for the fail-closed branch, through the verdict path because `text_refused` cannot be called directly. Run a `done` verdict with the token sample in its `reason` and a `grep` shim in `bin_dir` (first on PATH, near line 520), or passed through the `env` argument of `Scratch.run`. The shim exits 2 only when its arguments hold `-q`, `-E` and `-e` (the new call) and otherwise runs the real `grep` by absolute path, since the script has about 14 other grep calls. Assert exit 1, `why=no_verdict`, the line `settle: the text could not be checked for token-shaped strings` on stderr, `writes(scratch) == []`, and no part of the sample in `res.stdout` or `res.stderr`; a fail-open build fails this test.
+ 
+ Acceptance criteria:
+ - The test has one row per case and fails if the token check is removed from `text_refused` (the verdict token row would close as `closed_now`, the `--what` token row would post the token).

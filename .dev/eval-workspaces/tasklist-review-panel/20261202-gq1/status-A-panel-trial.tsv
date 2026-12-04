@@ -1,0 +1,12 @@
+# run	arm	set	started	ended	exit	served_ids	verdict
+# 2026-12-02T16:26:34Z PREFLIGHT ok: @wonsol in anthropic-only resolves ["claude-sonnet-5-5","claude-haiku-5-5"]
+# 2026-12-02T16:26:40Z PREFLIGHT smoke ok: aliases serve the pinned ids
+# 2026-12-02T16:26:40Z SCHEDULE written: /home/coder/workspaces/worktrees/IronClaude/issue-1007/.dev/research/review-panel-unify/rp-10-gq1-results/set-AT/schedule.tsv
+# 2026-12-02T16:26:53Z SANDBOX master built at /tmp/gq1-sb-AT/master
+# 2026-12-02T16:26:53Z RUNS start (set AT): session model claude-sonnet-5-5, at most 2 at once, timeout 7200s each
+t02	P	AT	2026-12-02T16:26:53Z	2026-12-02T16:43:22Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	INVALID no REPORT.md (attempt 1)
+t01	P	AT	2026-12-02T16:26:53Z	2026-12-02T17:01:33Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 1)
+t02	P	AT	2026-12-02T16:43:23Z	2026-12-02T17:11:46Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 2)
+# 2026-12-02T17:11:47Z ANON done: /home/coder/workspaces/worktrees/IronClaude/issue-1007/.dev/eval-workspaces/tasklist-review-panel/20261202-gq1/set-AT/scoring/<id>.md and /home/coder/workspaces/worktrees/IronClaude/issue-1007/.dev/research/review-panel-unify/rp-10-gq1-results/set-AT/key.json written (key held by the coordinator until every score exists)
+# 2026-12-02T17:11:47Z RUNS finished: valid runs 2
+RUNS DONE

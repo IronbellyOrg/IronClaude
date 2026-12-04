@@ -5,12 +5,20 @@ from __future__ import annotations
 import fcntl
 import hashlib
 import json
+import socket
+import subprocess
 from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
 
 from superclaude.cli.issue_pipeline.cli import issue_pipeline_group
+from tests.issue_pipeline.test_route_floor import (
+    PLACEHOLDER,
+    ROWS,
+    STAGE_PROMPT,
+    summary,
+)
 
 ISSUE = 949
 REPO = "IronbellyOrg/IronClaude"
@@ -23,12 +31,22 @@ def folder(tmp_path: Path) -> Path:
     return path
 
 
+# The route floor check of handoff-create reads these three files: a bug of simple
+# complexity with one valid step is not judged against the floor (issue 1083). The launch
+# prompt is a plain file with no rendered Stage block.
+INPUT_TEXT = {
+    "launch-prompt.md": "text of launch-prompt.md\n",
+    "next-steps.md": "1. `/sc:troubleshoot the symptom`\n",
+    "issue-summary.md": "- Type: bug\n- Complexity: simple (rubric: `refs/claim.md`)\n",
+}
+
+
 @pytest.fixture
 def inputs(tmp_path: Path) -> dict[str, Path]:
     files = {}
-    for name in ("launch-prompt.md", "next-steps.md", "issue-summary.md"):
+    for name, text in INPUT_TEXT.items():
         path = tmp_path / name
-        path.write_text(f"text of {name}\n")
+        path.write_text(text)
         files[name] = path
     return files
 
@@ -221,9 +239,7 @@ def test_held_lock_prints_retry_and_exits_75(folder, inputs) -> None:
         assert create.exit_code == 75
 
 
-def test_full_submit_is_created_listed_and_its_reservation_is_refused(
-    folder, inputs
-) -> None:
+def _reserve_full_submit(folder, inputs) -> dict:
     res = _run(*_create_args(folder, inputs, **{"--level": "full"}), "--submit")
     assert res.exit_code == 0, res.output
     rec = _show(folder)[0]
@@ -233,8 +249,229 @@ def test_full_submit_is_created_listed_and_its_reservation_is_refused(
         "--set", "cleanup.claim=blocked", "--set", "cleanup.reason=claim-handle-unknown",
         "--set", f"execution.nonce={'a' * 32}", "--set", "execution.start_intent_id=i-1",
     )  # fmt: skip
-    out = json.loads(go.output)
+    return json.loads(go.output)
+
+
+def test_full_submit_is_created_listed_and_its_reservation_goes_through(
+    folder, inputs
+) -> None:
+    out = _reserve_full_submit(folder, inputs)
+    assert out["status"] == "written" and out["state"] == "start-reserved"
+    assert out["revision"] == 2
+    assert list((folder / "handoff").glob("*.start-intent"))
+    assert _show(folder)[0]["revision"] == 2
+
+
+def test_full_submit_reservation_is_refused_when_the_switch_is_patched_false(
+    folder, inputs, monkeypatch
+) -> None:
+    from superclaude.cli.issue_pipeline import handoff
+
+    monkeypatch.setattr(handoff, "SUBMIT_AUTHORIZED", False)
+    out = _reserve_full_submit(folder, inputs)
     assert out["status"] == "blocked" and out["reason"] == "submit-not-authorized"
     assert out["revision"] == 1
     assert not list((folder / "handoff").glob("*.start-intent"))
     assert _show(folder)[0]["revision"] == 1
+
+
+# --- the route floor check of handoff-create (issue 1083) ---
+
+FEATURE_COMPLEX = summary("feature", "complex")
+FEATURE_MEDIUM = summary("feature", "medium")
+# the issue 963 shape: a plan and a build step with no brainstorm and no design step
+NO_BRAINSTORM = (
+    "1. `/sc:workflow <brainstorm dir>/design-spec.md --depth standard --handoff none`\n"
+    "2. `/sc:implement <plan path>`\n"
+)
+HELD = ROWS["Feature, complex"]
+
+
+def _floor_inputs(
+    tmp_path: Path, summary_text: str, steps_text: str, prompt: str | None = None
+) -> dict[str, Path]:
+    texts = {
+        "launch-prompt.md": prompt or "text of launch-prompt.md\n",
+        "next-steps.md": steps_text,
+        "issue-summary.md": summary_text,
+    }
+    files = {}
+    for name, text in texts.items():
+        path = tmp_path / name
+        path.write_text(text)
+        files[name] = path
+    return files
+
+
+def _verb(files: dict[str, Path], *, with_prompt: bool = True):
+    args = [
+        "route-floor", "check",
+        "--summary", str(files["issue-summary.md"]),
+        "--next-steps", str(files["next-steps.md"]),
+    ]  # fmt: skip
+    if with_prompt:
+        args += ["--launch-prompt", str(files["launch-prompt.md"])]
+    return _run(*args)
+
+
+def test_issue_963_shape_for_a_feature_complex_is_refused_and_writes_no_record(
+    folder, tmp_path
+) -> None:
+    files = _floor_inputs(tmp_path, FEATURE_COMPLEX, NO_BRAINSTORM)
+    res = _run(*_create_args(folder, files))
+    assert res.exit_code == 1
+    assert res.output.strip() == "refused:route-floor"
+    assert "launch" not in res.output  # a reason word only, no advice
+    assert _show(folder) == []
+
+
+def test_a_held_chain_is_written(folder, tmp_path) -> None:
+    files = _floor_inputs(tmp_path, FEATURE_COMPLEX, HELD)
+    res = _run(*_create_args(folder, files))
+    assert res.exit_code == 0, res.output
+    assert json.loads(res.output)["status"] == "written"
+    assert len(_show(folder)) == 1
+
+
+def test_a_stage_option_with_an_ordinary_prompt_does_not_exempt(
+    folder, tmp_path
+) -> None:
+    files = _floor_inputs(tmp_path, FEATURE_COMPLEX, NO_BRAINSTORM)
+    res = _run(*_create_args(folder, files, **{"--stage": "plan"}))
+    assert res.exit_code == 1
+    assert res.output.strip() == "refused:route-floor"
+    assert _show(folder) == []
+
+
+def test_a_rendered_stage_block_in_the_launch_prompt_exempts(folder, tmp_path) -> None:
+    files = _floor_inputs(tmp_path, FEATURE_COMPLEX, NO_BRAINSTORM, prompt=STAGE_PROMPT)
+    res = _run(*_create_args(folder, files, **{"--stage": "spec"}))
+    assert res.exit_code == 0, res.output
+    assert len(_show(folder)) == 1
+    verb = _verb(files)
+    assert verb.exit_code == 0
+    assert verb.output.splitlines()[0] == "route floor: not applicable (stage)"
+
+
+@pytest.mark.parametrize(
+    "summary_text,steps_text,prompt",
+    [
+        (FEATURE_COMPLEX, NO_BRAINSTORM, None),
+        (FEATURE_COMPLEX, HELD, None),
+        (FEATURE_COMPLEX, NO_BRAINSTORM, STAGE_PROMPT),
+        (summary("bug", "complex"), NO_BRAINSTORM, None),
+        (summary("feature", "simple"), NO_BRAINSTORM, None),
+        (FEATURE_COMPLEX, "1. `/sc:workflow x`\n", None),
+    ],
+    ids=["violated", "held", "stage", "bug", "simple-feature", "one-step"],
+)
+def test_the_verb_and_handoff_create_give_the_same_decision(
+    folder, tmp_path, summary_text, steps_text, prompt
+) -> None:
+    files = _floor_inputs(tmp_path, summary_text, steps_text, prompt)
+    verb = _verb(files)
+    create = _run(*_create_args(folder, files))
+    # exit 1 of the verb is the refusal route-floor; exit 0 is a written record
+    assert verb.exit_code == create.exit_code
+    assert (create.output.strip() == "refused:route-floor") == (verb.exit_code == 1)
+    assert len(_show(folder)) == (0 if verb.exit_code == 1 else 1)
+
+
+def test_a_failed_or_blocked_outcome_is_not_checked(folder, tmp_path) -> None:
+    files = _floor_inputs(tmp_path, FEATURE_COMPLEX, NO_BRAINSTORM)
+    res = _run(
+        *_create_args(
+            folder,
+            files,
+            **{"--outcome": "failed", "--reason": "worktree-failed", "--path": None},
+        )
+    )
+    assert res.exit_code == 0, res.output
+    assert json.loads(res.output)["status"] == "written"
+    (rec,) = _show(folder)
+    assert rec["outcome"] == "failed"
+
+
+def test_an_unknown_level_with_a_violating_chain_is_bad_level(folder, tmp_path) -> None:
+    files = _floor_inputs(tmp_path, FEATURE_COMPLEX, NO_BRAINSTORM)
+    res = _run(*_create_args(folder, files, **{"--level": "everything"}))
+    assert res.exit_code == 1
+    assert res.output.strip() == "refused:bad-level"
+    assert _show(folder) == []
+
+
+def test_the_floor_check_comes_before_the_setup_refusals_of_handoff_create(
+    folder, tmp_path
+) -> None:
+    # a repo name that handoff.create refuses (bad-repo), on a chain that breaks the floor
+    bad = _floor_inputs(tmp_path, FEATURE_COMPLEX, NO_BRAINSTORM)
+    res = _run(*_create_args(folder, bad, **{"--repo": "not-a-repo"}))
+    assert res.exit_code == 1
+    assert res.output.strip() == "refused:route-floor"
+    assert _show(folder) == []
+    # the same repo name on a held chain gets past the floor and is refused by handoff.create
+    other = tmp_path / "second"
+    other.mkdir()
+    held = _floor_inputs(other, FEATURE_COMPLEX, HELD)
+    res = _run(*_create_args(folder, held, **{"--repo": "not-a-repo"}))
+    assert res.exit_code == 1
+    assert res.output.strip() == "refused:bad-repo"
+    assert _show(folder) == []
+
+
+def _no_output(text: str) -> str:
+    return text.replace(f" --output {PLACEHOLDER}", "")
+
+
+def _no_append(text: str) -> str:
+    return "\n".join(line for line in text.split("\n") if not line.startswith("3. "))
+
+
+@pytest.mark.parametrize(
+    "change,word",
+    [(_no_output, "design-output-missing"), (_no_append, "design-append-missing")],
+)
+def test_a_design_step_without_output_or_append_is_refused_unless_a_stage_claim(
+    folder, tmp_path, change, word
+) -> None:
+    broken = change(ROWS["Feature, medium"])
+    assert broken != ROWS["Feature, medium"]
+    files = _floor_inputs(tmp_path, FEATURE_MEDIUM, broken)
+    res = _run(*_create_args(folder, files))
+    assert res.exit_code == 1
+    assert res.output.strip() == "refused:route-floor"
+    assert _show(folder) == []
+    # the verb names the word, as step 2a calls it (no --launch-prompt)
+    verb = _verb(files, with_prompt=False)
+    assert verb.exit_code == 1
+    assert verb.output.splitlines()[0] == f"route floor: violated: {word}"
+    # a claim made with --stage (a rendered stage block) is not judged
+    staged = _floor_inputs(tmp_path, FEATURE_MEDIUM, broken, prompt=STAGE_PROMPT)
+    res = _run(*_create_args(folder, staged, **{"--stage": "spec"}))
+    assert res.exit_code == 0, res.output
+
+
+@pytest.mark.parametrize("name", sorted(ROWS))
+def test_the_default_rows_pass_the_verb_without_a_launch_prompt(tmp_path, name) -> None:
+    kind, complexity = (part.lower() for part in name.split(", "))
+    files = _floor_inputs(tmp_path, summary(kind, complexity), ROWS[name])
+    res = _verb(files, with_prompt=False)
+    assert res.exit_code == 0, (name, res.output)
+
+
+def test_handoff_create_makes_no_network_call(folder, tmp_path, monkeypatch) -> None:
+    def refuse(*args, **kwargs):
+        raise AssertionError("handoff-create reached for the network or a process")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket, "create_connection", refuse)
+    monkeypatch.setattr(subprocess, "Popen", refuse)
+    files = _floor_inputs(tmp_path, FEATURE_COMPLEX, HELD)
+    assert _run(*_create_args(folder, files)).exit_code == 0
+    other = tmp_path / "second"
+    other.mkdir()
+    bad = _floor_inputs(other, FEATURE_COMPLEX, NO_BRAINSTORM)
+    res = _run(*_create_args(folder, bad))
+    # an AssertionError from refuse() also gives exit 1 but prints no refusal text
+    assert res.exit_code == 1
+    assert res.output.strip() == "refused:route-floor"

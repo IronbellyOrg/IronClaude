@@ -1,0 +1,22 @@
+== cmp
+cmp: identical
+== make sync-dev
+   Skills:    30 directories
+   Agents:    54 files
+   Commands:  38 files
+   Hooks:     20 files
+   Templates: 52 files
+== make verify-sync
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+verify-sync rc=0
+== pytest
+......                                                                   [ 96%]
+tests/skills/test_review_prompt_overrides.py ........................... [ 99%]
+...                                                                      [ 99%]
+tests/docs/test_onboarding_deck.py ...                                   [100%]
+
+======================= 1019 passed, 2 xfailed in 6.22s ========================

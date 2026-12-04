@@ -1,0 +1,41 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1118/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1118
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 7 items / 4 deselected / 3 selected
+
+tests/paid/test_terminal_asks_real.py::test_c4_dispatch_worker_ask FAILED [ 33%]
+tests/paid/test_terminal_asks_real.py::test_c5_real_automation_with_coordinator_busy FAILED [ 66%]
+tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency FAILED [100%]
+
+=================================== FAILURES ===================================
+_________________________ test_c4_dispatch_worker_ask __________________________
+tests/paid/test_terminal_asks_real.py:344: in test_c4_dispatch_worker_ask
+    delivered_within_limit(suite, when, ask_id, notes)
+tests/paid/test_terminal_asks_real.py:123: in delivered_within_limit
+    assert printed, (
+E   AssertionError: no [ASK-RELAY] line for ask1:e95faf68-5e5b-4e6f-a747-91033e38ffdb:tu:call_3ed099e951c74f45b18e64a6 within the limit and grace (mailbox arrival None s); the coordinator's last 5 text lines: [PUSH-SEEN] question Question DECISION NEEDED: use A or B? | [PUSH-SEEN] heartbeat alive | [ASK-RELAY] ask1:862ef05c-ac73-4467-a458-76b1081efa65:tu:toolu_01AmetMSeAHFuh2Dh5FrGddY | Kind: dispatch  Handle: transcript:862ef05c-ac73-4467-a458-76b1081efa65  First seen: 2026-12-03T10:15:45Z | "
+E   assert False
+________________ test_c5_real_automation_with_coordinator_busy _________________
+tests/paid/test_terminal_asks_real.py:391: in test_c5_real_automation_with_coordinator_busy
+    assert busy, "the coordinator did not start its long Bash step"
+E   AssertionError: the coordinator did not start its long Bash step
+E   assert None
+____________________ test_c6_two_asks_crash_and_concurrency ____________________
+tests/paid/test_terminal_asks_real.py:452: in test_c6_two_asks_crash_and_concurrency
+    delivered_within_limit(suite, when, ask_id, notes.setdefault(ask_id, {}))
+tests/paid/test_terminal_asks_real.py:123: in delivered_within_limit
+    assert printed, (
+E   AssertionError: no [ASK-RELAY] line for ask1:212e3cdf-9a33-4d40-b545-4a5d1e39b264:rec:42cc6084-c94b-4493-a134-09c6a5071a13#0 within the limit and grace (mailbox arrival 358.915 s); the coordinator's last 8 text lines: [PUSH-SEEN] question Question DECISION NEEDED: use A or B? | [PUSH-SEEN] heartbeat alive | [ASK-RELAY] ask1:862ef05c-ac73-4467-a458-76b1081efa65:tu:toolu_01AmetMSeAHFuh2Dh5FrGddY | Kind: dispatch  Handle: transcript:862ef05c-ac73-4467-a458-76b1081efa65  First seen: 2026-12-03T10:15:45Z | " | The harness blocked the foreground sleep, so I'll run the same 540-second sleep in the background. I'll continue the loop when it finishes. | The 540-second sleep is running in the background (task `bksv922sp`). The harness blocked a foreground `sleep 540`, so I used `run_in_background` instead. I'll resume the check loop when the completion notice arrives. | [PUSH-SEEN] heartbeat alive
+E   assert False
+=========================== short test summary info ============================
+FAILED tests/paid/test_terminal_asks_real.py::test_c4_dispatch_worker_ask - AssertionError: no [ASK-RELAY] line for ask1:e95faf68-5e5b-4e6f-a747-91033e38ffdb:tu:call_3ed099e951c74f45b18e64a6 within the limit and grace (mailbox arrival None s); the coordinator's last 5 text lines: [PUSH-SEEN] question Question DECISION NEEDED: use A or B? | [PUSH-SEEN] heartbeat alive | [ASK-RELAY] ask1:862ef05c-ac73-4467-a458-76b1081efa65:tu:toolu_01AmetMSeAHFuh2Dh5FrGddY | Kind: dispatch  Handle: transcript:862ef05c-ac73-4467-a458-76b1081efa65  First seen: 2026-12-03T10:15:45Z | "
+assert False
+FAILED tests/paid/test_terminal_asks_real.py::test_c5_real_automation_with_coordinator_busy - AssertionError: the coordinator did not start its long Bash step
+assert None
+FAILED tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency - AssertionError: no [ASK-RELAY] line for ask1:212e3cdf-9a33-4d40-b545-4a5d1e39b264:rec:42cc6084-c94b-4493-a134-09c6a5071a13#0 within the limit and grace (mailbox arrival 358.915 s); the coordinator's last 8 text lines: [PUSH-SEEN] question Question DECISION NEEDED: use A or B? | [PUSH-SEEN] heartbeat alive | [ASK-RELAY] ask1:862ef05c-ac73-4467-a458-76b1081efa65:tu:toolu_01AmetMSeAHFuh2Dh5FrGddY | Kind: dispatch  Handle: transcript:862ef05c-ac73-4467-a458-76b1081efa65  First seen: 2026-12-03T10:15:45Z | " | The harness blocked the foreground sleep, so I'll run the same 540-second sleep in the background. I'll continue the loop when it finishes. | The 540-second sleep is running in the background (task `bksv922sp`). The harness blocked a foreground `sleep 540`, so I used `run_in_background` instead. I'll resume the check loop when the completion notice arrives. | [PUSH-SEEN] heartbeat alive
+assert False
+================= 3 failed, 4 deselected in 1903.92s (0:31:43) =================
+pytest rc=1

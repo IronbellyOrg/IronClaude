@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-TASK-WF-issue572Revised-20261203232143/adversarial/merged-card.md"
+  convergence_score: 0.94
+  artifacts_dir: ".dev/reflect/pre-TASK-WF-issue572Revised-20261203232143/adversarial/adversarial"
+  status: "success"
+  base_variant: "variant-2 (qa persona, opus class)"
+  unresolved_conflicts: 1    # F-02 grade: Variant 1 advocate dissents (Blocking vs Medium)
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

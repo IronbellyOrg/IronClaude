@@ -1,0 +1,11 @@
+# T9 evidence (orchestrator, 2026-12-04T07:10Z)
+## search of refs/prepare.md for the text `gh api`, `gh pr`, the write verbs of git, a source-tree path and a brace placeholder (Grep tool)
+No matches found (so the count of `gh api` lines is 0, at most 1 as the AC allows)
+## uv run pytest tests/skills/test_issue_protocol.py tests/skills/test_worker_contract.py -k "prepare or classified or stale or spawn or fork or brace or source_tree or analyze"
+80 passed, 1415 deselected (this includes test_spawn_rule_text_present[prepare.md], the fork-safety scan and the no-brace scan on the new file, and the write-verb audit)
+## uv run pytest tests/skills/test_issue_protocol.py (whole file)
+4 failed, 377 passed. The four failures are the inventory and count tests that Task 10 (Files table) and Task 14 (inventory, counts of 7) update by design:
+FAILED test_every_named_path_exists_and_every_file_is_named
+FAILED test_all_five_refs_exist
+FAILED test_st5_orca_script_is_named_in_the_files_table_and_exists
+FAILED test_st5_launch_prompt_template_is_in_the_files_table_and_exists

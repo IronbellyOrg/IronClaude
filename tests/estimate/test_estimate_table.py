@@ -14,7 +14,7 @@ from superclaude.cli.estimate import estimate_table as et
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ESTIMATION = REPO_ROOT / ".dev" / "estimation"
-SNAPSHOT = ESTIMATION / "dataset" / "4ee616f7a807"
+SNAPSHOT = ESTIMATION / "dataset" / "941292874988"
 REGISTRY = ESTIMATION / "subsystems.json"
 SKILL = REPO_ROOT / "src" / "superclaude" / "skills" / "sc-issue-protocol"
 DEFINITIONS = SKILL / "refs" / "estimate.md"
@@ -66,7 +66,7 @@ FORBIDDEN = [
 
 def test_constants_block_changes_leave_the_definitions_hash_unchanged():
     text = DEFINITIONS.read_bytes().decode("utf-8")
-    changed = text.replace('"floor": null', '"floor": 5')
+    changed = text.replace('"floor": 3', '"floor": 5')
     assert changed != text
     assert et.definitions_hash(changed) == et.definitions_hash(text)
 

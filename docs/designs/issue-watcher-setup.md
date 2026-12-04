@@ -2,7 +2,34 @@
 
 ## 0. Purpose and status
 
-This runbook is for the owner of the issue watcher. It lists, in order, the steps you do by hand to set the watcher up, test it in shadow mode and, later, switch it on. Nothing in the implementation runs any of it, and the task that built the watcher performed none of these steps, so every command here is yours to run. The design is [issue-watcher.md](issue-watcher.md). No cron entry is enabled and `enabled` stays `false` until an owner-run live test (follow-up FU-1, section 14) has passed; you write the live-test record `docs/designs/issue-watcher-live-test.md` yourself during FU-1, and the implementation does not write it. Sections 0 to 7 cover setup and the shadow run; sections 8 to 16 cover the step before cron, the kill switch, exit codes, recovery, alerting, the rules while enabled, the deployment gate, the residual risks and the rollout checklist.
+This runbook is for the owner of the issue watcher. On a host built from the Coder template the watcher sets each repository up on its own: the cron entry runs `superclaude issue-watch run-all`, which creates the repository's configuration file and approvers file, runs the first-run check (`src/superclaude/cli/issue_watch/first_run.py`, which writes `<state dir>/first-run.txt` and sets `enabled` to `true` when every step passes) and then starts one `once` child per enabled repository. Section 0.1 lists those steps and says how to switch a repository on and off. The hand steps of sections 2 to 7 are the fallback: use them on a host without the template, or to set up one repository yourself. The design is [issue-watcher.md](issue-watcher.md).
+
+Switching on is automatic after the first-run check. One check stays yours: the live-test record `docs/designs/issue-watcher-live-test.md` (section 8.5), which you read once before the first real cycle (owner decision of 2026-11-18, `.dev/releases/backlog/issue-watcher-zero-setup/requirements.md` lines 106 and 107, kept for issue 823 on 2026-12-04). The agent that runs the live test (follow-up FU-1, section 14) writes the record during FU-1 from what it observed, you give your go in chat, and the implementation does not write it. This is an owner check and not a gate that the code enforces: the first-run check does not read the record.
+
+Sections 0 and 9 are enough to switch a repository on and off. Sections 1 to 7 cover pre-flight, the hand setup and the shadow run; sections 8 to 16 cover the step before cron, the kill switch, exit codes, recovery, alerting, the rules while enabled, the deployment gate, the residual risks and the rollout checklist. Section 17 points back to section 0.1.
+
+### 0.1 The automatic path
+
+On a host with the Coder template, nothing in sections 2 to 5 is done by hand. The cron entry runs `superclaude issue-watch run-all` (see `docs/designs/issue-watcher-zero-setup-coder-handoff.md` for the line). For every repository Orca knows, the loop does this:
+
+1. Finds or creates the config `~/.config/superclaude/issue-watch.d/<name>.json` and its approvers file from the defaults file `~/.config/superclaude/issue-watch-defaults.json` (the Project is read from GitHub, and so is the account id of each fixed approver login of the defaults; the generator makes no read of the repository's roster). The generated config holds `"approver_roles": "on"` and `enabled: false`; the generated approvers file holds the fixed logins' ids without the launch account's id, or one comment line when none is left. People who hold the maintain or admin role are read by the watcher itself in every cycle (section 3.2).
+2. Runs the first-run check (config, trigger label, state, dry run, lock test, restart test). The trigger label is created here and nowhere else. A passing check sets `enabled` to `true`; a failing one leaves it `false` and the reason is in `<state dir>/first-run.txt`. A config that is already `enabled` is left alone and runs no check.
+3. Before each child it checks the repository's `Coordinator` worktree (path `/home/coder/workspaces/worktrees/<repo>/Coordinator`, `origin` equal to the repository), the trigger label, the `Approved` field and the Project (the repository has one Project, or several with the defaults map naming the configured one; otherwise the reasons are `no_project`, `project_ambiguous` or `project_mismatch`). A repository that fails is skipped with a reason and nothing is created.
+
+To approve an issue, a person who passes the rule of section 3.1 (in the approvers file, or holding the maintain or admin role) sets the issue field `Approved` to `Yes` (not a label) after the owner has set the Status (Research, Spec, Plan, Implement, Debug or Ready) and the Pipeline (a Ready issue needs one: at None nothing starts). The ship gate is open, so every Pipeline level launches; with the gate set back to closed only Pipeline None launches and other levels end with `level_gated`. The observations that were not run are listed in `docs/designs/sc-issue-launch-level-hook.md` section 19.8. The coordinator moves the Status to `In review` when a run succeeds. A coordinator must be running for each repository (session `COORD-<RepoName>`).
+
+Check a host without changing anything: `superclaude issue-watch run-all --dry-run`. It lists each repository and what the sweep would do (`would_generate`, `would_run`, or `skipped` with a reason) and writes no configuration and no `first-run.txt`. A real sweep (without `--dry-run`) exits 75 when another sweep is running; a dry run takes no lock and never does.
+
+**Switch a repository on.** At first setup, do nothing: when the first-run check passes, the config gets `enabled: true` and the same sweep goes on to start that repository's `once` child. That is why the owner check comes first: read the live-test record (section 8.5) before `run-all` can run on a timer, because the first sweep that finds a passing first-run check starts a real cycle for that repository. On a Coder-template host the template installs the crontab with the `run-all` line at every boot (`docs/designs/issue-watcher-zero-setup-coder-handoff.md`, row R6), so the entry can already exist: read the record before a build that contains `run-all` is deployed to the host, and look at the entry with `crontab -l`. On another host, read it before you install the entry. To switch a repository on again after you switched it off, remove its `DISABLED` file; if you switched it off with `"enabled": false` after a passed first-run check, doing nothing never switches it back on (`run-all` retries only a failed report), so set `"enabled": true` in its config by hand. Read `<state dir>/first-run.txt` for the result of the check. A generated config names its own state directory in its `state_dir` line; by default it is `~/.local/state/superclaude/issue-watch/<name>`.
+
+**Switch a repository off.** Two ways, and only the first one holds in every case:
+
+- Create a file named `DISABLED` in that repository's state directory (the `DISABLED` file of section 9; section 9 shows the default state directory of a hand-written config, and a generated config names its own). The `once` child checks for the file right after it takes its lock, so it ends with exit 0 and the reason `disabled` and starts nothing. `run-all` does not read the file itself: the sweep still runs and the other repositories are not affected. Remove the file to switch the repository on again.
+- Set `"enabled": false` in the repository's config. The sweep then skips that repository with the reason `not_enabled`. This holds only while no failed first-run report exists: `run-all` retries a disabled config whose `first-run.txt` starts with `first-run: failed` (a failure at the `config` step on every sweep, a failure at a later step once 3600 seconds have passed since the report was written), and a retry that passes sets `enabled` to `true` again. A report that starts with `first-run: passed` is not retried.
+
+The manual commands of sections 2 to 5 remain valid as a fallback: write the config and approvers file by hand, run `superclaude issue-watch check-config` and `init-state`, create the trigger label with `gh label create`, and approve with the `Approved` field (not a label). Leave `labels.approval` out of the config: the loader rejects it. A hand-written config is left alone by the generator.
+
+> **Amended 2026-12-01 (issue 949):** where this record says the claim launches or starts the agent for `worktree` or `full`, the claim now writes a handoff record and the project's primary coordinator starts the one work agent with `worker-start`; see the amendment in `docs/designs/sc-issue-claim-pipeline-flag.md` section 19. Level `none` is unchanged.
 
 ## 1. Pre-flight
 
@@ -50,19 +77,19 @@ The output must name `IronbellyOrg/IronClaude` on github.com. `check-config` onl
 
 ### 1.4 The watcher's own check
 
-The watcher runs on Linux only: `once`, `check-config`, `init-state` and `reset` exit 2 on any other platform. (`status` does not check the platform.) Confirm the command is installed:
+The watcher runs on Linux only: `once`, `check-config`, `init-state`, `reset` and `run-all` exit 2 on any other platform. (`status` and `slo` do not check the platform.) Confirm the command is installed:
 
 ```bash
 superclaude issue-watch --help
 ```
 
-It lists five commands: `once`, `status`, `check-config`, `init-state` and `reset`. Then validate your setup:
+It lists seven commands: `check-config`, `init-state`, `once`, `reset`, `run-all`, `slo` and `status`. `run-all` is the one the cron entry runs on a Coder-template host (section 0.1); the others are the single-repository commands that the hand steps and the checks below use. Then validate your setup:
 
 ```bash
 superclaude issue-watch check-config
 ```
 
-It writes nothing. Exit 0 means the configuration, the worktree directory and the approvers file are valid; it prints `configuration is valid`, the state directory, the approvers file's modification time and the number of approver ids. A failure is exit 2 and a one-line reason on stderr. The configuration file and the approvers file do not exist yet, so come back to this step at the end of section 3.
+It writes nothing. Exit 0 means the configuration, the worktree directory and the approvers file are valid; it prints `configuration is valid`, the state directory, the approvers file's modification time and then the approver lines of section 3.3 (the number of ids in the file, the `approver_roles` setting and the launch-account line). `check-config --roles` also reads the repository's roster of people who hold the maintain or admin role (section 3.2). A failure is exit 2 and a one-line reason on stderr. On a hand setup the configuration file and the approvers file do not exist yet, so come back to this step at the end of section 3.
 
 ## 2. The configuration file
 
@@ -95,6 +122,9 @@ Replace every placeholder value. The fields:
 | `owner_account_id` | no | absent | A whole number from 1 up to 10^20 minus 1. When present, a cycle whose logged-in account has another id exits 2 with `account_id_mismatch` |
 | `worktree` | yes | none | An absolute path to an existing directory |
 | `approvers_file` | yes | none | An absolute path to the file of section 3 |
+| `approval_excluded_ids` | no | empty | A list of account ids whose approval never counts. It wins over every other source (section 3.1) |
+| `approver_roles` | no | `"off"` | The string `"off"` or `"on"` (not a JSON boolean). `"on"` makes everyone who holds the maintain or admin role on the repository an approver (section 3.1) and allows an approvers file with no ids. Set it to `"on"` only by the procedure of section 3.4 |
+| `approval_launch_account_allowed` | no | `false` | A JSON boolean. `true` lets the launch account approve through its role (section 3.1) |
 | `state_dir` | no | `${XDG_STATE_HOME:-$HOME/.local/state}/superclaude/issue-watch/` | An absolute path, not on a network filesystem (nfs, nfs4, cifs, smb3, sshfs, fuse.sshfs, 9p); the check is skipped if the mount table cannot be read |
 
 Rules that are easy to miss:
@@ -106,11 +136,11 @@ Rules that are easy to miss:
 
 ## 3. The approvers file
 
-The approvers file lists the GitHub accounts whose approval counts. An approval (the issue field `Approved` set to `Yes`) counts only when it was set by a user account that is in this file.
+Who may approve is decided by one rule (section 3.1), the same for the watcher's approval check, the Implement re-arm check, `stage-status` and `claim-status`. An approval (the issue field `Approved` set to `Yes`) counts only when it was set by a user account that passes that rule. The approvers file is one input of the rule: an additional, static list of GitHub accounts whose approval counts. It is no longer the only list.
 
 - One decimal account id per line, for example `1234567`. The id is the number, not the login. No spaces around it and no leading zero.
 - A line that starts with `#` in the first column is a comment. Blank lines are ignored. Any other line makes the whole file invalid.
-- At least one id. Duplicates are merged.
+- At least one id, unless `approver_roles` is `"on"`: then a file that holds only comment lines and blank lines is valid, because the role holders approve without being listed. Duplicates are merged.
 - It must be a regular file (a symlink is refused), owned by the user that runs the watcher, and not writable by group or other.
 
 A safe way to create it, with the owner as the only approver (replace the id):
@@ -123,9 +153,90 @@ chmod 600 ~/.config/superclaude/issue-watch-approvers.txt
 
 How to find an account id is an owner action to verify, because the design does not state it. The watcher itself reads the id of the logged-in account from `gh api user`, so `gh api user --jq .id` is expected to print your own id. For another person, `gh api users/<login> --jq .id` is expected to work but is not verified here. Compare the number you get with the account before you trust it.
 
-`check-config` prints only the file's modification time (UTC) and the number of ids, nothing else about its content. Note both values after each deliberate edit, so that you can notice a change you did not make.
+`check-config` prints the file's modification time (UTC) and the number of ids, and with it the approver lines of section 3.3. Note the time and the count after each deliberate edit, so that you can notice a change you did not make.
 
 Now run `superclaude issue-watch check-config` again. It must exit 0 before you go on.
+
+### 3.1 The rule
+
+One function decides, in this order, for the account that set the `Approved` field:
+
+1. An id in `approval_excluded_ids` never approves. Exclusions win over every other source, including the approvers file and the role.
+2. An id in the approvers file approves. This holds for the launch account too, when you hand-list it.
+3. The launch account (the account the watcher is logged in as, and `owner_account_id` when set) does not approve through its role, unless the config sets `approval_launch_account_allowed` to `true`.
+4. When `approver_roles` is `"on"`, every account that holds the maintain or admin role on the repository approves, without being listed. When the roster could not be read, nobody approves through a role (section 3.2).
+5. Everyone else does not approve.
+
+Role holders always approve when `approver_roles` is `"on"`; the approvers file is an additional static list beside them. With `approver_roles` absent or `"off"` the answers are the same as before this rule, with one change: the Implement re-arm check now honours `approval_excluded_ids`, as the approval check always did. The generated configs of section 17 write `"approver_roles": "on"`; a config you wrote by hand stays `"off"` until you activate it (section 3.4).
+
+### 3.2 The role read, the fail-closed rule, the staleness bound and the cost
+
+The watcher reads the roster once per cycle, and each verb (`stage-status`, `claim-status`) reads it once per run. Nothing is stored: the roster lives in memory for that cycle or run. The read is two list calls of the collaborators endpoint, one for each permission filter, `maintain` and `admin`. Each call is this command line (`<n>` is the page number, starting at 1):
+
+```bash
+gh api --method GET repos/<owner>/<name>/collaborators -F permission=<maintain|admin> -F affiliation=all -F per_page=100 -F page=<n> --include --jq '[.[] | {id, type, role_name, permissions: {admin: .permissions.admin, maintain: .permissions.maintain}}]'
+```
+
+A row counts as a role holder only when its `type` is `User` and its `role_name` is exactly `maintain` or `admin`; a custom repository role does not count. A row that has no `role_name`, or whose `permissions` flag for its own role is `false`, contradicts itself and makes the whole read fail.
+
+**Fail-closed rule.** A read that fails, times out, is rate limited, returns something that is not the expected JSON or a malformed row, or cannot be shown to be complete, gives no approval through roles. The accounts on the approvers file still approve, and exclusions still apply. The failure is one of these closed words, named in the audit log and in the reports: `rate_limited`, `incomplete`, `non_json`, `gh_timeout`, `budget_exhausted`, `auth_failed`, `failed` and `cannot_list` (the token is not allowed to list collaborators).
+
+**A total roster outage is a cycle-level warning, not only per-candidate denials.** When the rule is on and the roster is unreadable, the cycle writes one `warning` line with the reason `approver_roles_unreadable` before it looks at any issue (the keys `role_read_kind`, and `wait_s` for a rate limit). The cycle does not stop. Each role-only approval is denied, and its decision line carries the detail `roles_unreadable`. `superclaude issue-watch status` shows the latest such warning: the line `approver roles unreadable: <kind>` (with `(wait <n>s)` for a rate limit), and the key `approver_roles_warning` of `status --json` (`null` when the last cycle wrote none). A cycle that wrote no such warning clears it.
+
+**Staleness bound.** A person who is demoted stops approving at the next cycle that starts after the change is visible to GitHub: at most one cron period plus 240 s (the cycle deadline). GitHub's own delay between a role change and the list reflecting it was not measured (gate U-6, section 3.6).
+
+**Cost.** 2 extra `gh` calls per cycle for each repository while each filter fits one page of 100 rows, at most 10 calls. At the five-minute cron of FU-2 that is about 24 calls an hour; at a one-minute cron, about 120. The role read has its own 60 s total budget.
+
+### 3.3 What `check-config` prints about approvers
+
+After `configuration is valid`, `state_dir` and `approvers_file mtime`, `check-config` prints these lines. The flag `--roles` reads the roster even when `approver_roles` is `"off"` (it makes one read with the rule forced on and changes nothing); with the key `"on"` the read is made without the flag.
+
+- `approvers_file static_ids: <n>` and `approver_roles: off` or `approver_roles: on`.
+- `launch_account: unknown` when `owner_account_id` is not set.
+- `warning: approver_is_launch_account (static_list)`: the approvers file lists the launch account. `warning: approver_is_launch_account (role_opt_in)`: `approval_launch_account_allowed` is `true`. Neither is printed when the launch account is in `approval_excluded_ids`. A warning only.
+- `warning: owner_account_id_unset`: `approver_roles` is `on` and `owner_account_id` is not set, so the check cannot name the launch account from the configuration.
+- With a role read: `approver_roles_read: readable (<n> holders)`, or `approver_roles_read: token cannot list`, or `approver_roles_read: unreadable (<kind>)`.
+- When readable: `approvers_file_ids_without_role: <n>` with one `approvers_file_id_without_role: <id>` line for each such id (people on the file who hold no role: the residue to prune), then `approver_gains_authority_count: <n>` with one `approver_gains_authority: <id>` line each, and `approver_loses_authority_count: <n>` with one `approver_loses_authority: <id>` line each. These are the ids whose answer changes when the rule goes from `off` to `on`.
+- When not readable: `approvers_file_ids_without_role: unknown (<kind>)` and `transition: incomplete (<kind>)`.
+- `warning: no_approver_evidence`: the approvers file has no ids and the roster gives nobody who can approve or could not be read, so as it stands nobody can approve.
+- `warning: approver_roles_on_unreadable`: `approver_roles` is `on` and the read was not `readable`.
+
+The first-run report (`first-run.txt`) holds the same lines, from the same code.
+
+### 3.4 Activation and rollback of `approver_roles`
+
+Do these steps in this order, for each host that runs a watcher:
+
+1. Install the code on every host first, with the configuration unchanged. Until step 4 the role rule is off: there is no role read and no new warning, and the only change is that the Implement re-arm check honours `approval_excluded_ids`. A config that holds `approver_roles` on a host that still has the old code stops with `config_invalid` (fails closed), which is why this step comes first.
+2. On each host run `superclaude issue-watch check-config --roles`.
+3. Read three things: the line `approver_roles_read: readable (<n> holders)`, the transition report (`approver_gains_authority` and `approver_loses_authority`) and the `approvers_file_id_without_role` lines.
+4. A report other than `readable` blocks activation. Do not set the key. Fix the cause (for the closed words, see section 3.2) and run step 2 again.
+5. The owner reads the report and answers in chat. Only after that answer does the agent set `"approver_roles": "on"` in that host's configuration file. The configuration file is the only record of this; nothing else is created.
+6. Watch `superclaude issue-watch status` and the audit log for `approver_roles_unreadable` warnings and for decision lines whose `approver_detail` is `roles_unreadable`. One such warning per cycle means the roster read is failing; accounts on the approvers file still approve.
+
+**Rollback.** Set `approver_roles` to `"off"` (or remove the key). The next cycle gives the earlier answers; no code is removed.
+
+### 3.5 Accepted gap: a stored plan approval
+
+A plan approval row that is already stored on disk still releases a worker after the person who gave it is demoted, because nothing re-checks the approver at release (`release.py` was not changed). Owner decision 5 of 2026-12-03 declined that re-check, and the owner chose that no issue is filed for this gap. The demotion takes effect for the watcher's approval check, the Implement re-arm check, `stage-status` and `claim-status`, not for the release of a worker from a stored plan row.
+
+### 3.6 Rollout gates and the read-only check of 2026-12-03
+
+The rollout rests on facts about the GitHub list endpoint. Gate U-3 asks whether the watcher's token can list collaborators; gates U-1 and U-2 ask what the filter and a list row mean. On 2026-12-03 the owner allowed one read-only check, and it was run once: two list calls (`permission=maintain`, then `permission=admin`, `affiliation=all`, `per_page=100`, page 1) and one read of the rate-limit endpoint, on the repository `IronbellyOrg/IronClaude`, with the `gh` credential of the host where the check was run (scopes `gist`, `project`, `read:org`, `repo`, `workflow`). Nothing was written to GitHub, and no login or id was recorded. The scope of each result is exactly what is stated here:
+
+| Gate | Status | What was checked on 2026-12-03 |
+|---|---|---|
+| U-3 the token can list | Confirmed once, for that host's `gh` credential only | Both list calls succeeded. A watcher on another host or under another token is not covered. |
+| U-2 the keys of a list row | Observed once, on one organization repository | Each row had `id`, `type`, `role_name` and a `permissions` hash with `admin`, `maintain`, `pull`, `push` and `triage`. `permissions.maintain` was present on every row, so a missing key was not observed (the code still handles it). `type` was `User` on every row. |
+| U-1 meaning of the filter | Observed once, on that repository | The `maintain` read returned 3 rows (1 `admin`, 2 `maintain`), and the single row of the `admin` read was already among them: "maintain and above". One sample. Both reads stay. |
+| U-7 rate limit | Observed | The core limit is 5000 per hour (4782 remaining at that time). |
+| U-4 a personal repository | Open | Not checked. The repository above is owned by an organization. |
+| U-5 the per-user endpoint | Open | Not checked. |
+| U-6 propagation delay after a role change | Open | Not timed. |
+| U-8, U-9 large rosters | Open | Not applicable to that repository (3 holders, one page). |
+| U-10 does `gh api --include` combined with `--jq` print the header block before the filtered body | Open | Not run. If the layout is different the read fails closed with the kind `non_json`. |
+
+Every open gate fails closed in the code: an unexpected answer gives no approval through roles.
 
 ## 4. Label setup
 
@@ -178,7 +289,7 @@ sleep 5
 
 Two more conditions are checked on every cycle, so prepare them before step 3:
 
-- The issue must be on the Project of `project_id`, in one of the allowed statuses (Research, Spec, Plan, Implement or Debug; Backlog, Ready, In progress, In review and Done never act, and a new status is blocked until it is added), and not archived. Implement acts only when the watcher last saw the issue in Backlog, Ready or In review, and a person's move to Implement from one of those Statuses re-arms an issue whose dispatch entry is `claimed` (the daily cap is unchanged and every approval, assignment, label and edit check still runs); see [section 14 of the status-pipelines design](issue-watcher-status-pipelines.md#14-implement-and-stepwise-status-movement-issue-891). Otherwise it is skipped as `project_mismatch` (or `project_unreadable` when the Project cannot be read).
+- The issue must be on the Project of `project_id`, in one of the allowed statuses (Research, Spec, Plan, Implement, Debug or Ready; Backlog, In progress, In review and Done never act, and a new status is blocked until it is added), and not archived. A Ready issue needs a Pipeline of Worktree, Full or Full Submit (at None or empty nothing starts, `ready_level_none`); its claim has no `--stage` and `/sc:recommend` picks the steps. Implement acts only when the watcher last saw the issue in Backlog or In review (not Ready), and a person's move to Implement from one of those Statuses re-arms an issue whose dispatch entry is `claimed` (the daily cap is unchanged and every approval, assignment, label and edit check still runs); see [section 14 of the status-pipelines design](issue-watcher-status-pipelines.md#14-implement-and-stepwise-status-movement-issue-891). Otherwise it is skipped as `project_mismatch` (or `project_unreadable` when the Project cannot be read).
 - Nothing may change after the approval. An edit to the issue body or title, or a comment by anyone other than the watcher's own login, made at or after the approval time makes the issue `edited_after_approval`. Finish all edits first, then approve.
 - A later change of the Status or the Pipeline does not void the approval (R36), and no re-approval is needed after a Pipeline change (R37). With the ship gate open (as committed) a Pipeline above None launches; with the gate set back to closed it ends `level_gated`.
 - **Who may change the Pipeline.** The watcher never checks who sets the Pipeline field or when: it reads the value at launch (the in-cycle reread only catches a change during the cycle). The Pipeline is therefore as trusted as the people who can edit the Project item. The Project (`project_id` in the config) is an organization Project owned by `IronbellyOrg`; its edit rights come from GitHub's Project permissions, not from the watcher. Keep write access to that Project limited to the people who may approve a launch, because a person with write access can raise a Pipeline from `None` to `Full Submit` after the approval and the watcher launches it (owner decision R37, 2026-11-26: kept; raised in the review of PR 851).
@@ -211,15 +322,49 @@ There are two kinds of line to read:
 Compare these with what you expect, for each issue you prepared in section 6:
 
 - An issue you prepared correctly shows `launched` in a dry-run decision line, with the `approver_id` of the approver you used.
-- An issue you prepared wrongly shows the skip reason that names the mistake. It helps to prepare one deliberately wrong issue, for example one approved by an account that is not in the approvers file (which gives `not_approved`), to see that the watcher refuses it.
+- An issue you prepared wrongly shows the skip reason that names the mistake. It helps to prepare one deliberately wrong issue, for example one approved by an account that is neither in the approvers file nor a role holder of section 3.1 (which gives `not_approved`), to see that the watcher refuses it.
 - At most one issue is reported as would-launch per cycle, and the candidates after it are not examined in that cycle. At most 50 would-launch decisions are made in any 24 hours; after that the reason is `day_cap`. A dry run records no launch for an issue, so the same issue may be reported as would-launch again in a later cycle (each report counts toward the day cap); judge by the first.
 - `status` reflects real cycles only. Until the first real cycle, `status` reports no completed cycle and exits 1. That is expected during the shadow run and is not an error.
+
+You can also check the shadow run with a script. `cycle.shadow_acceptance` reduces the audit lines of the run and the log your scheduler writes to one verdict, `pass`, `fail` or `inconclusive`, with counts and closed codes only (no issue title, body or log text is ever printed). In this check a *named reason* means that every `cycle` line carries a `reason` that is one of the names of section 10. The verdict is `fail` when a `cycle` line has a reason that is not a named one (`unknown_reason`), and when the cron log holds a line of the shape the stderr fallback writes (a JSON object with exactly `kind`, `ts`, `host`, `exit` and `reason`: `stderr_fallback_seen`). It is `inconclusive`, never `pass`, when no cron log was given (`no_cron_log`), when there is no `cycle` line at all (`empty_selection`) or when the audit lines or either cron-log file were cut by a read limit (`truncated_coverage`). Dry-run `cycle` lines count here, because the shadow run consists of them. The verdict is advice for your own review: it does not decide how long the shadow run lasts and it switches nothing on. Run this from a checkout of the repository, or with the Python that has `superclaude` installed in place of `uv run python`; replace the two paths with your `state_dir` and your scheduler's log:
+
+```bash
+uv run python -I - ~/.local/state/superclaude/issue-watch ~/.aidev/logs/issue-watch.log <<'PY'
+import sys
+from itertools import islice
+from pathlib import Path
+
+from superclaude.cli.issue_watch import audit, cycle
+
+MAX_LINES = 20000  # at most this many lines (plus one character) are read from each cron-log file
+
+
+def text_lines(path):
+    """Return (lines, cut); cut is True when the file has more than MAX_LINES lines."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            lines = [t.rstrip("\n") for t in islice(handle, MAX_LINES)]
+            return lines, handle.read(1) != ""  # one more character, not another line
+    except FileNotFoundError:
+        return None, False
+
+
+state, cron_path = Path(sys.argv[1]), Path(sys.argv[2])
+older, older_cut = text_lines(cron_path.with_name(cron_path.name + ".1"))
+newest, newest_cut = text_lines(cron_path)
+cron = None if older is None and newest is None else (older or []) + (newest or [])
+tail = audit.AuditLog(state).read_tail(budget_bytes=4 * 1024 * 1024)
+# a cron log cut at MAX_LINES is incomplete evidence, so it can never give a clean pass
+complete = not tail.exhausted and tail.read_error is None and not (older_cut or newest_cut)
+print(cycle.shadow_acceptance(tail.lines, cron, complete=complete))
+PY
+```
 
 When the 24 hours are up and the lines match your expectation, you may remove `--dry-run`. Do not set `enabled: true` yet: section 8 lists what else must be done before any real cycle runs on a timer.
 
 ## 8. Before cron
 
-Section 7 ends with a shadow run that decides the way you expect. Do not set `enabled` to `true` until every item below is done, in this order. The commands in sections 8 to 13 use the default state directory `~/.local/state/superclaude/issue-watch`. If you set `state_dir` in the configuration file, use that path instead (`check-config` prints it). If your configuration file is not at the default path, add `--config <path>` to every `superclaude issue-watch` command.
+Section 7 ends with a shadow run that decides the way you expect. This section is the hand path. On a Coder-template host `run-all` sets `enabled` to `true` itself after the first-run check ([section 0.1](#01-the-automatic-path)), so the items below are not a gate for it; the one owner check that stays is the live-test record (section 8.5), which you read once before `run-all` can run on a timer (section 0.1). When you set a repository up by hand, do not set `enabled` to `true` until every item below is done, in this order. The commands in sections 8 to 13 use the default state directory `~/.local/state/superclaude/issue-watch`. If you set `state_dir` in the configuration file, use that path instead (`check-config` prints it). If your configuration file is not at the default path, add `--config <path>` to every `superclaude issue-watch` command.
 
 ### 8.1 Review the shadow run
 
@@ -263,19 +408,19 @@ Wire up the alert of section 12. No real cycle has completed yet, so `status` ex
 
 ### 8.5 The live-test record
 
-The live test (follow-up FU-1, section 14) must have passed, and its record `docs/designs/issue-watcher-live-test.md` must be committed. You write that file; the implementation does not.
+The live test (follow-up FU-1, section 14) is run by an agent on your go, and its record `docs/designs/issue-watcher-live-test.md` is written and committed. Read the record once, before the first real cycle: this is the one owner check that stays on both paths, and the first-run check does not read the record. On the hand path it comes before section 8.6; on a Coder-template host it comes before a build that contains `run-all` is deployed, because the template installs the cron entry at every boot (sections 0.1 and 16). What the record has to show for your go is in section 14.1 (what the test captures) and section 14.2 (the permission-mode rows). The agent that runs the live test writes that file from what it observed, and you give your go and any acceptance in chat; you write no file. The implementation does not write it.
 
 The coordinator handoff has its own first live test, run by you and recorded in `docs/designs/issue-pipeline-fu1.md` (one `RECORDED:` line for each of the preconditions a to k, and the line `RUN BY OWNER:`). It needs: a separate live-test grant for the one test issue, a reachable Orca, a named owner of the watcher worktree, and your acceptance for that one issue, given in chat and recorded by the agent (you write no file), which must cover the loss of the launch-level guard itself (the worker runs with no block on commit, push, merge, GitHub writes or `/sc:implement`; you write that issue's text). Before any other issue runs through the flow, the guard is changed for a bound worker (`docs/designs/issue-pipeline-guard-g2.md`).
 
 ### 8.6 Set enabled
 
-Only now change `"enabled": false` to `"enabled": true` in the configuration file:
+On the hand path, only now change `"enabled": false` to `"enabled": true` in the configuration file:
 
 ```json
 "enabled": true
 ```
 
-Run `superclaude issue-watch check-config` again. The first real cycle starts a session for any issue that passes every check, so before you change the file, list which issues carry both labels, and keep the kill switch of section 9 at hand. Once a real cycle has ended with exit 0 and the reason `cycle_complete`, `superclaude issue-watch status` exits 0.
+On the automatic path you do not edit the file: the first-run check sets `enabled` to `true` when every step passes ([section 0.1](#01-the-automatic-path)), and the same sweep then starts the first real cycle. On the hand path, run `superclaude issue-watch check-config` again. The first real cycle starts a session for any issue that passes every check, so before you change the file, list which issues carry both labels, and keep the kill switch of section 9 at hand. Once a real cycle has ended with exit 0 and the reason `cycle_complete`, `superclaude issue-watch status` exits 0.
 
 ### 8.7 Install the cron entry (FU-2)
 
@@ -323,7 +468,7 @@ While the file exists, `status` goes unhealthy (exit 1) once 900 seconds have pa
 | 4 | Discovery was cut off or repeated an issue | `truncated`, `discovery_duplicate` |
 | 5 | Rate limited | `rate_limited`, `rate_limit_clamped` |
 | 6 | Store or lock. `status`, `init-state` and `reset` also use it | `store_invalid`, `store_missing`, `lock_missing`, `lock_invalid`, `state_dir_unwritable` |
-| 7 | An entry was written `failed`, `unknown` or `abandoned` (`spawn_error`) in this cycle | `prompt_invalid`, `revalidation_transient`, `launch_unknown`, `spawn_error` |
+| 7 | An entry was written `failed`, `unknown` or `abandoned` (`spawn_error`) in this cycle, or the one replay of an `unknown` launch did not end in a started session | `prompt_invalid`, `revalidation_transient`, `launch_unknown`, `spawn_error`, `retry_unknown`, `retry_refused`, `retry_protocol_fault`, `retry_spawn_error` |
 | 75 | The lock is held by another process, or the lock file was replaced. `reset` also uses it | `lock_held` |
 
 What to do for each:
@@ -343,7 +488,7 @@ What to do for each:
 
 ### 10.2 Reason codes
 
-The audit log accepts only the 59 names below (`REASON_TABLE` in the package's `audit.py`); a name outside the table cannot be written. The rows are grouped by exit code and then by the kind of line that carries the reason. Two names, `cycle_complete` and `cycle_crashed`, are [PROPOSAL] names added while the watcher was built; confirm or rename them after the shadow run.
+The audit log accepts only the 77 names of `REASON_TABLE` in the package's `audit.py` (the table below lists 76 of them; the other one is `ready_level_none`, described in `issue-watcher-status-pipelines.md` section 14.11); a name outside the table cannot be written. The rows are grouped by exit code and then by the kind of line that carries the reason. Two names, `cycle_complete` and `cycle_crashed`, are [PROPOSAL] names added while the watcher was built; confirm or rename them after the shadow run.
 
 | Exit | Line | Reason | Meaning |
 |---|---|---|---|
@@ -351,13 +496,13 @@ The audit log accepts only the 59 names below (`REASON_TABLE` in the package's `
 | 0 | cycle | `disabled_mid_cycle` | `DISABLED` appeared just before the launch; nothing was started |
 | 0 | cycle | `not_enabled` | `enabled` is `false` and this was not a dry run; no external call was made |
 | 0 | cycle | `cycle_complete` [PROPOSAL] | The cycle ran to its end with no stop |
-| 0 | decision, skip | `not_approved` | No approval counts: the label is absent or was removed later, or its latest application was not by a user account in the approvers file |
+| 0 | decision, skip | `not_approved` | No approval counts: the label is absent or was removed later, or its latest application was not by a user account that passes the rule of section 3.1 (in the approvers file, or a maintain or admin role holder when `approver_roles` is `"on"`, and not excluded). When the roster was unreadable, the decision line carries the detail `roles_unreadable` (see the warning `approver_roles_unreadable` below) |
 | 0 | decision, skip | `approval_before_trigger` | The approval is not strictly later than the trigger label |
 | 0 | decision, skip | `approval_before_init` | The approval is at or before the store's creation time (section 5) |
 | 0 | decision, skip | `events_incomplete` | The label history cannot be trusted: two label events in the same second, or no trigger label event found |
 | 0 | decision, skip | `events_unreadable` | The label history could not be read |
 | 0 | decision, skip | `edited_after_approval` | The issue body or title, or a comment by someone else, changed at or after the approval |
-| 0 | decision, skip | `project_mismatch` | The issue is not on the configured Project, not in Research, Spec, Plan, Implement or Debug, or archived |
+| 0 | decision, skip | `project_mismatch` | The issue is not on the configured Project, not in Research, Spec, Plan, Implement, Debug or Ready, or archived |
 | 0 | decision, skip | `project_unreadable` | The Project could not be read for this issue |
 | 0 | decision, skip | `unassigned` | The issue has no assignee |
 | 0 | decision, skip | `assigned_other` | The assignee set is not exactly the watcher's login |
@@ -368,14 +513,27 @@ The audit log accepts only the 59 names below (`REASON_TABLE` in the package's `
 | 0 | decision, skip | `revalidation_failed` | The re-read just before the launch found a change: the issue closed, a label gone, another assignee, the approval voided or replaced, or the Project check failed |
 | 0 | decision, skip | `marker_unreadable` | The issue's comments, where a claim marker would be, could not be read |
 | 0 | decision, skip | `edits_unreadable` | The issue's edit history could not be read |
+| 0 | decision, skip | `level_gated` | The issue's Pipeline is not None while the ship gate is closed (`GOVERNED_LEVELS_ALLOWED` is False); nothing was started |
+| 0 | decision, skip | `implement_source_unknown` | The issue is in Implement and the watcher has no record of the Status it came from |
+| 0 | decision, skip | `implement_source_invalid` | The issue is in Implement and came from a Status other than Backlog, Ready or In review |
+| 0 | decision, skip | `implement_coordinator_move` | The move to Implement was made by the watcher's own login (an advance marker newer than the last observed Status) |
+| 0 | decision, skip | `implement_mover_unauthorized` | The newest Project Status move was not a move to Implement by a person who passes the rule of section 3.1 (the approvers file, or a role holder when `approver_roles` is `"on"`; `approval_excluded_ids` is honoured). When the roster was unreadable, a role-only mover is refused here |
+| 0 | decision, skip | `implement_move_not_newer` | A claimed issue was not re-armed: its move to Implement is not newer than the launch, or than the replay of a lost launch, so it is the move the entry already used. Move the issue out of Implement and back in to re-arm it |
+| 0 | decision, skip | `implement_level_none` | The issue is in Implement and its Pipeline is None |
+| 0 | decision, skip | `retry_due` | A dry run only: an `unknown` entry is due for its one replay; nothing was written or started |
+| 0 | decision, skip | `retry_stage_changed` | The stage prompt rebuilt from the issue's current Status and Pipeline differs from the prompt of the first launch; the replay is not made and the retry is closed |
 | 0 | decision, entry | `attempts_exhausted` | The third `failed` attempt; the entry is `abandoned` and the issue is not launched again unless you reset it |
 | 0 | decision, entry | `pending_orphan` | A `pending` entry was found at the start of a cycle; it is now `abandoned`. A session may have started, so check it (section 11) |
 | 0 | decision, entry | `claim_not_observed` | A `launched` entry whose 60-minute lease ended with no claim marker; it is now `abandoned` |
 | 0 | decision, entry | `launched` | The launch call succeeded and the entry is `launched`. In a dry run it means "would launch" and no entry is written |
 | 0 | decision, entry | `claimed` | The session's own claim marker was seen (also when someone claimed the issue by hand); this state is final |
+| 0 | decision, entry | `retry_started` | The one retry of an `unknown` entry was saved as closed just before Orca is called; it stays as the last reason only if the cycle died before the result was recorded |
+| 0 | decision, entry | `retry_launched` | The replay succeeded with the same operation id; the entry is `launched` with a new 60-minute lease |
+| 0 | decision, entry | `retry_not_attempted` | The one retry was closed with no replay: the re-read found the issue changed since the approval (the re-read check, the assignee or Project check, an edit after the approval, or a different stage prompt). It is the entry's last reason in every case; the decision line shows it, or `edited_after_approval` or `retry_stage_changed` for those two causes. The entry stays `unknown` |
 | 0 | decision, note | `re-approved` | Not a reason: the value of the `note` key, written when the approval event differs from the stored one |
 | 0 | warning | `discovery_count` | 80 or more trigger-labelled issues were found; at 100 the exit is 4 |
 | 0 | warning | `clock_skew` | GitHub's clock and the machine's clock differ by more than 60 seconds |
+| 0 | warning | `approver_roles_unreadable` | `approver_roles` is `"on"` and the role read failed: one line per cycle, with `role_read_kind` (a closed word of section 3.2) and `wait_s` for a rate limit. The cycle goes on; no one is approved through a role. `status` shows the latest one |
 | 0 | warning | `dry_run_shadow_reset` | `dry-run.json` could not be read and was replaced by an empty one |
 | 0 | decision or warning | `operator_reset` | Written by `reset`: a decision line for a reset issue, a warning line for `--rate-limit` |
 | 1 | cycle | `cycle_crashed` [PROPOSAL] | An unexpected exception ended `once`; written to stderr only |
@@ -405,6 +563,10 @@ The audit log accepts only the 59 names below (`REASON_TABLE` in the package's `
 | 7 | decision, entry | `revalidation_transient` | The re-read before the launch timed out or got a server error; the entry is `failed`, retried after 10 minutes, and abandoned after the third failure |
 | 7 | decision, entry | `spawn_error` | Orca could not be started; the entry is `abandoned` |
 | 7 | decision, entry | `launch_unknown` | Orca's outcome is not known (timeout, malformed reply or non-zero exit); the entry is `unknown` |
+| 7 | decision, entry | `retry_unknown` | The replay's outcome is not known (timeout, reply that is not JSON, or no recognisable reply); the entry stays `unknown` and the retry is closed |
+| 7 | decision, entry | `retry_refused` | Orca refused the replay with an error code; the entry stays `unknown` and the retry is closed |
+| 7 | decision, entry | `retry_protocol_fault` | Orca's replay reply was an error with exit 0, or carried a different operation id; the entry stays `unknown` and the retry is closed |
+| 7 | decision, entry | `retry_spawn_error` | The Orca process for the replay could not be started; the entry stays `unknown` and the retry is closed |
 | 75 | cycle | `lock_held` | Another process holds the lock, or the lock file was replaced |
 
 ### 10.3 Reading the audit log
@@ -431,7 +593,7 @@ Three facts help when you read it:
 
 ### 10.4 The status command
 
-`superclaude issue-watch status` reads `dispatch.json` and the `DISABLED` file and nothing else: it takes no lock, writes nothing and calls neither GitHub nor Orca. It exits 0 when healthy, 1 when unhealthy (the last completed cycle is more than 900 seconds old, or there is none), 2 when the configuration file is invalid and 6 when the store cannot be read. `superclaude issue-watch status --json` prints these fields:
+`superclaude issue-watch status` reads local files only: `dispatch.json`, the `DISABLED` file and the tail of the audit log (the last 256 KiB of `audit.jsonl` and `audit.jsonl.1`). It takes no lock, writes nothing and calls neither GitHub nor Orca. It exits 0 when healthy, 1 when unhealthy (the last completed cycle is more than 900 seconds old, or there is none) or when three bad cycles ended in a row (exit 3, 4, 5, 6 or 7 with no completed cycle between them; section 12), 2 when the configuration file is invalid and 6 when the store cannot be read. `superclaude issue-watch status --json` prints these fields:
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -442,34 +604,61 @@ Three facts help when you read it:
 | `counts` | object | The number of entries in each state |
 | `day_cap_used` | int | Launches that count in the last 24 hours, out of 50 |
 | `stale` | list of `{issue, state, last_reason, updated_at}` | `unknown` entries, and `abandoned` entries with the reason `pending_orphan`, that are older than 24 hours |
-| `retry` | list of `{issue, operation_id, cwd, argv}` | `unknown` entries that carry an operation id, with the command to retry them (section 11) |
+| `retry` | list of `{issue, operation_id, cwd, argv, retry_state, retry_at, retry_reason}` | `unknown` entries that carry an operation id and a directory, with the command to retry them by hand while the retry gate is closed and the retry is not closed (section 11.4). `retry_state` is `pending` (a replay is allowed and the gate is open), `closed` (the one retry was used or closed) or `not_possible`. `retry_at` is the UTC time the retry was closed, else null. `retry_reason`: for `not_possible`, why no replay is possible (`retry_id_unusable`, `retry_no_prompt`, `retry_context_changed` or `retry_too_old`), or `gate_closed` when the entry could be replayed but the gate is closed; for `closed`, the entry's last reason; for `pending`, the issue's last skip reason in the audit tail, or null. `argv` is null once the retry is closed, while the gate is open, and when no valid claim prompt was recorded |
+| `cycle_streak` | object | The three-bad-cycles rule: `count` (0 to 3), `alert` (bool), `last_bad_reason`, `window_complete`, `skipped_lines`, `unknown_exits`, `evidence` (`complete`, `error`, `missing`, `limited` or `short`) and, only after a read error, `read_error` |
 
 Dry runs never count as completed cycles, so `status` reflects real cycles only. The text form prints the same facts, one per line, and the retry commands under `retry:`.
 
 ### 10.5 The SLO numbers
 
-The design defines four service numbers: the 95th percentile of the time from approval to launch, the share of cycles in the last 7 days that ended with exit 0, the share of launched entries that were claimed within the 60-minute lease, and the count of stale entries. The function that computes them, `cycle.slo_numbers`, has no command. To call it, run this from a checkout of the repository, or with the Python that has `superclaude` installed in place of `uv run python`. Replace the path with your `state_dir`:
+The design defines four service numbers: the 95th percentile of the time from approval to launch, the share of cycles in the last 7 days that ended with exit 0, the share of launched entries that were claimed within the 60-minute lease, and the count of stale entries. The command `superclaude issue-watch slo` prints them, with a word that says how complete the evidence was. Like `status`, it reads local files only: `dispatch.json` and every audit file, `audit.jsonl` and `audit.jsonl.1` to `.4`, up to about 26 MiB in total. It takes no lock, writes nothing, creates no audit file and calls neither GitHub nor Orca. It is a report and not an alert: it exits 0 whenever it could compute the numbers (also when a number has no samples), 2 when the configuration file is invalid and 6 when the store is missing or cannot be read.
 
 ```bash
-uv run python -I - ~/.local/state/superclaude/issue-watch <<'PY'
-import json
-import sys
-from pathlib import Path
-
-from superclaude.cli.issue_watch import cycle, record
-
-state = Path(sys.argv[1])
-lines = []
-for name in ("audit.jsonl.4", "audit.jsonl.3", "audit.jsonl.2", "audit.jsonl.1", "audit.jsonl"):
-    path = state / name
-    if path.exists():
-        lines += [json.loads(t) for t in path.read_text().splitlines() if t.strip()]
-doc = record.FileStore(state).load()
-print(cycle.slo_numbers(lines, doc, cycle.SystemClock().now()))
-PY
+superclaude issue-watch slo
+superclaude issue-watch slo --json
+superclaude issue-watch slo --config <path to another repository's config>
 ```
 
-It prints `approval_to_launch_p95_s`, `cycle_exit0_share`, `claimed_within_lease_share` and `stale_count`; the first three are `None` when there are no samples. Dry-run lines count toward none of the first three, and cycles that ended `disabled` or `not_enabled` are left out of the second. Review the numbers after the first 7 days live (follow-up FU-10).
+The text form prints one `key: value` line per field, in the order below; `--json` prints the same keys sorted by name. A number with no samples prints `none` (`null` in JSON).
+
+| Field | Meaning |
+|---|---|
+| `approval_to_launch_p95_s` | The 95th percentile (nearest rank) of the seconds from approval to the `launched` line, over every launched line that was read |
+| `cycle_exit0_share` | The share of counted cycles in the last 7 days that ended with exit 0. Cycles that ended `disabled` or `not_enabled`, and dry-run lines, are left out |
+| `claimed_within_lease_share` | The share of launched entries whose `claimed` line came before the 60-minute lease ended, over every launched line that was read. A launch whose lease still runs is not counted yet. Dry-run lines count toward none of the first three fields |
+| `stale_count` | From the store: entries that are `unknown`, or `abandoned` with the reason `pending_orphan`, and older than 24 hours (the `stale` list of `status`) |
+| `window_days` | `7`. The window of `cycle_exit0_share` only |
+| `evidence` | How complete the audit evidence was; the four words are below |
+| `lines_read` | The number of audit lines read and parsed |
+| `skipped_lines` | The number of complete lines that were damaged and left out |
+| `files_read` | The audit files from which at least one byte was read, oldest first |
+| `oldest_line_ts` | The earliest time on a line that was read, or `none` |
+| `read_error` | `audit_unreadable` when an audit file could not be read, else `none` |
+
+The `evidence` word:
+
+- `complete`: every audit file that was opened was read from its start. It does not prove the files reach back seven days: the oldest file is dropped at each rotation, and a rotation that lands during the read (the reader takes no lock) can drop it before it is opened. Check `oldest_line_ts` for the span.
+- `limited`: the size budget cut a file before its start, so the numbers cover only the newest lines that were read.
+- `missing`: no audit file was read. The three audit numbers print `none`; `stale_count` still comes from the store.
+- `error`: an audit file could not be read (`read_error` says so). The numbers cover only the lines read before the failure.
+
+Read `evidence` before you read a number: a week of numbers needs `complete`, a `skipped_lines` of 0 (`evidence` does not count damaged lines, which are left out of every number) and an `oldest_line_ts` at least 7 days before now.
+
+### 10.6 Seven-day review (FU-10)
+
+Wait until the watcher has been live for seven days. Then:
+
+- Run `superclaude issue-watch slo` (or with `--json`). If `evidence` is not `complete`, say so in the review and do not read the numbers as the whole week.
+- Record the printed block as an issue comment on issue 820, or as a ledger line. A person writes it: neither the watcher nor this command posts anything.
+- Take the decision to keep the watcher on or to switch it off from the owner, in chat.
+
+Who posts the numbers and the first live enable date are open owner decisions, and this runbook fixes neither. The live-test record `docs/designs/issue-watcher-live-test.md` is where the enable date will be known, once its steps U5, U9 and U11, which have not been run, have run.
+
+**Deferred.** The seven-day review itself is not done yet: it waits for the first live enable. The first live enable date will be written in `docs/designs/issue-watcher-live-test.md`; this runbook states none. When seven days have passed from that date, take these three steps:
+
+- Run `superclaude issue-watch slo` and check that `evidence` is `complete`.
+- Record the printed block as an issue comment or a ledger line.
+- Take the keep-or-switch-off decision from the owner, in chat.
 
 ## 11. Recovery
 
@@ -484,7 +673,7 @@ Run `superclaude issue-watch status`. The `counts` line shows how many entries a
 | `failed` | A step before the launch failed. The watcher tries again after 10 minutes, up to 3 attempts | None |
 | `pending` | A launch was being started. It is seen only inside a cycle; a later cycle makes it `abandoned` (`pending_orphan`) | Check the session (11.2) |
 | `launched` | Orca was asked to start the session. The watcher waits up to 60 minutes for the claim marker | None |
-| `unknown` | Orca's outcome is not known. The entry leaves this state only by a claim or a `reset` | 11.2 or 11.4 |
+| `unknown` | Orca's outcome is not known. The entry leaves this state by a claim, a `reset`, or (once the gate is on, which it is not yet) the one gated replay to `launched` | 11.2 or 11.4 |
 | `abandoned` | The watcher gave up: `spawn_error`, `pending_orphan`, `claim_not_observed` or `attempts_exhausted` | 11.2 |
 | `claimed` | The session's claim marker was seen. This state is final | None |
 
@@ -516,13 +705,29 @@ It prints `rate limit cleared` and clears only `next_permitted_at`. Use it when 
 
 ### 11.4 The retry command for an unknown entry
 
-For each `unknown` entry that carries an operation id, `status` prints the issue number, the directory to run from (the one stored with the entry) and a command:
+**State of the feature.** The live test of the retry (steps U1 to U12, follow-up FU-1 and FU-8) has been run only in part: the hand steps of 2026-12-02 are recorded in `issue-watcher-live-test.md` (U1 passed by hand and in the watcher run of Part B, U2 passed in a normal watcher launch; U5, U9 and U11, which need the Orca restart, are not done, so the gate still lacks its U9 PASS), and the gate `AUTO_RETRY_ALLOWED` in the package's `launch.py` is False. So the watcher does not replay an `unknown` launch yet: today only the hand command below exists. Nothing but a reviewed commit, made after the live test, opens the gate; no setting or environment variable does.
+
+**The automatic replay (only when the gate is on).** The watcher tries the replay once by itself, in the next cycle, for an `unknown` entry that meets all of these: it carries an operation id in Orca's format, the prompt of the first launch, and the directory it was launched from, which is the configured `worktree`; and its launch began less than 24 hours ago. The cycle reads the claim marker first: a marker means `claimed` and no replay. Otherwise it re-reads the issue like a launch does, and it re-reads the issue's edits and comments against the approval before it calls Orca. An edit after the approval, a changed stage prompt, or an issue that no longer passes the re-read (closed, a label or the approval gone, another or no assignee, a wrong Project) closes the retry with no replay (`edited_after_approval`, `retry_stage_changed`, then the entry's last reason `retry_not_attempted`). A transient read failure, an exhausted budget or a closed ship gate defers it to a later cycle and spends nothing. The retry is saved as closed (`retry_started`) before Orca is called, so a crash can never lead to a second replay. A replay that succeeds with the same operation id makes the entry `launched` (`retry_launched`) with a new 60-minute lease; any other result leaves it `unknown` and exits 7 (section 10.2). The cycle starts no fresh launch after a replay.
+
+**What `status` shows.** For each `unknown` entry that carries an operation id and a directory, `status` prints the issue number, the directory to run from (the one stored with the entry), the retry state, and a command or an instruction:
 
 ```text
 retry: 1
   issue 42: run from /absolute/path/to/worktree
+    retry not_possible (gate_closed)
     <orca> agent launch ... --retry-launch <operation id> --json
 ```
+
+The state line is `pending`, `not_possible` or `closed`, with the time the retry was closed and the reason in brackets when there are any. A closed retry reads like this, and no command is printed:
+
+```text
+retry: 1
+  issue 42: run from /absolute/path/to/worktree
+    retry closed at <UTC time> (retry_unknown)
+    the one retry is closed: inspect the session in Orca first; run `reset 42 --forfeit-guarantee` only after confirming that no session runs
+```
+
+The command is printed only while the gate is closed and the retry is not closed. Run it by hand only then. Once the gate is on, `status` prints no command and you run nothing by hand: the watcher owns the one replay, and a second one started by hand could start a second session. After the retry is closed, inspect the session in Orca (11.2, step 1) before any `reset N --forfeit-guarantee`; `closed` means the one retry was used or closed, not that a session ran.
 
 The command is the original launch command with `--retry-launch <operation id>` inserted before `--json`, and it starts with the bare name `orca-ide` or `orca`, whichever is first on your `PATH`. Change to the printed directory and run the printed line unchanged. It does not change the store. If the session starts, the next cycle sees the claim marker and records `claimed`. If it does not, the entry stays `unknown` and shows under `stale` after 24 hours; then use 11.2. Owner check: what Orca does with a retry for an operation id it does not know is not verified here; the live test (follow-up FU-1) records it.
 
@@ -545,17 +750,43 @@ The new store has a new creation time, so every earlier approval is void. Set th
 
 ## 12. Alerting
 
-The watcher sends no alerts itself. The rule is: alert when `last_completed_cycle_age_seconds` is above 900 or null. 900 seconds is three missed 5-minute cycles. `superclaude issue-watch status` already applies it: it exits 1 when the rule is met and 6 when the store cannot be read, so the check can be one command whose non-zero exit raises the alert:
+The watcher sends no alerts itself. Two rules say when to alert, and `superclaude issue-watch status` applies both:
+
+- The age rule: alert when `last_completed_cycle_age_seconds` is above 900 or null. 900 seconds is three missed 5-minute cycles.
+- The three-bad-cycles rule: alert when the three newest counted cycles in the audit log each ended with exit 3, 4, 5, 6 or 7 and no completed cycle came in between (`cycle_streak.alert` in `status --json`).
+
+`status` exits 1 when either rule is met, 2 when the configuration is invalid and 6 when the store cannot be read, so the check can be one command whose non-zero exit raises the alert:
 
 ```bash
 superclaude issue-watch status > /dev/null || echo "issue watcher needs attention"
 ```
 
-The `echo` stands in for your alert. `status` reads only the local store, takes no lock and calls neither GitHub nor Orca, so it is cheap to run often. Three things to know:
+The `echo` stands in for your alert. A second form passes the `status` text into the alert, so the message shows which rule fired:
+
+```bash
+out=$(superclaude issue-watch status) || echo "issue watcher needs attention: $out"
+```
+
+`status` reads only local files (the store, the `DISABLED` file and the last 256 KiB of the audit log), takes no lock and calls neither GitHub nor Orca, so it is cheap to run often. Things to know:
 
 - A planned stop raises the alert too. A cycle that ends `disabled` or `not_enabled` does not count as completed (section 9), and neither does a dry run, so `status` is unhealthy during the shadow run and while the kill switch is on.
 - A check that runs inside the same workspace is silent when that workspace is stopped, and a stopped workspace polls nothing (risk R9 of the design). Run the check somewhere else if you need to hear about that.
-- The alert sink is follow-up FU-4 and has not been chosen. FU-4 also proposes an alert after three bad cycles in a row, meaning exit 3, 4, 5, 6 or 7. `status` does not read the audit log, so that rule is not built; until FU-4, look for such cycles yourself with the command of section 8.1.
+- The sink is the exit code of `status`, and nothing else is built (follow-up FU-4 is done in that form). The watcher writes no marker file and posts nothing; the transport that turns a non-zero exit into a message is your choice, and a monitor decides how often to repeat it, because every check made while the rule is met exits non-zero.
+- How `status` counts a cycle in the audit log. Only a cycle that ended exit 0 with the reason `cycle_complete` is good and clears a run. Exit 0 with any other reason (`disabled`, `not_enabled`) is neutral, so a planned stop cannot clear an alert. Exits 3, 4, 5, 6 and 7 are bad. Exits 1, 2 and 75 are neutral by default: exit 2 can hide a 3 or 4 of the same cycle, because a cycle writes one exit and exit 2 outranks both, and the owner may add 2 to the bad set (`ALERT_EXITS`). A dry run is neutral. A line that is damaged is counted and skipped in `status --json` as `skipped_lines`, and never changes the exit.
+- The poller must run `status` at least once per cycle period (5 minutes here). The rule is level-triggered and `status` keeps nothing: one completed cycle clears a run of bad cycles, so a slower poller can miss an alert that a later good cycle already cleared. A cleared run is not shown anywhere (owner decision OQ-I1: documented only).
+- Only `audit.jsonl` and `audit.jsonl.1` are read, and at most 256 KiB of them. After a rotation the window can be cut: `status --json` then shows `evidence` `limited` or `short`, and an undecided window never raises the alert.
+- Some cycles never reach the audit log, so the three-bad-cycles rule cannot see them. Not in `audit.jsonl`: exit 1 `cycle_crashed`, exit 2 from loading the configuration, exit 6 `state_dir_unwritable` (these three go to stderr only), any `OSError` while rotating or appending, and a cycle killed in the middle. The store stamp is saved before the audit lines are appended, so a failure to append only the audit lines can leave the age fresh. The age rule is the guard for all of these, because it needs a completed cycle in the last 900 seconds.
+- Under `run-all`, the sweep writes no `cycle` line for some repositories, and only the age rule covers them, at the pace of the sweep: `account_rate_wait` while the account waits for its rate limit (`dispatch.py` lines 400 to 401), a repository that is not enabled or whose configuration is unreadable or invalid, and a failed pre-check (`dispatch.py` lines 447 to 463), `loop_cap` when a sweep runs out of time (`dispatch.py` lines 412 to 413 and 470 to 471), and a tick dropped by `flock -n` while the previous sweep still runs (the cron entry of `issue-watcher-zero-setup-coder-handoff.md`, line 23). A child that is killed during a sweep (`dispatch.py` lines 486 to 487) is covered by the exit code of `run-all` as well: it prints `sweep: unhealthy (a child failed)` and exits 1 (`_report` in `cli.py`). The cron entry of the zero-setup handoff writes that output to a log and mails nothing, so a monitor has to read that log or the exit code of `run-all`. These line numbers were read in this checkout and move when the files change; find the code by the name beside each number.
+- Several repositories. Under zero-setup `run-all`, check each repository: run `superclaude issue-watch status --config <file>` for every `*.json` file in `<config dir>/issue-watch.d/` (not the sibling `<name>-approvers.txt` files) and raise the alert when any call exits non-zero. The default config directory is `~/.config/superclaude` (owner decision OQ-I2: the runbook loop, no new mode of `status`):
+
+  ```bash
+  for f in ~/.config/superclaude/issue-watch.d/*.json; do
+    [ -e "$f" ] || continue  # no file matches: the pattern stays literal, so check nothing
+    superclaude issue-watch status --config "$f" > /dev/null || echo "issue watcher needs attention: $f"
+  done
+  ```
+
+  A bare `status` checks only `~/.config/superclaude/issue-watch.json` and exits 2 when that file does not exist.
 
 ## 13. While enabled
 
@@ -565,7 +796,7 @@ These rules hold from the moment `enabled` is `true`:
 - **Remove the trigger label from issues that are claimed** (risk R3). The watcher reads at most 100 open trigger-labelled issues assigned to its login and ends exit 4 (`truncated`) at 100, so claimed issues that keep the label eventually stop all dispatch. The `discovery_count` warning appears at 80. The command is shown below the list.
 - **Run one enabled workspace per GitHub login** (OD-8 of the design). The local record cannot see another workspace, so two enabled workspaces on one login could launch the same issue twice. Every audit line carries `host`, so a double enablement shows up as lines from two hosts for one `login`. Every workspace also multiplies the GitHub calls. By the design's proposed figures, one workspace makes 2 calls in an idle cycle (24 an hour, 0.48% of the 5,000-an-hour limit) and at most 37 in a busy one.
 - **Leave an approved issue alone.** Any edit to the title or body, or a comment by someone other than the watcher's login, made at or after the approval time makes the issue `edited_after_approval`, and anyone who can comment can cause that (risk R17). The issue waits until you set the `Approved` field again: clear it, wait a few seconds, and set it to `Yes` as one of the approvers (section 5).
-- **Change the approvers file deliberately.** It is the only list of who can approve. After each edit, run `check-config` and compare the modification time and the count with your notes (section 3; risk R10).
+- **Change the approvers file deliberately.** It is an additional, static list of who can approve; with `approver_roles` `"on"`, the maintain and admin role holders approve as well, and `approval_excluded_ids` overrides both. After each edit, run `check-config` and compare the modification time, the count and, with `--roles`, the transition report with your notes (section 3; risk R10). Removing a person's role takes effect within one cron period plus 240 s, but an id that is still in the file keeps approving until you remove it.
 - **Expect sessions to stay open.** A launched session runs until it ends (risk R7 of the design). The watcher starts at most one session per cycle and at most 50 in 24 hours, so look at the open sessions now and then. Since 2026-11-17 each of those claim sessions ends after its comments at level `none` (the only level that launches while the ship gate is closed) and the coordinator, not the watcher, starts the worker in worktree `issue-<N>` (before that date the claim started a governed agent of its own at the default `worktree` level, superseded). Risk to monitor: the watcher's caps count only its own launches, not the workers a coordinator starts, so the number of open sessions can be higher than the caps suggest (see `docs/designs/issue-pipeline-fu1.md`).
 - **Check `status` regularly.** It lists `stale` entries (section 11) and shows the day cap used.
 
@@ -579,16 +810,16 @@ gh issue edit 42 --repo IronbellyOrg/IronClaude --remove-label issue-watch:trigg
 
 ### 14.1 The live test (follow-up FU-1)
 
-No cron entry is enabled and `enabled` stays `false` until you have run one live test on a test issue and committed its record. The test must:
+One live test is run on a test issue by an agent, on your go in chat, and its record is written and committed. Reading that record is the one owner check that stays before the first real cycle (owner decision of 2026-11-18, kept for issue 823 on 2026-12-04): the automatic path ([section 0.1](#01-the-automatic-path)) turns `enabled` on after its first-run check without reading the record, so nothing in the code enforces this check, and on the hand path `enabled` becomes `true` in section 8.6. The test must:
 
 - show that a prompt that begins with `/sc:issue` runs as a slash command in the launched session; if it does not, nothing works (risk R1);
-- record the permission mode the session ran in (section 14.2);
+- record the permission mode of each session kind the test starts (section 14.1.2);
 - capture Orca's real replies for a successful launch and for an `unknown` outcome, and the real shapes of the issue events, the `lastEditedAt` field and the `projectItems` field;
 - replace every `_assumed_shape` fixture in `tests/issue_watch/` with those captured replies, with `uv run pytest tests/issue_watch/` still passing.
 
 #### 14.1.1 Capture sheet
 
-These are owner-run commands, not commands run by the implementation. Replace angle-bracket placeholders before running them; `<orca>` is the binary accepted in section 1.2. The query and projection placeholders `<EDITS_QUERY>`, `<PROJECT_ITEMS_QUERY>`, `<EVENTS_JQ>`, `<MARKER_JQ>` and `<REREAD_JQ>` mean the exact string constants of those names in `src/superclaude/cli/issue_watch/github.py`, not the placeholder text itself. For another page, use `<page>` or append `-f 'after=<cursor>'` to the GraphQL commands, as their builders do. The Project query returns all items; compare `<project id>` locally, not as an extra command argument. Capturing gaps does not waive the deployment gate above.
+These are commands for the agent that runs the live test, not commands run by the implementation. Replace angle-bracket placeholders before running them; `<orca>` is the binary accepted in section 1.2. The query and projection placeholders `<EDITS_QUERY>`, `<PROJECT_ITEMS_QUERY>`, `<EVENTS_JQ>`, `<MARKER_JQ>` and `<REREAD_JQ>` mean the exact string constants of those names in `src/superclaude/cli/issue_watch/github.py`, not the placeholder text itself. For another page, use `<page>` or append `-f 'after=<cursor>'` to the GraphQL commands, as their builders do. The Project query returns all items; compare `<project id>` locally, not as an extra command argument. Capturing gaps does not waive the deployment gate above.
 
 | Fixture file | What it stands for | Command or situation producing the reply | On demand? |
 |---|---|---|---|
@@ -607,7 +838,7 @@ These are owner-run commands, not commands run by the implementation. Replace an
 | `gh_stderr_rate_429.json` | HTTP 429 rate-limit stderr | `gh api user --include` when rate limited with HTTP 429; capture stderr | No: capture if seen; otherwise the record says it stayed assumed |
 | `gh_stderr_http_502.json` | HTTP 502 transient-failure stderr | `gh api --method GET 'repos/IronbellyOrg/IronClaude/issues/<test issue>/events' -F per_page=100 -F 'page=<page>' --jq '<EVENTS_JQ>'` during a gateway failure; capture stderr | No: capture if seen; otherwise the record says it stayed assumed |
 | `gh_stderr_scope_read_project.json` | Missing read:project scope stderr | `gh api graphql -f 'query=<PROJECT_ITEMS_QUERY>' -F 'number=<test issue>'` with a separate test credential lacking Project read access; capture stderr | With a controlled test credential, if GitHub returns this form |
-| `orca_launch_success.json` | Successful launch JSON, outcome, receipt detail and non-empty operation id | `<orca> agent launch --agent claude --worktree 'path:<worktree>' --surface terminal --prompt '/sc:issue --claim <test issue>' --json` | Yes: the single owner-run test launch |
+| `orca_launch_success.json` | Successful launch JSON, outcome, receipt detail and non-empty operation id | `<orca> agent launch --agent claude --worktree 'path:<worktree>' --surface terminal --prompt '/sc:issue --claim <test issue>' --json` | Yes: the single test launch |
 | `orca_launch_unknown.json` | Lost-reply error JSON on stderr, unknown-outcome code and error operation id | `<orca> agent launch --agent claude --worktree 'path:<worktree>' --surface terminal --prompt '/sc:issue --claim <test issue>' --json` if the launch reply is lost; preserve the actual error channel | No: capture if seen; otherwise the record says it stayed assumed |
 | `orca_launch_no_operation_id.json` | Exit-0 launch JSON with no operation id, treated as unknown | `<orca> agent launch --agent claude --worktree 'path:<worktree>' --surface terminal --prompt '/sc:issue --claim <test issue>' --json` if its exit-0 reply omits the id | No: capture if seen; otherwise the record says it stayed assumed |
 | `orca_launch_empty_operation_id.json` | Exit-0 launch JSON with an empty operation id, treated as unknown | `<orca> agent launch --agent claude --worktree 'path:<worktree>' --surface terminal --prompt '/sc:issue --claim <test issue>' --json` if its exit-0 reply has an empty id | No: capture if seen; otherwise the record says it stayed assumed |
@@ -616,35 +847,67 @@ These are owner-run commands, not commands run by the implementation. Replace an
 - Before handing a file over, replace real logins, numeric ids, node ids, issue titles, bodies and any token with placeholder values of the same type, keeping JSON numbers numeric and nulls unchanged.
 - List every fixture that was not captured in the live-test record, explicitly saying it stayed assumed; never manufacture an error reply or repeat a launch to fill the sheet.
 
-You commit the record as `docs/designs/issue-watcher-live-test.md`. The design and the implementation do not write it. The design says only "one owner-run launch on a test issue" and does not say how to run it while `enabled` is `false`. Launch it by hand with the Orca CLI while `enabled` is still `false`, and say in the record exactly how you did it. Do not run a real `once` with `enabled` set to `true` for the test: such a cycle examines up to 10 candidates and launches the first eligible one, which need not be the test issue, and the safeguards of section 8.6 (list the issues that carry both labels first, keep the kill switch of section 9 at hand) apply only once the test has passed. `enabled` changes to `true` only in section 8.6.
+The agent that runs the test writes the record as `docs/designs/issue-watcher-live-test.md` from what it observed, and you give your go in chat; you write no file (the precedent is section 6 of `docs/designs/issue-pipeline-fu1.md`). The design and the implementation do not write it. The design says only "one owner-run launch on a test issue" and does not say how to run it while `enabled` is `false`. Launch it by hand with the Orca CLI while `enabled` is still `false`, and say in the record exactly how you did it. On a Coder-template host that means before a build that contains `run-all` is deployed (the template installs the cron entry at every boot), because a passing first-run check turns `enabled` on and the same sweep starts a real cycle (section 0.1). Do not run a real `once` with `enabled` set to `true` for the test: such a cycle examines up to 10 candidates and launches the first eligible one, which need not be the test issue, and the safeguards of section 8.6 (list the issues that carry both labels first, keep the kill switch of section 9 at hand) apply whenever you switch a repository on, by hand or through `run-all`. `enabled` becomes `true` in one of two places: on the automatic path when the first-run check passes (section 0.1), and on the hand path in section 8.6. Either way you read the live-test record yourself once, before the first real cycle.
+
+#### 14.1.2 Permission-mode record
+
+The live test records the permission mode of every session kind it starts, in a table in `docs/designs/issue-watcher-live-test.md`. The agent that runs the test writes the rows from what it observed. You give your go and any acceptance in chat and write no file.
+
+Session kinds: `claim` (started by the launch command, `orca agent launch --agent claude`), `worker` (started by the coordinator with `orca orchestration worker-start`), and `coordinator` (`COORD-<RepoName>`) when the test starts one. A row for one kind never covers another kind.
+
+Write one row for each session kind and each observation, with these fields:
+
+- session kind;
+- session id, or another demonstrated terminal or session association; write "unavailable" when there is none, and never infer one from timing;
+- timestamp with timezone;
+- launch method: `hand` or `poll`;
+- evidence reference: the argv line, the in-session indicator text or the raw hook value, exactly as seen;
+- acceptance reference: the line of `docs/designs/issue-pipeline-fu1.md` that covers this kind, or "none";
+- verdict.
+
+The verdict is exactly one of these:
+
+- `bypass (at launch)`: the argv of the live `claude` process (for example `ps -o args= -p <pid>`) holds the token `--dangerously-skip-permissions` or the token pair `--permission-mode bypassPermissions`, or the in-session indicator shows bypass. It says nothing about later changes.
+- `default`: only an explicit in-session observation of default mode on that session, or a raw hook payload of that session that holds `permission_mode: "default"`.
+- `other: <mode>`: an explicit other mode read from the argv or the indicator, for example `acceptEdits` or `plan`.
+- `conflict`: two sources you read disagree. Record both values and pick neither.
+- `unobserved`: no acceptable source was read. Say what was tried.
+
+Never take a verdict from a missing flag, a missing `mode=` item in the session-context envelope, the hook's fallback to `default`, an environment value, the ccsession or Orca source, the launch receipt, or the absence of prompts. Match tokens exactly: `--allow-dangerously-skip-permissions` is not bypass. Do not read the process environment, because it can carry auth tokens; both ccsession knobs (`CCSESSION_PERMISSIONS`, `CC_CLAUDE_FLAGS`) end up on the argv.
+
+A `hand` row answers only the hand launch. The watcher's own launch is a `poll` launch, which this test must not run (section 14.1). The record therefore keeps a `claim` row with launch method `poll` and verdict `unobserved` until the first real cycle after `enabled` is `true`, and says so.
+
+The worker already has a row from 2026-11-17: kind `worker`, launch method `hand`, verdict `bypass (at launch)`, cited from `docs/designs/issue-pipeline-fu1.md` section 6, line a (Orca 1.4.245, throwaway issue 452). The claim row starts as `unobserved`.
 
 ### 14.2 Permissions of the launched session
 
-The launch command carries no permission flag; a test pins it to its 12 elements with nothing extra (threat T10). So the session runs in its default, interactive mode, which keeps a human between the session and any write. That matters because the session reads text that anyone with comment access can write: the claim reads the issue's title, body and comments (risks R13 and R18). The rules are:
+The launch command carries no permission flag; a test pins it to its 12 elements with nothing extra (threat T10), and the retry command to 14. That pins the argv, not the mode. The mode comes from Orca's Claude command and its environment (when that command is `ccsession-orca`, ccsession adds `--dangerously-skip-permissions` unless `CCSESSION_PERMISSIONS=default` is set), from `CC_CLAUDE_FLAGS`, and from Claude Code settings. The worker the coordinator starts was observed with `--dangerously-skip-permissions` on 2026-11-17 (`docs/designs/issue-pipeline-fu1.md`, section 6, line a). The mode of the claim session that the watcher launches has not been read. That matters because the session reads text that anyone with comment access can write: the claim reads the issue's title, body and comments (risks R13 and R18). The rules are:
 
 - **Default: no override.** Do not add a permission flag or a default argument to the launch.
-- **A bypass mode needs your written acceptance.** Any mode that skips permission prompts is allowed only after you have accepted the risk in writing. This runbook suggests recording that acceptance in the live-test record.
+- **A bypass mode needs your acceptance.** Any mode that skips permission prompts is allowed only after you have accepted the risk, in chat. The agent records the acceptance in `docs/designs/issue-pipeline-fu1.md`, which is the one home for acceptances.
 - **Owner acceptance recorded 2026-11-14.** The owner's written words: "Yes, first test session runs with permission checks off". It names the first test session only. Since 2026-11-17 the first session is the claim, which ends after its comments (design decision D2, superseded 2026-11-14 and again 2026-11-17), and the second session is a worker the coordinator starts, with no launch-level guard for the one test issue (owner decision Q34, guard G1). This acceptance is not assumed to cover that worker or the loss of the guard: give your acceptance for both in chat, where the agent records it in `docs/designs/issue-pipeline-fu1.md`; see section 8.5.
-- **Record the mode you saw.** Owner check: the design asks to trace whether Orca applies its own default arguments to a launched agent (follow-up FU-6). Read the mode off the session in the live test and do not assume it.
-- **Do not add a second approver before FU-6.** Per-actor permission checks inside the launched session are not built.
+- **Record the mode you saw.** Read the mode off each session kind in the live test with the rule of section 14.1.2, and do not assume it. Tracing whether Orca applies its own default arguments to a launched agent is part of FU-1 (section 15.3).
+
+Before the first real cycle (on the hand path: before `enabled` changes to `true` in section 8.6), each session kind needs a row with launch method `hand` whose verdict is `default`, or whose verdict is `bypass (at launch)` or `other: <mode>` together with an acceptance of yours that covers that kind. `conflict` and `unobserved` in that row give no mode pass. The `poll` row of the `claim` kind cannot exist before `enabled` is `true` (section 14.1.2), so it is not part of this condition: it stays `unobserved` until the first real cycle. The claim's `hand` row is the only evidence available before enabling: it answers the hand launch only (section 14.1.2) and says nothing about the poll launch, so your go to enable is given knowing that the poll-launched mode is still unread. This condition is an owner check, not a gate that the code enforces. The automatic path ([section 0.1](#01-the-automatic-path)) sets `enabled` to `true` after its first-run check (`src/superclaude/cli/issue_watch/first_run.py`) without reading the live-test record, so on that path the check is yours alone: you read the record (section 8.5) once, before the first real cycle, which on a Coder-template host means before a build that contains `run-all` is deployed, because the template installs the cron entry at every boot (sections 0.1 and 16). On the hand path the same check comes before section 8.6. The owner decided on 2026-11-18 that switching on is automatic and that the live-test record stays an owner check before the first real cycle (`.dev/releases/backlog/issue-watcher-zero-setup/requirements.md`, lines 106 and 107), and kept that rule for issue 823 on 2026-12-04 (decision 2, option A): the first-run check does not read the record, and this runbook does not ask for a check in `first_run`.
 
 ## 15. Residual risks and follow-ups
 
-### 15.1 Residual risks R10 to R18
+### 15.1 Residual risks R10 to R19
 
-The design accepts these. Their likelihood and impact ratings are proposals in the design and are not repeated here.
+The design accepts R10 to R18. R19 (this runbook) is accepted by the owner for now (2026-12-03). Their likelihood and impact ratings are proposals in the design and are not repeated here.
 
 | Id | Risk | Mitigation or acceptance |
 |---|---|---|
-| R10 | An approver who is demoted, removed or compromised stays valid until you edit the approvers file | `check-config` prints the file's modification time and count; follow-up FU-9; accepted |
+| R10 | An approver who is demoted, removed or compromised stays valid until you edit the approvers file | Closed for role holders (issue 753): with `approver_roles` `"on"`, a demoted person stops approving within one cron period plus 240 s (section 3.2). The remaining residue is a file, generated or hand-written, that still holds a demoted person's id: that id keeps approving until you remove it, as a static id. `check-config --roles` lists the file ids that hold no role (`approvers_file_id_without_role`). The stricter rule is tracked by issue 1138. A stored plan approval row still releases a worker after its approver is demoted (section 3.5; accepted, no issue filed) |
 | R11 | A restored older store allows launches that already happened | Restoring a backup of the store is unsupported |
 | R12 | Two stores on one login (two workspaces) can launch an issue twice | One enabled workspace per login; the `host` key on every audit line; the API cost multiplies by the number of workspaces |
-| R13 | Edits or comments made after the re-read reach the session | The deployment gate and the permission mode (section 14) |
+| R13 | Edits or comments made after the re-read reach the session | The deployment gate and the permission mode recorded per session kind in the live-test record (section 14.1.2) |
 | R14 | A hand claim at the same time as a launch duplicates work | Section 13: never claim a trigger-labelled issue by hand |
 | R15 | An approval removed, or `DISABLED` created, after the spawn has started cannot stop the session | Accepted; the check before the launch stops anything not yet started |
 | R16 | Clock jumps distort the lease, the backoff, the day cap and the ordering, but never the launch count | Accepted; the 300-second tolerance for claim markers and the `clock_skew` warning make a skew visible |
 | R17 | Any commenter can stall an approved issue until it is approved again | Set the `Approved` field again (section 13) |
-| R18 | The integer-only prompt keeps issue text out of the prompt but not out of the session, because the claim reads title, body and comments | The deployment gate, the permission mode and the rule "unchanged since approval"; accepted |
+| R18 | The integer-only prompt keeps issue text out of the prompt but not out of the session, because the claim reads title, body and comments | The deployment gate, the permission mode recorded per session kind in the live-test record (section 14.1.2; a verdict of `default` still runs allow-listed tools without a prompt), and the rule "unchanged since approval"; accepted |
+| R19 (this runbook) | An approval is trusted by login only: while the owner and the AI helpers share one login (#722) the watcher cannot tell a person's approval from an agent's, whatever the number of approvers (#753) | The `Approved` field is set by hand (section 13), the `warning: approver_is_launch_account (static_list)` or `(role_opt_in)` line of `check-config` (the launch account does not approve through its role unless it is hand-listed or `approval_launch_account_allowed` is `true`), and the verdict of section 14.1.2; accepted by the owner for now (2026-12-03) |
 
 ### 15.2 When to revisit the design
 
@@ -666,16 +929,16 @@ None of these is built by this work.
 
 | Id | Item | When |
 |---|---|---|
-| FU-1 | Live test; replace every `_assumed_shape` fixture | Before any cron entry (section 14) |
+| FU-1 | Live test; replace every `_assumed_shape` fixture; trace whether Orca applies default agent arguments to a launched agent | Before any cron entry (section 14) |
 | FU-2 | Cron entry `"0 */5 * * * *"` (six fields, seconds first), and a persisted `state_dir` if `$HOME` is not | After FU-1 and the shadow run |
 | FU-3 | Fine-grained token scope; confirm the `read:project` scope and the Project read with a workspace token. A GitHub label relay (option D) is the first fallback if workspace Project access fails | When you move off the CLI login |
-| FU-4 | Alerting on staleness, and after three bad cycles in a row; the sink is not chosen | When a sink is chosen |
+| FU-4 | Alerting on staleness, and after three bad cycles in a row: built, with the exit code of `status` as the sink; the transport is the operator's choice | Done; add a transport when you want one |
 | FU-5 | ETag conditional reads to cut the cost of unchanged reads | When the call budget is under pressure |
-| FU-6 | Per-actor permission checks in the launched session; trace whether Orca applies default agent arguments | Before a second approver |
+| FU-6 | Per-actor permission checks in the launched session | After #722 gives agents their own login |
 | FU-7 | Track the nine revisit conditions of section 15.2 | Ongoing |
-| FU-8 | Automatic retry with `--retry-launch`, after the live test records Orca's retry rule | After FU-1 confirms the retry command |
-| FU-9 | Approver role check, if the collaborator permission endpoint works with a workspace token | When the approver set grows |
-| FU-10 | SLO review with `cycle.slo_numbers` (section 10.5) | After 7 days live |
+| FU-8 | Automatic retry with `--retry-launch`: built as W11 (issue 819) behind the gate `AUTO_RETRY_ALLOWED`, which is False; the live test (steps U1 to U12) is still open, so the watcher does not replay yet (section 11.4) | After FU-1 confirms the retry command and a reviewed commit opens the gate |
+| FU-9 | The role check itself is built (issue 753, section 3). What is left: confirm that the token every watcher host uses can list collaborators (gate U-3 was confirmed once, for one host's `gh` credential on 2026-12-03; section 3.6) | Before `approver_roles` is set to `"on"` on a host (`check-config --roles` reads `readable`) |
+| FU-10 | DEFERRED: the seven-day review itself waits for the first live enable (steps U5, U9 and U11 of `issue-watcher-live-test.md` are not run yet). SLO review with `superclaude issue-watch slo` (sections 10.5 and 10.6) | After 7 days live |
 | FU-11 | A size bound or pruning rule for finished entries, which are never removed and grow by about 2,200 a year at the day cap | When the store is above 1 MiB |
 | FU-12 | Replace the network-filesystem deny-list for `state_dir` with an allow-list of local filesystem types | When per-host facts are gathered |
 
@@ -685,32 +948,26 @@ None of these is built by this work.
 
 ## 16. Rollout checklist
 
-Every item below is run by the owner; nothing in the implementation runs any of it.
+On a Coder-template host the first five items below are the whole list: the cron entry runs `superclaude issue-watch run-all`, which sets each repository up and switches it on after its first-run check ([section 0.1](#01-the-automatic-path)). The items after them are the hand-path fallback, for a host without the template or for one repository you set up yourself. You run these items; the live test and its record (sections 14.1 and 8.5) are run by an agent on your go, and nothing in the implementation runs any of it.
+
+- Owner check, once, before `run-all` can run on a timer (on a Coder-template host: before a build that contains `run-all` is deployed, because the template installs the cron entry at every boot, row R6 of `docs/designs/issue-watcher-zero-setup-coder-handoff.md`): read the live-test record ([section 8.5](#85-the-live-test-record)). The agent that runs the [live test (section 14.1)](#141-the-live-test-follow-up-fu-1) with the [capture sheet (section 14.1.1)](#1411-capture-sheet) writes the record, which is then committed; the agent also replaces the fixtures with the [captured replies (section 14.1.1)](#1411-capture-sheet), and `uv run pytest tests/issue_watch/` must pass, as the [live-test gate (section 14.1)](#141-the-live-test-follow-up-fu-1) requires. The first-run check does not read the record, so this check is yours.
+- Check the host with `superclaude issue-watch run-all --dry-run`. It lists what the sweep would do and writes no configuration and no `first-run.txt`. On a Coder-template host this comes before the first real sweep only if you do it before the build that contains `run-all` is deployed (run the dry run with the new build's own `superclaude`); after the deploy the entry may already be sweeping, and the dry run only shows what later sweeps would do.
+- Keep the [kill switch (section 9)](#9-the-kill-switch) at hand: create `DISABLED` in the repository's state directory to stop it from starting anything. Before the first sweep that directory does not exist yet, so create it first with `mkdir -p`. While `DISABLED` exists, the dry-run cycles of the first-run check end at once with the reason `disabled`, so those steps pass without doing any work. As with the dry run, on a Coder-template host this comes before the first real sweep only if it is done before the deploy.
+- Install or confirm the cron entry for `superclaude issue-watch run-all` (the line is in `docs/designs/issue-watcher-zero-setup-coder-handoff.md`; a Coder-template host already gets it at every boot, so look at it with `crontab -l`). A passing first-run check switches a repository on and the same sweep starts its first real cycle. That is why the record check comes first, and why the dry run and the kill switch come first only when they are done before the deploy.
+- Read `<state dir>/first-run.txt` once the first real sweep has written it. A first line of `first-run: passed` means the repository is enabled; `first-run: failed <step>: <reason>` leaves it off and names the step ([section 0.1](#01-the-automatic-path)).
+
+Hand-path fallback, in this order:
 
 - Complete the [pre-flight checks (section 1)](#1-pre-flight).
 - Create the [configuration (section 2)](#2-the-configuration-file) with `enabled: false`.
 - Prepare the [approvers file (section 3)](#3-the-approvers-file), [labels (section 4)](#4-label-setup) and [`init-state` (section 5)](#5-create-the-state-and-re-approve-earlier-issues).
-- Perform the [live test (section 14.1)](#141-the-live-test-follow-up-fu-1) using the [capture sheet (section 14.1.1)](#1411-capture-sheet), then commit the [live-test record (section 8.5)](#85-the-live-test-record).
-- Replace the fixtures with the [captured replies (section 14.1.1)](#1411-capture-sheet) and confirm `uv run pytest tests/issue_watch/` passes, as required by the [live-test gate (section 14.1)](#141-the-live-test-follow-up-fu-1).
 - Complete the [24-hour shadow run (section 7)](#7-shadow-rollout) and [review it (section 8.1)](#81-review-the-shadow-run).
 - Pass the [two-process lock test (section 8.2)](#82-two-process-lock-test).
 - Pass the [state-directory restart test (section 8.3)](#83-the-state-directory-survives-a-restart).
 - Verify the [staleness alert (section 8.4)](#84-the-staleness-alert).
 - Only then [set `enabled` to `true` (section 8.6)](#86-set-enabled).
-- Install the [cron entry (section 8.7)](#87-install-the-cron-entry-fu-2).
+- Install the [cron entry for `once` (section 8.7)](#87-install-the-cron-entry-fu-2).
 
 ## 17. The automatic path (replaces the hand steps of sections 2 to 5)
 
-On a host with the Coder template, nothing in sections 2 to 5 is done by hand. The cron entry runs `superclaude issue-watch run-all` (see `docs/designs/issue-watcher-zero-setup-coder-handoff.md` for the line). For every repository Orca knows, the loop does this:
-
-1. Finds or creates the config `~/.config/superclaude/issue-watch.d/<name>.json` and its approvers file from the defaults file `~/.config/superclaude/issue-watch-defaults.json` (the Project and approvers are read from GitHub).
-2. Runs the first-run check (config, trigger label, state, dry run, lock test, restart test). The trigger label is created here and nowhere else. A passing check sets `enabled` to `true`; a failing one leaves it `false` and the reason is in `<state dir>/first-run.txt`.
-3. Before each child it checks the repository's `Coordinator` worktree (path `/home/coder/workspaces/worktrees/<repo>/Coordinator`, `origin` equal to the repository), the trigger label, the `Approved` field and the Project (the repository has one Project, or several with the defaults map naming the configured one; otherwise the reasons are `no_project`, `project_ambiguous` or `project_mismatch`). A repository that fails is skipped with a reason and nothing is created.
-
-To approve an issue, a person in the approvers file sets the issue field `Approved` to `Yes` (not a label) after the owner has set the Status (Research, Spec, Plan, Implement or Debug) and the Pipeline. The ship gate is open, so every Pipeline level launches; with the gate set back to closed only Pipeline None launches and other levels end with `level_gated`. The observations that were not run are listed in `docs/designs/sc-issue-launch-level-hook.md` section 19.8. The coordinator moves the Status to `In review` when a run succeeds. A coordinator must be running for each repository (session `COORD-<RepoName>`).
-
-Check a host without changing anything: `superclaude issue-watch run-all --dry-run`. A real sweep (without `--dry-run`) exits 75 when another sweep is running; a dry run takes no lock and never does.
-
-The manual commands of sections 2 to 5 remain valid as a fallback: write the config and approvers file by hand, run `superclaude issue-watch check-config` and `init-state`, create the trigger label with `gh label create`, and approve with the `Approved` field (not a label). Leave `labels.approval` out of the config: the loader rejects it. A hand-written config is left alone by the generator.
-
-> **Amended 2026-12-01 (issue 949):** where this record says the claim launches or starts the agent for `worktree` or `full`, the claim now writes a handoff record and the project's primary coordinator starts the one work agent with `worker-start`; see the amendment in `docs/designs/sc-issue-claim-pipeline-flag.md` section 19. Level `none` is unchanged.
+The text of this section moved to [section 0.1](#01-the-automatic-path), so that the reader meets it before the hand steps. This heading stays so that citations of section 17 still resolve. The 2026-12-01 amendment (issue 949) that this section carried is kept at the end of section 0.1.

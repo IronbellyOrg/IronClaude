@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 
 from superclaude.cli.issue_watch import github as gh
 from superclaude.cli.issue_watch import predicates
@@ -30,6 +30,7 @@ STATUS_WORDS = frozenset(
     {
         *predicates.ALLOWED_STATUSES,
         *predicates.IMPLEMENT_SOURCE_STATUSES,
+        "In progress",  # where a Ready claim is once its worker began (issue 1057)
         "Done",
     }
 )
@@ -53,8 +54,7 @@ class ClaimInputs:
 
     trigger_label: str
     approval_label: str
-    approvers: frozenset[int]
-    excluded_ids: frozenset[int]
+    policy: predicates.ApproverPolicy
     project_id: str
     store_created_at: datetime
 
@@ -68,6 +68,12 @@ class ClaimStatus:
     edited_since_approval: str
     status: str
     state: str = "open"
+    approver_source: str | None = None
+    approver_detail: str | None = None
+    approver_role_state: str = "off"
+    approver_read_at: datetime | None = None
+    role_read_kind: str | None = None
+    launch_account_known: bool = False
 
     @property
     def ok(self) -> bool:
@@ -81,7 +87,7 @@ class ClaimStatus:
         )
 
     def lines(self) -> list[str]:
-        return [
+        lines = [
             f"issue: {self.issue}",
             f"approval: {self.approval}",
             f"assignee: {self.assignee}",
@@ -89,7 +95,23 @@ class ClaimStatus:
             f"edited_since_approval: {self.edited_since_approval}",
             f"state: {self.state}",
             f"status: {self.status}",
+            f"approver_source: {self.approver_source or 'none'}",
+            f"approver_detail: {self.approver_detail or 'none'}",
+            f"approver_role_state: {self.approver_role_state}",
+            "approver_evidence_read_at: "
+            + (
+                predicates.format_utc(self.approver_read_at)
+                if self.approver_read_at is not None
+                else "none"
+            ),
         ]
+        if self.approver_role_state in ("unreadable", "rate_limited"):
+            lines.append(f"role_read_kind: {self.role_read_kind or 'failed'}")
+        lines.append(
+            f"launch_account: {'known' if self.launch_account_known else 'unknown'}"
+        )
+        lines.append("approver_evidence: verb_snapshot")
+        return lines
 
 
 def _value(read: gh.Read) -> object:
@@ -112,8 +134,11 @@ def claim_status(
     inputs: ClaimInputs,
     repo: str,
     timeout_for: Callable[[], float | None],
+    roles_timeout_for: Callable[[], float | None] | None = None,
+    now: Callable[[], datetime] | None = None,
 ) -> ClaimStatus:
     """Read the issue and return its closed claim-time status; raises ``ClaimRefused``."""
+    clock = now or (lambda: datetime.now(timezone.utc))
     budget = gh.CallBudget()
     login = _value(gh.user(runner, timeout_for)).login  # type: ignore[attr-defined]
     snap: predicates.IssueSnapshot = _value(  # type: ignore[assignment]
@@ -125,14 +150,19 @@ def claim_status(
     )
     events = predicates.merge_approval_events(label_events, field_events)  # type: ignore[arg-type]
     labels_now = predicates.with_approval_field(snap.labels, events)
+    roles_timeout = roles_timeout_for or gh.bounded_timeout_for(
+        timeout_for, clock, gh.ROLE_READ_TOTAL_S
+    )
+    approver_snap = gh.approver_snapshot(
+        inputs.policy, runner, roles_timeout, now=clock()
+    )
     approval = predicates.approval_of(
         events,
         labels_now=labels_now,
         trigger_label=inputs.trigger_label,
         approval_label=inputs.approval_label,
-        approvers=inputs.approvers,
+        snapshot=approver_snap,
         store_created_at=inputs.store_created_at,
-        excluded_ids=inputs.excluded_ids,
     )
     owned, _ = predicates.is_intended_owner(snap.assignees, login)
     edited = "n/a"
@@ -163,4 +193,10 @@ def claim_status(
         edited_since_approval=edited,
         status=status,
         state="open" if snap.state.lower() == "open" else "closed",
+        approver_source=approval.approver_source,
+        approver_detail=approval.approver_detail,
+        approver_role_state=approver_snap.role_state,
+        approver_read_at=approver_snap.read_at,
+        role_read_kind=approver_snap.role_read_kind,
+        launch_account_known=bool(inputs.policy.launch_ids),
     )

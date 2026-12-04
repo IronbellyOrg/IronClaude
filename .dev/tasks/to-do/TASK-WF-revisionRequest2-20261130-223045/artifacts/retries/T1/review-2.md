@@ -1,0 +1,8 @@
+67aa45518877e471192437beb0e74787e76a15f7 tree=9e69a12c33fce34a7ed1d5515565926c8688668e
+(AC marks of the reviewer, condensed; citations kept)
+F1.1 resolved
+T1.AC1 met T1.AC1@.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/draft-hashes.txt:3 (line 2 is an outdated second T1 line, see F2.1)
+T1.AC2 met T1.AC2@.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/changed-cited-files.tsv:11 (:9 stage_predicates.py, :18 WORKER-CONTRACT.md; 32 of 32 rows recomputed)
+T1.AC3 met T1.AC3@.dev/issues/761/gap-coverage-761.draft.md:10 (byte-equal to the instructed line; status line :5 and scope line :6 byte-equal)
+T1.AC4 met T1.AC4@.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/draft-hashes.txt:3 (only whole= and section:header= differ from T0; 25 other sections equal)
+F2.1 sev=blocking trigger=B4 ac=scope at=.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/draft-hashes.txt:2 anchor="`./artifacts/draft-hashes.txt` holds one line per task that writes the draft, appended as its last action" chk=n,n,n,y family=duplicate-hash-line fix=Delete line 2 (the outdated T1 whole=b6e0bbea... section:header=25aaf30b... line) so the file holds exactly one T0 line and one T1 line, with the current T1 line last covers="holds one line per task that writes the draft" first=A2 origin=fix-induced: the repair appended a second T1 line instead of rewriting the first, so the file has two T1 lines; later tasks compare with the last line, so Tasks 2 to 6 and 19 still work; the harm is the broken one-line-per-task rule and an outdated record.

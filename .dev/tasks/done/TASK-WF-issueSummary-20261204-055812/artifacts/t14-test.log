@@ -1,0 +1,32 @@
+== T14.AC1: git grep -n -w -e frontend-architect -e learning-guide -- docs/user-guide
+grep exit code 1 (1 = no match)
+== case-insensitive probe on the page: git grep -n -i -e frontend-architect -e learning-guide -e business-panel-experts -e rf-analyst -e rf-assembler -e rf-task-researcher -- docs/user-guide/agents.md
+grep exit code 1 (1 = no match)
+== code fences balanced: lines starting with three backticks = 30 (must be even)
+== heading lines (## to ####) that differ from the start of the task
+< ### frontend-architect 🎨
+< ### learning-guide 🎓
+== table rows with a different pipe count than their header (Agent Trigger Lookup and Command-Agent Mapping)
+table rows checked: 22, rows with a different pipe count: 0
+== T14.AC2: hyphenated agent-like names on Works Best With, combination, trigger and pattern lines, checked against src/superclaude/agents/
+exists: backend-architect
+exists: deep-research-agent
+exists: devops-architect
+exists: performance-engineer
+exists: python-expert
+exists: quality-engineer
+exists: refactoring-expert
+exists: requirements-analyst
+exists: root-cause-analyst
+exists: security-engineer
+exists: socratic-mentor
+exists: system-architect
+exists: technical-writer
+== T14.AC3 (M2): every /sc: command row of the Command-Agent Mapping table before the task is still present
+rows before: 8, after: 8
+same command rows
+== changed command rows
+| `/sc:implement` | Domain specialists (backend, python) | security-engineer, quality-engineer |
+| `/sc:document` | technical-writer | Domain specialists |
+| `/sc:explain` | socratic-mentor | technical-writer, domain specialists |
+| `/sc:research` | deep-research-agent | Technical specialists |

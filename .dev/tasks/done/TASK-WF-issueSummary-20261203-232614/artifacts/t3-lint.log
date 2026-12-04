@@ -1,0 +1,6 @@
+1 file reformatted
+ruff-format(apply) rc=0
+All checks passed!
+ruff-check rc=0
+1 file already formatted
+ruff-format-check rc=0

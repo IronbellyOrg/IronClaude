@@ -48,7 +48,7 @@ def test_authentic_checks_only_live_in_explicit_acceptance():
         (
             "tests/skills/test_issue_estimate_apply.py",
             "test_issue_estimate_apply.py",
-            "test_every_class_of_the_shipped_table_is_thin_under_the_shipped_constants",
+            "test_every_class_of_the_shipped_table_gets_the_phase_3_headline_under_the_shipped_constants",
         ),
     ):
 

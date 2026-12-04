@@ -1,0 +1,7 @@
+violating chain refused, no record OK
+unknown level is bad-level OK
+held, bug and simple feature written with the checked sha256 OK
+stage exemption comes from the rendered prompt only OK
+failed outcome not checked OK
+non-UTF-8 input refused OK
+ALL TASK 7 CHECKS PASSED

@@ -19,6 +19,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.issue_pipeline.test_route_floor import ROWS
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = (
     REPO_ROOT
@@ -70,6 +72,26 @@ FAKE_ORCA = textwrap.dedent(
 )
 
 
+# The ``superclaude`` stub: logs its argv to superclaude.jsonl in the fake state directory
+# and exits 0, so a launch test that does not care about the route floor passes it. With
+# FAKE_SUPERCLAUDE_REAL=1 it runs the real click group of the interpreter that runs the
+# tests, so the real validator judges the worktree files.
+FAKE_SUPERCLAUDE = textwrap.dedent(
+    """\
+    #!{python}
+    import json, os, sys
+    d = os.environ.get("FAKE_ORCA_DIR")
+    if d:
+        with open(os.path.join(d, "superclaude.jsonl"), "a") as f:
+            f.write(json.dumps(sys.argv[1:]) + "\\n")
+    if os.environ.get("FAKE_SUPERCLAUDE_REAL") != "1":
+        sys.exit(0)
+    from superclaude.cli.main import main
+    main(prog_name="superclaude")
+    """
+)
+
+
 class FakeOrca:
     def __init__(self, root: Path, home: Path) -> None:
         self.dir = root / "orca-state"
@@ -87,6 +109,11 @@ class FakeOrca:
             stub = self.tools / name
             stub.write_text("#!/bin/sh\nexit 0\n")
             stub.chmod(0o755)
+        # The route floor check of ``launch`` runs ``superclaude``: the stub exits 0 and logs
+        # its argv; with FAKE_SUPERCLAUDE_REAL=1 it runs the real CLI of this checkout.
+        stub = self.tools / "superclaude"
+        stub.write_text(FAKE_SUPERCLAUDE.format(python=sys.executable))
+        stub.chmod(0o755)
 
     def path_without(self, *names: str) -> str:
         """A PATH holding orca, git and the tool stubs, minus ``names``."""
@@ -106,6 +133,12 @@ class FakeOrca:
 
     def calls(self) -> list[list[str]]:
         log = self.dir / "calls.jsonl"
+        if not log.exists():
+            return []
+        return [json.loads(line) for line in log.read_text().splitlines() if line]
+
+    def superclaude_calls(self) -> list[list[str]]:
+        log = self.dir / "superclaude.jsonl"
         if not log.exists():
             return []
         return [json.loads(line) for line in log.read_text().splitlines() if line]
@@ -1176,7 +1209,8 @@ def test_pr1_prompt_levels_keep_only_their_own_block(tmp_path: Path) -> None:
     worktree, full = worktree_out.read_text(), full_out.read_text()
     assert "Level: worktree." in worktree and "Level: full." not in worktree
     assert "Level: full." in full and "Level: worktree." not in full
-    assert "Waiting for approval" in worktree and "Waiting for approval" not in full
+    wait_line = "DECISION NEEDED: approve the plan at <path>?"
+    assert wait_line in worktree and wait_line not in full
     assert "owner asked for the commit" not in worktree + full
 
 
@@ -1297,10 +1331,44 @@ def test_stage_plan_is_level_aware(tmp_path: Path) -> None:
         assert CONTINUE_TEXT in text and PLAN_PROHIBITION not in text
     worktree = stage_text(tmp_path, "worktree", "plan")
     assert PLAN_PROHIBITION in worktree and CONTINUE_TEXT not in worktree
-    # M-05: the worktree plan stage writes result.md before any wait line.
+    # M-05: the worktree plan stage writes result.md and prints no wait line.
     assert (
-        "write `.dev/issues/302/result.md` before you print any wait line" in worktree
+        "For the stage `plan`, the tasklist package is the last step: write "
+        "`.dev/issues/302/result.md`, print no wait line and end your turn" in worktree
     )
+
+
+def test_worktree_with_the_plan_stage_prints_no_wait_line(tmp_path: Path) -> None:
+    plan = stage_text(tmp_path, "worktree", "plan")
+    marker = "DECISION NEEDED: approve the plan at <path>?"
+    # the wait marker is scoped to the other stages and to a claim with no stage block
+    scope = (
+        "For stages other than `plan` and `implement`, and for a claim with no stage "
+        "block below, when the plan exists, print its path, then end the message with "
+        "the marker line `" + marker + "`"
+    )
+    assert scope in plan and plan.count(marker) == 1
+    assert "print no wait line and end your turn" in plan
+    assert (
+        "Any later Implement instruction is handled only under the coordinator's"
+        in plan
+    )
+    assert "Continuation of Implement rule" in plan
+    # the plan stage block itself still stops at the tasklist package
+    assert PLAN_PROHIBITION in plan
+    # a Full prompt carries neither the wait scope nor the no-wait sentence
+    full = stage_text(tmp_path, "full", "plan")
+    assert marker not in full and "print no wait line" not in full
+
+
+def test_full_level_leaves_staging_to_the_commands_it_runs(tmp_path: Path) -> None:
+    full = stage_text(tmp_path, "full", "plan")
+    assert "Level: full. Run every step" in full
+    assert (
+        "Leave all changes in the working tree and stage nothing yourself; "
+        "the commands you run may stage `.dev/tasks/`." in full
+    )
+    assert "and stage nothing. Make no commit" not in full
 
 
 def test_stage_implement_blocks_by_level(tmp_path: Path) -> None:
@@ -1388,7 +1456,7 @@ def launch_scene(
     if hook:
         script = fake.home / ".claude" / "hooks" / "launch-level-guard.sh"
         script.parent.mkdir(parents=True)
-        script.write_text("#!/bin/sh\n# launch-level-guard-version: 2\n")
+        script.write_text("#!/bin/sh\n# launch-level-guard-version: 4\n")
         script.chmod(0o755 if hook == "exec" else 0o644)
         user_settings(fake).write_text(HOOKS_JSON.read_text())
     return wt
@@ -1466,7 +1534,7 @@ def test_la1_launch_argument_list_is_exact(
     [
         ("worktree", False, "worktree"),
         ("full", False, "full"),
-        ("full", True, "full-submit"),
+        ("full", True, "full-submit\nironbelly/issue-302\n"),
     ],
 )
 def test_la2_launch_record_is_private_and_published_before_the_launch(
@@ -2019,11 +2087,11 @@ def test_ir7_l2_absent_warns_and_the_launch_proceeds(
 
 
 def run_enforce(
-    fake: FakeOrca, git_repo: Path, source: Path, level: str = "full"
+    fake: FakeOrca, git_repo: Path, source: Path, level: str = "full", **env: str
 ) -> dict:
     args = ["enforce", "--number", str(NUMBER), "--source", str(source)]
     args += ["--level", level]
-    return run_json(*args, env=fake.env(SC_ORCA_SHIM_INTERVAL="0"), cwd=git_repo)
+    return run_json(*args, env=fake.env(SC_ORCA_SHIM_INTERVAL="0", **env), cwd=git_repo)
 
 
 def folder_bytes(root: Path) -> dict[str, bytes]:
@@ -2087,6 +2155,63 @@ def test_enforce_refuses_a_worktree_prompt_that_differs_from_the_source(
     assert "not the launch prompt rendered for this claim" in data["detail"]
     assert data["layers"] is None
     assert folder_bytes(issue_dir) == before
+    assert launch_calls(fake_orca) == []
+
+
+def test_enforce_refuses_a_chain_that_breaks_the_route_floor(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    floor_files(wt, FLOOR_BAD_STEPS)
+    before = folder_bytes(issue_dir)
+    data = run_enforce(fake_orca, git_repo, issue_dir, **REAL_FLOOR)
+    assert data["status"] == "failed" and data["warning"] == "W-LAUNCH-FAILED"
+    assert set(data) == {"status", "warning", "detail", "layers"}
+    assert "route floor: missing-brainstorm" in data["detail"]
+    assert data["layers"] is None
+    assert folder_bytes(issue_dir) == before
+    assert launch_calls(fake_orca) == []
+    assert len(fake_orca.superclaude_calls()) == 1
+
+
+def test_enforce_without_the_superclaude_command_is_not_checked(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    floor_files(wt, ROWS["Feature, complex"])
+    path = fake_orca.path_without("superclaude")
+    data = run_enforce(fake_orca, git_repo, issue_dir, PATH=path, **REAL_FLOOR)
+    assert data["status"] == "failed" and data["warning"] == "W-LAUNCH-FAILED"
+    assert "route floor: not checked" in data["detail"]
+    assert data["layers"] is None
+    assert fake_orca.superclaude_calls() == []
+
+
+def test_enforce_passes_a_held_chain_through_the_real_check(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    floor_files(wt, ROWS["Feature, complex"])
+    before = folder_bytes(issue_dir)
+    data = run_enforce(fake_orca, git_repo, issue_dir, **REAL_FLOOR)
+    assert data["status"] == "ok"
+    assert len(fake_orca.superclaude_calls()) == 1
+    assert folder_bytes(issue_dir) == before
+    assert launch_calls(fake_orca) == []
+
+
+def test_enforce_exempts_a_rendered_stage_block_from_the_route_floor(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    prompt = "Launch prompt\nStage: spec. Write the design only.\nLevel: worktree\n"
+    (issue_dir / "launch-prompt.md").write_text(prompt)
+    (wt / ".dev/issues/302/launch-prompt.md").write_text(prompt)
+    floor_files(wt, FLOOR_BAD_STEPS)
+    data = run_enforce(fake_orca, git_repo, issue_dir, **REAL_FLOOR)
+    assert data["status"] == "ok"
+    # the check ran (one call) and exempted the claim
+    assert len(fake_orca.superclaude_calls()) == 1
     assert launch_calls(fake_orca) == []
 
 
@@ -2154,13 +2279,13 @@ IR4_CASES = {
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 0\n"
         ),
-        ["launch-level-guard-version: 2", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 4", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-one": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 1\n"
         ),
-        ["launch-level-guard-version: 2", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 4", "stale", "superclaude install --force"],
     ),
     "no-user-prompt-registration": (
         lambda f, wt: edit_settings(user_settings(f), drop("UserPromptSubmit", GUARD)),
@@ -2289,6 +2414,37 @@ def test_ir4_stale_registrations_name_the_force_flag(
     assert_refused(
         fake_orca, data, "run superclaude install --force to replace the registration"
     )
+
+
+def test_ir4_rejects_pre_integration_guard_version(
+    monkeypatch: pytest.MonkeyPatch, fake_orca: FakeOrca, tmp_path: Path
+) -> None:
+    """Version 2 predates integration protection; no launch or Git worktree needed."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("orca_worktree_old_guard", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, spec.name, module)
+    spec.loader.exec_module(module)
+    for key, value in fake_orca.env().items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+    project = tmp_path / "project"
+    project.mkdir()
+    script = guard_script(fake_orca)
+    script.parent.mkdir(parents=True)
+    script.write_bytes(
+        (REPO_ROOT / "src/superclaude/hooks/scripts/launch-level-guard.sh").read_bytes()
+    )
+    script.chmod(0o755)
+    user_settings(fake_orca).write_text(HOOKS_JSON.read_text())
+    assert module.enforcement_preflight(str(project)) == []
+
+    script.write_text("#!/bin/sh\n# launch-level-guard-version: 2\n")
+    (reason,) = module.enforcement_preflight(str(project))
+    assert "stale" in reason
+    assert "launch-level-guard-version: 4" in reason
+    assert "superclaude install --force" in reason
 
 
 def test_ir4_non_linux_host_is_refused(
@@ -2769,6 +2925,130 @@ def test_pending_refuses_a_level_outside_the_guard_words(home: Path) -> None:
     assert not _pending_dir(home).exists()
 
 
+# --- full-submit record: the branch is read from the worktree (issue 1143) ---------
+
+
+def _module():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("orca_worktree_under_test", SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod  # a dataclass in the script looks its module up
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_publish_pending_writes_the_word_alone_and_full_submit_with_its_branch(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+    mod = _module()
+    for word in ("worktree", "full"):
+        _nonce, path = mod.publish_pending(word)
+        assert path.read_text() == word
+    _nonce, path = mod.publish_pending("full-submit", "x/issue-1")
+    assert path.read_text() == "full-submit\nx/issue-1\n"
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    _nonce, path = mod.publish_pending("full-submit", "a" * 255)  # the guards' limit
+    assert path.read_text() == "full-submit\n" + "a" * 255 + "\n"
+    before = sorted(p.name for p in _pending_dir(home).iterdir())
+    for bad in (None, "has space", "a:b", "-lead", "a..b", "a//b", "", "a" * 256):
+        with pytest.raises(mod.BranchError):
+            mod.publish_pending("full-submit", bad)
+    with pytest.raises(mod.BranchError):
+        mod.publish_pending("full", "x/issue-1")
+    assert sorted(p.name for p in _pending_dir(home).iterdir()) == before
+
+
+def test_issue_branch_accepts_only_the_branch_of_that_issue(
+    git_repo: Path,
+) -> None:
+    mod = _module()
+    ok = add_worktree(git_repo, "issue-1143", "ironbelly/issue-1143")
+    assert mod.issue_branch(ok, 1143) == "ironbelly/issue-1143"
+    with pytest.raises(mod.BranchError):
+        mod.issue_branch(ok, 114)  # another issue's number
+    longer = add_worktree(git_repo, "issue-11430", "ironbelly/issue-11430")
+    with pytest.raises(mod.BranchError):
+        mod.issue_branch(longer, 1143)  # issue-11430 is not issue-1143
+    named = add_worktree(git_repo, "issue-1143-words", "ironbelly/issue-1143-words")
+    assert mod.issue_branch(named, 1143) == "ironbelly/issue-1143-words"
+    other = add_worktree(git_repo, "attacker", "attacker")
+    with pytest.raises(mod.BranchError):
+        mod.issue_branch(other, 1143)
+    git(ok, "checkout", "--detach")
+    with pytest.raises(mod.BranchError):
+        mod.issue_branch(ok, 1143)
+
+
+def _pending_full_submit(home: Path, wt: Path, number: int, branch: str) -> dict:
+    env = dict(os.environ, HOME=str(home))
+    env.pop("CLAUDE_CONFIG_DIR", None)
+    return run_json(
+        "pending", "--level", "full-submit", "--number", str(number),
+        "--worktree", str(wt), "--handoff-branch", branch, env=env,
+    )  # fmt: skip
+
+
+def test_pending_full_submit_reads_the_branch_from_the_worktree(
+    home: Path, git_repo: Path
+) -> None:
+    wt = add_worktree(git_repo, "issue-302", "ironbelly/issue-302")
+    data = _pending_full_submit(home, wt, 302, "ironbelly/issue-302")
+    assert data["ok"] is True and data["branch"] == "ironbelly/issue-302"
+    record = _pending_dir(home) / data["nonce"]
+    assert record.read_text() == "full-submit\nironbelly/issue-302\n"
+
+
+def test_pending_full_submit_refuses_a_branch_the_worktree_does_not_hold(
+    home: Path, git_repo: Path
+) -> None:
+    wt = add_worktree(git_repo, "issue-302", "ironbelly/issue-302")
+    data = _pending_full_submit(home, wt, 302, "attacker")  # typed by an agent
+    assert data["ok"] is False and "differs" in data["detail"]
+    wrong_issue = _pending_full_submit(home, wt, 303, "ironbelly/issue-302")
+    assert (
+        wrong_issue["ok"] is False
+        and "not a branch of issue 303" in wrong_issue["detail"]
+    )
+    assert not _pending_dir(home).exists() or not list(_pending_dir(home).iterdir())
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--level", "full-submit"],
+        ["--level", "full-submit", "--number", "1", "--worktree", "w"],
+        ["--level", "full", "--handoff-branch", "x/issue-1"],
+        ["--level", "worktree", "--number", "1"],
+        ["--level", "full", "--worktree", "w"],
+    ],
+)
+def test_pending_flags_go_with_full_submit_only(home: Path, args: list[str]) -> None:
+    proc = run_script("pending", *args, env=dict(os.environ, HOME=str(home)))
+    assert proc.returncode == 2
+    assert not _pending_dir(home).exists()
+
+
+def test_launch_from_a_detached_head_works_below_full_submit_and_fails_at_it(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    git(wt, "checkout", "--detach")
+    refused = run_launch(fake_orca, git_repo, issue_dir, "full", submit=True)
+    assert refused["status"] == "failed" and "detached HEAD" in refused["detail"]
+    assert launch_calls(fake_orca) == []
+    assert not pending_dir(fake_orca).exists() or not list(
+        pending_dir(fake_orca).iterdir()
+    )
+    data = run_launch(fake_orca, git_repo, issue_dir, "full")
+    assert data["status"] == "launched"
+    (argv,) = launch_calls(fake_orca)
+    nonce = PROMPT_RE.match(argv[9]).group(1)
+    assert (pending_dir(fake_orca) / nonce).read_text() == "full"
+
+
 # --- worker settings (issue 942) -----------------------------------------------
 
 WS_FILE = ".claude/settings.local.json"
@@ -3176,3 +3456,179 @@ def test_ws_this_repository_ignores_the_settings_file() -> None:
         check=False,
     )
     assert ignored.returncode == 0, f"{WS_FILE} is no longer gitignored"
+
+
+# --- the route floor check of launch (issue 1083) ------------------------------------
+
+REAL_FLOOR = {"FAKE_SUPERCLAUDE_REAL": "1"}
+FLOOR_SUMMARY = "- Type: feature\n- Complexity: complex (rubric: `refs/claim.md`)\n"
+# the issue 963 shape: a plan and a build step with no brainstorm and no design step
+FLOOR_BAD_STEPS = (
+    "1. `/sc:workflow <brainstorm dir>/design-spec.md --depth standard --handoff none`\n"
+    "2. `/sc:implement <plan path>`\n"
+)
+
+
+def floor_files(wt: Path, steps: str, summary: str = FLOOR_SUMMARY) -> None:
+    folder = wt / ".dev/issues/302"
+    (folder / "issue-summary.md").write_text(summary)
+    (folder / "next-steps.md").write_text(steps)
+
+
+def test_route_floor_refusal_stops_the_launch_before_anything_is_written(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    floor_files(wt, FLOOR_BAD_STEPS)
+    data = run_launch(fake_orca, git_repo, issue_dir, **REAL_FLOOR)
+    assert data["status"] == "failed" and data["warning"] == "W-LAUNCH-FAILED"
+    assert "route floor: missing-brainstorm" in data["detail"]
+    assert data["hand_command"] is None
+    assert no_launch_happened(fake_orca, issue_dir)
+    (call,) = fake_orca.superclaude_calls()
+    assert call[:4] == ["issue-pipeline", "route-floor", "check", "--json"]
+
+
+def test_route_floor_pass_leaves_the_launch_as_before(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    held = ROWS["Feature, complex"]
+    floor_files(wt, held)
+    data = run_launch(fake_orca, git_repo, issue_dir, **REAL_FLOOR)
+    assert data["status"] == "launched" and data["terminal"] == "term_abc"
+    (argv,) = launch_calls(fake_orca)
+    assert len(argv) == 11 and PROMPT_RE.match(argv[9])
+    assert "launch" in read_record(issue_dir)
+    assert len(fake_orca.superclaude_calls()) == 1
+
+
+def refused_by_the_floor(fake: FakeOrca, source: Path, data: dict, word: str) -> None:
+    assert data["status"] == "failed" and data["warning"] == "W-LAUNCH-FAILED"
+    assert f"route floor: {word}" in data["detail"]
+    assert data["hand_command"] is None
+    assert no_launch_happened(fake, source)
+
+
+def test_route_floor_a_stale_worktree_copy_is_judged_not_the_source(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    held = ROWS["Feature, complex"]
+    # the source holds a held chain, the worktree copy adds /sc:workflow before the brainstorm
+    (issue_dir / "next-steps.md").write_text(held)
+    (issue_dir / "issue-summary.md").write_text(FLOOR_SUMMARY)
+    shifted = re.sub(r"^(\d+)\.", lambda m: f"{int(m[1]) + 1}.", held, flags=re.M)
+    floor_files(wt, "1. `/sc:workflow x --depth standard`\n" + shifted)
+    data = run_launch(fake_orca, git_repo, issue_dir, **REAL_FLOOR)
+    refused_by_the_floor(fake_orca, issue_dir, data, "order")
+
+
+def test_route_floor_a_missing_superclaude_command_is_not_checked(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    floor_files(wt, ROWS["Feature, complex"])
+    path = fake_orca.path_without("superclaude")
+    data = run_launch(fake_orca, git_repo, issue_dir, PATH=path, **REAL_FLOOR)
+    refused_by_the_floor(fake_orca, issue_dir, data, "not checked")
+    assert fake_orca.superclaude_calls() == []
+
+
+def test_route_floor_a_rendered_stage_block_passes_whatever_the_chain_is(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    prompt = "Launch prompt\nStage: spec. Write the design only.\nLevel: worktree\n"
+    (issue_dir / "launch-prompt.md").write_text(prompt)
+    (wt / ".dev/issues/302/launch-prompt.md").write_text(prompt)
+    floor_files(wt, FLOOR_BAD_STEPS)
+    data = run_launch(fake_orca, git_repo, issue_dir, **REAL_FLOOR)
+    assert data["status"] == "launched"
+    assert len(launch_calls(fake_orca)) == 1
+
+
+def test_route_floor_the_stub_is_called_with_the_three_worktree_copies(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    run_launch(fake_orca, git_repo, issue_dir)  # the default stub: exit 0
+    folder = wt / ".dev/issues/302"
+    assert fake_orca.superclaude_calls() == [
+        [
+            "issue-pipeline", "route-floor", "check", "--json",
+            "--summary", str(folder / "issue-summary.md"),
+            "--next-steps", str(folder / "next-steps.md"),
+            "--launch-prompt", str(folder / "launch-prompt.md"),
+        ]
+    ]  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("level", "submit"), [("worktree", False), ("full", False), ("full", True)]
+)
+def test_route_floor_the_level_and_submit_do_not_change_the_decision(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path, level: str, submit: bool
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    floor_files(wt, FLOOR_BAD_STEPS)
+    data = run_launch(
+        fake_orca, git_repo, issue_dir, level, submit=submit, **REAL_FLOOR
+    )
+    refused_by_the_floor(fake_orca, issue_dir, data, "missing-brainstorm")
+
+
+@pytest.mark.parametrize(
+    ("change", "word"),
+    [
+        (lambda t: t.replace(" --output <brainstorm dir>/design-spec.md", ""),
+         "design-output-missing"),
+        (lambda t: "\n".join(x for x in t.split("\n") if not x.startswith("3. ")),
+         "design-append-missing"),
+    ],
+)  # fmt: skip
+def test_route_floor_a_design_step_without_output_or_append_is_refused(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path, change, word: str
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    medium = ROWS["Feature, medium"]
+    assert change(medium) != medium
+    summary = "- Type: feature\n- Complexity: medium (rubric: `refs/claim.md`)\n"
+    floor_files(wt, change(medium), summary)
+    data = run_launch(fake_orca, git_repo, issue_dir, **REAL_FLOOR)
+    refused_by_the_floor(fake_orca, issue_dir, data, word)
+
+
+def test_route_floor_the_verb_handoff_create_and_launch_agree_on_a_held_chain(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path, tmp_path: Path
+) -> None:
+    from click.testing import CliRunner
+
+    from superclaude.cli.main import main
+
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    floor_files(wt, ROWS["Feature, complex"])
+    folder = wt / ".dev/issues/302"
+    files = [
+        folder / n for n in ("issue-summary.md", "next-steps.md", "launch-prompt.md")
+    ]
+    verb = CliRunner().invoke(
+        main,
+        ["issue-pipeline", "route-floor", "check", "--summary", str(files[0]),
+         "--next-steps", str(files[1]), "--launch-prompt", str(files[2])],
+    )  # fmt: skip
+    assert verb.exit_code == 0 and verb.output.splitlines()[0] == "route floor: held"
+    handoff_dir = tmp_path / "302"
+    handoff_dir.mkdir()
+    created = CliRunner().invoke(
+        main,
+        ["issue-pipeline", "handoff-create", str(handoff_dir), "--issue", "302",
+         "--repo", "IronbellyOrg/IronClaude", "--level", "worktree", "--outcome", "ready",
+         "--path", str(wt), "--branch", "ironbelly/issue-302",
+         "--claim-started-at", "2026-12-01T00:00:00Z",
+         "--launch-prompt", str(files[2]), "--next-steps", str(files[1]),
+         "--issue-summary", str(files[0])],
+    )  # fmt: skip
+    assert created.exit_code == 0, created.output
+    data = run_launch(fake_orca, git_repo, issue_dir, **REAL_FLOOR)
+    assert data["status"] == "launched"

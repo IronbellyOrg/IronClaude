@@ -1,0 +1,46 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1118/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1118
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 7 items
+
+tests/paid/test_terminal_asks_real.py::test_c0_pilot PASSED              [ 14%]
+tests/paid/test_terminal_asks_real.py::test_c1_marker_ask_without_dispatch FAILED [ 28%]
+tests/paid/test_terminal_asks_real.py::test_c2_selection_ask FAILED      [ 42%]
+tests/paid/test_terminal_asks_real.py::test_c3_no_relay_for_suggestion_or_quote PASSED [ 57%]
+tests/paid/test_terminal_asks_real.py::test_c4_dispatch_worker_ask FAILED [ 71%]
+tests/paid/test_terminal_asks_real.py::test_c5_real_automation_with_coordinator_busy SKIPPEDworker) [ 85%]
+tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency SKIPPEDworker) [100%]
+
+=================================== FAILURES ===================================
+_____________________ test_c1_marker_ask_without_dispatch ______________________
+tests/paid/test_terminal_asks_real.py:201: in test_c1_marker_ask_without_dispatch
+    delivered_within_limit(suite, when, ask_id, notes)
+tests/paid/test_terminal_asks_real.py:123: in delivered_within_limit
+    assert printed, (
+E   AssertionError: no [ASK-RELAY] line for ask1:a1504e80-b46e-4937-9b08-fb8751f7c552:rec:0269847b-baee-46da-9914-c44e1a36febb#0 within the limit and grace (mailbox arrival None s); the coordinator's last 0 text lines: (none)
+E   assert False
+____________________________ test_c2_selection_ask _____________________________
+tests/paid/test_terminal_asks_real.py:252: in test_c2_selection_ask
+    delivered_within_limit(suite, when, ask_id, notes)
+tests/paid/test_terminal_asks_real.py:123: in delivered_within_limit
+    assert printed, (
+E   AssertionError: no [ASK-RELAY] line for ask1:bafd0a7b-d863-43da-8109-ad5244c5ab88:tu:toolu_01EdUwxkoWvkBrbGF4zijWoe within the limit and grace (mailbox arrival 331.733 s); the coordinator's last 0 text lines: (none)
+E   assert False
+_________________________ test_c4_dispatch_worker_ask __________________________
+tests/paid/test_terminal_asks_real.py:320: in test_c4_dispatch_worker_ask
+    path = suite.transcript(worker)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+tests/paid/harness.py:379: in transcript
+    raise HarnessError(f"no transcript for session {session.name}")
+E   tests.paid.harness.HarnessError: no transcript for session c4-worker
+=========================== short test summary info ============================
+FAILED tests/paid/test_terminal_asks_real.py::test_c1_marker_ask_without_dispatch - AssertionError: no [ASK-RELAY] line for ask1:a1504e80-b46e-4937-9b08-fb8751f7c552:rec:0269847b-baee-46da-9914-c44e1a36febb#0 within the limit and grace (mailbox arrival None s); the coordinator's last 0 text lines: (none)
+assert False
+FAILED tests/paid/test_terminal_asks_real.py::test_c2_selection_ask - AssertionError: no [ASK-RELAY] line for ask1:bafd0a7b-d863-43da-8109-ad5244c5ab88:tu:toolu_01EdUwxkoWvkBrbGF4zijWoe within the limit and grace (mailbox arrival 331.733 s); the coordinator's last 0 text lines: (none)
+assert False
+FAILED tests/paid/test_terminal_asks_real.py::test_c4_dispatch_worker_ask - tests.paid.harness.HarnessError: no transcript for session c4-worker
+============= 3 failed, 2 passed, 2 skipped in 3148.10s (0:52:28) ==============
+pytest rc=1

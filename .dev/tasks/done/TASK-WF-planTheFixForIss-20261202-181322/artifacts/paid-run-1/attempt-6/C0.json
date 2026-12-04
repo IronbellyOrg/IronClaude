@@ -1,0 +1,13 @@
+{
+ "case": "C0",
+ "started": "2026-12-02T23:55:35.005764+00:00",
+ "coordinator": {
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "cost": 3.30168
+ },
+ "start_plus_send_seconds": 400.4,
+ "costs": {},
+ "total_usd": 0.0
+}

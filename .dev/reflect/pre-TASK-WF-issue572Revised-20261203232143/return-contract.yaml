@@ -1,0 +1,102 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-572/.dev/reflect/pre-TASK-WF-issue572Revised-20261203232143/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-572/.dev/reflect/pre-TASK-WF-issue572Revised-20261203232143/audit.log
+confidence_calibrated: 0.80
+escalation_rule_matched: null
+onboarding_ran: false
+
+coverage_pct: 1.0
+coverage_pct_union: 0.9412
+coverage_undefined: false
+coverage_degraded: null
+unmapped_requirements: []
+unmapped_requirements_union: [INF-003]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+input_sha256:
+  tasklist: 470e82897513b40e14cf5274185ce30d1bdae35f1f4f27b5953f0bdee3a86e9e
+  spec: ce84e66d488dec39ca12d706e451f6b67ce1c7c2f7a338b877a6a4cff2f4f5b5
+input_tree_sha256: 0ac96d486cf9884efcfa076b6cbeb84f080edca6eb28cbbd05c987f3c12dff9b
+input_tree_file_count: 30
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-572/.dev/reflect/pre-TASK-WF-issue572Revised-20261203232143/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+citations_total: 41
+citations_revalidated: 41
+citations_dropped: 0
+citations_inferred: 1
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+reviewer_cards:
+  - .dev/reflect/pre-TASK-WF-issue572Revised-20261203232143/reviewer-cards/reviewer-1-card.md
+  - .dev/reflect/pre-TASK-WF-issue572Revised-20261203232143/reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: .dev/reflect/pre-TASK-WF-issue572Revised-20261203232143/adversarial/adversarial
+adversarial_convergence_score: 0.94
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 1, label_high: 1, medium: 3, note: 7}
+
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+
+telemetry:
+  degraded_components: ["graph:stale", "env-aliases:single-vendor"]
+  executor_class_source: unknown
+  executor_class_resolved: false
+  executor_exclusion_degraded: false
+  identity_mismatch_suspected: true      # reviewer 1 reported "OpenAI ..." for a haiku-class alias
+  memory_hits: 0
+  memory_misses: 1
+  memory_persist_failed: true            # tracked deviation-patterns file not written: outside this issue's scope; see audit.log
+  verification_ran: false                # UC-1: no verification run
+  verification_skip_reason: null
+  unaddressed_invariants: []
+  reviewer_models: [haiku, opus]
+  reviewer_personas: [analyzer, qa]
+  fallback_path: null

@@ -1,0 +1,13 @@
+contract_version: "1.1"
+slug: TASK-WF-issueSummary-20261203-081201
+status: partial
+plan_path: ./TASK-WF-issueSummary-20261203-081201.md
+source_path: ./source.md
+source_origin: .dev/issues/918/issue-summary.md
+strategy: systematic
+depth: standard
+reflect_status: partial
+reflect_report_path: ./artifacts/reflect-pre/REPORT.md
+handoff_status: none
+unresolved:
+  - "reflect ran at Tier 1 inline: no calibrator or evidence-validator sub-agents; Tier 2 not run (see REPORT.md)"

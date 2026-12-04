@@ -1,0 +1,32 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-900/.dev/reflect/pre-issuesummary-20261203223840/adversarial/merged-findings.md"
+  convergence_score: 0.73   # 8 of 11 scored points agreed (72.7%); threshold 0.80 not met; depth quick, so no further rounds
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-900/.dev/reflect/pre-issuesummary-20261203223840/adversarial"
+  status: "partial"   # non-convergence (3 points); the judge ruled each of them in merged-findings.md
+  base_variant: "opus:qa"   # reviewer-2 card (variant 2); advocates: variant 1 haiku, variant 2 opus
+  unresolved_conflicts: 3   # C-001 (R1-1/R2-2), C-002 (R1-5/R2-1), C-003 (R1-4) ; each ruled by the judge, none left open in the register
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []   # Round 2.5 invariant probe skipped: --depth quick
+  judge_model_class: "sonnet"
+  depth: "quick"
+  rounds_executed: 1
+  skipped_steps:
+    - "Round 2 rebuttals (depth=quick)"
+    - "Round 3 final arguments (depth=quick)"
+    - "Round 2.5 invariant probe (--depth quick)"
+  final_blocking_findings:
+    - id: "MF-1"
+      grade: "Blocking (Decision)"
+      source: "R1-3"
+    - id: "MF-2"
+      grade: "Blocking (Safety)"
+      source: "R1-2"
+    - id: "MF-3"
+      grade: "Blocking (Missing)"
+      source: "R1-5, R2-1"
+  deviations_from_protocol:
+    - "Step 1 diff analysis compiled by the orchestrator, not a separate analytical agent"
+    - "Step 5 merge written by the orchestrator, no merge-executor dispatched (merge target is a findings register)"
+    - "Position-bias reverse pass not run as a separate pass (depth quick, margin 13 points)"

@@ -1,0 +1,19 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issue950ShrunkSc-20261203-082753
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 1, "note": 5}
+fix_cycles: 1
+status: success
+slug: TASK-WF-issue950ShrunkSc-20261203-093325
+plan_path: ./TASK-WF-issue950ShrunkSc-20261203-093325.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-950-wp/.dev/reflect/pre-issue950shrunksc-20261203082938/REPORT.md
+unresolved:
+  - "reflect_status records the cycle-1 re-review (PASS, scope: changed lines plus prior blockers); the first full review was FAIL with 3 blocking findings (WSG-01 to WSG-03), all repaired. The debate behind that review was degraded (advocate agents never returned; the orchestrator wrote both rounds)."
+  - "Recorded, not repaired (Medium and Note): WSG-04 (Task 3 treats pending/assigned as open on sight), WSG-05 (order and id-shape citations), WSG-06 (Task 2 names pins near lines 4734 and 4820 that hold no A2/A3 text), WSG-07 (Task 7 should depend on Task 2), WSG-08 (name identity_reason and the version bump in the PR note), WSG-09 (pin-fails check by reading), N-1 (veto sentence vs the new step), N-2 (dangling reference to Task 4's fake)."

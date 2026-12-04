@@ -1,0 +1,14 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-TASK-WF-issueSummary-20261203-222116-20261203223100/adversarial/merged-verdict.md"
+  convergence_score: 0.9524
+  artifacts_dir: ".dev/reflect/pre-TASK-WF-issueSummary-20261203-222116-20261203223100/adversarial"
+  status: "partial"          # convergence blocked by two HIGH UNADDRESSED invariants (no Round 3 at standard depth)
+  base_variant: "variant-1 (reviewer card 1, analyzer)"
+  unresolved_conflicts: 1    # C-003 grade (advocate majority Medium; rule grade Blocking)
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: sufficiency_challenge, assumption: "the three repairs alone make Task 8 correct", severity: HIGH}
+    - {id: INV-002, category: interaction_effects, assumption: "narrowing Task 2's check leaves another check that catches every manual-gate sentence", severity: HIGH}
+# Note: `--output` was given as the adversarial/ folder itself; artifacts were written to <reflect run>/adversarial/ (not adversarial/adversarial/) so the Wave 4 disk check finds merged-verdict.yaml there.

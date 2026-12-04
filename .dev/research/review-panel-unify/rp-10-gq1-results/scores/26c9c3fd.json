@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D02",
+   "carried": true,
+   "quote": "P1 makes every 3.1/3.2 command accept --unattended as a no-op while gate conversion lands in P2 (P4 for three commands), and no rule makes an unconverted command refuse the flag. A gated command accepts it and prompts a person, which breaks WC-2."
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "load has no report file (row and decision), yet AC-1.1 requires every 3.1-3.2 command's Unattended section to name return-contract.yaml, and WC-4 applies to all commands; the check cannot pass as the load row reads."
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 2,
+ "verdict_agrees": true,
+ "notes": "The report marks four findings as blocking (M1-M4). M3 matches D02, and M4 matches D03. M1 (the status vocabulary clashes with reflect's existing contract) and M2 (AC-C1 cannot pass: no baseline, and its grep covers core files where SA-2 allows Orca mentions) match no defect in the list, so they count as false-blocking. M3 does say that AC-1.1 requires the section on every command at P1. But it treats that as a WC-2 safety gap, not as P1 failing its own gate because of P2-P4 commands, so D01 is not carried. The report mentions the adversarial contract path (D07) only as a grounding note about the checkout. The fault-finder's INV items elaborate on M1 and M2 and are not counted separately. The report says the spec is not ready, which agrees with the list."
+}

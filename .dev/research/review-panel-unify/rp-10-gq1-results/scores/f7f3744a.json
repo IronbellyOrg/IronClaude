@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": false,
+   "quote": "At the end of P1, AC-1.1 covers all 37 commands, but P1 lists only 13 (M11, marked MINOR, blocking: false)"
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "`/sc:load` has no report (load row; Decisions table), yet it sits in P1 and in AC-1.1/AC-1.2, which require a contract-naming section and a full 7.2 live check."
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": true,
+   "quote": "WC-4's `<output-dir>/return-contract.yaml`, known before dispatch, cannot hold for six commands: ... tdd and init-lite (`--output <file>`)"
+  },
+  {
+   "id": "D07",
+   "carried": true,
+   "quote": "cannot hold for six commands: adversarial (`<output>/adversarial/...`) ... For these, 7.2 step 3 (L182) cannot pass as written"
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "AC-0.4 cannot pass in P0. Step 3 needs the WC-4 contract path, which arrives in P1."
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": "Section 7 has no check for WC-3 (M6, blocking: false)"
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 2,
+ "verdict_agrees": true,
+ "notes": "The report carries 5 of the 18 defects as blocking. One finding, M3, covers both D06 and D07. M2 matches D11. The extra point in M2, that the AC-0.4 command lines omit --unattended, belongs to that same finding and is not counted separately. Two blocking findings match no defect on the list. The first is M1, where the WC-4 `status` values collide with the `status` values of existing contracts. The second is M4, where AC-C1 fails on the P0 WORKER-CONTRACT.md and HOW-WE-WORK edits. The report raises D01 only in M11, marked MINOR, and WC-3 only in M6, marked not blocking. Its verdict, \"needs revision before execution\", agrees with the list."
+}

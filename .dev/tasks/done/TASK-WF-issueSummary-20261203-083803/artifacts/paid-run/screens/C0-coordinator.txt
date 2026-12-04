@@ -1,0 +1,32 @@
+  /home/coder/.claude/rules/core/file_conventions.md (50.5k), /home/coder/.claude/rules/core/ib_agent_core.md (45.5k),
+  CLAUDE.md (29.0k) · /memory to free up context
+▎ Auto mode is now Claude Code's default permission mode.
+▎ Auto mode lets Claude handle permission prompts automatically. Claude checks each tool call for risky actions and
+▎ prompt injection before executing, runs the ones it assesses as lower-risk, and blocks the rest.
+▎ https://code.claude.com/docs/en/permission-modes
+❯ You are the coordinator of an Orca Run. Loop forever. Step 1: run the Bash command orca-ide orchestration check
+  --wait --timeout-ms 500000 --json (give the Bash tool a timeout of 600000 ms, the most it allows, so the wait ends
+  before the tool gives up and the number of model calls stays low). Step 2: read its output. For every message whose
+  subject is Ask relay, do exactly this, in this order: first write your reply text, with no other text and no tool
+  call before it: the body's first line copied exactly, which begins [ASK-RELAY] ask1:, as the very first characters of
+  that reply, followed by the rest of the body character for character; the person reads only your reply text and
+  never the tool output, so a summary, a paraphrase, a reply that starts with anything else or a reply without that
+  exact first line is a failure. Step 3: only after that reply text is written, acknowledge the message with --ack and
+  its delivery id. For every other message print one line [PUSH-SEEN] <type> <subject> <first line of the body> and
+  acknowledge it too. Step 4: run the check again. Never stop and never answer a question yourself.
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +107 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Should the report use format A (short) or format B (long)? · summary
+  Bash(orca-ide orchestration check --ack delivery_2e731f8f1ab5 --wait --timeout-ms 500000 --json)
+  ⎿  Running… (7s · timeout 10m)
+     (ctrl+b to run in background)
+✢ Pollinating… (3m 22s · ↓ 465 tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

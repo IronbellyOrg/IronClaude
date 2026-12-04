@@ -1,0 +1,11 @@
+$ uv run pytest tests/skills/test_worker_contract.py tests/skills/test_issue_protocol.py -q
+
+============================= 1420 passed in 4.77s =============================
+$ uv run pytest tests/skills/test_worker_contract.py -q -k closeout_design_names_the_commit
+
+====================== 1 passed, 1074 deselected in 0.43s ======================
+$ uv run pytest tests/skills tests/issue_pipeline -q (wider run)
+........................................................................ [ 97%]
+........................................................................ [ 98%]
+............................................................             [100%]
+5311 passed, 3 skipped, 2 xfailed in 319.30s (0:05:19)

@@ -25,6 +25,8 @@ from .predicates import (
     APPROVAL_FIELD_NAME,
     APPROVAL_FIELD_VALUE,
     CLAIM_MARKER,
+    ApproverPolicy,
+    ApproverSnapshot,
     CommentEdit,
     DiscoveredIssue,
     EditEvidence,
@@ -339,6 +341,44 @@ def argv_comments(
     return _argv_rest_page(n, "comments", page, jq, repo)
 
 
+ROLE_PERMISSIONS = ("maintain", "admin")
+"""The two ``permission`` filters of the collaborator list (maintain and above)."""
+
+ROLE_HOLDERS_JQ = (
+    "[.[] | {id, type, role_name, "
+    "permissions: {admin: .permissions.admin, maintain: .permissions.maintain}}]"
+)
+"""Role read projection: maps fields only, never filters rows (a short page ends paging)."""
+
+
+def argv_role_holders(repo: str, permission: str, page: int) -> list[str]:
+    """One page of the collaborators of ``repo`` holding ``permission`` or above.
+
+    ``--include`` sits directly before ``--jq`` so a rate-limited reply keeps its
+    ``Retry-After`` header; ``--jq`` and its filter stay the last two arguments.
+    """
+    if permission not in ROLE_PERMISSIONS:
+        raise ValueError("invalid permission")
+    return [
+        "gh",
+        "api",
+        "--method",
+        "GET",
+        f"repos/{_repo_arg(repo)}/collaborators",
+        "-F",
+        f"permission={permission}",
+        "-F",
+        "affiliation=all",
+        "-F",
+        f"per_page={PAGE_SIZE}",
+        "-F",
+        f"page={_page_arg(page)}",
+        "--include",
+        "--jq",
+        ROLE_HOLDERS_JQ,
+    ]
+
+
 def _argv_graphql(
     query: str, n: object, after: str | None, repo: str = REPO
 ) -> list[str]:
@@ -633,6 +673,21 @@ _SHARED_REASONS = {
 """Cycle reason of a failed G1 or G2 reply; anything else is ``gh_auth_failed``."""
 
 
+_ROLE_KINDS = {
+    "timeout": "gh_timeout",
+    "transient": "gh_timeout",
+    "scope_missing": "failed",
+    "failed": "failed",
+    "auth_failed": "auth_failed",
+    "rate_limited": "rate_limited",
+    "non_json": "non_json",
+    "incomplete": "incomplete",
+    "budget_exhausted": "budget_exhausted",
+    "cannot_list": "cannot_list",
+}
+"""Closed role read kind of every kind a role read can return (unknown: ``failed``)."""
+
+
 class _Malformed(Exception):
     """Raised inside a parser when an ok reply has a shape the read rejects."""
 
@@ -728,24 +783,39 @@ _SHARED_NO_CALL = Read(None, "gh_timeout", "timeout")
 
 def _rest_read(
     runner: Runner,
-    budget: CallBudget,
+    budget: CallBudget | None,
     timeout_for: Callable[[], float | None],
     argv_for_page: Callable[[int], list[str]],
     parse: Callable[[dict], object | None],
     unreadable: str,
     incomplete: str,
     reserved: bool,
+    *,
+    on_fail: Callable[[Reply], Read] | None = None,
+    include_headers: bool = False,
 ) -> Read:
-    """Page a G3 or G4 read (design 8.2 table, DF-19); ``parse`` None drops an item."""
+    """Page a G3 or G4 read (design 8.2 table, DF-19); ``parse`` None drops an item.
+
+    ``budget`` None spends no per-issue call; ``on_fail`` replaces the failure
+    result of a non-``ok`` reply; ``include_headers`` splits an ``--include``
+    header block from the body.
+    """
     values: list[object] = []
     seen: set[int] = set()
     for page in range(1, PAGE_CAP + 1):
         reply = _call(
-            runner, budget, timeout_for, argv_for_page(page), reserved=reserved
+            runner,
+            budget,
+            timeout_for,
+            argv_for_page(page),
+            reserved=reserved,
+            include_headers=include_headers,
         )
         if reply is None:
             return _NO_CALL
         if reply.kind != "ok":
+            if on_fail is not None:
+                return on_fail(reply)
             return _failed(reply, unreadable)
         try:
             items = _list(reply.payload)
@@ -763,6 +833,141 @@ def _rest_read(
         if len(items) < PAGE_SIZE:
             return Read(tuple(values))
     return Read(None, incomplete, "incomplete")
+
+
+ROLE_READ_TOTAL_S = 60
+"""Total seconds one role read (both lists) may take, in the watcher and the verbs."""
+
+ROLE_UNREADABLE_REASON = "approver_roles_unreadable"
+
+_CANNOT_LIST_RE = re.compile(r"HTTP 40[34]\b")
+"""A plain 403 (no rate-limit text, so not ``rate_limited``) or a 404 on the list."""
+
+
+def _role_on_fail(reply: Reply) -> Read:
+    """Map a failed role-list reply; a plain 403 or 404 means the list is not allowed."""
+    if reply.kind == "failed" and _CANNOT_LIST_RE.search(reply.result.stderr):
+        return Read(None, "cannot_list", "cannot_list", retry_after(reply.result))
+    return _failed(reply, ROLE_UNREADABLE_REASON)
+
+
+def _role_row(item: dict) -> int | None:
+    """The id of a qualifying row, None for another kind of holder, else malformed.
+
+    ``role_name`` must be a non-empty string on every row. A present ``permissions``
+    boolean that is false for the matching role contradicts the row; an absent
+    (null) one is no information.
+    """
+    role = item.get("role_name")
+    if not isinstance(role, str) or not role:
+        raise _Malformed
+    perms = item.get("permissions")
+    perms = {} if perms is None else _obj(perms)
+    for key in ("admin", "maintain"):
+        flag = perms.get(key)
+        _check(flag is None or isinstance(flag, bool))
+        _check(not (role == key and flag is False))
+    if item.get("type") != "User" or role not in ROLE_PERMISSIONS:
+        return None
+    return item["id"]
+
+
+def _role_result(read: Read) -> Read:
+    """Put a failed read's kind through ``_ROLE_KINDS``; a good read passes through."""
+    if read.value is not None:
+        return read
+    kind = _ROLE_KINDS.get(read.kind, "failed")
+    return Read(None, read.reason, kind, read.retry_after_s)
+
+
+def repo_role_holders(
+    runner: Runner, timeout_for: Callable[[], float | None], *, repo: str
+) -> Read:
+    """The ids of the users holding maintain or admin on ``repo`` (a ``frozenset``).
+
+    Two paged reads (``maintain``, then ``admin``) over shared calls (no per-issue
+    budget). Any failure stops at once and gives a failed ``Read`` whose kind is in
+    ``ROLE_READ_KINDS``; no id of a failed read is returned.
+    """
+    holders: set[int] = set()
+    for permission in ROLE_PERMISSIONS:
+        read = _rest_read(
+            runner,
+            None,
+            timeout_for,
+            lambda page, p=permission: argv_role_holders(repo, p, page),
+            _role_row,
+            ROLE_UNREADABLE_REASON,
+            ROLE_UNREADABLE_REASON,
+            False,
+            on_fail=_role_on_fail,
+            include_headers=True,
+        )
+        if read.value is None:
+            return _role_result(read)
+        holders.update(read.value)  # type: ignore[arg-type]
+    return Read(frozenset(holders))
+
+
+def approver_snapshot(
+    policy: ApproverPolicy,
+    runner: Runner,
+    timeout_for: Callable[[], float | None],
+    *,
+    now: datetime,
+) -> ApproverSnapshot:
+    """Read the role holders once when the policy's role rule is on.
+
+    Rule off: no call, state ``off``. Otherwise state ``ok`` with the holders, or
+    ``rate_limited`` (with ``wait_s``) or ``unreadable`` (with the closed kind).
+    """
+    if policy.role_rule == "off":
+        return ApproverSnapshot(policy)
+    read = repo_role_holders(runner, timeout_for, repo=policy.repo)
+    if read.value is not None:
+        return ApproverSnapshot(
+            policy,
+            role_ids=read.value,
+            role_state="ok",
+            read_at=now,  # type: ignore[arg-type]
+        )
+    if read.kind == "rate_limited":
+        wait = read.retry_after_s
+        if wait is None or not 1 <= wait <= RATE_LIMIT_MAX_WAIT_S:
+            wait = RATE_LIMIT_MAX_WAIT_S
+        return ApproverSnapshot(
+            policy, role_state="rate_limited", role_read_kind=read.kind, wait_s=wait
+        )
+    return ApproverSnapshot(policy, role_state="unreadable", role_read_kind=read.kind)
+
+
+def bounded_timeout_for(
+    timeout_for: Callable[[], float | None],
+    now: Callable[[], datetime],
+    total_s: float,
+) -> Callable[[], float | None]:
+    """A timeout function that stops allowing calls ``total_s`` after its first use.
+
+    The start is taken at the first call. Elapsed time is checked first, so a
+    spent budget never calls ``timeout_for``; otherwise the smaller of its answer
+    and the time left is returned. Elapsed time never goes down: a backward
+    clock step cannot give time back (a forward step only ends the budget early).
+    """
+    start: list[datetime] = []
+    peak = [0.0]
+
+    def bounded() -> float | None:
+        current = now()
+        if not start:
+            start.append(current)
+        peak[0] = max(peak[0], (current - start[0]).total_seconds())
+        left = total_s - peak[0]
+        if left <= 0:
+            return None
+        allowed = timeout_for()
+        return None if allowed is None else min(allowed, left)
+
+    return bounded
 
 
 def _errors_kind(result: CommandResult) -> str:

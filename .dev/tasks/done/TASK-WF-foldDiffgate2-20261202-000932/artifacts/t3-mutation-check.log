@@ -1,0 +1,10 @@
+MB=ca3435a9bd91feccad28811a70d9d692baa1887e
+(a) helper(base_text) == UNATTENDED_SECTION_SHA256: holds
+(b) non-blank, non-flag lines after the heading '## Unattended mode' (line 453): [455, 458, 459, 460, 462, 463]
+(c) line 455: 'The shared rules are in `~/.claude/WORKE' deleted -> helper(mutated) != pin: True
+(c) line 458: '- **Report directory.** `--report-dir <d' deleted -> helper(mutated) != pin: True
+(c) line 459: '- **Contract.** `<report-dir>/return-con' deleted -> helper(mutated) != pin: True
+(c) line 460: '- **Person-mode flags.** None is refused' deleted -> helper(mutated) != pin: True
+(c) line 462: '- **Nested invocations.** None.' deleted -> helper(mutated) != pin: True
+(c) line 463: '- **Outward actions.** It pushes, commit' deleted -> helper(mutated) != pin: True
+MUTATION CHECK OK

@@ -6,10 +6,10 @@ This test is the claim-handoff part of FU-1, the first live test of `docs/design
 
 ## 1. What B does, in four lines
 
-1. The watcher claims the issue with `--pipeline none`: comments, `issue-summary.md` and `next-steps.md`, and no agent.
+1. At the time of this test (design B) the watcher claimed the issue with `--pipeline none` (it now selects the Pipeline level per issue; `none` is one level): comments, `issue-summary.md` and `next-steps.md`, and no agent.
 2. The coordinator runs the existing `orca_worktree.py worktree` step (a worktree `issue-<N>` with no agent for a moment, accepted by the owner on 2026-11-14), then starts the worker with `orca orchestration worker-start --worktree path:<that worktree>`.
 3. The worker writes the plan and asks the coordinator for approval through `ask`; the coordinator answers with `reply`.
-4. An approval can also arrive as a label or as an `approved` comment on GitHub; both map to one record, so the stage never starts twice.
+4. An approval can also arrive as the organization issue field `Approved` (a label at the time of this test; the code still carries it as a pseudo label) or as an `approved` comment on GitHub; both map to one record, so the stage never starts twice.
 
 ## 2. Written acceptance the owner must give before the test
 
@@ -29,7 +29,7 @@ The test issue text is written by the owner. No other issue runs through this fl
 
 ## 4. Risk stated once (Decision 4, accepted)
 
-The worker also holds the one GitHub login on this host, so it can apply the approval label or post the approval comment as that same login, and nothing tells the two apart. GitHub approvals (the label and the `approved` comment) stay accepted inputs; the code checks order, author type, edits and the plan hash, not who typed. The guard loss of section 2 means nothing blocks the worker from doing so.
+The worker also holds the one GitHub login on this host, so it can set the approval (a label at the time of this test, now the `Approved` issue field) or post the approval comment as that same login, and nothing tells the two apart. GitHub approvals (the label or field, and the `approved` comment) stay accepted inputs; the code checks order, author type, edits and the plan hash, not who typed. The guard loss of section 2 means nothing blocks the worker from doing so.
 
 ### Release protection (issue 698)
 
@@ -59,7 +59,7 @@ The only real closure is owner-run work outside this repository (option c of iss
 
 APPROVER-RULE: approvers file only
 
-Only a numeric account id in the approvers file approves a plan, on both the label channel and the comment channel. Being the issue's assignee no longer counts. The assignee set was read when the check ran, so an old comment became valid once its author was later assigned. The pipeline also subtracts the watcher's `approval_excluded_ids` from the approvers set, so both use the same approver set: an id that is in the file and excluded approves on neither channel.
+Only a numeric account id in the approvers file approves a plan, on both the label channel (the `Approved` issue field now; a label when this rule was written) and the comment channel. Being the issue's assignee no longer counts. The assignee set was read when the check ran, so an old comment became valid once its author was later assigned. The pipeline also subtracts the watcher's `approval_excluded_ids` from the approvers set, so both use the same approver set: an id that is in the file and excluded approves on neither channel.
 
 A later option, not built: check who was assigned at the time of the approval. It needs the events read in `src/superclaude/cli/issue_watch/github.py` (`EVENTS_JQ`, which drops the assignee) widened, a new parser field, a call-budget check and tests.
 
@@ -83,6 +83,7 @@ Run them in this order. For each: the step, the value to record, and what a fail
 - Step: after one throwaway start, run `ps -o pid,args -p <worker pid>`; read `CCSESSION_PERMISSIONS` and `CC_CLAUDE_FLAGS` from the worker's environment with `tr '\0' '\n' < /proc/<pid>/environ | grep -E '^(CCSESSION_PERMISSIONS|CC_CLAUDE_FLAGS)='` (values only for these two names).
 - Record: the full argv, the two variable values, the permission flag seen.
 - Failure means: if permission checks are on, the worker may stall on prompts; if the argv differs from the `ccsession-orca` flags, Decision 1's acceptance does not describe the real worker and the owner must decide again.
+- Note (2026-12-01): later runs follow section 14.1.2 of `docs/designs/issue-watcher-setup.md`: read the argv only and do not read the process environment, because it can carry auth tokens; both ccsession knobs end up on the argv.
 
 ### b. `worker-start --worktree path:<existing worktree>` leaves exactly one terminal
 
@@ -134,8 +135,8 @@ Run them in this order. For each: the step, the value to record, and what a fail
 
 ### j. GitHub stage facts
 
-- Step: read-only GETs on the throwaway issue: `gh api --method GET repos/IronbellyOrg/IronClaude/issues/<N>/timeline` and the comments call the plan's Task 5 builds. Then move the issue's Project Status by hand and add and remove the approval label by hand, reading the timeline after each.
-- Record: the label event field names, who the actor is shown as, and whether a Project Status move shows as an event or only in the project item.
+- Step: read-only GETs on the throwaway issue: `gh api --method GET repos/IronbellyOrg/IronClaude/issues/<N>/timeline` and the comments call the plan's Task 5 builds. Then move the issue's Project Status by hand and add and remove the approval label (the approval at the time of this test; now the `Approved` issue field) by hand, reading the timeline after each.
+- Record (kept as written for the test of that time): the label event field names, who the actor is shown as, and whether a Project Status move shows as an event or only in the project item.
 - Failure means: if a Status move is not readable, it stays the "visible sign only" the plan already assumes; if label events lack the actor, the label channel cannot check who approved and Plan B Task 12 must refuse it.
 
 ### k. Web-editor comment round trip and edit time

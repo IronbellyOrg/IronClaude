@@ -1,0 +1,37 @@
+{
+ "case": "C4",
+ "started": "2026-12-03T11:13:43.943432+00:00",
+ "lost_push": "not exercised in this run (no way to drop a push on demand)",
+ "push_seconds": 2.234,
+ "mailbox_seconds": 61.413,
+ "coordinator_tail": [
+  "[PUSH-SEEN] question Question DECISION NEEDED: use A or B?"
+ ],
+ "costs": {
+  "coordinator": {
+   "cost_usd": 4.8707,
+   "basis": "estimate",
+   "calls": 7,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c1-worker": {
+   "cost_usd": 2.7924,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c2-worker": {
+   "cost_usd": 2.898,
+   "basis": "estimate",
+   "calls": 1,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  }
+ },
+ "total_usd": 47.4433
+}

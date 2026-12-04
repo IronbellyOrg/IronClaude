@@ -1,0 +1,31 @@
+Task2 extras after independent compliance review
+Review: task-2-review.md contains three cited met AC marks and no findings; parent derives compliant. Typecheck: skip (mypy/pyright unavailable, no installation authorized).
+Commands and raw outputs/exits follow. All pytest processes start with explicit clean environment and fresh private HOME/TMUX_TMPDIR.
+
+COMMAND: /usr/local/bin/ruff check --no-cache tests/swarm/test_tmux_detached.py
+All checks passed!
+EXIT: 0
+
+COMMAND: timeout 210s env -i PATH=/opt/uv/tools/superclaude/bin:/usr/local/bin:/usr/bin:/bin HOME=/tmp/t555-final.EmXFmcZr/home TMUX_TMPDIR=/tmp/t555-final.EmXFmcZr/tmux PYTHONPATH=/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/src PYTHONDONTWRITEBYTECODE=1 UV_OFFLINE=1 UV_NO_MANAGED_PYTHON=1 /usr/local/bin/uv run --offline --no-project --no-managed-python --python /opt/uv/tools/superclaude/bin/python pytest tests/swarm/test_commands_run.py tests/swarm/test_tmux_detached.py tests/swarm/test_non_claude_caller.py tests/swarm/test_three_layer_artifacts.py tests/swarm/test_done_sentinel.py tests/swarm/test_output_confinement.py -q -ra -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-555-regression
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 133 items
+
+tests/swarm/test_commands_run.py ....................................... [ 29%]
+..........                                                               [ 36%]
+tests/swarm/test_tmux_detached.py ...........ss................          [ 58%]
+tests/swarm/test_non_claude_caller.py .......                            [ 63%]
+tests/swarm/test_three_layer_artifacts.py .............                  [ 73%]
+tests/swarm/test_done_sentinel.py ...........                            [ 81%]
+tests/swarm/test_output_confinement.py ........................          [100%]
+
+=========================== short test summary info ============================
+SKIPPED [1] tests/swarm/test_tmux_detached.py:116: this branch only fires when tmux is absent
+SKIPPED [1] tests/swarm/test_tmux_detached.py:129: patched-tmux path covers monkeypatched absence
+======================= 131 passed, 2 skipped in 27.06s ========================
+
+EXIT: 0

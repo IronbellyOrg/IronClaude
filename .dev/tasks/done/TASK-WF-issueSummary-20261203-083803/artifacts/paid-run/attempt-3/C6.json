@@ -1,0 +1,63 @@
+{
+ "case": "C6",
+ "started": "2026-12-03T11:45:51.780412+00:00",
+ "costs": {
+  "coordinator": {
+   "cost_usd": 8.7396,
+   "basis": "estimate",
+   "calls": 19,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c1-worker": {
+   "cost_usd": 2.7924,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c2-worker": {
+   "cost_usd": 2.898,
+   "basis": "estimate",
+   "calls": 1,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c4-worker": {
+   "cost_usd": 2.7497,
+   "basis": "estimate",
+   "calls": 13,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c5-worker": {
+   "cost_usd": 0.6531,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "automation-00048c11": {
+   "cost_usd": 1.8888,
+   "basis": "estimate",
+   "calls": 3,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "automation-27f4f726": {
+   "cost_usd": 1.0341,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  }
+ },
+ "total_usd": 51.6715
+}

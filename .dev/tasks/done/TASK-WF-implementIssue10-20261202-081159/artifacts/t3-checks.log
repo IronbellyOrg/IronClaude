@@ -1,0 +1,39 @@
+# T3 acceptance checks (task-owned evidence)
+$ cmp src prompt file vs plugin prompt file   (output follows, empty means byte-equal)
+cmp exit code: 0
+$ uv run pytest tests/skills/test_spec_panel_review_loop.py tests/skills/test_review_brief_placement.py tests/review/test_review_rules_text.py tests/skills/test_review_prompt_overrides.py tests/skills/test_spec_panel_diffgate_fold.py -q
+
+============================= 102 passed in 1.16s ==============================
+$ the new test alone
+============================== 2 passed in 0.09s ===============================
+# mutation check by hand: replace the coverage line in ONE copy, run the new test, restore the file
+mutated src copy:
+FAILED tests/skills/test_spec_panel_review_loop.py::test_t11_prompt_file_carries_the_diffgate_fold[src/superclaude/rules/prompts/document_review_loop_prompts.md]
+========================= 1 failed, 1 passed in 0.11s ==========================
+restored src copy: byte-equal to the backup
+mutated plugin copy:
+FAILED tests/skills/test_spec_panel_review_loop.py::test_t11_prompt_file_carries_the_diffgate_fold[plugins/superclaude/rules/prompts/document_review_loop_prompts.md]
+========================= 1 failed, 1 passed in 0.11s ==========================
+restored plugin copy: byte-equal to the backup
+after restore: src and plugin copies byte-equal
+$ git diff --stat HEAD -- tests/skills/test_spec_panel_diffgate_fold.py   (empty output means unchanged)
+(end of the diffgate_fold diff output)
+$ uv run pytest tests/skills/test_spec_panel_diffgate_fold.py -q
+============================== 16 passed in 0.06s ==============================
+$ git diff --stat HEAD -- src plugins tests
+ .../rules/prompts/document_review_loop_prompts.md  |  9 +++----
+ tests/skills/test_spec_panel_review_loop.py        | 28 ++++++++++++++++++++++
+ 2 files changed, 33 insertions(+), 4 deletions(-)
+ M plugins/superclaude/rules/prompts/document_review_loop_prompts.md
+# second mutation by hand, as the AC words it: remove the held-count extension (the "; <N> critical or major finding(s) deferred, demoted or withdrawn" text) from ONE copy, run the new test, restore
+held-count text removed from src/superclaude/rules/prompts/document_review_loop_prompts.md:
+FAILED tests/skills/test_spec_panel_review_loop.py::test_t11_prompt_file_carries_the_diffgate_fold[src/superclaude/rules/prompts/document_review_loop_prompts.md]
+========================= 1 failed, 1 passed in 0.07s ==========================
+restored src/superclaude/rules/prompts/document_review_loop_prompts.md: byte-equal to the backup
+held-count text removed from plugins/superclaude/rules/prompts/document_review_loop_prompts.md:
+FAILED tests/skills/test_spec_panel_review_loop.py::test_t11_prompt_file_carries_the_diffgate_fold[plugins/superclaude/rules/prompts/document_review_loop_prompts.md]
+========================= 1 failed, 1 passed in 0.07s ==========================
+restored plugins/superclaude/rules/prompts/document_review_loop_prompts.md: byte-equal to the backup
+after the second restore: src and plugin copies byte-equal
+ M plugins/superclaude/rules/prompts/document_review_loop_prompts.md
+ M tests/skills/test_spec_panel_review_loop.py

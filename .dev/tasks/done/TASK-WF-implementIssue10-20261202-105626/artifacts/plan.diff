@@ -1,0 +1,28 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-implementIssue10-20261202-103232
++slug: TASK-WF-implementIssue10-20261202-105626
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-02"
+@@ -39,7 +39,7 @@
+ - The shadow-runs range output is present and its hash count is stated; if it differs from the 13 hashes 9874d63fb through 8994079e8, the file says which hashes are new or gone.
+ - The four removed worktrees (issue-549-rpanel, issue-997, issue-695, issue-998) are shown absent from the `orca worktree list` output, or the file says which one is still listed.
+ - Each of the eleven pull requests has its state shown, so later tasks can write "waiting for pull request N" from fact.
+-- No worktree or branch was changed: `git branch -a` output is the same before and after the capture.
++- No worktree or branch was changed by the capture: after `git fetch origin`, `git branch -a` and `orca worktree list` are taken once at the start and once at the end of Task 1. The file lists every command run, none a delete, move or worktree command, and explains any difference between the two snapshots (a remote ref moved by another session is explained, not failed).
+ 
+ ## Phase 2: Record the four transition items
+ 
+@@ -127,6 +127,6 @@
+ 
+ Acceptance criteria:
+ - The record has the sections AC4 and Gate C, AC5 and AC8, AC6, Waiting for pull requests, G-A baseline gate, and a final Status line.
+-- `git diff --name-only origin/integration` lists `.dev/research/review-panel-unify/rp-14-closeout-record.md` and, apart from the `.dev/tasks` package, nothing else.
++- After the Task 6 rebase, `git add` of the record and of `.dev/tasks` (staging is not committing), then `git diff --cached --name-only` lists `.dev/research/review-panel-unify/rp-14-closeout-record.md` and, apart from paths under `.dev/tasks/`, nothing else.
+ - The record is within about 150 changed lines, or the source of the extra length is stated in one line.
+ - The Status line names each of the four items with "recorded" or "waiting for pull request N", never "complete" for an item that depends on an open pull request.

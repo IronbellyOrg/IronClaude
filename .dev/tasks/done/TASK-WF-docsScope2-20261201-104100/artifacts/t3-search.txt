@@ -1,0 +1,6 @@
+search: grep -rl --include='*.py' -e sc-cleanup-audit-protocol -e cleanup-audit.md tests
+tests/unit/test_cli_install.py
+tests/skills/test_model_alias_policy.py
+tests/skills/test_worker_contract.py
+tests/skills/test_codegraph_adoption.py
+tests/skills/test_repo_inventory_nongit.py

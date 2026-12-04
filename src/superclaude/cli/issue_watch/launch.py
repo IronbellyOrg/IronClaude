@@ -35,7 +35,39 @@ PROMPT_PATTERN = re.compile(
     r" --pipeline (?:none|worktree|full(?: --submit)?)"
     r" --stage (?:research|spec|plan|implement|debug)$"
 )
-"""Every prompt ``build_claim_prompt`` can return, and nothing else."""
+"""Every prompt with a stage that ``build_claim_prompt`` can return."""
+
+NO_STAGE_PROMPT_PATTERN = re.compile(
+    r"^/sc:issue --claim [1-9][0-9]{0,8}"
+    r" --pipeline (?:worktree|full(?: --submit)?)$"
+)
+"""The one prompt without ``--stage``: a Ready claim (issue 1057). It has no ``none``
+alternative: a Ready claim at Pipeline None never starts, so that prompt cannot exist."""
+
+
+def prompt_allowed(prompt: object) -> bool:
+    """Return True when ``prompt`` is a string either closed prompt pattern matches whole."""
+    return isinstance(prompt, str) and bool(
+        PROMPT_PATTERN.fullmatch(prompt) or NO_STAGE_PROMPT_PATTERN.fullmatch(prompt)
+    )
+
+
+def parse_prompt(prompt: object) -> tuple[str, str | None] | None:
+    """Split a closed prompt into ``(level, stage)``; ``None`` when it is not closed.
+
+    ``level`` is ``none``, ``worktree``, ``full`` or ``full-submit`` (the words
+    ``full --submit``). ``stage`` is ``None`` for the Ready form, which has no
+    ``--stage``. The string is split only after ``prompt_allowed`` accepts it, so
+    this parser can never take a prompt that ``prompt_allowed`` refuses.
+    """
+    if not isinstance(prompt, str) or not prompt_allowed(prompt):
+        return None
+    level, has_stage, stage = prompt.split(" --pipeline ", 1)[1].partition(" --stage ")
+    return (
+        "full-submit" if level == "full --submit" else level,
+        stage if has_stage else None,
+    )
+
 
 STAGE_OF_STATUS = {
     "Research": "research",
@@ -45,6 +77,9 @@ STAGE_OF_STATUS = {
     "Debug": "debug",
 }
 """The stage word the claim runs for each allowed Project Status (R23)."""
+
+READY_STATUS = "Ready"
+"""The one acting Status with no stage word: its claim runs without ``--stage``."""
 
 GOVERNED_LEVELS_ALLOWED = True
 """The ship gate (R33): while False only Pipeline None launches and every other
@@ -73,16 +108,36 @@ PIPELINE_ARGS = {
 OPERATION_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 """Operation ids that may be stored and printed in a retry command (design 9.2)."""
 
-# [PROPOSAL, UNVERIFIED] key paths of the operation id in Orca's launch reply:
-# the success reply first, then the error reply (design 8.4 line 636, FU-1).
-# Pinned by the two ``_assumed_shape`` fixtures until a real reply is recorded.
+# Key paths of the operation id in Orca's launch reply: the success reply first,
+# then the error reply. The first path is VERIFIED by the live test of 2026-12-02
+# (U2: ``result.operationId``, pinned by ``fixtures/captured/orca_launch_success.json``).
+# The second is still [PROPOSAL, UNVERIFIED] (U3: a lost reply could not be produced;
+# a real Orca error reply seen so far is ``{ok: false, error: {code, message}}``).
 OPERATION_ID_PATHS: tuple[tuple[str, ...], ...] = (
-    ("receipt", "operation_id"),
+    ("result", "operationId"),
     ("error", "operation_id"),
 )
 
 OP_UNKNOWN_TEXT = "agent_session_operation_unknown"
 """Orca's error code for a launch whose reply was lost (C16, UNVERIFIED)."""
+
+AUTO_RETRY_ALLOWED = False
+"""The retry gate (W11): while False the cycle never replays an ``unknown`` launch.
+No config key or environment variable is the switch, because the config directory is
+not tamper-protected. Flipped only by a reviewed commit that also records the live-test
+results (U1, U2 and U9) in ``docs/designs/issue-watcher-live-test.md``; a coupling test
+enforces it. The live test of 2026-12-02 verified the replay success and the
+conflict refusal shapes behind ``RETRY_REPLY_PATHS``; U5, U9 and U11 are not yet run."""
+
+# Key paths in Orca's replay reply, all read from stdout JSON (source section 4.5): the
+# success operation id, the ``ok`` flag, the error code. The success and the
+# ``agent_session_operation_conflict`` refusal are VERIFIED (live test 2026-12-02, U1 and
+# U12; ``fixtures/captured/``). The other ``orca_retry_*`` fixtures stay assumed.
+RETRY_REPLY_PATHS: tuple[tuple[str, ...], ...] = (
+    ("result", "operationId"),
+    ("ok",),
+    ("error", "code"),
+)
 
 ORIGIN_REPO = "ironbellyorg/ironclaude"
 """The only origin ``check_origin`` accepts, compared lower-cased (FR-025)."""
@@ -106,6 +161,23 @@ LAUNCH_DETAILS: frozenset[str] = frozenset(
 )
 """The fixed set of ``LaunchOutcome.detail`` values."""
 
+RetryKind = Literal["launched", "unknown", "refused", "protocol_fault", "spawn_error"]
+
+RETRY_DETAILS: frozenset[str] = frozenset(
+    {
+        "ok",
+        "spawn_error",
+        "timeout",
+        "error_envelope",
+        "id_mismatch",
+        "refused",
+        "exit_nonzero",
+        "non_json",
+        "no_envelope",
+    }
+)
+"""The fixed set of ``RetryOutcome.detail`` values."""
+
 
 def _check_timeout(timeout: object) -> float:
     """Return ``timeout`` when it is a positive number, else raise ``ValueError``."""
@@ -123,19 +195,33 @@ def build_claim_prompt(n: object, status: object, pipeline: object) -> str:
 
     For example ``/sc:issue --claim 9 --pipeline full --submit --stage plan``.
     ``n`` is an ``int`` in 1..999999999; ``status`` is one of ``Research``,
-    ``Spec``, ``Plan``, ``Debug``; ``pipeline`` is ``None`` (no value), ``None``
-    as text, ``Worktree``, ``Full`` or ``Full Submit``. Anything else, a ``bool``
-    or a ``str`` issue number included, raises ``ValueError`` (FR-012, design 9.3,
+    ``Spec``, ``Plan``, ``Implement``, ``Debug`` or ``Ready``; ``pipeline`` is
+    ``None`` (no value), ``None`` as text, ``Worktree``, ``Full`` or ``Full Submit``.
+    A ``Ready`` status gives the prompt without ``--stage`` (for example
+    ``/sc:issue --claim 9 --pipeline worktree``) and needs a Pipeline of Worktree,
+    Full or Full Submit: a Pipeline of None or no value raises ``ValueError``, because
+    a Ready claim without a Pipeline never starts. Anything else, a ``bool`` or a
+    ``str`` issue number included, raises ``ValueError`` (FR-012, design 9.3,
     ``docs/designs/issue-watcher-status-pipelines.md`` section 3).
     """
     if type(n) is not int or not 1 <= n <= MAX_ISSUE_NUMBER:
         raise ValueError("issue number must be an int in 1..999999999")
-    if not isinstance(status, str) or status not in STAGE_OF_STATUS:
-        raise ValueError("status must be Research, Spec, Plan, Implement or Debug")
+    if not isinstance(status, str) or (
+        status not in STAGE_OF_STATUS and status != READY_STATUS
+    ):
+        raise ValueError(
+            "status must be Research, Spec, Plan, Implement, Debug or Ready"
+        )
     if pipeline is not None and (
         not isinstance(pipeline, str) or pipeline not in PIPELINE_ARGS
     ):
         raise ValueError("pipeline must be empty, None, Worktree, Full or Full Submit")
+    if status == READY_STATUS:
+        if pipeline in (None, "None"):
+            raise ValueError(
+                "a Ready claim needs a Pipeline of Worktree, Full or Full Submit"
+            )
+        return f"/sc:issue --claim {n} --pipeline {PIPELINE_ARGS[pipeline]}"
     return (
         f"/sc:issue --claim {n} --pipeline {PIPELINE_ARGS[pipeline]}"
         f" --stage {STAGE_OF_STATUS[status]}"
@@ -148,7 +234,7 @@ def launch_argv(orca: str, worktree: Path | str, prompt: str) -> list[str]:
     Raises ``ValueError`` when ``prompt`` is not a string ``build_claim_prompt``
     could have returned, so no other text can reach ``--prompt``.
     """
-    if not isinstance(prompt, str) or not PROMPT_PATTERN.fullmatch(prompt):
+    if not prompt_allowed(prompt):
         raise ValueError("prompt must come from build_claim_prompt")
     return [
         orca,
@@ -329,6 +415,30 @@ class LaunchOutcome:
             raise ValueError("a launched outcome needs an operation_id")
 
 
+@dataclass(frozen=True)
+class RetryOutcome:
+    """What one ``--retry-launch`` replay gave (source section 4.5).
+
+    ``detail`` is one of ``RETRY_DETAILS``. No operation id is carried: the
+    replay is for the id the entry already stores.
+    """
+
+    kind: RetryKind
+    detail: str
+
+    def __post_init__(self) -> None:
+        if self.kind not in (
+            "launched",
+            "unknown",
+            "refused",
+            "protocol_fault",
+            "spawn_error",
+        ):
+            raise ValueError("invalid retry kind")
+        if self.detail not in RETRY_DETAILS:
+            raise ValueError("invalid retry detail")
+
+
 class Launcher(Protocol):
     """Starts one claim session and reports the outcome; writes no state."""
 
@@ -336,6 +446,17 @@ class Launcher(Protocol):
         self, orca: str, worktree: Path, prompt: str, timeout: float
     ) -> LaunchOutcome:
         """Launch ``prompt`` in ``worktree`` with ``orca`` within ``timeout``."""
+        ...
+
+    def retry(
+        self,
+        orca: str,
+        worktree: Path,
+        prompt: str,
+        operation_id: str,
+        timeout: float,
+    ) -> RetryOutcome:
+        """Replay the launch of ``operation_id`` once, within ``timeout``."""
         ...
 
 
@@ -404,6 +525,44 @@ def outcome_of(result: CommandResult) -> LaunchOutcome:
     return LaunchOutcome("launched", value, "ok")
 
 
+def _walk(reply: dict, path: tuple[str, ...]) -> object:
+    """Return the value at ``path`` in ``reply``, or None when a key is missing."""
+    node: object = reply
+    for key in path:
+        node = node.get(key) if isinstance(node, dict) else None
+    return node
+
+
+def retry_outcome_of(result: CommandResult, expected_id: str) -> RetryOutcome:
+    """Map one replay ``CommandResult`` to a ``RetryOutcome`` (source section 4.5).
+
+    Seven ordered rules; only stdout JSON is read. No reply text (a
+    ``recoveryCommand``, ``nextSteps`` or ``launchRequest`` included) is ever
+    executed, split or stored: only the ``RETRY_REPLY_PATHS`` values are looked at.
+    """
+    if result.spawn_error is not None:
+        return RetryOutcome("spawn_error", "spawn_error")
+    if result.timed_out:
+        return RetryOutcome("unknown", "timeout")
+    reply = _json_object(result.stdout)
+    id_path, ok_path, code_path = RETRY_REPLY_PATHS
+    error = None if reply is None else _walk(reply, code_path[:-1])
+    if result.returncode != 0:
+        if isinstance(error, dict) and isinstance(error.get(code_path[-1]), str):
+            return RetryOutcome("refused", "refused")
+        return RetryOutcome("unknown", "non_json" if reply is None else "exit_nonzero")
+    if reply is None:
+        return RetryOutcome("unknown", "non_json")
+    if _walk(reply, ok_path) is False or isinstance(error, dict):
+        return RetryOutcome("protocol_fault", "error_envelope")
+    found = _walk(reply, id_path)
+    if found is None:
+        return RetryOutcome("unknown", "no_envelope")
+    if found != expected_id:
+        return RetryOutcome("protocol_fault", "id_mismatch")
+    return RetryOutcome("launched", "ok")
+
+
 class OrcaLauncher:
     """The real ``Launcher``: runs ``launch_argv`` through the runner in the worktree."""
 
@@ -423,3 +582,21 @@ class OrcaLauncher:
         argv = launch_argv(orca, worktree, prompt)
         seconds = _check_timeout(timeout)
         return outcome_of(self._runner.run(argv, seconds, cwd=str(worktree)))
+
+    def retry(
+        self,
+        orca: str,
+        worktree: Path,
+        prompt: str,
+        operation_id: str,
+        timeout: float,
+    ) -> RetryOutcome:
+        """Run the ``--retry-launch`` argv with ``cwd=worktree`` and map the reply.
+
+        The argv comes only from ``retry_argv``. Raises ``ValueError`` for a prompt
+        or operation id it refuses or a timeout that is not a positive number.
+        """
+        argv = retry_argv(orca, worktree, prompt, operation_id)
+        seconds = _check_timeout(timeout)
+        result = self._runner.run(argv, seconds, cwd=str(worktree))
+        return retry_outcome_of(result, operation_id)

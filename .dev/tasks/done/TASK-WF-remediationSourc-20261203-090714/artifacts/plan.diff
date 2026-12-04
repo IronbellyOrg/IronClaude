@@ -1,0 +1,45 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261203-082653
++slug: TASK-WF-remediationSourc-20261203-090714
+ version: "1"
+ priority: Medium
+ created_date: 2026-12-03
+@@ -27,7 +27,7 @@
+ 
+ ## Task 1: Add a drop option to the squash and merge_commit test helpers
+ 
+-In tests/skills/test_closeout_protocol.py, extend the Scratch.squash and Scratch.merge_commit helpers (defined near lines 626-655, next to pr_branch and rebase_merge) with an optional keyword argument drop of type tuple of file names, default empty. With names in drop, run the merge without checking its exit code (squash: git merge --squash; merge commit: git merge --no-ff --no-commit), restore each dropped path from the pre-merge base commit (git checkout HEAD -- path), and commit with the same message as today, so the merge commit exists but does not carry the pull request's change to that file. The simulated losses are the failure the fix must detect: a squash or two-parent merge that lost a file the pull request held. Every existing caller (without drop) must behave exactly as before.
++In tests/skills/test_closeout_protocol.py, extend the Scratch.squash and Scratch.merge_commit helpers (defined near lines 626-655, next to pr_branch and rebase_merge) with an optional keyword argument drop of type tuple of file names, default empty. With names in drop, run the merge without checking its exit code (squash: git merge --squash; merge commit: git merge --no-ff --no-commit), restore each dropped path from the pre-merge base commit (git checkout HEAD -- path), and commit with the same message as today, so the merge commit exists but does not carry the pull request's change to that file. The simulated losses are the failure the fix must detect: a squash or two-parent merge that lost a file the pull request held. Every existing caller (without drop) must behave exactly as before. In the git wrapper of that file (the GIT_WRAPPER string, a Python triple-quoted string in which every backslash is doubled), add one guard after the logging line and before the final exec: when the environment variable FAKE_GIT_FAIL_REV is non-empty, the call is diff-tree and one of its arguments equals that value, the wrapper exits 1 (B1). The squash helper also accepts the keyword arguments message= and author_date=, each applied to that one call only (B2).
+ 
+ Acceptance criteria:
+ - A small helper test in tests/skills/test_closeout_protocol.py builds a two-commit pull request that touches old.txt and keep.txt, calls squash with drop=("old.txt",) and shows with git diff-tree that the squash commit lists keep.txt but not old.txt; the same for merge_commit with drop.
+@@ -45,12 +45,12 @@
+ 
+ The third test is test_truth_rebase_that_adds_then_deletes_a_file_is_same: pr_branch with three commits (add tmp.txt, change keep.txt, delete tmp.txt), the base moves on as in the existing rebase test, then rebase_merge(number); commits=3; expect match=same.
+ 
+-The fourth test is a colliding-subject case, test_truth_squash_with_the_newest_pull_request_subject_still_differs: the same lost-file setup, but the squash commit gets the same subject as the pull request's newest commit and an author time that differs from it (set GIT_AUTHOR_DATE explicitly in the helper call so the test does not depend on the clock); expect match=differs. This shows the identity check uses the author time as well as the subject.
++The fourth test is a colliding-subject case, test_truth_squash_with_the_newest_pull_request_subject_still_differs: the same lost-file setup, but the squash commit gets the same subject as the pull request's newest commit and an author time that differs from it (set GIT_AUTHOR_DATE explicitly in the helper call so the test does not depend on the clock); expect match=differs. This shows the identity check uses the author time as well as the subject. The base commit that changes old.txt gets the subject `pr <number> commit 0`; the squash commit gets the subject `pr <number> commit 1` and an author time pinned for that call only, different from the pull request's newest commit; the pull request commits' times are pinned per commit too, never through a lasting extra_env; on this setup a subject-only identity check would print match=same, so the test fails unless the author time is compared (B2).
+ 
+-The fifth test is test_truth_retry_that_cannot_read_the_commits_is_unchecked: the lost-file setup with commits=100 so that the commit chain read by the fix runs past the root commit; expect match=unchecked. This one passes on today's script as well (the three-dot read already fails) and guards the unchecked path of the new code.
++The fifth test is test_truth_retry_that_cannot_read_the_commits_is_unchecked: it builds the three-commit rebase setup of test_truth_rebase_merge_needs_the_second_try (the base moves on, then rebase_merge(number)), records commits=3, runs scratch.run(BRANCH_LANDED, "<number>", env=scratch.env(FAKE_GIT_FAIL_REV=f"{head}~1")) and expects match=unchecked, because pair 0 is equal and the read of the pull request commit head~1 fails so rebase_pairs returns 2 (B1).
+ 
+ Acceptance criteria:
+-- Before any script change, run uv run pytest tests/skills/test_closeout_protocol.py -k "lost_a_file or dropped_a_file or adds_then_deletes or newest_pull_request_subject or cannot_read_the_commits" and save the output to ./artifacts/t2-red.log. The first, second and fourth tests fail with match=same, the third fails with match=differs, and the fifth passes.
++- Before any script change, run uv run pytest tests/skills/test_closeout_protocol.py -k "lost_a_file or dropped_a_file or adds_then_deletes or newest_pull_request_subject or cannot_read_the_commits" and save the output to ./artifacts/t2-red.log. The first, second, fourth and fifth tests fail with match=same (for the fifth the switch is inert on today's script, the retry never reads head~1), and the third fails with match=differs (B1).
+ - After Task 5 the same command passes.
+ 
+ ## Task 3: Add the failing-first equal-second reopen regression
+@@ -83,7 +83,7 @@
+ 
+ Change files_merged K to one call: git diff-tree -r --no-renames --name-only "${merge}~$1" "$merge" with stdin from /dev/null and stderr discarded, returning 1 on failure, with an updated comment that it is the net change of the K newest commits. For K=1 the result is the same set as today because merge~1 is the first parent of the merge commit. files_held and same_sets keep their meaning.
+ 
+-Add a helper rebase_pairs K that returns 0 when every i from 0 to K-1 satisfies this: the output of git diff-tree -s --no-renames --format='%at %s' for "${merge}~${i}" and the output of the same call for "${head}~${i}", each with stdin from /dev/null, are both non-empty and equal. It returns 2 when a call fails and 1 when a pair is empty or unequal. Replace the retry so that when the first try differs and ncommits is above 1, it runs rebase_pairs "$ncommits": a return of 0 runs same_sets "$ncommits" (0 gives match=same, 2 gives match=unchecked, 1 keeps match=differs), a return of 1 keeps match=differs, a return of 2 gives match=unchecked. Update the comments at the retry and at the file header (lines 29-33, which say one diff-tree per merge commit) to describe the net comparison and the identity check. A two-parent merge prints no identity line for diff-tree -s, so it fails the first pair; a squash fails because its author time or subject differs from the pull request's newest commit.
++Add a helper rebase_pairs K that returns 0 when every i from 0 to K-1 satisfies this: the output of git diff-tree -s --no-renames --format='%at %s' for "${merge}~${i}" and the output of the same call for "${head}~${i}", each with stdin from /dev/null, are both non-empty and equal. It returns 2 when a call fails and 1 when a pair is empty or unequal. Walk i from 0 upward; a failed call returns 2 at once; an empty or unequal pair returns 1 at once; never read further pairs to let a later failure override an unequal pair (B1). Replace the retry so that when the first try differs and ncommits is above 1, it runs rebase_pairs "$ncommits": a return of 0 runs same_sets "$ncommits" (0 gives match=same, 2 gives match=unchecked, 1 keeps match=differs), a return of 1 keeps match=differs, a return of 2 gives match=unchecked. Update the comments at the retry and at the file header (lines 29-33, which say one diff-tree per merge commit) to describe the net comparison and the identity check. A two-parent merge prints no identity line for diff-tree -s, so it fails the first pair; a squash fails because its author time or subject differs from the pull request's newest commit.
+ 
+ Acceptance criteria:
+ - The tests of Tasks 2, 3 (if Task 6 is done) and 4 pass with the command from Task 2; save the green output to ./artifacts/t5-green.log.

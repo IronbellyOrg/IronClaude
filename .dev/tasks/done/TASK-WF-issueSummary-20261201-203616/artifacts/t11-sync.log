@@ -1,0 +1,13 @@
+   Skills:    28 directories
+   Agents:    53 files
+   Commands:  36 files
+   Hooks:     20 files
+   Templates: 52 files
+--- verify-sync
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+verify-sync exit=0

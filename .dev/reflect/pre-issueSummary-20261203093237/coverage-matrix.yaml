@@ -1,0 +1,75 @@
+# UC-1 coverage matrix. Pass 1 (labeled IDs) found 0 requirement IDs. Pass 2 (inferred, quote-pinned) rows below.
+parsed_count: 0
+inferred_count: 11
+coverage_degraded: parsed-sparse
+spec: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-092429/source.md
+tasklist: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-092429/TASK-WF-issueSummary-20261203-092429.md
+rows:
+  - id: INF-001
+    source: inferred
+    quote: "save and remove finished or abandoned worktrees that have no merged pull request, but only when a person states the reason with `--as <label>` on `archive` and `retire` (with `--apply`)"
+    citation: source.md:11
+    tasks: [3, 4, 7, 8]
+    result: covered
+  - id: INF-002
+    source: inferred
+    quote: "It must save uncommitted edits as a patch and unpushed commits as a bundle, and refuse when anything would be lost."
+    citation: source.md:11
+    tasks: [5, 7, 8]
+    result: covered
+  - id: INF-003
+    source: inferred
+    quote: "It must also save ignored `.superclaude/` files with `.dev/`"
+    citation: source.md:11
+    tasks: [1]
+    result: covered
+  - id: INF-004
+    source: inferred
+    quote: "stop counting the uv cache and `.superclaude/.gitignore` as local state"
+    citation: source.md:11
+    tasks: [1]
+    result: covered
+  - id: INF-005
+    source: inferred
+    quote: "ignore an unreadable process entry outside the worktree"
+    citation: source.md:11
+    tasks: [2]
+    result: covered
+  - id: INF-006
+    source: inferred
+    quote: "Open decision 1: whether a coordinator may pass `--as` (today the coordinator route allows no other flag)."
+    citation: source.md:11
+    tasks: [9]
+    result: covered (plan builds option a; decision stays open, stated in Constraints)
+  - id: INF-007
+    source: inferred
+    quote: "Retire `tools/archive-workspace.sh`, update `README.md`"
+    citation: source.md:23
+    tasks: [10]
+    result: partial (handover texts prepared; change in the outside repo not made)
+  - id: INF-008
+    source: inferred
+    quote: "Document `--as`; coordinator wording and \"no other flag\" boundary (line 79)"
+    citation: source.md:18
+    tasks: [9]
+    result: covered
+  - id: INF-009
+    source: inferred
+    quote: "New cases next to `test_archive.py`, `test_rules.py`, `test_removal.py`, `test_pipeline.py`"
+    citation: source.md:20
+    tasks: [1, 2, 3, 4, 5, 6, 7, 8]
+    result: covered (test_pipeline.py is named only as a dependent, no new case there)
+  - id: INF-010
+    source: inferred
+    quote: "Only if adapted Apache-2.0 text changes"
+    citation: source.md:22
+    tasks: []
+    result: conditional, no change planned (correct unless adapted text changes)
+  - id: INF-011
+    source: inferred
+    quote: "Pins the coordinator boundary (line 116); changes only if option (b) is chosen"
+    citation: source.md:19
+    tasks: [9]
+    result: covered (plan adds a check, leaves the pinned tests unchanged)
+coverage_pct_union: 0.91
+unmapped_requirements_union: []

@@ -1,0 +1,16 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 1
+report_path: .dev/tasks/to-do/TASK-WF-implementIssue10-20261202-085127/artifacts/reflect-pre/REPORT.md
+confidence_calibrated: null
+coverage_pct: null
+coverage_pct_union: 1.0
+coverage_undefined: true
+unmapped_requirements: []
+unmapped_requirements_union: []
+calibration: inline-fallback
+evidence_validator_ran: false
+degraded_components: ["calibrator-agent", "evidence-validator", "tier-2-not-run", "graph:stale"]
+finding_counts: {blocking: 0, label_high: 0, medium: 2, note: 1}
+needs_human_decision: false

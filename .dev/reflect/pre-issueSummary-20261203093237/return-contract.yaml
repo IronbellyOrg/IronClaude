@@ -1,0 +1,64 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-881/.dev/reflect/pre-issueSummary-20261203093237/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-881/.dev/reflect/pre-issueSummary-20261203093237/audit.log
+confidence_calibrated: 0.73
+escalation_rule_matched: 4
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.91
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: []
+best_practice_grade: null
+input_sha256:
+  tasklist: 593883c70bf45caaa5cb4d1636e0e1c38cd23716184b530f1b286cfcb9e1ef70
+  spec: 1e015b634769abb6071cde4ae134c1bff9d23ce3781f3b446fdeba84fc5f7080
+input_tree_file_count: 2
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-881/.dev/reflect/pre-issueSummary-20261203093237/artifacts/input-snapshot.yaml
+input_drift_detected: false
+citations_total: 67
+citations_revalidated: 67
+citations_dropped: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+reviewer_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-881/.dev/reflect/pre-issueSummary-20261203093237/adversarial
+adversarial_convergence_score: 0.93
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 6, label_high: 6, medium: 11, note: 3}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+telemetry:
+  degraded_components: [graph:stale]
+  executor_class_source: log-heuristic
+  executor_class_resolved: true
+  executor_exclusion_degraded: false
+  reviewer_models: [claude-gw-tier1a, claude-gw-tier2]
+  reviewer_personas: [analyzer, qa]
+  identity_mismatch_suspected: true
+  unaddressed_invariants: [INV-001, INV-002]
+  memory_persist_skipped: deviation-patterns file would add an unrelated tracked file
+  t2_engine_requested: legacy
+  t2_engine_effective: legacy

@@ -1,0 +1,17 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummaryRev1-20261203-143029
+plan_path: ./TASK-WF-issueSummaryRev1-20261203-143029.md
+source_path: ./source.md
+source_origin: .dev/issues/1143/issue-summary-rev1.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1143/.dev/reflect/pre-issueSummaryRev1-20261203142031/f3-check/REPORT.md
+unresolved: ["review scope of the last check: F3 only (fresh reviewer, owner-ordered hand edit); the full ensemble calibration, adversarial merge and evidence-validator agent never ran; open Medium follow-ups M1 to M4 and RR-F1 are not repaired"]
+supersedes: TASK-WF-issueSummaryRev1-20261203-142454
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 1, "note": 1}
+fix_cycles: 3
