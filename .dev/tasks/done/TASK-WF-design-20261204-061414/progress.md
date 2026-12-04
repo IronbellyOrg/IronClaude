@@ -1,0 +1,22 @@
+# implement ledger — source: ./TASK-WF-design-20261204-061414.md — created: 2026-12-04T06:20:30Z
+PLAN: sha256=30e34aaa17cbe9cffc8fde1a65a584bfbb99701b61c5eb2c6c566b9a8e935132 source_sha256=f1c4906447ae9d06f9ec4b904b05a0b3072c00cecc5818884bac371d2ecaff30
+T1: start sha=42c42baaf236f66e0ed9f38ba74a9573abbde517
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4 evidence=T1.AC1@src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:1965,T1.AC2@src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:2090,T1.AC3@src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:2032,T1.AC4@./artifacts/t1-test.log:5 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+T2: start sha=e0675e374e0ad761fff32268d9c927a236b75a77
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@tests/skills/test_issue_orca_worktree.py:2161,T2.AC1@./artifacts/t2-mutation.log:1,T2.AC2@tests/skills/test_issue_orca_worktree.py:2089,T2.AC3@./artifacts/t2-test.log:4 extras=lint:pass,typecheck:skip,test:pass files=tests/skills/test_issue_orca_worktree.py
+T3: start sha=750c4ea2e169ce3a82103359138da19cd1e4ca8a
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2 evidence=T3.AC1@src/superclaude/core/WORKER-CONTRACT.md:427,T3.AC1@src/superclaude/core/WORKER-CONTRACT.md:431,T3.AC2@./artifacts/t3-test.log:4 extras=lint:skip,typecheck:skip,test:pass files=src/superclaude/core/WORKER-CONTRACT.md
+T4: start sha=37f73c7df8f24d9cdecc380fb6495b71b1a9e1e2
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=T4.AC1@src/superclaude/skills/sc-issue-protocol/refs/claim.md:106,T4.AC2@tests/skills/test_issue_protocol.py:2547,T4.AC2@./artifacts/t4-mutation.log:1,T4.AC3@./artifacts/t4-test.log:3 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/skills/sc-issue-protocol/refs/claim.md,tests/skills/test_issue_protocol.py
+T5: start sha=79f660b8b3b4b3175191ed7a0a2ad270c2fedaa5
+T5: complete verdict=compliant ac=T5.AC1,T5.AC2 evidence=T5.AC1@src/superclaude/skills/sc-issue-protocol/refs/claim.md:109,T5.AC2@tests/skills/test_issue_protocol.py:2616,T5.AC2@./artifacts/t5-mutation.log:1,T5.AC2@./artifacts/t5-test.log:3 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/skills/sc-issue-protocol/refs/claim.md,tests/skills/test_issue_protocol.py
+T6: start sha=c9fd84ded47b801e80def1f551c435a3322bab60
+T6: complete verdict=compliant ac=T6.AC1,T6.AC2 evidence=T6.AC1@tests/skills/test_issue_protocol.py:2604,T6.AC1@./artifacts/t6-test.log:3,T6.AC2@./artifacts/t6-mutation.log:1 extras=lint:pass,typecheck:skip,test:pass files=tests/skills/test_issue_protocol.py
+T7: start sha=f482d944c1d3fbe4bdf78ca561a7de07d410b06f
+T7: complete verdict=compliant ac=T7.AC1,T7.AC2 evidence=T7.AC1@src/superclaude/cli/issue_pipeline/route_floor.py:92,T7.AC1@src/superclaude/cli/issue_pipeline/route_floor.py:211,T7.AC2@./artifacts/t7-test.log:3 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/issue_pipeline/route_floor.py
+T8: start sha=9fbf2b43d0a38004ae05a5b33025454f243f2a34
+T8: complete verdict=compliant ac=T8.AC1,T8.AC2,T8.AC3 evidence=T8.AC1@src/superclaude/cli/issue_pipeline/cli.py:261,T8.AC2@tests/issue_pipeline/test_handoff_cli.py:403,T8.AC2@./artifacts/t8-mutation.log:1,T8.AC3@./artifacts/t8-test.log:3 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/issue_pipeline/cli.py,tests/issue_pipeline/test_handoff_cli.py
+T9: start sha=60933aefb6c23b22972f64a1450713c4c7252cc7
+T9: complete verdict=compliant ac=T9.AC1,T9.AC2,T9.AC3,T9.AC4 evidence=T9.AC1@tests/issue_pipeline/test_handoff_cli.py:477,T9.AC1@./artifacts/t9-mutation.log:1,T9.AC2@./artifacts/t9-regression.log:4,T9.AC3@./artifacts/t9-make.log:5,T9.AC3@./artifacts/t9-make.log:10,T9.AC3@./artifacts/t9-make.log:15,T9.AC4@./artifacts/t9-gitstatus.log:1-34 extras=lint:pass,typecheck:skip,test:pass files=tests/issue_pipeline/test_handoff_cli.py
+FINAL: pass evidence=src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:1965,src/superclaude/core/WORKER-CONTRACT.md:431,src/superclaude/skills/sc-issue-protocol/refs/claim.md:106,tests/skills/test_issue_orca_worktree.py:2161,tests/issue_pipeline/test_handoff_cli.py:477,./artifacts/t9-regression.log:4 state=0219acb8de1108da2a185037b0b7b46740f29ec92c5cd84965cfc94d9f783e20
+ARCHIVE: start id=TASK-WF-design-20261204-061414 token=4957aecc8781077f
