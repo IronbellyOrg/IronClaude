@@ -29,8 +29,8 @@ from .severity_router import ROUTE_REPORT_ONLY, remap_severity, route
 
 # Defaults (spec FR-1.1 / FR-2.3).
 DEFAULT_MONITOR = 3
-DEFAULT_MAX_ROUNDS = 2
-HARD_CAP_MAX_ROUNDS = 5
+DEFAULT_MAX_ROUNDS = 4
+HARD_CAP_MAX_ROUNDS = 6
 MIN_POLL_INTERVAL = 30
 DEFAULT_TIMEOUT = 600
 DEFAULT_SILENCE_TIMEOUT = 300
@@ -42,7 +42,7 @@ DEFAULT_CONFLICT_MAX_TIER = 0
 DEFAULT_MERGE_GUARD = "draft"
 
 POLL_INTERVAL_ERROR = "minimum is 30 seconds"
-MAX_ROUNDS_ERROR = "--max-rounds hard cap is 5"
+MAX_ROUNDS_ERROR = "--max-rounds hard cap is 6"
 
 # The exact L1 user-facing proposal prompt (FR-4.1 / T-402).
 PROPOSE_PROMPT = "fix these? y/n"
@@ -125,7 +125,7 @@ def parse_args(argv: list[str]) -> SkillArgs:
 
     Raises :class:`ValueError` with the EXACT spec message when ``--poll-interval``
     is below 30 (T-111: "minimum is 30 seconds") or ``--max-rounds`` exceeds the
-    hard cap of 5 (T-102). ``--monitor`` choices are enforced by argparse (T-101).
+    hard cap of 6 (T-102). ``--monitor`` choices are enforced by argparse (T-101).
     """
     parser = build_arg_parser()
     ns = parser.parse_args(argv)

@@ -13,3 +13,4 @@ def test_issue_pipeline_group_is_registered() -> None:
     result = CliRunner().invoke(main, ["issue-pipeline", "--help"])
     assert result.exit_code == 0
     assert "plan-hash" in result.output
+    assert "pending-list" in result.output  # issue 770: the read-only wake listing

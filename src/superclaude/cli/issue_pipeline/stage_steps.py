@@ -80,6 +80,21 @@ def level_group(level: str) -> str:
     return "single" if level in ("none", "worktree") else "chain"
 
 
+def declared(text: str) -> tuple[str | None, str | None]:
+    """The ``(stage, level)`` a ``next-steps.md`` text declares; ``None`` for a line that is absent.
+
+    A value counts only when exactly one such line exists, as in ``check_next_steps``;
+    the value is the trimmed text after the colon, so it may be blank or outside
+    ``STAGES`` and ``LEVELS``. The level goes through ``normalize_level``. It never raises.
+    """
+    stages = _STAGE_LINE.findall(text)
+    levels = _LEVEL_LINE.findall(text)
+    return (
+        stages[0] if len(stages) == 1 else None,
+        normalize_level(levels[0]) if len(levels) == 1 else None,
+    )
+
+
 def _steps(text: str) -> list[tuple[int, str, list[str]]] | None:
     """(number, command, tokens) of every numbered step; ``None`` for a step that is no command."""
     steps: list[tuple[int, str, list[str]]] = []

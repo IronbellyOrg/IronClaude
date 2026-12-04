@@ -1,0 +1,217 @@
+{
+  "summary": {
+    "parsed_count": 0,
+    "inferred_count": 16,
+    "total_count": 16,
+    "matched_count": 11,
+    "coverage_pct_union": 0.6875,
+    "unmapped_requirements_union": [
+      "INF-006",
+      "INF-009",
+      "INF-011",
+      "INF-014",
+      "INF-015"
+    ],
+    "tasks": 17
+  },
+  "rows": [
+    {
+      "id": "INF-001",
+      "source": "inferred",
+      "quote": "Delete six agents that no command, skill, core file, hook or cli code names: business-panel-experts, frontend-architect, learning-guide, rf-analyst, rf-assembler, rf-task-researcher.",
+      "citation": "source.md:11",
+      "quote_valid": true,
+      "matched_task_ids": [
+        1
+      ],
+      "match_method": "containment",
+      "best_ratio": 0.9565,
+      "best_task": 1
+    },
+    {
+      "id": "INF-002",
+      "source": "inferred",
+      "quote": "Remove their plugin copies",
+      "citation": "source.md:11",
+      "quote_valid": true,
+      "matched_task_ids": [
+        1
+      ],
+      "match_method": "containment",
+      "best_ratio": 0.6667,
+      "best_task": 1
+    },
+    {
+      "id": "INF-003",
+      "source": "inferred",
+      "quote": "every mention in other agents, templates, tests and docs",
+      "citation": "source.md:11",
+      "quote_valid": true,
+      "matched_task_ids": [
+        8
+      ],
+      "match_method": "containment",
+      "best_ratio": 0.8,
+      "best_task": 8
+    },
+    {
+      "id": "INF-004",
+      "source": "inferred",
+      "quote": "refresh pins",
+      "citation": "source.md:11",
+      "quote_valid": true,
+      "matched_task_ids": [
+        4
+      ],
+      "match_method": "containment",
+      "best_ratio": 1.0,
+      "best_task": 4
+    },
+    {
+      "id": "INF-005",
+      "source": "inferred",
+      "quote": "mark the rows on the dispositions page as removed",
+      "citation": "source.md:11",
+      "quote_valid": true,
+      "matched_task_ids": [
+        13
+      ],
+      "match_method": "containment",
+      "best_ratio": 0.8,
+      "best_task": 13
+    },
+    {
+      "id": "INF-006",
+      "source": "inferred",
+      "quote": "The accuracy check found the mention lists out of date and a few steps missing.",
+      "citation": "source.md:11",
+      "quote_valid": true,
+      "matched_task_ids": [],
+      "match_method": "none",
+      "best_ratio": 0.2,
+      "best_task": 1
+    },
+    {
+      "id": "INF-007",
+      "source": "inferred",
+      "quote": "the issue states acceptance criteria (the test-plan grep, pytest run and `make verify-sync`)",
+      "citation": "source.md:7",
+      "quote_valid": true,
+      "matched_task_ids": [
+        17
+      ],
+      "match_method": "containment",
+      "best_ratio": 0.9167,
+      "best_task": 17
+    },
+    {
+      "id": "INF-008",
+      "source": "inferred",
+      "quote": "Names rf-analyst; needs rewording",
+      "citation": "source.md:19",
+      "quote_valid": true,
+      "matched_task_ids": [
+        8
+      ],
+      "match_method": "containment",
+      "best_ratio": 0.8,
+      "best_task": 8
+    },
+    {
+      "id": "INF-009",
+      "source": "inferred",
+      "quote": "Install listings and retired-file registry (the registry step is missing from the issue)",
+      "citation": "source.md:22",
+      "quote_valid": true,
+      "matched_task_ids": [],
+      "match_method": "none",
+      "best_ratio": 0.5,
+      "best_task": 17
+    },
+    {
+      "id": "INF-010",
+      "source": "inferred",
+      "quote": "Name lists, `_MEMORY_PROJECT`, `_RF_WITHOUT_SKILL`, `_BODY_SHA256` pins",
+      "citation": "source.md:21",
+      "quote_valid": true,
+      "matched_task_ids": [
+        4
+      ],
+      "match_method": "containment",
+      "best_ratio": 0.6667,
+      "best_task": 4
+    },
+    {
+      "id": "INF-011",
+      "source": "inferred",
+      "quote": "Further mentions",
+      "citation": "source.md:23",
+      "quote_valid": true,
+      "matched_task_ids": [],
+      "match_method": "none",
+      "best_ratio": 0.0,
+      "best_task": null
+    },
+    {
+      "id": "INF-012",
+      "source": "inferred",
+      "quote": "Rows and the 54 count to update",
+      "citation": "source.md:24",
+      "quote_valid": true,
+      "matched_task_ids": [
+        13
+      ],
+      "match_method": "containment",
+      "best_ratio": 1.0,
+      "best_task": 13
+    },
+    {
+      "id": "INF-013",
+      "source": "inferred",
+      "quote": "Doc mentions outside the issue's test-plan grep",
+      "citation": "source.md:25",
+      "quote_valid": true,
+      "matched_task_ids": [
+        17
+      ],
+      "match_method": "containment",
+      "best_ratio": 0.625,
+      "best_task": 17
+    },
+    {
+      "id": "INF-014",
+      "source": "inferred",
+      "quote": "Many mentions of the rf agents",
+      "citation": "source.md:20",
+      "quote_valid": true,
+      "matched_task_ids": [],
+      "match_method": "none",
+      "best_ratio": 0.5,
+      "best_task": 1
+    },
+    {
+      "id": "INF-015",
+      "source": "inferred",
+      "quote": "Pattern to copy",
+      "citation": "source.md:26",
+      "quote_valid": true,
+      "matched_task_ids": [],
+      "match_method": "none",
+      "best_ratio": 0.5,
+      "best_task": 1
+    },
+    {
+      "id": "INF-016",
+      "source": "inferred",
+      "quote": "Six files to delete",
+      "citation": "source.md:17",
+      "quote_valid": true,
+      "matched_task_ids": [
+        1
+      ],
+      "match_method": "containment",
+      "best_ratio": 1.0,
+      "best_task": 1
+    }
+  ]
+}

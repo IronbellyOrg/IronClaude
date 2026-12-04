@@ -22,6 +22,7 @@ from superclaude.cli.issue_pipeline.stage_steps import (
     UNREADABLE,
     check_bytes,
     check_next_steps,
+    declared,
 )
 
 APPEND = (
@@ -332,3 +333,49 @@ def test_the_fixture_shape_matches_the_real_template() -> None:
     assert re.search(r"^   - Input: ", template, re.M)
     assert "Stage: <research|spec|plan|implement|debug>" in template
     assert "Level: <none|worktree|full|full --submit>" in template
+
+
+# --- issue 770: the Stage and Level lines a next-steps.md declares ---------------
+
+
+def test_declared_reads_both_lines() -> None:
+    assert declared("Stage: plan\nLevel: worktree\n") == ("plan", "worktree")
+
+
+def test_declared_turns_full_submit_into_the_level_word() -> None:
+    assert declared("Stage: implement\nLevel: full --submit\n") == (
+        "implement",
+        "full-submit",
+    )
+
+
+def test_declared_trims_blanks_around_each_value() -> None:
+    assert declared("Stage:   spec \t\nLevel:\tnone   \n") == ("spec", "none")
+
+
+def test_declared_gives_none_for_the_absent_line() -> None:
+    assert declared("Stage: debug\n") == ("debug", None)
+    assert declared("Level: full\n") == (None, "full")
+
+
+def test_declared_gives_none_none_when_neither_line_exists() -> None:
+    assert declared("") == (None, None)
+    assert declared("no declared lines here\n") == (None, None)
+
+
+def test_declared_keeps_a_blank_or_unknown_value_as_text() -> None:
+    # it only reads; the closed-set check belongs to the caller
+    assert declared("Stage:\nLevel: Full\n") == ("", "Full")
+    assert declared("Stage: bogus\nLevel: bogus\n") == ("bogus", "bogus")
+
+
+def test_declared_gives_none_for_a_line_that_appears_twice() -> None:
+    # check_next_steps rejects a doubled line, so there is no one declared value
+    text = "Stage: plan\nStage: spec\nLevel: none\nLevel: full\n"
+    assert declared(text) == (None, None)
+
+
+def test_declared_agrees_with_check_next_steps_on_a_valid_file() -> None:
+    text = "Stage: plan\nLevel: worktree\n1. `/sc:workflow x`\nPlan boundary: after step 1\n"
+    assert check_next_steps(text, "plan", "worktree") is None
+    assert declared(text) == ("plan", "worktree")

@@ -719,13 +719,13 @@ I19. LENS-BASED QA MINIMUM AGENTS
 
    | Gate | Minimum Agents | Agent Types |
    |------|---------------|-------------|
-   | Research gate (Phase 3) | 5 | 2 rf-analyst (completeness + cross-validation) + 2 rf-qa (evidence-quality + gap-detection) + 1 rf-qa-qualitative (research-depth) |
-   | Synthesis gate (Phase 5) | 5 | 2 rf-analyst (synthesis-accuracy + source-tracing) + 2 rf-qa (structure + content-quality) + 1 rf-qa-qualitative (synthesis coherence) |
-   | Task-integrity gate | 5 | 2 rf-qa (B2-self-containment + phase-structure) + 2 rf-qa-qualitative (operational-correctness + qa-gate-sufficiency) + 1 rf-analyst (task-research-alignment) |
+   | Research gate (Phase 3) | 5 | 3 rf-qa (evidence-quality + gap-detection + cross-validation) + 2 rf-qa-qualitative (research-depth + completeness) |
+   | Synthesis gate (Phase 5) | 5 | 4 rf-qa (structure + content-quality + synthesis-accuracy + source-tracing) + 1 rf-qa-qualitative (synthesis coherence) |
+   | Task-integrity gate | 5 | 3 rf-qa (B2-self-containment + phase-structure + task-research-alignment) + 2 rf-qa-qualitative (operational-correctness + qa-gate-sufficiency) |
 
    **Note:** Intermediate gate lens names (e.g., gap-detection, research-depth, synthesis-accuracy) are task-specific and defined by the agent type breakdown in the table above, not drawn from the 8 standard lenses.
 
-   Partitioning applies on top: if research files >6, each agent type gets partitioned (e.g., 10 research files → 4 rf-analyst + 4 rf-qa + 2 rf-qa-qualitative = 10 agents at research gate).
+   Partitioning applies on top: if research files >6, each agent type gets partitioned (e.g., 10 research files → 6 rf-qa + 4 rf-qa-qualitative = 10 agents at research gate).
 
    rf-qa-qualitative at intermediate gates is mandatory. It catches the gap where research/synthesis is structurally complete but qualitatively shallow.
 
@@ -787,7 +787,7 @@ I22. QA INTENSITY LEVELS
    | Level | When to Use | Intermediate Gate Agents | Final Gate (M3) Agents | Fidelity Gate (M4) | Fix Cycles | Verification Agents |
    |-------|-------------|--------------------------|------------------------|---------------------|------------|---------------------|
    | **lite** | Quick/Lightweight tier, small outputs (<300 lines), basic tasks, user says "quick" or "light" | 2 (1 rf-qa + 1 rf-qa-qualitative) | 3 (1 structural + 1 content + 1 domain) | 1 agent (combined lenses) | 1 max per gate | 1 |
-   | **standard** | Standard tier, medium outputs (300-1500 lines), most tasks | 3 (1 rf-analyst + 1 rf-qa + 1 rf-qa-qualitative) | 7 (3 structural + 3 content + 1 domain) | 2 agents | 2 max per gate | 2 |
+   | **standard** | Standard tier, medium outputs (300-1500 lines), most tasks | 3 (2 rf-qa + 1 rf-qa-qualitative) | 7 (3 structural + 3 content + 1 domain) | 2 agents | 2 max per gate | 2 |
    | **full** | Deep/Heavyweight tier, large outputs (>1500 lines), critical docs, user says "thorough" | Per I19 tables (5+ intermediate, 6-12+ final) | Per I19 tables + all domain lenses | Per I21 (2-8 agents) | Per I16 (2 per gate) | 2 |
 
    **Default mapping (skills override in their tier section):**
@@ -801,7 +801,7 @@ I22. QA INTENSITY LEVELS
    - "standard" with no qualifier → standard research + standard QA (default mapping)
 
    **Lite intensity rules:**
-   - Intermediate gates: 1 rf-qa (combined evidence-quality + gap-detection) + 1 rf-qa-qualitative (combined research-depth + completeness). No rf-analyst.
+   - Intermediate gates: 1 rf-qa (combined evidence-quality + gap-detection) + 1 rf-qa-qualitative (combined research-depth + completeness).
    - Final gate: 1 rf-qa (combined structural lenses) + 1 rf-qa-qualitative (combined content lenses) + 1 domain lens agent (skill picks the highest-value domain lens). Total: 3 agents.
    - Fidelity gate (M4): 1 rf-qa agent with combined fidelity lenses (semantic-coverage + phantom-detection). Max 1 fix cycle.
    - Fix cycles: 1 max. After 1 fix cycle, HALT and escalate to the user with the open blocking findings; minor findings stay as notes.
@@ -810,7 +810,7 @@ I22. QA INTENSITY LEVELS
    - Double QA: DISABLED. If the task file contains skill-specific QA items AND /task would add phase-gate QA, only the skill-specific QA runs.
 
    **Standard intensity rules:**
-   - Intermediate gates: 1 rf-analyst (completeness) + 1 rf-qa (evidence-quality) + 1 rf-qa-qualitative (depth). Total: 3 agents.
+   - Intermediate gates: 2 rf-qa (completeness + evidence-quality) + 1 rf-qa-qualitative (depth). Total: 3 agents.
    - Final gate: 3 rf-qa structural (template-conformance, internal-consistency, evidence-quality) + 3 rf-qa-qualitative content (actionability, domain-accuracy, crossref-chain) + 1 domain lens (skill picks highest-value). Total: 7 agents.
    - Fidelity gate (M4): 2 agents (same as current minimum).
    - Fix cycles: 2 max per gate.
@@ -902,7 +902,7 @@ M2. PHASE-GATE APPLICABILITY
    | Research tasks | After research phase (research-gate), after synthesis phase (synthesis-gate), after assembly (report-validation) | Intermediate gates: 5 agents per I19. Assembly gate: M3 lens-based (6-12+ agents per I19) + M4 fidelity gate per I21 |
    | Document creation tasks | After content creation phase, before Post-Completion (document-type-specific gate) | M3 lens-based (6-12+ agents per I19) + M4 fidelity gate per I21 |
    | Code-modifying tasks | After implementation phase and before testing phase (if testing is separate), or after combined implement+test phase | M3 lens-based (minimum 6 agents per I19). Fidelity gate only if code was derived from spec documents |
-   | Task-building tasks | After research phase (research-gate), after task file creation (task-integrity) | Intermediate gates: 5 agents per I19. Task-integrity: minimum 5 agents (2 rf-qa + 2 rf-qa-qualitative + 1 rf-analyst) per I19 intermediate gate floor |
+   | Task-building tasks | After research phase (research-gate), after task file creation (task-integrity) | Intermediate gates: 5 agents per I19. Task-integrity: minimum 5 agents (3 rf-qa + 2 rf-qa-qualitative) per I19 intermediate gate floor |
 
    The orchestrator uses the task's scope and outputs to determine which gate types apply. When in doubt, include a gate — the cost of a false-positive gate (QA passes quickly) is far lower than the cost of a missed gate (bad outputs propagate).
 
@@ -941,7 +941,7 @@ M3. LENS-BASED QA SEQUENCE
 
    **Step 8 (Conditional Proceed):** If all verification agents return PASS, proceed to the next phase. If any return FAIL, repeat consolidation (Step 5), fix (Step 6), and verification (Step 7). Maximum cycles as specified in I16 for this gate type, then HALT and escalate to user. At lite intensity per I22: max 1 fix cycle; then HALT and escalate to the user with the open blocking findings; minor findings stay as notes.
 
-   **Intermediate Gate Adaptation:** For INTERMEDIATE gates (research-gate, synthesis-gate, task-integrity), Steps 2-3 adapt to the agent types specified in I19's intermediate gate table. rf-analyst agents replace some rf-qa/rf-qa-qualitative slots per I19. The total agent count floor (5 for intermediate, 6 for output/final) and serialized fix protocol (I20) remain the same.
+   **Intermediate Gate Adaptation:** For INTERMEDIATE gates (research-gate, synthesis-gate, task-integrity), Steps 2-3 adapt to the agent types specified in I19's intermediate gate table. The total agent count floor (5 for intermediate, 6 for output/final) and serialized fix protocol (I20) remain the same.
 
    **Partitioning for large documents (>3000 lines):** In addition to lens focus, each agent gets a section range assignment. This means the agent checks its lens quality dimension only within its assigned sections. The total minimum agent count remains per I19 — partitioning does not reduce agent count.
 

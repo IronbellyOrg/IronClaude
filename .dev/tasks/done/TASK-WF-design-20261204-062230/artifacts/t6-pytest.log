@@ -1,0 +1,14 @@
+# T6 evidence (orchestrator, 2026-12-04T06:59:18Z)
+## uv run pytest tests/skills/test_issue_prepare.py -q (helper restored, sha256 42ee9ce4...)
+
+============================== 47 passed in 1.27s ==============================
+## temporary edits to the helper, each reverted from a byte-identical backup
+## temporary edit 1: one character of the helper's mutation text changed (id to Id)
+      1 =================== 1 failed, 46 passed, 17 errors in 1.58s ====================
+      1 FAILED tests/skills/test_issue_prepare.py::test_the_mutation_text_equals_the_one_project_writer
+## temporary edit 2: one level option name changed (Worktree to Worktre)
+FAILED tests/skills/test_issue_prepare.py::test_the_level_words_name_exactly_the_pipeline_options_the_watcher_reads
+========================= 8 failed, 39 passed in 2.56s =========================
+## temporary edit 3: one Status option name changed (Research to Researc)
+FAILED tests/skills/test_issue_prepare.py::test_the_status_words_are_the_acting_set_minus_implement_plus_backlog
+======================== 24 failed, 23 passed in 1.76s =========================
