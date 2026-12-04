@@ -122,7 +122,7 @@ Interfaces (all in `tests/paid/timing.py`; signatures only):
 | `check_scan` | `(path: Path) -> CheckScan` | Reads the coordinator transcript through the existing `records(path)` (`timing.py:21-30`, which already skips malformed lines). |
 | `relay_messages` | `(scan: CheckScan, ask_id: str) -> tuple[CheckMessage, ...]` | Messages with `subject == "Ask relay"`, `type == "status"` and a first body line equal to `f"{RELAY_PREFIX} {ask_id}"` (equality, so `#0` never matches `#01`). |
 | `first_relay` | `(scan, ask_id) -> CheckMessage \| None` | The relay message with the earliest `time`. |
-| `distinct_relay_ids` | `(scan, ask_id) -> frozenset[str]` | Message ids of `relay_messages`, ids that are `None` left out and counted by the caller as "unverified". |
+| `distinct_relay_ids` | `(scan, ask_id) -> frozenset[str]` | Message ids of `relay_messages`, ids that are `None` left out. A `None` id is never ignored: step 4 of `delivered_within_limit` fails when any message of `relay_messages` has one. |
 | `push_message` | `(scan, needle: str) -> CheckMessage \| None` | First message whose `subject != "Ask relay"` and whose body holds `needle` (case-insensitive). Replaces `push_seen` (`timing.py:148-156`). |
 | `unacked_deliveries` | `(scan) -> tuple[str, ...]` | Delivery ids that carried messages and never appear in `acknowledged_ids`. Labelled "not observed in capture" wherever it is printed. |
 | `mailbox_arrival` | `(path, ask_id) -> datetime \| None` (unchanged signature) | `first_relay(check_scan(path), ask_id).time` or `None`. Its callers (codegraph): `busy_facts` (`timing.py:353`), `delivered_within_limit`, and one test, so C5's busy verdict keeps working. |
@@ -152,6 +152,7 @@ Edge cases and the required free fixtures (each fixture is cut from the attempt-
 | the same message id in two deliveries | two `CheckMessage` objects, one distinct id, first `time` is the earliest |
 | two different ids for one ask | `len(distinct_relay_ids) == 2` |
 | message without an id | kept with `message_id None`; the pass rule reports "unverified" |
+| one message with a valid id and a later message without an id, same ask | both kept; `distinct_relay_ids` has one id, and the pass rule still fails with "unverified" (step 4 checks every message) |
 | `#0` against `#01` ask ids | no cross-match |
 | a delivery with a push only, then an ack in the next empty check, then the relay | `unacked_deliveries` is empty |
 
@@ -164,7 +165,7 @@ Edge cases and the required free fixtures (each fixture is cut from the attempt-
 1. `message = suite.wait_relay(ask_id)`; `scan = check_scan(...)` once for the diagnostics.
 2. Record in `notes`: `mailbox_seconds` (`None` when no message), `relay_message_ids`, `unparsed_check_results`, `rejected_check_results`, `unacked_delivery` (the list, with the label "not observed in capture"), `relay_first_appearance_replayed`.
 3. No message: fail with the ask id, "mailbox seconds none", the ledger row's `delivery` value and the unparsed count. The coordinator text tail is gone (U1-R8).
-4. Message with `message_id None`: fail with "unverified evidence: the relay message has no id".
+4. Any message of `relay_messages(scan, ask_id)` (not only the earliest) with `message_id None`: fail with "unverified evidence: a relay message has no id". A valid-id message next to an id-less one therefore fails, because `distinct_relay_ids` leaves `None` out and would count one id.
 5. `seconds = (message.time - ask_time).total_seconds()`; require `0 <= seconds <= DELIVERY_LIMIT_S`. A negative value, 600.x, a missing time and an unreadable transcript all fail. Record `delivery_seconds` and `limit_seconds` as today.
 6. Require `len(distinct_relay_ids(scan, ask_id)) == 1`.
 7. Read the ledger row (`ledger(suite)[ask_id]`, `test_terminal_asks_real.py:100-101`) and require `delivery == "delivered"`, a non-empty `receipt`, and no `duplicate_possible`. Both witnesses are needed: a message without the row fails, and a row without the message fails.

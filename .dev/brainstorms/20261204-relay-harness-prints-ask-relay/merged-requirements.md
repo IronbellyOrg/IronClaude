@@ -134,14 +134,14 @@ The harness then writes the received body to `notes["relay_message"]` and prints
 
 Files: `tests/paid/harness.py`, `tests/paid/test_terminal_asks_real.py`, `tests/paid/test_harness.py`.
 
-AC: a free stub-suite test replaces `test_harness.py:675-721`. A message at 600 s passes. A message at 600.x s, a negative time, a missing time and an unreadable transcript fail. A valid message with no assistant text passes. An assistant echo with no message fails. A ledger-only success and a body-only success fail. The failure text holds the ledger row's `delivery` value.
+AC: a free stub-suite test replaces `test_harness.py:675-721`. A message at 600 s passes. A message at 600.x s, a negative time, a missing time and an unreadable transcript fail. A valid message with no assistant text passes. An assistant echo with no message fails. A ledger-only success and a body-only success fail. A valid-id message plus an id-less message for the same ask fails as "unverified". The failure text holds the ledger row's `delivery` value.
 
 <!-- Source: Variant C, R1 and R4; Base (original, modified) R3; Round 3 (debate), INV-009 — merged per Change #3 -->
 ### U1-R3. "Relayed once": distinct ids plus a stable ledger, and a scoped later pass
 
 What changes:
 
-- Exactly one distinct `msg_` id per ask. A replay of the same id counts once. A missing id is "unverified", never a pass.
+- Exactly one distinct `msg_` id per ask. A replay of the same id counts once. A missing id is "unverified", never a pass, and this holds for every relay message of the ask: one id-less message next to a valid one also fails.
 - In stand-in cases (C1, C2, C4, C6) the harness runs one later relay pass after delivery. The ledger row must then keep `delivered`, the same `receipt` and the same `delivered_at`, with no `duplicate_possible` flag.
 - C5 records `later_pass: not exercised in C5`. The harness relays nothing there (`harness.py:419-424`), and the automation ticks every 300 s (`timing.py:251`) against C5's 90 s wait (`test_terminal_asks_real.py:433-438`).
 - C4 keeps its 90 s wait (`test_terminal_asks_real.py:357-359`) with a new comment: a second send shows in the transcript only at the coordinator's next `check`. The claim is bounded to the observed window, and the notes record that window.
