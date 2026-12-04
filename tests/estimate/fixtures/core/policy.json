@@ -1,0 +1,17 @@
+{
+  "acquisition_retry_bound": {"illustration": 3},
+  "idle_thresholds_seconds": {"illustration": [300, 900, 1800]},
+  "interruption_bound_seconds": {"illustration": 7200},
+  "gap_rule": {"rule": "min(gap, T)"},
+  "range_quantiles": {"illustration": ["p25", "p50", "p75"]},
+  "sample_floor": {"illustration": [5, 10, 15]},
+  "class_keys": {
+    "evidence_only": ["issue_type", "claimed_complexity"],
+    "draft_registry": ["issue_type", "complex_or_not_complex"]
+  },
+  "standard_allowance": {
+    "illustration_rule": "Synthetic test allowance; not an approved estimation policy."
+  },
+  "exclusion_reasons": ["not-planned", "duplicate", "no-claim-comment"],
+  "rejection_reasons": ["claim-estimate-unparseable", "impossible-event-order", "negative-duration"]
+}

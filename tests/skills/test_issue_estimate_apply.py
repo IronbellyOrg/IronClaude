@@ -4,8 +4,8 @@ Enforcement type: EXECUTABLE (script behavior). The script is loaded by path, as
 test_issue_estimate_lookup.py does, and the exit-code and stdout contract is also
 checked through a real subprocess. Every fixture (table, registry, constants file,
 summary) is built in ``tmp_path`` with correct hashes, so the tests do not depend
-on the untracked ``.dev/estimation/`` folder; one test runs ``apply`` against the
-shipped table and skips when the real registry is absent.
+on checkout working records. The authentic shipped-table and registry check lives
+in the explicitly invoked external-evidence acceptance suite.
 """
 
 import hashlib
@@ -29,7 +29,6 @@ _SKILL = _REPO_ROOT / "src/superclaude/skills/sc-issue-protocol"
 _SCRIPT = _SKILL / "scripts/estimate_lookup.py"
 _SHIPPED_TABLE = _SKILL / "data/estimate-table.json"
 _SHIPPED_CONSTANTS = _SKILL / "refs/estimate.md"
-_REAL_REGISTRY = _REPO_ROOT / ".dev/estimation/subsystems.json"
 _spec = importlib.util.spec_from_file_location("estimate_lookup_apply", _SCRIPT)
 el = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(el)
@@ -731,87 +730,6 @@ def test_each_missing_owner_value_is_named_and_makes_every_class_thin(
     result, _env = _class_basis(tmp_path, "Bug", "complex", owners)
     assert result["thin"] is True and result["working_time"] is None
     assert f"owner values not set: {', '.join(missing)};" in result["basis"]
-
-
-@pytest.mark.skipif(
-    not _REAL_REGISTRY.is_file(), reason="the real registry .dev/estimation is absent"
-)
-def test_every_class_of_the_shipped_table_gets_the_phase_3_headline_under_the_shipped_constants(
-    tmp_path,
-):
-    table = json.loads(_SHIPPED_TABLE.read_text(encoding="utf-8"))
-    header = table["header"]
-    assert header["adopted_arm"] == "class-median"
-    idle = el.load_constants(str(_SHIPPED_CONSTANTS))[1]["primary_idle_s"]
-    snapshot = f"snapshot {header['snapshot_date']} {header['source_commit'][:7]}"
-    family = next(
-        f for f in table["families"] if f["class_key"] == el.STRUCTURAL_FAMILY
-    )
-    cases = [
-        (c["issue_type"], c["complexity"])
-        for c in family["classes"]
-        if isinstance(c["issue_type"], str)
-        and c["complexity"] in ("complex", "not-complex")
-    ]
-    assert cases
-    out = tmp_path / "output.md"
-    out.write_text(_breakdown(4, 3))
-    validated = tmp_path / "validated.json"
-    validated.write_text(json.dumps(el.parse_breakdown(out.read_text())))
-    shown, thin = [], []
-    for issue_type, word in cases:
-        summary = tmp_path / "summary.md"
-        summary.write_text(_summary_with_type(issue_type))
-        classified = tmp_path / "classified.json"
-        classified.write_text(json.dumps(_classified(word)))
-        result = el.apply_estimate(
-            str(summary),
-            str(validated),
-            str(classified),
-            str(_SHIPPED_TABLE),
-            str(_SHIPPED_CONSTANTS),
-            "IronbellyOrg/IronClaude",
-            str(_REPO_ROOT),
-        )
-        basis = result["basis"]
-        text = summary.read_text()
-        effort = _line(text, "Effort estimate")
-        assert result["status"] == "ok" and result["phase"] == 3
-        assert "owner values not set" not in basis, (issue_type, word)
-        assert basis.endswith("; allowance total_share 0"), basis
-        assert (result["projected_hours"] is None) == result["thin"], basis
-        assert "- Total: 7 hours" in text  # the Total of the pieces is untouched
-        rest = basis.removeprefix(
-            "no adopted reference class: worker breakdown total; "
-        )
-        if result["thin"]:
-            # no level reaches the floor: the headline is the Total of the pieces
-            assert result["working_time"] is None and "p50" not in basis
-            assert rest != basis, basis
-            assert rest.startswith(("thin evidence ", "no records for class ")), basis
-            assert effort == "- Effort estimate: 7 hours"
-            assert result["headline"]["source"] == "total"
-            thin.append((issue_type, word))
-        else:
-            # the p50 of active hours at the primary threshold of the level used,
-            # read here from the table itself
-            assert rest == basis and basis.startswith("reference class "), basis
-            row_type = issue_type if result["level"] == "exact" else None
-            row = next(
-                c
-                for c in family["classes"]
-                if c["issue_type"] == row_type and c["complexity"] == word
-            )
-            entry = next(e for e in row["by_threshold"] if e["idle_seconds"] == idle)
-            p50 = el.format_decimal(Decimal(str(entry["active_hours"]["p50"])))
-            assert effort == f"- Effort estimate: {p50} hours"
-            assert result["headline"]["source"] == "class_p50"
-            assert result["headline"]["hours"] == p50
-            shown.append((issue_type, word))
-        if not rest.startswith("no records"):
-            assert snapshot in basis
-    assert shown, "no class of the shipped table reaches the floor"
-    assert thin, "every class of the shipped table reaches the floor"
 
 
 # --- R2-1: complexity changes the projected time ----------------------------------
@@ -1678,36 +1596,6 @@ def test_cli_apply_bad_phase_override_exits_nonzero(tmp_path):
     env = _write_env(tmp_path)
     for bad in ("4", "x"):
         assert _run(tmp_path, *_cli_args(env, "--phase-override", bad)).returncode == 2
-
-
-def test_cli_apply_against_the_shipped_files_when_the_real_registry_exists(tmp_path):
-    if not _REAL_REGISTRY.is_file():
-        pytest.skip("the real registry .dev/estimation is absent")
-    env = _write_env(tmp_path)
-    args = _cli_args(env)
-    for flag, value in (
-        ("--table", str(_SHIPPED_TABLE)),
-        ("--constants", str(_SHIPPED_CONSTANTS)),
-        ("--repo", "IronbellyOrg/IronClaude"),
-        ("--root", str(_REPO_ROOT)),
-    ):
-        args[args.index(flag) + 1] = value
-    header = json.loads(_SHIPPED_TABLE.read_text(encoding="utf-8"))["header"]
-    result = json.loads(_run(tmp_path, *args).stdout)
-    basis = result["basis"]
-    assert result["status"] == "ok" and result["phase"] == 3
-    rest = basis.removeprefix("no adopted reference class: worker breakdown total; ")
-    assert rest.startswith(("reference class ", "thin evidence ")), basis
-    assert f"snapshot {header['snapshot_date']} {header['source_commit'][:7]}" in basis
-    assert "owner values not set" not in basis
-    assert "allowance total_share 0" in basis
-    assert (result["projected_hours"] is None) == result["thin"]
-    effort = _line(env.summary.read_text(), "Effort estimate")
-    if result["thin"]:  # phase 3: the Total only when no level reaches the floor
-        assert rest != basis and effort == "- Effort estimate: 7 hours"
-    else:
-        assert rest == basis and result["headline"]["source"] == "class_p50"
-        assert effort == f"- Effort estimate: {result['headline']['hours']} hours"
 
 
 # --- static checks on the script text ---------------------------------------------

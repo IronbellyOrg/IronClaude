@@ -22,7 +22,7 @@ consistent with the files it describes:
   that is not built and the unverified guard are named;
 * each of the seven subcommands of ``superclaude estimate`` is mentioned.
 
-Every test skips when ``.dev/estimation/evidence/`` is absent.
+Missing supplied evidence fails as INCOMPLETE; no checkout records are used.
 """
 
 from __future__ import annotations
@@ -33,12 +33,12 @@ from pathlib import Path
 
 import pytest
 
+from acceptance.estimate.inputs import evidence_root
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
-EVIDENCE = REPO_ROOT / ".dev" / "estimation" / "evidence"
+EVIDENCE = evidence_root() / "evidence"
 STATUS = EVIDENCE / "estimator-status.md"
-TABLE_REPORT = (
-    REPO_ROOT / ".dev" / "estimation" / "dataset" / "941292874988" / "table-report.md"
-)
+TABLE_REPORT = evidence_root() / "dataset" / "941292874988" / "table-report.md"
 ESTIMATE_MD = (
     REPO_ROOT
     / "src"
@@ -59,11 +59,6 @@ SUBCOMMANDS = [
     "collect",
 ]
 GROWTH_HEADING = "## What the evidence shows about growth with complexity"
-
-pytestmark = pytest.mark.skipif(
-    not EVIDENCE.is_dir(),
-    reason="the evidence folder .dev/estimation/evidence/ is absent",
-)
 
 
 def _status() -> str:
@@ -140,7 +135,7 @@ def test_owner_values_are_set_in_the_shipped_block():
 
 def test_growth_paragraph_figures_are_found_in_table_report():
     if not TABLE_REPORT.is_file():
-        pytest.skip(f"{TABLE_REPORT} is absent")
+        pytest.fail("INCOMPLETE: " + f"{TABLE_REPORT} is absent")
     paragraph = _growth_paragraph(_status())
     figures = re.findall(r"\d+\.\d+|\d+(?:\.\d+)?%", paragraph)
     assert figures, "the growth paragraph holds no figure to check"

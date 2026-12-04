@@ -28,7 +28,6 @@ _GUIDE = _REPO / "src/superclaude/core/HOW-WE-WORK.md"
 _SKILL = _REPO / "src/superclaude/skills/sc-recommend/SKILL.md"
 _COMMANDS = _REPO / "src/superclaude/commands"
 _SKILLS = _REPO / "src/superclaude/skills"
-_PACKAGE = "TASK-RESEARCH-recommend-refresh-20261024-044336"
 # Commands shipped after the frozen routing-refresh research package was written:
 # issue #323 (codegraph adoption, Phase 3) adds /sc:graph and /sc:impact, and
 # issue #302 adds /sc:issue, issue #668 adds /sc:closeout and issue #687 adds
@@ -139,12 +138,6 @@ def _conditional_step(step: str) -> bool:
     return bool(_LEADING_GUARD_RE.match(step) or _TRAILING_GUARD_RE.search(step))
 
 
-def _spec_path() -> Path:
-    found = sorted(_REPO.glob(f".dev/tasks/*/{_PACKAGE}/SPEC-sc-recommend-refresh.md"))
-    assert len(found) == 1, found
-    return found[0]
-
-
 def _section(text: str, start: str, end: str) -> str:
     begin = text.index(start)
     return text[begin : text.index(end, begin + len(start))]
@@ -164,7 +157,8 @@ def test_fixture_schema_and_completeness():
             if n not in (3, 5, 7, 11, 14, 15, 16, 18, 19, 20, 24, 25, 27)
         ]
     )  # S05, S07, S11, S14, S15, S16, S24, S25, S27 retired earlier; S03, S18, S19, S20 in 6.1.0
-    assert list(data["checks"]) == [f"T{n:02d}" for n in range(1, 77)]
+    # T75/T76 checked historical planning-record retention, not shipped behavior.
+    assert list(data["checks"]) == [f"T{n:02d}" for n in range(1, 75)]
     assert len(data["commands"]) == 47
     defined = set(data["fixture_inputs"])
     for case in data["cases"]:
@@ -628,34 +622,13 @@ def test_retired_identities_have_no_shipped_command():
     assert not {f"sc:{name}" for name in retired} & tokens
 
 
-def test_command_dispositions_trace_appendix_c_and_inventory():
-    """T75: fixture, Appendix C, inventory and live commands agree on 47 (43 + 4)."""
-    spec = _spec_path()
-    appendix = _section(
-        spec.read_text(encoding="utf-8"),
-        "## Appendix C",
-        "## Appendix D",
-    )
-    rows = []
-    for line in appendix.splitlines():
-        cells = _cells(line)
-        if len(cells) == 6 and line.startswith("| ") and cells[0] != "Command":
-            report = re.search(r"\(([^)]*)\)", cells[5]).group(1)
-            rows.append(
-                {
-                    "name": cells[0],
-                    "history": cells[1],
-                    "disposition": cells[2],
-                    "requirements_tests": cells[4],
-                    "report": "analyses/" + report.rsplit("/", 1)[1],
-                }
-            )
+def test_frozen_command_fixture_matches_current_inventory():
+    """Compare the test-owned frozen inventory to shipped commands, not old reports."""
     commands = _data()["commands"]
-    assert commands == rows
-    inventory = json.loads((spec.parent / "inventory.json").read_text("utf-8"))
     names = {c["name"] for c in commands}
-    assert names == set(inventory["commands"])
-    assert set(inventory["retired_commands"]) == _RETIRED
+    assert {
+        c["name"] for c in commands if c["history"].startswith("Retired")
+    } == _RETIRED
     active = {c["name"] for c in commands if c["history"].startswith("Active")}
     assert (len(active), len(names - active)) == (43, 4)
     shipped = {p.stem for p in _COMMANDS.glob("*.md") if p.name != "README.md"}
@@ -677,28 +650,3 @@ def test_command_dispositions_trace_appendix_c_and_inventory():
         "save",
         "test",
     ]
-
-
-def test_analyst_reports_and_disposition_appendix_are_retained():
-    """T76: every command keeps its analyst report and Appendix D stays present."""
-    spec = _spec_path()
-    for command in _data()["commands"]:
-        report = spec.parent / command["report"]
-        text = report.read_text(encoding="utf-8")
-        for heading in ("## Findings", "## Gaps", "## Key Takeaways"):
-            assert heading in text, (command["name"], heading)
-    body = spec.read_text(encoding="utf-8")
-    dispositions = _section(body, "## Appendix D", "## Appendix E")
-    headings = (
-        "### Accepted consolidated groups",
-        "### Rejected or refined proposals",
-        "### Deferred source-contract and operational findings",
-    )
-    for heading, following in zip(headings, (*headings[1:], None)):
-        assert heading in dispositions
-        part = dispositions.split(heading, 1)[1]
-        if following:
-            part = part.split(following, 1)[0]
-        rows = [ln for ln in part.splitlines() if ln.startswith("|")][2:]
-        # Each disposition class keeps concrete recorded entries, not just a heading.
-        assert rows and all(len(_cells(r)) >= 3 and _cells(r)[1] for r in rows), heading

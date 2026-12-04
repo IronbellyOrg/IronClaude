@@ -294,15 +294,8 @@ def test_j_every_sweep_edits_row_holds():
     assert not bad, "sweep-edits rows not applied:\n" + "\n".join(bad)
 
 
-def test_ej_fixtures_are_byte_copies_of_the_plan_tables():
-    for fixture, source in (
-        ("review_severity_cap_edits.yaml", "cap-edits.yaml"),
-        ("review_severity_sweep_edits.yaml", "sweep-edits.yaml"),
-    ):
-        plan_copy = _REPO / ".dev/review-severity-rule" / source
-        if not plan_copy.exists():
-            pytest.skip(f"{plan_copy} not present in this checkout")
-        assert (_FIXTURES / fixture).read_bytes() == plan_copy.read_bytes(), fixture
+# Historical byte-copy provenance is checked explicitly in
+# acceptance/review_severity, with externally supplied authentic plan tables.
 
 
 # --- (f) old cap numbers do not come back -----------------------------------

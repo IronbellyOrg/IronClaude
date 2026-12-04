@@ -537,6 +537,7 @@ def test_setup_never_touches_real_home(
 
 def test_eval_run_extends_allowlist_before_mkdir(
     allowlisted_output_dir: Path,
+    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """T4a / H5a / OPS-002: the runtime ``EvalConfig`` extension precedes
@@ -561,6 +562,8 @@ def test_eval_run_extends_allowlist_before_mkdir(
     from superclaude.cli.eval.commands import RUN_CLEAN_EXIT_CODE, eval_group
     from superclaude.cli.eval.suites import SCHEMA_PATH
 
+    # Default allowlist resolution must not inspect checkout working records.
+    monkeypatch.chdir(tmp_path)
     real_suite_path = SCHEMA_PATH.parent / "real.yaml"
     output_dir = allowlisted_output_dir / "t4a-ordering"
 

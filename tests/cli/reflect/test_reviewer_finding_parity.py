@@ -22,8 +22,7 @@ from pathlib import Path
 
 import yaml
 
-_REPO_ROOT = Path(__file__).resolve().parents[3]
-_CASES = _REPO_ROOT / ".dev/eval-workspaces/sc-reflect/cases"
+_CASES = Path(__file__).parent / "fixtures" / "sc_reflect" / "cases"
 _DYNAMIC = _CASES / "uc2-surface-dynamic-dispatch"
 _CONTROL = _CASES / "uc2-surface-positive-control"
 

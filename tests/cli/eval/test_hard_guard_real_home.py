@@ -109,6 +109,12 @@ _EVAL_ID = "HardguardevalT0210"
 # ---------------------------------------------------------------------------
 
 
+@pytest.fixture(autouse=True)
+def isolated_default_cwd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Isolate relative scratch defaults while retaining the real HOME target."""
+    monkeypatch.chdir(tmp_path)
+
+
 @pytest.fixture
 def real_claude_dir() -> Path:
     """Locate the host's real ``~/.claude/`` directory.

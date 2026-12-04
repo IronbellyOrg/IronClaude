@@ -7,7 +7,6 @@ import json
 import shutil
 from pathlib import Path
 
-import pytest
 import yaml
 from click.testing import CliRunner
 
@@ -284,19 +283,6 @@ def test_empty_distributions_print_n_a(tmp_path, capsys):
 def test_the_required_count_is_an_option(tmp_path, capsys):
     code, out = run(runs_root(tmp_path, shadows=2), capsys, "--required", "2")
     assert code == 0 and "OVERALL: PASS (shadow runs 2 of 2)" in out
-
-
-# ------------------------------------------------------------ the current repository (AC2)
-
-
-def test_the_current_repository_reports_without_crashing(capsys):
-    """The recorded runs of this checkout (any number of shadow runs, 0 included) give a report and a documented exit."""
-    if not (ROOT / ".dev" / "reflect").is_dir():
-        pytest.skip("no recorded reflect runs in this checkout")
-    code, out = run(ROOT / ".dev" / "reflect", capsys)
-    assert code in set(se.EXIT.values())
-    assert "Stage 2 shadow-exit report" in out and "of 20 required" in out
-    assert out.rstrip().splitlines()[-1].startswith("OVERALL: ")
 
 
 def test_exit_codes_are_documented():

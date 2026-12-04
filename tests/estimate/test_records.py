@@ -8,7 +8,9 @@ from superclaude.cli.estimate import acquire, records
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 REPO = "IronbellyOrg/IronClaude"
-POLICY = json.loads((REPO_ROOT / ".dev" / "estimation" / "policy.json").read_text())
+POLICY = json.loads(
+    (Path(__file__).parent / "fixtures" / "core" / "policy.json").read_text()
+)
 
 
 def claim_body(hours="8 hours", complexity="medium"):
@@ -641,27 +643,6 @@ def test_no_complexity_field_leaves_it_null_without_a_flag(tmp_path):
     rec = run(make_raw(tmp_path, [issue(1)], {1: [claim(11)]}), [1])["records"][0]
     assert rec["create_time_complexity"] is None
     assert not [f for f in rec["quality_flags"] if f.startswith("complexity-field")]
-
-
-_RAW = sorted(
-    (REPO_ROOT / ".dev" / "estimation" / "dataset").glob(
-        "*/raw/IronbellyOrg__IronClaude"
-    )
-)
-STORED = (
-    _RAW[0] if _RAW else Path("/nonexistent")
-)  # the pending folder or the finalized snapshot folder
-
-
-@pytest.mark.skipif(
-    not (STORED / "index").is_dir(), reason="the stored raw data is not present"
-)
-def test_stored_issue_289_is_not_proven_at_create():
-    issue_289 = next(
-        i for i in acquire.load_pages(STORED, "issues") if i.get("number") == 289
-    )
-    timeline = acquire.load_pages(STORED, "timeline", "timeline-289-")
-    assert records.create_time_complexity(issue_289, timeline) == (None, FLAG)
 
 
 def test_source_pages_of_a_pull_request_are_not_mixed_with_one_that_shares_its_number_prefix(

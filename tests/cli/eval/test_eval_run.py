@@ -128,6 +128,8 @@ def clean_claude_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     eval covers any matcher. Pointing ``$HOME`` at an empty directory
     makes the gate treat the matcher set as empty, which always passes.
     """
+    # Keep default relative scratch-root resolution off checkout records.
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
     return tmp_path
 

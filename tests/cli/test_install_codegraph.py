@@ -129,15 +129,18 @@ def test_u2_pin_integrity():
     assert cg.TAG == "v" + cg.VERSION
     # The release's own checksum lines, fetched once; a mistyped pin fails here
     # instead of at a user's first install (the acquisition tests swap the pin).
-    sums = REPO / ".dev/codegraph-migration/evidence/P2-release-SHA256SUMS.txt"
+    fixtures = REPO / "tests/cli/fixtures/codegraph/v1.6.2"
+    sums = fixtures / "SHA256SUMS"
     released = {
         name: digest
-        for digest, name in (line.split() for line in sums.read_text().splitlines()[1:])
+        for digest, name in (line.split() for line in sums.read_text().splitlines())
     }
     assert cg.SHA256 == {k: released[f"codegraph-{k}.tar.gz"] for k in cg.SHA256}
-    evidence = REPO / ".dev/codegraph-migration/evidence/P2-mcp-tools-schema.md"
-    selected = re.search(r"^Selected MCP_TOOLS: (.+)$", evidence.read_text(), re.M)
-    assert selected and cg.MCP_TOOLS == selected.group(1)
+    # Golden documented policy snapshot, not a recreated historical experiment.
+    provenance = json.loads((fixtures / "provenance.json").read_text())
+    assert provenance["release_tag"] == cg.TAG
+    selected = provenance["selected_mcp_tools"]
+    assert selected and cg.MCP_TOOLS == selected
     assert "explore" not in cg.MCP_TOOLS.split(",")
 
 

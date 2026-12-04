@@ -141,7 +141,10 @@ def test_once_ascii_flag_gives_ascii_only_output(fake_clock):
 # -- T36, command half ------------------------------------------------------------------------------------------
 
 
-def test_live_once_only_ever_produces_allow_listed_argv(fake_clock, argv_log):
+def test_live_once_only_ever_produces_allow_listed_argv(
+    fake_clock, argv_log, tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)
     runner = FakeRunner(argv_log, [reply(3)])
     deps = deps_for(fake_clock, runner=runner, discover=FakeDiscover(argv_log))
     code, out = once(Options(once=True), deps)
@@ -171,7 +174,10 @@ def test_no_validated_orca_prints_not_available_and_not_an_empty_fleet(
 # -- snapshot files ----------------------------------------------------------------------------------------------
 
 
-def test_once_writes_a_snapshot_only_when_asked(fake_clock, argv_log, tmp_path):
+def test_once_writes_a_snapshot_only_when_asked(
+    fake_clock, argv_log, tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)
     target = tmp_path / "snap.json"
     code, _ = once(
         Options(once=True, fixture="base", snapshot=str(target)), deps_for(fake_clock)
@@ -553,10 +559,10 @@ def test_ctrl_c_during_a_read_quits_quietly_and_cleans_up(fake_clock, tmp_path):
 
 def test_the_screen_follows_the_terminal_size_on_every_redraw(fake_clock, tmp_path):
     sizes = iter([(160, 40), (116, 30), (80, 24)] + [(80, 24)] * 100)
-    collector = Collector(FixtureSource("base"), fake_clock, interval=0.005)
-    keys = ScriptedKeys(
-        [text_key("j"), text_key("j")], gate=lambda: collector.latest().cycle >= 1
-    )
+    source = Collector(FixtureSource("base"), fake_clock)
+    collector = FakeCollector([source.run_once()])
+    # Draw the initial frame before either key, independent of collector scheduling.
+    keys = ScriptedKeys([None, text_key("j"), text_key("j")])
     screen = FakeScreen()
     run_loop(
         collector,
@@ -654,8 +660,9 @@ def test_the_interactive_path_is_refused_too_with_the_guard_off(
 
 
 def test_with_the_guard_open_one_template_message_call_follows_the_worker_list_calls(
-    fake_clock, argv_log, monkeypatch
+    fake_clock, argv_log, monkeypatch, tmp_path
 ):
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(commands, "QUESTION_GATE_PASSED", True)
     runner = question_runner(argv_log)
     deps = deps_for(fake_clock, runner=runner, discover=FakeDiscover(argv_log))
@@ -681,8 +688,9 @@ def test_with_the_guard_open_one_template_message_call_follows_the_worker_list_c
 
 
 def test_with_the_guard_open_and_a_width_the_screen_shows_the_panel(
-    fake_clock, argv_log, monkeypatch
+    fake_clock, argv_log, monkeypatch, tmp_path
 ):
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(commands, "QUESTION_GATE_PASSED", True)
     deps = deps_for(
         fake_clock,
@@ -724,8 +732,9 @@ def test_questions_without_a_run_or_with_a_fixture_or_a_bad_run_is_refused_with_
 
 
 def test_questions_off_leaves_the_message_source_unused_even_with_a_run(
-    fake_clock, argv_log
+    fake_clock, argv_log, tmp_path, monkeypatch
 ):
+    monkeypatch.chdir(tmp_path)
     runner = question_runner(argv_log)
     deps = deps_for(fake_clock, runner=runner, discover=FakeDiscover(argv_log))
     code, out = once(Options(once=True, run_id=QRUN), deps)
@@ -751,32 +760,12 @@ def test_help_states_the_one_run_rule_the_disclosure_and_that_run_use_is_never_r
     assert "one named Run" in flat
 
 
-def test_the_guard_is_true_only_with_a_cited_owner_record_that_exists():
-    text = Path(commands.__file__).read_text(encoding="utf-8")
-    found = re.findall(r"^QUESTION_GATE_PASSED = (True|False)(.*)$", text, re.M)
-    assert len(found) == 1 and (found[0][0] == "True") is commands.QUESTION_GATE_PASSED
-    if commands.QUESTION_GATE_PASSED:  # no True without a cited, existing owner record
-        record = re.search(r"owner record: (\S+)", found[0][1])
-        assert record, "the guard is True but no owner record is cited"
-        root = Path(__file__).resolve().parents[2]
-        assert (root / record.group(1)).is_file()
-    assert "release-gates.md" in text and "Task 18" in text
+# Historical owner-record and release-gate assertions run together in
+# acceptance/observe_owner/test_gates.py with explicit external authentic evidence.
+# Ordinary command tests do not establish owner approval.
 
 
 # -- R3: the QUESTION-LINK guard and the link switch on both Collector paths (T65) -----------------------
-
-
-def test_the_link_guard_is_true_only_with_the_recorded_gate_pass():
-    text = Path(commands.__file__).read_text(encoding="utf-8")
-    found = re.findall(r"^QUESTION_LINK_PASSED = (True|False)(.*)$", text, re.M)
-    assert len(found) == 1 and (found[0][0] == "True") is commands.QUESTION_LINK_PASSED
-    if commands.QUESTION_LINK_PASSED:  # no True without the recorded gate section
-        gates = Path(__file__).resolve().parents[2] / (
-            ".dev/issues/409/bmad/spec-orca-observer/release-gates.md"
-        )
-        body = gates.read_text(encoding="utf-8")
-        assert "## QUESTION-LINK" in body and "QUESTION-LINK: passed" in body
-        assert "release-gates.md" in found[0][1] and "QUESTION-LINK" in found[0][1]
 
 
 def _spy_collectors(monkeypatch):
@@ -801,8 +790,9 @@ def linked_runner(argv_log, dispatch="disp_linked"):
 
 
 def test_once_passes_the_link_switch_to_its_collector(
-    fake_clock, argv_log, monkeypatch
+    fake_clock, argv_log, monkeypatch, tmp_path
 ):
+    monkeypatch.chdir(tmp_path)
     built = _spy_collectors(monkeypatch)
     deps = deps_for(
         fake_clock, runner=linked_runner(argv_log), discover=FakeDiscover(argv_log)
@@ -820,8 +810,9 @@ def test_once_passes_the_link_switch_to_its_collector(
 
 
 def test_once_record_question_lines_carry_the_link_suffix_and_never_the_text(
-    fake_clock, argv_log
+    fake_clock, argv_log, tmp_path, monkeypatch
 ):
+    monkeypatch.chdir(tmp_path)
     deps = deps_for(
         fake_clock, runner=linked_runner(argv_log), discover=FakeDiscover(argv_log)
     )
@@ -836,7 +827,10 @@ def test_once_record_question_lines_carry_the_link_suffix_and_never_the_text(
     assert len(messages_in(argv_log)) == 1 and "--peek" not in messages_in(argv_log)[0]
 
 
-def test_once_with_a_width_shows_the_question_text_on_screen(fake_clock, argv_log):
+def test_once_with_a_width_shows_the_question_text_on_screen(
+    fake_clock, argv_log, tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)
     deps = deps_for(
         fake_clock,
         runner=linked_runner(argv_log),
@@ -851,6 +845,7 @@ def test_once_with_a_width_shows_the_question_text_on_screen(fake_clock, argv_lo
 def test_the_interactive_path_passes_the_link_switch_too(
     fake_clock, argv_log, monkeypatch, tmp_path
 ):
+    monkeypatch.chdir(tmp_path)
     built = _spy_collectors(monkeypatch)
     start = time.monotonic()
     keys = ScriptedKeys([], gate=lambda: time.monotonic() - start > 0.1)
@@ -872,8 +867,9 @@ def test_the_interactive_path_passes_the_link_switch_too(
 
 
 def test_the_link_switch_is_off_without_questions_or_with_the_guard_closed(
-    fake_clock, argv_log, monkeypatch
+    fake_clock, argv_log, monkeypatch, tmp_path
 ):
+    monkeypatch.chdir(tmp_path)
     built = _spy_collectors(monkeypatch)
     deps = deps_for(
         fake_clock, runner=linked_runner(argv_log), discover=FakeDiscover(argv_log)

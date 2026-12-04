@@ -48,8 +48,8 @@ T1_POOL = ("claude-opus-5-5", "gpt-6.1-sol", "claude-sonnet-5-5")
 
 
 @pytest.mark.unit
-def test_swarm_pools_ignore_window_lines() -> None:
-    config = SwarmConfig.from_env(env=CODER_ENV)
+def test_swarm_pools_ignore_window_lines(tmp_path) -> None:
+    config = SwarmConfig.from_env(env=CODER_ENV, work_dir=tmp_path)
     assert config.t2_models == T2_POOL
     assert config.t1_models == T1_POOL
 

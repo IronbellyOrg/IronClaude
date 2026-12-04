@@ -1,0 +1,7 @@
+{
+  "release_tag": "v1.6.2",
+  "manifest_url": "https://github.com/colbymchenry/codegraph/releases/download/v1.6.2/SHA256SUMS",
+  "fixture_origin": "Complete six-line public release manifest, independently fetched and retained in .dev/tasks/to-do/pr953-ci-repair-20261201/public-checksums.capture.txt; not derived from installer constants.",
+  "tool_policy_origin": "Stored golden documented policy snapshot from docs/developer-guide/codegraph-integration.md, Exact entry. This is not an independent derivation or a recreation of the historical private schema-cost experiment.",
+  "selected_mcp_tools": "node,search,callers,callees,impact,files,status"
+}

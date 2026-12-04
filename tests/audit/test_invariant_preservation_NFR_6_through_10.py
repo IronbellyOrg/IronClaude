@@ -1,74 +1,19 @@
 # ruff: noqa: N801, N999  # intentional: class names encode INV-1/2/3/4/5 invariant identifiers; filename encodes NFR-6 through NFR-10 cross-reference
-"""TEST-025 — Composite invariant-preservation fixture (T07.09 / D-0090 / R-150).
+"""Composite gate for four retained invariant detectors.
 
-Single composite fixture exercising each of the FIVE load-bearing
-invariants the Task-Builder Convergence release commits to preserve.
-Per ``phase-7-tasklist.md`` line 403:
+The tests exercise the self-contained item schema (NFR-CONV.6), evidence-bound
+items (NFR-CONV.7), QA verdict definitions (NFR-CONV.9), and parallel research
+(NFR-CONV.10), using their existing test-owned fixtures and source definitions.
 
-    "Composite fixture exercising all 5 invariants (self-contained-item,
-     evidence-bound-item, persistent-artifact, zero-trust QA,
-     parallel-research) per Negative Criteria."
-
-Roadmap row R-150 names this fixture and binds its surface to
-NFR-CONV.6..10. Each invariant has its own dedicated fixture and test
-module already landed earlier in Phase-7 (T07.04, T07.05, T07.07,
-T07.08, plus the M6 parallel-research test); TEST-025 is the
-**composite preservation gate** that re-exercises one named surface per
-invariant in a single pytest run. The point is not to duplicate the
-per-invariant catalogues but to fail loudly the moment any one of the
-five surfaces drifts — a single grep-able run that names each
-invariant the release commits to preserve.
-
-Invariant → surface re-exercised:
-
-  1. NFR-CONV.6 self-contained-item — Q-DM-1 five-field schema:
-     ``{Context, Action, Output, Verification, Completion gate}``.
-     Re-exercise: TB-Add-1..8 catalogue against the full-fields fixture
-     emits only PASS verdicts; the field-stripped twin produces a
-     TB-Add-1 FAIL naming the stripped field.
-     Detector source: ``test_nfr_conv_6_self_contained.py``.
-
-  2. NFR-CONV.7 evidence-bound-item — per-item Context fields carry
-     ``file:line`` citations or ``<!-- evidence-absence: ... -->``
-     justifications.
-     Re-exercise: TB-Add-8 verdict matrix bare-path=FAIL /
-     file-line=PASS / justified-absence=PASS over the M2 ``##
-     Execution Context``-bearing fixtures.
-     Detector source: ``test_evidence_bound_tb_add_8.py``.
-
-  3. NFR-CONV.8 persistent-`.dev/tasks/`-artifact — the canonical
-     subdirectory set ``{research, qa, synthesis, reviews,
-     phase-outputs}`` is present in the working-tree's ``.dev/tasks/``
-     layout. ``phase-outputs/`` is the on-disk physical name for the
-     logical ``adversarial`` bucket per D-0087 §3.1. No rename, no
-     replacement.
-     Evidence source: ``.dev/releases/current/task-builder-merge/artifacts/D-0087/evidence.md``.
-
-  4. NFR-CONV.9 zero-trust QA — the verbatim PASS/FAIL definitions in
-     ``src/superclaude/agents/rf-qa.md`` are byte-identical to the
-     frozen baseline (anchor: ``rf-qa.md:141-142`` pre-PR-03 /
-     ``:144-145`` post-PR-03; the test asserts the *bytes*, not the
-     line numbers); a 1-LOW-finding fixture scores PASS (with notes)
-     under the review severity rule.
-     Detector source: ``test_nfr_conv_9_zero_trust.py``.
-
-  5. NFR-CONV.10 parallel-research — on one partition's escalation
-     ladder exhaust the remaining N-1 sibling partitions overlap (in
-     wall-clock time) with the exhausted partition's synthesis. A
-     serialized spawn-log is rejected with
-     ``INV-021-cohort-serialization-violation``; a concurrent spawn-log
-     is accepted.
-     Detector source: ``test_dnsp_does_not_serialize_cohort.py``.
-
-The composite gate operates as five independent assertions: any one
-invariant regressing produces a named FAIL in the pytest output.
+The former persistent-artifact check (NFR-CONV.8) asserted that accumulated task
+records happened to contain five directory names. It tested archive retention,
+not a surviving artifact constructor, so it is deliberately absent from both the
+standalone checks and aggregate. No historical working record is required.
 
 Run: ``uv run pytest tests/audit/test_invariant_preservation_NFR_6_through_10.py -v``
 """
 
 from __future__ import annotations
-
-from pathlib import Path
 
 import pytest
 
@@ -101,51 +46,42 @@ from tests.audit.test_nfr_conv_9_zero_trust import (
     _score_rf_qa_verdict,
 )
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-DEV_TASKS_ROOT = REPO_ROOT / ".dev" / "tasks"
-
-# NFR-CONV.8 contract — the canonical subdirectory set per D-0087 §3.1.
-# 'phase-outputs' is the on-disk physical name for the logical
-# 'adversarial' bucket (mapping pre-existing on master, unchanged on
-# HEAD; documented in D-0087 §3.1).
-CANONICAL_SUBDIRS = ("research", "qa", "synthesis", "reviews", "phase-outputs")
-
-# Roadmap anchor — the five NFR-CONV labels this composite gate covers.
+# Retained NFR-CONV labels covered by current detectors.
 INVARIANTS = (
     ("NFR-CONV.6", "self-contained-item"),
     ("NFR-CONV.7", "evidence-bound-item"),
-    ("NFR-CONV.8", "persistent-.dev/tasks/-artifact"),
     ("NFR-CONV.9", "zero-trust QA"),
     ("NFR-CONV.10", "parallel-research"),
 )
 
 
 # ---------------------------------------------------------------------------
-# Composite-fixture wiring sanity. The five detector imports above ARE the
+# Composite-fixture wiring sanity. The four detector imports above ARE the
 # composite fixture: each invariant's source-of-truth detector is loaded into
 # one test module so a single pytest run exercises every surface.
 # ---------------------------------------------------------------------------
 
 
 class TestCompositeFixtureWiring:
-    """The composite gate must wire ALL five invariants. A regression that
+    """The composite gate must wire ALL four invariants. A regression that
     drops a wire (e.g., an import lost during refactor) is the failure mode
     this class guards against."""
 
-    def test_five_invariants_enumerated(self):
-        assert len(INVARIANTS) == 5, (
-            f"composite gate must cover exactly 5 invariants per R-150; "
+    def test_four_invariants_enumerated(self):
+        assert len(INVARIANTS) == 4, (
+            f"composite gate must cover exactly 4 retained invariants; "
             f"INVARIANTS list has {len(INVARIANTS)}"
         )
         labels = {label for label, _ in INVARIANTS}
         expected = {
             "NFR-CONV.6",
             "NFR-CONV.7",
-            "NFR-CONV.8",
             "NFR-CONV.9",
             "NFR-CONV.10",
         }
-        assert labels == expected, f"composite must name NFR-CONV.6..10; got {labels}"
+        assert labels == expected, (
+            f"composite must name retained invariants; got {labels}"
+        )
 
     def test_all_detector_fixtures_resolvable(self):
         """Each invariant's source-of-truth fixture path exists on disk."""
@@ -159,12 +95,6 @@ class TestCompositeFixtureWiring:
             RF_QA_SRC,
         ):
             assert fixture.is_file(), f"missing detector fixture: {fixture}"
-
-    def test_dev_tasks_root_exists(self):
-        """NFR-CONV.8 surface — the persistent-artifact root."""
-        assert DEV_TASKS_ROOT.is_dir(), (
-            f"NFR-CONV.8 cannot be exercised: {DEV_TASKS_ROOT} missing"
-        )
 
 
 # ---------------------------------------------------------------------------
@@ -250,64 +180,6 @@ class TestInvariant2_EvidenceBoundItem:
             f"{self.INVARIANT_LABEL}: justified-absence fixture must produce "
             f"only PASS (got {[(r.item_id, r.verdict, r.reason) for r in results]})"
         )
-
-
-# ---------------------------------------------------------------------------
-# Invariant 3 — NFR-CONV.8 persistent-.dev/tasks/-artifact.
-# Re-exercise: the canonical subdir set {research, qa, synthesis, reviews,
-# phase-outputs} is present in the working-tree's `.dev/tasks/` layout.
-# Backed by D-0087 §3.1 (pre/post diff = empty).
-# ---------------------------------------------------------------------------
-
-
-class TestInvariant3_PersistentArtifact:
-    """NFR-CONV.8 — `.dev/tasks/<task-id>/` directory layout preservation."""
-
-    INVARIANT_LABEL = "NFR-CONV.8 persistent-.dev/tasks/-artifact"
-
-    @pytest.fixture(scope="class")
-    def observed_subdirs(self) -> frozenset:
-        """Collect the set of *immediate* subdirectory names directly under
-        each ``<task-id>/`` directory in ``.dev/tasks/{to-do,done}/``.
-
-        Returns a frozenset over all such names. The NFR-CONV.8 contract
-        requires this set to be a superset of CANONICAL_SUBDIRS — every
-        canonical bucket name must appear somewhere in the live tree
-        (else a rename has occurred).
-        """
-        names: set[str] = set()
-        for bucket in ("to-do", "done"):
-            bucket_dir = DEV_TASKS_ROOT / bucket
-            if not bucket_dir.is_dir():
-                continue
-            for task_dir in bucket_dir.iterdir():
-                if not task_dir.is_dir():
-                    continue
-                if not task_dir.name.startswith("TASK-"):
-                    continue
-                for child in task_dir.iterdir():
-                    if child.is_dir():
-                        names.add(child.name)
-        return frozenset(names)
-
-    def test_canonical_subdirs_all_present(self, observed_subdirs: frozenset):
-        missing = [name for name in CANONICAL_SUBDIRS if name not in observed_subdirs]
-        assert not missing, (
-            f"{self.INVARIANT_LABEL}: canonical subdir(s) {missing} missing "
-            f"from live `.dev/tasks/` tree — INV-018 / NFR-CONV.8 violated. "
-            f"Observed: {sorted(observed_subdirs)}"
-        )
-
-    def test_canonical_subdir_set_unchanged_by_rename(
-        self, observed_subdirs: frozenset
-    ):
-        """Cross-check: every canonical name has its exact byte-string
-        present (no case change, no plural-form drift)."""
-        for name in CANONICAL_SUBDIRS:
-            assert name in observed_subdirs, (
-                f"{self.INVARIANT_LABEL}: canonical name {name!r} not present "
-                f"byte-identically — a rename or case change has occurred"
-            )
 
 
 # ---------------------------------------------------------------------------
@@ -402,10 +274,10 @@ class TestInvariant5_ParallelResearch:
 
 class TestCompositeAggregateVerdict:
     """Single aggregated assertion that names each invariant. When this
-    test PASSes, all 5 invariants are preserved at the per-surface
+    test PASSes, all 4 retained invariants are preserved at the per-surface
     detector level."""
 
-    def test_all_five_invariants_pass(self):
+    def test_all_four_invariants_pass(self):
         verdicts = {}
 
         # NFR-CONV.6 — full-fields fixture has zero FAILs across TB-Add-1..8.
@@ -440,23 +312,6 @@ class TestCompositeAggregateVerdict:
         )
         v7 = "PASS" if (bare, fl, absc) == ("FAIL", "PASS", "PASS") else "FAIL"
         verdicts["NFR-CONV.7"] = v7
-
-        # NFR-CONV.8 — canonical subdir set is a subset of the live tree.
-        live: set[str] = set()
-        for bucket in ("to-do", "done"):
-            bucket_dir = DEV_TASKS_ROOT / bucket
-            if not bucket_dir.is_dir():
-                continue
-            for task_dir in bucket_dir.iterdir():
-                if not task_dir.is_dir():
-                    continue
-                if not task_dir.name.startswith("TASK-"):
-                    continue
-                for child in task_dir.iterdir():
-                    if child.is_dir():
-                        live.add(child.name)
-        v8 = "PASS" if all(n in live for n in CANONICAL_SUBDIRS) else "FAIL"
-        verdicts["NFR-CONV.8"] = v8
 
         # NFR-CONV.9 — PASS/FAIL bullets byte-identical + 1-LOW scores PASS.
         rf_qa_text = RF_QA_SRC.read_text(encoding="utf-8")

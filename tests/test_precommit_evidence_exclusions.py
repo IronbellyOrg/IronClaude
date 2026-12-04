@@ -58,8 +58,13 @@ def excluded(hook, path):
 
 
 @pytest.mark.parametrize(("hook", "path"), CASES)
-def test_specific_capture_excluded(hooks, hook, path):
-    assert (ROOT / path).is_file()
+def test_specific_capture_excluded(hooks, hook, path, tmp_path):
+    # The hook matches path names, not historical capture contents. Own the
+    # sample file so this policy test never probes the checkout's private records.
+    capture = tmp_path / path
+    capture.parent.mkdir(parents=True)
+    capture.write_text("synthetic hook-policy input\n")
+    assert capture.is_file()
     assert excluded(hooks[hook], path)
 
 

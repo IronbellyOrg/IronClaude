@@ -10,7 +10,11 @@ from pathlib import Path
 
 import pytest
 
+from tests.dev_record_guard import install_record_guard
 from tests.paid.budget import SKIP_REASON, switches_on
+
+# Install before collection: test module imports must not consume old records.
+install_record_guard(Path(__file__).resolve().parents[1])
 
 # Exclude tests that require optional dependencies not in the project's declared deps.
 collect_ignore = [

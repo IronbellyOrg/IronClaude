@@ -1,14 +1,12 @@
 """R2-F4 (PR#199 round-2): the sc-reflect eval grader's YAML-root guard.
 
-``check_yaml_list_len_eq`` previously coalesced ``yaml.safe_load(...) or {}`` BEFORE
-the ``isinstance(data, dict)`` guard, so a list-rooted YAML (a falsy-or-truthy
-non-mapping) was converted to ``{}`` and never reached the "not a mapping" branch —
-it later emitted a less-precise "field missing" diagnostic. The fix checks the raw
-``yaml.safe_load`` value before coalescing.
+``check_yaml_list_len_eq`` must check the raw YAML root before coalescing a
+missing document to ``{}``. Otherwise an empty list becomes ``{}`` and misses the
+"not a mapping" diagnostic. Both empty and nonempty lists are covered.
 
-The eval workspace has no test harness and ``grader.py`` is a standalone script that
-is not importable as a package, so this test loads it BY PATH via importlib and
-exercises the real grader code path (OQ-GRADER-TEST default A).
+The test-owned fixture retains the exercised assertion from the standalone
+development grader. Loading this small fixture by path requires no historical
+eval workspace and makes no claim about live reviewer scoring.
 """
 
 from __future__ import annotations
@@ -17,9 +15,10 @@ import importlib.util
 from pathlib import Path
 from types import ModuleType
 
-# Repo root is three parents up from tests/cli/reflect/<this file>.
-_REPO_ROOT = Path(__file__).resolve().parents[3]
-_GRADER_PATH = _REPO_ROOT / ".dev" / "eval-workspaces" / "sc-reflect" / "grader.py"
+import pytest
+
+# The exercised grader subset is test-owned, not an archived eval workspace.
+_GRADER_PATH = Path(__file__).parent / "fixtures" / "sc_reflect" / "grader.py"
 
 
 def _load_grader() -> ModuleType:
@@ -31,12 +30,15 @@ def _load_grader() -> ModuleType:
     return module
 
 
-def test_r2f4_check_yaml_list_len_eq_rejects_list_root(tmp_path: Path) -> None:
+@pytest.mark.parametrize("document", ["- a\n- b\n", "[]\n"])
+def test_r2f4_check_yaml_list_len_eq_rejects_list_root(
+    tmp_path: Path, document: str
+) -> None:
     """A list-rooted YAML document is reported as a non-mapping root, not 'field missing'."""
     grader = _load_grader()
 
     target_name = "list_root.yaml"
-    (tmp_path / target_name).write_text("- a\n- b\n", encoding="utf-8")
+    (tmp_path / target_name).write_text(document, encoding="utf-8")
 
     result = grader.check_yaml_list_len_eq(
         {"target": target_name, "list_field": "items", "count_field": "count"},

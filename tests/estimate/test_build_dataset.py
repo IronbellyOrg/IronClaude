@@ -9,8 +9,7 @@ from superclaude.cli.estimate import acquire, adapters, records, visibility
 from superclaude.cli.estimate import build_dataset as bd
 from tests.estimate.test_records import REPO, claim, issue, make_raw, pr
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-POLICY_SRC = REPO_ROOT / ".dev" / "estimation" / "policy.json"
+POLICY_SRC = Path(__file__).parent / "fixtures" / "core" / "policy.json"
 PLAIN = {
     "id": 12,
     "created_at": "2026-01-01T01:00:00Z",

@@ -10,7 +10,6 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "docs" / "developer-guide" / "branch-protection-multi-repo.md"
-SUMMARY = ROOT / ".dev" / "issues" / "838" / "issue-summary.md"
 
 
 @pytest.fixture(scope="module")
@@ -125,29 +124,6 @@ def test_every_text_quoted_in_the_message_lists_is_in_the_script(orr, page):
                 assert piece in source, (
                     f"{piece!r} (from {span!r}) is not in the script"
                 )
-
-
-def private_repo_names():
-    text = SUMMARY.read_text(encoding="utf-8")
-    start = text.index("Clay's answer for this story")
-    found = re.search(r"all with Clay admin: (.+?)\. That list", text[start:])
-    return [name.strip() for name in found.group(1).split(",")]
-
-
-@pytest.mark.skipif(
-    not SUMMARY.exists(), reason="the untracked issue summary is absent"
-)
-def test_no_real_private_repo_name_is_written_in_a_tracked_file():
-    names = private_repo_names()
-    assert len(names) == 17
-    files = [PAGE, ROOT / "scripts" / "apply_org_rulesets.py"]
-    files += sorted(
-        p for p in (ROOT / "tests" / "org_rulesets").iterdir() if p.is_file()
-    )
-    for path in files:
-        text = path.read_text(encoding="utf-8", errors="ignore").lower()
-        for name in names:
-            assert name.lower() not in text, f"{name} in {path.name}"
 
 
 GUIDE = ROOT / "docs" / "developer-guide" / "branch-protection.md"

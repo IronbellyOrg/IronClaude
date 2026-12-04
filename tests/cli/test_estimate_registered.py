@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 
 import pytest
@@ -42,15 +41,10 @@ def test_estimate_subcommand_help(name: str) -> None:
     assert "Usage:" in result.output
 
 
-@pytest.mark.skipif(not SNAPSHOT.is_dir(), reason="snapshot folder is absent")
-def test_estimate_table_is_repeatable_and_matches_stored(tmp_path: Path) -> None:
-    root = tmp_path / "estimation"
-    scratch = root / "dataset" / SNAPSHOT.name
-    scratch.mkdir(parents=True)
-    for name in ("policy.json", "policy-hash.txt", "subsystems.json"):
-        shutil.copy(ESTIMATION / name, root / name)
-    for name in ("dataset.jsonl", "manifest.json", "rejects.jsonl"):
-        shutil.copy(SNAPSHOT / name, scratch / name)
+def test_estimate_table_is_repeatable_on_synthetic_input(tmp_path: Path) -> None:
+    from tests.estimate.test_table import population, snapshot
+
+    scratch = snapshot(tmp_path, population())
     outputs, files = [], []
     for _ in range(2):
         for name in ("table.json", "table-report.md"):
@@ -64,5 +58,4 @@ def test_estimate_table_is_repeatable_and_matches_stored(tmp_path: Path) -> None
     assert outputs[0] == outputs[1]
     assert outputs[0].count("\n") == 1
     assert files[0] == files[1]
-    for name, data in files[0].items():
-        assert data == (SNAPSHOT / name).read_bytes()
+    assert "13 records of public repositories" in files[0]["table-report.md"].decode()

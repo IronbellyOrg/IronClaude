@@ -72,6 +72,8 @@ def clean_host(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict:
     :func:`shutil.which` so :func:`build_doctor_report` does not report
     a HARD failure that would mask the coverage-gate exit code.
     """
+    # Exercise unchanged relative defaults from a test-owned working directory.
+    monkeypatch.chdir(tmp_path)
     claude_home = tmp_path / ".claude"
     claude_home.mkdir()
 

@@ -8,8 +8,7 @@ import pytest
 from superclaude.cli.estimate import survey
 from tests.estimate.conftest import GhHarness
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-POLICY = REPO_ROOT / ".dev" / "estimation" / "policy.json"
+POLICY = Path(__file__).parent / "fixtures" / "core" / "policy.json"
 IC = "IronbellyOrg/IronClaude"
 
 

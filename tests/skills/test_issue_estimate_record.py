@@ -3,8 +3,7 @@
 Enforcement type: EXECUTABLE (script behavior). The fixtures (table, registry,
 constants file, summary) are the helpers of ``test_issue_estimate_apply.py``, built
 in ``tmp_path`` with correct hashes, so the tests do not depend on the untracked
-``.dev/estimation/`` folder; one test runs ``apply`` against the shipped table and
-skips when the real registry is absent.
+checkout working records. Authentic registry acceptance is invoked separately.
 """
 
 import json
@@ -12,10 +11,6 @@ import json
 import pytest
 
 from tests.skills.test_issue_estimate_apply import (
-    _REAL_REGISTRY,
-    _REPO_ROOT,
-    _SHIPPED_CONSTANTS,
-    _SHIPPED_TABLE,
     OWNERS,
     REPO,
     SHARES,
@@ -481,31 +476,3 @@ def test_cli_without_out_prints_the_same_keys_and_writes_no_record(tmp_path):
     assert done.returncode == 0
     assert "record_error" not in json.loads(done.stdout)
     assert not list(tmp_path.rglob("result.json"))
-
-
-def test_cli_record_against_the_shipped_files_when_the_real_registry_exists(tmp_path):
-    if not _REAL_REGISTRY.is_file():
-        pytest.skip("the real registry .dev/estimation is absent")
-    env = _write_env(tmp_path / "env")
-    out = tmp_path / "run"
-    args = _cli_args(env, "--out", str(out))
-    for flag, value in (
-        ("--table", str(_SHIPPED_TABLE)),
-        ("--constants", str(_SHIPPED_CONSTANTS)),
-        ("--repo", "IronbellyOrg/IronClaude"),
-        ("--root", str(_REPO_ROOT)),
-    ):
-        args[args.index(flag) + 1] = value
-    assert _run(tmp_path, *args).returncode == 0
-    record = _record(out)
-    assert (record["projected_hours"] is None) == record["thin"]
-    assert (record["working_time"] is None) == record["thin"]
-    # phase 3: a class with no level at the floor starts with the fallback words
-    rest = record["basis"].removeprefix(
-        "no adopted reference class: worker breakdown total; "
-    )
-    assert (rest != record["basis"]) == record["thin"]
-    assert rest.startswith(("reference class ", "thin evidence "))
-    assert "owner values not set" not in record["basis"]
-    assert "allowance total_share 0" in record["basis"]
-    assert record["isolation"] == "guarded" and record["phase"] == 3

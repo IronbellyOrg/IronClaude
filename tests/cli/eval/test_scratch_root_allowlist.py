@@ -28,6 +28,13 @@ from superclaude.cli.eval import (
 )
 from superclaude.cli.eval import config as config_module
 
+
+@pytest.fixture(autouse=True)
+def isolated_default_cwd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Resolve unchanged relative defaults only within a test-owned directory."""
+    monkeypatch.chdir(tmp_path)
+
+
 # --- exit-code mapping -----------------------------------------------------
 
 

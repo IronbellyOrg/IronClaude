@@ -47,6 +47,12 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRATCH_ROOTS_DOC = REPO_ROOT / "docs" / "eval" / "scratch-roots.md"
 
 
+@pytest.fixture(autouse=True)
+def isolated_default_cwd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Exercise unchanged relative defaults without checkout working records."""
+    monkeypatch.chdir(tmp_path)
+
+
 # ---------------------------------------------------------------------------
 # Policy constant
 # ---------------------------------------------------------------------------
