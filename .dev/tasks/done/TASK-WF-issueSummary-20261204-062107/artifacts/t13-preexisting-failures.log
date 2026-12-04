@@ -1,0 +1,7 @@
+$ uv run --no-sync python -m ruff --version   (the project interpreter the two failing tests call)
+/home/coder/workspaces/worktrees/IronClaude/issue-1102/.venv/bin/python3: No module named ruff
+
+$ git diff --stat HEAD -- tests/cli/eval src/superclaude/cli/eval pyproject.toml
+(empty: this change touches none of the files the two tests use)
+
+Conclusion: both tests run `python -m ruff` with the project venv interpreter, which has no ruff module (environment fault). They read no file this change edits, so they fail the same way on origin/integration.
