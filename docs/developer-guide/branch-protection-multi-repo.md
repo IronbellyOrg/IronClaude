@@ -6,6 +6,8 @@ How to put the rulesets of [Branch Protection](branch-protection.md) on another 
 
 The script checks one repo and prints a dry run that writes nothing. With `--apply --confirm <digest>` and `--out` it saves `<repo>-before.json` and creates the listed rulesets that are not already present, reading each back. A ruleset of the same name is skipped only when it equals the listed one; otherwise the run refuses. It never posts the comment, never edits or deletes a ruleset, never changes classic branch protection, refuses the upstream organization and has no default `--org`.
 
+What it renders (issue 900): every branch ruleset is `.github/rulesets/protect-master.json` with the name and ref changed, and that file now asks for one approving review and for code-owner review. A repo that gets these rulesets then needs a second reviewer (or the admin bypass) for every pull request, and the code-owner part has an effect only in a repo that has a CODEOWNERS file. Changing the two existing IronClaude branch rulesets is not done with this script; it cannot update an existing ruleset, so the owner runs the update (PUT) commands described in [Branch Protection](branch-protection.md#apply-the-approvers-list-change-issue-900-owner-run). The change of issue 900 is not applied to any other repo.
+
 You choose the repo, read the dry run, check the release workflows, hooks, keys and installed apps, run the apply, comment on issue 838 and roll back if needed. A dry run changes nothing; an `--apply` run that does not refuse is a live write to the repo you name.
 
 ## Variables

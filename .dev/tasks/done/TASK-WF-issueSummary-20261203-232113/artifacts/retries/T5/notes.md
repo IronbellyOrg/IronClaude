@@ -1,0 +1,2 @@
+2af2e13c0eaf26e94cd2e5c4671c5df80be046e5
+A1 r1-1 F1.1 note tests/issue_watch/test_audit.py:3 ac=T5.AC1 amiss:n,false:y,harm:n,constraint:n family=stale-docstring The module docstring still says "The 77 reason names" while the table now holds 79; capped at note by the inherited rule: line 3 is byte-identical in the start snapshot and lies outside every diff hunk (first hunk starts at line 5), and the reviewer gave no covers= quote. Not edited (A1 minors are edited only inside lines already changed for a blocker).

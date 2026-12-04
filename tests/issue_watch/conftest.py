@@ -395,6 +395,21 @@ def role_reply(
     return result(stdout=body, stderr=stderr, returncode=returncode, argv=argv)
 
 
+def approvers_reply(
+    text: str, commit: str = "c" * 40, argv: tuple[str, ...] = ()
+) -> CommandResult:
+    """A good approvers-list reply (issue 900): the file ``text`` at branch tip ``commit``."""
+    blob = {
+        "text": text,
+        "oid": "d" * 40,
+        "byteSize": len(text.encode("utf-8")),
+        "isBinary": False,
+        "isTruncated": False,
+    }
+    repository = {"object": blob, "ref": {"target": {"oid": commit}}}
+    return result(stdout=json.dumps({"data": {"repository": repository}}), argv=argv)
+
+
 def _stamp(value: object) -> object:
     """A ``datetime`` as the ``...Z`` text gh gives; any other value unchanged."""
     return format_utc(value) if isinstance(value, datetime) else value
@@ -638,7 +653,8 @@ class GhWorld:
 
     ``fail(call, how)`` makes a call fail and ``on(call, fn)`` runs ``fn`` when
     it is made. ``call`` is ``user``, ``discover``, ``origin``, ``probe``,
-    ``events``, ``comments``, ``edits``, ``items``, ``status_events`` or
+    ``approvers`` (source mode only; it serves ``approvers_text`` at
+    ``approvers_commit``), ``events``, ``comments``, ``edits``, ``items``, ``status_events`` or
     ``reread``; the last six take an issue number or None for every issue.
     """
 
@@ -658,6 +674,9 @@ class GhWorld:
         self.which = default_which if which is None else which
         self.runner = FakeRunner() if runner is None else runner
         self.skew_s = 0.0
+        # Source mode (issue 900): the list file and branch tip the approvers call serves.
+        self.approvers_text = f"# approvers\n{APPROVER_ID}\n"
+        self.approvers_commit = "c" * 40
         self.date_text: str | None = None
         self.user_retry_after: str | None = "120"
         self.origin_url = (
@@ -822,6 +841,10 @@ class GhWorld:
         launch.find_orca(probe, which=self.which, timeout=1.0)
         for argv in probe.argvs:
             script[argv] = self._served("probe", None, self._probe_reply)
+        source = cfg.approvers_source
+        if source is not None:
+            argv = github.argv_approvers_source(source.repo, source.branch, source.path)
+            script[tuple(argv)] = self._served("approvers", None, self._approvers_reply)
 
     def _register_issue(self, n: int) -> None:
         script, repo = self.runner.script, self.config.repo
@@ -900,6 +923,9 @@ class GhWorld:
     def _probe_reply(self, argv: tuple[str, ...]) -> CommandResult:
         # The shape install_user_setup._find_orca reads: a list of named topics.
         return self._ok(argv, {"topics": [{"name": "orca-cli"}]})
+
+    def _approvers_reply(self, argv: tuple[str, ...]) -> CommandResult:
+        return approvers_reply(self.approvers_text, self.approvers_commit, argv)
 
     def _discovery_reply(self, argv: tuple[str, ...]) -> CommandResult:
         template = load_fixture("gh_issue_list.json")["payload"][0]

@@ -567,6 +567,26 @@ def advance_command(
 # --- stage-status: read-only -------------------------------------------------
 
 
+def _static_approver_ids(config: cycle.Config) -> frozenset[int]:
+    """The config's static approver ids; read-only (issue 900).
+
+    File mode reads and checks the local file. Source mode reads the list from the
+    trusted branch with one call and may use the saved copy inside its window; it
+    saves nothing, so the state directory is never touched.
+    """
+    if config.approvers_source is None:
+        return cycle.validate_approvers(
+            config.approvers_file, allow_empty=config.approver_roles
+        )
+    return cycle.load_approvers(
+        config,
+        _make_runner(),
+        _timeout,
+        datetime.now(timezone.utc),
+        write_cache=False,
+    ).ids
+
+
 def _load_stage_inputs(
     config_path: Path,
 ) -> tuple[str, predicates.ApproverPolicy, str]:
@@ -580,9 +600,7 @@ def _load_stage_inputs(
     launch account and the role rule. The role read itself happens in ``_stage_status``.
     """
     config = cycle.load_config(config_path)
-    static_ids = cycle.validate_approvers(
-        config.approvers_file, allow_empty=config.approver_roles
-    )
+    static_ids = _static_approver_ids(config)
     launch_ids = (
         frozenset({config.owner_account_id})
         if config.owner_account_id is not None
@@ -833,9 +851,7 @@ def _load_claim_inputs(config_path: Path) -> tuple[claim_status.ClaimInputs, str
     The store time comes from ``dispatch.json`` through ``FileStore.load``, which never writes.
     """
     config = cycle.load_config(config_path)
-    approvers = cycle.validate_approvers(
-        config.approvers_file, allow_empty=config.approver_roles
-    )
+    approvers = _static_approver_ids(config)
     launch_ids = (
         frozenset({config.owner_account_id})
         if config.owner_account_id is not None

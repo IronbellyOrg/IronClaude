@@ -47,7 +47,7 @@ What this does not stop, under the one-login, one-OS-user limit above (same logi
 
 - A worker that builds the `.ok` path at run time and creates the file directly, or forges an adoption row and an approval row by a name the guard does not match, then calls the command.
 - A worker that applies the approval label or posts `approved` as the same login. This is closed only if the approver is a different account that is never the host login: keep the host account id out of the approvers file.
-- A worker that edits the approvers file, when the same OS user can write it.
+- A worker that edits the approvers file, when the same OS user can write it. (Issue 900: with `approvers_source` the list is a file in the IronClaude repo, which a worker can change only through a pull request that the rulesets and CODEOWNERS hold for review; the saved copy in the state directory is still a local file of the same user.)
 - A worker that runs `issue-pipeline complete` under a built name; the guard covers it only as far as its text match goes.
 - The issue number and plan hash are supplied by the caller. They are not bound to the session and not recomputed, so a stale but live hash, or another issue's live row, satisfies the check, and the session record holds only `worktree`.
 - A row is the coordinator's record that an approval was written. It is not proof that a person approved.

@@ -189,6 +189,94 @@ def test_load_config_label_of_50_characters_is_accepted__fr027(tmp_path):
     assert config.trigger_label == "t" * 50
 
 
+# approvers_source (issue 900, Task 4)
+
+SOURCE = {
+    "repo": "IronbellyOrg/IronClaude",
+    "branch": "integration",
+    "path": ".github/issue-watch-approvers/IronClaude.txt",
+}
+
+
+def _source_config(tmp_path: Path, **source) -> Path:
+    return _write_config(
+        tmp_path, drop=("approvers_file",), approvers_source={**SOURCE, **source}
+    )
+
+
+def test_load_config_file_mode_has_no_source__issue900(tmp_path):
+    config = cycle.load_config(_write_config(tmp_path))
+    assert config.approvers_file == tmp_path / "approvers"
+    assert config.approvers_source is None
+
+
+def test_load_config_source_mode_parses_the_fields__issue900(tmp_path):
+    config = cycle.load_config(_source_config(tmp_path))
+    assert config.approvers_file is None
+    assert config.approvers_source == cycle.ApproversSource(
+        "IronbellyOrg/IronClaude",
+        "integration",
+        ".github/issue-watch-approvers/IronClaude.txt",
+    )
+
+
+def test_load_config_both_approvers_keys_are_refused__issue900(tmp_path):
+    path = _write_config(tmp_path, approvers_source=SOURCE)
+    _expect("config_invalid", "exactly one of", cycle.load_config, path)
+
+
+def test_load_config_neither_approvers_key_is_refused__issue900(tmp_path):
+    path = _write_config(tmp_path, drop=("approvers_file",))
+    _expect("config_invalid", "approvers_source", cycle.load_config, path)
+
+
+@pytest.mark.parametrize(
+    ("override", "fragment"),
+    [
+        ({"repo": "not a repo"}, "repo"),
+        ({"repo": 5}, "repo"),
+        ({"branch": "refs/heads/x"}, "branch"),
+        ({"branch": "a..b"}, "branch"),
+        ({"branch": "-x"}, "branch"),
+        ({"branch": "a b"}, "branch"),
+        ({"branch": ""}, "branch"),
+        ({"path": "other/IronClaude.txt"}, "path"),
+        ({"path": ".github/issue-watch-approvers/../x.txt"}, "path"),
+        ({"path": "/.github/issue-watch-approvers/x.txt"}, "path"),
+        ({"path": ".github/issue-watch-approvers/x.md"}, "path"),
+        ({"path": ".github/issue-watch-approvers/.txt"}, "path"),
+        ({"path": 7}, "path"),
+    ],
+)
+def test_load_config_bad_source_value_is_refused__issue900(
+    tmp_path, override, fragment
+):
+    _expect(
+        "config_invalid",
+        fragment,
+        cycle.load_config,
+        _source_config(tmp_path, **override),
+    )
+
+
+@pytest.mark.parametrize("missing", ["repo", "branch", "path"])
+def test_load_config_source_missing_a_subkey_is_refused__issue900(tmp_path, missing):
+    body = {k: v for k, v in SOURCE.items() if k != missing}
+    path = _write_config(tmp_path, drop=("approvers_file",), approvers_source=body)
+    _expect("config_invalid", "exactly repo, branch", cycle.load_config, path)
+
+
+def test_load_config_source_with_an_unknown_subkey_is_refused__issue900(tmp_path):
+    path = _source_config(tmp_path, extra="x")
+    _expect("config_invalid", "exactly repo, branch", cycle.load_config, path)
+
+
+@pytest.mark.parametrize("value", [None, [], "x", 5])
+def test_load_config_source_that_is_not_an_object_is_refused__issue900(tmp_path, value):
+    path = _write_config(tmp_path, drop=("approvers_file",), approvers_source=value)
+    _expect("config_invalid", "approvers_source", cycle.load_config, path)
+
+
 def test_load_config_refuses_a_real_approval_label__r35(tmp_path):
     """R35: the approval is the Approved field; a configured label never approves."""
     path = _write_config(tmp_path, labels={"approval": "issue-watch:approved"})
@@ -758,6 +846,51 @@ def test_validate_approvers_error_detail_never_echoes_the_content__fr027(tmp_pat
     assert "SECRET-LOGIN" not in str(error)
 
 
+# parse_approvers: the text half of validate_approvers (issue 900, Task 2)
+
+
+def test_parse_approvers_reads_ids__issue900():
+    result = cycle.parse_approvers(b"1001\n2002\n3003\n")
+    assert type(result) is frozenset
+    assert result == frozenset({1001, 2002, 3003})
+
+
+def test_parse_approvers_skips_blank_and_comment_lines__issue900():
+    data = b"# header\n\n1001\n   \n#2002\n3003\n"
+    assert cycle.parse_approvers(data) == frozenset({1001, 3003})
+
+
+def test_parse_approvers_rejects_a_line_that_is_not_an_id__issue900():
+    _expect(
+        "approvers_invalid", "not an account id", cycle.parse_approvers, b"1\nbob\n"
+    )
+
+
+def test_parse_approvers_zero_ids_depends_on_allow_empty__issue900():
+    _expect("approvers_invalid", "no account id", cycle.parse_approvers, b"# only\n")
+    assert cycle.parse_approvers(b"# only\n", allow_empty=True) == frozenset()
+
+
+def test_parse_approvers_more_than_one_mib_is_refused__issue900():
+    _expect(
+        "approvers_invalid",
+        "too large",
+        cycle.parse_approvers,
+        b"1\n" * (512 * 1024) + b"\n",
+    )
+
+
+def test_parse_approvers_invalid_utf8_is_refused__issue900():
+    _expect("approvers_invalid", "UTF-8", cycle.parse_approvers, b"1001\n\xff\xfe\n")
+
+
+def test_parse_approvers_detail_never_holds_input_text__issue900():
+    for data in (b"SECRET-LOGIN\n", b"1\n\xffSECRET-LOGIN\n"):
+        error = _expect("approvers_invalid", "", cycle.parse_approvers, data)
+        assert "SECRET-LOGIN" not in error.detail
+        assert "SECRET-LOGIN" not in str(error)
+
+
 def _before_first_open(monkeypatch, action):
     """Run ``action`` just before the first ``os.open`` of the code under test.
 
@@ -1070,6 +1203,258 @@ def test_validate_setup_reasons_exit_2__fr027():
     assert cycle.exit_for("approvers_invalid") == 2
     assert cycle.exit_for("config_invalid") == 2
     assert cycle.exit_for("platform_unsupported") == 2
+
+
+def test_approvers_reasons_exit_codes__issue900():
+    assert cycle.exit_for("approvers_unreadable") == 3
+    assert cycle.exit_for("approvers_invalid") == 2
+    assert cycle.exit_for("approvers_stale") == 0
+    assert cycle.resolve_exit(frozenset({3})) == 3
+    assert cycle.resolve_exit(frozenset({3, 2})) == 2
+
+
+# ==============================================================================
+# load_approvers (issue 900, Task 6)
+# ==============================================================================
+
+SRC_COMMIT = "c" * 40
+SRC = cycle.ApproversSource(
+    "IronbellyOrg/IronClaude",
+    "integration",
+    ".github/issue-watch-approvers/IronClaude.txt",
+)
+SRC_ARGV = tuple(github.argv_approvers_source(SRC.repo, SRC.branch, SRC.path))
+LIST_TEXT = "# list\n1001\n2002\n"
+CACHE_NAME = cycle.APPROVERS_CACHE_FILE
+
+
+def _src_config(tmp_path: Path, roles: bool = False) -> cycle.Config:
+    (tmp_path / "state").mkdir(exist_ok=True)
+    return make_config(
+        tmp_path, approvers_file=None, approvers_source=SRC, approver_roles=roles
+    )
+
+
+def _src_reply(text: str = LIST_TEXT, commit: str = SRC_COMMIT):
+    body = {
+        "data": {
+            "repository": {
+                "object": {
+                    "text": text,
+                    "oid": "d" * 40,
+                    "byteSize": len(text.encode()),
+                    "isBinary": False,
+                    "isTruncated": False,
+                },
+                "ref": {"target": {"oid": commit}},
+            }
+        }
+    }
+    return command_result(stdout=json.dumps(body))
+
+
+FAILED_READ = command_result(stderr="boom", returncode=1)
+
+
+def _load(config, reply, now=NOW, write_cache=True):
+    runner = FakeRunner({SRC_ARGV: reply})
+    got = cycle.load_approvers(
+        config, runner, lambda: 30.0, now, write_cache=write_cache
+    )
+    return got, runner
+
+
+def _expect_load(reason, fragment, config, reply, now=NOW):
+    return _expect(
+        reason, fragment, lambda: _load(config, reply, now, write_cache=False)
+    )
+
+
+def test_load_approvers_fresh_read_returns_the_sha_and_writes_the_cache__issue900(
+    tmp_path,
+):
+    config = _src_config(tmp_path)
+    got, runner = _load(config, _src_reply())
+    assert got == cycle.ApproversResult(frozenset({1001, 2002}), SRC_COMMIT, "fresh", 0)
+    assert len(runner.calls) == 1
+    cache = tmp_path / "state" / CACHE_NAME
+    raw = json.loads(cache.read_text())
+    assert raw == {
+        "schema": 1,
+        "commit": SRC_COMMIT,
+        "fetched_at": format_utc(NOW),
+        "text": LIST_TEXT,
+    }
+    assert cache.stat().st_mode & 0o777 == 0o600
+    assert os.listdir(tmp_path / "state") == [CACHE_NAME]
+
+
+def test_load_approvers_failed_fetch_without_a_cache_is_unreadable__issue900(tmp_path):
+    error = _expect_load(
+        "approvers_unreadable", "failed", _src_config(tmp_path), FAILED_READ
+    )
+    assert error.reason == "approvers_unreadable"
+
+
+def test_load_approvers_empty_list_depends_on_the_roles_rule__issue900(tmp_path):
+    reply = _src_reply("# nobody yet\n")
+    _expect_load("approvers_invalid", "no account id", _src_config(tmp_path), reply)
+    got, _ = _load(_src_config(tmp_path, roles=True), reply)
+    assert (got.ids, got.origin, got.commit) == (frozenset(), "fresh", SRC_COMMIT)
+
+
+@pytest.mark.parametrize("text", ["1001\nnot-a-number\n", "octocat\n", "12abc\n"])
+def test_load_approvers_a_bad_line_or_a_name_is_invalid__issue900(tmp_path, text):
+    _expect_load(
+        "approvers_invalid",
+        "not an account id",
+        _src_config(tmp_path),
+        _src_reply(text),
+    )
+
+
+def test_load_approvers_failed_fetch_inside_the_window_uses_the_saved_copy__issue900(
+    tmp_path,
+):
+    config = _src_config(tmp_path)
+    _load(config, _src_reply())
+    got, _ = _load(config, FAILED_READ, NOW + timedelta(seconds=100))
+    assert got == cycle.ApproversResult(
+        frozenset({1001, 2002}), SRC_COMMIT, "stale", 100
+    )
+
+
+def test_load_approvers_the_window_ends_at_the_limit__issue900(tmp_path):
+    config = _src_config(tmp_path)
+    _load(config, _src_reply())
+    edge = NOW + timedelta(seconds=cycle.APPROVERS_STALE_S)
+    got, _ = _load(config, FAILED_READ, edge)
+    assert (got.origin, got.age_s) == ("stale", cycle.APPROVERS_STALE_S)
+    late = edge + timedelta(seconds=1)
+    _expect_load("approvers_unreadable", "failed", config, FAILED_READ, late)
+
+
+def test_load_approvers_a_saved_copy_from_the_future_is_refused__issue900(tmp_path):
+    config = _src_config(tmp_path)
+    _load(config, _src_reply(), NOW + timedelta(seconds=1000))
+    _expect_load("approvers_unreadable", "failed", config, FAILED_READ, NOW)
+
+
+def test_load_approvers_age_comes_from_the_stored_time_not_the_mtime__issue900(
+    tmp_path,
+):
+    config = _src_config(tmp_path)
+    _load(config, _src_reply())
+    cache = tmp_path / "state" / CACHE_NAME
+    os.utime(cache, (1, 1))
+    got, _ = _load(config, FAILED_READ, NOW + timedelta(seconds=5))
+    assert (got.origin, got.age_s) == ("stale", 5)
+
+
+def test_load_approvers_a_symlinked_saved_copy_is_ignored__issue900(tmp_path):
+    config = _src_config(tmp_path)
+    _load(config, _src_reply())
+    cache = tmp_path / "state" / CACHE_NAME
+    real = tmp_path / "real-cache"
+    cache.rename(real)
+    cache.symlink_to(real)
+    _expect_load("approvers_unreadable", "failed", config, FAILED_READ)
+
+
+def test_load_approvers_a_group_writable_saved_copy_is_ignored__issue900(tmp_path):
+    config = _src_config(tmp_path)
+    _load(config, _src_reply())
+    (tmp_path / "state" / CACHE_NAME).chmod(0o660)
+    _expect_load("approvers_unreadable", "failed", config, FAILED_READ)
+
+
+@pytest.mark.parametrize(
+    "tamper",
+    [
+        {"text": "octocat\n"},
+        {"text": "# nobody\n"},
+        {"commit": "not-a-sha"},
+        {"schema": 2},
+        {"fetched_at": "yesterday"},
+    ],
+)
+def test_load_approvers_a_tampered_saved_copy_is_never_trusted__issue900(
+    tmp_path, tamper
+):
+    config = _src_config(tmp_path)
+    _load(config, _src_reply())
+    cache = tmp_path / "state" / CACHE_NAME
+    raw = json.loads(cache.read_text())
+    cache.write_text(json.dumps({**raw, **tamper}))
+    cache.chmod(0o600)
+    _expect_load("approvers_unreadable", "failed", config, FAILED_READ)
+
+
+def test_load_approvers_invalid_fresh_text_falls_back_to_the_saved_copy__issue900(
+    tmp_path,
+):
+    config = _src_config(tmp_path)
+    _load(config, _src_reply())
+    got, _ = _load(config, _src_reply("octocat\n"), NOW + timedelta(seconds=60))
+    assert (got.origin, got.ids, got.age_s) == ("stale", frozenset({1001, 2002}), 60)
+
+
+def test_load_approvers_invalid_fresh_text_without_a_copy_is_invalid__issue900(
+    tmp_path,
+):
+    _expect_load(
+        "approvers_invalid",
+        "not an account id",
+        _src_config(tmp_path),
+        _src_reply("x\n"),
+    )
+
+
+def test_load_approvers_without_write_cache_leaves_the_state_dir_alone__issue900(
+    tmp_path,
+):
+    config = _src_config(tmp_path)
+    before = sorted(os.listdir(tmp_path / "state"))
+    got, _ = _load(config, _src_reply(), write_cache=False)
+    assert got.origin == "fresh"
+    assert sorted(os.listdir(tmp_path / "state")) == before == []
+
+
+def test_load_approvers_failed_cache_write_only_loses_the_fallback__issue900(tmp_path):
+    config = _src_config(tmp_path)
+    (tmp_path / "state").rmdir()  # the copy cannot be written
+    got, _ = _load(config, _src_reply())
+    assert (got.origin, got.ids) == ("fresh", frozenset({1001, 2002}))
+
+
+def test_load_approvers_file_mode_is_the_old_behaviour__issue900(tmp_path):
+    config = make_config(tmp_path)
+    runner = FakeRunner({})
+    got = cycle.load_approvers(config, runner, lambda: 30.0, NOW, write_cache=True)
+    assert got == cycle.ApproversResult(frozenset({APPROVER_ID}), None, "file", 0)
+    assert runner.calls == []
+    assert not (tmp_path / "state").exists()
+    bad = tmp_path / "bad"
+    bad.write_text("octocat\n")
+    bad.chmod(0o600)
+    _expect(
+        "approvers_invalid",
+        "not an account id",
+        lambda: cycle.load_approvers(
+            replace(config, approvers_file=bad),
+            runner,
+            lambda: 30.0,
+            NOW,
+            write_cache=False,
+        ),
+    )
+
+
+def test_validate_setup_in_source_mode_checks_only_the_worktree__issue900(tmp_path):
+    config = _src_config(tmp_path)
+    assert cycle.validate_setup(config) == frozenset()
+    gone = replace(config, worktree=tmp_path / "no-such-worktree")
+    _expect("worktree_invalid", "worktree", cycle.validate_setup, gone)
 
 
 # ==============================================================================
@@ -8048,6 +8433,117 @@ def test_roles_off_makes_no_role_read__t_off(tmp_path, tmp_state, gh_world):
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
     assert _role_calls(world) == []
     assert not any("collaborators" in " ".join(a) for a, _ in world.runner.calls)
+
+
+# -- source mode: the list is read from the trusted branch (issue 900, Task 7) ---
+
+
+def _source_world(gh_world, tmp_path, **config_over):
+    config = make_config(
+        tmp_path, approvers_file=None, approvers_source=SRC, **config_over
+    )
+    return gh_world(config=config)
+
+
+def _warnings_of(lines, reason):
+    return [w for w in _of_kind(lines, "warning") if w["reason"] == reason]
+
+
+def test_source_mode_accepts_a_listed_approver_and_refuses_an_unlisted_one__issue900(
+    tmp_path, tmp_state, gh_world
+):
+    world = _source_world(gh_world, tmp_path)
+    world.issue(10, events=_ev(world, approver=777))  # not on the list
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(10, "not_approved")]
+    assert _entry(tmp_state, 10) is None
+    world.issue(9, events=_ev(world))  # APPROVER_ID is on the list
+    world.clock.advance(60)
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert (9, "launched") in _decisions(_lines_of(tmp_state, res))
+
+
+def test_source_mode_cycle_line_names_the_commit_and_costs_one_call__issue900(
+    tmp_path, tmp_state, gh_world
+):
+    off = gh_world()
+    off.issue(9)
+    off_res, _ = _run(tmp_path, tmp_state, off)
+    off_line = _the_cycle_line(_lines_of(tmp_state, off_res))
+    assert "approvers_commit" not in off_line  # file mode: unchanged lines
+    state2 = record.init_state(tmp_path / "state2", FIXED_NOW)
+    world = _source_world(gh_world, tmp_path)
+    world.issue(9)
+    res = cycle.run_cycle(world.deps(tmp_path, state2), False)
+    line = _the_cycle_line(_lines_of(state2, res))
+    assert line["approvers_commit"] == world.approvers_commit
+    assert line["gh_calls"] == off_line["gh_calls"] + 1
+    assert len(world.gh_argvs) == len(off.gh_argvs) + 1
+
+
+def test_source_mode_failed_fetch_without_a_copy_stops_the_cycle__issue900(
+    tmp_path, tmp_state, gh_world
+):
+    world = _source_world(gh_world, tmp_path)
+    world.issue(9)
+    world.fail("approvers", "failed", times=None)
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert (res.exit_code, res.reason) == (3, "approvers_unreadable")
+    assert res.launched_issue is None
+    assert _decisions(_lines_of(tmp_state, res)) == []
+    assert "approvers_commit" not in _the_cycle_line(_lines_of(tmp_state, res))
+
+
+def test_source_mode_bad_list_text_without_a_copy_is_exit_2__issue900(
+    tmp_path, tmp_state, gh_world
+):
+    world = _source_world(gh_world, tmp_path)
+    world.issue(9)
+    world.approvers_text = "octocat\n"
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert (res.exit_code, res.reason) == (2, "approvers_invalid")
+    assert res.launched_issue is None
+
+
+def test_source_mode_saved_copy_inside_the_window_warns_once_and_goes_on__issue900(
+    tmp_path, tmp_state, gh_world
+):
+    world = _source_world(gh_world, tmp_path)
+    world.issue(9, events=_ev(world))
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    world.fail("approvers", "failed", times=None)
+    world.issue(10, events=_ev(world))
+    world.clock.advance(120)
+    res, _ = _run(tmp_path, tmp_state, world)
+    lines = _lines_of(tmp_state, res)
+    (warn,) = _warnings_of(lines, "approvers_stale")
+    assert warn["approvers_commit"] == world.approvers_commit
+    assert warn["approvers_age_s"] == 120
+    assert res.exit_code == 0
+    assert _the_cycle_line(lines)["approvers_commit"] == world.approvers_commit
+    assert (10, "launched") in _decisions(lines)  # the copy still approves 1001
+
+
+def test_source_mode_saved_copy_past_the_window_stops_the_cycle__issue900(
+    tmp_path, tmp_state, gh_world
+):
+    world = _source_world(gh_world, tmp_path)
+    _run(tmp_path, tmp_state, world)
+    world.fail("approvers", "failed", times=None)
+    world.clock.advance(cycle.APPROVERS_STALE_S + 1)
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert (res.exit_code, res.reason) == (3, "approvers_unreadable")
+
+
+def test_source_mode_dry_run_writes_no_copy__issue900(tmp_path, tmp_state, gh_world):
+    world = _source_world(gh_world, tmp_path)
+    world.issue(9)
+    res, _ = _run(tmp_path, tmp_state, world, dry_run=True)
+    assert _the_cycle_line(_lines_of(tmp_state, res))["approvers_commit"]
+    assert not (tmp_state.state_dir / cycle.APPROVERS_CACHE_FILE).exists()
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert (tmp_state.state_dir / cycle.APPROVERS_CACHE_FILE).exists()
 
 
 def test_roles_on_costs_exactly_two_more_gh_calls_for_one_candidate__t_cost(

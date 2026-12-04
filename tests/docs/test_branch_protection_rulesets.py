@@ -95,7 +95,10 @@ def test_branch_rulesets(name, ref):
         "pull_request",
     ]
     pr = next(r for r in data["rules"] if r["type"] == "pull_request")
-    assert pr["parameters"]["required_approving_review_count"] == 0
+    # Issue 900: one approving review, and it must come from the code owner of a
+    # protected path (the issue-watch approvers lists and CODEOWNERS).
+    assert pr["parameters"]["required_approving_review_count"] == 1
+    assert pr["parameters"]["require_code_owner_review"] is True
 
 
 def test_tag_ruleset():
@@ -149,7 +152,8 @@ def test_other_repos_full_role_derived():
         ]
         assert data["bypass_actors"] == [_ADMIN_PR_BYPASS]
         pr = next(r for r in data["rules"] if r["type"] == "pull_request")
-        assert pr["parameters"]["required_approving_review_count"] == 0
+        assert pr["parameters"]["required_approving_review_count"] == 1
+        assert pr["parameters"]["require_code_owner_review"] is True
 
 
 def test_other_repos_mirror_derived():

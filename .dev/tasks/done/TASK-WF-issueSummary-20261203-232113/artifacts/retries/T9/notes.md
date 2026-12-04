@@ -1,0 +1,2 @@
+8803a76714099cada1e1daffdcdc86d185c02373
+A1 r1-1 F1.1 note tests/issue_watch/test_dispatch.py:714 ac=scope amiss:n,false:n,harm:n,constraint:n family=reason-scan-gap The scan test finds skip reasons of generate.py with a one-line regex for `_skip(name, "...")`; the new two-line `_skip` call with a conditional reason is not seen, so that test no longer checks the two new reasons against SKIP_REASONS (both rows exist and tests/issue_watch/test_generate.py exercises both). Recorded only; not edited.

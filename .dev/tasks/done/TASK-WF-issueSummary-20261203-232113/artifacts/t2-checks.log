@@ -1,0 +1,8 @@
+# T2 acceptance: uv run pytest tests/issue_watch/test_cycle.py tests/issue_watch/test_module_boundaries.py -v (tail) and ruff
+tests/issue_watch/test_module_boundaries.py ............................ [ 94%]
+..................................................                       [100%]
+
+============================= 948 passed in 30.26s =============================
+rc=0
+All checks passed!
+2 files already formatted

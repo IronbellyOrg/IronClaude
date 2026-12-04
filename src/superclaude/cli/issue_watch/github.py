@@ -379,6 +379,90 @@ def argv_role_holders(repo: str, permission: str, page: int) -> list[str]:
     ]
 
 
+APPROVERS_QUERY = """query($owner: String!, $name: String!, $expr: String!, $ref: String!) {
+  repository(owner: $owner, name: $name) {
+    object(expression: $expr) {
+      ... on Blob { text oid byteSize isBinary isTruncated }
+    }
+    ref(qualifiedName: $ref) { target { oid } }
+  }
+}"""
+"""Approvers list read: the blob text and the branch tip commit in one request."""
+
+_BRANCH_BAD_CHARS = frozenset(":*~^?[\\")
+
+
+def _branch_arg(branch: object) -> str:
+    """Return ``branch`` when it is a plain branch name, else raise ``ValueError``."""
+    if (
+        not isinstance(branch, str)
+        or not branch
+        or branch.startswith(("-", "/", "refs/"))
+        or ".." in branch
+        or any(
+            c.isspace() or ord(c) < 32 or ord(c) == 127 or c in _BRANCH_BAD_CHARS
+            for c in branch
+        )
+    ):
+        raise ValueError("invalid branch")
+    return branch
+
+
+def _path_arg(path: object) -> str:
+    """Return ``path`` when it is a relative file path, else raise ``ValueError``."""
+    if (
+        not isinstance(path, str)
+        or any(part in ("", ".", "..") for part in path.split("/"))
+        or any(ord(c) < 32 or ord(c) == 127 for c in path)
+    ):
+        raise ValueError("invalid path")
+    return path
+
+
+def valid_branch(value: object) -> bool:
+    """True for a branch name ``argv_approvers_source`` accepts."""
+    try:
+        _branch_arg(value)
+    except ValueError:
+        return False
+    return True
+
+
+def valid_source_path(value: object) -> bool:
+    """True for a file path ``argv_approvers_source`` accepts."""
+    try:
+        _path_arg(value)
+    except ValueError:
+        return False
+    return True
+
+
+def argv_approvers_source(repo: str, branch: str, path: str) -> list[str]:
+    """One request for the blob at ``path`` on ``branch`` and the branch tip commit.
+
+    Owner, name, branch and path travel as GraphQL variables (``-f`` sends them as
+    plain strings), never inside the query text. The expression always starts with
+    ``refs/heads/``, so a tag or another ref of the same name cannot stand in.
+    """
+    owner, name = _repo_arg(repo).split("/")
+    ref = f"refs/heads/{_branch_arg(branch)}"
+    return [
+        "gh",
+        "api",
+        "graphql",
+        "-f",
+        f"query={APPROVERS_QUERY}",
+        "-f",
+        f"owner={owner}",
+        "-f",
+        f"name={name}",
+        "-f",
+        f"expr={ref}:{_path_arg(path)}",
+        "-f",
+        f"ref={ref}",
+    ]
+
+
 def _argv_graphql(
     query: str, n: object, after: str | None, repo: str = REPO
 ) -> list[str]:
@@ -907,6 +991,82 @@ def repo_role_holders(
             return _role_result(read)
         holders.update(read.value)  # type: ignore[arg-type]
     return Read(frozenset(holders))
+
+
+APPROVERS_UNREADABLE_REASON = "approvers_unreadable"
+
+_HEX40_RE = re.compile(r"[0-9a-f]{40}")
+
+
+@dataclass(frozen=True)
+class ApproversBlob:
+    """A good approvers read: the list bytes, the branch tip commit and the blob id."""
+
+    data: bytes
+    commit: str
+    oid: str
+
+
+class _NotFound(Exception):
+    """Raised inside the approvers parser when the repository, branch or file is absent."""
+
+
+def _approvers_blob(body: dict) -> ApproversBlob:
+    repository = _obj(body.get("data")).get("repository")
+    if repository is None:
+        raise _NotFound
+    repository = _obj(repository)
+    ref = repository.get("ref")
+    blob = repository.get("object")
+    if ref is None or blob is None:
+        raise _NotFound
+    commit = _text(_obj(_obj(ref).get("target")).get("oid"))
+    blob = _obj(blob)
+    oid = _text(blob.get("oid"))
+    size = blob.get("byteSize")
+    # An absent key (a directory is not a Blob) is not False, so it fails closed.
+    _check(blob.get("isBinary") is False and blob.get("isTruncated") is False)
+    _check(
+        _HEX40_RE.fullmatch(commit) is not None and _HEX40_RE.fullmatch(oid) is not None
+    )
+    data = _text(blob.get("text")).encode("utf-8")
+    _check(type(size) is int and size == len(data))
+    return ApproversBlob(data, commit, oid)
+
+
+def read_approvers_source(
+    runner: Runner,
+    timeout_for: Callable[[], float | None],
+    *,
+    repo: str,
+    branch: str,
+    path: str,
+) -> Read:
+    """Read the approvers list file from ``branch`` of ``repo`` with one shared call.
+
+    The value of a good read is an ``ApproversBlob``. A failed read has the reason
+    ``approvers_unreadable`` and a closed kind: ``not_found`` (no repository, branch
+    or file), ``malformed`` (a truncated, binary or non-file object, a bad commit or
+    blob id, a size that does not match the text), or the role-read kinds
+    (``gh_timeout``, ``auth_failed``, ``rate_limited``, ``non_json``, ``failed``).
+    No per-issue budget is spent: the caller counts the call with ``spend_shared``.
+    """
+    reply = _call(runner, None, timeout_for, argv_approvers_source(repo, branch, path))
+    if reply is None:
+        return Read(None, APPROVERS_UNREADABLE_REASON, "gh_timeout")
+    if reply.kind != "ok":
+        return _role_result(_failed(reply, APPROVERS_UNREADABLE_REASON))
+    try:
+        body = _obj(reply.payload)
+        if body.get("errors") is not None:
+            return _role_result(
+                Read(None, APPROVERS_UNREADABLE_REASON, _errors_kind(reply.result))
+            )
+        return Read(_approvers_blob(body))
+    except _NotFound:
+        return Read(None, APPROVERS_UNREADABLE_REASON, "not_found")
+    except (_Malformed, ValueError):
+        return Read(None, APPROVERS_UNREADABLE_REASON, "malformed")
 
 
 def approver_snapshot(

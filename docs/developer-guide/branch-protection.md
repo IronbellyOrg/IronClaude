@@ -8,15 +8,16 @@ To put the same rulesets on another repo of an organization, see [Branch Protect
 
 | Ruleset | File | Target | Rules |
 |---|---|---|---|
-| `protect-master` | `.github/rulesets/protect-master.json` | `refs/heads/master` | `deletion`, `non_fast_forward`, `pull_request` (0 approvals) |
+| `protect-master` | `.github/rulesets/protect-master.json` | `refs/heads/master` | `deletion`, `non_fast_forward`, `pull_request` (1 approving review; code-owner review required) |
 | `protect-integration` | `.github/rulesets/protect-integration.json` | `refs/heads/integration` | the same three rules |
 | `protect-release-tags` | `.github/rulesets/protect-release-tags.json` | `refs/tags/v*` | `deletion`, `non_fast_forward`, `update` |
 
-- Nobody can push straight to `master` or `integration`, force push over them or delete them. Every change arrives through a pull request, which a person or an automation may merge (zero approvals are required).
+- Nobody can push straight to `master` or `integration`, force push over them or delete them. Every change arrives through a pull request, which needs one approving review before a person or an automation may merge it (issue 900 raised this from zero approvals).
+- The issue watcher reads each project's approvers list from `.github/issue-watch-approvers/<project>.txt` on `integration`. `.github/CODEOWNERS` names `@ironbelly` as the code owner of that folder and of `CODEOWNERS` itself, and the two branch rulesets set `require_code_owner_review` to true, so a pull request that changes a list or `CODEOWNERS` is meant to need the code owner's review. The scratch test of 2026-12-04 saw such a pull request blocked, but it could not tell the code-owner requirement from the count of 1, because a pull request that changed another path was blocked in the same way, and count 0 with the code-owner requirement blocked nothing. A pull request that changes any other path needs one approving review from a person with write access. The author of a pull request cannot approve it, so a change by a single person needs a second reviewer or the admin bypass below.
 - Merging `master` into `integration` is a pull request too.
 - Release tags can be created (`git push origin vX.Y.Z` still works) but never deleted, rewritten (`non_fast_forward`) or moved to another commit, forward or backward (`update`). There is deliberately no creation rule. The admin cannot bypass these rules either: the tag ruleset has no bypass actor.
 - `protect-master` names `refs/heads/master` explicitly. Do not use `~DEFAULT_BRANCH`: the default branch is `integration`, so the token would protect the wrong branch.
-- The two branch rulesets have one bypass actor: the Repository admin role (`actor_id` 5) in `pull_request` mode. It lets an admin merge a pull request that is blocked by a rule, and a direct push stays refused. Anything that runs under the admin login can use it, so a person uses it and records it (see Break glass). The tag ruleset has no bypass.
+- The two branch rulesets have one bypass actor: the Repository admin role (`actor_id` 5) in `pull_request` mode. It lets an admin merge a pull request that is blocked by a rule, and a direct push stays refused. Anything that runs under the admin login can use it, so a person uses it and records it (see Break glass). The admin bypass also skips the code-owner review, so the protection of the approvers lists holds against every account except an admin; a test of 2026-12-04 on a public scratch repository (issue 900, plan Task 1) showed an admin merging a list change and a CODEOWNERS change with `gh pr merge --admin` and no review at all. The tag ruleset has no bypass.
 
 ## Apply (repository admin only)
 
@@ -70,7 +71,7 @@ Six more public IronbellyOrg repositories get the same kind of protection for th
 
 | File | Role | Rules |
 |---|---|---|
-| `.github/rulesets/other-repos/protect-main.json` | full | `deletion`, `non_fast_forward`, `pull_request` (0 approvals) on `refs/heads/main` |
+| `.github/rulesets/other-repos/protect-main.json` | full | `deletion`, `non_fast_forward`, `pull_request` (1 approving review; code-owner review required) on `refs/heads/main`. It is derived from `protect-master.json`, so it changed with it (issue 900); the code-owner part has an effect only in a repo that has a CODEOWNERS file |
 | `.github/rulesets/other-repos/protect-main-mirror.json` | mirror | `deletion`, `non_fast_forward` on `refs/heads/main`; no pull request is required, so a fork can still fast-forward from its parent |
 | `.github/rulesets/other-repos/protect-aidev02.json` | full, one branch | the full role on `refs/heads/aidev02`; this file exists only on Clay's written yes for `aidev02` |
 
@@ -199,6 +200,10 @@ gh api --method DELETE repos/IronbellyOrg/$REPO/rulesets/$ID
 
 Comment on the tracking issue with who, when and why each time.
 
+## Apply the approvers-list change (issue 900, owner-run)
+
+The two branch rulesets already exist on GitHub with 0 approvals and no code-owner review, and changing the JSON files in this repository does not change them. `scripts/apply_org_rulesets.py` cannot update them: it refuses a repository that lists the IronClaude ruleset ids and a same-name ruleset that differs from the rendered one. The owner runs the commands that the issue 900 plan package keeps in `artifacts/t11-owner-commands.md` (in `.dev/tasks/to-do/TASK-WF-issueSummary-20261203-232113/`, or in `.dev/tasks/done/` once the package is archived): for each existing branch ruleset one `gh api --method PUT repos/IronbellyOrg/IronClaude/rulesets/<id> --input <file>`, then a read-back `gh api repos/IronbellyOrg/IronClaude/rulesets/<id>` whose `rules` and `enforcement` must match the file. The session that wrote the change runs none of them. Run them only after the list files and `.github/CODEOWNERS` are on `integration`; from then on every pull request needs one approving review, so expect a second reviewer or the admin bypass for each change.
+
 ## Tests
 
-`tests/docs/test_branch_protection_rulesets.py` pins the three JSON files and the files in `.github/rulesets/other-repos/` (targets, rule types, zero approvals, bypass actor) and the commands on this page. Changing a ruleset means changing its JSON, this page and that test together, then applying the new JSON with `gh api --method PUT repos/IronbellyOrg/IronClaude/rulesets/<id> --input <file>`.
+`tests/docs/test_branch_protection_rulesets.py` pins the three JSON files and the files in `.github/rulesets/other-repos/` (targets, rule types, one approving review with code-owner review, bypass actor) and the commands on this page. Changing a ruleset means changing its JSON, this page and that test together, then applying the new JSON with `gh api --method PUT repos/IronbellyOrg/IronClaude/rulesets/<id> --input <file>`.
