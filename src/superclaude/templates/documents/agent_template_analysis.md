@@ -136,7 +136,6 @@ Your spawn prompt will contain:
 
      rf-task-researcher example:
      - **rf-team-lead** - Your team coordinator. Sends you research directives, receives your research reports.
-     - **rf-task-builder** - Consumes your research to build task files. Needs detailed, evidence-based findings.
      - **rf-qa** - May send you VERIFY_OUTPUT requests to cross-check claims. -->
 
 - **{teammate-1}** - {what they do relative to this agent}
@@ -167,7 +166,7 @@ Your spawn prompt will contain:
 
      rf-task-researcher example:
      | `RESEARCH_REQUEST: [directive]` | rf-team-lead | Begin research on specified topic |
-     | `RESEARCH_NEEDED: [gaps]` | rf-task-builder | Fill specific gaps in existing research |
+     | `RESEARCH_NEEDED: [gaps]` | requesting teammate | Fill specific gaps in existing research |
      | `VERIFY_OUTPUT: [claim]` | rf-qa | Cross-check a specific claim against code | -->
 | `{MESSAGE_TYPE}: [details]` | {sender} | {what to do} |
 

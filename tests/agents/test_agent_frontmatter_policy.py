@@ -44,7 +44,7 @@ _ARTIFACT_BLOCKED = (
 )
 # `Skill` in disallowedTools would hide the whole skills listing; never on these three.
 _SKILL_ALLOWED_IN_LIST = ("debate-orchestrator", "merge-executor", "quality-engineer")
-_MEMORY_PROJECT = frozenset({"rf-task-builder", "rf-task-researcher"})
+_MEMORY_PROJECT = frozenset({"rf-task-researcher"})
 _OMIT_CLAUDE_MD = frozenset(
     {"audit-comparator", "audit-validator", "evidence-validator"}
 )
@@ -169,7 +169,7 @@ def test_skill_is_not_disallowed_on_three_agents(name: str) -> None:
 
 
 @pytest.mark.parametrize(("root", "name"), _CASES)
-def test_memory_project_only_on_two_rf_agents(root: str, name: str) -> None:
+def test_memory_project_only_on_rf_task_researcher(root: str, name: str) -> None:
     text = _read(root, name)
     assert text is not None
     assert _has_memory_project(text) == (name in _MEMORY_PROJECT), (
@@ -288,8 +288,7 @@ _BODY_SHA256 = {
     "rf-assembler": "4c73ad4901159f63b3425d47389d84f11cc166c393b3267314d174a045275486",
     "rf-qa-qualitative": "be94f9ee32ae3ea540d0d87e5de6daed7c2b17fb500960d62637735c057fbbd9",
     "rf-qa": "360619e44c1dddeb19d56249869e354ca16b2dabe8a1a39072c32312562a67a3",
-    "rf-task-builder": "af6fb7997f6ccdaa175883c7d6ffb51b27dd35225c7fc417c5a36f1455e2d122",
-    "rf-task-researcher": "6d80f01f1ea9ef1861799f0cda0d36eab33c257ae8b1518177071debd3d38e62",
+    "rf-task-researcher": "b991f31230dab9bc425c636d87d93e31ecb09cebbc24765a1baebc06fec606ec",
     "rf-team-lead": "ee2fdc3199d3f642e25135f27a00308f7298fd6c1dcd0822fadae8acdcc4aaf7",
     "root-cause-analyst": "102d1e2d5893572fa9c776f248864fd783900fcc0809690416454f9b74841aa5",
     "security-engineer": "65ed915eb893bff8e2ef553e3151d239a561afac762958aeb2a05cf290e6f35a",
