@@ -1,0 +1,9 @@
+new ids : {'mod.dat': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'new.dat': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'gone.dat': '0000000000000000000000000000000000000000'}
+old ids : {'mod.dat': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'new.dat': '0000000000000000000000000000000000000000', 'gone.dat': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}
+OK  new ids as before
+OK  new ids side 1
+OK  old ids side 0
+OK  all-zero old id kept as printed
+OK  quoted name gives no entry
+random differential cases: 8000
+RESULT PASS 0

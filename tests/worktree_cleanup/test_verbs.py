@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import hashlib
+import inspect
 import json
 import os
 import time
@@ -1143,6 +1144,35 @@ def test_retire_as_apply_stops_with_a_named_cause_and_removes_nothing(
     assert not any(v.startswith(("git restore", "git apply")) for v in world.verbs())
 
 
+def _reason_of(fn, *args, **kwargs):
+    """The ``reason`` a call to ``fn`` would bind, whether it was passed by position or name."""
+    bound = inspect.signature(fn).bind(*args, **kwargs)
+    bound.apply_defaults()
+    return bound.arguments["reason"]
+
+
+def test_the_prune_spy_reads_a_positional_reason():
+    def inert(
+        runner,
+        inp,
+        pr,
+        evidence_dir,
+        evidence_repo,
+        proc_root="/proc",
+        log=None,
+        reason=None,
+    ):  # remove_worktree's signature; removes nothing
+        return None
+
+    def old_extraction(*args, **kwargs):  # what the spy did before
+        return kwargs.get("reason")
+
+    call = (1, 2, 3, "e", "r", "/proc", None, "x")
+    assert _reason_of(inert, *call) == "x"
+    assert old_extraction(*call) is None  # it saw nothing for a positional reason
+    assert _reason_of(inert, 1, 2, 3, "e", "r") is None  # the default applies
+
+
 def test_prune_never_passes_a_reason_and_removes_only_a_merged_worktree(
     wc, world, monkeypatch
 ):
@@ -1152,7 +1182,7 @@ def test_prune_never_passes_a_reason_and_removes_only_a_merged_worktree(
     real = wc.remove_worktree
 
     def spy(*args, **kwargs):
-        seen.append(kwargs.get("reason"))
+        seen.append(_reason_of(real, *args, **kwargs))
         return real(*args, **kwargs)
 
     monkeypatch.setattr(wc, "remove_worktree", spy)

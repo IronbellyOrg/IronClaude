@@ -1,0 +1,12 @@
+All checks passed!
+--- format check src/ tests/
+unformatted: File would be reformatted
+   --> src/superclaude/templates/documents/release-spec-template.md:140:18
+    |
+139 | ```python
+    - {{SC_PLACEHOLDER:data_model_code}}
+140 + {{SC_PLACEHOLDER: data_model_code}}
+141 | ```
+    |
+
+6 files would be reformatted, 1768 files already formatted

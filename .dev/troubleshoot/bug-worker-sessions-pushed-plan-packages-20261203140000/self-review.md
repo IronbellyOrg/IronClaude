@@ -1,0 +1,22 @@
+# Self-review of the merged fix (Wave 4 sanity check)
+
+Persisted by the orchestrator from the returned review of the troubleshoot-analyst (self-review lens). Reviewed file: `adversarial/adversarial/merged-output.md`. Raw verdict: FAIL. Mapping (SKILL.md): FAIL with a blocker is a documented blocker; the run goes to Wave 5 with status `partial` and the blockers in the report.
+
+Citations the reviewer read and found correct: `remediate.py:62-83` (forced override 73-74, downgrade 81-82, `return ..., forced is not None` at 83), `remediate.py:683` (`place` writes four keys), the `launch-prompt.md` submit block (lines 45-54; steps 1 and 2 stop; commit step 4, push step 5, `/sc:pr-submit` step 6), the `result.md` three-line rule (lines 80-86), `WORKER-CONTRACT.md` lines 23, 42, 300, 301, `remediation.md:31, 84, 91`, `SKILL.md:95, 101`, `managed-workspace.md:10` (refuses only `FAIL`). The reviewer did not read `fsm.py` itself (it relied on a search for callers of `pr_head_ok`).
+
+## Blocking findings
+
+- **B1. The Wave 0 layer is prose.** `pr_head_ok` is defined at `src/superclaude/pr_submit/fsm.py:620`, has no caller in `src/`, and is called only by tests and by the skill prose at `sc-pr-submit-protocol/SKILL.md:299`, which tells the agent to run it. A `plan_gate_ok` helper would be agent-run in the same way, so Wave 0 is not a deterministic enforcement layer. The existing head binding also runs after `gh pr create` (`SKILL.md:299`), while Wave 0 line 298 says "BEFORE creating anything"; the proposal did not say which it follows. Tests that pin Wave 0 wording exist beyond the one the proposal names (reported: `tests/pr_submit/test_static_grep.py`, `test_merge_guard_protocol.py:553`).
+- **B2. The counter plumbing cannot be implemented as written.** `_cmd_route` (`remediate.py:96-105`) passes five arguments and the CLI has no count flag; `mark` (`:557-607`) has no counter parameter; on the regenerate route `place` is not used (`remediation.md:81`), so only the single `mark` call can write the counter. The proposal named no flag, no reader of the previous package's counter, no incrementing writer, and no value for the cap.
+- **B3. The owner's chat exception is not met in the first release.** The first release has no path for an explicit owner order to publish a failed plan from a worker; the proposal calls the risk high and defers it; the "fix on a copy" order (a forced surgical) is overridden by the clamp.
+- **B4. The cap contradicts "always".** The issue says more than six blockers always force a full regeneration; Step 5 makes it conditional at the cap. The safe end state (FAIL, nothing published) is defensible, but the deviation must be stated plainly, not only inside decision 6a.
+
+## Notes (wording, not blocking)
+
+`launch-prompt.md:88` does not say `partial` reads as "not succeeded" (it says to use `failed`, `blocked` or `partial` in place of `succeeded` when that is the truth); the cross-reference "step 3" for the text amendments should be Step 6; line 116 says both advocates agreed X-002 while line 13 lists it as open; "both workers ran git push" names three pushes; the stop definition in commit 2 refers to the cap that exists only after commit 3, so reverting commit 3 alone would leave dangling text; the 22-case matrix was adopted by reference to a card outside the document; several steps have no test that fails when the step is skipped (Step 7 wording, the grant text, the doc amendments); printing `forced: false` when the clamp decides changes the return value at `remediate.py:83` (a signature change); comment stripping is stated for `review_verdict` only (`open_blockers: []  # none` not covered).
+
+## Four questions
+
+1. Tests: the gate and route logic are testable by script; the text steps and Wave 0 are not caught if skipped. 2. Edge cases: good parse rules; the gap is a counter that `place` or `mark` drops (B2); the gate runs at commit time but not at later fix pushes. 3. Requirements: a blocker stops a push: met at the commit-time and Wave 0 layers, both agent-run; more than six always regenerate: partly met (cap deviation B4, no counter path B2); the owner's chat exception: not met (B3); the `/sc:implement` refusal is preserved; passing replacements with archived predecessors proceed. 4. Follow-up: named: the pre-push hook, a pending verdict for unreviewed plans, the plan digest, decisions 6a to 6d; not named: a deterministic Wave 0 caller, the counter flag and reader, the commit-3 revert coupling.
+
+VERDICT: FAIL

@@ -1,0 +1,13 @@
+Wave 0 plan gate on a throwaway fixture package with review_verdict: FAIL
+command (run in the fixture checkout): remediate.py gate --root . --base origin/integration
+exit code: 1
+
+stdout:
+{"status": "refused", "base": "origin/integration", "packages": [{"id": "TASK-WF-demo-20261204-000001", "state": "to-do", "verdict": "FAIL", "open_blockers": ["F1", "F2"], "reviewed_plan_sha256": "98acf32e1a70004b64cf74fc3195fbc6427da37e3987a4cec001ff107f09b844", "refused": true}], "refusals": [{"package": "TASK-WF-demo-20261204-000001", "state": "to-do", "code": "E-PLAN-REVIEW-FAIL", "key": "review_verdict", "message": "TASK-WF-demo-20261204-000001: review_verdict: is 'FAIL', not PASS"}, {"package": "TASK-WF-demo-20261204-000001", "state": "to-do", "code": "E-PLAN-REVIEW-FAIL", "key": "open_blockers", "message": "TASK-WF-demo-20261204-000001: open_blockers: 2 open: F1, F2"}], "unreviewed": []}
+
+stderr:
+E-PLAN-REVIEW-FAIL: TASK-WF-demo-20261204-000001: review_verdict: is 'FAIL', not PASS
+E-PLAN-REVIEW-FAIL: TASK-WF-demo-20261204-000001: open_blockers: 2 open: F1, F2
+
+plan_gate_ok(stdout) = False
+Wave 0 outcome: HALT, status terminal_halted, reason plan_gate_refused; nothing created.

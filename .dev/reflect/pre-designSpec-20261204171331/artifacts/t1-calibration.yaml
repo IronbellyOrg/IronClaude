@@ -1,0 +1,18 @@
+# Blind calibration of the Tier 1 card (confidence-calibrator agent, sonnet class, model claude-gw-tier1b[1m]).
+# Copied verbatim from the agent's returned block by the orchestrator.
+calibration:
+  citation_grounding: 0.92
+  coverage_completeness: 0.65
+  deviation_classification_clarity: 0.80
+  risk_surface_coverage: 0.55
+  recommendation_actionability: 0.75
+  C: 0.73
+  escalation_recommendation: escalate
+  model: claude-gw-tier1b[1m]
+calibrator_diversity: full   # sonnet is disjoint from reviewer classes {haiku, opus}
+executor_calibrator_class_collision: true   # sonnet is also the executor class; three classes cannot be made pairwise disjoint with two reviewers
+notes_from_calibrator:
+  - Re-read the quoted lines in source.md and the plan, the script anchors, the docs rows and the test anchors: all match.
+  - Weakest point: no risk register; misses the plan's own change to the exemption regex ({0,8} to {0,125}, Task 5), which source.md:313 lists as unchecked; does not mention that source.md:292 docs line numbers 654/657 are stale while the plan correctly uses 661/664.
+  - Coverage 0.75 is below the 0.85 floor and Pass 1 parsed zero; the card defers the 18 unmapped rows to Tier 2.
+  - F2 and F3 graded Note are arguably Medium (consumer not justified).

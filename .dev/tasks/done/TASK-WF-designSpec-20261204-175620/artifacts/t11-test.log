@@ -1,0 +1,8 @@
+tests/commands/test_routing_plugin_parity.py ......                      [ 88%]
+tests/commands/test_sweep_command.py ................................... [ 90%]
+........................................................................ [ 95%]
+..............                                                           [ 96%]
+tests/commands/test_workflow_command.py .......................          [ 98%]
+tests/commands/test_worktrees_command.py ...................             [100%]
+
+======================= 1387 passed in 69.74s (0:01:09) ========================

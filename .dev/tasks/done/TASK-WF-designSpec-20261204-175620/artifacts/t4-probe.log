@@ -1,0 +1,6 @@
+hunk lines: [(b'@', b' def func(x):'), (b' ', b'ctx one'), (b'-', b'old line'), (b'+', b'new line'), (b'+', b'+plus plus'), (b' ', b'ctx two'), (b'@', b''), (b'-', b'a'), (b'+', b'b')]
+OK  yield contract (header tail kept with leading space, '@' empty tail, no file headers, no base85, no marker)
+generator: True
+OK  patch bytes unchanged
+random differential cases: 8000 (and _hunk_lines never raised)
+RESULT PASS 0

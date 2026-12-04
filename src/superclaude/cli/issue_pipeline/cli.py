@@ -259,9 +259,13 @@ def handoff_create_command(
         texts: dict[str, bytes] = {}
         for name, p in paths.items():
             entries[name], texts[name] = _read_input(name, p, ready)
-        # The floor check runs after every refusal made above and after the input reads, and
-        # only for a ready handoff with a known level; an unknown level is refused by
-        # handoff.create as bad-level, exactly as before. It runs before handoff.create writes.
+        # The floor check runs after the refusals this function makes (issue-dir-mismatch,
+        # ready-fields-missing, bad-level for --submit, input-missing, input-unreadable) and
+        # before the setup refusals inside handoff.create (bad-repo, bad-stage and the rest),
+        # so an input that breaks the floor and also has one of those faults reports
+        # route-floor. It runs only for a ready handoff with a known level: an unknown level
+        # skips it and is refused by handoff.create as bad-level. It runs before
+        # handoff.create writes.
         if ready and eff_level in handoff.LEVELS:
             _route_floor_gate(texts)
         return handoff.create(
@@ -433,6 +437,76 @@ def record_mark_command(
             approvals_dir, issue, stage, plan_hash_value, state
         )
     )
+
+
+@issue_pipeline_group.command("publish-ok")
+@_ISSUE
+@click.option(
+    "--head", default=None, help="40 lowercase hex: the head the worker reported."
+)
+@click.option(
+    "--package",
+    "packages",
+    multiple=True,
+    help="A refused plan package id (repeat for each).",
+)
+@click.option("--evidence-id", default=None, help="The owner's chat order id.")
+@click.option("--actor", default=None, help="Actor id.")
+@click.option(
+    "--repo",
+    default=None,
+    help="owner/repo of the issue's repository (the checkout's origin); the gate honours "
+    "the row only there.",
+)
+@click.option(
+    "--revoke", is_flag=True, help="End the issue's row; give no other option."
+)
+@click.option(
+    "--store",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="The launch-level store; default ~/.claude/state/launch-level.",
+)
+def publish_ok_command(
+    issue: int,
+    head: str | None,
+    packages: tuple[str, ...],
+    evidence_id: str | None,
+    actor: str | None,
+    repo: str | None,
+    revoke: bool,
+    store: Path | None,
+) -> None:
+    """Record the owner's order to publish a failed plan, or end it (coordinator only).
+
+    Prints one closed word: recorded, revoked, or refused:<reason>. The row binds the
+    order to the repository, HEAD and the package ids; the plan gate honours it only
+    while all three match.
+    """
+    root = store if store is not None else release.default_store()
+    try:
+        if revoke:
+            if head or packages or evidence_id or actor or repo:
+                raise approval_record.ApprovalError("bad-args")
+            approval_record.publish_ok_revoke(root, issue)
+            click.echo("revoked")
+        else:
+            approval_record.publish_ok_record(
+                root,
+                issue,
+                head or "",
+                list(packages),
+                evidence_id or "",
+                actor or "",
+                repo or "",
+            )
+            click.echo("recorded")
+    except approval_record.ApprovalError as exc:
+        if exc.reason == "lock-held":
+            click.echo("lock-held, retry")
+            raise SystemExit(_EXIT_LOCK_HELD) from None
+        click.echo(f"refused:{exc.reason}")
+        raise SystemExit(_EXIT_REFUSED) from None
 
 
 @issue_pipeline_group.command("release-worker")

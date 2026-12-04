@@ -19,6 +19,7 @@ and Phase 7 (the L3 push triad ``S4_PUSHING`` / ``S6_REPLYING`` / ``RESOLVING``)
 from __future__ import annotations
 
 import argparse
+import json
 import re
 from dataclasses import dataclass, field
 from typing import Callable
@@ -584,6 +585,27 @@ def origin_ok(origin_url: str, target_repo: str) -> bool:
         if rest == "" or rest.startswith("."):
             return True
     return False
+
+
+def plan_gate_ok(result_json: str | None) -> bool:
+    """Whether the plan gate's JSON output says the plan packages may be published (Wave 0).
+
+    ``result_json`` is the standard output of the workflow skill's read-only ``gate``
+    subcommand. True only for a parsed JSON object whose ``status`` is ``"ok"`` and
+    whose ``refusals`` (when present) is empty. A refusal, malformed JSON, an empty
+    string, a non-object or a missing ``status`` all fail closed. Core-pure: a pure
+    string check (the SKILL runs the gate and passes its output here), like
+    ``pr_head_ok`` it has no caller in code, only in the SKILL prose.
+    """
+    if not isinstance(result_json, str) or not result_json.strip():
+        return False
+    try:
+        parsed = json.loads(result_json)
+    except ValueError:
+        return False
+    if not isinstance(parsed, dict) or parsed.get("status") != "ok":
+        return False
+    return not parsed.get("refusals")
 
 
 _SHA40 = re.compile(r"[0-9a-fA-F]{40}")

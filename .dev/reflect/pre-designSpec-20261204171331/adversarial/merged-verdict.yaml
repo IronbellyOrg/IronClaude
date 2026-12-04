@@ -1,0 +1,21 @@
+# Copied from the adversarial return contract and merged card; nothing invented (SKILL section 4, shadow step 7 rule).
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: "opus:qa (reviewer 2)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+merged_card_path: merged-card.md
+adversarial_artifacts_dir: adversarial
+findings:
+  - {id: F1, grade: Blocking, clause: Decision, label: HIGH, headline: "Task 7 does not say to skip the batch read when no old ids remain"}
+  - {id: F2, grade: Medium, label: MEDIUM, headline: "Task 5's 126-label probe is a 256-character name, so the stated DNS bound is false"}
+  - {id: F3, grade: Medium, label: LOW, headline: "Task 2 packed-store fixture and Task 3 index-only fixture have no skip-with-reason fallback"}
+  - {id: F4, grade: Medium, label: HIGH, headline: "A staged symlink-to-binary type change is never content-scanned (pre-existing, follow-up, unverified)"}
+  - {id: F5, grade: Note, label: LOW, headline: "Notes-and-output absence rule not carried"}
+  - {id: F6, grade: Note, label: LOW, headline: "Tasks trace to requirements by MR section, not by requirement id"}
+  - {id: F7, grade: Note, label: LOW, headline: "Task 2's ten unreadable cases omit the name-holding-slash condition"}
+  - {id: F8, grade: Note, label: LOW, headline: "ls-files nested-only claim wider than the mechanism"}
+  - {id: F9, grade: Note, label: LOW, headline: "Residuals: unscanned HEAD blob bytes in one test, control bytes in printed names"}
+finding_counts: {blocking: 1, label_high: 2, medium: 3, note: 5}

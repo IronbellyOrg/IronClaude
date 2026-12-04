@@ -400,6 +400,25 @@ def test_an_unknown_level_with_a_violating_chain_is_bad_level(folder, tmp_path) 
     assert _show(folder) == []
 
 
+def test_the_floor_check_comes_before_the_setup_refusals_of_handoff_create(
+    folder, tmp_path
+) -> None:
+    # a repo name that handoff.create refuses (bad-repo), on a chain that breaks the floor
+    bad = _floor_inputs(tmp_path, FEATURE_COMPLEX, NO_BRAINSTORM)
+    res = _run(*_create_args(folder, bad, **{"--repo": "not-a-repo"}))
+    assert res.exit_code == 1
+    assert res.output.strip() == "refused:route-floor"
+    assert _show(folder) == []
+    # the same repo name on a held chain gets past the floor and is refused by handoff.create
+    other = tmp_path / "second"
+    other.mkdir()
+    held = _floor_inputs(other, FEATURE_COMPLEX, HELD)
+    res = _run(*_create_args(folder, held, **{"--repo": "not-a-repo"}))
+    assert res.exit_code == 1
+    assert res.output.strip() == "refused:bad-repo"
+    assert _show(folder) == []
+
+
 def _no_output(text: str) -> str:
     return text.replace(f" --output {PLACEHOLDER}", "")
 
@@ -452,4 +471,7 @@ def test_handoff_create_makes_no_network_call(folder, tmp_path, monkeypatch) -> 
     other = tmp_path / "second"
     other.mkdir()
     bad = _floor_inputs(other, FEATURE_COMPLEX, NO_BRAINSTORM)
-    assert _run(*_create_args(folder, bad)).exit_code == 1
+    res = _run(*_create_args(folder, bad))
+    # an AssertionError from refuse() also gives exit 1 but prints no refusal text
+    assert res.exit_code == 1
+    assert res.output.strip() == "refused:route-floor"

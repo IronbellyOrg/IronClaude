@@ -1,0 +1,270 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1168
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 229 items / 189 deselected / 40 selected
+
+tests/worktree_cleanup/test_archive.py FFFFFFFF.FFFFFFFFFFFFFFFFFFFFFFFF [ 82%]
+FFFF...                                                                  [100%]
+
+=================================== FAILURES ===================================
+__ test_a_url_password_on_a_context_or_removed_line_is_refused[context-False] __
+tests/worktree_cleanup/test_archive.py:2235: in test_a_url_password_on_a_context_or_removed_line_is_refused
+    reason = refused(case, tmp_path, "hunter2pass")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/worktree_cleanup/test_archive.py:1877: in refused
+    assert isinstance(res, case.wc.ArchiveResult) and not res.ok
+E   AssertionError: assert (False)
+E    +  where False = isinstance(UnsharedWork(working_patch=b'diff --git a/cfg.txt b/cfg.txt\nindex 6e3bf6de738c4c3520683a9366c98013c8ca268c..821b8ea74...5af1d134e0bd674f837f2549c35e7435f4', objects_digest='e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'), <class 'worktree_cleanup.ArchiveResult'>)
+E    +    where <class 'worktree_cleanup.ArchiveResult'> = <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'>.ArchiveResult
+E    +      where <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'> = <tests.worktree_cleanup.test_archive.Case object at 0x7835fa46e6d0>.wc
+__ test_a_url_password_on_a_context_or_removed_line_is_refused[context-True] ___
+tests/worktree_cleanup/test_archive.py:2235: in test_a_url_password_on_a_context_or_removed_line_is_refused
+    reason = refused(case, tmp_path, "hunter2pass")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/worktree_cleanup/test_archive.py:1877: in refused
+    assert isinstance(res, case.wc.ArchiveResult) and not res.ok
+E   AssertionError: assert (False)
+E    +  where False = isinstance(UnsharedWork(working_patch=b'', staged_patch=b'diff --git a/cfg.txt b/cfg.txt\nindex 6e3bf6de738c4c3520683a9366c98013c...5af1d134e0bd674f837f2549c35e7435f4', objects_digest='e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'), <class 'worktree_cleanup.ArchiveResult'>)
+E    +    where <class 'worktree_cleanup.ArchiveResult'> = <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'>.ArchiveResult
+E    +      where <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'> = <tests.worktree_cleanup.test_archive.Case object at 0x7835fa033b10>.wc
+__ test_a_url_password_on_a_context_or_removed_line_is_refused[removed-False] __
+tests/worktree_cleanup/test_archive.py:2235: in test_a_url_password_on_a_context_or_removed_line_is_refused
+    reason = refused(case, tmp_path, "hunter2pass")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/worktree_cleanup/test_archive.py:1877: in refused
+    assert isinstance(res, case.wc.ArchiveResult) and not res.ok
+E   AssertionError: assert (False)
+E    +  where False = isinstance(UnsharedWork(working_patch=b'diff --git a/cfg.txt b/cfg.txt\nindex 6e3bf6de738c4c3520683a9366c98013c8ca268c..422c2b7ab...5af1d134e0bd674f837f2549c35e7435f4', objects_digest='e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'), <class 'worktree_cleanup.ArchiveResult'>)
+E    +    where <class 'worktree_cleanup.ArchiveResult'> = <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'>.ArchiveResult
+E    +      where <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'> = <tests.worktree_cleanup.test_archive.Case object at 0x7835fb8df650>.wc
+__ test_a_url_password_on_a_context_or_removed_line_is_refused[removed-True] ___
+tests/worktree_cleanup/test_archive.py:2235: in test_a_url_password_on_a_context_or_removed_line_is_refused
+    reason = refused(case, tmp_path, "hunter2pass")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/worktree_cleanup/test_archive.py:1877: in refused
+    assert isinstance(res, case.wc.ArchiveResult) and not res.ok
+E   AssertionError: assert (False)
+E    +  where False = isinstance(UnsharedWork(working_patch=b'', staged_patch=b'diff --git a/cfg.txt b/cfg.txt\nindex 6e3bf6de738c4c3520683a9366c98013c...883f657cb4531d5606e59f8af46540474c', objects_digest='e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'), <class 'worktree_cleanup.ArchiveResult'>)
+E    +    where <class 'worktree_cleanup.ArchiveResult'> = <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'>.ArchiveResult
+E    +      where <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'> = <tests.worktree_cleanup.test_archive.Case object at 0x7835fa487e90>.wc
+_________ test_a_url_password_in_a_hunk_header_tail_is_refused[False] __________
+tests/worktree_cleanup/test_archive.py:2271: in test_a_url_password_in_a_hunk_header_tail_is_refused
+    reason = refused(case, tmp_path, "hunter2pass")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/worktree_cleanup/test_archive.py:1877: in refused
+    assert isinstance(res, case.wc.ArchiveResult) and not res.ok
+E   AssertionError: assert (False)
+E    +  where False = isinstance(UnsharedWork(working_patch=b'diff --git a/func.txt b/func.txt\nindex a910a33e9f55690025bddb42fd08dbf6ae3faa9d..ace0ff6...5241a872c8b6b8141940c705d12a41f67f', objects_digest='e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'), <class 'worktree_cleanup.ArchiveResult'>)
+E    +    where <class 'worktree_cleanup.ArchiveResult'> = <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'>.ArchiveResult
+E    +      where <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'> = <tests.worktree_cleanup.test_archive.Case object at 0x7835fb6a8f50>.wc
+__________ test_a_url_password_in_a_hunk_header_tail_is_refused[True] __________
+tests/worktree_cleanup/test_archive.py:2271: in test_a_url_password_in_a_hunk_header_tail_is_refused
+    reason = refused(case, tmp_path, "hunter2pass")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/worktree_cleanup/test_archive.py:1877: in refused
+    assert isinstance(res, case.wc.ArchiveResult) and not res.ok
+E   AssertionError: assert (False)
+E    +  where False = isinstance(UnsharedWork(working_patch=b'', staged_patch=b'diff --git a/func.txt b/func.txt\nindex a910a33e9f55690025bddb42fd08dbf...5241a872c8b6b8141940c705d12a41f67f', objects_digest='e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'), <class 'worktree_cleanup.ArchiveResult'>)
+E    +    where <class 'worktree_cleanup.ArchiveResult'> = <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'>.ArchiveResult
+E    +      where <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'> = <tests.worktree_cleanup.test_archive.Case object at 0x7835fa88c7d0>.wc
+_____________ test_git_cuts_a_hunk_header_tail_at_the_known_length _____________
+tests/worktree_cleanup/test_archive.py:2294: in test_git_cuts_a_hunk_header_tail_at_the_known_length
+    assert _measured_header_tail_cut(tmp_path) == wc._HUNK_TAIL_CUT
+                                                  ^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_HUNK_TAIL_CUT'
+_________ test_a_hunk_header_tail_cut_inside_a_url_password_is_refused _________
+tests/worktree_cleanup/test_archive.py:2306: in test_a_hunk_header_tail_cut_inside_a_url_password_is_refused
+    assert refused(case, tmp_path) == CONTEXT_REASON + TRACKED
+           ^^^^^^^^^^^^^^^^^^^^^^^
+tests/worktree_cleanup/test_archive.py:1877: in refused
+    assert isinstance(res, case.wc.ArchiveResult) and not res.ok
+E   AssertionError: assert (False)
+E    +  where False = isinstance(UnsharedWork(working_patch=b'diff --git a/func.txt b/func.txt\nindex fb76c2d77ce8f8be410b9110aecd563019791663..0110fe5...f3ec64ca73544b6bbde6aacf71c564e253', objects_digest='e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'), <class 'worktree_cleanup.ArchiveResult'>)
+E    +    where <class 'worktree_cleanup.ArchiveResult'> = <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'>.ArchiveResult
+E    +      where <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'> = <tests.worktree_cleanup.test_archive.Case object at 0x7835fa6a2e90>.wc
+_ test_a_real_credential_after_a_documentation_url_on_a_context_line_is_refused _
+tests/worktree_cleanup/test_archive.py:2340: in test_a_real_credential_after_a_documentation_url_on_a_context_line_is_refused
+    assert refused(case, tmp_path, "hunter2pass") == CONTEXT_REASON + TRACKED
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/worktree_cleanup/test_archive.py:1877: in refused
+    assert isinstance(res, case.wc.ArchiveResult) and not res.ok
+E   AssertionError: assert (False)
+E    +  where False = isinstance(UnsharedWork(working_patch=b'diff --git a/cfg.txt b/cfg.txt\nindex 67e79e2e7f7eee4f3488e13c187b658df9e8f130..a880c52f3...c3e9c678fc1f8273615c9492382c7962ad', objects_digest='e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'), <class 'worktree_cleanup.ArchiveResult'>)
+E    +    where <class 'worktree_cleanup.ArchiveResult'> = <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'>.ArchiveResult
+E    +      where <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'> = <tests.worktree_cleanup.test_archive.Case object at 0x7835fa550290>.wc
+_ test_documentation_host_exemption_probes[https://u:pw@localhost:5432@evil.net/-True] _
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[https://u:pw@localhost"@evil.net/-True] _
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[https://u:pw@localhost\@evil.net/-True] _
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[https://u:pw@localhost)@evil.net/-True] _
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes["postgres://u:pw@localhost"-False] __
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+__ test_documentation_host_exemption_probes[https://u:pw@localhost?x=1-False] __
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[https://u:pw@localhost#frag-False] __
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[(https://u:pw@db.example.test)-False] _
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[postgres://u:pw@LOCALHOST/db-False] _
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[postgres://u:pw@localhost:5432/db-False] _
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[postgres://u:pw@[::1]:8080/-False] __
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[postgres://user:pass@localhost-False] _
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[https://u:pw@api.example.com/x-False] _
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[scheme://user:password@host.example, the password-False] _
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[https://u:pw@localhost.evil.net/-True] _
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[https://u:pw@127.0.0.1.evil.net/-True] _
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[https://u:pw@example.com.evil.net/-True] _
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[https://u:pw@localhost@evil.net/-True] _
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[a https://u:pw@localhost/ b https://u:pw@evil.net/-True] _
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[{"a":"postgres://u:pw@localhost","b":"x@y.z/"}-True] _
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_____ test_documentation_host_exemption_probes[https://u:pw@0.0.0.0/-True] _____
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+____ test_documentation_host_exemption_probes[https://u:pw@127.0.0.2/-True] ____
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+___ test_documentation_host_exemption_probes[https://u:pw@localhost./-True] ____
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[https://u:pw@db.corp.internal/r-True] _
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+_ test_documentation_host_exemption_probes[https://u:pw@a.a.a.a.a.a.a.a.a.a.test/x-False] _
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+___________ test_documentation_host_exemption_probes[probe25-False] ____________
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+____________ test_documentation_host_exemption_probes[probe26-True] ____________
+tests/worktree_cleanup/test_archive.py:2381: in test_documentation_host_exemption_probes
+    assert bool(wc._URL_CONTEXT_BYTES_RE.search(probe)) is refuses
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'worktree_cleanup' has no attribute '_URL_CONTEXT_BYTES_RE'
+=========================== short test summary info ============================
+FAILED tests/worktree_cleanup/test_archive.py::test_a_url_password_on_a_context_or_removed_line_is_refused[context-False]
+FAILED tests/worktree_cleanup/test_archive.py::test_a_url_password_on_a_context_or_removed_line_is_refused[context-True]
+FAILED tests/worktree_cleanup/test_archive.py::test_a_url_password_on_a_context_or_removed_line_is_refused[removed-False]
+FAILED tests/worktree_cleanup/test_archive.py::test_a_url_password_on_a_context_or_removed_line_is_refused[removed-True]
+FAILED tests/worktree_cleanup/test_archive.py::test_a_url_password_in_a_hunk_header_tail_is_refused[False]
+FAILED tests/worktree_cleanup/test_archive.py::test_a_url_password_in_a_hunk_header_tail_is_refused[True]
+FAILED tests/worktree_cleanup/test_archive.py::test_git_cuts_a_hunk_header_tail_at_the_known_length
+FAILED tests/worktree_cleanup/test_archive.py::test_a_hunk_header_tail_cut_inside_a_url_password_is_refused
+FAILED tests/worktree_cleanup/test_archive.py::test_a_real_credential_after_a_documentation_url_on_a_context_line_is_refused
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[https://u:pw@localhost:5432@evil.net/-True]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[https://u:pw@localhost"@evil.net/-True]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[https://u:pw@localhost\@evil.net/-True]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[https://u:pw@localhost)@evil.net/-True]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes["postgres://u:pw@localhost"-False]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[https://u:pw@localhost?x=1-False]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[https://u:pw@localhost#frag-False]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[(https://u:pw@db.example.test)-False]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[postgres://u:pw@LOCALHOST/db-False]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[postgres://u:pw@localhost:5432/db-False]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[postgres://u:pw@[::1]:8080/-False]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[postgres://user:pass@localhost-False]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[https://u:pw@api.example.com/x-False]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[scheme://user:password@host.example, the password-False]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[https://u:pw@localhost.evil.net/-True]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[https://u:pw@127.0.0.1.evil.net/-True]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[https://u:pw@example.com.evil.net/-True]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[https://u:pw@localhost@evil.net/-True]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[a https://u:pw@localhost/ b https://u:pw@evil.net/-True]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[{"a":"postgres://u:pw@localhost","b":"x@y.z/"}-True]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[https://u:pw@0.0.0.0/-True]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[https://u:pw@127.0.0.2/-True]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[https://u:pw@localhost./-True]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[https://u:pw@db.corp.internal/r-True]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[https://u:pw@a.a.a.a.a.a.a.a.a.a.test/x-False]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[probe25-False]
+FAILED tests/worktree_cleanup/test_archive.py::test_documentation_host_exemption_probes[probe26-True]
+================= 36 failed, 4 passed, 189 deselected in 5.48s =================

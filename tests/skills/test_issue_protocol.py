@@ -2514,7 +2514,9 @@ STAGE_TEXT_PINS = {
             "whole-file",
             "file",
             "",
-            "099377a5b98978b9460e2dcfc59dc1b7a7bd0754c3ce40116441b67d9676a583",
+            # issue 1147 added the plan gate step to the --submit block (step 5); the card-moving
+            # text is unchanged. The previous digest was 099377a5b98978b9460e2dcfc59dc1b7a7bd0754c3ce40116441b67d9676a583.
+            "b38f52cd0fe57c7fd0c963c0f03367eeac851b5256d91ff23c43eeef25efd93a",
         ),
     ],
 }
@@ -2609,6 +2611,7 @@ GUARANTEE_LIMITS = (
     "`--pipeline none`",
     "a typed `--stage`",
     "an agent started outside `launch`",
+    "a launch prompt edited by hand",
     "a misjudged type or complexity",
     "does not follow `next-steps.md` in order",
 )
@@ -2665,6 +2668,7 @@ def test_route_floor_step_2a_sits_between_wave_5_steps_2_and_3():
     assert "route-floor check" in block and "E-ROUTE-FLOOR" in block
     assert "without `--stage` only" in block and "skips this step" in block
     assert "rewrite `<D>/next-steps.md` once" in block
+    assert "the Feature complex row when either cannot be read" in block
     assert "STOP `E-ROUTE-FLOOR` before Wave 6" in block
 
 
@@ -2676,6 +2680,9 @@ def test_route_floor_step_4a_sits_between_wave_5_steps_4_and_5():
     assert four < four_a < five
     assert "route-floor check --json" in lines[four_a]
     assert "next_steps_sha256" in lines[four_a]
+    # `route-floor check --json` prints one JSON object, so there is no result line to keep
+    assert "result line" not in lines[four_a]
+    assert "`floor` and `reason`" in lines[four_a]
     assert "STOP `E-ROUTE-FLOOR` before Wave 6" in lines[four_a]
 
 

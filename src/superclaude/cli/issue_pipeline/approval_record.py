@@ -386,6 +386,162 @@ def record_show(
     return row
 
 
+# --- publish-ok rows (issue 1147) ---------------------------------------------
+#
+# The owner's chat order to publish a plan package whose review failed. One row per
+# issue under the launch-level store (`<store>/publish-ok/issue-<N>.json`), bound to
+# the head the refused worker reported and to the package ids it refused. The plan
+# gate reads it with the standard library only; a bound worker may not write it (the
+# launch-level guard denies the verb).
+
+PUBLISH_DIR = "publish-ok"
+PUBLISH_CHANNELS = ("chat",)
+PUBLISH_STATES = ("recorded", "revoked")
+_HEAD = re.compile(r"[0-9a-f]{40}")
+_PACKAGE = re.compile(r"TASK-WF-[a-z][A-Za-z0-9]{0,15}-[0-9]{8}-[0-9]{6}(?:-[2-9])?")
+_REPOSITORY = re.compile(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}")
+_PUBLISH_KEYS = frozenset(
+    {
+        "kind",
+        "issue",
+        "repository",
+        "head",
+        "packages",
+        "evidence",
+        "state",
+        "created_at",
+        "updated_at",
+    }
+)
+
+
+def publish_ok_dir(store: str | Path) -> Path:
+    return Path(store) / PUBLISH_DIR
+
+
+def publish_ok_path(store: str | Path, issue: int) -> Path:
+    return publish_ok_dir(store) / f"issue-{_issue(issue)}.json"
+
+
+def _valid_publish_row(row: object, issue: int) -> bool:
+    if not isinstance(row, dict) or set(row) != _PUBLISH_KEYS:
+        return False
+    if row["kind"] != "publish_ok" or type(row["issue"]) is not int:
+        return False
+    if row["issue"] != issue or row["state"] not in PUBLISH_STATES:
+        return False
+    if not _matches(_REPOSITORY, row["repository"]):
+        return False
+    if not _matches(_HEAD, row["head"]):
+        return False
+    pkgs = row["packages"]
+    if (
+        not isinstance(pkgs, list)
+        or not pkgs
+        or any(not _matches(_PACKAGE, p) for p in pkgs)
+        or pkgs != sorted(set(pkgs))
+    ):
+        return False
+    ev = row["evidence"]
+    if (
+        not isinstance(ev, dict)
+        or set(ev) != _EVIDENCE_KEYS
+        or ev["channel"] not in PUBLISH_CHANNELS
+        or not _matches(_ID, ev["id"])
+        or not _matches(_ID, ev["actor"])
+        or not _matches(_TIME, ev["time"])
+    ):
+        return False
+    return _matches(_TIME, row["created_at"]) and _matches(_TIME, row["updated_at"])
+
+
+def publish_ok_read(store: str | Path, issue: int) -> dict[str, Any] | None:
+    """The row of ``issue``, ``None`` when there is none; a malformed row is ``row-invalid``."""
+    path = publish_ok_path(store, issue)
+    try:
+        st = os.lstat(path)
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISREG(st.st_mode):
+        raise ApprovalError("row-invalid")
+    try:
+        row = json.loads(path.read_bytes())
+    except (OSError, ValueError):
+        raise ApprovalError("row-invalid") from None
+    if not _valid_publish_row(row, issue):
+        raise ApprovalError("row-invalid")
+    return row
+
+
+def publish_ok_record(
+    store: str | Path,
+    issue: int,
+    head: str,
+    packages: list[str],
+    evidence_id: str,
+    actor: str,
+    repository: str,
+    now: str | None = None,
+) -> dict[str, Any]:
+    """Write (or replace) the row of ``issue``: the owner's order for this head and these packages.
+
+    ``repository`` is the canonical ``owner/repo`` of the checkout's origin. The store is global
+    to the machine, so the gate honours the row only in the repository it names.
+    """
+    _need(_HEAD, head, "bad-head")
+    if not isinstance(packages, (list, tuple)) or not packages:
+        raise ApprovalError("bad-package")
+    for p in packages:
+        _need(_PACKAGE, p, "bad-package")
+    _need(_ID, evidence_id, "bad-evidence-id")
+    _need(_ID, actor, "bad-actor")
+    _need(_REPOSITORY, repository, "bad-repo")
+    stamp = _need(_TIME, now or _now(), "bad-time")
+    if Path(store).is_symlink():
+        raise ApprovalError("bad-dir")
+    d = publish_ok_dir(store)
+    init_dir(d)
+    path = publish_ok_path(store, issue)
+    with _Guard(d):
+        row = {
+            "kind": "publish_ok",
+            "issue": issue,
+            "repository": repository,
+            "head": head,
+            "packages": sorted(set(packages)),
+            "evidence": {
+                "channel": "chat",
+                "id": evidence_id,
+                "actor": actor,
+                "time": stamp,
+            },
+            "state": "recorded",
+            "created_at": stamp,
+            "updated_at": stamp,
+        }
+        _write_row(path, row)
+        return {"result": "recorded", "row": row}
+
+
+def publish_ok_revoke(
+    store: str | Path, issue: int, now: str | None = None
+) -> dict[str, Any]:
+    """End the row of ``issue`` (state ``revoked``); a row already revoked is ``bad-move``."""
+    _issue(issue)
+    stamp = _need(_TIME, now or _now(), "bad-time")
+    d = publish_ok_dir(store)
+    with _Guard(d):
+        row = publish_ok_read(store, issue)
+        if row is None:
+            raise ApprovalError("no-row")
+        if row["state"] == "revoked":
+            raise ApprovalError("bad-move")
+        row["state"] = "revoked"
+        row["updated_at"] = stamp
+        _write_row(publish_ok_path(store, issue), row)
+        return {"result": "revoked", "row": row}
+
+
 def record_mark(
     directory: str | Path,
     issue: int,

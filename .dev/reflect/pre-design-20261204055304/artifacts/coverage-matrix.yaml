@@ -1,0 +1,118 @@
+parsed_count: 0
+inferred_count: 16
+coverage_pct: null
+coverage_pct_union: 0.6875
+coverage_degraded: parsed-sparse
+rows:
+  - id: INF-001
+    source: inferred
+    citation: ./source.md:42
+    match_method: containment
+    matched_task_ids: [4]
+    containment_ratio: 0.93
+    quote: "extend the \"Not covered\" list with \"a launch prompt edited by hand to hold a `Stage:` line (the check reads that line as proof of a typed `--stage`)\""
+  - id: INF-002
+    source: inferred
+    citation: ./source.md:43
+    match_method: containment
+    matched_task_ids: [7]
+    containment_ratio: 0.64
+    quote: "add one sentence that a hand-edited line counts the same and the function cannot tell the difference"
+  - id: INF-003
+    source: inferred
+    citation: ./source.md:44
+    match_method: containment
+    matched_task_ids: [4]
+    containment_ratio: 0.88
+    quote: "add the new limit phrase `a launch prompt edited by hand`"
+  - id: INF-004
+    source: inferred
+    citation: ./source.md:45
+    match_method: none
+    matched_task_ids: []
+    containment_ratio: 0.56
+    quote: "The stage text of `refs/claim.md`, `refs/chains.md` and `templates/next-steps.md` is not touched for stage claims"
+  - id: INF-005
+    source: inferred
+    citation: ./source.md:64
+    match_method: none
+    matched_task_ids: []
+    containment_ratio: 0.33
+    quote: "`cmd_launch` calls it where it now calls the two functions in turn"
+  - id: INF-006
+    source: inferred
+    citation: ./source.md:65
+    match_method: containment
+    matched_task_ids: [1]
+    containment_ratio: 0.8
+    quote: "`cmd_enforce` replaces its `stale_prompt` call with `start_refusal`"
+  - id: INF-007
+    source: inferred
+    citation: ./source.md:74
+    match_method: containment
+    matched_task_ids: [3]
+    containment_ratio: 0.91
+    quote: "`WORKER-CONTRACT.md` H6: say that `enforce` also runs the offline route floor check on the worktree's copies"
+  - id: INF-008
+    source: inferred
+    citation: ./source.md:75
+    match_method: containment
+    matched_task_ids: [4]
+    containment_ratio: 1.0
+    quote: "\"`handoff-create`, `launch` and `enforce` refuse\""
+  - id: INF-009
+    source: inferred
+    citation: ./source.md:81
+    match_method: containment
+    matched_task_ids: [1]
+    containment_ratio: 0.67
+    quote: "`enforce` on a worktree whose `next-steps.md` has no brainstorm or design"
+  - id: INF-010
+    source: inferred
+    citation: ./source.md:86
+    match_method: containment
+    matched_task_ids: [2]
+    containment_ratio: 0.62
+    quote: "the tests need it to accept the `REAL_FLOOR` and `PATH` overrides that `run_launch` accepts"
+  - id: INF-011
+    source: inferred
+    citation: ./source.md:92
+    match_method: none
+    matched_task_ids: []
+    containment_ratio: 0.38
+    quote: "The substance, one run of the route floor test files together, is done once for this issue as its regression gate"
+  - id: INF-012
+    source: inferred
+    citation: ./source.md:102
+    match_method: containment
+    matched_task_ids: [6]
+    containment_ratio: 1.0
+    quote: "add `assert \"the Feature complex row when either cannot be read\" in block`"
+  - id: INF-013
+    source: inferred
+    citation: ./source.md:106
+    match_method: containment
+    matched_task_ids: [8]
+    containment_ratio: 0.85
+    quote: "New comment text: the check runs after the refusals this function makes and before the ones inside `handoff.create`"
+  - id: INF-014
+    source: inferred
+    citation: ./source.md:110
+    match_method: containment
+    matched_task_ids: [5]
+    containment_ratio: 1.0
+    quote: "replace \"keep its `next_steps_sha256` and its result line for Wave 6\" with \"keep its `next_steps_sha256` and the `floor` and `reason` values it prints for Wave 6\""
+  - id: INF-015
+    source: inferred
+    citation: ./source.md:122
+    match_method: none
+    matched_task_ids: []
+    containment_ratio: 0.43
+    quote: "so the test now tells the two exit-1 causes apart"
+  - id: INF-016
+    source: inferred
+    citation: ./source.md:137
+    match_method: none
+    matched_task_ids: []
+    containment_ratio: 0.5
+    quote: "After editing `src/superclaude/`, run `make sync-dev` and `make verify-sync`"

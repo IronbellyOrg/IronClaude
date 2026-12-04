@@ -1,0 +1,1 @@
+mutation check (the floor gate switched off in handoff_create_command, which for a bad --repo gives the same result as running it after handoff.create, because handoff.create refuses bad-repo first): test_the_floor_check_comes_before_the_setup_refusals_of_handoff_create failed (1 failed, output refused:bad-repo instead of refused:route-floor); gate restored afterwards

@@ -1,0 +1,53 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1168
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 337 items / 327 deselected / 10 selected
+
+tests/worktree_cleanup/test_archive.py FFF...FF                          [ 80%]
+tests/worktree_cleanup/test_runner.py FF                                 [100%]
+
+=================================== FAILURES ===================================
+_ test_an_index_only_secret_named_path_sharing_a_blob_refuses_the_save_by_name[secrets.json-secrets.json] _
+tests/worktree_cleanup/test_archive.py:1430: in test_an_index_only_secret_named_path_sharing_a_blob_refuses_the_save_by_name
+    assert scan(case, folder) == reason
+E   AssertionError: assert None == 'possible secret in .dev/nested: a secret-named path in its index (secrets.json)'
+E    +  where None = scan(<tests.worktree_cleanup.test_archive.Case object at 0x76fd492ce010>, PosixPath('/tmp/pytest-of-coder/pytest-1789/test_an_index_only_secret_name0/repo/wts/topic/.dev/nested'))
+_ test_an_index_only_secret_named_path_sharing_a_blob_refuses_the_save_by_name[secrets/a.txt-secrets] _
+tests/worktree_cleanup/test_archive.py:1430: in test_an_index_only_secret_named_path_sharing_a_blob_refuses_the_save_by_name
+    assert scan(case, folder) == reason
+E   AssertionError: assert None == 'possible secret in .dev/nested: a secret-named path in its index (secrets)'
+E    +  where None = scan(<tests.worktree_cleanup.test_archive.Case object at 0x76fd4a22fc90>, PosixPath('/tmp/pytest-of-coder/pytest-1789/test_an_index_only_secret_name1/repo/wts/topic/.dev/nested'))
+____ test_an_index_name_holding_a_newline_refuses_with_a_single_line_reason ____
+tests/worktree_cleanup/test_archive.py:1441: in test_an_index_name_holding_a_newline_refuses_with_a_single_line_reason
+    assert reason is not None and "\n" not in reason
+E   assert (None is not None)
+____________ test_a_failing_scan_command_refuses_the_save[ls-files] ____________
+tests/worktree_cleanup/test_archive.py:1648: in test_a_failing_scan_command_refuses_the_save
+    assert scan(c, c.path / ".dev" / "nested") == (
+E   AssertionError: assert None == '.dev/nested could not be scanned (git failed)'
+E    +  where None = scan(<tests.worktree_cleanup.test_archive.Case object at 0x76fd48bfc550>, ((PosixPath('/tmp/pytest-of-coder/pytest-1789/test_a_failing_scan_command_re2/repo/wts/topic') / '.dev') / 'nested'))
+E    +    where PosixPath('/tmp/pytest-of-coder/pytest-1789/test_a_failing_scan_command_re2/repo/wts/topic') = <tests.worktree_cleanup.test_archive.Case object at 0x76fd48bfc550>.path
+_______ test_nested_scans_run_only_through_the_registered_nested_shapes ________
+tests/worktree_cleanup/test_archive.py:1694: in test_nested_scans_run_only_through_the_registered_nested_shapes
+    assert ("git", "ls-files", "-z", "--cached") in shapes
+E   AssertionError: assert ('git', 'ls-files', '-z', '--cached') in [('git', 'cat-file', '--batch-all-objects', '--batch'), ('git', 'rev-list', '--objects', '--all', '--reflog', '--indexed-objects'), ('git', 'log', '--format=', '--name-only', '-z', '--no-renames', ...)]
+________ test_a_new_shape_with_an_added_flag_or_another_ref_is_refused _________
+tests/worktree_cleanup/test_runner.py:699: in test_a_new_shape_with_an_added_flag_or_another_ref_is_refused
+    with pytest.raises(wc.RefusedCommand):
+E   Failed: DID NOT RAISE RefusedCommand
+_________ test_nested_read_shapes_only_for_a_registered_nested_folder __________
+tests/worktree_cleanup/test_runner.py:736: in test_nested_read_shapes_only_for_a_registered_nested_folder
+    with pytest.raises(wc.RefusedCommand):
+E   Failed: DID NOT RAISE RefusedCommand
+=========================== short test summary info ============================
+FAILED tests/worktree_cleanup/test_archive.py::test_an_index_only_secret_named_path_sharing_a_blob_refuses_the_save_by_name[secrets.json-secrets.json]
+FAILED tests/worktree_cleanup/test_archive.py::test_an_index_only_secret_named_path_sharing_a_blob_refuses_the_save_by_name[secrets/a.txt-secrets]
+FAILED tests/worktree_cleanup/test_archive.py::test_an_index_name_holding_a_newline_refuses_with_a_single_line_reason
+FAILED tests/worktree_cleanup/test_archive.py::test_a_failing_scan_command_refuses_the_save[ls-files]
+FAILED tests/worktree_cleanup/test_archive.py::test_nested_scans_run_only_through_the_registered_nested_shapes
+FAILED tests/worktree_cleanup/test_runner.py::test_a_new_shape_with_an_added_flag_or_another_ref_is_refused
+FAILED tests/worktree_cleanup/test_runner.py::test_nested_read_shapes_only_for_a_registered_nested_folder
+================= 7 failed, 3 passed, 327 deselected in 1.74s ==================

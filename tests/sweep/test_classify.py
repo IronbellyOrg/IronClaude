@@ -2352,3 +2352,176 @@ def test_b5_no_type_is_redeclared_from_superclaude_contracts():
         models and contracts
     )  # both sides found, so an empty intersection means something
     assert models & contracts == set()
+
+
+# --- Issue 954, Task 7: a kept copy belongs to its own row only, and only some copies finish -----------
+
+N_KEPT_CONFLICT = "conflict: kept copy disagrees with the Orca outcome"
+
+
+def kept(status: str | None, dispatch: str = "D1", **kw) -> ContractRecord:
+    path = f"/sweep-root/.dev/run-contracts/{dispatch}/return-contract.yaml"
+    return contract(status, path, kept_dispatch=dispatch, **kw)
+
+
+def settled(outcome: str, dispatch: str = "D1", **kw) -> OrcaObservation:
+    return orca(dispatch, status="completed", outcome=outcome, **kw)
+
+
+def test_kept_succeeded_with_orca_succeeded_is_finished_with_the_kept_copy_evidence(
+    now,
+):
+    cls = classify(
+        row(orca=settled("succeeded"), contract=kept("succeeded")), make_ctx(now)
+    )
+
+    assert (cls.class_name, cls.rule) == (FINISHED, "finished")
+    assert "parsed kept copy" in cls.evidence
+    assert "Orca outcome succeeded" in cls.evidence
+    assert N_KEPT_CONFLICT not in cls.notes
+
+
+def test_kept_partial_with_orca_succeeded_is_finished_with_the_partial_note(now):
+    cls = classify(
+        row(orca=settled("succeeded"), contract=kept("partial")), make_ctx(now)
+    )
+
+    assert (cls.class_name, cls.rule) == (FINISHED, "finished")
+    assert N_PARTIAL in cls.notes
+
+
+def test_kept_partial_with_orca_partial_is_a_conflict_row(now):
+    cls = classify(
+        row(orca=settled("partial"), contract=kept("partial")), make_ctx(now)
+    )
+
+    assert (cls.class_name, cls.rule) == (UNKNOWN, "fallback")
+    assert N_KEPT_CONFLICT in cls.notes
+
+
+def test_kept_failed_with_orca_failed_is_not_finished_and_not_a_conflict(now):
+    cls = classify(row(orca=settled("failed"), contract=kept("failed")), make_ctx(now))
+
+    assert cls.class_name != FINISHED
+    assert N_KEPT_CONFLICT not in cls.notes
+
+
+def test_a_kept_blocked_copy_with_orca_failed_waits_by_rule_1_and_is_not_finished(now):
+    cls = classify(row(orca=settled("failed"), contract=kept("blocked")), make_ctx(now))
+
+    assert (cls.class_name, cls.rule) == (WAITING, "blocked_contract")
+    assert N_KEPT_CONFLICT not in cls.notes
+
+
+def test_a_kept_blocked_copy_with_orca_succeeded_is_a_conflict_row(now):
+    cls = classify(
+        row(orca=settled("succeeded"), contract=kept("blocked")), make_ctx(now)
+    )
+
+    assert (cls.class_name, cls.rule) == (UNKNOWN, "fallback")
+    assert N_KEPT_CONFLICT in cls.notes
+
+
+def test_orca_failed_with_a_kept_succeeded_copy_is_could_not_determine_with_the_note(
+    now,
+):
+    # No commit-refused exemption applies to a kept copy (stricter than contract_problems).
+    cls = classify(
+        row(
+            orca=settled(
+                "failed", body_text="worker_status: succeeded; commit not made"
+            ),
+            contract=kept("succeeded"),
+        ),
+        make_ctx(now),
+    )
+
+    assert (cls.class_name, cls.rule) == (UNKNOWN, "fallback")
+    assert N_KEPT_CONFLICT in cls.notes
+
+
+def test_an_orca_settled_row_with_no_contract_is_not_finished(now):
+    cls = classify(row(orca=settled("succeeded")), make_ctx(now))
+
+    assert cls.class_name != FINISHED
+    assert N_NO_CONTRACT in cls.notes
+
+
+def test_an_original_failed_contract_with_orca_failed_is_still_finished(now):
+    cls = classify(
+        row(orca=settled("failed"), contract=contract("failed")), make_ctx(now)
+    )
+
+    assert (cls.class_name, cls.rule) == (FINISHED, "finished")
+    assert "parsed contract" in cls.evidence
+    assert "kept copy" not in cls.evidence
+
+
+def test_a_kept_copy_of_another_dispatch_never_finishes_a_row(now):
+    # _rule_finished compares the dispatch itself, whatever way the copy was attached.
+    cls = classify(
+        row(orca=settled("succeeded", "D1"), contract=kept("succeeded", "D9")),
+        make_ctx(now),
+    )
+
+    assert cls.class_name != FINISHED
+
+
+def test_a_guard_refused_row_with_no_contract_is_finished_by_the_guard_rule(now):
+    guarded = settled(
+        "failed", body_text="guard refused: no admitted contract\nmore text"
+    )
+
+    cls = classify(row(orca=guarded), make_ctx(now))
+
+    assert (cls.class_name, cls.rule) == (FINISHED, "finished")
+    assert "guard refused:" in cls.evidence
+    assert "kept copy" not in cls.evidence
+
+
+def test_two_rows_in_one_worktree_each_attach_only_their_own_kept_copy(now):
+    rows = (
+        settled("succeeded", "D1", worktree_path="/gone/wt"),
+        settled("succeeded", "D2", worktree_path="/gone/wt"),
+    )
+    copies = (kept("succeeded", "D1"), kept("succeeded", "D2"))
+
+    for order in (copies, copies[::-1]):
+        result = run(sweep_input(now, orca_rows=rows, contracts=order), make_ctx(now))
+
+        by = by_id(result)
+        assert by["orca:D1"].row.contract.kept_dispatch == "D1"
+        assert by["orca:D2"].row.contract.kept_dispatch == "D2"
+        assert by["orca:D1"].classification.class_name == FINISHED
+        assert by["orca:D2"].classification.class_name == FINISHED
+
+
+def test_a_row_with_no_copy_of_its_own_attaches_none_of_the_other_copies(now):
+    # Another dispatch's copy sits under the sweep root, which is also this row's worktree.
+    lone = settled("succeeded", "D1", worktree_path="/sweep-root")
+    other = kept("succeeded", "D2")
+
+    result = run(sweep_input(now, orca_rows=(lone,), contracts=(other,)), make_ctx(now))
+
+    only = by_id(result)["orca:D1"]
+    assert only.row.contract is None
+    assert only.classification.class_name != FINISHED
+    assert N_NO_CONTRACT in only.classification.notes
+
+
+def test_a_row_in_the_sweep_root_keeps_its_own_original_beside_other_copies(now):
+    lone = settled("succeeded", "D1", worktree_path="/sweep-root")
+    original = contract(
+        "succeeded", "/sweep-root/.dev/reports/run/return-contract.yaml"
+    )
+    other = kept("succeeded", "D2")
+
+    result = run(
+        sweep_input(now, orca_rows=(lone,), contracts=(other, original)),
+        make_ctx(now),
+    )
+
+    only = by_id(result)["orca:D1"]
+    assert only.row.contract is original
+    assert only.classification.class_name == FINISHED
+    assert "parsed contract" in only.classification.evidence
