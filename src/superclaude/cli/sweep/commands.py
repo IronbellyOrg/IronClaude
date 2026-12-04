@@ -5,9 +5,11 @@ calls ``probes.collect``, ``classify.classify_all`` and ``report.render`` (the p
 steps), publishes the report with ``_publish`` (a second call writes the optional
 ``<report stem>.json`` pair beside the report, and a failure there is one stderr line, not
 an error), and prints one JSON object. ``_publish``, ``_publish_latest`` and
-``_trim_history`` are the only functions in the package that write: for the default
-folder ``<root>/.dev/sweeps`` only, the same JSON is swapped by rename onto the fixed
-``latest.json`` (the file the observer reads) and the sweep's own timestamped reports older
+``_trim_history`` are the only functions in the package that write (the private ``_latest_*``
+helpers are steps of ``_publish_latest`` and are called from nowhere else): for the default
+folder ``<root>/.dev/sweeps`` only, the same JSON is written in place over the fixed
+``latest.json`` (the file the observer reads and a viewer may keep open) after its current
+content is copied to ``latest.json.bak``, and the sweep's own timestamped reports older
 than ``HISTORY_RETENTION_SECONDS`` are removed; a failure of either is one stderr line.
 Exit 0 means the report was published; 1 is an
 internal error with a ``[sweep <stage>]`` stderr prefix; 2 is a usage error. Only
@@ -43,8 +45,15 @@ LATEST_NAME = "latest.json"
 # The one place that sets how long the sweep keeps its own timestamped reports; raise it to
 # keep more history for debugging.
 HISTORY_RETENTION_SECONDS = 3600
+# The copy of the previous ``latest.json`` made before each in-place rewrite (owner decision A of
+# issue 757): one fixed name, replaced by rename, never touched by the history trim.
+LATEST_BACKUP_NAME = "latest.json.bak"
+# How long ``_publish_latest`` waits for another process that holds ``latest.json`` (a second
+# sweep, or a reader inside its short read) before it leaves the file untouched.
+LATEST_LOCK_WAIT_S = 2.0
+_LATEST_CHUNK = 64 * 1024
 _HISTORY_NAME = re.compile(r"^(\d{8})-(\d{6})-sweep(-\d+)?\.(md|json)$")
-_STALE_LATEST_TEMP = re.compile(r"^\.latest\.json\.\d+\.\d+\.tmp$")
+_STALE_LATEST_TEMP = re.compile(r"^\.latest\.json(\.bak)?\.\d+\.\d+\.tmp$")
 
 
 class _PublishError(Exception):
@@ -244,17 +253,24 @@ def _publish(
     return published
 
 
-def _publish_latest(text: str, output_dir: Path) -> str | None:
-    """Swap ``text`` onto the fixed ``latest.json`` by rename; None on success, else a reason.
+def _write_loop(fd: int, data: bytes, offset: int | None = None) -> None:
+    """Write all of ``data`` (at ``offset`` when given, else at the current position); no sync."""
+    view = memoryview(data)
+    done = 0
+    while view:
+        if offset is None:
+            written = os.write(fd, view)
+        else:
+            written = os.pwrite(fd, view, offset + done)
+        view = view[written:]
+        done += written
 
-    The temp file is in the same folder, written in full and ``fsync``ed, then ``os.replace``d,
-    so a reader never sees a half file. A failure leaves any existing ``latest.json``
-    untouched and is returned, never raised.
+
+def _latest_create(data: bytes, output_dir: Path) -> str | None:
+    """First run only: ``latest.json`` does not exist, so it is created whole by rename.
+
+    No viewer can have it open yet, so the old atomic swap is still the right way to make it.
     """
-    try:
-        data = text.encode("utf-8")
-    except UnicodeError as exc:
-        return str(exc)
     tmp = output_dir / f".{LATEST_NAME}.{os.getpid()}.{time.time_ns()}.tmp"
     try:
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
@@ -275,13 +291,135 @@ def _publish_latest(text: str, output_dir: Path) -> str | None:
     return None
 
 
+def _latest_lock(fd: int, wait_s: float) -> bool:
+    """Exclusive advisory lock on ``fd``, polled every 50 ms up to ``wait_s``; False when busy."""
+    # Imported here, not at module level: ``main`` imports this module for every command, so a
+    # platform without fcntl must still import the CLI.
+    import fcntl  # shortcut: fcntl is Linux and macOS only, add msvcrt locking if Windows is ever needed
+
+    deadline = time.monotonic() + wait_s
+    while True:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.05)
+
+
+def _latest_backup(fd: int, size: int, output_dir: Path) -> str | None:
+    """Copy the first ``size`` bytes of the open ``latest.json`` to ``latest.json.bak``.
+
+    A copy, never a hard link: a link shares the inode, so the in-place write would change the
+    backup too. The copy is made in a temp file and renamed onto the fixed backup name.
+    """
+    tmp = output_dir / f".{LATEST_BACKUP_NAME}.{os.getpid()}.{time.time_ns()}.tmp"
+    try:
+        out = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+    except OSError as exc:
+        return f"backup not made: {exc}"
+    try:
+        try:
+            offset = 0
+            while offset < size:
+                chunk = os.pread(fd, min(_LATEST_CHUNK, size - offset), offset)
+                if not chunk:
+                    break
+                _write_loop(out, chunk)
+                offset += len(chunk)
+            os.fsync(out)
+        finally:
+            os.close(out)
+        os.replace(tmp, output_dir / LATEST_BACKUP_NAME)
+    except OSError as exc:
+        left = _drop_own_temp(tmp)
+        reason = f"backup not made: {exc}"
+        if left:
+            reason += "; " + left[0].removeprefix("[sweep publish] ")
+        return reason
+    return None
+
+
+def _latest_restore(fd: int, output_dir: Path) -> bool:
+    """Best effort after a failed in-place write: write the backed-up bytes back. True when done."""
+    try:
+        with open(output_dir / LATEST_BACKUP_NAME, "rb") as handle:
+            old = handle.read()
+        _write_loop(fd, old, 0)
+        os.ftruncate(fd, len(old))
+        os.fsync(fd)
+    except OSError:
+        return False
+    return True
+
+
+def _publish_latest(text: str, output_dir: Path) -> str | None:
+    """Rewrite the fixed ``latest.json`` in place; None on success, else a reason.
+
+    Owner decision A of issue 757: a viewer that keeps the file open (an Orca tab) follows the
+    same inode, so the file is no longer replaced by rename. Steps, all under an exclusive
+    ``flock`` (readers that lock wait for it): copy the current content to ``latest.json.bak``,
+    pad the new content with spaces up to the old length when it is shorter (trailing spaces are
+    valid JSON, so the file is a complete document between the write and the cut), write it from
+    offset 0, ``fsync``, ``ftruncate`` to the exact length, ``fsync``. A reader that does not
+    lock can still see a mix of old and new bytes during the one write call. A failure before
+    the write leaves the existing file untouched; a failure during it tries once to put the
+    backup back. The reason is returned, never raised. The first run (no file yet) still creates
+    the file by rename.
+    """
+    try:
+        data = text.encode("utf-8")
+    except UnicodeError as exc:
+        return str(exc)
+    path = output_dir / LATEST_NAME
+    try:
+        os.lstat(path)
+    except FileNotFoundError:
+        return _latest_create(data, output_dir)
+    except OSError as exc:
+        return str(exc)
+    try:
+        fd = os.open(path, os.O_RDWR | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0))
+    except OSError as exc:  # a symlink fails with ELOOP and is never followed
+        return str(exc)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return f"{LATEST_NAME} is not a regular file"
+        if not _latest_lock(fd, LATEST_LOCK_WAIT_S):
+            return f"{LATEST_NAME} is locked"
+        old_size = os.fstat(fd).st_size
+        if old_size:
+            reason = _latest_backup(fd, old_size, output_dir)
+            if reason is not None:
+                return reason  # nothing was changed
+        try:
+            _write_loop(fd, data + b" " * (old_size - len(data)), 0)
+            os.fsync(fd)
+            if old_size > len(data):
+                os.ftruncate(fd, len(data))
+                os.fsync(fd)
+        except OSError as exc:
+            if not old_size:
+                return str(exc)
+            restored = _latest_restore(fd, output_dir)
+            return f"{exc}; old content {'restored' if restored else 'not restored'}"
+        return None
+    except OSError as exc:
+        return str(exc)
+    finally:
+        os.close(fd)
+
+
 def _trim_history(output_dir: Path, now: datetime, retention: int) -> tuple[str, ...]:
     """Delete the sweep's own timestamped reports older than ``retention`` seconds.
 
     Only regular files (never a symlink or a folder) directly in ``output_dir`` whose name is
     ``<YYYYMMDD>-<HHMMSS>-sweep[-N].md|json`` and whose name time (UTC) is more than
-    ``retention`` before ``now``, and a leftover ``.latest.json.<pid>.<ns>.tmp`` of a killed run
-    that old by modification time. A failed delete adds one stderr line and the others go on.
+    ``retention`` before ``now``, and a leftover ``.latest.json.<pid>.<ns>.tmp`` or
+    ``.latest.json.bak.<pid>.<ns>.tmp`` of a killed run that old by modification time. It never
+    removes ``latest.json`` or ``latest.json.bak``. A failed delete adds one stderr line and the
+    others go on.
     """
     cutoff = now.timestamp() - retention
     try:

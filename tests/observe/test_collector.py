@@ -847,8 +847,8 @@ def test_changed_failed_deleted_and_swapped_files_are_read_again(
     path.write_text(sweep_doc("a"), encoding="utf-8")
     assert collector.run_once().sweep.report_path == "/repo/a.md"
     n = len(calls)
-    # the sweep swaps the file in by rename: a new inode, so it is read again even when the
-    # size and the modification time are equal
+    # a file replaced by rename (the sweep's first run): a new inode, so it is read again even
+    # when the size and the modification time are equal
     old = path.stat()
     swap = tmp_path / ".swap.tmp"
     swap.write_text(sweep_doc("z"), encoding="utf-8")  # the same length as "a"
@@ -860,6 +860,15 @@ def test_changed_failed_deleted_and_swapped_files_are_read_again(
     assert collector.run_once().sweep.report_path == "/repo/z.md"
     assert len(calls) == n + 1
     assert collector.run_once().sweep.state == "OK" and len(calls) == n + 1
+    # the sweep's later runs rewrite the same inode in place: the modification time moves
+    # (set by hand here, since two writes can fall in one clock tick), so it is read again
+    stamp = path.stat()
+    with open(path, "r+b") as handle:
+        handle.write(sweep_doc("y").encode("utf-8"))  # the same length again
+    os.utime(path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns + 1_000_000_000))
+    assert path.stat().st_ino == stamp.st_ino
+    assert collector.run_once().sweep.report_path == "/repo/y.md"
+    assert len(calls) == n + 2
 
 
 def test_a_fixture_collector_reads_its_own_sweep_folder_and_never_searches(

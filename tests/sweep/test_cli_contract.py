@@ -1047,6 +1047,12 @@ GOLDEN_V1 = {
         "limit_seconds": int,
         "lapsed": (bool, type(None)),
     },
+    # Issue 757, additive: whether every transcript tail an ask could be in was read.
+    "ask_coverage": {
+        "complete": bool,
+        "unknown_rows": [str],
+        "unscanned_sources": [str],
+    },
     "summary": {
         "counts": {name: int for name in CLASSES},
         "bound_reached": int,
@@ -1084,7 +1090,7 @@ def _misfits(value: object, spec: object, path: str = "$") -> list[str]:
     return []
 
 
-def test_golden_v1_top_level_key_set_is_fourteen_keys_with_schema_version_1(env):
+def test_golden_v1_top_level_key_set_is_fifteen_keys_with_schema_version_1(env):
     _captured_world(env)
 
     payload = _payload(_run(env, "--run", CAPTURED_RUN))
@@ -1102,10 +1108,11 @@ def test_golden_v1_top_level_key_set_is_fourteen_keys_with_schema_version_1(env)
         "waiting",
         "asks",  # issue 980: added after the first twelve; the schema version stays 1
         "safety_net",  # issue 980: the ask safety net's last scan
+        "ask_coverage",  # issue 757: added after the first fourteen; the version stays 1
         "summary",
         "report_path",
     }
-    assert len(payload) == 14
+    assert len(payload) == 15
     assert payload["schema_version"] == 1
     assert type(payload["schema_version"]) is int
 
@@ -1785,7 +1792,7 @@ def _eperm(real, *args, **kwargs):
     raise OSError(errno.EPERM, "Operation not permitted")
 
 
-def test_latest_json_is_the_printed_payload_swapped_in_and_leaves_no_temp(env):
+def test_the_first_run_creates_latest_json_whole_and_leaves_no_temp_and_no_backup(env):
     _world(env)
 
     result = _run(env, "--run", RUN)
@@ -1795,13 +1802,60 @@ def test_latest_json_is_the_printed_payload_swapped_in_and_leaves_no_temp(env):
     assert latest.read_text("utf-8") == result.stdout  # the payload plus its newline
     assert json.loads(latest.read_text("utf-8")) == payload
     assert _temp_files(env.sweeps) == []
+    assert not (env.sweeps / commands.LATEST_BACKUP_NAME).exists()  # nothing to back up
     assert _reports(env.sweeps) == [
         f"{STEM}.md"
     ]  # the timestamped reports are still there
     assert _jsons(env.sweeps) == [f"{STEM}.json"]
 
 
-def test_a_failed_swap_keeps_the_old_latest_trims_nothing_and_is_one_stderr_line(
+def test_a_later_run_rewrites_latest_json_in_place_and_backs_up_the_old_content(env):
+    _world(env)
+    latest = _seed(env.sweeps, commands.LATEST_NAME, text='{"old": true}\n')
+    inode = os.stat(latest).st_ino
+
+    result = _run(env, "--run", RUN)
+
+    payload = _payload(result)
+    assert os.stat(latest).st_ino == inode  # the same file, so an open tab follows it
+    assert latest.read_text("utf-8") == result.stdout
+    assert json.loads(latest.read_text("utf-8")) == payload
+    backup = env.sweeps / commands.LATEST_BACKUP_NAME
+    assert backup.read_text("utf-8") == '{"old": true}\n'
+    assert (
+        os.stat(backup).st_ino != inode
+    )  # a copy, not a second name for the same file
+    assert _temp_files(env.sweeps) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        pytest.param("x" * 5000, '{"n": 1}\n', id="new-shorter-than-old"),
+        pytest.param('{"n": 1}\n', '{"n": 22222}\n', id="new-longer-than-old"),
+        pytest.param('{"n": 1}\n', '{"n": 2}\n', id="same-length"),
+        pytest.param("", '{"n": 1}\n', id="old-file-empty"),
+    ],
+)
+def test_the_in_place_write_leaves_exactly_the_new_bytes_for_any_size(
+    tmp_path, old, new
+):
+    latest = tmp_path / commands.LATEST_NAME
+    latest.write_bytes(old.encode())
+    inode = os.stat(latest).st_ino
+
+    assert commands._publish_latest(new, tmp_path) is None
+
+    assert latest.read_bytes() == new.encode()  # no padding left behind
+    assert os.stat(latest).st_ino == inode
+    backup = tmp_path / commands.LATEST_BACKUP_NAME
+    assert backup.exists() == bool(old)  # an empty old file is not backed up
+    if old:
+        assert backup.read_bytes() == old.encode()
+    assert [p.name for p in tmp_path.iterdir() if p.name.endswith(".tmp")] == []
+
+
+def test_a_failed_backup_keeps_the_old_latest_trims_nothing_and_is_one_stderr_line(
     env, monkeypatch
 ):
     _world(env)
@@ -1813,16 +1867,120 @@ def test_a_failed_swap_keeps_the_old_latest_trims_nothing_and_is_one_stderr_line
 
     assert result.exit_code == 0
     assert result.stderr == (
-        "[sweep publish] latest file not written: [Errno 1] Operation not permitted\n"
+        "[sweep publish] latest file not written: "
+        "backup not made: [Errno 1] Operation not permitted\n"
     )
-    assert latest.read_text("utf-8") == '{"old": true}\n'
+    assert latest.read_text("utf-8") == '{"old": true}\n'  # not touched at all
     assert old.exists()  # nothing is trimmed while the current file is stale
     assert _reports(env.sweeps) == ["20261108-100000-sweep.md", f"{STEM}.md"]
     assert _jsons(env.sweeps) == [f"{STEM}.json"]
     assert _temp_files(env.sweeps) == []
 
 
-def test_the_swap_renames_a_complete_temp_file_from_the_same_folder(env, monkeypatch):
+def test_a_locked_latest_json_is_left_alone_after_the_wait(env, monkeypatch):
+    import fcntl
+
+    _world(env)
+    latest = _seed(env.sweeps, commands.LATEST_NAME, text='{"old": true}\n')
+    old = _seed(env.sweeps, "20261108-100000-sweep.md", age=7200)
+    monkeypatch.setattr(commands, "LATEST_LOCK_WAIT_S", 0.1)
+    holder = os.open(latest, os.O_RDONLY)
+    fcntl.flock(holder, fcntl.LOCK_SH)  # a reader holding it; the sweep needs exclusive
+    try:
+        result = _run(env, "--run", RUN)
+    finally:
+        os.close(holder)
+
+    assert result.exit_code == 0
+    assert result.stderr == (
+        "[sweep publish] latest file not written: latest.json is locked\n"
+    )
+    assert latest.read_text("utf-8") == '{"old": true}\n'
+    assert not (env.sweeps / commands.LATEST_BACKUP_NAME).exists()
+    assert old.exists()
+
+
+def test_a_write_error_puts_the_backed_up_content_back(tmp_path, monkeypatch):
+    latest = tmp_path / commands.LATEST_NAME
+    latest.write_text('{"old": "' + "o" * 100 + '"}\n')
+    before = latest.read_bytes()
+    calls = []
+
+    def pwrite(real, fd, data, offset):
+        calls.append(offset)
+        if len(calls) == 1:  # the new content: half of it lands, then the disk fails
+            real(fd, bytes(data[:10]), offset)
+            raise OSError(errno.EIO, "Input/output error")
+        return real(fd, data, offset)  # the restore
+
+    _fail_in_commands(monkeypatch, commands.os, "pwrite", pwrite)
+
+    reason = commands._publish_latest('{"new": 1}\n', tmp_path)
+
+    assert reason == "[Errno 5] Input/output error; old content restored"
+    assert latest.read_bytes() == before
+
+
+def test_a_write_error_that_cannot_be_undone_says_so_and_the_backup_survives(
+    tmp_path, monkeypatch
+):
+    latest = tmp_path / commands.LATEST_NAME
+    latest.write_text('{"old": 1}\n')
+
+    def pwrite(real, fd, data, offset):
+        raise OSError(errno.EIO, "Input/output error")
+
+    _fail_in_commands(monkeypatch, commands.os, "pwrite", pwrite)
+
+    reason = commands._publish_latest('{"new": 1}\n', tmp_path)
+
+    assert reason == "[Errno 5] Input/output error; old content not restored"
+    assert (tmp_path / commands.LATEST_BACKUP_NAME).read_text() == '{"old": 1}\n'
+
+
+class _Crash(BaseException):
+    """Stands in for a kill between the write and the cut."""
+
+
+def test_a_crash_between_the_write_and_the_cut_leaves_a_valid_document(
+    tmp_path, monkeypatch
+):
+    latest = tmp_path / commands.LATEST_NAME
+    old = '{"old": "' + "o" * 200 + '"}\n'
+    new = '{"new": 1}\n'
+    latest.write_text(old)
+    _fail_in_commands(monkeypatch, commands.os, "ftruncate", _raise(_Crash()))
+
+    with pytest.raises(_Crash):
+        commands._publish_latest(new, tmp_path)
+
+    # The new content is whole and the old tail is spaces, so the file still parses.
+    assert json.loads(latest.read_text()) == {"new": 1}
+    assert len(latest.read_bytes()) == len(old)
+    assert (tmp_path / commands.LATEST_BACKUP_NAME).read_text() == old
+    import fcntl
+
+    fd = os.open(latest, os.O_RDWR)  # the lock went with the closed descriptor
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    finally:
+        os.close(fd)
+
+
+def test_a_latest_json_that_is_a_symlink_is_never_followed(tmp_path):
+    target = tmp_path / "elsewhere.json"
+    target.write_text("keep\n")
+    (tmp_path / commands.LATEST_NAME).symlink_to(target)
+
+    reason = commands._publish_latest('{"new": 1}\n', tmp_path)
+
+    assert reason is not None
+    assert target.read_text() == "keep\n"
+
+
+def test_the_first_run_renames_a_complete_temp_file_from_the_same_folder(
+    env, monkeypatch
+):
     _world(env)
     seen = []
 
@@ -1863,7 +2021,7 @@ def test_a_failed_swap_whose_temp_cannot_be_removed_is_still_one_stderr_line(
     )
 
 
-def test_a_leftover_temp_with_this_process_id_never_blocks_the_swap(env):
+def test_a_leftover_temp_with_this_process_id_never_blocks_the_first_run(env):
     _world(env)
     _seed(env.sweeps, f".latest.json.{os.getpid()}.5.tmp", age=10, text="stale\n")
 
@@ -1888,13 +2046,15 @@ def test_the_trim_removes_only_the_sweeps_own_old_reports_directly_in_the_folder
     inner = _seed(folder / "20261108-090000-sweep.md", "20261108-090000-sweep.json")
     (folder / "20261108-080000-sweep.json").symlink_to(folder / "notes.md")
     _seed(folder, commands.LATEST_NAME, age=7200, text="{}\n")
+    _seed(folder, commands.LATEST_BACKUP_NAME, age=7200, text="{}\n")
     stale_temp = _seed(folder, ".latest.json.1.2.tmp", age=7200)
+    stale_backup_temp = _seed(folder, ".latest.json.bak.5.6.tmp", age=7200)
     recent_temp = _seed(folder, ".latest.json.3.4.tmp", age=10)
 
     result = _run(env, "--run", RUN)
 
     payload = _payload(result)  # exit 0 and nothing on stderr
-    for gone in (old_md, old_json, old_suffixed, stale_temp):
+    for gone in (old_md, old_json, old_suffixed, stale_temp, stale_backup_temp):
         assert not gone.exists(), gone.name
     assert sorted(os.listdir(folder)) == sorted(
         [
@@ -1906,6 +2066,7 @@ def test_the_trim_removes_only_the_sweeps_own_old_reports_directly_in_the_folder
             "20261108-090000-sweep.md",  # the folder
             "20261108-080000-sweep.json",  # the symlink
             commands.LATEST_NAME,
+            commands.LATEST_BACKUP_NAME,  # the trim never removes it, however old
             recent_temp.name,
             f"{STEM}.md",
             f"{STEM}.json",
