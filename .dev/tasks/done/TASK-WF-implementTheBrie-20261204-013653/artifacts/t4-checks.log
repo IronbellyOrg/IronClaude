@@ -1,0 +1,19 @@
+## AC1: no 'alone' meaning counts-and-path; no 'only the summary counts'
+docs/user-guide/commands.md:609:**Which project it reads.** The sweep reads only the project of `--root`: that project's main checkout and the worktrees Orca keeps for it under `<workspaces>/worktrees/<Repo>/`. It reads no other project's worktrees, transcripts or Runs, and its report names none of them. It opens each ccsession tab file to see which folder the tab was launched in (a file name does not name a project), and keeps only the entries of this project. There is no flag to read every project; to sweep another project, run it with that project's `--root`. When the checkout is not recognised, the sweep reads the root alone and the report says `Project folders: <root> only`. A Run found only through the ledger is kept when one of its workers works inside the project; a ledger Run with no worker rows is not listed, and the ready Tasks of ledger Runs are not shown. A Run named with `--run` is always listed, but its ready Tasks that no worker holds are not shown (the report counts the ones it hides); to see them, leave out `--run` so the sweep reads the Run bound to this terminal. The ledger lists Runs by their worker identifiers, so the sweep still asks Orca about a ledger Run that has no worker identifiers (it publishes nothing from it unless one of its workers works inside the project). The ready Tasks of the bound Run are shown without an ownership check, because the bound Run is the project's own.
+alone-grep rc=0
+only-summary rc=1
+## AC2: new sentence present in skill
+1
+banned words in new sentence:
+0
+## sweep tests
+
+============================= 121 passed in 0.24s ==============================
+====================== 3 passed, 118 deselected in 0.08s =======================
+## AC3: user guide lines
+618:- A chat reply that prints the session counts and the report path. It follows the normal reply format, except for the one narrowly defined reply that an assigned coordinator session sends after a successful run (see the sweep chat-summary exception in the `pragmatic` output style). The open questions block that every reply ends with is still printed after it.
+626:- During an Orca outage on an exit 0 run, the report states the outage, but the coordinator's short chat reply prints the counts and the path, followed by the open questions block.
+## dashes
+dash rc=1
+
+Note: the one remaining "alone" hit (commands.md:609) says the sweep reads the project root alone; it is unrelated to the exempt reply.

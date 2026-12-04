@@ -4,6 +4,14 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Pragmatic output style: every reply ends with the open questions block
+
+- `src/superclaude/output-styles/pragmatic.md` has a new section, "Open questions at the end of every reply". Every reply of the top-level session now ends with every question still open, each one complete on its own (plain name first, then the number, with background, options, a recommendation and a Yes and No line), and the block reads "None." when nothing waits. It never points to an earlier message and does not count toward the length limits. The four response-template examples show it.
+- The list is kept in `.dev/open-asks.md` at the repository root, read before every reply and never committed. The session adds the file to the file that `git rev-parse --git-path info/exclude` prints, so git ignores it in every worktree.
+- The sweep chat-summary exception (and the matching text in the sweep skill and the user guide) is unchanged except that the coordinator's `/sc:sweep` reply still ends with the block. Subagents and workers never keep the file; they return their questions to their parent.
+- New file-content tests are in `tests/commands/test_pragmatic_open_asks.py`, and `tests/commands/test_sweep_command.py` pins the sweep sentence in the style and the skill.
+- The installed copy under `~/.claude/output-styles/` is refreshed by `superclaude update` or `superclaude install --force`, not by a plain `superclaude install` (which keeps an existing file) and not by `make sync-dev`.
+
 ### Issue templates: three tiers by complexity, rule 10 picks the tier, and four rewritten `/sc:issue` templates (issue 921)
 
 - Rule 10 of the distributed `CLAUDE.md` now picks the issue template by tier, not by a count of decisions. The new core file `ISSUE-TIERS.md` carries the seven factors and the tier table from `docs/reference/complexity-framework.md` (None needs no template). Lite is `ISSUE-HANDOFF.md` or `ISSUE-BACKLOG.md` (both now hold the same Lite body with a Priority line, and keep their four headings); Standard is the new `ISSUE-STANDARD.md`; Full is the new `ISSUE-FULL.md` (an issue body plus the decision-cards comment, with a fill guide that keeps "Done when" inside the first 20,000 characters). Each ends with a neutral marker line (`issue-template: lite`, `standard`, `full`, `decision-cards`) and names no repository.

@@ -615,7 +615,7 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 - One report, `<root>/.dev/sweeps/<YYYYMMDD-HHMMSS>-sweep.md`, ending with `Report complete`. It has twelve sections: header, source coverage, waiting on a person (a) and (b), could not determine, retained problems, sessions, worktrees, historical, shift brief, what could not be determined, and a footer. Every session lands in one of eight classes. The sessions table also states `Safe to close`, `Removable` and `Next inspection`; these are observations, not advice, and the coordinator or person decides.
 - One JSON object on standard output (schema version, scope, window, `orca_available`, sources, rows, worktrees, `summary` and `report_path`).
 - Exit codes: `0` the report was published; `1` an internal error or a publish failure (the message starts with `[sweep <stage>]`); `2` a usage error, with nothing written.
-- A chat reply that prints the session counts and the report path. It follows the normal reply format, except for the one narrowly defined reply that an assigned coordinator session sends after a successful run (see the sweep chat-summary exception in the `pragmatic` output style).
+- A chat reply that prints the session counts and the report path. It follows the normal reply format, except for the one narrowly defined reply that an assigned coordinator session sends after a successful run (see the sweep chat-summary exception in the `pragmatic` output style). The open questions block that every reply ends with is still printed after it.
 
 **Phase 1 limits (read these before you trust a count):**
 
@@ -623,7 +623,7 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 - The class `working` is never produced yet, because the live names of Orca's `agentWait` field were never captured. Healthy workers read `could not determine`, and a waiting-on-a-person row from an agent wait cannot match on live data. Rows waiting because of a blocked contract or a frozen plan still work.
 - `Safe to close` and `Removable` never say `yes`.
 - Remote hosts are never scanned, so every total is a lower bound.
-- During an Orca outage on an exit 0 run, the report states the outage, but the coordinator's short chat reply prints the counts and the path alone.
+- During an Orca outage on an exit 0 run, the report states the outage, but the coordinator's short chat reply prints the counts and the path, followed by the open questions block.
 - The size limits (1 MiB for a contract, 256 KiB of a transcript tail, 8 MiB of command output) are proposed values. The 8 MiB output limit is checked after a command exits, and the 10 second per-call timeout stops a runaway.
 
 **MCP servers:** none

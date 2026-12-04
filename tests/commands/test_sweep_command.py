@@ -205,8 +205,8 @@ _COMMON_PINS = [
         "conditions-are-conjunctive",
         "exception",
         "The ordinary DONE / NEXT table is omitted only when ALL of these hold:",
-        "and only the summary counts and the report path are printed, when all of "
-        "these hold:",
+        "and the summary counts and the report path are printed, followed by the "
+        "open questions block, when all of these hold:",
     ),
     _same(
         "assignment-must-be-explicit-for-specified-work",
@@ -251,7 +251,8 @@ _COMMON_PINS = [
         "exempt-reply-is-counts-and-path",
         "exception",
         "it contains the summary counts and the report path",
-        "only the summary counts and the report path are printed",
+        "the summary counts and the report path are printed, followed by the open "
+        "questions block",
     ),
     (
         "exempt-reply-omits-table-wrapper-gloss",
@@ -271,6 +272,13 @@ _COMMON_PINS = [
         "For that one reply it takes precedence over the style rules that ask for a lead "
         "sentence, a recommended action and a gloss of every label; nothing else about "
         "those rules changes.",
+    ),
+    # The open questions block still ends the exempt reply.
+    (
+        "open-questions-block-still-printed-in-the-exempt-reply",
+        "exception",
+        "is still required at the end of that reply, after the counts and the report path",
+        "is still printed after the counts and the report path",
     ),
     # What does and does not establish the assignment.
     (

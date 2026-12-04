@@ -1,0 +1,87 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-implementTheBrie-20261204-011124
++slug: TASK-WF-implementTheBrie-20261204-013653
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-04"
+@@ -61,11 +61,11 @@
+ 
+ - In the introduction paragraph, keep the existing text up to and including "The templates and examples below are for non-exempt replies." unchanged, and add after it: "Every template used by the top-level session, and the exempt sweep reply, also ends with the open questions block, after the table (after the counts and the report path in the exempt reply); an empty block reads "None."." Do not reuse the phrase that starts "Except for the sweep chat-summary exception above," and do not write "non-exempt examples".
+ - Add the block to each of the four example blockquotes, as the last part of the example, using the heading "**Open questions for you:**": after the table in the Simple answer and Normal answer examples, after the last numbered point in the Multi-point reply example, and after the "**My recommendation:**" paragraph in the Wrap-up example. Simple answer, Normal answer and Multi-point reply show the form "None." (keep their tables unchanged, so the counts of "| Status | Result |" and "| NEXT | None. |" do not change).
+-- Wrap-up example: keep the table and the five headings unchanged, but change the "**My recommendation:**" line to "Merge it, because all six checks pass and the reviewers' comments are closed." and put the real question in the block as one numbered item: the plain name first ("Merge the session-list fix (pull request 570)?"), a line of background (ccsession, the tool that names and resumes Claude sessions, now heads each list with the repo name; the pull request is open and all six checks pass), the recommendation (merge), then "Yes: I merge it." and "No: it stays open and nothing changes." as two lines.
++- Wrap-up example: keep the table and the five headings unchanged, but change the "**My recommendation:**" line to "Merge it, because all six checks pass and the reviewers' comments are closed." and put the real question in the block as one numbered item: the plain name first ("Merge the session-list fix (pull request 570)?"), a line of background (ccsession, the tool that names and resumes Claude sessions, now heads each list with the repo name; the pull request is open and all six checks pass), the recommendation (merge), then "Yes: I merge it." and "No: it stays open and nothing changes." as two lines. Write that numbered item as plain text, not as a bold heading.
+ - In the Wrap-up paragraph, keep every pinned prefix ("**Wrap-up** (completed work; non-exempt example): governed solely by the `#### Status and wrap-ups` section above. Except for the sweep chat-summary exception above, the DONE / NEXT table LEADS the response;") and replace only its final sentence "My recommendation ends with one line per possible answer saying what that answer would do." with "My recommendation names the one action and why; when that action needs the user's answer, the question is written in full, with its answer lines, in the open questions block (which the section "Open questions at the end of every reply" governs), and is not repeated here."
+ 
+ Acceptance criteria:
+-- All four example blockquotes contain "**Open questions for you:**", and in each example that heading comes after the last body line: after the table (Simple answer, Normal answer), after "**My recommendation:**" (Wrap-up), after the "**2." point (Multi-point reply). The Wrap-up block holds the numbered merge question with "Yes:" and "No:" lines.
++- All four example blockquotes contain "**Open questions for you:**", and in each example everything after that heading belongs to the block: Simple answer, Normal answer and Multi-point reply end with the block reading "None."; in the Wrap-up example only the numbered merge question with its "Yes:" and "No:" lines follows, with no closing sentence. The heading comes after the table (Simple answer, Normal answer), after "**My recommendation:**" (Wrap-up) and after the answer line of the "**2." point (Multi-point reply).
+ - The text "non-exempt example" appears four times, "| Status | Result |" four times and "| NEXT | None. |" twice in `pragmatic.md`, and "Except for the sweep chat-summary exception above," appears six times.
+ - `uv run pytest tests/commands/test_pragmatic_plain_english.py tests/commands/test_sweep_command.py -q` passes (the wrap-up heading order test and the six qualified-site tests still hold).
+ 
+@@ -83,22 +83,27 @@
+ 
+ ## Phase 2: Sweep skill and user guide
+ 
+-## Task 4: Reword the sweep skill and the user guide so they say the same as the style
++## Task 4: Reword the sweep skill and the user guide so they say the same as the style, and update the two skill pins in tests/commands/test_sweep_command.py
+ 
+ Depends on: Task 3
+ 
+ Edit `src/superclaude/skills/sc-sweep-protocol/SKILL.md`. None of the new text may contain the words stop, retry, release, merge or removal (any case) or the path `src/superclaude/`.
+ 
+ - Step 4 (line 26): replace the clause "the counts and the path alone only for the one exempt reply described below" with "the counts and the path, followed by the open questions block, only for the one exempt reply described below".
+-- "Exempt reply" paragraph (line 35): replace "and only the summary counts and the report path are printed, when all of these hold:" with "and the summary counts and the report path are printed, followed by the open questions block, when all of these hold:". Both skill pins in `tests/commands/test_sweep_command.py` follow this wording (Task 6).
++- "Exempt reply" paragraph (line 35): replace "and only the summary counts and the report path are printed, when all of these hold:" with "and the summary counts and the report path are printed, followed by the open questions block, when all of these hold:". Both skill pins in `tests/commands/test_sweep_command.py` follow this wording (updated below).
+ - In the same "Exempt reply" part (the text before "**What establishes the assignment.**"), after the sentence that ends "...not a gloss of a label and not advice.", add: "The open questions block that the output style requires at the end of every reply is still printed after the counts and the report path. It holds the session's own waiting questions, each with its recommendation and answer lines; those are not advice from this skill and not the advice the boundaries of this skill rule out, and the block changes nothing else in this reply."
+ - Leave the Boundaries line that starts "Recommend anything" unchanged (it is pinned); the new sentence carries the carve-out.
+ 
+ Edit `docs/user-guide/commands.md`: add at the end of the bullet at line 618 (the one that starts "A chat reply that prints the session counts and the report path.") the sentence " The open questions block that every reply ends with is still printed after it.", and change line 626 from "...the coordinator's short chat reply prints the counts and the path alone." to "...the coordinator's short chat reply prints the counts and the path, followed by the open questions block."
+ 
++Edit `tests/commands/test_sweep_command.py`, the `_COMMON_PINS` list, so the file passes when this task ends:
++
++- In the entry with id "conditions-are-conjunctive" (lines 204-210) change only the skill phrase (the fourth item of the tuple) from "and only the summary counts and the report path are printed, when all of these hold:" to "and the summary counts and the report path are printed, followed by the open questions block, when all of these hold:" (keep the string split across lines as the file does).
++- In the entry with id "exempt-reply-is-counts-and-path" (lines 250-255) change only the skill phrase from "only the summary counts and the report path are printed" to "the summary counts and the report path are printed, followed by the open questions block".
++
+ Acceptance criteria:
+ - `grep -n "alone" src/superclaude/skills/sc-sweep-protocol/SKILL.md docs/user-guide/commands.md` shows no line that says the exempt or short chat reply prints the counts and path "alone", and `grep -n "only the summary counts" src/superclaude/skills/sc-sweep-protocol/SKILL.md` prints nothing.
+-- The skill's "Exempt reply" part contains the new sentence; `uv run pytest tests/commands/test_sweep_command.py -q` passes after Task 6, including `test_sweep_skill_has_no_stop_retry_release_merge_removal_advice` and `test_sweep_no_src_superclaude_path`.
++- The skill's "Exempt reply" part contains the new sentence; `uv run pytest tests/commands/test_sweep_command.py -q` passes with the two updated pins, including `test_sweep_skill_has_no_stop_retry_release_merge_removal_advice` and `test_sweep_no_src_superclaude_path`.
+ - `docs/user-guide/commands.md` lines 618 and 626 both mention the open questions block.
+ 
+ ## Phase 3: Tests
+@@ -113,7 +118,7 @@
+ - The section contains each rule by a short stable phrase: the block comes last after the DONE / NEXT table; the heading "Open questions for you"; "None."; "A block that reads"; numbered items and never a table; plain name first then the number; "Quote it."; `.dev/open-asks.md`; "Read the file before every reply."; "A missing file means no question is open."; "Remove an entry only when the user answers it"; "Create the file when you ask the first question"; the parts of a question (background, options, recommendation, "one line per possible answer"); "never committed"; `git rev-parse --git-path info/exclude`; only questions about work this session started or was assigned; "Never use a question tool."; the new-question-one-at-a-time sentence; the precedence phrase "the block still follows it"; and the sentence that a subagent or worker never keeps `.dev/open-asks.md`, returns its questions to its parent and ends with "DECISION NEEDED:".
+ - The heading does not contain the banned phrase: "**Open questions waiting on you:**" is not in the style, and every occurrence of "waiting on you" in the new section is inside the ban bullet.
+ - The response-length bullet says the block does not count toward the limit.
+-- Each of the four response-template examples (split the "Response templates" section at the bold template names) contains "**Open questions for you:**", and the block is the last part: in the Simple answer and Normal answer examples the block heading comes after the last "| NEXT |" row; in the Wrap-up example it comes after "**My recommendation:**"; in the Multi-point example it comes after "**2."; in every example no bold heading follows the block heading. The Wrap-up block contains "Yes:" and "No:".
++- Each of the four response-template examples (cut the "Response templates" section at the four bold template names; the last example ends at the end of its blockquote or at the next "\n## ") contains "**Open questions for you:**", and everything after that heading belongs to the block: in the Simple answer, Normal answer and Multi-point examples the text after the heading is the block reading "None."; in the Wrap-up example only the numbered item with its "Yes:" and "No:" lines follows. The heading comes after the last "| NEXT |" row (Simple answer, Normal answer), after "**My recommendation:**" (Wrap-up) and after the answer line of "**2." (Multi-point). The "Yes:" and "No:" check runs on the text after the block heading.
+ - The scope sentence in the section binds only the top-level session, and the templates introduction says the block follows the counts and the report path in the exempt reply.
+ - The sweep exception sub-bullet of the style and the "Exempt reply" part of the skill both carry the block sentence (phrases "is still required at the end of that reply" and "is still printed after the counts and the report path").
+ - The new section and the whole style file contain no em dash and no en dash (use `chr(0x2014)` and `chr(0x2013)` so the test file itself stays free of them).
+@@ -129,14 +134,10 @@
+ 
+ Edit `tests/commands/test_sweep_command.py`, the `_COMMON_PINS` list.
+ 
+-- In the entry with id "conditions-are-conjunctive" (lines 204-210) change only the skill phrase (the fourth item of the tuple) from "and only the summary counts and the report path are printed, when all of these hold:" to "and the summary counts and the report path are printed, followed by the open questions block, when all of these hold:" (keep the string split across lines as the file does).
+-- In the entry with id "exempt-reply-is-counts-and-path" (lines 250-255) change only the skill phrase from "only the summary counts and the report path are printed" to "the summary counts and the report path are printed, followed by the open questions block".
+ - Add one new entry after the "exempt-reply-precedence-for-that-one-reply" entry, in the existing tuple form (id, part, style phrase, skill phrase): id "open-questions-block-still-printed-in-the-exempt-reply", part "exception", style phrase "is still required at the end of that reply, after the counts and the report path", skill phrase "is still printed after the counts and the report path".
+ 
+-Change nothing else in the file: the counts it pins and the six qualified sites stay as they are.
+-
+ Acceptance criteria:
+-- `uv run pytest tests/commands/test_sweep_command.py -q` passes with the two updated pins and the new pin in both `test_style_carries_common_rule_clause` and `test_skill_carries_common_rule_clause`, and the new pin fails if either new sentence is removed.
++- `uv run pytest tests/commands/test_sweep_command.py -q` passes with the new pin in both `test_style_carries_common_rule_clause` and `test_skill_carries_common_rule_clause`, and the new pin fails if either new sentence is removed.
+ 
+ ## Phase 4: Changelog and full verification
+ 
+@@ -150,4 +151,4 @@
+ - The `[Unreleased]` section starts with the new subsection, it names `src/superclaude/output-styles/pragmatic.md`, and it names `superclaude update` or `superclaude install --force` as the way to refresh the installed style.
+ - `uv run pytest tests/commands/test_pragmatic_plain_english.py tests/commands/test_pragmatic_open_asks.py tests/commands/test_sweep_command.py tests/skills tests/cli/test_install_user_setup.py tests/cli/test_install_keep.py -q` passes; if any test fails, the failure and its output are reported and a failure unrelated to the six edited files is reported, not fixed.
+ - `make sync-dev` then `make verify-sync` both exit 0, and `make lint` reports no issue in the files this plan touched.
+-- `git diff --name-only HEAD` lists only these paths: `src/superclaude/output-styles/pragmatic.md`, `src/superclaude/skills/sc-sweep-protocol/SKILL.md`, `docs/user-guide/commands.md`, `CHANGELOG.md`, `tests/commands/test_sweep_command.py` and paths under `.dev/tasks/` (the plan packages, which are always staged), and `git status --short` shows untracked paths only under `.dev/` plus `tests/commands/test_pragmatic_open_asks.py`; nothing under `.claude/` is staged or tracked.
++- `git diff --name-only HEAD` lists only these paths: `src/superclaude/output-styles/pragmatic.md`, `src/superclaude/skills/sc-sweep-protocol/SKILL.md`, `docs/user-guide/commands.md`, `CHANGELOG.md`, `tests/commands/test_sweep_command.py` and paths under `.dev/tasks/` (the plan packages, which are always staged), and `git status --short` shows untracked paths only under `.dev/` plus `tests/commands/test_pragmatic_open_asks.py`; `git diff --name-only HEAD -- .claude` prints nothing and no new `.claude/` path is staged.
