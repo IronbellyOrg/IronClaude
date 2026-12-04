@@ -52,6 +52,23 @@ def prompt_allowed(prompt: object) -> bool:
     )
 
 
+def parse_prompt(prompt: object) -> tuple[str, str | None] | None:
+    """Split a closed prompt into ``(level, stage)``; ``None`` when it is not closed.
+
+    ``level`` is ``none``, ``worktree``, ``full`` or ``full-submit`` (the words
+    ``full --submit``). ``stage`` is ``None`` for the Ready form, which has no
+    ``--stage``. The string is split only after ``prompt_allowed`` accepts it, so
+    this parser can never take a prompt that ``prompt_allowed`` refuses.
+    """
+    if not isinstance(prompt, str) or not prompt_allowed(prompt):
+        return None
+    level, has_stage, stage = prompt.split(" --pipeline ", 1)[1].partition(" --stage ")
+    return (
+        "full-submit" if level == "full --submit" else level,
+        stage if has_stage else None,
+    )
+
+
 STAGE_OF_STATUS = {
     "Research": "research",
     "Spec": "spec",

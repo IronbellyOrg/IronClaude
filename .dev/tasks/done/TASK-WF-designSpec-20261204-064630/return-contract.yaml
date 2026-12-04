@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261204-064630
+plan_path: ./TASK-WF-designSpec-20261204-064630.md
+source_path: ./source.md
+source_origin: .dev/issues/770/design-spec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-770/.dev/reflect/pre-designSpec-20261204055824/rereview/review-3.md
+unresolved:
+  - "reflect_status records the re-review 3 verdict (PASS with notes; scope: changed lines plus prior blockers), not a full review. The full review is .dev/reflect/pre-designSpec-20261204055824/REPORT.md (status partial: 3 of 185 citations dropped, none in a graded finding)."
+  - "Not repaired by design (Medium and Note findings, follow-up candidates for /sc:implement or a later revision): M1 to M6 and N1, N2 of review 1 (adversarial/merged-output.md), F2 to F5 of review 2 (rereview/review-2.md), G1 and G2 of review 3 (rereview/review-3.md), and the eighteen invariant-probe candidates listed in the merged card."
+  - "Review quality limits: the executor class and the calibrator class are both the sonnet class; reviewers were two classes of one vendor; convergence of the first review was 0.8095 by the protocol definition and 0.714 counted by final grade; the checkout digest around the reviser runs skipped the submodule step because the launch guard blocks it."
+supersedes: TASK-WF-designSpec-20261204-063851
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 1, "medium": 3, "note": 1}
+fix_cycles: 2
