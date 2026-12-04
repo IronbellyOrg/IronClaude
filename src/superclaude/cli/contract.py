@@ -92,7 +92,7 @@ def _fail(reason: str) -> click.ClickException:
 
 
 def _check_file(path: Path, name: str) -> None:
-    """The kept file must exist, not be a symlink, and be a regular file."""
+    """The kept file must exist, not be a symlink, be a regular file and fit the sweep's size limit."""
     try:
         info = os.lstat(path)
     except OSError:
@@ -101,6 +101,10 @@ def _check_file(path: Path, name: str) -> None:
         raise _fail(f"{name} is a symlink")
     if not stat.S_ISREG(info.st_mode):
         raise _fail(f"{name} is not a regular file")
+    if (
+        info.st_size > probes.CONTRACT_LIMIT
+    ):  # the sweep refuses the same file as "too large"
+        raise _fail(f"{name} is too large")
 
 
 def _check_kept(root: Path, dispatch: str) -> None:

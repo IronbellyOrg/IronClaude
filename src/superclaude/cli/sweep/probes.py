@@ -2179,6 +2179,11 @@ def _read_contracts(
                         loaded[candidate] = _contract(candidate, None, budget)
                 record, reason = loaded[candidate]
                 if reason == "absent":
+                    # Not a source, but a worktree that was removed under an allowed root still
+                    # counts as gone, so its kept copy is looked for.
+                    gone = (
+                        gone or _outside_reason(candidate, obs) == WORKTREE_GONE_REASON
+                    )
                     continue
                 if record is not None and record.mtime is not None:
                     records[candidate] = record

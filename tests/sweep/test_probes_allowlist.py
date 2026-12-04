@@ -3620,6 +3620,48 @@ def test_without_a_root_the_kept_copy_is_never_looked_for(sweep_root, tmp_path):
     assert [s.unscanned for s in sources] == [probes.WORKTREE_GONE_REASON]
 
 
+def test_a_removed_worktree_under_an_allowed_root_still_gets_its_kept_copy(sweep_root):
+    # Orca may place a worktree inside an allowed root. Its contract path is then not "outside
+    # root"; removal must still be seen, or the kept copy is never looked for.
+    gone = sweep_root.root / "nested-gone"
+    original = f"{gone}/.dev/y/return-contract.yaml"
+    _write_kept(sweep_root, original)
+
+    records, sources = _read_kept_rows(sweep_root, f"write {original}", gone)
+
+    assert [r.kept_dispatch for r in records] == [did(1)]
+    assert [(s.name, s.coverage, s.unscanned) for s in sources] == [
+        (f"contract {did(1)}", "read (kept copy)", None)
+    ]
+
+
+def test_a_removed_nested_worktree_with_no_kept_copy_adds_no_row(sweep_root):
+    gone = sweep_root.root / "nested-gone"
+
+    records, sources = _read_kept_rows(
+        sweep_root, f"write {gone}/.dev/y/return-contract.yaml", gone
+    )
+
+    assert records == ()
+    assert sources == []
+
+
+def test_a_live_nested_worktree_without_a_contract_never_looks_for_a_kept_copy(
+    sweep_root,
+):
+    # The worktree still exists and its contract is simply not written yet: not a source, and a
+    # kept copy of that dispatch (stale or forged) must not be read.
+    live = sweep_root.root / "nested-live"
+    live.mkdir()
+    original = f"{live}/.dev/y/return-contract.yaml"
+    _write_kept(sweep_root, original)
+
+    records, sources = _read_kept_rows(sweep_root, f"write {original}", live)
+
+    assert records == ()
+    assert sources == []
+
+
 def test_no_kept_folder_leaves_the_worktree_gone_row_as_before(sweep_root, tmp_path):
     gone, original, text = _kept_world(sweep_root, tmp_path)
 

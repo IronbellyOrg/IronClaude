@@ -340,6 +340,17 @@ def _change_copy(root, source):
     copy.write_bytes(copy.read_bytes() + b"# changed\n")
 
 
+def _oversize_receipt(root, source):
+    # Still valid YAML with every key: comment padding past the limit the sweep enforces.
+    receipt = _kept(root) / "receipt.yaml"
+    receipt.write_bytes(receipt.read_bytes() + b"#" * (1024 * 1024))
+
+
+def _oversize_copy(root, source):
+    copy = _kept(root) / "return-contract.yaml"
+    copy.write_bytes(copy.read_bytes() + b"#" * (1024 * 1024))
+
+
 def _change_original(root, source):
     source.write_text(CONTRACT + "command: changed\n", encoding="utf-8")
 
@@ -360,6 +371,8 @@ def _drop_original(root, source):
         (_symlink_above, "a symlink above the kept folder"),
         (_receipt_without_key, "receipt lacks a key"),
         (_receipt_other_dispatch, "receipt names another dispatch"),
+        (_oversize_receipt, "receipt.yaml is too large"),
+        (_oversize_copy, "return-contract.yaml is too large"),
         (_change_copy, "copy hash differs from the receipt"),
         (_change_original, "original changed after admit"),
         (_drop_original, "original is missing"),
@@ -374,6 +387,8 @@ def _drop_original(root, source):
         "symlink-above",
         "receipt-missing-key",
         "receipt-other-dispatch",
+        "oversize-receipt",
+        "oversize-copy",
         "changed-copy",
         "changed-original",
         "missing-original",
