@@ -1,0 +1,19 @@
+== pytest tests/audit (whole folder)
+    fixturefunc = resolve_fixture_function(fixturedef, request)
+
+tests/audit/test_invariant_preservation_NFR_6_through_10.py::TestInvariant4_ZeroTrustQA::test_pass_bullet_byte_identical
+  /home/coder/workspaces/worktrees/IronClaude/issue-1188/.venv/lib/python3.11/site-packages/_pytest/fixtures.py:1392: PytestRemovedIn10Warning: Class-scoped fixtures defined as instance methods are deprecated.
+  Instance attributes set in the 'rf_qa_text' fixture will NOT be visible to test methods,
+  as each test gets a new instance while the fixture runs only once per class.
+  Use a @classmethod decorator below @pytest.fixture and set attributes on cls instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#class-scoped-fixture-as-instance-method
+    fixturefunc = resolve_fixture_function(fixturedef, request)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 1093 passed, 2 warnings in 4.99s =======================
+== rf-analyst in tests/audit
+grep exit code 1 (1 = no match)
+== remaining 'four' site wording
+tests/audit/test_dnsp_twice_exhaust.py:30:the four wrapper-level rejection contracts from T06.03–T06.05
+== test functions added or removed in the four dnsp files (def test_ lines in the diff):
+0

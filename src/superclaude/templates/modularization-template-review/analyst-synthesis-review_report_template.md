@@ -2,7 +2,7 @@
 # --- Identity (MDTM-standard) ---
 id: "TMPL-SPEC-analyst-synthesis-review"
 title: "analyst-synthesis-review_report_template"
-description: "Shared report template for the rf-analyst Synthesis Quality Review analysis type: verifies synthesis files against source research files, per-file and in aggregate."
+description: "Shared report template for the analyst Synthesis Quality Review analysis type: verifies synthesis files against source research files, per-file and in aggregate."
 version: "1.0.0"
 status: "draft"
 type: "📝 Template"
@@ -19,9 +19,8 @@ coordinator: "/task executor"
 parent_doc: "templates/INDEX.md"
 parent_task: "TASK-RF-templated-reports-20260701-171419"
 depends_on: []
-spec_path: ".claude/agents/rf-analyst.md:271-306 (Synthesis Quality Review output format), 249-269 (10-item checklist and process)"
-related_docs:
-  - ".claude/agents/rf-analyst.md"
+spec_path: ".claude/templates/workflow/03_component_authoring_template.md"
+related_docs: []
 related_prd: ""
 related_tdd: ""
 tags:
@@ -46,7 +45,6 @@ component_type: "template"
 externalize_status: "ANTICIPATORY"
 consumers:
   - "task-builder" # status: confirmed
-  - "rf-analyst" # status: confirmed
 ---
 
 <!-- ################################################################################
@@ -56,18 +54,16 @@ consumers:
 ################################################################################
 
 WHAT THIS IS:
-This is the rf-analyst Synthesis Quality Review report, produced at the
+This is the analyst Synthesis Quality Review report, produced at the
 Phase 5 synthesis gate (per /task Phase-Gate QA and /task-builder's
 synthesis-gate agent mix) to verify every synthesis file faithfully
 represents its underlying research files, with no fabrication and no
 dropped findings.
 
 SCOPE:
-Fully specified at rf-analyst.md:271-306. Fixed 4-section order, no
-Confidence Gate (rf-analyst carries no Confidence Gate Protocol machinery,
-same as qa-task-research-alignment_report_template.md). This is a
-read-only report-only lens: rf-analyst.md:341-348 states "Fix nothing
-yourself -- read-only on research/synthesis files."
+Fixed 4-section order, no Confidence Gate. This is a read-only,
+report-only lens: fix nothing yourself, read-only on research/synthesis
+files.
 
 THE SECTIONS (fixed order, all 4 required):
 1. Overall Verdict -- PASS or FAIL, with issue count

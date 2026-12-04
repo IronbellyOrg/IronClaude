@@ -1,0 +1,2 @@
+8632f19304045ce722c8566cc5495110fd9d8dd8
+A1 r1-1 F1.1 note tests/audit/test_dnsp_dedup_collapse.py:31 ac=scope n,n,n,n stale site counts remain in text present at the start snapshot: the dedup docstring says 4 source-of-truth files (line 31), the byte-stability docstring says three wrapper agents (tests/audit/test_dnsp_all_agents_fail_bypass.py:363) and a comment says three agent sites (tests/audit/test_dnsp_twice_exhaust.py:329); wording only, no assertion depends on them
