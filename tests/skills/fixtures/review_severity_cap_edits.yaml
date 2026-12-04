@@ -446,9 +446,9 @@ rows:
 handled_elsewhere:
   - site: "src/superclaude/skills/sc-implement-protocol/refs/{retry,qa,ledger}.md and plugins/superclaude/skills/sc-implement-protocol/refs/{retry,qa,ledger}.md"
     reason: "/sc:implement keeps its own severity model and ladder; option A (remove the second A2 repair) is a separate task (inventory section 4 item 2), with its tests test_implement_severity_static.py, test_implement_severity_replay.py, test_task_workspace_lifecycle.py"
-  - site: "src/superclaude/agents/rf-team-lead.md:462"
+  - site: "the Fix Cycles rule line of the removed team-lead agent (line 462 at the time; since the issue 572 cleanup the same line sits in rf-analyst, rf-qa and rf-qa-qualitative)"
     text: "(max 3 cycles per phase). If max cycles exhausted, HALT and ask user"
-    reason: "changes the sha256 pinned by tests/audit/test_dnsp_all_agents_fail_bypass.py and tests/audit/fixtures/rf-team-lead-fix-cycles-rule.txt; edited together with the DNSP lines below"
+    reason: "changes the sha256 pinned by tests/audit/test_dnsp_all_agents_fail_bypass.py and tests/audit/fixtures/fix-cycles-rule.txt; edited together with the DNSP lines below"
   - site: "src/superclaude/agents/rf-analyst.md:74"
     text: "(max-3-cycles HALT-and-ask-user contract); sha256 frozen at `51725c0f…`"
     reason: "DNSP clause: 'max-3-cycles' token and sha re-pin"
@@ -460,9 +460,9 @@ handled_elsewhere:
     reason: "DNSP clause: token and sha re-pin"
   - site: "src/superclaude/skills/task-builder/SKILL.md:901"
     text: "sha256 frozen at `51725c0f…`"
-    reason: "sha re-pin of the new rf-team-lead.md:462 line"
-  - site: "tests/audit/test_dnsp_all_agents_fail_bypass.py and tests/audit/fixtures/rf-team-lead-fix-cycles-rule.txt"
-    reason: "pin the rf-team-lead.md:462 text, its sha256 and the 'max-3-cycles' token"
+    reason: "sha re-pin of the new Fix Cycles line of the removed team-lead agent (line 462 at the time)"
+  - site: "tests/audit/test_dnsp_all_agents_fail_bypass.py and tests/audit/fixtures/fix-cycles-rule.txt"
+    reason: "pin the Fix Cycles rule text of the removed team-lead agent (line 462 at the time), its sha256 and the 'max-3-cycles' token"
 
 dependent_repins:
   - test: "tests/audit/test_severity_floor_unweakened.py:48 BASELINE_BLOCK_SHA"

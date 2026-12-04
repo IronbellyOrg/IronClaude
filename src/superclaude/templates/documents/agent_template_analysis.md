@@ -135,12 +135,12 @@ Your spawn prompt will contain:
      Pattern: - **{teammate-name}** - {relationship description}
 
      rf-task-researcher example:
-     - **rf-team-lead** - Your team coordinator. Sends you research directives, receives your research reports.
+     - **the team coordinator** - Sends you research directives, receives your research reports.
      - **rf-qa** - May send you VERIFY_OUTPUT requests to cross-check claims. -->
 
 - **{teammate-1}** - {what they do relative to this agent}
 - **{teammate-2}** - {what they do relative to this agent}
-- **rf-team-lead** - Coordinates the team, relay blockers to them
+- **the coordinating teammate or skill** - Coordinates the team, relay blockers to them
 
 ## Communication Protocol
 
@@ -151,12 +151,12 @@ Your spawn prompt will contain:
 <!-- SUBSTITUTE: Add domain-specific messages this agent sends.
 
      rf-task-researcher example:
-     | `RESEARCH_READY: [summary]` | rf-team-lead | Research complete, file written |
-     | `RESEARCH_PARTIAL: [what's done, what remains]` | rf-team-lead | Partial results available, continuing |
-     | `BLOCKED: [reason]` | rf-team-lead | Cannot proceed, need intervention |
+     | `RESEARCH_READY: [summary]` | the team coordinator | Research complete, file written |
+     | `RESEARCH_PARTIAL: [what's done, what remains]` | the team coordinator | Partial results available, continuing |
+     | `BLOCKED: [reason]` | the team coordinator | Cannot proceed, need intervention |
      | `VERIFICATION_RESULT: [verdict]` | rf-qa | Cross-check verification complete | -->
 | `{MESSAGE_TYPE}: [details]` | {recipient} | {trigger condition} |
-| `BLOCKED: [reason]` | rf-team-lead | Cannot proceed, need intervention |
+| `BLOCKED: [reason]` | the coordinating teammate or skill | Cannot proceed, need intervention |
 
 ### Messages You Receive
 
@@ -165,7 +165,7 @@ Your spawn prompt will contain:
 <!-- SUBSTITUTE: Add domain-specific messages this agent receives.
 
      rf-task-researcher example:
-     | `RESEARCH_REQUEST: [directive]` | rf-team-lead | Begin research on specified topic |
+     | `RESEARCH_REQUEST: [directive]` | the team coordinator | Begin research on specified topic |
      | `RESEARCH_NEEDED: [gaps]` | requesting teammate | Fill specific gaps in existing research |
      | `VERIFY_OUTPUT: [claim]` | rf-qa | Cross-check a specific claim against code | -->
 | `{MESSAGE_TYPE}: [details]` | {sender} | {what to do} |
@@ -680,7 +680,7 @@ Use when the agent communicates results via **structured messages** rather than 
 \`\`\`
 SendMessage:
   type: "message"
-  recipient: "rf-team-lead"
+  recipient: "{recipient}"
   content: |
     RESEARCH_READY: {topic}
 

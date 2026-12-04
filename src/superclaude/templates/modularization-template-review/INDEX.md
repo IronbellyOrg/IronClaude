@@ -15,7 +15,7 @@ The 4 engine JSON schemas (`junit-xml-report.schema.json`, `ab-summary-yaml.sche
 | `analyst-synthesis-review_report_template.md` | Analyst Synthesis Review | task-builder, rf-analyst | `.claude/templates/reports/analyst-synthesis-review_report_template.md` |
 | `claim-evidence-matrix_template.md` | Claim-to-Evidence Matrix | run4-harness matrix generator, acceptance-methodology auditor | `.claude/templates/modularization-template-review/claim-evidence-matrix_template.md` |
 | `codebase-research_template.md` | Codebase Research | task-builder | `.claude/templates/reports/codebase-research_template.md` |
-| `pipeline-complete_report_template.md` | Pipeline Complete Summary | rf-team-lead | `.claude/templates/reports/pipeline-complete_report_template.md` |
+| `pipeline-complete_report_template.md` | Pipeline Complete Summary | none (the team-lead agent that emitted it was removed) | `.claude/templates/reports/pipeline-complete_report_template.md` |
 | `qa-acceptance-methodology-audit_template.md` | QA Acceptance Methodology Audit | acceptance-methodology auditor agent | `.claude/templates/modularization-template-review/qa-acceptance-methodology-audit_template.md` |
 | `qa-consolidated-findings_template.md` | QA Consolidated Findings | task, task-builder | `.claude/templates/reports/qa-consolidated-findings_template.md` |
 | `qa-cross-source-contradictions_template.md` | QA Cross-Source Contradictions | task | `.claude/templates/reports/qa-cross-source-contradictions_template.md` |
@@ -32,7 +32,7 @@ The 4 engine JSON schemas (`junit-xml-report.schema.json`, `ab-summary-yaml.sche
 | `qa-task-validation-b2_report_template.md` | QA Task Validation B2 | task-builder | `.claude/templates/reports/qa-task-validation-b2_report_template.md` |
 | `qa-task-validation-structure_report_template.md` | QA Task Validation Structure | task-builder | `.claude/templates/reports/qa-task-validation-structure_report_template.md` |
 | `research-notes_template.md` | Research Notes | task-builder | `.claude/templates/reports/research-notes_template.md` |
-| `track-scope-map_template.md` | Track Scope Map | rf-team-lead | `.claude/templates/reports/track-scope-map_template.md` |
+| `track-scope-map_template.md` | Track Scope Map | none (the team-lead agent that emitted it was removed) | `.claude/templates/reports/track-scope-map_template.md` |
 | `web-research_template.md` | Web Research | task-builder | `.claude/templates/reports/web-research_template.md` |
 | `synthetic-dnsp-finding.contract` | Synthetic DNSP Finding Contract (byte-exact, no paraphrase) | task-builder (DM-003 merge step A.8/A.10); produced by rf-analyst, rf-qa, rf-qa-qualitative | `.claude/templates/reports/synthetic-dnsp-finding.contract` |
 
