@@ -641,9 +641,7 @@ class TestPathAExecutionLogHaltBinding:
     Bind the HALT verb to the rule line in each wrapper agent so a
     regression breaking the HALT activation breaks TEST-020."""
 
-    def test_fix_cycles_line_contains_halt_verb(
-        self, wrapper_texts: Dict[Path, str]
-    ):
+    def test_fix_cycles_line_contains_halt_verb(self, wrapper_texts: Dict[Path, str]):
         for p, txt in wrapper_texts.items():
             rule_line = _find_fix_cycles_line(txt)
             assert "HALT" in rule_line, (

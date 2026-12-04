@@ -680,7 +680,7 @@ Use when the agent communicates results via **structured messages** rather than 
 \`\`\`
 SendMessage:
   type: "message"
-  recipient: "the-team-coordinator"
+  recipient: "{recipient}"
   content: |
     RESEARCH_READY: {topic}
 
