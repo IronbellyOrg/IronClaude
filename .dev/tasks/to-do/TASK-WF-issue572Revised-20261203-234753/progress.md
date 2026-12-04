@@ -1,0 +1,4 @@
+# implement ledger — source: ./TASK-WF-issue572Revised-20261203-234753.md — created: 2026-12-04T00:23:33Z
+PLAN: sha256=9d6e06977eee0a998d7b18ac945e3154dbf6e2b4cf62f5a208648069928db07e source_sha256=e19b14c32e43a63380301271d22a152feaaadbf7815898d61ffe72e72f6567b1
+T1: start sha=e5ad87dce6d92bc9cd7e9809d82e59b3da1c4645
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4 evidence=T1.AC1@docs/developer-guide/agent-dispositions.md:19,T1.AC2@docs/developer-guide/agent-dispositions.md:19,T1.AC3@docs/developer-guide/agent-dispositions.md:74,T1.AC4@docs/developer-guide/agent-dispositions.md:1 extras=lint:pass,typecheck:skip,test:skip files=docs/developer-guide/agent-dispositions.md
