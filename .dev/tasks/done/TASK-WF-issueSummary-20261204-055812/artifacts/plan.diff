@@ -1,0 +1,34 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261204-055334
++slug: TASK-WF-issueSummary-20261204-055812
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-04"
+@@ -22,7 +22,7 @@
+ - `src/superclaude/cli/install_retired_data.py` is a generated file: change it only by running `scripts/gen_retired_install_data.py`, never by hand.
+ - Tests change only as far as the six names require: remove names, shrink listings and counts, refresh the one pin of the edited rf-qa agent. No assertion is weakened or skipped.
+ - Out of scope, reported to the coordinator rather than changed: the tracked legacy folders `agents/sc-business-panel-experts.md`, `agents/sc-frontend-architect.md`, `agents/sc-learning-guide.md` and `commands/sc-pm.md` at the repository root (they carry `sc-` prefixed names outside the roster tests), and the stale agent counts in `docs/developer-guide/technical-architecture.md` and `docs/getting-started/upgrading.md`.
+-- Edit `src/superclaude/` and `plugins/superclaude/`, never the gitignored dev copies; the dev copies are refreshed by `make sync-dev` in the last task.
++- Edit `src/superclaude/` and `plugins/superclaude/`, never the gitignored dev copies; the dev copies are refreshed by `make sync-dev` after Task 3 and again in the last task (F1).
+ 
+ ## Phase 1: Delete the agents and register their retirement
+ 
+@@ -50,11 +50,12 @@
+ 
+ Depends on: Task 1
+ 
+-In `src/superclaude/agents/rf-qa.md` line 146 reads "You and the rf-analyst typically run **in parallel** ...". Rewrite the paragraph so it names no removed agent and keeps its meaning: the agent reads the same files and applies its own checklist, does not wait for another reviewer's report, and the orchestrator reads all reports after they finish and merges findings. Read the surrounding lines first and fix any other "the analyst" wording in rf-qa.md that depends on this sentence. Leave the Fix Cycles rule line byte-for-byte as it is: `tests/audit/test_dnsp_all_agents_fail_bypass.py` pins its sha256.
++In `src/superclaude/agents/rf-qa.md` line 146 reads "You and the rf-analyst typically run **in parallel** ...". Rewrite the paragraph so it names no removed agent and keeps its meaning: the agent reads the same files and applies its own checklist, does not wait for another reviewer's report, and the orchestrator reads all reports after they finish and merges findings. Read the surrounding lines first and fix any other "the analyst" wording in rf-qa.md that depends on this sentence. Leave the Fix Cycles rule line byte-for-byte as it is: `tests/audit/test_dnsp_all_agents_fail_bypass.py` pins its sha256. Right after the rf-qa edit, run `make sync-dev` so the local dev copy matches the source, because `tests/audit/test_dynamic_enumeration_inv_010.py` asserts the two are byte-identical (F1).
+ 
+ Acceptance criteria:
+ - `git grep -w rf-analyst -- src/superclaude/agents` prints nothing.
+ - The Fix Cycles rule line in `src/superclaude/agents/rf-qa.md` is unchanged (`git diff` of that file shows only the line 146 paragraph and wording tied to it).
++- `make sync-dev` was run after the edit and `make verify-sync` exits 0 (F1).
+ 
+ ## Task 4: Update the frontmatter policy test
+ 

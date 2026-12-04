@@ -1,6 +1,6 @@
 # SuperClaude Agents Guide 🤖
 
-SuperClaude provides 16 domain specialist agents that Claude Code can invoke for specialized expertise.
+SuperClaude provides 14 domain specialist agents that Claude Code can invoke for specialized expertise.
 
 ## 🧪 Testing Agent Activation
 
@@ -15,9 +15,9 @@ Before using this guide, verify agent selection works:
 /sc:implement "JWT authentication"
 # Example behavior: Security engineer should activate automatically
 
-# Test frontend agent auto-activation
-/sc:implement "responsive navigation component"  
-# Example behavior: Claude may choose frontend-architect
+# Test backend agent auto-activation
+/sc:implement "REST endpoint with pagination"  
+# Example behavior: Claude may choose backend-architect
 
 # Test systematic analysis
 /sc:troubleshoot "slow API performance"
@@ -48,7 +48,6 @@ IronClaude 6.0.0 ships 48 agent files (45 in 5.0.0, plus `issue-worker-t1`, `iss
 ```bash
 # Directly invoke a specific agent
 @agent-security-engineer "review authentication implementation"
-@agent-frontend-architect "design responsive navigation"
 @agent-system-architect "plan microservices migration"
 ```
 
@@ -101,7 +100,7 @@ Task Analysis →
 ├─ Multi-Domain? → Coordinate specialist agents  
 ├─ Complex System? → Add system-architect oversight
 ├─ Quality Critical? → Include security + performance + quality agents
-└─ Learning Focus? → Add learning-guide + technical-writer
+└─ Learning Focus? → Add socratic-mentor + technical-writer
 ```
 
 ## Quick Start Examples
@@ -124,7 +123,7 @@ Task Analysis →
 # → Triggers: security-engineer + backend-architect + quality-engineer
 
 /sc:design "accessible React dashboard with documentation"
-# → Triggers: frontend-architect + learning-guide + technical-writer  
+# → Triggers: system-architect + quality-engineer + technical-writer  
 
 /sc:troubleshoot "slow deployment pipeline with intermittent failures"
 # → Triggers: devops-architect + performance-engineer + root-cause-analyst
@@ -204,7 +203,7 @@ PM Agent operates as a **meta-layer** above specialist agents:
 ```text
 Task Flow:
 1. User Request → Claude, a command, or a skill picks a specialist agent (or you name one)
-2. Specialist Agent → Executes implementation (backend-architect, frontend-architect, etc.)
+2. Specialist Agent → Executes implementation (backend-architect, python-expert, etc.)
 3. PM Agent (invoked with /sc:pm or explicit delegation) → Documents learnings
 4. Knowledge Base → Updated with patterns, mistakes, improvements
 ```
@@ -299,34 +298,6 @@ Task Flow:
 
 ---
 
-### frontend-architect 🎨
-
-**Expertise**: Modern web application architecture with focus on accessibility and user experience
-
-**Auto-Activation**:
-
-- Keywords: "UI", "frontend", "React", "Vue", "Angular", "component", "accessibility", "responsive"
-- File Types: .jsx, .vue, .ts (frontend), .css, .scss
-- Context: User interface development, component design, client-side architecture
-
-**Capabilities**:
-
-- Component architecture and design system implementation
-- State management patterns (Redux, Zustand, Pinia)
-- Accessibility compliance (WCAG 2.1) and inclusive design
-- Performance optimization and bundle analysis
-- Progressive Web App and mobile-first development
-
-**Examples**:
-
-1. **Dashboard Interface**: Accessible data visualization with real-time updates and responsive grid layout
-2. **Form Systems**: Complex multi-step forms with validation, error handling, and accessibility features
-3. **Design System**: Reusable component library with consistent styling and interaction patterns
-
-**Works Best With**: learning-guide (user guidance), performance-engineer (optimization), quality-engineer (testing)
-
----
-
 ### devops-architect 🚀
 
 **Expertise**: Infrastructure automation and deployment pipeline design for reliable software delivery
@@ -399,7 +370,7 @@ Task Flow:
 
 **Output**: Reports saved to `docs/research/[topic]_[timestamp].md`
 
-**Works Best With**: system-architect (technical research), learning-guide (educational research), requirements-analyst (market research)
+**Works Best With**: system-architect (technical research), requirements-analyst (market research)
 
 ### Quality & Analysis Agents 🔍
 
@@ -511,7 +482,7 @@ Task Flow:
 2. **API Testing**: Automated contract testing, load testing, and security testing for REST/GraphQL APIs
 3. **Accessibility Validation**: WCAG 2.1 compliance testing with automated and manual accessibility audits
 
-**Works Best With**: security-engineer (security testing), performance-engineer (load testing), frontend-architect (UI testing)
+**Works Best With**: security-engineer (security testing), performance-engineer (load testing)
 
 ---
 
@@ -595,7 +566,7 @@ Task Flow:
 2. **API Specification**: Detailed requirements for payment processing API with error handling, security, and performance criteria
 3. **Migration Requirements**: Legacy system modernization requirements with data migration, user training, and rollback procedures
 
-**Works Best With**: system-architect (technical feasibility), technical-writer (documentation), learning-guide (user guidance)
+**Works Best With**: system-architect (technical feasibility), technical-writer (documentation)
 
 ### Communication & Learning Agents 📚
 
@@ -623,35 +594,7 @@ Task Flow:
 2. **User Manual**: Step-by-step installation and configuration guide with screenshots, troubleshooting, and FAQ sections
 3. **Technical Specification**: System architecture documentation with diagrams, data flows, and implementation details
 
-**Works Best With**: requirements-analyst (specification clarity), learning-guide (educational content), frontend-architect (UI documentation)
-
----
-
-### learning-guide 🎓
-
-**Expertise**: Educational content design and progressive learning with focus on skill development and mentorship
-
-**Auto-Activation**:
-
-- Keywords: "explain", "learn", "tutorial", "beginner", "teaching", "education", "training"
-- Context: Educational requests, concept explanations, skill development, learning paths
-- Complexity: Complex topics requiring step-by-step breakdown and progressive understanding
-
-**Capabilities**:
-
-- Learning path design with progressive skill development
-- Complex concept explanation through analogies and examples
-- Interactive tutorial creation with hands-on exercises
-- Skill assessment and competency evaluation frameworks
-- Mentorship strategies and personalized learning approaches
-
-**Examples**:
-
-1. **Programming Tutorial**: Interactive React tutorial with hands-on exercises, code examples, and progressive complexity
-2. **Concept Explanation**: Database normalization explained through real-world examples with visual diagrams and practice exercises
-3. **Skill Assessment**: Comprehensive evaluation framework for full-stack development with practical projects and feedback
-
-**Works Best With**: technical-writer (educational documentation), frontend-architect (interactive learning), requirements-analyst (learning objectives)
+**Works Best With**: requirements-analyst (specification clarity), socratic-mentor (educational content)
 
 ---
 
@@ -661,7 +604,7 @@ Task Flow:
 
 **Architecture Teams**:
 
-- **Full-Stack Development**: frontend-architect + backend-architect + security-engineer + quality-engineer
+- **Full-Stack Development**: backend-architect + python-expert + security-engineer + quality-engineer
 - **System Design**: system-architect + devops-architect + performance-engineer + security-engineer
 - **Legacy Modernization**: refactoring-expert + system-architect + quality-engineer + technical-writer
 
@@ -669,12 +612,12 @@ Task Flow:
 
 - **Security Audit**: security-engineer + quality-engineer + root-cause-analyst + requirements-analyst
 - **Performance Optimization**: performance-engineer + system-architect + devops-architect + root-cause-analyst
-- **Testing Strategy**: quality-engineer + security-engineer + performance-engineer + frontend-architect
+- **Testing Strategy**: quality-engineer + security-engineer + performance-engineer
 
 **Communication Teams**:
 
-- **Documentation Project**: technical-writer + requirements-analyst + learning-guide + domain experts
-- **Learning Platform**: learning-guide + frontend-architect + technical-writer + quality-engineer
+- **Documentation Project**: technical-writer + requirements-analyst + domain experts
+- **Learning Platform**: socratic-mentor + technical-writer + quality-engineer
 - **API Documentation**: backend-architect + technical-writer + security-engineer + quality-engineer
 
 ### MCP Server Integration
@@ -683,7 +626,7 @@ Task Flow:
 
 - **codegraph**: Symbol and caller lookups for `auggie-reviewer`, `reflect-reviewer`, `reuse-auditor` and `troubleshoot-analyst` (`reflect-reviewer` and `troubleshoot-analyst` can also run impact lookups). They use the codegraph tools when the index is fresh and fall back to Grep and Read when it is not
 - **Context7**: Official documentation patterns for all architects and specialists
-- **Playwright**: Browser testing for quality-engineer, accessibility validation for frontend-architect
+- **Playwright**: Browser testing and accessibility validation for quality-engineer
 - **Morphllm**: Code transformation for refactoring-expert, bulk changes for python-expert
 
 ### Troubleshooting Agent Activation
@@ -699,7 +642,7 @@ For troubleshooting help, see:
 
 > **Note**: The keywords in this section and in the "Agent Trigger Lookup" table below are hints for you. No installed file matches keywords (see "Delegation by Claude, Commands and Skills" above), and the `ORCHESTRATOR.md` and `PERSONAS.md` files these hints came from are no longer shipped. Claude may choose the listed agent for such a request; to be sure, name it with `@agent-<full-name>`.
 
-- **No agent activation**: Use domain keywords: "security", "performance", "frontend"
+- **No agent activation**: Use domain keywords: "security", "performance"
 - **Wrong agents selected**: Check trigger keywords in agent documentation
 - **Too many agents**: Focus keywords on primary domain, or name the one agent you want with `@agent-<full-name>`
 - **Agents not coordinating**: Increase task complexity or use multi-domain keywords
@@ -747,9 +690,8 @@ For troubleshooting help, see:
 **Wrong Agent Combination:**
 
 ```bash
-# Problem: Getting frontend agent for backend tasks
+# Problem: Getting an unrelated agent for backend tasks
 # Quick Fix: Use domain-specific terminology
-"create user interface"                # May trigger frontend-architect
 "create REST API endpoints"            # Specific - triggers backend-architect
 "implement server-side authentication" # Backend focus - triggers backend-architect
 ```
@@ -789,7 +731,7 @@ After applying agent fixes, test with:
 
 ## Quick Troubleshooting (Legacy)
 
-- **No agent activation** → Use domain keywords: "security", "performance", "frontend"
+- **No agent activation** → Use domain keywords: "security", "performance"
 - **Wrong agents** → Check trigger keywords in agent documentation
 - **Too many agents** → Focus keywords on primary domain
 - **Agents not coordinating** → Increase task complexity or use multi-domain keywords
@@ -823,7 +765,6 @@ These keywords are hints for you; no installed file matches keywords (see "Deleg
 |-------------|-------------------|------------------|
 | **Security** | "auth", "security", "vulnerability", "encryption" | security-engineer |
 | **Performance** | "slow", "optimization", "bottleneck", "latency" | performance-engineer |
-| **Frontend** | "UI", "React", "Vue", "component", "responsive" | frontend-architect |
 | **Backend** | "API", "server", "database", "REST", "GraphQL" | backend-architect |
 | **Testing** | "test", "QA", "validation", "coverage" | quality-engineer |
 | **DevOps** | "deploy", "CI/CD", "Docker", "Kubernetes" | devops-architect |
@@ -832,7 +773,6 @@ These keywords are hints for you; no installed file matches keywords (see "Deleg
 | **Problems** | "bug", "issue", "debugging", "troubleshoot" | root-cause-analyst |
 | **Code Quality** | "refactor", "clean code", "technical debt" | refactoring-expert |
 | **Documentation** | "documentation", "readme", "API docs" | technical-writer |
-| **Learning** | "explain", "tutorial", "beginner", "teaching" | learning-guide |
 | **Requirements** | "requirements", "PRD", "specification" | requirements-analyst |
 | **Research** | "research", "investigate", "latest", "current" | deep-research-agent |
 
@@ -840,20 +780,20 @@ These keywords are hints for you; no installed file matches keywords (see "Deleg
 
 | Command | Primary Agents | Supporting Agents |
 |---------|----------------|-------------------|
-| `/sc:implement` | Domain architects (frontend, backend) | security-engineer, quality-engineer |
+| `/sc:implement` | Domain specialists (backend, python) | security-engineer, quality-engineer |
 | `/sc:analyze` | quality-engineer, security-engineer | performance-engineer, root-cause-analyst |
 | `/sc:troubleshoot` | root-cause-analyst | Domain specialists, performance-engineer |
-| `/sc:document` | technical-writer | Domain specialists, learning-guide |
+| `/sc:document` | technical-writer | Domain specialists |
 | `/sc:design` | system-architect | Domain architects, requirements-analyst |
 | `/sc:test` | quality-engineer | security-engineer, performance-engineer |
-| `/sc:explain` | learning-guide | technical-writer, domain specialists |
-| `/sc:research` | deep-research-agent | Technical specialists, learning-guide |
+| `/sc:explain` | socratic-mentor | technical-writer, domain specialists |
+| `/sc:research` | deep-research-agent | Technical specialists |
 
 ### Effective Agent Combinations
 
 **Development Workflows**:
 
-- Web application: frontend-architect + backend-architect + security-engineer + quality-engineer + devops-architect
+- Web application: backend-architect + security-engineer + quality-engineer + devops-architect
 - API development: backend-architect + security-engineer + technical-writer + quality-engineer  
 - Data platform: python-expert + performance-engineer + security-engineer + system-architect
 
@@ -865,8 +805,8 @@ These keywords are hints for you; no installed file matches keywords (see "Deleg
 
 **Communication Workflows**:
 
-- Technical documentation: technical-writer + requirements-analyst + domain experts + learning-guide
-- Educational content: learning-guide + technical-writer + frontend-architect + quality-engineer
+- Technical documentation: technical-writer + requirements-analyst + domain experts
+- Educational content: socratic-mentor + technical-writer + quality-engineer
 
 ## Best Practices 💡
 
@@ -896,7 +836,7 @@ These keywords are hints for you; no installed file matches keywords (see "Deleg
 
 # Optimized (multi-agent coordination)  
 "Implement secure JWT authentication with rate limiting and accessibility compliance"
-# → Triggers: security-engineer + backend-architect + frontend-architect + quality-engineer
+# → Triggers: security-engineer + backend-architect + quality-engineer
 ```
 
 ### Common Usage Patterns
@@ -906,7 +846,7 @@ These keywords are hints for you; no installed file matches keywords (see "Deleg
 ```bash
 # Full-stack feature development
 /sc:implement "responsive user dashboard with real-time notifications"
-# → frontend-architect + backend-architect + performance-engineer
+# → system-architect + backend-architect + performance-engineer
 
 # API development with documentation
 /sc:create "REST API for payment processing with comprehensive docs"  
@@ -930,7 +870,7 @@ These keywords are hints for you; no installed file matches keywords (see "Deleg
 
 # Learning and explanation
 /sc:explain "microservices patterns with hands-on examples"
-# → system-architect + learning-guide + technical-writer
+# → system-architect + socratic-mentor + technical-writer
 ```
 
 ### Advanced Agent Coordination

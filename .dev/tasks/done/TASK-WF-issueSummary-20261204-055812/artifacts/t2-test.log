@@ -1,0 +1,12 @@
+== generator --check
+src/superclaude/cli/install_retired_data.py is up to date
+check exit code 0
+== RETIRED_AGENTS keys
+9 ['business-panel-experts', 'frontend-architect', 'learning-guide', 'rf-analyst', 'rf-assembler', 'rf-task-builder', 'rf-task-executor', 'rf-task-researcher', 'rf-team-lead']
+== pytest
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 32 items
+
+tests/cli/test_install_retired_files.py ................................ [100%]
+
+============================== 32 passed in 6.10s ==============================

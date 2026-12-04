@@ -2,7 +2,7 @@
 # --- Identity (MDTM-standard) ---
 id: "TMPL-SPEC-analyst-cross-validation"
 title: "analyst-cross-validation_report_template"
-description: "Shared report template for the rf-analyst Cross-Validation Report: a single claim-by-claim table verifying research claims against actual source code."
+description: "Shared report template for the analyst Cross-Validation Report: a single claim-by-claim table verifying research claims against actual source code."
 version: "1.0.0"
 status: "draft"
 type: "📝 Template"
@@ -19,9 +19,8 @@ coordinator: "/task executor"
 parent_doc: "templates/INDEX.md"
 parent_task: "TASK-RF-templated-reports-20260701-171419"
 depends_on: []
-spec_path: ".claude/agents/rf-analyst.md:227-238 (Cross-Validation Report output format)"
-related_docs:
-  - ".claude/agents/rf-analyst.md"
+spec_path: ".claude/templates/workflow/03_component_authoring_template.md"
+related_docs: []
 related_prd: ""
 related_tdd: ""
 tags:
@@ -55,14 +54,14 @@ consumers:
 ################################################################################
 
 WHAT THIS IS:
-This is the rf-analyst Cross-Validation Report, the output of the
+This is the analyst Cross-Validation Report, the output of the
 Cross-Validation analysis type: for each research claim, read the actual
 source code at the referenced path and compare what the code shows vs what
 the claim states.
 
 SCOPE:
 This template covers ONLY the Cross-Validation analysis type. Other
-rf-analyst analysis types (Research Completeness Verification, Synthesis
+analyst analysis types (Research Completeness Verification, Synthesis
 Quality Review, Gap Analysis, Coverage Audit) use their own templates.
 
 THE SECTIONS (header block plus 1 required table, no `##` heading wraps it in
