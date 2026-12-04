@@ -305,7 +305,7 @@ For report validation, you are always authorized to fix issues in-place:
 
 ## QA Phase: Task Integrity Check
 
-**When:** After task file creation (A.8 in tech-research), to verify the task file is well-formed.
+**When:** After a task file is created, to verify the task file is well-formed.
 **Purpose:** Ensure the MDTM task file follows template rules and will execute correctly.
 
 ### What You Verify (Task Integrity)
