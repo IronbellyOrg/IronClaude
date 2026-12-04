@@ -1,0 +1,3 @@
+5e284b49e33d44de37ff10b9e5161bd307a2055c
+A1 r1-1 F1.1 minor src/superclaude/skills/sc-issue-protocol/refs/claim.md:209 ac=scope n,n,n,n The Final output list now has two items numbered 5 (the new Prepare item and the old return-contract item); renumbering the old one would edit an existing sentence, which AC3 forbids.
+A1 r1-1 F1.2 minor src/superclaude/skills/sc-issue-protocol/refs/claim.md:137 ac=scope n,n,n,n The later gates of the claim are written on the literal --pipeline none (Wave 5 step 5, Wave 6 step 4, Waves 7 and 8, Final output items 1 and 3); a --prepare claim with no --pipeline has the level none, and the text does not say it takes the same path, so a literal reader could create a worktree and a handoff.
