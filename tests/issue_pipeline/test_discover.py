@@ -1022,6 +1022,103 @@ def test_exactly_500_names_is_not_too_large(world):
     assert out["report"] == [] and [r["issue"] for r in out["files"]] == [500]
 
 
+def _too_large_worktree(world: World, name: str) -> str:
+    """A worktree whose ``.dev/issues`` holds 501 numbered folders; returns the last name."""
+    folder = world.root / name / ".dev" / "issues"
+    names = [str(n) for n in range(1, 502)]
+    for n in names:
+        (folder / n).mkdir(parents=True, exist_ok=True)
+    return sorted(names)[-1]  # the one name the 500-name bound skips
+
+
+def test_a_truncated_scan_cannot_hide_a_duplicate_behind_one_copy(world):
+    last = _too_large_worktree(world, "wt-big")
+    n = int(last)
+    store(world, entry(n, launch_prompt=prompt(n, "none", "plan")))
+    put(world, "wt-big", n, "result.md")  # in the skipped folder: never read
+    put(world, "wt-small", n, "result.md")
+    out = listing(world)
+    where = str(world.root / "wt-small")
+    assert [(r["issue"], r["worktree"], r["copies"]) for r in out["files"]] == [
+        (n, where, 2)  # one seen copy plus the skipped folder that may hold another
+    ]
+    assert {"worktree": str(world.root / "wt-big"), "word": "worktree-too-large"} in (
+        out["report"]
+    )
+
+
+def test_each_truncated_worktree_that_skipped_the_issue_adds_one_possible_copy(world):
+    last = _too_large_worktree(world, "wt-big-1")
+    _too_large_worktree(world, "wt-big-2")
+    n = int(last)
+    store(world, entry(n, launch_prompt=prompt(n, "none", "plan")))
+    put(world, "wt-small", n, "result.md")
+    put(world, "wt-small", n, "stage.md")
+    rows = listing(world)["files"]
+    assert [(r["kind"], r["copies"]) for r in rows] == [("result", 3), ("stage", 3)]
+
+
+def test_a_truncated_worktree_does_not_inflate_other_issues(world):
+    last = _too_large_worktree(world, "wt-big")
+    other = 7  # inside the first 500 names of the big worktree, and a different issue
+    store(
+        world,
+        entry(int(last), launch_prompt=prompt(int(last), "none", "plan")),
+        entry(other, launch_prompt=prompt(other, "none", "plan")),
+    )
+    put(world, "wt-small", other, "result.md")
+    put(world, "wt-big", other, "stage.md")
+    rows = {(r["issue"], r["kind"]): r["copies"] for r in listing(world)["files"]}
+    assert rows == {(other, "result"): 1, (other, "stage"): 1}
+
+
+def test_a_skipped_folder_of_an_unclaimed_issue_adds_nothing(world):
+    last = _too_large_worktree(world, "wt-big")
+    store(
+        world, entry(9, launch_prompt=prompt(9, "none", "plan"))
+    )  # not the skipped name
+    put(world, "wt-small", 9, "result.md")
+    assert [r["copies"] for r in listing(world)["files"]] == [1]
+    assert last != "9"
+
+
+def test_a_symlink_in_an_ancestor_of_the_worktrees_root_is_refused(world, tmp_path):
+    store(world, entry(9, launch_prompt=prompt(9, "none", "plan")))
+    real = tmp_path / "real-parent"
+    (real / "wts" / "wt" / ".dev" / "issues" / "9").mkdir(parents=True)
+    (real / "wts" / "wt" / ".dev" / "issues" / "9" / "result.md").write_text("x")
+    (tmp_path / "link-parent").symlink_to(real)
+    # the root itself is a real directory; only an ancestor on its path is a symlink
+    via_link = tmp_path / "link-parent" / "wts"
+    assert via_link.is_dir() and not via_link.is_symlink()
+    with pytest.raises(discover.Refused) as raised:
+        discover.build(world.state, world.approvals, via_link, False)
+    assert raised.value.word == "worktrees-root-missing"
+    # the same folder reached by its real path is listed
+    out = discover.build(world.state, world.approvals, real / "wts", False)
+    assert [r["issue"] for r in out["files"]] == [9]
+
+
+def test_a_dot_dot_component_in_the_worktrees_root_is_refused(world, tmp_path):
+    store(world, entry(9, launch_prompt=prompt(9, "none", "plan")))
+    (tmp_path / "elsewhere").mkdir()
+    sneaky = world.root / ".." / "worktrees"  # lexically the same folder
+    with pytest.raises(discover.Refused) as raised:
+        discover.build(world.state, world.approvals, sneaky, False)
+    assert raised.value.word == "worktrees-root-missing"
+
+
+def test_path_has_symlink_names_the_link_wherever_it_is(tmp_path):
+    (tmp_path / "a" / "b").mkdir(parents=True)
+    (tmp_path / "link").symlink_to(tmp_path / "a")
+    assert not discover._path_has_symlink(tmp_path / "a" / "b")
+    assert discover._path_has_symlink(tmp_path / "link")
+    assert discover._path_has_symlink(tmp_path / "link" / "b")
+    assert discover._path_has_symlink(
+        tmp_path / "missing"
+    )  # unreadable counts as a link
+
+
 def test_report_rows_are_sorted_with_the_too_large_rows_merged_in(world):
     folder = world.root / "wt" / ".dev" / "issues"
     for n in range(1, 502):

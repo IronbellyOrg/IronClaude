@@ -208,6 +208,28 @@ def test_each_closed_refusal_prints_its_word_and_exits_one(
     assert result.output == f"refused:{word}\n"
 
 
+def test_a_symlink_in_an_ancestor_of_the_worktrees_root_is_refused_by_the_verb(
+    world, tmp_path
+):
+    store(world, entry(1, launch_prompt=prompt(1, "none", "plan")))
+    (tmp_path / "real-parent" / "wts").mkdir(parents=True)
+    (tmp_path / "link-parent").symlink_to(tmp_path / "real-parent")
+    result = CliRunner().invoke(
+        issue_pipeline_group,
+        [
+            "pending-list",
+            "--approvals-dir",
+            str(world.approvals),
+            "--worktrees-root",
+            str(tmp_path / "link-parent" / "wts"),
+            "--config",
+            str(write_config(world)),
+        ],
+    )
+    assert result.exit_code == 1
+    assert result.output == "refused:worktrees-root-missing\n"
+
+
 def test_a_repo_that_equals_the_configs_in_any_case_is_accepted(world):
     store(world, entry(1, launch_prompt=prompt(1, "none", "plan")))
     result = run(world, "--repo", REPO.upper())

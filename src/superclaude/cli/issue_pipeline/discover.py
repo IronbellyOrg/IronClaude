@@ -261,23 +261,47 @@ def _real_dir(path: Path) -> bool:
         return False
 
 
+def _path_has_symlink(path: Path) -> bool:
+    """True when any component of the absolute ``path``, its ancestors included, is a symlink.
+
+    A component that cannot be read counts as a symlink, so the path is refused.
+    """
+    current = Path(path.anchor)
+    for part in path.parts[1:]:
+        current = current / part
+        try:
+            if stat.S_ISLNK(os.lstat(current).st_mode):
+                return True
+        except OSError:
+            return True
+    return False
+
+
 def _scan_worktree(
     child: Path, claimed: frozenset[int]
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """The ``result.md`` and ``stage.md`` rows of one worktree, and its too-large row.
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], frozenset[int]]:
+    """The ``result.md`` and ``stage.md`` rows of one worktree, its too-large row, and the
+    claimed issue numbers whose folders were skipped because the folder was too large.
 
     Directory listings and ``lstat`` only: no file is opened. Every component on the
     way (``.dev``, ``issues``, the issue folder) must be a real directory.
     """
     issues = child / ".dev" / "issues"
     if not (_real_dir(child / ".dev") and _real_dir(issues)):
-        return [], []
+        return [], [], frozenset()
     try:
         names = sorted(os.listdir(issues))
     except OSError:
-        return [], []
+        return [], [], frozenset()
     too_large: list[dict[str, Any]] = []
+    skipped: frozenset[int] = frozenset()
     if len(names) > MAX_NAMES:
+        # names are only compared here, never opened: a skipped claimed issue may hold a copy
+        skipped = frozenset(
+            int(n)
+            for n in names[MAX_NAMES:]
+            if _ISSUE_NAME.fullmatch(n) and int(n) in claimed
+        )
         names = names[:MAX_NAMES]
         too_large.append({"worktree": str(child), "word": WORKTREE_TOO_LARGE})
     rows: list[dict[str, Any]] = []
@@ -301,7 +325,7 @@ def _scan_worktree(
                         "size": info.st_size,
                     }
                 )
-    return rows, too_large
+    return rows, too_large, skipped
 
 
 def scan_files(
@@ -311,22 +335,30 @@ def scan_files(
 
     Only the immediate children of ``worktrees_root`` that are real directories are
     looked at; a symlinked child, a worktree outside the root and issue numbers with no
-    claimed entry are never listed. ``copies`` is the number of worktrees that hold the
-    same (issue, kind). ``result.done`` and ``stage.done`` are other names and never match.
+    claimed entry are never listed. ``result.done`` and ``stage.done`` are other names and
+    never match.
+
+    ``copies`` is the number of worktrees that hold the same (issue, kind), plus one for
+    each too-large worktree whose folder for that issue was skipped (it may hold a copy
+    that was not looked at). A truncated scan therefore can never make a duplicate read
+    as one copy: any row it might have hidden has ``copies`` above 1, and the coordinator
+    reports such a row and acts on none of them.
     """
     root = Path(os.path.abspath(worktrees_root))
     files: list[dict[str, Any]] = []
     report: list[dict[str, Any]] = []
+    unscanned: Counter[int] = Counter()
     for name in sorted(os.listdir(root)):
         child = root / name
         if not _real_dir(child):
             continue
-        rows, too_large = _scan_worktree(child, claimed)
+        rows, too_large, skipped = _scan_worktree(child, claimed)
         files.extend(rows)
         report.extend(too_large)
+        unscanned.update(skipped)
     copies = Counter((row["issue"], row["kind"]) for row in files)
     for row in files:
-        row["copies"] = copies[(row["issue"], row["kind"])]
+        row["copies"] = copies[(row["issue"], row["kind"])] + unscanned[row["issue"]]
     files.sort(key=lambda r: (r["issue"], r["kind"], r["worktree"]))
     return files, report
 
@@ -343,15 +375,22 @@ def build(
 ) -> dict[str, Any]:
     """The whole ``sc-pending-list/v1`` object; ``repo`` is left to the caller.
 
-    ``Refused`` (a closed word) when the approvals directory or the worktrees root is
-    missing or a symlink, or when ``dispatch.json`` is missing or invalid. The check of
-    the approvals directory comes first because a missing one would read every claim as
-    unadopted. ``dispatch.json`` is read once and never saved. With ``include_all`` the
-    ``adopted`` and ``governed`` rows are listed too; otherwise they are only counted.
+    ``Refused`` (a closed word) when the approvals directory is missing or a symlink, when
+    the worktrees root is missing, is not a directory, has a ``..`` component or has a
+    symlink anywhere on its path (ancestors included), or when ``dispatch.json`` is
+    missing or invalid. The check of the approvals directory comes first because a
+    missing one would read every claim as unadopted. ``dispatch.json`` is read once and
+    never saved. With ``include_all`` the ``adopted`` and ``governed`` rows are listed
+    too; otherwise they are only counted.
     """
     if not _real_dir(Path(approvals_dir)):
         raise Refused("approvals-dir-missing")
-    if not _real_dir(Path(worktrees_root)):
+    root = Path(worktrees_root)
+    if (
+        ".." in root.parts
+        or _path_has_symlink(Path(os.path.abspath(root)))
+        or not _real_dir(root)
+    ):
         raise Refused("worktrees-root-missing")
     try:
         doc = record.FileStore(Path(state_dir)).load()
