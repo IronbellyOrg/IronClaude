@@ -1,0 +1,3 @@
+252778fb0b6d2c71d60269a77ac98cc4970e74bc
+A1 r1-1 F1.1 note tests/skills/test_coordinator_protocol.py:52 ac=scope chk=n,n,n,n WORKER_ACTOR_RE matches the three forms the plan names but not a plural ("workers run") or "a worker then runs"; the plan says "forms such as", so recorded only.
+A1 r1-1 F1.2 note tests/skills/test_coordinator_protocol.py:225 ac=scope chk=n,n,n,n _command_words stops at the first flag, so a command with a flag before the verb has no words and check_orca_deny alone would not deny it; the allowed-table loop of check_orca_commands already rejects it as not in the table, so the combined check still fails.

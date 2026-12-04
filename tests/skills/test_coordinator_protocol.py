@@ -42,6 +42,18 @@ REF_FORBIDDEN = (
     re.compile(r"\bpublish\b", re.I),
 )
 E_TOKEN_RE = re.compile(r"\bE-[A-Z]+(?:-[A-Z]+)*\b")
+# A lowercase orca (or orca-ide) that starts a command: not inside a longer word or a
+# path (refs/orca-guide.md) and followed by whitespace, so prose "Orca's" never matches.
+ORCA_START_RE = re.compile(r"(?<![\w/.\-])orca(?:-ide)?[ \t]+")
+ALLOWED_HEADING = "## Allowed Orca commands"
+MAX_ALLOWED_ROWS = 12
+# A worker-run command is recognised only by this wording before it on its line and by
+# the table's Run by cell, not by runtime identity (that stays with the worker contract).
+WORKER_ACTOR_RE = re.compile(
+    r"\bworker(?:'s)?\s+(?:session\b|(?:runs?|calls?|starts?|creates?|launch(?:es)?|issues?)\b)",
+    re.I,
+)
+OWNER_LINE = "owner's line"
 
 
 def _skill_md(skill_dir: Path) -> str:
@@ -205,6 +217,111 @@ def check_codes(skill_dir: Path) -> None:
     )
 
 
+# shortcut: text lint; an invoked binary held in a variable is not seen, revisit if a
+# script ever builds the command name at run time
+def _command_words(rest: str) -> tuple[str, ...]:
+    """The words of one command: up to the first flag, redirect, quote or closing mark."""
+    words: list[str] = []
+    for token in rest.split():
+        if token[0] in "-<$\"'`(|&;>)" or re.match(r"\d*[<>]", token):
+            break
+        word = token.rstrip("`,.;:)|")
+        if word:
+            words.append(word)
+        if word != token:  # a closing backtick or punctuation ends the command
+            break
+    return tuple(words)
+
+
+def _orca_commands(skill_dir: Path) -> list[tuple[str, tuple[str, ...], str]]:
+    """Every orca command in SKILL.md and the folder's files: (relative path, words, line)."""
+    found = []
+    for path in [skill_dir / "SKILL.md", *_files(skill_dir)]:
+        rel = path.relative_to(skill_dir).as_posix()
+        for line in path.read_text(encoding="utf-8").splitlines():
+            starts = list(ORCA_START_RE.finditer(line))
+            for i, start in enumerate(starts):
+                end = starts[i + 1].start() if i + 1 < len(starts) else len(line)
+                found.append((rel, _command_words(line[start.end() : end]), line))
+    return found
+
+
+def _allowed_commands(skill_dir: Path) -> dict[tuple[str, ...], dict[str, str]]:
+    """Rows of the allowed-commands table, keyed by their words (binary dropped)."""
+    text = _skill_md(skill_dir)
+    assert ALLOWED_HEADING in text, f"SKILL.md has no '{ALLOWED_HEADING}' section"
+    rows: dict[tuple[str, ...], dict[str, str]] = {}
+    count = 0
+    for line in _section(text, ALLOWED_HEADING, "\n## ").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if not line.startswith("|") or not cells[0].startswith("`"):
+            continue  # the header, the separator or prose
+        assert len(cells) == 4, f"allowed-table row without four cells: {line!r}"
+        count += 1
+        binary, *words = _unquote(cells[0]).split()
+        assert binary in ("orca", "orca-ide") and words, f"bad command: {cells[0]}"
+        assert tuple(words) not in rows, f"duplicate allowed-table row: {cells[0]}"
+        rows[tuple(words)] = {
+            "run_by": cells[1],
+            "where": cells[2],
+            "condition": cells[3],
+        }
+    assert 1 <= count <= MAX_ALLOWED_ROWS, f"the allowed table has {count} rows"
+    return rows
+
+
+def check_orca_commands(skill_dir: Path) -> None:
+    allowed = _allowed_commands(skill_dir)
+    for rel, words, _line in _orca_commands(skill_dir):
+        assert any(words[: len(key)] == key for key in allowed), (
+            f"{rel}: orca command not in the allowed table: "
+            f"{' '.join(words) or '(no words)'}"
+        )
+    check_orca_deny(skill_dir)
+
+
+def _allowed_row_for(
+    words: tuple[str, ...], allowed: dict[tuple[str, ...], dict[str, str]]
+) -> dict[str, str] | None:
+    return next((row for key, row in allowed.items() if words[: len(key)] == key), None)
+
+
+def _deny_reason(
+    words: tuple[str, ...], row: dict[str, str] | None, before: str
+) -> str | None:
+    """Why a command with these words is denied, or None. `row` is its table row."""
+    if "worker-stop" in words:
+        return "stops a worker"
+    if words[:2] == ("terminal", "send"):
+        return "types into a terminal"
+    if "run-create" in words and not (
+        row is not None
+        and row["run_by"] == "coordinator"
+        and OWNER_LINE in row["condition"]
+    ):
+        return "creates a Run without the owner's line"
+    if {"task-create", "worker-start"} & set(words):
+        if WORKER_ACTOR_RE.search(before):
+            return "is run by a worker"
+        if row is not None and row["run_by"] != "coordinator":
+            return "has a table row that is not run by the coordinator"
+    return None
+
+
+# shortcut: a line with several commands is judged by the text before its first command,
+# revisit if a skill file ever puts a coordinator and a worker command on one line
+def check_orca_deny(skill_dir: Path) -> None:
+    allowed = _allowed_commands(skill_dir)
+    for key, row in allowed.items():
+        reason = _deny_reason(key, row, "")
+        assert reason is None, f"SKILL.md: allowed-table row '{' '.join(key)}' {reason}"
+    for rel, words, line in _orca_commands(skill_dir):
+        first = ORCA_START_RE.search(line)
+        before = line[: first.start()] if first else ""
+        reason = _deny_reason(words, _allowed_row_for(words, allowed), before)
+        assert reason is None, f"{rel}: orca command '{' '.join(words)}' {reason}"
+
+
 def check_skill_md(skill_dir: Path) -> None:
     text = _skill_md(skill_dir)
     assert text.startswith("---\n")
@@ -275,6 +392,15 @@ def test_every_error_code_is_in_the_table_and_the_reverse() -> None:
 
 def test_skill_md_frontmatter_headings_and_size() -> None:
     check_skill_md(SKILL_DIR)
+
+
+def test_every_orca_command_of_the_skill_is_in_the_allowed_table() -> None:
+    check_orca_commands(SKILL_DIR)
+    found = {(rel, words) for rel, words, _line in _orca_commands(SKILL_DIR)}
+    # The loader is a script and its command sits inside a timeout wrapper: a scan of
+    # the Markdown files only, or of one command family only, would miss it.
+    assert ("scripts/load-guide.sh", ("skills", "get", "orchestration")) in found
+    assert ("refs/start-worker.md", ("orchestration", "worker-start")) in found
 
 
 def test_no_source_tree_path_no_write_verb_no_standing_instruction() -> None:
@@ -486,3 +612,177 @@ def test_a_wave_table_without_orders_o2_and_o3_fails_the_agreement_check(
     _edit_skill(copy, "(O2, O3)", "")
     with pytest.raises(AssertionError, match="orders O2 and O3 missing"):
         check_refs_agree_with_orders(copy)
+
+
+# -- the allowed Orca command table and the scan of the skill folder (issue 787, C6) ----
+
+WORKER_START_ROW = (
+    "| `orca orchestration worker-start` | coordinator | Wave 2 and "
+    "`refs/start-worker.md` | only after Wave 0 succeeded |"
+)
+
+
+def _edit_file(skill: Path, rel: str, old: str, new: str) -> None:
+    path = skill / rel
+    text = path.read_text(encoding="utf-8")
+    assert old in text, old
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+
+def _append_to(skill: Path, rel: str, text: str) -> None:
+    path = skill / rel
+    path.write_text(path.read_text(encoding="utf-8") + text, encoding="utf-8")
+
+
+def _extra_row(i: int) -> str:
+    return f"| `orca orchestration verb-{i}` | coordinator | Wave 5 | none |"
+
+
+def _add_rows(skill: Path, anchor_row: str, indexes: range) -> None:
+    rows = "".join(f"\n{_extra_row(i)}" for i in indexes)
+    _edit_skill(skill, anchor_row, anchor_row + rows)
+
+
+def test_an_unlisted_command_in_a_ref_fails_the_command_check(copy: Path) -> None:
+    _append_to(copy, "refs/chain.md", "Commands: `orca orchestration task-update`\n")
+    with pytest.raises(AssertionError, match="refs/chain.md"):
+        check_orca_commands(copy)
+
+
+@pytest.mark.parametrize("changed", ["skills list", "skills get other-skill"])
+def test_a_changed_loader_command_fails_the_command_check(
+    copy: Path, changed: str
+) -> None:
+    _edit_file(
+        copy,
+        "scripts/load-guide.sh",
+        'timeout "$limit" orca skills get orchestration',
+        f'timeout "$limit" orca {changed}',
+    )
+    with pytest.raises(AssertionError, match="load-guide.sh"):
+        check_orca_commands(copy)
+
+
+def test_a_missing_allowed_table_fails_the_command_check(copy: Path) -> None:
+    text = _skill_md(copy)
+    head = text.index(ALLOWED_HEADING)
+    tail = text.index("## Stub-first output files")
+    (copy / "SKILL.md").write_text(text[:head] + text[tail:], encoding="utf-8")
+    with pytest.raises(AssertionError, match="Allowed Orca commands"):
+        check_orca_commands(copy)
+
+
+def test_twelve_allowed_rows_pass_and_a_thirteenth_fails(copy: Path) -> None:
+    # The real table has 2 rows: ten more distinct rows reach the cap of 12.
+    _add_rows(copy, WORKER_START_ROW, range(10))
+    check_orca_commands(copy)
+    _add_rows(copy, _extra_row(9), range(10, 11))
+    with pytest.raises(AssertionError, match="13 rows"):
+        check_orca_commands(copy)
+
+
+def test_prose_and_the_guide_path_are_not_commands(copy: Path) -> None:
+    before = _orca_commands(copy)
+    _append_to(copy, "refs/chain.md", "See refs/orca-guide.md and Orca's own guide.\n")
+    assert _orca_commands(copy) == before
+    check_orca_commands(copy)
+
+
+def test_the_ide_binary_is_read_as_the_same_command(copy: Path) -> None:
+    _append_to(
+        copy, "refs/chain.md", "Commands: `orca-ide orchestration worker-start`\n"
+    )
+    check_orca_commands(copy)
+
+
+def test_an_unlisted_command_of_the_ide_binary_fails(copy: Path) -> None:
+    _append_to(copy, "refs/chain.md", "Commands: `orca-ide skills list`\n")
+    with pytest.raises(AssertionError, match="skills list"):
+        check_orca_commands(copy)
+
+
+# -- the deny list: every entry fails, the coordinator's own worker-start passes ------
+
+
+def _add_row(skill: Path, row: str) -> None:
+    _edit_skill(skill, WORKER_START_ROW, WORKER_START_ROW + "\n" + row)
+
+
+@pytest.mark.parametrize("binary", ["orca", "orca-ide"])
+def test_a_worker_stop_command_fails_the_deny_list(copy: Path, binary: str) -> None:
+    _append_to(
+        copy, "refs/chain.md", f"Commands: `{binary} orchestration worker-stop`\n"
+    )
+    with pytest.raises(AssertionError, match="worker-stop"):
+        check_orca_commands(copy)
+    # Called alone, the deny list must still refuse it: the table check would reject
+    # this copy anyway, so the line above cannot show the deny branch exists.
+    with pytest.raises(AssertionError, match="stops a worker"):
+        check_orca_deny(copy)
+
+
+def test_a_terminal_send_command_fails_the_deny_list(copy: Path) -> None:
+    _append_to(copy, "refs/chain.md", "Commands: `orca terminal send --text x`\n")
+    with pytest.raises(AssertionError, match="terminal send"):
+        check_orca_commands(copy)
+    with pytest.raises(AssertionError, match="types into a terminal"):
+        check_orca_deny(copy)
+
+
+def test_a_run_create_command_without_a_row_fails_the_deny_list(copy: Path) -> None:
+    _append_to(copy, "refs/chain.md", "Commands: `orca orchestration run-create`\n")
+    with pytest.raises(AssertionError, match="run-create"):
+        check_orca_commands(copy)
+    with pytest.raises(AssertionError, match="without the owner's line"):
+        check_orca_deny(copy)
+
+
+def test_a_run_create_row_without_the_owners_line_fails(copy: Path) -> None:
+    _add_row(copy, "| `orca orchestration run-create` | coordinator | Wave 2 |  |")
+    with pytest.raises(AssertionError, match="without the owner's line"):
+        check_orca_commands(copy)
+
+
+def test_a_run_create_row_with_the_owners_line_passes(copy: Path) -> None:
+    _add_row(
+        copy,
+        "| `orca orchestration run-create` | coordinator | Wave 2 | "
+        "only when the owner's line names it |",
+    )
+    _append_to(copy, "refs/chain.md", "Commands: `orca orchestration run-create`\n")
+    check_orca_commands(copy)
+
+
+def test_a_task_create_run_by_a_worker_fails_the_deny_list(copy: Path) -> None:
+    # A row for it, so the table check passes and only the worker wording can fail.
+    _add_row(copy, "| `orca orchestration task-create` | coordinator | Wave 2 | none |")
+    _append_to(
+        copy, "refs/chain.md", "A worker runs `orca orchestration task-create`\n"
+    )
+    with pytest.raises(AssertionError, match="is run by a worker"):
+        check_orca_commands(copy)
+
+
+def test_a_worker_start_called_by_a_worker_fails_the_deny_list(copy: Path) -> None:
+    _append_to(
+        copy, "refs/chain.md", "The worker calls `orca orchestration worker-start`\n"
+    )
+    with pytest.raises(AssertionError, match="is run by a worker"):
+        check_orca_commands(copy)
+
+
+def test_a_worker_start_row_run_by_a_worker_fails_the_deny_list(copy: Path) -> None:
+    _edit_skill(
+        copy,
+        WORKER_START_ROW,
+        WORKER_START_ROW.replace("| coordinator |", "| worker |"),
+    )
+    with pytest.raises(AssertionError, match="not run by the coordinator"):
+        check_orca_commands(copy)
+
+
+def test_the_coordinators_own_worker_start_passes_the_deny_list() -> None:
+    check_orca_deny(SKILL_DIR)
+    found = {(rel, words) for rel, words, _line in _orca_commands(SKILL_DIR)}
+    assert ("SKILL.md", ("orchestration", "worker-start")) in found
+    assert ("refs/start-worker.md", ("orchestration", "worker-start")) in found
