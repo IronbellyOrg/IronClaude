@@ -432,7 +432,7 @@ Each row is a check a reviewer runs or reads; all rows must pass before the pull
 | 3 | Pure function and CRLF (INV-006) | T-09 | passes. |
 | 4 | Idempotent at phase 3 | T-08 | passes. |
 | 5 | End-to-end claim test updated (inventory row 20) | T-12 | passes. |
-| 6 | No text states the old rule | T-13, T-14; and `grep -rnE 'stays as the (accuracy )?worker wrote it\|No code judges it\|no step (of the claim )?derives it' src/superclaude/skills/sc-issue-protocol docs/designs/issue-watcher-status-pipelines.md .dev/estimation/evidence/estimator-status.md` | tests pass and the command prints nothing (on 2026-12-04 it prints exactly the seven lines Docs edits 1 to 7 replace). |
+| 6 | No text states the old rule | T-13, T-14; and the stale-wording command in the block under this table | tests pass and the command prints nothing (on 2026-12-04 it prints exactly the seven lines Docs edits 1 to 7 replace). |
 | 7 | Raised line has a form the brief accepts (INV-034) | T-10 | passes; it is a format test, not consumer coverage. |
 | 8 | Guarantee is stated with its scope (INV-032, INV-033) | read `## Item 2 design in detail`, effect subsection | it holds the "Scope of the guarantee" paragraph and no sentence claims the raise alone makes every complex issue start at brainstorm. |
 | 9 | Header filled from the block (INV-025) | T-16 to T-19 | all pass (snapshot tests run in CI, the snapshot is tracked). |
@@ -443,6 +443,12 @@ Each row is a check a reviewer runs or reads; all rows must pass before the pull
 | 14 | Item 5 text is true and figure-free (INV-017) | `grep -c 'only complex classes reach the floor' src/superclaude/skills/sc-issue-protocol/refs/estimate.md`; read the new Phases paragraph | prints 0; the paragraph holds no class count, median or other dataset figure. |
 | 15 | Item 1 delivered | the pull request description; after the coordinator posts, `gh issue view 721 --repo <R> --json comments` | the description has the heading `## Comment for issue 721 (posted by the coordinator)` and the block; issue 721 then holds one comment containing "decided on 3 December 2026 not to wait for shadow data". |
 | 16 | Items 6 and 7 and delivery | T-24 to T-27; the two commands of T-28; `make verify-sync`; `make test`; `git diff --cached --name-only` | tests pass; the commands print nothing and 1; both make targets pass; no staged path is under the sync-dev mirror folder or `.dev/issues/`. |
+
+The stale-wording command of row 6 is kept out of the table so that its alternation bars are plain `|` (a bar escaped as `\|` for a table cell would match a literal bar in `grep -E` when copied from this file):
+
+```bash
+grep -rnE 'stays as the (accuracy )?worker wrote it|No code judges it|no step (of the claim )?derives it' src/superclaude/skills/sc-issue-protocol docs/designs/issue-watcher-status-pipelines.md .dev/estimation/evidence/estimator-status.md
+```
 
 ## Glossary
 <!-- Source: debate, base-selection.md L4 — merged per Change 29 -->
