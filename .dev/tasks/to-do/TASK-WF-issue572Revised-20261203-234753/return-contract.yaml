@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issue572Revised-20261203-234753
+plan_path: ./TASK-WF-issue572Revised-20261203-234753.md
+source_path: ./source.md
+source_origin: .dev/issues/572/issue572Revised.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-572/.dev/reflect/pre-TASK-WF-issue572Revised-20261203232143/REPORT.md
+unresolved:
+  - "Re-review (changed lines plus prior blocker F-01, saved at .dev/reflect/pre-TASK-WF-issue572Revised-20261203232143/re-review-1.md): F-01 resolved, verdict PASS, 1 new Note (source.md:68 facts list omits the fourth fixture user)"
+  - "Medium findings left unrepaired by design (follow-up candidates, see REPORT.md): F-02 retire-data guard wording (plan line 24), F-03 template cleanup scope versus acceptance searches, F-04 Task 1 once-per-name check misfires on names inside longer names"
+  - "Lineage: this plan was regenerated once (first plan TASK-WF-issueSummary-20261203-221804, 6 blocking) and then repaired surgically once; the surgical record below is the direct predecessor"
+supersedes: TASK-WF-issue572Revised-20261203-231740
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 1, "medium": 3, "note": 7}
+fix_cycles: 1
