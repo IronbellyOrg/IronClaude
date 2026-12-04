@@ -71,11 +71,12 @@ Acceptance criteria:
 
 Depends on: Task 3
 
-In `docs/designs/issue-watcher-setup.md`, rewrite the lead-in of section 8 ("Before cron", line 340: "Do not set `enabled` to `true` until every item below is done") and the section 16 checklist (line 896) so the owner's list starts with the automatic path: install the cron entry for `run-all` (see `docs/designs/issue-watcher-zero-setup-coder-handoff.md` for the line), read `first-run.txt`, run `run-all --dry-run`, keep the kill switch at hand, and only then the hand-path fallback items (configuration, approvers, labels, `init-state`, shadow run, lock test, restart test, staleness alert), keeping the live-test record item (line 903). Use plain bullets.
+In `docs/designs/issue-watcher-setup.md`, rewrite the lead-in of section 8 ("Before cron", line 340: "Do not set `enabled` to `true` until every item below is done") and the section 16 checklist (line 896) so the owner's list starts with the automatic path in this order: the live-test record owner check (line 903) first, because the cron line of the handoff runs a real `run-all` every minute and a passing first run enables a new configuration and starts its real child in the same sweep (`src/superclaude/cli/issue_watch/dispatch.py` lines 427 to 474); then `run-all --dry-run`, which writes no configuration and no `first-run.txt`; then keep the kill switch at hand; then install the cron entry for `run-all` (see `docs/designs/issue-watcher-zero-setup-coder-handoff.md` for the line); then read `first-run.txt` once the first real sweep has written it; and only then the hand-path fallback items (configuration, approvers, labels, `init-state`, shadow run, lock test, restart test, staleness alert). Under option (b) the live-test record item says what `./artifacts/option-b-rule.md` says the code checks. Use plain bullets.
 
 Acceptance criteria:
 - Section 16 names `run-all`, the first-run check and `<state dir>/first-run.txt`, and its hand-path items still point to the anchors `#1-pre-flight`, `#3-the-approvers-file`, `#4-label-setup`, `#5-create-the-state-and-re-approve-earlier-issues`, `#7-shadow-rollout`, `#82-two-process-lock-test`, `#83-the-state-directory-survives-a-restart` and `#84-the-staleness-alert`, each of which still exists in the file.
 - The section 8 lead-in no longer says `enabled` waits for every hand item when the automatic path is used.
+- In section 16 the items run in this order: the live-test record item, then the `run-all --dry-run` item, then the cron-install item, then the item that reads `first-run.txt`.
 - `docs/designs/issue-watcher-zero-setup-coder-handoff.md` is read for the cron line and not edited by this task.
 
 ## Phase 4: Settle the section 14.1 versus 17 contradiction
