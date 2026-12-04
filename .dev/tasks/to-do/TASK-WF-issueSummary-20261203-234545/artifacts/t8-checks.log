@@ -1,0 +1,16 @@
+# Task 8 acceptance commands, run 2026-12-04T23:25:21Z on branch ironbelly/issue-823
+
+$ uv run pytest tests/docs/test_watcher_runbook_unified.py tests/docs/test_watcher_docs_wording.py -q
+
+============================== 13 passed in 0.04s ==============================
+
+$ uv run pytest tests/issue_watch/ tests/docs/ -q
+
+============================ 4082 passed in 43.47s =============================
+
+$ make lint
+uv run ruff check .
+All checks passed!
+
+$ uv run ruff format --check tests/docs/test_watcher_runbook_unified.py
+1 file already formatted

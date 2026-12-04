@@ -1,6 +1,6 @@
 # Issue watcher live-test record (partial, read-only observation)
 
-This is a partial record, written from read-only observation on 2026-12-02 at about 06:05 UTC. **The live test of `docs/designs/issue-watcher-setup.md` section 14.1 has NOT been run.** So the gates of sections 8.5 and 14.2 of that runbook stay closed, and this file passes none of them. It only starts the permission-mode table of section 14.1.2 with what could be read without running a test, and it marks every row that could not be read as `unobserved`.
+This is a partial record, written from read-only observation on 2026-12-02 at about 06:05 UTC. **The live test of `docs/designs/issue-watcher-setup.md` section 14.1 has NOT been run.** So the owner checks of sections 8.5 and 14.2 of that runbook are not met, and this file passes none of them. It only starts the permission-mode table of section 14.1.2 with what could be read without running a test, and it marks every row that could not be read as `unobserved`.
 
 ## What the verdict means
 
@@ -35,7 +35,7 @@ Versions read at write time: Orca CLI 1.4.245-aidev02.5fa1a6608658; Claude Code 
 
 ## Permission-mode table
 
-One row per session kind and method, with the seven fields of section 14.1.2 of the runbook. Times are UTC (the host clock zone is UTC). No row is a pass for the gate of section 14.2.
+One row per session kind and method, with the seven fields of section 14.1.2 of the runbook. Times are UTC (the host clock zone is UTC). No row is a pass for the condition of section 14.2.
 
 | Session kind | Session id or association | Timestamp with timezone | Launch method | Evidence reference | Acceptance reference | Verdict |
 |---|---|---|---|---|---|---|
@@ -49,7 +49,7 @@ Notes on the table:
 - Row 1, acceptance reference. Line 18 of `docs/designs/issue-pipeline-fu1.md` is the sentence the owner is told to send, and it still holds `#<N>`. Lines 150, 152 and 163 say only that the acceptance "is given in chat" and that the steps were run on the owner's instruction. None of them records the acceptance sentence, so the reference is "none recorded". Row 1 gives no mode pass until the owner's acceptance for the worker is recorded in that file, which section 14.2 names as the one home for acceptances.
 - An observation that is not a row. At 06:07:57Z six live `claude` argv lines held the claim launcher's marker `[sc-launch:v1:` (folders issue-997, issue-819, issue-725, issue-772, issue-998 and issue-1057). Each carries `--dangerously-skip-permissions` twice and no other mode token. They were started by the launcher of the claim skill itself. Whether any of them counts as the `hand` or the `poll` launch of section 14.1.2, and which terminal each belongs to, is not demonstrated here, so no row above was changed. It is for the owner and the coordinator to decide whether such a read can stand as a `claim` row.
 
-Section 14.2 of the runbook (line 721) says each kind needs a `hand` row of `default`, or of `bypass (at launch)` or `other: <mode>` together with the owner's acceptance for that kind. Rows 1, 2 and 4 give no mode pass: row 1 has no recorded acceptance, and rows 2 and 4 are `unobserved`. Row 3 is the poll row; it cannot exist before the watcher's first real poll launch.
+Section 14.2 of the runbook says each kind needs a `hand` row of `default`, or of `bypass (at launch)` or `other: <mode>` together with the owner's acceptance for that kind. Rows 1, 2 and 4 give no mode pass: row 1 has no recorded acceptance, and rows 2 and 4 are `unobserved`. Row 3 is the poll row; it cannot exist before the watcher's first real poll launch.
 
 ## Context observations (not live-test rows)
 
@@ -91,8 +91,8 @@ On 2026-12-01 the owner decided to drop the second-approver gate: no block, no f
 The evidence, each item re-checked on 2026-12-02 at about 06:11 UTC:
 
 - Pull request 1027 on `IronbellyOrg/IronClaude`, merged 2026-12-01T21:11:31Z as merge commit `51fc6270156bf7cb090c991ecc562a51bb6bcb80`, which is on `origin/integration`. Its body says: "The second-approver rule is dropped as a gate (owner decision 2026-12-01): no block, no flag."
-- Row R19 of section 15.1 of `docs/designs/issue-watcher-setup.md` (line 740): "An approval is trusted by login only: while the owner and the AI helpers share one login (#722) the watcher cannot tell a person's approval from an agent's, whatever the number of approvers (#753)". R19 is proposed and awaits the owner's acceptance. This record does not mark it accepted.
-- Row FU-6 of section 15.3 of the same file (line 767): "Per-actor permission checks in the launched session", due "After #722 gives agents their own login".
+- Row R19 of section 15.1 of `docs/designs/issue-watcher-setup.md`: "An approval is trusted by login only: while the owner and the AI helpers share one login (#722) the watcher cannot tell a person's approval from an agent's, whatever the number of approvers (#753)". R19 is proposed and awaits the owner's acceptance. This record does not mark it accepted.
+- Row FU-6 of section 15.3 of the same file: "Per-actor permission checks in the launched session", due "After #722 gives agents their own login".
 
 The owner's own words are in chat, so this record cites the pull request and not a file the owner wrote.
 
@@ -174,4 +174,4 @@ Each item below says what was tried and what would observe it.
 - A recorded owner acceptance for the worker. Tried: a read of lines 16 to 18, 150, 152 and 163 of `docs/designs/issue-pipeline-fu1.md`; none records the acceptance sentence. Would observe: the owner's acceptance given in chat and recorded by the agent in that file, the one home for acceptances.
 - All other live-test items of section 14.1 of the runbook (the check that a prompt beginning with `/sc:issue` runs as a slash command, and the captured fixtures). Tried: nothing; this file does not cover them. Would observe: the live test itself, run on a test issue after the owner's go in chat.
 
-Until the live test is run and each kind has a `hand` row that passes the section 14.2 rule, the gates stay closed.
+Until the live test is run and each kind has a `hand` row that passes the section 14.2 rule, the owner checks of sections 8.5 and 14.2 stay unmet.
