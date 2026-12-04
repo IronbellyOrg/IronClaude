@@ -24,7 +24,9 @@ FAIL = (
     f'contract_version: "1.1"\nreview_verdict: FAIL\nopen_blockers: ["F1"]\n'
     f"reviewed_plan_sha256: {DIGEST}\n"
 )
-PASS = f'contract_version: "1.1"\nreview_verdict: PASS\nreviewed_plan_sha256: {DIGEST}\n'
+PASS = (
+    f'contract_version: "1.1"\nreview_verdict: PASS\nreviewed_plan_sha256: {DIGEST}\n'
+)
 _ENV = {
     **os.environ,
     "GIT_CONFIG_GLOBAL": os.devnull,
@@ -53,7 +55,12 @@ def committed_repo(tmp_path, contract, plan=PLAN):
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "base")
     git(root, "update-ref", "refs/remotes/origin/integration", "HEAD")
-    git(root, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/integration")
+    git(
+        root,
+        "symbolic-ref",
+        "refs/remotes/origin/HEAD",
+        "refs/remotes/origin/integration",
+    )
     pkg = root / ".dev/tasks/to-do" / PID
     pkg.mkdir(parents=True)
     (pkg / f"{PID}.md").write_bytes(plan)
@@ -135,7 +142,9 @@ def test_the_committed_plan_digest_is_checked_on_exact_bytes(tmp_path):
 def test_a_failed_package_already_on_the_base_and_untouched_is_still_ignored(tmp_path):
     """The head check does not widen the touched set: a package the branch never touched stays out."""
     root, pkg = committed_repo(tmp_path, FAIL)
-    git(root, "update-ref", "refs/remotes/origin/integration", "HEAD")  # now on the base
+    git(
+        root, "update-ref", "refs/remotes/origin/integration", "HEAD"
+    )  # now on the base
     (root / "other.txt").write_text("unrelated\n")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "unrelated")

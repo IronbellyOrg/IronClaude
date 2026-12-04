@@ -1086,7 +1086,16 @@ DEFAULT_STORE = "~/.claude/state/launch-level"
 # only, so it cannot import that module. tests/skills/test_plan_gate.py compares the two on
 # a matrix of rows so they cannot drift apart.
 _PUBLISH_KEYS = frozenset(
-    {"kind", "issue", "head", "packages", "evidence", "state", "created_at", "updated_at"}
+    {
+        "kind",
+        "issue",
+        "head",
+        "packages",
+        "evidence",
+        "state",
+        "created_at",
+        "updated_at",
+    }
 )
 _PUBLISH_EVIDENCE_KEYS = frozenset({"channel", "id", "actor", "time"})
 _PUBLISH_HEAD = re.compile(r"[0-9a-f]{40}")

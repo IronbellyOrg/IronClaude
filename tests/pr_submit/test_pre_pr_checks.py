@@ -289,7 +289,9 @@ def test_wave0_plan_gate_bullet_is_in_the_skill_and_says_what_it_is():
     assert "--base origin/<base> --issue <N>`" not in bullet
     # finding 4: with --pr the base is the PR's own base, read before the gate runs
     assert "for `--pr <N>`, the PR's own base branch, read first with" in bullet
-    assert '`gh pr view <N> --repo "$REPO" --json baseRefName -q .baseRefName`' in bullet
+    assert (
+        '`gh pr view <N> --repo "$REPO" --json baseRefName -q .baseRefName`' in bullet
+    )
     assert "reason `plan_gate_base_unreadable`" in bullet
     assert "never the repository default" in bullet
     assert "superclaude.pr_submit.fsm.plan_gate_ok(result_json)" in bullet

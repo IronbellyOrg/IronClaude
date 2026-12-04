@@ -1174,7 +1174,9 @@ def test_the_link_calls_of_a_regenerate_chain_reach_the_cap(repo):
     ids = [f"TASK-WF-authLogin-2026100{n}-000000" for n in range(4)]
     a = repo / ".dev/tasks/archive" / ids[0]
     a.mkdir(parents=True)
-    (a / "return-contract.yaml").write_text(BASE_CONTRACT)  # no counter on the first package
+    (a / "return-contract.yaml").write_text(
+        BASE_CONTRACT
+    )  # no counter on the first package
     for n in (1, 2, 3):
         pkg = make_pkg(repo, contract=None, pid=ids[n])
         rm.mark(

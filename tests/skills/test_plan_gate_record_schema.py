@@ -81,7 +81,10 @@ def mutations():
     edit("bad-package-id", lambda r: r.update(packages=["not-a-package"]))
     edit("package-not-string", lambda r: r.update(packages=[5]))
     edit("packages-empty", lambda r: r.update(packages=[]))
-    edit("packages-unsorted", lambda r: r.update(packages=[PID.replace("0001", "0002"), PID]))
+    edit(
+        "packages-unsorted",
+        lambda r: r.update(packages=[PID.replace("0001", "0002"), PID]),
+    )
     edit("packages-duplicate", lambda r: r.update(packages=[PID, PID]))
     edit("head-short", lambda r: r.update(head="abc"))
     edit("head-upper", lambda r: r.update(head="A" * 40))
