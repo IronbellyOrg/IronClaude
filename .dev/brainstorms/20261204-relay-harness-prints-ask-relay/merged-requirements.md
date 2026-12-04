@@ -196,7 +196,7 @@ AC: a free stub test makes `relay_pass` raise if C5 calls it. Another proves the
 
 What changes: the C0 sender runs `asks relay --send` with only `prefix()` (isolated HOME, real XDG folders, `harness.py:156-167`). So `store_path` falls back to the owner's real `asks.json` (`store.py:36-42`). A complete scan can then close the owner's pending Run-less rows as `reply_observed` (`store.py:135-145`). An incomplete scan can send them to the throwaway Run (`store.py:150-160`). Whether this happened before is UNVERIFIED.
 
-- C0's sender prompt uses `suite.net_command("send")` (`harness.py:430-436`), which sets the suite ledger, instead of the bare command at `test_terminal_asks_real.py:171`.
+- C0's sender prompt keeps the bare command at `test_terminal_asks_real.py:171`. The suite ledger reaches it through the session environment: `env_prefix` takes a `ledger` argument and `Suite.prefix()` passes the suite ledger (design-spec section 3.4, DD-11). It does not use `suite.net_command("send")` (`harness.py:430-436`), whose leading assignments may not match the suite's `Bash(uv run --project:*)` permission rule (UNVERIFIED).
 - C0 finds its own ask id in the sender's accepted result, not just the summary keys. The ticker is kept out of C0's send window, so the fresh sender is the one that sends.
 - A relay pass also writes `last_scan` to the owner's real Run ledger, because `SUPERCLAUDE_RUN_LEDGER` is unset (`src/superclaude/cli/sweep/ledger.py:388-407`). This existing side effect is a scope exclusion with a one-line follow-up (section 9).
 
