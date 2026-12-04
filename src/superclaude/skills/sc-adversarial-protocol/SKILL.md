@@ -1669,63 +1669,21 @@ quantitative_scoring:
 
 ### Qualitative Scoring Layer (T04.02)
 
-30-criterion additive binary rubric with mandatory evidence citation across 6 dimensions:
+30-criterion additive binary rubric with mandatory evidence citation across 6 dimensions.
+The authoritative criterion definitions and stable IDs are in `refs/scoring-protocol.md`
+A.2; the policy below references that set rather than duplicating it. Read that reference
+before either pass and carry every ID, including INV-1 through INV-5, into both passes,
+disagreement reconciliation and the final record. Never infer completeness from a subtotal.
 
 ```yaml
 qualitative_scoring:
-  rubric:
-    completeness:
-      criteria:
-        1: "Covers all explicit requirements from source input"
-        2: "Addresses edge cases and failure scenarios"
-        3: "Includes dependencies and prerequisites"
-        4: "Defines success/completion criteria"
-        5: "Specifies what is explicitly out of scope"
-
-    correctness:
-      criteria:
-        1: "No factual errors or hallucinated claims"
-        2: "Technical approaches are feasible with stated constraints"
-        3: "Terminology used consistently and accurately throughout"
-        4: "No internal contradictions (cross-validated with IC metric)"
-        5: "Claims supported by evidence or rationale within the document"
-
-    structure:
-      criteria:
-        1: "Logical section ordering (prerequisites before dependents)"
-        2: "Consistent hierarchy depth (no orphaned subsections)"
-        3: "Clear separation of concerns between sections"
-        4: "Navigation aids present (table of contents, cross-references, or index)"
-        5: "Follows conventions of the artifact type"
-
-    clarity:
-      criteria:
-        1: "Unambiguous language (no 'should consider', 'might', 'as appropriate')"
-        2: "Concrete rather than abstract (specific actions, not general principles)"
-        3: "Each section has a clear purpose or can be summarized in one sentence"
-        4: "Acronyms and domain terms defined on first use"
-        5: "Actionable next steps or decision points clearly identified"
-
-    risk_coverage:
-      criteria:
-        1: "Identifies at least 3 risks with probability and impact assessment"
-        2: "Provides mitigation strategy for each identified risk"
-        3: "Addresses failure modes and recovery procedures"
-        4: "Considers external dependencies and their failure scenarios"
-        5: "Includes monitoring or validation mechanism for risk detection"
-
-    invariant_edge_case_coverage:
-      criteria:
-        1: "Addresses boundary conditions for collections (empty, single-element, maximum size)"
-        2: "Handles state variable interactions across component boundaries"
-        3: "Identifies guard condition gaps (missing validation, unguarded type assumptions)"
-        4: "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges)"
-        5: "Considers interaction effects when features or components combine"
-      floor_rule:
-        threshold: "1/5"
-        enforcement: "Variants scoring <1/5 on this dimension are ineligible as base variant"
-        suspension: "When ALL variants score 0/5, suspend floor with warning: 'Edge case floor suspended: no variant meets minimum coverage'"
-        rationale: "Prevents selecting a base variant with zero invariant awareness"
+  rubric_source: "refs/scoring-protocol.md A.2 (30 stable IDs; authoritative)"
+  floor_rule:
+    dimension_ids: "INV-1 through INV-5 (from rubric_source)"
+    threshold: "1/5"
+    enforcement: "Variants scoring <1/5 on this dimension are ineligible as base variant"
+    suspension: "When ALL variants score 0/5, suspend floor with warning: 'Edge case floor suspended: no variant meets minimum coverage'"
+    rationale: "Prevents selecting a base variant with zero invariant awareness"
 
   evidence_protocol:
     name: "Claim-Evidence-Verdict (CEV)"
@@ -1753,10 +1711,10 @@ position_bias_mitigation:
   dual_pass_execution:
     pass_1:
       order: "Evaluate variants in input order (A, B, C, ...)"
-      evaluation: "Full 25-criterion qualitative rubric with CEV"
+      evaluation: "Full 30-criterion qualitative rubric with CEV"
     pass_2:
       order: "Evaluate variants in REVERSE order (..., C, B, A)"
-      evaluation: "Same 25-criterion rubric with CEV (independent evaluation)"
+      evaluation: "Same 30-criterion rubric with CEV (independent evaluation)"
     parallelism: "Pass 1 and Pass 2 CAN execute in parallel for efficiency"
 
   disagreement_resolution:
@@ -1786,12 +1744,20 @@ position_bias_mitigation:
 
 ### Combined Scoring & Tiebreaker (T04.04, T04.05)
 
+Before selecting a base, execute `refs/scoring-protocol.md` A.6: persist both complete
+30-ID passes and all disagreements (including INV-1 through INV-5) in
+`scoring-record.json`, validate with the selected skill copy's `scripts/validate_scoring.py`,
+and retain `validated-scoring.json`. A nonzero exit or unavailable validator STOPS
+selection; do not use an unchecked prose total. Render the six final subtotals,
+/30 total and per-variant eligibility or explicit all-zero suspension from that output.
+The validator does not judge evidence truth or replace the existing debate tiebreakers.
+
 ```yaml
 combined_scoring:
   formula: "variant_score = (0.50 × quant_score) + (0.50 × qual_score)"
   range: "[0.0, 1.0]"
-  ranking: "Sort variants by combined score, highest first"
-  base_selection: "Highest-scoring variant is selected as base"
+  ranking: "Filter by final invariant-floor eligibility, then sort eligible variants by combined score, highest first"
+  base_selection: "Highest-scoring eligible variant is selected as base, subject to the tiebreaker"
 
 tiebreaker_protocol:
   trigger: "|score_A - score_B| < 0.05 for top two variants"
