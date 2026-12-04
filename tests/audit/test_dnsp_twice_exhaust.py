@@ -36,8 +36,8 @@ the four wrapper-level rejection contracts from T06.03–T06.05
 positive emission passes AND each negative-path tweak that drops or
 corrupts a fixed/dynamic field is rejected with the named symbol.
 
-The wrapper-text guards lock the 4 source-of-truth files
-(``rf-analyst.md``, ``rf-qa.md``, ``rf-qa-qualitative.md``,
+The wrapper-text guards lock the 3 source-of-truth files
+(``rf-qa.md``, ``rf-qa-qualitative.md``,
 ``SKILL.md``) against silent drift on the literal ``HIGH``,
 ``synthetic-dnsp``, ``Manual review required — partition agent
 failed twice``, and 7-field-schema strings, so a regression to one
@@ -61,11 +61,10 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-RF_ANALYST_SRC = REPO_ROOT / "src" / "superclaude" / "agents" / "rf-analyst.md"
 RF_QA_SRC = REPO_ROOT / "src" / "superclaude" / "agents" / "rf-qa.md"
 RF_QA_QUAL_SRC = REPO_ROOT / "src" / "superclaude" / "agents" / "rf-qa-qualitative.md"
 
-WRAPPER_SOURCES = (RF_ANALYST_SRC, RF_QA_SRC, RF_QA_QUAL_SRC)
+WRAPPER_SOURCES = (RF_QA_SRC, RF_QA_QUAL_SRC)
 
 # Closed vocabulary for the escalation_ladder_exhaust_point field
 # (API-003-M6 / R-121). The wrapper bullet pins these five literals
@@ -137,7 +136,7 @@ def validate_dnsp_emission(record: Dict[str, Any]) -> ValidationResult:
 
     Encodes the wrapper-level rejection contracts from T06.03
     (R-113 + R-114), T06.04 (R-115 + R-116), and T06.05
-    (R-117 + R-118 + R-119), all of which are pinned at all four
+    (R-117 + R-118 + R-119), all of which are pinned at all three
     wrapper sites per D-0070, D-0071, D-0072.
 
     Order of checks follows wrapper enumeration: schema → fixed
@@ -248,12 +247,12 @@ def build_twice_exhaust_emission(
     *,
     assigned_files_range: str = "${TASK_DIR}research/03-auth.md, 04-cache.md",
     exhaust_point: str = "retry-2",
-    evidence_path: str = ("${TASK_DIR}qa/spawn-log-rf-analyst-partition-2.txt"),
+    evidence_path: str = ("${TASK_DIR}qa/spawn-log-rf-qa-partition-2.txt"),
 ) -> Dict[str, Any]:
     """Construct the canonical TEST-018 emission: a partition agent
     has failed retry-1 and exhausted retry-2 (the "twice-exhaust"
     case named in the AC). Defaults align with the example output
-    block at ``rf-analyst.md:77-87`` (post-T06.05 byte-exact
+    block of the wrapper bullet (post-T06.05 byte-exact
     recommendation; dedup_key vocabulary value ``retry-2``).
     """
     return {
@@ -288,7 +287,7 @@ def wrapper_texts() -> Dict[Path, str]:
 
 
 class TestWrapperContractTextGuards:
-    """The four wrapper sites must keep naming the literals + the
+    """The three wrapper sites must keep naming the literals + the
     rejection symbols this fixture depends on. A reword would
     invalidate the runtime assertions, so lock the strings via grep.
     """
@@ -340,11 +339,11 @@ class TestWrapperContractTextGuards:
     def test_seven_field_phrasing_present_at_agent_sites(
         self, wrapper_texts: Dict[Path, str]
     ):
-        # The "7-field DM-003 contract" phrasing appears at the three
+        # The "7-field DM-003 contract" phrasing appears at the two
         # agent sites — SKILL.md uses a longer rationale-style
         # description instead. Locking the agent-site phrasing keeps
         # the schema-cardinality claim auditable from the wrapper.
-        agent_sites = (RF_ANALYST_SRC, RF_QA_SRC, RF_QA_QUAL_SRC)
+        agent_sites = (RF_QA_SRC, RF_QA_QUAL_SRC)
         for p in agent_sites:
             txt = wrapper_texts[p]
             assert "7-field DM-003 contract" in txt, (
@@ -357,7 +356,7 @@ class TestWrapperContractTextGuards:
     ):
         # The trigger phrase that scopes WHEN a synthetic-dnsp emits:
         # "after the single retry AND exhausts its escalation ladder".
-        # The three agent sites all use this exact phrasing; SKILL.md
+        # The two agent sites both use this exact phrasing; SKILL.md
         # phrases the same condition slightly differently (it scopes
         # the merge step, not the emission trigger).
         # NOTE (2026-05-24): markdownlint MD013 reflow per
@@ -365,7 +364,7 @@ class TestWrapperContractTextGuards:
         # phrase across a line-break + indentation. Normalise whitespace
         # before the substring check so the audit remains content-pinned
         # without being byte-pinned to a specific line wrap.
-        agent_sites = (RF_ANALYST_SRC, RF_QA_SRC, RF_QA_QUAL_SRC)
+        agent_sites = (RF_QA_SRC, RF_QA_QUAL_SRC)
         for p in agent_sites:
             txt = wrapper_texts[p]
             normalised = " ".join(txt.split())

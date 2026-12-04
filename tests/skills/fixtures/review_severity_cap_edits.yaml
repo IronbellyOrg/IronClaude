@@ -446,12 +446,9 @@ rows:
 handled_elsewhere:
   - site: "src/superclaude/skills/sc-implement-protocol/refs/{retry,qa,ledger}.md and plugins/superclaude/skills/sc-implement-protocol/refs/{retry,qa,ledger}.md"
     reason: "/sc:implement keeps its own severity model and ladder; option A (remove the second A2 repair) is a separate task (inventory section 4 item 2), with its tests test_implement_severity_static.py, test_implement_severity_replay.py, test_task_workspace_lifecycle.py"
-  - site: "the Fix Cycles rule line of the removed team-lead agent (line 462 at the time; since the issue 572 cleanup the same line sits in rf-analyst, rf-qa and rf-qa-qualitative)"
+  - site: "the Fix Cycles rule line of the removed team-lead agent (line 462 at the time; since the issue 572 cleanup the same line sits in rf-qa and rf-qa-qualitative)"
     text: "(max 3 cycles per phase). If max cycles exhausted, HALT and ask user"
     reason: "changes the sha256 pinned by tests/audit/test_dnsp_all_agents_fail_bypass.py and tests/audit/fixtures/fix-cycles-rule.txt; edited together with the DNSP lines below"
-  - site: "src/superclaude/agents/rf-analyst.md:74"
-    text: "(max-3-cycles HALT-and-ask-user contract); sha256 frozen at `51725c0f…`"
-    reason: "DNSP clause: 'max-3-cycles' token and sha re-pin"
   - site: "src/superclaude/agents/rf-qa.md:82"
     text: "same DNSP clause ('max-3-cycles', sha256 51725c0f…)"
     reason: "DNSP clause: token and sha re-pin"

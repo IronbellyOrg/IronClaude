@@ -1,0 +1,12 @@
+== T10.AC1: git grep -n -w -e rf-analyst -e rf-assembler -e rf-task-researcher -- src/superclaude/templates/documents/skill_template.md
+grep exit code 1 (1 = no match)
+== case-insensitive probe: git grep -n -i -e rf-analyst -e rf-assembler -e rf-task-researcher -e rf_analyst -e rf_assembler -- src/superclaude/templates/documents/skill_template.md
+grep exit code 1 (1 = no match)
+== heading references in the file (renamed headings: Research Analyst Agent Prompt, Assembly Agent Prompt)
+737:### Research Analyst Agent Prompt (Completeness Verification)
+777:<!-- TEMPLATE GUIDANCE for Research Analyst Agent Prompt:
+1003:### Assembly Agent Prompt (Report Assembly)
+1074:<!-- TEMPLATE GUIDANCE for Assembly Agent Prompt:
+== T10.AC2: uv run pytest tests/skills/test_review_severity_rule.py tests/skills/test_review_prompt_overrides.py -q
+
+============================== 89 passed in 4.56s ==============================

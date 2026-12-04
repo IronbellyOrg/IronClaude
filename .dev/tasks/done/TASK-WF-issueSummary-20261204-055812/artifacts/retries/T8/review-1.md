@@ -1,0 +1,4 @@
+89e2bd5702c434b887e199a01c0ffc08aae326e2 tree=b4f5bf6ea40ed854fbeea13b769109313dc763fc
+T8.AC1 met .dev/tasks/to-do/TASK-WF-issueSummary-20261204-055812/artifacts/t8-test.log:2-4
+T8.AC2 met .dev/tasks/to-do/TASK-WF-issueSummary-20261204-055812/artifacts/t8-test.log:8
+F1.1 sev=blocking trigger=B4 ac=scope at=src/superclaude/templates/documents/agent_template_analysis.md:284 anchor="delete example lines whose only content is a removed agent's quote." chk=n,n,n,y family=quote-only-examples fix=Delete the quote-only example lines at 284-287 and 560-563 while preserving the surrounding template structure and BOILERPLATE blocks first=A1 origin=new: The required template cleanup retains quote-only example lines (removed agent's quotes) with their attribution stripped instead of deleting the examples.

@@ -15,14 +15,14 @@ The loop-guard fence-post is the spec's named **P0 defect surface**: an off-by-o
 > **nowhere else** (not on inbound-review detection, diagnosis start, push emission, or validation
 > retry); monotonic — a counted re-review that later vanishes does NOT decrement; gate
 > `round_counter >= max_rounds ⇒ HALT_MAX_ROUNDS` evaluated before opening each fix cycle;
-> user-facing label = `round_counter + 1`; `max_rounds=N` → exactly N pushes. Default 2, hard cap 5.
+> user-facing label = `round_counter + 1`; `max_rounds=N` → exactly N pushes. Default 4, hard cap 6.
 
 Load-bearing consequences:
 
 - **The single increment site** is the `S5_AWAITING_REREVIEW → S2_CLASSIFY` edge, gated on
   `review_observed AND sha_attributed_to_our_push`. No other transition touches the counter.
-- **The gate uses `>=`** (INV-5), NOT `>`. At `max_rounds=2` the counter reaches exactly 2 and exactly
-  2 pushes occur (T-626 — the canonical off-by-one test).
+- **The gate uses `>=`** (INV-5), NOT `>`. With an explicit `max_rounds=2` (an example, not the default)
+  the counter reaches exactly 2 and exactly 2 pushes occur (T-626 — the canonical off-by-one test).
 - **Monotonic / irrevocable** (INV-4): a counted re-review that later vanishes does NOT decrement
   (T-VANISHED-MONO).
 - **User-facing label** = `round_counter + 1` (so the first cycle reads as "round 1").
