@@ -1,0 +1,6 @@
+== lines naming sc:sweep with result/stage file words ==
+== sweep with noticed|found|discover and result|stage ==
+== diff names ==
+ docs/designs/issue-closeout-coordinator-route.md | 2 +-
+ docs/designs/issue-watcher-status-pipelines.md   | 4 ++--
+ 2 files changed, 3 insertions(+), 3 deletions(-)

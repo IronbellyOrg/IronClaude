@@ -4974,6 +4974,122 @@ def test_the_wake_order_stops_steps_3_and_4_for_a_closed_reassigned_or_edited_is
     )
 
 
+# --- issue 770: the wake reads `pending-list`, and the sweep is not credited for files ---
+
+_PL_WAKE_RUN = (
+    "run `superclaude issue-pipeline pending-list --repo <repo> --approvals-dir <dir> "
+    "--worktrees-root <the project's worktree folder>`"
+)
+_PL_WAKE_READ_ONLY = "the verb is read-only"
+_PL_WAKE_NO_AUTH = (
+    "its output names issues to look at, authorizes nothing, and needs no send, no probe "
+    "and no grant"
+)
+_PL_WAKE_STARTS = (
+    "each issue it names still starts at its step (1) `claim-status` read below"
+)
+_PL_WAKE = (_PL_WAKE_RUN, _PL_WAKE_READ_ONLY, _PL_WAKE_NO_AUTH, _PL_WAKE_STARTS)
+_PL_ADOPT = (
+    "The `unadopted` rows of `pending-list` (the first step of the Wake order below) "
+    "are the candidates for this duty",
+    "a `report` row is told to the owner and starts nothing",
+    "a row with `ready` false waits for the next wake",
+)
+_PL_FILES = (
+    "(listed in the `files` rows of `pending-list` at each wake; a row whose `copies` "
+    "is above 1 is reported, not acted on)"
+)
+_OLD_SWEEP_CLAIMS = (
+    "noticed through the `/sc:sweep` report",
+    "found through the `/sc:sweep` report",
+)
+
+
+def _bullet_of(text: str, start: str) -> str:
+    found = [ln for ln in text.splitlines() if ln.startswith(start)]
+    return found[0] if len(found) == 1 else ""
+
+
+def _wake_runs_pending_list_first(text: str) -> bool:
+    wake = _bullet_of(text, "- **Wake order.**")
+    first = wake.find("pending-list")
+    claim_read = wake.find("(1) read `claim-status`")
+    return (
+        bool(wake)
+        and all(s in wake for s in _PL_WAKE)
+        and 0 <= first < claim_read
+        and wake.count("pending-list") == 1
+    )
+
+
+def _adopt_names_the_unadopted_rows(text: str) -> bool:
+    bullet = _bullet_of(text, "- **Adopt from sources")
+    return bool(bullet) and all(s in bullet for s in _PL_ADOPT)
+
+
+def _reads_files_rows(text: str, start: str) -> bool:
+    bullet = _bullet_of(text, start)
+    return bool(bullet) and _PL_FILES in bullet
+
+
+def test_the_wake_order_runs_pending_list_once_before_the_per_issue_steps():
+    assert _wake_runs_pending_list_first(_duties())
+    wake = _bullet("- **Wake order.**")
+    assert wake.startswith(
+        "- **Wake order.** At each wake, first once for the whole project"
+    )
+    assert "terminal send" not in wake
+
+
+@pytest.mark.parametrize("sentence", _PL_WAKE)
+def test_the_pending_list_wake_pin_fails_when_a_sentence_is_removed(sentence):
+    assert not _wake_runs_pending_list_first(_without(_duties(), sentence))
+
+
+def test_the_design_note_carries_the_same_pending_list_step():
+    assert _wake_runs_pending_list_first(_DESIGN.read_text())
+
+
+def test_the_adopt_bullet_names_the_unadopted_report_and_ready_rows():
+    assert _adopt_names_the_unadopted_rows(_duties())
+    bullet = _bullet("- **Adopt from sources")
+    assert "`unadopted`" in bullet and "`report`" in bullet and "`ready`" in bullet
+
+
+@pytest.mark.parametrize("sentence", _PL_ADOPT)
+def test_the_adopt_pin_fails_when_a_sentence_is_removed(sentence):
+    assert not _adopt_names_the_unadopted_rows(_without(_duties(), sentence))
+
+
+@pytest.mark.parametrize("start", ["- **Completion.**", "- **Stage progress.**"])
+def test_completion_and_stage_progress_read_the_files_rows_of_pending_list(start):
+    assert _reads_files_rows(_duties(), start)
+    bullet = _bullet(start)
+    assert "`pending-list`" in bullet and "`copies`" in bullet
+
+
+def test_the_clause_pin_fails_when_the_files_rows_clause_is_removed():
+    duties = _duties()
+    assert duties.count(_PL_FILES) == 2  # Completion and Stage progress, once each
+    only_completion = duties.replace(_PL_FILES, "", 1)
+    assert _reads_files_rows(only_completion, "- **Stage progress.**")
+    assert not _reads_files_rows(only_completion, "- **Completion.**")
+    assert not _reads_files_rows(duties.replace(_PL_FILES, ""), "- **Stage progress.**")
+
+
+def test_the_contract_does_not_say_the_sweep_notices_result_or_stage_files():
+    text = _contract()
+    for old in _OLD_SWEEP_CLAIMS:
+        assert old not in text
+    # the check is live: putting the old Completion clause back is caught
+    restored = text.replace(
+        _PL_FILES, "(noticed through the `/sc:sweep` report it already reads, WC-16)", 1
+    )
+    assert any(old in restored for old in _OLD_SWEEP_CLAIMS)
+    # what the sweep does stays described where it belongs (WC-16 and WC-19 untouched)
+    assert "`/sc:sweep` recommends nothing" in text
+
+
 def test_the_run_note_bullet_states_its_writers_and_the_m04_rule():
     b = _bullet("- **Run note.**")
     assert "`complete` sets it to In review" in b
