@@ -311,8 +311,8 @@ When codegraph, the index or its lookup tools are not usable, it falls back to G
 **Syntax:**
 
 ```
-/sc:issue --claim <number|url> [--pipeline worktree|full|none] [--submit]
-/sc:issue --create "<description>" [--depth quick|standard|deep] [--mode feature|bug] [--type <type>]
+/sc:issue --claim <number|url> [--pipeline worktree|full|none] [--submit] [--prepare [--prepare-status <backlog|research|spec|plan|debug|ready>] [--prepare-level <none|worktree|full|full-submit>]]
+/sc:issue --create "<description>" [--depth quick|standard|deep] [--mode feature|bug] [--type <type>] [--prepare [--prepare-status <backlog|research|spec|plan|debug|ready>] [--prepare-level <none|worktree|full|full-submit>]]
 ```
 
 **Options:**
@@ -326,8 +326,13 @@ When codegraph, the index or its lookup tools are not usable, it falls back to G
 | `--type <type>` | create | chosen by a worker | Area of the change: `cicd`, `command`, `skill`, `agent`, `hook`, `cli`, `core`, `docs`, `tests`, `install` or `other`; a feature in `tests` gets the issue type Test, otherwise the area is recorded in `flags.md` and no label is applied for it |
 | `--pipeline worktree\|full\|none` | claim | `full` or `worktree`, picked from the issue | How far the coordinator-started agent goes (see the levels below); omitted means the level is picked from the issue: a bug or a simple or medium feature of 16 hours or less gets `full`, a complex feature, a feature over 16 hours or an issue that cannot be classified gets `worktree`; `worktree` and `full` create the worktree and write a handoff, and the coordinator starts the agent in it; `none` creates no worktree and launches no agent |
 | `--submit` | claim | off | Only with `--pipeline full`: the agent also commits, pushes a feature branch and opens a PR through `/sc:pr-submit --monitor 3`. Takes no value |
+| `--prepare` | both | off | Your yes to four setup writes for this issue: assign it, apply the watcher's trigger label, set the Project Status, set the Project Pipeline. It never sets `Approved` and records no grant row or approval. Takes no value |
+| `--prepare-status <word>` | both | not requested | The Project Status to set, only with `--prepare`: `backlog`, `research`, `spec`, `plan`, `debug` or `ready`. It is set only when the current Status is empty or Backlog; `implement`, `in-progress`, `in-review` and `done` are not settable |
+| `--prepare-level <word>` | both | not requested | The value of the Project's `Pipeline` field that the watcher reads later, only with `--prepare`: `none`, `worktree`, `full` or `full-submit` (the option Full Submit). It is not `--pipeline` |
 
 `--depth`, `--mode` and `--type` work with `--create` only; `--pipeline` and `--submit` work with `--claim` only (`E-CLAIM-ONLY-FLAG`), and `--submit` with `--pipeline worktree`, with `--pipeline none` or with no `--pipeline` stops with `E-SUBMIT-NEEDS-FULL` (write `--pipeline full --submit`). An explicit `--pipeline` always wins over the picked level. The issue watcher never relies on the default: it passes the Pipeline value of the issue as `--pipeline <level>`, with a `--stage` unless the issue is in Ready (`none` is one level among them). There is no repository option: the repository is always `origin`.
+
+`--prepare` sets an issue up for the watcher in one command: it assigns the issue to you, applies the watcher's trigger label when the repository already has it, and sets the Project Status and Pipeline you name, reading each value back and listing anything it could not set. `Approved` stays the owner's: `--prepare` never sets it, records no grant row, and writes no Status or Pipeline on an issue that is already approved. Status is written only when a requested Pipeline is already in place or was set and read back; if the Pipeline could not be set, Status is reported as `Pipeline not set` and left alone, so the watcher never sees an acting Status beside the old Pipeline. A claim with `--prepare` and no `--pipeline` runs at level `none` (no worktree, no agent), because a manual start would block the watcher's later claim; `--pipeline worktree` or `--pipeline full` together with `--prepare` stops with `E-PREPARE-PIPELINE-CLASH`. An issue that is not on the Project yet is reported (`issue is not in the Project`), never added.
 
 **Claim levels (`--pipeline`):**
 
@@ -352,6 +357,8 @@ No level merges anything: people review and merge. The coordinator starts the ag
 /sc:issue --claim 302 --pipeline full --submit
 /sc:issue --create "The sync check misses deleted skill files" --mode bug --type cli --depth standard
 /sc:issue --create @notes/new-command.md --depth deep
+/sc:issue --create "The sync check misses deleted skill files" --mode bug --type cli --prepare --prepare-status research --prepare-level worktree
+/sc:issue --claim 302 --prepare
 ```
 
 It posts directly to GitHub, without showing the comment or the issue body for approval first. The one exception is `--create`: it first checks the repository's existing issues (a script runs several searches and fetches the candidates' bodies, and a judging agent that has no shell tool reads them, because other people wrote that text), and it asks one question only when the drafted issue contradicts what you said (your description, an instruction or a flag you passed), when an existing issue already asks for the same outcome (a Duplicate: nothing is posted, and you can have your details added as a comment on that issue instead) or when one already covers part of the work (an Overlap: it recommends posting with the overlap stated or commenting instead, and you can overrule it). It keeps and lists everything else it added, links related issues, and records Blocked by and Blocks relationships through GitHub's issue dependencies. It never creates labels, issue types or issue fields: a mode label that the repository does not have, and an issue type or Complexity field it cannot set, are skipped and listed in the final output. On claim it also assigns the matching ClickUp task, only when `CLICKUP_API_TOKEN` and `CLICKUP_WORKSPACE_ID` are set; `--create` never touches ClickUp. The claim itself never runs a step of `.dev/issues/<N>/next-steps.md`: the coordinator-started agent does, at the level you chose (with `--pipeline none` there is no worktree and you run them yourself from this checkout). A re-claim reuses the existing worktree and starts no second agent, also when you re-claim from inside the worktree: an earlier handoff of the issue that is not yet settled makes the new one `blocked`, and only the coordinator starts an agent. Worktree or handoff problems are warnings: the issue stays assigned and the comments stay posted.

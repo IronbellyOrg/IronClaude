@@ -712,6 +712,12 @@ STEP3_SENTENCES = (
     "Resolve the level `<L>`.",
     "When `--pipeline` was given, `<L>` is its value (an explicit value always wins)"
     " and no rule runs.",
+    # issue 773: the one sentence `--prepare` adds to this step
+    "With `--prepare` and no `--pipeline`, `<L>` is `none` and the held line is"
+    " `Level: none (default: --prepare)`; the picking rule below does not run,"
+    " because a manual launch at `worktree` or `full` would write a handoff the"
+    " coordinator never adopts, and that open handoff would block the watcher's"
+    " later claim of the issue (`handoff-open`, Wave 8).",
     "When it was omitted, read `Type`, `Complexity` and `Effort estimate` from"
     " `<D>/issue-summary.md`.",
     "If any of the three cannot be read (a missing line, a value that is not one of"
