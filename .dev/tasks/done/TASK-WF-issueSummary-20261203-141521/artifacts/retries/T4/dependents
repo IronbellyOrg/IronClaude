@@ -1,0 +1,1 @@
+Q2b dependents (Grep, floor): the new test reads src/superclaude/skills/sc-issue-protocol/refs/claim.md (changed by T3) through the existing _text and REFS helpers; no other test reads the new constant.

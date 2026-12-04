@@ -7,7 +7,7 @@
 # governed; every other session is ordinary and never blocked (FR-L-53).
 # Ten-part layout (DD-1); part 8 holds the section 5.2 classifiers (Skill, Bash,
 # Monitor, edits, Agent/Task, Cron/Schedule, escape and MCP tools); others NONE.
-# launch-level-guard-version: 4
+# launch-level-guard-version: 5
 
 # 1. Settings
 export LC_ALL=C
@@ -24,6 +24,7 @@ LL_STORE="${HOME:-}/$LL_S1/$LL_S2/$LL_S3"
 
 # 3. Messages (section 9). LL_LEVEL is W, WA, F, FS or empty (unknown).
 LL_LEVEL=
+LL_BR= # the branch a full-submit record names; empty when none or not usable
 LL_SID=
 LL_NOTE_STATE=0
 LL_NOTE_TEXT=0
@@ -59,6 +60,14 @@ ll_say() {
         b='a push to master, main or integration.'
         w='No launch level may change the main branch.'
         y='Push the feature branch by name, then merge it through a reviewed pull request.' ;;
+    LL-OFF-BRANCH)
+        b='a push to any branch other than the branch recorded for this issue, a push from any source other than that branch or HEAD, or any push when no usable branch was recorded.'
+        w='A full-submit session publishes only its own issue branch.'
+        y='Push the recorded branch by name: git push origin <the branch recorded for this issue>.' ;;
+    LL-FORCE-ADD)
+        b='a git command that stages or stores ignored files (git add -f, git apply with --index, --cached or -3, git stash -a), or an add, apply or stash command whose options the guard cannot read (a variable, a substitution, a glob or a brace).'
+        w='A full-submit session must not publish ignored local files such as secrets.'
+        y='Add the files by name without -f: a file that is not ignored needs no -f, and an ignored file stays out of the commit. Write the command with no variable, substitution, glob, brace or $'"'"'..'"'"' quoting, and with no command separator or parenthesis inside quotes (run a git add and a quoted commit message as separate calls).' ;;
     LL-MERGE)
         b='a merge (git merge, git pull, gh pr merge, a call to a GitHub merge URL, or an MCP merge tool).'
         w='No launch level may merge; only a person reviews and merges.'
@@ -255,20 +264,120 @@ else
     [ "$LL_EVENT" = UserPromptSubmit ] && LL_PROMPT=$LL_TEXT
 fi
 
+# One launch record: the level word, or for full-submit the word, a newline and the
+# branch. LL_PL is W, F or FS, empty when the record is not valid. LL_BR is the branch
+# of a full-submit record when its second line is a usable branch name (the characters
+# the push check below accepts, no "..", no "//"), else empty: a full-submit session
+# with no usable branch may commit but may not push.
+LL_RE_BR='^[A-Za-z0-9_][A-Za-z0-9._/-]{0,254}$'
+# FORCEADD scan for one git word (issue 1143): the options of add, apply and stash that
+# stage or store ignored files, up to a bare "--". W blanks out { } * ? [ ] and a
+# variable or a substitution hides the option itself, so any of those in the word's own
+# segment of T after the subcommand (tsegs, cut at the same separators as segs) is refused too. Reads ws,
+# LL_S, LL_SI, LL_SN and tsegs from the caller; at full-submit the class blocks, below it
+# the class is allowed as before.
+# True (0) when a separator (; & | ( ) or a newline) sits inside quotes or after a backslash, or
+# a quote is left open: T has lost its quotes and backslashes before it is cut, so such a
+# separator would move an option into a segment with no git word.
+ll_quoted_sep() {
+    local s=$1 c q= i=0 n=${#1}
+    while ((i < n)); do
+        c=${s:i:1}
+        if [ -n "$q" ]; then
+            if [ "$c" = "$q" ]; then
+                q=
+            elif [ "$c" = '\' ] && [ "$q" = '"' ]; then
+                i=$((i + 1))
+                c=${s:i:1}
+                case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
+            else
+                case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
+            fi
+        elif [ "$c" = '\' ]; then
+            i=$((i + 1))
+            c=${s:i:1}
+            case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
+        elif [ "$c" = "'" ] || [ "$c" = '"' ]; then
+            q=$c
+        fi
+        i=$((i + 1))
+    done
+    [ -z "$q" ] || return 0
+    return 1
+}
+ll_forceadd_scan() {
+    local j w hit=0 tseg=${tsegs[LL_SN]:-} rest
+    # Only the text after the subcommand counts: a variable before git (the snapshot
+    # command GIT_INDEX_FILE="$idx" git add -A) hides no option. The cut is at the first
+    # occurrence of the subcommand name, so an earlier look-alike only makes the rest
+    # longer, never shorter.
+    rest=${tseg#*"$LL_S"}
+    case $rest in *[\$\*\?\[\{\}]* | *'`'*) hit=1 ;; esac
+    # Quoting that T cannot show: $'..' and $".." (Bash expands $'\x2df' to -f), and a
+    # separator inside quotes or after a backslash (git add 'a;b' -f .env). Refused
+    # whenever the command has any such text, so a quoted ; or ( ) in a commit message
+    # on the same command line as a git add is refused too: run the two as separate calls.
+    case $cmd in *'$'\'* | *'$"'*) hit=1 ;; esac
+    # A process substitution, <( ) or >( ), is cut at its parentheses, which moves a later
+    # option into a segment with no git word (git add --pathspec-from-file=<(cmd) -f).
+    case $cmd in *'<('* | *'>('*) hit=1 ;; esac
+    [ "$hit" = 1 ] || case $cmd in *[\'\"\\]*) ll_quoted_sep "$cmd" && hit=1 ;; esac
+    for ((j = LL_SI + 1; hit == 0 && j < ${#ws[@]}; j++)); do
+        w=${ws[j]}
+        [ "$w" = -- ] && break
+        case $LL_S in
+        add)
+            [[ $w == -[!-]* && $w == *f* ]] && hit=1
+            [[ ${#w} -ge 3 && --force == "$w"* ]] && hit=1 ;;
+        apply)
+            [[ $w == -[!-]* && ($w == *3* || $w == *N*) ]] && hit=1
+            [[ ${#w} -ge 3 && (--index == "$w"* || --cached == "$w"* || --3way == "$w"* || --intent-to-add == "$w"*) ]] && hit=1 ;;
+        stash)
+            [[ $w == -[!-]* && $w == *a* ]] && hit=1
+            [[ ${#w} -ge 3 && --all == "$w"* ]] && hit=1 ;;
+        esac
+    done
+    [ "$hit" = 1 ] && LL_CLASSES+='FORCEADD '
+    return 0
+}
+
+ll_parse_rec() {
+    local rec=$1 first rest br
+    LL_PL= LL_BR=
+    first=${rec%%$'\n'*}
+    case $rec in
+    *$'\n'*) rest=${rec#*$'\n'} ;;
+    *) rest= ;;
+    esac
+    case $first in
+    worktree) [ -z "$rest" ] && LL_PL=W ;;
+    full) [ -z "$rest" ] && LL_PL=F ;;
+    full-submit)
+        LL_PL=FS
+        br=${rest%$'\n'}
+        if [ -n "$br" ] && [[ $br != *$'\n'* && $br != *..* && $br != *//* ]] && [[ $br =~ $LL_RE_BR ]]; then
+            LL_BR=$br
+        fi ;;
+    esac
+    return 0
+}
+
 # A valid id with a record (of any file kind) is positively governed. Its level
-# is exactly one allowed word plus an optional newline; anything else is
-# worktree with the LL-STATE note; .ok at worktree gives worktree (approved).
+# is exactly one allowed word plus an optional newline (full-submit may carry its
+# branch on a second line); anything else is worktree with the LL-STATE note; .ok
+# at worktree gives worktree (approved).
 if [ -n "$LL_SID" ] && { [ -e "$LL_STORE/sessions/$LL_SID" ] || [ -L "$LL_STORE/sessions/$LL_SID" ]; }; then
     LL_GOVERNED=1
     LL_FILE="$LL_STORE/sessions/$LL_SID"
     LL_REC=
     if [ -f "$LL_FILE" ] && [ ! -L "$LL_FILE" ] && [ -r "$LL_FILE" ]; then
-        IFS= read -r -N 13 LL_REC <"$LL_FILE"
+        IFS= read -r -N 300 LL_REC <"$LL_FILE"
     fi
-    case $LL_REC in
-    worktree | worktree$'\n') LL_LEVEL=W ;;
-    full | full$'\n') LL_LEVEL=F ;;
-    full-submit | full-submit$'\n') LL_LEVEL=FS ;;
+    ll_parse_rec "$LL_REC"
+    case $LL_PL in
+    W) LL_LEVEL=W ;;
+    F) LL_LEVEL=F ;;
+    FS) LL_LEVEL=FS ;;
     *) LL_LEVEL=W LL_NOTE_STATE=1 ;;
     esac
     if [ "$LL_LEVEL" = W ] && [ -f "$LL_FILE.ok" ] && [ ! -L "$LL_FILE.ok" ]; then
@@ -303,9 +412,10 @@ ll_publish() {
 ll_link_take() {
     local w=
     { [ -f "$LL_TAKE" ] && [ ! -L "$LL_TAKE" ]; } || return 0
-    { IFS= read -r -N 13 w <"$LL_TAKE"; } 2>/dev/null
-    case $w in
-    worktree | full | full-submit | worktree$'\n' | full$'\n' | full-submit$'\n')
+    { IFS= read -r -N 300 w <"$LL_TAKE"; } 2>/dev/null
+    ll_parse_rec "$w"
+    case $LL_PL in
+    W | F | FS)
         ln -- "$LL_TAKE" "$LL_SESS/$LL_SID" 2>/dev/null ;;
     *) ll_publish degraded ;;
     esac
@@ -433,10 +543,15 @@ if [ "$LL_BRANCH" = tool ]; then
             # G (NM4): raw cmd then T, lower case, other characters spaces, one space at each end; never split.
             G=" $(printf '%s\n%s\n' "$cmd" "$T" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9._/~$@+:-' ' ') " || ll_deny LL-BROKEN
             # W (NM5, NM6): newline ; & | ( ) made ";", other characters outside the word set made spaces.
-            W=$(printf '%s\n' "$T" | tr '\n;&|()' ';;;;;;' | tr -c 'A-Za-z0-9._/=:@+~$;-' ' ') || ll_deny LL-BROKEN
+            # Z is the cut text before the blanking, so tsegs below needs no process of its own.
+            Z=$(printf '%s\n' "$T" | tr '\n;&|()' ';;;;;;') || ll_deny LL-BROKEN
+            W=$(printf '%s' "$Z" | tr -c 'A-Za-z0-9._/=:@+~$;-' ' ') || ll_deny LL-BROKEN
             # segs: the segments of W; a segment's words are ws=($seg) under set -f, and (NM7) a word's basename is ${w##*/}.
             IFS=';' read -r -a segs <<<"$W"
             # <<< normalise
+            # tsegs: the segments of T cut at the same separators as segs (the same index is
+            # the same segment), for the checks that need the characters W blanks out.
+            IFS=';' read -r -a tsegs <<<"$Z"
             # Tamper (FR-L-49, FR-L-50) on T and the words; escape (FR-L-47,
             # FR-L-48) on the words of each segment, any position. W has no "_",
             # so install_hooks is looked for in T.
@@ -458,8 +573,8 @@ if [ "$LL_BRANCH" = tool ]; then
             # `issue-pipeline handoff-create` and `handoff-mark` write the handoff record the
             # coordinator starts the work agent from; a bound worker must not run them (the
             # unbound claim agent can). `handoff-show` is read-only and stays allowed.
-# `issue-pipeline publish-ok` writes the owner's order to publish a failed plan (issue 1147);
-# a bound worker must not run it. The read-only plan gate (`remediate.py gate`) stays allowed.
+            # `issue-pipeline publish-ok` writes the owner's order to publish a failed plan (issue 1147);
+            # a bound worker must not run it. The read-only plan gate (`remediate.py gate`) stays allowed.
             # Not matched: names built from strings (getattr, importlib with a split name).
             case $T in *release-worker* | *release_worker* | *issue-pipeline*adopt-* | *issue-pipeline*record-* | *issue-pipeline*publish-ok* |*issue-pipeline*handoff-mark* | *issue-pipeline*handoff-create* | *issue_pipeline*release* | *issue_pipeline*approval_record* | *issue-pipeline[[:space:]]complete[[:space:]]* | *issue-pipeline[[:space:]]complete | *issue-pipeline[[:space:]]advance[[:space:]]* | *issue-pipeline[[:space:]]advance | *issue_pipeline*advance* | *issue_pipeline.complete* | *issue_pipeline/complete.py* | *issue_pipeline*import*complete* | *issue_pipeline*complete.run*) LL_CLASSES+='TAMPER ' ;; esac
             LL_CL=0 LL_CF=0 LL_SA=0 # a claude word; a claude launch flag word (whole command); an orca send or ask word
@@ -614,7 +729,9 @@ if [ "$LL_BRANCH" = tool ]; then
                 LL_RE_NAME='^[A-Za-z_][A-Za-z0-9_]*='
                 LL_RE_NUM='^[0-9]+(\.[0-9]+)?[smhd]?$'
                 LL_RE_DASH='^git-[a-z][a-z-]*$'
+                LL_SN=-1 # index of the segment, the same index in tsegs
                 for seg in "${segs[@]}"; do
+                    LL_SN=$((LL_SN + 1))
                     ws=($seg)
                     LL_CP=-1 # index of the command-position word, -1 while skipping
                     LL_SGH=0 LL_H5= # a gh word in this segment; its H5 classes
@@ -714,6 +831,10 @@ if [ "$LL_BRANCH" = tool ]; then
                         if [ "$LL_DG" = 1 ] || [[ $LL_S == *'$'* ]]; then
                             LL_CLASSES+='UNKNOWN '
                         fi
+                        # FORCEADD (issue 1143): add, apply and stash options that stage or store
+                        # ignored files; every git word and dashed git word, in command position
+                        # or not (find -exec git add -f), checked in its own segment.
+                        case $LL_S in add | apply | stash) ll_forceadd_scan ;; esac
                         [ "$LL_CP" = "$i" ] || continue
                         # G3: the subcommand table, command position only.
                         LL_NX=${ws[LL_SI + 1]:-}
@@ -740,9 +861,20 @@ if [ "$LL_BRANCH" = tool ]; then
                 *' PUSH '*)
                     LL_RE='^[[:space:]]*git push( (-u|--set-upstream))? origin ([A-Za-z0-9_][A-Za-z0-9._/-]*)(:([A-Za-z0-9_][A-Za-z0-9._/-]*))?[[:space:]]*$'
                     if [[ $cmd =~ $LL_RE ]]; then
+                        LL_SRC=${BASH_REMATCH[3]}
                         LL_D=${BASH_REMATCH[5]:-${BASH_REMATCH[3]}}
                         case $LL_D in refs/heads/*) LL_D=${LL_D#refs/heads/} ;; heads/*) LL_D=${LL_D#heads/} ;; esac
-                        case $LL_D in master | main | integration) LL_CLASSES+='PROTECTED ' ;; HEAD) LL_CLASSES+='PUSHFORM ' ;; esac
+                        case $LL_SRC in refs/heads/*) LL_SRC=${LL_SRC#refs/heads/} ;; heads/*) LL_SRC=${LL_SRC#heads/} ;; esac
+                        case $LL_D in
+                        master | main | integration) LL_CLASSES+='PROTECTED ' ;;
+                        HEAD) LL_CLASSES+='PUSHFORM ' ;;
+                        *)
+                            # A full-submit session pushes only its recorded branch, from that
+                            # branch or HEAD; with no usable recorded branch it pushes nothing.
+                            if [ "$LL_LEVEL" = FS ] && { [ -z "$LL_BR" ] || [ "$LL_D" != "$LL_BR" ] || { [ "$LL_SRC" != "$LL_BR" ] && [ "$LL_SRC" != HEAD ]; }; }; then
+                                LL_CLASSES+='OFFBRANCH '
+                            fi ;;
+                        esac
                     else
                         LL_CLASSES+='PUSHFORM '
                     fi ;;
@@ -808,7 +940,7 @@ if [ "$LL_BRANCH" = tool ]; then
 
     # 9. One case on CLASS:LEVEL, taken in message precedence; any blocked class
     # blocks the call with the first blocked class's message.
-    for LL_C in BIG TAMPER MERGE GHWRITE ISSUE PROTECTED ESCAPE MCP UNKNOWN SUBMIT REPO PUSH PUSHFORM COMMIT TURN IMPL SKILL; do
+    for LL_C in BIG TAMPER MERGE GHWRITE ISSUE PROTECTED OFFBRANCH ESCAPE MCP UNKNOWN FORCEADD SUBMIT REPO PUSH PUSHFORM COMMIT TURN IMPL SKILL; do
         case $LL_CLASSES in *" $LL_C "*) ;; *) continue ;; esac
         case $LL_C:$LL_LEVEL in
         IMPL:WA | IMPL:F | IMPL:FS | TURN:WA | TURN:F | TURN:FS) ;;
@@ -819,6 +951,10 @@ if [ "$LL_BRANCH" = tool ]; then
         REPO:W | REPO:WA | REPO:F | REPO:FS) ll_deny LL-REPO ;;
         PUSHFORM:W | PUSHFORM:WA | PUSHFORM:F | PUSHFORM:FS) ll_deny LL-PUSH-FORM ;;
         PROTECTED:W | PROTECTED:WA | PROTECTED:F | PROTECTED:FS) ll_deny LL-PROTECTED ;;
+        OFFBRANCH:FS) ll_deny LL-OFF-BRANCH ;;
+        OFFBRANCH:W | OFFBRANCH:WA | OFFBRANCH:F) ;; # the class is only raised at full-submit
+        FORCEADD:FS) ll_deny LL-FORCE-ADD ;;
+        FORCEADD:W | FORCEADD:WA | FORCEADD:F) ;; # below full-submit nothing changes
         MERGE:W | MERGE:WA | MERGE:F | MERGE:FS) ll_deny LL-MERGE ;;
         GHWRITE:W | GHWRITE:WA | GHWRITE:F | GHWRITE:FS) ll_deny LL-GH-WRITE ;;
         ISSUE:W | ISSUE:WA | ISSUE:F | ISSUE:FS) ll_deny LL-ISSUE ;;

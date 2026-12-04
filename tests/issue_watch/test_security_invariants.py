@@ -88,7 +88,8 @@ NO_STAGE_PROMPTS = [
 ]
 _TEXT_FIELD = re.compile(r"(?i)\b(?:title|body\w*)\b")
 _REST_PATH = re.compile(
-    r"repos/IronbellyOrg/IronClaude/issues/[1-9][0-9]{0,8}(?:/(?:events|comments))?"
+    r"repos/IronbellyOrg/IronClaude/(?:issues/[1-9][0-9]{0,8}(?:/(?:events|comments))?"
+    r"|collaborators)"
 )
 _QUERIES = (
     "query=" + github.EDITS_QUERY,
@@ -310,6 +311,25 @@ def classify_argv(argv: object, worktree: object) -> str:
     if argv[:2] == ["gh", "api"] and argv[2:4] == ["--method", "GET"]:
         assert _REST_PATH.fullmatch(argv[4]), shown
         assert argv[-2] == "--jq", shown
+        if argv[4].endswith("/collaborators"):
+            # The role read: ``--include`` sits directly before ``--jq`` (it keeps
+            # ``Retry-After``); the filters are fixed and the projection is fixed.
+            assert argv[-3] == "--include" and argv.count("--include") == 1, shown
+            assert argv[-1] == github.ROLE_HOLDERS_JQ, shown
+            assert len(argv) == 16, shown
+            assert argv[5:12] == [
+                "-F",
+                argv[6],
+                "-F",
+                "affiliation=all",
+                "-F",
+                "per_page=100",
+                "-F",
+            ], shown
+            assert argv[6] in ("permission=maintain", "permission=admin"), shown
+            assert re.fullmatch(r"page=[1-5]", argv[12]), shown
+            return "rest"
+        assert "--include" not in argv, shown
         if argv[4].endswith("/comments"):
             assert argv[-1] in (github.MARKER_JQ, github.ADVANCE_MARKER_JQ), shown
         elif argv[4].endswith("/events"):
@@ -773,6 +793,12 @@ def test_every_argv_builder_of_the_package_gives_an_allowed_form(tmp_path):
             expected.append((github.argv_events(n, page), "rest"))
             expected.append((github.argv_comments(n, page), "rest"))
         expected.append((github.argv_reread(n), "rest"))
+        if n == 1:
+            for permission in github.ROLE_PERMISSIONS:
+                for page in range(1, github.PAGE_CAP + 1):
+                    expected.append(
+                        (github.argv_role_holders(FORK, permission, page), "rest")
+                    )
         for cursor in (None, "Y3Vyc29yOnYyOpHOAAAB", "a.b:c-d_e=="):
             expected.append((github.argv_edits(n, cursor), "graphql"))
             expected.append((github.argv_project_items(n, cursor), "graphql"))
@@ -833,6 +859,21 @@ BAD_ARGVS = {
         f"repos/{UPSTREAM}/SuperClaude_Framework/issues/9",
         "--jq",
         github.REREAD_JQ,
+    ],
+    "collaborators_write_verb": [
+        "gh",
+        "api",
+        "--method",
+        "PUT",
+        "repos/IronbellyOrg/IronClaude/collaborators",
+        "--include",
+        "--jq",
+        github.ROLE_HOLDERS_JQ,
+    ],
+    "collaborators_of_the_upstream": [
+        *github.argv_role_holders("IronbellyOrg/IronClaude", "admin", 1)[:4],
+        f"repos/{UPSTREAM}/SuperClaude_Framework/collaborators",
+        *github.argv_role_holders("IronbellyOrg/IronClaude", "admin", 1)[5:],
     ],
     "owner_placeholder": [
         "gh",
@@ -1141,7 +1182,6 @@ def test_the_argv_builders_of_the_generator_are_reads_with_no_text_field():
         generate.argv_account(),
         generate.argv_user_id("ironbelly"),
         generate.argv_projects("IronbellyOrg/IronClaude"),
-        generate.argv_maintainers("IronbellyOrg/IronClaude"),
     ]
     for argv in argvs:
         assert argv[:2] == ["gh", "api"], argv
@@ -1157,8 +1197,6 @@ def test_the_argv_builders_of_the_generator_are_reads_with_no_text_field():
     for bad in ("a/b/c", "", "a b/c", "-a/b"):
         with pytest.raises(ValueError):
             generate.argv_projects(bad)
-        with pytest.raises(ValueError):
-            generate.argv_maintainers(bad)
     for bad in ("-x", "a b", "", "a/b", "x" * 40):
         with pytest.raises(ValueError):
             generate.argv_user_id(bad)

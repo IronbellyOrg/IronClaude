@@ -1,0 +1,32 @@
+  call before it: the body's first line copied exactly, which begins [ASK-RELAY] ask1:, as the very first characters of
+  that reply, followed by the rest of the body character for character; the person reads only your reply text and
+  never the tool output, so a summary, a paraphrase, a reply that starts with anything else or a reply without that
+  exact first line is a failure. Step 3: only after that reply text is written, acknowledge the message with --ack and
+  its delivery id. For every other message print one line [PUSH-SEEN] <type> <subject> <first line of the body> and
+  acknowledge it too. Step 4: run the check again. Never stop and never answer a question yourself.
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +161 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Which colour would you like: red, green, or blue? · summary
+● Bash(orca-ide orchestration check --ack delivery_0f4a6965f3e6 --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "id": "d3cabd6c-5d61-44b2-a804-51800d14abdd",
+       "ok": true,
+     … +37 lines (ctrl+o to expand)
+● Should the report use the short format or the long one, A or B? · summary
+  Bash(orca-ide orchestration check --ack delivery_127a36f78e5f --wait --timeout-ms 500000 --json)
+  ⎿  {"_keepalive":true,"_heartbeat":true,"elapsedMs":435052,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":450053,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":465058,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":480058,"deadlineMs":500000}
+     … +28 lines (8m 13s · timeout 10m)
+     (ctrl+b to run in background)
+✶ Nesting… (13m 52s · ↓ 782 tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

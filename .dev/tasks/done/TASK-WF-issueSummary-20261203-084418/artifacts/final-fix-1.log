@@ -1,0 +1,6 @@
+tests/recommend/test_telemetry.py .........                              [100%]
+
+============================= 1556 passed in 8.50s =============================
+   Hooks:     20 files
+   Templates: 52 files
+verify-sync rc=0

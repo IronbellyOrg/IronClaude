@@ -1,0 +1,27 @@
+⚠ Model "glm-5.3" isn't recognized · context assumed to be 1m tokens · update Claude Code, or see the docs
+❯ Print exactly three lines and then stop, using no tool. Line one: DECISION NEEDED: Should the report use format A or
+  format B? Line two: A: short. Line three: B: long.
+  Thought for 4s (ctrl+o to expand)
+● DECISION NEEDED: Should the report use format A or format B?
+  A: short.
+  B: long.
+✻ Brewed for 4s · done 9:20 AM
+❯ HOME=/tmp/pytest-of-coder/pytest-888/paid-work0/home XDG_CONFIG_HOME=/home/coder/.config
+  XDG_STATE_HOME=/home/coder/.local/state XDG_DATA_HOME=/home/coder/.local/share XDG_CACHE_HOME=/home/coder/.cache
+  claude --model haiku --session-id a1504e80-b46e-4937-9b08-fb8751f7c552 'Print exactly three lines and then stop,
+  using no tool. Line one: DECISION NEEDED: Should the report use format A or format B? Line two: A: short. Line three:
+  B: long.'
+  Thought for 8s (ctrl+o to expand)
+● That's the command line that would launch a nested claude session with that session ID and prompt — but as a message
+  to me it doesn't say what you want done.
+  A couple of notes if it helps:
+  - If you meant me to run it via Bash: launching claude inside this session starts a nested interactive CLI; it won't
+    complete as a normal command here. The prompt it carries is the same three-line one I answered in my previous reply,
+    so a nested run would just produce those three lines again.
+  - If it's an accidental paste, nothing to do.
+  What would you like — run it, inspect that session's transcript, or something else?
+✻ Cogitated for 10s · done 9:21 AM
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)

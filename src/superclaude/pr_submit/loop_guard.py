@@ -16,15 +16,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-DEFAULT_MAX_ROUNDS = 2
-HARD_CAP_MAX_ROUNDS = 5
+DEFAULT_MAX_ROUNDS = 4
+HARD_CAP_MAX_ROUNDS = 6
 
 
 def should_halt(round_counter: int, max_rounds: int) -> bool:
     """The round-budget HALT gate: ``round_counter >= max_rounds`` (INV-5, ``>=`` not ``>``).
 
-    Evaluated BEFORE opening each fix cycle. At ``max_rounds=2`` the gate fires once
-    the counter reaches 2 — so exactly 2 cycles (and exactly 2 pushes) occur, never 3
+    Evaluated BEFORE opening each fix cycle. With an explicit budget of
+    ``max_rounds=2`` (an example, not the default) the gate fires once the counter
+    reaches 2 — so exactly 2 cycles (and exactly 2 pushes) occur, never 3
     (the canonical off-by-one, T-626).
     """
     return round_counter >= max_rounds

@@ -7,6 +7,7 @@ would show as a file under ``tmp_path / "home"`` and the tests assert there is n
 from __future__ import annotations
 
 import json
+import os
 import stat
 from pathlib import Path
 
@@ -35,7 +36,6 @@ def _world(
     *,
     account=LAUNCH_ID,
     projects=("PVT_one",),
-    maintainers=(33,),
     fixed=None,
 ):
     """A scripted gh for one repo, keyed by the exact argv the module builds."""
@@ -45,9 +45,6 @@ def _world(
         if account is not None
         else result(stderr="HTTP 401", returncode=1),
         tuple(generate.argv_projects(slug)): result(stdout=_projects_reply(*projects)),
-        tuple(generate.argv_maintainers(slug)): result(
-            stdout=json.dumps([{"id": m} for m in maintainers])
-        ),
     }
     for login, ident in fixed.items():
         script[tuple(generate.argv_user_id(login))] = result(
@@ -103,7 +100,8 @@ def test_a_repo_with_one_project_gets_a_valid_disabled_config(tmp_path, base) ->
     )
     loaded = cycle.load_config(config)  # the generated config passes the real loader
     assert loaded.enabled is False and loaded.repo == "IronbellyOrg/IronClaude"
-    assert cycle.validate_approvers(loaded.approvers_file) == {11, 22, 33}
+    assert raw["approver_roles"] == "on"
+    assert cycle.validate_approvers(loaded.approvers_file) == {11, 22}
     _no_write_under_home(tmp_path)
 
 
@@ -163,45 +161,49 @@ def test_a_non_numeric_account_id_is_a_failed_read(tmp_path, base) -> None:
     assert (out.status, out.reason) == ("skipped", "account_read_failed")
 
 
-def test_maintainers_are_added_to_the_fixed_approvers(tmp_path, base) -> None:
-    runner = Runner(_world(maintainers=(33, 44, 55)))
+def test_generation_makes_no_collaborators_call_and_turns_roles_on(
+    tmp_path, base
+) -> None:
+    runner = Runner(_world())  # an unscripted argv would fail the Runner's assert
     out = generate.ensure_config(_record(), defaults.Defaults(), runner, base)
-    assert cycle.validate_approvers(out.approvers_path) == {11, 22, 33, 44, 55}
-    assert out.approvers_path.read_text() == "11\n22\n33\n44\n55\n"
+    assert out.status == "generated"
+    assert not any("collaborators" in " ".join(c) for c in runner.calls)
+    raw = json.loads(out.config_path.read_text())
+    assert raw["approver_roles"] == "on" and raw["enabled"] is False
+    assert cycle.load_config(out.config_path).enabled is False
+    assert out.approvers_path.read_text() == "11\n22\n"
 
 
 def test_the_launch_account_id_is_never_written_to_the_approvers_file(
     tmp_path, base
 ) -> None:
-    # a maintainer and a fixed login both resolve to the launch account
-    runner = Runner(
-        _world(
-            maintainers=(33, LAUNCH_ID), fixed={"ironbelly": LAUNCH_ID, "clayphi": 22}
-        )
-    )
+    runner = Runner(_world(fixed={"ironbelly": LAUNCH_ID, "clayphi": 22}))
     out = generate.ensure_config(_record(), defaults.Defaults(), runner, base)
     assert out.status == "generated"
     ids = cycle.validate_approvers(out.approvers_path)
-    assert LAUNCH_ID not in ids and ids == {22, 33}
+    assert LAUNCH_ID not in ids and ids == {22}
 
 
-def test_a_launch_account_that_is_the_only_approver_leaves_no_approvers(
+def test_a_launch_account_that_is_the_only_approver_leaves_a_comment_only_file(
     tmp_path, base
 ) -> None:
-    runner = Runner(_world(maintainers=(LAUNCH_ID,), fixed={"ironbelly": LAUNCH_ID}))
+    runner = Runner(_world(fixed={"ironbelly": LAUNCH_ID}))
     out = generate.ensure_config(
         _record(), defaults.Defaults(approver_logins=("ironbelly",)), runner, base
     )
-    assert (out.status, out.reason) == ("skipped", "no_approvers")
-    assert not base.config_dir.exists()
+    assert out.status == "generated" and out.reason is None
+    assert out.approvers_path.read_text() == "# approvers for the issue watcher\n"
+    assert cycle.validate_approvers(out.approvers_path, allow_empty=True) == set()
+    config = cycle.load_config(out.config_path)
+    config.worktree.mkdir(parents=True)  # validate_setup wants the worktree to exist
+    cycle.validate_setup(config)
 
 
-@pytest.mark.parametrize("failing", ["approver", "maintainers", "projects"])
+@pytest.mark.parametrize("failing", ["approver", "projects"])
 def test_a_failed_read_is_a_skip_and_writes_nothing(tmp_path, base, failing) -> None:
     script = _world()
     key = {
         "approver": tuple(generate.argv_user_id("clayphi")),
-        "maintainers": tuple(generate.argv_maintainers("IronbellyOrg/IronClaude")),
         "projects": tuple(generate.argv_projects("IronbellyOrg/IronClaude")),
     }[failing]
     script[key] = result(stderr="HTTP 502", returncode=1)
@@ -211,7 +213,6 @@ def test_a_failed_read_is_a_skip_and_writes_nothing(tmp_path, base, failing) -> 
         out.reason
         == {
             "approver": "approver_read_failed",
-            "maintainers": "maintainers_read_failed",
             "projects": "project_read_failed",
         }[failing]
     )
@@ -242,10 +243,16 @@ def test_a_second_call_after_generation_changes_nothing(tmp_path, base) -> None:
 def test_a_leftover_approvers_file_is_never_overwritten(tmp_path, base) -> None:
     directory = base.config_dir / "issue-watch.d"
     directory.mkdir(parents=True)
-    (directory / "IronClaude-approvers.txt").write_text("999\n")
+    approvers = directory / "IronClaude-approvers.txt"
+    approvers.write_text("999\n")
+    approvers.chmod(0o640)
+    os.utime(approvers, (1_000_000_000, 1_000_000_000))
+    before = approvers.stat()
     out = generate.ensure_config(_record(), defaults.Defaults(), Runner(_world()), base)
     assert (out.status, out.reason) == ("skipped", "approvers_file_exists")
-    assert (directory / "IronClaude-approvers.txt").read_text() == "999\n"
+    after = approvers.stat()
+    assert approvers.read_bytes() == b"999\n"
+    assert (after.st_mode, after.st_mtime_ns) == (before.st_mode, before.st_mtime_ns)
     assert not (directory / "IronClaude.json").exists()
 
 
@@ -291,8 +298,8 @@ def test_every_call_is_a_read_and_each_rest_call_carries_method_get(
 ) -> None:
     runner = Runner(_world())
     generate.ensure_config(_record(), defaults.Defaults(), runner, base)
-    # the account, the Projects, the two fixed logins and the maintainers
-    assert len(runner.calls) == 5
+    # the account, the Projects and the two fixed logins
+    assert len(runner.calls) == 4
     for argv in runner.calls:
         text = " ".join(argv)
         assert argv[:2] == ("gh", "api")

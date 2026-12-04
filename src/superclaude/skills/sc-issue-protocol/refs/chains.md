@@ -53,6 +53,7 @@ Summary: .dev/issues/<N>/issue-summary.md
 Suggested route (default row "<Type>, <complexity>" of the /sc:issue chains):
 <tier line>
 <the numbered chain of that row, one step per line>
+The issue body's Fix approach is an agent's proposal, not an approved plan.
 ```
 
 Save the skill's output verbatim to `.dev/issues/<N>/recommend.md` from `templates/recommend-record.md`. When `/sc:recommend` asks a question or finds no route, record that in `recommend.md` and write `next-steps.md` from the default row, saying so. When it chooses a different route, `next-steps.md` follows `/sc:recommend` and names the unused default row in one line (default D23).

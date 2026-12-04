@@ -1,0 +1,4 @@
+$ uv run pytest tests/skills/test_issue_protocol.py -q
+....................                                                     [100%]
+
+============================= 344 passed in 2.31s ==============================

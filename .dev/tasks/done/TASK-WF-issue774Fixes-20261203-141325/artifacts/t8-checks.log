@@ -1,0 +1,5 @@
+== grep task 8 pattern (expect no hits)
+rc=1
+== other always wording
+== tests naming the file
+tests/skills/test_issue_protocol.py

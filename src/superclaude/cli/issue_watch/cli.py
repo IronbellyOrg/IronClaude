@@ -2,7 +2,9 @@
 
 Part 1: the group, the shared ``--config`` option, ``build_deps`` and the verbs
 ``once``, ``status``, ``check-config`` and ``init-state``. Part 2: ``reset``
-(design 4.1, DF-03, DF-04, DF-57). This module only
+(design 4.1, DF-03, DF-04, DF-57). Part 3: the read-only ``slo`` verb, which
+prints the four service-level numbers of every audit file (design 10.3, issue
+820). This module only
 sequences calls into the package and maps results to exit codes; it holds no
 business logic and never imports ``subprocess`` (every command runs through
 ``runner.SubprocessRunner``). It never catches ``SystemExit`` or
@@ -102,7 +104,7 @@ def _load_config(config_path: Path, *, platform: bool = True) -> cycle.Config:
 def issue_watch_group():
     """Poll GitHub for approved issues and start one Orca claim session each.
 
-    Run `once` from a timer. `status` and `check-config` are read-only;
+    Run `once` from a timer. `status`, `slo` and `check-config` are read-only;
     `init-state` creates the state directory; `reset` forfeits a guarantee.
 
     Examples:
@@ -112,6 +114,7 @@ def issue_watch_group():
         superclaude issue-watch init-state
         superclaude issue-watch once --dry-run
         superclaude issue-watch status --json
+        superclaude issue-watch slo --json
     """
 
 
@@ -164,6 +167,12 @@ def _print_status(report: dict) -> None:
     if streak["evidence"] != "complete":
         streak_line += f" [evidence: {streak['evidence']}]"
     click.echo(streak_line)
+    roles = report.get("approver_roles_warning")
+    if roles is not None:
+        line = f"approver roles unreadable: {roles['role_read_kind']}"
+        if roles["wait_s"] is not None:
+            line += f" (wait {roles['wait_s']}s)"
+        click.echo(line)
     counts = report["counts"]
     click.echo(
         "counts: " + (", ".join(f"{k}={counts[k]}" for k in sorted(counts)) or "none")
@@ -220,31 +229,86 @@ def status_command(as_json: bool, config_path: Path) -> None:
     )
 
 
-@issue_watch_group.command("check-config")
+def _print_slo(report: dict) -> None:
+    """The text form of ``slo``: one ``key: value`` line per report key (design 10.3)."""
+
+    def number(value: float | None, spec: str) -> str:
+        return "none" if value is None else format(value, spec)
+
+    click.echo(
+        f"approval_to_launch_p95_s: {number(report['approval_to_launch_p95_s'], 'g')}"
+    )
+    click.echo(f"cycle_exit0_share: {number(report['cycle_exit0_share'], '.4f')}")
+    click.echo(
+        "claimed_within_lease_share: "
+        f"{number(report['claimed_within_lease_share'], '.4f')}"
+    )
+    click.echo(f"stale_count: {report['stale_count']}")
+    click.echo(f"window_days: {report['window_days']}")
+    click.echo(f"evidence: {report['evidence']}")
+    click.echo(f"lines_read: {report['lines_read']}")
+    click.echo(f"skipped_lines: {report['skipped_lines']}")
+    click.echo(f"files_read: {', '.join(report['files_read']) or 'none'}")
+    click.echo(f"oldest_line_ts: {report['oldest_line_ts'] or 'none'}")
+    click.echo(f"read_error: {report['read_error'] or 'none'}")
+
+
+@issue_watch_group.command("slo")
+@click.option("--json", "as_json", is_flag=True, help="Print the report as JSON.")
 @_config_option
-def check_config_command(config_path: Path) -> None:
-    """Validate the configuration, worktree and approvers file; write nothing."""
+def slo_command(as_json: bool, config_path: Path) -> None:
+    """Report the four service-level numbers over every audit file (read-only).
+
+    Exit 0 whenever the report could be computed (it is a report, not an alert);
+    2 for an invalid configuration; 6 for an unreadable or missing store.
+    """
+    config = _load_config(config_path, platform=False)
+    clock = cycle.SystemClock()
+    try:
+        report = cycle.slo_report(
+            FileStore(config.state_dir), audit.AuditLog(config.state_dir), clock.now()
+        )
+    except StoreError as exc:
+        click.echo(f"issue-watch: {exc.reason}", err=True)
+        sys.exit(_EXIT_STORE)
+    if as_json:
+        click.echo(json.dumps(report, indent=2, sort_keys=True))
+    else:
+        _print_slo(report)
+
+
+@issue_watch_group.command("check-config")
+@click.option(
+    "--roles",
+    "roles",
+    is_flag=True,
+    help="Read the repository roster and report who gains or loses authority.",
+)
+@_config_option
+def check_config_command(roles: bool, config_path: Path) -> None:
+    """Validate the configuration, worktree and approvers file; write nothing.
+
+    Reads the roster from GitHub only with --roles or when approver_roles is on.
+    """
     config = _load_config(config_path)
     try:
-        cycle.validate_setup(config)
-        mtime, count = cycle.approvers_summary(config.approvers_file)
+        static_ids = cycle.validate_setup(config)
+        mtime, _ = cycle.approvers_summary(
+            config.approvers_file, allow_empty=config.approver_roles
+        )
     except cycle.ConfigError as exc:
         _config_exit(exc)
     click.echo("configuration is valid")
     click.echo(f"state_dir: {config.state_dir}")
     click.echo(f"approvers_file mtime: {mtime}")
-    click.echo(f"approvers_file entries: {count}")
-    # The launch account is also an approver: its own approval would count (R33).
-    # Setting approval_excluded_ids in the configuration excludes it.
-    try:
-        approvers = cycle.validate_approvers(config.approvers_file)
-    except cycle.ConfigError as exc:
-        _config_exit(exc)
-    if (
-        config.owner_account_id in approvers
-        and config.owner_account_id not in config.approval_excluded_ids
+    for line in cycle.roster_report(
+        config,
+        static_ids,
+        _make_runner(),
+        lambda: cycle.GH_TIMEOUT_S,
+        read=roles or config.approver_roles,
     ):
-        click.echo("warning: approver_is_launch_account")
+        click.echo(line)
 
 
 @issue_watch_group.command("init-state")

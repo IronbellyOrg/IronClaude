@@ -1,4 +1,7 @@
 {
+  "fix/555-detached-results-regression": {
+    "tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child": 1
+  },
   "ironbelly/fix-flaky-parallel-thread-test": {
     "orca-orchestrator-spawn-session-surface": 1
   },

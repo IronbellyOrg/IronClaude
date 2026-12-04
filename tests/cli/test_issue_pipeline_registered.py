@@ -25,3 +25,4 @@ def test_issue_pipeline_group_is_registered() -> None:
         "--store",
     ):
         assert option in sub.output
+    assert "pending-list" in result.output  # issue 770: the read-only wake listing

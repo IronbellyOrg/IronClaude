@@ -1,0 +1,10 @@
+E     Left contains one more item: 'other'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/skills/test_closeout_protocol.py::test_verdict_shape_refuses_a_malformed_file[fix_approach_source]
+FAILED tests/skills/test_closeout_protocol.py::test_a_fix_approach_criterion_is_refused_with_any_delivered_word[done-delivered-PR #34: a.py]
+FAILED tests/skills/test_closeout_protocol.py::test_a_fix_approach_criterion_is_refused_with_any_delivered_word[not_done-partly-PR #34: a.py]
+FAILED tests/skills/test_closeout_protocol.py::test_a_fix_approach_criterion_is_refused_with_any_delivered_word[not_done-not_delivered-none]
+FAILED tests/skills/test_closeout_protocol.py::test_a_fix_approach_criterion_is_refused_with_any_delivered_word[unclear_escalate-unknown-none]
+FAILED tests/skills/test_closeout_protocol.py::test_the_source_list_is_the_same_four_words_in_the_script_the_ref_and_the_template
+================= 6 failed, 2 passed, 304 deselected in 5.66s ==================

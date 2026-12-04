@@ -26,7 +26,8 @@ CONTRACT_LABELS = {
     "WC-8": r"^- \*\*WC-8\.",
     "WC-13": r"^- \*\*WC-13\.",
 }
-LATER_WAVE_FIRST_LINE = "Starts only after Wave 0 succeeded."
+LATER_WAVE_RULE = "Waves 1 to 9 start only after Wave 0 succeeded."
+WAVE_0_REF = "orca-guide.md"
 WAVE_HEADING = re.compile(r"^## Wave (\d+)\b", re.MULTILINE)
 
 
@@ -49,15 +50,17 @@ def _wave_sections(text: str) -> tuple[str, list[tuple[int, str]]]:
 def check_ordering(skill_dir: Path) -> None:
     text = (skill_dir / "SKILL.md").read_text()
     before, sections = _wave_sections(text)
+    # Waves 1 to 9 are rows of the wave table; only Wave 0 has a step heading of its own.
     numbers = [n for n, _ in sections]
-    if numbers != list(range(len(numbers))):
-        raise AssertionError(f"wave numbers must run from 0 without a gap: {numbers}")
-    if len(sections) < 2:
-        raise AssertionError("SKILL.md needs a Wave 1 after Wave 0")
+    if numbers != [0]:
+        raise AssertionError(
+            f"SKILL.md must have one wave step heading, Wave 0: {numbers}"
+        )
+    wave_0 = sections[0][1].split("\n## ", 1)[0]
     for verb in DISPATCH_VERBS:
         if verb in before:
             raise AssertionError(f"{verb} appears before the Wave 0 heading")
-    fence = re.search(r"```bash\n(.*?)```", sections[0][1], re.DOTALL)
+    fence = re.search(r"```bash\n(.*?)```", wave_0, re.DOTALL)
     commands = [
         line.strip()
         for line in (fence.group(1) if fence else "").splitlines()
@@ -69,23 +72,19 @@ def check_ordering(skill_dir: Path) -> None:
         or "load-guide.sh" not in commands[0]
     ):
         raise AssertionError("the first bash command of Wave 0 must run load-guide.sh")
-    for number, section in sections[1:]:
-        body = section.split("\n", 1)[1].strip().split("\n", 1)[0]
-        if body != LATER_WAVE_FIRST_LINE:
-            raise AssertionError(
-                f"Wave {number} must start with: {LATER_WAVE_FIRST_LINE}"
-            )
+    if LATER_WAVE_RULE not in wave_0:
+        raise AssertionError(f"the Wave 0 step must say: {LATER_WAVE_RULE}")
 
 
 def check_refusal(skill_dir: Path) -> None:
-    ref = (skill_dir / "refs" / "wave-0-load-guide.md").read_text()
+    ref = (skill_dir / "refs" / WAVE_0_REF).read_text()
     for needle in ("E-COORD-NO-GUIDE", "Exit 3 or 4", "dispatches nothing"):
         if needle not in ref:
             raise AssertionError(f"the Wave 0 reference lacks: {needle}")
 
 
 def check_precedence(skill_dir: Path, contract: Path) -> None:
-    ref = (skill_dir / "refs" / "wave-0-load-guide.md").read_text()
+    ref = (skill_dir / "refs" / WAVE_0_REF).read_text()
     contract_text = contract.read_text()
     for needle in ("~/.claude/WORKER-CONTRACT.md", "approved plan", "override"):
         if needle not in ref:
@@ -155,12 +154,16 @@ def test_real_skill_passes_every_check():
     check_loader_is_installed_only(SKILL_DIR)
 
 
-def test_swapping_wave_0_and_wave_1_fails_ordering(tmp_path):
+def test_moving_the_wave_0_step_after_the_wave_table_fails_ordering(tmp_path):
     skill = _copy(tmp_path)
     path = skill / "SKILL.md"
-    before, sections = _wave_sections(path.read_text())
-    sections[0], sections[1] = sections[1], sections[0]
-    path.write_text(before + "".join(s for _, s in sections))
+    text = path.read_text()
+    start = text.index("## Wave 0")
+    end = text.index("## Waves")
+    step = text[start:end]
+    rest = text[:start] + text[end:]
+    marker = "## Stub-first output files"
+    path.write_text(rest.replace(marker, step + marker, 1))
     with pytest.raises(AssertionError):
         check_ordering(skill)
 
@@ -180,14 +183,14 @@ def test_dispatch_verb_before_wave_0_fails_ordering(tmp_path):
 def test_missing_after_wave_0_line_fails_ordering(tmp_path):
     skill = _copy(tmp_path)
     path = skill / "SKILL.md"
-    path.write_text(path.read_text().replace(LATER_WAVE_FIRST_LINE, "Runs any time."))
+    path.write_text(path.read_text().replace(LATER_WAVE_RULE, "Runs any time."))
     with pytest.raises(AssertionError):
         check_ordering(skill)
 
 
 def test_removing_the_refusal_code_fails_the_refusal_check(tmp_path):
     skill = _copy(tmp_path)
-    ref = skill / "refs" / "wave-0-load-guide.md"
+    ref = skill / "refs" / WAVE_0_REF
     ref.write_text(ref.read_text().replace("E-COORD-NO-GUIDE", "E-REMOVED"))
     with pytest.raises(AssertionError):
         check_refusal(skill)
@@ -195,7 +198,7 @@ def test_removing_the_refusal_code_fails_the_refusal_check(tmp_path):
 
 def test_removing_a_precedence_label_fails_the_precedence_check(tmp_path):
     skill = _copy(tmp_path)
-    ref = skill / "refs" / "wave-0-load-guide.md"
+    ref = skill / "refs" / WAVE_0_REF
     ref.write_text(ref.read_text().replace("WC-13", "WC-REMOVED"))
     with pytest.raises(AssertionError):
         check_precedence(skill, CONTRACT)
@@ -226,7 +229,7 @@ def test_a_command_before_the_loader_fails_ordering(tmp_path):
 
 def test_removing_the_approved_plan_rule_fails_the_precedence_check(tmp_path):
     skill = _copy(tmp_path)
-    ref = skill / "refs" / "wave-0-load-guide.md"
+    ref = skill / "refs" / WAVE_0_REF
     ref.write_text(ref.read_text().replace("approved plan", "agreed notes"))
     with pytest.raises(AssertionError):
         check_precedence(skill, CONTRACT)
@@ -264,8 +267,8 @@ def test_allowing_a_checkout_copy_of_the_loader_fails_the_installed_only_check(
     path = skill / "SKILL.md"
     path.write_text(
         path.read_text().replace(
-            "Read\n---",
-            "Bash(bash .claude/skills/sc-coordinator-protocol/scripts/load-guide.sh:*), Read\n---",
+            "Edit, Bash\n---",
+            "Edit, Bash(bash .claude/skills/sc-coordinator-protocol/scripts/load-guide.sh:*)\n---",
             1,
         )
         + "\nIn a development checkout, run `bash .claude/skills/x/load-guide.sh`.\n"

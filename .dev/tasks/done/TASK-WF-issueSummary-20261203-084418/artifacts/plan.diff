@@ -1,0 +1,45 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261203-080938
++slug: TASK-WF-issueSummary-20261203-084418
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-03"
+@@ -53,7 +53,7 @@
+ 
+ Acceptance criteria:
+ - `SKILL.md` lists every file under the skill folder (except itself) in the file table and every wave 0 to 9 in the wave table with an existing ref, a template or `none`, and an ending check.
+-- Each of the three templates is named by at least one wave row, and each wave row that names a template is one that writes a file.
++- Each of the three templates is named by at least one wave row, and each wave row that names a template is one that writes a file. The writing waves are 5 (`templates/escalation.md`), 8 (`templates/handoff.md`) and 9 (`templates/entry.md`); every other row names `none` (M3).
+ - `SKILL.md` contains no `src/superclaude/` path and no standing-merge, standing-close or interrupt instruction.
+ - The `E-COORD-` codes in the error table are the only `E-` tokens in the skill folder.
+ 
+@@ -76,7 +76,7 @@
+ 
+ Depends on: Task 3
+ 
+-Create `tests/skills/test_coordinator_protocol.py`, modelled on `test_every_named_path_exists_and_every_file_is_named` in `tests/skills/test_closeout_protocol.py` and its `_table_paths` and `_section` helpers (copy the few lines needed; do not import closeout fixtures). Tests: the file table and the folder match in both directions (a listed file missing fails, an unlisted file fails, a path named in running text but not in the table fails); the wave table has rows 0 to 9 in order and for each row the ref exists, the template is `none` or an existing file, and the ending check is not empty; every file under `templates/` is named by a wave row or step, and every wave row that names a template names an existing one; frontmatter name and `allowed-tools`; `## Will Do`, `## Will Not Do` and `## Error handling` headings exist; `SKILL.md` has no Activation heading and under 200 lines; each ref is at most 25 lines and starts with a `# Wave <n>` heading matching its row; each template starts with `Status: incomplete` and ends with the completion instruction; every `E-` token in the skill folder is in the error table and the reverse; no `src/superclaude/` path in any skill file. Each test is written to fail when the thing it guards is removed (add one negative case that copies the skill to `tmp_path`, deletes a ref, and asserts the checker raises).
++Create `tests/skills/test_coordinator_protocol.py`, modelled on `test_every_named_path_exists_and_every_file_is_named` in `tests/skills/test_closeout_protocol.py` and its `_table_paths` and `_section` helpers (copy the few lines needed; do not import closeout fixtures). Tests: the file table and the folder match in both directions (a listed file missing fails, an unlisted file fails, a path named in running text but not in the table fails); the wave table has rows 0 to 9 in order and for each row the ref exists, the template is `none` or an existing file, and the ending check is not empty; every file under `templates/` is named by a wave row or step, and every wave row that names a template names an existing one; frontmatter name and `allowed-tools`; `## Will Do`, `## Will Not Do` and `## Error handling` headings exist; `SKILL.md` has no Activation heading and under 200 lines; each ref is at most 25 lines and starts with a `# Wave <n>` heading matching its row; each template starts with `Status: incomplete` and ends with the completion instruction; every `E-` token in the skill folder is in the error table and the reverse; no `src/superclaude/` path in any skill file. Each test is written to fail when the thing it guards is removed (add one negative case that copies the skill to `tmp_path`, deletes a ref, and asserts the checker raises). Also (M3): waves 5, 8 and 9 each name `templates/escalation.md`, `templates/handoff.md` and `templates/entry.md` respectively, every other wave names `none`, and a negative case replaces one required template with `none` in the copied wave table and asserts the checker raises.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/skills/test_coordinator_protocol.py -v` passes.
+@@ -102,13 +102,13 @@
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/skills/test_worker_contract.py -v` passes with the new command in the tuple.
+-- Removing `/sc:coordinator` from the contract sentence makes the removal test for it fail.
++- Removing `/sc:coordinator` from the real contract sentence makes `test_never_as_worker_list_names_every_listed_command` fail; the parametrized removal test passes for it by catching the rejection (M2).
+ 
+ ## Task 8: Add the command to HOW-WE-WORK and its routing tests
+ 
+ Depends on: Task 4
+ 
+-Add a `/sc:coordinator` row to the `other-commands:v1` table of `src/superclaude/core/HOW-WE-WORK.md` (alphabetical, after `/sc:closeout`): the long-running session of one project that plans work, starts one worker per Task and reads each worker's report, opened by a person, never a worker, with the skeleton status stated plainly ("wave bodies arrive with later items"). Copy the file byte for byte to `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md` as the repo rule says, and re-run the level-table copy into `src/superclaude/core/CLAUDE.md` only if the level table text changed (it does not here, so leave that file alone). Edit `tests/core/test_how_we_work_routing_table.py` (`_OTHER_COMMANDS` set) and `tests/recommend/test_routing_refresh.py` (`_POST_REFRESH_ADDITIONS` set) to include `coordinator`.
++Add a `/sc:coordinator` row to the `other-commands:v1` table of `src/superclaude/core/HOW-WE-WORK.md` (alphabetical, after `/sc:closeout`): the long-running session of one project that plans work, starts one worker per Task and reads each worker's report, opened by a person, never a worker, with the skeleton status stated plainly ("wave bodies arrive with later items"). Copy the file byte for byte to `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md` as the repo rule says, and re-run the level-table copy into `src/superclaude/core/CLAUDE.md` only if the level table text changed (it does not here, so leave that file alone). Edit `tests/core/test_how_we_work_routing_table.py` (`_OTHER_COMMANDS` set) and `tests/recommend/test_routing_refresh.py` (`_POST_REFRESH_ADDITIONS` set) to include `sc:coordinator` (M1: that set holds `sc:`-prefixed names) and `coordinator` (M1: that set holds bare names) respectively.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/core/test_how_we_work_routing_table.py tests/recommend/test_routing_refresh.py -v` passes.

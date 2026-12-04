@@ -1,0 +1,33 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1154
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 1076 items
+
+tests/skills/test_worker_contract.py ................................... [  3%]
+........................................................................ [  9%]
+........................................................................ [ 16%]
+........................................................................ [ 23%]
+........................................................................ [ 30%]
+........................................................................ [ 36%]
+........................................................................ [ 43%]
+........................................................................ [ 50%]
+........................................................................ [ 56%]
+........................................................................ [ 63%]
+........................................................................ [ 70%]
+........................................................................ [ 76%]
+........................................................................ [ 83%]
+................................F....................................... [ 90%]
+........................................................................ [ 96%]
+.................................                                        [100%]
+
+=================================== FAILURES ===================================
+_ test_the_push_rule_names_full_submit_and_grants_the_coordinator_nothing_on_the_pipeline _
+tests/skills/test_worker_contract.py:4438: in test_the_push_rule_names_full_submit_and_grants_the_coordinator_nothing_on_the_pipeline
+    assert (
+E   assert "That go is given before the commits exist. It covers only that issue's first push, its pull request and the fast-forw...sh. No worker other than the governed work agent at level `full-submit` types the run line, and never the coordinator." in '### Git and GitHub ownership\n\n- The coordinator performs every git and GitHub outward action, and every install, VM...at only the person\'s own answer settles a terminal ask, WC-20, or the grant-row rules of "Issue pipeline duties".\n\n'
+=========================== short test summary info ============================
+FAILED tests/skills/test_worker_contract.py::test_the_push_rule_names_full_submit_and_grants_the_coordinator_nothing_on_the_pipeline
+======================== 1 failed, 1075 passed in 5.42s ========================

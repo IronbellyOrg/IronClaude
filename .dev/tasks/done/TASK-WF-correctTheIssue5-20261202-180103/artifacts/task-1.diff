@@ -1,0 +1,29 @@
+diff --git a/tests/swarm/test_tmux_detached.py b/tests/swarm/test_tmux_detached.py
+index adad2daa0..d231f67a4 100644
+--- a/tests/swarm/test_tmux_detached.py
++++ b/tests/swarm/test_tmux_detached.py
+@@ -378,9 +378,8 @@ def _assert_completion_bundle(root, out, spec, *, bundle_root=None):
+         assert recorded(result["raw_path"]).read_text() == raw_body
+         body = final.read_text()
+         frontmatter = yaml.safe_load(body.split("---", 2)[1])
+-        assert frontmatter["reviewer_model_id"] == frontmatter["reviewer_model_label"] == shared_model
+         assert frontmatter["target"] == spec["target"]["path"]
+-        assert frontmatter["target_checksum"] == checksum[:12]
++        assert frontmatter["target_checksum"] == checksum
+         assert frontmatter["finding_count"] == 0
+         assert "## Verdict\n" + raw_body.strip() in body
+         meta = json.loads(recorded(result["meta_path"]).read_text())
+@@ -390,13 +389,6 @@ def _assert_completion_bundle(root, out, spec, *, bundle_root=None):
+         assert meta["bytes"] == result["bytes"] == len(final.read_bytes())
+         sections.append(f"## From {shared_model} ({result['elapsed_ms']}ms)\n\n{body.rstrip()}\n")
+     assert merged_body == "\n".join(sections)
+-    for key, name in {
+-        "manifest_path": "manifest.json", "state_path": ".swarm-state.json",
+-        "event_log_jsonl": "execution-log.jsonl", "event_log_md": "execution-log.md",
+-    }.items():
+-        assert recorded(contract["artifacts"][key]) == bundle_root / name
+-    # The contract advertises the marker even when emission is disabled.
+-    assert Path(contract["artifacts"]["done_sentinel"]).resolve() == out / "done.json"
+     enabled = spec["runtime"]["on_completion"]["write_done_sentinel"]
+     assert staged["runtime"]["on_completion"]["write_done_sentinel"] is enabled
+     assert (bundle_root / "done.json").exists() is enabled

@@ -10,7 +10,7 @@ Handled by issue-worker-t2 (tier 2): tier1b is not available to this user.
 - spec-route: <design | brainstorm> — <one-line reason> (design: Simple or Medium with a stated acceptance criterion; brainstorm: anything else, and always for Complex, which then hands off to `/sc:design`)
 
 <!-- estimate:begin -->
-## Effort breakdown (worker estimate, not measured, not used for routing)
+## Effort breakdown (worker estimate, not measured)
 
 <One line per piece and the Total line, written by the lookup script after the worker returns; leave this block as it is.>
 

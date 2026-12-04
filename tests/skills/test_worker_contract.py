@@ -86,7 +86,7 @@ RULE_PHRASES = {
     "never-as-worker": (
         "**Never-as-worker list**",
         [
-            "`/sc:agent`, `/sc:closeout`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:sweep`, "
+            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:sweep`, "
             "`/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while the answer to decision D3 keeps it off workers"
         ],
     ),
@@ -444,10 +444,21 @@ RULE_PHRASES = {
         None,
         [
             "Every sweep; at most 2 costly probes per triggered worker per sweep",
-            "1 per rolling 60 minutes, 2 per lineage",
+            "5 per lineage (the original Task plus every replacement), no hourly limit",
+            "Only with Orca's positive proof that the worker exited",
+            "A sleeping worker is not dead.",
+            "waits for the person (L5); that alone is never proof of death",
             "Nudges, asks, heartbeats, repeated identical reads and context exhaustion are never stall proofs",
             "the same class twice means no plain restart",
             "An L4 restart puts this note in the new Task's brief, after the guard line and before the `Command:` lines",
+        ],
+    ),
+    "full-submit-go-is-not-the-coordinators": (
+        None,
+        [
+            "except the governed Full Submit agent's own scoped commit, push and pull request (A5 in section 1; never a merge)",
+            "The coordinator cannot reuse that agent's go for its own push or merge, which still need the person's go.",
+            "The two full-submit lines replace those two lines only for the governed Full Submit agent",
         ],
     ),
     "liveness-never-on-silence": (
@@ -482,6 +493,19 @@ RULE_PHRASES = {
             "The coordinator keeps a placement map",
             "the coordinator merges the child branch into the feature branch, then removes the child",
             "It never removes a worktree or branch that holds unmerged commits",
+        ],
+    ),
+    # Issue 954: keep each worker's return contract at admit; the phrases occur nowhere else in the
+    # file (``test_contract_keep_phrases_occur_exactly_once``), so no older sentence can stand in.
+    "contract-keep": (
+        None,
+        [
+            "superclaude contract keep --check",
+            "necessary and not sufficient",
+            "only the coordinator writes a kept copy",
+            "is exempt from keep and `--check`",
+            "looked up by dispatch id",
+            "absolute contract path",
         ],
     ),
     "child-setup": (
@@ -954,6 +978,7 @@ GUARD_LINE = (
 NEVER_AS_WORKER = (
     "/sc:agent",
     "/sc:closeout",
+    "/sc:coordinator",
     "/sc:git",
     "/sc:help",
     "/sc:issue",
@@ -1391,6 +1416,10 @@ def _remove(text: str, kind: str, tok: str) -> str:
 @pytest.mark.parametrize("rule", sorted(RULE_PHRASES))
 def test_contract_states_rule(rule):
     _check_rule(_contract(), rule)
+
+
+def test_contract_has_no_hourly_restart_limit():
+    assert "rolling 60 minutes" not in _contract()
 
 
 _OLD_LOCK_SENTENCE = "reports `blocked` with the path."
@@ -4095,10 +4124,10 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/SKILL.md",
         "gh api",
-        "- Every GitHub CLI call on issues, pull requests or labels passes `--repo <R>`; every `gh api` path is `user` or spells `repos/<R>/...`, never a brace placeholder. The one exception is the T3 lookup worker's read-only GET of `orgs/<owner of R>/issue-fields` (`<owner>` is the part of `<R>` before the slash; no other `orgs/` path is allowed, and the orchestrator and the T1 and T2 workers keep the old rule).",
+        "- Every GitHub CLI call on issues, pull requests or labels passes `--repo <R>`; every `gh api` path is `user` or spells `repos/<R>/...`, never a brace placeholder. The one exception is the T3 lookup worker's read-only GET of `orgs/<owner of R>/issue-fields` (`<owner>` is the part of `<R>` before the slash; no other `orgs/` path is allowed, and the orchestrator and the T1 and T2 workers keep the old rule). A second exception is the GraphQL calls of `scripts/issue_prepare.py` (only with `--prepare`): the repository comes only from `<R>`, passed as the `owner` and `name` variables, never as inline names or a brace placeholder.",
     ): (
-        "read-only",
-        "prose or a GET: every gh call passes --repo; the one allowed orgs/ path is the T3 lookup's read-only GET of the org issue fields; it makes no write",
+        "never-worker",
+        "/sc:issue is on the never-as-worker list; this line states the gh call rule and names the GraphQL calls of scripts/issue_prepare.py (--prepare only) as an exception to it, and makes no write itself",
     ),
     (
         "src/superclaude/skills/sc-issue-protocol/refs/create.md",
@@ -4119,10 +4148,10 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/SKILL.md",
         "gh api",
-        "- The orchestrator (this skill) is the only place that writes to GitHub or ClickUp: `gh issue edit <N> --repo <R> --add-assignee @me`, `gh issue comment <N> --repo <R> --body-file <file>`, `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, `gh issue create --repo <R> ...` (create mode adds `--type <name>`), `gh api -X POST repos/<R>/issues/<N>/issue-field-values --input <file>`, `gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>` (create mode, Wave 5 step 6a; `gh issue comment <M> --repo <R>` also reaches an existing issue in create Wave 5 step 0) and `scripts/clickup_claim.py`. Workers never write to either.",
+        '- The orchestrator (this skill) is the only place that writes to GitHub or ClickUp: `gh issue edit <N> --repo <R> --add-assignee @me`, `gh issue edit <N> --repo <R> --add-label "<name>"` (only the watcher\'s trigger label, only with `--prepare`), the GraphQL reads and the one Project-field mutation of `scripts/issue_prepare.py` (only with `--prepare`), `gh issue comment <N> --repo <R> --body-file <file>`, `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, `gh issue create --repo <R> ...` (create mode adds `--type <name>`), `gh api -X POST repos/<R>/issues/<N>/issue-field-values --input <file>`, `gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>` (create mode, Wave 5 step 6a; `gh issue comment <M> --repo <R>` also reaches an existing issue in create Wave 5 step 0) and `scripts/clickup_claim.py`. Workers never write to either.',
     ): (
         "never-worker",
-        "/sc:issue is on the never-as-worker list; its type, field, comment and dependency writes run only in the coordinator or person session",
+        "/sc:issue is on the never-as-worker list; its type, field, comment, dependency and --prepare setup writes run only in the coordinator or person session",
     ),
     (
         "src/superclaude/skills/sc-issue-protocol/SKILL.md",
@@ -4143,7 +4172,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/refs/create.md",
         "gh api",
-        "Every GitHub CLI call on issues, pull requests or labels passes `--repo <R>`; every `gh api` path is `user` or starts with `repos/<R>/`, never a brace placeholder, with one exception: the T3 lookup worker's read-only GET of `orgs/<owner of R>/issue-fields` (`<owner>` is the part of `<R>` before the slash). No other `orgs/` path is allowed, and the orchestrator and the T1 and T2 workers keep the old rule. Only the orchestrator writes to GitHub: besides `gh issue create --repo <R>` and `gh issue comment <N> --repo <R>`, its only GitHub field write is the POST of `refs/labels.md` (`gh api -X POST repos/<R>/issues/<N>/issue-field-values`). The related comment goes up with `gh issue comment <M> --repo <R> --body-file <file>` on the existing issue, or is edited with `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, and the dependency writes are the POSTs of Wave 5 step 6a (`gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>`). Create mode makes no ClickUp call and no self-assignment (B6).",
+        "Every GitHub CLI call on issues, pull requests or labels passes `--repo <R>`; every `gh api` path is `user` or starts with `repos/<R>/`, never a brace placeholder, with one exception: the T3 lookup worker's read-only GET of `orgs/<owner of R>/issue-fields` (`<owner>` is the part of `<R>` before the slash). No other `orgs/` path is allowed, and the orchestrator and the T1 and T2 workers keep the old rule. Only the orchestrator writes to GitHub: besides `gh issue create --repo <R>` and `gh issue comment <N> --repo <R>`, its only GitHub field write is the POST of `refs/labels.md` (`gh api -X POST repos/<R>/issues/<N>/issue-field-values`). The related comment goes up with `gh issue comment <M> --repo <R> --body-file <file>` on the existing issue, or is edited with `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, and the dependency writes are the POSTs of Wave 5 step 6a (`gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>`). Create mode makes no ClickUp call and no self-assignment (B6), except with `--prepare`.",
     ): (
         "never-worker",
         "/sc:issue is on the never-as-worker list; its type, field, comment and dependency writes run only in the coordinator or person session",
@@ -4447,9 +4476,15 @@ def test_the_push_rule_names_full_submit_and_grants_the_coordinator_nothing_on_t
         "first push, its pull request and the fast-forward fix pushes of the one "
         "`/sc:pr-submit --monitor 3` run the launched agent starts in its own "
         "top-level session; it never covers a merge, a force push, a push to the "
-        "default or a protected branch, a branch deletion or any other push. A "
-        "worker or the coordinator never types the run line."
+        "default or a protected branch, a branch deletion or any other push. No "
+        "worker other than the governed work agent at level `full-submit` types "
+        "the run line, and never the coordinator, except under standing order O3."
     ) in section
+    # the coordinator stays barred from the run line, except under standing order O3
+    assert (
+        "types the run line, and never the coordinator, except under standing order O3."
+        in section
+    )
     assert (
         "The go ends when that run ends, when the pull request is merged or "
         "closed, or when the branch head moves to a commit the run did not make; "
@@ -4461,6 +4496,208 @@ def test_the_push_rule_names_full_submit_and_grants_the_coordinator_nothing_on_t
             assert "never pushes worker commits on that basis" in sentence or (
                 "launched agent pushes only its own feature branch" in sentence
             ), sentence
+
+
+# --- owner standing orders (issue 1154) --------------------------------------------
+
+# (id, date, key phrase, limits): the phrases are copied here as data, word for word.
+# The limits are the trigger and boundary clauses of the order; losing one widens or
+# changes the owner's order, so each is pinned in the same bullet as the key phrase.
+STANDING_ORDERS = (
+    (
+        "O1",
+        "2026-12-03",
+        "sends /sc:implement <plan> without asking",
+        (
+            "a failed or missing review still goes to the owner",
+            "the coordinator itself reads the passing result for the plan as it now stands",
+            "any text that came from the issue, never counts as that review",
+            "is not a worker's WC-17 approval ask",
+        ),
+    ),
+    (
+        "O2",
+        "2026-12-01",
+        "tells it to run /sc:pr-submit --monitor 3 after the scope check",
+        ("merging follows standing order O5",),
+    ),
+    (
+        "O3",
+        "2026-12-03",
+        "commits the worker's staged files, pushes normally and opens the pull request",
+        (
+            "when the owner approved a pull request and a worker's launch guard "
+            "blocks the commit, the push or the pr-submit run",
+            "never a force push, and a merge only under standing order O5",
+        ),
+    ),
+    (
+        "O4",
+        "2026-12-03",
+        "decides small low-risk steps itself",
+        (
+            "(read-only checks, local test runs, relaying a decision the owner "
+            "already gave) and reports each in one line",
+            "merges, destructive or outward actions not ordered, force pushes, money "
+            "beyond a plan, a worker's permission prompt and real design or scope "
+            "choices still go to the owner",
+        ),
+    ),
+    (
+        "O5",
+        "2026-12-02",
+        "merges once ready when the risk and the value of waiting are low",
+        (
+            "otherwise in chain order after the findings are evaluated",
+            "On the owner's own pull requests only (author ironbelly)",
+            "may merge and close out once CI is green",
+            "every Medium-or-higher reviewer finding is fixed",
+            "at most 2 extra fix rounds, then merge and file the leftovers",
+            "every other pull request stays the owner's to merge",
+        ),
+    ),
+    (
+        "O6",
+        "2026-12-02",
+        "uses --stage plan",
+        (
+            "a claim with no tasklist plan",
+            "unless the issue is very simple",
+            "in a chain, plan first only for coupled or large children",
+        ),
+    ),
+    (
+        "O7",
+        "2026-12-02",
+        "needs no separate cost go",
+        (
+            "a live model run that is part of an approved plan",
+            "a run outside the plan, or a flip of a model setting, still needs "
+            "the owner",
+        ),
+    ),
+    (
+        "O8",
+        "2026-12-03",
+        "no plan is pushed with any open blocker",
+        (
+            "more than six blockers force a full regenerate",
+            "capped at three regenerations in total",
+            "each `/sc:workflow` run still regenerates at most once",
+        ),
+    ),
+)
+
+# One row per pinned limit clause, for the one-deletion-per-clause tests.
+ORDER_LIMITS = [
+    (oid, limit) for oid, _date, _phrase, limits in STANDING_ORDERS for limit in limits
+]
+
+
+def _standing_orders(text: str) -> str:
+    start = text.index("### Owner standing orders")
+    return text[start : text.index("### Reading a result", start)]
+
+
+def _check_standing_orders(text: str) -> None:
+    section = _standing_orders(text)
+    bullets = [ln for ln in section.splitlines() if ln.startswith("- ")]
+    assert len(bullets) == len(STANDING_ORDERS), "eight order bullets"
+    for bullet, (oid, date, phrase, limits) in zip(
+        bullets, STANDING_ORDERS, strict=True
+    ):
+        assert bullet.startswith(f"- {date} ({oid}):"), f"{oid} date or id"
+        assert phrase in bullet, f"{oid} key phrase"
+        for limit in limits:
+            assert limit in bullet, f"{oid} limit"
+    closing = [ln for ln in section.splitlines() if ln.strip()][-1]
+    for rule in ("WC-3", "WC-13", "S14", "WC-20"):
+        assert rule in closing, f"closing sentence names {rule}"
+
+
+def test_the_standing_orders_list_pins_each_order_with_its_date_and_key_phrase():
+    _check_standing_orders(_contract())
+
+
+@pytest.mark.parametrize("oid,date,phrase,limits", STANDING_ORDERS)
+def test_deleting_one_key_phrase_fails_only_its_order(
+    tmp_path, monkeypatch, oid, date, phrase, limits
+):
+    text = _contract()
+    assert phrase in _standing_orders(text)
+    _patched_copy(tmp_path, monkeypatch, text.replace(phrase, ""))
+    with pytest.raises(AssertionError, match=f"{oid} key phrase"):
+        _check_standing_orders(_contract())
+
+
+@pytest.mark.parametrize("oid,limit", ORDER_LIMITS)
+def test_deleting_one_limit_fails_only_its_order(tmp_path, monkeypatch, oid, limit):
+    text = _contract()
+    assert limit in _standing_orders(text)
+    _patched_copy(tmp_path, monkeypatch, text.replace(limit, ""))
+    with pytest.raises(AssertionError, match=f"{oid} limit"):
+        _check_standing_orders(_contract())
+
+
+def test_the_older_rules_carry_the_standing_order_reconciliations():
+    text = _contract()
+    wc9 = _wc9_section(text)
+    assert "needs no separate cost go from the owner (standing order O7)" in wc9
+    assert "follow standing order O3" in wc9
+    wc17 = next(ln for ln in text.splitlines() if ln.startswith("- **WC-17."))
+    assert "(standing order O1)" in wc17
+    assert "needs no ask, no `check-approval` and no reply" in wc17
+    # the six steps of the worker's own ask stay
+    assert "(1) runs `superclaude issue-pipeline plan-hash" in wc17
+    assert "(6) continues only on `applied`" in wc17
+    assert "except under standing order O3" in _ownership()
+    # the merge_ready line names the same authority as order O5
+    merge_ready = next(ln for ln in text.splitlines() if "a `merge_ready` merges" in ln)
+    assert (
+        "only on the person's instruction, or under standing order O5 "
+        "for the owner's own pull requests" in merge_ready
+    )
+
+
+def test_the_routing_guide_names_the_standing_orders_and_its_mirror_is_identical():
+    guide = _REPO / "src" / "superclaude" / "core" / "HOW-WE-WORK.md"
+    mirror = (
+        _REPO / "plugins" / "superclaude" / "skills" / "sc-recommend" / "refs"
+    ) / "HOW-WE-WORK.md"
+    text = guide.read_text(encoding="utf-8")
+    assert "Owner standing orders" in text
+    assert "after the coordinator's O2 instruction" in text
+    assert "only under standing order O3" in text
+    assert mirror.read_bytes() == guide.read_bytes()
+
+
+_F12_COMMIT = "27e91dc2d3e70d3da4e1c62e165f54983313793e"
+
+
+def _f12_names_its_commit(opening: str, f12: str) -> bool:
+    return (
+        "except row F12" in opening
+        and _F12_COMMIT in opening
+        and _F12_COMMIT in f12
+        and "this branch" not in opening
+        and "this branch" not in f12
+    )
+
+
+def test_the_closeout_design_names_the_commit_of_its_f12_line_numbers():
+    lines = (
+        (_REPO / "docs/designs/issue-closeout-coordinator-route.md")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    )
+    opening = lines[2]
+    f12 = next(ln for ln in lines if ln.startswith("| F12 |"))
+    assert _f12_names_its_commit(opening, f12)
+    # mutation: the old "this branch" wording in the F12 row must fail the check
+    assert not _f12_names_its_commit(opening, f12.replace(_F12_COMMIT, "this branch"))
+    assert not _f12_names_its_commit(
+        opening.replace("except row F12", "except none"), f12
+    )
 
 
 def test_owner_records_are_given_in_chat_and_recorded_by_the_agent():
@@ -4647,6 +4884,12 @@ _WO_CLOSING = (
     "step 4 and leaves the renames of step 2 done, so a leftover file never causes an advance."
 )
 _WO_LOAD_BEARING = [_WO_STEP2_NO_SEND, _WO_ONCE, _WO_CLOSING]
+_WO_CLAIM_STOP = (
+    "When that read shows that an issue with a live worker is closed, assigned to someone "
+    "other than the own login, or edited since approval, tell the person once, noting it in "
+    "the run note, and run no step 3 or 4 for that issue until a later read shows none of "
+    "the three."
+)
 
 
 def _bullet(start: str) -> str:
@@ -4736,6 +4979,136 @@ def test_the_wake_order_reads_claim_status_first_and_stops_when_the_read_fails()
         in wake
     )
     assert "the run note records the live Status it cleaned for" in wake
+
+
+def test_the_wake_order_stops_steps_3_and_4_for_a_closed_reassigned_or_edited_issue():
+    wake = _bullet("- **Wake order.**")
+    assert wake.count(_WO_CLAIM_STOP) == 1
+    assert (
+        wake.index("so no walk and no send")
+        < wake.index(_WO_CLAIM_STOP)
+        < wake.index("(2) Leftover files")
+    )
+    assert (
+        "closed, assigned to someone other than the own login, or edited since approval"
+        in wake
+    )
+
+
+# --- issue 770: the wake reads `pending-list`, and the sweep is not credited for files ---
+
+_PL_WAKE_RUN = (
+    "run `superclaude issue-pipeline pending-list --repo <repo> --approvals-dir <dir> "
+    "--worktrees-root <the project's worktree folder>`"
+)
+_PL_WAKE_READ_ONLY = "the verb is read-only"
+_PL_WAKE_NO_AUTH = (
+    "its output names issues to look at, authorizes nothing, and needs no send, no probe "
+    "and no grant"
+)
+_PL_WAKE_STARTS = (
+    "each issue it names still starts at its step (1) `claim-status` read below"
+)
+_PL_WAKE = (_PL_WAKE_RUN, _PL_WAKE_READ_ONLY, _PL_WAKE_NO_AUTH, _PL_WAKE_STARTS)
+_PL_ADOPT = (
+    "The `unadopted` rows of `pending-list` (the first step of the Wake order below) "
+    "are the candidates for this duty",
+    "a `report` row is told to the owner and starts nothing",
+    "a row with `ready` false waits for the next wake",
+)
+_PL_FILES = (
+    "(listed in the `files` rows of `pending-list` at each wake; a row whose `copies` "
+    "is above 1 is reported, not acted on)"
+)
+_OLD_SWEEP_CLAIMS = (
+    "noticed through the `/sc:sweep` report",
+    "found through the `/sc:sweep` report",
+)
+
+
+def _bullet_of(text: str, start: str) -> str:
+    found = [ln for ln in text.splitlines() if ln.startswith(start)]
+    return found[0] if len(found) == 1 else ""
+
+
+def _wake_runs_pending_list_first(text: str) -> bool:
+    wake = _bullet_of(text, "- **Wake order.**")
+    first = wake.find("pending-list")
+    claim_read = wake.find("(1) read `claim-status`")
+    return (
+        bool(wake)
+        and all(s in wake for s in _PL_WAKE)
+        and 0 <= first < claim_read
+        and wake.count("pending-list") == 1
+    )
+
+
+def _adopt_names_the_unadopted_rows(text: str) -> bool:
+    bullet = _bullet_of(text, "- **Adopt from sources")
+    return bool(bullet) and all(s in bullet for s in _PL_ADOPT)
+
+
+def _reads_files_rows(text: str, start: str) -> bool:
+    bullet = _bullet_of(text, start)
+    return bool(bullet) and _PL_FILES in bullet
+
+
+def test_the_wake_order_runs_pending_list_once_before_the_per_issue_steps():
+    assert _wake_runs_pending_list_first(_duties())
+    wake = _bullet("- **Wake order.**")
+    assert wake.startswith(
+        "- **Wake order.** At each wake, first once for the whole project"
+    )
+    assert "terminal send" not in wake
+
+
+@pytest.mark.parametrize("sentence", _PL_WAKE)
+def test_the_pending_list_wake_pin_fails_when_a_sentence_is_removed(sentence):
+    assert not _wake_runs_pending_list_first(_without(_duties(), sentence))
+
+
+def test_the_design_note_carries_the_same_pending_list_step():
+    assert _wake_runs_pending_list_first(_DESIGN.read_text())
+
+
+def test_the_adopt_bullet_names_the_unadopted_report_and_ready_rows():
+    assert _adopt_names_the_unadopted_rows(_duties())
+    bullet = _bullet("- **Adopt from sources")
+    assert "`unadopted`" in bullet and "`report`" in bullet and "`ready`" in bullet
+
+
+@pytest.mark.parametrize("sentence", _PL_ADOPT)
+def test_the_adopt_pin_fails_when_a_sentence_is_removed(sentence):
+    assert not _adopt_names_the_unadopted_rows(_without(_duties(), sentence))
+
+
+@pytest.mark.parametrize("start", ["- **Completion.**", "- **Stage progress.**"])
+def test_completion_and_stage_progress_read_the_files_rows_of_pending_list(start):
+    assert _reads_files_rows(_duties(), start)
+    bullet = _bullet(start)
+    assert "`pending-list`" in bullet and "`copies`" in bullet
+
+
+def test_the_clause_pin_fails_when_the_files_rows_clause_is_removed():
+    duties = _duties()
+    assert duties.count(_PL_FILES) == 2  # Completion and Stage progress, once each
+    only_completion = duties.replace(_PL_FILES, "", 1)
+    assert _reads_files_rows(only_completion, "- **Stage progress.**")
+    assert not _reads_files_rows(only_completion, "- **Completion.**")
+    assert not _reads_files_rows(duties.replace(_PL_FILES, ""), "- **Stage progress.**")
+
+
+def test_the_contract_does_not_say_the_sweep_notices_result_or_stage_files():
+    text = _contract()
+    for old in _OLD_SWEEP_CLAIMS:
+        assert old not in text
+    # the check is live: putting the old Completion clause back is caught
+    restored = text.replace(
+        _PL_FILES, "(noticed through the `/sc:sweep` report it already reads, WC-16)", 1
+    )
+    assert any(old in restored for old in _OLD_SWEEP_CLAIMS)
+    # what the sweep does stays described where it belongs (WC-16 and WC-19 untouched)
+    assert "`/sc:sweep` recommends nothing" in text
 
 
 def test_the_run_note_bullet_states_its_writers_and_the_m04_rule():
@@ -5297,7 +5670,7 @@ def test_walkthrough_cases_are_covered_by_phrases(case):
 def test_1147_the_two_wc9_sentences_stay_unchanged():
     text = _contract()
     assert "and no brief can turn it on (decision D4)" in text
-    assert "A worker or the coordinator never types the run line." in text
+    assert "and never the coordinator, except under standing order O3" in text
 
 
 def test_1147_the_full_submit_go_is_conditioned_on_the_plan_gate():
@@ -5312,7 +5685,7 @@ def test_1147_the_full_submit_go_is_conditioned_on_the_plan_gate():
         "is valid for that head",
         "the record binds the order to the head and to the refused package ids and "
         "ends when the head moves",
-        "the coordinator never types the run line and never pushes",
+        "The record lifts only the plan gate and is no push go",
     ):
         assert phrase in text, phrase
 
@@ -5337,3 +5710,25 @@ def test_1147_every_relayed_order_that_opens_a_pull_request_carries_the_stop_sen
     assert "includes opening a pull request" in duty
     assert "if the plan review fails, stop and report" in duty
     assert "issue-881 and issue-706" in duty
+
+
+def test_contract_keep_phrases_occur_exactly_once():
+    """Each rule phrase of ``contract-keep`` occurs once in WORKER-CONTRACT.md (issue 954).
+
+    A phrase that already exists elsewhere in the file (such as "bound to", at three other places)
+    could stand in for the new rule, so each one must be unique to it. The older ``worktrees``
+    rule must still pass beside it.
+    """
+    text = _contract()
+    for phrase in RULE_PHRASES["contract-keep"][1]:
+        assert text.count(phrase) == 1, f"{phrase!r} occurs {text.count(phrase)} times"
+    _check_rule(text, "worktrees")
+    _check_rule(text, "contract-keep")
+
+
+def test_the_kept_copy_rule_names_no_repository_source_path():
+    """The text installed into other projects names the CLI, never a ``src/superclaude`` path."""
+    text = _contract()
+    start = text.index("A worker's return contract is kept at admit")
+    end = text.index("### Git and GitHub ownership", start)
+    assert "src/superclaude" not in text[start:end]

@@ -1,0 +1,44 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1118/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1118
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 33 items
+
+tests/paid/test_budget.py::test_with_no_variable_set_every_limit_is_its_constant PASSED [  3%]
+tests/paid/test_budget.py::test_an_empty_variable_keeps_the_constant PASSED [  6%]
+tests/paid/test_budget.py::test_the_cost_cap_override_raises_the_stop PASSED [  9%]
+tests/paid/test_budget.py::test_the_call_cap_override_raises_the_stop PASSED [ 12%]
+tests/paid/test_budget.py::test_the_admission_overrides_lift_the_old_ceilings PASSED [ 15%]
+tests/paid/test_budget.py::test_the_failed_case_limit_override PASSED    [ 18%]
+tests/paid/test_budget.py::test_a_value_that_does_not_parse_raises_naming_the_variable[IRONCLAUDE_PAID_CAP_USD] PASSED [ 21%]
+tests/paid/test_budget.py::test_a_value_that_does_not_parse_raises_naming_the_variable[IRONCLAUDE_PAID_CAP_CALLS] PASSED [ 24%]
+tests/paid/test_budget.py::test_a_value_that_does_not_parse_raises_naming_the_variable[IRONCLAUDE_PAID_ADMIT_USD] PASSED [ 27%]
+tests/paid/test_budget.py::test_a_value_that_does_not_parse_raises_naming_the_variable[IRONCLAUDE_PAID_ADMIT_CALLS] PASSED [ 30%]
+tests/paid/test_budget.py::test_a_value_that_does_not_parse_raises_naming_the_variable[IRONCLAUDE_PAID_MAX_FAILED_CASES] PASSED [ 33%]
+tests/paid/test_budget.py::test_the_counter_stops_at_the_cost_cap PASSED [ 36%]
+tests/paid/test_budget.py::test_the_counter_stops_at_the_call_cap PASSED [ 39%]
+tests/paid/test_budget.py::test_an_opus_model_id_is_rejected[claude-opus-5-5] PASSED [ 42%]
+tests/paid/test_budget.py::test_an_opus_model_id_is_rejected[Claude-OPUS-4] PASSED [ 45%]
+tests/paid/test_budget.py::test_an_opus_model_id_is_rejected[us.anthropic.opus-x] PASSED [ 48%]
+tests/paid/test_budget.py::test_an_opus_model_id_is_rejected[opus] PASSED [ 51%]
+tests/paid/test_budget.py::test_other_model_ids_are_accepted PASSED      [ 54%]
+tests/paid/test_budget.py::test_an_unknown_cost_fails_closed[bad0] PASSED [ 57%]
+tests/paid/test_budget.py::test_an_unknown_cost_fails_closed[bad1] PASSED [ 60%]
+tests/paid/test_budget.py::test_admission_uses_the_ceiling_and_the_in_flight_reserve PASSED [ 63%]
+tests/paid/test_budget.py::test_two_failed_cases_and_at_most_two_retries PASSED [ 66%]
+tests/paid/test_budget.py::test_a_transcript_gives_calls_models_and_the_last_cost_state PASSED [ 69%]
+tests/paid/test_budget.py::test_a_running_session_is_priced_by_a_high_estimate_and_flagged PASSED [ 72%]
+tests/paid/test_budget.py::test_the_paid_tests_run_only_when_both_switches_are_set[True-env0-True] PASSED [ 75%]
+tests/paid/test_budget.py::test_the_paid_tests_run_only_when_both_switches_are_set[True-env1-False] PASSED [ 78%]
+tests/paid/test_budget.py::test_the_paid_tests_run_only_when_both_switches_are_set[False-env2-False] PASSED [ 81%]
+tests/paid/test_budget.py::test_the_paid_tests_run_only_when_both_switches_are_set[True-env3-False] PASSED [ 84%]
+tests/paid/test_budget.py::test_the_paid_tests_run_only_when_both_switches_are_set[False-env4-False] PASSED [ 87%]
+tests/paid/test_budget.py::test_the_collection_hook_skips_paid_real_with_a_message_naming_both_switches[False-env0-True] PASSED [ 90%]
+tests/paid/test_budget.py::test_the_collection_hook_skips_paid_real_with_a_message_naming_both_switches[True-env1-True] PASSED [ 93%]
+tests/paid/test_budget.py::test_the_collection_hook_skips_paid_real_with_a_message_naming_both_switches[False-env2-True] PASSED [ 96%]
+tests/paid/test_budget.py::test_the_collection_hook_skips_paid_real_with_a_message_naming_both_switches[True-env3-False] PASSED [100%]
+
+============================== 33 passed in 0.09s ==============================
+rc=0

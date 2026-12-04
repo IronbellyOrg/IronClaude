@@ -1,0 +1,28 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-782/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-782
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 18 items
+
+tests/skills/test_coordinator_protocol.py::test_every_listed_file_exists_and_every_file_is_listed PASSED [  5%]
+tests/skills/test_coordinator_protocol.py::test_wave_table_has_ten_waves_each_with_ref_template_and_ending_check PASSED [ 11%]
+tests/skills/test_coordinator_protocol.py::test_every_template_is_named_and_every_writing_wave_names_its_template PASSED [ 16%]
+tests/skills/test_coordinator_protocol.py::test_refs_are_short_scaffolding_with_an_owner_and_no_forbidden_text PASSED [ 22%]
+tests/skills/test_coordinator_protocol.py::test_templates_are_stub_first PASSED [ 27%]
+tests/skills/test_coordinator_protocol.py::test_every_error_code_is_in_the_table_and_the_reverse PASSED [ 33%]
+tests/skills/test_coordinator_protocol.py::test_skill_md_frontmatter_headings_and_size PASSED [ 38%]
+tests/skills/test_coordinator_protocol.py::test_no_source_tree_path_no_write_verb_no_standing_instruction PASSED [ 44%]
+tests/skills/test_coordinator_protocol.py::test_a_deleted_ref_fails_the_file_table_and_the_wave_table PASSED [ 50%]
+tests/skills/test_coordinator_protocol.py::test_an_unlisted_file_fails_the_file_table PASSED [ 55%]
+tests/skills/test_coordinator_protocol.py::test_a_blank_ending_check_fails_the_wave_table PASSED [ 61%]
+tests/skills/test_coordinator_protocol.py::test_a_writing_wave_that_says_none_fails_the_template_check PASSED [ 66%]
+tests/skills/test_coordinator_protocol.py::test_a_template_no_wave_names_fails_the_template_check PASSED [ 72%]
+tests/skills/test_coordinator_protocol.py::test_a_template_that_is_not_stub_first_fails PASSED [ 77%]
+tests/skills/test_coordinator_protocol.py::test_a_ref_longer_than_the_cap_fails PASSED [ 83%]
+tests/skills/test_coordinator_protocol.py::test_an_unlisted_stop_code_fails_the_code_check PASSED [ 88%]
+tests/skills/test_coordinator_protocol.py::test_a_write_verb_in_a_ref_fails_the_text_rules PASSED [ 94%]
+tests/skills/test_coordinator_protocol.py::test_an_activation_heading_in_skill_md_fails PASSED [100%]
+
+============================== 18 passed in 0.19s ==============================

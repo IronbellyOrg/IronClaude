@@ -1,0 +1,13 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261203-154733
+plan_path: ./TASK-WF-designSpec-20261203-154733.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261203-0917-observer-followup-706/design-spec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/tasks/to-do/TASK-WF-designSpec-20261203-154733/reflect/REPORT.md
+unresolved: ["the two planner readings (recommendation text; watcher state) are not owner answers and the owner can redirect them", "the reviews were read-only reviewer passes: no blind calibration, adversarial debate or citation re-read", "the V-8 runtime check of the dispatch id needs a person with Orca access"]

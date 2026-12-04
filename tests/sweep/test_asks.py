@@ -212,6 +212,48 @@ def test_a_marker_line_that_repeats_the_bash_question_is_the_same_ask(tmp_path):
     assert [a.ask_id for a in tail.asks] == [f"ask1:{SID}:tu:toolu_X"]
 
 
+def _ask_command(question: str) -> str:
+    return f"orca-ide orchestration ask --question '{question}' --timeout-ms 1500000"
+
+
+def _kinds(tail: TranscriptTail) -> set[str]:
+    """The id kinds (`tu` for a Bash ask, `rec` for a marker ask) of the asks in a tail."""
+    return {a.ask_id.split(":")[2] for a in tail.asks}
+
+
+def test_a_short_bash_question_does_not_hide_a_longer_marker_that_contains_it(tmp_path):
+    """Issue 1118 finding 1: "Use A" is a substring of "Use A or B?" but not its copy."""
+    said = _text("assistant", "DECISION NEEDED: Use A or B?")
+    tail = _tail(tmp_path, [said, _bash("toolu_X", _ask_command("Use A"))])
+    assert len(tail.asks) == 2 and _kinds(tail) == {"tu", "rec"}
+
+
+def test_a_marker_with_option_lines_that_repeats_the_bash_question_is_one_ask(tmp_path):
+    """The marker's question is its whole body; the Bash question is one line."""
+    said = _text("assistant", "DECISION NEEDED: use A or B?\n- A: yes\n- B: no")
+    tail = _tail(tmp_path, [said, _bash("toolu_X", ORCA_ASK)])
+    assert [a.ask_id for a in tail.asks] == [f"ask1:{SID}:tu:toolu_X"]
+    # a difference in case or in surrounding and inner blank space is still the same ask
+    loud = _text("assistant", "DECISION NEEDED:   USE a  OR b?  \n- A: yes")
+    tail = _tail(tmp_path, [loud, _bash("toolu_Y", _ask_command("use A or B?"))])
+    assert [a.ask_id for a in tail.asks] == [f"ask1:{SID}:tu:toolu_Y"]
+
+
+def test_a_marker_whose_prefix_stands_alone_on_its_line_matches_the_bash_question(
+    tmp_path,
+):
+    said = _text("assistant", "DECISION NEEDED:\nuse A or B?\n- A: yes")
+    tail = _tail(tmp_path, [said, _bash("toolu_X", ORCA_ASK)])
+    assert [a.ask_id for a in tail.asks] == [f"ask1:{SID}:tu:toolu_X"]
+
+
+def test_a_decorated_marker_copy_counts_as_a_separate_ask(tmp_path):
+    """Intended behaviour (issue 1118): only the first line decides, and it must be equal."""
+    said = _text("assistant", "DECISION NEEDED: Use A or B? (reply A/B)")
+    tail = _tail(tmp_path, [said, _bash("toolu_X", _ask_command("Use A or B?"))])
+    assert len(tail.asks) == 2 and _kinds(tail) == {"tu", "rec"}
+
+
 def test_other_bash_commands_and_resume_waits_are_not_asks(tmp_path):
     records = [
         _bash("toolu_1", "ls -la"),

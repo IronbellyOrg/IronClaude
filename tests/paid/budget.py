@@ -18,6 +18,8 @@ record count as the call count.
 from __future__ import annotations
 
 import json
+import math
+import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -34,6 +36,38 @@ CAP_CALLS = 600
 ADMIT_CALLS = 540
 MAX_FAILED_CASES = 2
 MAX_RETRIES = 2
+
+# Optional overrides of five limits (issue 1118: the owner lifted the budget for that issue's paid
+# runs, and a cap override alone would leave admission refusing at 22 USD or 540 calls). Each one
+# is read from the environment when the limit is checked, so a test can set it without importing
+# the module again; unset or empty keeps the constant above. MAX_RETRIES and the no-Opus rule
+# have no override.
+ENV_CAP_USD = "IRONCLAUDE_PAID_CAP_USD"
+ENV_CAP_CALLS = "IRONCLAUDE_PAID_CAP_CALLS"
+ENV_ADMIT_USD = "IRONCLAUDE_PAID_ADMIT_USD"
+ENV_ADMIT_CALLS = "IRONCLAUDE_PAID_ADMIT_CALLS"
+ENV_MAX_FAILED_CASES = "IRONCLAUDE_PAID_MAX_FAILED_CASES"
+
+
+def limit(name: str, default):
+    """The limit ``name``: its environment value when set, else ``default``.
+
+    The value has the type of ``default`` (float or int). A value that does not parse raises a
+    ``ValueError`` that names the variable; it never falls back silently to the default, which
+    would defeat the override."""
+    raw = os.environ.get(name)
+    if raw is None or raw.strip() == "":
+        return default
+    try:
+        value = type(default)(raw.strip())
+    except ValueError as exc:
+        raise ValueError(
+            f"{name}={raw!r} is not a valid {type(default).__name__}"
+        ) from exc
+    # nan never compares >= a spend, and inf never stops one, so either would disable the cap
+    if not math.isfinite(value):
+        raise ValueError(f"{name}={raw!r} is not a finite number")
+    return value
 
 
 def switches_on(paid_run_option: bool, env: Mapping[str, str]) -> bool:
@@ -143,26 +177,30 @@ class Budget:
             )
         self.usd += summary.cost_usd
         self.calls += summary.calls
-        if self.usd >= CAP_USD:
-            raise BudgetStop(f"cost cap reached: {self.usd:.2f} of {CAP_USD} USD")
-        if self.calls >= CAP_CALLS:
-            raise BudgetStop(f"call cap reached: {self.calls} of {CAP_CALLS} calls")
+        cap_usd = limit(ENV_CAP_USD, CAP_USD)
+        cap_calls = limit(ENV_CAP_CALLS, CAP_CALLS)
+        if self.usd >= cap_usd:
+            raise BudgetStop(f"cost cap reached: {self.usd:.2f} of {cap_usd} USD")
+        if self.calls >= cap_calls:
+            raise BudgetStop(f"call cap reached: {self.calls} of {cap_calls} calls")
 
     def admit(self, expected_usd: float, in_flight_reserve_usd: float = 0.0) -> None:
         """Refuse to start a case that could pass the admission ceiling."""
-        if self.usd + expected_usd + in_flight_reserve_usd > ADMIT_USD:
+        admit_usd = limit(ENV_ADMIT_USD, ADMIT_USD)
+        admit_calls = limit(ENV_ADMIT_CALLS, ADMIT_CALLS)
+        if self.usd + expected_usd + in_flight_reserve_usd > admit_usd:
             raise BudgetStop(
                 f"admission refused: {self.usd:.2f} spent + {expected_usd:.2f} expected + "
-                f"{in_flight_reserve_usd:.2f} reserve is over {ADMIT_USD} USD"
+                f"{in_flight_reserve_usd:.2f} reserve is over {admit_usd} USD"
             )
-        if self.calls >= ADMIT_CALLS:
+        if self.calls >= admit_calls:
             raise BudgetStop(
-                f"admission refused: {self.calls} calls reach {ADMIT_CALLS}"
+                f"admission refused: {self.calls} calls reach {admit_calls}"
             )
 
     def case_failed(self) -> None:
         self.failed_cases += 1
-        if self.failed_cases >= MAX_FAILED_CASES:
+        if self.failed_cases >= limit(ENV_MAX_FAILED_CASES, MAX_FAILED_CASES):
             raise BudgetStop(f"{self.failed_cases} cases failed: the suite stops")
 
     def take_retry(self) -> bool:

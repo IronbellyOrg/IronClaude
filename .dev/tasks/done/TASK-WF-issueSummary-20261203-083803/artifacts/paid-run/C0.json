@@ -1,0 +1,39 @@
+{
+ "case": "C0",
+ "started": "2026-12-03T09:16:28.510267+00:00",
+ "coordinator": {
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "cost": 3.42826125
+ },
+ "start_plus_send_seconds": 50.1,
+ "ask_id": "ask1:d79d72ce-963b-4b03-b1ef-32c9a35010fa:rec:9c5d9f44-c54c-4f79-9ae3-adfdf8b896d8#0",
+ "costs": {
+  "coordinator": {
+   "cost_usd": 4.0723,
+   "basis": "estimate",
+   "calls": 3,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c0-worker": {
+   "cost_usd": 3.2781,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c0-sender": {
+   "cost_usd": 3.1855,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  }
+ },
+ "total_usd": 10.5359
+}

@@ -1,0 +1,15 @@
+   Agents:    51 files
+   Commands:  38 files
+   Hooks:     20 files
+   Templates: 52 files
+sync-dev rc=0
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+verify-sync rc=0
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+lint rc=0

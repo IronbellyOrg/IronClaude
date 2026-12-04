@@ -35,6 +35,7 @@ from .conftest import (
     OWN_LOGIN,
     T_APPROVED,
     T_TRIGGER,
+    CrashingStore,
     FailingStore,
     FakeClock,
     FakeLauncher,
@@ -45,6 +46,7 @@ from .conftest import (
     make_config,
     make_deps,
     marker_comment,
+    role_reply,
     spawn_error_outcome,
     unknown_outcome,
 )
@@ -962,6 +964,105 @@ def test_validate_setup_bad_approvers_with_a_good_worktree__fr027(tmp_path):
     bad = _approvers(tmp_path, "octocat\n", name="bad")
     config = make_config(tmp_path, approvers_file=bad)
     _expect("approvers_invalid", "not an account id", cycle.validate_setup, config)
+
+
+@pytest.mark.parametrize("value", ["yes", "ON", "On", True, 1, None, ["on"]])
+def test_load_config_rejects_a_bad_approver_roles__t_cfg(tmp_path, value):
+    path = _write_config(tmp_path, approver_roles=value)
+    _expect("config_invalid", "approver_roles", cycle.load_config, path)
+
+
+def test_load_config_approver_roles_values__t_cfg(tmp_path):
+    assert cycle.load_config(_write_config(tmp_path)).approver_roles is False
+    off = _write_config(tmp_path, approver_roles="off")
+    assert cycle.load_config(off).approver_roles is False
+    on = _write_config(tmp_path, approver_roles="on")
+    assert cycle.load_config(on).approver_roles is True
+
+
+@pytest.mark.parametrize("value", ["true", 1, 0, None, "on"])
+def test_load_config_rejects_a_bad_launch_account_allowed__t_cfg(tmp_path, value):
+    path = _write_config(tmp_path, approval_launch_account_allowed=value)
+    _expect(
+        "config_invalid", "approval_launch_account_allowed", cycle.load_config, path
+    )
+
+
+def test_load_config_launch_account_allowed_values__t_cfg(tmp_path):
+    absent = cycle.load_config(_write_config(tmp_path))
+    assert absent.approval_launch_account_allowed is False
+    on = _write_config(tmp_path, approval_launch_account_allowed=True)
+    assert cycle.load_config(on).approval_launch_account_allowed is True
+
+
+def test_load_config_unknown_key_is_still_refused_with_the_new_keys__t_cfg(tmp_path):
+    path = _write_config(tmp_path, approver_roles="on", approver_role="on")
+    _expect("config_invalid", "unknown", cycle.load_config, path)
+
+
+def test_validate_approvers_allow_empty__t_cfg(tmp_path):
+    empty = _approvers(tmp_path, "", name="empty")
+    comments = _approvers(tmp_path, "# only\n\n", name="comments")
+    for path in (empty, comments):
+        _expect("approvers_invalid", "no account id", cycle.validate_approvers, path)
+        result = cycle.validate_approvers(path, allow_empty=True)
+        assert result == frozenset()
+        assert type(result) is frozenset
+
+
+def test_validate_approvers_allow_empty_keeps_the_other_refusals__t_cfg(tmp_path):
+    bad = _approvers(tmp_path, "12x\n", name="bad")
+    writable = _approvers(tmp_path, "5\n", mode=0o660, name="writable")
+    target = _approvers(tmp_path, "5\n", name="target")
+    link = tmp_path / "link"
+    link.symlink_to(target)
+    for allow in (False, True):
+        _expect(
+            "approvers_invalid",
+            "not an account id",
+            lambda p, a=allow: cycle.validate_approvers(p, allow_empty=a),
+            bad,
+        )
+        for path in (writable, link):
+            with pytest.raises(cycle.ConfigError) as caught:
+                cycle.validate_approvers(path, allow_empty=allow)
+            assert caught.value.reason == "approvers_invalid"
+
+
+def test_approvers_summary_passes_allow_empty__t_cfg(tmp_path):
+    path = _approvers(tmp_path, "# none\n", name="none")
+    assert cycle.approvers_summary(path, allow_empty=True)[1] == 0
+    _expect("approvers_invalid", "no account id", cycle.approvers_summary, path)
+
+
+def test_validate_setup_empty_file_depends_on_approver_roles__t_cfg(tmp_path):
+    comments = _approvers(tmp_path, "# nobody\n", name="comments")
+    on = make_config(tmp_path, approvers_file=comments, approver_roles=True)
+    assert cycle.validate_setup(on) == frozenset()
+    off = make_config(tmp_path, approvers_file=comments)
+    _expect("approvers_invalid", "no account id", cycle.validate_setup, off)
+
+
+def test_approver_policy_fields__t_cfg(tmp_path):
+    config = make_config(
+        tmp_path,
+        repo="octo/repo",
+        approval_excluded_ids=frozenset({9}),
+        approver_roles=True,
+        approval_launch_account_allowed=True,
+    )
+    policy = cycle.approver_policy(config, frozenset({1, 2}), launch_ids=frozenset({3}))
+    assert policy.repo == "octo/repo"
+    assert policy.static_ids == frozenset({1, 2})
+    assert policy.excluded_ids == frozenset({9})
+    assert policy.launch_ids == frozenset({3})
+    assert policy.role_rule == "on"
+    assert policy.launch_by_role is True
+    plain = cycle.approver_policy(
+        make_config(tmp_path), frozenset(), launch_ids=frozenset()
+    )
+    assert plain.role_rule == "off"
+    assert plain.launch_by_role is False
 
 
 def test_validate_setup_reasons_exit_2__fr027():
@@ -2433,6 +2534,10 @@ def _trace(world) -> list[str]:
         names[tuple(github.argv_edits(n))] = f"edits:{n}"
         names[tuple(github.argv_project_items(n))] = f"items:{n}"
         names[tuple(github.argv_reread(n))] = f"reread:{n}"
+    for permission in github.ROLE_PERMISSIONS:
+        for page in range(1, github.PAGE_CAP + 1):
+            argv = github.argv_role_holders(world.config.repo, permission, page)
+            names[tuple(argv)] = "roles"
     out = []
     for argv, _ in world.runner.calls:
         if argv[0] == "git":
@@ -4274,6 +4379,8 @@ def test_a_dry_run_reports_would_launch_and_writes_nothing_but_the_shadow__fr019
         "approver_id": APPROVER_ID,
         "approval_event_id": _APPROVAL_ID,
         "approved_at": "2026-11-07T12:02:00Z",
+        "approver_source": "static",
+        "approver_detail": "allowed",
     }
     cycle_line = _the_cycle_line(lines)
     assert (cycle_line["dry_run"], cycle_line["exit"], cycle_line["gh_calls"]) == (
@@ -5804,6 +5911,33 @@ def test_a_move_not_made_by_an_approver_ends_implement_mover_unauthorized_and_le
     ]
     assert deps.launcher.calls == []
     assert _reads(world, 9)[:3] == ["items", "advance", "status"]
+    _untouched(tmp_state, seeded, before)
+    assert tmp_state.load().rearmed == {}
+
+
+def test_an_excluded_id_that_moves_the_issue_to_implement_is_refused__t_verdict(
+    tmp_path, tmp_state, gh_world
+):
+    """FR-004: the mover is on the approvers file but excluded, so it does not re-arm."""
+    config = make_config(tmp_path, approval_excluded_ids=frozenset({APPROVER_ID}))
+    world = gh_world(config=config)
+    other = 4242  # approves the issue; the excluded APPROVER_ID is the Status mover
+    approvers = config.approvers_file
+    approvers.write_text(f"{APPROVER_ID}\n{other}\n", encoding="utf-8")
+    approvers.chmod(0o600)
+    world.issue(
+        9,
+        items=[{"status": "Implement", "pipeline": "Worktree"}],
+        markers=[_mark(_T_MARK)],
+        events=_ev(world, approver=other),
+    )
+    seeded = _claimed_run(tmp_state)
+    before = tmp_state.load()
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [
+        (9, "implement_mover_unauthorized")
+    ]
+    assert deps.launcher.calls == []
     _untouched(tmp_state, seeded, before)
     assert tmp_state.load().rearmed == {}
 
@@ -7792,3 +7926,614 @@ def test_a_dry_run_with_the_gate_closed_is_today(tmp_path, tmp_state, gh_world):
     assert (res.would_launch, cyc.would_retry) == (10, False)
     assert cyc.shadow is not None and len(cyc.shadow.shadow_launches) == 1
     assert (tmp_state.state_dir / record.DRY_RUN_FILE).exists()
+
+
+# ==============================================================================
+# Issue 753, Task 9: one role snapshot per cycle, and the retry re-check deferral
+# ==============================================================================
+
+_ROLE_HEAD = ["Content-Type: application/json"]
+_ROLE_RATE_STDERR = "gh: API rate limit exceeded (HTTP 403)"
+_ROLE_ONLY = 21
+_SECOND_ROLE_ONLY = 22
+
+
+def _role_row(i: int, role: str) -> dict:
+    perms = {"admin": role == "admin", "maintain": True}
+    return {
+        "login": f"user-{i}",
+        "id": i,
+        "type": "User",
+        "role_name": role,
+        "permissions": perms,
+    }
+
+
+class _Roles:
+    """The two collaborator lists of one world, editable between cycles.
+
+    ``fail`` (a ``CommandResult``) is served for every read while it is set.
+    """
+
+    def __init__(self, world, maintain=(), admin=()) -> None:
+        self.maintain = list(maintain)
+        self.admin = list(admin)
+        self.fail = None
+        for permission in github.ROLE_PERMISSIONS:
+            for page in range(1, github.PAGE_CAP + 1):
+                argv = tuple(
+                    github.argv_role_holders(world.config.repo, permission, page)
+                )
+                world.runner.script[argv] = lambda a, cwd, p=permission: self._reply(
+                    p, a
+                )
+
+    def _reply(self, permission, argv):
+        if self.fail is not None:
+            return replace(self.fail, argv=tuple(argv))
+        ids = self.maintain if permission == "maintain" else self.admin
+        rows = [_role_row(i, permission) for i in ids]
+        return role_reply(rows, _ROLE_HEAD, argv=tuple(argv))
+
+
+def _roles_world(gh_world, tmp_path, maintain=(), admin=(), **config_over):
+    config = make_config(tmp_path, approver_roles=True, **config_over)
+    world = gh_world(config=config)
+    return world, _Roles(world, maintain, admin)
+
+
+def _role_calls(world) -> list[tuple[str, ...]]:
+    return [
+        argv
+        for argv, _ in world.runner.calls
+        if argv[0] == "gh" and len(argv) > 4 and argv[4].endswith("/collaborators")
+    ]
+
+
+def _unreadable_roster():
+    return command_result(timed_out=True)
+
+
+def _rate_limited_roster():
+    return role_reply(
+        {"message": "API rate limit exceeded"},
+        ["Retry-After: 120"],
+        status="HTTP/2.0 403 Forbidden",
+        returncode=1,
+        stderr=_ROLE_RATE_STDERR,
+    )
+
+
+def _seed_role_unknown(tmp_state, world, n=9, *, approver=_ROLE_ONLY, prompt=None):
+    """An ``unknown`` entry approved by ``approver``, written ten minutes ago."""
+    ctx = record.PendingContext(
+        approver_id=approver,
+        approval_event_id=_APPROVAL_ID,
+        approved_at=T_APPROVED,
+        launch_cwd=str(world.config.worktree),
+        launch_login=OWN_LOGIN,
+        launch_account_id=OWN_ID,
+        launch_prompt=_rprompt(n) if prompt is None else prompt,
+    )
+    doc = record.mark_pending(tmp_state.load(), n, ctx, _PENDING_AT)
+    doc = record.mark_unknown(doc, n, _op(n), _PENDING_AT)
+    tmp_state.save(doc)
+    return doc.entries[n]
+
+
+def _direct_cycle(world, tmp_path, tmp_state, *, state, ids=()):
+    """A ``_Cycle`` with a hand-made snapshot, to call one re-check on its own."""
+    cyc = cycle._Cycle(world.deps(tmp_path, tmp_state), False)
+    cyc.login, cyc.account_id = OWN_LOGIN, OWN_ID
+    cyc.doc = tmp_state.load()
+    policy = cycle.approver_policy(
+        world.config, frozenset({APPROVER_ID}), launch_ids=frozenset({OWN_ID})
+    )
+    cyc.snapshot = cycle.predicates.ApproverSnapshot(
+        policy,
+        role_ids=frozenset(ids) if state == "ok" else None,
+        role_state=state,
+        role_read_kind=None if state == "ok" else "gh_timeout",
+    )
+    approval = cycle.predicates.ApprovalResult(
+        True, None, _ROLE_ONLY, _APPROVAL_ID, T_APPROVED
+    )
+    return cyc, cycle._Cand(9, None, None, approval=approval)
+
+
+def test_roles_off_makes_no_role_read__t_off(tmp_path, tmp_state, gh_world):
+    world = gh_world()
+    world.issue(9)
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _role_calls(world) == []
+    assert not any("collaborators" in " ".join(a) for a, _ in world.runner.calls)
+
+
+def test_roles_on_costs_exactly_two_more_gh_calls_for_one_candidate__t_cost(
+    tmp_path, tmp_state, gh_world
+):
+    off = gh_world()
+    off.issue(9)
+    _run(tmp_path, tmp_state, off)
+    state2 = record.init_state(tmp_path / "state2", FIXED_NOW)
+    world, _ = _roles_world(gh_world, tmp_path, maintain=[_ROLE_ONLY])
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    res = cycle.run_cycle(world.deps(tmp_path, state2), False)
+    assert _decisions(_lines_of(state2, res)) == [(9, "launched")]
+    assert len(_role_calls(world)) == 2  # one page per filter
+    assert len(world.gh_argvs) == len(off.gh_argvs) + 2
+
+
+def test_roles_on_accepts_a_role_only_approver_at_every_call_site__t_cycle(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    """Issue 8 passes the retry re-checks, issue 9 the first approval and the re-read."""
+    world, _ = _roles_world(gh_world, tmp_path, maintain=[_ROLE_ONLY])
+    stage_changed = _rprompt(8).replace("research", "spec")
+    world.issue(8, listed=0, events=_ev(world, approver=_ROLE_ONLY))
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    _seed_role_unknown(tmp_state, world, 8, prompt=stage_changed)
+    launcher = FakeLauncher(lambda n: launched_outcome(), retry_outcomes=[])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    # retry_stage_changed comes after both approval re-checks of the replay.
+    assert _decisions(_lines_of(tmp_state, res)) == [
+        (8, "retry_stage_changed"),
+        (9, "launched"),
+    ]
+    assert len(_role_calls(world)) == 2  # one snapshot for the whole cycle
+
+
+def test_a_promoted_approver_is_accepted_in_the_next_cycle_with_no_file_change__t_cycle(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_world(gh_world, tmp_path)
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    approvers = world.config.approvers_file.read_bytes()
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "not_approved")]
+    assert _entry(tmp_state, 9) is None
+    roles.maintain.append(_ROLE_ONLY)
+    world.clock.advance(60)
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert world.config.approvers_file.read_bytes() == approvers
+
+
+def test_a_demoted_approver_stops_approving_a_new_candidate__t_cycle(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_world(gh_world, tmp_path, admin=[_SECOND_ROLE_ONLY])
+    world.issue(9, events=_ev(world, approver=_SECOND_ROLE_ONLY))
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    roles.admin.clear()
+    world.issue(10, events=_ev(world, approver=_SECOND_ROLE_ONLY))
+    world.clock.advance(60)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert (10, "not_approved") in _decisions(_lines_of(tmp_state, res))
+    assert _entry(tmp_state, 10) is None
+    assert all("claim 10" not in p for p in _prompts(deps))
+
+
+def _rearm_by(gh_world, tmp_path, tmp_state, mover, **roster):
+    world, roles = _roles_world(gh_world, tmp_path, **roster)
+    world.issue(
+        9,
+        items=[{"status": "Implement", "pipeline": "Worktree"}],
+        markers=[_mark(_T_MARK)],
+        status_events=[{"actor_id": mover}],
+    )
+    return world, roles, _claimed_run(tmp_state)
+
+
+def test_a_role_only_mover_re_arms_while_it_holds_the_role__t_cycle(
+    tmp_path, tmp_state, gh_world
+):
+    world, _, _ = _rearm_by(
+        gh_world, tmp_path, tmp_state, _SECOND_ROLE_ONLY, maintain=[_SECOND_ROLE_ONLY]
+    )
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert tmp_state.load().rearmed == {9: CYCLE_NOW}
+
+
+@pytest.mark.parametrize("how", ["demoted", "unreadable"])
+def test_a_role_only_mover_without_a_readable_role_is_refused__t_cycle(
+    tmp_path, tmp_state, gh_world, gate_open, how
+):
+    world, roles, seeded = _rearm_by(
+        gh_world, tmp_path, tmp_state, _SECOND_ROLE_ONLY, maintain=[]
+    )
+    if how == "unreadable":
+        roles.fail = _unreadable_roster()
+    before = tmp_state.load()
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [
+        (9, "implement_mover_unauthorized")
+    ]
+    assert deps.launcher.calls == []
+    _untouched(tmp_state, seeded, before)
+    assert tmp_state.load().rearmed == {}
+
+
+def test_a_demoted_approver_closes_the_retry_allowance__t_cycle(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world, _ = _roles_world(gh_world, tmp_path, maintain=[])
+    world.issue(9, listed=0, events=_ev(world, approver=_SECOND_ROLE_ONLY))
+    seeded = _seed_role_unknown(tmp_state, world, 9, approver=_SECOND_ROLE_ONLY)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_not_attempted")]
+    assert launcher.retry_calls == []
+    assert _entry(tmp_state, 9) == replace(
+        seeded, retry_at=world.clock.now(), last_reason="retry_not_attempted"
+    )
+    cyc, c = _direct_cycle(world, tmp_path, tmp_state, state="ok", ids=())
+    assert cyc._approval_still_binds(c, T_APPROVED) == "retry_not_attempted"
+
+
+@pytest.mark.parametrize("fail", [_unreadable_roster, _rate_limited_roster])
+def test_a_failed_role_read_denies_a_role_only_approver_and_stops_nothing__t_cycle(
+    tmp_path, tmp_state, gh_world, fail
+):
+    world, roles = _roles_world(gh_world, tmp_path)
+    roles.fail = fail()
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    world.issue(10)  # approved by a person on the approvers file
+    next_at = tmp_state.load().next_permitted_at
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [
+        (9, "not_approved"),
+        (10, "launched"),
+    ]
+    assert _entry(tmp_state, 9) is None
+    assert _prompts(deps) == ["/sc:issue --claim 10 --pipeline none --stage research"]
+    assert (res.exit_code, res.reason) == (0, "cycle_complete")
+    assert tmp_state.load().next_permitted_at == next_at
+    assert len(_role_calls(world)) == 1  # the first failure ends the read
+
+
+def test_an_unreadable_roster_at_the_retry_re_check_leaves_the_allowance__t_cycle(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world, roles = _roles_world(gh_world, tmp_path)
+    roles.fail = _unreadable_roster()
+    world.issue(9, listed=0, events=_ev(world, approver=_ROLE_ONLY))
+    seeded = _seed_role_unknown(tmp_state, world, 9)
+    before = tmp_state.load()
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == []  # a deferral writes no line
+    assert launcher.retry_calls == [] and launcher.calls == []
+    assert _entry(tmp_state, 9) == seeded
+    assert tmp_state.load().entries == before.entries
+    world.clock.advance(300)  # the allowance is still there once the roster reads
+    roles.fail, roles.maintain = None, [_ROLE_ONLY]
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_launched")]
+
+
+def test_both_retry_re_checks_defer_on_an_unreadable_roster__t_cycle(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world, _ = _roles_world(gh_world, tmp_path)
+    world.issue(9, listed=0, events=_ev(world, approver=_ROLE_ONLY))
+    _seed_role_unknown(tmp_state, world, 9)
+    before = tmp_state.load()
+    for call, args in (
+        ("_revalidate", ()),
+        ("_approval_still_binds", (T_APPROVED,)),
+    ):
+        cyc, c = _direct_cycle(world, tmp_path, tmp_state, state="unreadable")
+        with pytest.raises(cycle._Transient):
+            getattr(cyc, call)(c, *args)
+        assert cyc.lines == [] and not cyc.dirty and cyc.doc == before
+    assert tmp_state.load() == before
+    # A readable roster that does not list the actor still closes the allowance.
+    cyc, c = _direct_cycle(world, tmp_path, tmp_state, state="ok", ids=())
+    assert cyc._approval_still_binds(c, T_APPROVED) == "retry_not_attempted"
+    with pytest.raises(cycle._Skip) as skip:
+        cyc._revalidate(c)
+    assert skip.value.reason == "revalidation_failed"
+
+
+def test_an_unreadable_roster_on_the_first_launch_path_records_nothing__t_cycle(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_world(gh_world, tmp_path)
+    roles.fail = _unreadable_roster()
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    before = tmp_state.load()
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "not_approved")]
+    assert (res.exit_code, res.reason) == (0, "cycle_complete")
+    assert deps.launcher.calls == [] and _entry(tmp_state, 9) is None
+    assert tmp_state.load().entries == before.entries
+    assert not _probed(world)
+
+
+def test_a_slow_role_read_stops_after_the_total_and_keeps_the_launch_window__t_cost(
+    tmp_path, tmp_state, gh_world
+):
+    world, _ = _roles_world(gh_world, tmp_path)
+
+    def slow(argv, cwd):
+        world.clock.advance(35)
+        page = int(next(a for a in argv if a.startswith("page=")).split("=")[1])
+        perm = next(a for a in argv if a.startswith("permission=")).split("=")[1]
+        base = page * 1000 + (0 if perm == "maintain" else 500)
+        rows = [_role_row(base + i, perm) for i in range(github.PAGE_SIZE)]
+        return role_reply(rows, _ROLE_HEAD, argv=tuple(argv))
+
+    for permission in github.ROLE_PERMISSIONS:
+        for page in range(1, github.PAGE_CAP + 1):
+            argv = github.argv_role_holders(world.config.repo, permission, page)
+            world.runner.script[tuple(argv)] = slow
+    world.issue(9)  # a person on the approvers file approved it
+    res, _ = _run(tmp_path, tmp_state, world)
+    role_argvs = set(_role_calls(world))
+    seen = [
+        timeout
+        for (argv, _), timeout in zip(world.runner.calls, world.runner.timeouts)
+        if argv in role_argvs
+    ]
+    assert seen == [20.0, 20.0]  # the third call would start after the 60 s total
+    assert world.clock.monotonic() == 70.0
+    assert world.clock.monotonic() < cycle.LAUNCH_CUTOFF_S
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert (res.exit_code, res.reason) == (0, "cycle_complete")
+
+
+def test_two_repositories_never_share_a_snapshot__t_iso(tmp_path, tmp_state, gh_world):
+    world_a, _ = _roles_world(gh_world, tmp_path, maintain=[_ROLE_ONLY])
+    world_a.issue(9, events=_ev(world_a, approver=_ROLE_ONLY))
+    res, _ = _run(tmp_path, tmp_state, world_a)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    other = "Other-Org/Other-Repo"
+    state_b = record.init_state(tmp_path / "state_b", FIXED_NOW)
+    world_b, _ = _roles_world(gh_world, tmp_path, repo=other, maintain=[])
+    world_b.issue(9, events=_ev(world_b, approver=_ROLE_ONLY))
+    res = cycle.run_cycle(world_b.deps(tmp_path, state_b), False)
+    assert _decisions(_lines_of(state_b, res)) == [(9, "not_approved")]
+    assert all(f"repos/{other}/" in argv[4] for argv in _role_calls(world_b))
+
+
+def test_two_hosts_never_share_a_snapshot__t_iso(tmp_path, tmp_state, gh_world):
+    world, roles = _roles_world(gh_world, tmp_path, maintain=[_ROLE_ONLY])
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    deps = world.deps(tmp_path, tmp_state, host="host-a")
+    res = cycle.run_cycle(deps, False)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    roles.maintain.clear()
+    world.issue(10, events=_ev(world, approver=_ROLE_ONLY))
+    world.clock.advance(60)
+    res = cycle.run_cycle(world.deps(tmp_path, tmp_state, host="host-b"), False)
+    assert (10, "not_approved") in _decisions(_lines_of(tmp_state, res))
+    assert len(_role_calls(world)) == 4
+
+
+def test_a_changed_credential_builds_a_fresh_snapshot__t_iso(
+    tmp_path, tmp_state, gh_world
+):
+    world, _ = _roles_world(gh_world, tmp_path, maintain=[_ROLE_ONLY, 1002])
+    world.issue(9, events=_ev(world, approver=1002))
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]  # a role
+    assert len(_role_calls(world)) == 2
+    world.login, world.account_id = "other-login", 1002  # 1002 is the launch account
+    world.issue(10, events=_ev(world, approver=1002))
+    world.clock.advance(60)
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert (10, "not_approved") in _decisions(_lines_of(tmp_state, res))
+    assert len(_role_calls(world)) == 4  # a second read, not the first snapshot
+
+
+def test_a_replayed_approval_keeps_the_fail_closed_answer__t_replay(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_world(gh_world, tmp_path)
+    roles.fail = _unreadable_roster()
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    for _ in range(2):  # the same approval event is read again by the next cycle
+        res, _ = _run(tmp_path, tmp_state, world)
+        assert _decisions(_lines_of(tmp_state, res)) == [(9, "not_approved")]
+        assert _entry(tmp_state, 9) is None
+        world.clock.advance(60)
+
+
+def test_a_crash_between_the_role_read_and_the_commit_keeps_the_fail_closed_answer__t_replay(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_world(gh_world, tmp_path, maintain=[_ROLE_ONLY])
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    crashing = replace(
+        world.deps(tmp_path, tmp_state), store=CrashingStore(tmp_state, "C1")
+    )
+    with pytest.raises(SystemExit):
+        cycle.run_cycle(crashing, False)
+    assert _entry(tmp_state, 9) is None  # nothing of the role read was stored
+    roles.fail = _unreadable_roster()
+    world.clock.advance(60)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "not_approved")]
+    assert deps.launcher.calls == [] and _entry(tmp_state, 9) is None
+
+
+# ==============================================================================
+# Issue 753, Task 10: approver detail on decision lines, the roster warning
+# ==============================================================================
+
+
+def _roles_warnings(lines) -> list[dict]:
+    return [
+        ln
+        for ln in _of_kind(lines, "warning")
+        if ln["reason"] == "approver_roles_unreadable"
+    ]
+
+
+def _status_warning(tmp_state, world):
+    store = _status_store(tmp_state)
+    log = audit.AuditLog(tmp_state.state_dir)
+    return cycle.status_report(store, log, world.clock.now())["approver_roles_warning"]
+
+
+def test_unreadable_roster_two_role_only_candidates_one_warning__t_cycle(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_world(gh_world, tmp_path)
+    roles.fail = _unreadable_roster()
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    world.issue(10, events=_ev(world, approver=_SECOND_ROLE_ONLY))
+    res, _ = _run(tmp_path, tmp_state, world)
+    lines = _lines_of(tmp_state, res)
+    decisions = _of_kind(lines, "decision")
+    assert [(d["issue"], d["reason"]) for d in decisions] == [
+        (9, "not_approved"),
+        (10, "not_approved"),
+    ]
+    for d in decisions:
+        assert d["approver_detail"] == "roles_unreadable"
+        assert d["role_read_kind"] == "gh_timeout"
+    (warning,) = _roles_warnings(lines)
+    assert warning["role_read_kind"] == "gh_timeout" and "wait_s" not in warning
+    assert lines.index(warning) < lines.index(_the_cycle_line(lines))
+
+
+def test_unreadable_roster_without_candidates_still_warns__t_cycle(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_world(gh_world, tmp_path)
+    roles.fail = _unreadable_roster()
+    res, _ = _run(tmp_path, tmp_state, world)
+    (warning,) = _roles_warnings(_lines_of(tmp_state, res))
+    assert warning["role_read_kind"] == "gh_timeout"
+
+
+def test_rate_limited_roster_warns_with_wait_and_keeps_next_permitted__t_cycle(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_world(gh_world, tmp_path)
+    roles.fail = _rate_limited_roster()
+    next_at = tmp_state.load().next_permitted_at
+    res, _ = _run(tmp_path, tmp_state, world)
+    (warning,) = _roles_warnings(_lines_of(tmp_state, res))
+    assert warning["role_read_kind"] == "rate_limited" and warning["wait_s"] == 120
+    assert tmp_state.load().next_permitted_at == next_at
+
+
+def test_accepted_and_denied_decisions_carry_source_and_detail__t_cycle(
+    tmp_path, tmp_state, gh_world
+):
+    world, _ = _roles_world(gh_world, tmp_path, maintain=[_ROLE_ONLY])
+    world.issue(9, events=_ev(world, approver=_ROLE_ONLY))
+    res, _ = _run(tmp_path, tmp_state, world)
+    (role_line,) = _of_kind(_lines_of(tmp_state, res), "decision")
+    assert role_line["approver_source"] == "role"
+    assert "role_read_kind" not in role_line
+    world.issue(10)  # the static approver, in the next cycle (one launch per cycle)
+    world.clock.advance(60)
+    res, _ = _run(tmp_path, tmp_state, world)
+    by_issue = {d["issue"]: d for d in _of_kind(_lines_of(tmp_state, res), "decision")}
+    assert by_issue[10]["approver_source"] == "static"
+    world2, _ = _roles_world(
+        gh_world,
+        tmp_path,
+        maintain=[_ROLE_ONLY],
+        approval_excluded_ids=frozenset({_ROLE_ONLY}),
+    )
+    world2.issue(9, events=_ev(world2, approver=_ROLE_ONLY))
+    state2 = record.init_state(tmp_path / "state2", FIXED_NOW)
+    res = cycle.run_cycle(world2.deps(tmp_path, state2), False)
+    (denied,) = _of_kind(_lines_of(state2, res), "decision")
+    assert denied["reason"] == "not_approved"
+    assert denied["approver_detail"] == "excluded"
+
+
+def test_rule_off_writes_no_warning_and_only_source_and_detail__t_off(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9)
+    res, _ = _run(tmp_path, tmp_state, world)
+    lines = _lines_of(tmp_state, res)
+    assert _roles_warnings(lines) == []
+    (d,) = _of_kind(lines, "decision")
+    assert d["approver_source"] == "static" and d["approver_detail"] == "allowed"
+    assert "role_read_kind" not in d
+    assert _status_warning(tmp_state, world) is None
+
+
+def test_status_roster_warning_follows_the_last_cycle__t_status(
+    tmp_path, tmp_state, gh_world
+):
+    world, roles = _roles_world(gh_world, tmp_path)
+    roles.fail = _unreadable_roster()
+    _run(tmp_path, tmp_state, world)  # an outage cycle with no candidate
+    assert _status_warning(tmp_state, world) == {
+        "role_read_kind": "gh_timeout",
+        "wait_s": None,
+    }
+    world.clock.advance(60)
+    roles.fail = _rate_limited_roster()
+    _run(tmp_path, tmp_state, world)
+    assert _status_warning(tmp_state, world) == {
+        "role_read_kind": "rate_limited",
+        "wait_s": 120,
+    }
+    world.clock.advance(300)
+    roles.fail = None
+    _run(tmp_path, tmp_state, world)  # a readable roster clears it
+    assert _status_warning(tmp_state, world) is None
+
+
+def test_status_roster_warning_pending_cycle_in_progress__t_status(tmp_state):
+    log = audit.AuditLog(tmp_state.state_dir)
+    log.append(
+        audit.warning_line(
+            ts="2026-11-07T12:00:00Z",
+            host="h",
+            login="l",
+            cycle_id="a" * 32,
+            dry_run=False,
+            reason="approver_roles_unreadable",
+            role_read_kind="gh_timeout",
+        )
+    )
+    assert cycle._roles_warning(log) == {"role_read_kind": "gh_timeout", "wait_s": None}
+
+
+def test_read_prompts_is_public_and_the_private_name_is_gone__i770(tmp_state):
+    assert callable(cycle.read_prompts)
+    assert not hasattr(cycle, "_read_prompts")
+
+
+def test_read_prompts_reads_none_for_a_missing_or_bad_file__i770(tmp_state):
+    prompts = tmp_state.state_dir / cycle.PROMPTS_FILE
+    assert cycle.read_prompts(tmp_state.state_dir) == {}  # missing file
+    prompts.write_text("{not json", encoding="utf-8")
+    assert cycle.read_prompts(tmp_state.state_dir) == {}  # invalid JSON
+    prompts.write_text('["a", "b"]', encoding="utf-8")
+    assert cycle.read_prompts(tmp_state.state_dir) == {}  # not an object
+
+
+def test_read_prompts_keeps_only_the_string_pairs__i770(tmp_state):
+    prompts = tmp_state.state_dir / cycle.PROMPTS_FILE
+    prompts.write_text(
+        json.dumps({"9": "/sc:issue --claim 9", "10": 5, "11": None, "12": "ok"}),
+        encoding="utf-8",
+    )
+    assert cycle.read_prompts(tmp_state.state_dir) == {
+        "9": "/sc:issue --claim 9",
+        "12": "ok",
+    }
+
+
+def test_read_prompts_returns_a_valid_file_unchanged__i770(tmp_state):
+    prompts = tmp_state.state_dir / cycle.PROMPTS_FILE
+    data = {"7": "/sc:issue --claim 7 --pipeline none --stage plan"}
+    prompts.write_text(json.dumps(data), encoding="utf-8")
+    assert cycle.read_prompts(tmp_state.state_dir) == data

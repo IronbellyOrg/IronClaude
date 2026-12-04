@@ -58,8 +58,8 @@ consumers:
 
 WHAT THIS IS:
 This is the /task-builder A.8 research quality gate's research-depth report,
-produced by Agent 5 of the 5-agent research-gate lens set (2 rf-analyst + 2
-rf-qa + 1 rf-qa-qualitative). This lens determines whether research findings
+produced by Agent 5 of the 5-agent research-gate lens set. This lens
+determines whether research findings
 are genuinely deep or merely surface-level (e.g. listing file names without
 explaining behavior); it checks expected vs actual investigation depth.
 

@@ -101,102 +101,27 @@ Commands, skills, agents, hooks and core files are copied to `~/.claude/` by `su
 
 ## 📂 Project Structure
 
-**Current v6.1.0 Architecture**: Python package with slash commands
-
-```text
-# Claude Code Configuration (v6.1.0)
-.claude/
-├── settings.json        # User settings
-├── commands/sc/         # Dev copies of the slash commands, synced from src/ by `make sync-dev`
-├── agents/              # Dev copies of the agents, synced from src/ by `make sync-dev`
-└── skills/              # Dev copies of the skills, synced from src/ by `make sync-dev`
-
-# Python Package
-src/superclaude/         # Pytest plugin + CLI tools
-├── core/                # Framework .md files installed to ~/.claude/ (CLAUDE.md, RULES, PRINCIPLES, etc.)
-├── commands/            # Slash command definitions
-├── pytest_plugin.py     # Auto-loaded pytest integration
-├── pm_agent/            # confidence.py, self_check.py, reflexion.py
-├── execution/           # parallel.py, reflection.py, self_correction.py
-├── cli/                 # Python CLI: audit, eval, reflect, swarm, pipeline
-├── agents/              # Agent definition source files (.md)
-└── skills/              # Skill packages (SKILL.md + rules/ + templates/ + scripts/)
-
-# Project Files
-tests/                   # Python test suite
-docs/                    # Documentation (docs/generated/ = CLI pipeline artifacts)
-scripts/                 # Analysis tools (workflow metrics, A/B testing)
-KNOWLEDGE.md             # Accumulated insights
-```
+Python package in `src/superclaude/` (`core/`, `commands/`, `agents/`, `skills/`, `cli/`, `pm_agent/`, `execution/`, `pytest_plugin.py`); `tests/`, `docs/`, `scripts/`, `KNOWLEDGE.md`. `.claude/` holds dev copies of `src/` made by `make sync-dev`.
 
 ## 🔧 Development Workflow
 
-### Essential Commands
-
 ```bash
-# Setup
-make install          # Install editable + dev dependencies (ruff included)
-make verify           # Verify installation (package, plugin, health)
-
-# Testing
-make test             # Run full test suite
-uv run pytest tests/pm_agent/ -v              # Run specific directory
-uv run pytest tests/test_file.py -v           # Run specific file
-uv run pytest -m confidence_check             # Run by marker
-uv run pytest --cov=superclaude               # With coverage
-
-# Code Quality
-make lint             # Run ruff linter
-make format           # Format code with ruff
-make doctor           # Health check diagnostics
-
-# Component Sync (skills + agents)
-make sync-dev         # Copy src/superclaude/{skills,agents,commands,hooks,templates} → .claude/
-make verify-sync      # Check src/ and .claude/ are in sync (CI-friendly)
-
-# Pipelines
-superclaude reflect run <tasklist.md> --fix   # Run the reflect gate
-
-# MCP Servers
-superclaude mcp                              # Interactive install (gateway default)
-superclaude mcp --list                       # List available servers
-superclaude mcp --servers airis-mcp-gateway  # Install AIRIS Gateway (recommended)
-superclaude mcp --servers tavily --servers context7  # Install individual servers (one --servers per server)
-
-# Plugin Packaging
-make build-plugin            # Build plugin artefacts into dist/
-make sync-plugin-repo        # Sync artefacts into ../SuperClaude_Plugin
-
-# Maintenance
-make clean            # Remove build artifacts
+make install       # editable install with dev dependencies (ruff included)
+make test          # full suite; one file: uv run pytest tests/test_file.py -v
+make lint          # ruff check (make format runs ruff format)
+make sync-dev      # copy src/superclaude/{skills,agents,commands,hooks,templates} → .claude/
+make verify-sync   # check src/ and .claude/ agree (run before committing)
 ```
+
+Other targets (`make verify`, `doctor`, `build-plugin`, `clean`) are in the Makefile; the rest of the command list is in the archive.
 
 ## 🔄 Component Sync
 
-**Source of truth**: `src/superclaude/` is the canonical location for all distributable components (skills, agents, commands, core files). The `superclaude install` CLI reads from here.
-
-**Dev copies**: `.claude/skills/` and `.claude/agents/` in the repo root are convenience copies that Claude Code reads directly during development.
-
-**Workflow when adding/editing components**:
-
-1. Edit files in `src/superclaude/skills/` or `src/superclaude/agents/`
-2. Run `make sync-dev` to copy changes to `.claude/`
-3. Run `make verify-sync` to confirm sync (also run before committing)
-
-**If you edited `.claude/` directly** (e.g., iterating on a skill with Claude Code):
-
-1. Copy your changes to `src/superclaude/` manually
-2. Run `make verify-sync` to confirm both sides match
+`src/superclaude/` is the source of truth for skills, agents, commands and core files (`superclaude install` reads it). Edit there, run `make sync-dev`, confirm with `make verify-sync`. If you edited `.claude/` directly, copy the change to `src/superclaude/` first.
 
 ## Plugin Override — Skill-Creator Workspace Destination
 
-**Override:** The `skill-creator` plugin (and any plugin following the same convention) creates an eval/iteration workspace as a **sibling to the skill directory** — e.g. `.claude/skills/<skill-name>-workspace/`. **In this project that convention is overridden.**
-
-**Destination rule:** When invoking `skill-creator` or any plugin that uses a sibling-workspace convention, the eval workspace **MUST** be written to `.dev/eval-workspaces/<skill-name>/` instead of `.claude/skills/<skill-name>-workspace/`. This applies regardless of any path the plugin itself suggests or attempts.
-
-**Rationale (behavior, not file path):** `.claude/skills/<skill-name>/` is reserved for the distributable skill package (`SKILL.md` + `refs/`, `rules/`, `templates/`, `scripts/`). Anything generated by a skill's evaluation, debugging, or release workflow belongs under `.dev/`, never under `.claude/skills/`. This addendum cites the *sibling-workspace behavior* rather than a specific plugin file or line number so the override survives upstream skill-creator updates.
-
-**Authoritative source:** See `.dev/README.md` for the canonical convention and the full "where things go" decision guide. Enforcement is layered: the PreToolUse hook in `.claude/settings.json` rejects writes to `.claude/skills/*-workspace/**` with a redirect to `.dev/eval-workspaces/<skill-name>/`, and `.gitignore` matches `.claude/skills/*-workspace/` so any misplaced workspace cannot be committed.
+A plugin that makes an eval workspace beside the skill (for example `skill-creator`'s `.claude/skills/<skill-name>-workspace/`) is overridden here: write it to `.dev/eval-workspaces/<skill-name>/`, whatever path the plugin suggests. `.claude/skills/<skill-name>/` is only for the distributable skill package; anything an evaluation, debugging or release run generates goes under `.dev/`. A PreToolUse hook in `.claude/settings.json` rejects writes to `.claude/skills/*-workspace/**`, `.gitignore` blocks committing them, and `.dev/README.md` has the full "where things go" guide.
 
 ## 🌿 Git Workflow
 
@@ -259,8 +184,6 @@ orca worktree rm --worktree name:issue-289-wtrule
 
 **`src/superclaude/core/HOW-WE-WORK.md`** - the routing guide: which command or skill to use for each kind of work, in what order, with which required flags. Edit it here; it installs to `~/.claude/HOW-WE-WORK.md`. After editing, copy it byte-for-byte to `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md` and re-run the level-table copy into `src/superclaude/core/CLAUDE.md` (tests check both). Never add it as an `@` import.
 
-**KNOWLEDGE.md** - Accumulated insights and troubleshooting
+**KNOWLEDGE.md** - accumulated insights and troubleshooting. More docs: `docs/user-guide/`, `docs/developer-guide/`, `docs/reference/`.
 
-Additional docs in `docs/user-guide/`, `docs/developer-guide/`, `docs/reference/`
-
-Moved out of this file, verbatim: see `docs/developer-guide/technical-architecture.md`, section "Moved from CLAUDE.md": Core Architecture, Testing with PM Agent, Core Development Principles, MCP Server Integration, Development & Installation, Package Information, Required Commands.
+Moved out of this file, verbatim: `docs/developer-guide/technical-architecture.md`, section "Moved from CLAUDE.md" (Core Architecture, Testing with PM Agent, Core Development Principles, MCP Server Integration, Development & Installation, Package Information, Required Commands, and the long forms of Project Structure, Development Workflow, Component Sync and Plugin Override).

@@ -52,6 +52,10 @@ DELIVERY_LIMIT_S = (
 )
 GRACE_S = 120  # extra waiting time so a late relay is measured, not missed
 RELAY_EVERY_S = 300
+# the automation's budget window starts this long BEFORE the create call, so a first run that
+# writes before the reply returns is still counted (issue 1118, finding 4); the margin covers the
+# clock skew between this process and the files' modification times
+NET_START_SKEW_S = 30
 CONTRACT = "WORKER-CONTRACT.md"
 EXPECTED_USD = {
     "C0": 0.5,
@@ -63,19 +67,23 @@ EXPECTED_USD = {
     "C6": 2.0,
 }
 
+# The relay rule is an explicit procedure (issue 1118, option a of the `[ASK-RELAY]` decision): the
+# model coordinator read the message in C1 but did not print the line, so the order of the steps
+# is spelled out. The harness itself never prints the line, and the relay body is not changed.
 COORDINATOR_BRIEF = (
-    "You are the coordinator of an Orca Run. Loop forever: run the Bash command "
+    "You are the coordinator of an Orca Run. Loop forever. Step 1: run the Bash command "
     "`orca-ide orchestration check --wait --timeout-ms 500000 --json` (give the Bash tool a "
     "timeout of 600000 ms, the most it allows, so the wait ends before the tool gives up and "
-    "the number of model calls stays low); for every message whose "
-    "subject is Ask relay, your very next reply text (not a tool call) MUST start with the "
-    "body's first line copied exactly, which begins `[ASK-RELAY] ask1:`, followed by the rest "
-    "of the body character for character; the person reads only your reply text and never the "
-    "tool output, so a summary, a paraphrase or a reply without that exact first line is a "
-    "failure; only after writing it acknowledge it with --ack and its delivery id; "
-    "for every other message print one line `[PUSH-SEEN] <type> <subject> <first line of the "
-    "body>` and acknowledge it too; then run the check again. Never stop and never answer a "
-    "question yourself."
+    "the number of model calls stays low). Step 2: read its output. For every message whose "
+    "subject is Ask relay, do exactly this, in this order: first write your reply text, with no "
+    "other text and no tool call before it: the body's first line copied exactly, which begins "
+    "`[ASK-RELAY] ask1:`, as the very first characters of that reply, followed by the rest of "
+    "the body character for character; the person reads only your reply text and never the "
+    "tool output, so a summary, a paraphrase, a reply that starts with anything else or a reply "
+    "without that exact first line is a failure. Step 3: only after that reply text is written, "
+    "acknowledge the message with --ack and its delivery id. For every other message print one "
+    "line `[PUSH-SEEN] <type> <subject> <first line of the body>` and acknowledge it too. "
+    "Step 4: run the check again. Never stop and never answer a question yourself."
 )
 
 
@@ -445,13 +453,16 @@ class Suite:
             f"Run this command once and report its output, nothing else: {self.net_command('send')}"
         )
         argv.remove("--json")
+        # taken BEFORE the create call: the automation's first run can start and write its
+        # transcript before the reply returns, and that spend must still be counted
+        started_at = time.time() - NET_START_SKEW_S
         reply = self.orca.call(*argv)
         net_id = find_key(reply, "id")
         if not isinstance(net_id, str):
             raise HarnessError("no automation id in the automations create reply")
         self.net_id = net_id
         self.net_name = name
-        self.net_installed_at = time.time()
+        self.net_installed_at = started_at
         return net_id
 
     def adopt_automation_sessions(self) -> list[Session]:

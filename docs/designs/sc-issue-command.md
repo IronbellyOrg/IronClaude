@@ -63,9 +63,9 @@ Every row is binding. "Owner" is the issue author's comments of 2026-10-30; "Com
 
 > **Amended 2026-11-07:** `--claim` also takes `--pipeline worktree|full|none` (default `worktree`) and `--submit`; their STOP rules (`E-CLAIM-ONLY-FLAG`, `E-SUBMIT-NEEDS-FULL`) follow the existing ones. See `docs/designs/sc-issue-claim-pipeline-flag.md` section 4.
 
-> **Amended 2026-11-18:** the `--pipeline` default is `full` when a person types the command (not `worktree`); the issue watcher always passes `--pipeline none`. A `--submit` with no `--pipeline` still stops with `E-SUBMIT-NEEDS-FULL`.
+> **Amended 2026-11-18:** the `--pipeline` default is `full` when a person types the command (not `worktree`); the issue watcher then passed `--pipeline none` (dated 2026-11-18; it now passes the Pipeline value of the issue with its `--stage`, see B17 above). A `--submit` with no `--pipeline` still stops with `E-SUBMIT-NEEDS-FULL`.
 
-> **Amended 2026-11-18 (second):** with no `--pipeline` the level is picked from the issue: a bug or a simple or medium feature of 16 hours or less gets `full`; a complex feature, a feature over 16 hours or an issue that cannot be classified gets `worktree`. An explicit `--pipeline` always wins, and the issue watcher always passes `--pipeline none`. The rule lives in `refs/claim.md` Wave 5 of the skill.
+> **Amended 2026-11-18 (second):** with no `--pipeline` the level is picked from the issue: a bug or a simple or medium feature of 16 hours or less gets `full`; a complex feature, a feature over 16 hours or an issue that cannot be classified gets `worktree`. An explicit `--pipeline` always wins, and the issue watcher then passed `--pipeline none` (dated 2026-11-18; it now passes the Pipeline value of the issue with its `--stage`, see B17 above). The rule lives in `refs/claim.md` Wave 5 of the skill.
 
 ```text
 /sc:issue --claim <number|url>
@@ -231,7 +231,7 @@ If `draft-notes.md` lists one or more supported contradictions, the orchestrator
 4. Rename `<D>` to `.dev/issues/<N>/`, then read the type back (`gh issue view <N> --repo <R> --json issueType`) and list it as not set when it is empty or different.
 5. Complexity field: when `scout.md` lists the field and the option, write `.dev/issues/<N>/complexity-field.json` and run `gh api -X POST repos/<R>/issues/<N>/issue-field-values --input .dev/issues/<N>/complexity-field.json`; read the values back and list the field as not set when the POST fails or the value is absent.
 6. Standard or deep with all flags given and a disagreement in Wave 2: post `.dev/issues/<N>/create-review.md` (from `templates/create-review-comment.md`, marker `<!-- sc:issue:create-review -->`) with `gh issue comment <N> --repo <R> --body-file ...`.
-7. Print the issue URL, the directory, every `not applied` line and every `not set` line. A failed type or field never stops the run once the issue exists. No ClickUp call (B6). No self-assignment.
+7. Print the issue URL, the directory, every `not applied` line and every `not set` line. A failed type or field never stops the run once the issue exists. No ClickUp call (B6). No self-assignment, except with `--prepare` (section 21).
 
 ## 9. Next-step chains (what `next-steps.md` may contain)
 
@@ -286,13 +286,13 @@ The four issue-body templates, adapted from GFxAI `.dev/proj_mgmt/clickup-integr
 | `issue-feature-simple.md` | Feature Summary; Problem Statement; User Story; Proposed Solution; Acceptance Criteria; Out of Scope; Components Affected (from `/sc:analyze`); Related Issues/PRs; Priority; Fix approach; Test plan |
 | `issue-feature-complex.md` | all of the simple sections before Priority, plus Success Metrics; Architecture Impact; Dependencies; Documentation Needs; Alternatives Considered; Impact Analysis (Blast Radius, Integration Impact); Risks & Mitigation; Effort Estimate (hours) and Complexity; then Priority; Fix approach; Test plan |
 
-The last three sections of all four templates, Priority, Fix approach and Test plan, are not from GFxAI: they are required at every depth so that an issue arrives with its plan already written and whoever picks it up only executes (issue 651). The rules for them are in `refs/create.md`. The plan block now also carries the allowed files with an estimated diff size and a stop-and-ask sentence, one line each for the drawback and the rollback, and a test plan whose first item fails without the change, with the regression gate as commands and the reviewer's checks as checkboxes that name their command (issue 921). The block is the same in the two bug templates and in the two feature templates; a bug template differs from a feature template in two lines only: its commands start with `/sc:troubleshoot`, and its first test item is a test that fails on today's code. A test pins this in `tests/skills/test_issue_protocol.py`.
+The last three sections of all four templates, Priority, Fix approach and Test plan, are not from GFxAI: they are required at every depth so that an issue arrives with a proposed approach, written by the drafting agent; it is not an approved plan, and a medium or complex feature claim still runs brainstorm and design first (`refs/claim.md` Wave 5; issue 651). The rules for them are in `refs/create.md`. The plan block now also carries the allowed files with an estimated diff size and a stop-and-ask sentence, one line each for the drawback and the rollback, and a test plan whose first item fails without the change, with the regression gate as commands and the reviewer's checks as checkboxes that name their command (issue 921). The block is the same in the two bug templates and in the two feature templates; a bug template differs from a feature template in two lines only: its commands start with `/sc:troubleshoot`, and its first test item is a test that fails on today's code. A test pins this in `tests/skills/test_issue_protocol.py`.
 
 Every posted template ends with its hidden marker line (`<!-- sc:issue:claim -->`, `<!-- sc:issue:accuracy-check -->`, `<!-- sc:issue:create-review -->`, `<!-- sc:issue:create template=<name> -->`).
 
 ## 11. Labels, issue type and fields
 
-The only classifications `/sc:issue` ever sets (B7). It never creates a label, an issue type or an issue field. `--claim` changes none of them.
+The only classifications `/sc:issue` ever sets (B7). It never creates a label, an issue type or an issue field. `--claim` changes none of them, except with `--prepare` (section 21), whose trigger label, Status and Pipeline are setup, not classification.
 
 | Classification | Values | Set by |
 |---|---|---|
@@ -515,3 +515,34 @@ Checked on 2026-11-04 against the installed files `~/.claude/commands/sc/<name>.
 9. `make verify-sync` passes; the tests of section 16 pass; `uv run pytest tests/core tests/commands` passes; the `src/superclaude` path grep shows no new hit in the new primitives.
 
 > **Amended 2026-12-01 (issue 949):** where this record says the claim launches or starts the agent for `worktree` or `full`, the claim now writes a handoff record and the project's primary coordinator starts the one work agent with `worker-start`; see the amendment in `docs/designs/sc-issue-claim-pipeline-flag.md` section 19. Level `none` is unchanged.
+
+## 21. `--prepare` (issue 773)
+
+> **Added 2026-12-04 (issue 773).** Where sections 8 and 11 say that create or claim writes no other field, sets no assignee on create, or changes no label, type or field, read "except with `--prepare`".
+
+`--prepare` is the person's yes, typed on the command, to four setup writes for one issue: assign it to the running login, apply the watcher's trigger label, set the Project Status and set the Project Pipeline. It works in both modes and never sets `Approved`.
+
+**Flags and STOP rules.** `--prepare` (a switch), `--prepare-status <backlog|research|spec|plan|debug|ready>` and `--prepare-level <none|worktree|full|full-submit>`; `--prepare-level` is the value of the Project's `Pipeline` field, not `--pipeline`. Five STOP rules run before Activation: `E-PREPARE-NEEDS-FLAG`, a usage rule for a value outside its list, `E-PREPARE-STATUS-NOT-SETTABLE` (implement, in-progress, in-review and done belong to the watcher and the coordinator), `E-PREPARE-READY-NEEDS-LEVEL` (a Ready issue with no Pipeline never starts) and `E-PREPARE-PIPELINE-CLASH` (`--claim --prepare` with an explicit `--pipeline worktree` or `full`). With `--prepare` and no `--pipeline`, a claim runs at level `none`: a manual launch would write a handoff the coordinator never adopts, and that open handoff would block the watcher's later claim (`handoff-open`).
+
+**Where it runs.** The helper is `scripts/issue_prepare.py` of the skill (standard library only). Claim runs it in Wave 3b, right after the assignment, with `--membership-reads 1`; create runs it in step 6b, after the dependency writes, with `--membership-reads 3`. The rules are written once in `refs/prepare.md`. It reads first, writes only the difference, reads each value back and prints one `prepared:`, `already:` or `not set:` line per item, so a repeat makes no write.
+
+**Guards.** The Status words are Backlog, Research, Spec, Plan, Debug and Ready; the Pipeline words are None, Worktree, Full and Full Submit. Pipeline is written first and Status last. Status is written only when it is empty or Backlog, and only when a requested Pipeline is already in place or reads back as applied: a Pipeline that is refused, missing or not applied holds Status back (`Pipeline not set`). Neither is written when the issue is already approved or the approval cannot be read. An issue that is not on the Project is reported and never added. The Project is the one the watcher uses (the repository's only Project, or the defaults file entry), checked against a generated watcher config.
+
+**Never written.** The `Approved` field, a grant row or any approval, a label, a Project item, a Project field or option. Status or Pipeline on an approved issue. A Status that is neither empty nor Backlog.
+
+**The one live trial (needs the owner's separate go; this section is not that go).** It answers whether a login with less than admin rights can make the four writes.
+
+1. Run `/sc:issue --create "<test description>" --mode feature --type other --depth quick --prepare --prepare-status research --prepare-level worktree` under the login the owner names.
+2. Read back from GitHub, not from the command's output: the assignee, the trigger label, the Project Status and Pipeline, and that `Approved` is unset.
+3. Run the claim form on the same issue (`/sc:issue --claim <N> --prepare ...`); expect no write and four `already:` lines.
+4. Record on the issue the trial belongs to: which login ran it and its repository and Project roles, whether the issue reached the Project by itself within 9 seconds, and the exact `not set` lines of any denied write.
+5. Close the test issue (the owner's choice whether to keep it).
+
+| Unverified fact | Handled until the trial |
+|---|---|
+| A login with less than admin rights can assign, label and write Project fields | A denied write is reported per item and never stops the run (a refused Pipeline write holds the Status write back) |
+| The `gh` token has the `project` scope | A scope error prints `fix: gh auth refresh -s project` |
+| A new issue reaches the Project by itself | Create reads up to 3 times, then reports `issue is not in the Project` |
+| The issue read exposes `Approved` as an issue field value | The watcher reads it that way; an unparseable read blocks the Status and Pipeline writes |
+| The trigger label exists in the repository | Never created here; reported as missing |
+| The Project has the Status and Pipeline options | A missing option is reported, never created |

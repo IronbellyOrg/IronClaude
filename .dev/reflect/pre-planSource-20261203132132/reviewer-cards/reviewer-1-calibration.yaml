@@ -1,0 +1,15 @@
+calibrator_model_class: sonnet (claude-gw-tier1a; blind, card only)
+calibration: blind
+per_dimension:
+  citation_grounding: {score: 0.85, reason: "20 of 22 checked ranges resolve; two github.py line numbers wrong (:173, :195-214) but claims correct"}
+  coverage_completeness: {score: 0.75, reason: "F-01..F-11 checked; F-12..F-20 taken from T1 unchecked"}
+  deviation_classification_clarity: {score: 0.65, reason: "severity plus status given, rubric four categories not used"}
+  risk_surface_coverage: {score: 0.85, reason: "R1-01 safety regression with blast radius"}
+  recommendation_actionability: {score: 0.80, reason: "R1-01, F-01, R1-02, R1-03 name targets; F-02, F-03, F-09 do not"}
+C: 0.78
+notes:
+  - "Four BLOCKING findings (F-01, F-02, F-03, R1-01) backed by citations that resolve."
+  - "Wrong line numbers in supporting citations: _NO_CALL is at github.py:725 (card says :173); fail-closed paging is at github.py:750-765 (card says :195-214)."
+  - "F-01 wording: budget_exhausted is in the closed set; the defect at plan:105 is the expected kind (gh_timeout vs budget_exhausted); forbidden words are timeout, transient, scope_missing."
+  - "C below the 0.85 floor, so ESCALATE follows per the rubric."
+  - "Saved by the orchestrator from the read-only calibrator's returned YAML (shortened, content unchanged)."

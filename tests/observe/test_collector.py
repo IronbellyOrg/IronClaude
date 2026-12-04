@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import os
 import re
 import threading
 import time
@@ -714,3 +715,171 @@ def test_link_off_leaves_the_payload_unread(fake_clock, argv_log):
 def test_link_without_questions_is_off(fake_clock, argv_log):
     collector, _, _ = live([reply()], fake_clock, argv_log, run_id=QRUN, link=True)
     assert collector._link is False
+
+
+# -- the sweep file (issue 706, Task 11) --------------------------------------------------------
+
+SWEEP_NAME = "latest.json"  # the one file the reader opens
+
+
+def sweep_doc(tag="a"):
+    return json.dumps(
+        {
+            "schema_version": 1,
+            "observed_at": "2026-12-03T12:00:06Z",
+            "collected": {
+                "start": "2026-12-03T12:00:00Z",
+                "end": "2026-12-03T12:00:05Z",
+            },
+            "scope": {"runs": ["run_a"], "root": "/repo"},
+            "report_path": f"/repo/{tag}.md",
+            "rows": [],
+        }
+    )
+
+
+def sweep_collector(folder, fake_clock, argv_log, max_age=None):
+    collector, _, _ = live(
+        [reply()], fake_clock, argv_log, sweep_dir=folder, sweep_max_age=max_age
+    )
+    return collector
+
+
+ORCA_FIELDS = (
+    "state", "code", "snapshot", "coverage", "last_success_mono", "namespace",
+    "question_state",
+)  # fmt: skip
+
+
+def test_cycle_result_gains_only_the_sweep_field_with_a_default():
+    names = {f.name for f in dataclasses.fields(CycleResult)}
+    assert "sweep" in names
+    assert not any(
+        "stale" in n or "last_good" in n or n.endswith("_age") for n in names
+    )
+    assert {f.name: f.default for f in dataclasses.fields(CycleResult)}["sweep"] is None
+
+
+def test_a_failed_sweep_read_leaves_every_orca_field_unchanged(
+    tmp_path, fake_clock, argv_log
+):
+    (tmp_path / SWEEP_NAME).write_text(sweep_doc(), encoding="utf-8")
+    good = sweep_collector(tmp_path, fake_clock, argv_log)
+    bad = sweep_collector(tmp_path / "missing", fake_clock, argv_log)
+    first, second = good.run_once(), bad.run_once()
+    assert first.sweep.state == "OK" and second.sweep.state == "ABSENT"
+    for name in ORCA_FIELDS:
+        assert getattr(first, name) == getattr(second, name), name
+
+
+def test_last_good_is_kept_after_a_failed_read_only_when_a_limit_is_set(
+    tmp_path, fake_clock, argv_log
+):
+    path = tmp_path / SWEEP_NAME
+    path.write_text(sweep_doc(), encoding="utf-8")
+    with_limit = sweep_collector(tmp_path, fake_clock, argv_log, max_age=60.0)
+    no_limit = sweep_collector(tmp_path, fake_clock, argv_log)
+    for collector in (with_limit, no_limit):
+        assert collector.run_once().sweep.state == "OK"
+    path.unlink()
+    for collector in (with_limit, no_limit):
+        assert collector.run_once().sweep.state == "ABSENT"
+    assert with_limit.sweep_last_good is not None
+    assert with_limit.sweep_last_good.state == "OK"
+    assert no_limit.sweep_last_good is None
+
+
+def test_a_failed_read_carries_the_previous_good_read_only_when_a_limit_is_set(
+    tmp_path, fake_clock, argv_log
+):
+    path = tmp_path / SWEEP_NAME
+    path.write_text(sweep_doc(), encoding="utf-8")
+    with_limit = sweep_collector(tmp_path, fake_clock, argv_log, max_age=60.0)
+    no_limit = sweep_collector(tmp_path, fake_clock, argv_log)
+    firsts = [c.run_once().sweep for c in (with_limit, no_limit)]
+    assert all(f.state == "OK" and f.last_good is None for f in firsts)
+    assert firsts[0].folder == str(tmp_path)
+    path.unlink()
+    failed_limit, failed_none = (c.run_once().sweep for c in (with_limit, no_limit))
+    assert failed_limit.state == failed_none.state == "ABSENT"
+    assert failed_limit.last_good is firsts[0]
+    assert failed_none.last_good is None
+
+
+def test_an_unchanged_file_is_not_read_again_and_reuses_the_read(
+    tmp_path, fake_clock, argv_log, monkeypatch
+):
+    (tmp_path / SWEEP_NAME).write_text(sweep_doc(), encoding="utf-8")
+    collector = sweep_collector(tmp_path, fake_clock, argv_log)
+    calls = []
+    real = collector_module.read_sweep
+    monkeypatch.setattr(
+        collector_module, "read_sweep", lambda *a, **k: calls.append(a) or real(*a, **k)
+    )
+    first = collector.run_once()
+    second = collector.run_once()
+    assert len(calls) == 1 and second.sweep is first.sweep
+
+
+def test_changed_failed_deleted_and_swapped_files_are_read_again(
+    tmp_path, fake_clock, argv_log, monkeypatch
+):
+    path = tmp_path / SWEEP_NAME
+    path.write_text(sweep_doc("a"), encoding="utf-8")
+    collector = sweep_collector(tmp_path, fake_clock, argv_log)
+    calls = []
+    real = collector_module.read_sweep
+    monkeypatch.setattr(
+        collector_module, "read_sweep", lambda *a, **k: calls.append(a) or real(*a, **k)
+    )
+    collector.run_once()
+    path.write_text(sweep_doc("bb"), encoding="utf-8")  # different size
+    assert collector.run_once().sweep.report_path == "/repo/bb.md"
+    assert len(calls) == 2
+    path.write_text("not json at all", encoding="utf-8")  # a failed read
+    assert collector.run_once().sweep.state == "UNAVAILABLE"
+    assert collector.run_once().sweep.state == "UNAVAILABLE"
+    assert len(calls) == 4  # the failed read is never reused
+    path.write_text(sweep_doc("a"), encoding="utf-8")
+    assert collector.run_once().sweep.state == "OK"
+    path.unlink()  # a deleted file
+    assert collector.run_once().sweep.state == "ABSENT"
+    path.write_text(sweep_doc("a"), encoding="utf-8")
+    assert collector.run_once().sweep.report_path == "/repo/a.md"
+    n = len(calls)
+    # the sweep swaps the file in by rename: a new inode, so it is read again even when the
+    # size and the modification time are equal
+    old = path.stat()
+    swap = tmp_path / ".swap.tmp"
+    swap.write_text(sweep_doc("z"), encoding="utf-8")  # the same length as "a"
+    os.utime(swap, ns=(old.st_atime_ns, old.st_mtime_ns))
+    os.replace(swap, path)
+    new = path.stat()
+    assert (new.st_size, new.st_mtime_ns) == (old.st_size, old.st_mtime_ns)
+    assert new.st_ino != old.st_ino
+    assert collector.run_once().sweep.report_path == "/repo/z.md"
+    assert len(calls) == n + 1
+    assert collector.run_once().sweep.state == "OK" and len(calls) == n + 1
+
+
+def test_a_fixture_collector_reads_its_own_sweep_folder_and_never_searches(
+    fake_clock, monkeypatch, tmp_path
+):
+    seen = []
+    real = collector_module.find_sweep_dir
+    monkeypatch.setattr(
+        collector_module,
+        "find_sweep_dir",
+        lambda d, auto, *a: seen.append((d, auto)) or real(d, auto, *a),
+    )
+    # a real .dev/sweeps above the working folder must stay unopened
+    (tmp_path / ".dev" / "sweeps").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    collector = Collector(
+        FixtureSource("base"), fake_clock, sweep_dir=tmp_path, sweep_auto_search=True
+    )
+    result = collector.run_once()
+    assert result.sweep.state == "OK" and result.sweep.file_name == "latest.json"
+    assert all(
+        d == FixtureSource("base").sweep_dir and auto is False for d, auto in seen
+    )

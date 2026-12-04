@@ -6,7 +6,11 @@ Standard library only. Called by the claim flow as
 ``prompt``, ``launch``, ``pending``); the skill reads the one JSON object printed
 on stdout. ``pending --level worktree|full|full-submit`` writes one launch record
 (``publish_pending``) and prints ``{"ok": true, "nonce": "<32 hex>", "level": ...}``
-so a coordinator can bind the worker it starts to the launch-level guard.
+so a coordinator can bind the worker it starts to the launch-level guard. For
+``--level full-submit`` it also needs ``--number <N> --worktree <path> --handoff-branch <b>``:
+the script reads the branch of the worktree itself (``issue_branch``), refuses a
+``--handoff-branch`` that differs and a branch that is not the branch of issue ``<N>``, and
+writes ``full-submit``, a newline, the branch and a newline.
 
 Every runtime outcome exits 0 with a JSON object; exit code 2 is reserved for
 bad command-line arguments (argparse). Every subprocess runs without a shell,
@@ -58,7 +62,9 @@ pre-push hook (``install_l2``, advisory) and re-checks it read-only
 (``l2_status``); any state other than ``owned`` adds the warning
 ``W-L2-ABSENT`` with the reason, and the launch goes ahead (IR-7 stays a
 warning while ``IR7_REFUSE`` is False). It then publishes the launch record the enforcement hook reads
-(``$HOME/.claude/state/launch-level/pending/<nonce>``, one word), then runs
+(``$HOME/.claude/state/launch-level/pending/<nonce>``, one word; with ``--submit``
+the word ``full-submit``, a newline and the worktree's branch, which must be the
+branch of issue ``<N>``, else the launch fails with no record), then runs
 ``orca agent launch --surface terminal`` with a prompt that starts with
 ``[sc-launch:v1:<nonce>]``, checks for the ccsession shim (its screen text, which
 is visible for only 1 to 2 seconds, or the ``sc-launch-v1-...`` session name that
@@ -1012,8 +1018,8 @@ L2_ABSENT_WHY = "the owned L2 pre-push hook is not in effect for this worktree: 
 # environment only and never edits any configuration.
 GUARD_COMMAND = "~/.claude/hooks/launch-level-guard.sh"
 IDENTITY_COMMAND = "~/.claude/hooks/launch-job-identity.sh"
-GUARD_VERSION_LINE = "# launch-level-guard-version: 4"
-L2_VERSION_LINE = "# launch-level-pre-push-version: 2"
+GUARD_VERSION_LINE = "# launch-level-guard-version: 5"
+L2_VERSION_LINE = "# launch-level-pre-push-version: 3"
 GOVERNED_TOOLS = (
     "Bash",
     "Skill",
@@ -1661,8 +1667,55 @@ def session_report(
     return release, ["L1 guard: effective (the IR-4 preflight passed)", l2_line]
 
 
-def publish_pending(word: str) -> tuple[str, Path]:
-    """Write ``pending/<nonce>`` (mode 0600, directories 0700); return nonce, path."""
+class BranchError(ValueError):
+    """The branch of a full-submit record is missing, unchecked or not the issue's."""
+
+
+# The characters the launch-level guard accepts in a pushed branch name.
+BRANCH_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._/-]{0,254}")
+
+
+def valid_branch(branch: object) -> bool:
+    return (
+        isinstance(branch, str)
+        and BRANCH_RE.fullmatch(branch) is not None
+        and ".." not in branch
+        and "//" not in branch
+    )
+
+
+def issue_branch(wt: str | Path, number: int) -> str:
+    """Return the branch checked out in ``wt`` when it is the branch of issue ``number``.
+
+    Read by a script from the worktree, never typed by an agent. The last path
+    component must be ``issue-<number>`` or start with ``issue-<number>-``.
+    """
+    res = run(["git", "-C", str(wt), "symbolic-ref", "--short", "HEAD"])
+    branch = res.out.strip() if res.ok else ""
+    if not branch:
+        raise BranchError("the worktree has no checked-out branch (detached HEAD)")
+    if not valid_branch(branch):
+        raise BranchError(f"branch {branch!r} has characters the guard does not accept")
+    last = branch.rsplit("/", 1)[-1]
+    if not (last == f"issue-{number}" or last.startswith(f"issue-{number}-")):
+        raise BranchError(f"branch {branch!r} is not a branch of issue {number}")
+    return branch
+
+
+def publish_pending(word: str, branch: str | None = None) -> tuple[str, Path]:
+    """Write ``pending/<nonce>`` (mode 0600, directories 0700); return nonce, path.
+
+    The record is the level word; for ``full-submit`` it is the word, a newline,
+    the branch and a newline.
+    """
+    if word == "full-submit":
+        if not valid_branch(branch):
+            raise BranchError("a full-submit record needs a valid branch")
+        text = f"{word}\n{branch}\n"
+    elif branch is not None:
+        raise BranchError("only a full-submit record holds a branch")
+    else:
+        text = word
     base = home_dir()
     for part in PENDING_PARTS:
         base = base / part
@@ -1680,7 +1733,7 @@ def publish_pending(word: str) -> tuple[str, Path]:
     try:
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w") as handle:
-            handle.write(word)
+            handle.write(text)
         os.replace(tmp, base / nonce)
     except OSError:
         tmp.unlink(missing_ok=True)
@@ -1690,13 +1743,28 @@ def publish_pending(word: str) -> tuple[str, Path]:
 
 def cmd_pending(args: argparse.Namespace) -> int:
     """Write one ``pending/<nonce>`` record for a coordinator-started worker (G2)."""
+    branch = None
+    if args.level == "full-submit":
+        # The branch comes from the worktree, never from the agent; the value the
+        # coordinator copied from the handoff record is only a cross-check.
+        try:
+            branch = issue_branch(args.worktree, args.number)
+            if branch != args.handoff_branch:
+                raise BranchError(
+                    f"--handoff-branch {args.handoff_branch!r} differs from the worktree's branch {branch!r}"
+                )
+        except BranchError as exc:
+            return emit({"ok": False, "detail": f"no launch record written: {exc}"})
     try:
-        nonce, _path = publish_pending(args.level)
-    except OSError as exc:
+        nonce, _path = publish_pending(args.level, branch)
+    except (OSError, BranchError) as exc:
         return emit(
             {"ok": False, "detail": f"could not write the launch record: {exc}"}
         )
-    return emit({"ok": True, "nonce": nonce, "level": args.level})
+    result = {"ok": True, "nonce": nonce, "level": args.level}
+    if branch is not None:
+        result["branch"] = branch
+    return emit(result)
 
 
 def find_handle(node: object) -> str | None:
@@ -1869,6 +1937,40 @@ def stale_prompt(source: Path, wt: Path, number: int) -> str | None:
     )
 
 
+def route_floor_refusal(wt: Path, number: int) -> str | None:
+    """Why the worktree's copies of the claim files break the route floor, else None.
+
+    Runs the offline ``superclaude issue-pipeline route-floor check`` on the three copies
+    in the worktree, the files the launched agent reads. Exit 0 passes; exit 1 is a
+    violation (the reason word is read from the JSON); anything else, a missing command
+    or a timeout is "not checked", which also refuses.
+    """
+    base = wt / ".dev" / "issues" / str(number)
+    argv = ["superclaude", "issue-pipeline", "route-floor", "check", "--json"]
+    argv += ["--summary", str(base / "issue-summary.md")]
+    argv += ["--next-steps", str(base / "next-steps.md")]
+    argv += ["--launch-prompt", str(base / "launch-prompt.md")]
+    res = run(argv)
+    if res.ok:
+        return None
+    if res.rc == 1 and not res.timed_out and not res.missing:
+        data = parse_json(res.out)
+        reason = data.get("reason") if isinstance(data, dict) else None
+        if not isinstance(reason, str) or not reason:
+            reason = next((ln.strip() for ln in res.out.splitlines() if ln.strip()), "")
+        return f"route floor: {reason or 'violated'}"
+    return "route floor: not checked"
+
+
+def start_refusal(source: Path, wt: Path, number: int) -> str | None:
+    """Why no agent may start in the worktree, else None: the pre-start checks of launch.
+
+    The stale-prompt check runs first, then the route floor check; ``launch`` and
+    ``enforce`` both call this, so the two start paths cannot drift apart.
+    """
+    return stale_prompt(source, wt, number) or route_floor_refusal(wt, number)
+
+
 def check_enforcement(
     wt: str,
 ) -> tuple[dict | None, tuple[str, str], list[tuple[str, str]]]:
@@ -1913,7 +2015,9 @@ def check_enforcement(
 def cmd_enforce(args: argparse.Namespace) -> int:
     """Check (and install) the enforcement layers for the issue worktree; start nothing.
 
-    Writes no pending record, no launch entry and no launch-result.json.
+    Runs the same pre-start checks as launch (the stale prompt and the route floor), then
+    the enforcement layers. Writes no pending record, no launch entry and no
+    launch-result.json.
     """
     main_common = git_common_dir()
     wt = guarded_record_path(Path(args.source), main_common) if main_common else None
@@ -1923,12 +2027,12 @@ def cmd_enforce(args: argparse.Namespace) -> int:
         )
         layers = None
     else:
-        # The same stale-prompt refusal as launch (the handoff worker reads this
-        # worktree copy), then the enforcement layers.
-        stale = stale_prompt(Path(args.source), Path(wt), args.number)
-        if stale:
+        # The same stale-prompt and route floor refusals as launch (the handoff worker
+        # reads these worktree copies), then the enforcement layers.
+        refusal = start_refusal(Path(args.source), Path(wt), args.number)
+        if refusal:
             refused, l2, l2_notes = (
-                launch_result("failed", [("W-LAUNCH-FAILED", stale)]),
+                launch_result("failed", [("W-LAUNCH-FAILED", refusal)]),
                 None,
                 [],
             )
@@ -1981,11 +2085,13 @@ def cmd_launch(args: argparse.Namespace) -> int:
                 launched_at=at or None,
             )
         )
-    stale = stale_prompt(source, Path(wt), number)
-    if stale:
-        return finish(launch_result("failed", [(failed, stale)]))
-    # Order: the already-launched and stale-prompt checks above come first, the
-    # enforcement helper next, and only then publish_pending, so a refusal leaves
+    # The stale prompt is refused first; the route floor check reads the worktree copies,
+    # so a stale or edited copy is judged.
+    refusal = start_refusal(source, Path(wt), number)
+    if refusal:
+        return finish(launch_result("failed", [(failed, refusal)]))
+    # Order: the already-launched, stale-prompt and route-floor checks above come first,
+    # the enforcement helper next, and only then publish_pending, so a refusal leaves
     # no launch record and starts no agent.
     refused, (l2, l2_reason), l2_notes = check_enforcement(wt)
     if refused:
@@ -1993,8 +2099,21 @@ def cmd_launch(args: argparse.Namespace) -> int:
     hook = "installed"
     notes: list[tuple[str, str]] = []
     word = "full-submit" if args.submit else args.level
+    branch = None
+    if args.submit:
+        # Only the push permission of full-submit needs a branch; worktree and full
+        # launches never read one, so a detached HEAD still launches there.
+        try:
+            branch = issue_branch(wt, number)
+        except BranchError as exc:
+            return finish(
+                launch_result(
+                    "failed",
+                    [(failed, f"cannot bind the push permission to a branch: {exc}")],
+                )
+            )
     try:
-        nonce, pending = publish_pending(word)
+        nonce, pending = publish_pending(word, branch)
         # The guard keeps the bound session file as a hard link of this record, so
         # its inode number picks this launch's session file out of the sessions folder.
         try:
@@ -2129,6 +2248,14 @@ def build_parser() -> argparse.ArgumentParser:
     pe.add_argument(
         "--level", required=True, choices=["worktree", "full", "full-submit"]
     )
+    pe.add_argument(
+        "--number", type=issue_number, help="issue number; with --level full-submit"
+    )
+    pe.add_argument("--worktree", help="issue worktree path; with --level full-submit")
+    pe.add_argument(
+        "--handoff-branch",
+        help="branch of the handoff record, checked against the worktree; with --level full-submit",
+    )
     pe.set_defaults(func=cmd_pending)
     en = sub.add_parser(
         "enforce",
@@ -2148,6 +2275,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command in ("prompt", "launch") and args.submit and args.level != "full":
         parser.error("--submit needs --level full")
+    if args.command == "pending":
+        given = [args.number, args.worktree, args.handoff_branch]
+        if args.level == "full-submit" and any(v is None for v in given):
+            parser.error(
+                "--level full-submit needs --number, --worktree and --handoff-branch"
+            )
+        if args.level != "full-submit" and any(v is not None for v in given):
+            parser.error(
+                "--number, --worktree and --handoff-branch only go with --level full-submit"
+            )
     return args.func(args)
 
 

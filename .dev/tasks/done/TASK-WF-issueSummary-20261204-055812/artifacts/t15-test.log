@@ -1,0 +1,17 @@
+== T15.AC1: git grep -n -w -e rf-analyst -e rf-assembler -e rf-task-researcher -- docs/developer-guide/review-severity-rule.md docs/architecture (first 150 characters of each hit)
+docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:2065:| 2026-11-10 | Task-integrity gate: rf-qa, rf-qa-qualitative, rf-analyst (`qa/qa-task-validation-consolidated.md`, `-cycle2.md`, `-final.md
+docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:2075:| 2026-11-12 | Phase 5 synthesis gate, cycle 0: ten reports, five lenses with two partitions each (synthesis accuracy and source tracing: r
+docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:2077:| 2026-11-12 | Phase 6 assembly: rf-assembler (assembly and re-read of moment-in-time facts; this row is not an independent review) | HEAD 
+docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:2241:| 1.0 | 2026-11-12 | rf-assembler (Phase 6 assembly for task TASK-TECHREF-orchestration-20261110-050239) | Initial reference assembled from
+== every hit is a dated run row or the line 2241 revision row (first cell is a date, or the row starts with a version and a date):
+line 2065 starts with: | 2026-11-10
+line 2075 starts with: | 2026-11-12
+line 2077 starts with: | 2026-11-12
+line 2241 starts with: | 1.0 | 2026-11-12
+== review-severity-rule.md has no hit (expect none)
+grep exit code 1 (1 = none)
+== the edited row (line 68) and the CHANGELOG reference it keeps
+| rf-qa, rf-qa-qualitative agents; QA and skill templates; both MDTM templates | PASS allows minor findings as notes; FAIL needs a blocking finding; fix agents receive, apply and recheck blocking findings only | `CHANGELOG.md:279`; copies pinned by `test_review_severity_rule.py:181-204` |
+== T15.AC2: uv run pytest tests/skills/test_review_severity_rule.py -q
+
+============================== 59 passed in 3.09s ==============================

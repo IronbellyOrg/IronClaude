@@ -10,7 +10,7 @@
 | R6 | 515 (https://github.com/IronbellyOrg/Coder/issues/515) | Install `cron`, start the daemon from `startup.sh` at every boot, and make the crontab of section 2 exist exactly once at every boot. |
 | R9 | 516 (https://github.com/IronbellyOrg/Coder/issues/516) | For every project: a `Coordinator` branch, a `Coordinator` worktree and a running coordinator session, checked at boot and on every watcher run (section 4). |
 | R10 | 516 | The watcher's worktree is the `Coordinator` worktree, path `/home/coder/workspaces/worktrees/<repo>/Coordinator`, created by Orca with an agent; its `origin` must equal the repository it serves. |
-| R17 | 516 | Nothing manual. The session is named `COORD-<RepoName>` and starts from the standing prompt of section 5. |
+| R17 | 516 | Nothing manual in the watcher's own setup, with two by-design exceptions: the owner creates the organization issue field `Approved` once, and the coordinator's asks to the person (a go, an approval) are part of the design. The session is named `COORD-<RepoName>` and starts from the standing prompt of section 5. |
 | R20 | none | Open, not verified here: `orca worktree create --branch` suffixes a taken branch name (`Coordinator-2`), so using an existing remote `Coordinator` branch needs a verified method. Reproduction: in a repository that has a remote branch named `Coordinator`, run `orca worktree create --name Coordinator --branch Coordinator --agent claude --prompt "<task>"` and read the branch name with `git -C <path> branch --show-current`; a result other than `Coordinator` reproduces it. IronClaude has no remote `Coordinator` branch (checked with `git ls-remote`), so it takes the create path and is not affected today. |
 | R21 | 515 | Cron's environment is only `PATH=/usr/bin:/bin` and no `~/.aienv`, so the entry sets `PATH` and uses full paths (section 2). |
 
@@ -20,7 +20,8 @@ Tool locations checked on 2026-11-18 and found again on 2026-11-20: `/home/coder
 
 ```cron
 PATH=/home/coder/.local/bin:/usr/local/bin:/usr/bin:/bin
-*/5 * * * * /usr/bin/flock -n /home/coder/.aidev/issue-watch.lock /usr/local/bin/superclaude issue-watch run-all --orca /home/coder/.config/orca/linux-orca-cli-shim/orca >> /home/coder/.aidev/logs/issue-watch.log 2>&1
+# Read 2026-12-03 with `crontab -l` on one host (the schedule below, `* * * * *`, is that host's entry); no schedule was edited.
+* * * * * /usr/bin/flock -n /home/coder/.aidev/issue-watch.lock /usr/local/bin/superclaude issue-watch run-all --orca /home/coder/.config/orca/linux-orca-cli-shim/orca >> /home/coder/.aidev/logs/issue-watch.log 2>&1
 ```
 
 Notes: `flock -n` makes a second entry exit at once while a sweep runs (the loop has its own lock too and exits 75). `--orca` is explicit because the Orca shim is not on cron's `PATH`; `gh` is found through the `PATH` line. `superclaude issue-watch run-all` exists only in a build that contains the zero-setup work: the `/usr/local/bin/superclaude` on this machine on 2026-11-20 does not list `run-all` yet, so the template must install a build that has it.
@@ -58,7 +59,7 @@ The approval is the organization issue field `Approved` (single select, option `
 
 ## 7. Credentials
 
-The launch-level guard is text-only, and the launch account is also an approver, so launched agents and workers should hold a token with no issues or projects write, or the watcher should run under a dedicated launch login. Until then the first-run report and `check-config` print `warning: approver_is_launch_account` when the approvers file holds the launch account.
+The launch-level guard is text-only. The launch account does not approve through its maintain or admin role: it approves only when it is hand-listed in the approvers file or the config sets `approval_launch_account_allowed` to `true`. Where it does approve, launched agents and workers should hold a token with no issues or projects write, or the watcher should run under a dedicated launch login. Until then the first-run report and `check-config` print `warning: approver_is_launch_account (static_list)` when the approvers file holds the launch account and `warning: approver_is_launch_account (role_opt_in)` when `approval_launch_account_allowed` is `true`. The generator no longer reads the repository's maintainers: the config it writes holds `"approver_roles": "on"`, and the watcher reads the maintain and admin role holders itself in every cycle, so the watcher's token must be allowed to list the repository's collaborators (the read-only check of 2026-12-03 confirmed this once, for one host's `gh` credential only; `docs/designs/issue-watcher-setup.md` section 3.6).
 
 ## 8. Hosts must install guard version 2
 

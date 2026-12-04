@@ -1,0 +1,21 @@
+merge_method: adversarial
+verdict: PASS_WITH_NOTES
+convergence_score: 0.8462
+base_variant: "opus:analyzer (reviewer-1)"
+source_cards:
+  - .dev/reflect/pre-issueSummary-20261203222024/reviewer-cards/reviewer-1-card.md
+  - .dev/reflect/pre-issueSummary-20261203222024/reviewer-cards/reviewer-2-card.md
+merged_card_path: .dev/reflect/pre-issueSummary-20261203222024/adversarial/adversarial/merged-reviewer-card.md
+artifacts_dir: .dev/reflect/pre-issueSummary-20261203222024/adversarial/adversarial
+unresolved_conflicts: [S-001, A-001]
+merged_findings:
+  - {id: QA-1, grade: Medium, origin: "reviewer-2 (re-graded from Blocking by both advocates)"}
+  - {id: F1, grade: Medium, origin: "reviewer-1, INV-002 folded in"}
+  - {id: F2, grade: Note, origin: "reviewer-1"}
+  - {id: F3, grade: Note, origin: "fault-finder INV-001"}
+  - {id: F4, grade: Note, origin: "fault-finder INV-003"}
+  - {id: F5, grade: Note, origin: "fault-finder INV-004"}
+finding_counts: {blocking: 0, label_high: 0, medium: 2, note: 4}
+notes:
+  - "single-pass scoring: the reverse-order second pass of position-bias mitigation was not run (fallback_mode true in the adversarial return contract)"
+  - "round2-rebuttal-B.md was saved by the orchestrator from the advocate's reply; the advocate could not write the file"

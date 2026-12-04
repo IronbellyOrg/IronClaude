@@ -1,0 +1,12 @@
+== bash -n
+syntax ok
+== set -e present?
+0
+== mode
+== existing tests
+
+============================== 5 passed in 0.30s ===============================
+== manual cases
+general-purpose -> stdout bytes=0 counter=1
+Explore -> stdout bytes=5007 counter=2
+Plan -> stdout bytes=5007 counter=3

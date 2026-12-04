@@ -33,6 +33,20 @@ WC4_KEYS = (
     "blocked_question",
     "reason",
 )
+# Kept return contracts (issue 954): the folder under the Coordinator checkout, the receipt file name
+# and the receipt keys. The writer (``cli/contract.py``) and the sweep reader share them, so they cannot drift.
+RUN_CONTRACTS_DIR = ".dev/run-contracts"
+RECEIPT_FILE = "receipt.yaml"
+RECEIPT_KEYS = (
+    "dispatch_id",
+    "run_id",
+    "task_id",
+    "source_path",
+    "sha256",
+    "source_mtime_ns",
+    "kept_at",
+    "admitted_status",
+)
 REPORT_DIR_RE = re.compile(
     r"--(?:report-dir|output-dir|output)[ =]+"
     r"(?:\"([^\"]+)\"|'([^']+)'|([^\s'\"`]+))"  # a quoted value is taken whole
@@ -183,6 +197,8 @@ class ContractRecord:
     mtime: datetime | None = None
     # The WC4_KEYS the file holds, sorted; None = not observed (never flagged for a missing key).
     keys_present: tuple[str, ...] | None = None
+    # The dispatch id a kept copy was read for; None for an original contract.
+    kept_dispatch: str | None = None
 
 
 @dataclass(frozen=True)
@@ -272,6 +288,7 @@ class StatusParse:
     ahead: int | None
     has_upstream: bool | None
     header_note: str | None
+    branch: str | None = None  # the branch name only; None when detached or unreadable
 
 
 @dataclass(frozen=True)
@@ -299,6 +316,10 @@ class WorktreeState:
     # Set after mark_shared_packages / classify.removable (DESIGN 7.2 SweepResult, 7.4 JSON).
     removable: str = "could not determine"
     removable_reason: str | None = None
+    # Issue 706: the branch name and the lower-cased owner/name of remote.origin.url; None when
+    # the status was not read or the value is not available.
+    branch: str | None = None
+    origin_repo: str | None = None
 
 
 @dataclass(frozen=True)

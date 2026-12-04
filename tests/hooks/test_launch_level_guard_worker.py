@@ -381,8 +381,25 @@ def test_a_governed_implement_brief_binds_the_worker_at_the_pending_level(
     home = tmp_path / "home"
     home.mkdir()
     env = dict(os.environ, HOME=str(home))
+    args = ["--level", level]
+    record = level
+    if level == "full-submit":
+        # The script reads the branch from the issue worktree itself (issue 1143).
+        wt = tmp_path / "issue-9"
+        subprocess.run(
+            ["git", "init", "-q", "-b", "ironbelly/issue-9", str(wt)], check=True
+        )
+        args += [
+            "--number",
+            "9",
+            "--worktree",
+            str(wt),
+            "--handoff-branch",
+            "ironbelly/issue-9",
+        ]
+        record = "full-submit\nironbelly/issue-9\n"
     out = subprocess.run(
-        [sys.executable, str(SCRIPT), "pending", "--level", level],
+        [sys.executable, str(SCRIPT), "pending", *args],
         capture_output=True,
         text=True,
         env=env,
@@ -392,8 +409,13 @@ def test_a_governed_implement_brief_binds_the_worker_at_the_pending_level(
     governed = brief.build(9, "implement", None, nonce, level)
     assert _allowed(_run(_prompt(governed), tmp_path))
     bound = (_store(home) / "sessions" / SID).read_text()
-    assert bound == level
-    _assert_bound(tmp_path, SID, level)
+    assert bound == record
+    _assert_bound(tmp_path, SID, record)
+    if level == "full-submit":
+        # Bound at the recorded branch: its own branch pushes, any other does not.
+        assert _allowed(_run(_bash("git push origin ironbelly/issue-9"), tmp_path))
+        other = _run(_bash("git push origin attacker"), tmp_path)
+        _assert_decision(other, tmp_path, "LL-OFF-BRANCH", "FS", text=True)
 
 
 # --- plan Task 13: `issue-pipeline complete` is the coordinator's alone ----------

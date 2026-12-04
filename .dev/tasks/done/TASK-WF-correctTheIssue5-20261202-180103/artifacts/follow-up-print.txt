@@ -1,0 +1,5 @@
+Managed FINAL follow-up print
+FINAL pass recorded only after fresh independent review and unchanged before/after state.
+Per-task notes-file printing and safety-scan results follow. Historical limitations remain in final-review.md and raw logs; no issue filing is authorized.
+no notes file for T1
+no notes file for T2

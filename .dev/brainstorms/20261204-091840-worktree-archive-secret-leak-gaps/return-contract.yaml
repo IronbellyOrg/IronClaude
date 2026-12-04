@@ -1,0 +1,32 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: /home/coder/workspaces/worktrees/IronClaude/issue-1168/.dev/brainstorms/20261204-091840-worktree-archive-secret-leak-gaps/seed-brief.md
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-1168/.dev/brainstorms/20261204-091840-worktree-archive-secret-leak-gaps/merged-requirements.md
+convergence_score: 1.0
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1168/.dev/brainstorms/20261204-091840-worktree-archive-secret-leak-gaps/adversarial/adversarial/
+domain: code
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-deep
+    quality_tier: primary
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: []
+
+# Telemetry block (non-stable)
+wave_durations_ms:
+  # approximate wall clock from agent notification timestamps; the run started 09:18Z and ended 11:02Z
+  wave_0: 120000
+  wave_1: 420000
+  wave_2a: 600000
+  wave_2b: 240000
+  wave_3: 5700000
+  wave_4: 60000
+token_usage: "not measured from inside the session (Wave 3 estimate was 115500 under the agent-spec-builder scale; actual use was far higher, see protocol-notes.md PROTOCOL-CONTRADICTION-2)"
+agent_spec: 'opus:architect:"prioritize maintainability and extension scaffolding for code domain",opus:refactorer:"focus on technical debt, simplification, and minimal-risk transformation paths",haiku:qa:"focus on test surface, edge cases, regression risk, and acceptance criteria"'
+enrichment_artifact_sizes:
+  codebase-context.md: 3048
+  research-deep.md: 7020
+protocol_notes: protocol-notes.md

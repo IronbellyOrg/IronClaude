@@ -175,13 +175,10 @@ def adapter(context):
 adapters.register("transcript", adapter)
 
 
-def run(root=visibility.ROOT, projects=PROJECTS, survey_path=None):
-    """Scan the transcripts for the in-scope repositories and write the interval and coverage files."""
+def scan_and_write(root, projects, repos):
+    """Scan ``projects`` for ``repos``, sort the intervals and write the interval and coverage files into the
+    non-public pending folder of ``root``; return the coverage dict."""
     root = Path(root)
-    survey_path = Path(survey_path or root / "dataset" / "pending" / "survey.json")
-    survey = json.loads(survey_path.read_text(encoding="utf-8"))
-    # the public survey names public repositories; the non-public ones are in the local file
-    repos, _ = scope_of(survey, root / "local" / "pending" / "survey-local.json")
     intervals, coverage = scan(projects, repos)
     intervals.sort(
         key=lambda i: (
@@ -206,6 +203,16 @@ def run(root=visibility.ROOT, projects=PROJECTS, survey_path=None):
         root,
     )
     return coverage
+
+
+def run(root=visibility.ROOT, projects=PROJECTS, survey_path=None):
+    """Scan the transcripts for the in-scope repositories and write the interval and coverage files."""
+    root = Path(root)
+    survey_path = Path(survey_path or root / "dataset" / "pending" / "survey.json")
+    survey = json.loads(survey_path.read_text(encoding="utf-8"))
+    # the public survey names public repositories; the non-public ones are in the local file
+    repos, _ = scope_of(survey, root / "local" / "pending" / "survey-local.json")
+    return scan_and_write(root, projects, repos)
 
 
 if __name__ == "__main__":

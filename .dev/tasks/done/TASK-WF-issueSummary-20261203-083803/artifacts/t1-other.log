@@ -1,0 +1,66 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1118/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1118
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 45 items
+
+tests/asks/test_asks.py::test_only_the_destination_projects_asks_are_kept PASSED [  2%]
+tests/asks/test_asks.py::test_a_foreign_ask_is_never_recorded_or_sent PASSED [  4%]
+tests/asks/test_asks.py::test_an_unreadable_transcript_source_makes_coverage_unknown[claude project -home-x] PASSED [  6%]
+tests/asks/test_asks.py::test_an_unreadable_transcript_source_makes_coverage_unknown[transcript /home/x/s.jsonl] PASSED [  8%]
+tests/asks/test_asks.py::test_a_new_ask_is_open_and_pending_and_seen_twice_is_one_row PASSED [ 11%]
+tests/asks/test_asks.py::test_a_missing_ask_is_resolved_only_by_a_complete_scan PASSED [ 13%]
+tests/asks/test_asks.py::test_the_same_id_with_another_payload_is_quarantined PASSED [ 15%]
+tests/asks/test_asks.py::test_one_pass_takes_the_send_and_a_failed_send_is_retried_as_duplicate_possible PASSED [ 17%]
+tests/asks/test_asks.py::test_an_expired_relaying_pass_is_taken_over_and_never_counts_as_answered PASSED [ 20%]
+tests/asks/test_asks.py::test_check_exits_1_only_for_a_complete_scan_with_nothing_to_relay PASSED [ 22%]
+tests/asks/test_asks.py::test_check_fails_open_on_a_failed_scan_unknown_coverage_or_an_error PASSED [ 24%]
+tests/asks/test_asks.py::test_a_complete_scan_records_the_time_and_an_incomplete_one_does_not PASSED [ 26%]
+tests/asks/test_asks.py::test_send_relays_each_ask_once_with_the_question_and_options_in_order PASSED [ 28%]
+tests/asks/test_asks.py::test_a_refused_send_is_reported_and_retried_on_the_next_pass PASSED [ 31%]
+tests/asks/test_asks.py::test_send_with_no_single_run_sends_nothing_and_says_so PASSED [ 33%]
+tests/asks/test_asks.py::test_a_failed_scan_sends_nothing PASSED         [ 35%]
+tests/asks/test_asks.py::test_orca_send_builds_the_run_escalation_and_reads_the_receipt PASSED [ 37%]
+tests/asks/test_asks.py::test_install_creates_the_job_once_and_is_a_no_op_when_it_exists PASSED [ 40%]
+tests/asks/test_asks.py::test_a_deleted_job_is_defined_again_for_the_next_run PASSED [ 42%]
+tests/asks/test_asks.py::test_dry_run_creates_nothing_and_a_failed_list_never_creates PASSED [ 44%]
+tests/asks/test_asks.py::test_a_disabled_job_is_reported_not_switched_on PASSED [ 46%]
+tests/asks/test_asks.py::test_net_status_reports_a_missing_job_and_a_lapsed_scan PASSED [ 48%]
+tests/asks/test_asks.py::test_record_scan_writes_into_the_run_ledger_and_a_rebuild_keeps_it PASSED [ 51%]
+tests/asks/test_asks.py::test_record_scan_never_creates_a_ledger_and_last_scan_never_raises PASSED [ 53%]
+tests/asks/test_asks.py::test_the_ask_ledger_takes_its_own_lock_not_the_run_ledgers PASSED [ 55%]
+tests/asks/test_asks.py::test_the_asks_group_is_registered_and_install_net_dry_run_prints_the_command PASSED [ 57%]
+tests/asks/test_asks.py::test_relay_needs_a_mode PASSED                  [ 60%]
+tests/asks/test_asks.py::test_run_sweep_passes_the_run_id_to_the_sweep PASSED [ 62%]
+tests/asks/test_asks.py::test_a_scan_of_one_run_never_closes_another_runs_ask PASSED [ 64%]
+tests/asks/test_asks.py::test_another_runs_backlog_is_neither_sent_nor_a_reason_to_run PASSED [ 66%]
+tests/skills/test_api_error_recovery_run.py::test_stand_in_worker_prints_the_halt_screen_then_resumes_after_the_retry_message PASSED [ 68%]
+tests/skills/test_api_error_recovery_run.py::test_stand_in_worker_can_fail_again PASSED [ 71%]
+tests/skills/test_api_error_recovery_run.py::test_busy_stand_in_worker_never_reads_input PASSED [ 73%]
+tests/skills/test_api_error_recovery_run.py::test_fake_gateway_returns_500_once_then_200 PASSED [ 75%]
+tests/skills/test_api_error_recovery_run.py::test_count_tokens_requests_do_not_use_up_the_scripted_failure PASSED [ 77%]
+tests/skills/test_api_error_recovery_run.py::test_only_loopback_and_the_dummy_credential_are_used PASSED [ 80%]
+tests/skills/test_api_error_recovery_run.py::test_recoverable_error_run_detect_record_send_resume 
+  +0 min sweep: not-due send_allowed=False (last transcript entry is 0:00:00 old, needs 5 min; 0:00:00.139000 since last semantic progress, needs W=10 min)
+  +5 min sweep: not-due send_allowed=False (0:05:00.139000 since last semantic progress, needs W=10 min)
+  +10 min sweep: S12 send_allowed=True (terminal API error, idle at an empty prompt, W and transcript age reached)
+  +10 min sent the retry message once for incident cdd68c50
+  +15 min sweep: not-due send_allowed=False (no terminal API error in the latest completed turn: the generic S3 path, not this message)
+  +15 min substantive resumed work seen (a new assistant turn)
+  detect +10 min -> record intent in run notes -> send once (+10 min) -> observe progress +15 min | gateway message requests: 2 | simulated coordinator, scripted gateway
+PASSED [ 82%]
+tests/skills/test_api_error_recovery_run.py::test_worker_that_fails_again_gets_one_message_and_a_report PASSED [ 84%]
+tests/skills/test_api_error_recovery_run.py::test_no_second_message_when_the_new_error_ages_in PASSED [ 86%]
+tests/skills/test_api_error_recovery_run.py::test_busy_worker_gets_no_input_for_30_simulated_minutes PASSED [ 88%]
+tests/skills/test_api_error_recovery_run.py::test_worker_at_a_permission_prompt_gets_no_input PASSED [ 91%]
+tests/skills/test_api_error_recovery_run.py::test_control_skipping_the_notes_write_sends_without_a_record PASSED [ 93%]
+tests/skills/test_api_error_recovery_run.py::test_control_allowing_a_second_send_would_send_twice PASSED [ 95%]
+tests/skills/test_api_error_recovery_run.py::test_control_treating_input_acceptance_as_progress_would_send_twice PASSED [ 97%]
+tests/skills/test_api_error_recovery_run.py::test_real_cli_halts_on_a_scripted_500_and_resumes_after_the_one_retry_message 
+  REAL CLI (simulated coordinator, scripted gateway): detect +10 min -> send once -> observe progress +15 min | gateway message requests: 2
+PASSED [100%]
+
+============================= 45 passed in 16.94s ==============================
+rc=0

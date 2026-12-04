@@ -28,7 +28,7 @@ _SCRIPT = (
 )
 _ESTIMATE_MD = _REPO_ROOT / "src/superclaude/skills/sc-issue-protocol/refs/estimate.md"
 _REAL_REGISTRY = _REPO_ROOT / ".dev/estimation/subsystems.json"
-_SNAPSHOT = _REPO_ROOT / ".dev/estimation/dataset/4ee616f7a807/dataset.jsonl"
+_SNAPSHOT = _REPO_ROOT / ".dev/estimation/dataset/941292874988/dataset.jsonl"
 _spec = importlib.util.spec_from_file_location("estimate_lookup", _SCRIPT)
 el = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(el)

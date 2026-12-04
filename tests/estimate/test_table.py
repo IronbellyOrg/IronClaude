@@ -895,12 +895,12 @@ def test_two_builds_of_a_registry_table_are_byte_identical(tmp_path):
 
 # ---- the stored snapshot ----
 
-STORED_SNAPSHOT = ESTIMATION / "dataset" / "4ee616f7a807"
+STORED_SNAPSHOT = ESTIMATION / "dataset" / "941292874988"
 
 
 def test_the_promoted_table_rebuilds_the_stored_snapshot_files_byte_for_byte(tmp_path):
     if not (STORED_SNAPSHOT / "dataset.jsonl").is_file():
-        pytest.skip("the snapshot 4ee616f7a807 is not in this checkout")
+        pytest.skip("the snapshot 941292874988 is not in this checkout")
     root = tmp_path / "estimation"
     folder = root / "dataset" / STORED_SNAPSHOT.name
     folder.mkdir(parents=True)

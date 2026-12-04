@@ -2,7 +2,7 @@
 # --- Identity (MDTM-standard) ---
 id: "TMPL-SPEC-analyst-gap-analysis"
 title: "analyst-gap-analysis_template"
-description: "Shared report template for the rf-analyst Gap Analysis type: the firm gap table schema (Gap / Current State / Target State / Severity / Notes) that rf-qa validates against."
+description: "Shared report template for the analyst Gap Analysis type: the firm gap table schema (Gap / Current State / Target State / Severity / Notes) that rf-qa validates against."
 version: "1.0.0"
 status: "draft"
 type: "📝 Template"
@@ -19,9 +19,8 @@ coordinator: "/task executor"
 parent_doc: "templates/INDEX.md"
 parent_task: "TASK-RF-templated-reports-20260701-171419"
 depends_on: []
-spec_path: ".claude/agents/rf-analyst.md:310-323 (Gap Analysis type, underspecified), .claude/agents/rf-qa.md:189 (the gap table column schema rf-qa validates against)"
+spec_path: ".claude/agents/rf-qa.md:189 (the gap table column schema rf-qa validates against)"
 related_docs:
-  - ".claude/agents/rf-analyst.md"
   - ".claude/agents/rf-qa.md"
 related_prd: ""
 related_tdd: ""
@@ -47,7 +46,6 @@ component_type: "template"
 externalize_status: "ANTICIPATORY"
 consumers:
   - "task-builder" # status: confirmed
-  - "rf-analyst" # status: confirmed
 ---
 
 <!-- ################################################################################
@@ -57,18 +55,13 @@ consumers:
 ################################################################################
 
 WHAT THIS IS:
-This is the canonical schema for the rf-analyst "Gap Analysis" type
-(rf-analyst.md:310-323), which is underspecified in its own source agent
-(no column schema, no verdict format). This template FIRMLY RESOLVES that
-gap by adopting the column shape rf-qa already validates against at
-rf-qa.md:189, so gap-analysis producers and consumers agree on structure.
+This is the canonical schema for the analyst "Gap Analysis" report. It
+adopts the column shape rf-qa already validates against at rf-qa.md:189,
+so gap-analysis producers and consumers agree on structure.
 
 SCOPE:
 Gap table with fixed column order, a Summary rollup by severity, and an
-Overall Verdict where any CRITICAL gap forces FAIL. No Confidence Gate
-(this is an rf-analyst type, which carries no Confidence Gate Protocol
-machinery, consistent with the other rf-analyst-only templates in this
-library).
+Overall Verdict where any CRITICAL gap forces FAIL. No Confidence Gate.
 
 THE SECTIONS (fixed order, both required):
 1. Gap Table -- one row per gap, FIXED column order

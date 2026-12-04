@@ -1,0 +1,9 @@
+input_tree_sha256: b34e5a2980b8dde152848bd1f277c6c1e9aa4c6579f495cfb36652468bb17ece
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261204-052215/TASK-WF-issueSummary-20261204-052215.md
+    sha256: a5f220f12cc0319d64e6353f73d75ede3a0eca5dfd90f5a110d4a50645d91793
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261204-052215/source.md
+    sha256: 3fa3afaba18c07e841c4cbbcf8a11a29c4217045aad3c5d4bc79110aa508c7d7
+file_count: 2
+# shortcut: link-following (depth 1) over the repo paths the tasklist names was not applied (about 100 files that other tasks edit); upgrade when UC-1 needs drift detection on those files.
+# output_root excluded: .dev/reflect/pre-issue1188-20261204052803 (outside the package, so the exclusion is a no-op)

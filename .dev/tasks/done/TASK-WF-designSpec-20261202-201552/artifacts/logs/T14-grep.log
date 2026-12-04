@@ -1,0 +1,4 @@
+only executes: 0
+owner review: 0
+-The three sections `## Priority`, `## Fix approach` and `## Test plan` are the last three headings of every issue-body 
++The three sections `## Priority`, `## Fix approach` and `## Test plan` are the last three headings of every issue-body 

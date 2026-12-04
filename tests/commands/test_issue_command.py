@@ -79,11 +79,11 @@ def test_frontmatter_fields():
     assert "--submit" in fields["argument-hint"]
 
 
-def test_st3_version_is_1_1_0():
-    assert _frontmatter()["version"] == '"1.1.0"'
+def test_st3_version_is_1_2_0():
+    assert _frontmatter()["version"] == '"1.2.0"'
 
 
-def test_st1_options_table_lists_exactly_the_eight_flags():
+def test_st1_options_table_lists_exactly_the_eleven_flags():
     assert sorted(_options_rows()) == sorted(
         [
             "--claim",
@@ -94,6 +94,9 @@ def test_st1_options_table_lists_exactly_the_eight_flags():
             "--pipeline",
             "--submit",
             "--stage",
+            "--prepare",
+            "--prepare-status",
+            "--prepare-level",
         ]
     )
 
@@ -401,3 +404,121 @@ def test_agreement_check_fails_when_the_skill_loses_a_trigger(trigger, tmp_path)
     copy.write_text(SKILL.read_text(encoding="utf-8").replace(trigger, "removed"))
     problems = agreement_problems(_text(), copy.read_text(encoding="utf-8"))
     assert problems == [f"SKILL.md lacks the trigger {trigger!r}"]
+
+
+# --- /sc:issue --prepare (issue 773, design section 3.1) -----------------------------
+
+PREPARE_GROUP = (
+    "[--prepare [--prepare-status <backlog|research|spec|plan|debug|ready>] "
+    "[--prepare-level <none|worktree|full|full-submit>]]"
+)
+PREPARE_STATUSES = ["backlog", "research", "spec", "plan", "debug", "ready"]
+PREPARE_LEVELS = ["none", "worktree", "full", "full-submit"]
+PREPARE_STOPS = (
+    "E-PREPARE-NEEDS-FLAG",
+    "E-PREPARE-STATUS-NOT-SETTABLE",
+    "E-PREPARE-READY-NEEDS-LEVEL",
+    "E-PREPARE-PIPELINE-CLASH",
+)
+PIPELINE_ROW_MEANING = (
+    "How far the coordinator-started agent goes. Omitted means the level is picked "
+    "from the issue: a bug or a simple or medium feature of 16 hours or less gets "
+    "`full`; a complex feature, a feature over 16 hours or an issue that cannot be "
+    "classified gets `worktree` (the rule is in the skill, `refs/claim.md`). "
+    "`worktree` and `full` create the worktree and write a handoff, and the "
+    "coordinator starts the agent in it; `none` creates no worktree and launches no "
+    "agent"
+)
+
+
+def _stop_rules() -> str:
+    text = _text()
+    stops = text.index("## STOP rules")
+    return text[stops : text.index("\n## ", stops + 1)]
+
+
+def test_prepare_flags_are_in_the_argument_hint_and_the_usage_block_for_both_modes():
+    hint = _frontmatter()["argument-hint"]
+    usage = _text().split("## Usage", 1)[1].split("## Options", 1)[0]
+    assert hint.count(PREPARE_GROUP) == 2
+    assert usage.count(PREPARE_GROUP) == 2
+    assert "--pipeline worktree|full|none" in hint  # the old text is kept
+
+
+def test_prepare_option_rows():
+    rows = _options_rows()
+    for flag in ("--prepare", "--prepare-status", "--prepare-level"):
+        assert rows[flag][1] == "both"
+    assert rows["--prepare"][2] == "off"
+    assert rows["--prepare"][3] == "no value"
+    assert rows["--prepare-status"][2] == rows["--prepare-level"][2] == "not requested"
+    status_values = re.findall(r"`([a-z-]+)`", rows["--prepare-status"][3])
+    level_values = re.findall(r"`([a-z-]+)`", rows["--prepare-level"][3])
+    assert status_values == PREPARE_STATUSES
+    assert level_values == PREPARE_LEVELS
+    assert "never sets `Approved`" in rows["--prepare"][4]
+    assert "It is not `--pipeline`" in rows["--prepare-level"][4]
+
+
+def test_the_pipeline_row_text_is_unchanged():
+    assert _options_rows()["--pipeline"][4] == PIPELINE_ROW_MEANING
+
+
+def test_prepare_stop_rules_follow_the_stage_rules_and_come_before_activation():
+    text = _text()
+    rules = _stop_rules()
+    assert text.index("## STOP rules") < text.index("## Activation")
+    stage_value = rules.index("A `--stage` value that is not")
+    needs_flag, not_settable, ready, clash = (rules.index(c) for c in PREPARE_STOPS)
+    usage_rule = rules.index("A `--prepare-status` or `--prepare-level` value outside")
+    assert stage_value < needs_flag < usage_rule < not_settable < ready < clash
+    assert '"--prepare-status and --prepare-level need --prepare"' in rules
+    assert '"a Ready issue with no Pipeline never starts"' in rules
+    assert "the watcher and the coordinator move the others" in rules
+
+
+def test_a_claim_with_prepare_and_an_explicit_worktree_or_full_pipeline_is_refused():
+    rule = next(
+        ln for ln in _stop_rules().splitlines() if "E-PREPARE-PIPELINE-CLASH" in ln
+    )
+    for token in ("`--claim --prepare`", "`--pipeline worktree`", "`--pipeline full`"):
+        assert token in rule
+    assert "`--submit`" in rule
+    assert "`--pipeline none` is accepted" in rule
+
+
+def test_prepare_examples_outputs_and_default_level_are_documented():
+    text = _text()
+    lines = text.splitlines()
+    for example in (
+        '/sc:issue --create "<description>" --mode feature --type cli --prepare '
+        "--prepare-status research --prepare-level worktree",
+        "/sc:issue --claim 773 --prepare --prepare-status research --prepare-level full",
+        "/sc:issue --claim 773 --prepare",
+    ):
+        assert example in lines
+    for mode in ("| claim |", "| create |"):
+        row = next(ln for ln in lines if ln.startswith(mode))
+        assert "`prepare.json`" in row
+    assert "With `--prepare` and no `--pipeline` the claim runs at level `none`" in text
+
+
+def test_prepare_boundaries_keep_every_old_will_not_line():
+    text = _text()
+    will = text.split("**Will:**", 1)[1].split("**Will Not:**", 1)[0]
+    will_not = text.split("**Will Not:**", 1)[1].split("## Activation", 1)[0]
+    assert (
+        "- With `--prepare`: assign the issue, apply the watcher's trigger label"
+        in will
+    )
+    assert "set Status and Pipeline on the issue's existing live Project item" in will
+    assert "- Write any issue field other than Complexity.\n" in will_not
+    assert "- Create labels, issue types, issue fields, ClickUp tasks" in will_not
+    for phrase in (
+        "write the `Approved` field, record a grant row or any approval",
+        "add an issue to a Project",
+        "create a Project field or option",
+        "move a Status that is neither empty nor Backlog",
+        "set Status or Pipeline on an approved issue",
+    ):
+        assert phrase in will_not

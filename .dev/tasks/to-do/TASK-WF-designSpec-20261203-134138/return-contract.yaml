@@ -1,0 +1,17 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261203-134138
+plan_path: ./TASK-WF-designSpec-20261203-134138.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261203-0917-observer-followup-706/design-spec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/tasks/to-do/TASK-WF-designSpec-20261203-134138/reflect/REPORT.md
+unresolved: ["two DECISION NEEDED lines stay open with the owner: who runs the sweep and how often (Q4); items 5 and 7 and the read-only boundary (Q5, Q6, Q7)", "owner ruling Q1 = a, Q2 = yes, Q3 = yes recorded in artifacts/owner-answers.md (relayed by the coordinator, not yet written on the issue)", "the re-reviews after the first were read-only reviewer passes: no blind calibration, adversarial debate or citation re-read"]
+supersedes: TASK-WF-designSpec-20261203-133402
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 1, "note": 2}
+fix_cycles: 2

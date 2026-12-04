@@ -3253,6 +3253,103 @@ def test_tracked_paths_reach_check_attr_byte_for_byte(sweep_root, patch_git):
 
 
 # ===========================================================================================
+# Issue 706 (T7): the branch name and the origin repository in each worktree record
+# ===========================================================================================
+
+BRANCH_CASES = [
+    pytest.param("## main", "main", id="plain"),
+    pytest.param(
+        "## ironbelly/issue-706...origin/ironbelly/issue-706 [ahead 1]",
+        "ironbelly/issue-706",
+        id="ahead",
+    ),
+    pytest.param(
+        "## ironbelly/issue-706...origin/ironbelly/issue-706 [gone]",
+        "ironbelly/issue-706",
+        id="gone",
+    ),
+    pytest.param("## main...origin/main", "main", id="upstream"),
+    pytest.param("## No commits yet on main", "main", id="no-commits"),
+    pytest.param("## HEAD (no branch)", None, id="detached"),
+]
+
+
+@pytest.mark.parametrize(("header", "branch"), BRANCH_CASES)
+def test_status_branch_is_the_name_only(header, branch):
+    assert probes.parse_status(header + "\0").branch == branch
+    state = probes._worktree_state(Path("/w"), probes.parse_status(header + "\0"), ())
+    assert state.branch == branch
+
+
+def _config(url: bytes | None) -> bytes:
+    out = b"file:/x\0core.bare\nfalse\0"
+    if url is not None:
+        out += b"file:.git/config\0remote.origin.url\n" + url + b"\0"
+    return out
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        pytest.param(
+            b"https://github.com/IronbellyOrg/IronClaude.git",
+            "ironbellyorg/ironclaude",
+            id="https",
+        ),
+        pytest.param(
+            b"git@github.com:IronbellyOrg/IronClaude.git",
+            "ironbellyorg/ironclaude",
+            id="ssh",
+        ),
+        pytest.param(b"https://example.com/a/b.git", None, id="unrecognised"),
+        pytest.param(b"/srv/git/repo", None, id="local-path"),
+        pytest.param(None, None, id="no-origin"),
+    ],
+)
+def test_origin_repo_from_config_bytes(sweep_root, patch_git, url, expected):
+    patch_git.respond_inspect(sweep_root.root, "config", _config(url))
+    patch_git.respond(sweep_root.root, "## main\0")
+
+    state, row = probes.read_worktree(sweep_root.root, probes.Budget())
+
+    assert row.coverage == "read"
+    assert state.origin_repo == expected
+    assert state.branch == "main"
+
+
+def test_filter_blocked_worktree_has_no_branch_or_origin_repo(sweep_root, patch_git):
+    root = sweep_root.root
+    config = (
+        LFS_CONFIG + b"file:.git/config\0remote.origin.url\nhttps://github.com/A/B\0"
+    )
+    patch_git.respond_inspect(root, "config", config)
+    patch_git.respond_inspect(root, "ls-files", b"a.txt\0")
+    patch_git.respond_inspect(root, "check-attr", SELECTED)
+
+    state, _row = probes.read_worktree(root, probes.Budget())
+
+    assert state.status_read is False
+    assert state.branch is None
+    assert state.origin_repo is None
+
+
+def test_allowed_git_is_unchanged_by_issue_706():
+    assert probes.ALLOWED_GIT == (
+        (
+            "status",
+            "--porcelain=v1",
+            "-z",
+            "--branch",
+            "--untracked-files=all",
+            "--ignore-submodules=all",
+        ),
+        ("config", "--show-origin", "--list", "-z"),
+        ("ls-files", "-z"),
+        ("check-attr", "--stdin", "-z", "filter"),
+    )
+
+
+# ===========================================================================================
 # R3-B1 (FR-010): the path-B time fields
 # ===========================================================================================
 
@@ -3360,3 +3457,635 @@ def test_worker_show_dispatch_times_missing_or_bad(dispatch):
     assert obs.dispatch_started is None
     assert obs.dispatch_ended is None
     assert obs.dispatch == DISPATCH
+
+
+# --- Issue 954, Task 1: the shared status helper and the shared kept-copy names -------------------
+
+
+def test_contract_status_returns_the_stripped_status_of_a_usable_contract():
+    assert probes.contract_status("worker_status: '  succeeded  '\n") == "succeeded"
+    assert probes.contract_status("worker_status: blocked\nreason: x\n") == "blocked"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "worker_status: [unclosed\n",  # invalid YAML
+        "- worker_status: succeeded\n",  # a list document
+        "just a scalar\n",  # a scalar document
+        "reason: no status here\n",  # a missing key
+        "worker_status: ''\n",  # an empty string
+        "worker_status: 7\n",  # a non-string status
+        "worker_status: '   '\n",  # blank after the strip
+    ],
+    ids=[
+        "invalid-yaml",
+        "list-document",
+        "scalar-document",
+        "missing-key",
+        "empty-string",
+        "non-string",
+        "blank-string",
+    ],
+)
+def test_contract_status_is_none_for_everything_else(text):
+    assert probes.contract_status(text) is None
+
+
+def test_kept_copy_names_are_shared_and_a_record_defaults_to_an_original():
+    from superclaude.cli.sweep import models
+
+    assert models.RUN_CONTRACTS_DIR == ".dev/run-contracts"
+    assert models.RECEIPT_FILE == "receipt.yaml"
+    assert models.RECEIPT_KEYS == (
+        "dispatch_id",
+        "run_id",
+        "task_id",
+        "source_path",
+        "sha256",
+        "source_mtime_ns",
+        "kept_at",
+        "admitted_status",
+    )
+    assert models.ContractRecord(Path("x"), "succeeded").kept_dispatch is None
+
+
+# --- Issue 954, Task 5: the kept-copy fallback of ``_read_contracts`` -----------------------------------
+
+KEPT_NS = 1_700_000_000_123_456_789
+
+
+def _kept_world(sweep_root, tmp_path, name="gone"):
+    """A removed worktree path (never created) and the brief text naming a contract inside it."""
+    gone = tmp_path / name
+    original = f"{gone}/.dev/y/return-contract.yaml"
+    return gone, original, f"write {original}"
+
+
+def _write_kept(
+    sweep_root,
+    original,
+    *,
+    dispatch=None,
+    run=RUN1,
+    copy_text="worker_status: succeeded\nreason: done\n",
+    receipt=None,
+    omit=(),
+    folder_for=None,
+):
+    """Write ``.dev/run-contracts/<dispatch>/`` with a copy and a receipt that agree, then apply changes."""
+    import hashlib
+
+    import yaml
+
+    dispatch = dispatch or did(1)
+    folder = sweep_root.root / ".dev" / "run-contracts" / (folder_for or dispatch)
+    folder.mkdir(parents=True)
+    data = copy_text.encode("utf-8")
+    (folder / "return-contract.yaml").write_bytes(data)
+    body = {
+        "dispatch_id": dispatch,
+        "run_id": run,
+        "task_id": None,
+        "source_path": original,
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "source_mtime_ns": KEPT_NS,
+        "kept_at": "2026-10-31T00:00:00Z",
+        "admitted_status": "succeeded",
+    }
+    body.update(receipt or {})
+    for key in omit:
+        body.pop(key)
+    (folder / "receipt.yaml").write_text(
+        yaml.safe_dump(body, sort_keys=False), encoding="utf-8"
+    )
+    return folder
+
+
+# Task 6: a dispatch window that holds the receipt's ``kept_at`` of ``_write_kept``
+# (2026-10-31T00:00:00Z), so an accepted copy carries the plain ``read (kept copy)`` text.
+WINDOW = {
+    "dispatch_started": datetime(2026, 10, 30, tzinfo=timezone.utc),
+    "dispatch_ended": datetime(2026, 10, 30, 23, tzinfo=timezone.utc),
+}
+
+
+def _read_kept_rows(sweep_root, text, worktree, rows=None):
+    obs = rows or [
+        probes.OrcaObservation(
+            run=RUN1,
+            dispatch=did(1),
+            worktree_path=str(worktree),
+            task_spec_text=text,
+            **WINDOW,
+        )
+    ]
+    sources: list = []
+    records = probes._read_contracts(
+        obs, (sweep_root.root,), NOW_T, sources, root=sweep_root.root.resolve()
+    )
+    return records, sources
+
+
+def test_a_valid_kept_copy_is_read_when_the_worktree_is_gone(sweep_root, tmp_path):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    _write_kept(sweep_root, original)
+
+    records, sources = _read_kept_rows(sweep_root, text, gone)
+
+    assert len(records) == 1
+    assert records[0].kept_dispatch == did(1)
+    assert records[0].worker_status == "succeeded"
+    assert records[0].mtime == datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(
+        microseconds=KEPT_NS // 1000
+    )
+    assert [(s.name, s.coverage, s.unscanned) for s in sources] == [
+        (f"contract {did(1)}", "read (kept copy)", None)
+    ]
+
+
+def test_without_a_root_the_kept_copy_is_never_looked_for(sweep_root, tmp_path):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    _write_kept(sweep_root, original)
+    obs = [
+        probes.OrcaObservation(
+            run=RUN1, dispatch=did(1), worktree_path=str(gone), task_spec_text=text
+        )
+    ]
+    sources: list = []
+
+    records = probes._read_contracts(obs, (sweep_root.root,), NOW_T, sources)
+
+    assert records == ()
+    assert [s.unscanned for s in sources] == [probes.WORKTREE_GONE_REASON]
+
+
+def test_a_removed_worktree_under_an_allowed_root_still_gets_its_kept_copy(sweep_root):
+    # Orca may place a worktree inside an allowed root. Its contract path is then not "outside
+    # root"; removal must still be seen, or the kept copy is never looked for.
+    gone = sweep_root.root / "nested-gone"
+    original = f"{gone}/.dev/y/return-contract.yaml"
+    _write_kept(sweep_root, original)
+
+    records, sources = _read_kept_rows(sweep_root, f"write {original}", gone)
+
+    assert [r.kept_dispatch for r in records] == [did(1)]
+    assert [(s.name, s.coverage, s.unscanned) for s in sources] == [
+        (f"contract {did(1)}", "read (kept copy)", None)
+    ]
+
+
+def test_a_removed_nested_worktree_with_no_kept_copy_adds_no_row(sweep_root):
+    gone = sweep_root.root / "nested-gone"
+
+    records, sources = _read_kept_rows(
+        sweep_root, f"write {gone}/.dev/y/return-contract.yaml", gone
+    )
+
+    assert records == ()
+    assert sources == []
+
+
+def test_a_live_nested_worktree_without_a_contract_never_looks_for_a_kept_copy(
+    sweep_root,
+):
+    # The worktree still exists and its contract is simply not written yet: not a source, and a
+    # kept copy of that dispatch (stale or forged) must not be read.
+    live = sweep_root.root / "nested-live"
+    live.mkdir()
+    original = f"{live}/.dev/y/return-contract.yaml"
+    _write_kept(sweep_root, original)
+
+    records, sources = _read_kept_rows(sweep_root, f"write {original}", live)
+
+    assert records == ()
+    assert sources == []
+
+
+def test_no_kept_folder_leaves_the_worktree_gone_row_as_before(sweep_root, tmp_path):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+
+    records, sources = _read_kept_rows(sweep_root, text, gone)
+
+    assert records == ()
+    assert [(s.coverage, s.unscanned) for s in sources] == [
+        ("unscanned", probes.WORKTREE_GONE_REASON)
+    ]
+
+
+REFUSALS = {
+    "hash-mismatch": (
+        {"receipt": {"sha256": "0" * 64}},
+        "kept copy refused: hash mismatch",
+    ),
+    "wrong-dispatch": (
+        {"receipt": {"dispatch_id": "ctx_00000000000f"}},
+        "kept copy refused: dispatch id mismatch",
+    ),
+    "wrong-run": (
+        {"run": "run_00000000000f"},
+        "kept copy refused: run id mismatch",
+    ),
+    "source-not-named": (
+        {"receipt": {"source_path": "/elsewhere/return-contract.yaml"}},
+        "kept copy refused: source path not named in the brief",
+    ),
+    "invalid-yaml": (
+        {"copy_text": "worker_status: [unclosed\n"},
+        "kept copy refused: copy has no usable worker_status",
+    ),
+    "list-document": (
+        {"copy_text": "- worker_status: succeeded\n"},
+        "kept copy refused: copy has no usable worker_status",
+    ),
+    "missing-status": (
+        {"copy_text": "reason: nothing\n"},
+        "kept copy refused: copy has no usable worker_status",
+    ),
+    "status-differs": (
+        {"receipt": {"admitted_status": "failed"}},
+        "kept copy refused: status differs from admitted status",
+    ),
+    "kept-at-not-a-string": (
+        {"receipt": {"kept_at": datetime(2026, 10, 31, tzinfo=timezone.utc)}},
+        "kept copy refused: kept_at is not a time",
+    ),
+    "kept-at-garbage": (
+        {"receipt": {"kept_at": "yesterday"}},
+        "kept copy refused: kept_at is not a time",
+    ),
+    "receipt-missing-key": (
+        {"omit": ("sha256",)},
+        "kept copy refused: receipt not readable",
+    ),
+    "receipt-bad-type": (
+        {"receipt": {"source_mtime_ns": "soon"}},
+        "kept copy refused: receipt not readable",
+    ),
+    "oversize-copy": (
+        {"copy_text": "worker_status: succeeded\n" + "#" * (1024 * 1024)},
+        "kept copy refused: too large",
+    ),
+}
+
+
+@pytest.mark.parametrize("case", list(REFUSALS), ids=list(REFUSALS))
+def test_a_kept_copy_that_fails_a_check_is_refused_with_its_own_reason(
+    sweep_root, tmp_path, case
+):
+    changes, reason = REFUSALS[case]
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    _write_kept(sweep_root, original, **changes)
+
+    records, sources = _read_kept_rows(sweep_root, text, gone)
+
+    assert records == ()
+    assert [(s.coverage, s.unscanned) for s in sources] == [("unscanned", reason)]
+
+
+def test_a_prior_dispatchs_copy_in_this_dispatchs_folder_is_refused(
+    sweep_root, tmp_path
+):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    # The copy and receipt of dispatch 2, placed in the folder of dispatch 1.
+    _write_kept(sweep_root, original, dispatch=did(2), folder_for=did(1))
+
+    records, sources = _read_kept_rows(sweep_root, text, gone)
+
+    assert records == ()
+    assert [s.unscanned for s in sources] == ["kept copy refused: dispatch id mismatch"]
+
+
+def test_a_symlinked_copy_a_symlinked_receipt_and_a_symlinked_folder_are_refused(
+    sweep_root, tmp_path
+):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    folder = _write_kept(sweep_root, original)
+    real = folder / "return-contract.yaml"
+    moved = folder / "real-copy"
+    real.rename(moved)
+    real.symlink_to(moved)
+    records, sources = _read_kept_rows(sweep_root, text, gone)
+    assert records == ()
+    assert [s.unscanned for s in sources] == ["kept copy refused: symlink"]
+
+    real.unlink()
+    moved.rename(real)
+    receipt = folder / "receipt.yaml"
+    receipt_real = folder / "receipt-real"
+    receipt.rename(receipt_real)
+    receipt.symlink_to(receipt_real)
+    _, sources = _read_kept_rows(sweep_root, text, gone)
+    assert [s.unscanned for s in sources] == ["kept copy refused: symlink"]
+
+    receipt.unlink()
+    receipt_real.rename(receipt)
+    aside = folder.with_name("aside")
+    folder.rename(aside)
+    folder.symlink_to(aside, target_is_directory=True)
+    _, sources = _read_kept_rows(sweep_root, text, gone)
+    # The task text fixes the reason of a folder that is not a real directory inside the root.
+    assert [s.unscanned for s in sources] == ["kept copy refused: outside root"]
+
+
+def test_a_dispatch_id_that_is_not_an_id_never_looks_for_a_kept_folder(
+    sweep_root, tmp_path
+):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    (sweep_root.root / ".dev" / "run-contracts").mkdir(parents=True)
+    rows = [
+        probes.OrcaObservation(
+            run=RUN1, dispatch="", worktree_path=str(gone), task_spec_text=text
+        )
+    ]
+
+    records, sources = _read_kept_rows(sweep_root, text, gone, rows)
+
+    assert records == ()
+    assert [(s.coverage, s.unscanned) for s in sources] == [
+        ("unscanned", probes.WORKTREE_GONE_REASON)
+    ]
+
+
+def test_a_kept_folder_outside_the_root_is_refused(sweep_root, tmp_path):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    outside = tmp_path / "outside"
+    (outside / did(1)).mkdir(parents=True)
+    (sweep_root.root / ".dev").mkdir()
+    (sweep_root.root / ".dev" / "run-contracts").symlink_to(
+        outside, target_is_directory=True
+    )
+
+    records, sources = _read_kept_rows(sweep_root, text, gone)
+
+    assert records == ()
+    assert [s.unscanned for s in sources] == ["kept copy refused: outside root"]
+
+
+def test_a_read_that_changes_midway_is_a_refusal_not_an_exception(
+    sweep_root, tmp_path, monkeypatch
+):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    _write_kept(sweep_root, original)
+
+    def unstable(path, read, budget=None):
+        raise probes.ReadFailed("conflict: inconsistent observation")
+
+    monkeypatch.setattr(probes, "_stable", unstable)
+
+    records, sources = _read_kept_rows(sweep_root, text, gone)
+
+    assert records == ()
+    assert [s.unscanned for s in sources] == ["kept copy refused: not readable"]
+
+
+def test_an_accepted_copy_leaves_no_other_unscanned_row_for_its_dispatch(
+    sweep_root, tmp_path
+):
+    gone, original, _ = _kept_world(sweep_root, tmp_path)
+    _write_kept(sweep_root, original)
+    # A second candidate path outside the root would add an "outside root" row of its own.
+    text = f"write {original} and /elsewhere/.dev/z/return-contract.yaml"
+
+    records, sources = _read_kept_rows(sweep_root, text, gone)
+
+    assert len(records) == 1
+    assert [(s.coverage, s.unscanned) for s in sources] == [("read (kept copy)", None)]
+
+
+def test_a_refused_copy_leaves_exactly_one_row_for_its_dispatch(sweep_root, tmp_path):
+    gone, original, _ = _kept_world(sweep_root, tmp_path)
+    _write_kept(sweep_root, original, receipt={"sha256": "0" * 64})
+    text = f"write {original} and /elsewhere/.dev/z/return-contract.yaml"
+
+    records, sources = _read_kept_rows(sweep_root, text, gone)
+
+    assert records == ()
+    assert len(sources) == 1
+
+
+def test_a_live_original_beside_a_kept_copy_wins(sweep_root, tmp_path):
+    original = sweep_root.root / ".dev" / "y" / "return-contract.yaml"
+    original.parent.mkdir(parents=True)
+    original.write_text("worker_status: succeeded\n", encoding="utf-8")
+    _write_kept(sweep_root, str(original))
+    text = f"write {original}"
+
+    records, sources = _read_kept_rows(sweep_root, text, sweep_root.root)
+
+    assert [r.kept_dispatch for r in records] == [None]
+    assert [(s.coverage, s.unscanned) for s in sources] == [("read", None)]
+
+
+def test_two_runs_sharing_one_worktree_path_look_up_only_their_own_dispatch(
+    sweep_root, tmp_path
+):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    _write_kept(sweep_root, original, dispatch=did(1))
+    run2 = "run_000000000002"
+    rows = [
+        probes.OrcaObservation(
+            run=RUN1,
+            dispatch=did(1),
+            worktree_path=str(gone),
+            task_spec_text=text,
+            **WINDOW,
+        ),
+        probes.OrcaObservation(
+            run=run2, dispatch=did(2), worktree_path=str(gone), task_spec_text=text
+        ),
+    ]
+
+    records, sources = _read_kept_rows(sweep_root, text, gone, rows)
+
+    assert [r.kept_dispatch for r in records] == [did(1)]
+    assert [(s.name, s.coverage, s.unscanned) for s in sources] == [
+        (f"contract {did(1)}", "read (kept copy)", None),
+        (f"contract {did(2)}", "unscanned", probes.WORKTREE_GONE_REASON),
+    ]
+
+
+def test_two_dispatches_with_copies_each_keep_their_own_record(sweep_root, tmp_path):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    _write_kept(sweep_root, original, dispatch=did(1))
+    _write_kept(sweep_root, original, dispatch=did(2), run="run_000000000002")
+    rows = [
+        probes.OrcaObservation(
+            run=RUN1, dispatch=did(1), worktree_path=str(gone), task_spec_text=text
+        ),
+        probes.OrcaObservation(
+            run="run_000000000002",
+            dispatch=did(2),
+            worktree_path=str(gone),
+            task_spec_text=text,
+        ),
+    ]
+
+    records, _ = _read_kept_rows(sweep_root, text, gone, rows)
+
+    assert sorted(r.kept_dispatch for r in records) == [did(1), did(2)]
+
+
+def test_keep_then_read_round_trip_with_the_real_writer(sweep_root, tmp_path):
+    from click.testing import CliRunner
+
+    from superclaude.cli.contract import contract_group
+
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    Path(original).parent.mkdir(parents=True)
+    Path(original).write_text(
+        "worker_status: succeeded\nreason: done\n", encoding="utf-8"
+    )
+    result = CliRunner().invoke(
+        contract_group,
+        [
+            "keep",
+            "--root",
+            str(sweep_root.root),
+            "--dispatch",
+            did(1),
+            "--run",
+            RUN1,
+            "--from",
+            original,
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    shutil.rmtree(gone)  # the worktree is removed
+
+    # The writer stamps the real clock, so this row carries no dispatch times: the window check is
+    # skipped and the row says so (Task 6). A fixed window could never hold a real-clock kept_at.
+    rows = [
+        probes.OrcaObservation(
+            run=RUN1, dispatch=did(1), worktree_path=str(gone), task_spec_text=text
+        )
+    ]
+    records, sources = _read_kept_rows(sweep_root, text, gone, rows)
+
+    assert [r.kept_dispatch for r in records] == [did(1)]
+    assert [(s.coverage, s.unscanned) for s in sources] == [
+        ("read (kept copy; window check skipped: dispatch_ended absent)", None)
+    ]
+
+
+# --- Issue 954, Task 6: ``kept_at`` must fall in the dispatch window -----------------------------------
+
+KEPT_AT = datetime(
+    2026, 10, 31, tzinfo=timezone.utc
+)  # the receipt's kept_at in _write_kept
+
+
+def _window_read(sweep_root, tmp_path, **times):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    shutil.rmtree(sweep_root.root / ".dev" / "run-contracts", ignore_errors=True)
+    _write_kept(sweep_root, original)
+    rows = [
+        probes.OrcaObservation(
+            run=RUN1,
+            dispatch=did(1),
+            worktree_path=str(gone),
+            task_spec_text=text,
+            **times,
+        )
+    ]
+    return _read_kept_rows(sweep_root, text, gone, rows)
+
+
+def _shown(sources):
+    return [(s.coverage, s.unscanned) for s in sources]
+
+
+def test_the_slack_is_the_owner_stated_24_hours():
+    assert probes.KEPT_AT_SLACK == timedelta(hours=24)
+
+
+def test_a_copy_inside_the_window_is_accepted_with_the_plain_label(
+    sweep_root, tmp_path
+):
+    records, sources = _window_read(sweep_root, tmp_path, **WINDOW)
+
+    assert len(records) == 1
+    assert _shown(sources) == [("read (kept copy)", None)]
+
+
+def test_a_copy_before_dispatch_started_is_refused(sweep_root, tmp_path):
+    records, sources = _window_read(
+        sweep_root,
+        tmp_path,
+        dispatch_started=KEPT_AT + timedelta(seconds=1),
+        dispatch_ended=KEPT_AT + timedelta(hours=1),
+    )
+
+    assert records == ()
+    assert _shown(sources) == [
+        ("unscanned", "kept copy refused: kept_at outside the dispatch window")
+    ]
+
+
+def test_a_copy_after_dispatch_ended_plus_the_slack_is_refused_and_the_edge_is_inclusive(
+    sweep_root, tmp_path
+):
+    ended = KEPT_AT - probes.KEPT_AT_SLACK  # kept_at is exactly ended + slack
+    started = ended - timedelta(hours=1)
+    records, sources = _window_read(
+        sweep_root, tmp_path, dispatch_started=started, dispatch_ended=ended
+    )
+    assert len(records) == 1
+    assert _shown(sources) == [("read (kept copy)", None)]
+
+    one_second_later = ended - timedelta(seconds=1)
+    records, sources = _window_read(
+        sweep_root,
+        tmp_path / "again",
+        dispatch_started=started,
+        dispatch_ended=one_second_later,
+    )
+    assert records == ()
+    assert _shown(sources) == [
+        ("unscanned", "kept copy refused: kept_at outside the dispatch window")
+    ]
+
+
+def test_a_row_with_no_dispatch_ended_is_accepted_with_the_exact_skip_text(
+    sweep_root, tmp_path
+):
+    records, sources = _window_read(sweep_root, tmp_path)
+
+    assert len(records) == 1
+    assert _shown(sources) == [
+        ("read (kept copy; window check skipped: dispatch_ended absent)", None)
+    ]
+
+
+def test_only_an_absent_end_skips_the_check_a_present_start_alone_does_not_refuse(
+    sweep_root, tmp_path
+):
+    # The start is after kept_at, but with no end the whole check is skipped (the issue's rule).
+    records, sources = _window_read(
+        sweep_root, tmp_path, dispatch_started=KEPT_AT + timedelta(days=5)
+    )
+
+    assert len(records) == 1
+    assert _shown(sources) == [
+        ("read (kept copy; window check skipped: dispatch_ended absent)", None)
+    ]
+
+
+def test_a_row_with_an_end_and_no_start_checks_the_upper_bound_and_says_start_unknown(
+    sweep_root, tmp_path
+):
+    inside = KEPT_AT - timedelta(hours=1)  # kept_at is before ended + slack
+    records, sources = _window_read(sweep_root, tmp_path, dispatch_ended=inside)
+    assert len(records) == 1
+    assert _shown(sources) == [("read (kept copy; window start unknown)", None)]
+    assert "dispatch_ended absent" not in sources[0].coverage
+
+    too_early = KEPT_AT - probes.KEPT_AT_SLACK - timedelta(seconds=1)
+    records, sources = _window_read(
+        sweep_root, tmp_path / "again", dispatch_ended=too_early
+    )
+    assert records == ()
+    assert _shown(sources) == [
+        ("unscanned", "kept copy refused: kept_at outside the dispatch window")
+    ]
+    assert "dispatch_ended absent" not in str(sources)

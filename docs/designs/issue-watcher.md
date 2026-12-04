@@ -1,6 +1,6 @@
 # Design: `superclaude issue-watch` GitHub issue watcher
 
-**Status:** Implemented and merged in PRs #447 and #448; never run live; `enabled` ships as `false`; no schedule is installed. Next: the owner-run live test (FU-1), section 14.1 of [issue-watcher-setup.md](issue-watcher-setup.md) (`docs/designs/issue-watcher-setup.md`).
+**Status:** Implemented and merged in PRs #447 and #448; `enabled` ships as `false`; a `* * * * *` run-all schedule was read on one host on 2026-12-03, and successful cycles were not verified here. See the owner-run live test (FU-1), section 14.1 of [issue-watcher-setup.md](issue-watcher-setup.md) (`docs/designs/issue-watcher-setup.md`).
 **Issue:** IronbellyOrg/IronClaude #331
 **Branch:** `ironbelly/issue-331-github-issue-watcher`
 **Source of truth:** `src/superclaude/` -> `make sync-dev` -> `.claude/` (never stage `.claude/`).
@@ -12,13 +12,13 @@
 
 The binding requirements are `.dev/brainstorms/20261107-064825-github-issue-watcher/spec-final.md` (cited below as "spec", with section numbers and FR/NFR ids). `spec-refactor-log.md` in the same folder is context only. This document turns the spec into modules, interfaces, schemas, call contracts and tests. It contains no implementation code: signatures, dataclass field lists, JSON schemas and short pseudo-flow only.
 
-**What is built.** A poller that runs inside one person's Coder workspace. Every 5 minutes (cadence comes from a cron entry that is a follow-up, FU-2) it runs one cycle with that workspace's own `gh` login. A cycle finds issues on IronbellyOrg/IronClaude that are tagged, assigned exactly to the own login, approved by an allow-listed human, unchanged since approval and in one of the Project's allowed Status columns (Research, Spec, Plan, Implement, Debug or Ready; Backlog, In progress, In review and Done never act, and a status added to the board later is blocked until it is added to the allow-list). Implement acts only when the watcher last saw the issue in Backlog or In review (not Ready: Ready is the source of `/sc:recommend`, issue 1057), and a person's move to Implement from one of those Statuses re-arms an issue whose dispatch entry is `claimed` (the daily cap is unchanged and every approval, assignment, label and edit check still runs); see [section 14 of the status-pipelines design](issue-watcher-status-pipelines.md#14-implement-and-stepwise-status-movement-issue-891). This reverses the original issue 331 rule ("Issues must be in Backlog status"), by owner decision of 2026-11-18. For at most one such issue per cycle it starts one ordinary top-level agent session through `orca agent launch` with the prompt `/sc:issue --claim <N>`, after durably recording the dispatch.
+**What is built.** A poller that runs inside one person's Coder workspace. On the schedule of its cron entry (the design assumed every 5 minutes, FU-2; a `* * * * *` run-all entry, every minute, was read on one host on 2026-12-03) it runs one cycle with that workspace's own `gh` login. A cycle finds issues on IronbellyOrg/IronClaude that are tagged, assigned exactly to the own login, approved by a person who passes the approver rule (the approver rule of section 4.2: on the approvers file or, with `approver_roles` on, a maintain or admin role holder, and not excluded), unchanged since approval and in one of the Project's allowed Status columns (Research, Spec, Plan, Implement, Debug or Ready; Backlog, In progress, In review and Done never act, and a status added to the board later is blocked until it is added to the allow-list). Implement acts only when the watcher last saw the issue in Backlog or In review (not Ready: Ready is the source of `/sc:recommend`, issue 1057), and a person's move to Implement from one of those Statuses re-arms an issue whose dispatch entry is `claimed` (the daily cap is unchanged and every approval, assignment, label and edit check still runs); see [section 14 of the status-pipelines design](issue-watcher-status-pipelines.md#14-implement-and-stepwise-status-movement-issue-891). This reverses the original issue 331 rule ("Issues must be in Backlog status"), by owner decision of 2026-11-18. For at most one such issue per cycle it starts one ordinary top-level agent session through `orca agent launch` with the prompt `/sc:issue --claim <N>`, after durably recording the dispatch.
 
 **Guarantee (spec section 1).** At most one claim session per issue per intact, single dispatch store per login. A restored older backup (R11) or a second store on the same login (R12) breaks it; both are documented residual risks.
 
 | Root cause (spec RC) | What this design does about it | Where |
 |---|---|---|
-| RC1 No "ready" signal exists | Trigger label plus approval label, approval actor checked against an allow-list, Project Status one of `Research`, `Spec`, `Plan`, `Implement`, `Debug` | sections 6, 8 |
+| RC1 No "ready" signal exists | Trigger label plus the approval (the organization issue field `Approved`, carried inside the code by the default pseudo label), approval actor checked against an allow-list, Project Status one of `Research`, `Spec`, `Plan`, `Implement`, `Debug` | sections 6, 8 |
 | RC2 The claim routes to whoever runs it | `is_intended_owner`: assignee set exactly {own login}; discovery pre-filters with `--assignee` | sections 5, 8 |
 | RC3 Nothing enforces at-most-once | Local dispatch record written durably (`pending`, `launches` + 1) before the spawn, plus the claim marker | section 7 |
 
@@ -40,12 +40,12 @@ The binding requirements are `.dev/brainstorms/20261107-064825-github-issue-watc
 
 **Superseded 2026-11-14: D2 "claim-only" (the owner's Q2 decision, option 3).** The watcher still launches `/sc:issue --claim <N>` with no `--pipeline` value, but the claim command's default level is `worktree`, not "stop at `next-steps.md`". So the claim session assigns the issue, posts two comments, writes its summary files, then creates the Orca worktree `issue-<N>` and starts a second, governed agent that stops at a plan for a person. No code change was made (`--pipeline none` is not added). The owner reversed their own 2026-11-07 decision knowingly; their words: "3 ... Yes, first test session runs with permission checks off ... Amend document re: option 3". The old D2 wording is kept in the table below for history. This change does not alter what the first live test (FU-1) requires.
 
-**Superseded again 2026-11-17 (Plan B, owner decision 6 = B): D2 is `claim-only again, with a coordinator handoff`.** The watcher's claim returns to `--pipeline none`: the prompt is now `/sc:issue --claim <N> --pipeline none` (`launch.build_claim_prompt`; since the zero-setup plan it also carries `--stage <stage>` and the level of the issue's Pipeline, `docs/designs/issue-watcher-status-pipelines.md`), the claim assigns the issue, posts its two comments and writes its summary files, and it creates no worktree and starts no agent. A person-opened coordinator then runs the claim script's worktree step and starts the plan-writing worker with `worker-start --worktree path:<that worktree>`; the poller still never assigns, comments or moves Project items, and it never reads the approval. Guard decision (owner Q34): `no launch-level guard for the one test issue` (G1, written acceptance included); the guard is changed for a bound worker (G2, `docs/designs/issue-pipeline-guard-g2.md`) before any other issue runs through this flow. Two inputs approve the plan, both read by the coordinator through `stage-status`: the approval label (the Status move on the Project item is its visible sign, reported and not required) and an `approved` comment under the comment rules of the issue pipeline (the issue's assignee or a listed approver, never edited, after the latest plan reply). Latency note (owner Q36, accepted): an approval given on GitHub waits until the coordinator's next gate or wake; an approval given in the coordinator session is immediate. Nothing starts while the coordinator is down, so this change merges only with or after the coordinator rules (`WORKER-CONTRACT.md` section 4) and a running coordinator. Separately, the claim command's own text (`src/superclaude/commands/issue.md`) says no governed claim (`worktree` or `full`) is used on a real issue until its hook checks OB-H1 item 1, OB-H2 and OB-H3 have passed, and that OB-H1 item 5 is needed before a claim at any level; those checks are that command's gate, not this design's.
+**Superseded again 2026-11-17 (Plan B, owner decision 6 = B): D2 is `claim-only again, with a coordinator handoff`.** The watcher's claim returns to `--pipeline none`: the prompt is now `/sc:issue --claim <N> --pipeline none` (`launch.build_claim_prompt`; since the zero-setup plan it also carries `--stage <stage>` and the level of the issue's Pipeline, `docs/designs/issue-watcher-status-pipelines.md`), the claim assigns the issue, posts its two comments and writes its summary files, and, at level `none`, it creates no worktree and starts no agent. A coordinator (opened by a person or started by a script) then runs the claim script's worktree step and starts the plan-writing worker with `worker-start --worktree path:<that worktree>`; the poller still never assigns, comments or moves Project items, and it never reads the approval. Guard decision (owner Q34): `no launch-level guard for the one test issue` (G1, written acceptance included); the guard is changed for a bound worker (G2, `docs/designs/issue-pipeline-guard-g2.md`) before any other issue runs through this flow. Two inputs approve the plan, both read by the coordinator through `stage-status`: the approval (the organization issue field `Approved`, carried inside the code by the default pseudo label; the Status move on the Project item is its visible sign, reported and not required) and an `approved` comment under the comment rules of the issue pipeline (the issue's assignee or a person who passes the approver rule, never edited, after the latest plan reply). Latency note (owner Q36, accepted): an approval given on GitHub waits until the coordinator's next gate or wake; an approval given in the coordinator session is immediate. Nothing starts while the coordinator is down, so this change merges only with or after the coordinator rules (`WORKER-CONTRACT.md` section 4) and a running coordinator. Separately, the claim command's own text (`src/superclaude/commands/issue.md`) says no governed claim (`worktree` or `full`) is used on a real issue until its hook checks OB-H1 item 1, OB-H2 and OB-H3 have passed, and that OB-H1 item 5 is needed before a claim at any level; those checks are that command's gate, not this design's.
 
 | Decision | Consequence in this design | Enforced by |
 |---|---|---|
 | D1 option A | No listener, inbound port or address registry. A pull poller run by cron in each workspace. | Package shape (section 5); NG-1 |
-| D2 claim-only (SUPERSEDED 2026-11-14 by option 3, then 2026-11-17 by `claim-only again, with a coordinator handoff`; see above) | Original wording: the job ends once the session has been asked to run `/sc:issue --claim <N>`. The claim stops at `next-steps.md`. **Still true:** the poller itself never assigns, comments or moves Project items; it only launches the claim session, and the claim session (not the poller) does the assigning and commenting. **History (2026-11-14, superseded):** the claim at its default `worktree` level also created worktree `issue-<N>` and started a governed agent that stopped at a plan for a person. **Now (2026-11-17):** the claim runs `--pipeline none` and ends after its comments; a coordinator starts the worker. The poller still makes one launch per approved issue, and it starts no agent beyond that claim session. | NG-2 test over every argv and GraphQL constant (section 12); unchanged, it covers the poller only |
+| D2 claim-only (SUPERSEDED 2026-11-14 by option 3, then 2026-11-17 by `claim-only again, with a coordinator handoff`; see above) | Original wording: the job ends once the session has been asked to run `/sc:issue --claim <N>`. The claim stops at `next-steps.md`. **Still true:** the poller itself never assigns, comments or moves Project items; it only launches the claim session, and the claim session (not the poller) does the assigning and commenting. **History (2026-11-14, superseded):** the claim at its default `worktree` level also created worktree `issue-<N>` and started a governed agent that stopped at a plan for a person. **Now (2026-11-17, dated; the watcher has since selected the Pipeline level per issue, `launch.py:176-210`):** the claim at level `none` ends after its comments; a coordinator starts the worker. The poller still makes one launch per approved issue, and it starts no agent beyond that claim session. | NG-2 test over every argv and GraphQL constant (section 12); unchanged, it covers the poller only |
 | D3 integer only | The prompt is built only by `launch.build_claim_prompt(n, status, pipeline)`, which accepts an `int` (not `bool`) in 1..999999999, one of the six allowed Statuses (Research, Spec, Plan, Implement, Debug, Ready) and a Pipeline value, and returns `/sc:issue --claim <n> --pipeline <level> --stage <stage>`, or, for Ready (Pipeline Worktree, Full or Full Submit only), `/sc:issue --claim <n> --pipeline <level>` with no stage (`docs/designs/issue-watcher-status-pipelines.md`, section 3). No other text reaches the prompt. | FR-012, NFR-001 property test (section 9) |
 
 **Owner's review-and-approval flow (direction only; to be designed; not part of this change).** The owner intends that after the plan is ready it is posted as a reply on the issue, the issue moves to a review state, the assignee is mentioned and asked to approve, and the move to the next state counts as approval; the same approval could also be given inside Orca through the coordinator session or the TUI dashboard, with the risk of a double start between the two places reduced. Its mechanism is being explored separately and is not decided here.
@@ -119,6 +119,7 @@ The Click group is `issue_watch_group`, exposed as `superclaude issue-watch`. Ev
 |---|---|---|---|---|---|
 | `once` | `--dry-run`, `--config <path>` | Non-blocking `flock`, whole cycle | `dispatch.json` (not in dry-run), `audit.jsonl`, `dry-run.json` (dry-run only) | `gh`, `git`, Orca probe, Orca launch (not in dry-run) | 0, 2, 3, 4, 5, 6, 7, 75 |
 | `status` | `--json`, `--config <path>` | None (read-only) | None; no file's mtime changes (FR-021) | None | 0 healthy, 1 unhealthy (age above 900 s, no qualifying cycle, or three bad cycles in a row), 2 config invalid, 6 store unreadable |
+| `slo` | `--json`, `--config <path>` | None (read-only) | None; no file's mtime changes, no audit file is created | None | 0 the report was computed (it is a report, not an alert), 2 config invalid, 6 store unreadable or missing |
 | `check-config` | `--config <path>` | None | None | None | 0 valid, 2 invalid or platform unsupported or network-FS `state_dir` |
 | `init-state` | `--config <path>` | Creates it | Creates `state_dir` (0700), `dispatch.json` (0600), `lock` (0600) | None | 0 created, 2 config or platform, 6 a store already exists or the directory is unwritable |
 | `reset <N> --forfeit-guarantee` | `--config <path>` | Non-blocking `flock` | Removes entry N; appends its `consumed_at` to `consumed_log`; one audit line | None | 0 done, 2 usage (entry not `abandoned`/`unknown`, or flag missing), 6 store, 75 lock held |
@@ -135,11 +136,14 @@ JSON, because Python 3.10 has no `tomllib` (`pyproject.toml:16` `requires-python
 | `schema_version` | int | yes | none | Equals `1` |
 | `enabled` | bool | no | `false` | A JSON boolean; `false` makes `once` exit 0 `not_enabled` before any external call |
 | `labels.trigger` | string | no | `issue-watch:trigger` | Non-empty, at most 50 characters, no control characters; matched exact and case-sensitive |
-| `labels.approval` | string | no | none | Do not set it: the approval is the issue field `Approved` set to `Yes` (R35). A config that sets it is rejected with `config_invalid` |
+| `labels.approval` | string | no | none | Do not set it: the approval is the organization issue field `Approved` set to `Yes` (R35). A config that sets it to anything other than the default pseudo label is rejected with `config_invalid` (the loader at `src/superclaude/cli/issue_watch/cycle.py:247-254` accepts only the default value, which stands for the field) |
 | `project_id` | string | yes | none | Matches `^PVT_[A-Za-z0-9_-]{1,64}$` [PROPOSAL; Projects v2 node-id prefix is UNVERIFIED, FU-3] |
 | `owner_account_id` | int | no | absent | If present, an `int` (not `bool`) in 1..10^20−1; a mismatch with `gh api user` `.id` is exit 2 `account_id_mismatch` at cycle time |
 | `worktree` | string | yes | none | Absolute path, existing directory (`worktree_invalid`) |
 | `approvers_file` | string | yes | none | Absolute path; file rules below (`approvers_invalid`) |
+| `approval_excluded_ids` | list of int | no | empty | Account ids whose approval never counts; wins over every other source |
+| `approver_roles` | string | no | `"off"` | `"off"` or `"on"`. `"on"`: holders of the maintain or admin role approve, and the approvers file may hold no ids |
+| `approval_launch_account_allowed` | bool | no | `false` | `true` lets the launch account approve through its role |
 | `state_dir` | string | no | `${XDG_STATE_HOME:-$HOME/.local/state}/superclaude/issue-watch/` | Absolute after expansion; not on a deny-listed filesystem (`state_dir_unwritable` is exit 6 only when writing fails; a network FS is exit 2 `config_invalid`) |
 
 Unknown keys are rejected (exit 2), so a typo such as `enable` cannot silently leave the poller on its default. Timeouts, caps and the lease are module constants, not config (section 14): the spec makes them [PROPOSAL] values for the owner to confirm after the shadow run, not operator knobs.
@@ -152,9 +156,11 @@ Unknown keys are rejected (exit 2), so a typo such as `enable` cannot silently l
 | Owned by the effective UID | `st_uid == os.geteuid()` |
 | Not group- or other-writable | `st_mode & (stat.S_IWGRP \| stat.S_IWOTH) == 0` |
 | Content | One ID per line matching `^[1-9][0-9]{0,19}$`; lines that are blank or start with `#` are ignored; any other line makes the file invalid |
-| Non-empty | At least one ID after filtering; duplicates collapse into a `frozenset[int]` |
+| Non-empty | At least one ID after filtering, unless `approver_roles` is `"on"`, when a file with no ID is valid (`validate_approvers(path, allow_empty=...)`; the validator refuses an empty file only when the key is off); duplicates collapse into a `frozenset[int]` |
 
-`check-config` prints the file's mtime (UTC ISO 8601) and the entry count (R10), and nothing else about its content.
+**Approver rule (issue 753).** The approvers file is no longer the only list of who can approve. `predicates.verdict(snapshot, actor_id)` is the one membership function, used by `approval_of`, `implement_mover_check`, the `stage-status` plan-approval route and `claim-status`. In order: an id that is not a positive integer is `invalid_actor`; an id in `approval_excluded_ids` is refused (`excluded`; exclusions win over every other source); an id in the approvers file is allowed (source `static`); the launch account is refused (`launch_account`) unless `approval_launch_account_allowed` is true; with `approver_roles` `"on"` an id in the snapshot's role holders is allowed (source `role`), and a snapshot that could not be read refuses with `roles_unreadable` (fail closed); every other id is `not_member`. The snapshot (`ApproverSnapshot`, built by `github.approver_snapshot`) is read once per watcher cycle and once per verb run and held in memory only. It is two `gh api` list calls of `repos/<owner>/<name>/collaborators`, one for each of `permission=maintain` and `permission=admin` (`-F affiliation=all -F per_page=100`, paged; `argv_role_holders`), so the staleness bound is one cron period plus the 240 s cycle deadline and the cost is 2 extra calls per cycle, at most 10. The operator view of this rule is `docs/designs/issue-watcher-setup.md` section 3.
+
+`check-config` prints the file's mtime (UTC ISO 8601), then the lines of `cycle.roster_report`: the entry count (`approvers_file static_ids: <n>`), `approver_roles: off|on`, the launch-account line and, with `--roles` or when the key is on, the role read and the transition report (setup runbook section 3.3). It prints no ID from the file except in the lines `approvers_file_id_without_role`, `approver_gains_authority` and `approver_loses_authority`.
 
 ### 4.3 Exit codes (spec section 8)
 
@@ -181,7 +187,7 @@ Unknown keys are rejected (exit 2), so a typo such as `enable` cannot silently l
                                    |
                                    v
  +-----------------------------  cli.py  ------------------------------+
- | Click group + 6 verbs; maps CycleResult -> sys.exit code; no logic  |
+ | Click group + 7 verbs; maps CycleResult -> sys.exit code; no logic  |
  +---------------------------------------------------------------------+
             |                        |                         |
             v                        v                         v
@@ -224,14 +230,14 @@ Unknown keys are rejected (exit 2), so a typo such as `enable` cannot silently l
 |---|---|---|
 | `runner.py` | `CommandResult` dataclass; `Runner` Protocol; `SubprocessRunner.run(argv, timeout)` which rejects a `str` argv with `TypeError`, runs `subprocess.run(list, shell=False, capture_output=True, text=True, timeout=t, stdin=DEVNULL)`, truncates stderr to 500 bytes (T11), and maps `TimeoutExpired` to `CommandResult(timed_out=True)` and `OSError` to `CommandResult(spawn_error=...)` | Parse JSON; know about `gh` |
 | `github.py` | Builds every `gh` argv from module constants (section 8); runs it through the runner with a timeout supplied by the cycle; parses JSON; follows paging; classifies replies into `ok`, `timeout`, `non_json`, `auth_failed`, `scope_missing`, `rate_limited`, `transient` (5xx), `failed`; counts calls against the per-cycle `CallBudget` | Decide eligibility; write state; read title, body or comment text |
-| `predicates.py` | Frozen dataclasses (`Login`, `DiscoveredIssue`, `LabelEvent`, `IssueSnapshot`, `ProjectItem`, `MarkerEvidence`, `EditEvidence`); pure functions for each Section 3 definition; `CLAIM_MARKER`; `is_intended_owner`; `approval_of(events, ...) -> ApprovalResult`; `eligibility_order(...)` | Any I/O or clock read; every time is a parameter |
+| `predicates.py` | Frozen dataclasses (`Login`, `DiscoveredIssue`, `LabelEvent`, `IssueSnapshot`, `ProjectItem`, `MarkerEvidence`, `EditEvidence`); pure functions for each Section 3 definition; `CLAIM_MARKER`; `is_intended_owner`; `approval_of(events, ..., snapshot=...) -> ApprovalResult` (takes an `ApproverSnapshot`, not an approver set), `implement_mover_check(events, project_id, snapshot)` (same), `verdict(snapshot, actor_id)` (the one membership function) and the membership types; `eligibility_order(...)` | Any I/O or clock read; every time is a parameter |
 | `record.py` | `Store` Protocol; `FileStore` (load, validate, migrate, save); `Lock` (open with `O_NOFOLLOW`, `flock`, inode check); `Entry` and `StoreDoc` dataclasses; one function per section 7 transition row; `sweep(store, now)`; `day_cap_count(store, now)`; `disabled_present(state_dir)`; `init_state(state_dir, now)` | Run commands; read the wall clock |
 | `launch.py` | `ORCA_AGENT` constant; `build_claim_prompt(n)`; `find_orca(runner, which)`; `parse_origin(url)`; `check_origin(runner, worktree, timeout)`; `Launcher` Protocol; `OrcaLauncher.launch(...) -> LaunchOutcome` | Write state (it returns an outcome; the cycle writes) |
-| `audit.py` | `AuditLog.append(line)` (one `os.write` on an `O_APPEND` fd), `AuditLog.rotate_if_needed()` (called only by a lock holder), `AuditLog.read_tail(budget_bytes) -> AuditTail` (a read-only, lock-free tail reader over `audit.jsonl` and `audit.jsonl.1`, bounded by `STATUS_TAIL_BYTES`), `stderr_fallback(line)`; the `REASONS` frozenset with kind and exit per reason; line builders `cycle_line(...)`, `decision_line(...)`, `warning_line(...)` | Contain issue text (the builders accept only typed scalar fields) |
-| `cycle.py` | `Config` and `load_config`; `validate_approvers`; `Clock` Protocol and `SystemClock`; `Deadline` (240 s, 5 s floor, 120 s launch cutoff); `run_cycle(deps, dry_run) -> CycleResult`; `resolve_exit`; `status_report(store, audit, now)`; the pure reducers `classify_cycle`, `cycle_streak` (the three-bad-cycles rule of `status`), `shadow_acceptance` (the W6 shadow-run check) and the NFR-013 reducer `slo_numbers(lines, store, now)` | Call `subprocess` directly |
-| `cli.py` | `issue_watch_group` and its verbs; builds the real `Deps` (runner, store, launcher, clock); prints `status`; translates `CycleResult.exit_code` to `sys.exit` | Business logic |
+| `audit.py` | `AuditLog.append(line)` (one `os.write` on an `O_APPEND` fd), `AuditLog.rotate_if_needed()` (called only by a lock holder), `AuditLog.read_tail(budget_bytes) -> AuditTail` (a read-only, lock-free tail reader over `audit.jsonl` and `audit.jsonl.1`, bounded by `STATUS_TAIL_BYTES`), `AuditLog.read_history(budget_bytes) -> AuditTail` (the same reader over `audit.jsonl` and `audit.jsonl.1` to `.4`, bounded by `HISTORY_TAIL_BYTES`; both walk the files through one private method that skips a file whose `st_dev` and `st_ino` were already read), `stderr_fallback(line)`; the `REASONS` frozenset with kind and exit per reason; line builders `cycle_line(...)`, `decision_line(...)`, `warning_line(...)` | Contain issue text (the builders accept only typed scalar fields) |
+| `cycle.py` | `Config` and `load_config`; `validate_approvers`; `Clock` Protocol and `SystemClock`; `Deadline` (240 s, 5 s floor, 120 s launch cutoff); `run_cycle(deps, dry_run) -> CycleResult`; `resolve_exit`; `status_report(store, audit, now)`; the pure reducers `classify_cycle`, `cycle_streak` (the three-bad-cycles rule of `status`), `shadow_acceptance` (the W6 shadow-run check) and the NFR-013 reducer `slo_numbers(lines, store, now)` with its reader `slo_report(store, audit, now)` | Call `subprocess` directly |
+| `cli.py` | `issue_watch_group` and its verbs; builds the real `Deps` (runner, store, launcher, clock); prints `status` and `slo`; translates `CycleResult.exit_code` to `sys.exit` | Business logic |
 
-`slo_numbers` lives in `cycle.py` because NFR-014 fixes the module list; it is a pure reducer and needs no extra verb (the spec asks for "a helper", not a command).
+`slo_numbers` lives in `cycle.py` because NFR-014 fixes the module list; it is a pure reducer. Its reader `slo_report` and the read-only verb `slo` (issue 820) read the audit files and print the four numbers (section 10.3).
 
 ### 5.3 Dependency rules (NFR-014)
 
@@ -403,7 +409,7 @@ Orca probe calls (`skills list --json`) and `git` calls do not use the GitHub al
 | `state_dir/` | 0700 | `init-state` (`os.makedirs(mode=0o700)`, then `os.chmod` to defeat umask) | none | all verbs |
 | `dispatch.json` | 0600 | `init-state` | `once` (not dry-run), `reset` | `once`, `status`, `reset` |
 | `lock` | 0600 | `init-state` (`O_CREAT \| O_EXCL \| O_NOFOLLOW`) | nobody (only `flock`ed) | `once`, `reset` |
-| `audit.jsonl`, `.1`..`.4` | 0600 | first append (`O_CREAT \| O_APPEND`, mode 0600) | every exit of `once` and `reset` | `status`, the SLO reducer |
+| `audit.jsonl`, `.1`..`.4` | 0600 | first append (`O_CREAT \| O_APPEND`, mode 0600) | every exit of `once` and `reset` | `status`, `slo` |
 | `dry-run.json` | 0600 | first dry-run | `once --dry-run` only | `once --dry-run` only |
 | `DISABLED` | operator's choice | operator (`touch`) | nobody | `once`, `status` |
 
@@ -666,7 +672,7 @@ The worst case is therefore 120 s of reads, then a 120 s launch, ending at 240 s
 | # | Control in this design | Where | Test |
 |---|---|---|---|
 | T1 | Prompt from `build_claim_prompt(n)` only; G2 to G7 project no text; marker is a jq boolean | `launch.py`, `github.py` constants | `test_security_invariants.py::test_prompt_regex_property`, `test_no_text.py` |
-| T2 | Latest `labeled` approval event; `actor_id` in the approvers set; later `unlabeled` voids it | `predicates.approval_of` | `test_predicates.py` (outsider relabel, unlabel after approval) |
+| T2 | Latest `labeled` approval event; the actor passes `predicates.verdict` on the cycle's snapshot (approvers file, or role holder with `approver_roles` on, exclusions win); later `unlabeled` voids it | `predicates.approval_of` | `test_predicates.py` (outsider relabel, unlabel after approval) |
 | T3 | `actor_type == "User"` and login not ending `[bot]` | `predicates.approval_of` | `test_predicates.py` (Bot type, `x[bot]` login) |
 | T4 | Body, non-own comments and `renamed` events all older than the approval | `predicates.unchanged_since(approval, edits, events)` | `test_predicates.py` (edit 1 s after approval skips) |
 | T5 | `REPO` constant; literal repository in GraphQL constants | `github.py` | argv scan: no `SuperClaude-Org`, no `{owner}` (NFR-003) |
@@ -677,7 +683,7 @@ The worst case is therefore 120 s of reads, then a 120 s launch, ending at 240 s
 | T10 | Deployment gate; no permission flag in the argv; the mode itself is the recorded verdict per session kind (runbook section 14.1.2) | runbook | launch argv equality test (12 elements, no extra flag) |
 | T11 | Closed audit schema; stderr capped at 500 bytes and kept out of audit lines | `runner.py`, `audit.py` | `test_no_text.py` with a `PWNED-TITLE` stderr |
 | T12 | `max_candidates`, call cap, day cap, exit 4 at 100 | `cycle.py`, `record.py` | `test_cycle.py` budget and acceptance tests |
-| T13 | `lstat`, `S_ISREG`, `st_uid`, mode `& 0o022 == 0`, line regex, at least one ID | `cycle.validate_approvers` | `test_cycle.py` (0664, empty, foreign owner, login line, symlink) |
+| T13 | `lstat`, `S_ISREG`, `st_uid`, mode `& 0o022 == 0`, line regex, at least one ID (none is allowed when `approver_roles` is `"on"`) | `cycle.validate_approvers` | `test_cycle.py` (0664, empty, foreign owner, login line, symlink) |
 | T14, T15 | none in v1 (residual) | n/a | n/a |
 | T16 | runbook step 10 | `docs/designs/issue-watcher-setup.md` | none (procedure) |
 | T17 | `orca-cli` topic required; non-dict topics rejected | `launch.find_orca` | `test_find_orca_parity.py` (screen-reader stub answering non-JSON) |
@@ -717,7 +723,7 @@ One JSON object per line, written with one `os.write` on an `O_WRONLY | O_APPEND
 | `cycle_id` | yes | yes | yes | `uuid4().hex` |
 | `dry_run` | yes | yes | yes | bool |
 | `exit` | yes | no | no | int |
-| `reason` | yes | yes | yes | enum (`audit.REASON_TABLE`, 76 names) |
+| `reason` | yes | yes | yes | enum (`audit.REASON_TABLE`, 77 names) |
 | `gh_calls`, `duration_ms` | yes | no | no | int |
 | `issue` | no | yes | optional | int |
 | `state` | no | yes, when an entry was written | no | enum |
@@ -767,7 +773,14 @@ A line whose `exit` is not exactly an integer, or whose `dry_run` is not exactly
 
 ### 10.3 SLO helper
 
-`cycle.slo_numbers(lines: Iterable[dict], doc: StoreDoc, now) -> SloNumbers` reduces `audit.jsonl.4` to `audit.jsonl` (oldest first) plus the store to NFR-013's four numbers: (a) p95 of the `launched` decision `ts` minus its `approved_at`; (b) share of exit-0 cycle lines over 7 days, excluding `disabled`, `not_enabled` and `dry_run`; (c) share of `launched` entries that reached `claimed` before `lease_expires_at`; (d) count of `stale` entries. It is a library function with a fixture test, not a verb (no verb was specified). The W12 caller, when it is built, takes its input from the shared reader `AuditLog.read_tail` (section 10.2), which opens only `audit.jsonl` and `audit.jsonl.1`; reaching `audit.jsonl.2` to `.4` and a budget above `STATUS_TAIL_BYTES` is part of that change. Design constraint DC-1: the race argument of the reader needs a budget below `ROTATE_BYTES`, so the W12 caller, which will use a larger budget, must first add a handle-identity comparison (`st_dev` and `st_ino` of the two open handles) or an equivalent guard.
+`cycle.slo_numbers(lines: Iterable[dict], doc: StoreDoc, now) -> SloNumbers` reduces `audit.jsonl.4` to `audit.jsonl` (oldest first) plus the store to NFR-013's four numbers: (a) p95 of the `launched` decision `ts` minus its `approved_at`; (b) share of exit-0 cycle lines over 7 days, excluding `disabled`, `not_enabled` and `dry_run`; (c) share of `launched` entries that reached `claimed` before `lease_expires_at`; (d) count of `stale` entries. It is a pure reducer with a fixture test. Issue 820 (W12, FU-10) added its reader and a verb:
+
+- `AuditLog.read_history(budget_bytes=HISTORY_TAIL_BYTES) -> AuditTail` reads `audit.jsonl` and `audit.jsonl.1` to `.4` and returns the lines oldest first, under the same rules as `read_tail` (section 10.2): read-only, lock-free, plain `open(..., "rb")`, no gap bridged when a file was cut, `OSError` becomes `read_error`. `HISTORY_TAIL_BYTES` is the whole rotation set (five files of `ROTATE_BYTES`) plus 1 MiB, 27262976 bytes.
+- Design constraint DC-1 (the race argument of the reader needed a budget below `ROTATE_BYTES`) is met by a handle-identity guard: `read_tail` and `read_history` walk the files through one private method that keeps every handle open and skips a file whose `(st_dev, st_ino)` equals one already read. A rotation between two `open` calls then cannot count a line twice, and a budget above `ROTATE_BYTES` is safe.
+- `cycle.slo_report(store, audit, now) -> dict` reads the store first (a `StoreError` is raised before any audit file is opened), then `read_history`, and returns the four numbers with `window_days`, `lines_read`, `skipped_lines`, `files_read`, `oldest_line_ts`, `evidence` and `read_error`: typed scalars and file names only. `evidence` is `error` when the reader set `read_error`, else `missing` when no audit file was read, else `limited` when the budget cut a file before its start, else `complete`. `window_days` is the window of (b) only: (a) and (c) use every launched line that was read.
+- `superclaude issue-watch slo [--json]` prints that report. It is read-only like `status` (no lock, no write, no audit file created). It exits 0 whenever the report was computed, 2 for an invalid configuration and 6 for a missing or unreadable store: it is an operator report and not an alert sink.
+
+`status` keeps `read_tail` with its small budget, because a poller runs it every cycle. Who posts the numbers, whether a `status` field replaces the verb, and the first live enable date are open owner decisions (FU-10, section 16).
 
 ## 11. Files to create or change
 
@@ -779,9 +792,9 @@ A line whose `exit` is not exactly an integer, or whose `dry_run` is not exactly
 | `.../issue_watch/predicates.py` | Pure eligibility checks (approval, owner, unchanged, project, marker window) |
 | `.../issue_watch/record.py` | `Store` Protocol, schema, migrations, transitions, lock, atomic save |
 | `.../issue_watch/launch.py` | `Launcher` Protocol, `find_orca`, `parse_origin`, `build_claim_prompt`, `launch_argv`, outcome parse, `ORCA_AGENT` |
-| `.../issue_watch/audit.py` | `REASONS`, line builders, `AuditLog` append and rotation, stderr fallback |
-| `.../issue_watch/cycle.py` | `Clock` Protocol, `Deadline`, `run_cycle`, `slo_numbers` |
-| `.../issue_watch/cli.py` | click group `issue_watch_group` and the six verbs; exit-code mapping only |
+| `.../issue_watch/audit.py` | `REASONS`, line builders, `AuditLog` append and rotation, the readers `read_tail` and `read_history`, stderr fallback |
+| `.../issue_watch/cycle.py` | `Clock` Protocol, `Deadline`, `run_cycle`, `slo_numbers`, `slo_report` |
+| `.../issue_watch/cli.py` | click group `issue_watch_group` and the seven verbs; exit-code mapping only |
 | `src/superclaude/cli/main.py` | Two lines after line 561, same pattern as `reflect_group` (lines 559 and 561) |
 | `tests/issue_watch/__init__.py`, `conftest.py` | Package marker (C14); `FakeRunner`, `FakeClock`, `FakeLauncher`, `tmp_state` fixtures |
 | `tests/issue_watch/test_{runner,github,predicates,record,launch,audit,cycle,cli}.py` | One file per module |
@@ -833,7 +846,7 @@ The Python floor is 3.10 (`pyproject.toml:16`, CI `test.yml:22`): no `tomllib`, 
 
 | Value | Default | Reason |
 |---|---|---|
-| `max_launches` per issue | 1 | one poller launch per approval (the claim session it starts ends after its comments under `--pipeline none` and a coordinator starts the worker; D2 superseded 2026-11-14 and 2026-11-17) |
+| `max_launches` per issue | 1 | one poller launch per approval (at level `none` the claim session it starts ends after its comments and a coordinator starts the worker; D2 superseded 2026-11-14 and 2026-11-17) |
 | `max_launches_per_cycle` | 1 | caps blast radius of a bad cycle |
 | `max_candidates` | 10 | OD-11 (alternatives 5, 8); at r = 4 the call cap already limits k to 8 (section 6.3), so 10 is a ceiling |
 | call cap | 35, 3 reserved | worst cycle 37 calls, 8.88% of 5,000 an hour |
@@ -876,15 +889,15 @@ The implementer records each UNVERIFIED answer in the matching `_assumed_shape` 
 | Id | Item | Trigger |
 |---|---|---|
 | FU-1 | Live test; replace every `_assumed_shape` fixture; trace Orca's default agent arguments | before any cron entry |
-| FU-2 | Cron `"0 */5 * * * *"` (six fields, seconds first) | after FU-1 and the shadow run |
+| FU-2 | Cron `"0 */5 * * * *"` (six fields, seconds first) as designed; the entry read on one host on 2026-12-03 is `* * * * *` (five fields, every minute) | after FU-1 and the shadow run |
 | FU-3 | Fine-grained token scope | when the owner moves off the CLI login |
 | FU-4 | Alerting after three bad cycles | built: exit-code sink; transport left to the operator |
 | FU-5 | ETag conditional reads | call budget pressure |
 | FU-6 | Per-actor permission checks in launched sessions | after #722 gives agents their own login |
 | FU-7 | Revisit D1 and D2 (D2 was revised twice: 2026-11-14 claim at its default level, then 2026-11-17 claim-only again, with a coordinator handoff) | spec section 2 conditions |
 | FU-8 | Automatic `--retry-launch`: built as W11 (issue 819, T-14 and T-15), behind `launch.AUTO_RETRY_ALLOWED`, which is False; the live test steps U1 to U12 have not been run | C20 argv confirmed in FU-1; the gate opens only by a reviewed commit after the live test |
-| FU-9 | Approver role check (T14) | approver set grows |
-| FU-10 | SLO review with `slo_numbers` | after 7 days live |
+| FU-9 | The role check is built (issue 753; T14). What is left: confirm that the token of every watcher host can list collaborators (gate U-3 was confirmed once, for one host's `gh` credential, on 2026-12-03; `docs/designs/issue-watcher-setup.md` section 3.6) | before `approver_roles` is set to `"on"` on a host |
+| FU-10 | DEFERRED: the seven-day review itself waits for the first live enable (steps U5, U9 and U11 of `issue-watcher-live-test.md` are not run yet). SLO review with the `issue-watch slo` verb (reader built, issue 820). Open owner decisions: who posts the numbers; where the reader lives (the verb is the plan's default, a `status` field is the other option); the first live enable date | after 7 days live |
 | FU-11 | Tombstone bound for `entries` | store above 1 MiB |
 | FU-12 | Local-filesystem allow-list for `state_dir` | per-host facts gathered |
 
@@ -912,7 +925,7 @@ All criteria run under `uv run pytest tests/issue_watch/` with fakes or PATH stu
 | AC-14 | Every exit writes a schema-valid audit line or the stderr fallback; rotation keeps 4 files | FR-020, NFR-006 |
 | AC-15 | Shared-input failures map to exits 2, 3, 5, 6, 7 with the precedence 2, 6, 7, 5, 3, 4 | FR-022, NFR-007 |
 | AC-16 | Origin mismatch exits 2; parity table agrees with `origin_repo.py` | FR-025, NFR-003 |
-| AC-17 | Each verb's exit codes match section 4; `check-config` and `status` write nothing | FR-026, FR-021 |
+| AC-17 | Each verb's exit codes match section 4; `check-config`, `status` and `slo` write nothing | FR-026, FR-021 |
 | AC-18 | Rate limit persists `next_permitted_at`, clamps to 3600 s, and `reset --rate-limit` clears it | FR-028 |
 | AC-19 | A sleeping stub ends with `gh_timeout`; no launch starts after 120 s | FR-029, NFR-008 |
 | AC-20 | Argv prefix scan: only G1 to G7, `--method GET`, no upstream name | NFR-002, NFR-003 |
@@ -969,7 +982,7 @@ This section records what the zero-setup work added. The per-status commands, th
 
 ### 19.2 Configuration folder, defaults file, generator and first run
 
-Each repository has its own file `~/.config/superclaude/issue-watch.d/<name>.json` and its own approvers file beside it. The central defaults file `~/.config/superclaude/issue-watch-defaults.json` (module `defaults.py`; built-in values apply when it is absent) holds the approver logins, the trigger label, the `Approved` field name and option, the allowed owner and a map of repository to Project id. The generator (`generate.py`) writes a missing config from reads only (launch account, the one Project, approvers), mode 600, with `enabled: false`; a file that exists is never overwritten. The first-run check (`first_run.py`) enables the config only after six steps pass in order: config, label, state, dry run, lock test (a second cycle ends 75 while the lock is held) and restart test (the state reloads and `dispatch.json` is unchanged). Its report is `<state dir>/first-run.txt`. The config has a `repo` key (strict `owner/name`); every GitHub read and the coordinator's `stage-status --repo` use it, so a repository other than IronClaude is read as itself.
+Each repository has its own file `~/.config/superclaude/issue-watch.d/<name>.json` and its own approvers file beside it. The central defaults file `~/.config/superclaude/issue-watch-defaults.json` (module `defaults.py`; built-in values apply when it is absent) holds the approver logins, the trigger label, the `Approved` field name and option, the allowed owner and a map of repository to Project id. The generator (`generate.py`) writes a missing config from reads only (launch account, the one Project, and the account id of each fixed approver login of the defaults; it makes no read of the repository's roster), mode 600, with `enabled: false` and `"approver_roles": "on"` (the watcher reads the role holders itself in every cycle). Its approvers file holds the ids of the fixed logins without the launch account's id, or one comment line when none is left; a file that exists is never overwritten. The first-run check (`first_run.py`) enables the config only after six steps pass in order: config, label, state, dry run, lock test (a second cycle ends 75 while the lock is held) and restart test (the state reloads and `dispatch.json` is unchanged). Its report is `<state dir>/first-run.txt`. The config has a `repo` key (strict `owner/name`); every GitHub read and the coordinator's `stage-status --repo` use it, so a repository other than IronClaude is read as itself.
 
 ### 19.3 Writers
 
@@ -977,7 +990,7 @@ Only two modules may write to GitHub: `issue_pipeline/complete.py` (the completi
 
 ### 19.4 The `Approved` issue field is the approval (R35)
 
-The approval is the organization issue field `Approved` set to `Yes`, not a label. The watcher reads the issue's field-change events, turns each into a label-style event with the pseudo label `issue-field:Approved`, and runs the existing approval logic on it. Only a person in the approvers file counts. The event id is the event time in whole epoch seconds, so two approval events on one issue within one second share an id. The old label `issue-watch:approved` is no longer read.
+The approval is the organization issue field `Approved` set to `Yes`, not a label. The watcher reads the issue's field-change events, turns each into a label-style event with the pseudo label `issue-field:Approved`, and runs the existing approval logic on it. Only a person who passes the approver rule of section 4.2 counts: someone on the approvers file or, with `approver_roles` `"on"`, someone who holds the maintain or admin role, and never an id in `approval_excluded_ids`. The launch account does not count through its role unless it is hand-listed in the approvers file or `approval_launch_account_allowed` is true. The event id is the event time in whole epoch seconds, so two approval events on one issue within one second share an id. The old label `issue-watch:approved` is no longer read.
 
 ### 19.5 Approval-void rule and the Task 4 observation
 
@@ -994,7 +1007,12 @@ The ship gate is the constant `GOVERNED_LEVELS_ALLOWED` in `launch.py`, one bool
 | Word | Meaning |
 |---|---|
 | `level_gated` | The issue's Pipeline asks for a level above None while the ship gate is closed (`GOVERNED_LEVELS_ALLOWED` set back to `False`; it is `True` as committed, so this word does not occur now); nothing launched. |
-| `warning: approver_is_launch_account` | The approvers file lists the account the watcher launches with, so that account could approve its own issue; printed by `check-config` and in `first-run.txt`; a warning only. |
+| `warning: approver_is_launch_account (static_list)` | The approvers file lists the account the watcher launches with, so that account could approve its own issue; printed by `check-config` and in `first-run.txt`; a warning only. |
+| `warning: approver_is_launch_account (role_opt_in)` | `approval_launch_account_allowed` is true, so the launch account approves through its role; printed with the same lines; a warning only. Neither form is printed when the launch account is in `approval_excluded_ids`. |
+| `launch_account: unknown`, `warning: owner_account_id_unset` | `owner_account_id` is not set, so the check cannot name the launch account (the second line only when `approver_roles` is on). |
+| `approver_roles_read: readable (<n> holders)`, `approver_roles_read: token cannot list`, `approver_roles_read: unreadable (<kind>)` | The result of the role read of `check-config --roles` (or of `check-config` with `approver_roles` on). The transition lines `approvers_file_ids_without_role`, `approver_gains_authority` and `approver_loses_authority` follow a readable read; `transition: incomplete (<kind>)` follows any other. |
+| `warning: no_approver_evidence`, `warning: approver_roles_on_unreadable` | Nobody can be shown to be able to approve (no ids on the file, and the roster gives nobody or could not be read); the key is on and the roster was not readable. |
+| `approver_roles_unreadable` (audit warning) | One line per cycle when the key is on and the role read failed, with `role_read_kind` and, for a rate limit, `wait_s`. The cycle does not stop; role-only approvals are refused. `status` shows the latest (`approver_roles_warning`). |
 | `status_moved_by_person` | `complete` found the Status already moved by someone else, left it alone and only commented. |
 | `refused:bad_outcome`, `bad_issue`, `bad_project_id`, `bad_repo`, `bad_run`, `bad_summary` | `complete` was given an invalid argument and wrote nothing. |
 | `refused:project_missing`, `project_ambiguous`, `status_option_missing` | The Project, or its `In review` option, could not be found exactly once; nothing was changed. |

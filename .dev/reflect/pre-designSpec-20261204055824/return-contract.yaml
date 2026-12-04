@@ -1,0 +1,114 @@
+contract_version: "1.9.0"
+status: partial                       # 3 dropped citations (none in a graded finding)
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-770/.dev/reflect/pre-designSpec-20261204055824/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-770/.dev/reflect/pre-designSpec-20261204055824/audit.log
+confidence_calibrated: 0.73
+escalation_rule_matched: 4
+onboarding_ran: false
+
+coverage_pct: null                    # parsed-only: the spec carries no requirement ids
+coverage_pct_union: 0.7436
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-004, INF-006, INF-008, INF-019, INF-020, INF-028, INF-029, INF-030, INF-036, INF-037]   # all ten confirmed covered in substance by both reviewers
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+third_party_api_grounding: []
+third_party_api_verified: false
+verification_ran: false
+verification_invocations: 0
+verification_failures: 0
+verification_regressions_detected: 0
+verification_skip_reason: null        # UC-1: no verification run
+
+input_sha256: {tasklist: 1ff516ab44815601969f065d72c914e5db2b3e79adf719896073706ef564c5da, spec: 83d251be01a0ff88d55f18d35be5b172d2056772479d17b4a65f24575d046416}
+input_tree_sha256: 90b59b61b4bcd2c588183e9deb38f3ea4895bd4f7c1a6259460c5df3a6a33df5
+input_tree_file_count: 2
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-770/.dev/reflect/pre-designSpec-20261204055824/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+citations_total: 185
+citations_revalidated: 185
+citations_dropped: 3
+citations_dropped_extrapolated: 3
+citations_inferred: 1
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-770/.dev/reflect/pre-designSpec-20261204055824/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-770/.dev/reflect/pre-designSpec-20261204055824/reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-770/.dev/reflect/pre-designSpec-20261204055824/adversarial/adversarial
+adversarial_convergence_score: 0.8095
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded    # two reviewer classes (haiku, opus) after the executor class was excluded
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: full
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 3, label_high: 1, medium: 6, note: 2}
+
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+
+telemetry:
+  degraded_components: [env-aliases-partial, executor-class-unresolved-by-flag]
+  reviewer_models: [claude-gw-tier2, claude-gw-tier1a]
+  reviewer_personas: [analyzer, qa]
+  executor_class_source: unknown
+  executor_class_resolved: false      # self-identity (claude-gw-tier1b = the sonnet alias) was used to exclude the class anyway; no flag, env var or log hint exists
+  executor_exclusion_degraded: false
+  fallback_path: null
+  memory_hits: 0
+  memory_misses: 2
+  reviewer_isolation: disabled
+  t2_engine_requested: legacy
+  t2_engine_effective: legacy
+  notes: "INV-022 (HIGH) cleared by refactor-plan.md Change 1; convergence by final grade 0.714 (INV-014); position-bias pass 2 ran in the same context as pass 1"

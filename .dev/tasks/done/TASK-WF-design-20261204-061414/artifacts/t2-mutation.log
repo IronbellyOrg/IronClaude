@@ -1,0 +1,1 @@
+mutation check (cmd_enforce calling stale_prompt alone instead of start_refusal): 2 failed, 256 deselected: test_enforce_refuses_a_chain_that_breaks_the_route_floor, test_enforce_without_the_superclaude_command_is_not_checked (run 2026-12-04, restored afterwards)

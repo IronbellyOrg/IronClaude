@@ -1,0 +1,17 @@
+Usage: superclaude issue-pipeline route-floor check [OPTIONS]
+
+  Judge NEXT-STEPS against the route floor. Exit 0 held or not applicable, 1
+  violated, 2 bad input.
+
+  Writes nothing and makes no network call; prints no file text.
+
+Options:
+  --summary PATH        [required]
+  --next-steps PATH     [required]
+  --launch-prompt PATH  Present at handoff-create and launch; its rendered
+                        Stage block exempts the claim.
+  --json                Print only one JSON object: floor, reason, steps and
+                        next_steps_sha256.
+  --help                Show this message and exit.
+rc=0
+24:  route-floor     The route floor: brainstorm and design come before the...

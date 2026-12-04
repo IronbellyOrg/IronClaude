@@ -41,6 +41,7 @@ Not applicable: this PR does not change a skill, command or agent.
 - [ ] Follows existing code conventions and patterns.
 - [ ] Add appropriate tests for new features/fixes.
 - [ ] Lint/Format/Typecheck all pass.
+- [ ] Ledger: .dev/tasks/<pkg>/... (every task QA passed), or not applicable.
 - [ ] CI/CD pipeline successful (green status).
 
 ### Security

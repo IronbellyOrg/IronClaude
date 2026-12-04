@@ -1416,6 +1416,31 @@ def test_every_sessions_row_has_a_next_inspection_cell_from_the_map(ctx):
     assert all(v.strip() and BANNED_WORD.search(v) is None for v in cells.values())
 
 
+def test_json_recommendation_is_the_next_inspection_text_of_the_rule(ctx):
+    rows = [
+        crow(f"orca:{name}", cls, name, kind=kind)
+        for name, (cls, kind) in RULE_CLASS.items()
+    ]
+    rows.append(crow("orca:ZZ", UNKNOWN, "no_such_rule"))  # a rule with no map entry
+    result = result_of(ctx, rows)
+    cells = {
+        r["ID"]: r["Next inspection"]
+        for r in sessions_table(report.render(result, ctx))
+    }
+    detail = {
+        r["row_id"]: r["detail"] for r in report.to_json(result, ctx, "/r.md")["rows"]
+    }
+    for name in RULE_CLASS:
+        assert detail[f"orca:{name}"]["recommendation"] == report.NEXT_INSPECTION[name]
+        if name != "idle":  # idle rows print no Sessions row; checked against the table
+            assert detail[f"orca:{name}"]["recommendation"] == cells[f"orca:{name}"]
+    # an unknown rule gets the default, and the table prints the same text
+    assert detail["orca:ZZ"]["recommendation"] == report._NEXT_DEFAULT
+    assert cells["orca:ZZ"] == detail["orca:ZZ"]["recommendation"]
+    assert all(d["source"]["recommendation"] == "derived" for d in detail.values())
+    assert report.to_json(result, ctx, "/r.md")["schema_version"] == 1
+
+
 def test_next_inspection_waiting_signal_and_fallback_fit_every_outcome():
     # FIN-F3: one rule name matches rows with different evidence, so the map entry names
     # what the row's own Evidence cell names and never a list that can be empty.
@@ -1656,8 +1681,274 @@ def test_ten_dimensions_are_sessions_columns_and_not_json_keys(ctx):
     assert (first["Admission"], first["Evidence packet"]) == ("unknown", "present")
     assert first["Tests/review"] == "unavailable"  # None prints unavailable
     payload = report.to_json(result, ctx, "/r.md")
-    assert json_keys(payload).isdisjoint(DIMENSION_KEYS)
-    assert all(set(r) == ROW_KEYS for r in payload["rows"])
+    assert dimension_guard_violations(payload) == []
+
+
+# Issue 706 (owner ruling Q3 = yes, recorded in the design task's owner-answers.md): a row gains
+# the additive key ``detail``, and four dimension keys may appear, only under
+# ``rows[].detail.dimensions``. Everything else in DIMENSION_KEYS stays out of the JSON.
+DETAIL_DIMENSION_KEYS = {"lifecycle", "health", "result", "freshness"}
+
+
+def dimension_guard_violations(payload: dict) -> list[str]:
+    """What breaks the R1-01 rule: row keys, the exact dimensions object, any stray key."""
+    out = []
+    for r in payload["rows"]:
+        if set(r) != ROW_KEYS | {"detail"}:
+            out.append(f"row keys {sorted(r)}")
+        dims = r.get("detail", {}).get("dimensions", {})
+        if set(dims) != DETAIL_DIMENSION_KEYS:
+            out.append(f"detail.dimensions keys {sorted(dims)}")
+    rest = {
+        **payload,
+        "rows": [
+            {**r, "detail": {k: v for k, v in r["detail"].items() if k != "dimensions"}}
+            for r in payload["rows"]
+        ],
+    }
+    stray = json_keys(rest) & DIMENSION_KEYS
+    if stray:
+        out.append(f"dimension keys outside detail.dimensions: {sorted(stray)}")
+    return out
+
+
+def _dimension_payload(ctx: SweepContext) -> dict:
+    return json.loads(
+        json.dumps(
+            report.to_json(dimension_result(ctx), ctx, "/r.md"), ensure_ascii=False
+        )
+    )
+
+
+def test_the_dimension_guard_fails_on_a_dimension_key_at_the_row_top_level(ctx):
+    payload = _dimension_payload(ctx)
+    payload["rows"][0]["lifecycle"] = "running"
+    assert dimension_guard_violations(payload) != []
+
+
+@pytest.mark.parametrize(
+    "where",
+    ["row", "detail", "dimensions", "links", "top"],
+)
+@pytest.mark.parametrize(
+    "key",
+    [
+        "phase",
+        "approval",
+        "admission",
+        "evidence_packet",
+        "tests_review",
+        "freshness_age_s",
+    ],
+)
+def test_the_dimension_guard_fails_on_a_never_exported_key_anywhere(ctx, where, key):
+    payload = _dimension_payload(ctx)
+    holder = {
+        "row": payload["rows"][0],
+        "detail": payload["rows"][0]["detail"],
+        "dimensions": payload["rows"][0]["detail"]["dimensions"],
+        "links": payload["rows"][0]["detail"]["links"],
+        "top": payload,
+    }[where]
+    holder[key] = "x"
+    assert dimension_guard_violations(payload) != []
+
+
+def test_the_dimension_guard_fails_on_a_dimension_key_outside_detail_dimensions(ctx):
+    payload = _dimension_payload(ctx)
+    payload["rows"][0]["detail"]["health"] = "x"
+    payload["summary"]["freshness"] = 1
+    assert len(dimension_guard_violations(payload)) == 1
+
+
+# --- Issue 706: rows[].detail and worktrees[].branch / origin_repo ---------------------------
+
+# The JSON shape written before issue 706 (types per key); every one must survive.
+PRE_706_TOP = {
+    "schema_version": int,
+    "observed_at": str,
+    "collected": dict,
+    "scope": dict,
+    "window": str,
+    "orca_available": bool,
+    "sources": list,
+    "rows": list,
+    "worktrees": list,
+    "waiting": dict,
+    "asks": list,
+    "safety_net": dict,
+    "summary": dict,
+    "report_path": str,
+}
+PRE_706_ROW = {
+    "row_id": str,
+    "class": str,
+    "waiting_kind": (str, type(None)),
+    "rule": str,
+    "evidence": str,
+    "notes": list,
+    "policy": (str, type(None)),
+    "person_started": (bool, type(None)),
+    "safe_to_close": dict,
+}
+PRE_706_WORKTREE = {
+    "path": str,
+    "status_read": bool,
+    "uncommitted": (bool, type(None)),
+    "unpushed": (bool, type(None)),
+    "dev_tasks_unsaved": (bool, type(None)),
+    "frozen": (bool, type(None)),
+    "packages": list,
+    "shared_package_ids": list,
+    "removable": str,
+    "removable_reason": (str, type(None)),
+}
+FORK = "ironbellyorg/ironclaude"
+
+
+def _survives(spec: dict, value: dict) -> list[str]:
+    out = []
+    for key, typ in spec.items():
+        allowed = typ if isinstance(typ, tuple) else (typ,)
+        if key not in value:
+            out.append(f"missing {key}")
+        elif type(value[key]) not in allowed:
+            out.append(f"{key}: {type(value[key]).__name__}")
+    return out
+
+
+def detail_result(ctx, branch=None, origin=None, *, with_worktree=True):
+    wts = [wtree("/wt/a", branch=branch, origin_repo=origin)] if with_worktree else []
+    row = crow(
+        "orca:D1",
+        WORKING,
+        "working",
+        evidence="liveness_verdict live",
+        orca=obs("D1", worktree_path="/wt/a/" if with_worktree else None),
+        lifecycle="running",
+        health="ok",
+        result="unknown",
+    )
+    return result_of(ctx, [row], worktrees=wts)
+
+
+def test_json_keeps_every_key_written_before_issue_706(ctx):
+    payload = report.to_json(detail_result(ctx, "x/issue-1", FORK), ctx, "/r.md")
+    assert _survives(PRE_706_TOP, payload) == []
+    assert payload["schema_version"] == 1
+    assert type(payload["schema_version"]) is int
+    assert all(_survives(PRE_706_ROW, r) == [] for r in payload["rows"])
+    assert all(_survives(PRE_706_WORKTREE, w) == [] for w in payload["worktrees"])
+    assert set(payload) == set(PRE_706_TOP)  # no new top-level key
+    assert payload["worktrees"][0]["branch"] == "x/issue-1"
+    assert payload["worktrees"][0]["origin_repo"] == FORK
+
+
+@pytest.mark.parametrize(
+    ("branch", "origin", "number", "url"),
+    [
+        (
+            "ironbelly/issue-706",
+            FORK,
+            706,
+            "https://github.com/ironbellyorg/ironclaude/issues/706",
+        ),
+        (
+            "issue-706-words",
+            FORK,
+            706,
+            "https://github.com/ironbellyorg/ironclaude/issues/706",
+        ),
+        (
+            "ironbelly/issue-706-plan",
+            FORK,
+            706,
+            "https://github.com/ironbellyorg/ironclaude/issues/706",
+        ),
+        ("main", FORK, None, None),
+        ("feature/x", FORK, None, None),
+        ("ironbelly/issue-706", "superclaude-org/superclaude_framework", 706, None),
+        ("ironbelly/issue-706", None, 706, None),
+        (None, FORK, None, None),
+    ],
+)
+def test_issue_number_comes_from_the_branch_and_a_url_only_for_the_fork(
+    ctx, branch, origin, number, url
+):
+    payload = report.to_json(detail_result(ctx, branch, origin), ctx, "/r.md")
+    detail = payload["rows"][0]["detail"]
+    assert (detail["branch"], detail["origin_repo"]) == (branch, origin)
+    issue = detail["links"]["issue"]
+    if number is None:
+        assert issue is None
+    else:
+        assert issue == {"number": number, "url": url, "basis": "branch name"}
+    assert detail["links"]["pull_request"] is None
+
+
+def test_detail_of_a_row_with_a_worktree_is_complete(ctx):
+    payload = report.to_json(detail_result(ctx, "a/issue-9", FORK), ctx, "/r.md")
+    assert payload["rows"][0]["detail"] == {
+        "worktree_path": "/wt/a/",
+        "branch": "a/issue-9",
+        "origin_repo": FORK,
+        "links": {
+            "issue": {
+                "number": 9,
+                "url": "https://github.com/ironbellyorg/ironclaude/issues/9",
+                "basis": "branch name",
+            },
+            "pull_request": None,
+        },
+        "dimensions": {
+            "lifecycle": "running",
+            "health": "ok",
+            "result": "unknown",
+            "freshness": "unknown",
+        },
+        "summary": "working: liveness_verdict live",
+        "recommendation": report.NEXT_INSPECTION["working"],
+        "source": {
+            "worktree_path": "orca",
+            "branch": "git",
+            "origin_repo": "git",
+            "links": "derived",
+            "dimensions": "sweep",
+            "summary": "derived",
+            "recommendation": "derived",
+        },
+    }
+
+
+def test_a_row_without_a_worktree_has_null_path_branch_origin_and_issue(ctx):
+    payload = report.to_json(detail_result(ctx, with_worktree=False), ctx, "/r.md")
+    detail = payload["rows"][0]["detail"]
+    assert detail["worktree_path"] is None
+    assert detail["branch"] is None
+    assert detail["origin_repo"] is None
+    assert detail["links"] == {"issue": None, "pull_request": None}
+    assert detail["dimensions"] == {
+        "lifecycle": "running",
+        "health": "ok",
+        "result": "unknown",
+        "freshness": "unknown",
+    }
+    assert detail["summary"] == "working: liveness_verdict live"
+    # the recommendation does not depend on a worktree
+    assert detail["recommendation"] == report.NEXT_INSPECTION["working"]
+    assert set(detail["source"]) == {
+        "worktree_path",
+        "branch",
+        "origin_repo",
+        "links",
+        "dimensions",
+        "summary",
+        "recommendation",
+    }
+    assert json_keys(payload).isdisjoint(
+        {"phase", "approval", "admission", "evidence_packet", "tests_review"}
+    )
+    assert dimension_guard_violations(payload) == []
 
 
 def dimension_cells(text: str) -> dict[str, tuple[str, str, str, str]]:
@@ -1810,3 +2101,75 @@ def test_report_gives_no_advice_to_delete_anything_under_dev_tasks(ctx):
     banned = re.compile(r"delete|remove|rm |clean", re.IGNORECASE)
     for line in mentions:
         assert banned.search(line) is None, line
+
+
+# --- Issue 954, Task 8: the kept-copy labels reach both report formats ---------------------------------
+
+KEPT_SOURCES = (
+    ("contract D1", "read (kept copy)", 5, None),
+    ("contract D3", "unscanned", None, "kept copy refused: hash mismatch"),
+    (
+        "contract D4",
+        "read (kept copy; window check skipped: dispatch_ended absent)",
+        7,
+        None,
+    ),
+    ("contract D5", "read (kept copy; window start unknown)", 9, None),
+    (
+        "contract D6",
+        "unscanned",
+        None,
+        "kept copy refused: kept_at outside the dispatch window",
+    ),
+)
+
+
+def _kept_report_result(ctx):
+    finished = obs("D1", outcome="succeeded", status="completed")
+    conflict = obs("D2", outcome="failed", status="completed")
+    kept_paths = {
+        d: Path(f"/sweep-root/.dev/run-contracts/{d}/return-contract.yaml")
+        for d in ("D1", "D2")
+    }
+    inp = sweep_input(
+        ctx.now,
+        orca_rows=(finished, conflict),
+        contracts=(
+            ContractRecord(
+                path=kept_paths["D1"], worker_status="succeeded", kept_dispatch="D1"
+            ),
+            ContractRecord(
+                path=kept_paths["D2"], worker_status="succeeded", kept_dispatch="D2"
+            ),
+        ),
+        sources=tuple(SourceCoverage(*s) for s in KEPT_SOURCES),
+    )
+    return classify_all(inp, ctx)
+
+
+def test_the_kept_copy_labels_reach_the_text_report_and_the_json(ctx):
+    # report.py already prints each source's coverage and unscanned text, and each row's evidence
+    # and notes, through ``sanitize`` (lines 305-319 and 905-928); this test shows that sanitize
+    # leaves every kept-copy label as written, so report.py needs no edit.
+    result = _kept_report_result(ctx)
+    text = report.render(result, ctx)
+    payload = report.to_json(result, ctx, "/r.md")
+
+    sources = {s["name"]: s for s in payload["sources"]}
+    for name, coverage, _, unscanned in KEPT_SOURCES:
+        assert sources[name]["coverage"] == coverage
+        assert sources[name]["unscanned"] == unscanned
+        assert coverage in text
+        if unscanned:
+            assert f"unscanned: {unscanned}" in text
+
+    rows = {r["row_id"]: r for r in payload["rows"]}
+    assert rows["orca:D1"]["class"] == FINISHED
+    assert "parsed kept copy" in rows["orca:D1"]["evidence"]
+    assert "parsed kept copy" in text
+    assert rows["orca:D2"]["class"] == UNKNOWN
+    assert (
+        "conflict: kept copy disagrees with the Orca outcome"
+        in rows["orca:D2"]["notes"]
+    )
+    assert "conflict: kept copy disagrees with the Orca outcome" in text

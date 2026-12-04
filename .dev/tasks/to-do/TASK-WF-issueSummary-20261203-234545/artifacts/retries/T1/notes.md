@@ -1,0 +1,2 @@
+26741de52c61f2ffa08eb2ca932d4341baa63360
+A1 r1-1 F1.1 note .dev/tasks/to-do/TASK-WF-issueSummary-20261203-234545/artifacts/decisions.md:19 ac=T1.AC1 amiss:n,false:n,harm:n,constraint:n Decision 3 holds the coordinator's ruling (disclosed as such on that line), not the owner's own words or the line "not answered"; the brief records it as decided under the owner's standing rule, and the plan says decision 3 never blocks.

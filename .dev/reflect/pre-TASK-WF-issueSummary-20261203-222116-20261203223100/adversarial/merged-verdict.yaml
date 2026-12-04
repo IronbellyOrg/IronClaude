@@ -1,0 +1,15 @@
+# Written by the orchestrator from the debate's merged output (merged-verdict.md, base-selection.md, invariant-probe.md); every value is copied from those files.
+merge_method: adversarial
+verdict: plan-needs-repair
+base_variant: "variant-1 (reviewer card 1, analyzer)"
+convergence_score: 0.9524   # 20 of 21 diff points agreed; C-003's grade is the one point not agreed
+convergence_status: BLOCKED_BY_INVARIANTS   # 2 HIGH UNADDRESSED invariants (INV-001, INV-002); standard depth has no Round 3
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+  - reviewer-cards/reviewer-3-card.md
+merged_findings_path: adversarial/merged-verdict.md
+finding_counts: {blocking: 4, label_high: 6, medium: 12, note: 2}
+unaddressed_invariants:
+  - {id: INV-001, category: sufficiency_challenge, severity: HIGH}
+  - {id: INV-002, category: interaction_effects, severity: HIGH}

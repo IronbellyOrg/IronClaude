@@ -21,7 +21,9 @@ from superclaude.cli.estimate import (
     acquire,
     build_dataset,
     classify_paths,
+    survey,
     table,
+    transcripts,
     visibility,
 )
 
@@ -86,9 +88,18 @@ def make_postprocess(registry, public_in, local_in):
 
 
 def rebuild(
-    first_id, root=visibility.ROOT, registry_path=None, summary_dir=".dev/issues"
+    first_id,
+    root=visibility.ROOT,
+    registry_path=None,
+    summary_dir=".dev/issues",
+    projects=None,
 ):
-    """Rebuild snapshot ``first_id`` with the registry; return the new snapshot identifier."""
+    """Rebuild snapshot ``first_id`` with the registry; return the new snapshot identifier.
+
+    With ``projects`` (a folder of session transcripts) the transcripts are scanned again for the repositories of the
+    first snapshot's surveys and the new interval file replaces the one of the first snapshot; the raw-input hashes
+    must still equal the first snapshot's, only the interval hash may differ. Without it nothing changes.
+    """
     root = Path(root)
     public_in, local_in = root / "dataset" / first_id, root / "local" / first_id
     if (
@@ -108,6 +119,19 @@ def rebuild(
     first = json.loads((public_in / "manifest.json").read_text(encoding="utf-8"))
     interval = local_in / "transcript-intervals.jsonl"
     try:
+        if projects is not None:
+            if not Path(projects).is_dir():
+                raise RebuildError(f"{projects} is not a folder of session transcripts")
+            # the public survey names the public repositories; the non-public ones are in the local file
+            repos, _ = survey.scope_of(
+                json.loads((public_in / "survey.json").read_text(encoding="utf-8")),
+                local_in / "survey-local.json",
+            )
+            transcripts.scan_and_write(root, projects, repos)
+            interval = (
+                visibility.pending_root(visibility.NON_PUBLIC, root)
+                / "transcript-intervals.jsonl"
+            )
         manifest = build_dataset.run(
             root,
             public_in=public_in,
@@ -118,9 +142,9 @@ def rebuild(
             registry_path=registry_path,
             input_snapshot=first_id,
         )
-        same = (
-            manifest["source_hashes"] == first["source_hashes"]
-            and manifest["transcript_interval_sha256"]
+        same = manifest["source_hashes"] == first["source_hashes"] and (
+            projects is not None  # a rescan is meant to change the interval file
+            or manifest["transcript_interval_sha256"]
             == first["transcript_interval_sha256"]
         )
         # the hashes of the non-public raw folders are in manifest-local.json, never committed

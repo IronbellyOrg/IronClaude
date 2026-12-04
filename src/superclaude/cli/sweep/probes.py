@@ -10,6 +10,7 @@ one allowlisted ``orca-ide`` read verb.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -19,7 +20,7 @@ import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import yaml
@@ -28,6 +29,9 @@ from .asks import detect_asks, has_human_reply
 from .models import (
     CONTRACT_FILE,
     END_OF_PATH,
+    RECEIPT_FILE,
+    RECEIPT_KEYS,
+    RUN_CONTRACTS_DIR,
     SHOW_CAP_REASON,
     TIME_BUDGET_REASON,
     WC4_KEYS,
@@ -627,7 +631,18 @@ def parse_status(raw: str) -> StatusParse:
             entries.append((code, fields[i]))  # rename or copy: the old path as well
             i += 1
     ahead, has_upstream, note = _parse_header(header)
-    return StatusParse(tuple(entries), header, ahead, has_upstream, note)
+    return StatusParse(
+        tuple(entries), header, ahead, has_upstream, note, _header_branch(header)
+    )
+
+
+def _header_branch(header: str) -> str | None:
+    """The branch name only: before ``...`` and ``" ["``; None for a detached HEAD."""
+    if header.startswith("HEAD (no branch)"):
+        return None
+    name = header.removeprefix("No commits yet on ")
+    name = name.partition("...")[0].partition(" [")[0]
+    return name or None
 
 
 def _parse_header(header: str) -> tuple[int | None, bool | None, str | None]:
@@ -823,6 +838,20 @@ def _yaml_top(text: str) -> dict[str, object]:
     except (yaml.YAMLError, RecursionError, ValueError):
         return {}
     return data if isinstance(data, dict) else {}
+
+
+def contract_status(text: str) -> str | None:
+    """The stripped ``worker_status`` of a usable contract, else None.
+
+    Usable means a real mapping whose ``worker_status`` is a non-empty string. Invalid YAML, a
+    non-mapping, or a missing, empty or non-string status gives None. Never raises. The writer
+    (``cli/contract.py``) and the kept-copy reader both use this one helper, so they cannot
+    disagree about what a usable status is.
+    """
+    status = _yaml_top(text).get("worker_status")
+    if not isinstance(status, str):
+        return None
+    return status.strip() or None
 
 
 def _contract_from_text(
@@ -1028,7 +1057,10 @@ def read_orca_version(path: Path = ORCA_VERSION_FILE) -> str | None:
 
 
 def _worktree_state(
-    path: Path, status: StatusParse | None, packages: tuple[PackageRecord, ...]
+    path: Path,
+    status: StatusParse | None,
+    packages: tuple[PackageRecord, ...],
+    origin_repo: str | None = None,
 ) -> WorktreeState:
     if status is None:
         return WorktreeState(
@@ -1064,6 +1096,8 @@ def _worktree_state(
         shared_package_ids=(),
         frozen=None,  # set to True by classify_all from the rows' policy, never here
         upstream_note=status.header_note,
+        branch=status.branch,
+        origin_repo=origin_repo,
     )
 
 
@@ -1102,8 +1136,32 @@ def _filter_drivers(config: bytes) -> set[bytes]:
     }
 
 
-def _filter_blocks_status(path: Path, timeout: float) -> bool:
-    """True when a git filter with a command is selected by a tracked path of ``path``.
+_GITHUB_URL = re.compile(
+    r"(?:https://(?:[^/@]+@)?github\.com/|git@github\.com:|ssh://git@github\.com/)"
+    r"([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?/?"
+)
+
+
+def _origin_repo(config: bytes) -> str | None:
+    """Lower-cased ``owner/name`` of ``remote.origin.url``; None for any other URL form.
+
+    ``config`` is the ``git config --show-origin --list -z`` output ``_filter_drivers`` reads.
+    """
+    parts = config.split(b"\0")
+    if parts and parts[-1] == b"":
+        parts.pop()
+    url = b""
+    for entry in parts[1::2]:
+        key, _, value = entry.partition(b"\n")
+        if key == b"remote.origin.url":
+            url = value  # a later entry overrides an earlier one
+    match = _GITHUB_URL.fullmatch(url.decode("utf-8", "replace"))
+    return f"{match[1]}/{match[2]}".lower() if match else None
+
+
+def _filter_blocks_status(path: Path, timeout: float) -> tuple[bool, str | None]:
+    """(blocked, origin_repo): blocked is True when a git filter with a command is selected
+    by a tracked path of ``path``; origin_repo comes from the same config bytes.
 
     ``git status`` runs that command for a file it has to re-read. The three calls only
     read; each runs with fsmonitor off (``_git``). A driver defined only in a submodule's
@@ -1112,12 +1170,14 @@ def _filter_blocks_status(path: Path, timeout: float) -> bool:
     """
     # shortcut: a filter named only in a submodule's own config is not seen here; the status
     # call's --ignore-submodules=all closes it. Upgrade if submodule state is ever reported.
-    drivers = _filter_drivers(_git(path, *CONFIG_LIST, timeout=timeout, binary=True))
+    config = _git(path, *CONFIG_LIST, timeout=timeout, binary=True)
+    drivers = _filter_drivers(config)
+    origin = _origin_repo(config)
     if not drivers:
-        return False
+        return False, origin
     tracked = _git(path, *LS_FILES, timeout=timeout, binary=True)
     if not tracked:
-        return False
+        return False, origin
     attrs = _git(path, *CHECK_ATTR, timeout=timeout, stdin=tracked, binary=True).split(
         b"\0"
     )
@@ -1125,7 +1185,7 @@ def _filter_blocks_status(path: Path, timeout: float) -> bool:
         attrs.pop()
     if len(attrs) % 3:  # path, attribute, value per tracked path
         raise GitCallFailed("unreadable git attributes")
-    return any(value in drivers for value in attrs[2::3])
+    return any(value in drivers for value in attrs[2::3]), origin
 
 
 def _read_worktree(
@@ -1145,7 +1205,8 @@ def _read_worktree(
         state, row = _failed_worktree(path, packages, name, reason)
         return state, (row, *package_rows)
     try:
-        if _filter_blocks_status(path, timeout):
+        blocked, origin_repo = _filter_blocks_status(path, timeout)
+        if blocked:
             state, row = _failed_worktree(path, packages, name, FILTER_REASON)
             return state, (row, *package_rows)
         raw = _git(path, *ALLOWED_GIT[0], timeout=timeout)
@@ -1154,7 +1215,7 @@ def _read_worktree(
         reason = _unscanned(budget.budget_reason()) if cut else "worktree not readable"
         state, row = _failed_worktree(path, packages, name, reason)
         return state, (row, *package_rows)
-    state = _worktree_state(path, parse_status(raw), packages)
+    state = _worktree_state(path, parse_status(raw), packages, origin_repo)
     return state, (SourceCoverage(name, "read", None, None), *package_rows)
 
 
@@ -1855,7 +1916,9 @@ def collect(
         else o
         for o in orca_rows
     ]
-    contracts = _read_contracts(orca_rows, paths, started, sources, budget)
+    contracts = _read_contracts(
+        orca_rows, paths, started, sources, budget, root=root.resolve()
+    )
     transcripts = _read_transcripts(paths, sources, budget)
     state_dir = Path(
         os.environ.get("XDG_STATE_HOME") or (Path.home() / ".local" / "state")
@@ -1969,19 +2032,140 @@ def _outside_reason(candidate: Path, obs: OrcaObservation) -> str:
     return "outside root"
 
 
+KEPT_REFUSED = "kept copy refused: "
+KEPT_COVERAGE = "read (kept copy)"
+KEPT_COVERAGE_NO_END = "read (kept copy; window check skipped: dispatch_ended absent)"
+KEPT_COVERAGE_NO_START = "read (kept copy; window start unknown)"
+# How long after Orca's ``dispatch_ended`` a coordinator may still keep a copy. The owner stated
+# 24 hours on 2026-12-04; the evidence is ./artifacts/kept-at-slack.md of the plan package
+# (not derived from fixtures: their times are worker report times, never coordinator admit times).
+KEPT_AT_SLACK = timedelta(hours=24)
+
+
+class _KeptRefused(Exception):
+    """A kept copy failed a trust check; ``reason`` is a fixed phrase, never text from a file."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+def _kept_time(ns: int) -> datetime:
+    """The original file's time (aware UTC) from the receipt's ``source_mtime_ns``."""
+    return datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(
+        microseconds=ns // 1000
+    )
+
+
+def _kept_file(path: Path, budget: Budget | None) -> bytes:
+    """The bytes of one kept file: a regular file, not a symlink, within the size limit."""
+    if os.path.islink(path):
+        raise _KeptRefused("symlink")
+    if not os.path.isfile(path):
+        raise _KeptRefused("not a regular file")
+    if os.stat(path).st_size > CONTRACT_LIMIT:
+        raise _KeptRefused("too large")
+    raw = _stable(path, lambda: path.read_bytes(), budget)
+    assert isinstance(raw, bytes)
+    return raw
+
+
+def _kept_receipt(raw: bytes) -> dict[str, object]:
+    """The receipt as a mapping with every key and the right types, else a refusal."""
+    try:
+        data = yaml.safe_load(raw.decode("utf-8"))
+    except (yaml.YAMLError, RecursionError, ValueError):
+        raise _KeptRefused("receipt not readable") from None
+    if not isinstance(data, dict) or any(key not in data for key in RECEIPT_KEYS):
+        raise _KeptRefused("receipt not readable")
+    texts = ("dispatch_id", "run_id", "source_path", "sha256", "admitted_status")
+    mtime_ns = data["source_mtime_ns"]
+    if (
+        any(not isinstance(data[key], str) for key in texts)
+        or not isinstance(mtime_ns, int)
+        or isinstance(mtime_ns, bool)
+        or not (data["task_id"] is None or isinstance(data["task_id"], str))
+    ):
+        raise _KeptRefused("receipt not readable")
+    if (
+        parse_time(data["kept_at"]) is None
+    ):  # also a YAML date or datetime, not a string
+        raise _KeptRefused("kept_at is not a time")
+    return data
+
+
+def _window_coverage(obs: OrcaObservation, kept_at: datetime) -> str:
+    """The coverage text of an accepted copy, or ``_KeptRefused`` when ``kept_at`` is outside the window.
+
+    Only an absent ``dispatch_ended`` skips the check. With the end known and the start missing,
+    the upper bound is still enforced.
+    """
+    ended, started = obs.dispatch_ended, obs.dispatch_started
+    if ended is None:
+        return KEPT_COVERAGE_NO_END
+    if kept_at > ended + KEPT_AT_SLACK or (started is not None and kept_at < started):
+        raise _KeptRefused("kept_at outside the dispatch window")
+    return KEPT_COVERAGE if started is not None else KEPT_COVERAGE_NO_START
+
+
+def _read_kept(
+    obs: OrcaObservation, root: Path, budget: Budget | None = None
+) -> tuple[ContractRecord, str]:
+    """The kept copy of one dispatch as a ``ContractRecord`` plus its coverage text, or ``_KeptRefused``.
+
+    Read-only. The dispatch id and the Run id come from Orca (``obs``); nothing inside the
+    copy is an id. Every check below must hold, so a wrong, forged or stale copy never counts.
+    """
+    folder = root / RUN_CONTRACTS_DIR / obs.dispatch
+    if os.path.islink(folder) or not os.path.isdir(folder) or not _inside(folder, root):
+        raise _KeptRefused("outside root")
+    copy_path = folder / CONTRACT_FILE
+    copy_bytes = _kept_file(copy_path, budget)
+    receipt = _kept_receipt(_kept_file(folder / RECEIPT_FILE, budget))
+    if hashlib.sha256(copy_bytes).hexdigest() != receipt["sha256"]:
+        raise _KeptRefused("hash mismatch")
+    if receipt["dispatch_id"] != obs.dispatch:
+        raise _KeptRefused("dispatch id mismatch")
+    if receipt["run_id"] != obs.run:
+        raise _KeptRefused("run id mismatch")
+    named = {os.path.normpath(str(c)) for c in _contract_candidates(obs)}
+    if os.path.normpath(str(receipt["source_path"])) not in named:
+        raise _KeptRefused("source path not named in the brief")
+    text = copy_bytes.decode("utf-8", "replace")
+    status = contract_status(text)
+    if status is None:
+        raise _KeptRefused("copy has no usable worker_status")
+    if status != receipt["admitted_status"]:
+        raise _KeptRefused("status differs from admitted status")
+    kept_at = parse_time(receipt["kept_at"])  # a time: _kept_receipt checked it
+    assert kept_at is not None
+    coverage = _window_coverage(obs, kept_at)
+    record = _contract_from_text(
+        copy_path, text, _kept_time(int(str(receipt["source_mtime_ns"])))
+    )
+    return replace(record, kept_dispatch=obs.dispatch), coverage
+
+
 def _read_contracts(
     rows: list[OrcaObservation],
     paths: tuple[Path, ...],
     now: datetime,
     sources: list[SourceCoverage],
     budget: Budget | None = None,
+    root: Path | None = None,
 ) -> tuple[ContractRecord, ...]:
     allowed = tuple(paths)
     loaded: dict[Path, tuple[ContractRecord | None, str | None]] = {}
     records: dict[Path, ContractRecord] = {}
     for obs in rows:
+        name = f"contract {obs.dispatch}"
+        # The rows of this dispatch are held back until the end: an accepted or refused kept
+        # copy replaces them, because ``_source_flags`` would force could not determine on any
+        # unscanned row that stays beside it.
+        held: list[SourceCoverage] = []
+        found = False
+        gone = False
         for candidate in _contract_candidates(obs):
-            name = f"contract {obs.dispatch}"
             try:
                 if candidate not in loaded:
                     if not any(_inside(candidate, base) for base in allowed):
@@ -1995,24 +2179,67 @@ def _read_contracts(
                         loaded[candidate] = _contract(candidate, None, budget)
                 record, reason = loaded[candidate]
                 if reason == "absent":
+                    # Not a source, but a worktree that was removed under an allowed root still
+                    # counts as gone, so its kept copy is looked for.
+                    gone = (
+                        gone or _outside_reason(candidate, obs) == WORKTREE_GONE_REASON
+                    )
                     continue
                 if record is not None and record.mtime is not None:
                     records[candidate] = record
-                    sources.append(
+                    found = True
+                    held.append(
                         SourceCoverage(name, "read", _age(now, record.mtime), None)
                     )
                 else:
-                    sources.append(
+                    gone = gone or reason == WORKTREE_GONE_REASON
+                    held.append(
                         SourceCoverage(
                             name, "unscanned", None, reason or "contract not readable"
                         )
                     )
             except (OSError, ValueError, OverflowError):
                 # A contract that vanished or turned unreadable mid-sweep is one row.
-                sources.append(
+                held.append(
                     SourceCoverage(name, "unscanned", None, "contract not readable")
                 )
+        if not found and gone and root is not None:
+            kept = _kept_outcome(obs, root, now, budget)
+            if kept is not None:
+                copy, row = kept
+                if copy is not None:
+                    records[copy.path] = copy
+                sources.append(row)
+                continue
+        sources.extend(held)
     return tuple(records.values())
+
+
+def _kept_outcome(
+    obs: OrcaObservation, root: Path, now: datetime, budget: Budget | None
+) -> tuple[ContractRecord | None, SourceCoverage] | None:
+    """The kept-copy answer for one dispatch whose worktree is gone, or None when none was kept.
+
+    An accepted copy gives its record and the one ``read (kept copy)`` row; a refused copy gives
+    no record and the one ``unscanned`` row that names the refusal.
+    """
+    name = f"contract {obs.dispatch}"
+    if re.fullmatch(DISPATCH_ID_RE, obs.dispatch) is None:
+        return None  # no id, no folder to look for: the worktree-gone row stands (never join it into a path)
+    if not os.path.lexists(root / RUN_CONTRACTS_DIR / obs.dispatch):
+        return None  # nothing was kept: the worktree-gone row stands, as it always did
+    try:
+        record, coverage = _read_kept(obs, root, budget)
+    except _KeptRefused as refused:
+        return None, SourceCoverage(
+            name, "unscanned", None, KEPT_REFUSED + refused.reason
+        )
+    except (ReadFailed, OSError, ValueError, OverflowError, TypeError):
+        return None, SourceCoverage(
+            name, "unscanned", None, KEPT_REFUSED + "not readable"
+        )
+    assert record.mtime is not None
+    return record, SourceCoverage(name, coverage, _age(now, record.mtime), None)
 
 
 def _read_transcripts(

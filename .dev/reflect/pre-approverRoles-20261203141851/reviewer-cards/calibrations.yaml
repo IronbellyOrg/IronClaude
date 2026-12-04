@@ -1,0 +1,14 @@
+# Blind calibrations of the three reviewer cards (second review), saved by the orchestrator from the read-only calibrators' returned YAML (shortened, scores unchanged).
+reviewer-1:
+  C: 0.78
+  scores: {citation_grounding: 0.80, coverage_completeness: 0.80, deviation_classification_clarity: 0.60, risk_surface_coverage: 0.80, recommendation_actionability: 0.90}
+  notes: "N-01 to N-04 resolve line for line; three github.py citations in the verification section point at wrong lines (76-81, 158-159, 166) and predicates.py:403 is two lines off, claims still true; N-01 hedges on FR-005; did not read generate.py, dispatch.py, Task 15 docs."
+reviewer-2:
+  C: 0.81
+  scores: {citation_grounding: 0.90, coverage_completeness: 0.85, deviation_classification_clarity: 0.75, risk_surface_coverage: 0.70, recommendation_actionability: 0.85}
+  notes: "QA-01 holds on the cited text (plan:234 grep versus first_run.py:242-245 owned by Task 12); card verdict FAIL but the finding is graded MEDIUM, which lowers clarity; QA-02 confirmed only for matrix:1610-1668; plan:107-118 test advances an injected clock, callable runner replies are in Task 7 (plan:155)."
+reviewer-3:
+  C: 0.83
+  scores: {citation_grounding: 0.90, coverage_completeness: 0.85, deviation_classification_clarity: 0.68, risk_surface_coverage: 0.85, recommendation_actionability: 0.88}
+  notes: "21 of 23 citations resolve exactly (sc-implement-protocol/SKILL.md rule is at :106 not :111; cycle.py events re-read is :1260 not :1259); B1 holds as cited (plan:23 is stricter than NFR-006, which says no new file); M2 follows from the cited lines; B1 Decision-versus-Medium is a judgement call."
+all_below_floor: true   # C below 0.85 for all three: rubric escalates; the tier was already Tier 2

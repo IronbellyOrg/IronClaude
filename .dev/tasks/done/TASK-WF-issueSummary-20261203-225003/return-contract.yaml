@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-issueSummary-20261203-225003
+plan_path: ./TASK-WF-issueSummary-20261203-225003.md
+source_path: ./source.md
+source_origin: .dev/issues/820/issue-summary.md
+strategy: systematic
+depth: deep
+reflect_status: partial
+reflect_report_path: .dev/reflect/pre-issueSummary-20261203223040/REPORT.md
+handoff_requested: none
+handoff_status: skipped
+supersedes: TASK-WF-issueSummary-20261203-222150
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 4, "medium": 7, "note": 3}
+fix_cycles: 1
+unresolved:
+  - "Reflect ran as a partial review: no adversarial merge, no per-card calibration and no evidence-validator agent (see REPORT.md); the two blocking findings were repaired and the re-review resolved both."
+  - "Codegraph index was stale during planning (graph:stale); grounding used Read and Grep. The grounding note is at .dev/tasks/archive/TASK-WF-issueSummary-20261203-222150/artifacts/codegraph-grounding.md."
+  - "Medium findings M-1 to M-7 of the review report are open follow-up candidates; M-1 (the seven-day review itself is not in the plan) is a judgement call that two reviewers graded blocking."

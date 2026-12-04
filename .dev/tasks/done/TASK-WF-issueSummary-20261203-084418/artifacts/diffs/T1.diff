@@ -1,0 +1,85 @@
+diff --git a/src/superclaude/skills/sc-coordinator-protocol/templates/entry.md b/src/superclaude/skills/sc-coordinator-protocol/templates/entry.md
+new file mode 100644
+index 000000000..91b601c5b
+--- /dev/null
++++ b/src/superclaude/skills/sc-coordinator-protocol/templates/entry.md
+@@ -0,0 +1,25 @@
++Status: incomplete
++
++# Work report entry
++
++## Entry key
++
++<!-- fill -->
++
++## Issue
++
++<!-- fill -->
++
++## Pull request
++
++<!-- fill -->
++
++## Outcome
++
++<!-- fill -->
++
++## Open items
++
++<!-- fill -->
++
++<!-- Stub first: copy this file, then fill one section at a time. Change the first line to "Status: complete" only after every section above is filled. A file whose first line still says "Status: incomplete" is a partial file: finish it in place, never start a second one. -->
+diff --git a/src/superclaude/skills/sc-coordinator-protocol/templates/escalation.md b/src/superclaude/skills/sc-coordinator-protocol/templates/escalation.md
+new file mode 100644
+index 000000000..ee4eaeddb
+--- /dev/null
++++ b/src/superclaude/skills/sc-coordinator-protocol/templates/escalation.md
+@@ -0,0 +1,21 @@
++Status: incomplete
++
++# Escalation to the person
++
++## What happened
++
++<!-- fill -->
++
++## Where it stopped
++
++<!-- fill -->
++
++## What the person must decide
++
++<!-- fill -->
++
++## What each answer does
++
++<!-- fill -->
++
++<!-- Stub first: copy this file, then fill one section at a time. Change the first line to "Status: complete" only after every section above is filled. A file whose first line still says "Status: incomplete" is a partial file: finish it in place, never start a second one. -->
+diff --git a/src/superclaude/skills/sc-coordinator-protocol/templates/handoff.md b/src/superclaude/skills/sc-coordinator-protocol/templates/handoff.md
+new file mode 100644
+index 000000000..5bdc223d0
+--- /dev/null
++++ b/src/superclaude/skills/sc-coordinator-protocol/templates/handoff.md
+@@ -0,0 +1,21 @@
++Status: incomplete
++
++# Hand-back of work that is not done
++
++## Issue
++
++<!-- fill -->
++
++## What was delivered
++
++<!-- fill -->
++
++## What remains
++
++<!-- fill -->
++
++## Approval needed before the work restarts
++
++<!-- fill -->
++
++<!-- Stub first: copy this file, then fill one section at a time. Change the first line to "Status: complete" only after every section above is filled. A file whose first line still says "Status: incomplete" is a partial file: finish it in place, never start a second one. -->

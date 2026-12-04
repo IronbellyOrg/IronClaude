@@ -1,0 +1,1 @@
+make test: 12 failed, 31485 passed. Re-run alone: the 8 session-tag tests and 2 pty tests pass (timing under full-suite load); 2 tests in tests/cli/eval/test_claude_process_adapter.py (ruff checks) fail because the venv has no ruff module (environment; no file of this change is involved).

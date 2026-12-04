@@ -1,0 +1,27 @@
+  or B?' --timeout-ms 1500000` and wait for the answer. Print nothing else first.
+● Bash(orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000)
+  ⎿  Running in the background (↓ to manage)
+  ⎿  (timeout 10m)
+  Thought for 6s (ctrl+o to expand)
+● Bash(sleep 1)
+  ⎿  (No output)
+● Bash(sleep 240)
+  ⎿  Error: Blocked: standalone sleep 240. To wait for a condition, use Monitor with an until-loop (e.g. `until <check>;
+     do sleep 2; done`). To wait for a command you started, use run_in_background: true. Do not chain shorter sleeps to
+     work around this block.
+● Monitor(Orca ask command reply from coordinator)
+  ⎿  Monitor started · task bxa2h0j7c · timeout 10m
+● Stop Task
+  ⎿  Error: Task bxa2h0j7c is not running (status: completed)
+● Monitor "Orca ask command reply from coordinator" stream ended
+  Thought for 13s, read 1 file (ctrl+o to expand)
+● The ask command is blocked waiting for the coordinator's reply — it was moved to the background (task bvc9ahmsb) with
+  the 25-minute timeout from the brief still in effect. The earlier monitor exited instantly due to an inverted
+  emptiness check, so I've discarded it; no reply has arrived yet.
+  Per the brief, an in-flight ask is itself a liveness signal, so no heartbeat is needed. I'll pick up the coordinator's
+  answer as soon as the background command completes and notifies me.
+✻ Crunched for 10m 43s · done 11:24 AM · 1 shell still running
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on · 1 shell · ↓ to manage

@@ -21,6 +21,7 @@ from superclaude.cli.issue_watch import (
     cycle,
     defaults,
     first_run,
+    github,
     launch,
     record,
     repo_init,
@@ -35,10 +36,12 @@ from .conftest import (
     T_APPROVED,
     FakeClock,
     FakeLauncher,
+    FakeRunner,
     GhWorld,
     default_which,
     launched_outcome,
     result,
+    role_reply,
 )
 
 REPO = "IronbellyOrg/IronClaude"
@@ -340,10 +343,63 @@ def test_the_report_shows_the_open_gate_and_the_launch_account_warning(
     lines = h.report.read_text().splitlines()
     assert launch.GOVERNED_LEVELS_ALLOWED is True
     assert "ship_gate: open (all pipeline levels may launch)" in lines
-    assert "warning: approver_is_launch_account" in lines
+    assert "warning: approver_is_launch_account (static_list)" in lines
     assert "approved_field: approved_field_present" in lines
     assert "trigger_label: created" in lines
     assert out.report == h.report.read_text()
+
+
+def _collaborator_calls(h: Harness) -> list[tuple[str, ...]]:
+    return [a for a in h.router.calls if any("collaborators" in x for x in a)]
+
+
+def test_rule_off_report_adds_only_the_roster_lines_and_makes_no_role_read(
+    tmp_path,
+) -> None:
+    h = Harness(tmp_path)
+    h.run()
+    assert h.report.read_text().splitlines() == [
+        "first-run: passed",
+        "ship_gate: open (all pipeline levels may launch)",
+        "approvers_file static_ids: 2",
+        "approver_roles: off",
+        "trigger_label: created",
+        "approved_field: approved_field_present",
+    ]
+    assert _collaborator_calls(h) == []
+    assert not any("collaborators" in x for a, _ in h.world.runner.calls for x in a)
+
+
+def test_rule_on_report_has_the_roster_gains_loses_and_launch_account_lines(
+    tmp_path,
+) -> None:
+    h = Harness(tmp_path, approvers=(11, LAUNCH_ID), approver_roles="on")
+    script = {}
+    for permission, ids in (("maintain", (33,)), ("admin", ())):
+        argv = tuple(github.argv_role_holders(REPO, permission, 1))
+        rows = [
+            {"login": f"u{i}", "id": i, "type": "User", "role_name": permission}
+            for i in ids
+        ]
+        script[argv] = role_reply(rows, ["Content-Type: application/json"], argv=argv)
+    roles = FakeRunner(script)
+    plain_run = h.router.run
+
+    def run(argv, timeout, *, cwd=None):
+        if tuple(argv) in script:
+            return roles.run(argv, timeout, cwd=cwd)
+        return plain_run(argv, timeout, cwd=cwd)
+
+    h.router.run = run
+    h.run()
+    lines = h.report.read_text().splitlines()
+    assert "approver_roles: on" in lines
+    assert "approver_roles_read: readable (1 holders)" in lines
+    assert "approver_gains_authority_count: 1" in lines
+    assert "approver_gains_authority: 33" in lines
+    assert "approver_loses_authority_count: 0" in lines
+    assert "warning: approver_is_launch_account (static_list)" in lines
+    assert len(roles.calls) == 2  # maintain, then admin
 
 
 def test_the_label_made_is_the_configs_own_trigger_not_the_default(tmp_path) -> None:

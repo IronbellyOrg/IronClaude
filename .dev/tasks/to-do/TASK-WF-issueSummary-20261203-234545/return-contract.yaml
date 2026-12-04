@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261203-234545
+plan_path: ./TASK-WF-issueSummary-20261203-234545.md
+source_path: ./source.md
+source_origin: .dev/issues/823/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-823/.dev/reflect/pre-TASK-WF-issueSummary-20261203-231929-20261203232217/REPORT.md
+supersedes: TASK-WF-issueSummary-20261203-231929
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 2, "medium": 5, "note": 5}
+fix_cycles: 2
+unresolved:
+  - "reflect_status partial: the advisory review of this package is the second run's REPORT.md (status partial, convergence blocked by invariant INV-004); the repair was re-reviewed on changed lines plus the two prior blockers only (review 3 of 3, PASS with notes: .dev/reflect/pre-TASK-WF-issueSummary-20261203-231929-20261203232217/re-review-3-of-3.md); the package was not reviewed in full after the repair"
+  - "Medium findings left unrepaired by rule, as follow-up candidates (full text in .dev/reflect/pre-TASK-WF-issueSummary-20261203-231929-20261203232217/adversarial/merged-verdict.md): M2-3 (Task 6 gate-test rationale, plan line 106), M2-4 (option (b) scope versus the dispatch.py check), M2-5 (the record's own runbook line cites at live-test lines 52, 94, 95), M2-6 (failed first-run report overrides enabled false), M2-7 (dry run placed after the cron install); and re-review F1 (nobody is said to start the Task 9 re-run)"
+  - "Gates the plan lists and does not resolve: three open owner decisions (issue 823), live-test steps U5, U9 and U11 (NOT RUN, need the Orca restart), issue 774 overlap, and the SPEC.md line 569 design-amendment gate; no result was invented"
+  - "Review caveats: calibrator class degraded (opus is also a requested reviewer class), reviewers ran as claude-gw-tier1a, claude-gw-tier1b and GPT-5.2, codegraph absent (grep and Read floor), the tracked docs/memory/reflect file was not written"

@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1083
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 289 items
+
+tests/skills/test_issue_orca_worktree.py ............................... [ 10%]
+........................................................................ [ 35%]
+........................................................................ [ 60%]
+........................................................                 [ 79%]
+tests/skills/test_issue_l2_install.py ...............ss................. [ 91%]
+........................                                                 [100%]
+
+================== 287 passed, 2 skipped in 70.79s (0:01:10) ===================

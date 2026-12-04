@@ -1,0 +1,10 @@
+input_tree_sha256: 90b59b61b4bcd2c588183e9deb38f3ea4895bd4f7c1a6259460c5df3a6a33df5
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-designSpec-20261204-055333/TASK-WF-designSpec-20261204-055333.md
+    sha256: 1ff516ab44815601969f065d72c914e5db2b3e79adf719896073706ef564c5da
+  - path: .dev/tasks/to-do/TASK-WF-designSpec-20261204-055333/source.md
+    sha256: 83d251be01a0ff88d55f18d35be5b172d2056772479d17b4a65f24575d046416
+file_count: 2
+# computed at Wave 0 step 0.4 (2026-12-04T05:58:24Z); serialization: json.dumps of the sorted [path, sha256] pairs with separators (',', ':'), then sha256.
+# The spec is also the only './' link of the tasklist (./source.md), so link-following adds no file. UC-1: no work-unit directory walk.
+# Output root .dev/reflect/pre-designSpec-20261204055824 neither equals nor contains any input path.
