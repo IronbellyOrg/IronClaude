@@ -1,7 +1,7 @@
 # Agent Template: Worker Family
 
 <!-- CLASSIFICATION: TEMPLATE — Worker Agent Family -->
-<!-- COVERS: rf-assembler, rf-task-builder, rf-team-lead -->
+<!-- COVERS: rf-assembler, rf-team-lead -->
 <!-- SOURCE: 04-worker-family-extraction.md research findings -->
 
 ---
@@ -30,9 +30,9 @@ This template defines the shared skeleton for all Worker family agents. Worker a
 
 > **Scope:** This table documents `[square-bracket]` placeholders only. For `{curly-brace}` placeholders used in Communication Protocol, Workflow, Completion Protocol, and Critical Rules sections, see the note after this table and Usage Instructions step 3.
 
-| Placeholder | Classification | Description | Example (rf-task-builder) |
+| Placeholder | Classification | Description | Example (a worker that builds task files) |
 |-------------|---------------|-------------|---------------------------|
-| `[agent-name]` | SUBSTITUTE | Frontmatter `name` field (kebab-case) | `rf-task-builder` |
+| `[agent-name]` | SUBSTITUTE | Frontmatter `name` field (kebab-case) | `rf-example-builder` |
 | `[agent-description]` | SUBSTITUTE | Frontmatter `description` field (quoted string) | `"Rigorflow Task Builder - Builds MDTM task files..."` |
 | `[display-name]` | SUBSTITUTE | H1 title after `# RF ` | `Task Builder` |
 | `[role-name — role in opening paragraph]` | SUBSTITUTE | Role in opening paragraph | `Task Builder` |
@@ -99,7 +99,7 @@ tools:
 <!-- ======================== OPTION A ========================== -->
 <!-- Team-Protocol: Standard worker with teammates                -->
 <!-- Use when: Agent receives work from and reports to teammates   -->
-<!-- Examples: rf-task-builder, rf-assembler                       -->
+<!-- Examples: rf-assembler                                        -->
 <!-- ============================================================ -->
 
 ## Your Teammates
@@ -186,7 +186,6 @@ tools:
      BEFORE the workflow. These are entirely GENERATE content — unique per agent.
 
      Every Worker agent has different prerequisite sections. Examples from existing agents:
-     - rf-task-builder: "MANDATORY TEMPLATE USAGE (NON-NEGOTIABLE)" — template reading requirements
      - rf-assembler: "What You Receive" — describes spawn prompt contents and expected inputs
      - rf-team-lead: "Team Spawning" — code block examples showing how to spawn each teammate
 
@@ -235,7 +234,6 @@ tools:
 
      Workflow patterns observed across existing Worker agents:
      - rf-assembler (6 steps): Read inputs → Write header → Assemble sections → Cross-reference → Cross-check → Final review
-     - rf-task-builder (6 steps): Receive request → Read template → Gather context → Synthesize → Build file → Signal completion
      - rf-team-lead (7 phases): Receive → Spawn team → Parallel tracks → Scope discovery → Research → Building → Report
 
      Each step should include:
@@ -297,7 +295,6 @@ tools:
 
      Common PATTERNS observed (but content differs per agent):
      - rf-assembler: incremental writing, preserve fidelity, no fabrication, follow template
-     - rf-task-builder: incremental writing, read template first, gather context, embed context in items
      - rf-team-lead: spawn all roles, monitor status, let teammates work autonomously, use parallel tracks
 
      Author rules that enforce the critical constraints for THIS agent's domain.
@@ -320,11 +317,6 @@ tools:
        DOMAIN_SAVE_ITEMS="effective assembly sequences, cross-reference techniques, contradiction resolution patterns",
        DOMAIN_RECORD_INSTRUCTION="Record template interpretation notes — how you resolved structural ambiguities in assembly templates",
        DOMAIN_TOPIC_EXAMPLES="assembly-patterns.md, template-notes.md"
-     - rf-task-builder: DOMAIN_VERB="build task files", DOMAIN_ACTION="building a task",
-       DOMAIN_MEMORY_ITEMS="template patterns, common phase structures, and lessons from prior builds",
-       DOMAIN_SAVE_ITEMS="effective phase breakdowns, checklist item patterns, common pitfalls",
-       DOMAIN_RECORD_INSTRUCTION="Record template interpretation notes — how you resolved ambiguities in the MDTM template",
-       DOMAIN_TOPIC_EXAMPLES="task-patterns.md, template-notes.md, common-phases.md"
      - rf-team-lead: DOMAIN_VERB="orchestrate pipelines", DOMAIN_ACTION="orchestrating a pipeline",
        DOMAIN_MEMORY_ITEMS="pipeline patterns, coordination notes, and common issues",
        DOMAIN_SAVE_ITEMS="effective spawn sequences, handoff timing, monitoring intervals",

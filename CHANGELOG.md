@@ -7,6 +7,7 @@ All notable changes to IronClaude are documented in this file.
 ### Breaking: three rf-* agents removed (IronClaude issue 572)
 
 - `rf-task-executor` is removed: no command or skill used it. The installer removes an unchanged installed copy through the retire step. The retire step removes only copies whose bytes match a released tag (v5.0.0, v6.0.0 or v6.1.0), so a copy installed from `integration` or `master` after v6.1.0 stays and is deleted by hand. The teammate lists of `rf-assembler` and `rf-task-researcher` and the worker agent template no longer name it.
+- `rf-task-builder` is removed: no command or skill named it. Its routing to the complex task template 02 (`02_mdtm_template_complex_task.md`) goes away with it. The retire step handles it the same way as `rf-task-executor`, so a copy installed from `integration` or `master` after v6.1.0 stays and is deleted by hand. The teammate lists of `rf-task-researcher`, the worker and analysis agent templates, the skill template and the IronFlow naming example no longer name it, and `rf-task-researcher` is now the only agent with `memory: project`.
 
 ### Issue templates: three tiers by complexity, rule 10 picks the tier, and four rewritten `/sc:issue` templates (issue 921)
 

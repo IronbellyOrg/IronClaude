@@ -107,46 +107,6 @@ rows:
     new: "10. **Maximum 2 fix cycles** — After 2 fix cycles (3 reviews), HALT and escalate to the user with the open blocking findings."
     kind: both
     occurrences: 1
-  - id: C-012
-    file: src/superclaude/agents/rf-task-builder.md
-    line: 383
-    group: agents
-    old: "| research-gate | 3 |"
-    new: "| research-gate | 2 |"
-    kind: cap
-    occurrences: 1
-  - id: C-013
-    file: src/superclaude/agents/rf-task-builder.md
-    line: 384
-    group: agents
-    old: "synthesis-gate | 2 | Open Questions"
-    new: "synthesis-gate | 2 | HALT and escalate to the user with the open blocking findings; minor findings stay as notes"
-    kind: at-cap
-    occurrences: 1
-  - id: C-014
-    file: src/superclaude/agents/rf-task-builder.md
-    line: 385
-    group: agents
-    old: "| report-validation | 3 |"
-    new: "| report-validation | 2 |"
-    kind: cap
-    occurrences: 1
-  - id: C-015
-    file: src/superclaude/agents/rf-task-builder.md
-    line: 386
-    group: agents
-    old: "task-integrity | 2 | Open Questions"
-    new: "task-integrity | 2 | HALT and escalate to the user with the open blocking findings; minor findings stay as notes"
-    kind: at-cap
-    occurrences: 1
-  - id: C-016
-    file: src/superclaude/agents/rf-task-builder.md
-    line: 387
-    group: agents
-    old: "| Any qualitative gate | 3 |"
-    new: "| Any qualitative gate | 2 |"
-    kind: cap
-    occurrences: 1
   # ---------------------------------------------------------------- templates
   - id: C-018
     file: src/superclaude/templates/documents/agent_template_qa.md

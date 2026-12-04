@@ -375,7 +375,7 @@ Determine which MDTM template the task builder should use:
 <!-- CLASSIFICATION: SUBSTITUTE wrapper + GENERATE content -->
 ### A.7: Build the Task File
 
-Write the BUILD_REQUEST to a file at `${TASK_DIR}BUILD-REQUEST.md`, then invoke the `/task-builder` skill. The task-builder reads the BUILD_REQUEST file, performs quality gates (rf-analyst + rf-qa), spawns the rf-task-builder agent to create the MDTM task file, and runs structural validation and qualitative validation internally. No manual verification step is needed — task-builder handles all validation and mediation.
+Write the BUILD_REQUEST to a file at `${TASK_DIR}BUILD-REQUEST.md`, then invoke the `/task-builder` skill. The task-builder reads the BUILD_REQUEST file, performs quality gates (rf-analyst + rf-qa), creates the MDTM task file, and runs structural validation and qualitative validation internally. No manual verification step is needed — task-builder handles all validation and mediation.
 
 **Step 1: Write `${TASK_DIR}BUILD-REQUEST.md`** using the Write tool with the following content:
 
@@ -515,7 +515,7 @@ STEPS:
 Skill(skill: "task-builder", args: "${TASK_DIR}BUILD-REQUEST.md")
 ```
 
-The task-builder skill reads the BUILD_REQUEST file, detects `Source: skill-delegated` and `SKIP_RESEARCHERS: true`, skips its own research phase, spawns the rf-task-builder agent, and runs structural and qualitative validation. It returns the task file path.
+The task-builder skill reads the BUILD_REQUEST file, detects `Source: skill-delegated` and `SKIP_RESEARCHERS: true`, skips its own research phase, builds the task file, and runs structural and qualitative validation. It returns the task file path.
 
 **Note:** Task-builder handles all verification internally — structural validation checks frontmatter, phases, B2 pattern, embedded prompts, parallel spawning instructions, partitioning guidance, rf-assembler usage, and anti-orphaning. Qualitative validation checks operational correctness. No separate verification step is needed in this skill. Proceed directly to Stage B with the returned task file path.
 

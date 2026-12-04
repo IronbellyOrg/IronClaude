@@ -91,7 +91,7 @@ H. CONSISTENCY (gate rider R2).
 I. IRONFLOW NAMING (born-at-build; CHANGE-SPEC-ironflow-rename-20260624.md section 3).
    Every component you author is born IronFlow. In the OUTPUT component file:
    - reference agents as `if-<agent>` (never `rf-<agent>`): e.g. consumers/depends_on
-     list `if-qa`, `if-task-builder`, not `rf-qa`, `rf-task-builder`;
+     list `if-qa`, `if-analyst`, not `rf-qa`, `rf-analyst`;
    - reference skills/commands as `/if:<skill>` (never `/rf:*` or `/sc:*`);
    - write the prose brand as "IronFlow" (never "RF-harness"/"Rigorflow"/"superclaude");
    - write plugin self-paths as `ironflow/` (never `rf-harness/`).

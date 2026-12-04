@@ -29,6 +29,7 @@ RETIRED_COMMANDS = {
 
 # agent name (without .md) -> sha256 of the file at the tag(s)
 RETIRED_AGENTS = {
+    "rf-task-builder": ("0da901a0c7b7985b6655a4981dc14c756005ea20f7dc81032381f284210e815d", "3c169d658b6268fe20333f5ef057f3721030cdf4c7ce3398e5ffbfeaf8e89127",),
     "rf-task-executor": ("05b222eed2e0f1996bcee01ac5bb3857f204772d6af99ab3f945daa5860760da", "b6ece787060b0a0332696804189f8fe20bf4835de1ac65314de5358ab9b21bde",),
 }
 
