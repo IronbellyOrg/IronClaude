@@ -1,0 +1,13 @@
+return_contract:
+  merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-1102/.dev/reflect/pre-issueSummary-20261204054333/adversarial/adversarial/merged-card.yaml
+  convergence_score: 0.9333
+  artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1102/.dev/reflect/pre-issueSummary-20261204054333/adversarial/adversarial
+  status: success
+  base_variant: "opus:analyzer (reviewer 1)"
+  unresolved_conflicts: 1          # S-001 (which card is stronger overall); both advocates agree the cards are complementary
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants: []       # no HIGH-severity UNADDRESSED item; 2 MEDIUM (INV-008, INV-009) and 1 LOW (INV-002) are warnings
+  judge: sonnet alias (claude-gw-tier1b), the orchestrating session; debaters were the opus and haiku aliases
+  rounds: 2 plus the Round 2.5 invariant probe

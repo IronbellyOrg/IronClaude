@@ -1,0 +1,114 @@
+contract_version: "1.9.0"
+status: partial                  # evidence validator dropped 5 citations (forces partial)
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1102/.dev/reflect/pre-issueSummary-20261204054333/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1102/.dev/reflect/pre-issueSummary-20261204054333/audit.log
+confidence_calibrated: 0.83      # mean of the reviewer cards' blind-calibrated scores (0.86, 0.80); Tier 1 card 0.62
+escalation_rule_matched: 5       # S_dev_density 0.65 > 0.20; the parsed-sparse pre-filter also forbade a Tier 1 stop
+onboarding_ran: false
+
+# UC-1
+coverage_pct: null               # no parsed requirement ids
+coverage_pct_union: 0.35
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-001, INF-002, INF-003, INF-004, INF-006, INF-008, INF-010, INF-011, INF-012, INF-014, INF-018, INF-019, INF-020]   # matcher output; all covered in substance by hand check, see REPORT.md
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+# UC-2 only (not applicable in pre mode)
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+third_party_api_verified: false
+verification_ran: false
+verification_skip_reason: null
+
+# Input integrity
+input_sha256:
+  tasklist: 3384e94a280d38bc1d0651b19286368af4ad818cb7e498710a3eea74db69db2d
+  spec: f94c5b325d338456dafeb5df27610478e2178303915d7115a7db02697f468409
+input_tree_sha256: 86dbf88dc31d38474bd0c4790e3e314e58a9bb13a4195c996ab65f815331f5f2
+input_tree_file_count: 19
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1102/.dev/reflect/pre-issueSummary-20261204054333/artifacts/input-snapshot.yaml
+input_drift_detected: false      # all 19 files re-hashed at 2026-12-04T06:14:07Z: unchanged
+
+# Hallucination guard
+citations_total: 67
+citations_revalidated: 62
+citations_dropped: 5
+citations_dropped_extrapolated: 0
+citations_inferred: 2
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+
+# Tier 2 artifacts
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1102/.dev/reflect/pre-issueSummary-20261204054333/reviewer-cards/reviewer-1-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1102/.dev/reflect/pre-issueSummary-20261204054333/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1102/.dev/reflect/pre-issueSummary-20261204054333/adversarial/adversarial
+adversarial_convergence_score: 0.9333
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded     # 2 reviewer classes: the third alias is the executor's own class
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: degraded
+
+# Tier 3
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 3, label_high: 0, medium: 4, note: 5}
+
+# Flags
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: true     # R-006 (how the session review-loop cap applies to pr-submit) is an owner decision
+needs_human_decision: false      # grounding-gaps.yaml does not exist
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_check_skipped: true
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+forced_tier: null
+
+# Promotion (UC-2 only)
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_log_path: null
+
+telemetry:
+  degraded_components: [env-aliases-partial, vendor-single, calibrator-diversity, executor-class-unresolved]
+  executor_class_source: unknown
+  executor_class_resolved: false
+  executor_exclusion_degraded: false
+  reviewer_models: [opus-alias, haiku-alias]
+  reviewer_personas: [analyzer, qa]
+  fallback_path: null
+  t2_engine_requested: null
+  t2_engine_effective: legacy
+  memory_hits: 0
+  memory_misses: 2
+  memory_persist_skipped: "last-pass written to the gitignored .superclaude store; the tracked docs/memory/reflect deviation-patterns file was not written: UC-1 has no 4-class deviations and a new tracked file would land in an unrelated PR"
+  codegraph: {index_state: fresh, checked_at: "2026-12-04T05:40:24Z", access: mcp}
+  deviations_from_protocol:
+    - "the qa reviewer brief points to source.md by path instead of inlining the 38-line spec as a fenced hunk"
+    - "advocate transcripts were condensed by the orchestrator into debate-transcript.md"
+    - "base-selection scoring was done by hand by the orchestrating session (one forward and one reverse pass in one sitting), with metrics adapted for cards"
+    - "audit.log timestamps before 06:00Z are approximate, marked ts_approx"
+  panel: null
