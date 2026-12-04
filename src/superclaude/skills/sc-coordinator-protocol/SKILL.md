@@ -69,6 +69,15 @@ Run the waves in order. Each ref is read only when the session reaches that wave
 
 The wave names are labels taken from the plan flow; a later item may rename a wave as long as its row still names an existing ref, a template or `none`, and an ending check.
 
+## Allowed Orca commands
+
+Every Orca command named anywhere in this skill folder (this file, `refs/`, `templates/` and `scripts/`) must be a row of this table, and a test checks it. A command found in text matches a row when it starts with the row's words. `orca` and `orca-ide` count as the same command. A command in text is a lowercase `orca` followed by a space, so prose says "Orca". The short deny list is kept in the test, not written out here. Run commands that issue 786 adds become rows when they land.
+
+| Command | Run by | Where | Condition |
+|---|---|---|---|
+| `orca skills get orchestration` | coordinator | Wave 0 and `scripts/load-guide.sh` | none |
+| `orca orchestration worker-start` | coordinator | Wave 2 and `refs/start-worker.md` | only after Wave 0 succeeded |
+
 ## Stub-first output files
 
 Every output file (entry, escalation, hand-back) is written as a copy of its template first, with the first line `Status: incomplete` and every section header in place. The session fills the sections one by one and changes the first line to `Status: complete` last. A kill leaves a readable partial file whose first line says it is incomplete; a re-run finishes that file in place and never starts a second one.
