@@ -37,8 +37,8 @@ prepared: assignee @<login> | label <name> | Status <value> | Pipeline <value>
 already: assignee @<login> | label <name> | Status <value> | Pipeline <value>
 not set: assignee: <write denied (<error>) | not applied after write | lookup failed | issue is closed>
 not set: label <name>: <label missing in repo | write denied (<error>) | not applied after write | lookup failed | issue is closed>
-not set: Status <value>: <project not resolved (<no_project|project_ambiguous|project_mismatch>) | issue is not in the Project | more than one live item | field or option not found | current Status is <X> | issue is already approved | approval unreadable | write denied (<error>) | not applied after write | lookup failed | issue is closed>
-not set: Pipeline <value>: <the same reasons without "current Status is <X>">
+not set: Status <value>: <project not resolved (<no_project|project_ambiguous|project_mismatch>) | issue is not in the Project | more than one live item | field or option not found | current Status is <X> | Pipeline not set | issue is already approved | approval unreadable | write denied (<error>) | not applied after write | lookup failed | issue is closed>
+not set: Pipeline <value>: <the same reasons without "current Status is <X>" and "Pipeline not set">
 note: Ready with no Pipeline never starts | watcher config: not found
 fix: gh auth refresh -s project
 ```
@@ -61,9 +61,10 @@ The helper reads first and writes only the difference, so a second run on a prep
 - Issue not on the Project after the reads, two live items, or a Project that cannot be resolved (none, several without a defaults entry, or a watcher config naming another Project): no Status or Pipeline write, one `not set` line each, `partial`. An issue that is not on the Project is reported, never added.
 - Current Status is neither empty nor Backlog: Status is not moved (never backward); Pipeline is still written.
 - Issue already approved, or the approval cannot be read: no Status and no Pipeline write; the assignee and the label are still written.
-- A wanted option missing from the field: nothing is written for that field.
-- A refused write (no rights, a token without the `project` scope): the other items are still tried; `write denied (<error>)`, plus `fix: gh auth refresh -s project` for the scope error, `partial`.
-- A write that was accepted but reads back different: reported as `not applied after write`, not retried.
+- A wanted option missing from the field: nothing is written for that field. When it is the Pipeline option, Status is not written either (`Pipeline not set`).
+- A refused write (no rights, a token without the `project` scope): the assignee and the label are still tried; `write denied (<error>)`, plus `fix: gh auth refresh -s project` for the scope error, `partial`. A refused Pipeline write also holds Status back (`not set: Status <value>: Pipeline not set`), so the issue is never left at an acting Status beside the old Pipeline; run the same command again once the cause is fixed.
+- A write that was accepted but reads back different: reported as `not applied after write`, not retried. For Pipeline the helper reads once before it writes Status, and Status is held back (`Pipeline not set`) when the Pipeline did not apply or that read fails.
+- A Pipeline that is already the wanted value counts as in place: Status is written as usual.
 - A closed issue: no writes; every requested item reads `issue is closed`.
 - The helper could not read the issue: exit 1, `failed`.
 

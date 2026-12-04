@@ -740,13 +740,29 @@ def move(
     return denied(report, err)
 
 
+def pipeline_in_place(
+    ctx: Context, project_id: str, settled: bool, written: bool
+) -> bool:
+    """True when Status may be written: no requested Pipeline failed, and a Pipeline
+    this run wrote reads back as applied. A failed or empty read holds Status back."""
+    if not settled:
+        return False
+    if not written:
+        return True
+    nodes = read_project_items(ctx)
+    item, _ = select_live(nodes, project_id) if nodes is not None else (None, None)
+    return item is not None and item.pipeline == ctx.level
+
+
 def sync_project(ctx: Context, report: Report, settings: Settings) -> None:
     """Set the requested Pipeline, then Status, on the issue's live Project item.
 
-    Pipeline is written first and Status last, so a failure between the two leaves
-    the issue inert at Backlog and never at an acting Status with a wrong level. A
-    refused write does not stop the other item. Nothing is written for an approved
-    issue or when the approval could not be read.
+    Pipeline is written first and Status last, so the issue is never left at an acting
+    Status with a wrong level: Status is written only when a requested Pipeline is
+    already in place or reads back as applied, and a Pipeline that is refused, missing
+    or not applied holds Status back (``Pipeline not set``). A refused write does not
+    stop the assignee or the label. Nothing is written for an approved issue or when
+    the approval could not be read.
     """
     wanted = [
         (name, value)
@@ -778,6 +794,8 @@ def sync_project(ctx: Context, report: Report, settings: Settings) -> None:
     if ctx.status == "Ready" and ctx.level is None and item.pipeline in (None, "None"):
         report.note("Ready with no Pipeline never starts")
     written: list[tuple[str, str]] = []
+    pipeline_ok = True  # False once a requested Pipeline is refused or missing
+    pipeline_written = False
     for name, value, field, current in (
         ("Pipeline", ctx.level, item.pipeline_field, item.pipeline),
         ("Status", ctx.status, item.status_field, item.status),
@@ -787,11 +805,16 @@ def sync_project(ctx: Context, report: Report, settings: Settings) -> None:
         subject = f"{name} {value}"
         if field is None or value not in field.options:
             report.not_set(name, subject, "field or option not found")
+            pipeline_ok = pipeline_ok and name != "Pipeline"
         elif current == value:
             report.already(name, subject)
         elif name == "Status" and current not in (None, "Backlog"):
             shown = current if _SHOWN.fullmatch(current or "") else "set"
             report.not_set(name, subject, f"current Status is {shown}")
+        elif name == "Status" and not pipeline_in_place(
+            ctx, project_id, pipeline_ok, pipeline_written
+        ):
+            report.not_set(name, subject, "Pipeline not set")
         else:
             failure = move(
                 ctx,
@@ -803,8 +826,10 @@ def sync_project(ctx: Context, report: Report, settings: Settings) -> None:
             )
             if failure is None:
                 written.append((name, value))
+                pipeline_written = pipeline_written or name == "Pipeline"
             else:
                 report.not_set(name, subject, failure)
+                pipeline_ok = pipeline_ok and name != "Pipeline"
     if not written:
         return
     nodes = read_project_items(ctx)

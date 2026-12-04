@@ -89,8 +89,10 @@ class World:
         self.status_options = list(STATUS_OPTIONS)
         self.pipeline_options = list(PIPELINE_OPTIONS)
         self.pipeline_field = True
-        self.deny = set()  # any of: assignee, label, mutation
-        self.ignore = set()  # any of: assignee, label, mutation (accepted, not applied)
+        # any of: assignee, label, mutation (both fields), pipeline_mutation, status_mutation
+        self.deny = set()
+        # the same names; a write that is accepted but not applied
+        self.ignore = set()
         self.calls: list[list[str]] = []
         self.mutations: list[tuple[str, dict]] = []
         self.item_reads = 0
@@ -189,9 +191,10 @@ class World:
             a.split("=", 1) for a in argv if "=" in a and not a.startswith("query=")
         )
         self.mutations.append((query, variables))
-        if "mutation" in self.deny:
+        field = "status" if variables["fieldId"] == STATUS_FIELD else "pipeline"
+        if self.deny & {"mutation", f"{field}_mutation"}:
             return 1, "", "GraphQL: INSUFFICIENT_SCOPES"
-        if "mutation" not in self.ignore:
+        if not self.ignore & {"mutation", f"{field}_mutation"}:
             value = variables["optionId"][2:].replace("_", " ")
             if variables["fieldId"] == STATUS_FIELD:
                 self.status = value
@@ -507,13 +510,95 @@ def test_a_missing_option_is_reported_and_never_created(tmp_path):
     assert world.mutations == []
 
 
-def test_a_missing_pipeline_field_does_not_stop_the_status_write(tmp_path):
+def test_a_missing_pipeline_field_stops_the_status_write(tmp_path):
     world = World()
     world.pipeline_field = False
     code, lines = run(world, tmp_path, "--status", "research", "--level", "worktree")
     assert "not set: Pipeline Worktree: field or option not found" in lines
+    assert "not set: Status Research: Pipeline not set" in lines
+    assert "prepared: Status Research" not in lines
+    assert lines[-1] == "prepare: partial"
+    assert world.mutations == []
+
+
+def test_a_missing_pipeline_option_stops_the_status_write(tmp_path):
+    world = World()
+    world.pipeline_options.remove("Worktree")
+    code, lines = run(world, tmp_path, "--status", "research", "--level", "worktree")
+    assert "not set: Pipeline Worktree: field or option not found" in lines
+    assert "not set: Status Research: Pipeline not set" in lines
+    assert world.mutations == []
+
+
+def test_a_refused_pipeline_write_stops_the_status_write(tmp_path):
+    world = World()
+    world.deny = {"pipeline_mutation"}
+    code, lines = run(world, tmp_path, "--status", "research", "--level", "worktree")
+    denied = "write denied (GraphQL: INSUFFICIENT_SCOPES)"
+    assert f"not set: Pipeline Worktree: {denied}" in lines
+    assert "not set: Status Research: Pipeline not set" in lines
+    assert "fix: gh auth refresh -s project" in lines
+    assert f"prepared: assignee @{LOGIN}" in lines
+    assert lines[-1] == "prepare: partial"
+    assert world.mutated_fields() == [PIPELINE_FIELD]
+    assert world.status is None
+
+
+def test_a_pipeline_write_that_is_not_applied_stops_the_status_write(tmp_path):
+    world = World()
+    world.ignore = {"pipeline_mutation"}
+    code, lines = run(world, tmp_path, "--status", "research", "--level", "worktree")
+    assert "not set: Pipeline Worktree: not applied after write" in lines
+    assert "not set: Status Research: Pipeline not set" in lines
+    assert world.mutated_fields() == [PIPELINE_FIELD]
+    assert world.status is None
+    assert world.item_reads == 3  # membership, the read before Status, the read-back
+
+
+def test_a_pipeline_that_cannot_be_read_back_stops_the_status_write(tmp_path):
+    world = World()
+    world.items = lambda read: [world.node()] if read == 1 else []
+    code, lines = run(world, tmp_path, "--status", "research", "--level", "worktree")
+    assert "not set: Status Research: Pipeline not set" in lines
+    assert "not set: Pipeline Worktree: lookup failed" in lines
+    assert world.mutated_fields() == [PIPELINE_FIELD]
+
+
+def test_a_pipeline_already_in_place_does_not_hold_status_back(tmp_path):
+    world = World(pipeline="Worktree")
+    code, lines = run(world, tmp_path, "--status", "research", "--level", "worktree")
+    assert "already: Pipeline Worktree" in lines
     assert "prepared: Status Research" in lines
     assert world.mutated_fields() == [STATUS_FIELD]
+    assert world.item_reads == 2  # membership and the read-back, no extra read
+
+
+def test_a_status_that_may_not_move_keeps_its_own_reason(tmp_path):
+    world = World(status="Research")
+    code, lines = run(world, tmp_path, "--status", "spec", "--level", "worktree")
+    assert "prepared: Pipeline Worktree" in lines
+    assert "not set: Status Spec: current Status is Research" in lines
+    assert world.mutated_fields() == [PIPELINE_FIELD]
+    assert world.item_reads == 2  # the Status guard runs before any extra read
+
+
+def test_a_refused_status_write_leaves_the_pipeline_prepared(tmp_path):
+    world = World()
+    world.deny = {"status_mutation"}
+    code, lines = run(world, tmp_path, "--status", "research", "--level", "worktree")
+    assert "prepared: Pipeline Worktree" in lines
+    assert (
+        "not set: Status Research: write denied (GraphQL: INSUFFICIENT_SCOPES)" in lines
+    )
+    assert world.mutated_fields() == [PIPELINE_FIELD, STATUS_FIELD]
+
+
+def test_a_status_write_that_is_not_applied_leaves_the_pipeline_prepared(tmp_path):
+    world = World()
+    world.ignore = {"status_mutation"}
+    code, lines = run(world, tmp_path, "--status", "research", "--level", "worktree")
+    assert "prepared: Pipeline Worktree" in lines
+    assert "not set: Status Research: not applied after write" in lines
 
 
 def test_notes_for_ready_without_a_pipeline_and_for_full_submit(tmp_path):
@@ -576,12 +661,12 @@ def test_a_denied_project_write_names_the_missing_scope(tmp_path):
     code, lines = run(world, tmp_path, "--status", "research", "--level", "worktree")
     denied = "write denied (GraphQL: INSUFFICIENT_SCOPES)"
     assert f"not set: Pipeline Worktree: {denied}" in lines
-    assert f"not set: Status Research: {denied}" in lines
+    assert "not set: Status Research: Pipeline not set" in lines
     assert "fix: gh auth refresh -s project" in lines
     assert f"prepared: assignee @{LOGIN}" in lines
     assert f"prepared: label {TRIGGER}" in lines
     assert lines[-1] == "prepare: partial"
-    assert len(world.mutations) == 2  # one try per field, no retry
+    assert len(world.mutations) == 1  # one try, no retry; Status waits for Pipeline
 
 
 @pytest.mark.parametrize(
@@ -601,7 +686,7 @@ def test_a_write_that_is_not_applied_is_reported_after_the_read_back(tmp_path, i
     assert lines[-1] == "prepare: partial"
     if item == "mutation":
         assert "not set: Pipeline Worktree: not applied after write" in lines
-        assert "not set: Status Research: not applied after write" in lines
+        assert "not set: Status Research: Pipeline not set" in lines
 
 
 def test_a_closed_issue_gets_no_write(tmp_path):

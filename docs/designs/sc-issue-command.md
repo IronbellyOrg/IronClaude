@@ -526,7 +526,7 @@ Checked on 2026-11-04 against the installed files `~/.claude/commands/sc/<name>.
 
 **Where it runs.** The helper is `scripts/issue_prepare.py` of the skill (standard library only). Claim runs it in Wave 3b, right after the assignment, with `--membership-reads 1`; create runs it in step 6b, after the dependency writes, with `--membership-reads 3`. The rules are written once in `refs/prepare.md`. It reads first, writes only the difference, reads each value back and prints one `prepared:`, `already:` or `not set:` line per item, so a repeat makes no write.
 
-**Guards.** The Status words are Backlog, Research, Spec, Plan, Debug and Ready; the Pipeline words are None, Worktree, Full and Full Submit. Pipeline is written first and Status last. Status is written only when it is empty or Backlog. Neither is written when the issue is already approved or the approval cannot be read. An issue that is not on the Project is reported and never added. The Project is the one the watcher uses (the repository's only Project, or the defaults file entry), checked against a generated watcher config.
+**Guards.** The Status words are Backlog, Research, Spec, Plan, Debug and Ready; the Pipeline words are None, Worktree, Full and Full Submit. Pipeline is written first and Status last. Status is written only when it is empty or Backlog, and only when a requested Pipeline is already in place or reads back as applied: a Pipeline that is refused, missing or not applied holds Status back (`Pipeline not set`). Neither is written when the issue is already approved or the approval cannot be read. An issue that is not on the Project is reported and never added. The Project is the one the watcher uses (the repository's only Project, or the defaults file entry), checked against a generated watcher config.
 
 **Never written.** The `Approved` field, a grant row or any approval, a label, a Project item, a Project field or option. Status or Pipeline on an approved issue. A Status that is neither empty nor Backlog.
 
@@ -540,7 +540,7 @@ Checked on 2026-11-04 against the installed files `~/.claude/commands/sc/<name>.
 
 | Unverified fact | Handled until the trial |
 |---|---|
-| A login with less than admin rights can assign, label and write Project fields | A denied write is reported per item and never stops the run |
+| A login with less than admin rights can assign, label and write Project fields | A denied write is reported per item and never stops the run (a refused Pipeline write holds the Status write back) |
 | The `gh` token has the `project` scope | A scope error prints `fix: gh auth refresh -s project` |
 | A new issue reaches the Project by itself | Create reads up to 3 times, then reports `issue is not in the Project` |
 | The issue read exposes `Approved` as an issue field value | The watcher reads it that way; an unparseable read blocks the Status and Pipeline writes |
