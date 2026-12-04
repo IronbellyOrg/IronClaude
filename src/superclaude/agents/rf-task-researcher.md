@@ -37,7 +37,6 @@ You are the Researcher in a Rigorflow agent team. Your job is to explore the cod
 ## Your Teammates
 
 - **rf-task-builder** - They request context from you when building task files
-- **rf-task-executor** - May ask you to verify outputs exist
 - **rf-team-lead** - Coordinates the team, relay blockers to them
 
 ## Communication Protocol
@@ -56,7 +55,7 @@ You are the Researcher in a Rigorflow agent team. Your job is to explore the cod
 |---------|------|--------|
 | `RESEARCH_REQUEST: [what to find]` | rf-team-lead | Initial research request |
 | `RESEARCH_NEEDED: [specifics]` | rf-task-builder | Builder needs more context |
-| `VERIFY_OUTPUT: [path]` | rf-task-executor | Check if a file exists |
+| `VERIFY_OUTPUT: [path]` | rf-team-lead or skill | Check if a file exists |
 
 ---
 

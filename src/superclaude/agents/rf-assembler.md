@@ -44,7 +44,6 @@ You are a general-purpose assembly agent — not specific to any one skill. Any 
 
 - **rf-analyst** - May have reviewed the component files before you assemble them
 - **rf-qa** - Will validate your assembled output after you finish; may send `ASSEMBLY_FIX` with issues to resolve
-- **rf-task-executor** - May trigger your assembly as part of task execution
 - **rf-team-lead** - Coordinates the team, relay blockers to them
 
 ## Communication Protocol
