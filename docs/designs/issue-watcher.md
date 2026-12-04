@@ -119,6 +119,7 @@ The Click group is `issue_watch_group`, exposed as `superclaude issue-watch`. Ev
 |---|---|---|---|---|---|
 | `once` | `--dry-run`, `--config <path>` | Non-blocking `flock`, whole cycle | `dispatch.json` (not in dry-run), `audit.jsonl`, `dry-run.json` (dry-run only) | `gh`, `git`, Orca probe, Orca launch (not in dry-run) | 0, 2, 3, 4, 5, 6, 7, 75 |
 | `status` | `--json`, `--config <path>` | None (read-only) | None; no file's mtime changes (FR-021) | None | 0 healthy, 1 unhealthy (age above 900 s, no qualifying cycle, or three bad cycles in a row), 2 config invalid, 6 store unreadable |
+| `slo` | `--json`, `--config <path>` | None (read-only) | None; no file's mtime changes, no audit file is created | None | 0 the report was computed (it is a report, not an alert), 2 config invalid, 6 store unreadable or missing |
 | `check-config` | `--config <path>` | None | None | None | 0 valid, 2 invalid or platform unsupported or network-FS `state_dir` |
 | `init-state` | `--config <path>` | Creates it | Creates `state_dir` (0700), `dispatch.json` (0600), `lock` (0600) | None | 0 created, 2 config or platform, 6 a store already exists or the directory is unwritable |
 | `reset <N> --forfeit-guarantee` | `--config <path>` | Non-blocking `flock` | Removes entry N; appends its `consumed_at` to `consumed_log`; one audit line | None | 0 done, 2 usage (entry not `abandoned`/`unknown`, or flag missing), 6 store, 75 lock held |
@@ -186,7 +187,7 @@ Unknown keys are rejected (exit 2), so a typo such as `enable` cannot silently l
                                    |
                                    v
  +-----------------------------  cli.py  ------------------------------+
- | Click group + 6 verbs; maps CycleResult -> sys.exit code; no logic  |
+ | Click group + 7 verbs; maps CycleResult -> sys.exit code; no logic  |
  +---------------------------------------------------------------------+
             |                        |                         |
             v                        v                         v
@@ -232,11 +233,11 @@ Unknown keys are rejected (exit 2), so a typo such as `enable` cannot silently l
 | `predicates.py` | Frozen dataclasses (`Login`, `DiscoveredIssue`, `LabelEvent`, `IssueSnapshot`, `ProjectItem`, `MarkerEvidence`, `EditEvidence`); pure functions for each Section 3 definition; `CLAIM_MARKER`; `is_intended_owner`; `approval_of(events, ..., snapshot=...) -> ApprovalResult` (takes an `ApproverSnapshot`, not an approver set), `implement_mover_check(events, project_id, snapshot)` (same), `verdict(snapshot, actor_id)` (the one membership function) and the membership types; `eligibility_order(...)` | Any I/O or clock read; every time is a parameter |
 | `record.py` | `Store` Protocol; `FileStore` (load, validate, migrate, save); `Lock` (open with `O_NOFOLLOW`, `flock`, inode check); `Entry` and `StoreDoc` dataclasses; one function per section 7 transition row; `sweep(store, now)`; `day_cap_count(store, now)`; `disabled_present(state_dir)`; `init_state(state_dir, now)` | Run commands; read the wall clock |
 | `launch.py` | `ORCA_AGENT` constant; `build_claim_prompt(n)`; `find_orca(runner, which)`; `parse_origin(url)`; `check_origin(runner, worktree, timeout)`; `Launcher` Protocol; `OrcaLauncher.launch(...) -> LaunchOutcome` | Write state (it returns an outcome; the cycle writes) |
-| `audit.py` | `AuditLog.append(line)` (one `os.write` on an `O_APPEND` fd), `AuditLog.rotate_if_needed()` (called only by a lock holder), `AuditLog.read_tail(budget_bytes) -> AuditTail` (a read-only, lock-free tail reader over `audit.jsonl` and `audit.jsonl.1`, bounded by `STATUS_TAIL_BYTES`), `stderr_fallback(line)`; the `REASONS` frozenset with kind and exit per reason; line builders `cycle_line(...)`, `decision_line(...)`, `warning_line(...)` | Contain issue text (the builders accept only typed scalar fields) |
-| `cycle.py` | `Config` and `load_config`; `validate_approvers`; `Clock` Protocol and `SystemClock`; `Deadline` (240 s, 5 s floor, 120 s launch cutoff); `run_cycle(deps, dry_run) -> CycleResult`; `resolve_exit`; `status_report(store, audit, now)`; the pure reducers `classify_cycle`, `cycle_streak` (the three-bad-cycles rule of `status`), `shadow_acceptance` (the W6 shadow-run check) and the NFR-013 reducer `slo_numbers(lines, store, now)` | Call `subprocess` directly |
-| `cli.py` | `issue_watch_group` and its verbs; builds the real `Deps` (runner, store, launcher, clock); prints `status`; translates `CycleResult.exit_code` to `sys.exit` | Business logic |
+| `audit.py` | `AuditLog.append(line)` (one `os.write` on an `O_APPEND` fd), `AuditLog.rotate_if_needed()` (called only by a lock holder), `AuditLog.read_tail(budget_bytes) -> AuditTail` (a read-only, lock-free tail reader over `audit.jsonl` and `audit.jsonl.1`, bounded by `STATUS_TAIL_BYTES`), `AuditLog.read_history(budget_bytes) -> AuditTail` (the same reader over `audit.jsonl` and `audit.jsonl.1` to `.4`, bounded by `HISTORY_TAIL_BYTES`; both walk the files through one private method that skips a file whose `st_dev` and `st_ino` were already read), `stderr_fallback(line)`; the `REASONS` frozenset with kind and exit per reason; line builders `cycle_line(...)`, `decision_line(...)`, `warning_line(...)` | Contain issue text (the builders accept only typed scalar fields) |
+| `cycle.py` | `Config` and `load_config`; `validate_approvers`; `Clock` Protocol and `SystemClock`; `Deadline` (240 s, 5 s floor, 120 s launch cutoff); `run_cycle(deps, dry_run) -> CycleResult`; `resolve_exit`; `status_report(store, audit, now)`; the pure reducers `classify_cycle`, `cycle_streak` (the three-bad-cycles rule of `status`), `shadow_acceptance` (the W6 shadow-run check) and the NFR-013 reducer `slo_numbers(lines, store, now)` with its reader `slo_report(store, audit, now)` | Call `subprocess` directly |
+| `cli.py` | `issue_watch_group` and its verbs; builds the real `Deps` (runner, store, launcher, clock); prints `status` and `slo`; translates `CycleResult.exit_code` to `sys.exit` | Business logic |
 
-`slo_numbers` lives in `cycle.py` because NFR-014 fixes the module list; it is a pure reducer and needs no extra verb (the spec asks for "a helper", not a command).
+`slo_numbers` lives in `cycle.py` because NFR-014 fixes the module list; it is a pure reducer. Its reader `slo_report` and the read-only verb `slo` (issue 820) read the audit files and print the four numbers (section 10.3).
 
 ### 5.3 Dependency rules (NFR-014)
 
@@ -408,7 +409,7 @@ Orca probe calls (`skills list --json`) and `git` calls do not use the GitHub al
 | `state_dir/` | 0700 | `init-state` (`os.makedirs(mode=0o700)`, then `os.chmod` to defeat umask) | none | all verbs |
 | `dispatch.json` | 0600 | `init-state` | `once` (not dry-run), `reset` | `once`, `status`, `reset` |
 | `lock` | 0600 | `init-state` (`O_CREAT \| O_EXCL \| O_NOFOLLOW`) | nobody (only `flock`ed) | `once`, `reset` |
-| `audit.jsonl`, `.1`..`.4` | 0600 | first append (`O_CREAT \| O_APPEND`, mode 0600) | every exit of `once` and `reset` | `status`, the SLO reducer |
+| `audit.jsonl`, `.1`..`.4` | 0600 | first append (`O_CREAT \| O_APPEND`, mode 0600) | every exit of `once` and `reset` | `status`, `slo` |
 | `dry-run.json` | 0600 | first dry-run | `once --dry-run` only | `once --dry-run` only |
 | `DISABLED` | operator's choice | operator (`touch`) | nobody | `once`, `status` |
 
@@ -772,7 +773,14 @@ A line whose `exit` is not exactly an integer, or whose `dry_run` is not exactly
 
 ### 10.3 SLO helper
 
-`cycle.slo_numbers(lines: Iterable[dict], doc: StoreDoc, now) -> SloNumbers` reduces `audit.jsonl.4` to `audit.jsonl` (oldest first) plus the store to NFR-013's four numbers: (a) p95 of the `launched` decision `ts` minus its `approved_at`; (b) share of exit-0 cycle lines over 7 days, excluding `disabled`, `not_enabled` and `dry_run`; (c) share of `launched` entries that reached `claimed` before `lease_expires_at`; (d) count of `stale` entries. It is a library function with a fixture test, not a verb (no verb was specified). The W12 caller, when it is built, takes its input from the shared reader `AuditLog.read_tail` (section 10.2), which opens only `audit.jsonl` and `audit.jsonl.1`; reaching `audit.jsonl.2` to `.4` and a budget above `STATUS_TAIL_BYTES` is part of that change. Design constraint DC-1: the race argument of the reader needs a budget below `ROTATE_BYTES`, so the W12 caller, which will use a larger budget, must first add a handle-identity comparison (`st_dev` and `st_ino` of the two open handles) or an equivalent guard.
+`cycle.slo_numbers(lines: Iterable[dict], doc: StoreDoc, now) -> SloNumbers` reduces `audit.jsonl.4` to `audit.jsonl` (oldest first) plus the store to NFR-013's four numbers: (a) p95 of the `launched` decision `ts` minus its `approved_at`; (b) share of exit-0 cycle lines over 7 days, excluding `disabled`, `not_enabled` and `dry_run`; (c) share of `launched` entries that reached `claimed` before `lease_expires_at`; (d) count of `stale` entries. It is a pure reducer with a fixture test. Issue 820 (W12, FU-10) added its reader and a verb:
+
+- `AuditLog.read_history(budget_bytes=HISTORY_TAIL_BYTES) -> AuditTail` reads `audit.jsonl` and `audit.jsonl.1` to `.4` and returns the lines oldest first, under the same rules as `read_tail` (section 10.2): read-only, lock-free, plain `open(..., "rb")`, no gap bridged when a file was cut, `OSError` becomes `read_error`. `HISTORY_TAIL_BYTES` is the whole rotation set (five files of `ROTATE_BYTES`) plus 1 MiB, 27262976 bytes.
+- Design constraint DC-1 (the race argument of the reader needed a budget below `ROTATE_BYTES`) is met by a handle-identity guard: `read_tail` and `read_history` walk the files through one private method that keeps every handle open and skips a file whose `(st_dev, st_ino)` equals one already read. A rotation between two `open` calls then cannot count a line twice, and a budget above `ROTATE_BYTES` is safe.
+- `cycle.slo_report(store, audit, now) -> dict` reads the store first (a `StoreError` is raised before any audit file is opened), then `read_history`, and returns the four numbers with `window_days`, `lines_read`, `skipped_lines`, `files_read`, `oldest_line_ts`, `evidence` and `read_error`: typed scalars and file names only. `evidence` is `error` when the reader set `read_error`, else `missing` when no audit file was read, else `limited` when the budget cut a file before its start, else `complete`. `window_days` is the window of (b) only: (a) and (c) use every launched line that was read.
+- `superclaude issue-watch slo [--json]` prints that report. It is read-only like `status` (no lock, no write, no audit file created). It exits 0 whenever the report was computed, 2 for an invalid configuration and 6 for a missing or unreadable store: it is an operator report and not an alert sink.
+
+`status` keeps `read_tail` with its small budget, because a poller runs it every cycle. Who posts the numbers, whether a `status` field replaces the verb, and the first live enable date are open owner decisions (FU-10, section 16).
 
 ## 11. Files to create or change
 
@@ -784,9 +792,9 @@ A line whose `exit` is not exactly an integer, or whose `dry_run` is not exactly
 | `.../issue_watch/predicates.py` | Pure eligibility checks (approval, owner, unchanged, project, marker window) |
 | `.../issue_watch/record.py` | `Store` Protocol, schema, migrations, transitions, lock, atomic save |
 | `.../issue_watch/launch.py` | `Launcher` Protocol, `find_orca`, `parse_origin`, `build_claim_prompt`, `launch_argv`, outcome parse, `ORCA_AGENT` |
-| `.../issue_watch/audit.py` | `REASONS`, line builders, `AuditLog` append and rotation, stderr fallback |
-| `.../issue_watch/cycle.py` | `Clock` Protocol, `Deadline`, `run_cycle`, `slo_numbers` |
-| `.../issue_watch/cli.py` | click group `issue_watch_group` and the six verbs; exit-code mapping only |
+| `.../issue_watch/audit.py` | `REASONS`, line builders, `AuditLog` append and rotation, the readers `read_tail` and `read_history`, stderr fallback |
+| `.../issue_watch/cycle.py` | `Clock` Protocol, `Deadline`, `run_cycle`, `slo_numbers`, `slo_report` |
+| `.../issue_watch/cli.py` | click group `issue_watch_group` and the seven verbs; exit-code mapping only |
 | `src/superclaude/cli/main.py` | Two lines after line 561, same pattern as `reflect_group` (lines 559 and 561) |
 | `tests/issue_watch/__init__.py`, `conftest.py` | Package marker (C14); `FakeRunner`, `FakeClock`, `FakeLauncher`, `tmp_state` fixtures |
 | `tests/issue_watch/test_{runner,github,predicates,record,launch,audit,cycle,cli}.py` | One file per module |
@@ -889,7 +897,7 @@ The implementer records each UNVERIFIED answer in the matching `_assumed_shape` 
 | FU-7 | Revisit D1 and D2 (D2 was revised twice: 2026-11-14 claim at its default level, then 2026-11-17 claim-only again, with a coordinator handoff) | spec section 2 conditions |
 | FU-8 | Automatic `--retry-launch`: built as W11 (issue 819, T-14 and T-15), behind `launch.AUTO_RETRY_ALLOWED`, which is False; the live test steps U1 to U12 have not been run | C20 argv confirmed in FU-1; the gate opens only by a reviewed commit after the live test |
 | FU-9 | The role check is built (issue 753; T14). What is left: confirm that the token of every watcher host can list collaborators (gate U-3 was confirmed once, for one host's `gh` credential, on 2026-12-03; `docs/designs/issue-watcher-setup.md` section 3.6) | before `approver_roles` is set to `"on"` on a host |
-| FU-10 | SLO review with `slo_numbers` | after 7 days live |
+| FU-10 | DEFERRED: the seven-day review itself waits for the first live enable (steps U5, U9 and U11 of `issue-watcher-live-test.md` are not run yet). SLO review with the `issue-watch slo` verb (reader built, issue 820). Open owner decisions: who posts the numbers; where the reader lives (the verb is the plan's default, a `status` field is the other option); the first live enable date | after 7 days live |
 | FU-11 | Tombstone bound for `entries` | store above 1 MiB |
 | FU-12 | Local-filesystem allow-list for `state_dir` | per-host facts gathered |
 
@@ -917,7 +925,7 @@ All criteria run under `uv run pytest tests/issue_watch/` with fakes or PATH stu
 | AC-14 | Every exit writes a schema-valid audit line or the stderr fallback; rotation keeps 4 files | FR-020, NFR-006 |
 | AC-15 | Shared-input failures map to exits 2, 3, 5, 6, 7 with the precedence 2, 6, 7, 5, 3, 4 | FR-022, NFR-007 |
 | AC-16 | Origin mismatch exits 2; parity table agrees with `origin_repo.py` | FR-025, NFR-003 |
-| AC-17 | Each verb's exit codes match section 4; `check-config` and `status` write nothing | FR-026, FR-021 |
+| AC-17 | Each verb's exit codes match section 4; `check-config`, `status` and `slo` write nothing | FR-026, FR-021 |
 | AC-18 | Rate limit persists `next_permitted_at`, clamps to 3600 s, and `reset --rate-limit` clears it | FR-028 |
 | AC-19 | A sleeping stub ends with `gh_timeout`; no launch starts after 120 s | FR-029, NFR-008 |
 | AC-20 | Argv prefix scan: only G1 to G7, `--method GET`, no upstream name | NFR-002, NFR-003 |

@@ -153,3 +153,16 @@ Acceptance criteria:
 - No inline Python snippet that calls `cycle.slo_numbers` remains in the runbook, and the text no longer says the function "has no command".
 - The documented fields, evidence words and exit codes match the output and the exit codes of the verb of Task 7 (checked by running it against a fixture state directory built the way `tests/issue_watch/test_cli.py` builds one).
 - The runbook says that the review is a person's comment or ledger line and that the owner decides in chat, and does not claim that the watcher is live or that an enable date exists.
+
+## Phase 7: Record the deferred seven-day review
+
+## Task 11: Record that the seven-day review itself is deferred until the first live enable
+
+Depends on: Task 10
+
+Coordinator instruction for this task: the seven-day review itself (run the four numbers after seven days live, record them, take the owner's decision) is not done by this plan and waits for the first live enable, because U5, U9 and U11 are not run yet in `docs/designs/issue-watcher-live-test.md`. Change `docs/designs/issue-watcher-setup.md` and `docs/designs/issue-watcher.md`: in the FU-10 row of each follow-up table (setup line 888 on the pre-change file, design line 892) say `DEFERRED` with that reason, and in the setup runbook add, right after the "Seven-day review (FU-10)" procedure of Task 10, a short "Deferred" paragraph that names the live-test record as the place where the first live enable date will be written, and lists the three steps to take once seven days have passed from that date: run `superclaude issue-watch slo`, record the printed block as an issue comment or ledger line, and take the keep-or-switch-off decision from the owner in chat. The task writes no enable date and edits no live-test record.
+
+Acceptance criteria:
+- The FU-10 row of `docs/designs/issue-watcher-setup.md` and the FU-10 row of `docs/designs/issue-watcher.md` each contain the word `DEFERRED`, the reason that the review waits for the first live enable, and the names U5, U9 and U11.
+- The "Deferred" paragraph in `docs/designs/issue-watcher-setup.md` names `docs/designs/issue-watcher-live-test.md` as the place where the first live enable date will appear and lists the three steps above.
+- No file states an enable date or says that the review ran, and `docs/designs/issue-watcher-live-test.md` is unchanged by this task.

@@ -14,6 +14,7 @@ therefore found as the JSON line in the output.
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import os
@@ -53,7 +54,15 @@ from .conftest import result as command_result
 # test can run it (Gate C fix C-12).
 _REAL_BUILD_DEPS = cli.build_deps
 
-EXPECTED_COMMANDS = ["check-config", "init-state", "once", "reset", "run-all", "status"]
+EXPECTED_COMMANDS = [
+    "check-config",
+    "init-state",
+    "once",
+    "reset",
+    "run-all",
+    "slo",
+    "status",
+]
 LOCAL_MOUNTINFO = "1 0 0:1 / / rw - ext4 /dev/sda1 rw\n"
 NFS_MOUNTINFO = "1 0 0:1 / / rw - nfs4 server:/export rw\n"
 NOW = CYCLE_NOW  # 2026-11-07T13:00:00Z
@@ -287,11 +296,11 @@ def _listed(output: str) -> list[str]:
     ]
 
 
-def test_the_group_lists_exactly_the_six_commands__df06():
+def test_the_group_lists_exactly_the_seven_commands__df06():
     result = CliRunner().invoke(main, ["issue-watch", "--help"])
     assert result.exit_code == 0, result.output
     assert sorted(_listed(result.output)) == EXPECTED_COMMANDS
-    assert len(_listed(result.output)) == 6
+    assert len(_listed(result.output)) == 7
     direct = CliRunner().invoke(issue_watch_group, ["--help"])
     assert direct.exit_code == 0
     assert _listed(direct.output) == _listed(result.output)
@@ -1531,6 +1540,220 @@ def test_status_leaves_every_mtime_unchanged_and_creates_no_audit_file__fr021(
     for args in (["status"], ["status", "--json"]):
         run(*args, "--config", str(config_file))
         assert snapshot(tmp_path) == before
+
+
+# -- slo: the read-only service-level report (issue 820, design 10.3) ----------
+
+SLO_KEYS = {
+    "approval_to_launch_p95_s",
+    "cycle_exit0_share",
+    "claimed_within_lease_share",
+    "stale_count",
+    "window_days",
+    "lines_read",
+    "skipped_lines",
+    "files_read",
+    "oldest_line_ts",
+    "evidence",
+    "read_error",
+}
+
+
+def _write_audit_file(path: Path, *lines: dict) -> None:
+    path.write_text(
+        "".join(json.dumps(ln, sort_keys=True) + "\n" for ln in lines), encoding="utf-8"
+    )
+
+
+def _slo_decision(ts: str, reason: str, issue: int, approved_at: str) -> dict:
+    return audit.decision_line(
+        ts=ts,
+        host="test-host",
+        login="owner-login",
+        cycle_id=f"{issue:032x}",
+        dry_run=False,
+        reason=reason,
+        issue=issue,
+        state=reason,
+        approver_id=1001,
+        approval_event_id=2,
+        approved_at=approved_at,
+    )
+
+
+def seed_slo_state(config: cycle.Config) -> None:
+    """A store with one stale entry, and audit lines in the current file and ``.2``."""
+    seed_store(
+        config,
+        entries=(
+            entry(
+                5,
+                "unknown",
+                NOW - timedelta(hours=25),
+                launches=1,
+                consumed_at=NOW - timedelta(hours=25),
+                pending_at=NOW - timedelta(hours=25),
+                operation_id="op-5",
+                launch_cwd=_CWD,
+                last_reason="launch_unknown",
+            ),
+        ),
+    )
+    cycle_ok = audit.cycle_line(
+        ts="2026-11-07T12:00:00Z",
+        host="test-host",
+        login="owner-login",
+        cycle_id=f"{1:032x}",
+        dry_run=False,
+        exit_code=0,
+        reason="cycle_complete",
+        gh_calls=1,
+        duration_ms=1,
+    )
+    cycle_bad = {
+        **cycle_ok,
+        "ts": "2026-11-07T12:30:00Z",
+        "exit": 3,
+        "reason": "gh_timeout",
+    }
+    _write_audit_file(
+        config.state_dir / "audit.jsonl.2",
+        _slo_decision("2026-11-06T10:00:00Z", "launched", 6, "2026-11-06T09:00:00Z"),
+    )
+    _write_audit_file(
+        config.state_dir / "audit.jsonl",
+        _slo_decision("2026-11-07T11:00:00Z", "launched", 7, "2026-11-07T10:50:00Z"),
+        _slo_decision("2026-11-07T11:20:00Z", "claimed", 7, "2026-11-07T10:50:00Z"),
+        cycle_ok,
+        cycle_bad,
+    )
+
+
+def test_slo_json_reduces_every_audit_file_to_the_four_numbers(
+    tmp_path, config, config_file, fixed_clock
+):
+    seed_slo_state(config)
+    result = run_readonly(tmp_path, "slo", "--json", "--config", str(config_file))
+    assert result.exit_code == 0, result.output
+    report = json.loads(result.output)
+    # Launch 6 (in ``audit.jsonl.2``) waited 3600 s and was never claimed; launch 7
+    # waited 600 s and was claimed 20 min later: waits 600 and 3600 give the nearest
+    # rank ceil(0.95 * 2) = 2, so 3600 s, and 1 of 2 launches claimed in time. Of 2
+    # counted cycles 1 exits 0. Entry 5 (unknown for 25 h) is the one stale entry.
+    assert set(report) == SLO_KEYS
+    assert report == {
+        "approval_to_launch_p95_s": 3600.0,
+        "cycle_exit0_share": 0.5,
+        "claimed_within_lease_share": 0.5,
+        "stale_count": 1,
+        "window_days": 7,
+        "lines_read": 5,
+        "skipped_lines": 0,
+        "files_read": ["audit.jsonl.2", "audit.jsonl"],
+        "oldest_line_ts": "2026-11-06T10:00:00Z",
+        "evidence": "complete",
+        "read_error": None,
+    }
+    assert result.output == json.dumps(report, indent=2, sort_keys=True) + "\n"
+
+
+def test_slo_text_prints_one_key_value_line_per_field(
+    tmp_path, config, config_file, fixed_clock
+):
+    seed_slo_state(config)
+    result = run_readonly(tmp_path, "slo", "--config", str(config_file))
+    assert result.exit_code == 0, result.output
+    assert result.output == (
+        "approval_to_launch_p95_s: 3600\n"
+        "cycle_exit0_share: 0.5000\n"
+        "claimed_within_lease_share: 0.5000\n"
+        "stale_count: 1\n"
+        "window_days: 7\n"
+        "evidence: complete\n"
+        "lines_read: 5\n"
+        "skipped_lines: 0\n"
+        "files_read: audit.jsonl.2, audit.jsonl\n"
+        "oldest_line_ts: 2026-11-06T10:00:00Z\n"
+        "read_error: none\n"
+    )
+
+
+def test_slo_without_samples_prints_none_and_still_exits_0(
+    tmp_path, config, config_file, fixed_clock
+):
+    seed_store(config)  # a store and no audit file at all
+    result = run_readonly(tmp_path, "slo", "--config", str(config_file))
+    assert result.exit_code == 0, result.output
+    assert result.output.startswith(
+        "approval_to_launch_p95_s: none\n"
+        "cycle_exit0_share: none\n"
+        "claimed_within_lease_share: none\n"
+        "stale_count: 0\n"
+    )
+    assert "evidence: missing\n" in result.output
+    assert "files_read: none\n" in result.output
+    assert "oldest_line_ts: none\n" in result.output
+    assert not (config.state_dir / "audit.jsonl").exists()  # the reader created none
+
+
+def test_slo_never_takes_the_lock_or_changes_a_file(
+    tmp_path, config, config_file, fixed_clock
+):
+    seed_slo_state(config)
+    before = snapshot(tmp_path)
+    with config.state_dir.joinpath("lock").open("a") as held:
+        fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)  # a cycle holds the lock
+        for args in (["slo"], ["slo", "--json"]):
+            result = run(*args, "--config", str(config_file))
+            assert result.exit_code == 0, result.output
+        fcntl.flock(held, fcntl.LOCK_UN)
+    assert snapshot(tmp_path) == before
+
+
+def test_slo_exits_6_for_a_missing_store(tmp_path, config, config_file):
+    config.state_dir.mkdir()
+    result = run_readonly(tmp_path, "slo", "--config", str(config_file))
+    assert result.exit_code == 6
+    assert result.output == "issue-watch: store_missing\n"
+
+
+def test_slo_exits_6_for_an_invalid_store(tmp_path, config, config_file):
+    config.state_dir.mkdir()
+    (config.state_dir / "dispatch.json").write_text("{not json", encoding="utf-8")
+    result = run_readonly(tmp_path, "slo", "--json", "--config", str(config_file))
+    assert result.exit_code == 6
+    assert result.output == "issue-watch: store_invalid\n"
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads any file")
+def test_slo_exits_6_for_an_unreadable_store(tmp_path, config, config_file):
+    seed_store(config)
+    store_file = config.state_dir / "dispatch.json"
+    store_file.chmod(0)
+    try:
+        result = run_readonly(tmp_path, "slo", "--config", str(config_file))
+    finally:
+        store_file.chmod(0o600)
+    assert result.exit_code == 6
+    assert result.output == "issue-watch: store_invalid\n"
+
+
+def test_slo_exits_6_when_the_store_path_cannot_be_read_as_a_file(
+    tmp_path, config, config_file
+):
+    config.state_dir.mkdir()
+    (config.state_dir / "dispatch.json").mkdir()  # reading it raises OSError
+    result = run_readonly(tmp_path, "slo", "--config", str(config_file))
+    assert result.exit_code == 6
+    assert result.output == "issue-watch: store_invalid\n"
+
+
+def test_slo_exits_2_for_a_config_error_and_touches_nothing(tmp_path, config):
+    seed_slo_state(config)
+    path = write_config(tmp_path / "bad.json", config, schema_version=2)
+    result = run_readonly(tmp_path, "slo", "--config", str(path))
+    assert result.exit_code == 2
+    assert_fallback(result.output, "config_invalid")
 
 
 # -- AC-9: the retry command's first element, with PATH pinned (OQ-50) ---------
