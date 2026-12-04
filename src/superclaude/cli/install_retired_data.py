@@ -31,6 +31,7 @@ RETIRED_COMMANDS = {
 RETIRED_AGENTS = {
     "rf-task-builder": ("0da901a0c7b7985b6655a4981dc14c756005ea20f7dc81032381f284210e815d", "3c169d658b6268fe20333f5ef057f3721030cdf4c7ce3398e5ffbfeaf8e89127",),
     "rf-task-executor": ("05b222eed2e0f1996bcee01ac5bb3857f204772d6af99ab3f945daa5860760da", "b6ece787060b0a0332696804189f8fe20bf4835de1ac65314de5358ab9b21bde",),
+    "rf-team-lead": ("6c66b2812a0aac92ee4ab45fbf2c1aed8d7eda2e8d75e24f615cc98b3cb9501c", "a3142091d2ebc24a11fe837a1195dedbd775b0c5566aa96dad583c2d228dc0b2",),
 }
 
 # skill folder -> {path inside the folder: sha256 at the tag(s)}

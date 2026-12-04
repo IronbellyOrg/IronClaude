@@ -167,7 +167,7 @@ _REMOVED_IN_6_1_0_SKILLS = (
     "tech-reference",
     "tech-research",
 )
-_REMOVED_IN_6_1_0_AGENTS = ("rf-task-builder", "rf-task-executor")
+_REMOVED_IN_6_1_0_AGENTS = ("rf-task-builder", "rf-task-executor", "rf-team-lead")
 
 
 @requires_tag

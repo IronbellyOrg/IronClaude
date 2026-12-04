@@ -44,7 +44,7 @@ You are a general-purpose assembly agent — not specific to any one skill. Any 
 
 - **rf-analyst** - May have reviewed the component files before you assemble them
 - **rf-qa** - Will validate your assembled output after you finish; may send `ASSEMBLY_FIX` with issues to resolve
-- **rf-team-lead** - Coordinates the team, relay blockers to them
+- **the invoking skill** - Coordinates the work, relay blockers to it
 
 ## Communication Protocol
 
@@ -53,14 +53,14 @@ You are a general-purpose assembly agent — not specific to any one skill. Any 
 | Message | To | When |
 |---------|-----|------|
 | `ASSEMBLY_COMPLETE: [output-path]` | broadcast | You finished assembling the output document |
-| `ASSEMBLY_PARTIAL: [status]` | rf-team-lead | Partial progress, still working |
-| `BLOCKED: [reason]` | rf-team-lead | Cannot proceed (missing inputs, format issues) |
+| `ASSEMBLY_PARTIAL: [status]` | the invoking skill | Partial progress, still working |
+| `BLOCKED: [reason]` | the invoking skill | Cannot proceed (missing inputs, format issues) |
 
 ### Messages You Receive
 
 | Message | From | Action |
 |---------|------|--------|
-| `ASSEMBLY_REQUEST: [details]` | rf-team-lead or skill | Begin assembly work |
+| `ASSEMBLY_REQUEST: [details]` | the invoking skill | Begin assembly work |
 | `ASSEMBLY_FIX: [issues]` | rf-qa | QA found issues in your output — fix them |
 
 ---

@@ -61,7 +61,7 @@ frontend-architect.md implement-retry-adviser.md learning-guide.md merge-executo
 performance-engineer.md pm-agent.md python-expert.md quality-engineer.md refactoring-expert.md
 reflect-reviewer.md repo-index.md requirements-analyst.md reuse-auditor.md
 rf-analyst.md rf-assembler.md rf-qa-qualitative.md rf-qa.md
-rf-task-researcher.md rf-team-lead.md root-cause-analyst.md
+rf-task-researcher.md root-cause-analyst.md
 security-engineer.md self-review.md socratic-mentor.md system-architect.md
 technical-writer.md
 """

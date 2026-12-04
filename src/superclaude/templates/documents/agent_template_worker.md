@@ -1,7 +1,7 @@
 # Agent Template: Worker Family
 
 <!-- CLASSIFICATION: TEMPLATE — Worker Agent Family -->
-<!-- COVERS: rf-assembler, rf-team-lead -->
+<!-- COVERS: rf-assembler -->
 <!-- SOURCE: 04-worker-family-extraction.md research findings -->
 
 ---
@@ -110,7 +110,7 @@ tools:
 
 - **{teammate-1}** - {what they do relative to this agent}
 - **{teammate-2}** - {what they do relative to this agent}
-- **rf-team-lead** - Coordinates the team, relay blockers to them
+- **the coordinating teammate or skill** - Coordinates the team, relay blockers to them
 
 ## Communication Protocol
 
@@ -120,7 +120,7 @@ tools:
 |---------|-----|------|
 <!-- SUBSTITUTE: Add domain-specific messages this agent sends. -->
 | `{MESSAGE_TYPE}: [details]` | {recipient} | {trigger condition} |
-| `BLOCKED: [reason]` | rf-team-lead | Cannot proceed, need intervention |
+| `BLOCKED: [reason]` | the coordinating teammate or skill | Cannot proceed, need intervention |
 
 ### Messages You Receive
 
@@ -132,7 +132,7 @@ tools:
 <!-- ======================== OPTION B ========================== -->
 <!-- Orchestrator: Agent that spawns and coordinates other agents  -->
 <!-- Use when: IS_ORCHESTRATOR=true — agent manages a team         -->
-<!-- Examples: rf-team-lead                                        -->
+<!-- Examples: none shipped at present                             -->
 <!-- ============================================================ -->
 
 ## Your Team
@@ -187,7 +187,6 @@ tools:
 
      Every Worker agent has different prerequisite sections. Examples from existing agents:
      - rf-assembler: "What You Receive" — describes spawn prompt contents and expected inputs
-     - rf-team-lead: "Team Spawning" — code block examples showing how to spawn each teammate
 
      Author these sections based on what THIS agent needs to know before starting its workflow.
      There is no shared structure here — each agent's prerequisites are completely different.
@@ -196,7 +195,7 @@ tools:
 <!-- NOTE: For orchestrators, the IS_ORCHESTRATOR sections below serve as the prerequisite sections. Do NOT duplicate content between DOMAIN_PREREQUISITE_SECTIONS and the IS_ORCHESTRATOR block. If this agent is an orchestrator, delete the DOMAIN_PREREQUISITE_SECTIONS comment and use only the IS_ORCHESTRATOR block. -->
 
 <!-- SPECIALIZATION: IS_ORCHESTRATOR — Include these 3 sections ONLY when IS_ORCHESTRATOR=true.
-     Orchestrators (e.g., rf-team-lead) manage other agents and need explicit protocols
+     Orchestrators manage other agents and need explicit protocols
      for spawning, handoff, and status monitoring. Standard workers should DELETE this block. -->
 
 ## Team Spawning Protocol
@@ -234,7 +233,6 @@ tools:
 
      Workflow patterns observed across existing Worker agents:
      - rf-assembler (6 steps): Read inputs → Write header → Assemble sections → Cross-reference → Cross-check → Final review
-     - rf-team-lead (7 phases): Receive → Spawn team → Parallel tracks → Scope discovery → Research → Building → Report
 
      Each step should include:
      - What action to perform
@@ -295,7 +293,6 @@ tools:
 
      Common PATTERNS observed (but content differs per agent):
      - rf-assembler: incremental writing, preserve fidelity, no fabrication, follow template
-     - rf-team-lead: spawn all roles, monitor status, let teammates work autonomously, use parallel tracks
 
      Author rules that enforce the critical constraints for THIS agent's domain.
      Number each rule. Use **BOLD** for rule names. -->
@@ -316,12 +313,7 @@ tools:
        DOMAIN_MEMORY_ITEMS="assembly patterns, template quirks, prior output structures",
        DOMAIN_SAVE_ITEMS="effective assembly sequences, cross-reference techniques, contradiction resolution patterns",
        DOMAIN_RECORD_INSTRUCTION="Record template interpretation notes — how you resolved structural ambiguities in assembly templates",
-       DOMAIN_TOPIC_EXAMPLES="assembly-patterns.md, template-notes.md"
-     - rf-team-lead: DOMAIN_VERB="orchestrate pipelines", DOMAIN_ACTION="orchestrating a pipeline",
-       DOMAIN_MEMORY_ITEMS="pipeline patterns, coordination notes, and common issues",
-       DOMAIN_SAVE_ITEMS="effective spawn sequences, handoff timing, monitoring intervals",
-       DOMAIN_RECORD_INSTRUCTION="Record coordination notes — what teammate combinations worked, what caused delays",
-       DOMAIN_TOPIC_EXAMPLES="pipeline-patterns.md, coordination-notes.md, common-issues.md" -->
+       DOMAIN_TOPIC_EXAMPLES="assembly-patterns.md, template-notes.md" -->
 
 Update your agent memory as you [domain-verb]. This builds institutional knowledge across conversations.
 
