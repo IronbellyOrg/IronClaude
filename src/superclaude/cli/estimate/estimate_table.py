@@ -20,6 +20,10 @@ the next fence line); remove every line from the opening fence line to the closi
 line, inclusive; encode the remaining text as UTF-8 and take its SHA-256. A text with no
 such block, or with more than one, is an error. Changing an owner value inside the block
 therefore never changes the hash.
+
+The policy values ``primary_idle_s``, ``clock_end`` and ``range_quantiles`` are the
+owner values of the constants block at build time; claims read the live block, so an
+owner edit after the build leaves them stale until the next build.
 """
 
 from __future__ import annotations
@@ -47,9 +51,8 @@ class EstimateTableError(Exception):
     """A snapshot or definitions file the table build refuses."""
 
 
-def definitions_hash(text):
-    """SHA-256 (hex) of ``text`` with the fenced block that holds ``estimate_constants`` removed."""
-    lines = text.splitlines(keepends=True)
+def _constants_span(lines):
+    """``(opening fence index, closing fence index)`` of the one block holding ``estimate_constants``."""
     blocks, opened = [], None
     for i, line in enumerate(lines):
         if not line.lstrip().startswith(FENCE):
@@ -64,9 +67,39 @@ def definitions_hash(text):
         raise EstimateTableError(
             f"expected one fenced block holding {CONSTANTS_KEY}, found {len(hits)}"
         )
-    start, end = hits[0]
+    return hits[0]
+
+
+def definitions_hash(text):
+    """SHA-256 (hex) of ``text`` with the fenced block that holds ``estimate_constants`` removed."""
+    lines = text.splitlines(keepends=True)
+    start, end = _constants_span(lines)
     kept = "".join(lines[:start] + lines[end + 1 :])
     return build_dataset.sha256_bytes(kept.encode("utf-8"))
+
+
+OWNER_POLICY_KEYS = ("primary_idle_s", "clock_end", "range_quantiles")
+
+
+def _owner_policies(text):
+    """The three owner policy values of the constants block of ``text`` (an explicit null stays null)."""
+    lines = text.splitlines(keepends=True)
+    start, end = _constants_span(lines)
+    try:
+        data = json.loads("".join(lines[start + 1 : end]))
+    except ValueError as exc:
+        raise EstimateTableError(f"the {CONSTANTS_KEY} block is not valid JSON: {exc}")
+    block = data.get(CONSTANTS_KEY) if isinstance(data, dict) else None
+    if not isinstance(block, dict):
+        raise EstimateTableError(
+            f"the {CONSTANTS_KEY} block holds no {CONSTANTS_KEY} object"
+        )
+    missing = [key for key in OWNER_POLICY_KEYS if key not in block]
+    if missing:
+        raise EstimateTableError(
+            f"the {CONSTANTS_KEY} object lacks {', '.join(missing)}"
+        )
+    return {key: block[key] for key in OWNER_POLICY_KEYS}
 
 
 def _public_repositories(manifest):
@@ -83,6 +116,8 @@ def build(snapshot, source_commit, definitions=DEFINITIONS_PATH, adopted_arm=Non
     if not source_commit:
         raise EstimateTableError("--source-commit is required")
     snapshot, definitions = Path(snapshot), Path(definitions)
+    definitions_text = definitions.read_bytes().decode("utf-8")
+    owner = _owner_policies(definitions_text)
     root = snapshot.resolve().parents[1]
     policy, policy_sha, _ = build_dataset.check_policy(root)
     manifest = json.loads((snapshot / "manifest.json").read_text(encoding="utf-8"))
@@ -112,16 +147,14 @@ def build(snapshot, source_commit, definitions=DEFINITIONS_PATH, adopted_arm=Non
             "source_commit": source_commit,
             "dataset_sha256": build_dataset.sha256_bytes(dataset.read_bytes()),
             "registry_sha256": registry_sha,
-            "definitions_sha256": definitions_hash(
-                definitions.read_bytes().decode("utf-8")
-            ),
+            "definitions_sha256": definitions_hash(definitions_text),
             "repositories_covered": _public_repositories(manifest),
             "policies": {
                 "gap_rule": policy["gap_rule"]["rule"],
                 "idle_thresholds_s": built["idle_thresholds_seconds"],
-                "primary_idle_s": None,
-                "clock_end": None,
-                "range_quantiles": list(policy["range_quantiles"]["illustration"]),
+                "primary_idle_s": owner["primary_idle_s"],
+                "clock_end": owner["clock_end"],
+                "range_quantiles": owner["range_quantiles"],
             },
             "adopted_arm": adopted_arm,
         },

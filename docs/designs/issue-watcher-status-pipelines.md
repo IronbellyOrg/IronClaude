@@ -74,7 +74,7 @@ A `--pipeline none` claim writes no worktree record. The watcher stores the stag
 
 ## 6. "Well defined" for Spec (decision 5)
 
-The claim worker that writes `issue-summary.md` judges it, from the Complexity issue field and the summary text: `Simple` or `Medium` with a stated acceptance criterion is well defined (`/sc:design`); anything else, or `Complex`, is not (`/sc:brainstorm`, with a handoff to `/sc:design` for high complexity or scope). It records the verdict and the reason in one line of `issue-summary.md` (`spec-route: design|brainstorm — <reason>`). No code judges it and no issue text reaches the brief.
+The claim worker that writes `issue-summary.md` judges it, from the Complexity issue field and the summary text: `Simple` or `Medium` with a stated acceptance criterion is well defined (`/sc:design`); anything else, or `Complex`, is not (`/sc:brainstorm`, with a handoff to `/sc:design` for high complexity or scope). It records the verdict and the reason in one line of `issue-summary.md` (`spec-route: design|brainstorm — <reason>`). The only code that changes it is the claim's lookup script, which raises it to `brainstorm` when the estimate makes the issue complex and never writes `design`; no issue text reaches the brief.
 
 ## 7. The worker brief (levels `none` only)
 

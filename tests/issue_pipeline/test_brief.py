@@ -100,8 +100,10 @@ def test_the_spec_row_follows_the_route_of_the_judgment() -> None:
     assert "worker-spec/merged-requirements.md" in commands[1]
 
 
-def test_the_spec_judgment_is_recorded_in_issue_summary_not_decided_by_code() -> None:
-    """The claim worker writes `spec-route: design|brainstorm — <reason>`; the brief only reads it."""
+def test_the_spec_judgment_is_recorded_in_issue_summary_and_only_raised_by_the_estimate() -> (
+    None
+):
+    """The claim worker writes `spec-route: design|brainstorm — <reason>`; the lookup script may only raise it to `brainstorm`; the brief only reads it."""
     summary = SUMMARY_TEMPLATE.read_text()
     assert "- spec-route: <design | brainstorm> — <one-line reason>" in summary
     claim = CLAIM_REF.read_text()

@@ -108,7 +108,7 @@ def test_wave4_names_the_estimate_job_and_what_it_runs():
         'uv run --no-project python "<skill base>/scripts/estimate_lookup.py" '
         "validate-breakdown"
     ) in wave4
-    # phase 3: apply rewrites two lines, spec-route stays with the worker
+    # phase 3: apply rewrites two lines and raises spec-route to brainstorm for complex
     assert (
         "In phase 3, adoption (`refs/estimate.md`, Phases), `apply` also rewrites the"
         " `Effort estimate:` line to the class p50 that `estimate_lookup.py apply`"
@@ -117,8 +117,10 @@ def test_wave4_names_the_estimate_job_and_what_it_runs():
     assert (
         "else to the breakdown `Total:` (the phase 3 column of the table of summary"
         " lines in `refs/estimate.md`), and the `Complexity:` line from the estimate;"
-        " `spec-route:` stays"
+        " when `apply` sets `Complexity:` to `complex` it also raises the"
+        " `spec-route:` line to `brainstorm`"
     ) in wave4
+    assert "`spec-route:` stays as the worker wrote it" not in wave4
     # a failed job leaves all three lines with the worker
     assert "leaves `Complexity:`, `Effort estimate:` and `spec-route:` alone" in wave4
 
@@ -177,6 +179,21 @@ def test_claim_mode_item_5_of_skill_md_names_step_4b():
         "never stops the claim",
     ):
         assert needle in item, needle
+
+
+def test_the_ownership_texts_name_the_raise():
+    estimate = (SKILL / "refs/estimate.md").read_text(encoding="utf-8")
+    rows = [ln for ln in estimate.splitlines() if ln.startswith("| `- spec-route:`")]
+    assert len(rows) == 1
+    assert (
+        "the lookup script raises it to `brainstorm` when it sets `Complexity:` to"
+        " `complex`"
+    ) in rows[0]
+    for stale in ("no step derives it", "stays as the accuracy worker wrote it"):
+        assert stale not in estimate, stale
+    assert "(`spec-route:` stays as the worker wrote it)" not in SKILL_MD.read_text(
+        encoding="utf-8"
+    )
 
 
 def test_wave5_step_3_keeps_its_pinned_sentence_starts():
@@ -517,15 +534,24 @@ def test_end_to_end_filter_agent_output_lookup_and_apply(tmp_path):
     assert skeleton[:2] == written[:2]
     assert skeleton[-2].startswith("- Estimate basis: ") and skeleton[-1] == END
     assert written[-2].startswith("- Estimate basis: ") and written[-1] == END
-    # FR-26, FR-46: outside the block only the two headline lines changed
-    expected = outside_before.replace(
-        _line(before, "Effort estimate"), "- Effort estimate: 6 hours"
-    ).replace(_line(before, "Complexity"), "- Complexity: complex")
+    # FR-26, FR-46: outside the block only the two headline lines and the raised route changed
+    raised = (
+        "- spec-route: brainstorm — raised by the estimate: Complexity is complex, and"
+        " every Complex issue goes to brainstorm (the worker wrote: design — it states"
+        " an acceptance criterion)"
+    )
+    expected = (
+        outside_before.replace(
+            _line(before, "Effort estimate"), "- Effort estimate: 6 hours"
+        )
+        .replace(_line(before, "Complexity"), "- Complexity: complex")
+        .replace(_line(before, "spec-route"), raised)
+    )
     assert outside_after == expected
     assert _others(c.d) == others
-    # FR-15, FR-16: the headline lines, once each
-    for label in ("spec-route", "Type"):
-        assert _line(after, label) == _line(before, label)
+    # FR-15, FR-16: the headline lines, once each; Type untouched, the route raised in place
+    assert _line(after, "Type") == _line(before, "Type")
+    assert _line(after, "spec-route") == raised
     assert EFFORT_LINE.match(_line(after, "Effort estimate"))
     assert _line(after, "Effort estimate") == "- Effort estimate: 6 hours"
     assert _line(after, "Complexity") == "- Complexity: complex"

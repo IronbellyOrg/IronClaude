@@ -21,7 +21,7 @@ The value is 4 when the largest simple time is at most 4 and the smallest medium
 
 ## Reproduction
 
-The call below prints every figure in this file (run from the repository root with `uv run python -I`; it reads `dataset.jsonl` of both sides of the snapshot and prints no non-public repository name):
+The call below prints every figure in this file (save the block below as `/tmp/band_simple_medium.py`, then run `uv run python -I /tmp/band_simple_medium.py` from the repository root; it reads `dataset.jsonl` of both sides of the snapshot and prints no non-public repository name):
 
 ```python
 import json
