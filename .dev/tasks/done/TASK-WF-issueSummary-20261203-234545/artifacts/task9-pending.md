@@ -1,5 +1,7 @@
 # Task 9 pending: no open pull request carries the runbook change yet
 
+**Resolved 2026-12-04 (re-run).** Pull request 1217 was opened for the work of Tasks 6 to 8 and is open; its diff lists `docs/designs/issue-watcher-setup.md`. Task 9 was re-run, found exactly one open qualifying pull request (1217), and added the line "Runbook rewrite for issue 823: pull request 1217" to `docs/designs/issue-watcher-live-test.md`. The text below is the state of the first run, kept as it was.
+
 Checked 2026-12-04T23:26Z by the implement run, before Task 9 started. Task 9 names the pull request that carries the runbook change in the live-test record, so it needs one open pull request whose diff lists `docs/designs/issue-watcher-setup.md`.
 
 State of the pull requests for branch `ironbelly/issue-823` (read with `gh pr list --repo IronbellyOrg/IronClaude --head ironbelly/issue-823 --state all`):

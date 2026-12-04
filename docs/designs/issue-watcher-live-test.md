@@ -133,6 +133,8 @@ U2: PASS (normal launch, 2026-12-02 19:28 to 19:30 UTC, disposable issue 1098, n
 
 Still NOT RUN: U5, U9 and U11 (they need the Orca restart, planned for the end of the work; the owner said wait). The retry gate `AUTO_RETRY_ALLOWED` stays False: it needs a recorded PASS for U1, U2 and U9; U1 and U2 now have one, and only U9 is missing. Nothing in this record opens it.
 
+Runbook rewrite for issue 823: pull request 1217
+
 ## Full-chain live test (issue 770)
 
 **Not run.** This section is the record that is ready to receive the full-chain run: cron tick, claim, listing, adoption, Run worker, result and `issue-pipeline complete`. No row below has been observed, so every verdict reads `Not observed` until a run produces the evidence named for it.
