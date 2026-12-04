@@ -147,15 +147,6 @@ rows:
     new: "| Any qualitative gate | 2 |"
     kind: cap
     occurrences: 1
-  - id: C-017
-    file: src/superclaude/agents/rf-task-executor.md
-    line: 226
-    group: agents
-    old: "Will retry up to 5 times."
-    new: "Will retry up to 2 times."
-    kind: cap
-    occurrences: 1
-    note: "newly found (grep 'retry up to [3-9]'); sample output of the automated_qa_workflow correction loop; follows ib_agent_core.md MAX_CORRECTION_ATTEMPTS 5 -> 2 (C-153..C-156)"
   # ---------------------------------------------------------------- templates
   - id: C-018
     file: src/superclaude/templates/documents/agent_template_qa.md

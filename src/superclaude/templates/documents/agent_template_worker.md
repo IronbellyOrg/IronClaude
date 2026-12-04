@@ -1,7 +1,7 @@
 # Agent Template: Worker Family
 
 <!-- CLASSIFICATION: TEMPLATE — Worker Agent Family -->
-<!-- COVERS: rf-assembler, rf-task-builder, rf-task-executor, rf-team-lead -->
+<!-- COVERS: rf-assembler, rf-task-builder, rf-team-lead -->
 <!-- SOURCE: 04-worker-family-extraction.md research findings -->
 
 ---
@@ -57,8 +57,8 @@ name: [agent-name]
 description: "[agent-description]"
 memory: project
 permissionMode: bypassPermissions
-<!-- SPECIALIZATION: HAS_SKILLS_FIELD — If this agent needs a `skills:` field (e.g., rf-task-executor
-     has `skills: - rf:task`), add it here. Most Worker agents do NOT have skills. Delete this
+<!-- SPECIALIZATION: HAS_SKILLS_FIELD — If this agent needs a `skills:` field (e.g., an agent that
+     runs a skill, with `skills: - rf:task`), add it here. Most Worker agents do NOT have skills. Delete this
      comment if not needed. -->
 tools:
   - Read
@@ -99,7 +99,7 @@ tools:
 <!-- ======================== OPTION A ========================== -->
 <!-- Team-Protocol: Standard worker with teammates                -->
 <!-- Use when: Agent receives work from and reports to teammates   -->
-<!-- Examples: rf-task-builder, rf-task-executor, rf-assembler     -->
+<!-- Examples: rf-task-builder, rf-assembler                       -->
 <!-- ============================================================ -->
 
 ## Your Teammates
@@ -189,7 +189,6 @@ tools:
      - rf-task-builder: "MANDATORY TEMPLATE USAGE (NON-NEGOTIABLE)" — template reading requirements
      - rf-assembler: "What You Receive" — describes spawn prompt contents and expected inputs
      - rf-team-lead: "Team Spawning" — code block examples showing how to spawn each teammate
-     - rf-task-executor: "Execution Parameters" — batch size, max iterations, timeout tables
 
      Author these sections based on what THIS agent needs to know before starting its workflow.
      There is no shared structure here — each agent's prerequisites are completely different.
@@ -237,7 +236,6 @@ tools:
      Workflow patterns observed across existing Worker agents:
      - rf-assembler (6 steps): Read inputs → Write header → Assemble sections → Cross-reference → Cross-check → Final review
      - rf-task-builder (6 steps): Receive request → Read template → Gather context → Synthesize → Build file → Signal completion
-     - rf-task-executor (7 steps): Receive task → Validate → Claim → Signal start → Execute items → Monitor → Report
      - rf-team-lead (7 phases): Receive → Spawn team → Parallel tracks → Scope discovery → Research → Building → Report
 
      Each step should include:
@@ -300,7 +298,6 @@ tools:
      Common PATTERNS observed (but content differs per agent):
      - rf-assembler: incremental writing, preserve fidelity, no fabrication, follow template
      - rf-task-builder: incremental writing, read template first, gather context, embed context in items
-     - rf-task-executor: never use timeout, never run in background, let commands complete, report progress
      - rf-team-lead: spawn all roles, monitor status, let teammates work autonomously, use parallel tracks
 
      Author rules that enforce the critical constraints for THIS agent's domain.
@@ -328,11 +325,6 @@ tools:
        DOMAIN_SAVE_ITEMS="effective phase breakdowns, checklist item patterns, common pitfalls",
        DOMAIN_RECORD_INSTRUCTION="Record template interpretation notes — how you resolved ambiguities in the MDTM template",
        DOMAIN_TOPIC_EXAMPLES="task-patterns.md, template-notes.md, common-phases.md"
-     - rf-task-executor: DOMAIN_VERB="execute tasks", DOMAIN_ACTION="executing a task",
-       DOMAIN_MEMORY_ITEMS="execution patterns, error recovery strategies, batch sizing lessons",
-       DOMAIN_SAVE_ITEMS="reliable execution sequences, timeout thresholds, retry strategies that worked",
-       DOMAIN_RECORD_INSTRUCTION="Record error patterns — what failed, why, and how you recovered",
-       DOMAIN_TOPIC_EXAMPLES="execution-patterns.md, error-recovery.md, batch-sizing.md"
      - rf-team-lead: DOMAIN_VERB="orchestrate pipelines", DOMAIN_ACTION="orchestrating a pipeline",
        DOMAIN_MEMORY_ITEMS="pipeline patterns, coordination notes, and common issues",
        DOMAIN_SAVE_ITEMS="effective spawn sequences, handoff timing, monitoring intervals",
