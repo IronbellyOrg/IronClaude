@@ -141,7 +141,10 @@ def test_once_ascii_flag_gives_ascii_only_output(fake_clock):
 # -- T36, command half ------------------------------------------------------------------------------------------
 
 
-def test_live_once_only_ever_produces_allow_listed_argv(fake_clock, argv_log):
+def test_live_once_only_ever_produces_allow_listed_argv(
+    fake_clock, argv_log, tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)
     runner = FakeRunner(argv_log, [reply(3)])
     deps = deps_for(fake_clock, runner=runner, discover=FakeDiscover(argv_log))
     code, out = once(Options(once=True), deps)
@@ -171,7 +174,10 @@ def test_no_validated_orca_prints_not_available_and_not_an_empty_fleet(
 # -- snapshot files ----------------------------------------------------------------------------------------------
 
 
-def test_once_writes_a_snapshot_only_when_asked(fake_clock, argv_log, tmp_path):
+def test_once_writes_a_snapshot_only_when_asked(
+    fake_clock, argv_log, tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)
     target = tmp_path / "snap.json"
     code, _ = once(
         Options(once=True, fixture="base", snapshot=str(target)), deps_for(fake_clock)
@@ -654,8 +660,9 @@ def test_the_interactive_path_is_refused_too_with_the_guard_off(
 
 
 def test_with_the_guard_open_one_template_message_call_follows_the_worker_list_calls(
-    fake_clock, argv_log, monkeypatch
+    fake_clock, argv_log, monkeypatch, tmp_path
 ):
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(commands, "QUESTION_GATE_PASSED", True)
     runner = question_runner(argv_log)
     deps = deps_for(fake_clock, runner=runner, discover=FakeDiscover(argv_log))
@@ -681,8 +688,9 @@ def test_with_the_guard_open_one_template_message_call_follows_the_worker_list_c
 
 
 def test_with_the_guard_open_and_a_width_the_screen_shows_the_panel(
-    fake_clock, argv_log, monkeypatch
+    fake_clock, argv_log, monkeypatch, tmp_path
 ):
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(commands, "QUESTION_GATE_PASSED", True)
     deps = deps_for(
         fake_clock,
@@ -724,8 +732,9 @@ def test_questions_without_a_run_or_with_a_fixture_or_a_bad_run_is_refused_with_
 
 
 def test_questions_off_leaves_the_message_source_unused_even_with_a_run(
-    fake_clock, argv_log
+    fake_clock, argv_log, tmp_path, monkeypatch
 ):
+    monkeypatch.chdir(tmp_path)
     runner = question_runner(argv_log)
     deps = deps_for(fake_clock, runner=runner, discover=FakeDiscover(argv_log))
     code, out = once(Options(once=True, run_id=QRUN), deps)
@@ -781,8 +790,9 @@ def linked_runner(argv_log, dispatch="disp_linked"):
 
 
 def test_once_passes_the_link_switch_to_its_collector(
-    fake_clock, argv_log, monkeypatch
+    fake_clock, argv_log, monkeypatch, tmp_path
 ):
+    monkeypatch.chdir(tmp_path)
     built = _spy_collectors(monkeypatch)
     deps = deps_for(
         fake_clock, runner=linked_runner(argv_log), discover=FakeDiscover(argv_log)
@@ -800,8 +810,9 @@ def test_once_passes_the_link_switch_to_its_collector(
 
 
 def test_once_record_question_lines_carry_the_link_suffix_and_never_the_text(
-    fake_clock, argv_log
+    fake_clock, argv_log, tmp_path, monkeypatch
 ):
+    monkeypatch.chdir(tmp_path)
     deps = deps_for(
         fake_clock, runner=linked_runner(argv_log), discover=FakeDiscover(argv_log)
     )
@@ -816,7 +827,10 @@ def test_once_record_question_lines_carry_the_link_suffix_and_never_the_text(
     assert len(messages_in(argv_log)) == 1 and "--peek" not in messages_in(argv_log)[0]
 
 
-def test_once_with_a_width_shows_the_question_text_on_screen(fake_clock, argv_log):
+def test_once_with_a_width_shows_the_question_text_on_screen(
+    fake_clock, argv_log, tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)
     deps = deps_for(
         fake_clock,
         runner=linked_runner(argv_log),
@@ -831,6 +845,7 @@ def test_once_with_a_width_shows_the_question_text_on_screen(fake_clock, argv_lo
 def test_the_interactive_path_passes_the_link_switch_too(
     fake_clock, argv_log, monkeypatch, tmp_path
 ):
+    monkeypatch.chdir(tmp_path)
     built = _spy_collectors(monkeypatch)
     start = time.monotonic()
     keys = ScriptedKeys([], gate=lambda: time.monotonic() - start > 0.1)
@@ -852,8 +867,9 @@ def test_the_interactive_path_passes_the_link_switch_too(
 
 
 def test_the_link_switch_is_off_without_questions_or_with_the_guard_closed(
-    fake_clock, argv_log, monkeypatch
+    fake_clock, argv_log, monkeypatch, tmp_path
 ):
+    monkeypatch.chdir(tmp_path)
     built = _spy_collectors(monkeypatch)
     deps = deps_for(
         fake_clock, runner=linked_runner(argv_log), discover=FakeDiscover(argv_log)
