@@ -24,8 +24,8 @@ finding_counts: {blocking: <n>, label_high: <n>, medium: <n>, note: <n>}   # the
 fix_cycles: <n>                               # fix cycles run (0 to 2); written by `mark`
 review_verdict: FAIL                          # written by `mark` only when blockers stay open after the last cycle; absent otherwise
 open_blockers: [<finding id>, ...]            # written by `mark` together with `review_verdict: FAIL`
-regenerations: <n>                            # regenerations run in a row: `mark` on the regenerate route writes the superseded package's counter plus one (a missing counter counts as 0); `place` copies the counter forward unchanged; the caller of `route` passes it as `--regenerations`
-reviewed_plan_sha256: <64 lowercase hex>      # written by `mark --review-digest` in the one mark call of the run, after the last review: the sha256 of the plan text <id>.md; `place` never copies it
+regenerations: <n>                            # regenerations run in a row: `mark` on the regenerate route writes the superseded package's counter plus one (a missing counter counts as 0), in a link call made right after each regeneration; `place` copies the counter forward unchanged; the caller of `route` passes it as `--regenerations`
+reviewed_plan_sha256: <64 lowercase hex>      # written by `mark --review-digest` in the final mark call of the run, after the last review: the sha256 of the plan text <id>.md; `place` never copies it
 ```
 
 On the regenerate route `mark` runs before Wave 5, so when the new package has no contract yet `mark` creates a minimal one (`contract_version: "1.1"`, `status: partial`, `slug`, then the keys it marks); Wave 5 merges into it, sets the final `status` over that `partial` and keeps the mark lines.

@@ -281,8 +281,17 @@ def test_wave0_plan_gate_bullet_is_in_the_skill_and_says_what_it_is():
     )
     assert "before `gh pr create` and before a `--pr <N>` attach" in bullet
     assert "remediate.py gate --root . --base origin/<base>" in bullet
-    assert "--base origin/<base> --issue <N>`" in bullet
     assert "publish-ok record for that issue can lift a failed review" in bullet
+    # pull request 1214, finding 3: a run with no issue context can still form the command
+    assert "adding `--issue <N>` only when the launch prompt names an issue" in bullet
+    assert "with no issue context omits `--issue`" in bullet
+    assert "the gate then lifts nothing, so a refusal stands" in bullet
+    assert "--base origin/<base> --issue <N>`" not in bullet
+    # finding 4: with --pr the base is the PR's own base, read before the gate runs
+    assert "for `--pr <N>`, the PR's own base branch, read first with" in bullet
+    assert '`gh pr view <N> --repo "$REPO" --json baseRefName -q .baseRefName`' in bullet
+    assert "reason `plan_gate_base_unreadable`" in bullet
+    assert "never the repository default" in bullet
     assert "superclaude.pr_submit.fsm.plan_gate_ok(result_json)" in bullet
     assert "status `terminal_halted`, reason `plan_gate_refused`" in bullet
     assert "a convergence point, not a deterministic layer" in bullet

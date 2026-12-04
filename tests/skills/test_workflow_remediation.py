@@ -1150,3 +1150,49 @@ def test_remediation_ref_holds_the_stop_definition_once():
     assert "A session that has a user keeps the report-to-the-user wording" in sec
     # the two "report to the user" sentences point at it
     assert ref.count("a worker with no user applies the stop definition") == 2
+
+
+# --- pull request 1214, finding 1: the counter is written before the next routing -----
+
+
+def test_remediation_ref_links_a_regenerated_package_before_its_review_is_routed():
+    """Without a link call right after each regeneration, route keeps reading 0 and never reaches the cap."""
+    ref = (_SKILL_DIR / "refs/remediation.md").read_text(encoding="utf-8")
+    sec = ref.split("## 5. The regenerate route", 1)[1].split("## 6.", 1)[0]
+    assert (
+        "Link the new package at once, before its review is routed: right after the "
+        "new package passes the Wave 3 gate and the old package is archived"
+    ) in sec
+    assert "so the counter is on the new package when `route` reads it" in sec
+    sec6 = ref.split("## 6. Cap, verdict and `mark`", 1)[1].split("## 7.", 1)[0]
+    assert "repeats the link flags unchanged" in sec6
+    assert "Call it once, with the final verdict" not in sec6
+
+
+def test_the_link_calls_of_a_regenerate_chain_reach_the_cap(repo):
+    """A, then B1, B2 and B3 each linked right after their creation: the counter reaches 3 and route escalates."""
+    ids = [f"TASK-WF-authLogin-2026100{n}-000000" for n in range(4)]
+    a = repo / ".dev/tasks/archive" / ids[0]
+    a.mkdir(parents=True)
+    (a / "return-contract.yaml").write_text(BASE_CONTRACT)  # no counter on the first package
+    for n in (1, 2, 3):
+        pkg = make_pkg(repo, contract=None, pid=ids[n])
+        rm.mark(
+            pkg, supersedes=ids[n - 1], route_name="regenerate", finding_counts=COUNTS
+        )
+        text = (pkg / "return-contract.yaml").read_text()
+        assert f"regenerations: {n}" in text
+    assert rm.route(7, 0, 0, regenerations=3)[0] == "escalate"
+    # the final verdict call repeats the link flags: same counter, one key
+    rm.mark(
+        pkg,
+        review_fail=True,
+        open_blockers="F1",
+        supersedes=ids[2],
+        route_name="regenerate",
+        finding_counts=COUNTS,
+        fix_cycles=0,
+    )
+    text = (pkg / "return-contract.yaml").read_text()
+    assert "regenerations: 3" in text and text.count("\nregenerations:") == 1
+    assert "review_verdict: FAIL" in text

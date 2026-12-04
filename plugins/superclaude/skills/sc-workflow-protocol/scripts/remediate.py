@@ -867,15 +867,83 @@ def _gate_touched(root, base):
     changed = _git(
         root, "diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", merge_base
     ).split("\0")
+    # what the push publishes: a package committed on the branch and then deleted or moved
+    # without a commit shows no net change against the merge base in the working tree
+    committed = _git(
+        root,
+        "diff",
+        "--no-ext-diff",
+        "--no-renames",
+        "--name-only",
+        "-z",
+        merge_base,
+        "HEAD",
+    ).split("\0")
     untracked = _git(root, "ls-files", "--others", "--exclude-standard", "-z").split(
         "\0"
     )
     seen = []
-    for path in changed + untracked:
+    for path in changed + committed + untracked:
         m = TOUCHED_RE.match(path)
         if m and ID_RE.match(m.group(2)) and (m.group(1), m.group(2)) not in seen:
             seen.append((m.group(1), m.group(2)))
     return seen
+
+
+def _git_bytes(root, *args):
+    """Like ``_git`` but the exact bytes (no newline translation); any failure refuses the gate."""
+    try:
+        r = subprocess.run(
+            ["git", "-C", str(root), *args],
+            capture_output=True,
+            timeout=60,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        _fail("E-PLAN-CONTRACT", f"git {args[0]} could not run: {exc}")
+    if r.returncode != 0:
+        _fail(
+            "E-PLAN-CONTRACT",
+            f"git {args[0]} failed ({r.returncode}): {r.stderr.decode(errors='replace').strip()}",
+        )
+    return r.stdout
+
+
+def _head_package(root, state, pid, dest):
+    """Copy the plan and contract of a package as committed in HEAD under ``dest``.
+
+    Returns the tasks directory of the copy, or ``None`` when HEAD holds no such package. A
+    symlink (package, contract or plan) is recreated as a symlink so the package check refuses
+    it as it does in the working tree. Only the two files the gate reads are copied.
+    """
+    prefix = f".dev/tasks/{state}/{pid}"
+    listing = _git(root, "ls-tree", "-r", "-z", "--full-tree", "HEAD", "--", prefix)
+    entries = {}
+    for entry in listing.split("\0"):
+        if not entry:
+            continue
+        meta, _, path = entry.partition("\t")
+        mode, _, sha = meta.split()
+        entries[path] = (mode, sha)
+    if not entries:
+        return None
+    tasks = Path(dest) / "tasks"
+    pkg = tasks / state / pid
+    if entries.get(prefix, ("", ""))[0] == "120000":
+        pkg.parent.mkdir(parents=True)
+        os.symlink("missing-target", pkg)
+        return tasks
+    pkg.mkdir(parents=True)
+    for name in ("return-contract.yaml", f"{pid}.md"):
+        found = entries.get(f"{prefix}/{name}")
+        if found is None:
+            continue
+        mode, sha = found
+        if mode == "120000":
+            os.symlink("missing-target", pkg / name)
+        else:
+            (pkg / name).write_bytes(_git_bytes(root, "cat-file", "blob", sha))
+    return tasks
 
 
 def _gate_scalar(value):
@@ -1013,6 +1081,58 @@ def _gate_package(tasks, state, pid):
 
 DEFAULT_STORE = "~/.claude/state/launch-level"
 
+# The publish-ok row schema, copied from superclaude.cli.issue_pipeline.approval_record
+# (``_valid_publish_row``): this script is installed on its own and uses the standard library
+# only, so it cannot import that module. tests/skills/test_plan_gate.py compares the two on
+# a matrix of rows so they cannot drift apart.
+_PUBLISH_KEYS = frozenset(
+    {"kind", "issue", "head", "packages", "evidence", "state", "created_at", "updated_at"}
+)
+_PUBLISH_EVIDENCE_KEYS = frozenset({"channel", "id", "actor", "time"})
+_PUBLISH_HEAD = re.compile(r"[0-9a-f]{40}")
+_PUBLISH_PACKAGE = re.compile(
+    r"TASK-WF-[a-z][A-Za-z0-9]{0,15}-[0-9]{8}-[0-9]{6}(?:-[2-9])?"
+)
+_PUBLISH_ID = re.compile(r"[0-9A-Za-z_:.=-]{1,80}")
+_PUBLISH_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
+
+
+def _publish_match(pattern, value):
+    return isinstance(value, str) and pattern.fullmatch(value) is not None
+
+
+def _valid_publish_row(row, issue):
+    """True only for a row the CLI's own reader accepts (same keys, patterns and ordering)."""
+    if not isinstance(row, dict) or set(row) != _PUBLISH_KEYS:
+        return False
+    if row["kind"] != "publish_ok" or type(row["issue"]) is not int:
+        return False
+    if row["issue"] != issue or row["state"] not in ("recorded", "revoked"):
+        return False
+    if not _publish_match(_PUBLISH_HEAD, row["head"]):
+        return False
+    pkgs = row["packages"]
+    if (
+        not isinstance(pkgs, list)
+        or not pkgs
+        or any(not _publish_match(_PUBLISH_PACKAGE, p) for p in pkgs)
+        or pkgs != sorted(set(pkgs))
+    ):
+        return False
+    ev = row["evidence"]
+    if (
+        not isinstance(ev, dict)
+        or set(ev) != _PUBLISH_EVIDENCE_KEYS
+        or ev["channel"] != "chat"
+        or not _publish_match(_PUBLISH_ID, ev["id"])
+        or not _publish_match(_PUBLISH_ID, ev["actor"])
+        or not _publish_match(_PUBLISH_TIME, ev["time"])
+    ):
+        return False
+    return _publish_match(_PUBLISH_TIME, row["created_at"]) and _publish_match(
+        _PUBLISH_TIME, row["updated_at"]
+    )
+
 
 def _gate_record(root, store, issue, refusals):
     """(row, reason): the owner's publish-ok row when it may lift ``refusals``, else why not.
@@ -1031,17 +1151,7 @@ def _gate_record(root, store, issue, refusals):
         row = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, ValueError):
         return None, "the publish-ok record is malformed"
-    if not (
-        isinstance(row, dict)
-        and row.get("kind") == "publish_ok"
-        and type(row.get("issue")) is int
-        and row["issue"] == issue
-        and isinstance(row.get("head"), str)
-        and re.fullmatch(r"[0-9a-f]{40}", row["head"])
-        and isinstance(row.get("packages"), list)
-        and row["packages"]
-        and all(isinstance(p, str) for p in row["packages"])
-    ):
+    if not _valid_publish_row(row, issue):
         return None, "the publish-ok record is malformed"
     if row.get("state") != "recorded":
         return None, f"the publish-ok record is {row.get('state')!r}, not recorded"
@@ -1061,15 +1171,29 @@ def gate(root, base=None, store=None, issue=None):
     _check_tree(root, tasks)
     base = _gate_base(root, base)
     packages, refusals, unreviewed = [], [], []
-    for state, pid in _gate_touched(root, base):
-        info, refs, unrev = _gate_package(tasks, state, pid)
-        if info is None:
-            continue
-        info["refused"] = bool(refs)
-        packages.append(info)
-        refusals += refs
-        if unrev:
-            unreviewed.append(pid)
+    with tempfile.TemporaryDirectory(prefix="sc-gate-head-") as tmp:
+        for state, pid in _gate_touched(root, base):
+            info, refs, unrev = _gate_package(tasks, state, pid)
+            # the push publishes the committed HEAD, so the committed copy is checked too: a
+            # deletion, a move or a replaced contract that was never committed must not hide it
+            head_tasks = _head_package(root, state, pid, Path(tmp) / f"{state}-{pid}")
+            if head_tasks is not None:
+                head_info, head_refs, head_unrev = _gate_package(head_tasks, state, pid)
+                known = {(r["code"], r["key"], r["message"]) for r in refs}
+                for r in head_refs:
+                    if (r["code"], r["key"], r["message"]) not in known:
+                        refs.append(
+                            {**r, "message": r["message"] + " (in the committed HEAD)"}
+                        )
+                if info is None:
+                    info, unrev = head_info, head_unrev
+            if info is None:
+                continue
+            info["refused"] = bool(refs)
+            packages.append(info)
+            refusals += refs
+            if unrev:
+                unreviewed.append(pid)
     result = {
         "status": "refused" if refusals else "ok",
         "base": base,
