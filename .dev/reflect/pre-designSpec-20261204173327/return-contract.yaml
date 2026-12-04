@@ -1,0 +1,66 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1183/.dev/reflect/pre-designSpec-20261204173327/REPORT.md
+audit_log_path: null                 # no audit.log was kept this run (per-step rows were not written); recorded honestly
+confidence_calibrated: 0.79
+escalation_rule_matched: 4
+onboarding_ran: false
+coverage_pct: 1.0
+coverage_pct_union: 0.8837
+coverage_undefined: false
+coverage_degraded: null
+unmapped_requirements: []
+unmapped_requirements_union: [INF-001, INF-011, INF-015, INF-017, INF-019]
+input_tree_sha256: 129bf7969625383ef21dac4139e152429b7ef69908d5378d4994cd99a6b426f6
+input_tree_file_count: 4
+input_tree_snapshot_path: .dev/reflect/pre-designSpec-20261204173327/artifacts/input-snapshot.yaml
+input_drift_detected: false
+citations_total: 54
+citations_revalidated: 54
+citations_dropped: 1
+citations_dropped_extrapolated: 1
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+reviewer_cards:
+  - .dev/reflect/pre-designSpec-20261204173327/reviewer-cards/reviewer-1-card.md
+  - .dev/reflect/pre-designSpec-20261204173327/reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: .dev/reflect/pre-designSpec-20261204173327/adversarial/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded    # two reviewer classes (opus, haiku alias)
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 3, label_high: 0, medium: 1, note: 5}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+budget_check_skipped: true
+telemetry:
+  degraded_components: [calibrator-equals-executor-class, harness-truncation-of-agent-replies]
+  executor_class_source: env
+  executor_class_resolved: true
+  executor_exclusion_degraded: false
+  reviewer_models: [opus-alias, haiku-alias]
+  reviewer_personas: [analyzer, qa]
+  t2_engine_requested: null
+  t2_engine_effective: legacy
+  unaddressed_invariants: [INV-001]
+  memory_hits: 0
+  memory_misses: 0
+  memory_persist_skipped: true        # last-pass and deviation-pattern memory files were not written in this run

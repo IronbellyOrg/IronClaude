@@ -22,6 +22,7 @@ from tests.skills.test_issue_estimate_apply import (
     SUMMARY,
     _cli_args,
     _run,
+    _summary_with_type,
     _write_env,
     el,
 )
@@ -483,6 +484,19 @@ def test_cli_without_out_prints_the_same_keys_and_writes_no_record(tmp_path):
     assert not list(tmp_path.rglob("result.json"))
 
 
+def test_the_record_has_no_overhead_for_a_thin_class(tmp_path):
+    env = _write_env(
+        tmp_path / "env", adopted_arm="arm-a", summary=_summary_with_type("Feature")
+    )
+    out = tmp_path / "run"
+    result = _apply(env, out, phase=3)  # Feature, complex has n=2, below the floor
+    record = _record(out)
+    assert record["thin"] is True
+    assert record["overhead"] is None
+    assert result["overhead"] is None
+    assert record["working_time"] is None
+
+
 def test_cli_record_against_the_shipped_files_when_the_real_registry_exists(tmp_path):
     if not _REAL_REGISTRY.is_file():
         pytest.skip("the real registry .dev/estimation is absent")
@@ -500,6 +514,7 @@ def test_cli_record_against_the_shipped_files_when_the_real_registry_exists(tmp_
     record = _record(out)
     assert (record["projected_hours"] is None) == record["thin"]
     assert (record["working_time"] is None) == record["thin"]
+    assert (record["overhead"] is None) == record["thin"]
     # phase 3: a class with no level at the floor starts with the fallback words
     rest = record["basis"].removeprefix(
         "no adopted reference class: worker breakdown total; "

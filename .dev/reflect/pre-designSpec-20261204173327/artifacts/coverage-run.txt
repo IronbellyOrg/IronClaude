@@ -1,0 +1,27 @@
+PARSED 23 ids: T-01,T-02,T-03,T-04,T-05,T-06,T-07,T-08,T-09,T-10,T-12,T-13,T-14,T-16,T-17,T-18,T-19,T-20,T-23,T-24,T-25,T-26,T-27
+PARSED matched exact: 23 unmapped: []
+INFERRED valid: 20 dropped: []
+ROW ('INF-001', 36, 0.583, None)
+ROW ('INF-002', 44, 0.9, 1)
+ROW ('INF-003', 48, 0.609, 1)
+ROW ('INF-004', 50, 0.609, 1)
+ROW ('INF-005', 67, 0.882, 1)
+ROW ('INF-006', 73, 0.833, 5)
+ROW ('INF-007', 75, 1.0, 5)
+ROW ('INF-008', 77, 0.75, 5)
+ROW ('INF-009', 79, 0.714, 5)
+ROW ('INF-010', 83, 0.706, 3)
+ROW ('INF-011', 87, 0.583, None)
+ROW ('INF-012', 126, 0.667, 1)
+ROW ('INF-013', 131, 0.643, 7)
+ROW ('INF-014', 132, 1.0, 15)
+ROW ('INF-015', 156, 0.417, None)
+ROW ('INF-016', 183, 1.0, 14)
+ROW ('INF-017', 120, 0.545, None)
+ROW ('INF-018', 25, 0.667, 1)
+ROW ('INF-019', 26, 0.444, None)
+ROW ('INF-020', 27, 0.75, 11)
+matched inferred: 15 unmatched inferred: ['INF-001', 'INF-011', 'INF-015', 'INF-017', 'INF-019']
+coverage_pct (parsed) 1.0
+coverage_pct_union 0.8837 total 43
+INF > parsed ? False

@@ -2,6 +2,8 @@
 
 This file shows, for every completed claim of a public repository with a linked merged pull request in snapshot `941292874988`, the launch level and chain row the claim gave before the switch (its recorded complexity word and recorded hours, as in `registry-per-claim.md`) beside what the adopted estimator gives now. Every number is computed by `.dev/estimation/tools/launch_before_after.py` from `.dev/estimation/dataset/941292874988/dataset.jsonl` and `src/superclaude/skills/sc-issue-protocol/data/estimate-table.json` (sha256 3ab2b665f91cb5f5a24f24e48e6f2c05f4abc991ae9f8e280693482ecb3bb321, adopted arm `class-median`; its header `dataset_sha256` equals the sha256 of this snapshot's `dataset.jsonl`). The new word and hours come from the lookup script itself (`scripts/estimate_lookup.py`, loaded by path: `check_table`, `owner_values`, `evaluate_class` and `_headline` with phase 3); the constants are those of `src/superclaude/skills/sc-issue-protocol/refs/estimate.md`.
 
+Dated record: the rows were computed with the table whose sha256 is named above and with the class p50 printed unrounded. The shipped table has been rebuilt since (first a new `source_commit`, then, in issue 1183, the owner policy values in its header; its figures did not change), and the lookup now prints a class p50 with at most two decimals, rounded half up. No level or chain row here changes: the levels compare hours with 16 and every class p50 here is under 7 hours. This file is not rerun.
+
 ## How the new word and the new hours are made
 
 - New word: `_headline` gives `complex` when the structural word of the record's `subsystems` is `complex`. When it is `not-complex`, it gives `simple` when the recorded hours (`claim_estimate_hours`) are at most `band_simple_medium_h` (4) and `medium` above it. The class p50 never decides the word, and the new word is never the "simple or medium" row of `chain_row`. With no structural word or no recorded hours there is no new word: the recorded word is kept and the row says so.
@@ -151,6 +153,6 @@ Copied unedited from `.dev/estimation/evidence/dataset-rebuild-20261203.md`: the
 
 > The owner's coordinator decided on 3 Dec 2026 that a fresh build over the same raw pages is allowed. The refusal record above is kept as it was written (its "No coverage counts exist" line was true when written and is replaced by the counts below). The first snapshot, its manifests and `survey-local.json` were not edited.
 
-> Command: `uv run python -I ./artifacts/fresh-build.py` of the plan package (`.dev/tasks/to-do/TASK-WF-finishIssue721Th-20261203-205450/artifacts/fresh-build.py`), run from the repository root, 3 Dec 2026 about 21:00 UTC. It exited 0 and printed `new snapshot 941292874988; included 62, excluded 229`. It printed no refusal and no skipped-input message.
+> Command: `uv run python -I ./artifacts/fresh-build.py` of the plan package (`.dev/tasks/done/TASK-WF-finishIssue721Th-20261203-205450/artifacts/fresh-build.py`), run from the repository root, 3 Dec 2026 about 21:00 UTC. It exited 0 and printed `new snapshot 941292874988; included 62, excluded 229`. It printed no refusal and no skipped-input message.
 
 In this run `check_table` refused the table for rows of non-public repositories: `repository not covered` for 7 rows (counts only). It refused no public row.

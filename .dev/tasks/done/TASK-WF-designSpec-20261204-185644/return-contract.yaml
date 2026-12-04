@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261204-185644
+plan_path: ./TASK-WF-designSpec-20261204-185644.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261204-113924-issue-1183-followups/design-spec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1183/.dev/reflect/pre-designSpec-20261204173327/REPORT.md
+unresolved:
+  - "Review 1 (of the first plan) was FAIL with 3 blocking findings; fixed once on a copy, and the re-review (review 2 of 3, scope: changed lines plus prior blockers) is PASS, recorded in .dev/reflect/pre-designSpec-20261204173327/rereview-1-report.md. Its reply was cut off by the harness inside the findings block; the verdict and the findings table are intact."
+  - "Open Medium follow-up candidates, not repaired by rule: M-1 (./artifacts/ paths in Tasks 13 and 15 may resolve to the project-root folder), R2-1 (Task 11 acceptance does not prove the T-24 assertion line was added). Notes N-1 to N-5 and R2-2 also stand."
+  - "Not run: no test or command of the plan was executed; the review rests on reading the source."
+  - "Item 6 of the design is now a separately authorized investigation (owner, 2026-12-04); the plan only records the decision."
+supersedes: TASK-WF-designSpec-20261204-172756
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 1, "note": 5}
+fix_cycles: 1
