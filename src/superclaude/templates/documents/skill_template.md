@@ -31,7 +31,7 @@ The multi-phase structure ([phase list — e.g., "scope discovery → deep inves
 - **Context rot** — By isolating each investigation topic in its own subagent with its own output file, no single agent needs to hold the entire investigation in context. Findings are written to disk incrementally, not accumulated in memory.
 - **Shallow coverage** — By spawning many parallel agents (each focused on one slice), the investigation goes deep on every aspect simultaneously rather than skimming across everything sequentially.
 - **Hallucinated [domain noun — e.g., "recommendations", "content", "requirements", "design details", "procedures"]** — By separating research (what exists) from synthesis (what it means) from assembly (the final report), each phase can be verified independently. Synthesis agents only work from verified research files, not from memory or inference.
-- **Uncaught quality drift** — Dedicated [agent names — e.g., "`rf-analyst`, `rf-qa`, and `rf-qa-qualitative`"] agents provide independent verification at [number] critical gates: [gate descriptions — e.g., "after research (completeness + evidence quality), after synthesis (accuracy + structure), and after assembly (structural report validation + qualitative content review)"]. This follows the same analyst→QA pattern used in the recipe pipeline, adapted for [domain] outputs. The QA agents assume everything is wrong until independently verified — zero-trust verification prevents rubber-stamping.
+- **Uncaught quality drift** — Dedicated [agent names — e.g., "`rf-qa` and `rf-qa-qualitative`"] agents provide independent verification at [number] critical gates: [gate descriptions — e.g., "after research (completeness + evidence quality), after synthesis (accuracy + structure), and after assembly (structural report validation + qualitative content review)"]. This follows the same analyst→QA pattern used in the recipe pipeline, adapted for [domain] outputs. The QA agents assume everything is wrong until independently verified — zero-trust verification prevents rubber-stamping.
 
 The [artifact type — e.g., "research artifacts"] persist in the task folder under `.dev/tasks/to-do/` so findings survive context compression, can be re-verified later, and feed directly into [downstream target — e.g., "downstream skills like `tech-reference`" or "the assembled [doc type]"].
 
@@ -174,7 +174,7 @@ The skill operates in two stages:
 <!-- TEMPLATE GUIDANCE: Include a "Phase names within the task file:" list mapping task file phases to skill workflow steps. This is GENERATE content — each skill defines its own phase names. Example:
 Phase 1: Preparation
 Phase 2: Deep Investigation
-Phase 3: Quality Gate (rf-analyst + rf-qa)
+Phase 3: Quality Gate (rf-qa + rf-qa-qualitative)
 Phase 4: [Web Research — if applicable]
 Phase 5: Synthesis
 Phase 6: Synthesis Quality Gate
@@ -284,9 +284,9 @@ Based on the discovery:
 
 Create the task folder: `.dev/tasks/to-do/[TASK-PREFIX]-<subject>-YYYYMMDD-HHMMSS/` with subfolders `research/`, `synthesis/`, `qa/`, `reviews/`
 
-**Optional — spawn rf-task-researcher for complex scope discovery:**
+**Optional — spawn a research subagent for complex scope discovery:**
 
-If scope discovery needs deeper context (e.g., Scenario B with a large unknown codebase area, or Scenario A where the specified directories contain deep nested structures), spawn an `rf-task-researcher` subagent. Pass it a RESEARCH_REQUEST describing what to explore. It will write research notes to a file. You then use those notes as input for A.4.
+If scope discovery needs deeper context (e.g., Scenario B with a large unknown codebase area, or Scenario A where the specified directories contain deep nested structures), spawn a research subagent. Pass it a RESEARCH_REQUEST describing what to explore. It will write research notes to a file. You then use those notes as input for A.4.
 
 <!-- CLASSIFICATION: SUBSTITUTE structure + GENERATE category names -->
 ### A.4: Write Research Notes File (MANDATORY)
@@ -345,7 +345,7 @@ Read `${TASK_DIR}research/research-notes.md` and evaluate:
 
 **If insufficient** -> either:
 - Do additional scope discovery yourself and update the research notes file, OR
-- Spawn an rf-task-researcher subagent with specific feedback about what's missing, then re-review
+- Spawn a research subagent with specific feedback about what's missing, then re-review
 
 **Maximum 2 gap-fill rounds.** After 2 rounds, proceed with what's available and note remaining gaps in the research notes AMBIGUITIES_FOR_USER section.
 
@@ -375,7 +375,7 @@ Determine which MDTM template the task builder should use:
 <!-- CLASSIFICATION: SUBSTITUTE wrapper + GENERATE content -->
 ### A.7: Build the Task File
 
-Write the BUILD_REQUEST to a file at `${TASK_DIR}BUILD-REQUEST.md`, then invoke the `/task-builder` skill. The task-builder reads the BUILD_REQUEST file, performs quality gates (rf-analyst + rf-qa), spawns the rf-task-builder agent to create the MDTM task file, and runs structural validation and qualitative validation internally. No manual verification step is needed — task-builder handles all validation and mediation.
+Write the BUILD_REQUEST to a file at `${TASK_DIR}BUILD-REQUEST.md`, then invoke the `/task-builder` skill. The task-builder reads the BUILD_REQUEST file, performs quality gates (rf-qa + rf-qa-qualitative), creates the MDTM task file, and runs structural validation and qualitative validation internally. No manual verification step is needed — task-builder handles all validation and mediation.
 
 **Step 1: Write `${TASK_DIR}BUILD-REQUEST.md`** using the Write tool with the following content:
 
@@ -418,15 +418,15 @@ building on obviously stale foundations.
 TEMPLATE 02 PATTERN MAPPING FOR THIS SKILL (if Template 02):
 [GENERATE per skill — each phase maps to a section of the skill's workflow. Example from tech-research:
 - Phase 2 (Deep Investigation): L1 Discovery — agents explore codebase and write findings files to ${TASK_DIR}research/
-- Phase 3 (Completeness Verification): L4 Review/QA — spawn rf-analyst + rf-qa as sequential quality gate
+- Phase 3 (Completeness Verification): L4 Review/QA — spawn rf-qa + rf-qa-qualitative as sequential quality gate
 - Phase 4 (Web Research): L1 Discovery — agents explore external sources and write findings files
 - Phase 5 (Synthesis + QA Gate): L2 Build-from-Discovery — agents read research files and produce report sections, then QA gate
-- Phase 6 (Assembly & Validation): L6 Aggregation — rf-assembler consolidates, then structural + qualitative QA
+- Phase 6 (Assembly & Validation): L6 Aggregation — the assembly step consolidates, then structural + qualitative QA
 Customize phase names, L-level mappings, and descriptions for the skill's specific workflow.]
 
 QA_GATE_REQUIREMENTS: PER_PHASE
-  Gate 1: Research Completeness (Phase 3) — rf-analyst (completeness-verification) + rf-qa (research-gate) in parallel, max 2 fix cycles, partitioning >6 files.
-  Gate 2: Synthesis Quality (Phase 5) — rf-analyst (synthesis-review) + rf-qa (synthesis-gate, fix_authorization: true) in parallel, max 2 fix cycles, partitioning >4 files.
+  Gate 1: Research Completeness (Phase 3) — rf-qa (research-gate) + rf-qa-qualitative (research-depth) in parallel, max 2 fix cycles, partitioning >6 files.
+  Gate 2: Synthesis Quality (Phase 5) — rf-qa (synthesis-gate, fix_authorization: true) + rf-qa-qualitative (synthesis-coherence) in parallel, max 2 fix cycles, partitioning >4 files.
   Gate 3: Report Validation (Phase 6) — rf-qa (report-validation, fix_authorization: true) + rf-qa-qualitative ([skill-qualitative-phase — e.g., report-qualitative, prd-qualitative, tdd-qualitative], fix_authorization: true) sequential. HALT after max fix cycles exceeded.
 
 VALIDATION_REQUIREMENTS: TEMPLATE_COMPLIANCE + EVIDENCE_TRAIL + CROSS_VALIDATION
@@ -484,7 +484,7 @@ Phase 2: Deep Investigation with PARALLEL SPAWNING MANDATORY,
 Phase 3: Research Completeness Verification with ANALYST + QA GATE,
 Phase 4: Web Research with PARALLEL SPAWNING MANDATORY,
 Phase 5: Synthesis + QA Gate,
-Phase 6: Assembly & Validation with RF-ASSEMBLER + Structural QA + Qualitative QA,
+Phase 6: Assembly & Validation with the assembly step + Structural QA + Qualitative QA,
 Phase 7: Present to User & Complete Task).
 Customize phase names, agent prompts, partitioning thresholds, fix cycle limits,
 and downstream suggestions for the skill's specific workflow.
@@ -515,9 +515,9 @@ STEPS:
 Skill(skill: "task-builder", args: "${TASK_DIR}BUILD-REQUEST.md")
 ```
 
-The task-builder skill reads the BUILD_REQUEST file, detects `Source: skill-delegated` and `SKIP_RESEARCHERS: true`, skips its own research phase, spawns the rf-task-builder agent, and runs structural and qualitative validation. It returns the task file path.
+The task-builder skill reads the BUILD_REQUEST file, detects `Source: skill-delegated` and `SKIP_RESEARCHERS: true`, skips its own research phase, builds the task file, and runs structural and qualitative validation. It returns the task file path.
 
-**Note:** Task-builder handles all verification internally — structural validation checks frontmatter, phases, B2 pattern, embedded prompts, parallel spawning instructions, partitioning guidance, rf-assembler usage, and anti-orphaning. Qualitative validation checks operational correctness. No separate verification step is needed in this skill. Proceed directly to Stage B with the returned task file path.
+**Note:** Task-builder handles all verification internally — structural validation checks frontmatter, phases, B2 pattern, embedded prompts, parallel spawning instructions, partitioning guidance, assembly-step usage, and anti-orphaning. Qualitative validation checks operational correctness. No separate verification step is needed in this skill. Proceed directly to Stage B with the returned task file path.
 
 <!-- TEMPLATE GUIDANCE for A.7:
 This is the LARGEST section in the template. Key classification summary:
@@ -548,7 +548,7 @@ Stage B delegates execution to the `/task` skill, which provides the canonical F
 1. **Invoke /task** using the Skill tool with `skill: "task"` and `args` set to the task file path from Stage A (e.g., `.dev/tasks/to-do/[TASK-PREFIX]-<subject>-YYYYMMDD-HHMMSS/[TASK-PREFIX]-<subject>-YYYYMMDD-HHMMSS.md`).
 2. **Execution transfers to /task**, which reads the task file and processes each checklist item via the F1 loop (READ → IDENTIFY → EXECUTE → UPDATE → REPEAT).
 3. **No additional execution logic is needed** in this skill since all execution rules — sequential item processing, parallel subagent spawning for independent items, session resumption, and progress tracking — are provided by /task.
-4. **QA coverage:** The task file already contains skill-specific QA items (rf-analyst completeness verification, rf-qa research gate, rf-qa synthesis gate, rf-assembler assembly, rf-qa report validation, rf-qa qualitative review) as checklist items. The /task skill processes them the same as any other item.
+4. **QA coverage:** The task file already contains skill-specific QA items (completeness verification, rf-qa research gate, rf-qa synthesis gate, assembly, rf-qa report validation, rf-qa qualitative review) as checklist items. The /task skill processes them the same as any other item.
 
 <!-- TEMPLATE GUIDANCE: Points 1-4 are BOILERPLATE with only the example path in point 1 and QA item names in point 4 varying per skill. The example path uses the skill's TASK-PREFIX. -->
 
@@ -734,7 +734,7 @@ You MUST write to your output file incrementally as you synthesize each section.
 - Synthesis rules 9-11 (documentation staleness via synthesis) encode the staleness protocol at the synthesis layer. These are SHARED in structure but domain nouns vary.
 - The rest of the synthesis rules are fully GENERATE per skill. -->
 
-### Research Analyst Agent Prompt (rf-analyst — Completeness Verification)
+### Research Analyst Agent Prompt (Completeness Verification)
 
 ```
 Perform a completeness verification of all research files for [topic].
@@ -994,13 +994,13 @@ or TaskList. Return your verdict and report file path as your final output.
 ```
 
 <!-- TEMPLATE GUIDANCE for Qualitative QA Agent Prompt:
-- This agent is spawned at intermediate gates (research-gate, synthesis-gate) alongside rf-analyst and rf-qa agents. It is the 5th agent meeting the I19 intermediate gate floor of 5.
+- This agent is spawned at intermediate gates (research-gate, synthesis-gate) alongside the analysis and rf-qa agents. It is the 5th agent meeting the I19 intermediate gate floor of 5.
 - The ADVERSARIAL STANCE block is VERBATIM across all skills.
 - The depth/coherence checklist is GENERATE per skill — each skill defines what "deep enough" means for its domain.
 - Research-depth lens: used at research gates (Phase 3 in most skills).
 - Synthesis-coherence lens: used at synthesis gates (Phase 5 in most skills).
 - The ESCALATION block is VERBATIM across all skills. -->
-### Assembly Agent Prompt (rf-assembler — Report Assembly)
+### Assembly Agent Prompt (Report Assembly)
 
 ```
 Assemble the final [document type — e.g., research report, PRD, TDD, technical reference] for [topic] from synthesis files.
@@ -1175,9 +1175,9 @@ Optional BOILERPLATE closing note (include when the mapping varies by feature ty
 <!-- CLASSIFICATION: SUBSTITUTE -->
 ## Synthesis Quality Review Checklist
 
-**This checklist is enforced by the rf-analyst and rf-qa agents** (see Phase 5 in the task phases). The rf-analyst applies these [COUNT] criteria as its Synthesis Quality Review analysis type, and the rf-qa agent independently verifies the analyst's findings with its expanded 12-item Synthesis Gate checklist. The QA agent can fix issues in-place when authorized.
+**This checklist is enforced by the analysis and rf-qa agents** (see Phase 5 in the task phases). The analysis agent applies these [COUNT] criteria as its Synthesis Quality Review analysis type, and the rf-qa agent independently verifies the analyst's findings with its expanded 12-item Synthesis Gate checklist. The QA agent can fix issues in-place when authorized.
 
-The [COUNT] criteria (used by rf-analyst):
+The [COUNT] criteria (used by the analysis agent):
 
 1. Section headers match the expected Output Structure section layout exactly
 2. Tables use the correct column structure [SUBSTITUTE: describe expected column formats for this skill's tables]
@@ -1193,7 +1193,7 @@ The [COUNT] criteria (used by rf-analyst):
 The rf-qa agent's Synthesis Gate adds 3 additional checks ([N]-[M]): content rules compliance, section completeness, and hallucinated file path detection. If synthesis QA fails, the QA agent fixes issues in-place (when authorized) and issues remaining unfixed trigger re-synthesis of the affected files.
 
 <!-- TEMPLATE GUIDANCE for Synthesis Quality Review Checklist:
-- The opening paragraph about rf-analyst/rf-qa enforcement is BOILERPLATE — keep verbatim, only fill in [count — total criteria].
+- The opening paragraph about analysis/rf-qa enforcement is BOILERPLATE — keep verbatim, only fill in [count — total criteria].
 - Items 3, 4, 6, and 9 are BOILERPLATE across all skills — keep verbatim.
 - Items 1, 2, 5, 7, 8 are SUBSTITUTE — same structure but domain nouns/section references change per skill.
 - Items 10+ are GENERATE — fully domain-specific, count varies (tech-research has 10 total, tech-reference has 9).
@@ -1305,13 +1305,13 @@ Three execution-discipline rules (task-file-source-of-truth, maximize-parallelis
 
 7. **Report all uncertainty** — If something is unclear, ambiguous, or requires a judgment call, document it explicitly in [TARGET_SECTION — e.g., "Open Questions", "Tech Debt / Unresolved", "Known Gaps"]. Do not silently pick one interpretation and present it as fact.
 
-8. **Quality gates mandatory** — [GATE_DETAILS — e.g., "rf-analyst + rf-qa MUST be spawned at gate points: after research (completeness + evidence quality), after synthesis (accuracy + structure), and after assembly (structural validation + qualitative review). Do not skip quality verification to save time. Uncaught errors compound through phases — a bad research file becomes a bad synthesis becomes a bad document."]
+8. **Quality gates mandatory** — [GATE_DETAILS — e.g., "rf-qa + rf-qa-qualitative MUST be spawned at gate points: after research (completeness + evidence quality), after synthesis (accuracy + structure), and after assembly (structural validation + qualitative review). Do not skip quality verification to save time. Uncaught errors compound through phases — a bad research file becomes a bad synthesis becomes a bad document."]
 
 9. **No one-shotting documents** — NEVER accumulate content in context and attempt a single large Write. This hits max token output limits and freezes the process, losing all work. Mandatory procedure for ANY file >50 lines: (1) Create the file on disk with header/frontmatter only, (2) Append sections one at a time using Edit, (3) Never rewrite the entire file from memory. This applies to research files, synthesis files, task files, reports, documents — everything. No exceptions.
 
 [GENERATE — Domain-specific rules 10+. Add rules that are specific to this skill's workflow, output format, and quality requirements. Common rules that appear in 5+ existing skills and should be considered for inclusion:
 - **Anti-orphaning rule** — Task completion items (frontmatter update, task log entry, user presentation) MUST be inside the final phase, never in a separate Post-Completion section. Orphaned completion items get skipped when the /task skill finishes the last phase.
-- **Partitioning thresholds** — When >N research files exist (typically 6), spawn multiple rf-analyst/rf-qa instances with assigned_files subsets to prevent context rot. Each instance reviews a partition independently.
+- **Partitioning thresholds** — When >N research files exist (typically 6), spawn multiple rf-qa instances with assigned_files subsets to prevent context rot. Each instance reviews a partition independently.
 - **Default tier is [TIER_NAME]** — If the user does not specify a depth tier, default to [TIER_NAME] (typically "Standard" for document skills, "Deep" for research skills).
 - **Docs-vs-code trust hierarchy** — Code-verified claims > doc-sourced claims with [CODE-VERIFIED] tags > doc-only claims tagged [UNVERIFIED]. Never promote doc-only claims to verified status without code evidence.
 - **QA gates are checklist items, not prose** — Every QA gate (research gate, synthesis gate, report validation, qualitative review) must be encoded as a checklist item in the task file with full agent prompts embedded. QA gates described only in prose (in this SKILL.md) are not executed by /task.

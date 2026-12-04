@@ -2239,7 +2239,7 @@ Pipeline that chose the prompt (R23), so the prompt is kept beside it.
 """
 
 
-def _read_prompts(state_dir: Path) -> dict[str, str]:
+def read_prompts(state_dir: Path) -> dict[str, str]:
     """The kept prompts; an unreadable or malformed file reads as none."""
     try:
         data = json.loads((state_dir / PROMPTS_FILE).read_text(encoding="utf-8"))
@@ -2254,7 +2254,7 @@ def _remember_prompt(state_dir: Path, n: int, prompt: str) -> None:
     """Keep ``prompt`` for issue ``n`` (mode 0600, atomic). Best effort: a failure
     only means ``status`` prints no retry command for this launch."""
     try:
-        data = _read_prompts(state_dir)
+        data = read_prompts(state_dir)
         data[str(n)] = prompt
         tmp = state_dir / (PROMPTS_FILE + ".tmp")
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -2374,7 +2374,7 @@ def status_report(
     since = store.disabled_since()
     next_at = doc.next_permitted_at
     orca = _retry_orca(which)
-    kept = _read_prompts(getattr(store, "state_dir", Path("/nonexistent")))
+    kept = read_prompts(getattr(store, "state_dir", Path("/nonexistent")))
     stale: list[dict] = []
     retry: list[dict] = []
     pending_items: dict[int, dict] = {}

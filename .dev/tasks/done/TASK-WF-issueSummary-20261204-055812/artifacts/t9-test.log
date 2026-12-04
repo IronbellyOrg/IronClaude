@@ -1,0 +1,7 @@
+== T9.AC1: git grep -n -w rf-assembler -- src/superclaude/templates/documents/agent_template_worker.md
+grep exit code 1 (1 = no match, so AC1 is met)
+== all three removed names: git grep -n -w -e rf-analyst -e rf-assembler -e rf-task-researcher -- src/superclaude/templates/documents/agent_template_worker.md
+grep exit code 1
+== T9.AC2: uv run pytest tests/skills/test_review_severity_rule.py -q
+
+============================== 59 passed in 3.12s ==============================

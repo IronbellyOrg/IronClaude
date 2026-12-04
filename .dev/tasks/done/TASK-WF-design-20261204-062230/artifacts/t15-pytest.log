@@ -1,0 +1,9 @@
+# T15 evidence (orchestrator, 2026-12-04T07:22Z)
+## uv run pytest tests/skills/test_worker_contract.py -q -k "classified or stale or each_classification or read_only_entries"
+192 passed, 922 deselected
+## uv run pytest tests/skills/test_worker_contract.py -q (whole file)
+1114 passed
+## before the edit
+test_every_write_verb_hit_is_classified and test_classification_table_has_no_stale_entries failed on exactly three lines: two lines of SKILL.md (the reworded call rule and the reworded allowed-write list) and line 9 of refs/create.md. The new refs/prepare.md has no line with the GitHub CLI api verb, so it needed no new row. SKILL.md line 120 (the create Wave 5 step) was not reworded, so its key is unchanged.
+## after the fix pass (the re-keyed call-rule row now has the category never-worker)
+============================= 1114 passed in 3.41s =============================

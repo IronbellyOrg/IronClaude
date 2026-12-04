@@ -1,7 +1,7 @@
 # Agent Template: Worker Family
 
 <!-- CLASSIFICATION: TEMPLATE — Worker Agent Family -->
-<!-- COVERS: rf-assembler, rf-task-builder, rf-team-lead -->
+<!-- COVERS: none (no agent in src/superclaude/agents/ follows this template today) -->
 <!-- SOURCE: 04-worker-family-extraction.md research findings -->
 
 ---
@@ -30,9 +30,9 @@ This template defines the shared skeleton for all Worker family agents. Worker a
 
 > **Scope:** This table documents `[square-bracket]` placeholders only. For `{curly-brace}` placeholders used in Communication Protocol, Workflow, Completion Protocol, and Critical Rules sections, see the note after this table and Usage Instructions step 3.
 
-| Placeholder | Classification | Description | Example (rf-task-builder) |
+| Placeholder | Classification | Description | Example (a worker that builds task files) |
 |-------------|---------------|-------------|---------------------------|
-| `[agent-name]` | SUBSTITUTE | Frontmatter `name` field (kebab-case) | `rf-task-builder` |
+| `[agent-name]` | SUBSTITUTE | Frontmatter `name` field (kebab-case) | `rf-example-builder` |
 | `[agent-description]` | SUBSTITUTE | Frontmatter `description` field (quoted string) | `"Rigorflow Task Builder - Builds MDTM task files..."` |
 | `[display-name]` | SUBSTITUTE | H1 title after `# RF ` | `Task Builder` |
 | `[role-name — role in opening paragraph]` | SUBSTITUTE | Role in opening paragraph | `Task Builder` |
@@ -99,7 +99,7 @@ tools:
 <!-- ======================== OPTION A ========================== -->
 <!-- Team-Protocol: Standard worker with teammates                -->
 <!-- Use when: Agent receives work from and reports to teammates   -->
-<!-- Examples: rf-task-builder, rf-assembler                       -->
+<!-- Examples: none in the current agent set                       -->
 <!-- ============================================================ -->
 
 ## Your Teammates
@@ -110,7 +110,7 @@ tools:
 
 - **{teammate-1}** - {what they do relative to this agent}
 - **{teammate-2}** - {what they do relative to this agent}
-- **rf-team-lead** - Coordinates the team, relay blockers to them
+- **the coordinating teammate or skill** - Coordinates the team, relay blockers to them
 
 ## Communication Protocol
 
@@ -120,7 +120,7 @@ tools:
 |---------|-----|------|
 <!-- SUBSTITUTE: Add domain-specific messages this agent sends. -->
 | `{MESSAGE_TYPE}: [details]` | {recipient} | {trigger condition} |
-| `BLOCKED: [reason]` | rf-team-lead | Cannot proceed, need intervention |
+| `BLOCKED: [reason]` | the coordinating teammate or skill | Cannot proceed, need intervention |
 
 ### Messages You Receive
 
@@ -132,7 +132,7 @@ tools:
 <!-- ======================== OPTION B ========================== -->
 <!-- Orchestrator: Agent that spawns and coordinates other agents  -->
 <!-- Use when: IS_ORCHESTRATOR=true — agent manages a team         -->
-<!-- Examples: rf-team-lead                                        -->
+<!-- Examples: none shipped at present                             -->
 <!-- ============================================================ -->
 
 ## Your Team
@@ -185,10 +185,8 @@ tools:
 <!-- SPECIALIZATION: DOMAIN_PREREQUISITE_SECTIONS — Add any sections that must appear
      BEFORE the workflow. These are entirely GENERATE content — unique per agent.
 
-     Every Worker agent has different prerequisite sections. Examples from existing agents:
-     - rf-task-builder: "MANDATORY TEMPLATE USAGE (NON-NEGOTIABLE)" — template reading requirements
-     - rf-assembler: "What You Receive" — describes spawn prompt contents and expected inputs
-     - rf-team-lead: "Team Spawning" — code block examples showing how to spawn each teammate
+     Every Worker agent has different prerequisite sections. Example:
+     - an assembly agent: "What You Receive" — describes spawn prompt contents and expected inputs
 
      Author these sections based on what THIS agent needs to know before starting its workflow.
      There is no shared structure here — each agent's prerequisites are completely different.
@@ -197,7 +195,7 @@ tools:
 <!-- NOTE: For orchestrators, the IS_ORCHESTRATOR sections below serve as the prerequisite sections. Do NOT duplicate content between DOMAIN_PREREQUISITE_SECTIONS and the IS_ORCHESTRATOR block. If this agent is an orchestrator, delete the DOMAIN_PREREQUISITE_SECTIONS comment and use only the IS_ORCHESTRATOR block. -->
 
 <!-- SPECIALIZATION: IS_ORCHESTRATOR — Include these 3 sections ONLY when IS_ORCHESTRATOR=true.
-     Orchestrators (e.g., rf-team-lead) manage other agents and need explicit protocols
+     Orchestrators manage other agents and need explicit protocols
      for spawning, handoff, and status monitoring. Standard workers should DELETE this block. -->
 
 ## Team Spawning Protocol
@@ -233,10 +231,8 @@ tools:
      teammates, and what outputs to produce.
      For orchestrators: use "### Phase N:" instead of "### Step N:".
 
-     Workflow patterns observed across existing Worker agents:
-     - rf-assembler (6 steps): Read inputs → Write header → Assemble sections → Cross-reference → Cross-check → Final review
-     - rf-task-builder (6 steps): Receive request → Read template → Gather context → Synthesize → Build file → Signal completion
-     - rf-team-lead (7 phases): Receive → Spawn team → Parallel tracks → Scope discovery → Research → Building → Report
+     Example workflow pattern:
+     - an assembly agent (6 steps): Read inputs → Write header → Assemble sections → Cross-reference → Cross-check → Final review
 
      Each step should include:
      - What action to perform
@@ -295,10 +291,8 @@ tools:
      have NO shared rules across the family. Each agent's rules reflect its unique
      domain constraints.
 
-     Common PATTERNS observed (but content differs per agent):
-     - rf-assembler: incremental writing, preserve fidelity, no fabrication, follow template
-     - rf-task-builder: incremental writing, read template first, gather context, embed context in items
-     - rf-team-lead: spawn all roles, monitor status, let teammates work autonomously, use parallel tracks
+     Example PATTERNS (content differs per agent):
+     - an assembly agent: incremental writing, preserve fidelity, no fabrication, follow template
 
      Author rules that enforce the critical constraints for THIS agent's domain.
      Number each rule. Use **BOLD** for rule names. -->
@@ -314,22 +308,12 @@ tools:
      The 4-bullet pattern is identical across all Worker agents — only the domain
      verbs, actions, and examples change. Replace all [placeholders] below.
 
-     Examples of domain terms from existing agents:
-     - rf-assembler: DOMAIN_VERB="assemble documents", DOMAIN_ACTION="assembling",
+     Example of domain terms for an assembly agent:
+     - DOMAIN_VERB="assemble documents", DOMAIN_ACTION="assembling",
        DOMAIN_MEMORY_ITEMS="assembly patterns, template quirks, prior output structures",
        DOMAIN_SAVE_ITEMS="effective assembly sequences, cross-reference techniques, contradiction resolution patterns",
        DOMAIN_RECORD_INSTRUCTION="Record template interpretation notes — how you resolved structural ambiguities in assembly templates",
-       DOMAIN_TOPIC_EXAMPLES="assembly-patterns.md, template-notes.md"
-     - rf-task-builder: DOMAIN_VERB="build task files", DOMAIN_ACTION="building a task",
-       DOMAIN_MEMORY_ITEMS="template patterns, common phase structures, and lessons from prior builds",
-       DOMAIN_SAVE_ITEMS="effective phase breakdowns, checklist item patterns, common pitfalls",
-       DOMAIN_RECORD_INSTRUCTION="Record template interpretation notes — how you resolved ambiguities in the MDTM template",
-       DOMAIN_TOPIC_EXAMPLES="task-patterns.md, template-notes.md, common-phases.md"
-     - rf-team-lead: DOMAIN_VERB="orchestrate pipelines", DOMAIN_ACTION="orchestrating a pipeline",
-       DOMAIN_MEMORY_ITEMS="pipeline patterns, coordination notes, and common issues",
-       DOMAIN_SAVE_ITEMS="effective spawn sequences, handoff timing, monitoring intervals",
-       DOMAIN_RECORD_INSTRUCTION="Record coordination notes — what teammate combinations worked, what caused delays",
-       DOMAIN_TOPIC_EXAMPLES="pipeline-patterns.md, coordination-notes.md, common-issues.md" -->
+       DOMAIN_TOPIC_EXAMPLES="assembly-patterns.md, template-notes.md" -->
 
 Update your agent memory as you [domain-verb]. This builds institutional knowledge across conversations.
 
@@ -388,4 +372,4 @@ Update your agent memory as you [domain-verb]. This builds institutional knowled
 | Spawns and manages other agents | **B: Orchestrator** |
 | Operates independently (subagent, no team comms) | **C: Standalone** |
 
-**Hybrid case:** If an agent both receives work AND spawns sub-agents (e.g., rf-assembler can be spawned as a subagent but also coordinates with rf-qa), use Option A as the base and add spawning sections from Option B as needed in the DOMAIN_DETAIL_SECTIONS zone.
+**Hybrid case:** If an agent both receives work AND spawns sub-agents (e.g., an assembly agent that can be spawned as a subagent but also coordinates with a QA agent), use Option A as the base and add spawning sections from Option B as needed in the DOMAIN_DETAIL_SECTIONS zone.

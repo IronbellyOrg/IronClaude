@@ -9000,3 +9000,36 @@ def test_status_roster_warning_pending_cycle_in_progress__t_status(tmp_state):
         )
     )
     assert cycle._roles_warning(log) == {"role_read_kind": "gh_timeout", "wait_s": None}
+
+
+def test_read_prompts_is_public_and_the_private_name_is_gone__i770(tmp_state):
+    assert callable(cycle.read_prompts)
+    assert not hasattr(cycle, "_read_prompts")
+
+
+def test_read_prompts_reads_none_for_a_missing_or_bad_file__i770(tmp_state):
+    prompts = tmp_state.state_dir / cycle.PROMPTS_FILE
+    assert cycle.read_prompts(tmp_state.state_dir) == {}  # missing file
+    prompts.write_text("{not json", encoding="utf-8")
+    assert cycle.read_prompts(tmp_state.state_dir) == {}  # invalid JSON
+    prompts.write_text('["a", "b"]', encoding="utf-8")
+    assert cycle.read_prompts(tmp_state.state_dir) == {}  # not an object
+
+
+def test_read_prompts_keeps_only_the_string_pairs__i770(tmp_state):
+    prompts = tmp_state.state_dir / cycle.PROMPTS_FILE
+    prompts.write_text(
+        json.dumps({"9": "/sc:issue --claim 9", "10": 5, "11": None, "12": "ok"}),
+        encoding="utf-8",
+    )
+    assert cycle.read_prompts(tmp_state.state_dir) == {
+        "9": "/sc:issue --claim 9",
+        "12": "ok",
+    }
+
+
+def test_read_prompts_returns_a_valid_file_unchanged__i770(tmp_state):
+    prompts = tmp_state.state_dir / cycle.PROMPTS_FILE
+    data = {"7": "/sc:issue --claim 7 --pipeline none --stage plan"}
+    prompts.write_text(json.dumps(data), encoding="utf-8")
+    assert cycle.read_prompts(tmp_state.state_dir) == data

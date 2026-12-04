@@ -1,0 +1,136 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-954/.dev/reflect/pre-issueSummary-20261204061920/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-954/.dev/reflect/pre-issueSummary-20261204061920/audit.log
+confidence_calibrated: 0.84
+escalation_rule_matched: 4
+onboarding_ran: false
+
+# UC-1
+coverage_pct: null
+coverage_pct_union: 0.8462
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-012, INF-021, INF-022, INF-034, INF-036, INF-038]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+# UC-2 fields (not applicable in pre mode)
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+third_party_api_grounding: []
+third_party_api_verified: false
+verification_ran: false
+verification_invocations: 0
+verification_failures: 0
+verification_regressions_detected: 0
+verification_skip_reason: null
+
+# Input integrity
+input_sha256:
+  tasklist: 8f0f5b4a3f21b579c67432acbdcd2a4c4524e59e729d0349476de923ba32aef4
+  spec: 2eb7238820978aca46c8bf9cc0c7f1f052f752a60bbacbed2729cf5c30792392
+input_tree_sha256: 85926e965eb669ed98e1a65baf4b50e21dd43695661132ecca00fb76c815418c
+input_tree_file_count: 2
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-954/.dev/reflect/pre-issueSummary-20261204061920/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+# Hallucination guard
+citations_total: 144
+citations_revalidated: 144
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 2
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+# Tier 2
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-954/.dev/reflect/pre-issueSummary-20261204061920/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-954/.dev/reflect/pre-issueSummary-20261204061920/reviewer-cards/reviewer-2-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-954/.dev/reflect/pre-issueSummary-20261204061920/reviewer-cards/reviewer-3-card.md
+reviewer_briefs_materialized: 3
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-954/.dev/reflect/pre-issueSummary-20261204061920/adversarial/adversarial
+adversarial_convergence_score: 0.90
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+
+# Tier 3
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 3, label_high: 3, medium: 5, note: 17}
+
+# Asymmetric-cost flags
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: true
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+
+# Budget pre-flight
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+
+# Promotion (UC-2 only)
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+
+# Telemetry (non-stable)
+telemetry:
+  reviewer_models: [sonnet, haiku, opus]
+  reviewer_personas: [analyzer, qa, refactorer]
+  reviewer_vendors: [anthropic, anthropic, anthropic]
+  degraded_components: [calibrator_diversity, vendor_diversity, executor_class_unresolved, adversarial_invariants_blocked, judge_class_not_distinct]
+  fallback_path: null
+  executor_class_source: unknown
+  executor_class_resolved: false
+  executor_exclusion_degraded: false
+  memory_hits: 0
+  memory_misses: 1
+  memory_retention_actions: 0
+  t2_engine_requested: legacy
+  t2_engine_effective: legacy
+  convergence_status: BLOCKED_BY_INVARIANTS
+  unaddressed_invariants: [INV-001]
+  unanimity_ratio: 0.90
+  runs_jsonl_appended: false   # .dev/reflect/runs.jsonl is not created in this checkout (as in run 1)
+  merge_executor_agent_used: false
+  position_bias_dual_pass_run: false
+  citations_corrected: 2   # two wrong line numbers fixed in merged-output.md after the validator (source.md:52 to :51; test_worker_contract.py:488-497 to :1254)

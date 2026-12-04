@@ -19,14 +19,11 @@ _AGENT_DIRS = {
 }
 
 _ARTIFACT_TOOLS = frozenset({"Artifact", "ArtifactComments", "ArtifactData"})
-# The 20 agents with no `tools:` list that must keep the three Artifact tools out.
+# The 17 agents with no `tools:` list that must keep the three Artifact tools out.
 _ARTIFACT_BLOCKED = (
     "backend-architect",
-    "business-panel-experts",
     "debate-orchestrator",
     "devops-architect",
-    "frontend-architect",
-    "learning-guide",
     "merge-executor",
     "performance-engineer",
     "pm-agent",
@@ -44,12 +41,12 @@ _ARTIFACT_BLOCKED = (
 )
 # `Skill` in disallowedTools would hide the whole skills listing; never on these three.
 _SKILL_ALLOWED_IN_LIST = ("debate-orchestrator", "merge-executor", "quality-engineer")
-_MEMORY_PROJECT = frozenset({"rf-task-builder", "rf-task-researcher"})
+_MEMORY_PROJECT = frozenset()
 _OMIT_CLAUDE_MD = frozenset(
     {"audit-comparator", "audit-validator", "evidence-validator"}
 )
 _REPO_RULES_HEADING = "## Repo Rules (IronClaude)"
-_RF_WITHOUT_SKILL = ("rf-analyst", "rf-qa", "rf-qa-qualitative")
+_RF_WITHOUT_SKILL = ("rf-qa", "rf-qa-qualitative")
 _OWNER_YES = "the change needs the issue 769 owner's yes before the pin is refreshed"
 # The plugin mirror has no copy of these two agents; any other missing copy is a failure.
 _NO_PLUGIN_COPY = ("debate-orchestrator", "merge-executor")
@@ -139,7 +136,7 @@ def test_artifact_tools_stay_disallowed(root: str, name: str) -> None:
 
 @pytest.mark.parametrize("root", list(_AGENT_DIRS))
 def test_no_other_agent_carries_all_three_artifact_tools(root: str) -> None:
-    """The 20 named agents are the whole set, not a floor."""
+    """The 17 named agents are the whole set, not a floor."""
     holders = {
         name
         for name in _agent_names(_AGENT_DIRS[root])
@@ -147,12 +144,12 @@ def test_no_other_agent_carries_all_three_artifact_tools(root: str) -> None:
     }
     extra = holders - set(_ARTIFACT_BLOCKED)
     assert not extra, (
-        f"{root}: agents outside the 20 now hold all three Artifact tools in "
+        f"{root}: agents outside the 17 now hold all three Artifact tools in "
         f"disallowedTools: {sorted(extra)}; {_OWNER_YES}"
     )
     if root == "src":
         assert holders == set(_ARTIFACT_BLOCKED), (
-            f"src: expected exactly the 20 named agents, got {sorted(holders)}; "
+            f"src: expected exactly the 17 named agents, got {sorted(holders)}; "
             f"{_OWNER_YES}"
         )
 
@@ -169,11 +166,11 @@ def test_skill_is_not_disallowed_on_three_agents(name: str) -> None:
 
 
 @pytest.mark.parametrize(("root", "name"), _CASES)
-def test_memory_project_only_on_two_rf_agents(root: str, name: str) -> None:
+def test_no_agent_carries_memory_project(root: str, name: str) -> None:
     text = _read(root, name)
     assert text is not None
     assert _has_memory_project(text) == (name in _MEMORY_PROJECT), (
-        f"{root} {name}: `memory: project` belongs only on {sorted(_MEMORY_PROJECT)}; "
+        f"{root} {name}: `memory: project` is allowed on no agent {sorted(_MEMORY_PROJECT)}; "
         f"{_OWNER_YES}"
     )
 
@@ -207,7 +204,7 @@ def test_omit_claude_md_agents_keep_the_repo_rules_block(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", _RF_WITHOUT_SKILL)
-def test_three_rf_agents_have_no_skill_tool(name: str) -> None:
+def test_rf_qa_agents_have_no_skill_tool(name: str) -> None:
     text = _read("src", name)
     assert text is not None
     tools = _items(_split(text)[0], "tools") or []
@@ -253,7 +250,6 @@ _BODY_SHA256 = {
     "audit-validator": "5b0f1a7d6fac8c54dceae5cc74dda770fff6551e360d30fcf6f0d7b0d35ea07c",
     "auggie-reviewer": "7c8640e4f2213dddde74817f08dd281da0d089db4866eed593eb0d4094304e64",
     "backend-architect": "b3ea59305ca332d9d8d2d0326e09ce997de885167051e2bf52fae8e52496d961",
-    "business-panel-experts": "e7c1bcc530fb9bb891dca482c7ed0118e7c1973650822de40b9f6f0fc172774e",
     "confidence-calibrator": "6ae391699c53c6ab9fa3d4db6d663b62f7f10056628256df974a7e975514abfc",
     "debate-orchestrator": "30d0e4e7f646db05646c48af643cf7258707b787f7487cf5ca356518795ee99d",
     "deep-research-agent": "398da94ac36a1018c1ac61f34aff417e737bf2f318c61177f8b5607e74df1d58",
@@ -264,7 +260,6 @@ _BODY_SHA256 = {
     "eval-suite-author": "e2d33832f8d257bb6a869c3c687c0ca83177cfe8c8286035c6c9a547250f6ff5",
     "evidence-validator": "474b3471081c4d5170b990b4ca9bb380239e4abeb3528cde8b531b2eb49bc69b",
     "finding-grader": "33baca0c1d0163e4285326ca6a9d84e88af8f6dd7b7a4ad77f322da56dc66166",
-    "frontend-architect": "048a938cc4755a429ee14a9ff72d731a6527e76b70bb5b400c27035141f8a845",
     "implement-retry-adviser": "eabf519feba5e9eb673df8177bd2d39605016c47a392482399b2022afa0411d3",
     "issue-estimator": "718e479688419a6c12ee85c9070857d6f3e4f5ffd4b6de3e378d848c667e40ab",
     "issue-judge-t1": "c6a345d61c5d2aeb2dbb74103dbc6e871adff466a060061f42ec25e35b5a3588",
@@ -273,7 +268,6 @@ _BODY_SHA256 = {
     "issue-worker-t1": "630da100a5d174b2dffd8970a7328adddc07f3fd41274ee2ed2629bb39babc10",
     "issue-worker-t2": "156a63725e914ea125ad6bab669702fcee850631225f3b1b095df340d8edfb90",
     "issue-worker-t3": "62adc5064594d37c733bcc96347c43cf8f4d46667af36bd88cdfdc503b554f80",
-    "learning-guide": "8042276a727a0846b50c5199987455f2ca8581e3c80ad09c5937fb72b7777b57",
     "merge-executor": "faf63228a7d7198c88ab39a6ea4afcf4b5f2231d2fb503f65325d45a7047f433",
     "performance-engineer": "29222cebdc4b7a6287d7ef95e1f81edf07246db21ebd45f372a1b8750e9b98b8",
     "pm-agent": "de1a86fe3e3199dadff1a7db3eb2462111cf628ad598625eeca25d409fd36d1b",
@@ -284,13 +278,8 @@ _BODY_SHA256 = {
     "repo-index": "d87d317bca699811b7e71ba7c7565178d651322795f5570a9ddb85778843a9e5",
     "requirements-analyst": "ff8ce4da3a648a5d23650f250a0c7f0866b36f0cfc8d7b81cd6b30a376ae0627",
     "reuse-auditor": "7b6e91be4a00082b086249170caced7511c7eb0508aa916aa893946838ded07e",
-    "rf-analyst": "29fcd73a75d596f8c3976b9665f3aa4ec3b86b3ea4a496a27f7965ae3822ef33",
-    "rf-assembler": "4c73ad4901159f63b3425d47389d84f11cc166c393b3267314d174a045275486",
-    "rf-qa-qualitative": "be94f9ee32ae3ea540d0d87e5de6daed7c2b17fb500960d62637735c057fbbd9",
-    "rf-qa": "360619e44c1dddeb19d56249869e354ca16b2dabe8a1a39072c32312562a67a3",
-    "rf-task-builder": "af6fb7997f6ccdaa175883c7d6ffb51b27dd35225c7fc417c5a36f1455e2d122",
-    "rf-task-researcher": "6d80f01f1ea9ef1861799f0cda0d36eab33c257ae8b1518177071debd3d38e62",
-    "rf-team-lead": "ee2fdc3199d3f642e25135f27a00308f7298fd6c1dcd0822fadae8acdcc4aaf7",
+    "rf-qa-qualitative": "15f542d42ef045481823586a23ff731fea465ede8222134a0700905dcdbbf5b0",
+    "rf-qa": "e98007428e03bb0ae06ee623a0cf76e442fdeb0010ce4810fca9494696310909",
     "root-cause-analyst": "102d1e2d5893572fa9c776f248864fd783900fcc0809690416454f9b74841aa5",
     "security-engineer": "65ed915eb893bff8e2ef553e3151d239a561afac762958aeb2a05cf290e6f35a",
     "self-review": "d6c683372c918b6699703ee27001087b2d675c144a6fc6d5de1c0a771cfccc5f",

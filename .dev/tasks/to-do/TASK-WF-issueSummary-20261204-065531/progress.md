@@ -1,0 +1,20 @@
+# implement ledger — source: ./TASK-WF-issueSummary-20261204-065531.md — created: 2026-12-04T07:33:00Z
+PLAN: sha256=e66ad9c0aafc6797a427ccfc9a4443cebcd2d19a338b162030351596cb68a58a source_sha256=6f6db6c18e51986b8520a7ac41bc340d185ed7bece8a16b96756bceb28b7a55c
+T1: start sha=e0943f1c5240f5e621f3f1b182742f4a3c3c3761
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3 evidence=T1.AC1@src/superclaude/cli/sweep/models.py:38,T1.AC2@src/superclaude/cli/sweep/probes.py:839,T1.AC3@./artifacts/t1-tests.log:35 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/sweep/models.py,src/superclaude/cli/sweep/probes.py,tests/sweep/test_probes_allowlist.py
+T2: start sha=768152648f119eb59b62ee6c8b67416fd17bbf15
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@src/superclaude/cli/contract.py:125,T2.AC2@src/superclaude/cli/contract.py:129,T2.AC3@./artifacts/t2-tests.log:11,notes@./artifacts/retries/T2/notes.md:1-4 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/contract.py,tests/cli/test_contract_keep.py
+T3: start sha=0e985408a78e15f457ce93181ea38cd2c262608b
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2 evidence=T3.AC1@src/superclaude/cli/contract.py:201,T3.AC2@tests/cli/test_contract_keep.py:382,T3.AC2@./artifacts/t3-tests.log:12,notes@./artifacts/retries/T3/notes.md:1-3 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/contract.py,tests/cli/test_contract_keep.py
+T4: start sha=35c7a9564f565e8b6b1443b2c8370b54436443a0
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=T4.AC1@src/superclaude/cli/main.py:591,T4.AC2@.gitignore:258,T4.AC3@tests/cli/test_contract_keep.py:435,T4.AC3@./artifacts/t4-tests.log:441,notes@./artifacts/retries/T4/notes.md:1-3 extras=lint:pass,typecheck:skip,test:unrelated-red files=src/superclaude/cli/main.py,.gitignore,tests/cli/test_contract_keep.py
+T5: start sha=c3b151cdc42e0ccf9a1adc2a0cbcd5a79358304c
+T5: complete verdict=compliant ac=T5.AC1,T5.AC2,T5.AC3,T5.AC4 evidence=T5.AC1@src/superclaude/cli/sweep/probes.py:2178,T5.AC2@src/superclaude/cli/sweep/probes.py:2054,T5.AC3@tests/sweep/test_probes_allowlist.py:2551,T5.AC4@./artifacts/t5-tests.log:37,notes@./artifacts/retries/T5/notes.md:1-5 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/sweep/probes.py,tests/sweep/test_probes_allowlist.py
+T6: start sha=b80349452eb9ba9cbf2eac6796b2346fd8d0c3be
+T6: complete verdict=compliant ac=T6.AC1,T6.AC2,T6.AC3 evidence=T6.AC1@./artifacts/kept-at-slack.md:3,T6.AC2@src/superclaude/cli/sweep/probes.py:2097,T6.AC3@./artifacts/t6-tests.log:37,notes@./artifacts/retries/T6/notes.md:1-2 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/sweep/probes.py,tests/sweep/test_probes_allowlist.py,./artifacts/kept-at-slack.md
+T7: start sha=3974d222d8bac0b90a494daa20c0aa971eb53019
+T7: complete verdict=compliant ac=T7.AC1,T7.AC2,T7.AC3 evidence=T7.AC1@tests/sweep/test_classify.py:2371,T7.AC2@src/superclaude/cli/sweep/classify.py:707,T7.AC3@src/superclaude/cli/sweep/classify.py:375,T7.AC1@./artifacts/t7-tests.log:37,notes@./artifacts/retries/T7/notes.md:1-3 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/sweep/classify.py,tests/sweep/test_classify.py
+T8: start sha=de4e7eef8f1d35260a9897ce516f954c985165a8
+T8: complete verdict=compliant ac=T8.AC1,T8.AC2,T8.AC3 evidence=T8.AC1@tests/sweep/test_report.py:2150,T8.AC2@tests/sweep/test_readonly.py:697,T8.AC3@./artifacts/t8-tests.log:37,notes@./artifacts/retries/T8/notes.md:1-3 extras=lint:pass,typecheck:skip,test:pass files=tests/sweep/test_report.py,tests/sweep/test_readonly.py
+T9: start sha=a1e2661230218bd02910c9c5dde394850b798510
+T9: complete verdict=compliant ac=T9.AC1,T9.AC2 evidence=T9.AC1@src/superclaude/core/WORKER-CONTRACT.md:294,T9.AC2@tests/skills/test_worker_contract.py:5545,T9.AC2@./artifacts/t9-tests.log:31,notes@./artifacts/retries/T9/notes.md:1-2 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/core/WORKER-CONTRACT.md,tests/skills/test_worker_contract.py

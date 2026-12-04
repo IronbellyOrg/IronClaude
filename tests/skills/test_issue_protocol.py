@@ -225,13 +225,14 @@ def test_reference_slug_never_leaves_the_issues_directory(description):
 
 
 def test_all_five_refs_exist():
-    """The name stays; the skill now has six refs (estimate.md joined in issue 721)."""
+    """The name stays; the skill now has seven refs (estimate.md joined in issue 721, prepare.md in issue 773)."""
     assert sorted(p.name for p in REFS.glob("*.md")) == [
         "chains.md",
         "claim.md",
         "create.md",
         "estimate.md",
         "labels.md",
+        "prepare.md",
         "tiers.md",
     ]
 
@@ -250,7 +251,7 @@ def test_st5_orca_script_is_named_in_the_files_table_and_exists():
     rows = [ln for ln in _text(SKILL).splitlines() if ln.startswith("| `scripts/")]
     assert any(ln.startswith("| `scripts/orca_worktree.py` |") for ln in rows)
     assert (SKILL_DIR / "scripts/orca_worktree.py").is_file()
-    assert len(list(REFS.glob("*.md"))) == 6
+    assert len(list(REFS.glob("*.md"))) == 7
 
 
 def test_st6_preflight_is_in_wave_0_and_worktree_is_wave_7_after_the_posts():
@@ -294,7 +295,7 @@ def test_st5_launch_prompt_template_is_in_the_files_table_and_exists():
     rows = [ln for ln in _text(SKILL).splitlines() if ln.startswith("| `templates/")]
     assert any(ln.startswith("| `templates/launch-prompt.md` |") for ln in rows)
     assert LAUNCH_TEMPLATE.is_file()
-    assert len(list(REFS.glob("*.md"))) == 6
+    assert len(list(REFS.glob("*.md"))) == 7
 
 
 LAUNCH_BLOCKS = [
@@ -696,11 +697,12 @@ def _yaml_keys(block: str) -> list[str]:
 
 
 def test_st10_claim_return_contract_has_the_ten_fields_and_keeps_the_old_ones():
-    """The claim keys stay; create mode adds the three classification keys and the four related-issue keys."""
+    """The claim keys stay; create mode adds the three classification keys and the four related-issue keys; both modes end with the two prepare keys."""
     skill = _text(SKILL)
     section = skill.split("## Return contract", 1)[1].split("## Error handling", 1)[0]
     blocks = re.findall(r"```yaml\n(.*?)```", section, re.S)
-    assert len(blocks) == 3
+    assert len(blocks) == 4
+    assert _yaml_keys(blocks[3]) == ["prepare", "prepare_not_set"]
     assert _yaml_keys(blocks[0]) == [
         "status",
         "mode",
@@ -735,6 +737,69 @@ def test_st10_claim_return_contract_has_the_ten_fields_and_keeps_the_old_ones():
     ]
     assert "create mode prints none of them" in section
     assert "Create mode adds these seven fields after the claim block" in section
+
+
+PREPARE_STOPS = (
+    "E-PREPARE-NEEDS-FLAG",
+    "E-PREPARE-STATUS-NOT-SETTABLE",
+    "E-PREPARE-READY-NEEDS-LEVEL",
+    "E-PREPARE-PIPELINE-CLASH",
+)
+
+
+def test_prepare_ref_and_helper_are_listed_in_the_files_table():
+    assert (REFS / "prepare.md").is_file()
+    rows = _text(SKILL).splitlines()
+    assert any(ln.startswith("| `refs/prepare.md` |") for ln in rows)
+    assert any(ln.startswith("| `scripts/issue_prepare.py` |") for ln in rows)
+
+
+def test_claim_wave_3b_and_create_step_6b_load_the_prepare_ref():
+    claim = _text(REFS / "claim.md")
+    assert (
+        claim.index("## Wave 3:") < claim.index("## Wave 3b") < claim.index("## Wave 4")
+    )
+    wave3b = claim.split("## Wave 3b", 1)[1].split("\n## ", 1)[0]
+    assert "`refs/prepare.md`" in wave3b and "--membership-reads 1" in wave3b
+    create = _text(REFS / "create.md")
+    assert create.index("\n6a. ") < create.index("\n6b. ") < create.index("\n7. ")
+    step = next(ln for ln in create.splitlines() if ln.startswith("6b. "))
+    assert "`refs/prepare.md`" in step and "--membership-reads 3" in step
+    skill = _text(SKILL)
+    assert "4b. **Wave 3b, prepare.**" in skill
+    assert "6b. **Wave 5, step 6b, prepare.**" in skill
+
+
+def test_claim_defaults_the_level_to_none_with_prepare():
+    claim = _text(REFS / "claim.md")
+    assert "`Level: none (default: --prepare)`" in claim
+
+
+def test_write_any_issue_field_other_than_complexity_stays_in_both_files():
+    for path in (SKILL, COMMANDS / "issue.md"):
+        assert "- Write any issue field other than Complexity.\n" in _text(path)
+
+
+def test_skill_will_not_names_the_prepare_prohibitions():
+    will_not = _text(SKILL).split("## Will Not", 1)[1]
+    for phrase in (
+        "write the `Approved` field",
+        "record a grant row or any approval",
+        "add an issue to a Project",
+        "set Status or Pipeline on an approved issue",
+    ):
+        assert phrase in will_not
+
+
+@pytest.mark.parametrize("code", PREPARE_STOPS)
+def test_each_prepare_stop_code_is_in_the_command_and_the_skill(code):
+    assert code in _text(COMMANDS / "issue.md")
+    assert code in _text(SKILL)
+
+
+def test_the_prepare_value_rule_is_in_the_command_and_the_skill():
+    for path in (COMMANDS / "issue.md", SKILL):
+        assert "value outside its list" in _text(path)
 
 
 def test_st11_no_source_tree_path_in_the_command_file():
@@ -2544,6 +2609,7 @@ GUARANTEE_LIMITS = (
     "`--pipeline none`",
     "a typed `--stage`",
     "an agent started outside `launch`",
+    "a launch prompt edited by hand",
     "a misjudged type or complexity",
     "does not follow `next-steps.md` in order",
 )
@@ -2600,6 +2666,7 @@ def test_route_floor_step_2a_sits_between_wave_5_steps_2_and_3():
     assert "route-floor check" in block and "E-ROUTE-FLOOR" in block
     assert "without `--stage` only" in block and "skips this step" in block
     assert "rewrite `<D>/next-steps.md` once" in block
+    assert "the Feature complex row when either cannot be read" in block
     assert "STOP `E-ROUTE-FLOOR` before Wave 6" in block
 
 
@@ -2611,6 +2678,9 @@ def test_route_floor_step_4a_sits_between_wave_5_steps_4_and_5():
     assert four < four_a < five
     assert "route-floor check --json" in lines[four_a]
     assert "next_steps_sha256" in lines[four_a]
+    # `route-floor check --json` prints one JSON object, so there is no result line to keep
+    assert "result line" not in lines[four_a]
+    assert "`floor` and `reason`" in lines[four_a]
     assert "STOP `E-ROUTE-FLOOR` before Wave 6" in lines[four_a]
 
 

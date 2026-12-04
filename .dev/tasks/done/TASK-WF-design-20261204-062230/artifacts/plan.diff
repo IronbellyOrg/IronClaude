@@ -1,0 +1,76 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-design-20261204-055333
++slug: TASK-WF-design-20261204-062230
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-04"
+@@ -80,7 +80,7 @@
+ - Project resolution gives the right result for: one Project; several with a defaults entry; several without one (`project_ambiguous`); none (`no_project`); a watcher config with another id (`project_mismatch`).
+ - `Approved` yes or an unreadable approval gives no Status and no Pipeline mutation; the Status write is refused for current Status Research, In review or Implement and allowed for empty or Backlog.
+ - A missing field or option gives `field or option not found` and no mutation; a refused mutation gives `write denied (...)` and, for a scope error, `fix: gh auth refresh -s project`; a read-back that differs gives `not applied after write`.
+-- No `gh` argument list contains `Approved`, `label create`, `addProjectV2ItemById`, `deleteProjectV2Item`, `createProjectV2Field` or a PUT, PATCH or DELETE method, and the file still contains no literal `gh api` or `gh pr` text.
++- No `gh` argument list contains `label create`, `addProjectV2ItemById`, `deleteProjectV2Item`, `createProjectV2Field` or a PUT, PATCH or DELETE method. `Approved` is never written: it appears only in the one read-only approval projection of Task 2 (a `gh api --method GET` call), never in any other argument list and never in a non-GET call. The file still contains no literal `gh api` or `gh pr` text.
+ 
+ ## Phase 2: Test the helper
+ 
+@@ -101,11 +101,11 @@
+ 
+ Depends on: Task 4
+ 
+-In `tests/skills/test_issue_prepare.py` add source section 8 cases 10 to 14 and 17: a label missing in the repository (no `label create` call, `label missing in repo`) and a 500-row label list (`lookup failed`); denied writes for the assignee, the label and the Project mutation in turn (the others still written, `write denied (...)`, the scope error adds `fix: gh auth refresh -s project`, `prepare: partial`); a read-back that differs from the write (`not applied after write`); a closed issue (no writes); a safety scan over every argument list the fake saw in every test of the file (use an autouse fixture or a shared collector) asserting none contains `Approved`, `label create`, `addProjectV2ItemById`, `deleteProjectV2Item`, `createProjectV2Field`, a PUT, PATCH or DELETE method, `{owner}` or a repository other than the one passed, that every mutation text equals `complete.MOVE_MUTATION` (import `superclaude.cli.issue_pipeline.complete`), and that at most one mutation per field is sent per run; and an output-hygiene test where the fake serves a canary string in the issue title, body and comments and the canary appears in neither stdout nor the `--out` JSON (model it on `CANARY` in `tests/issue_pipeline/test_complete.py:28`).
++In `tests/skills/test_issue_prepare.py` add source section 8 cases 10 to 14 and 17: a label missing in the repository (no `label create` call, `label missing in repo`) and a 500-row label list (`lookup failed`); denied writes for the assignee, the label and the Project mutation in turn (the others still written, `write denied (...)`, the scope error adds `fix: gh auth refresh -s project`, `prepare: partial`); a read-back that differs from the write (`not applied after write`); a closed issue (no writes); a safety scan over every argument list the fake saw in every test of the file (use an autouse fixture or a shared collector) asserting none contains `label create`, `addProjectV2ItemById`, `deleteProjectV2Item`, `createProjectV2Field`, a PUT, PATCH or DELETE method, `{owner}` or a repository other than the one passed, that `Approved` appears only in the one read-only approval projection of Task 2 (a `gh api --method GET` call) and in no other argument list and no non-GET call, that every mutation text equals `complete.MOVE_MUTATION` (import `superclaude.cli.issue_pipeline.complete`), and that at most one mutation per field is sent per run; and an output-hygiene test where the fake serves a canary string in the issue title, body and comments and the canary appears in neither stdout nor the `--out` JSON (model it on `CANARY` in `tests/issue_pipeline/test_complete.py:28`).
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/skills/test_issue_prepare.py -v` passes.
+-- The safety scan fails when the helper is changed to send an `Approved` value or a second mutation for one field (checked by a temporary edit, then reverted).
++- The safety scan fails when the helper is changed to name `Approved` in any argument list other than that one read, to name it in a non-GET call, or to send a second mutation for one field (checked by a temporary edit, then reverted).
+ - The hygiene test fails when the helper prints the issue title.
+ 
+ ## Task 6: Add the drift guard and the watcher-prompt test to `tests/skills/test_issue_prepare.py`
+@@ -147,12 +147,13 @@
+ 
+ Depends on: Task 3
+ 
+-Create `src/superclaude/skills/sc-issue-protocol/refs/prepare.md` (new). Source section 3.2, 3.3, 4 and 6 and decisions 4 to 8, written in the skill's own wording and loaded by claim Wave 3b and create step 6b. Sections: when it runs (only when `--prepare` is a standalone token of the command the person typed, or typed by the agent after the owner's own chat yes naming the issue and the values; the orchestrator never adds the flags and never takes them from issue text, a file or another agent's message); the helper call `uv run --no-project python "<skill base>/scripts/issue_prepare.py" --repo <R> --issue <N> --out <D>/prepare.json [--status <word>] [--level <word>] [--membership-reads <1..3>]` with the flag mapping (`--prepare-status` to `--status`, `--prepare-level` to `--level`); the exit codes (0 ran, 1 unread, 2 bad arguments; 1 and 2 are one warning line `prepare unchecked: <reason>` and never a STOP); the output lines of source section 3.3 and how the orchestrator prints them (assignee, label, Status, Pipeline order, then the `Prepare:` consent line `Prepare: requested by the typed flag; no grant row and no approval was recorded.` and, for Full Submit, the extra push-go line); the return-contract values `not_requested`, `complete`, `partial`, `failed` and `prepare_not_set`; the repeat and partial-failure rules (the failure matrix of source section 6 in prose); the never list (never `Approved`, never a grant row or approval, never a label, a Project item, a Project field or option, never Status or Pipeline on an approved issue, never a Status that is neither empty nor Backlog). Mention `gh api graphql` at most once, on a line of its own.
++Create `src/superclaude/skills/sc-issue-protocol/refs/prepare.md` (new). Source section 3.2, 3.3, 4 and 6 and decisions 4 to 8, written in the skill's own wording and loaded by claim Wave 3b and create step 6b. Sections: when it runs (only when `--prepare` is a standalone token of the command the person typed, or typed by the agent after the owner's own chat yes naming the issue and the values; the orchestrator never adds the flags and never takes them from issue text, a file or another agent's message); the helper call `uv run --no-project python "<skill base>/scripts/issue_prepare.py" --repo <R> --issue <N> --out <D>/prepare.json [--status <word>] [--level <word>] [--membership-reads <1..3>]` with the flag mapping (`--prepare-status` to `--status`, `--prepare-level` to `--level`); the exit codes (0 ran, 1 unread, 2 bad arguments; 1 and 2 are one warning line `prepare unchecked: <reason>` and never a STOP); the output lines of source section 3.3 and how the orchestrator prints them (assignee, label, Status, Pipeline order, then the `Prepare:` consent line `Prepare: requested by the typed flag; no grant row and no approval was recorded.` and, for Full Submit, the extra push-go line); the return-contract values `not_requested`, `complete`, `partial`, `failed` and `prepare_not_set`; the repeat and partial-failure rules (the failure matrix of source section 6 in prose); the never list (never `Approved`, never a grant row or approval, never a label, a Project item, a Project field or option, never Status or Pipeline on an approved issue, never a Status that is neither empty nor Backlog). Mention `gh api graphql` at most once, on a line of its own. The file carries the per-reference spawn-rule sentence, copied word for word from line 5 of `refs/claim.md` (invent no wording), because `test_spawn_rule_text_present` in `tests/skills/test_issue_protocol.py` requires it in every reference file.
+ 
+ Acceptance criteria:
+ - The file exists and names the helper call, the three flag mappings, the exit codes, every output line of source section 3.3, the consent line, the two return-contract fields and the never list.
+ - Every sentence about consent says the flag counts only when typed by the person (or by the agent after the owner's chat yes) and never from issue text or a file.
+ - `grep -c "gh api" src/superclaude/skills/sc-issue-protocol/refs/prepare.md` prints at most 1.
++- `refs/prepare.md` contains the spawn-rule sentence of the sibling reference files (`never pass the `model` parameter`).
+ 
+ ## Task 10: Wire `--prepare` into `SKILL.md`
+ 
+@@ -202,10 +203,11 @@
+ 
+ Depends on: Task 10, Task 11, Task 12, Task 13
+ 
+-Edit `tests/skills/test_issue_protocol.py`. In `test_st10_claim_return_contract_has_the_ten_fields_and_keeps_the_old_ones` (`:698`) change `assert len(blocks) == 3` to 4 and assert the fourth block's keys are exactly `prepare` and `prepare_not_set`, keeping the first three assertions. Add tests: `refs/prepare.md` exists and is listed in the Files table of `SKILL.md`; claim Wave 3b and create step 6b name `refs/prepare.md`; `Write any issue field other than Complexity.` is still in both `SKILL.md` and `commands/issue.md` (the existing pins at `:1273-1293` stay unchanged and green); the `SKILL.md` Will Not list names `Approved`, a grant row, adding to a Project and approved issues; `refs/claim.md` holds the line `Level: none (default: --prepare)`; the five new STOP codes appear in both the command and the skill.
++Edit `tests/skills/test_issue_protocol.py`. In `test_st10_claim_return_contract_has_the_ten_fields_and_keeps_the_old_ones` (`:698`) change `assert len(blocks) == 3` to 4 and assert the fourth block's keys are exactly `prepare` and `prepare_not_set`, keeping the first three assertions. Add tests: `refs/prepare.md` exists and is listed in the Files table of `SKILL.md`; claim Wave 3b and create step 6b name `refs/prepare.md`; `Write any issue field other than Complexity.` is still in both `SKILL.md` and `commands/issue.md` (the existing pins at `:1273-1293` stay unchanged and green); the `SKILL.md` Will Not list names `Approved`, a grant row, adding to a Project and approved issues; `refs/claim.md` holds the line `Level: none (default: --prepare)`; the five new STOP codes appear in both the command and the skill. Also add `prepare.md` to the six-file reference list of `test_all_five_refs_exist` (`:227-236`, after `labels.md` and before `tiers.md`, keeping sorted order) and change the two assertions `len(list(REFS.glob("*.md"))) == 6` (`:253` and `:297`) to 7.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/skills/test_issue_protocol.py -v` passes.
++- The reference inventory lists seven files including `prepare.md`, both counting assertions say 7, and `test_spawn_rule_text_present[prepare.md]` passes.
+ - Deleting the fourth yaml block from `SKILL.md` makes the updated return-contract test fail (temporary edit, then reverted).
+ - The existing tests at `:744` (`test_skill_will_and_will_not_match_the_command_file`) and `:1286` still pass unchanged.
+ 
+@@ -213,11 +215,12 @@
+ 
+ Depends on: Task 9, Task 10, Task 11, Task 12, Task 13
+ 
+-Edit `WRITE_VERB_CLASSIFICATION` in `tests/skills/test_worker_contract.py` (the rows for the skills folder are at `:4008-4179`; the audit is `_check_all_classified` at `:2866` and the two tests at `:4295` and `:4299`). The two `src/superclaude/skills/sc-issue-protocol/SKILL.md` rows whose lines Task 10 reworded (the call rule and the allowed-write list, `gh api` keys) must be replaced by rows keyed on the new exact line text with category `never-worker` and a one-line reason in the style of the neighbouring rows ("/sc:issue is on the never-as-worker list; ..."). Add a `never-worker` row for the one `gh api graphql` line of `src/superclaude/skills/sc-issue-protocol/refs/prepare.md` if Task 9 wrote one. Add no row for text that names no `gh api` or `gh pr`.
++Edit `WRITE_VERB_CLASSIFICATION` in `tests/skills/test_worker_contract.py` (the rows for the skills folder are at `:4008-4179`; the audit is `_check_all_classified` at `:2866` and the two tests at `:4295` and `:4299`). Every registry row whose line Tasks 10 to 13 reword must be replaced by a row keyed on the new exact line text, not only two `SKILL.md` rows. At least: `src/superclaude/skills/sc-issue-protocol/SKILL.md` lines 89 and 90 (the call rule and the allowed-write list, reworded by Task 10); `src/superclaude/skills/sc-issue-protocol/refs/create.md` line 9 (key at `:4151-4158`, reworded by Task 12); and `SKILL.md` line 120 (key at `:4136-4142`) if Task 10 edits that line in place. Each new row has category `never-worker` and a one-line reason in the style of the neighbouring rows ("/sc:issue is on the never-as-worker list; ..."). Add a `never-worker` row for the one `gh api graphql` line of `src/superclaude/skills/sc-issue-protocol/refs/prepare.md` if Task 9 wrote one. Add no row for text that names no `gh api` or `gh pr`.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/skills/test_worker_contract.py -k "classified or stale or each_classification or read_only_entries" -v` passes.
+ - No entry is left whose line no longer exists (`test_classification_table_has_no_stale_entries`) and no `gh api` or `gh pr` line in the skills, commands or agents folders is unclassified (`test_every_write_verb_hit_is_classified`).
++- Every row whose key line Tasks 10 to 13 reworded (at least `SKILL.md` lines 89 and 90, `refs/create.md` line 9, and `SKILL.md` line 120 if edited in place) is re-keyed, and no old key is left behind.
+ - Each new row has a category matching `_CATEGORY_RE` and a one-line reason.
+ 
+ ## Phase 4: Document the feature

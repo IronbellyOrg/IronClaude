@@ -1,0 +1,23 @@
+== T11.AC1: git grep -n -w -e rf-analyst -e rf-assembler -e rf-task-researcher -- src/superclaude/templates/workflow
+grep exit code 1 (1 = no match)
+== case-insensitive probe: git grep -n -i -e rf-analyst -e rf-assembler -e rf-task-researcher -e rf_analyst -e rf_assembler -e if-analyst -- src/superclaude/templates/workflow
+grep exit code 1 (1 = no match)
+== other 'analyst' words left in the workflow templates
+== changed gate rows and their sums
+src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:656:   | task-integrity | 2 | HALT and escalate to the user with the open blocking findings; minor findings stay as notes |
+src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:722:   | Research gate (Phase 3) | 5 | 3 rf-qa (evidence-quality + gap-detection + cross-validation) + 2 rf-qa-qualitative (research-depth + completeness) |
+src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:723:   | Synthesis gate (Phase 5) | 5 | 4 rf-qa (structure + content-quality + synthesis-accuracy + source-tracing) + 1 rf-qa-qualitative (synthesis coherence) |
+src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:724:   | Task-integrity gate | 5 | 3 rf-qa (B2-self-containment + phase-structure + task-research-alignment) + 2 rf-qa-qualitative (operational-correctness + qa-gate-sufficiency) |
+src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:669:   | task-integrity | 2 | HALT and escalate to the user with the open blocking findings; minor findings stay as notes |
+src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:739:   | Research gate (Phase 3) | 5 | 3 rf-qa (evidence-quality + gap-detection + cross-validation) + 2 rf-qa-qualitative (research-depth + completeness) |
+src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:740:   | Synthesis gate (Phase 5) | 5 | 4 rf-qa (structure + content-quality + synthesis-accuracy + source-tracing) + 1 rf-qa-qualitative (synthesis coherence) |
+src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:741:   | task-integrity (Phase 5.5) | 5 | 3 rf-qa (structure + evidence-quality + completeness) + 2 rf-qa-qualitative (actionability + domain-accuracy) |
+src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:728:   Partitioning applies on top: if research files >6, each agent type gets partitioned (e.g., 10 research files → 6 rf-qa + 4 rf-qa-qualitative = 10 agents at research gate).
+src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:745:   Partitioning applies on top: if research files >6, each agent type gets partitioned (e.g., 10 research files -> 6 rf-qa + 4 rf-qa-qualitative = 10 agents at research gate).
+src/superclaude/templates/workflow/01_mdtm_template_generic_task.md:790:   | **standard** | Standard tier, medium outputs (300-1500 lines), most tasks | 3 (2 rf-qa + 1 rf-qa-qualitative) | 7 (3 struct
+src/superclaude/templates/workflow/02_mdtm_template_complex_task.md:807:   | **standard** | Standard tier, medium outputs (300-1500 lines), most tasks | 3 (2 rf-qa + 1 rf-qa-qualitative) | 7 (3 struct
+arithmetic: research 3+2=5, synthesis 4+1=5, task-integrity 3+2=5, partitioned research 2x(3+2)=6+4=10, standard level 2+1=3
+== T11.AC2: uv run pytest tests/skills tests/audit -q
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+====== 5813 passed, 2 skipped, 2 xfailed, 2 warnings in 320.78s (0:05:20) ======

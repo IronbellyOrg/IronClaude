@@ -1,0 +1,17 @@
+# T4 evidence (run by the orchestrator, 2026-12-04T06:49:51Z)
+## uv run pytest tests/skills/test_issue_prepare.py -q
+
+tests/skills/test_issue_prepare.py .........................             [100%]
+
+============================== 25 passed in 0.10s ==============================
+## temporary edit 1: Pipeline and Status swapped in the write loop of sync_project (reverted from a byte-identical backup, sha256 42ee9ce4...)
+FAILED tests/skills/test_issue_prepare.py::test_first_run_writes_pipeline_before_status
+1 failed, 24 passed
+## temporary edit 2: the approval guard replaced by `if False:` (reverted the same way)
+FAILED tests/skills/test_issue_prepare.py::test_no_project_write_when_approved_or_approval_unreadable[approved]
+FAILED tests/skills/test_issue_prepare.py::test_no_project_write_when_approved_or_approval_unreadable[unreadable]
+2 failed, 23 passed
+## after the fix pass (case 8 argument refusal test added)
+tests/skills/test_issue_prepare.py .............................         [100%]
+
+============================== 29 passed in 0.12s ==============================

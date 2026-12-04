@@ -1,0 +1,115 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1188/.dev/reflect/pre-issue1188-20261204052803/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1188/.dev/reflect/pre-issue1188-20261204052803/audit.log
+confidence_calibrated: 0.64
+escalation_rule_matched: 4
+onboarding_ran: false
+
+coverage_pct: null
+coverage_pct_union: 0.6875
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-006, INF-009, INF-011, INF-014, INF-015]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+
+input_sha256:
+  tasklist: a5f220f12cc0319d64e6353f73d75ede3a0eca5dfd90f5a110d4a50645d91793
+  spec: 3fa3afaba18c07e841c4cbbcf8a11a29c4217045aad3c5d4bc79110aa508c7d7
+input_tree_sha256: b34e5a2980b8dde152848bd1f277c6c1e9aa4c6579f495cfb36652468bb17ece
+input_tree_file_count: 2
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1188/.dev/reflect/pre-issue1188-20261204052803/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+citations_total: 46
+citations_revalidated: 46
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1188/.dev/reflect/pre-issue1188-20261204052803/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1188/.dev/reflect/pre-issue1188-20261204052803/reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1188/.dev/reflect/pre-issue1188-20261204052803/adversarial/adversarial/
+adversarial_convergence_score: 0.85
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded     # 3 aliases resolved, executor class (sonnet slot) excluded, 2 reviewers
+t2_vendor_diversity: multi             # reviewer 1 self-reports GPT-5.5 (unverified self-report); reviewer 2 reports a Claude model
+t2_effective_diversity: model-only
+calibrator_diversity: full
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 2, label_high: 0, medium: 3, note: 3}
+
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+
+telemetry:
+  reviewer_models: [claude-gw-tier2, claude-gw-tier1a]
+  reviewer_personas: [analyzer, qa]
+  reviewer_vendors: [self-reported GPT-5.5, Anthropic]
+  degraded_components: [executor-class-equals-calibrator, requirements-analyst-inline, reviewer-2-first-run-turn-limit]
+  fallback_path: null
+  executor_class_source: log-heuristic
+  executor_class_resolved: true
+  executor_exclusion_degraded: false
+  memory_hits: 0
+  memory_misses: 2
+  memory_retention_actions: 0
+  zero_drop_flag: true
+  verification_ran: false
+  verification_skip_reason: "not-applicable-uc1"
+  codegraph_index_state: fresh
+  graph_tokens: []
+  t2_engine_requested: legacy
+  t2_engine_effective: legacy
+  reviewer_isolation: disabled

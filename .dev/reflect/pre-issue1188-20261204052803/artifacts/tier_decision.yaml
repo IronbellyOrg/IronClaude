@@ -1,0 +1,29 @@
+selected_tier: 2
+fired_rule_number: 4        # pre-filter coverage_degraded (parsed-sparse) forces T2 before any STOP row; rules 4, 5 and 6 also match (S_domains 4, S_dev_density 0.3125, C 0.46)
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 7
+per_signal_breakdown:
+  scope_size: 2
+  task_count: 2
+  blast_radius: 1
+  spec_density: 1
+  ambiguity_signals: 1
+escalation_reason: "spec has no labeled requirement ids (0 parsed, 16 inferred); S_dev_density 0.3125 > 0.20; calibrated C 0.46 < 0.85; S_domains >= 3"
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null
+alias_resolution:
+  opus: claude-gw-tier1a
+  sonnet: claude-gw-tier1b
+  haiku: claude-gw-tier2
+  distinct_models: 3
+t2_model_class_diversity: full-before-executor-exclusion
+executor_class: sonnet (claude-gw-tier1b, taken from the session model; flag and env var unset)
+executor_class_source: log-heuristic
+executor_class_resolved: true
+reviewer_pool_after_exclusion: [haiku (claude-gw-tier2), opus (claude-gw-tier1a)]
+reviewers: 2
+calibrator_class: sonnet
+calibrator_note: "the only class disjoint from the reviewers is the executor class; three-way partition degraded (calibrator = executor class)"
+t2_vendor_diversity: single

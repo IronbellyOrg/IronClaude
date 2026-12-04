@@ -167,7 +167,17 @@ _REMOVED_IN_6_1_0_SKILLS = (
     "tech-reference",
     "tech-research",
 )
-_REMOVED_IN_6_1_0_AGENTS = ("rf-task-executor",)
+_REMOVED_IN_6_1_0_AGENTS = (
+    "business-panel-experts",
+    "frontend-architect",
+    "learning-guide",
+    "rf-analyst",
+    "rf-assembler",
+    "rf-task-builder",
+    "rf-task-executor",
+    "rf-task-researcher",
+    "rf-team-lead",
+)
 
 
 @requires_tag

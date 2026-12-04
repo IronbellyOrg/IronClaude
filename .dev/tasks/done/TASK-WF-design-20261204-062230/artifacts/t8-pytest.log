@@ -1,0 +1,9 @@
+# T8 evidence (orchestrator, 2026-12-04T07:03:48Z)
+## uv run pytest tests/commands/test_issue_command.py -q
+============================== 64 passed in 1.31s ==============================
+## uv run pytest tests/skills/test_issue_protocol.py::test_st11_no_source_tree_path_in_the_command_file -q
+============================== 1 passed in 0.38s ===============================
+## temporary edit: the code E-PREPARE-PIPELINE-CLASH renamed in the STOP rule of issue.md (restored from a byte-identical backup, sha256 465b80f984c7)
+FAILED tests/commands/test_issue_command.py::test_prepare_stop_rules_follow_the_stage_rules_and_come_before_activation
+FAILED tests/commands/test_issue_command.py::test_a_claim_with_prepare_and_an_explicit_worktree_or_full_pipeline_is_refused
+========================= 2 failed, 62 passed in 1.53s =========================
