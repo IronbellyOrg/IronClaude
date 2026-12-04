@@ -89,7 +89,8 @@ _SUMMARY_TYPE = re.compile(r"^- Type: (feature|bug)(?=\s|$)", re.MULTILINE)
 _SUMMARY_COMPLEXITY = re.compile(
     r"^- Complexity: (simple|medium|complex)(?=\s|$)", re.MULTILINE
 )
-# A rendered stage block of templates/launch-prompt.md (the code writes it, never the agent).
+# A stage block line of templates/launch-prompt.md. The render step writes it for a stage
+# claim; a line typed by hand reads the same, and nothing here can tell the two apart.
 _STAGE_BLOCK = re.compile(
     r"^Stage: (research|spec|plan|implement|debug)\. ", re.MULTILINE
 )
@@ -207,7 +208,9 @@ def stage_of_prompt(launch_prompt_text: str | None) -> str | None:
     """The stage of a rendered ``Stage: <stage>. `` block of the launch prompt, else ``None``.
 
     The ``--stage`` option of the CLI is never an input: Wave 8 always passes a stage (its
-    default is ``plan``), so only the block that the code rendered counts.
+    default is ``plan``), so only a ``Stage: <stage>. `` line in the prompt counts. The
+    function cannot tell a line that the render step wrote from one added by hand, so a
+    launch prompt edited by hand to hold such a line exempts the claim the same way.
     """
     if not launch_prompt_text:
         return None

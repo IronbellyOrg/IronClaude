@@ -1,0 +1,22 @@
+[
+  {"id": "INF-001", "line": 11, "quote": "Raise the number of automatic review repair rounds from two to four by default"},
+  {"id": "INF-002", "line": 11, "quote": "allow an explicit budget up to six instead of five"},
+  {"id": "INF-003", "line": 11, "quote": "Keep the monitor's existing permission levels unchanged, including its separate default level three."},
+  {"id": "INF-004", "line": 11, "quote": "Update the implementation, agent instructions, current user guides and regression tests"},
+  {"id": "INF-005", "line": 11, "quote": "record a real PR run reaching a fourth repair round without a budget override"},
+  {"id": "INF-006", "line": 13, "quote": "the one-round clamp is triggered by an oversized-PR decline, not reviewer silence."},
+  {"id": "INF-007", "line": 19, "quote": "Default 2/cap 5, parser validation and error text; `SkillArgs`, `RunConfig` and context fallbacks use the default."},
+  {"id": "INF-008", "line": 20, "quote": "Independently declared 2/5 constants, `RoundCounter` default, attributed monotonic counting and `>=` halt gate."},
+  {"id": "INF-009", "line": 21, "quote": "Agent-facing option default, cap, synopsis and examples; monitor levels must stay unchanged."},
+  {"id": "INF-010", "line": 22, "quote": "Real review/repair orchestration and its separately stated option bounds."},
+  {"id": "INF-011", "line": 23, "quote": "Documents the round budget and counting invariants."},
+  {"id": "INF-012", "line": 24, "quote": "Preserve the independent single-shot decline fallback and one-round clamp."},
+  {"id": "INF-013", "line": 25, "quote": "New default and cap boundaries; retain zero-budget and monitor-choice tests."},
+  {"id": "INF-014", "line": 26, "quote": "Four-round and six-round boundary coverage; preserve lower explicit budgets, clean exits and fallback invariants."},
+  {"id": "INF-015", "line": 27, "quote": "Existing residual cap-5 case should cover cap 6."},
+  {"id": "INF-016", "line": 28, "quote": "Current public default/cap descriptions; the flags row has moved to line 182."},
+  {"id": "INF-017", "line": 29, "quote": "Historical release checks pin old values; assess without rewriting past results."},
+  {"id": "INF-018", "line": 30, "quote": "Required live evidence of a fourth default repair push, then clean/default-budget termination; reviewer availability is not known yet."},
+  {"id": "INF-019", "line": 31, "quote": "Related but distinct whole-run draft merge-guard bug, not a duplicate and not scope to bundle into this request."},
+  {"id": "INF-020", "line": 33, "quote": "3 hours for the required live review evidence and regression gates"}
+]

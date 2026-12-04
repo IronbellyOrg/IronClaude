@@ -1,0 +1,17 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261204-055812
+plan_path: ./TASK-WF-issueSummary-20261204-055812.md
+source_path: ./source.md
+source_origin: .dev/issues/1188/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # first review FAIL (2 Blocking); re-review 2 of 3 found one more blocker; re-review 3 of 3 PASS (scope: changed lines plus prior blockers)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1188/.dev/reflect/pre-issue1188-20261204052803/REPORT.md
+unresolved: []
+supersedes: TASK-WF-issueSummary-20261204-055334
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 1, "medium": 0, "note": 0}
+fix_cycles: 2

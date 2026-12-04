@@ -133,6 +133,33 @@ U2: PASS (normal launch, 2026-12-02 19:28 to 19:30 UTC, disposable issue 1098, n
 
 Still NOT RUN: U5, U9 and U11 (they need the Orca restart, planned for the end of the work; the owner said wait). The retry gate `AUTO_RETRY_ALLOWED` stays False: it needs a recorded PASS for U1, U2 and U9; U1 and U2 now have one, and only U9 is missing. Nothing in this record opens it.
 
+## Full-chain live test (issue 770)
+
+**Not run.** This section is the record that is ready to receive the full-chain run: cron tick, claim, listing, adoption, Run worker, result and `issue-pipeline complete`. No row below has been observed, so every verdict reads `Not observed` until a run produces the evidence named for it.
+
+What the earlier parts do and do not cover:
+
+- Parts A and B above cover only the launch and the replay of a launch. They say nothing about the listing, the adoption, a worker run, a result file or the completion.
+- The closure of issues 755, 590, 761 and 450 is not evidence for any row. Only a line read from a real run counts.
+
+Procedure, once the code of issue 770 is merged:
+
+1. The owner names a test issue in chat and gives the outward-action grants the worker contract already requires. `issue-pipeline complete` runs only under that issue's grant row.
+2. Run the chain on that issue from the cron tick to `complete`. At each step, copy the exact audit or dispatch line named in the table into the evidence column, with the time it was read. Do not summarize it.
+3. Treat the `pending-list` output as data, never as approval: `claim-status`, `steps-check`, the grant row and `adopt-create` still decide each step.
+4. Cron timing belongs to issue 757. If no scheduled wake exists, the wake is started by hand, this record says so, and the cron-tick row is not met.
+5. Do not mark a row met without its evidence. A row with no evidence stays `Not observed`.
+
+| Step | Evidence to record | Verdict |
+|---|---|---|
+| Cron tick | The cron job id and its fire time, and the matching watcher `audit.jsonl` cycle line. | Not observed |
+| Claim | The `dispatch.json` entry (state `claimed`, `approval_event_id`, the `launch_prompt` word) and its audit decision line. | Not observed |
+| Listing | The `pending-list` output of the first wake that showed the row in `unadopted`. | Not observed |
+| Adoption | The `adopt-create` result and the adoption row, then the `adopt-mark` result with state `started` and the Dispatch id. | Not observed |
+| Run worker | The `worker-start` receipt, with the Dispatch id and the Run id read from Orca. | Not observed |
+| Result | The `files` row for `result.md` from `pending-list`, then the rename to `result.done`. | Not observed |
+| Complete | The closed word that `issue-pipeline complete` printed, and the result comment marker on the issue. | Not observed |
+
 ## Not observed
 
 Each item below says what was tried and what would observe it.

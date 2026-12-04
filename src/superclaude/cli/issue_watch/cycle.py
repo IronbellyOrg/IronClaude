@@ -1990,7 +1990,7 @@ Pipeline that chose the prompt (R23), so the prompt is kept beside it.
 """
 
 
-def _read_prompts(state_dir: Path) -> dict[str, str]:
+def read_prompts(state_dir: Path) -> dict[str, str]:
     """The kept prompts; an unreadable or malformed file reads as none."""
     try:
         data = json.loads((state_dir / PROMPTS_FILE).read_text(encoding="utf-8"))
@@ -2005,7 +2005,7 @@ def _remember_prompt(state_dir: Path, n: int, prompt: str) -> None:
     """Keep ``prompt`` for issue ``n`` (mode 0600, atomic). Best effort: a failure
     only means ``status`` prints no retry command for this launch."""
     try:
-        data = _read_prompts(state_dir)
+        data = read_prompts(state_dir)
         data[str(n)] = prompt
         tmp = state_dir / (PROMPTS_FILE + ".tmp")
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -2125,7 +2125,7 @@ def status_report(
     since = store.disabled_since()
     next_at = doc.next_permitted_at
     orca = _retry_orca(which)
-    kept = _read_prompts(getattr(store, "state_dir", Path("/nonexistent")))
+    kept = read_prompts(getattr(store, "state_dir", Path("/nonexistent")))
     stale: list[dict] = []
     retry: list[dict] = []
     pending_items: dict[int, dict] = {}
@@ -2388,6 +2388,70 @@ def slo_numbers(lines: Iterable[dict], doc: StoreDoc, now: datetime) -> SloNumbe
         claimed_within_lease_share=reached / due if due else None,
         stale_count=sum(1 for e in doc.entries.values() if _is_stale(e, now)),
     )
+
+
+def slo_report(
+    store: Store,
+    audit: audit.AuditLog,
+    now: datetime,
+    *,
+    budget_bytes: int | None = None,
+) -> dict:
+    """Return the SLO report: the four numbers plus how complete their evidence is.
+
+    Reads the store first (``StoreError`` before any audit file is opened), then the
+    whole audit rotation set through ``audit.read_history`` (``budget_bytes``
+    overrides its default budget; a test uses it to cut the read). Reads local files
+    only: no lock, no write, no probe, no ``gh``. Only typed scalars and file names
+    are returned, never issue text. An unreadable audit log never raises: it shows
+    as ``read_error``.
+
+    ``evidence``: ``error`` when the reader set ``read_error``; else ``missing``
+    when no audit file was read; else ``limited`` when the budget cut a file before
+    its start; else ``complete``. ``complete`` says only that the budget cut nothing
+    of the files that were opened. It does not say the files cover the seven-day
+    window, and a rotation that lands during the lock-free read can drop the oldest
+    file before it is opened; judge the span from ``oldest_line_ts``.
+    ``window_days`` is the window of the exit-0 share only: the p95 wait and the
+    claimed share use every launched line read.
+    ``oldest_line_ts`` is the earliest ``ts`` that parses, or None.
+    """
+    doc = _read_store_doc(store)
+    lines: tuple[dict, ...] = ()
+    skipped, files_read, exhausted, read_error = 0, (), False, None
+    try:
+        if budget_bytes is None:
+            tail = audit.read_history()
+        else:
+            tail = audit.read_history(budget_bytes=budget_bytes)
+    except (OSError, ValueError, RecursionError):
+        read_error = "audit_unreadable"
+    else:
+        lines, skipped, files_read = tail.lines, tail.skipped, tail.files_read
+        exhausted, read_error = tail.exhausted, tail.read_error
+    numbers = slo_numbers(lines, doc, now)
+    stamps = [t for t in (_line_time(ln, "ts") for ln in lines) if t is not None]
+    if read_error is not None:
+        evidence = "error"
+    elif not files_read:
+        evidence = "missing"
+    elif exhausted:
+        evidence = "limited"
+    else:
+        evidence = "complete"
+    return {
+        "approval_to_launch_p95_s": numbers.approval_to_launch_p95_s,
+        "cycle_exit0_share": numbers.cycle_exit0_share,
+        "claimed_within_lease_share": numbers.claimed_within_lease_share,
+        "stale_count": numbers.stale_count,
+        "window_days": _SLO_WINDOW.days,
+        "lines_read": len(lines),
+        "skipped_lines": skipped,
+        "files_read": list(files_read),
+        "oldest_line_ts": format_utc(min(stamps)) if stamps else None,
+        "evidence": evidence,
+        "read_error": read_error,
+    }
 
 
 # The closed list of W6 verdict codes, in the order of the rule table (design 7.1).

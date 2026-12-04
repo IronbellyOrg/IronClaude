@@ -1,0 +1,36 @@
+# git show archive/pr-684-agent-work-report:src/superclaude/skills/agent-work-report/scripts/page.py, lines 308-342 (peeled commit d7d645dddd42e49a72a734f9c8b6952bcbcb4527)
+308: def ensure_server():
+309:     """Serve .dev/coordinator on 127.0.0.1 (this machine only) so REPORT_URL answers; start it if it is down."""
+310:     import subprocess
+311:     import urllib.request
+312: 
+313:     try:
+314:         urllib.request.urlopen(REPORT_URL, timeout=3).close()
+315:         return
+316:     except OSError:
+317:         pass
+318:     subprocess.Popen(
+319:         [
+320:             sys.executable,
+321:             "-m",
+322:             "http.server",
+323:             str(REPORT_PORT),
+324:             "--bind",
+325:             "127.0.0.1",
+326:             "--directory",
+327:             str(state_dir()),
+328:         ],
+329:         start_new_session=True,
+330:         stdout=subprocess.DEVNULL,
+331:         stderr=subprocess.DEVNULL,
+332:         stdin=subprocess.DEVNULL,
+333:     )
+334:     for _ in range(20):
+335:         try:
+336:             urllib.request.urlopen(REPORT_URL, timeout=1).close()
+337:             return
+338:         except OSError:
+339:             import time
+340: 
+341:             time.sleep(0.5)
+342:     raise SystemExit(f"the local report server did not start on {REPORT_URL}")

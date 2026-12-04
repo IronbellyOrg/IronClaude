@@ -1,0 +1,9 @@
+== cmp fixture vs plan copy
+cmp exit code 0 (0 = identical)
+== pytest tests/skills/test_review_severity_rule.py
+tests/skills/test_review_severity_rule.py .............................. [ 50%]
+.............................                                            [100%]
+
+============================== 59 passed in 3.24s ==============================
+== rf-analyst in the two files and tests/skills
+grep exit code 1 (1 = no match)

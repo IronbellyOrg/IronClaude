@@ -1,0 +1,28 @@
+== T13.AC1: rows by disposition (column 2 of the table)
+     42 keep
+      3 refactor
+      9 removed
+== any row that still says remove as a proposal (expect none)
+grep exit code 1 (1 = none)
+== files in src/superclaude/agents/*.md minus README.md
+45
+== count lines on the page
+3:This page records one disposition for each of the 54 agent files that `src/superclaude/agents/` held when issue 572 audited it. Nine of them are now removed, so 45 remain. A disposition is one of keep, refactor, simplify, remove or removed (a remove that has been carried out). It was produced by the two searches below, run from the repository root, and the table follows the search results.
+74:Count: 54 audited: keep 42, refactor 3, simplify 0, removed 9; 45 remain.
+== T13.AC2: the six agents are still named, every row has the same number of cells
+business-panel-experts rows: 1
+frontend-architect rows: 1
+learning-guide rows: 1
+rf-analyst rows: 1
+rf-assembler rows: 1
+rf-task-researcher rows: 1
+header cell separators: 7
+rows with 7 pipe characters: 54
+== plugin-copy column of the three persona rows
+| business-panel-experts -> no |
+| frontend-architect -> no |
+| learning-guide -> no |
+== the plugin copies are gone
+ls: cannot access 'plugins/superclaude/agents/business-panel-experts.md': No such file or directory
+ls: cannot access 'plugins/superclaude/agents/frontend-architect.md': No such file or directory
+ls: cannot access 'plugins/superclaude/agents/learning-guide.md': No such file or directory

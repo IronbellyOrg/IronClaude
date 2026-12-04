@@ -1,0 +1,2 @@
+99ad7d030edfa3d3cdc74c902895e28b783b484c
+A1 r1-1 F1.1 minor docs/designs/issue-watcher-setup.md:28 ac=T3.AC4 amiss:n,false:n,harm:n,constraint:n The text says how to switch a repository off with `"enabled": false` and that switching on needs no action, but not how to undo a hand-set `"enabled": false` (set it back to `true`; a repository with a `first-run: passed` report is not retried, so it stays off until then). Advisory: the reader can infer it and the `DISABLED` file states its reverse. Not edited (a minor is recorded, not fixed, outside lines changed for a blocker).

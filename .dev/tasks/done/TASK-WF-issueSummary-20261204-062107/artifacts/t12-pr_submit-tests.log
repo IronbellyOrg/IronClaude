@@ -1,0 +1,13 @@
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider tests/pr_submit -q -rs
+tests/pr_submit/test_validated_not_verified.py ...                       [ 99%]
+tests/pr_submit/test_validation_gate.py .........                        [100%]
+
+=========================== short test summary info ============================
+SKIPPED [1] tests/pr_submit/test_conflicts_core.py:2786: only Python 3.10 has no tomllib
+======================= 2261 passed, 1 skipped in 50.42s =======================
+
+$ grep -rn "DEFAULT_MAX_ROUNDS == 2\|hard cap is 5\|hard cap 5\|max_rounds == 2" tests/pr_submit
+(no match)
+
+$ git diff --stat -- tests/pr_submit/test_conflict_e2e.py
+(empty: file unchanged)
