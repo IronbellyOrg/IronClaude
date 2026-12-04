@@ -1,0 +1,5 @@
+# T10 checks: uv run pytest tests/issue_watch tests/issue_pipeline; ruff
+============================ 5099 passed in 45.41s =============================
+============================== 11 passed in 0.22s ==============================
+All checks passed!
+335 files already formatted

@@ -60,7 +60,7 @@ Polls GitHub for approved issues and starts one Orca claim session for each. Run
 
 | Subcommand | What it does |
 |------------|--------------|
-| `check-config` | Validates the configuration, the worktree and the approvers file; writes nothing. |
+| `check-config` | Validates the configuration, the worktree and the approvers list (a local file, or with `approvers_source` the list file read once from the IronClaude repo on GitHub); writes nothing. |
 | `init-state` | Creates the state directory, store and lock; refuses if a store exists. |
 | `once` | Runs one poll cycle and exits with its code. `--dry-run` reads and decides but writes no store and never calls Orca. |
 | `status` | Reports health, counts, stale entries and retry commands (read-only). `--json` prints JSON. |

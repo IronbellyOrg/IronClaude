@@ -74,6 +74,8 @@ def _config(tmp_path: Path, *, approvers=(11, 22), worktree=True, **extra) -> Pa
         "state_dir": str(tmp_path / "state" / "issue-watch" / "IronClaude"),
         **extra,
     }
+    if "approvers_source" in raw:  # source mode: exactly one of the two keys
+        del raw["approvers_file"]
     path = tmp_path / "cfg" / "IronClaude.json"
     path.write_text(json.dumps(raw))
     path.chmod(0o600)
@@ -177,6 +179,47 @@ def test_when_every_step_passes_the_config_is_enabled(tmp_path) -> None:
         )
     ]
     _no_real_calls(h, tmp_path)
+
+
+SOURCE = {
+    "repo": REPO,
+    "branch": "integration",
+    "path": ".github/issue-watch-approvers/IronClaude.txt",
+}
+
+
+def test_a_source_mode_first_run_passes_step_one_with_a_good_list(tmp_path) -> None:
+    h = Harness(tmp_path, approvers_source=SOURCE)
+    out = h.run()
+    assert out.status == "enabled" and out.enabled and h.enabled()
+    assert [(s.name, s.ok) for s in out.steps] == [(n, True) for n in first_run.STEPS]
+    assert "approvers_source static_ids: 1" in h.report.read_text().splitlines()
+    assert not (h.cfg.state_dir / cycle.APPROVERS_CACHE_FILE).exists()  # nothing saved
+    _no_real_calls(h, tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("text", "failure", "reason"),
+    [
+        ("octocat\n", None, "approvers_invalid"),
+        ("# nobody\n", None, "approvers_invalid"),
+        (None, "failed", "approvers_unreadable"),
+        (None, "timeout", "approvers_unreadable"),
+    ],
+)
+def test_a_source_mode_first_run_fails_step_one_with_the_closed_reason__issue900(
+    tmp_path, text, failure, reason
+) -> None:
+    h = Harness(tmp_path, approvers_source=SOURCE)
+    if text is not None:
+        h.world.approvers_text = text
+    if failure is not None:
+        h.world.fail("approvers", failure, times=None)
+    out = h.run()
+    assert out.status == "failed" and not h.enabled()
+    assert [(s.name, s.ok, s.reason) for s in out.steps] == [("config", False, reason)]
+    assert f"first-run: failed config: {reason}" in out.report
+    assert not (h.cfg.state_dir / "dispatch.json").exists()
 
 
 def test_a_worktree_that_does_not_exist_keeps_the_config_disabled(tmp_path) -> None:

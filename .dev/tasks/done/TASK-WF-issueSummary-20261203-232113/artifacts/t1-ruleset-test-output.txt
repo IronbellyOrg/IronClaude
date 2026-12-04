@@ -1,0 +1,114 @@
+
+=== preflight
+scratch: ironbelly/t1-ruleset-scratch   acting as: ironbelly   dry-run: 0
+plan of the owner (compare with IronbellyOrg): {"message":"Not Found","documentation_url":"https://docs.github.com/rest/orgs/orgs#get-an-organization","status":"404"}not an organization or not readable
+
+=== seed the repository (main, no ruleset yet)
++ PUT contents/README.md on main
+61bb76b386f25ee4cc519510b3c8346d9422bded
++ PUT contents/approvers/list.txt on main
+2eceac53abd9a09b1eea7b03e125728072f9c02a
++ PUT contents/other/file.txt on main
+ca2be498eb1e895071732e7ff33cb0cc180ba5fc
++ PUT contents/.github/CODEOWNERS on main
+6ec0da5eea298ca069549ea4f0d3ce1be03ed9b6
+
+=== FORM A, required_approving_review_count=0: create the ruleset
++ POST rulesets (Form A, count 0)
+API reply: {"id":28767505,"name":"t1-form-a-0","target":"branch","source_type":"Repository","source":"ironbelly/t1-ruleset-scratch","enforcement":"active","conditions":{"ref_name":{"exclude":[],"include":["refs/heads/main"]}},"rules":[{"type":"pull_request","parameters":{"required_approving_review_count":0,"dismiss_stale_reviews_on_push":false,"required_reviewers":[],"require_code_owner_review":true,"require_last_push_approval":false,"required_review_thread_resolution":false,"require_extra_approval_for_unattributed_changes":true,"allowed_merge_methods":["merge","squash","rebase"]}}],"node_id":"RRS_lACqUmVwb3NpdG9yec5YcPATzgG29RE","created_at":"2026-12-04T17:17:23.183Z","updated_at":"2026-12-04T17:17:23.221Z","bypass_actors":[{"actor_id":5,"actor_type":"RepositoryRole","bypass_mode":"pull_request"}],"current_user_can_bypass":"pull_requests_only","_links":{"self":{"href":"https://api.github.com/repos/ironbelly/t1-ruleset-scratch/rulesets/28767505"},"html":{"href":"https://github.com/ironbelly/t1-ruleset-scratch/rules/28767505"}}}
+RESULT[A0] ruleset: ACCEPTED (id 28767505)
+
+=== [A0] pull request that changes only approvers/list.txt
++ create branch t1-A0-list-1796404648 from main
+refs/heads/t1-A0-list-1796404648
++ PUT contents/approvers/list.txt on t1-A0-list-1796404648
+be44463da488f1248152cdc1898ed99085a2d2b8
+pr: https://github.com/ironbelly/t1-ruleset-scratch/pull/1
+-- state before any merge attempt:
+{"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":""}
+-- plain merge attempt (no admin flag):
+RESULT[A0/list] plain merge: MERGED
+
+=== [A0] pull request that changes only other/file.txt
++ create branch t1-A0-other-1796404668 from main
+refs/heads/t1-A0-other-1796404668
++ PUT contents/other/file.txt on t1-A0-other-1796404668
+7fb81b5863289dc9871e547ff3b0a39dba26f339
+pr: https://github.com/ironbelly/t1-ruleset-scratch/pull/2
+-- state before any merge attempt:
+{"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":""}
+-- plain merge attempt (no admin flag):
+RESULT[A0/other] plain merge: MERGED
+
+=== [A0] pull request that changes only .github/CODEOWNERS
++ create branch t1-A0-codeowners-1796404688 from main
+refs/heads/t1-A0-codeowners-1796404688
++ PUT contents/.github/CODEOWNERS on t1-A0-codeowners-1796404688
+0aa100a71137c523fd8d436d6773a16b998d799a
+pr: https://github.com/ironbelly/t1-ruleset-scratch/pull/3
+-- state before any merge attempt:
+{"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","reviewDecision":""}
+-- plain merge attempt (no admin flag):
+RESULT[A0/codeowners] plain merge: MERGED
++ gh api --method DELETE repos/ironbelly/t1-ruleset-scratch/rulesets/28767505
+
+=== FORM A, required_approving_review_count=1: create the ruleset
++ POST rulesets (Form A, count 1)
+API reply: {"id":28767564,"name":"t1-form-a-1","target":"branch","source_type":"Repository","source":"ironbelly/t1-ruleset-scratch","enforcement":"active","conditions":{"ref_name":{"exclude":[],"include":["refs/heads/main"]}},"rules":[{"type":"pull_request","parameters":{"required_approving_review_count":1,"dismiss_stale_reviews_on_push":false,"required_reviewers":[],"require_code_owner_review":true,"require_last_push_approval":false,"required_review_thread_resolution":false,"require_extra_approval_for_unattributed_changes":true,"allowed_merge_methods":["merge","squash","rebase"]}}],"node_id":"RRS_lACqUmVwb3NpdG9yec5YcPATzgG29Uw","created_at":"2026-12-04T17:18:29.972Z","updated_at":"2026-12-04T17:18:30.014Z","bypass_actors":[{"actor_id":5,"actor_type":"RepositoryRole","bypass_mode":"pull_request"}],"current_user_can_bypass":"pull_requests_only","_links":{"self":{"href":"https://api.github.com/repos/ironbelly/t1-ruleset-scratch/rulesets/28767564"},"html":{"href":"https://github.com/ironbelly/t1-ruleset-scratch/rules/28767564"}}}
+RESULT[A1] ruleset: ACCEPTED (id 28767564)
+
+=== [A1] pull request that changes only approvers/list.txt
++ create branch t1-A1-list-1796404715 from main
+refs/heads/t1-A1-list-1796404715
++ PUT contents/approvers/list.txt on t1-A1-list-1796404715
+dc52f0f3c1cc2c0b06a36ee0f6e66193489703e8
+pr: https://github.com/ironbelly/t1-ruleset-scratch/pull/4
+-- state before any merge attempt:
+{"mergeStateStatus":"BLOCKED","mergeable":"MERGEABLE","reviewDecision":"REVIEW_REQUIRED"}
+-- plain merge attempt (no admin flag):
+X Pull request ironbelly/t1-ruleset-scratch#4 is not mergeable: the base branch policy prohibits the merge.
+To have the pull request merged after all the requirements have been met, add the `--auto` flag.
+To use administrator privileges to immediately merge the pull request, add the `--admin` flag.
+RESULT[A1/list] plain merge: REFUSED
+-- admin bypass attempt (--admin):
+RESULT[A1/list] admin merge: MERGED
+
+=== [A1] pull request that changes only other/file.txt
++ create branch t1-A1-other-1796404736 from main
+refs/heads/t1-A1-other-1796404736
++ PUT contents/other/file.txt on t1-A1-other-1796404736
+52c32b3deec73e3835adb86dfc2c8f3d8ca6ef74
+pr: https://github.com/ironbelly/t1-ruleset-scratch/pull/5
+-- state before any merge attempt:
+{"mergeStateStatus":"BLOCKED","mergeable":"MERGEABLE","reviewDecision":"REVIEW_REQUIRED"}
+-- plain merge attempt (no admin flag):
+X Pull request ironbelly/t1-ruleset-scratch#5 is not mergeable: the base branch policy prohibits the merge.
+To have the pull request merged after all the requirements have been met, add the `--auto` flag.
+To use administrator privileges to immediately merge the pull request, add the `--admin` flag.
+RESULT[A1/other] plain merge: REFUSED
+
+=== [A1] pull request that changes only .github/CODEOWNERS
++ create branch t1-A1-codeowners-1796404752 from main
+refs/heads/t1-A1-codeowners-1796404752
++ PUT contents/.github/CODEOWNERS on t1-A1-codeowners-1796404752
+a6a9ce68f0b68534a0d4dc3b51f4307cb47a2b59
+pr: https://github.com/ironbelly/t1-ruleset-scratch/pull/6
+-- state before any merge attempt:
+{"mergeStateStatus":"BLOCKED","mergeable":"MERGEABLE","reviewDecision":"REVIEW_REQUIRED"}
+-- plain merge attempt (no admin flag):
+X Pull request ironbelly/t1-ruleset-scratch#6 is not mergeable: the base branch policy prohibits the merge.
+To have the pull request merged after all the requirements have been met, add the `--auto` flag.
+To use administrator privileges to immediately merge the pull request, add the `--admin` flag.
+RESULT[A1/codeowners] plain merge: REFUSED
+-- admin bypass attempt (--admin):
+RESULT[A1/codeowners] admin merge: MERGED
++ gh api --method DELETE repos/ironbelly/t1-ruleset-scratch/rulesets/28767564
+
+=== FORM B: create the push ruleset with file_path_restriction
++ POST rulesets (Form B)
+API reply: {"message":"Validation Failed","errors":["Source public repos cannot have push rules","Source only org-owned repos can have push rules"],"documentation_url":"https://docs.github.com/rest/repos/rules#create-a-repository-ruleset","status":"422"}gh: Validation Failed (HTTP 422)
+RESULT[B] ruleset: NOT ACCEPTED
+
+=== done
+Delete the scratch repository when you have handed over this output:
+  gh repo delete ironbelly/t1-ruleset-scratch --yes

@@ -13,8 +13,8 @@ from click.testing import CliRunner
 from superclaude.cli.issue_pipeline import claim_status
 from superclaude.cli.issue_pipeline import cli as cli_mod
 from superclaude.cli.issue_pipeline.cli import issue_pipeline_group
+from superclaude.cli.issue_watch import cycle, record
 from superclaude.cli.issue_watch import github as gh
-from superclaude.cli.issue_watch import record
 from superclaude.cli.issue_watch.predicates import APPROVAL_FIELD_LABEL, ApproverPolicy
 from tests.issue_watch.conftest import (
     APPROVER_ID,
@@ -375,6 +375,86 @@ def test_a_repo_that_differs_from_the_configs_is_refused_before_any_call(
     assert result.exit_code == 0
     assert again.exit_code == 1 and again.output == "refused:repo-mismatch\n"
     assert len(world.runner.calls) == calls
+
+
+# --- source mode: the list is read from the trusted branch (issue 900, Task 8) -------
+
+
+SOURCE = cycle.ApproversSource(
+    gh.REPO, "integration", ".github/issue-watch-approvers/IronClaude.txt"
+)
+
+
+def run_source_verb(world: GhWorld, monkeypatch, home: Path):
+    """The real loader over a source-mode config file; the list comes from the world."""
+    cfg = world.config
+    path = home / "source.json"
+    path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "project_id": cfg.project_id,
+                "worktree": str(cfg.worktree),
+                "approvers_source": {
+                    "repo": SOURCE.repo,
+                    "branch": SOURCE.branch,
+                    "path": SOURCE.path,
+                },
+                "state_dir": str(cfg.state_dir),
+            }
+        )
+    )
+    monkeypatch.setattr(cli_mod, "_make_runner", lambda: world.runner)
+    before = sorted(p.name for p in home.rglob("*"))
+    result = CliRunner().invoke(
+        issue_pipeline_group, ["claim-status", str(N), "--config", str(path)]
+    )
+    assert not world.runner.unexpected, world.runner.unexpected
+    assert sorted(p.name for p in home.rglob("*")) == before  # nothing was written
+    assert not (cfg.state_dir / cycle.APPROVERS_CACHE_FILE).exists()
+    return result
+
+
+def test_source_mode_accepts_an_approval_from_a_listed_account(
+    home, monkeypatch
+) -> None:
+    world = make_world(home, approvers_file=None, approvers_source=SOURCE).issue(N)
+    world.account_id = APPROVER_ID + 1  # the host is not the listed approver
+    result = run_source_verb(world, monkeypatch, home)
+    assert result.exit_code == 0, result.output
+    assert fields(result.output)["approval"] == "accepted"
+    lists = [a for a in world.gh_argvs if any("object(expression" in x for x in a)]
+    assert len(lists) == 1  # one list read
+
+
+def test_source_mode_refuses_a_listed_host_account_when_the_config_omits_the_owner(
+    home, monkeypatch
+) -> None:
+    """The config has no owner_account_id, so only `gh api user` names the host (issue 900)."""
+    world = make_world(home, approvers_file=None, approvers_source=SOURCE).issue(N)
+    world.account_id = APPROVER_ID  # the host is signed in as the listed approver
+    result = run_source_verb(world, monkeypatch, home)
+    assert result.exit_code == 1, result.output
+    assert fields(result.output)["approval"] == "not_approved"
+
+
+def test_source_mode_refuses_an_approval_from_an_unlisted_account(
+    home, monkeypatch
+) -> None:
+    world = make_world(home, approvers_file=None, approvers_source=SOURCE).issue(N)
+    world.approvers_text = f"# somebody else\n{APPROVER_ID + 1}\n"
+    result = run_source_verb(world, monkeypatch, home)
+    assert result.exit_code == 1, result.output
+    assert fields(result.output)["approval"] == "not_approved"
+
+
+def test_source_mode_with_an_unreadable_list_is_a_closed_refusal(
+    home, monkeypatch
+) -> None:
+    world = make_world(home, approvers_file=None, approvers_source=SOURCE).issue(N)
+    world.fail("approvers", "failed", times=None)
+    result = run_source_verb(world, monkeypatch, home)
+    assert result.exit_code == 2 and result.output == "refused:approvers_unreadable\n"
 
 
 def test_a_bad_repo_is_refused_before_any_call(monkeypatch) -> None:

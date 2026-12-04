@@ -1,0 +1,5 @@
+# T7 checks: uv run pytest tests/issue_watch tests/issue_pipeline; ruff
+5065
+============================ 5065 passed in 53.93s =============================
+All checks passed!
+46 files already formatted

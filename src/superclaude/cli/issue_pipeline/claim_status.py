@@ -140,7 +140,8 @@ def claim_status(
     """Read the issue and return its closed claim-time status; raises ``ClaimRefused``."""
     clock = now or (lambda: datetime.now(timezone.utc))
     budget = gh.CallBudget()
-    login = _value(gh.user(runner, timeout_for)).login  # type: ignore[attr-defined]
+    who = _value(gh.user(runner, timeout_for))
+    login = who.login  # type: ignore[attr-defined]
     snap: predicates.IssueSnapshot = _value(  # type: ignore[assignment]
         gh.reread(runner, budget, issue, timeout_for, repo=repo)
     )
@@ -153,9 +154,9 @@ def claim_status(
     roles_timeout = roles_timeout_for or gh.bounded_timeout_for(
         timeout_for, clock, gh.ROLE_READ_TOTAL_S
     )
-    approver_snap = gh.approver_snapshot(
-        inputs.policy, runner, roles_timeout, now=clock()
-    )
+    # The config may omit owner_account_id: count the account gh is signed in as too.
+    policy = inputs.policy.with_launch_account(who.account_id)  # type: ignore[attr-defined]
+    approver_snap = gh.approver_snapshot(policy, runner, roles_timeout, now=clock())
     approval = predicates.approval_of(
         events,
         labels_now=labels_now,

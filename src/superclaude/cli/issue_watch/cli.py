@@ -84,10 +84,15 @@ def _make_runner() -> Runner:
 
 
 def _config_exit(exc: cycle.ConfigError) -> NoReturn:
-    """Write the stderr audit fallback and a one-line message; exit 2."""
-    audit.stderr_fallback(exc.reason, _EXIT_CONFIG)
+    """Write the stderr audit fallback and a one-line message; exit 2.
+
+    The exit is the reason's own code from the table: 2 for every configuration,
+    worktree, platform and approvers-text refusal, 3 for ``approvers_unreadable``.
+    """
+    code = cycle.exit_for(exc.reason)
+    audit.stderr_fallback(exc.reason, code)
     click.echo(f"issue-watch: {exc.reason}: {exc.detail}", err=True)
-    sys.exit(_EXIT_CONFIG)
+    sys.exit(code)
 
 
 def _load_config(config_path: Path, *, platform: bool = True) -> cycle.Config:
@@ -286,21 +291,40 @@ def slo_command(as_json: bool, config_path: Path) -> None:
 )
 @_config_option
 def check_config_command(roles: bool, config_path: Path) -> None:
-    """Validate the configuration, worktree and approvers file; write nothing.
+    """Validate the configuration, worktree and approvers list; write nothing.
 
-    Reads the roster from GitHub only with --roles or when approver_roles is on.
+    Reads the roster from GitHub only with --roles or when approver_roles is on. A
+    config with approvers_source always reads the list from GitHub once (one call),
+    and says which commit it read and whether the saved copy stood in for it.
     """
     config = _load_config(config_path)
+    source = config.approvers_source
     try:
         static_ids = cycle.validate_setup(config)
-        mtime, _ = cycle.approvers_summary(
-            config.approvers_file, allow_empty=config.approver_roles
-        )
+        if source is None:
+            mtime, _ = cycle.approvers_summary(
+                config.approvers_file, allow_empty=config.approver_roles
+            )
+        else:
+            got = cycle.load_approvers(
+                config,
+                _make_runner(),
+                lambda: cycle.GH_TIMEOUT_S,
+                cycle.SystemClock().now(),
+                write_cache=False,
+            )
+            static_ids = got.ids
     except cycle.ConfigError as exc:
         _config_exit(exc)
     click.echo("configuration is valid")
     click.echo(f"state_dir: {config.state_dir}")
-    click.echo(f"approvers_file mtime: {mtime}")
+    if source is None:
+        click.echo(f"approvers_file mtime: {mtime}")
+    else:
+        click.echo(f"approvers_source: {source.repo}@{source.branch}:{source.path}")
+        click.echo(f"approvers_commit: {got.commit}")
+        origin = "fresh" if got.origin == "fresh" else f"stale ({got.age_s}s)"
+        click.echo(f"approvers_origin: {origin}")
     for line in cycle.roster_report(
         config,
         static_ids,
