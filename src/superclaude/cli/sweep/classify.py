@@ -77,6 +77,7 @@ NOTE_ORIGIN_RUN_NOT_CONFIRMED = "origin unknown: Run not confirmed"
 NOTE_ORIGIN_TAB_MAP = "origin unknown: tab map unreadable"
 NOTE_DUPLICATE_DISPATCH = "conflict: duplicate Dispatch rows disagree"
 NOTE_INCONSISTENT = "conflict: inconsistent observation"
+NOTE_KEPT_CONFLICT = "conflict: kept copy disagrees with the Orca outcome"
 NOTE_WC13 = "WC-13 violation, review"
 NOTE_ASK_COORDINATOR = "blocked contract under ask the coordinator; may be re-running"
 NOTE_ORCA_NOT_OBSERVED = "blocked contract; Orca state not observed"
@@ -356,6 +357,45 @@ def _rule_working(row: SessionRow, ctx: SweepContext) -> Classification | None:
     return None
 
 
+def _kept_conflict(
+    contract: ContractRecord | None, orca: OrcaObservation | None
+) -> bool:
+    """A kept copy whose status disagrees with a settled Orca outcome (issue 954).
+
+    Stricter than ``contract_problems`` for originals: no commit-refused exemption applies, and
+    a kept ``partial`` copy beside Orca ``partial`` counts too (the source is silent on it).
+    """
+    if contract is None or contract.kept_dispatch is None or not _settled(orca):
+        return False
+    assert orca is not None
+    expected = _STATUS_OUTCOME.get(contract.worker_status or "")
+    return expected is not None and orca.outcome != expected
+
+
+def _finished_by_kept_copy(
+    orca: OrcaObservation | None, contract: ContractRecord
+) -> Classification | None:
+    """Finished from a kept copy: only its own dispatch, status succeeded or partial, outcome agrees.
+
+    A kept ``failed`` or ``blocked`` copy never finishes a row, and Orca's outcome alone never does.
+    """
+    status = contract.worker_status
+    if (
+        orca is None
+        or not _settled(orca)
+        or contract.kept_dispatch != orca.dispatch
+        or status not in ("succeeded", "partial")
+        or orca.outcome != _STATUS_OUTCOME[status]
+    ):
+        return None
+    evidence = (
+        f"Orca outcome {orca.outcome}; parsed kept copy {contract.path} "
+        f"worker_status {status}"
+    )
+    notes = (NOTE_PARTIAL,) if status == "partial" else ()
+    return _classification(C_FINISHED, "finished", evidence, None, notes)
+
+
 def _rule_finished(row: SessionRow, ctx: SweepContext) -> Classification | None:
     orca, contract = row.orca, row.contract
     if orca is not None and orca.body_text is not None:
@@ -363,6 +403,8 @@ def _rule_finished(row: SessionRow, ctx: SweepContext) -> Classification | None:
         if lines and lines[0].startswith(_GUARD_REFUSED):
             evidence = f"Orca body_text first line starts with {_GUARD_REFUSED}"
             return _classification(C_FINISHED, "finished", evidence)
+    if contract is not None and contract.kept_dispatch is not None:
+        return _finished_by_kept_copy(orca, contract)
     if (
         _settled(orca)
         and orca is not None
@@ -474,6 +516,8 @@ def classify(row: SessionRow, ctx: SweepContext) -> Classification:
     ):  # a note only: the class, rule and evidence stay as the rules gave them
         notes.append(f"{NOTE_INVALID_CONTRACT} " + "; ".join(problems))
     result = replace(result, notes=_unique(notes))
+    if _kept_conflict(row.contract, row.orca):
+        result = _force_unknown(result, (NOTE_KEPT_CONFLICT,))
     if row.transcript_readable is False:
         result = _force_unknown(result, (NOTE_TRANSCRIPT_UNREADABLE,))
     return result
@@ -666,6 +710,12 @@ def _contract_for(
     all_rows: list[OrcaObservation],
 ) -> ContractRecord | None:
     """DESIGN names no key between a contract and its row; see the final report."""
+    # A kept copy belongs to exactly one dispatch. Its own comes first; every other kept copy is
+    # ignored below, so a copy can never be attached through a worktree, a path or a folder.
+    for kept in contracts:
+        if kept.kept_dispatch is not None and kept.kept_dispatch == orca.dispatch:
+            return kept
+    contracts = tuple(c for c in contracts if c.kept_dispatch is None)
     texts = [t for t in (orca.task_spec_text, orca.body_text) if t]
     # A report folder named in the text (``--report-dir <folder>``) names its contract.
     folders = {f for t in texts for f in report_folders(t, orca.worktree_path)}

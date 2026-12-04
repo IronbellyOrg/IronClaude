@@ -586,6 +586,10 @@ from superclaude.cli.sweep import sweep_group  # noqa: E402,I001  # intentional:
 
 main.add_command(sweep_group, name="sweep")
 
+from superclaude.cli.contract import contract_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
+
+main.add_command(contract_group, name="contract")
+
 from superclaude.cli.asks import asks_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
 
 main.add_command(asks_group, name="asks")

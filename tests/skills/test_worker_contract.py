@@ -495,6 +495,19 @@ RULE_PHRASES = {
             "It never removes a worktree or branch that holds unmerged commits",
         ],
     ),
+    # Issue 954: keep each worker's return contract at admit; the phrases occur nowhere else in the
+    # file (``test_contract_keep_phrases_occur_exactly_once``), so no older sentence can stand in.
+    "contract-keep": (
+        None,
+        [
+            "superclaude contract keep --check",
+            "necessary and not sufficient",
+            "only the coordinator writes a kept copy",
+            "is exempt from keep and `--check`",
+            "looked up by dispatch id",
+            "absolute contract path",
+        ],
+    ),
     "child-setup": (
         "`--setup skip`",
         [
@@ -5643,3 +5656,25 @@ def test_walkthrough_cases_are_covered_by_phrases(case):
     block = _post_merge_block()
     for phrase in _PM_WALKTHROUGH[case]:
         assert phrase in block, (case, phrase)
+
+
+def test_contract_keep_phrases_occur_exactly_once():
+    """Each rule phrase of ``contract-keep`` occurs once in WORKER-CONTRACT.md (issue 954).
+
+    A phrase that already exists elsewhere in the file (such as "bound to", at three other places)
+    could stand in for the new rule, so each one must be unique to it. The older ``worktrees``
+    rule must still pass beside it.
+    """
+    text = _contract()
+    for phrase in RULE_PHRASES["contract-keep"][1]:
+        assert text.count(phrase) == 1, f"{phrase!r} occurs {text.count(phrase)} times"
+    _check_rule(text, "worktrees")
+    _check_rule(text, "contract-keep")
+
+
+def test_the_kept_copy_rule_names_no_repository_source_path():
+    """The text installed into other projects names the CLI, never a ``src/superclaude`` path."""
+    text = _contract()
+    start = text.index("A worker's return contract is kept at admit")
+    end = text.index("### Git and GitHub ownership", start)
+    assert "src/superclaude" not in text[start:end]
