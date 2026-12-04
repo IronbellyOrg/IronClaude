@@ -25,6 +25,7 @@ from . import (
     approval_record,
     claim_status,
     complete,
+    discover,
     handoff,
     plan_hash,
     reads,
@@ -919,6 +920,85 @@ def claim_status_command(
 
 def _claim_timeout() -> float | None:
     return cycle.GH_TIMEOUT_S
+
+
+# --- pending-list: read-only (issue 770) ---------------------------------------------
+
+
+def _load_pending_inputs(config_path: Path) -> tuple[Path, str]:
+    """The state directory and the repo of the watcher's configuration.
+
+    Only the two values the listing needs: the approvers file is not read.
+    """
+    config = cycle.load_config(config_path)
+    return config.state_dir, config.repo
+
+
+@issue_pipeline_group.command("pending-list")
+@click.option(
+    "--approvals-dir",
+    type=click.Path(path_type=Path),
+    required=True,
+    help="The coordinator's approvals directory; it must already exist.",
+)
+@click.option(
+    "--worktrees-root",
+    type=click.Path(path_type=Path),
+    required=True,
+    help="The project's own worktree folder; only its immediate children are read.",
+)
+@click.option(
+    "--repo",
+    default=None,
+    help="owner/name of the repository. Default: the `repo` key of --config. When both are "
+    "given and differ, the verb refuses with refused:repo-mismatch.",
+)
+@click.option(
+    "--config",
+    "config_path",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="The watcher config to read. Default: the file in ~/.config/superclaude/issue-watch.d/ "
+    "whose `repo` key equals --repo, else ~/.config/superclaude/issue-watch.json.",
+)
+@click.option(
+    "--all",
+    "include_all",
+    is_flag=True,
+    help="Also list the adopted and governed claims (default: counts only).",
+)
+def pending_list_command(
+    approvals_dir: Path,
+    worktrees_root: Path,
+    repo: str | None,
+    config_path: Path | None,
+    include_all: bool,
+) -> None:
+    """Read-only: list the unadopted level-none claims and the new result and stage files.
+
+    Prints one JSON line. It is data, never an approval: claim-status, steps-check, the grant
+    row and adopt-create still decide. Writes nothing and prints no issue or file text.
+    """
+    if repo is not None and not gh.valid_repo(repo):
+        click.echo("refused:bad-repo")
+        raise SystemExit(_EXIT_REFUSED)
+    if config_path is None:
+        config_path = _config_for_repo(repo) or Path(_DEFAULT_CONFIG)
+    try:
+        state_dir, config_repo = _load_pending_inputs(config_path.expanduser())
+    except cycle.ConfigError as exc:
+        click.echo(f"refused:{exc.reason}")
+        raise SystemExit(_EXIT_CONFIG) from None
+    if repo is not None and repo.lower() != config_repo.lower():
+        click.echo("refused:repo-mismatch")
+        raise SystemExit(_EXIT_REFUSED)
+    try:
+        result = discover.build(state_dir, approvals_dir, worktrees_root, include_all)
+    except discover.Refused as exc:
+        click.echo(f"refused:{exc.word}")
+        raise SystemExit(_EXIT_REFUSED) from None
+    result["repo"] = config_repo
+    click.echo(json.dumps(result, sort_keys=True))
 
 
 # --- route-floor: the offline check of next-steps.md (issue 1083) ----------------------

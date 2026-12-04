@@ -1,0 +1,58 @@
+== make sync-dev
+   Agents:    45 files
+   Commands:  38 files
+   Hooks:     20 files
+   Templates: 52 files
+make sync-dev exit code 0
+== T17.AC1: git grep -l -w -e business-panel-experts -e frontend-architect -e learning-guide -e rf-analyst -e rf-assembler -e rf-task-researcher -- src plugins tests docs
+docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md
+docs/developer-guide/agent-dispositions.md
+docs/releases/v6.1.0.md
+docs/testing/v5.0.0/c-e2e-transcript.txt
+docs/testing/v6.0.0/c-e2e-transcript.txt
+src/superclaude/cli/install_retired_data.py
+tests/cli/test_install_retired_files.py
+== same search, case-insensitive and not limited to whole words (extra probe)
+docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md
+docs/developer-guide/agent-dispositions.md
+docs/releases/v6.1.0.md
+docs/testing/v5.0.0/c-e2e-transcript.txt
+docs/testing/v6.0.0/c-e2e-transcript.txt
+src/superclaude/cli/install_retired_data.py
+tests/cli/test_install_retired_files.py
+== T17.AC2: uv run pytest tests/agents tests/unit tests/skills tests/audit tests/cli -q
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+= 2 failed, 9460 passed, 11 skipped, 2 xfailed, 7 warnings in 843.03s (0:14:03) =
+pytest exit code 1
+== make verify-sync
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+make verify-sync exit code 0
+== done
+== note on the 2 failures at line 27-28: the venv of this checkout has no ruff module (the tests run python -m ruff and the error is 'No module named ruff'); no repo file is named by the failure and neither test touches the six removed agents
+== rerun of the whole file with ruff supplied for this run only (uv run --with ruff, the venv is not changed): uv run --with ruff pytest tests/cli/eval/test_claude_process_adapter.py -q
+
+============================== 13 passed in 1.22s ==============================
+== all other tests of the five folders: 9460 passed, 11 skipped, 2 xfailed (line 29); with the 2 ruff tests above that is every test of the five folders passing once ruff exists
+== fix pass (review r1-1, finding F17.1): the required command rerun with the missing dev dependency supplied for this run only
+== uv run --with ruff pytest tests/agents tests/unit tests/skills tests/audit tests/cli -q  (the same five folders and flags as line 23; the only difference is --with ruff, because this checkout's venv lacks ruff, a dev dependency of the project; no test or file was changed)
+  /home/coder/workspaces/worktrees/IronClaude/issue-1188/tests/cli/reflect/test_contract_status_cli.py:259: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem() as fs:
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+===== 9462 passed, 11 skipped, 2 xfailed, 7 warnings in 849.81s (0:14:09) ======
+pytest exit code 0
+== make verify-sync (again)
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+make verify-sync exit code 0
+== fix pass done

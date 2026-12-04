@@ -7,10 +7,10 @@ Phase-6 / T06.16 deliverable. Codifies AC2 of T06.16:
 
 The Fix Cycles rule used to live in a separate team-lead agent, which was
 removed in the issue 572 cleanup. Its one rule line now sits, byte for byte,
-in each of the three wrapper agents below, and this file pins it there.
+in each of the two wrapper agents below, and this file pins it there.
 
-The wrapper bullets at the four sites (``rf-analyst.md``,
-``rf-qa.md``, ``rf-qa-qualitative.md``, ``SKILL.md``) pin R-122
+The wrapper bullets at the three sites (``rf-qa.md``,
+``rf-qa-qualitative.md``, ``SKILL.md``) pin R-122
 guard precedence as three mutually-exclusive cohort-outcome paths:
 
   - **Path A** (``success_count == 0``) — zero partitions succeeded.
@@ -57,10 +57,9 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-RF_ANALYST_SRC = REPO_ROOT / "src" / "superclaude" / "agents" / "rf-analyst.md"
 RF_QA_SRC = REPO_ROOT / "src" / "superclaude" / "agents" / "rf-qa.md"
 RF_QA_QUAL_SRC = REPO_ROOT / "src" / "superclaude" / "agents" / "rf-qa-qualitative.md"
-WRAPPER_SOURCES = (RF_ANALYST_SRC, RF_QA_SRC, RF_QA_QUAL_SRC)
+WRAPPER_SOURCES = (RF_QA_SRC, RF_QA_QUAL_SRC)
 
 # Snapshot fixture for the Fix Cycles rule. Path C / COMP-006-M6:
 # pin by content (fixture bytes), not by line number — resilient to line
@@ -275,7 +274,7 @@ def all_fail_cohort() -> CohortOutcome:
 
 class TestR122WrapperTextGuards:
     """The R-122 three-path table lives in the wrapper bullets at all
-    four sites; the ``this file's Fix Cycles rule`` byte-stability claim and
+    three sites; the ``this file's Fix Cycles rule`` byte-stability claim and
     the sha256 pin are load-bearing. A reword breaks TEST-020, so
     lock the strings."""
 

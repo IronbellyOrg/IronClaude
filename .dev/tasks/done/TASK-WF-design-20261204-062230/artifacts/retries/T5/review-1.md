@@ -1,0 +1,3 @@
+94c45195b0379d1e549050d6b6b7f62be18b2ec2 tree=fde3e6d15c72b8bd8d997fde70666815b4a74956
+AC marks (reviewer): T5.AC1 met ./artifacts/t5-pytest.log:5; T5.AC2 met with a gap (F1.1, F1.2) ./artifacts/t5-pytest.log:7-15; T5.AC3 met ./artifacts/t5-pytest.log:16-18.
+F1.1 sev=blocking trigger=B4 ac=scope at=tests/skills/test_issue_prepare.py:234 anchor="asserting none contains `label create`" chk=n,n,n,y family=safety-scan-join fix=join the arguments with a space instead of a newline at line 234 so a real argument list for the label-create call matches the phrase, then check it with a temporary edit first=A1 origin=new: check_argv builds its text with a newline join, so the multi-word forbidden phrase can never match a real argument list.

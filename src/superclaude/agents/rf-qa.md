@@ -141,9 +141,9 @@ If any of these fire on a single call, record the failure mode in your QA report
 
 ### What You Verify
 
-**Input:** ALL research files in `${TASK_DIR}research/` + the analyst's completeness verification report (in `${TASK_DIR}qa/`)
+**Input:** ALL research files in `${TASK_DIR}research/` (a completeness report from another reviewer in `${TASK_DIR}qa/` is context only)
 
-You and the rf-analyst typically run **in parallel** — you both independently read the same research files and apply your own checklists. You do NOT wait for the analyst's report. The orchestrator reads both reports after you both finish and merges findings.
+You and the other reviewers of this gate typically run **in parallel** — you each independently read the same research files and apply your own checklists. You do NOT wait for another reviewer's report. The orchestrator reads all reports after you all finish and merges findings.
 
 Always perform the full verification yourself using your 10-item checklist below:
 

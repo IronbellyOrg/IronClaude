@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261204-065531
+plan_path: ./TASK-WF-issueSummary-20261204-065531.md
+source_path: ./source.md
+source_origin: .dev/issues/954/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # re-review 3 of 3 (scope: changed lines plus prior blockers) gave PASS; the full review of the regenerated plan before repair was partial, see reflect_report_path
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-954/.dev/reflect/pre-issueSummary-20261204061920/REPORT.md
+supersedes: TASK-WF-issueSummary-20261204-064938
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 1, "medium": 1, "note": 4}
+fix_cycles: 2
+unresolved:
+  - "Medium and Note findings are not repaired by design: M1 to M5 and N1 to N17 in .dev/reflect/pre-issueSummary-20261204061920/adversarial/merged-output.md, and M-1 and N-1 to N-5 from the two re-reviews (.dev/reflect/pre-issueSummary-20261204061920/rereview/). Read M-1 first: Task 10's heading and the scope line still say 'a new Run' while its body uses the bound Run."
+  - "Owner decisions the plan flags: the slack between dispatch_ended and kept_at (Task 6 stops blocked until the owner states it); the reading of 'the sweep writes no file'; a kept partial copy with Orca partial treated as a conflict; a never-admitted or discarded child exempt from keep and --check; a second Orca Run for the live check (never created by the executor)."
+  - "Plan chain: TASK-WF-issueSummary-20261204-053637 (first plan, archived) to TASK-WF-issueSummary-20261204-061559 (regenerated, archived) to TASK-WF-issueSummary-20261204-064938 (repair cycle 1, archived) to this package (repair cycle 2). The regenerate link between the first two is recorded in the archived packages and in source.md, not in this contract."
+  - "Not verified: whether Orca still reports a worktree path and a settled outcome after the worktree is removed; Task 10 stops blocked if it does not."

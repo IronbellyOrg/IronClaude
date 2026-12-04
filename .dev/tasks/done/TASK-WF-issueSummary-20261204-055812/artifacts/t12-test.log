@@ -1,0 +1,87 @@
+== T12.AC1: git grep -n -w rf-analyst -- src/superclaude/templates/modularization-template-review
+grep exit code 1 (1 = no match)
+== case-insensitive probe: git grep -n -i -e rf-analyst -e rf-assembler -e rf-task-researcher -e rf_analyst -e rf_assembler -- src/superclaude/templates/modularization-template-review
+grep exit code 1 (1 = no match)
+== front matter: every template (INDEX.md has none by design) starts with --- and has a closing --- line
+analyst-completeness_report_template.md first=[---] closing-line=48
+analyst-coverage-matrix_template.md first=[---] closing-line=48
+analyst-cross-validation_report_template.md first=[---] closing-line=48
+analyst-gap-analysis_template.md first=[---] closing-line=49
+analyst-synthesis-review_report_template.md first=[---] closing-line=48
+claim-evidence-matrix_template.md first=[---] closing-line=51
+codebase-research_template.md first=[---] closing-line=49
+pipeline-complete_report_template.md first=[---] closing-line=48
+qa-acceptance-methodology-audit_template.md first=[---] closing-line=51
+qa-consolidated-findings_template.md first=[---] closing-line=48
+qa-cross-source-contradictions_template.md first=[---] closing-line=49
+qa-fix-summary_template.md first=[---] closing-line=50
+qa-inventory_report_template.md first=[---] closing-line=46
+qa-lens_report_template.md first=[---] closing-line=55
+qa-qualitative-operational_report_template.md first=[---] closing-line=53
+qa-qualitative-sufficiency_report_template.md first=[---] closing-line=56
+qa-research-depth_report_template.md first=[---] closing-line=51
+qa-research-evidence_report_template.md first=[---] closing-line=51
+qa-research-gap_report_template.md first=[---] closing-line=51
+qa-source-fidelity_template.md first=[---] closing-line=49
+qa-task-research-alignment_report_template.md first=[---] closing-line=50
+qa-task-validation-b2_report_template.md first=[---] closing-line=51
+qa-task-validation-structure_report_template.md first=[---] closing-line=51
+research-notes_template.md first=[---] closing-line=49
+track-scope-map_template.md first=[---] closing-line=48
+web-research_template.md first=[---] closing-line=49
+== INDEX.md lists every template file
+listed: analyst-completeness_report_template.md
+listed: analyst-coverage-matrix_template.md
+listed: analyst-cross-validation_report_template.md
+listed: analyst-gap-analysis_template.md
+listed: analyst-synthesis-review_report_template.md
+listed: claim-evidence-matrix_template.md
+listed: codebase-research_template.md
+listed: pipeline-complete_report_template.md
+listed: qa-acceptance-methodology-audit_template.md
+listed: qa-consolidated-findings_template.md
+listed: qa-cross-source-contradictions_template.md
+listed: qa-fix-summary_template.md
+listed: qa-inventory_report_template.md
+listed: qa-lens_report_template.md
+listed: qa-qualitative-operational_report_template.md
+listed: qa-qualitative-sufficiency_report_template.md
+listed: qa-research-depth_report_template.md
+listed: qa-research-evidence_report_template.md
+listed: qa-research-gap_report_template.md
+listed: qa-source-fidelity_template.md
+listed: qa-task-research-alignment_report_template.md
+listed: qa-task-validation-b2_report_template.md
+listed: qa-task-validation-structure_report_template.md
+listed: research-notes_template.md
+listed: track-scope-map_template.md
+listed: web-research_template.md
+missing=0
+== changed analyst rows of INDEX.md
+-| `analyst-coverage-matrix_template.md` | Analyst Coverage Matrix | task-builder, rf-analyst | `.claude/templates/reports/analyst-coverage-matrix_template.md` |
++| `analyst-coverage-matrix_template.md` | Analyst Coverage Matrix | task-builder | `.claude/templates/reports/analyst-coverage-matrix_template.md` |
+-| `analyst-gap-analysis_template.md` | Analyst Gap Analysis | task-builder, rf-analyst | `.claude/templates/reports/analyst-gap-analysis_template.md` |
+-| `analyst-synthesis-review_report_template.md` | Analyst Synthesis Review | task-builder, rf-analyst | `.claude/templates/reports/analyst-synthesis-review_report_template.md` |
++| `analyst-gap-analysis_template.md` | Analyst Gap Analysis | task-builder | `.claude/templates/reports/analyst-gap-analysis_template.md` |
++| `analyst-synthesis-review_report_template.md` | Analyst Synthesis Review | task-builder | `.claude/templates/reports/analyst-synthesis-review_report_template.md` |
+-| `synthetic-dnsp-finding.contract` | Synthetic DNSP Finding Contract (byte-exact, no paraphrase) | task-builder (DM-003 merge step A.8/A.10); produced by rf-analyst, rf-qa, rf-qa-qualitative | `.claude/templates/reports/syntheti
++| `synthetic-dnsp-finding.contract` | Synthetic DNSP Finding Contract (byte-exact, no paraphrase) | task-builder (DM-003 merge step A.8/A.10); produced by rf-qa, rf-qa-qualitative | `.claude/templates/reports/synthetic-dnsp-findi
+== pytest: uv run pytest tests/unit/test_cli_install.py tests/skills/test_review_severity_rule.py tests/skills/test_review_prompt_overrides.py -q
+
+============================= 183 passed in 11.58s =============================
+== after fix pass (review r1-1), family probe: allocation wording left in src/superclaude/templates/modularization-template-review
+src/superclaude/templates/modularization-template-review/qa-qualitative-sufficiency_report_template.md:5:description: "Shared report template for the /task-builder A.10.5 Agent 2 rf-qa-qualitative QA-gate-sufficiency lens: verifies a generated task file encodes the required QA-gate agent floors, validation items, and testing items."
+grep exit code 0 (1 = none left)
+== T12.AC1 again: git grep -n -w rf-analyst -- src/superclaude/templates/modularization-template-review
+grep exit code 1
+== case-insensitive probe again
+grep exit code 1
+== front matter of the four qa templates still closed
+qa-research-depth_report_template.md first=[---] closing-line=51
+qa-research-evidence_report_template.md first=[---] closing-line=51
+qa-research-gap_report_template.md first=[---] closing-line=51
+qa-task-research-alignment_report_template.md first=[---] closing-line=50
+== pytest again: uv run pytest tests/unit/test_cli_install.py tests/skills/test_review_severity_rule.py tests/skills/test_review_prompt_overrides.py -q
+
+============================= 183 passed in 4.89s ==============================
+note: the one family-probe hit is qa-qualitative-sufficiency_report_template.md:5, a file this task did not touch; its text is 'Agent 2 rf-qa-qualitative' (an agent name, not an allocation sentence), so no allocation wording is left in the four edited templates
