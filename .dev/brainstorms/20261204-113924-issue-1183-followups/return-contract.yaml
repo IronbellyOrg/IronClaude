@@ -1,0 +1,58 @@
+# Return contract of /sc:brainstorm for issue 1183 (stable block, then telemetry).
+# Paths are relative to the worktree root /home/coder/workspaces/worktrees/IronClaude/issue-1183.
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261204-113924-issue-1183-followups/seed-brief.md
+merged_output_path: .dev/brainstorms/20261204-113924-issue-1183-followups/merged-requirements.md
+convergence_score: 1.0
+adversarial_artifacts_dir: .dev/brainstorms/20261204-113924-issue-1183-followups/adversarial/adversarial
+domain: code
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: fallback_1   # the Augment search returned HTTP 503 on both queries; codegraph search plus direct Grep and Read were used
+  - source: research-deep
+    quality_tier: primary
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: []
+
+# Telemetry block (not stable).
+telemetry:
+  measured: false
+  note: >-
+    Wave durations are approximate, derived from session timestamps (start 2026-12-04T11:38:53Z, end about 13:27Z). Token usage was not
+    measured in this session and is left null; nothing here is an estimate presented as a measurement.
+  wave_durations_ms:
+    wave_0: 31000
+    wave_1: 66000
+    wave_2a: 60000
+    wave_2b: 10000
+    wave_3: 6100000
+    wave_4: 60000
+  token_usage:
+    wave_0: null
+    wave_1: null
+    wave_2a: null
+    wave_2b: null
+    wave_3: null
+    wave_4: null
+  agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for code domain',opus:refactorer:'focus on technical debt, simplification, and minimal-risk transformation paths',haiku:qa:'focus on test surface, edge cases, regression risk, and acceptance criteria'"
+  enrichment_artifact_files:
+    - enrichment/codebase-context.md
+    - enrichment/research-deep.md
+  adversarial_contract: adversarial/adversarial/return-contract.yaml
+  adversarial_summary:
+    base_variant: "opus:architect"
+    scores: {A: 0.910, C: 0.888, B: 0.886}
+    rounds: 3
+    invariant_probe: {findings: 40, addressed: 22, unaddressed: 18, high: 2, medium: 7, low: 9, high_resolved_in_round_3: true}
+    residuals_named: 12
+  deviations_and_notes:
+    - "Token-budget pre-flight: the protocol file (350K tokens per deep proposal, stop above 650K) and its agent-spec reference (35K per deep proposal, downgrade above 250K) disagree; the reference figures were used (estimate about 115K). Both are recorded here instead of silently picking one."
+    - "The first two variant agents were thought to have stopped early because the watcher showed headings only; they were still running. Two redundant retry agents were stopped before they collided; no content was lost."
+    - "Messaging other agents was blocked by the launch-level guard and was not worked around."
+    - "The variant C advocate agents of Round 2 and Round 3 did not write their files; their returned, truncated text is saved with provenance notes."
+    - "One plan review failed (3 blocking findings), one fix cycle was used (of 2 allowed), the second review passed with notes."
+    - "Base moved: the work was done on origin/integration 94f406cbd; before the commit the branch (no commits of its own) was moved onto origin/integration 048751421, which is 10 commits newer. Three cited files changed there (refs/claim.md +4 lines from line 54, SKILL.md +3 before line 104, the claim-wiring test after line 714 only). merged-requirements.md and design-spec.md carry a note with the exact line mapping; the quoted texts did not change."
+    - "merged-requirements.md differs from adversarial/merged-output.md (the raw merge result, kept as it was) by two post-merge edits: the line-number note after the 'read on' sentence, and 'When neither --pipeline nor --prepare is given' in the item 5 paragraph (claim.md line 111 gained a --prepare clause on the newer base)."
