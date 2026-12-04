@@ -1,0 +1,26 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1168/.dev/brainstorms/20261204-091840-worktree-archive-secret-leak-gaps/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1168/.dev/brainstorms/20261204-091840-worktree-archive-secret-leak-gaps/adversarial/adversarial/"
+  status: "success"
+  base_variant: "opus:refactorer"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  # HIGH-severity probe items still UNADDRESSED in the code after the debate. INV-001 was adopted into the spec;
+  # INV-002 was acknowledged as an accepted residual risk (3 of 27 measured worktrees would be newly refused)
+  # and is recorded in the merged spec, sections 16 and 21. Listed here for transparency.
+  unaddressed_invariants:
+    - id: "INV-002"
+      category: "sufficiency_challenge"
+      assumption: "No saved file kind reaches the evidence repo with only a token-shape scan (untracked and ignored .dev and .superclaude files get no URL-password check)"
+      severity: "HIGH"
+      disposition: "accepted_residual (Round 3, unanimous); follow-up candidate"
+notes:
+  - "Mode B, depth deep, blind, convergence threshold 0.75, 3 variants."
+  - "Debate: Round 1 (29 of 29 points agreed by majority, 20 unanimous), Round 2 (29 of 29 unanimous), Round 2.5 invariant probe (23 findings, 2 HIGH and 5 MEDIUM unaddressed), Round 3 resolution (all seven findings given a stance; none left open). Round 3 final-arguments ran only on the invariant findings because the diff-point score was already above threshold."
+  - "Agent failure handled by the error matrix: the first Round 1 run of advocate C wrote no file and was retried once with a stricter prompt; the retry succeeded."
+  - "Scoring: 90 criterion verdicts per pass, 7 disagreements re-evaluated; combined B 0.888, A 0.852, C 0.746; margin under 5 percent so the debate-points tiebreaker applied (B 12, A 3, C 2)."
+  - "Post-merge validation passed (structure, 101 of 101 internal references resolved, one introduced contradiction found and fixed). See merge-log.md."
+  - "Token usage was not measured from inside the session."
