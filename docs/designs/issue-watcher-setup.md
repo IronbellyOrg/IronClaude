@@ -610,12 +610,12 @@ The text form prints one `key: value` line per field, in the order below; `--jso
 
 The `evidence` word:
 
-- `complete`: every audit file that exists was read from its start.
+- `complete`: every audit file that was opened was read from its start. It does not prove the files reach back seven days: the oldest file is dropped at each rotation, and a rotation that lands during the read (the reader takes no lock) can drop it before it is opened. Check `oldest_line_ts` for the span.
 - `limited`: the size budget cut a file before its start, so the numbers cover only the newest lines that were read.
 - `missing`: no audit file was read. The three audit numbers print `none`; `stale_count` still comes from the store.
 - `error`: an audit file could not be read (`read_error` says so). The numbers cover only the lines read before the failure.
 
-Read `evidence` before you read a number: a week of numbers needs `complete`.
+Read `evidence` before you read a number: a week of numbers needs `complete` and an `oldest_line_ts` at least 7 days before now.
 
 ### 10.6 Seven-day review (FU-10)
 

@@ -2408,8 +2408,12 @@ def slo_report(
 
     ``evidence``: ``error`` when the reader set ``read_error``; else ``missing``
     when no audit file was read; else ``limited`` when the budget cut a file before
-    its start; else ``complete``. ``window_days`` is the window of the exit-0 share
-    only: the p95 wait and the claimed share use every launched line read.
+    its start; else ``complete``. ``complete`` says only that the budget cut nothing
+    of the files that were opened. It does not say the files cover the seven-day
+    window, and a rotation that lands during the lock-free read can drop the oldest
+    file before it is opened; judge the span from ``oldest_line_ts``.
+    ``window_days`` is the window of the exit-0 share only: the p95 wait and the
+    claimed share use every launched line read.
     ``oldest_line_ts`` is the earliest ``ts`` that parses, or None.
     """
     doc = _read_store_doc(store)
