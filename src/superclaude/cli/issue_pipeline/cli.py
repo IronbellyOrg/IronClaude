@@ -678,6 +678,8 @@ def _stage_status(
     if evidence.value is None:
         raise _StatusRefused(evidence.reason)
     host = login.value.login
+    # The config may omit owner_account_id: count the account gh is signed in as too.
+    policy = policy.with_launch_account(login.value.account_id)
     checked = plan_dir is not None and bool(plan_names)
     if checked:
         try:

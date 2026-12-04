@@ -1520,6 +1520,23 @@ def test_approver_policy_file_mode_keeps_a_hand_listed_launch_account__issue900(
     assert verdict(ApproverSnapshot(policy), 2002).allowed
 
 
+def test_policy_with_launch_account_drops_a_live_host_id_in_source_mode_only__issue900(
+    tmp_path,
+):
+    listed = frozenset({1001, 2002})
+    source = cycle.approver_policy(
+        _src_config(tmp_path), listed, launch_ids=frozenset()
+    )  # no owner_account_id: nothing is dropped yet
+    assert source.static_ids == listed
+    live = source.with_launch_account(2002)
+    assert (live.static_ids, live.launch_ids) == (frozenset({1001}), frozenset({2002}))
+    assert verdict(ApproverSnapshot(live), 2002).reason == "launch_account"
+    local = cycle.approver_policy(
+        make_config(tmp_path), listed, launch_ids=frozenset()
+    ).with_launch_account(2002)
+    assert local.static_ids == listed and local.launch_ids == frozenset()  # unchanged
+
+
 def test_roster_report_source_mode_says_the_listed_launch_account_is_ignored__issue900(
     tmp_path,
 ):

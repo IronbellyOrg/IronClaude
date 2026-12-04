@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Collection, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 
 CLAIM_MARKER = "<!-- sc:issue:claim -->"
@@ -228,6 +228,22 @@ class ApproverPolicy:
     launch_ids: frozenset[int]
     role_rule: str = "off"
     launch_by_role: bool = False
+    drop_launch_from_static: bool = False
+    """True with ``approvers_source`` (issue 900): the launch accounts never count as
+    static approvers, because the list is shared by every host."""
+
+    def with_launch_account(self, account_id: int) -> ApproverPolicy:
+        """The policy that also counts ``account_id`` (the account ``gh`` is signed in as).
+
+        A verb that reads its own account after the policy was built uses this, so a
+        source-mode config without ``owner_account_id`` still drops the live account
+        from the shared list. Any other policy is returned unchanged: a hand-listed
+        launch account keeps its rule (the local file is the owner's own).
+        """
+        if not self.drop_launch_from_static:
+            return self
+        launch = self.launch_ids | {account_id}
+        return replace(self, launch_ids=launch, static_ids=self.static_ids - launch)
 
 
 @dataclass(frozen=True)

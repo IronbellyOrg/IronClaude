@@ -673,6 +673,7 @@ def approver_policy(
         launch_ids=launch_ids,
         role_rule="on" if config.approver_roles else "off",
         launch_by_role=config.approval_launch_account_allowed,
+        drop_launch_from_static=config.approvers_source is not None,
     )
 
 

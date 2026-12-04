@@ -419,11 +419,23 @@ def test_source_mode_accepts_an_approval_from_a_listed_account(
     home, monkeypatch
 ) -> None:
     world = make_world(home, approvers_file=None, approvers_source=SOURCE).issue(N)
+    world.account_id = APPROVER_ID + 1  # the host is not the listed approver
     result = run_source_verb(world, monkeypatch, home)
     assert result.exit_code == 0, result.output
     assert fields(result.output)["approval"] == "accepted"
     lists = [a for a in world.gh_argvs if any("object(expression" in x for x in a)]
     assert len(lists) == 1  # one list read
+
+
+def test_source_mode_refuses_a_listed_host_account_when_the_config_omits_the_owner(
+    home, monkeypatch
+) -> None:
+    """The config has no owner_account_id, so only `gh api user` names the host (issue 900)."""
+    world = make_world(home, approvers_file=None, approvers_source=SOURCE).issue(N)
+    world.account_id = APPROVER_ID  # the host is signed in as the listed approver
+    result = run_source_verb(world, monkeypatch, home)
+    assert result.exit_code == 1, result.output
+    assert fields(result.output)["approval"] == "not_approved"
 
 
 def test_source_mode_refuses_an_approval_from_an_unlisted_account(

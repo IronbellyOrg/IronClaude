@@ -28,7 +28,7 @@ gh api --method PUT repos/IronbellyOrg/IronClaude/rulesets/<id of protect-integr
 gh api --method PUT repos/IronbellyOrg/IronClaude/rulesets/<id of protect-master> --input "$PKG/artifacts/protect-master.json"
 ```
 
-The two body files in `artifacts/` are copies of `.github/rulesets/protect-integration.json` and `.github/rulesets/protect-master.json` as changed by this plan (the only differences from the old files are `required_approving_review_count` 0 to 1 and `require_code_owner_review` false to true). Do the integration ruleset first, then master, as `docs/developer-guide/branch-protection.md` does.
+The two body files in `artifacts/` are copies of `.github/rulesets/protect-integration.json` and `.github/rulesets/protect-master.json` as changed by this plan (the only differences from the old files are `required_approving_review_count` 0 to 1, `require_code_owner_review` false to true and `dismiss_stale_reviews_on_push` false to true; the last one was added after a review of pull request 1212, so that an approved list change cannot be edited by a later push). Do the integration ruleset first, then master, as `docs/developer-guide/branch-protection.md` does.
 
 ## 3. Read each ruleset back
 
@@ -37,7 +37,7 @@ gh api repos/IronbellyOrg/IronClaude/rulesets/<id of protect-integration> --jq '
 gh api repos/IronbellyOrg/IronClaude/rulesets/<id of protect-master> --jq '{enforcement, rules}'
 ```
 
-`enforcement` must be `active`. In `rules`, the `pull_request` rule must show `required_approving_review_count` 1 and `require_code_owner_review` true, with `dismiss_stale_reviews_on_push`, `require_last_push_approval` and `required_review_thread_resolution` all false, and the `deletion` and `non_fast_forward` rules must be there. GitHub may add the default parameters listed in `GITHUB_RULE_DEFAULTS` (`scripts/apply_org_rulesets.py` lines 123-130: `allowed_merge_methods`, `dismissal_restriction`, `require_extra_approval_for_unattributed_changes`, `required_reviewers`), each with its default value; those are not a mismatch. Any other difference is. After the read-back, also run the check commands of `docs/developer-guide/branch-protection.md` (the `rules/branches/master` and `rules/branches/integration` lists must still print `deletion`, `non_fast_forward` and `pull_request`).
+`enforcement` must be `active`. In `rules`, the `pull_request` rule must show `required_approving_review_count` 1 and `require_code_owner_review` true, `dismiss_stale_reviews_on_push` true, and `require_last_push_approval` and `required_review_thread_resolution` both false, and the `deletion` and `non_fast_forward` rules must be there. GitHub may add the default parameters listed in `GITHUB_RULE_DEFAULTS` (`scripts/apply_org_rulesets.py` lines 123-130: `allowed_merge_methods`, `dismissal_restriction`, `require_extra_approval_for_unattributed_changes`, `required_reviewers`), each with its default value; those are not a mismatch. Any other difference is. After the read-back, also run the check commands of `docs/developer-guide/branch-protection.md` (the `rules/branches/master` and `rules/branches/integration` lists must still print `deletion`, `non_fast_forward` and `pull_request`).
 
 ## 4. Why `scripts/apply_org_rulesets.py` is not used for this change
 
@@ -49,7 +49,7 @@ The script only creates and never updates (`docs/developer-guide/branch-protecti
 
 ## 5. Other-repos templates that changed (MF-3)
 
-`.github/rulesets/other-repos/protect-main.json` changed in the same two parameters, because `tests/docs/test_branch_protection_rulesets.py` derives it from `protect-master.json`. `.github/rulesets/other-repos/protect-main-mirror.json` did not change (it has no `pull_request` rule). `.github/rulesets/other-repos/protect-aidev02.json` does not exist. These files are templates in this repository only: nothing in this plan applies them to another owner's repository, and a repo that later receives `protect-main.json` (or any branch ruleset rendered by `scripts/apply_org_rulesets.py`, which renders from `protect-master.json`) will then need one approving review for every pull request; its code-owner part has an effect only if that repo has a CODEOWNERS file.
+`.github/rulesets/other-repos/protect-main.json` changed in the same three parameters, because `tests/docs/test_branch_protection_rulesets.py` derives it from `protect-master.json`. `.github/rulesets/other-repos/protect-main-mirror.json` did not change (it has no `pull_request` rule). `.github/rulesets/other-repos/protect-aidev02.json` does not exist. These files are templates in this repository only: nothing in this plan applies them to another owner's repository, and a repo that later receives `protect-main.json` (or any branch ruleset rendered by `scripts/apply_org_rulesets.py`, which renders from `protect-master.json`) will then need one approving review for every pull request; its code-owner part has an effect only if that repo has a CODEOWNERS file.
 
 ## 6. Roll back
 

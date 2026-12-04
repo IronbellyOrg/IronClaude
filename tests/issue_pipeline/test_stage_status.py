@@ -136,6 +136,7 @@ class World:
         # the approvers list file a source-mode config reads (issue 900), or a failure
         self.approvers_text = f"{APPROVER_ID}\n"
         self.approvers_failure: CommandResult | None = None
+        self.host_id = 1  # the account id `gh api user` answers with
         self._next = 100
 
     def _id(self) -> int:
@@ -267,7 +268,7 @@ class World:
         if argv == ["gh", "api", "user", "--include"]:
             return ok(
                 "HTTP/2.0 200 OK\ndate: Mon, 16 Nov 2026 10:00:00 GMT\n\n"
-                + json.dumps({"login": self.host, "id": 1})
+                + json.dumps({"login": self.host, "id": self.host_id})
             )
         if argv[:3] == ["gh", "api", "graphql"]:
             nodes = [
@@ -927,6 +928,28 @@ def test_source_mode_approves_a_listed_account_and_writes_nothing(
     assert len(_list_reads(world)) == 1  # one list read
     assert sorted(p.name for p in tmp_path.rglob("*")) == before
     assert not (tmp_path / "state").exists()
+
+
+def test_source_mode_refuses_a_listed_host_account_when_the_config_omits_the_owner(
+    monkeypatch, tmp_path: Path
+) -> None:
+    """The config has no owner_account_id, so only `gh api user` names the host (issue 900)."""
+    config = _write_config(tmp_path, approvers_source=SOURCE)
+    world = _excluded_world(APPROVER_ID)
+    world.host_id = APPROVER_ID  # the host is signed in as the listed approver
+    out = json.loads(_stage_cli(world, monkeypatch, config).output)
+    assert out["approved"] is False
+    assert out["approvals"]["comment"]["reason"] == "author-not-allowed"
+    assert out["approvals"]["label"]["reason"] == "actor-not-allowed"
+
+
+def test_file_mode_still_accepts_a_hand_listed_host_account(
+    monkeypatch, tmp_path: Path
+) -> None:
+    config = _write_config(tmp_path)  # the file lists 222 only
+    world = _excluded_world(APPROVER_ID)
+    world.host_id = APPROVER_ID
+    assert json.loads(_stage_cli(world, monkeypatch, config).output)["approved"] is True
 
 
 def test_source_mode_refuses_an_unlisted_account(monkeypatch, tmp_path: Path) -> None:

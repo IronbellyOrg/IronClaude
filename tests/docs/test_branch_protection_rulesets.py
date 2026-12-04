@@ -99,6 +99,28 @@ def test_branch_rulesets(name, ref):
     # protected path (the issue-watch approvers lists and CODEOWNERS).
     assert pr["parameters"]["required_approving_review_count"] == 1
     assert pr["parameters"]["require_code_owner_review"] is True
+    # A push after the approval must void it, or a list change could be edited after review.
+    assert pr["parameters"]["dismiss_stale_reviews_on_push"] is True
+
+
+# The plan package keeps the two body files the owner sends with `gh api --method PUT`
+# (t11-owner-commands.md); they must be the shipped files, byte for byte.
+_PACKAGE_ARTIFACTS = (
+    _REPO
+    / ".dev"
+    / "tasks"
+    / "done"
+    / "TASK-WF-issueSummary-20261203-232113"
+    / "artifacts"
+)
+
+
+@pytest.mark.parametrize("name", _BRANCH_FILES)
+def test_owner_command_body_files_are_the_shipped_rulesets(name):
+    copy = _PACKAGE_ARTIFACTS / f"{name}.json"
+    if not copy.exists():
+        pytest.skip("the plan package is not in this checkout")
+    assert json.loads(copy.read_text(encoding="utf-8")) == _load(name)
 
 
 def test_tag_ruleset():
@@ -154,6 +176,7 @@ def test_other_repos_full_role_derived():
         pr = next(r for r in data["rules"] if r["type"] == "pull_request")
         assert pr["parameters"]["required_approving_review_count"] == 1
         assert pr["parameters"]["require_code_owner_review"] is True
+        assert pr["parameters"]["dismiss_stale_reviews_on_push"] is True
 
 
 def test_other_repos_mirror_derived():
