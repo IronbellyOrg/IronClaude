@@ -11,8 +11,9 @@ It makes at most four setup writes, each only when the value is not already
 there: assign the running login, apply the watcher's trigger label, set the
 Project Status, set the Project Pipeline. It reads each value back and prints
 one line per requested item (``prepared:``, ``already:`` or ``not set:``). It
-never writes the approval field, a grant row, a label, a Project item, a Project
-field or a field option, and it never prints an issue title, body or comment.
+never writes the approval field or a grant row, it never creates a label, a
+Project item, a Project field or a field option (it applies a label the
+repository already has), and it never prints an issue title, body or comment.
 
 Output: the item lines, then ``note:`` and ``fix:`` lines, then
 ``prepare: complete|partial|failed``. ``--out`` receives the same facts as JSON.
@@ -631,11 +632,11 @@ def resolve_project(ctx: Context, settings: Settings) -> tuple[str | None, str |
     return project, None
 
 
-def read_project_items(ctx: Context) -> list[dict] | None:
-    """The issue's Project items, up to 5 pages of 100; None when unreadable."""
+def read_project_items(ctx: Context, max_pages: int = PAGE_CAP) -> list[dict] | None:
+    """The issue's Project items, up to ``max_pages`` pages of 100; None when unreadable."""
     nodes: list[dict] = []
     after: str | None = None
-    for _ in range(PAGE_CAP):
+    for _ in range(max_pages):
         rc, out, _ = _graphql(ctx, ITEMS_QUERY, ctx.issue, after)
         data = _loads(out) if rc == 0 else None
         try:
@@ -740,18 +741,10 @@ def move(
     return denied(report, err)
 
 
-def pipeline_in_place(
-    ctx: Context, project_id: str, settled: bool, written: bool
-) -> bool:
-    """True when Status may be written: no requested Pipeline failed, and a Pipeline
-    this run wrote reads back as applied. A failed or empty read holds Status back."""
-    if not settled:
-        return False
-    if not written:
-        return True
-    nodes = read_project_items(ctx)
-    item, _ = select_live(nodes, project_id) if nodes is not None else (None, None)
-    return item is not None and item.pipeline == ctx.level
+def read_live(ctx: Context, project_id: str, max_pages: int = PAGE_CAP) -> Item | None:
+    """The one live Project item of the issue, or None when it cannot be read."""
+    nodes = read_project_items(ctx, max_pages)
+    return select_live(nodes, project_id)[0] if nodes is not None else None
 
 
 def sync_project(ctx: Context, report: Report, settings: Settings) -> None:
@@ -796,6 +789,23 @@ def sync_project(ctx: Context, report: Report, settings: Settings) -> None:
     written: list[tuple[str, str]] = []
     pipeline_ok = True  # False once a requested Pipeline is refused or missing
     pipeline_written = False
+    pipeline_seen: Item | None = (
+        None  # the read taken before Status, when one was needed
+    )
+
+    def pipeline_in_place() -> bool:
+        """Status may be written: no requested Pipeline failed, and a Pipeline this run
+        wrote reads back as applied. The read is one page (the issue's own items fit in
+        one), and a failed read holds Status back; its result also serves the read-back
+        below, so the verification costs at most one call."""
+        nonlocal pipeline_seen
+        if not pipeline_ok:
+            return False
+        if not pipeline_written:
+            return True
+        pipeline_seen = read_live(ctx, project_id, max_pages=1)
+        return pipeline_seen is not None and pipeline_seen.pipeline == ctx.level
+
     for name, value, field, current in (
         ("Pipeline", ctx.level, item.pipeline_field, item.pipeline),
         ("Status", ctx.status, item.status_field, item.status),
@@ -811,9 +821,7 @@ def sync_project(ctx: Context, report: Report, settings: Settings) -> None:
         elif name == "Status" and current not in (None, "Backlog"):
             shown = current if _SHOWN.fullmatch(current or "") else "set"
             report.not_set(name, subject, f"current Status is {shown}")
-        elif name == "Status" and not pipeline_in_place(
-            ctx, project_id, pipeline_ok, pipeline_written
-        ):
+        elif name == "Status" and not pipeline_in_place():
             report.not_set(name, subject, "Pipeline not set")
         else:
             failure = move(
@@ -832,13 +840,18 @@ def sync_project(ctx: Context, report: Report, settings: Settings) -> None:
                 pipeline_ok = pipeline_ok and name != "Pipeline"
     if not written:
         return
-    nodes = read_project_items(ctx)
-    after, _ = select_live(nodes, project_id) if nodes is not None else (None, None)
+    # A Pipeline the read before Status already checked is not read again, so a budget
+    # spent on that read cannot turn a set Pipeline into "lookup failed".
+    needs_read = any(n != "Pipeline" or pipeline_seen is None for n, _ in written)
+    after = read_live(ctx, project_id) if needs_read else None
     for name, value in written:
         subject = f"{name} {value}"
-        if after is None:
+        seen = after
+        if name == "Pipeline" and pipeline_seen is not None:
+            seen = pipeline_seen
+        if seen is None:
             report.not_set(name, subject, "lookup failed")
-        elif (after.pipeline if name == "Pipeline" else after.status) == value:
+        elif (seen.pipeline if name == "Pipeline" else seen.status) == value:
             report.prepared(name, subject)
             if value == LEVEL_WORDS["full-submit"]:
                 report.note(

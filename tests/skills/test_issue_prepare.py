@@ -12,6 +12,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -96,6 +97,7 @@ class World:
         self.calls: list[list[str]] = []
         self.mutations: list[tuple[str, dict]] = []
         self.item_reads = 0
+        self.more_from_read = 0  # from this item read on, every page says "more follow"
         self.runs = 0
         self.canary = None
         self.canary_served = False
@@ -184,7 +186,9 @@ class World:
         if "projectItems" in query:
             self.item_reads += 1
             nodes = self.items(self.item_reads) if self.items else [self.node()]
-            page = {"nodes": nodes, "pageInfo": {"hasNextPage": False}}
+            more = bool(self.more_from_read) and self.item_reads >= self.more_from_read
+            info = {"hasNextPage": more, "endCursor": "cursor-1" if more else None}
+            page = {"nodes": nodes, "pageInfo": info}
             reply = {"data": {"repository": {"issue": {"projectItems": page}}}}
             return 0, json.dumps(reply), ""
         variables = dict(
@@ -552,7 +556,8 @@ def test_a_pipeline_write_that_is_not_applied_stops_the_status_write(tmp_path):
     assert "not set: Status Research: Pipeline not set" in lines
     assert world.mutated_fields() == [PIPELINE_FIELD]
     assert world.status is None
-    assert world.item_reads == 3  # membership, the read before Status, the read-back
+    # membership and the read before Status; the Pipeline is not read a third time
+    assert world.item_reads == 2
 
 
 def test_a_pipeline_that_cannot_be_read_back_stops_the_status_write(tmp_path):
@@ -562,6 +567,47 @@ def test_a_pipeline_that_cannot_be_read_back_stops_the_status_write(tmp_path):
     assert "not set: Status Research: Pipeline not set" in lines
     assert "not set: Pipeline Worktree: lookup failed" in lines
     assert world.mutated_fields() == [PIPELINE_FIELD]
+
+
+def run_with_budget(world, tmp_path, max_calls, *extra):
+    """Run ``ip.main`` through the real runner, with a call budget, over the fake gh."""
+
+    def fake_run(argv, **kwargs):
+        rc, out, err = world(argv)
+        return subprocess.CompletedProcess(argv, rc, out, err)
+
+    argv = ["--repo", REPO, "--issue", str(NUMBER), "--config-dir", str(tmp_path / "c")]
+    argv += ["--membership-reads", "1", *extra]
+    world.runs += 1
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        runner = ip.make_runner(run=fake_run, max_calls=max_calls)
+        code = ip.main(argv, runner=runner, sleep=lambda seconds: None)
+    return code, buffer.getvalue().splitlines()
+
+
+def test_a_spent_call_budget_does_not_unset_a_verified_pipeline(tmp_path):
+    both = ("--status", "research", "--level", "worktree")
+    total = World()
+    run(total, tmp_path, *both)
+    world = World()
+    # one call short of a full run: the last call, the read-back of Status, is refused
+    code, lines = run_with_budget(world, tmp_path, len(total.calls) - 1, *both)
+    assert "prepared: Pipeline Worktree" in lines  # checked by the read before Status
+    assert "not set: Status Research: lookup failed" in lines
+    assert world.mutated_fields() == [PIPELINE_FIELD, STATUS_FIELD]
+
+
+def test_the_read_before_status_is_one_page_and_fails_closed(tmp_path):
+    world = World()
+    world.more_from_read = (
+        2  # the membership read is complete; later reads have more pages
+    )
+    code, lines = run(world, tmp_path, "--status", "research", "--level", "worktree")
+    assert "not set: Status Research: Pipeline not set" in lines
+    assert world.mutated_fields() == [PIPELINE_FIELD]
+    # membership 1 + the read before Status 1 (one page) + the read-back 5 (the page cap)
+    assert world.item_reads == 7
 
 
 def test_a_pipeline_already_in_place_does_not_hold_status_back(tmp_path):
