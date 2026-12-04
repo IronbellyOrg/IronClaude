@@ -1978,31 +1978,41 @@ def test_a_latest_json_that_is_a_symlink_is_never_followed(tmp_path):
     assert target.read_text() == "keep\n"
 
 
-def test_the_first_run_renames_a_complete_temp_file_from_the_same_folder(
+def test_the_first_run_links_a_complete_temp_file_from_the_same_folder(
     env, monkeypatch
 ):
     _world(env)
     seen = []
 
-    def replace(real, src, dst, *args, **kwargs):
-        seen.append((Path(src), Path(dst), json.loads(Path(src).read_text("utf-8"))))
+    def link(real, src, dst, *args, **kwargs):
+        if Path(dst).name == commands.LATEST_NAME:
+            seen.append(
+                (Path(src), Path(dst), json.loads(Path(src).read_text("utf-8")))
+            )
         return real(src, dst, *args, **kwargs)
 
-    _fail_in_commands(monkeypatch, commands.os, "replace", replace)
+    _fail_in_commands(monkeypatch, commands.os, "link", link)
 
     payload = _payload(_run(env, "--run", RUN))
 
     ((src, dst, content),) = seen
     assert src.parent == dst.parent == env.sweeps
     assert dst.name == commands.LATEST_NAME
-    assert content == payload  # complete before the rename, so a reader never sees half
+    assert content == payload  # complete before the link, so a reader never sees half
+    assert _temp_files(env.sweeps) == []
 
 
-def test_a_failed_swap_whose_temp_cannot_be_removed_is_still_one_stderr_line(
+def test_a_failed_first_create_whose_temp_cannot_be_removed_is_still_one_stderr_line(
     env, monkeypatch
 ):
     _world(env)
-    _fail_in_commands(monkeypatch, commands.os, "replace", _eperm)
+
+    def link(real, src, dst, *args, **kwargs):
+        if Path(dst).name == commands.LATEST_NAME:
+            raise OSError(errno.EPERM, "Operation not permitted")
+        return real(src, dst, *args, **kwargs)
+
+    _fail_in_commands(monkeypatch, commands.os, "link", link)
 
     def unlink(real, path, *args, **kwargs):
         if Path(path).name.startswith(".latest.json."):
@@ -2019,6 +2029,80 @@ def test_a_failed_swap_whose_temp_cannot_be_removed_is_still_one_stderr_line(
         "[sweep publish] latest file not written: [Errno 1] Operation not permitted; "
         "left temp file "
     )
+
+
+def test_a_first_run_that_loses_the_race_updates_the_other_sweeps_file_in_place(
+    tmp_path, monkeypatch
+):
+    """Two sweeps both saw latest.json absent; the other one links its file first."""
+    latest = tmp_path / commands.LATEST_NAME
+    other, mine = '{"sweep": "other"}\n', '{"sweep": "mine", "more": 1}\n'
+    state = {"raced": False}
+
+    def link(real, src, dst, *args, **kwargs):
+        if Path(dst).name == commands.LATEST_NAME and not state["raced"]:
+            state["raced"] = True
+            assert commands._publish_latest(other, tmp_path) is None  # wins the race
+            state["viewer"] = os.open(latest, os.O_RDONLY)  # a tab opened on its file
+            state["inode"] = os.fstat(state["viewer"]).st_ino
+        return real(src, dst, *args, **kwargs)
+
+    _fail_in_commands(monkeypatch, commands.os, "link", link)
+
+    try:
+        assert commands._publish_latest(mine, tmp_path) is None
+
+        assert state["raced"]
+        assert (
+            os.stat(latest).st_ino == state["inode"]
+        )  # never replaced: the tab follows
+        assert latest.read_text() == mine
+        assert os.pread(state["viewer"], 100, 0) == mine.encode()
+        assert (tmp_path / commands.LATEST_BACKUP_NAME).read_text() == other
+        assert [p.name for p in tmp_path.iterdir() if p.name.endswith(".tmp")] == []
+    finally:
+        os.close(state["viewer"])
+
+
+def test_concurrent_first_runs_keep_one_file_and_lose_no_viewer(tmp_path):
+    import threading
+
+    latest = tmp_path / commands.LATEST_NAME
+    texts = [json.dumps({"sweep": i, "pad": "x" * (50 * i)}) + "\n" for i in range(6)]
+    barrier = threading.Barrier(len(texts) + 1)
+    results: list[str | None] = []
+    viewer: dict[str, int] = {}
+
+    def sweep(text):
+        barrier.wait()
+        results.append(commands._publish_latest(text, tmp_path))
+
+    def watch():  # a tab that opens latest.json as soon as it exists
+        barrier.wait()
+        while "fd" not in viewer:
+            try:
+                viewer["fd"] = os.open(latest, os.O_RDONLY)
+            except FileNotFoundError:
+                pass
+
+    threads = [threading.Thread(target=sweep, args=(t,)) for t in texts]
+    threads.append(threading.Thread(target=watch))
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(60)
+
+    try:
+        assert results == [None] * len(texts)
+        assert (
+            os.fstat(viewer["fd"]).st_ino == os.stat(latest).st_ino
+        )  # same file at the end
+        final = latest.read_text()
+        assert final in texts  # whole, not a mix
+        assert os.pread(viewer["fd"], 10_000, 0).decode() == final
+        assert [p.name for p in tmp_path.iterdir() if p.name.endswith(".tmp")] == []
+    finally:
+        os.close(viewer["fd"])
 
 
 def test_a_leftover_temp_with_this_process_id_never_blocks_the_first_run(env):

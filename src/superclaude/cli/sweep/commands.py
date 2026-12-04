@@ -40,7 +40,7 @@ DEFAULT_WINDOW = "6h"  # FR-003, OQ-5
 MAX_WINDOW_HOURS = 720  # 30 days
 MAX_SUFFIX = 99  # report names: <stem>.md, then <stem>-2.md to <stem>-99.md (FR-017)
 # The fixed name the observer reads (superclaude.cli.observe.sweepfile.LATEST_NAME is the same
-# text; a test pins it). It is replaced by rename after every successful run.
+# text; a test pins it). It is rewritten in place after every successful run.
 LATEST_NAME = "latest.json"
 # The one place that sets how long the sweep keeps its own timestamped reports; raise it to
 # keep more history for debugging.
@@ -266,10 +266,17 @@ def _write_loop(fd: int, data: bytes, offset: int | None = None) -> None:
         done += written
 
 
-def _latest_create(data: bytes, output_dir: Path) -> str | None:
-    """First run only: ``latest.json`` does not exist, so it is created whole by rename.
+_LATEST_APPEARED = (
+    object()
+)  # ``_latest_create`` lost the race: another sweep made the file first
 
-    No viewer can have it open yet, so the old atomic swap is still the right way to make it.
+
+def _latest_create(data: bytes, output_dir: Path) -> str | None | object:
+    """``latest.json`` did not exist a moment ago: create it whole, never over another file.
+
+    The complete temp file is hard-linked to the fixed name, which fails when the name exists, so
+    two first runs cannot replace each other's file (a replace would detach a viewer that
+    already opened the first one). The loser gets ``_LATEST_APPEARED`` and updates in place.
     """
     tmp = output_dir / f".{LATEST_NAME}.{os.getpid()}.{time.time_ns()}.tmp"
     try:
@@ -281,7 +288,18 @@ def _latest_create(data: bytes, output_dir: Path) -> str | None:
             _write_all(fd, data)
         finally:
             os.close(fd)
-        os.replace(tmp, output_dir / LATEST_NAME)
+        try:
+            os.link(tmp, output_dir / LATEST_NAME)  # fails when the name exists
+        except FileExistsError:
+            left = _drop_own_temp(tmp)
+            if left:
+                return "latest.json appeared; " + left[0].removeprefix(
+                    "[sweep publish] "
+                )
+            return _LATEST_APPEARED
+        _drop_own_temp(
+            tmp
+        )  # the file is linked and complete; a left temp is trimmed later
     except OSError as exc:
         left = _drop_own_temp(tmp)
         reason = str(exc)
@@ -366,7 +384,8 @@ def _publish_latest(text: str, output_dir: Path) -> str | None:
     lock can still see a mix of old and new bytes during the one write call. A failure before
     the write leaves the existing file untouched; a failure during it tries once to put the
     backup back. The reason is returned, never raised. The first run (no file yet) still creates
-    the file by rename.
+    the file by hard link, which fails if another sweep made it first; the loser then updates that
+    file in place.
     """
     try:
         data = text.encode("utf-8")
@@ -376,7 +395,10 @@ def _publish_latest(text: str, output_dir: Path) -> str | None:
     try:
         os.lstat(path)
     except FileNotFoundError:
-        return _latest_create(data, output_dir)
+        created = _latest_create(data, output_dir)
+        if created is not _LATEST_APPEARED:
+            return created  # type: ignore[return-value]  # None or a reason string
+        # another sweep created the file first: update it like any later run
     except OSError as exc:
         return str(exc)
     try:
