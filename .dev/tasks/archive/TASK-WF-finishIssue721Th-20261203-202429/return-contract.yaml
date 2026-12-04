@@ -1,0 +1,21 @@
+contract_version: "1.1"
+supersedes: TASK-WF-finishIssue721Th-20261203-192733
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 6, "note": 4}
+fix_cycles: 1
+status: success
+slug: TASK-WF-finishIssue721Th-20261203-202429
+plan_path: ./TASK-WF-finishIssue721Th-20261203-202429.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # the surgical re-review (changed lines plus prior blocker M1): PASS with one Note; the two full reviews of earlier plans ran at status partial (depth reduced to quick in the second)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-finishIssue721Th-20261203-192733-20261203193303/rereview/rereview-report.md
+unresolved:
+  - "Follow-up candidates, not repaired (Medium, second full review /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-finishIssue721Th-20261203-192733-20261203193303/REPORT.md): Task 9 call chain (parse_table, _headline arguments, per_claim loaded by path), Task 9 count must not run per_claim generate, Task 8 test list needs tests/skills/test_issue_estimate_apply.py, Task 6 needs the claim-wiring test edit and the two status-test phrases, Task 4 non-public records in the band."
+  - "Executor hint from the re-review (Note): convert the hours text of _headline with Decimal(...) before calling launch_level."
+  - "SUPERSEDED by TASK-WF-finishIssue721Th-20261203-205450: do not run /sc:implement on this package."
+superseded_by: TASK-WF-finishIssue721Th-20261203-205450

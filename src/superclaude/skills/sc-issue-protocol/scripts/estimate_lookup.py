@@ -235,8 +235,9 @@ only file written, and ``result.json`` when ``--out`` is given.
     Output into the summary (decision 6). Between ``<!-- estimate:begin -->``
     and ``<!-- estimate:end -->`` the script writes the ``## Effort breakdown
     (worker estimate, not measured, not used for routing)`` section (in phases 2
-    and 3 without the last three words), the piece lines, the Total line, the
-    ``- Estimate basis:`` line and the optional ``- Estimate check:`` line. A
+    and 3 without the words ``, not used for routing``), the piece lines, the
+    Total line, the ``- Estimate basis:`` line and the optional ``- Estimate
+    check:`` line. A
     second run gives the same bytes. Without markers the block is added at the
     end of the file; one marker alone, or markers out of order, is refused. A
     summary that already holds two ``- Effort estimate:`` lines (FR-16), or two
@@ -244,13 +245,15 @@ only file written, and ``result.json`` when ``--out`` is given.
     ...}`` and left untouched.
 
     Phases (decision 7). Phase 1 writes only the block and never touches the
-    ``Complexity:`` or ``Effort estimate:`` lines. Phase 2 (built and tested,
-    unused while the constants block says 1) sets ``- Effort estimate: <Total>
+    ``Complexity:`` or ``Effort estimate:`` lines. Phase 2 (set by the switch
+    commit) sets ``- Effort estimate: <Total>
     hours`` and ``- Complexity:`` to ``complex`` when the word is ``complex``,
     else ``simple`` when the Total is at most ``band_simple_medium_h``, else
     ``medium``; with the band null and a not-complex word the Complexity line
     stays and the basis names ``band_simple_medium_h`` among the missing owner
-    values; with no word it stays too. Phase 3 sets ``Effort estimate`` to the
+    values; with no word it stays too. Phase 3 (live since the adoption commit
+    set the constants block to 3) sets the Complexity line as phase 2 does and
+    ``Effort estimate`` to the
     class p50 of the level used (active hours at the primary idle threshold)
     when the table header's ``adopted_arm`` is not null and a level reaches the
     floor, else (no level reaches it) to the Total, and then the basis starts

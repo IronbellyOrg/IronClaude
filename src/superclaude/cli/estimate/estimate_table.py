@@ -75,8 +75,11 @@ def _public_repositories(manifest):
     )
 
 
-def build(snapshot, source_commit, definitions=DEFINITIONS_PATH):
-    """The table dict of a snapshot folder (``<estimation root>/dataset/<id>``)."""
+def build(snapshot, source_commit, definitions=DEFINITIONS_PATH, adopted_arm=None):
+    """The table dict of a snapshot folder (``<estimation root>/dataset/<id>``).
+
+    ``adopted_arm`` is the text the header records for the arm the claim adopts (null until one is adopted).
+    """
     if not source_commit:
         raise EstimateTableError("--source-commit is required")
     snapshot, definitions = Path(snapshot), Path(definitions)
@@ -120,15 +123,21 @@ def build(snapshot, source_commit, definitions=DEFINITIONS_PATH):
                 "clock_end": None,
                 "range_quantiles": list(policy["range_quantiles"]["illustration"]),
             },
-            "adopted_arm": None,
+            "adopted_arm": adopted_arm,
         },
         "families": built["families"],
     }
 
 
-def run(snapshot, source_commit, out=TABLE_PATH, definitions=DEFINITIONS_PATH):
+def run(
+    snapshot,
+    source_commit,
+    out=TABLE_PATH,
+    definitions=DEFINITIONS_PATH,
+    adopted_arm=None,
+):
     """Write the table to ``out`` and return it."""
-    result = build(snapshot, source_commit, definitions)
+    result = build(snapshot, source_commit, definitions, adopted_arm)
     text = build_dataset.dumps(result, order=("header", "families")) + "\n"
     found = FORBIDDEN.search(text)
     if found:
