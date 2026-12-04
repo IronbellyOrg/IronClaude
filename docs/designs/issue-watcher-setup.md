@@ -2,7 +2,34 @@
 
 ## 0. Purpose and status
 
-This runbook is for the owner of the issue watcher. It lists, in order, the steps you do by hand to set the watcher up, test it in shadow mode and, later, switch it on. Nothing in the implementation runs any of it, and the task that built the watcher performed none of these steps, so every step here is yours to run, except the live test (section 14), whose commands the agent that runs it executes on your go. The design is [issue-watcher.md](issue-watcher.md). No cron entry is enabled and `enabled` stays `false` until a live test (follow-up FU-1, section 14) has passed; the agent that runs the live test writes the live-test record `docs/designs/issue-watcher-live-test.md` during FU-1 from what it observed, you give your go in chat, and the implementation does not write it. Sections 0 to 7 cover setup and the shadow run; sections 8 to 16 cover the step before cron, the kill switch, exit codes, recovery, alerting, the rules while enabled, the deployment gate, the residual risks and the rollout checklist.
+This runbook is for the owner of the issue watcher. On a host built from the Coder template the watcher sets each repository up on its own: the cron entry runs `superclaude issue-watch run-all`, which creates the repository's configuration file and approvers file, runs the first-run check (`src/superclaude/cli/issue_watch/first_run.py`, which writes `<state dir>/first-run.txt` and sets `enabled` to `true` when every step passes) and then starts one `once` child per enabled repository. Section 0.1 lists those steps and says how to switch a repository on and off. The hand steps of sections 2 to 7 are the fallback: use them on a host without the template, or to set up one repository yourself. The design is [issue-watcher.md](issue-watcher.md).
+
+Switching on is automatic after the first-run check. One check stays yours: the live-test record `docs/designs/issue-watcher-live-test.md` (section 8.5), which you read once before the first real cycle (owner decision of 2026-11-18, `.dev/releases/backlog/issue-watcher-zero-setup/requirements.md` lines 106 and 107, kept for issue 823 on 2026-12-04). The agent that runs the live test (follow-up FU-1, section 14) writes the record during FU-1 from what it observed, you give your go in chat, and the implementation does not write it. This is an owner check and not a gate that the code enforces: the first-run check does not read the record.
+
+Sections 0 and 9 are enough to switch a repository on and off. Sections 1 to 7 cover pre-flight, the hand setup and the shadow run; sections 8 to 16 cover the step before cron, the kill switch, exit codes, recovery, alerting, the rules while enabled, the deployment gate, the residual risks and the rollout checklist. Section 17 points back to section 0.1.
+
+### 0.1 The automatic path
+
+On a host with the Coder template, nothing in sections 2 to 5 is done by hand. The cron entry runs `superclaude issue-watch run-all` (see `docs/designs/issue-watcher-zero-setup-coder-handoff.md` for the line). For every repository Orca knows, the loop does this:
+
+1. Finds or creates the config `~/.config/superclaude/issue-watch.d/<name>.json` and its approvers file from the defaults file `~/.config/superclaude/issue-watch-defaults.json` (the Project is read from GitHub, and so is the account id of each fixed approver login of the defaults; the generator makes no read of the repository's roster). The generated config holds `"approver_roles": "on"` and `enabled: false`; the generated approvers file holds the fixed logins' ids without the launch account's id, or one comment line when none is left. People who hold the maintain or admin role are read by the watcher itself in every cycle (section 3.2).
+2. Runs the first-run check (config, trigger label, state, dry run, lock test, restart test). The trigger label is created here and nowhere else. A passing check sets `enabled` to `true`; a failing one leaves it `false` and the reason is in `<state dir>/first-run.txt`. A config that is already `enabled` is left alone and runs no check.
+3. Before each child it checks the repository's `Coordinator` worktree (path `/home/coder/workspaces/worktrees/<repo>/Coordinator`, `origin` equal to the repository), the trigger label, the `Approved` field and the Project (the repository has one Project, or several with the defaults map naming the configured one; otherwise the reasons are `no_project`, `project_ambiguous` or `project_mismatch`). A repository that fails is skipped with a reason and nothing is created.
+
+To approve an issue, a person who passes the rule of section 3.1 (in the approvers file, or holding the maintain or admin role) sets the issue field `Approved` to `Yes` (not a label) after the owner has set the Status (Research, Spec, Plan, Implement, Debug or Ready) and the Pipeline (a Ready issue needs one: at None nothing starts). The ship gate is open, so every Pipeline level launches; with the gate set back to closed only Pipeline None launches and other levels end with `level_gated`. The observations that were not run are listed in `docs/designs/sc-issue-launch-level-hook.md` section 19.8. The coordinator moves the Status to `In review` when a run succeeds. A coordinator must be running for each repository (session `COORD-<RepoName>`).
+
+Check a host without changing anything: `superclaude issue-watch run-all --dry-run`. It lists each repository and what the sweep would do (`would_generate`, `would_run`, or `skipped` with a reason) and writes no configuration and no `first-run.txt`. A real sweep (without `--dry-run`) exits 75 when another sweep is running; a dry run takes no lock and never does.
+
+**Switch a repository on.** Do nothing: when the first-run check passes, the config gets `enabled: true` and the same sweep goes on to start that repository's `once` child. That is why the owner check comes first: read the live-test record (section 8.5) before the cron entry is installed, because the first sweep that finds a passing first-run check starts a real cycle for that repository. Read `<state dir>/first-run.txt` for the result of the check. A generated config names its own state directory in its `state_dir` line; by default it is `~/.local/state/superclaude/issue-watch/<name>`.
+
+**Switch a repository off.** Two ways, and only the first one holds in every case:
+
+- Create a file named `DISABLED` in that repository's state directory (the `DISABLED` file of section 9; section 9 shows the default state directory of a hand-written config, and a generated config names its own). The `once` child checks for the file right after it takes its lock, so it ends with exit 0 and the reason `disabled` and starts nothing. `run-all` does not read the file itself: the sweep still runs and the other repositories are not affected. Remove the file to switch the repository on again.
+- Set `"enabled": false` in the repository's config. The sweep then skips that repository with the reason `not_enabled`. This holds only while no failed first-run report exists: `run-all` retries a disabled config whose `first-run.txt` starts with `first-run: failed` (a failure at the `config` step on every sweep, a failure at a later step once 3600 seconds have passed since the report was written), and a retry that passes sets `enabled` to `true` again. A report that starts with `first-run: passed` is not retried.
+
+The manual commands of sections 2 to 5 remain valid as a fallback: write the config and approvers file by hand, run `superclaude issue-watch check-config` and `init-state`, create the trigger label with `gh label create`, and approve with the `Approved` field (not a label). Leave `labels.approval` out of the config: the loader rejects it. A hand-written config is left alone by the generator.
+
+> **Amended 2026-12-01 (issue 949):** where this record says the claim launches or starts the agent for `worktree` or `full`, the claim now writes a handoff record and the project's primary coordinator starts the one work agent with `worker-start`; see the amendment in `docs/designs/sc-issue-claim-pipeline-flag.md` section 19. Level `none` is unchanged.
 
 ## 1. Pre-flight
 
@@ -50,19 +77,19 @@ The output must name `IronbellyOrg/IronClaude` on github.com. `check-config` onl
 
 ### 1.4 The watcher's own check
 
-The watcher runs on Linux only: `once`, `check-config`, `init-state` and `reset` exit 2 on any other platform. (`status` does not check the platform.) Confirm the command is installed:
+The watcher runs on Linux only: `once`, `check-config`, `init-state`, `reset` and `run-all` exit 2 on any other platform. (`status` and `slo` do not check the platform.) Confirm the command is installed:
 
 ```bash
 superclaude issue-watch --help
 ```
 
-It lists five commands: `once`, `status`, `check-config`, `init-state` and `reset`. Then validate your setup:
+It lists seven commands: `check-config`, `init-state`, `once`, `reset`, `run-all`, `slo` and `status`. `run-all` is the one the cron entry runs on a Coder-template host (section 0.1); the others are the single-repository commands that the hand steps and the checks below use. Then validate your setup:
 
 ```bash
 superclaude issue-watch check-config
 ```
 
-It writes nothing. Exit 0 means the configuration, the worktree directory and the approvers file are valid; it prints `configuration is valid`, the state directory, the approvers file's modification time and then the approver lines of section 3.3 (the number of ids in the file, the `approver_roles` setting and the launch-account line). `check-config --roles` also reads the repository's roster of people who hold the maintain or admin role (section 3.2). A failure is exit 2 and a one-line reason on stderr. The configuration file and the approvers file do not exist yet, so come back to this step at the end of section 3.
+It writes nothing. Exit 0 means the configuration, the worktree directory and the approvers file are valid; it prints `configuration is valid`, the state directory, the approvers file's modification time and then the approver lines of section 3.3 (the number of ids in the file, the `approver_roles` setting and the launch-account line). `check-config --roles` also reads the repository's roster of people who hold the maintain or admin role (section 3.2). A failure is exit 2 and a one-line reason on stderr. On a hand setup the configuration file and the approvers file do not exist yet, so come back to this step at the end of section 3.
 
 ## 2. The configuration file
 
@@ -337,7 +364,7 @@ When the 24 hours are up and the lines match your expectation, you may remove `-
 
 ## 8. Before cron
 
-Section 7 ends with a shadow run that decides the way you expect. Do not set `enabled` to `true` until every item below is done, in this order. The commands in sections 8 to 13 use the default state directory `~/.local/state/superclaude/issue-watch`. If you set `state_dir` in the configuration file, use that path instead (`check-config` prints it). If your configuration file is not at the default path, add `--config <path>` to every `superclaude issue-watch` command.
+Section 7 ends with a shadow run that decides the way you expect. This section is the hand path. On a Coder-template host `run-all` sets `enabled` to `true` itself after the first-run check ([section 0.1](#01-the-automatic-path)), so the items below are not a gate for it; the one owner check that stays is the live-test record (section 8.5), which you read once before the cron entry is installed. When you set a repository up by hand, do not set `enabled` to `true` until every item below is done, in this order. The commands in sections 8 to 13 use the default state directory `~/.local/state/superclaude/issue-watch`. If you set `state_dir` in the configuration file, use that path instead (`check-config` prints it). If your configuration file is not at the default path, add `--config <path>` to every `superclaude issue-watch` command.
 
 ### 8.1 Review the shadow run
 
@@ -381,19 +408,19 @@ Wire up the alert of section 12. No real cycle has completed yet, so `status` ex
 
 ### 8.5 The live-test record
 
-The live test (follow-up FU-1, section 14) must have passed, and its record `docs/designs/issue-watcher-live-test.md` must be written and committed. The agent that runs the live test writes that file from what it observed, and you give your go and any acceptance in chat; you write no file. The implementation does not write it.
+The live test (follow-up FU-1, section 14) is run by an agent on your go, and its record `docs/designs/issue-watcher-live-test.md` is written and committed. Read the record once, before the first real cycle: this is the one owner check that stays on both paths, and the first-run check does not read the record. On the hand path it comes before section 8.6; on a Coder-template host it comes before the cron entry for `run-all` is installed (section 16). What the record has to show for your go is in section 14.1 (what the test captures) and section 14.2 (the permission-mode rows). The agent that runs the live test writes that file from what it observed, and you give your go and any acceptance in chat; you write no file. The implementation does not write it.
 
 The coordinator handoff has its own first live test, run by you and recorded in `docs/designs/issue-pipeline-fu1.md` (one `RECORDED:` line for each of the preconditions a to k, and the line `RUN BY OWNER:`). It needs: a separate live-test grant for the one test issue, a reachable Orca, a named owner of the watcher worktree, and your acceptance for that one issue, given in chat and recorded by the agent (you write no file), which must cover the loss of the launch-level guard itself (the worker runs with no block on commit, push, merge, GitHub writes or `/sc:implement`; you write that issue's text). Before any other issue runs through the flow, the guard is changed for a bound worker (`docs/designs/issue-pipeline-guard-g2.md`).
 
 ### 8.6 Set enabled
 
-Only now change `"enabled": false` to `"enabled": true` in the configuration file:
+On the hand path, only now change `"enabled": false` to `"enabled": true` in the configuration file:
 
 ```json
 "enabled": true
 ```
 
-Run `superclaude issue-watch check-config` again. The first real cycle starts a session for any issue that passes every check, so before you change the file, list which issues carry both labels, and keep the kill switch of section 9 at hand. Once a real cycle has ended with exit 0 and the reason `cycle_complete`, `superclaude issue-watch status` exits 0.
+On the automatic path you do not edit the file: the first-run check sets `enabled` to `true` when every step passes ([section 0.1](#01-the-automatic-path)), and the same sweep then starts the first real cycle. On the hand path, run `superclaude issue-watch check-config` again. The first real cycle starts a session for any issue that passes every check, so before you change the file, list which issues carry both labels, and keep the kill switch of section 9 at hand. Once a real cycle has ended with exit 0 and the reason `cycle_complete`, `superclaude issue-watch status` exits 0.
 
 ### 8.7 Install the cron entry (FU-2)
 
@@ -783,7 +810,7 @@ gh issue edit 42 --repo IronbellyOrg/IronClaude --remove-label issue-watch:trigg
 
 ### 14.1 The live test (follow-up FU-1)
 
-No cron entry is enabled and `enabled` stays `false` until one live test has been run on a test issue (you give the go in chat) and its record has been written and committed. (Section 17 describes the automatic path, which turns `enabled` on after its first-run check; how the two fit together is tracked as item W15 of [issue 717](https://github.com/IronbellyOrg/IronClaude/issues/717).) The test must:
+One live test is run on a test issue by an agent, on your go in chat, and its record is written and committed. Reading that record is the one owner check that stays before the first real cycle (owner decision of 2026-11-18, kept for issue 823 on 2026-12-04): the automatic path ([section 0.1](#01-the-automatic-path)) turns `enabled` on after its first-run check without reading the record, so nothing in the code enforces this check, and on the hand path `enabled` becomes `true` in section 8.6. The test must:
 
 - show that a prompt that begins with `/sc:issue` runs as a slash command in the launched session; if it does not, nothing works (risk R1);
 - record the permission mode of each session kind the test starts (section 14.1.2);
@@ -820,7 +847,7 @@ These are commands for the agent that runs the live test, not commands run by th
 - Before handing a file over, replace real logins, numeric ids, node ids, issue titles, bodies and any token with placeholder values of the same type, keeping JSON numbers numeric and nulls unchanged.
 - List every fixture that was not captured in the live-test record, explicitly saying it stayed assumed; never manufacture an error reply or repeat a launch to fill the sheet.
 
-The agent that runs the test writes the record as `docs/designs/issue-watcher-live-test.md` from what it observed, and you give your go in chat; you write no file (the precedent is section 6 of `docs/designs/issue-pipeline-fu1.md`). The design and the implementation do not write it. The design says only "one owner-run launch on a test issue" and does not say how to run it while `enabled` is `false`. Launch it by hand with the Orca CLI while `enabled` is still `false`, and say in the record exactly how you did it. Do not run a real `once` with `enabled` set to `true` for the test: such a cycle examines up to 10 candidates and launches the first eligible one, which need not be the test issue, and the safeguards of section 8.6 (list the issues that carry both labels first, keep the kill switch of section 9 at hand) apply only once the test has passed. `enabled` changes to `true` only in section 8.6.
+The agent that runs the test writes the record as `docs/designs/issue-watcher-live-test.md` from what it observed, and you give your go in chat; you write no file (the precedent is section 6 of `docs/designs/issue-pipeline-fu1.md`). The design and the implementation do not write it. The design says only "one owner-run launch on a test issue" and does not say how to run it while `enabled` is `false`. Launch it by hand with the Orca CLI while `enabled` is still `false`, and say in the record exactly how you did it. On a Coder-template host that means before the cron entry for `run-all` is installed, because a passing first-run check turns `enabled` on and the same sweep starts a real cycle (section 0.1). Do not run a real `once` with `enabled` set to `true` for the test: such a cycle examines up to 10 candidates and launches the first eligible one, which need not be the test issue, and the safeguards of section 8.6 (list the issues that carry both labels first, keep the kill switch of section 9 at hand) apply whenever you switch a repository on, by hand or through `run-all`. `enabled` becomes `true` in one of two places: on the automatic path when the first-run check passes (section 0.1), and on the hand path in section 8.6. Either way you read the live-test record yourself once, before the first real cycle.
 
 #### 14.1.2 Permission-mode record
 
@@ -861,7 +888,7 @@ The launch command carries no permission flag; a test pins it to its 12 elements
 - **Owner acceptance recorded 2026-11-14.** The owner's written words: "Yes, first test session runs with permission checks off". It names the first test session only. Since 2026-11-17 the first session is the claim, which ends after its comments (design decision D2, superseded 2026-11-14 and again 2026-11-17), and the second session is a worker the coordinator starts, with no launch-level guard for the one test issue (owner decision Q34, guard G1). This acceptance is not assumed to cover that worker or the loss of the guard: give your acceptance for both in chat, where the agent records it in `docs/designs/issue-pipeline-fu1.md`; see section 8.5.
 - **Record the mode you saw.** Read the mode off each session kind in the live test with the rule of section 14.1.2, and do not assume it. Tracing whether Orca applies its own default arguments to a launched agent is part of FU-1 (section 15.3).
 
-Before `enabled` changes to `true` (section 8.6), each session kind needs a row with launch method `hand` whose verdict is `default`, or whose verdict is `bypass (at launch)` or `other: <mode>` together with an acceptance of yours that covers that kind. `conflict` and `unobserved` in that row give no mode pass. The `poll` row of the `claim` kind cannot exist before `enabled` is `true` (section 14.1.2), so it is not part of this condition: it stays `unobserved` until the first real cycle. The claim's `hand` row is the only evidence available before enabling: it answers the hand launch only (section 14.1.2) and says nothing about the poll launch, so your go to enable is given knowing that the poll-launched mode is still unread. This is a manual condition. The automatic path (section 17) sets `enabled` to `true` after its first-run check (`src/superclaude/cli/issue_watch/first_run.py`) without reading the live-test record, so the condition binds only the hand path, and sections 14.1 and 17 disagree on when `enabled` becomes `true`. The owner decided on 2026-11-18 that switching on is automatic and that the live-test record stays an owner check before the first real cycle (`.dev/releases/backlog/issue-watcher-zero-setup/requirements.md`, lines 106 and 107). Whether to accept this gap or to ask for a check in `first_run` is an open decision of the owner; this runbook neither accepts nor fixes it.
+Before the first real cycle (on the hand path: before `enabled` changes to `true` in section 8.6), each session kind needs a row with launch method `hand` whose verdict is `default`, or whose verdict is `bypass (at launch)` or `other: <mode>` together with an acceptance of yours that covers that kind. `conflict` and `unobserved` in that row give no mode pass. The `poll` row of the `claim` kind cannot exist before `enabled` is `true` (section 14.1.2), so it is not part of this condition: it stays `unobserved` until the first real cycle. The claim's `hand` row is the only evidence available before enabling: it answers the hand launch only (section 14.1.2) and says nothing about the poll launch, so your go to enable is given knowing that the poll-launched mode is still unread. This condition is an owner check, not a gate that the code enforces. The automatic path ([section 0.1](#01-the-automatic-path)) sets `enabled` to `true` after its first-run check (`src/superclaude/cli/issue_watch/first_run.py`) without reading the live-test record, so on that path the check is yours alone: you read the record (section 8.5) once, before the first real cycle, which on a Coder-template host means before the cron entry for `run-all` is installed (section 16). On the hand path the same check comes before section 8.6. The owner decided on 2026-11-18 that switching on is automatic and that the live-test record stays an owner check before the first real cycle (`.dev/releases/backlog/issue-watcher-zero-setup/requirements.md`, lines 106 and 107), and kept that rule for issue 823 on 2026-12-04 (decision 2, option A): the first-run check does not read the record, and this runbook does not ask for a check in `first_run`.
 
 ## 15. Residual risks and follow-ups
 
@@ -921,32 +948,26 @@ None of these is built by this work.
 
 ## 16. Rollout checklist
 
-Every item below is run by the owner, except the live test and its record (sections 14.1 and 8.5), which an agent runs on your go; nothing in the implementation runs any of it.
+On a Coder-template host the first five items below are the whole list: the cron entry runs `superclaude issue-watch run-all`, which sets each repository up and switches it on after its first-run check ([section 0.1](#01-the-automatic-path)). The items after them are the hand-path fallback, for a host without the template or for one repository you set up yourself. You run these items; the live test and its record (sections 14.1 and 8.5) are run by an agent on your go, and nothing in the implementation runs any of it.
+
+- Owner check, once, before anything runs on a timer: read the live-test record ([section 8.5](#85-the-live-test-record)). The agent that runs the [live test (section 14.1)](#141-the-live-test-follow-up-fu-1) with the [capture sheet (section 14.1.1)](#1411-capture-sheet) writes the record, which is then committed; the agent also replaces the fixtures with the [captured replies (section 14.1.1)](#1411-capture-sheet), and `uv run pytest tests/issue_watch/` must pass, as the [live-test gate (section 14.1)](#141-the-live-test-follow-up-fu-1) requires. The first-run check does not read the record, so this check is yours.
+- Check the host with `superclaude issue-watch run-all --dry-run`. It lists what the sweep would do and writes no configuration and no `first-run.txt`.
+- Keep the [kill switch (section 9)](#9-the-kill-switch) at hand: create `DISABLED` in the repository's state directory to stop it from starting anything.
+- Install the cron entry for `superclaude issue-watch run-all` (the line is in `docs/designs/issue-watcher-zero-setup-coder-handoff.md`). A passing first-run check switches a repository on and the same sweep starts its first real cycle, which is why the items above come first.
+- Read `<state dir>/first-run.txt` once the first real sweep has written it. A first line of `first-run: passed` means the repository is enabled; `first-run: failed <step>: <reason>` leaves it off and names the step ([section 0.1](#01-the-automatic-path)).
+
+Hand-path fallback, in this order:
 
 - Complete the [pre-flight checks (section 1)](#1-pre-flight).
 - Create the [configuration (section 2)](#2-the-configuration-file) with `enabled: false`.
 - Prepare the [approvers file (section 3)](#3-the-approvers-file), [labels (section 4)](#4-label-setup) and [`init-state` (section 5)](#5-create-the-state-and-re-approve-earlier-issues).
-- Perform the [live test (section 14.1)](#141-the-live-test-follow-up-fu-1) using the [capture sheet (section 14.1.1)](#1411-capture-sheet), then have the agent that ran the test write the [live-test record (section 8.5)](#85-the-live-test-record), and commit it.
-- Replace the fixtures with the [captured replies (section 14.1.1)](#1411-capture-sheet) and confirm `uv run pytest tests/issue_watch/` passes, as required by the [live-test gate (section 14.1)](#141-the-live-test-follow-up-fu-1).
 - Complete the [24-hour shadow run (section 7)](#7-shadow-rollout) and [review it (section 8.1)](#81-review-the-shadow-run).
 - Pass the [two-process lock test (section 8.2)](#82-two-process-lock-test).
 - Pass the [state-directory restart test (section 8.3)](#83-the-state-directory-survives-a-restart).
 - Verify the [staleness alert (section 8.4)](#84-the-staleness-alert).
 - Only then [set `enabled` to `true` (section 8.6)](#86-set-enabled).
-- Install the [cron entry (section 8.7)](#87-install-the-cron-entry-fu-2).
+- Install the [cron entry for `once` (section 8.7)](#87-install-the-cron-entry-fu-2).
 
 ## 17. The automatic path (replaces the hand steps of sections 2 to 5)
 
-On a host with the Coder template, nothing in sections 2 to 5 is done by hand. The cron entry runs `superclaude issue-watch run-all` (see `docs/designs/issue-watcher-zero-setup-coder-handoff.md` for the line). For every repository Orca knows, the loop does this:
-
-1. Finds or creates the config `~/.config/superclaude/issue-watch.d/<name>.json` and its approvers file from the defaults file `~/.config/superclaude/issue-watch-defaults.json` (the Project is read from GitHub, and so is the account id of each fixed approver login of the defaults; the generator makes no read of the repository's roster). The generated config holds `"approver_roles": "on"` and `enabled: false`; the generated approvers file holds the fixed logins' ids without the launch account's id, or one comment line when none is left. People who hold the maintain or admin role are read by the watcher itself in every cycle (section 3.2).
-2. Runs the first-run check (config, trigger label, state, dry run, lock test, restart test). The trigger label is created here and nowhere else. A passing check sets `enabled` to `true`; a failing one leaves it `false` and the reason is in `<state dir>/first-run.txt`.
-3. Before each child it checks the repository's `Coordinator` worktree (path `/home/coder/workspaces/worktrees/<repo>/Coordinator`, `origin` equal to the repository), the trigger label, the `Approved` field and the Project (the repository has one Project, or several with the defaults map naming the configured one; otherwise the reasons are `no_project`, `project_ambiguous` or `project_mismatch`). A repository that fails is skipped with a reason and nothing is created.
-
-To approve an issue, a person who passes the rule of section 3.1 (in the approvers file, or holding the maintain or admin role) sets the issue field `Approved` to `Yes` (not a label) after the owner has set the Status (Research, Spec, Plan, Implement, Debug or Ready) and the Pipeline (a Ready issue needs one: at None nothing starts). The ship gate is open, so every Pipeline level launches; with the gate set back to closed only Pipeline None launches and other levels end with `level_gated`. The observations that were not run are listed in `docs/designs/sc-issue-launch-level-hook.md` section 19.8. The coordinator moves the Status to `In review` when a run succeeds. A coordinator must be running for each repository (session `COORD-<RepoName>`).
-
-Check a host without changing anything: `superclaude issue-watch run-all --dry-run`. A real sweep (without `--dry-run`) exits 75 when another sweep is running; a dry run takes no lock and never does.
-
-The manual commands of sections 2 to 5 remain valid as a fallback: write the config and approvers file by hand, run `superclaude issue-watch check-config` and `init-state`, create the trigger label with `gh label create`, and approve with the `Approved` field (not a label). Leave `labels.approval` out of the config: the loader rejects it. A hand-written config is left alone by the generator.
-
-> **Amended 2026-12-01 (issue 949):** where this record says the claim launches or starts the agent for `worktree` or `full`, the claim now writes a handoff record and the project's primary coordinator starts the one work agent with `worker-start`; see the amendment in `docs/designs/sc-issue-claim-pipeline-flag.md` section 19. Level `none` is unchanged.
+The text of this section moved to [section 0.1](#01-the-automatic-path), so that the reader meets it before the hand steps. This heading stays so that citations of section 17 still resolve. The 2026-12-01 amendment (issue 949) that this section carried is kept at the end of section 0.1.
