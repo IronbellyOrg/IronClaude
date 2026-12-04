@@ -1,0 +1,17 @@
+## AC1: sub-bullet ends with the new sentence and keeps the pinned text
+23:  - Sweep chat-summary exception. The ordinary DONE / NEX
+1
+1
+## primary rule line count (bullet plus four sub-bullets)
+5
+qualifier count:
+6
+## AC2: pytest
+.........................................                                [100%]
+
+====================== 76 passed, 45 deselected in 0.19s =======================
+## full sweep + plain-english file run
+
+============================= 126 passed in 0.27s ==============================
+## dash check
+dash-grep rc=1

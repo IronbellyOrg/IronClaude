@@ -1,0 +1,17 @@
+contract_version: "1.1"
+supersedes: TASK-WF-implementTheBrie-20261204-011124
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 3, "medium": 3, "note": 5}
+fix_cycles: 1
+status: success
+slug: TASK-WF-implementTheBrie-20261204-013653
+plan_path: ./TASK-WF-implementTheBrie-20261204-013653.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/pragmatic-open-asks/.dev/reflect/pre-pragmatic-open-asks-r2-20261204011339/rereview.md
+unresolved: []

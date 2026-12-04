@@ -1,0 +1,21 @@
+## AC1: example layout (script /tmp/impl/t2check.py: cut at the four template names, last example ends at the next \n## )
+**Simple answer** after-heading lines: ['None.']
+**Normal answer** after-heading lines: ['None.']
+**Wrap-up** after-heading lines: ['1. Merge the session-list fix (pull request 570)? ccsession, the tool that names and resumes Claude sessions, now heads each list with the repo name; the pull request is open and all six checks pass. Recommendation: merge.', 'Yes: I merge it.', 'No: it stays open and nothing changes.']
+**Multi-point reply** after-heading lines: ['None.']
+examples OK
+non-exempt example: 4 non-exempt examples: 0
+| Status | Result |: 4 | NEXT | None. |: 2
+qualifier: 6
+## AC2: counted text
+4
+0
+4
+2
+6
+## AC3: pytest
+..............                                                           [100%]
+
+============================= 126 passed in 1.03s ==============================
+## dash check
+dash-grep rc=1

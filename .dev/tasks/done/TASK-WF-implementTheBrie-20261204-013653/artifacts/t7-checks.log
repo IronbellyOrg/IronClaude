@@ -1,0 +1,58 @@
+## full pytest set
+tests/skills/test_issue_orca_worktree.py:204: in git
+    proc = subprocess.run(
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/subprocess.py:526: in run
+    raise CalledProcessError(retcode, process.args,
+E   subprocess.CalledProcessError: Command '['git', '-C', '/tmp/pytest-of-coder/pytest-184/test_ws_tracked_settings_file_0/wts/issue-302', 'add', '.claude/settings.local.json']' returned non-zero exit status 1.
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+======= 1 failed, 4988 passed, 3 skipped, 2 xfailed in 313.67s (0:05:13) =======
+## make sync-dev
+rc=0
+   Commands:  38 files
+   Hooks:     20 files
+   Templates: 52 files
+## make verify-sync
+rc=0
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+## make lint
+rc=0
+Running linter...
+uv run ruff check .
+All checks passed!
+## changelog top
+## [Unreleased]
+
+### Pragmatic output style: every reply ends with the open questions block
+2
+1
+## diff names vs HEAD
+CHANGELOG.md
+docs/user-guide/commands.md
+src/superclaude/output-styles/pragmatic.md
+src/superclaude/skills/sc-sweep-protocol/SKILL.md
+tests/commands/test_sweep_command.py
+## status (untracked and others, outside .dev/tasks)
+ M CHANGELOG.md
+ M docs/user-guide/commands.md
+ M src/superclaude/output-styles/pragmatic.md
+ M src/superclaude/skills/sc-sweep-protocol/SKILL.md
+ M tests/commands/test_sweep_command.py
+?? .dev/reflect/pre-pragmatic-open-asks-20261204003145/
+?? .dev/reflect/pre-pragmatic-open-asks-r2-20261204011339/
+?? tests/commands/test_pragmatic_open_asks.py
+## .claude diff
+claude-diff done
+claude-staged done
+## dash check on changelog entry
+dash rc=1
+## the failing test alone
+============================== 1 failed in 1.61s ===============================
+## git ignore config
+## do the six edited files appear in that test file?
+0
+
+## unrelated failure (reported, not fixed)
+tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified fails in this workspace: its temporary repo runs `git add .claude/settings.local.json`, and the user's global git ignore file (~/.config/git/ignore) lists `**/.claude/settings.local.json`, so git refuses the add (exit 1). The test file mentions neither pragmatic nor sweep and none of the six edited files; it is a workspace setting, not a result of these edits.

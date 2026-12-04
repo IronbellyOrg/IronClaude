@@ -1,0 +1,26 @@
+## AC1: heading count and order
+60:#### Status and wrap-ups
+65:#### Open questions at the end of every reply
+78:#### Response templates
+## AC1: literals
+.dev/open-asks.md => 3
+git rev-parse --git-path info/exclude => 1
+**Open questions for you:** => 1
+None. => 3
+Never use a question tool => 1
+A missing file means no question is open => 1
+DECISION NEEDED: => 1
+## AC2: old heading and waiting-on-you
+old-heading-grep rc=1
+70:- Never point elsewhere: no "see my earlier message", no "waiting on you", no "your answers to the five questions", and never ask the user to read a terminal, a log or a file to find what is needed. Quote it.
+## AC3: length bullet
+29:The required DONE / NEXT table does not count toward this limit. The open questions block does not count toward this limit either.
+## AC4: dash check
+dash-grep rc=1
+## AC5: pinned sentence
+22:- EVERY response includes a DONE / NEXT table. The only exception is the sweep chat-summary exception defined in the four sub-bullets below. In a wrap-up or a multi-point reply it leads the response; in any other response it closes the response.
+## AC5: pytest
+........................................................................ [ 88%]
+..............                                                           [100%]
+
+============================= 126 passed in 1.00s ==============================
