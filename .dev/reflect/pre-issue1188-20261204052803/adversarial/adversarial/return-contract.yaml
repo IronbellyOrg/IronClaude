@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-issue1188-20261204052803/adversarial/merged-reviewer-card.md"
+  convergence_score: 0.85
+  artifacts_dir: ".dev/reflect/pre-issue1188-20261204052803/adversarial/adversarial/"
+  status: "success"
+  base_variant: "variant-2 (opus slot, qa lens)"
+  unresolved_conflicts: 3
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

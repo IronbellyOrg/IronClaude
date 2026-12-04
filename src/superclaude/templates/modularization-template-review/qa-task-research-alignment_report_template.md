@@ -2,7 +2,7 @@
 # --- Identity (MDTM-standard) ---
 id: "TMPL-SPEC-qa-task-research-alignment"
 title: "qa-task-research-alignment_report_template"
-description: "Shared report template for the /task-builder A.10.25 rf-analyst task-research-alignment lens: cross-validates every task file item against the research files it was built from."
+description: "Shared report template for the /task-builder A.10.25 rf-qa task-research-alignment lens: cross-validates every task file item against the research files it was built from."
 version: "1.0.0"
 status: "draft"
 type: "📝 Template"
@@ -19,10 +19,9 @@ coordinator: "/task executor"
 parent_doc: "templates/INDEX.md"
 parent_task: "TASK-RF-templated-reports-20260701-171419"
 depends_on: []
-spec_path: ".claude/skills/task-builder/SKILL.md:1422-1466 (A.10.25 rf-analyst task-research-alignment lens)"
+spec_path: ".claude/skills/task-builder/SKILL.md:1422-1466 (A.10.25 rf-qa task-research-alignment lens)"
 related_docs:
   - ".claude/templates/reports/qa-lens_report_template.md"
-  - ".claude/agents/rf-analyst.md"
   - ".claude/skills/task-builder/SKILL.md"
 related_prd: ""
 related_tdd: ""
@@ -58,21 +57,17 @@ consumers:
 
 WHAT THIS IS:
 This is the /task-builder A.10.25 task-research-alignment report, produced
-by the 5th agent of the combined task-integrity gate (rf-analyst, not
-rf-qa). It cross-validates that every significant research finding has a
+by the 5th agent of the combined task-integrity gate. It cross-validates that every significant research finding has a
 corresponding task file checklist item, and that no task file item
 fabricates actions ungrounded in research.
 
 SCOPE:
 This is NOT a specialization of the qa-lens_report_template.md shape.
-rf-analyst.md carries no Confidence Gate Protocol (confirmed: grepped
-`rf-analyst.md` for "Confidence Gate", zero matches, unlike rf-qa.md and
-rf-qa-qualitative.md which share that machinery) and the A.10.25 inline
-prompt at SKILL.md:1463-1465 requires only "VERDICT: PASS or FAIL, and
-severity-rated issues if FAIL" -- no confidence/tool-engagement fields.
-This template therefore has NO Confidence Gate block, by design, matching
-its source agent's actual output contract rather than the rf-qa lens
-shape used by Steps 2.13-2.17.
+The A.10.25 inline prompt at SKILL.md:1463-1465 requires only "VERDICT:
+PASS or FAIL, and severity-rated issues if FAIL" -- no
+confidence/tool-engagement fields. This template therefore has NO
+Confidence Gate block, by design, matching that output contract rather
+than the qa-lens shape used by Steps 2.13-2.17.
 
 THE SECTIONS (fixed order, all 5 required):
 1. Overall Verdict -- PASS or FAIL for this lens
