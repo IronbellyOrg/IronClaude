@@ -1,0 +1,24 @@
+# Blind calibration results (confidence-calibrator, one independent instance per card, Wave 3C)
+calibrator_model_class: sonnet-alias (claude-gw-tier1b)
+calibrator_diversity: degraded   # reviewers are the opus and haiku aliases; the only class outside the pool is the executor's own class
+t1_card:
+  C: 0.62
+  dimensions: {citation_grounding: 0.90, coverage_completeness: 0.65, deviation_classification_clarity: 0.40, risk_surface_coverage: 0.70, recommendation_actionability: 0.45}
+  citations_checked: 33
+  citations_failed: []
+reviewer_1_card:
+  file: reviewer-1-card.yaml
+  C: 0.86
+  dimensions: {citation_grounding: 0.92, coverage_completeness: 0.85, deviation_classification_clarity: 0.85, risk_surface_coverage: 0.80, recommendation_actionability: 0.90}
+  per_finding: {A1: 0.80, A2: 0.85, A3: 0.72, A4: 0.88, A5: 0.92, A6: 0.85, A7: 0.90, A8: 0.65, A9: 0.85}
+  citations_checked: 35
+  citations_failed: []
+  calibrator_notes: "A3 relies on SKILL.md:336 for 'CI fix does not tick round_counter', which that line does not show; A8 'never uses match=' only partly shown."
+reviewer_2_card:
+  file: reviewer-2-card.yaml
+  C: 0.80
+  dimensions: {citation_grounding: 0.90, coverage_completeness: 0.80, deviation_classification_clarity: 0.75, risk_surface_coverage: 0.75, recommendation_actionability: 0.78}
+  per_finding: {Q1: 0.80, Q2: 0.88, Q3: 0.80}
+  citations_checked: 13
+  citations_failed: []
+  calibrator_notes: "Q1 claim that the coverage matrix omitted the sentence cannot be checked from its citations; the sentence does exist at source.md:11. Q3 'artifacts path' ambiguity noted."
