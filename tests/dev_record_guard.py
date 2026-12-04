@@ -10,6 +10,21 @@ from __future__ import annotations
 import os
 import sys
 from pathlib import Path
+from threading import local
+
+_normalization = local()
+
+
+def _realpath(path):
+    # realpath itself uses lstat. Only its internal traversal of an already
+    # decoded path bypasses our lstat wrapper, without changing global OS hooks.
+    path = os.fsdecode(path)
+    previous = getattr(_normalization, "active", False)
+    _normalization.active = True
+    try:
+        return os.path.realpath(path)
+    finally:
+        _normalization.active = previous
 
 
 class WorkingRecordReadError(AssertionError):
@@ -27,7 +42,7 @@ def check_record_read(event: str, args: tuple, records_root: Path) -> None:
         )
         if not reads:
             return
-    elif event in {"os.listdir", "os.scandir", "os.stat"}:
+    elif event in {"os.listdir", "os.scandir", "os.stat", "os.lstat", "os.access"}:
         path = args[0]
     elif event in {"pathlib.Path.glob", "pathlib.Path.rglob"}:
         base, pattern = args[:2]
@@ -48,9 +63,9 @@ def check_record_read(event: str, args: tuple, records_root: Path) -> None:
         except OSError:
             return
     lexical_target = Path(os.path.abspath(os.fsdecode(path)))
-    target = Path(os.path.realpath(lexical_target))
+    target = Path(_realpath(lexical_target))
     if lexical_target.is_relative_to(records_root) or target.is_relative_to(
-        Path(os.path.realpath(records_root))
+        Path(_realpath(records_root))
     ):
         raise WorkingRecordReadError(
             f"Tests must not read checkout working records: {event} {target}. "
@@ -62,30 +77,36 @@ def install_record_guard(repo_root: Path) -> None:
     """Install once when the root test conftest is imported, before collection."""
     records_root = repo_root.resolve() / ".dev"
     original_stat = os.stat
+    original_lstat = os.lstat
+    original_access = os.access
     original_open = os.open
 
     def audit(event: str, args: tuple) -> None:
         check_record_read(event, args, records_root)
 
-    def stat(path, *args, **kwargs):
-        # stat has no CPython audit event. Cover exists/is_file/is_dir as well:
-        # archive-presence assertions are dependencies even without open().
-        effective_path = path
-        if (
-            kwargs.get("dir_fd") is not None
-            and not isinstance(path, int)
-            and not os.path.isabs(path)
-        ):
-            effective_path = os.path.join(
-                os.readlink(f"/proc/self/fd/{kwargs['dir_fd']}"), os.fsdecode(path)
+    def metadata_path(path, dir_fd):
+        if dir_fd is not None and not isinstance(path, int) and not os.path.isabs(path):
+            return os.path.join(
+                os.readlink(f"/proc/self/fd/{dir_fd}"), os.fsdecode(path)
             )
+        return path
+
+    def stat(path, *args, **kwargs):
+        # Metadata-presence assertions are dependencies even without open().
+        effective_path = metadata_path(path, kwargs.get("dir_fd"))
         try:
             check_record_read("os.stat", (effective_path,), records_root)
         except WorkingRecordReadError:
             # Only the real collector's exact hidden-root bookkeeping is exempt.
             # Skip known pathlib adapters, never arbitrary pytest/test frames.
             frame = sys._getframe(1)
-            adapters = (path_stat.__code__, Path.is_file.__code__, Path.is_dir.__code__)
+            adapters = (
+                path_stat.__code__,
+                Path.is_file.__code__,
+                Path.is_dir.__code__,
+                os.path.isfile.__code__,
+                os.path.isdir.__code__,
+            )
             while frame is not None and frame.f_code in adapters:
                 frame = frame.f_back
             collector = sys.modules.get("_pytest.main")
@@ -118,6 +139,25 @@ def install_record_guard(repo_root: Path) -> None:
                 raise
         return original_stat(path, *args, **kwargs)
 
+    def lstat(path, *, dir_fd=None):
+        if not getattr(_normalization, "active", False):
+            check_record_read("os.lstat", (metadata_path(path, dir_fd),), records_root)
+        return original_lstat(path, dir_fd=dir_fd)
+
+    def access(path, mode, *, dir_fd=None, effective_ids=False, follow_symlinks=True):
+        check_record_read("os.access", (metadata_path(path, dir_fd),), records_root)
+        return original_access(
+            path,
+            mode,
+            dir_fd=dir_fd,
+            effective_ids=effective_ids,
+            follow_symlinks=follow_symlinks,
+        )
+
+    def path_lstat(self):
+        # Like Path.stat, Python 3.10's lstat accessor can retain the old syscall.
+        return lstat(self)
+
     def path_stat(self, *, follow_symlinks=True):
         # Python 3.10 pathlib retains os.stat in its accessor at import time.
         # Use the public method so predicates reach the same checked syscall.
@@ -132,14 +172,23 @@ def install_record_guard(repo_root: Path) -> None:
 
     sys.addaudithook(audit)
     os.stat = stat
+    os.lstat = lstat
+    os.access = access
     Path.stat = path_stat
+    Path.lstat = path_lstat
     os.open = open_fd
     # Preserve the platform capability probes used by shutil and other callers.
     for capabilities in (
         os.supports_dir_fd,
         os.supports_fd,
         os.supports_follow_symlinks,
+        os.supports_effective_ids,
     ):
-        for original, wrapped in ((original_stat, stat), (original_open, open_fd)):
+        for original, wrapped in (
+            (original_stat, stat),
+            (original_lstat, lstat),
+            (original_access, access),
+            (original_open, open_fd),
+        ):
             if original in capabilities:
                 capabilities.add(wrapped)

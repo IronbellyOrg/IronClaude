@@ -5,6 +5,7 @@ import io
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -31,12 +32,16 @@ def _import(path):
         lambda p: p.is_file(),
         lambda p: p.is_dir(),
         lambda p: os.stat(p),
+        lambda p: os.lstat(p),
+        lambda p: p.lstat(),
+        lambda p: p.is_symlink(),
+        lambda p: os.path.lexists(p),
+        lambda p: os.access(p, os.F_OK),
         lambda p: os.path.exists(p),
         lambda p: open(p),
         lambda p: io.open(p),
         lambda p: os.open(p, os.O_RDONLY),
         lambda p: os.open(p, os.O_RDWR),
-        lambda p: open(p, "w+"),
         lambda p: open(os.fsencode(p)),
         lambda p: open(str(p.parent / "subdir" / ".." / p.name)),
     ],
@@ -45,6 +50,37 @@ def test_installed_guard_rejects_actual_reads(read):
     # The guard rejects the attempt even if this hypothetical record is absent.
     with pytest.raises(WorkingRecordReadError, match="checkout working records"):
         read(_RECORD)
+
+
+@pytest.mark.parametrize("guarded", [True, False])
+def test_read_write_probe_is_confined_to_disposable_records(tmp_path, guarded):
+    root = tmp_path / "checkout"
+    record = root / ".dev" / "sentinel"
+    record.parent.mkdir(parents=True)
+    record.write_bytes(b"test-owned sentinel")
+    program = (
+        "from pathlib import Path\n"
+        "from tests.dev_record_guard import install_record_guard, WorkingRecordReadError\n"
+        f"root = Path({str(root)!r})\n"
+        f"if {guarded!r}: install_record_guard(root)\n"
+        "try:\n"
+        "    with open(root / '.dev' / 'sentinel', 'w+'):\n"
+        "        pass\n"
+        "except WorkingRecordReadError:\n"
+        "    print('denied')\n"
+        "else:\n"
+        "    print('opened')\n"
+    )
+    result = subprocess.run(
+        ["uv", "run", "--no-sync", sys.executable, "-c", program],
+        cwd=_REPO,
+        capture_output=True,
+        text=True,
+    )
+    # The unguarded arm proves the witness detects truncation, only in tmp_path.
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.strip() == ("denied" if guarded else "opened")
+    assert record.read_bytes() == (b"test-owned sentinel" if guarded else b"")
 
 
 @pytest.mark.parametrize(
@@ -101,6 +137,10 @@ def test_descriptor_relative_checkout_reads_are_rejected():
             os.open(".dev/not-an-input", os.O_RDONLY, dir_fd=directory_fd)
         with pytest.raises(WorkingRecordReadError):
             os.stat(".dev/not-an-input", dir_fd=directory_fd)
+        with pytest.raises(WorkingRecordReadError):
+            os.lstat(".dev/not-an-input", dir_fd=directory_fd)
+        with pytest.raises(WorkingRecordReadError):
+            os.access(".dev/not-an-input", os.F_OK, dir_fd=directory_fd)
     finally:
         os.close(directory_fd)
 
@@ -147,6 +187,11 @@ def test_similarly_named_sibling_is_not_a_record(tmp_path):
     "expression",
     [
         "os.stat(record)",
+        "os.lstat(record)",
+        "os.path.lexists(record)",
+        "os.access(record, os.F_OK)",
+        "record.lstat()",
+        "record.is_symlink()",
         "record.stat(follow_symlinks=False)",
         "spoofed_collector(repo / '.dev')",
         "production_helper(repo / '.dev')",
@@ -183,7 +228,7 @@ def test_metadata_is_denied_without_a_test_frame(expression):
         "    raise AssertionError('metadata policy was bypassed')\n"
     )
     result = subprocess.run(
-        ["uv", "run", "--no-sync", "python", "-c", program],
+        ["uv", "run", "--no-sync", sys.executable, "-c", program],
         cwd=_REPO,
         capture_output=True,
         text=True,
@@ -239,7 +284,7 @@ def test_real_collector_metadata_operations_are_allowed(tmp_path):
         "assert pytest_ignore_collect(root / '.dev', Config()) is True\n"
     )
     result = subprocess.run(
-        ["uv", "run", "--no-sync", "python", "-c", program],
+        ["uv", "run", "--no-sync", sys.executable, "-c", program],
         cwd=_REPO,
         capture_output=True,
         text=True,
@@ -253,7 +298,14 @@ def test_real_collector_metadata_operations_are_allowed(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "expression", ["Path(RECORD).exists()", "safe_exists(Path(RECORD))"]
+    "expression",
+    [
+        "Path(RECORD).exists()",
+        "safe_exists(Path(RECORD))",
+        "os.lstat(RECORD)",
+        "os.path.lexists(RECORD)",
+        "os.access(RECORD, os.F_OK)",
+    ],
 )
 def test_guard_blocks_collection_time_metadata(tmp_path, expression):
     (tmp_path / "conftest.py").write_text(
@@ -262,6 +314,7 @@ def test_guard_blocks_collection_time_metadata(tmp_path, expression):
         f"install_record_guard(Path({str(_REPO)!r}))\n"
     )
     (tmp_path / "test_metadata.py").write_text(
+        "import os\n"
         "import pytest\n"
         "from pathlib import Path\n"
         "from _pytest.pathlib import safe_exists\n"
@@ -272,7 +325,16 @@ def test_guard_blocks_collection_time_metadata(tmp_path, expression):
     env = os.environ.copy()
     env["PYTHONPATH"] = str(_REPO) + os.pathsep + str(_REPO / "src")
     result = subprocess.run(
-        ["uv", "run", "--no-sync", "pytest", str(tmp_path / "test_metadata.py"), "-q"],
+        [
+            "uv",
+            "run",
+            "--no-sync",
+            sys.executable,
+            "-m",
+            "pytest",
+            str(tmp_path / "test_metadata.py"),
+            "-q",
+        ],
         cwd=_REPO,
         env=env,
         capture_output=True,
@@ -301,7 +363,7 @@ def test_cached_path_stat_is_routed_through_guard(tmp_path):
         "    else: raise AssertionError('cached stat bypassed guard')\n"
     )
     result = subprocess.run(
-        ["uv", "run", "--no-sync", "python", "-c", program],
+        ["uv", "run", "--no-sync", sys.executable, "-c", program],
         cwd=_REPO,
         capture_output=True,
         text=True,
@@ -316,11 +378,26 @@ def test_path_stat_preserves_symlink_and_descriptor_semantics(tmp_path):
     alias.symlink_to(sample)
     assert alias.stat() == os.stat(sample)
     assert alias.stat(follow_symlinks=False) == os.lstat(alias)
+    assert alias.lstat() == os.lstat(alias)
+    assert os.path.lexists(alias)
+    assert os.access(sample, os.F_OK)
+    assert not os.access(tmp_path / "absent", os.F_OK)
+    if os.access in os.supports_effective_ids:
+        assert os.access(sample, os.R_OK, effective_ids=True)
+    alias.unlink()
+    alias.symlink_to(tmp_path / "absent")
+    assert os.path.lexists(alias)
+    assert alias.is_symlink()
+    assert not os.access(alias, os.F_OK)
+    if os.access in os.supports_follow_symlinks:
+        assert os.access(alias, os.F_OK, follow_symlinks=False)
     directory_fd = os.open(tmp_path, os.O_RDONLY)
     try:
         assert os.stat("alias", dir_fd=directory_fd, follow_symlinks=False) == os.lstat(
             alias
         )
+        assert os.lstat("alias", dir_fd=directory_fd) == os.lstat(alias)
+        assert os.access("sample", os.F_OK, dir_fd=directory_fd)
         file_fd = os.open(sample, os.O_RDONLY)
         try:
             assert os.stat(file_fd) == os.fstat(file_fd)
@@ -337,6 +414,29 @@ def test_guard_preserves_stat_capabilities():
     assert os.open in os.supports_dir_fd
 
 
+def test_metadata_wrappers_preserve_native_capability_sets(tmp_path):
+    program = (
+        "import os\n"
+        "from pathlib import Path\n"
+        "from tests.dev_record_guard import install_record_guard\n"
+        "names = ('stat', 'lstat', 'access', 'open')\n"
+        "sets = (os.supports_fd, os.supports_dir_fd, "
+        "os.supports_follow_symlinks, os.supports_effective_ids)\n"
+        "before = [[getattr(os, name) in supported for name in names] "
+        "for supported in sets]\n"
+        f"install_record_guard(Path({str(tmp_path)!r}))\n"
+        "assert before == [[getattr(os, name) in supported for name in names] "
+        "for supported in sets]\n"
+    )
+    result = subprocess.run(
+        ["uv", "run", "--no-sync", sys.executable, "-c", program],
+        cwd=_REPO,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
 def test_guard_blocks_collection_time_read(tmp_path):
     """A module-level historical read cannot run before an autouse fixture."""
     (tmp_path / "conftest.py").write_text(
@@ -350,7 +450,16 @@ def test_guard_blocks_collection_time_read(tmp_path):
     env = os.environ.copy()
     env["PYTHONPATH"] = str(_REPO) + os.pathsep + str(_REPO / "src")
     result = subprocess.run(
-        ["uv", "run", "--no-sync", "pytest", str(tmp_path / "test_probe.py"), "-q"],
+        [
+            "uv",
+            "run",
+            "--no-sync",
+            sys.executable,
+            "-m",
+            "pytest",
+            str(tmp_path / "test_probe.py"),
+            "-q",
+        ],
         cwd=_REPO,
         env=env,
         capture_output=True,
