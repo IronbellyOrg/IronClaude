@@ -1281,6 +1281,7 @@ def test_load_approvers_fresh_read_returns_the_sha_and_writes_the_cache__issue90
     raw = json.loads(cache.read_text())
     assert raw == {
         "schema": 1,
+        "source": {"repo": SRC.repo, "branch": SRC.branch, "path": SRC.path},
         "commit": SRC_COMMIT,
         "fetched_at": format_utc(NOW),
         "text": LIST_TEXT,
@@ -1386,6 +1387,54 @@ def test_load_approvers_a_tampered_saved_copy_is_never_trusted__issue900(
     cache = tmp_path / "state" / CACHE_NAME
     raw = json.loads(cache.read_text())
     cache.write_text(json.dumps({**raw, **tamper}))
+    cache.chmod(0o600)
+    _expect_load("approvers_unreadable", "failed", config, FAILED_READ)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("repo", "IronbellyOrg/Coder"),
+        ("branch", "main"),
+        ("path", ".github/issue-watch-approvers/Coder.txt"),
+    ],
+)
+def test_load_approvers_a_copy_from_another_source_is_never_used__issue900(
+    tmp_path, field, value
+):
+    config = _src_config(tmp_path)
+    _load(config, _src_reply())
+    repointed = replace(
+        config, approvers_source=replace(config.approvers_source, **{field: value})
+    )
+    runner = FakeRunner(
+        {
+            tuple(
+                github.argv_approvers_source(
+                    repointed.approvers_source.repo,
+                    repointed.approvers_source.branch,
+                    repointed.approvers_source.path,
+                )
+            ): FAILED_READ
+        }
+    )
+    error = _expect(
+        "approvers_unreadable",
+        "failed",
+        lambda: cycle.load_approvers(
+            repointed, runner, lambda: 30.0, NOW, write_cache=False
+        ),
+    )
+    assert error.reason == "approvers_unreadable"
+
+
+def test_load_approvers_a_copy_with_no_source_is_never_used__issue900(tmp_path):
+    config = _src_config(tmp_path)
+    _load(config, _src_reply())
+    cache = tmp_path / "state" / CACHE_NAME
+    raw = json.loads(cache.read_text())
+    del raw["source"]
+    cache.write_text(json.dumps(raw))
     cache.chmod(0o600)
     _expect_load("approvers_unreadable", "failed", config, FAILED_READ)
 

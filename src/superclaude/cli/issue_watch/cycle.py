@@ -527,16 +527,25 @@ class ApproversResult:
     """Seconds since the saved copy was fetched; 0 for ``file`` and ``fresh``."""
 
 
+def _source_identity(source: ApproversSource) -> dict[str, str]:
+    """The (repo, branch, path) a saved copy was read from, as stored in the copy."""
+    return {"repo": source.repo, "branch": source.branch, "path": source.path}
+
+
 def _save_approvers_cache(
-    state_dir: Path, blob: github.ApproversBlob, now: datetime
+    state_dir: Path,
+    source: ApproversSource,
+    blob: github.ApproversBlob,
+    now: datetime,
 ) -> None:
     """Save the list as the copy a later failed read may use; a failed write is ignored.
 
-    One JSON object (schema, commit, fetch time, text), written at 0600 to a new file
-    and renamed over the old copy. No copy only means no stale fallback.
+    One JSON object (schema, source, commit, fetch time, text), written at 0600 to a
+    new file and renamed over the old copy. No copy only means no stale fallback.
     """
     raw = {
         "schema": _CACHE_SCHEMA,
+        "source": _source_identity(source),
         "commit": blob.commit,
         "fetched_at": format_utc(now),
         "text": blob.data.decode("utf-8"),
@@ -560,19 +569,24 @@ def _save_approvers_cache(
             pass
 
 
-def _stale_approvers(config: Config, now: datetime) -> ApproversResult | None:
+def _stale_approvers(
+    config: Config, source: ApproversSource, now: datetime
+) -> ApproversResult | None:
     """The saved copy when it is checked, parsed again and not older than the limit.
 
     The file must pass the owner, mode and no-symlink checks of ``_read_checked_file``;
-    the cached text is parsed like fresh text (cached ids are never trusted
-    unparsed); the age comes from the stored fetch time and must be 0 to
-    ``APPROVERS_STALE_S`` (a time in the future is refused). Anything else is None.
+    the copy must name the configured source (repo, branch and path), so a copy read
+    from an earlier source is never used after the config is repointed; the cached
+    text is parsed like fresh text (cached ids are never trusted unparsed); the age
+    comes from the stored fetch time and must be 0 to ``APPROVERS_STALE_S`` (a time
+    in the future is refused). Anything else is None.
     """
     try:
         raw = json.loads(_read_checked_file(config.state_dir / APPROVERS_CACHE_FILE))
         commit, text = raw["commit"], raw["text"]
         if (
             raw["schema"] != _CACHE_SCHEMA
+            or raw["source"] != _source_identity(source)
             or not isinstance(commit, str)
             or _COMMIT_SHAPE.fullmatch(commit) is None
             or not isinstance(text, str)
@@ -623,14 +637,14 @@ def load_approvers(
             failure = exc
         else:
             if write_cache:
-                _save_approvers_cache(config.state_dir, blob, now)
+                _save_approvers_cache(config.state_dir, source, blob, now)
             return ApproversResult(ids, blob.commit, "fresh", 0)
     else:
         failure = ConfigError(
             "approvers_unreadable",
             f"the approvers list could not be read from GitHub ({read.kind})",
         )
-    stale = _stale_approvers(config, now)
+    stale = _stale_approvers(config, source, now)
     if stale is None:
         raise failure
     return stale

@@ -668,6 +668,7 @@ def test_check_config_source_mode_says_when_the_saved_copy_stood_in__issue900(
         json.dumps(
             {
                 "schema": 1,
+                "source": SRC_DICT,
                 "commit": SRC_COMMIT,
                 "fetched_at": fetched.strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "text": "11\n",
