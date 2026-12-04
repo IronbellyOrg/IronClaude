@@ -1,0 +1,7 @@
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-04T07:32:03Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-954
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-954
+call codegraph only when index_state: fresh, never to widen scope
+Q2b dependents not in the diff: this task changes tests only; src/superclaude/cli/sweep/report.py is unchanged. report.py prints each source's coverage and unscanned text in _source_coverage (lines 305-319) and as the JSON keys coverage and unscanned (lines 905-920), and each row's evidence and notes (lines 925-928), all through sanitize. The new report test shows sanitize leaves every kept-copy label as written. The read-only tests run `superclaude sweep run` through CliRunner with the sweep_env fixture; the accepted case is built with the Task 2 writer. The full tests/sweep and tests/cli/test_contract_keep.py run passes (artifact t8-tests.log).

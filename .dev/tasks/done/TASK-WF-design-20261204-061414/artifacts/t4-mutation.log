@@ -1,0 +1,1 @@
+mutation check (new sentence removed from refs/claim.md paragraph): 1 failed, 1 passed: test_route_floor_guarantee_paragraph_is_honest failed with "missing limit: a launch prompt edited by hand"; test_route_floor_guarantee_problems_catch_each_mutation still passed (sentence restored afterwards)

@@ -1,0 +1,25 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-design-20261204-054924
++slug: TASK-WF-design-20261204-061414
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-04"
+@@ -62,11 +62,11 @@
+ 
+ Depends on: Task 1
+ 
+-Source section 2, Required text changes (item 1), and section 3 (item 7). In `src/superclaude/skills/sc-issue-protocol/refs/claim.md`, in the paragraph that starts `What the check guarantees` (Wave 5, after step 2a): change `` `handoff-create` and `launch` refuse `` to `` `handoff-create`, `launch` and `enforce` refuse ``; change the end of the Not covered list to `` a typed `--stage`, a launch prompt edited by hand to hold a `Stage:` line (the check reads that line as proof of a typed `--stage`), an agent started outside `launch` and `enforce`, a misjudged type or complexity, and an agent that does not follow `next-steps.md` in order ``. In `tests/skills/test_issue_protocol.py`, add `"a launch prompt edited by hand"` to `GUARANTEE_LIMITS`. Use no overclaim word of `GUARANTEE_OVERCLAIMS`.
++Source section 2, Required text changes (item 1), and section 3 (item 7). In `src/superclaude/skills/sc-issue-protocol/refs/claim.md`, in the paragraph that starts `What the check guarantees` (Wave 5, after step 2a): change `` `handoff-create` and `launch` refuse `` to `` `handoff-create`, `launch` and `enforce` refuse ``; change the end of the Not covered list to `` a typed `--stage`, a launch prompt edited by hand to hold a `Stage:` line (the check treats that line as proof that `--stage` was typed), an agent started outside `launch` and `enforce`, a misjudged type or complexity, and an agent that does not follow `next-steps.md` in order ``. In `tests/skills/test_issue_protocol.py`, add `"a launch prompt edited by hand"` to `GUARANTEE_LIMITS`. Use no overclaim word of `GUARANTEE_OVERCLAIMS`. Each pinned phrase of `GUARANTEE_LIMITS` and `GUARANTEE_MALFORMED` must stay unique in that paragraph.
+ 
+ Acceptance criteria:
+ - The guarantee paragraph names `enforce` among the commands that refuse and names a hand-edited launch prompt as not covered.
+-- `GUARANTEE_LIMITS` holds the new phrase, and `test_route_floor_guarantee_problems_catch_each_mutation` fails if that sentence is removed from the paragraph.
++- `GUARANTEE_LIMITS` holds the new phrase, and `test_route_floor_guarantee_paragraph_is_honest` fails if that sentence is removed from the paragraph.
+ - `uv run pytest tests/skills/test_issue_protocol.py -k "route_floor or guarantee"` passes, and `guarantee_problems` still reports nothing for the edited paragraph.
+ 
+ ## Task 5: Reword step 4a and pin the wording
