@@ -1,0 +1,37 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261204-relay-harness-prints-ask-relay/seed-brief.md
+merged_output_path: .dev/brainstorms/20261204-relay-harness-prints-ask-relay/merged-requirements.md
+convergence_score: 0.96
+adversarial_artifacts_dir: .dev/brainstorms/20261204-relay-harness-prints-ask-relay/adversarial/
+domain: code
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-deep
+    quality_tier: primary
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: ["C-005"]
+
+# Telemetry block (non-stable)
+wave_durations_ms:
+  wave_0: null
+  wave_1: null
+  wave_2a: null
+  wave_2b: null
+  wave_3: null
+  wave_4: null
+token_usage:
+  wave_0: null
+  wave_1: null
+  wave_2a: null
+  wave_2b: null
+  wave_3: "about 2.6M subagent tokens across 16 agent runs (variants 3, round 1 3, round 2 3, probe 1, round 3 3, scoring 2, merge 1); the Wave 2B estimate was about 115K, which is far too low (see agent_spec_note)"
+  wave_4: null
+agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for code domain',opus:refactorer:'focus on technical debt, simplification, and minimal-risk transformation paths',haiku:qa:'focus on test surface, edge cases, regression risk, and acceptance criteria'"
+agent_spec_note: "SKILL.md:240 gives a 350K deep multiplier while SPEC.md:236 and refs/agent-spec-builder.md:146 give 35K; this run followed SPEC.md. Measured Wave 3 spend (about 2.6M subagent tokens) is far above both estimates; the hard kill threshold of 1.25 times the estimate was not enforced mid-run."
+enrichment_artifact_sizes:
+  codebase-context.md: see file
+  research-deep.md: see file
