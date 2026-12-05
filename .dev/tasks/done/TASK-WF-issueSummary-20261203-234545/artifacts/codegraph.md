@@ -10,3 +10,11 @@
 - tokens: graph:parse_failed
 
 Every step uses the floor (Grep, Glob, Read). The main target is a Markdown runbook, which codegraph does not index, so the floor is normal evidence here. No `codegraph index`, `sync` or `init` is run by this protocol.
+
+## Resume run of 2026-12-04T23:09:57Z (Tasks 6 to 9)
+
+- index_state: error (CLI status: the last index run never finished, Files 0, Nodes 0, Edges 0; no build running; codegraph 1.6.2 matches the pin)
+- access: none for lookups (no codegraph tool is listed in this session)
+- checked_at: 2026-12-04T23:09:57Z
+- worktree_root and projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-823
+- tokens: graph:parse_failed

@@ -975,7 +975,7 @@ All criteria run under `uv run pytest tests/issue_watch/` with fakes or PATH stu
 
 ## 19. Zero-setup additions (plan `TASK-WF-requirements-20261119-143917-2`)
 
-This section records what the zero-setup work added. The per-status commands, the launch levels and the end Status are decided in `docs/designs/issue-watcher-status-pipelines.md`; the first-time setup of a host is in section 17 of `docs/designs/issue-watcher-setup.md`.
+This section records what the zero-setup work added. The per-status commands, the launch levels and the end Status are decided in `docs/designs/issue-watcher-status-pipelines.md`; the first-time setup of a host is in section 0.1 of `docs/designs/issue-watcher-setup.md` (its section 17 points there).
 
 ### 19.1 The `run-all` loop and its caps
 
