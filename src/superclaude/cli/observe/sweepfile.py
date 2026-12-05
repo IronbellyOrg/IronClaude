@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import stat
+import time
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -24,10 +25,16 @@ from superclaude.cli.observe.sanitize import sanitize
 # 1,797,752 bytes, so 2 MiB).
 SWEEP_FILE_MAX_BYTES = 2 * 1024 * 1024
 SWEEP_FILE_FACTOR = 8
-# The one file the reader opens: the sweep swaps the same JSON onto it by rename after every
-# successful run (superclaude.cli.sweep.commands.LATEST_NAME is the same text; a test pins it),
-# so the folder is never scanned and its size does not matter.
+# The one file the reader opens: after every successful run the sweep rewrites it in place (the
+# first run creates it by rename), holding an exclusive lock while it does
+# (superclaude.cli.sweep.commands.LATEST_NAME is the same text; a test pins it), so the folder
+# is never scanned and its size does not matter. The reader takes a shared lock for its read,
+# so it waits out a rewrite instead of reading half of one.
 LATEST_NAME = "latest.json"
+# How long the reader waits for the sweep's lock before reporting "busy", and how long it waits
+# before reading once more when the first read did not parse.
+LOCK_WAIT_S = 0.5
+PARSE_RETRY_DELAY_S = 0.25
 
 NOT_CONFIGURED = "NOT_CONFIGURED"
 ABSENT = "ABSENT"
@@ -130,6 +137,26 @@ def find_sweep_dir(
     return None
 
 
+def _share_lock(fd: int) -> bool:
+    """Shared advisory lock, polled every 50 ms up to ``LOCK_WAIT_S``; False only when the sweep
+    holds it for that long. A platform or folder that cannot lock reads without one."""
+    try:
+        import fcntl  # shortcut: Linux and macOS only, a Windows port needs another lock call
+    except ImportError:
+        return True
+    deadline = time.monotonic() + LOCK_WAIT_S
+    while True:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            return True
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.05)
+        except OSError:
+            return True
+
+
 def _read_bytes(path: Path) -> tuple[bytes | None, str | None]:
     # O_NONBLOCK: a FIFO with no writer must not hang the open; a regular file ignores the flag, and the
     # fstat check below rejects the FIFO as not-regular.
@@ -146,6 +173,8 @@ def _read_bytes(path: Path) -> tuple[bytes | None, str | None]:
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             return None, "not-regular"
+        if not _share_lock(fd):
+            return None, "busy"
         limit = SWEEP_FILE_MAX_BYTES + 1
         chunks: list[bytes] = []
         total = 0
@@ -304,6 +333,14 @@ def read_sweep(
                 _fail(UNAVAILABLE, reason or "unreadable", LATEST_NAME), folder=where
             )
         shown = LATEST_NAME
-        return replace(parse_sweep(data, shown), folder=where)
+        read = parse_sweep(data, shown)
+        if (
+            read.reason == "parse"
+        ):  # a write may have been caught half way: look once more
+            time.sleep(PARSE_RETRY_DELAY_S)
+            again, _ = _read_bytes(folder / LATEST_NAME)
+            if again is not None:
+                read = parse_sweep(again, shown)
+        return replace(read, folder=where)
     except Exception:  # noqa: BLE001 - the observer never stops on this reader
         return _fail(UNAVAILABLE, "unreadable")

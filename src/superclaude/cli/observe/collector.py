@@ -244,7 +244,8 @@ class Collector:
     def _read_sweep(self) -> SweepRead:
         """Read latest.json, unless its folder, inode, mtime and size are those of the last good read.
 
-        The sweep swaps the file in by rename, so a new run gives it a new inode.
+        The sweep rewrites the file in place (the same inode), which moves the modification time
+        and usually the size; its first run, and a person who replaces the file, give a new inode.
         """
         fixed = getattr(
             self._source, "sweep_dir", None

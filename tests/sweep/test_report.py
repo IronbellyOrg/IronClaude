@@ -759,6 +759,80 @@ def test_ask_text_is_sanitized_and_coverage_unknown_is_listed(ctx):
     assert "Ask coverage unknown" in section and "transcript:S9" in section
 
 
+def _coverage(ctx, rows=(), sources=None) -> dict:
+    return report.to_json(result_of(ctx, rows, sources=sources), ctx, "/r.md")[
+        "ask_coverage"
+    ]
+
+
+def test_ask_coverage_is_complete_when_nothing_is_unknown_or_unscanned(ctx):
+    rows = [crow("transcript:S1", UNKNOWN, "fallback")]
+    assert _coverage(ctx, rows) == {
+        "complete": True,
+        "unknown_rows": [],
+        "unscanned_sources": [],
+    }
+
+
+def test_ask_coverage_lists_the_unknown_rows_sorted(ctx):
+    rows = [
+        crow("transcript:S9", UNKNOWN, "fallback", ask_coverage_unknown=True),
+        crow("transcript:S2", UNKNOWN, "fallback", ask_coverage_unknown=True),
+        crow("transcript:S5", UNKNOWN, "fallback"),
+    ]
+    assert _coverage(ctx, rows) == {
+        "complete": False,
+        "unknown_rows": ["transcript:S2", "transcript:S9"],
+        "unscanned_sources": [],
+    }
+
+
+def test_ask_coverage_names_only_unscanned_transcript_and_project_sources(ctx):
+    sources = (
+        SourceCoverage("claude project -home-x", "unscanned", None, "not readable"),
+        SourceCoverage("transcript /home/x/s.jsonl", "unscanned", None, "not readable"),
+        SourceCoverage("transcript /home/x/ok.jsonl", "3 records", 4, None),
+        SourceCoverage("orca worktree ps", "unscanned", None, "orca call failed"),
+    )
+    assert _coverage(ctx, sources=sources) == {
+        "complete": False,
+        "unknown_rows": [],
+        "unscanned_sources": ["claude project -home-x", "transcript /home/x/s.jsonl"],
+    }
+
+
+def test_ask_coverage_names_pass_through_sanitize(ctx):
+    sources = (SourceCoverage("transcript \x1b[31mred", "unscanned", None, "x"),)
+    (name,) = _coverage(ctx, sources=sources)["unscanned_sources"]
+    assert "\x1b" not in name and name.startswith("transcript ")
+
+
+def test_the_json_verdict_matches_what_the_relay_read_from_the_report_text(
+    ctx, tmp_path
+):
+    """The relay's old rule (report text and sources list) and the new key never disagree."""
+    from superclaude.cli.asks import relay
+
+    flagged = crow("transcript:S9", UNKNOWN, "fallback", ask_coverage_unknown=True)
+    clean = crow("transcript:S1", UNKNOWN, "fallback")
+    bad = SourceCoverage("transcript /home/x/s.jsonl", "unscanned", None, "x")
+    other = SourceCoverage("orca worktree ps", "unscanned", None, "down")
+    cases = [
+        ([clean], None),
+        ([flagged], None),
+        ([clean], (bad,)),
+        ([clean], (other,)),
+        ([flagged], (bad, other)),
+    ]
+    for rows, sources in cases:
+        result = result_of(ctx, rows, sources=sources)
+        payload = report.to_json(result, ctx, str(tmp_path / "r.md"))
+        (tmp_path / "r.md").write_text(report.render(result, ctx), encoding="utf-8")
+        old_rule = dict(payload)
+        del old_rule["ask_coverage"]
+        assert relay.coverage_unknown(payload) == relay.coverage_unknown(old_rule)
+
+
 @pytest.mark.parametrize("build", [full_result, empty_result], ids=["full", "empty"])
 def test_last_line_is_report_complete(ctx, build):
     text = report.render(build(ctx), ctx)
@@ -1839,7 +1913,8 @@ def test_json_keeps_every_key_written_before_issue_706(ctx):
     assert type(payload["schema_version"]) is int
     assert all(_survives(PRE_706_ROW, r) == [] for r in payload["rows"])
     assert all(_survives(PRE_706_WORKTREE, w) == [] for w in payload["worktrees"])
-    assert set(payload) == set(PRE_706_TOP)  # no new top-level key
+    # the one top-level key added since is ask_coverage (issue 757)
+    assert set(payload) == set(PRE_706_TOP) | {"ask_coverage"}
     assert payload["worktrees"][0]["branch"] == "x/issue-1"
     assert payload["worktrees"][0]["origin_repo"] == FORK
 

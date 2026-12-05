@@ -428,8 +428,8 @@ def test_sweep_run_adds_exactly_one_report_and_changes_nothing_else(
         "dev": [sweep_env.sweeps],
         "sweeps": [],
     }[existing]
-    # Exactly the report, its json pair and the fixed latest.json (the one file the sweep
-    # replaces by rename), plus the folders that were new; nothing modified or removed.
+    # Exactly the report, its json pair and the fixed latest.json (created whole on the first
+    # run), plus the folders that were new; nothing modified or removed.
     assert_only_added(
         before,
         after,
@@ -465,6 +465,34 @@ def test_no_temp_file_and_no_second_name_remain_after_exit_0(sweep_env, existing
     assert json.loads(pair.read_text("utf-8"))["report_path"] == str(report)
     everywhere = snapshot(sweep_env.paths)
     assert [p for p in everywhere if p.endswith(".tmp")] == []
+
+
+def test_a_second_run_adds_a_report_pair_and_the_backup_and_changes_only_latest_json(
+    sweep_env,
+):
+    first = _invoke(sweep_env)
+    assert first.exit_code == 0, first.output
+    latest = sweep_env.sweeps / commands.LATEST_NAME
+    old_latest = latest.read_bytes()
+    before = snapshot(sweep_env.paths)
+
+    second = _invoke(sweep_env)
+
+    after = snapshot(sweep_env.paths)
+    assert second.exit_code == 0, second.output
+    report = Path(json.loads(second.stdout)["report_path"])
+    added, removed, modified = diff(before, after)
+    assert not removed, f"removed: {sorted(removed)}"
+    # The one file changed is latest.json, rewritten in place; its old content is the backup.
+    assert modified == {str(latest)}
+    assert added == {
+        str(report),
+        str(report.with_suffix(".json")),
+        str(sweep_env.sweeps / commands.LATEST_BACKUP_NAME),
+    }
+    assert (sweep_env.sweeps / commands.LATEST_BACKUP_NAME).read_bytes() == old_latest
+    assert latest.read_text("utf-8") == second.stdout
+    assert [p for p in after if p.endswith(".tmp")] == []
 
 
 def test_the_snapshot_check_catches_a_stray_write_made_during_the_run(

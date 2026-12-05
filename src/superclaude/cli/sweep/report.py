@@ -20,6 +20,11 @@ relay`` last finished a complete scan, None when none is recorded), ``limit_seco
 delivery limit) and ``lapsed`` (True when the last scan is older than the limit, None when it
 is unknown), so a lapsed monitor shows on the dashboard as well as in the report.
 
+JSON v1 key ``ask_coverage`` (issue 757, additive): ``complete`` (False when an ask could have been
+missed), ``unknown_rows`` (sorted ids of rows whose transcript tail was cut with no assistant
+record in it) and ``unscanned_sources`` (sanitized names of unscanned Claude project and
+transcript sources). The ask relay reads it instead of the report text.
+
 JSON v1 key ``rows[].detail`` (issue 706, additive): ``worktree_path``, ``branch``, ``origin_repo``,
 ``links`` (``issue`` read from the branch name, ``pull_request`` always null), ``dimensions``
 (``lifecycle``, ``health``, ``result``, ``freshness``), ``summary``, ``recommendation`` (the
@@ -74,6 +79,9 @@ SP24_LINE = (
     "none occurred."
 )
 # WORKER-CONTRACT.md S14: an ask reaches the owner within 10 minutes (15 when degraded).
+# The sources whose scan decides whether every ask was seen (used by ``ask_coverage`` below and
+# by ``superclaude.cli.asks.relay``): the Claude project folders and the transcripts.
+ASK_SOURCE_PREFIXES = ("claude project ", "transcript ")
 ASK_DELIVERY_LIMIT_S = 600
 ASK_DEGRADED_LIMIT_S = 900
 ASKS_HEADING = "## Asks waiting for the owner"
@@ -888,6 +896,29 @@ def _row_detail(
     }
 
 
+def _ask_coverage(result: SweepResult) -> dict[str, object]:
+    """Whether this sweep read every transcript tail an ask could be in (issue 757, decision B).
+
+    ``unknown_rows``: sorted ids of the rows whose tail was cut with no assistant record in it
+    (the rows behind the report's "Ask coverage unknown" line). ``unscanned_sources``: the
+    sanitized names of the transcript sources the sweep did not scan. ``complete`` is True only
+    when both are empty. ``superclaude asks relay`` reads this instead of the report text.
+    """
+    unknown = sorted(
+        sanitize(r.row.row_id) for r in result.rows if r.row.ask_coverage_unknown
+    )
+    unscanned = [
+        name
+        for name in (sanitize(s.name) for s in result.sources if s.unscanned)
+        if name.startswith(ASK_SOURCE_PREFIXES)
+    ]
+    return {
+        "complete": not unknown and not unscanned,
+        "unknown_rows": unknown,
+        "unscanned_sources": unscanned,
+    }
+
+
 def to_json(
     result: SweepResult, ctx: SweepContext, report_path: str
 ) -> dict[str, object]:
@@ -996,6 +1027,7 @@ def to_json(
             }
             for ask, r, age in _open_asks(result, ctx)
         ],
+        "ask_coverage": _ask_coverage(result),
         "summary": {
             "counts": {name: counts[name] for name in CLASSES},  # type: ignore[index]
             "bound_reached": summary["bound_reached"],
