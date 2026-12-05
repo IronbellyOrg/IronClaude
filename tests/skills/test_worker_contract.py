@@ -5526,6 +5526,17 @@ _PM_PHRASES = {
         "deleting the worktree removes the workspace it uses",
         'a "no" to cleanup never stops a release',
     ],
+    # fix round 1 of pull request 1219: the first mark exists before the first read,
+    # and an earlier keep order is looked for before any release
+    "settlement_first_mark": [
+        "before any worker-list read, the coordinator records `terminal-pending` in state `waiting` for each newly eligible Dispatch that holds no settlement mark",
+        "so a read that fails or is incomplete is read again at the later wakes that hold the mark",
+    ],
+    "settlement_keep_order": [
+        "Before it records `terminal-pending` and again before any release, the coordinator checks the person's own messages for an order to keep or not release that terminal or its issue",
+        "records `terminal-retained` with `person-kept` (`person-declined` when the order was not to release) and releases nothing",
+        "the latest of the person's own orders about that terminal decides",
+    ],
 }
 
 
@@ -5716,6 +5727,14 @@ _PM_MUTATIONS = [
         "before and independent of the cleanup question",
         "after the cleanup question",
     ),
+    (
+        "before any worker-list read, the coordinator records `terminal-pending` in state `waiting` for each newly eligible Dispatch that holds no settlement mark",
+        "after the worker-list read, the coordinator records `terminal-pending` for a Dispatch that was read",
+    ),
+    (
+        "Before it records `terminal-pending` and again before any release, the coordinator checks the person's own messages for an order to keep or not release that terminal or its issue",
+        "Before any release the coordinator releases the terminal",
+    ),
 ]
 
 
@@ -5829,6 +5848,16 @@ _PM_WALKTHROUGH = {
         "reopens `release-failed`, `person-declined`, `person-kept` and `not-releasable`",
         "it is itself the authority to release",
         "the reread, release and readback run once for the named Dispatch",
+    ],
+    "a first closeout whose worker-list read is incomplete keeps a waiting mark": [
+        "before any worker-list read, the coordinator records `terminal-pending` in state `waiting` for each newly eligible Dispatch that holds no settlement mark",
+        "so a read that fails or is incomplete is read again at the later wakes that hold the mark",
+        "an incomplete read changes nothing and is never reported as all accounted",
+    ],
+    "an earlier keep order is found before the automatic release": [
+        "Before it records `terminal-pending` and again before any release, the coordinator checks the person's own messages for an order to keep or not release that terminal or its issue",
+        "records `terminal-retained` with `person-kept` (`person-declined` when the order was not to release) and releases nothing",
+        "the latest of the person's own orders about that terminal decides",
     ],
 }
 
