@@ -1,0 +1,64 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/reflect/pre-design-20261204171036/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/reflect/pre-design-20261204171036/audit.log
+confidence_calibrated: 0.64
+escalation_rule_matched: null
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.8462
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-007, INF-012]
+input_sha256:
+  tasklist: 358687899ad0a98d6f7182c0ff591dc0162a06bedca048d47004e9ebc51a0de8
+  spec: b28fe590dad3b7e725944004a93e9705544ac47ff35976efacecd8482a4ed146
+input_tree_sha256: db25d7f88ec3d4c92d940c0074bac17f11b02b3dde68fa72b4418482cb98d2cf
+input_tree_file_count: 2
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/reflect/pre-design-20261204171036/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 40
+citations_revalidated: 40
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/reflect/pre-design-20261204171036/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/reflect/pre-design-20261204171036/reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/reflect/pre-design-20261204171036/adversarial/adversarial/
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 4, label_high: 0, medium: 8, note: 9}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_check_skipped: true
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+promotion_action: not-applicable
+degraded_components: [calibrator-class-equals-executor, reviewer-2-model-identity-unconfirmed]
+# Notes: the reflect orchestrator ran the T1 card inline (no root-cause-analyst spawn). Reviewer briefs name file ranges to Read rather than inlining the spec body (qa hunks), and the spec body hunks stopped at source.md:423 of 434 lines. The adversarial Round 2 used fresh advocate agents because SendMessage is blocked by the launch guard.

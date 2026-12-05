@@ -1,0 +1,12 @@
+input_tree_sha256: db25d7f88ec3d4c92d940c0074bac17f11b02b3dde68fa72b4418482cb98d2cf
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-design-20261204-170620/TASK-WF-design-20261204-170620.md
+    sha256: 358687899ad0a98d6f7182c0ff591dc0162a06bedca048d47004e9ebc51a0de8
+  - path: .dev/tasks/to-do/TASK-WF-design-20261204-170620/source.md
+    sha256: b28fe590dad3b7e725944004a93e9705544ac47ff35976efacecd8482a4ed146
+file_count: 2
+note: |
+  Tree = tasklist and spec. The tasklist links no files by markdown link other than ./source.md
+  (repo paths in backticks are references, not followed links in this run). Output root
+  .dev/reflect/pre-design-20261204171036 lies outside the work-unit tree, so the REFLECT_OUTPUT_ROOT
+  exclusion is a no-op. The tree hash below is sha256 of the JSON-serialized sorted file list.

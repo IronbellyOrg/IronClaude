@@ -4565,6 +4565,18 @@ STANDING_ORDERS = (
             "each `/sc:workflow` run still regenerates at most once",
         ),
     ),
+    (
+        "O9",
+        "2026-12-04",
+        "ends the finished worker's terminal by Orca's release operation",
+        (
+            "with a merged pull request and no hand-back pending",
+            "no separate yes for each terminal",
+            "it never uses the terminal close command",
+            "any other closeout result leaves the terminal as it is",
+            "the exception named in the opening sentence of the Post-merge finish duty",
+        ),
+    ),
 )
 
 # One row per pinned limit clause, for the one-deletion-per-clause tests.
@@ -4581,7 +4593,7 @@ def _standing_orders(text: str) -> str:
 def _check_standing_orders(text: str) -> None:
     section = _standing_orders(text)
     bullets = [ln for ln in section.splitlines() if ln.startswith("- ")]
-    assert len(bullets) == len(STANDING_ORDERS), "eight order bullets"
+    assert len(bullets) == len(STANDING_ORDERS), "nine order bullets"
     for bullet, (oid, date, phrase, limits) in zip(
         bullets, STANDING_ORDERS, strict=True
     ):
@@ -5237,6 +5249,8 @@ def _post_merge_block() -> str:
 
 
 _PM_ORDER = (
+    "**Terminal settlement.**",
+    "**Terminal accounting.**",
     "the Lessons comment or no reusable lesson",
     "is not pinned in Orca",
     "`/sc:worktrees list` for that worktree",
@@ -5315,6 +5329,65 @@ _PM_PHRASES = {
         "any other archive result (an error, a failed check against GitHub) stops the run and removes nothing",
         "never `prune`, never another flag",
         "A `left_open` result asks nothing about cleanup and sets no cleanup-pending mark",
+    ],
+    "settlement_scope": [
+        "the owner's standing order of 2026-12-04",
+        "without asking, and tells the owner afterwards in one line per pull request",
+        "It happens only when all three hold at a wake: the closeout issue item is `closed_now` or `already_closed`, the pull request is merged, and no hand-back is pending",
+        "The coordinator never ends a terminal by stop, abandon or terminal close",
+        "The Dispatch ids are those of the adoption row and its `by-dispatch` pointer, never the wake loop over open handoffs",
+        "one issue can have several recorded Dispatches",
+        "gets `terminal-retained` with `identity-uncertain` and is never released",
+    ],
+    "settlement_marks": [
+        "The marks are `terminal-pending`, `terminal-released` and `terminal-retained`",
+        "there is one settlement mark per Dispatch at a time across pull requests",
+        "`terminal-pending` has the states `waiting` and `waiting-on-person` only",
+        "a `waiting-on-person` mark carries the reason `other-run` or `shared-handle`",
+        "exactly one of the six codes `person-declined`, `person-kept`, `handback-open`, `not-releasable`, `release-failed`, `identity-uncertain`",
+        "`person-declined` and `person-kept` are set only when the person's own message orders",
+        "Orca's `retainedReason` is read and reported and never required or written",
+        "a row Orca shows `retained` gets `terminal-retained` with `not-releasable`",
+    ],
+    "settlement_not_done": [
+        "`unclear`, `no_verdict`, `reopened`",
+        "or any other result that is not done, the coordinator keeps the terminal and records `terminal-retained` with `handback-open`",
+        "a later done closeout for the same Dispatch replaces a `handback-open` mark with `terminal-pending` in state `waiting`",
+    ],
+    "settlement_row": [
+        "reads the bound Run's worker list once to the last page",
+        "a read is complete only when the rows collected equal the page total and nothing changed while reading",
+        "an incomplete read changes nothing and is never reported as all accounted",
+        "its `runId` is the bound Run",
+        "`terminalState` is `reclaimable`, `projection.nextAction.kind` is `release`",
+        "no other row on its terminal handle is active or newer",
+        "no S14 terminal ask is open for that terminal",
+        "zero rows, or more than one for a Dispatch, release nothing",
+        "The reclaimable-plus-release pair never shows the work is done",
+        "the coordinator never binds to another Run",
+    ],
+    "settlement_standing_order": [
+        "standing order of 2026-12-04",
+        "The release asks the person nothing",
+        "before and independent of the cleanup question",
+    ],
+    "settlement_release": [
+        "the coordinator reads the list again, runs the release operation once per Dispatch and reads the list again",
+        "only a row showing `released` writes `terminal-released`",
+        "is never retried in a loop and never holds the cleanup question",
+        "A row already `released` gets `terminal-released` with the note observed released",
+        "After an interruption the coordinator reads first and never releases a row twice",
+        "it is itself the authority to release",
+        "reopens `release-failed`, `person-declined`, `person-kept` and `not-releasable`",
+        "An order that arrives after the worktree was deleted releases only when the row is still found by Dispatch id and is releasable",
+    ],
+    "settlement_accounting": [
+        "tells the owner only when unexplained is not zero",
+        "touches none of them",
+        "zero unexplained is measured on the first set only",
+        "does not clear rows that already exist",
+        "deleting the worktree removes the workspace it uses",
+        'a "no" to cleanup never stops a release',
     ],
 }
 
@@ -5458,6 +5531,54 @@ _PM_MUTATIONS = [
     ("sets a cleanup-pending mark in the run note and", ""),
     ("it tells the person what to do", ""),
     ("at least one check", "zero checks"),
+    # the standing order of 2026-12-04: each of the three conditions, the keep rule
+    # and the release steps must fail the check when they are weakened
+    ("the closeout issue item is `closed_now` or `already_closed`, ", ""),
+    (", the pull request is merged", ""),
+    (", and no hand-back is pending", ""),
+    (
+        "`partial`, `stopped`, `unclear`, `no_verdict`, `reopened`, an escalated item "
+        "or any other result that is not done, the coordinator keeps the terminal",
+        "`no_verdict` or `reopened`, the coordinator keeps the terminal, and on "
+        "`partial` or `unclear` it releases the terminal",
+    ),
+    ("The release asks the person nothing", "The release asks the person first"),
+    (
+        "only a row showing `released` writes `terminal-released`",
+        "a success return writes `terminal-released`",
+    ),
+    (
+        "The coordinator never ends a terminal by stop, abandon or terminal close",
+        "The coordinator ends a terminal by stop when release fails",
+    ),
+    (
+        "is never retried in a loop and never holds the cleanup question",
+        "is retried at each wake and holds the cleanup question",
+    ),
+    (
+        "there is one settlement mark per Dispatch at a time across pull requests",
+        "marks are keyed by issue",
+    ),
+    ("the coordinator never binds to another Run", "the coordinator binds to that Run"),
+    ("no other row on its terminal handle is active or newer", ""),
+    ("no S14 terminal ask is open for that terminal", ""),
+    (
+        "a later done closeout for the same Dispatch replaces a `handback-open` mark "
+        "with `terminal-pending` in state `waiting`",
+        "",
+    ),
+    (
+        "After an interruption the coordinator reads first and never releases a row twice",
+        "",
+    ),
+    (
+        "a row Orca shows `retained` gets `terminal-retained` with `not-releasable`",
+        "",
+    ),
+    (
+        "before and independent of the cleanup question",
+        "after the cleanup question",
+    ),
 ]
 
 
@@ -5519,6 +5640,59 @@ _PM_WALKTHROUGH = {
         "It then runs exactly `/sc:worktrees retire <worktree> --apply`",
     ],
     "a yes for one worktree never covers another": ["for that exact worktree"],
+    "a done closeout with a merged pull request releases after a readback": [
+        "the pull request is merged",
+        "the coordinator reads the list again, runs the release operation once per Dispatch and reads the list again",
+        "only a row showing `released` writes `terminal-released`",
+    ],
+    "left_open or a hand-back round keeps with handback-open": [
+        "or any other result that is not done, the coordinator keeps the terminal and records `terminal-retained` with `handback-open`",
+        "(a hand-back instruction, a stop line or `left_open`)",
+    ],
+    "partial or stopped keeps with not-releasable": [
+        "`partial`, `stopped`, `unclear`",
+        "or `not-releasable` (the rest)",
+    ],
+    "an unclear closeout keeps the terminal": [
+        "`unclear`, `no_verdict`, `reopened`",
+        "the coordinator keeps the terminal",
+    ],
+    "a crash after the release never releases twice": [
+        "After an interruption the coordinator reads first and never releases a row twice",
+    ],
+    "a row in another Run after a restart waits": [
+        "its `runId` is the bound Run",
+        "the coordinator never binds to another Run",
+        "a `waiting-on-person` mark carries the reason `other-run` or `shared-handle`",
+    ],
+    "a shared terminal handle waits": [
+        "no other row on its terminal handle is active or newer",
+        "`shared-handle`",
+    ],
+    "an open S14 ask waits": [
+        "no S14 terminal ask is open for that terminal",
+        "(an open ask keeps the mark `waiting`)",
+    ],
+    "several Dispatches are each handled": [
+        "one issue can have several recorded Dispatches",
+        "runs the release operation once per Dispatch",
+    ],
+    "a row with no recorded Dispatch is reported and never released": [
+        "gets `terminal-retained` with `identity-uncertain` and is never released",
+    ],
+    "a finished level none worker is counted and never touched": [
+        "finished level `none` workers",
+        "touches none of them",
+    ],
+    "the person's own message orders the terminal kept: `terminal-retained` with `person-kept`, not released by the standing order": [
+        "`person-declined` and `person-kept` are set only when the person's own message orders",
+        "the owner's standing order of 2026-12-04",
+    ],
+    "the owner's order reopens a release-failed mark and releases once": [
+        "reopens `release-failed`, `person-declined`, `person-kept` and `not-releasable`",
+        "it is itself the authority to release",
+        "the reread, release and readback run once for the named Dispatch",
+    ],
 }
 
 
@@ -5527,3 +5701,205 @@ def test_walkthrough_cases_are_covered_by_phrases(case):
     block = _post_merge_block()
     for phrase in _PM_WALKTHROUGH[case]:
         assert phrase in block, (case, phrase)
+
+
+# --- Terminal settlement under the standing order of 2026-12-04 (issue 771) ---
+
+_NEVER_SETTLEMENT = (
+    "release a worker terminal except under the standing order of the Terminal "
+    "settlement sub-bullet, or on the person's own order that the sub-bullet names "
+    "(this entry covers only the terminals of issues under the Post-merge finish duty)"
+)
+_NEVER_PINNED = (
+    "start closeout or cleanup without the person's yes",
+    "send a not-done instruction with issue text in it",
+    "except the one instruction of the Post-merge finish duty",
+)
+
+
+def _never_carries_settlement_limit(never: str) -> bool:
+    return (
+        _NEVER_SETTLEMENT in never
+        and never.rstrip().endswith(_NEVER_SETTLEMENT + ".")
+        and all(p in never for p in _NEVER_PINNED)
+    )
+
+
+def test_never_bullet_carries_the_settlement_limit():
+    never = _bullet("- **Never:**")
+    assert _never_carries_settlement_limit(never)
+    assert not _never_carries_settlement_limit(never.replace(_NEVER_SETTLEMENT, ""))
+    assert not _never_carries_settlement_limit(never.rstrip() + " Extra.")
+    for pinned in _NEVER_PINNED:
+        assert not _never_carries_settlement_limit(never.replace(pinned, ""))
+
+
+_L446_EXCEPTION = (
+    "except the terminal release of the Terminal settlement sub-bullet, "
+    "under the owner's standing order of 2026-12-04"
+)
+
+
+def _line_446_names_the_order(intro: str) -> bool:
+    # anchor on the second consent clause, not on the first colon: the line has others
+    colon = intro.find(": every step below")
+    pos = intro.find(_L446_EXCEPTION)
+    return pos != -1 and colon != -1 and pos + len(_L446_EXCEPTION) <= colon
+
+
+def test_line_446_clause_names_the_standing_order():
+    intro = _post_merge_block().splitlines()[0]
+    assert intro.startswith("- **Post-merge finish.**")
+    assert _line_446_names_the_order(intro)
+    # the sub-bullet repeats the date, so only the intro line is checked
+    assert "standing order of 2026-12-04" in _post_merge_block()
+    assert not _line_446_names_the_order(intro.replace(_L446_EXCEPTION, ""))
+    assert not _line_446_names_the_order(
+        intro.replace(", under the owner's standing order of 2026-12-04", "")
+    )
+    moved = intro.replace(_L446_EXCEPTION, "").replace(
+        "waits for that yes", "waits for that yes " + _L446_EXCEPTION
+    )
+    assert not _line_446_names_the_order(moved)
+
+
+_SETTLEMENT_LINES = ("  - **Terminal settlement.**", "  - **Terminal accounting.**")
+
+
+def _settlement_subbullets_ok(text: str, block: str) -> bool:
+    lines = block.splitlines()
+    first = [i for i, ln in enumerate(lines) if ln.startswith(_SETTLEMENT_LINES[0])]
+    second = [i for i, ln in enumerate(lines) if ln.startswith(_SETTLEMENT_LINES[1])]
+    cleanup = [i for i, ln in enumerate(lines) if ln.startswith("  - **Cleanup.**")]
+    column_zero = [ln for ln in text.splitlines() if ln.startswith("- **Terminal")]
+    return (
+        len(first) == 1
+        and len(second) == 1
+        and len(cleanup) == 1
+        and not column_zero
+        and first[0] < second[0] < cleanup[0]
+    )
+
+
+def test_settlement_subbullets_are_indented_and_before_cleanup():
+    text = _contract()
+    block = _post_merge_block()
+    assert _settlement_subbullets_ok(text, block)
+    dedented = block.replace(_SETTLEMENT_LINES[0], _SETTLEMENT_LINES[0][2:])
+    assert not _settlement_subbullets_ok(text, dedented)
+    assert not _settlement_subbullets_ok(
+        text + "\n- **Terminal accounting.** stray", block
+    )
+    one, two = (
+        next(ln for ln in block.splitlines() if ln.startswith(p))
+        for p in _SETTLEMENT_LINES
+    )
+    swapped = block.replace(one, "@@").replace(two, one).replace("@@", two)
+    assert not _settlement_subbullets_ok(text, swapped)
+    assert not _settlement_subbullets_ok(text, block.replace(two, ""))
+
+
+_SETTLEMENT_TOKENS = {
+    "terminal-pending",
+    "terminal-released",
+    "terminal-retained",
+    "person-declined",
+    "person-kept",
+    "handback-open",
+    "not-releasable",
+    "release-failed",
+    "identity-uncertain",
+    "by-dispatch",
+    "waiting-on-person",
+    "other-run",
+    "shared-handle",
+}
+
+
+def _settlement_vocabulary_is_closed(block: str) -> bool:
+    text = "\n".join(
+        ln for ln in block.splitlines() if ln.startswith(_SETTLEMENT_LINES)
+    )
+    tokens = set(re.findall(r"`([a-z]+(?:-[a-z]+)+)`", text))
+    reasons_only_beside_waiting = all(
+        "waiting-on-person" in sentence
+        for sentence in re.split(r"(?<=\.)\s+", text)
+        if "other-run" in sentence or "shared-handle" in sentence
+    )
+    return (
+        tokens == _SETTLEMENT_TOKENS
+        and reasons_only_beside_waiting
+        and "no-closeout" not in block
+        and "terminal-asked" not in block
+    )
+
+
+def test_settlement_vocabulary_is_closed():
+    block = _post_merge_block()
+    assert _settlement_vocabulary_is_closed(block)
+    assert not _settlement_vocabulary_is_closed(block + "\n  - `terminal-asked`")
+    assert not _settlement_vocabulary_is_closed(block + " no-closeout")
+    assert not _settlement_vocabulary_is_closed(
+        block.replace("`identity-uncertain`", "`identity-unknown`")
+    )
+    assert not _settlement_vocabulary_is_closed(
+        block.replace(
+            "`terminal-retained` carries exactly one of the six codes",
+            "`terminal-retained` carries `other-run` and exactly one of the six codes",
+        )
+    )
+
+
+_CLOSE_COMMAND = "orca terminal close"
+
+
+def _closure_clause_is_unchanged(clause: str, block: str) -> bool:
+    return (
+        all(
+            needle in clause
+            for needle in (
+                "only when all four hold",
+                "its handle is recorded in the handoff",
+                "the handle differs from the coordinator's own handle",
+                "the handoff is `handed-off`",
+                "the terminal shows an idle empty prompt on two reads 5 minutes apart",
+                f"`{_CLOSE_COMMAND} --terminal <handle> --tab --json`",
+            )
+        )
+        and _CLOSE_COMMAND not in block
+        and "terminal close" in block
+    )
+
+
+def test_closure_clause_text_is_unchanged():
+    clause = _bullet("- **Closure clause.**")
+    block = _post_merge_block()
+    assert _closure_clause_is_unchanged(clause, block)
+    # the block names "terminal close" only in the sentence that forbids it, never the command
+    assert not _closure_clause_is_unchanged(clause, block + f" {_CLOSE_COMMAND}")
+    assert not _closure_clause_is_unchanged(
+        clause.replace("only when all four hold", "when any hold"), block
+    )
+    assert not _closure_clause_is_unchanged(
+        clause.replace("the handoff is `handed-off`", ""), block
+    )
+
+
+def _design_records_settlement(lines: list) -> bool:
+    return "except row F12" in lines[2] and any(
+        re.match(r"## 9\. Terminal settlement\b", ln) for ln in lines
+    )
+
+
+def test_closeout_design_records_terminal_settlement():
+    lines = (
+        (_REPO / "docs/designs/issue-closeout-coordinator-route.md")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    )
+    assert _design_records_settlement(lines)
+    renamed = [ln.replace("## 9. Terminal settlement", "## 9. Other") for ln in lines]
+    assert not _design_records_settlement(renamed)
+    broken = list(lines)
+    broken[2] = broken[2].replace("except row F12", "except none")
+    assert not _design_records_settlement(broken)

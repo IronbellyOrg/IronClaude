@@ -6,7 +6,7 @@ convergence_score: 1.00
 convergence_note: "27 of 27 diff points agreed (19 unanimous, 8 by majority); blocked by 5 HIGH invariants the probe found after Round 2"
 unaddressed_invariants: [INV-001, INV-004, INV-005, INV-014, INV-016]
 invariant_note: "Resolved as requirements FR-2, FR-4, FR-6, FR-7 and FR-14 in the merge; tagged 'from the invariant probe, not debated'. Review them in the design step."
-owner_decision_open: "Q1: does releasing a worker terminal need the owner's yes (recommended: separate exact-target yes). Not answered."
+owner_decision_q1: "Answered 2026-12-04 (owner, in chat to the coordinator): standing order, no separate yes per terminal. See Q1 and section 6. FR-8, FR-10, FR-13, FR-16 and FR-17 and the acceptance tests below still read against the old recommended answer and are rewritten in the next stage."
 generated: 2026-12-04
 ---
 
@@ -26,7 +26,11 @@ Line numbers are those of the worker contract (`core/WORKER-CONTRACT.md`) unless
 <!-- Source: Base (original, modified) - exact-target consent per Change #3, from Variant C (haiku:qa) -->
 Recommendation: a separate yes in chat, asked once per pull request before the cleanup question, naming its exact targets: the Run id, and each Dispatch id with its terminal handle. Line 446 says the duty "never removes anything without the person's own yes in chat", and O4 (line 312) sends "destructive or outward actions not ordered" to the owner, so release fits the existing rule without a new exception. A cleanup yes, a closeout yes, an old answer or an answer for another Dispatch does not count.
 
-This is the owner's decision; it is not answered yet. The requirements below are written against the recommended answer. Effect of each answer:
+**Owner decision (2026-12-04, in chat to the coordinator): the third answer, a standing order with no separate yes per terminal.** After a closeout with verdict `done`, a merged pull request and no hand-back pending, the coordinator closes that issue's worker terminal itself and tells the owner afterwards. A `not_done` or unclear closeout keeps the terminal (FR-2's `handback-open` and `not-releasable` marks still apply). The owner also asked for a separate issue that adds this step to the closeout command; the coordinator files it, and FR-15 (closeout untouched) holds for this work until that issue lands.
+
+Reading to confirm in the next stage: the owner's word is "closes". This record reads it as the release operation of FR-9 (reread, release once, readback), not the terminal close command that FR-11 and the Closure clause forbid for settlement. If the owner meant the close command, FR-11 changes too.
+
+What the decision changes, to be written in the next stage (the requirements below are still worded against the old recommended answer): FR-8 loses its question and its consent sentence and becomes a conditions check plus an after-the-fact report; FR-10's person-initiated yes after `release-failed` and FR-13's late yes lose their consent meaning; FR-16's Never entry and the line 446 clause named in FR-17 change; and a dated standing order (an O9) must name that clause. The `terminal-pending` mark, the reread, readback, shared-handle guard, Run scope and accounting rules (FR-3 to FR-7, FR-9, FR-12, FR-14) stand. Effect of each answer as first offered:
 
 - Same yes as cleanup: one question covers archive, retire and release; a "no" to cleanup keeps every terminal too.
 - Separate exact-target yes (recommended): one extra question per merged pull request; release and cleanup succeed or fail independently.
@@ -158,7 +162,7 @@ Tests go in `tests/skills/test_worker_contract.py`, using `_post_merge_block()` 
 ## 6. Open decisions for the owner and the design step
 
 <!-- Source: refactor-plan.md "Changes NOT Being Made" and the open sub-points of the debate -->
-- **Consent (Q1), the owner's decision, not answered.** Recommended default: a separate, exact-target yes before the cleanup question; release and cleanup succeed or fail independently. Same yes as cleanup: a declined cleanup also keeps the terminal. Exemption: releases without asking under a dated standing order changing the three places of FR-17.
+- **Consent (Q1), answered by the owner on 2026-12-04.** Standing order, no separate yes per terminal: release after a `done` closeout, a merged pull request and no hand-back pending, then tell the owner; keep on `not_done` or unclear. It changes the three places of FR-17. Still to confirm: that "closes" means the release operation (see Q1).
 - **One question or one per Dispatch (design step).** This spec keeps one question per pull request that lists every Dispatch, with one outcome mark each (FR-8); the alternative asks once per Dispatch.
 - **Workspace-loss acknowledgement (design step).** This spec adds no explicit acknowledgement before cleanup when a terminal is kept; the alternative requires one.
 - **Invariant-probe HIGH items, resolved here as requirements, not debated:** INV-001 bound Run after a restart (FR-7); INV-004 Dispatch with no recorded id (FR-4); INV-005 shared terminal handle (FR-6); INV-014 hand-back stops and not-done closeouts (FR-2); INV-016 accounting scope (FR-14).

@@ -1,0 +1,15 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: "variant-1 (reviewer-1-card, analyzer, opus class)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+merged_output_path: adversarial/adversarial/merged-output.md
+return_contract_path: adversarial/adversarial/return-contract.yaml
+fallback_mode: false
+findings:
+  blocking: [F1, F2, F3, F4]
+  medium: [F5, F6, F7, F8, F9, F10, F11, F12]
+  note: [F13, F14, F15, F16, F17, F18, F19, F20, F21]
+# Copied from the adversarial return contract and merged-output.md (no value invented by the orchestrator).

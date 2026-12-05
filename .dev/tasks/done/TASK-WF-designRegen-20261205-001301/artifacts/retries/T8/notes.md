@@ -1,0 +1,2 @@
+ba02cf5edc47b493716f98088caf49c191470a68
+A1 r1-1 F1.1 minor Makefile:166 ac=T8.AC3 amiss=n,false=n,harm=n,constraint=n make verify-sync reports drift because this worktree has no dev copy of the skills under its dot-claude folder (192 missing); the run changed no file under src/superclaude skills, agents, commands or templates, and the plan forbids touching that folder; see ./artifacts/verify-sync.log
