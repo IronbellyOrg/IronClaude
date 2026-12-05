@@ -185,6 +185,54 @@ def test_1057_prompt_allowed_takes_only_strings(value):
     assert launch.prompt_allowed(value) is False
 
 
+_LEVEL_WORDS = [
+    ("none", "none"),
+    ("worktree", "worktree"),
+    ("full", "full"),
+    ("full --submit", "full-submit"),
+]
+_STAGES = ["research", "spec", "plan", "implement", "debug"]
+
+
+@pytest.mark.parametrize(("pipeline", "level"), _LEVEL_WORDS)
+@pytest.mark.parametrize("stage", _STAGES)
+def test_i770_parse_prompt_reads_each_level_and_stage(pipeline, level, stage):
+    prompt = f"/sc:issue --claim 9 --pipeline {pipeline} --stage {stage}"
+    assert launch.parse_prompt(prompt) == (level, stage)
+
+
+@pytest.mark.parametrize(
+    ("pipeline", "level"),
+    [("worktree", "worktree"), ("full", "full"), ("full --submit", "full-submit")],
+)
+def test_i770_parse_prompt_reads_the_ready_form_without_a_stage(pipeline, level):
+    prompt = f"/sc:issue --claim 12 --pipeline {pipeline}"
+    assert launch.parse_prompt(prompt) == (level, None)
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        None,
+        9,
+        b"/sc:issue --claim 9 --pipeline none --stage plan",
+        "",
+        "/sc:issue --claim 9 --pipeline none --stage plan --dangerously-skip-permissions",
+        "/sc:issue --claim 9 --pipeline none --stage plan ",
+        "/sc:issue --claim 9 --pipeline none --stage plan\n",
+        "/sc:issue --claim 9 --pipeline none",  # none has no Ready form
+        "/sc:issue --claim 9 --pipeline bogus --stage plan",
+        "/sc:issue --claim 9 --pipeline none --stage bogus",
+        "/sc:issue --claim 9 --pipeline none --stage PLAN",
+        "/sc:issue --claim 9 --pipeline Full --stage plan",
+        "/sc:issue --claim 09 --pipeline none --stage plan",
+    ],
+)
+def test_i770_parse_prompt_refuses_what_prompt_allowed_refuses(prompt):
+    assert launch.prompt_allowed(prompt) is False
+    assert launch.parse_prompt(prompt) is None
+
+
 @pytest.mark.parametrize(
     ("value", "expected"),
     [

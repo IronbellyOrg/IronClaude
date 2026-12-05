@@ -1,0 +1,20 @@
+merge_method: adversarial
+verdict: FAIL                      # of the plan under review (3 Blocking findings)
+convergence_score: 1.0             # diff-point agreement 16/16; the invariant gate was blocked by INV-001 (see adversarial/return-contract.yaml)
+base_variant: "opus:analyzer"
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+merged_output_path: adversarial/adversarial/merged-output.md
+judge_identity: "orchestrator session (model alias sonnet); a different class from both advocates (opus, haiku)"
+findings:
+  - {id: B-1, grade: blocking, task: "Task 11 (order against Tasks 6 and 13)", source: "R1-1 + QA-01 + INV-002"}
+  - {id: B-2, grade: blocking, task: "Task 3 pre-change failure check", source: "QA-02 widened by advocate 1"}
+  - {id: B-3, grade: blocking, task: "Task 1 pre-change failure check", source: "INV-001 (probe)"}
+  - {id: M-1, grade: medium, task: "Tasks 13 and 15 artifacts path", source: "R1-2"}
+  - {id: N-1, grade: note, task: "Task 4 T-26", source: "R1-3"}
+  - {id: N-2, grade: note, task: "Task 11 T-24 rationale", source: "R1-4"}
+  - {id: N-3, grade: note, task: "Task 9 line number", source: "R1-5"}
+  - {id: N-4, grade: note, task: "coverage evidence", source: "QA-03"}
+  - {id: N-5, grade: note, task: "Task 6 grep cannot fail", source: "INV-006 note"}
+finding_counts: {blocking: 3, label_high: 0, medium: 1, note: 5}

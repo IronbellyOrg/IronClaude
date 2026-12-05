@@ -1,0 +1,28 @@
+# Blind calibration of each Tier 2 reviewer card (Wave 3C). Independent confidence-calibrator instances, sonnet class
+# (model claude-gw-tier1b[1m]), run in parallel; copied from each agent's returned block.
+# calibrator_diversity: full (sonnet is disjoint from reviewer classes haiku and opus);
+# executor_calibrator_class_collision: true (sonnet is also the executor class).
+reviewer-1:   # persona analyzer, model class haiku, model claude-gw-tier2[1m]
+  citation_grounding: 0.92
+  coverage_completeness: 0.70
+  deviation_classification_clarity: 0.82
+  risk_surface_coverage: 0.65
+  recommendation_actionability: 0.85
+  C: 0.79
+  escalation_recommendation: escalate
+  per_finding:
+    F1: "true - 126 one-character labels before .test are 256 characters, yet plan line 79 says names past 253 are not exempt; the source pattern has no total-length check"
+    F2: "true - Task 7 calls the helper unconditionally; runner refuses empty stdin (worktree_cleanup.py:533-535, 603-606); only the missing early return is inference"
+reviewer-2:   # persona qa, model class opus, model claude-gw-tier1a[1m]
+  citation_grounding: 0.93
+  coverage_completeness: 0.88
+  deviation_classification_clarity: 0.85
+  risk_surface_coverage: 0.75
+  recommendation_actionability: 0.92
+  C: 0.87
+  escalation_recommendation: stop
+  per_finding:
+    F1: "true - no empty-id guard in plan line 100 or spec line 122 (calibrator could not find the named test by search; it exists at test_archive.py:1841)"
+    F2: "true - spec line 338 allows a skip; Task 2 has none, Task 10 has one"
+    F3: "partly - quotes real; the claim that no nested fixture holds secret-shaped content was not checked"
+    F4: "true - spec line 73 uses R-ids; plan defines MR by section only"

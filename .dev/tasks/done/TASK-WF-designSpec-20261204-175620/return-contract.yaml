@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261204-175620
+plan_path: ./TASK-WF-designSpec-20261204-175620.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261204-091840-worktree-archive-secret-leak-gaps/design-spec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # scope: the first review covered the whole plan (Tier 2, FAIL on one blocking finding); the re-review of this repaired package covered changed lines plus the prior blocker and passed (F1 resolved, no new finding)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1168/.dev/reflect/pre-designSpec-20261204171331/REPORT.md
+unresolved:
+  - "Review follow-up, not repaired (Medium): F2 Task 5 states the exemption bound as 253 characters and 126 labels, but 126 one-character labels plus .test is 256 characters (the comment to be written would be false); F3 Task 2 packed-store fixture and Task 3 index-only fixture have no skip-with-recorded-reason clause; F4 a staged symlink-to-binary type change appears never content-scanned (pre-existing, outside this plan, not confirmed with real git)."
+  - "Review notes, not repaired: F5 to F9 (notes-and-output rule, requirement ids, Task 2 unreadable cases, ls-files nested-only wording, two small residuals). Full text in reflect_report_path."
+remediation_route: surgical
+supersedes: TASK-WF-designSpec-20261204-170618
+finding_counts: {"blocking": 1, "label_high": 2, "medium": 3, "note": 5}
+fix_cycles: 1

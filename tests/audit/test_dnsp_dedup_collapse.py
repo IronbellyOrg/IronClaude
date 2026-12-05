@@ -5,7 +5,7 @@ Phase-6 / T06.15 deliverable. Codifies the AC2 row of T06.15:
 
   "TEST-019 asserts cardinality=1 with found_n_times=2."
 
-The wrapper bullet (rf-analyst.md L70 tail, rf-qa.md L78 tail,
+The wrapper bullet (rf-qa.md L78 tail,
 rf-qa-qualitative.md L79 tail, SKILL.md L672 paragraph + L645
 A.8 merge paragraph) pins the within-cycle dedup collapse rule
 under R-123:
@@ -50,11 +50,10 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-RF_ANALYST_SRC = REPO_ROOT / "src" / "superclaude" / "agents" / "rf-analyst.md"
 RF_QA_SRC = REPO_ROOT / "src" / "superclaude" / "agents" / "rf-qa.md"
 RF_QA_QUAL_SRC = REPO_ROOT / "src" / "superclaude" / "agents" / "rf-qa-qualitative.md"
 
-WRAPPER_SOURCES = (RF_ANALYST_SRC, RF_QA_SRC, RF_QA_QUAL_SRC)
+WRAPPER_SOURCES = (RF_QA_SRC, RF_QA_QUAL_SRC)
 
 # Reuse the canonical fixed values + validator from the TEST-018
 # helper module so a drift in either fixture affects the other.
@@ -155,7 +154,7 @@ def two_identical_dedup_key_emissions() -> List[Dict[str, Any]]:
     e1 = build_twice_exhaust_emission(
         assigned_files_range="${TASK_DIR}research/03-auth.md, 04-cache.md",
         exhaust_point="retry-2",
-        evidence_path="${TASK_DIR}qa/spawn-log-rf-analyst-partition-2.txt",
+        evidence_path="${TASK_DIR}qa/spawn-log-rf-qa-partition-2.txt",
     )
     e2 = build_twice_exhaust_emission(
         assigned_files_range="${TASK_DIR}research/03-auth.md, 04-cache.md",
@@ -164,7 +163,7 @@ def two_identical_dedup_key_emissions() -> List[Dict[str, Any]]:
         # (e.g., a second emission cites a second spawn-log path)
         # but the dedup_key is still identical because dedup_key is
         # the (range, exhaust_point) 2-tuple, not the evidence.
-        evidence_path="${TASK_DIR}qa/spawn-log-rf-analyst-partition-2-retry.txt",
+        evidence_path="${TASK_DIR}qa/spawn-log-rf-qa-partition-2-retry.txt",
     )
     return [e1, e2]
 

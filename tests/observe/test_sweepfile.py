@@ -24,7 +24,7 @@ from superclaude.cli.observe.sweepfile import (
     read_sweep,
 )
 
-NAME = "latest.json"  # the one file the reader opens (the sweep swaps it in by rename)
+NAME = "latest.json"  # the one file the reader opens (the sweep rewrites it in place)
 END_ISO = "2026-12-03T12:00:05Z"
 END_EPOCH = datetime(2026, 12, 3, 12, 0, 5, tzinfo=timezone.utc).timestamp()
 MARKER = "ASK-MARKER-9f3a"
@@ -99,6 +99,12 @@ def doc(rows=None, **over) -> dict:
     return out
 
 
+@pytest.fixture(autouse=True)
+def _no_parse_retry_wait(monkeypatch):
+    """A read that does not parse is repeated once after a wait; the tests need not wait."""
+    monkeypatch.setattr(sweepfile, "PARSE_RETRY_DELAY_S", 0)
+
+
 def put(folder: Path, name: str, content, mtime_ns: int | None = None) -> Path:
     path = folder / name
     path.write_bytes(
@@ -140,6 +146,17 @@ def test_only_latest_json_is_read_and_timestamped_reports_are_ignored(tmp_path):
     got = read_sweep(tmp_path)
     assert got.state == OK and got.report_path == "current"
     assert got.file_name == "latest.json"
+
+
+def test_the_ask_coverage_key_of_issue_757_is_accepted_and_ignored(tmp_path):
+    coverage = {
+        "complete": False,
+        "unknown_rows": ["transcript:S9"],
+        "unscanned_sources": [],
+    }
+    put(tmp_path, NAME, doc(ask_coverage=coverage))
+    got = read_sweep(tmp_path)
+    assert got.state == OK and got.sweep_rows == 2
 
 
 def test_the_reader_never_scans_the_folder(tmp_path, monkeypatch):
@@ -245,6 +262,108 @@ def test_file_unreadable(tmp_path, monkeypatch):
 
     monkeypatch.setattr(sweepfile.os, "open", boom)
     assert reasons(read_sweep(tmp_path)) == (UNAVAILABLE, "unreadable")
+
+
+def test_a_file_the_sweep_holds_locked_is_busy_after_the_wait(tmp_path, monkeypatch):
+    import fcntl
+
+    path = put(tmp_path, NAME, doc())
+    monkeypatch.setattr(sweepfile, "LOCK_WAIT_S", 0.1)
+    holder = os.open(path, os.O_RDWR)
+    fcntl.flock(holder, fcntl.LOCK_EX)  # what the sweep holds while it rewrites
+    try:
+        assert reasons(read_sweep(tmp_path)) == (UNAVAILABLE, "busy")
+    finally:
+        os.close(holder)
+    assert read_sweep(tmp_path).state == OK  # the lock is gone, the file reads again
+
+
+def test_a_read_waits_for_a_short_lock_and_then_reads_the_whole_file(tmp_path):
+    import fcntl
+    import threading
+    import time
+
+    path = put(tmp_path, NAME, doc(report_path="current"))
+    holder = os.open(path, os.O_RDWR)
+    fcntl.flock(holder, fcntl.LOCK_EX)
+
+    def release():
+        time.sleep(0.15)
+        os.close(holder)
+
+    threading.Thread(target=release).start()
+
+    got = read_sweep(tmp_path)
+
+    assert got.state == OK and got.report_path == "current"
+
+
+def test_a_read_that_does_not_parse_is_repeated_once(tmp_path, monkeypatch):
+    good = json.dumps(doc(report_path="whole")).encode()
+    answers = iter([(good[:40], None), (good, None)])
+    monkeypatch.setattr(sweepfile, "_read_bytes", lambda _path: next(answers))
+
+    got = read_sweep(tmp_path)
+
+    assert got.state == OK and got.report_path == "whole"
+
+
+def test_a_read_that_still_does_not_parse_is_reported_after_exactly_one_repeat(
+    tmp_path, monkeypatch
+):
+    calls = []
+
+    def torn(_path):
+        calls.append(1)
+        return b"{not json", None
+
+    monkeypatch.setattr(sweepfile, "_read_bytes", torn)
+
+    assert reasons(read_sweep(tmp_path)) == (UNAVAILABLE, "parse")
+    assert len(calls) == 2
+
+
+def test_readers_never_accept_a_half_rewritten_file(tmp_path):
+    """The real writer rewrites latest.json in place, short and long, while readers read it."""
+    import threading
+
+    from superclaude.cli.sweep import commands as sweep_commands
+
+    small = json.dumps(doc(rows=[orca_row(1)])) + "\n"
+    large = json.dumps(doc(rows=[orca_row(i) for i in range(1, 60)])) + "\n"
+    put(tmp_path, NAME, small.encode())
+    done = threading.Event()
+    seen: list[tuple[str, str | None, int]] = []
+    errors: list[str] = []
+
+    def writer():
+        try:
+            for i in range(60):
+                reason = sweep_commands._publish_latest(
+                    large if i % 2 == 0 else small, tmp_path
+                )
+                if reason is not None:
+                    errors.append(reason)
+        finally:
+            done.set()
+
+    def reader():
+        while not done.is_set():
+            got = read_sweep(tmp_path)
+            seen.append((got.state, got.reason, got.sweep_rows))
+
+    threads = [threading.Thread(target=reader) for _ in range(3)]
+    threads.append(threading.Thread(target=writer))
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(60)
+
+    assert errors == []
+    assert seen, "the readers never ran"
+    # Every read is a whole old or whole new document: never a parse failure, never a mix.
+    assert [s for s in seen if s[0] != OK] == []
+    assert {rows for _, _, rows in seen} <= {1, 59}
 
 
 def test_malformed_json(tmp_path):

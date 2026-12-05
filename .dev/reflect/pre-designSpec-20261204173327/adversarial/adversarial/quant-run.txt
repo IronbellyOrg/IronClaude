@@ -1,0 +1,2 @@
+variant-1-original.md RC 5 / 9 0.5556 hit: ['F-A table-stale window (Task 11)', 'F-C artifacts path', 'N-1 T-26 wrapped docstring', 'N-2 T-24 rationale wording', 'N-3 Task 9 line number'] | concrete 61 vague 0 SR 1.0
+variant-2-original.md RC 3 / 9 0.3333 hit: ['F-A table-stale window (Task 11)', 'F-B Task 3 pre-change check', 'N-4 coverage evidence omits ids'] | concrete 38 vague 0 SR 1.0

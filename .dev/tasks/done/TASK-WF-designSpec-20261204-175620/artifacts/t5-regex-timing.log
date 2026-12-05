@@ -1,0 +1,4 @@
+ 200023 bytes      0.03 ms  match=True  dotted 1-char labels, ~200 KB, then a real host
+ 198416 bytes      0.22 ms  match=True  63-char labels, ~200 KB, no end
+ 217600 bytes     46.64 ms  match=False  126 one-char labels before .test, repeated to ~200 KB
+claim: measured on these three inputs only; not a full worst-case analysis

@@ -1,0 +1,25 @@
+input_tree_sha256: 26e6c4bbc13732da0ed00f5a503e080269aa5e1dc361786e41605105d1a59e50
+file_list:
+  - path: .dev/brainstorms/20261204-091840-worktree-archive-secret-leak-gaps/merged-requirements.md
+    sha256: 4075c6cee9f930b4f8b1fe6ff20a05758b04a70c2cfc35a2acb3dca14de16fd9
+  - path: .dev/tasks/to-do/TASK-WF-designSpec-20261204-170618/TASK-WF-designSpec-20261204-170618.md
+    sha256: 69c3db707ab6a4cd7b3f82f3a8a86fb625a3fab0e00a3e3a60d9f17de5eac83f
+  - path: .dev/tasks/to-do/TASK-WF-designSpec-20261204-170618/artifacts/codegraph-grounding.md
+    sha256: 1ff207dfe817c6c4351ad7df2c769c4a00ea72111fb0dd56361034228e03883a
+  - path: .dev/tasks/to-do/TASK-WF-designSpec-20261204-170618/source.md
+    sha256: bf1cd8a455af623d5d360c072dad4ad66758968d918f75865cdb663f59e061bd
+  - path: docs/user-guide/commands.md
+    sha256: 95abadb7d129cf5442944961bdb716e1fa4e2f904496014bae16e27f14674f63
+  - path: scripts/worktree_cleanup.py
+    sha256: cd8b3d2f2cca409b95866627ec96a5732a36de525401d73e067b0c28c6d82aa8
+  - path: src/superclaude/commands/worktrees.md
+    sha256: c4adb553e46d989ad9e492dade95a3ac5db1d01057b35b44dd46bbcd5efe7414
+  - path: tests/commands/test_worktrees_command.py
+    sha256: 4faa1acada87cefad6db980bce69aae7642f70f0b96b6c8b86ed7513bd6f3df9
+  - path: tests/worktree_cleanup/test_archive.py
+    sha256: 371f7504e7482d4b8f4c8240251089d7415b16d495352a024e2c100ff1b29640
+  - path: tests/worktree_cleanup/test_runner.py
+    sha256: 2ca0f591a6fa10f74b84e4bffe4f339c30893b68055fd1d6593ac7bce1c1e29c
+  - path: tests/worktree_cleanup/test_verbs.py
+    sha256: 8cc735a1d208540f363f25c191381816b7e457ce3585b9ca418509234af64501
+file_count: 11

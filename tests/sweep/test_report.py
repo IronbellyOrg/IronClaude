@@ -759,6 +759,80 @@ def test_ask_text_is_sanitized_and_coverage_unknown_is_listed(ctx):
     assert "Ask coverage unknown" in section and "transcript:S9" in section
 
 
+def _coverage(ctx, rows=(), sources=None) -> dict:
+    return report.to_json(result_of(ctx, rows, sources=sources), ctx, "/r.md")[
+        "ask_coverage"
+    ]
+
+
+def test_ask_coverage_is_complete_when_nothing_is_unknown_or_unscanned(ctx):
+    rows = [crow("transcript:S1", UNKNOWN, "fallback")]
+    assert _coverage(ctx, rows) == {
+        "complete": True,
+        "unknown_rows": [],
+        "unscanned_sources": [],
+    }
+
+
+def test_ask_coverage_lists_the_unknown_rows_sorted(ctx):
+    rows = [
+        crow("transcript:S9", UNKNOWN, "fallback", ask_coverage_unknown=True),
+        crow("transcript:S2", UNKNOWN, "fallback", ask_coverage_unknown=True),
+        crow("transcript:S5", UNKNOWN, "fallback"),
+    ]
+    assert _coverage(ctx, rows) == {
+        "complete": False,
+        "unknown_rows": ["transcript:S2", "transcript:S9"],
+        "unscanned_sources": [],
+    }
+
+
+def test_ask_coverage_names_only_unscanned_transcript_and_project_sources(ctx):
+    sources = (
+        SourceCoverage("claude project -home-x", "unscanned", None, "not readable"),
+        SourceCoverage("transcript /home/x/s.jsonl", "unscanned", None, "not readable"),
+        SourceCoverage("transcript /home/x/ok.jsonl", "3 records", 4, None),
+        SourceCoverage("orca worktree ps", "unscanned", None, "orca call failed"),
+    )
+    assert _coverage(ctx, sources=sources) == {
+        "complete": False,
+        "unknown_rows": [],
+        "unscanned_sources": ["claude project -home-x", "transcript /home/x/s.jsonl"],
+    }
+
+
+def test_ask_coverage_names_pass_through_sanitize(ctx):
+    sources = (SourceCoverage("transcript \x1b[31mred", "unscanned", None, "x"),)
+    (name,) = _coverage(ctx, sources=sources)["unscanned_sources"]
+    assert "\x1b" not in name and name.startswith("transcript ")
+
+
+def test_the_json_verdict_matches_what_the_relay_read_from_the_report_text(
+    ctx, tmp_path
+):
+    """The relay's old rule (report text and sources list) and the new key never disagree."""
+    from superclaude.cli.asks import relay
+
+    flagged = crow("transcript:S9", UNKNOWN, "fallback", ask_coverage_unknown=True)
+    clean = crow("transcript:S1", UNKNOWN, "fallback")
+    bad = SourceCoverage("transcript /home/x/s.jsonl", "unscanned", None, "x")
+    other = SourceCoverage("orca worktree ps", "unscanned", None, "down")
+    cases = [
+        ([clean], None),
+        ([flagged], None),
+        ([clean], (bad,)),
+        ([clean], (other,)),
+        ([flagged], (bad, other)),
+    ]
+    for rows, sources in cases:
+        result = result_of(ctx, rows, sources=sources)
+        payload = report.to_json(result, ctx, str(tmp_path / "r.md"))
+        (tmp_path / "r.md").write_text(report.render(result, ctx), encoding="utf-8")
+        old_rule = dict(payload)
+        del old_rule["ask_coverage"]
+        assert relay.coverage_unknown(payload) == relay.coverage_unknown(old_rule)
+
+
 @pytest.mark.parametrize("build", [full_result, empty_result], ids=["full", "empty"])
 def test_last_line_is_report_complete(ctx, build):
     text = report.render(build(ctx), ctx)
@@ -1839,7 +1913,8 @@ def test_json_keeps_every_key_written_before_issue_706(ctx):
     assert type(payload["schema_version"]) is int
     assert all(_survives(PRE_706_ROW, r) == [] for r in payload["rows"])
     assert all(_survives(PRE_706_WORKTREE, w) == [] for w in payload["worktrees"])
-    assert set(payload) == set(PRE_706_TOP)  # no new top-level key
+    # the one top-level key added since is ask_coverage (issue 757)
+    assert set(payload) == set(PRE_706_TOP) | {"ask_coverage"}
     assert payload["worktrees"][0]["branch"] == "x/issue-1"
     assert payload["worktrees"][0]["origin_repo"] == FORK
 
@@ -2101,3 +2176,75 @@ def test_report_gives_no_advice_to_delete_anything_under_dev_tasks(ctx):
     banned = re.compile(r"delete|remove|rm |clean", re.IGNORECASE)
     for line in mentions:
         assert banned.search(line) is None, line
+
+
+# --- Issue 954, Task 8: the kept-copy labels reach both report formats ---------------------------------
+
+KEPT_SOURCES = (
+    ("contract D1", "read (kept copy)", 5, None),
+    ("contract D3", "unscanned", None, "kept copy refused: hash mismatch"),
+    (
+        "contract D4",
+        "read (kept copy; window check skipped: dispatch_ended absent)",
+        7,
+        None,
+    ),
+    ("contract D5", "read (kept copy; window start unknown)", 9, None),
+    (
+        "contract D6",
+        "unscanned",
+        None,
+        "kept copy refused: kept_at outside the dispatch window",
+    ),
+)
+
+
+def _kept_report_result(ctx):
+    finished = obs("D1", outcome="succeeded", status="completed")
+    conflict = obs("D2", outcome="failed", status="completed")
+    kept_paths = {
+        d: Path(f"/sweep-root/.dev/run-contracts/{d}/return-contract.yaml")
+        for d in ("D1", "D2")
+    }
+    inp = sweep_input(
+        ctx.now,
+        orca_rows=(finished, conflict),
+        contracts=(
+            ContractRecord(
+                path=kept_paths["D1"], worker_status="succeeded", kept_dispatch="D1"
+            ),
+            ContractRecord(
+                path=kept_paths["D2"], worker_status="succeeded", kept_dispatch="D2"
+            ),
+        ),
+        sources=tuple(SourceCoverage(*s) for s in KEPT_SOURCES),
+    )
+    return classify_all(inp, ctx)
+
+
+def test_the_kept_copy_labels_reach_the_text_report_and_the_json(ctx):
+    # report.py already prints each source's coverage and unscanned text, and each row's evidence
+    # and notes, through ``sanitize`` (lines 305-319 and 905-928); this test shows that sanitize
+    # leaves every kept-copy label as written, so report.py needs no edit.
+    result = _kept_report_result(ctx)
+    text = report.render(result, ctx)
+    payload = report.to_json(result, ctx, "/r.md")
+
+    sources = {s["name"]: s for s in payload["sources"]}
+    for name, coverage, _, unscanned in KEPT_SOURCES:
+        assert sources[name]["coverage"] == coverage
+        assert sources[name]["unscanned"] == unscanned
+        assert coverage in text
+        if unscanned:
+            assert f"unscanned: {unscanned}" in text
+
+    rows = {r["row_id"]: r for r in payload["rows"]}
+    assert rows["orca:D1"]["class"] == FINISHED
+    assert "parsed kept copy" in rows["orca:D1"]["evidence"]
+    assert "parsed kept copy" in text
+    assert rows["orca:D2"]["class"] == UNKNOWN
+    assert (
+        "conflict: kept copy disagrees with the Orca outcome"
+        in rows["orca:D2"]["notes"]
+    )
+    assert "conflict: kept copy disagrees with the Orca outcome" in text

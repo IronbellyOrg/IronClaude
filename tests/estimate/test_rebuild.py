@@ -225,3 +225,10 @@ def test_the_command_passes_the_projects_folder_only_with_the_flag(
     assert calls == [("f1", {"projects": None}), ("f1", {"projects": str(tmp_path)})]
     help_text = runner.invoke(estimate_group, ["rebuild", "--help"]).output
     assert "--rescan-transcripts" in help_text and "--projects DIRECTORY" in help_text
+
+
+def test_module_docstring_names_the_cli_and_the_rescan():
+    doc = rebuild.__doc__
+    assert "uv run superclaude estimate rebuild" in doc
+    assert "--rescan-transcripts" in doc
+    assert ".dev/estimation/tools/rebuild.py" not in doc

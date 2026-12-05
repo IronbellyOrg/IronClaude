@@ -1,0 +1,20 @@
+INF-001|Signature (contract): `_raise_route(text: str, written: str | None) -> str`. Pure: no I/O, no globals except the compiled pattern.
+INF-002|Preconditions for a change (all must hold): `written == "complex"`; `len(_ROUTE_LINE.findall(text)) == 1` (the same count rule as `_set_line`, `LK:1315-1319`); the one line's `word` is not exactly `brainstorm`.
+INF-003|The separator is the template's: space, U+2014, space (`SK/templates/issue-summary.md:10`). The replacement goes through `_set_line`, whose substitution is a function (`LK:1319`), so a backslash or `\1` in the worker's text is copied literally.
+INF-004|(I2) never lowers: no input makes the function write `design`; (I3) one line only: no other line moves; (I4) no output channel: no new key in the apply output, no field in the shadow record (NG-12).
+INF-005|Call site (contract): in `_apply`, on the line directly after `text, headline = _headline(phase, text, total, word, state)` (`LK:1552`): `text = _raise_route(text, headline["complexity"])`.
+INF-006|`definitions_hash` (`ET:50-69`) calls it and removes that span; its output must stay byte-equal for every input
+INF-007|`build` (`ET:78`) reads the definitions text once, calls the helper, parses the block with `json.loads`, and sets `policies["primary_idle_s"]`, `["clock_end"]`, `["range_quantiles"]` from the `estimate_constants` object.
+INF-008|Refusals (all `EstimateTableError`, all raised before anything is written; `run` writes only after `build` returns, `ET:140-147`): missing or duplicated block; JSON that does not parse; no `estimate_constants` object; one of the three keys missing.
+INF-009|Staleness contract: the three header values are the owner values at build time.
+INF-010|The `Total:` branch (`LK:1477`) keeps `format_decimal` because the phase 2 rule is "equal to `Total:`" (`SK/refs/estimate.md:39`) and the Total is an exact sum.
+INF-011|Interface: the command line of FR-008; the acceptance is a `jq` diff against the merge base, not `HEAD`
+INF-012|Tests first, red: add or change the tests of section 7 so that each fails for the right reason;
+INF-013|C4 regeneration, last among all edits of `SK/refs/estimate.md` (any later edit of that file repeats this step).
+INF-014|Delivery: `make sync-dev`, `make verify-sync`, the targeted tests, then `make test`;
+INF-015|The acceptance matrix of `merged-requirements.md` (16 rows) is the reviewer's checklist; this design adds no row.
+INF-016|the comment for issue 721 is posted by the coordinator.
+INF-017|every claim falls back to the worker total with basis `no table: definitions changed since table <date>`
+INF-018|State the new route rule and the item 5 paragraph where the old rule was stated
+INF-019|Decision record for the refused rebuild, dated-record note, corrected paths and command
+INF-020|Docstrings and the lost `overhead` assertion

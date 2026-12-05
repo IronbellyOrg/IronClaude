@@ -118,6 +118,32 @@ def test_an_unreadable_transcript_source_makes_coverage_unknown(tmp_path, name):
     assert relay.coverage_unknown(broken)  # no sources list: fail open
 
 
+@pytest.mark.parametrize(
+    ("coverage", "unknown"),
+    [
+        ({"complete": True, "unknown_rows": [], "unscanned_sources": []}, False),
+        ({"complete": False, "unknown_rows": ["transcript:S9"]}, True),
+        ({"complete": "true"}, True),  # not a real boolean
+        ({"complete": 1}, True),
+        ({}, True),
+        ("complete", True),
+        (None, True),
+    ],
+)
+@pytest.mark.parametrize("report_says_unknown", [False, True])
+def test_the_sweeps_ask_coverage_key_decides_when_it_is_present(
+    tmp_path, coverage, unknown, report_says_unknown
+):
+    payload = payload_of(tmp_path, [], unknown=report_says_unknown)
+    payload["ask_coverage"] = coverage
+    assert relay.coverage_unknown(payload) is unknown  # the report text is not read
+
+
+def test_an_older_sweep_without_the_key_is_read_from_the_report_text(tmp_path):
+    assert not relay.coverage_unknown(payload_of(tmp_path, []))
+    assert relay.coverage_unknown(payload_of(tmp_path, [], unknown=True))
+
+
 @pytest.fixture
 def files(tmp_path):
     ledger_file = tmp_path / "state" / "asks.json"

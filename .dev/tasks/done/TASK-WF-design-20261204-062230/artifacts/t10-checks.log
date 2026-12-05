@@ -1,0 +1,10 @@
+# T10 evidence (orchestrator, 2026-12-04T07:15Z)
+## uv run pytest tests/skills/test_issue_protocol.py tests/commands/test_issue_command.py tests/skills/test_worker_contract.py tests/skills/test_issue_worker_agents.py
+6 failed, 1671 passed. The six failures are the tests that Tasks 14 and 15 update by design:
+FAILED test_issue_protocol.py::test_all_five_refs_exist (the reference inventory and the count of 6 refs; Task 14)
+FAILED test_issue_protocol.py::test_st5_orca_script_is_named_in_the_files_table_and_exists (the count of 6 refs; Task 14)
+FAILED test_issue_protocol.py::test_st5_launch_prompt_template_is_in_the_files_table_and_exists (the count of 6 refs; Task 14)
+FAILED test_issue_protocol.py::test_st10_claim_return_contract_has_the_ten_fields_and_keeps_the_old_ones (3 yaml blocks become 4; Task 14)
+FAILED test_worker_contract.py::test_every_write_verb_hit_is_classified (SKILL.md lines 89 and 90 were reworded; Task 15)
+FAILED test_worker_contract.py::test_classification_table_has_no_stale_entries (the old keys of those two lines; Task 15)
+Passing, among others: test_every_named_path_exists_and_every_file_is_named (the Files table now names refs/prepare.md and scripts/issue_prepare.py), test_skill_will_and_will_not_match_the_command_file, the fork-safety scan, the no-source-tree-path scan, and every test of tests/commands/test_issue_command.py.

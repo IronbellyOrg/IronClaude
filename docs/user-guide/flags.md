@@ -179,7 +179,7 @@ Operations: `status`, `add <path>...`, `commit [<path>...]`, `branch [list | cre
 | `--monitor` | Autonomy ceiling | `0` (open the PR only), `1`, `2`, `3` (default `3`) |
 | `--pr` | Attach to an existing PR instead of opening one | PR number |
 | `--resume` | Rebuild state from a run log | Path to `monitor-run-<N>.jsonl` |
-| `--max-rounds` | Remediation cycles | Number (default `2`, hard cap `5`) |
+| `--max-rounds` | Remediation cycles | Number (default `4`, hard cap `6`) |
 | `--conflict-max-tier` | Highest merge-conflict tier permitted, subject to the monitor ceiling | `0` (default: detect and report only), `1` (also root `uv.lock` regeneration, opt-in), `2` (also initial intent-based text/tree resolution at monitor `3`) |
 | `--merge-guard` | Hold the PR as a draft while a fix cycle runs, at monitor `3` only | `draft` (default), `off` |
 | `--head` / `--base` / `--title` / `--body` | PR details | Branch names, text |

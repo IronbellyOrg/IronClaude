@@ -1,0 +1,25 @@
+merge_method: adversarial
+verdict: fail
+convergence_score: 0.9333
+base_variant: reviewer-1 (analyzer, opus alias)
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+merged_card_path: adversarial/adversarial/merged-card.yaml
+judge_identity: sonnet alias (claude-gw-tier1b), the orchestrating session; named by the orchestrator because the installed adversarial contract names no judge model
+adversarial_artifacts_dir: adversarial/adversarial
+finding_counts: {blocking: 4, label_high: 0, medium: 3, note: 6}
+merged_findings:
+  - {id: A2, grade: "Blocking (Missing)"}
+  - {id: A3, grade: "Blocking (Decision)"}
+  - {id: M-Q2, grade: "Blocking (Decision)"}
+  - {id: A5, grade: "Blocking (Decision)"}
+  - {id: A1, grade: Medium}
+  - {id: M-INV008, grade: Medium}
+  - {id: M-INV009, grade: Medium}
+  - {id: A4, grade: Note}
+  - {id: A6, grade: Note}
+  - {id: A7, grade: Note}
+  - {id: A8, grade: Note}
+  - {id: A9, grade: Note}
+  - {id: M-INV002, grade: Note}

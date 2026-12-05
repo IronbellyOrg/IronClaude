@@ -65,6 +65,7 @@ _TOP_KEYS = frozenset(
         "owner_account_id",
         "worktree",
         "approvers_file",
+        "approvers_source",
         "state_dir",
         "approval_excluded_ids",
         "approver_roles",
@@ -78,6 +79,8 @@ _PROJECT_ID = re.compile(r"PVT_[A-Za-z0-9_-]{1,64}")
 _APPROVER_LINE = re.compile(r"[1-9][0-9]{0,19}")
 _ACCOUNT_ID_MAX = 10**20 - 1
 _APPROVERS_MAX_BYTES = 1024 * 1024
+_SOURCE_KEYS = frozenset({"repo", "branch", "path"})
+_SOURCE_DIR = ".github/issue-watch-approvers/"
 _UTC_TS_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 _MOUNTINFO = "/proc/self/mountinfo"
 _OCTAL_ESCAPE = re.compile(r"\\(040|011|012|134)")
@@ -87,7 +90,8 @@ class ConfigError(Exception):
     """A configuration, platform, worktree or approvers failure.
 
     ``reason`` is a key of ``audit.REASON_TABLE`` (``config_invalid``,
-    ``approvers_invalid``, ``platform_unsupported`` or ``worktree_invalid``).
+    ``approvers_invalid``, ``approvers_unreadable``, ``platform_unsupported`` or
+    ``worktree_invalid``).
     ``detail`` is a short fixed text for the operator; it never holds a value
     read from the file.
     """
@@ -96,6 +100,15 @@ class ConfigError(Exception):
         super().__init__(reason, detail)
         self.reason = reason
         self.detail = detail
+
+
+@dataclass(frozen=True)
+class ApproversSource:
+    """Where the static approvers list lives: a file on a branch of a GitHub repo."""
+
+    repo: str
+    branch: str
+    path: str
 
 
 @dataclass(frozen=True)
@@ -108,7 +121,8 @@ class Config:
     project_id: str
     owner_account_id: int | None
     worktree: Path
-    approvers_file: Path
+    approvers_file: Path | None
+    """The local approvers file; None in source mode (exactly one of the two is set)."""
     state_dir: Path
     approval_excluded_ids: frozenset[int] = frozenset()
     """Account ids whose approval never counts (R33); empty by default."""
@@ -118,6 +132,8 @@ class Config:
     """True when ``approver_roles`` is ``"on"``: maintain and admin holders approve."""
     approval_launch_account_allowed: bool = False
     """True lets the launch account approve through its role (owner decision 1)."""
+    approvers_source: ApproversSource | None = None
+    """The approvers list on a repo branch (issue 900); None in file mode."""
 
 
 def _invalid(detail: str) -> ConfigError:
@@ -205,6 +221,27 @@ def _default_state_dir() -> Path:
     return Path(base) / "superclaude" / "issue-watch"
 
 
+def _approvers_source(value: object) -> ApproversSource:
+    """Validate the ``approvers_source`` object: exactly ``repo``, ``branch`` and ``path``."""
+    if not isinstance(value, dict) or set(value) != _SOURCE_KEYS:
+        raise _invalid(
+            "approvers_source must be an object with exactly repo, branch, path"
+        )
+    repo, branch, path = value["repo"], value["branch"], value["path"]
+    if not github.valid_repo(repo):
+        raise _invalid("approvers_source.repo must be owner/name")
+    if not github.valid_branch(branch):
+        raise _invalid("approvers_source.branch must be a plain branch name")
+    if not (
+        github.valid_source_path(path)
+        and path.startswith(_SOURCE_DIR)
+        and path.endswith(".txt")
+        and len(path) > len(_SOURCE_DIR) + len(".txt")
+    ):
+        raise _invalid(f"approvers_source.path must be a .txt file under {_SOURCE_DIR}")
+    return ApproversSource(repo, branch, path)
+
+
 def load_config(path: str | os.PathLike[str]) -> Config:
     """Read and validate the JSON configuration file (design 4.2, FR-027).
 
@@ -290,9 +327,27 @@ def load_config(path: str | os.PathLike[str]) -> Config:
     if type(launch_allowed) is not bool:
         raise _invalid("approval_launch_account_allowed must be true or false")
 
-    for key in ("worktree", "approvers_file"):
-        if not _is_abs_path(raw.get(key)):
-            raise _invalid(f"{key} must be an absolute path (a ~ is not expanded)")
+    if not _is_abs_path(raw.get("worktree")):
+        raise _invalid("worktree must be an absolute path (a ~ is not expanded)")
+    if "approvers_file" in raw and "approvers_source" in raw:
+        raise _invalid(
+            "give exactly one of approvers_file and approvers_source, not both"
+        )
+    source = (
+        _approvers_source(raw["approvers_source"])
+        if "approvers_source" in raw
+        else None
+    )
+    if source is None:
+        if "approvers_file" not in raw:
+            raise _invalid(
+                "approvers_file must be an absolute path, or give approvers_source "
+                "instead (exactly one of the two)"
+            )
+        if not _is_abs_path(raw["approvers_file"]):
+            raise _invalid(
+                "approvers_file must be an absolute path (a ~ is not expanded)"
+            )
 
     if "state_dir" in raw:
         if not _is_abs_path(raw["state_dir"]):
@@ -314,12 +369,13 @@ def load_config(path: str | os.PathLike[str]) -> Config:
         project_id=project_id,
         owner_account_id=owner if "owner_account_id" in raw else None,
         worktree=Path(raw["worktree"]),
-        approvers_file=Path(raw["approvers_file"]),
+        approvers_file=None if source is not None else Path(raw["approvers_file"]),
         state_dir=state_dir,
         approval_excluded_ids=frozenset(excluded),
         repo=repo,
         approver_roles=roles == "on",
         approval_launch_account_allowed=launch_allowed,
+        approvers_source=source,
     )
 
 
@@ -335,16 +391,12 @@ def _approvers_invalid(detail: str) -> ConfigError:
     return ConfigError("approvers_invalid", detail)
 
 
-def validate_approvers(
-    path: str | os.PathLike[str], *, allow_empty: bool = False
-) -> frozenset[int]:
-    """Return the approver account ids in ``path`` (design 4.2, FR-027).
+def _read_checked_file(path: str | os.PathLike[str]) -> bytes:
+    """Return up to ``_APPROVERS_MAX_BYTES + 1`` bytes of a checked approvers file.
 
     The file must be a regular file (a symlink is refused), owned by the
-    effective UID, not group- or other-writable, and hold at least one id unless
-    ``allow_empty`` (set when ``approver_roles`` is on). Blank
-    lines and lines starting with ``#`` are ignored; any other line must be a
-    decimal id. Any failure is ``ConfigError("approvers_invalid")``.
+    effective UID and not group- or other-writable. Any failure is
+    ``ConfigError("approvers_invalid")``.
     """
     try:
         st = os.lstat(path)
@@ -383,11 +435,28 @@ def validate_approvers(
                 )
             with os.fdopen(fd, "rb", closefd=False) as handle:
                 data = handle.read(_APPROVERS_MAX_BYTES + 1)
-            text = data.decode("utf-8")
         except (OSError, ValueError):
             raise _approvers_invalid(unreadable) from None
     finally:
         os.close(fd)
+    return data
+
+
+def parse_approvers(data: bytes, *, allow_empty: bool = False) -> frozenset[int]:
+    """Return the approver account ids in ``data`` (design 4.2, FR-027).
+
+    ``data`` must be UTF-8 text of at most ``_APPROVERS_MAX_BYTES`` bytes and hold
+    at least one id unless ``allow_empty`` (set when ``approver_roles`` is on).
+    Blank lines and lines starting with ``#`` are ignored; any other line must be
+    a decimal id. Any failure is ``ConfigError("approvers_invalid")`` with a fixed
+    detail that never quotes the input.
+    """
+    try:
+        text = data.decode("utf-8")
+    except ValueError:
+        raise _approvers_invalid(
+            "the approvers file cannot be read as UTF-8 text"
+        ) from None
     if len(data) > _APPROVERS_MAX_BYTES:
         raise _approvers_invalid("the approvers file is too large")
     ids: set[int] = set()
@@ -404,6 +473,13 @@ def validate_approvers(
     return frozenset(ids)
 
 
+def validate_approvers(
+    path: str | os.PathLike[str], *, allow_empty: bool = False
+) -> frozenset[int]:
+    """Return the approver account ids in the file at ``path`` (design 4.2, FR-027)."""
+    return parse_approvers(_read_checked_file(path), allow_empty=allow_empty)
+
+
 def approvers_summary(
     path: str | os.PathLike[str], *, allow_empty: bool = False
 ) -> tuple[str, int]:
@@ -414,12 +490,164 @@ def approvers_summary(
 
 
 def validate_setup(config: Config) -> frozenset[int]:
-    """Check the worktree, then the approvers file; return the approver ids."""
+    """Check the worktree, then the approvers file; return the approver ids.
+
+    In source mode only the worktree is checked here (no call is made): the list is
+    read from GitHub by ``load_approvers`` inside the cycle, so the ids are empty.
+    """
     if not os.path.isdir(config.worktree):
         raise ConfigError(
             "worktree_invalid", "the worktree is not an existing directory"
         )
+    if config.approvers_source is not None:
+        return frozenset()
     return validate_approvers(config.approvers_file, allow_empty=config.approver_roles)
+
+
+APPROVERS_STALE_S = 3600
+"""Longest age, in seconds, of the saved copy of the approvers list that may stand in
+for a failed read (issue 900, owner decision). The age is taken from the fetch time
+stored in the copy, never from the file's mtime."""
+
+APPROVERS_CACHE_FILE = "approvers-cache.json"
+_CACHE_SCHEMA = 1
+_COMMIT_SHAPE = re.compile(r"[0-9a-f]{40}")
+
+
+@dataclass(frozen=True)
+class ApproversResult:
+    """The static approver ids of one load and where they came from (issue 900)."""
+
+    ids: frozenset[int]
+    commit: str | None
+    """The branch tip commit the list was read at; None for a local file."""
+    origin: str
+    """``file`` (a local file), ``fresh`` (read now) or ``stale`` (the saved copy)."""
+    age_s: int
+    """Seconds since the saved copy was fetched; 0 for ``file`` and ``fresh``."""
+
+
+def _source_identity(source: ApproversSource) -> dict[str, str]:
+    """The (repo, branch, path) a saved copy was read from, as stored in the copy."""
+    return {"repo": source.repo, "branch": source.branch, "path": source.path}
+
+
+def _save_approvers_cache(
+    state_dir: Path,
+    source: ApproversSource,
+    blob: github.ApproversBlob,
+    now: datetime,
+) -> None:
+    """Save the list as the copy a later failed read may use; a failed write is ignored.
+
+    One JSON object (schema, source, commit, fetch time, text), written at 0600 to a
+    new file and renamed over the old copy. No copy only means no stale fallback.
+    """
+    raw = {
+        "schema": _CACHE_SCHEMA,
+        "source": _source_identity(source),
+        "commit": blob.commit,
+        "fetched_at": format_utc(now),
+        "text": blob.data.decode("utf-8"),
+    }
+    tmp = state_dir / f"{APPROVERS_CACHE_FILE}.{uuid4().hex}.tmp"
+    try:
+        fd = os.open(
+            tmp,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+            0o600,
+        )
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(json.dumps(raw, sort_keys=True).encode("ascii") + b"\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, state_dir / APPROVERS_CACHE_FILE)
+    except OSError:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+
+
+def _stale_approvers(
+    config: Config, source: ApproversSource, now: datetime
+) -> ApproversResult | None:
+    """The saved copy when it is checked, parsed again and not older than the limit.
+
+    The file must pass the owner, mode and no-symlink checks of ``_read_checked_file``;
+    the copy must name the configured source (repo, branch and path), so a copy read
+    from an earlier source is never used after the config is repointed; the cached
+    text is parsed like fresh text (cached ids are never trusted unparsed); the age
+    comes from the stored fetch time and must be 0 to ``APPROVERS_STALE_S`` (a time
+    in the future is refused). Anything else is None.
+    """
+    try:
+        raw = json.loads(_read_checked_file(config.state_dir / APPROVERS_CACHE_FILE))
+        commit, text = raw["commit"], raw["text"]
+        if (
+            raw["schema"] != _CACHE_SCHEMA
+            or raw["source"] != _source_identity(source)
+            or not isinstance(commit, str)
+            or _COMMIT_SHAPE.fullmatch(commit) is None
+            or not isinstance(text, str)
+        ):
+            return None
+        age = (now - parse_utc(raw["fetched_at"])).total_seconds()
+        if not 0 <= age <= APPROVERS_STALE_S:
+            return None
+        ids = parse_approvers(text.encode("utf-8"), allow_empty=config.approver_roles)
+    except (ConfigError, ValueError, TypeError, KeyError, RecursionError):
+        return None
+    return ApproversResult(ids, commit, "stale", int(age))
+
+
+def load_approvers(
+    config: Config,
+    runner: Runner,
+    timeout_for: Callable[[], float | None],
+    now: datetime,
+    *,
+    write_cache: bool,
+) -> ApproversResult:
+    """Resolve the static approver ids of ``config`` (issue 900); fail closed.
+
+    File mode reads and checks the local file (origin ``file``). Source mode reads
+    the list file from the trusted branch with one shared ``gh`` call (the caller
+    counts it through ``timeout_for``) and parses it (origin ``fresh``); with
+    ``write_cache`` it also saves the copy of ``_save_approvers_cache``. When the
+    read or the text is unusable, a saved copy no older than ``APPROVERS_STALE_S``
+    is used (origin ``stale``); otherwise ``ConfigError("approvers_unreadable")``
+    for a failed read, or ``ConfigError("approvers_invalid")`` for bad text.
+    """
+    source = config.approvers_source
+    if source is None:
+        assert config.approvers_file is not None  # load_config sets exactly one
+        ids = validate_approvers(
+            config.approvers_file, allow_empty=config.approver_roles
+        )
+        return ApproversResult(ids, None, "file", 0)
+    read = github.read_approvers_source(
+        runner, timeout_for, repo=source.repo, branch=source.branch, path=source.path
+    )
+    blob = read.value
+    if isinstance(blob, github.ApproversBlob):
+        try:
+            ids = parse_approvers(blob.data, allow_empty=config.approver_roles)
+        except ConfigError as exc:
+            failure = exc
+        else:
+            if write_cache:
+                _save_approvers_cache(config.state_dir, source, blob, now)
+            return ApproversResult(ids, blob.commit, "fresh", 0)
+    else:
+        failure = ConfigError(
+            "approvers_unreadable",
+            f"the approvers list could not be read from GitHub ({read.kind})",
+        )
+    stale = _stale_approvers(config, source, now)
+    if stale is None:
+        raise failure
+    return stale
 
 
 def approver_policy(
@@ -428,7 +656,16 @@ def approver_policy(
     *,
     launch_ids: frozenset[int],
 ) -> predicates.ApproverPolicy:
-    """Build the approver policy for ``config``: the one seam issue 900 changes."""
+    """Build the approver policy for ``config``: the one seam issue 900 changes.
+
+    With ``approvers_source`` the list is one file shared by every host, so it cannot
+    leave out each host's own login the way a generated local file did. The launch
+    accounts are therefore dropped from the list ids here: a host signed in as a
+    listed approver does not approve its own launches (it still can by role, when
+    ``approval_launch_account_allowed`` is true). File mode keeps its hand-listing rule.
+    """
+    if config.approvers_source is not None:
+        static_ids = static_ids - launch_ids
     return predicates.ApproverPolicy(
         repo=config.repo,
         static_ids=static_ids,
@@ -436,6 +673,7 @@ def approver_policy(
         launch_ids=launch_ids,
         role_rule="on" if config.approver_roles else "off",
         launch_by_role=config.approval_launch_account_allowed,
+        drop_launch_from_static=config.approvers_source is not None,
     )
 
 
@@ -457,15 +695,19 @@ def roster_report(
     """
     owner = config.owner_account_id
     roles_on = config.approver_roles
+    where = (
+        "approvers_source" if config.approvers_source is not None else "approvers_file"
+    )
     lines = [
-        f"approvers_file static_ids: {len(static_ids)}",
+        f"{where} static_ids: {len(static_ids)}",
         f"approver_roles: {'on' if roles_on else 'off'}",
     ]
     if owner is None:
         lines.append("launch_account: unknown")
     elif owner not in config.approval_excluded_ids:
         if owner in static_ids:
-            lines.append("warning: approver_is_launch_account (static_list)")
+            kind = "static_list_ignored" if config.approvers_source else "static_list"
+            lines.append(f"warning: approver_is_launch_account ({kind})")
         if config.approval_launch_account_allowed:
             lines.append("warning: approver_is_launch_account (role_opt_in)")
     warnings: list[str] = []
@@ -748,6 +990,7 @@ class _Cycle:
         self.login: str | None = None
         self.account_id: int | None = None
         self.approvers: frozenset[int] = frozenset()
+        self.approvers_commit: str | None = None  # source mode: the branch tip read
         self.snapshot = predicates.ApproverSnapshot.static(
             (), deps.config.approval_excluded_ids
         )
@@ -933,6 +1176,35 @@ class _Cycle:
             self._stopped(stop.reason)
         self._commit()
 
+    def _load_source_approvers(self) -> None:
+        """Source mode: read the approvers list once, as one shared call (issue 900).
+
+        A refusal stops the cycle with its closed reason. A saved copy inside the
+        stale window is used with one ``approvers_stale`` warning. A dry-run saves
+        no copy. File mode has already read its file in ``run``.
+        """
+        config = self.deps.config
+        if config.approvers_source is None:
+            return
+        try:
+            got = load_approvers(
+                config,
+                self.deps.runner,
+                self._tf_shared,
+                self.now(),
+                write_cache=not self.dry_run,
+            )
+        except ConfigError as exc:
+            raise _Stop(exc.reason) from None
+        self.approvers = got.ids
+        self.approvers_commit = got.commit
+        if got.origin == "stale":
+            self._warn(
+                "approvers_stale",
+                approvers_commit=got.commit,
+                approvers_age_s=got.age_s,
+            )
+
     def _steps(self) -> None:
         if self.deps.store.disabled():
             raise _Stop("disabled")
@@ -945,6 +1217,7 @@ class _Cycle:
             raise _Stop("gh_timeout")
         if not self._origin_ok(timeout):
             raise _Stop("origin_mismatch")
+        self._load_source_approvers()
         # One role read per cycle, in memory only. A failed read leaves a snapshot
         # that denies a role-only actor; it never stops the cycle (FR-018).
         launch_ids = frozenset(
@@ -1903,6 +2176,7 @@ class _Cycle:
             duration_ms=int(self.deadline.elapsed() * 1000),
             discovery_count=self.discovery_count,
             clock_skew_s=self.clock_skew_s,
+            approvers_commit=self.approvers_commit,
         )
         lines = (*self.lines, cycle)
         try:
@@ -1990,7 +2264,7 @@ Pipeline that chose the prompt (R23), so the prompt is kept beside it.
 """
 
 
-def _read_prompts(state_dir: Path) -> dict[str, str]:
+def read_prompts(state_dir: Path) -> dict[str, str]:
     """The kept prompts; an unreadable or malformed file reads as none."""
     try:
         data = json.loads((state_dir / PROMPTS_FILE).read_text(encoding="utf-8"))
@@ -2005,7 +2279,7 @@ def _remember_prompt(state_dir: Path, n: int, prompt: str) -> None:
     """Keep ``prompt`` for issue ``n`` (mode 0600, atomic). Best effort: a failure
     only means ``status`` prints no retry command for this launch."""
     try:
-        data = _read_prompts(state_dir)
+        data = read_prompts(state_dir)
         data[str(n)] = prompt
         tmp = state_dir / (PROMPTS_FILE + ".tmp")
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -2125,7 +2399,7 @@ def status_report(
     since = store.disabled_since()
     next_at = doc.next_permitted_at
     orca = _retry_orca(which)
-    kept = _read_prompts(getattr(store, "state_dir", Path("/nonexistent")))
+    kept = read_prompts(getattr(store, "state_dir", Path("/nonexistent")))
     stale: list[dict] = []
     retry: list[dict] = []
     pending_items: dict[int, dict] = {}

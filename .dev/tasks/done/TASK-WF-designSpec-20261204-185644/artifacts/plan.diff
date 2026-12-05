@@ -1,0 +1,55 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-designSpec-20261204-172756
++slug: TASK-WF-designSpec-20261204-185644
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-04"
+@@ -77,7 +77,7 @@
+ Lines 529 to 548 of that test (headline and record) stay. Leave the rule f tests (`:123`, `:595-596`) and the template shape tests (`:202`, `:207`, `:212`, `:551-560`) unchanged.
+ 
+ Acceptance criteria:
+-- `uv run pytest tests/skills/test_issue_estimate_apply.py tests/skills/test_issue_estimate_claim_wiring.py -v` passes, including T-01 to T-09 and the updated T-12 test; before the code change the new tests fail because the route line is not raised.
++- `uv run pytest tests/skills/test_issue_estimate_apply.py tests/skills/test_issue_estimate_claim_wiring.py -v` passes, including T-01 to T-09 and the updated T-12 test; before the code change T-01, T-04, T-07, T-08 and the updated T-12 test fail because the route line is not raised (T-08 requires one `(the worker wrote:` and finds none), T-09 fails only because `_raise_route` does not exist, and T-02, T-03, T-05 and T-06 pin behaviour the change keeps and pass both before and after.
+ - `_apply` is the only production caller of `_raise_route`, and `_headline` (also called from `.dev/estimation/tools/launch_before_after.py:132`) is unchanged by this task.
+ - A summary with `Complexity: complex` written by this call and one route line `design ...` ends with a single raised line starting `- spec-route: brainstorm`, and no other line of the summary moved.
+ - No key was added to the apply output, `RESULT_KEYS` or the shadow record (`uv run pytest tests/skills/test_issue_estimate_record.py` still passes).
+@@ -106,7 +106,7 @@
+ - In `test_every_class_of_the_shipped_table_gets_the_phase_3_headline_under_the_shipped_constants` (line 739; the expected-value lines near 806 to 809) compute the expected value independently as `format(Decimal(str(p50)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP).normalize(), "f")` (import `ROUND_HALF_UP` from `decimal`) and assert `f"p50 {expected}" in basis` (T-23).
+ 
+ Acceptance criteria:
+-- `uv run pytest tests/skills/test_issue_estimate_apply.py -v` passes; T-20 to T-22 fail before the code change for the stated reason (an unrounded headline).
++- `uv run pytest tests/skills/test_issue_estimate_apply.py -v` passes; before the code change T-20 and the T-21 cases 5.079722, 6.736667, 4.285 and 2.005 fail (an unrounded headline), while T-22 and the T-21 cases 6 and 4.5 pass both before and after, because they pin behaviour the change keeps.
+ - For every class of the shipped table the headline hours equal the `p50` printed in the `Estimate basis:` line.
+ - The `Total:` branch still prints the exact sum (T-22), so no phase 2 test changed.
+ 
+@@ -155,7 +155,7 @@
+ - `grep -c 'no step of the claim derives it again' src/superclaude/skills/sc-issue-protocol/refs/estimate.md` prints 0 and `grep -c 'stays as the accuracy worker wrote it' src/superclaude/skills/sc-issue-protocol/refs/estimate.md` prints 0.
+ - The `- spec-route:` row reads as given above, and `grep -c 'only complex classes reach the floor' src/superclaude/skills/sc-issue-protocol/refs/estimate.md` prints 0.
+ - The new paragraph holds no number other than 16 and no class, median or snapshot figure.
+-- Until Task 13 runs, `uv run pytest tests/estimate/test_estimate_table.py -k shipped` fails with a definitions hash mismatch; that failure is expected here and cleared in Task 13.
++- Until Task 13 runs, `uv run pytest tests/estimate/test_estimate_table.py -k shipped` and `test_cli_record_against_the_shipped_files_when_the_real_registry_exists` in `tests/skills/test_issue_estimate_record.py` fail with a definitions hash mismatch; those failures are expected here and cleared in Task 13.
+ 
+ ## Task 7: State the raise in the claim step text, the skill text and the two design records
+ 
+@@ -216,7 +216,7 @@
+ - Add `test_the_record_has_no_overhead_for_a_thin_class` (T-25): phase 3, `adopted_arm="arm-a"`, a thin class (summary type `Feature`, as `tests/skills/test_issue_estimate_apply.py` lines 1327 to 1330 build it), built with `_write_env` and `_summary_with_type` (add `_summary_with_type` to the names the file already imports from the apply test module, lines 18 to 27) and run through the file's own `_apply(env, out, phase=3)` (line 55). Assert `record["overhead"] is None`, `result["overhead"] is None` and `record["working_time"] is None`.
+ 
+ Acceptance criteria:
+-- `uv run pytest tests/skills/test_issue_estimate_record.py -v` passes, including both new assertions.
++- `uv run pytest tests/skills/test_issue_estimate_record.py -v -k thin_class` passes (the new hermetic test T-25), and `uv run pytest tests/skills/test_issue_estimate_record.py --collect-only -q` lists `test_cli_record_against_the_shipped_files_when_the_real_registry_exists`, which holds the new T-24 assertion. That shipped-files test is expected to stay red until Task 13 regenerates the table: Task 6 changed the definitions hash, `check_table` refuses the stale table and `thin` stays None, so the whole-file run passes only in Task 13.
+ - The record schema is unchanged (`RECORD_RESULT_KEYS` in LK, lines 720 to 729, is not edited).
+ 
+ ## Task 12: Correct the rebuild module docstring
+@@ -254,6 +254,7 @@
+ Acceptance criteria:
+ - `./artifacts/t13-table-acceptance.txt` holds `NO_OTHER_CHANGE` and then `{"primary_idle_s":900,"clock_end":"merge","range_quantiles":["p25","p75"]}`.
+ - `uv run pytest tests/estimate/test_estimate_table.py tests/skills/test_issue_estimate_apply.py -v` passes, including the shipped-table hash tests (`test_shipped_table_matches_the_registry_and_the_definitions`, line 225 of the table test file, and the apply test around lines 593 to 596).
++- `uv run pytest tests/skills/test_issue_estimate_record.py -v` passes in full, including `test_cli_record_against_the_shipped_files_when_the_real_registry_exists` with the Task 11 overhead assertion.
+ - `git diff --stat` lists `src/superclaude/skills/sc-issue-protocol/data/estimate-table.json` as changed, and a claim-side lookup no longer reports `no table: definitions changed since table`.
+ 
+ ## Phase 6: Delivery

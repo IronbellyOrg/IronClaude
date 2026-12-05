@@ -1,0 +1,7 @@
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-04T07:32:03Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-954
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-954
+call codegraph only when index_state: fresh, never to widen scope
+Q2b dependents not in the diff: ContractRecord is constructed in src/superclaude/cli/sweep/probes.py (_contract_from_text), tests/sweep/test_classify.py (contract helper at line 152) and tests/sweep/test_report.py; classify.py and report.py read ContractRecord fields. The new field has a default and is last, so every existing constructor call stays valid. contract_status is new; _yaml_top has one caller, _contract_from_text, which is unchanged.

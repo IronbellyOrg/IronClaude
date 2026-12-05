@@ -43,6 +43,7 @@ from .conftest import (
     FailingStore,
     FakeClock,
     FakeRunner,
+    approvers_reply,
     load_fixture,
     make_config,
     make_deps,
@@ -608,6 +609,104 @@ def test_check_config_launch_account_warning_names_its_path__t_cfgcmd(
     lines = result.output.splitlines()
     assert "warning: approver_is_launch_account (role_opt_in)" in lines
     assert "warning: approver_is_launch_account (static_list)" not in lines
+
+
+# --- check-config in source mode (issue 900, Task 8) ---
+
+SRC_DICT = {
+    "repo": github.REPO,
+    "branch": "integration",
+    "path": ".github/issue-watch-approvers/IronClaude.txt",
+}
+SRC_COMMIT = "a" * 40
+
+
+def _source_file(tmp_path, config) -> Path:
+    return write_config(
+        tmp_path / "source.json",
+        config,
+        approvers_file=_DROP,
+        approvers_source=SRC_DICT,
+    )
+
+
+def _source_runner(monkeypatch, reply) -> FakeRunner:
+    argv = tuple(github.argv_approvers_source(**SRC_DICT))
+    runner = FakeRunner({argv: reply})
+    monkeypatch.setattr(cli, "_make_runner", lambda: runner)
+    return runner
+
+
+def test_check_config_source_mode_prints_the_source_commit_and_origin__issue900(
+    tmp_path, config, monkeypatch
+):
+    path = _source_file(tmp_path, config)
+    runner = _source_runner(monkeypatch, approvers_reply("# l\n11\n99\n", SRC_COMMIT))
+    result = _check(tmp_path, path)
+    assert result.exit_code == 0, result.output
+    assert result.output == (
+        "configuration is valid\n"
+        f"state_dir: {config.state_dir}\n"
+        f"approvers_source: {github.REPO}@integration:{SRC_DICT['path']}\n"
+        f"approvers_commit: {SRC_COMMIT}\n"
+        "approvers_origin: fresh\n"
+        "approvers_source static_ids: 2\n"
+        "approver_roles: off\n"
+        "launch_account: unknown\n"
+    )
+    assert len(runner.calls) == 1  # the one list read; nothing else, nothing saved
+
+
+def test_check_config_source_mode_says_when_the_saved_copy_stood_in__issue900(
+    tmp_path, config, monkeypatch
+):
+    path = _source_file(tmp_path, config)
+    config.state_dir.mkdir(parents=True)
+    fetched = datetime.now(timezone.utc) - timedelta(seconds=120)
+    copy = config.state_dir / cycle.APPROVERS_CACHE_FILE
+    copy.write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "source": SRC_DICT,
+                "commit": SRC_COMMIT,
+                "fetched_at": fetched.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "text": "11\n",
+            }
+        )
+    )
+    copy.chmod(0o600)
+    _source_runner(monkeypatch, command_result(stderr="boom", returncode=1))
+    result = _check(tmp_path, path)
+    assert result.exit_code == 0, result.output
+    assert re.search(r"^approvers_origin: stale \(12[0-9]s\)$", result.output, re.M)
+    assert f"approvers_commit: {SRC_COMMIT}\n" in result.output
+    assert "approvers_source static_ids: 1\n" in result.output
+
+
+def test_check_config_source_mode_refuses_with_the_reasons_exit__issue900(
+    tmp_path, config, monkeypatch
+):
+    path = _source_file(tmp_path, config)
+    _source_runner(monkeypatch, command_result(stderr="boom", returncode=1))
+    unreadable = _check(tmp_path, path)
+    assert unreadable.exit_code == 3
+    (line,) = fallback_lines(unreadable.output)
+    assert (line["reason"], line["exit"]) == ("approvers_unreadable", 3)
+    _source_runner(monkeypatch, approvers_reply("octocat\n", SRC_COMMIT))
+    invalid = _check(tmp_path, path)
+    assert invalid.exit_code == 2
+    assert_fallback(invalid.output, "approvers_invalid")
+
+
+def test_check_config_file_mode_prints_no_source_lines__issue900(
+    tmp_path, config, config_file
+):
+    result = _check(tmp_path, config_file)
+    assert result.exit_code == 0
+    assert "approvers_source" not in result.output
+    assert "approvers_commit" not in result.output
+    assert "approvers_origin" not in result.output
 
 
 def test_cli_module_prints_only_what_roster_report_returns__t_cfgcmd():

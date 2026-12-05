@@ -25,6 +25,7 @@ from . import (
     approval_record,
     claim_status,
     complete,
+    discover,
     handoff,
     plan_hash,
     reads,
@@ -258,9 +259,13 @@ def handoff_create_command(
         texts: dict[str, bytes] = {}
         for name, p in paths.items():
             entries[name], texts[name] = _read_input(name, p, ready)
-        # The floor check runs after every refusal made above and after the input reads, and
-        # only for a ready handoff with a known level; an unknown level is refused by
-        # handoff.create as bad-level, exactly as before. It runs before handoff.create writes.
+        # The floor check runs after the refusals this function makes (issue-dir-mismatch,
+        # ready-fields-missing, bad-level for --submit, input-missing, input-unreadable) and
+        # before the setup refusals inside handoff.create (bad-repo, bad-stage and the rest),
+        # so an input that breaks the floor and also has one of those faults reports
+        # route-floor. It runs only for a ready handoff with a known level: an unknown level
+        # skips it and is refused by handoff.create as bad-level. It runs before
+        # handoff.create writes.
         if ready and eff_level in handoff.LEVELS:
             _route_floor_gate(texts)
         return handoff.create(
@@ -434,6 +439,76 @@ def record_mark_command(
     )
 
 
+@issue_pipeline_group.command("publish-ok")
+@_ISSUE
+@click.option(
+    "--head", default=None, help="40 lowercase hex: the head the worker reported."
+)
+@click.option(
+    "--package",
+    "packages",
+    multiple=True,
+    help="A refused plan package id (repeat for each).",
+)
+@click.option("--evidence-id", default=None, help="The owner's chat order id.")
+@click.option("--actor", default=None, help="Actor id.")
+@click.option(
+    "--repo",
+    default=None,
+    help="owner/repo of the issue's repository (the checkout's origin); the gate honours "
+    "the row only there.",
+)
+@click.option(
+    "--revoke", is_flag=True, help="End the issue's row; give no other option."
+)
+@click.option(
+    "--store",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="The launch-level store; default ~/.claude/state/launch-level.",
+)
+def publish_ok_command(
+    issue: int,
+    head: str | None,
+    packages: tuple[str, ...],
+    evidence_id: str | None,
+    actor: str | None,
+    repo: str | None,
+    revoke: bool,
+    store: Path | None,
+) -> None:
+    """Record the owner's order to publish a failed plan, or end it (coordinator only).
+
+    Prints one closed word: recorded, revoked, or refused:<reason>. The row binds the
+    order to the repository, HEAD and the package ids; the plan gate honours it only
+    while all three match.
+    """
+    root = store if store is not None else release.default_store()
+    try:
+        if revoke:
+            if head or packages or evidence_id or actor or repo:
+                raise approval_record.ApprovalError("bad-args")
+            approval_record.publish_ok_revoke(root, issue)
+            click.echo("revoked")
+        else:
+            approval_record.publish_ok_record(
+                root,
+                issue,
+                head or "",
+                list(packages),
+                evidence_id or "",
+                actor or "",
+                repo or "",
+            )
+            click.echo("recorded")
+    except approval_record.ApprovalError as exc:
+        if exc.reason == "lock-held":
+            click.echo("lock-held, retry")
+            raise SystemExit(_EXIT_LOCK_HELD) from None
+        click.echo(f"refused:{exc.reason}")
+        raise SystemExit(_EXIT_REFUSED) from None
+
+
 @issue_pipeline_group.command("release-worker")
 @click.argument("session_id")
 @_DIR
@@ -567,6 +642,26 @@ def advance_command(
 # --- stage-status: read-only -------------------------------------------------
 
 
+def _static_approver_ids(config: cycle.Config) -> frozenset[int]:
+    """The config's static approver ids; read-only (issue 900).
+
+    File mode reads and checks the local file. Source mode reads the list from the
+    trusted branch with one call and may use the saved copy inside its window; it
+    saves nothing, so the state directory is never touched.
+    """
+    if config.approvers_source is None:
+        return cycle.validate_approvers(
+            config.approvers_file, allow_empty=config.approver_roles
+        )
+    return cycle.load_approvers(
+        config,
+        _make_runner(),
+        _timeout,
+        datetime.now(timezone.utc),
+        write_cache=False,
+    ).ids
+
+
 def _load_stage_inputs(
     config_path: Path,
 ) -> tuple[str, predicates.ApproverPolicy, str]:
@@ -580,9 +675,7 @@ def _load_stage_inputs(
     launch account and the role rule. The role read itself happens in ``_stage_status``.
     """
     config = cycle.load_config(config_path)
-    static_ids = cycle.validate_approvers(
-        config.approvers_file, allow_empty=config.approver_roles
-    )
+    static_ids = _static_approver_ids(config)
     launch_ids = (
         frozenset({config.owner_account_id})
         if config.owner_account_id is not None
@@ -655,6 +748,8 @@ def _stage_status(
     if evidence.value is None:
         raise _StatusRefused(evidence.reason)
     host = login.value.login
+    # The config may omit owner_account_id: count the account gh is signed in as too.
+    policy = policy.with_launch_account(login.value.account_id)
     checked = plan_dir is not None and bool(plan_names)
     if checked:
         try:
@@ -833,9 +928,7 @@ def _load_claim_inputs(config_path: Path) -> tuple[claim_status.ClaimInputs, str
     The store time comes from ``dispatch.json`` through ``FileStore.load``, which never writes.
     """
     config = cycle.load_config(config_path)
-    approvers = cycle.validate_approvers(
-        config.approvers_file, allow_empty=config.approver_roles
-    )
+    approvers = _static_approver_ids(config)
     launch_ids = (
         frozenset({config.owner_account_id})
         if config.owner_account_id is not None
@@ -915,6 +1008,85 @@ def claim_status_command(
 
 def _claim_timeout() -> float | None:
     return cycle.GH_TIMEOUT_S
+
+
+# --- pending-list: read-only (issue 770) ---------------------------------------------
+
+
+def _load_pending_inputs(config_path: Path) -> tuple[Path, str]:
+    """The state directory and the repo of the watcher's configuration.
+
+    Only the two values the listing needs: the approvers file is not read.
+    """
+    config = cycle.load_config(config_path)
+    return config.state_dir, config.repo
+
+
+@issue_pipeline_group.command("pending-list")
+@click.option(
+    "--approvals-dir",
+    type=click.Path(path_type=Path),
+    required=True,
+    help="The coordinator's approvals directory; it must already exist.",
+)
+@click.option(
+    "--worktrees-root",
+    type=click.Path(path_type=Path),
+    required=True,
+    help="The project's own worktree folder; only its immediate children are read.",
+)
+@click.option(
+    "--repo",
+    default=None,
+    help="owner/name of the repository. Default: the `repo` key of --config. When both are "
+    "given and differ, the verb refuses with refused:repo-mismatch.",
+)
+@click.option(
+    "--config",
+    "config_path",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="The watcher config to read. Default: the file in ~/.config/superclaude/issue-watch.d/ "
+    "whose `repo` key equals --repo, else ~/.config/superclaude/issue-watch.json.",
+)
+@click.option(
+    "--all",
+    "include_all",
+    is_flag=True,
+    help="Also list the adopted and governed claims (default: counts only).",
+)
+def pending_list_command(
+    approvals_dir: Path,
+    worktrees_root: Path,
+    repo: str | None,
+    config_path: Path | None,
+    include_all: bool,
+) -> None:
+    """Read-only: list the unadopted level-none claims and the new result and stage files.
+
+    Prints one JSON line. It is data, never an approval: claim-status, steps-check, the grant
+    row and adopt-create still decide. Writes nothing and prints no issue or file text.
+    """
+    if repo is not None and not gh.valid_repo(repo):
+        click.echo("refused:bad-repo")
+        raise SystemExit(_EXIT_REFUSED)
+    if config_path is None:
+        config_path = _config_for_repo(repo) or Path(_DEFAULT_CONFIG)
+    try:
+        state_dir, config_repo = _load_pending_inputs(config_path.expanduser())
+    except cycle.ConfigError as exc:
+        click.echo(f"refused:{exc.reason}")
+        raise SystemExit(_EXIT_CONFIG) from None
+    if repo is not None and repo.lower() != config_repo.lower():
+        click.echo("refused:repo-mismatch")
+        raise SystemExit(_EXIT_REFUSED)
+    try:
+        result = discover.build(state_dir, approvals_dir, worktrees_root, include_all)
+    except discover.Refused as exc:
+        click.echo(f"refused:{exc.word}")
+        raise SystemExit(_EXIT_REFUSED) from None
+    result["repo"] = config_repo
+    click.echo(json.dumps(result, sort_keys=True))
 
 
 # --- route-floor: the offline check of next-steps.md (issue 1083) ----------------------

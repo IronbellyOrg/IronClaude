@@ -495,6 +495,19 @@ RULE_PHRASES = {
             "It never removes a worktree or branch that holds unmerged commits",
         ],
     ),
+    # Issue 954: keep each worker's return contract at admit; the phrases occur nowhere else in the
+    # file (``test_contract_keep_phrases_occur_exactly_once``), so no older sentence can stand in.
+    "contract-keep": (
+        None,
+        [
+            "superclaude contract keep --check",
+            "necessary and not sufficient",
+            "only the coordinator writes a kept copy",
+            "is exempt from keep and `--check`",
+            "looked up by dispatch id",
+            "absolute contract path",
+        ],
+    ),
     "child-setup": (
         "`--setup skip`",
         [
@@ -2959,6 +2972,14 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
         "gh pr",
+        "- **Wave 0 plan gate (every ordinal, before `gh pr create` and before a `--pr <N>` attach):** run `uv run --no-project ~/.claude/skills/sc-workflow-protocol/scripts/remediate.py gate --root . --base origin/<base>`, adding `--issue <N>` only when the launch prompt names an issue (`<N>` is that number; the owner's publish-ok record for that issue can lift a failed review for the head it names). A direct run, or a `--pr <N>` run, with no issue context omits `--issue`, and the gate then lifts nothing, so a refusal stands. The project copy `.claude/skills/sc-workflow-protocol/scripts/remediate.py` is the second place to look. `<base>` is, for a PR this run creates, the `--base` value or else the repository default branch resolved above; for `--pr <N>`, the PR's own base branch, read first with `gh pr view <N> --repo \"$REPO\" --json baseRefName -q .baseRefName` (a failed or empty read → HALT, status `terminal_halted`, reason `plan_gate_base_unreadable`, nothing attached), never the repository default. Read the gate's JSON output with `superclaude.pr_submit.fsm.plan_gate_ok(result_json)`. A refusal (exit 1, `status: refused`) → HALT before anything is created, with status `terminal_halted`, reason `plan_gate_refused`, and name each refused package id and key from its `refusals` list. This step is prose that the agent runs: a convergence point, not a deterministic layer. A worker may already have pushed before it reaches this step, so the gate cannot undo a push that has happened.",
+    ): (
+        "never-worker",
+        "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
+    ),
+    (
+        "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
+        "gh pr",
         '- **Wave 0 conflict check (L1+ only; L0 skips it):** after the head binding, read `gh pr view <N> --repo "$REPO" --json baseRefName,mergeable,mergeStateStatus` (re-read an `UNKNOWN` up to 3 times, 10 s apart) and normalise it with `superclaude.pr_submit.conflicts.mergeability_hint`. Only `conflicting` or a persistent `unknown` loads `refs/conflict-mechanical.md` and runs `scripts/probe-merge.sh`; follow that ref to classify, print the plan before any edit, and route with `conflict_action(hook="wave0")` (Tier 3 at L3 halts here: `terminal_halted`, reason `conflict_tier3`, nothing touched). Any other hint is Tier 0: report "<N> commits behind, no conflicts" (or the `BLOCKED` reason) and continue; no ref is loaded.',
     ): (
         "never-worker",
@@ -4087,7 +4108,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md",
         "git push",
-        "5. Push the current feature branch with `git push origin <branch>`, never `master` or `main`, and never with `--force` or `--force-with-lease`.",
+        "6. Push the current feature branch with `git push origin <branch>`, never `master` or `main`, and never with `--force` or `--force-with-lease`.",
     ): (
         "never-worker",
         "/sc:issue is on the never-as-worker list; this instruction is rendered into the launched agent's prompt only when the owner passes --submit, and no worker runs it",
@@ -4103,10 +4124,10 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/SKILL.md",
         "gh api",
-        "- Every GitHub CLI call on issues, pull requests or labels passes `--repo <R>`; every `gh api` path is `user` or spells `repos/<R>/...`, never a brace placeholder. The one exception is the T3 lookup worker's read-only GET of `orgs/<owner of R>/issue-fields` (`<owner>` is the part of `<R>` before the slash; no other `orgs/` path is allowed, and the orchestrator and the T1 and T2 workers keep the old rule).",
+        "- Every GitHub CLI call on issues, pull requests or labels passes `--repo <R>`; every `gh api` path is `user` or spells `repos/<R>/...`, never a brace placeholder. The one exception is the T3 lookup worker's read-only GET of `orgs/<owner of R>/issue-fields` (`<owner>` is the part of `<R>` before the slash; no other `orgs/` path is allowed, and the orchestrator and the T1 and T2 workers keep the old rule). A second exception is the GraphQL calls of `scripts/issue_prepare.py` (only with `--prepare`): the repository comes only from `<R>`, passed as the `owner` and `name` variables, never as inline names or a brace placeholder.",
     ): (
-        "read-only",
-        "prose or a GET: every gh call passes --repo; the one allowed orgs/ path is the T3 lookup's read-only GET of the org issue fields; it makes no write",
+        "never-worker",
+        "/sc:issue is on the never-as-worker list; this line states the gh call rule and names the GraphQL calls of scripts/issue_prepare.py (--prepare only) as an exception to it, and makes no write itself",
     ),
     (
         "src/superclaude/skills/sc-issue-protocol/refs/create.md",
@@ -4127,10 +4148,10 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/SKILL.md",
         "gh api",
-        "- The orchestrator (this skill) is the only place that writes to GitHub or ClickUp: `gh issue edit <N> --repo <R> --add-assignee @me`, `gh issue comment <N> --repo <R> --body-file <file>`, `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, `gh issue create --repo <R> ...` (create mode adds `--type <name>`), `gh api -X POST repos/<R>/issues/<N>/issue-field-values --input <file>`, `gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>` (create mode, Wave 5 step 6a; `gh issue comment <M> --repo <R>` also reaches an existing issue in create Wave 5 step 0) and `scripts/clickup_claim.py`. Workers never write to either.",
+        '- The orchestrator (this skill) is the only place that writes to GitHub or ClickUp: `gh issue edit <N> --repo <R> --add-assignee @me`, `gh issue edit <N> --repo <R> --add-label "<name>"` (only the watcher\'s trigger label, only with `--prepare`), the GraphQL reads and the one Project-field mutation of `scripts/issue_prepare.py` (only with `--prepare`), `gh issue comment <N> --repo <R> --body-file <file>`, `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, `gh issue create --repo <R> ...` (create mode adds `--type <name>`), `gh api -X POST repos/<R>/issues/<N>/issue-field-values --input <file>`, `gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>` (create mode, Wave 5 step 6a; `gh issue comment <M> --repo <R>` also reaches an existing issue in create Wave 5 step 0) and `scripts/clickup_claim.py`. Workers never write to either.',
     ): (
         "never-worker",
-        "/sc:issue is on the never-as-worker list; its type, field, comment and dependency writes run only in the coordinator or person session",
+        "/sc:issue is on the never-as-worker list; its type, field, comment, dependency and --prepare setup writes run only in the coordinator or person session",
     ),
     (
         "src/superclaude/skills/sc-issue-protocol/SKILL.md",
@@ -4151,7 +4172,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/refs/create.md",
         "gh api",
-        "Every GitHub CLI call on issues, pull requests or labels passes `--repo <R>`; every `gh api` path is `user` or starts with `repos/<R>/`, never a brace placeholder, with one exception: the T3 lookup worker's read-only GET of `orgs/<owner of R>/issue-fields` (`<owner>` is the part of `<R>` before the slash). No other `orgs/` path is allowed, and the orchestrator and the T1 and T2 workers keep the old rule. Only the orchestrator writes to GitHub: besides `gh issue create --repo <R>` and `gh issue comment <N> --repo <R>`, its only GitHub field write is the POST of `refs/labels.md` (`gh api -X POST repos/<R>/issues/<N>/issue-field-values`). The related comment goes up with `gh issue comment <M> --repo <R> --body-file <file>` on the existing issue, or is edited with `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, and the dependency writes are the POSTs of Wave 5 step 6a (`gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>`). Create mode makes no ClickUp call and no self-assignment (B6).",
+        "Every GitHub CLI call on issues, pull requests or labels passes `--repo <R>`; every `gh api` path is `user` or starts with `repos/<R>/`, never a brace placeholder, with one exception: the T3 lookup worker's read-only GET of `orgs/<owner of R>/issue-fields` (`<owner>` is the part of `<R>` before the slash). No other `orgs/` path is allowed, and the orchestrator and the T1 and T2 workers keep the old rule. Only the orchestrator writes to GitHub: besides `gh issue create --repo <R>` and `gh issue comment <N> --repo <R>`, its only GitHub field write is the POST of `refs/labels.md` (`gh api -X POST repos/<R>/issues/<N>/issue-field-values`). The related comment goes up with `gh issue comment <M> --repo <R> --body-file <file>` on the existing issue, or is edited with `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, and the dependency writes are the POSTs of Wave 5 step 6a (`gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>`). Create mode makes no ClickUp call and no self-assignment (B6), except with `--prepare`.",
     ): (
         "never-worker",
         "/sc:issue is on the never-as-worker list; its type, field, comment and dependency writes run only in the coordinator or person session",
@@ -4984,6 +5005,122 @@ def test_the_wake_order_stops_steps_3_and_4_for_a_closed_reassigned_or_edited_is
         "closed, assigned to someone other than the own login, or edited since approval"
         in wake
     )
+
+
+# --- issue 770: the wake reads `pending-list`, and the sweep is not credited for files ---
+
+_PL_WAKE_RUN = (
+    "run `superclaude issue-pipeline pending-list --repo <repo> --approvals-dir <dir> "
+    "--worktrees-root <the project's worktree folder>`"
+)
+_PL_WAKE_READ_ONLY = "the verb is read-only"
+_PL_WAKE_NO_AUTH = (
+    "its output names issues to look at, authorizes nothing, and needs no send, no probe "
+    "and no grant"
+)
+_PL_WAKE_STARTS = (
+    "each issue it names still starts at its step (1) `claim-status` read below"
+)
+_PL_WAKE = (_PL_WAKE_RUN, _PL_WAKE_READ_ONLY, _PL_WAKE_NO_AUTH, _PL_WAKE_STARTS)
+_PL_ADOPT = (
+    "The `unadopted` rows of `pending-list` (the first step of the Wake order below) "
+    "are the candidates for this duty",
+    "a `report` row is told to the owner and starts nothing",
+    "a row with `ready` false waits for the next wake",
+)
+_PL_FILES = (
+    "(listed in the `files` rows of `pending-list` at each wake; a row whose `copies` "
+    "is above 1 is reported, not acted on)"
+)
+_OLD_SWEEP_CLAIMS = (
+    "noticed through the `/sc:sweep` report",
+    "found through the `/sc:sweep` report",
+)
+
+
+def _bullet_of(text: str, start: str) -> str:
+    found = [ln for ln in text.splitlines() if ln.startswith(start)]
+    return found[0] if len(found) == 1 else ""
+
+
+def _wake_runs_pending_list_first(text: str) -> bool:
+    wake = _bullet_of(text, "- **Wake order.**")
+    first = wake.find("pending-list")
+    claim_read = wake.find("(1) read `claim-status`")
+    return (
+        bool(wake)
+        and all(s in wake for s in _PL_WAKE)
+        and 0 <= first < claim_read
+        and wake.count("pending-list") == 1
+    )
+
+
+def _adopt_names_the_unadopted_rows(text: str) -> bool:
+    bullet = _bullet_of(text, "- **Adopt from sources")
+    return bool(bullet) and all(s in bullet for s in _PL_ADOPT)
+
+
+def _reads_files_rows(text: str, start: str) -> bool:
+    bullet = _bullet_of(text, start)
+    return bool(bullet) and _PL_FILES in bullet
+
+
+def test_the_wake_order_runs_pending_list_once_before_the_per_issue_steps():
+    assert _wake_runs_pending_list_first(_duties())
+    wake = _bullet("- **Wake order.**")
+    assert wake.startswith(
+        "- **Wake order.** At each wake, first once for the whole project"
+    )
+    assert "terminal send" not in wake
+
+
+@pytest.mark.parametrize("sentence", _PL_WAKE)
+def test_the_pending_list_wake_pin_fails_when_a_sentence_is_removed(sentence):
+    assert not _wake_runs_pending_list_first(_without(_duties(), sentence))
+
+
+def test_the_design_note_carries_the_same_pending_list_step():
+    assert _wake_runs_pending_list_first(_DESIGN.read_text())
+
+
+def test_the_adopt_bullet_names_the_unadopted_report_and_ready_rows():
+    assert _adopt_names_the_unadopted_rows(_duties())
+    bullet = _bullet("- **Adopt from sources")
+    assert "`unadopted`" in bullet and "`report`" in bullet and "`ready`" in bullet
+
+
+@pytest.mark.parametrize("sentence", _PL_ADOPT)
+def test_the_adopt_pin_fails_when_a_sentence_is_removed(sentence):
+    assert not _adopt_names_the_unadopted_rows(_without(_duties(), sentence))
+
+
+@pytest.mark.parametrize("start", ["- **Completion.**", "- **Stage progress.**"])
+def test_completion_and_stage_progress_read_the_files_rows_of_pending_list(start):
+    assert _reads_files_rows(_duties(), start)
+    bullet = _bullet(start)
+    assert "`pending-list`" in bullet and "`copies`" in bullet
+
+
+def test_the_clause_pin_fails_when_the_files_rows_clause_is_removed():
+    duties = _duties()
+    assert duties.count(_PL_FILES) == 2  # Completion and Stage progress, once each
+    only_completion = duties.replace(_PL_FILES, "", 1)
+    assert _reads_files_rows(only_completion, "- **Stage progress.**")
+    assert not _reads_files_rows(only_completion, "- **Completion.**")
+    assert not _reads_files_rows(duties.replace(_PL_FILES, ""), "- **Stage progress.**")
+
+
+def test_the_contract_does_not_say_the_sweep_notices_result_or_stage_files():
+    text = _contract()
+    for old in _OLD_SWEEP_CLAIMS:
+        assert old not in text
+    # the check is live: putting the old Completion clause back is caught
+    restored = text.replace(
+        _PL_FILES, "(noticed through the `/sc:sweep` report it already reads, WC-16)", 1
+    )
+    assert any(old in restored for old in _OLD_SWEEP_CLAIMS)
+    # what the sweep does stays described where it belongs (WC-16 and WC-19 untouched)
+    assert "`/sc:sweep` recommends nothing" in text
 
 
 def test_the_run_note_bullet_states_its_writers_and_the_m04_rule():
@@ -5903,3 +6040,71 @@ def test_closeout_design_records_terminal_settlement():
     broken = list(lines)
     broken[2] = broken[2].replace("except row F12", "except none")
     assert not _design_records_settlement(broken)
+
+
+# --- issue 1147: the Full Submit go does not cover a plan the gate refuses -------
+def test_1147_the_two_wc9_sentences_stay_unchanged():
+    text = _contract()
+    assert "and no brief can turn it on (decision D4)" in text
+    assert "and never the coordinator, except under standing order O3" in text
+
+
+def test_1147_the_full_submit_go_is_conditioned_on_the_plan_gate():
+    text = _contract()
+    for phrase in (
+        "That go does not cover a plan package whose review failed",
+        "pushes only when the gate passes",
+        "The exception does not cover a plan package that the plan gate refuses",
+        "the owner's publish-ok record is the only way past a refusal",
+        "it is conditioned on the plan gate passing at push time, on the head the "
+        "launched agent reported in its stop line, or on a publish-ok record that "
+        "is valid for that head",
+        "the record binds the order to the head and to the refused package ids and "
+        "ends when the head moves",
+        "The record lifts only the plan gate and is no push go",
+    ):
+        assert phrase in text, phrase
+
+
+def test_1147_the_coordinator_may_write_the_record_only_under_the_grant_row():
+    text = _contract()
+    assert (
+        "the coordinator may write that record, with `superclaude issue-pipeline "
+        "publish-ok`, when the owner's own chat order names the publish and only "
+        "under that issue's grant row"
+    ) in text
+    duty = text.split("- **Publish order (issue 1147).**", 1)[1].split("\n", 1)[0]
+    assert "only under that issue's grant row" in duty
+    assert "records the Ruling line, and never types the run line" in duty
+    assert "resume at the plan gate step with no new commit" in duty
+    assert "never lifted by a record" in duty
+
+
+def test_1147_every_relayed_order_that_opens_a_pull_request_carries_the_stop_sentence():
+    text = _contract()
+    duty = text.split("- **Order wording (issue 1147).**", 1)[1].split("\n", 1)[0]
+    assert "includes opening a pull request" in duty
+    assert "if the plan review fails, stop and report" in duty
+    assert "issue-881 and issue-706" in duty
+
+
+def test_contract_keep_phrases_occur_exactly_once():
+    """Each rule phrase of ``contract-keep`` occurs once in WORKER-CONTRACT.md (issue 954).
+
+    A phrase that already exists elsewhere in the file (such as "bound to", at three other places)
+    could stand in for the new rule, so each one must be unique to it. The older ``worktrees``
+    rule must still pass beside it.
+    """
+    text = _contract()
+    for phrase in RULE_PHRASES["contract-keep"][1]:
+        assert text.count(phrase) == 1, f"{phrase!r} occurs {text.count(phrase)} times"
+    _check_rule(text, "worktrees")
+    _check_rule(text, "contract-keep")
+
+
+def test_the_kept_copy_rule_names_no_repository_source_path():
+    """The text installed into other projects names the CLI, never a ``src/superclaude`` path."""
+    text = _contract()
+    start = text.index("A worker's return contract is kept at admit")
+    end = text.index("### Git and GitHub ownership", start)
+    assert "src/superclaude" not in text[start:end]

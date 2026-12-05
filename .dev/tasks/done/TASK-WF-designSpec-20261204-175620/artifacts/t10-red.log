@@ -1,0 +1,8 @@
+E   AssertionError: assert (False)
+E    +  where False = isinstance(UnsharedWork(working_patch=b'', staged_patch=b'', paths=(), bundle=b'# v2 git bundle\nbad5395fbd2aea5ffd9e3e19d19795fa...5fbd2aea5ffd9e3e19d19795fabef0ac65', objects_digest='f9d7fc7d1d1c4a1ba60db433f692fa50c28a7a15308050c0c421d3078e64be6e'), <class 'worktree_cleanup.ArchiveResult'>)
+E    +    where <class 'worktree_cleanup.ArchiveResult'> = <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'>.ArchiveResult
+E    +      where <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'> = <tests.worktree_cleanup.test_archive.Case object at 0x7bee15f751d0>.wc
+E   worktree_cleanup.RefusedCommand: option not on the allowlist: --name-only
+FAILED tests/worktree_cleanup/test_archive.py::test_a_secret_name_hidden_by_a_byte_identical_file_in_a_local_root_commit_is_refused
+FAILED tests/worktree_cleanup/test_runner.py::test_every_new_read_shape_is_accepted_in_a_registered_worktree_only
+=================== 2 failed, 922 passed in 77.71s (0:01:17) ===================

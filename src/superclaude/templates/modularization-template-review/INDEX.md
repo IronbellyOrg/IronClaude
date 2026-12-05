@@ -9,10 +9,10 @@ The 4 engine JSON schemas (`junit-xml-report.schema.json`, `ab-summary-yaml.sche
 | Template File | Report Type | Primary Consumer(s) | Storage |
 |---|---|---|---|
 | `analyst-completeness_report_template.md` | Analyst Completeness | task-builder | `.claude/templates/reports/analyst-completeness_report_template.md` |
-| `analyst-coverage-matrix_template.md` | Analyst Coverage Matrix | task-builder, rf-analyst | `.claude/templates/reports/analyst-coverage-matrix_template.md` |
+| `analyst-coverage-matrix_template.md` | Analyst Coverage Matrix | task-builder | `.claude/templates/reports/analyst-coverage-matrix_template.md` |
 | `analyst-cross-validation_report_template.md` | Analyst Cross-Validation | task-builder | `.claude/templates/reports/analyst-cross-validation_report_template.md` |
-| `analyst-gap-analysis_template.md` | Analyst Gap Analysis | task-builder, rf-analyst | `.claude/templates/reports/analyst-gap-analysis_template.md` |
-| `analyst-synthesis-review_report_template.md` | Analyst Synthesis Review | task-builder, rf-analyst | `.claude/templates/reports/analyst-synthesis-review_report_template.md` |
+| `analyst-gap-analysis_template.md` | Analyst Gap Analysis | task-builder | `.claude/templates/reports/analyst-gap-analysis_template.md` |
+| `analyst-synthesis-review_report_template.md` | Analyst Synthesis Review | task-builder | `.claude/templates/reports/analyst-synthesis-review_report_template.md` |
 | `claim-evidence-matrix_template.md` | Claim-to-Evidence Matrix | run4-harness matrix generator, acceptance-methodology auditor | `.claude/templates/modularization-template-review/claim-evidence-matrix_template.md` |
 | `codebase-research_template.md` | Codebase Research | task-builder | `.claude/templates/reports/codebase-research_template.md` |
 | `pipeline-complete_report_template.md` | Pipeline Complete Summary | none (the team-lead agent that emitted it was removed) | `.claude/templates/reports/pipeline-complete_report_template.md` |
@@ -34,7 +34,7 @@ The 4 engine JSON schemas (`junit-xml-report.schema.json`, `ab-summary-yaml.sche
 | `research-notes_template.md` | Research Notes | task-builder | `.claude/templates/reports/research-notes_template.md` |
 | `track-scope-map_template.md` | Track Scope Map | none (the team-lead agent that emitted it was removed) | `.claude/templates/reports/track-scope-map_template.md` |
 | `web-research_template.md` | Web Research | task-builder | `.claude/templates/reports/web-research_template.md` |
-| `synthetic-dnsp-finding.contract` | Synthetic DNSP Finding Contract (byte-exact, no paraphrase) | task-builder (DM-003 merge step A.8/A.10); produced by rf-analyst, rf-qa, rf-qa-qualitative | `.claude/templates/reports/synthetic-dnsp-finding.contract` |
+| `synthetic-dnsp-finding.contract` | Synthetic DNSP Finding Contract (byte-exact, no paraphrase) | task-builder (DM-003 merge step A.8/A.10); produced by rf-qa, rf-qa-qualitative | `.claude/templates/reports/synthetic-dnsp-finding.contract` |
 
 **Notes:**
 - 26 rows are `_template.md` files (standard report-template convention); 1 row (`synthetic-dnsp-finding.contract`) is a distinct byte-exact reproduction contract, not a fill-in template, per its own PART 1 note.

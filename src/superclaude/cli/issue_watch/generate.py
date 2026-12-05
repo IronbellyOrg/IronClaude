@@ -1,20 +1,22 @@
 """Generate one repository's watcher configuration (plan Task 19, requirements R2 to R4, R12).
 
-For a repository with no ``<config dir>/issue-watch.d/<name>.json`` this module reads four things
-from GitHub (every call is a read), then writes the approvers file and the config, both mode 600:
+For a repository with no ``<config dir>/issue-watch.d/<name>.json`` this module reads three things
+from GitHub (every call is a read), then writes the config, mode 600:
 
 1. the launch account: ``gh api user`` (R2);
 2. the repository's Project: a GraphQL read of ``projectsV2`` (R3). None gives the skip reason
    ``no_project``; several use the id of the defaults map when it names one of them, else give
    ``project_ambiguous``;
-3. the approvers (R4): the fixed logins of the defaults, turned into account ids with
-   ``gh api users/<login>``. Repository roles are read by the loop itself (``approver_roles``
-   is written as ``"on"``), so no collaborators call is made here. The launch account's own
-   id is never written to a generated approvers file (the warn-only exclusion of Task 9 stays the
-   owner's choice for a hand-written one); with no id left the file holds one comment line.
+3. the approvers list (R4, issue 900): the file ``.github/issue-watch-approvers/<name>.txt`` on
+   the trusted branch of the IronClaude repo, read once and only checked here. No approvers file
+   is written: the config names the list with ``approvers_source`` and the watcher reads it each
+   cycle. A missing file gives the skip reason ``no_approvers_in_repo``; any other failed read
+   or a list that ``cycle.parse_approvers`` refuses gives ``approvers_read_failed``. Repository
+   roles are read by the loop itself (``approver_roles`` is written as ``"on"``), so no
+   collaborators call is made here.
 
-The result is checked with ``cycle.load_config`` and ``cycle.validate_approvers`` before it is
-kept. A file that exists is never overwritten, and a generated config starts ``enabled: false``.
+The result is checked with ``cycle.load_config`` before it is kept. A config that exists is
+never overwritten, and a generated config starts ``enabled: false``.
 The ``state_dir`` is an explicit absolute path per repository (R12), so two repositories never
 share state; this module does not create it (the first run does).
 
@@ -30,8 +32,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import cycle
-from .defaults import Defaults
+from . import cycle, github
+from .defaults import APPROVERS_BRANCH, APPROVERS_DIR, Defaults
 from .github import _repo_arg
 from .repos import OrcaRepo
 from .runner import CommandResult, Runner
@@ -82,7 +84,6 @@ class Outcome:
     name: str
     reason: str | None = None
     config_path: Path | None = None
-    approvers_path: Path | None = None
     state_dir: Path | None = None
 
 
@@ -185,11 +186,8 @@ def ensure_config(
         return _skip(name, "bad_repo")
     directory = base.config_dir.expanduser() / SUBDIR
     config_path = directory / f"{name}.json"
-    approvers_path = directory / f"{name}-approvers.txt"
     if config_path.exists() or config_path.is_symlink():
         return Outcome("exists", name, config_path=config_path)
-    if approvers_path.exists() or approvers_path.is_symlink():
-        return _skip(name, "approvers_file_exists")
 
     account = _read_id(runner, argv_account())
     if account is None:
@@ -208,15 +206,28 @@ def ensure_config(
             return _skip(name, "project_ambiguous")
         project_id = mapped
 
-    approvers: set[int] = set()
-    for login in defaults.approver_logins:
-        found = _read_id(runner, argv_user_id(login))
-        if found is None:
-            return _skip(name, "approver_read_failed")
-        approvers.add(found)
-    approvers.discard(
-        account
-    )  # the launch account never approves from a generated file
+    source = {
+        "repo": github.REPO,
+        "branch": APPROVERS_BRANCH,
+        "path": f"{APPROVERS_DIR}/{name}.txt",
+    }
+    listed = github.read_approvers_source(
+        runner,
+        lambda: TIMEOUT_S,
+        repo=source["repo"],
+        branch=source["branch"],
+        path=source["path"],
+    )
+    blob = listed.value
+    if not isinstance(blob, github.ApproversBlob):
+        missing = listed.kind == "not_found"
+        return _skip(
+            name, "no_approvers_in_repo" if missing else "approvers_read_failed"
+        )
+    try:
+        cycle.parse_approvers(blob.data, allow_empty=True)
+    except cycle.ConfigError:
+        return _skip(name, "approvers_read_failed")
 
     state_dir = base.state_dir.expanduser() / "issue-watch" / name
     raw = {
@@ -227,7 +238,7 @@ def ensure_config(
         "project_id": project_id,
         "owner_account_id": account,
         "worktree": str(base.worktrees_dir / name / "Coordinator"),
-        "approvers_file": str(approvers_path),
+        "approvers_source": source,
         "state_dir": str(state_dir),
     }
     if defaults.trigger_label != cycle.DEFAULT_TRIGGER_LABEL:
@@ -236,31 +247,15 @@ def ensure_config(
     directory.mkdir(parents=True, exist_ok=True)
     directory.chmod(0o700)
     staged = directory / f".{name}.json.new"
-    wrote_approvers = False
     try:
-        _write_new(
-            approvers_path,
-            "".join(f"{i}\n" for i in sorted(approvers))
-            or "# approvers for the issue watcher\n",
-        )
-        wrote_approvers = True
         staged.unlink(missing_ok=True)
         _write_new(staged, json.dumps(raw, indent=2, sort_keys=True) + "\n")
         cycle.load_config(staged)
-        cycle.validate_approvers(approvers_path, allow_empty=True)
         os.link(
             staged, config_path
         )  # fails if the config appeared meanwhile: no overwrite
     except (cycle.ConfigError, OSError):
-        if wrote_approvers:  # only a file this call created
-            approvers_path.unlink(missing_ok=True)
         return _skip(name, "generated_invalid")
     finally:
         staged.unlink(missing_ok=True)
-    return Outcome(
-        "generated",
-        name,
-        config_path=config_path,
-        approvers_path=approvers_path,
-        state_dir=state_dir,
-    )
+    return Outcome("generated", name, config_path=config_path, state_dir=state_dir)

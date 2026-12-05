@@ -1,0 +1,3 @@
+2ad082ec8e413013a56f47347f899e9bc6177c10
+A1 r1-1 F1.3 note tests/worktree_cleanup/test_archive.py:2460 ac=T7.AC1 n,n,n,n The requirements file asks the test to first confirm that the old id on the `index` line equals `rev-parse HEAD:urlbin.dat`. The test checks instead that `hunter2pass` is in `git show HEAD:urlbin.dat`. That is a weaker check, but the reason assertion at line 2462 still proves the HEAD blob was read. This is a note only.
+A2 r2-1 F2.1 note .dev/tasks/to-do/TASK-WF-designSpec-20261204-175620/artifacts/t7-red.log:1 ac=T7.AC1 n,n,n,n The red log names the test by its old name (..._changed_binary_file_is_refused) and predates the fix-pass precondition assertions; the parent-commit failure is still shown. Form only.

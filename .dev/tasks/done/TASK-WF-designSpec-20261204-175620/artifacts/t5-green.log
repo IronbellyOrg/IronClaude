@@ -1,0 +1,12 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1168
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 229 items / 189 deselected / 40 selected
+
+tests/worktree_cleanup/test_archive.py ................................. [ 82%]
+.......                                                                  [100%]
+
+====================== 40 passed, 189 deselected in 7.86s ======================

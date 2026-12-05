@@ -256,10 +256,16 @@ only file written, and ``result.json`` when ``--out`` is given.
     ``Effort estimate`` to the
     class p50 of the level used (active hours at the primary idle threshold)
     when the table header's ``adopted_arm`` is not null and a level reaches the
-    floor, else (no level reaches it) to the Total, and then the basis starts
+    floor, else (no level reaches the floor, or the table header's
+    ``adopted_arm`` is null) to the Total, and then the basis starts
     with ``no adopted reference class: worker breakdown total``. This is the
     design's "class p50, else coarser key, else Total". A line the summary
     does not have is not added.
+    In phases 2 and 3, when this call sets the Complexity line to ``complex``
+    and the summary holds exactly one ``- spec-route:`` line whose first word
+    is not ``brainstorm``, that line is raised to ``brainstorm`` and the
+    worker's text is kept on it; a not-complex word never changes it, and no
+    output key records the raise.
 
     Failures (decision 8). A missing or bad table, a failed check, a summary
     that cannot be read (basis ``no table: summary unreadable``, nothing
@@ -705,6 +711,10 @@ _NO_PATHS = "no predicted paths"
 _EFFORT_LINE = re.compile(r"^- Effort estimate:.*$", re.MULTILINE)
 _COMPLEXITY_LINE = re.compile(r"^- Complexity:.*$", re.MULTILINE)
 _TYPE_LINE = re.compile(r"^- Type:[ \t]*(?P<value>.*?)[ \t]*$", re.MULTILINE)
+_ROUTE_LINE = re.compile(
+    r"^- spec-route:[ \t]*(?P<value>(?P<word>[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*)?.*?)[ \t\r]*$",
+    re.MULTILINE,
+)
 _TYPE_VALUE = re.compile(r"^[A-Za-z][A-Za-z -]*$")
 _TYPE_FULL_LINE = re.compile(r"^- Type:.*$", re.MULTILINE)
 # The shadow record (design section 7): ``result.json`` of a run folder.
@@ -1319,6 +1329,25 @@ def _set_line(text: str, pattern: re.Pattern, line: str) -> tuple[str, bool]:
     return pattern.sub(lambda _m: line, text, count=1), True
 
 
+def _raise_route(text: str, written: str | None) -> str:
+    """Raise the one ``- spec-route:`` line to ``brainstorm`` when ``complex`` was written.
+
+    Pure. A line whose first word is already exactly ``brainstorm`` stays; zero or
+    two route lines leave the text alone; the worker's text stays on the raised line.
+    It never writes ``design`` and never inserts a line.
+    """
+    if written != "complex" or len(_ROUTE_LINE.findall(text)) != 1:
+        return text
+    found = _ROUTE_LINE.search(text)
+    if found.group("word") == "brainstorm":
+        return text
+    raised = (
+        "- spec-route: brainstorm — raised by the estimate: Complexity is complex, and"
+        f" every Complex issue goes to brainstorm (the worker wrote: {found.group('value')})"
+    )
+    return _set_line(text, _ROUTE_LINE, raised)[0]
+
+
 def _outcome(**fields: object) -> dict:
     keys = (
         "status",
@@ -1481,7 +1510,7 @@ def _headline(
         and not evaluated["thin"]
         and table["header"]["adopted_arm"] is not None
     ):
-        hours, source = format_decimal(_dec(evaluated["active"]["p50"])), "class_p50"
+        hours, source = _show(_dec(evaluated["active"]["p50"])), "class_p50"
     line = f"- Effort estimate: {hours} hours"
     text, hours_done = _set_line(text, _EFFORT_LINE, line)
     new_word = None
@@ -1550,6 +1579,7 @@ def _apply(
     table, failure = _read_table(table_path, repo, root, constants_text, block)
     state = _look_up(outcome, table, failure, block, text, (word, hint), total)
     text, headline = _headline(phase, text, total, word, state)
+    text = _raise_route(text, headline["complexity"])
     basis = state["basis"]
     if phase == 3 and headline["source"] == "total" and state["evaluated"]:
         basis = f"{NO_ADOPTED}; {basis}"

@@ -1018,7 +1018,7 @@ L2_ABSENT_WHY = "the owned L2 pre-push hook is not in effect for this worktree: 
 # environment only and never edits any configuration.
 GUARD_COMMAND = "~/.claude/hooks/launch-level-guard.sh"
 IDENTITY_COMMAND = "~/.claude/hooks/launch-job-identity.sh"
-GUARD_VERSION_LINE = "# launch-level-guard-version: 4"
+GUARD_VERSION_LINE = "# launch-level-guard-version: 5"
 L2_VERSION_LINE = "# launch-level-pre-push-version: 3"
 GOVERNED_TOOLS = (
     "Bash",
@@ -1962,6 +1962,15 @@ def route_floor_refusal(wt: Path, number: int) -> str | None:
     return "route floor: not checked"
 
 
+def start_refusal(source: Path, wt: Path, number: int) -> str | None:
+    """Why no agent may start in the worktree, else None: the pre-start checks of launch.
+
+    The stale-prompt check runs first, then the route floor check; ``launch`` and
+    ``enforce`` both call this, so the two start paths cannot drift apart.
+    """
+    return stale_prompt(source, wt, number) or route_floor_refusal(wt, number)
+
+
 def check_enforcement(
     wt: str,
 ) -> tuple[dict | None, tuple[str, str], list[tuple[str, str]]]:
@@ -2006,7 +2015,9 @@ def check_enforcement(
 def cmd_enforce(args: argparse.Namespace) -> int:
     """Check (and install) the enforcement layers for the issue worktree; start nothing.
 
-    Writes no pending record, no launch entry and no launch-result.json.
+    Runs the same pre-start checks as launch (the stale prompt and the route floor), then
+    the enforcement layers. Writes no pending record, no launch entry and no
+    launch-result.json.
     """
     main_common = git_common_dir()
     wt = guarded_record_path(Path(args.source), main_common) if main_common else None
@@ -2016,12 +2027,12 @@ def cmd_enforce(args: argparse.Namespace) -> int:
         )
         layers = None
     else:
-        # The same stale-prompt refusal as launch (the handoff worker reads this
-        # worktree copy), then the enforcement layers.
-        stale = stale_prompt(Path(args.source), Path(wt), args.number)
-        if stale:
+        # The same stale-prompt and route floor refusals as launch (the handoff worker
+        # reads these worktree copies), then the enforcement layers.
+        refusal = start_refusal(Path(args.source), Path(wt), args.number)
+        if refusal:
             refused, l2, l2_notes = (
-                launch_result("failed", [("W-LAUNCH-FAILED", stale)]),
+                launch_result("failed", [("W-LAUNCH-FAILED", refusal)]),
                 None,
                 [],
             )
@@ -2074,13 +2085,11 @@ def cmd_launch(args: argparse.Namespace) -> int:
                 launched_at=at or None,
             )
         )
-    stale = stale_prompt(source, Path(wt), number)
-    if stale:
-        return finish(launch_result("failed", [(failed, stale)]))
-    # The route floor check reads the worktree copies, so a stale or edited copy is judged.
-    floor = route_floor_refusal(Path(wt), number)
-    if floor:
-        return finish(launch_result("failed", [(failed, floor)]))
+    # The stale prompt is refused first; the route floor check reads the worktree copies,
+    # so a stale or edited copy is judged.
+    refusal = start_refusal(source, Path(wt), number)
+    if refusal:
+        return finish(launch_result("failed", [(failed, refusal)]))
     # Order: the already-launched, stale-prompt and route-floor checks above come first,
     # the enforcement helper next, and only then publish_pending, so a refusal leaves
     # no launch record and starts no agent.

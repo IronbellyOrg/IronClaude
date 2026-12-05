@@ -1,0 +1,35 @@
+== T16.AC1: the new section is directly under ## [Unreleased]
+## [Unreleased]
+
+### Breaking: six more agents removed (IronClaude issue 1188)
+
+== git diff of CHANGELOG.md against the start of the task: removed lines (expect 0) and added lines
+removed lines: 0
+added lines: 7
+== one bullet per agent: each bullet of the new section (lines 9-14) starts with exactly one agent name
+- `business-panel-experts` is removed: it was a persona agen
+- `frontend-architect` is removed: it was a persona agent th
+- `learning-guide` is removed: it was a persona agent that n
+- `rf-analyst` is removed: it was an rf agent that no comman
+- `rf-assembler` is removed: it was an rf agent that no comm
+- `rf-task-researcher` is removed: it was an rf agent that n
+bullets in the section: 6
+business-panel-experts: 1 bullet(s) that start with it
+frontend-architect: 1 bullet(s) that start with it
+learning-guide: 1 bullet(s) that start with it
+rf-analyst: 1 bullet(s) that start with it
+rf-assembler: 1 bullet(s) that start with it
+rf-task-researcher: 1 bullet(s) that start with it
+line 15 is blank and line 16 is the older heading: ### Breaking: three rf-* agents removed (IronClaude issue 572)
+== the retire data names all six (so the retire step claim is true)
+business-panel-experts: 1 line(s) in install_retired_data.py
+frontend-architect: 1 line(s) in install_retired_data.py
+learning-guide: 1 line(s) in install_retired_data.py
+rf-analyst: 1 line(s) in install_retired_data.py
+rf-assembler: 1 line(s) in install_retired_data.py
+rf-task-researcher: 1 line(s) in install_retired_data.py
+== the claims about the pin tests and memory: project
+tests/audit/test_dnsp_all_agents_fail_bypass.py:62:WRAPPER_SOURCES = (RF_QA_SRC, RF_QA_QUAL_SRC)
+tests/audit/test_dnsp_dedup_collapse.py:56:WRAPPER_SOURCES = (RF_QA_SRC, RF_QA_QUAL_SRC)
+44:_MEMORY_PROJECT = frozenset()
+grep exit code 1 for agents that carry memory: project (1 = none)

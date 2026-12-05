@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import pytest
 
+from superclaude.pr_submit import fsm, loop_guard
 from superclaude.pr_submit.fsm import RunConfig, run_skill, should_retrigger
 from superclaude.pr_submit.loop_guard import RoundCounter, should_halt, user_label
 from superclaude.pr_submit.models import Finding, MonitorState
@@ -104,7 +105,13 @@ def test_t626_off_by_one_canonical(load_fixture):
             9,
             5,
             5,
-        ),  # fence-post: hard cap max_rounds=5 → exactly 5 pushes, counter==5
+        ),  # fence-post: explicit max_rounds=5 → exactly 5 pushes, counter==5
+        (
+            6,
+            9,
+            6,
+            6,
+        ),  # fence-post: hard cap max_rounds=6 → exactly 6 pushes, counter==6
     ],
 )
 def test_t620_629_fence_post_matrix(max_rounds, residual, exp_counter, exp_pushes):
@@ -112,6 +119,37 @@ def test_t620_629_fence_post_matrix(max_rounds, residual, exp_counter, exp_pushe
     result = _run(max_rounds=max_rounds, residual_cycles=residual)
     assert result.round_counter == exp_counter
     assert result.push_count == exp_pushes
+
+
+@pytest.mark.loop_guard
+@pytest.mark.p0
+def test_default_budget_is_four_rounds():
+    """Issue 1102: with no explicit budget, excess residuals stop at 4 rounds and 4 pushes."""
+    rereview = [[_f(100 + i)] for i in range(9)]
+    result = run_skill(
+        RunConfig(monitor_ordinal=3, findings=[_f(1)], rereview_findings=rereview)
+    )
+    assert result.round_counter == 4
+    assert result.push_count == 4
+    assert result.state == MonitorState.HALT_MAX_ROUNDS
+
+
+@pytest.mark.loop_guard
+def test_default_budget_clean_before_budget_is_spent():
+    """Issue 1102: findings that clear on the third cycle end clean under the default budget."""
+    rereview = [[_f(100)], [_f(101)]]  # two residual re-reviews, then a clean one
+    result = run_skill(
+        RunConfig(monitor_ordinal=3, findings=[_f(1)], rereview_findings=rereview)
+    )
+    assert result.push_count == 3
+    assert result.round_counter == 3 < loop_guard.DEFAULT_MAX_ROUNDS
+    assert result.state == MonitorState.TERMINAL_CLEAN
+
+
+def test_round_budget_constants_agree_between_fsm_and_loop_guard():
+    """The two independently declared copies of the budget constants cannot drift."""
+    assert loop_guard.DEFAULT_MAX_ROUNDS == fsm.DEFAULT_MAX_ROUNDS
+    assert loop_guard.HARD_CAP_MAX_ROUNDS == fsm.HARD_CAP_MAX_ROUNDS
 
 
 @pytest.mark.loop_guard

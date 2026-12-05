@@ -1,0 +1,14 @@
+_ test_a_url_password_in_an_unstaged_binary_change_is_refused[across-the-block-edge-working] _
+tests/worktree_cleanup/test_archive.py:2186: in test_a_url_password_in_an_unstaged_binary_change_is_refused
+    reason = refused(case, tmp_path, "hunter2pass")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/worktree_cleanup/test_archive.py:1903: in refused
+    assert isinstance(res, case.wc.ArchiveResult) and not res.ok
+E   AssertionError: assert (False)
+E    +  where False = isinstance(UnsharedWork(working_patch=b'diff --git a/bin2.dat b/bin2.dat\nindex 003a092f23fc2ca7186a2bbdce77987784d21611..b605e27...6f8497173ee3427d53bee72b07fc864484', objects_digest='e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'), <class 'worktree_cleanup.ArchiveResult'>)
+E    +    where <class 'worktree_cleanup.ArchiveResult'> = <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'>.ArchiveResult
+E    +      where <module 'worktree_cleanup' from '/home/coder/workspaces/worktrees/IronClaude/issue-1168/scripts/worktree_cleanup.py'> = <tests.worktree_cleanup.test_archive.Case object at 0x7376e7e58110>.wc
+=========================== short test summary info ============================
+FAILED tests/worktree_cleanup/test_archive.py::test_a_url_password_in_an_unstaged_binary_change_is_refused[in-block-working]
+FAILED tests/worktree_cleanup/test_archive.py::test_a_url_password_in_an_unstaged_binary_change_is_refused[across-the-block-edge-working]
+================= 2 failed, 4 passed, 238 deselected in 1.71s ==================

@@ -1,0 +1,38 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: /home/coder/workspaces/worktrees/IronClaude/issue-757/.dev/brainstorms/20261204-issue-757-sweep-outside-session/seed-brief.md
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-757/.dev/brainstorms/20261204-issue-757-sweep-outside-session/merged-requirements.md
+convergence_score: 1.0   # skill metric; strict unanimity 0.97; threshold 0.75; PASS (>= 0.65)
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-757/.dev/brainstorms/20261204-issue-757-sweep-outside-session/adversarial/adversarial/
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: fallback_1   # native Read/Grep/Bash; augment search and codegraph were not called; Orca CLI reads were blocked by the launch-level guard
+  - source: research-deep
+    quality_tier: primary      # run through a general-purpose agent told to invoke /sc:research; its report does not state that the skill call itself occurred (UNVERIFIED)
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "X-004: whether the ask net's per-tick report may stand under the brief's 'no new report file' (owner decision OD-1 in merged-requirements.md)"
+
+telemetry:   # not stable; wave times are estimates from the session clock, token figures are the subagent totals the harness reported
+  wave_durations_ms:
+    wave_0: 120000
+    wave_1: 600000
+    wave_2a: 420000
+    wave_2b: 60000
+    wave_3: 5160000
+    wave_4: 60000
+  token_usage:
+    wave_0: null
+    wave_1: null
+    wave_2a: 261579      # research agent only; the codebase scan ran in the main session
+    wave_2b: null
+    wave_3: 3217000      # sum of subagent totals: variants 514k, round 1 492k, round 2 639k, probe 266k, round 3 416k, scoring 565k, merge 325k
+    wave_4: null
+  token_budget_note: "The Wave 2B estimate (about 126K for 3 proposals at the deep multiplier of the agent-spec reference) was exceeded by a large margin: the measured Wave 3 total is about 25 times the estimate and far over the 1.25 x hard-kill threshold. The run was not stopped at that threshold; the overrun was noticed after the fact."
+  agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',opus:analyzer:'focus on root-cause analysis and evidence-based reasoning for architecture',haiku:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'"
+  enrichment_artifact_sizes:
+    codebase-context.md: 7712
+    research-deep.md: 37395

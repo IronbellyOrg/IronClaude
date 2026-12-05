@@ -1,0 +1,16 @@
+# T15 delivery log (tails of each command)
+
+## make sync-dev then make verify-sync (both exit 0)
+All components in sync.
+
+## targeted uv run pytest (apply, claim-wiring, record, constants, test_brief, tests/estimate): PASS
+======================= 786 passed, 2 skipped in 24.71s ========================
+
+## make test: PASS (third run, exit 0)
+==== 33810 passed, 70 skipped, 2 xfailed, 9 warnings in 2069.44s (0:34:29) =====
+make-test-exit=0
+
+## History of make test (kept for the record)
+- Run 1: 2 failed (tests/cli/eval/test_claude_process_adapter.py, two ruff tests). Cause: the project .venv had no ruff module ("No module named ruff"). Fix: `make install` (the project's own setup command) put the dev dependencies into the venv; git status was unchanged by it.
+- Run 2: 2 failed (tests/cli/eval/test_pty_driver.py::test_real_claude_help_smoketest and tests/cli/eval/test_pty_lifecycle.py::test_real_claude_help_spawn_and_transcript). Both start the real claude binary and got "/opt/nvm/versions/node/v24.22.2/bin/claude: not found" (exit 127). The binary exists when checked afterwards, and the two tests plus the ruff tests passed on a targeted rerun (39 passed). Cause of the missing binary during that run: not established (unverified; a replacement of the installed binary during the run is a guess).
+- Run 3: 0 failed, as shown above. None of the failing tests read a file of this change.

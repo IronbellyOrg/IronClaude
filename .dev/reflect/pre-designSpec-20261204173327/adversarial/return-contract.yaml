@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-designSpec-20261204173327/adversarial/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-designSpec-20261204173327/adversarial/adversarial"
+  status: "partial"                  # completed with one warning: the invariant gate (INV-001, HIGH) was not debated; the merge adopts it
+  base_variant: "opus:analyzer"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: sufficiency_challenge, assumption: "Task 1 new tests fail before the code change; fixing the other two blocking findings alone makes every acceptance check achievable", severity: HIGH}
+notes:
+  - "Both reviewer cards, both Round 1 statements and the fault-finder reply were cut off by the harness; provenance notes are at the top of each saved file. Nothing was reconstructed."
+  - "Merge executed by the merge-executor agent; position-bias dual pass run by the orchestrator (one evaluator)."

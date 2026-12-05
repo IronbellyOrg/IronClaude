@@ -60,6 +60,102 @@ def _run(*args):
     )
 
 
+@pytest.mark.parametrize(
+    "args,kwargs,expected",
+    [
+        # more than six blockers always regenerate until the counter reaches the cap
+        ((7, 0, 0), {}, ("regenerate", False)),
+        ((10, 0, 0), {}, ("regenerate", False)),
+        ((7, 0, 0), {"forced": "surgical"}, ("regenerate", False)),
+        ((7, 0, 0), {"forced": "none"}, ("regenerate", False)),
+        ((7, 0, 0), {"regenerated_already": True}, ("regenerate", False)),
+        (
+            (7, 0, 0),
+            {"regenerated_already": True, "regenerations": 2},
+            ("regenerate", False),
+        ),
+        (
+            (7, 0, 0),
+            {"regenerated_already": True, "regenerations": 3},
+            ("escalate", False),
+        ),
+        ((7, 0, 0), {"regenerations": 3}, ("escalate", False)),
+        ((7, 0, 0), {"regenerations": 9}, ("escalate", False)),
+        ((7, 0, 0), {"forced": "regenerate", "regenerations": 3}, ("escalate", False)),
+        # an explicit owner order lets the forced route win, whatever the counter says
+        ((7, 0, 0), {"forced": "surgical", "owner_order": True}, ("surgical", True)),
+        (
+            (7, 0, 0),
+            {"forced": "surgical", "owner_order": True, "regenerations": 3},
+            ("surgical", True),
+        ),
+        ((7, 0, 0), {"forced": "none", "owner_order": True}, ("none", True)),
+        # an owner order with no forced route changes nothing
+        ((7, 0, 0), {"owner_order": True}, ("regenerate", False)),
+        ((7, 0, 0), {"owner_order": True, "regenerations": 3}, ("escalate", False)),
+        # six or fewer blockers: today's logic, untouched by the counter or the flag
+        ((6, 0, 0), {}, ("regenerate", False)),
+        ((6, 0, 0), {"regenerations": 3}, ("regenerate", False)),
+        (
+            (4, 0, 0),
+            {"regenerated_already": True, "regenerations": 3},
+            ("escalate", False),
+        ),
+        ((3, 0, 0), {"owner_order": True}, ("surgical", False)),
+        (
+            (1, 0, 0),
+            {"forced": "regenerate", "owner_order": True},
+            ("regenerate", True),
+        ),
+    ],
+)
+def test_route_more_than_six_blockers_are_bounded(args, kwargs, expected):
+    assert rm.route(*args, **kwargs) == expected
+
+
+def test_the_regeneration_cap_is_three():
+    assert rm.REGEN_CAP == 3
+
+
+@pytest.mark.parametrize("bad", [-1, 1.5, "2", True, None])
+def test_route_rejects_a_bad_regeneration_counter(bad):
+    with pytest.raises(ValueError):
+        rm.route(7, 0, 0, regenerations=bad)
+
+
+@pytest.mark.parametrize("bad", [1, "yes", None])
+def test_route_rejects_a_non_bool_owner_order(bad):
+    with pytest.raises(ValueError):
+        rm.route(7, 0, 0, forced="surgical", owner_order=bad)
+
+
+def test_cli_more_than_six_overrides_a_forced_route_and_prints_forced_false():
+    p = _run(
+        "route",
+        "--blocking",
+        "8",
+        "--label-high",
+        "0",
+        "--medium",
+        "0",
+        "--forced",
+        "surgical",
+    )
+    assert json.loads(p.stdout) == {"route": "regenerate", "forced": False}
+
+
+def test_cli_takes_regenerations_and_owner_order():
+    base = ["route", "--blocking", "8", "--label-high", "0", "--medium", "0"]
+    p = _run(*base, "--regenerations", "3")
+    assert json.loads(p.stdout) == {"route": "escalate", "forced": False}
+    p = _run(*base, "--regenerations", "3", "--forced", "surgical", "--owner-order")
+    assert json.loads(p.stdout) == {"route": "surgical", "forced": True}
+    p = _run(*base, "--regenerations", "-1")
+    assert p.returncode != 0
+    p = _run(*base, "--regenerations", "x")
+    assert p.returncode != 0
+
+
 def test_cli_prints_json():
     p = _run("route", "--blocking", "2", "--label-high", "1", "--medium", "0")
     assert p.returncode == 0
@@ -514,10 +610,110 @@ def test_mark_without_contract_creates_minimal_regenerate_links(repo):
         "supersedes",
         "remediation_route",
         "finding_counts",
+        "regenerations",
     ]
     assert 'contract_version: "1.1"' in text and "status: partial" in text
     assert f"slug: {OLD}" in text and f"supersedes: {old}" in text
     assert "remediation_route: regenerate" in text
+    assert "regenerations: 1" in text  # no superseded package on disk counts as 0
+
+
+OLDER = "TASK-WF-authLogin-20260901-000000"
+
+
+def _superseded(repo, state, contract):
+    pkg = repo / ".dev/tasks" / state / OLDER
+    pkg.mkdir(parents=True)
+    if contract is not None:
+        (pkg / "return-contract.yaml").write_text(contract)
+    return pkg
+
+
+def _regenerate(pkg):
+    rm.mark(pkg, supersedes=OLDER, route_name="regenerate", finding_counts=COUNTS)
+    return (pkg / "return-contract.yaml").read_text()
+
+
+def test_mark_regenerate_counts_one_from_an_old_contract_without_the_key(repo):
+    _superseded(repo, "archive", BASE_CONTRACT)
+    assert "regenerations: 1" in _regenerate(make_pkg(repo, contract=None))
+
+
+def test_mark_regenerate_adds_one_to_the_old_counter(repo):
+    _superseded(repo, "archive", BASE_CONTRACT + "regenerations: 2\n")
+    text = _regenerate(make_pkg(repo, contract=None))
+    assert "regenerations: 3" in text
+    assert text.count("\nregenerations:") == 1
+
+
+def test_mark_regenerate_finds_the_old_counter_in_to_do_when_not_archived(repo):
+    _superseded(repo, "to-do", BASE_CONTRACT + "regenerations: 1\n")
+    assert "regenerations: 2" in _regenerate(make_pkg(repo, contract=None))
+
+
+def test_mark_regenerate_replaces_a_counter_already_on_the_new_package(repo):
+    _superseded(repo, "archive", BASE_CONTRACT + "regenerations: 2\n")
+    pkg = make_pkg(repo, BASE_CONTRACT + "regenerations: 9\n")
+    text = _regenerate(pkg)
+    assert "regenerations: 3" in text and "regenerations: 9" not in text
+
+
+@pytest.mark.parametrize("bad", ["x", "-1", "1.5", '"2"', ""])
+def test_mark_regenerate_refuses_a_malformed_old_counter(repo, bad):
+    _superseded(repo, "archive", BASE_CONTRACT + f"regenerations: {bad}\n")
+    with pytest.raises(rm.RemediateError) as e:
+        _regenerate(make_pkg(repo, contract=None))
+    assert e.value.code == "E-REMEDIATE-CONTRACT"
+
+
+def test_mark_regenerate_refuses_a_duplicated_old_counter(repo):
+    _superseded(repo, "archive", BASE_CONTRACT + "regenerations: 1\nregenerations: 2\n")
+    with pytest.raises(rm.RemediateError):
+        _regenerate(make_pkg(repo, contract=None))
+
+
+def test_mark_without_the_regenerate_route_writes_no_counter(repo):
+    pkg = make_pkg(repo)
+    rm.mark(pkg, fix_cycles=1, review_digest=True)
+    assert "regenerations" not in (pkg / "return-contract.yaml").read_text()
+
+
+def _place_after(repo, tmp_path, old_contract):
+    pkg = make_pkg(repo, old_contract)
+    new = rm.reserve(repo, OLD, now=STAMP)
+    _, copy = repaired_copy(repo, new=new)
+    rm.archive(repo, pkg, new)
+    rm.place(repo, OLD, new, str(copy), COUNTS, str(review_file(tmp_path)))
+    return (repo / ".dev/tasks/to-do" / new / "return-contract.yaml").read_text()
+
+
+def test_place_copies_the_counter_forward_unchanged(repo, tmp_path):
+    text = _place_after(repo, tmp_path, BASE_CONTRACT + "regenerations: 2\n")
+    assert "regenerations: 2" in text and text.count("\nregenerations:") == 1
+
+
+def test_place_writes_no_counter_when_the_old_contract_has_none(repo, tmp_path):
+    assert "regenerations" not in _place_after(repo, tmp_path, BASE_CONTRACT)
+
+
+def test_place_refuses_a_malformed_old_counter_before_writing_anything(repo, tmp_path):
+    pkg = make_pkg(repo, BASE_CONTRACT + "regenerations: lots\n")
+    new = rm.reserve(repo, OLD, now=STAMP)
+    _, copy = repaired_copy(repo, new=new)
+    rm.archive(repo, pkg, new)
+    with pytest.raises(rm.RemediateError) as e:
+        rm.place(repo, OLD, new, str(copy), COUNTS, str(review_file(tmp_path)))
+    assert e.value.code == "E-REMEDIATE-CONTRACT"
+    assert os.listdir(repo / ".dev/tasks/to-do" / new) == []  # the leaf is still empty
+
+
+def test_mark_still_writes_the_verdict_keys_exactly_as_before(repo):
+    pkg = make_pkg(repo)
+    rm.mark(pkg, review_fail=True, open_blockers="B1,B2", fix_cycles=2)
+    text = (pkg / "return-contract.yaml").read_text()
+    assert "review_verdict: FAIL" in text
+    assert 'open_blockers: ["B1", "B2"]' in text and "fix_cycles: 2" in text
+    assert "regenerations" not in text
 
 
 def test_mark_review_fail_without_contract_creates_minimal_contract(repo):
@@ -540,6 +736,72 @@ def test_mark_fails_on_duplicate_key(repo):
     pkg = make_pkg(repo, BASE_CONTRACT + "fix_cycles: 1\nfix_cycles: 2\n")
     with pytest.raises(rm.RemediateError):
         rm.mark(pkg, fix_cycles=3)
+
+
+def test_mark_review_digest_writes_the_plan_sha_alone(repo):
+    pkg = make_pkg(repo)
+    plan = pkg / f"{OLD}.md"
+    # the flag is allowed alone: no "mark has nothing to write"
+    assert rm.mark(pkg, review_digest=True)["keys"] == ["reviewed_plan_sha256"]
+    text = (pkg / "return-contract.yaml").read_text()
+    assert f"reviewed_plan_sha256: {sha(plan)}" in text
+
+
+def test_mark_review_digest_is_replaced_not_duplicated(repo):
+    pkg = make_pkg(repo)
+    plan = pkg / f"{OLD}.md"
+    rm.mark(pkg, review_digest=True)
+    first = sha(plan)
+    plan.write_text(plan.read_text() + "edited after its review\n")
+    rm.mark(pkg, review_digest=True)
+    text = (pkg / "return-contract.yaml").read_text()
+    assert text.count("\nreviewed_plan_sha256:") == 1
+    assert f"reviewed_plan_sha256: {sha(plan)}" in text and first not in text
+
+
+def test_mark_review_digest_with_review_fail_writes_all_keys_in_one_pass(repo):
+    pkg = make_pkg(repo)
+    result = rm.mark(
+        pkg, review_fail=True, open_blockers="B1", fix_cycles=2, review_digest=True
+    )
+    assert result["keys"] == [
+        "review_verdict",
+        "open_blockers",
+        "fix_cycles",
+        "reviewed_plan_sha256",
+    ]
+    text = (pkg / "return-contract.yaml").read_text()
+    keys = top_keys(text)
+    assert len(keys) == len(set(keys))
+    assert "review_verdict: FAIL" in text and "fix_cycles: 2" in text
+
+
+def test_mark_review_digest_needs_the_plan_file(repo):
+    pkg = make_pkg(repo)
+    (pkg / f"{OLD}.md").unlink()
+    with pytest.raises(rm.RemediateError) as e:
+        rm.mark(pkg, review_digest=True)
+    assert e.value.code == "E-REMEDIATE-CONTRACT"
+
+
+def test_place_never_copies_the_review_digest_forward(repo, tmp_path):
+    pkg = make_pkg(repo)
+    rm.mark(
+        pkg, review_digest=True
+    )  # the old package was reviewed and carries a digest
+    new = rm.reserve(repo, OLD, now=STAMP)
+    _, copy = repaired_copy(repo, new=new)
+    rm.archive(repo, pkg, new)
+    rm.place(repo, OLD, new, str(copy), COUNTS, str(review_file(tmp_path)))
+    text = (repo / ".dev/tasks/to-do" / new / "return-contract.yaml").read_text()
+    assert "reviewed_plan_sha256" not in text
+
+
+def test_cli_mark_accepts_review_digest_flag(repo):
+    pkg = make_pkg(repo)
+    r = _run("mark", "--package", str(pkg), "--review-digest")
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout)["keys"] == ["reviewed_plan_sha256"]
 
 
 def _install_without_sibling(tmp_path):
@@ -824,3 +1086,115 @@ def test_remediation_ref_coordinator_supplies_diff():
     assert 'stands in for the prompt\'s "Run diff -w" step' in sec
     assert "runs no commands" in sec
     assert "It runs `diff -w" not in sec
+
+
+def test_remediation_ref_route_usage_line_names_the_counter_and_the_owner_flag():
+    ref = (_SKILL_DIR / "refs/remediation.md").read_text(encoding="utf-8")
+    assert (
+        "REM route --blocking <B> --label-high <H> --medium <M> [--regenerated-already] "
+        "[--regenerations <n>] [--owner-order] [--forced none|surgical|regenerate]"
+    ) in ref
+    assert "Every `route` call also passes `--regenerations <n>`" in ref
+
+
+def test_remediation_ref_states_the_clamp_over_a_forced_route():
+    ref = (_SKILL_DIR / "refs/remediation.md").read_text(encoding="utf-8")
+    assert (
+        "More than six blocking findings override a forced route unless the run's "
+        "order is an explicit owner order passed with `--owner-order`; the printed "
+        "`forced` is false when that rule decided."
+    ) in ref
+    assert (
+        "The script cannot verify an order: pass `--owner-order` only when the run's "
+        "brief quotes the owner's order."
+    ) in ref
+
+
+def test_remediation_ref_regenerate_bullet_states_the_cap_and_the_stop():
+    ref = (_SKILL_DIR / "refs/remediation.md").read_text(encoding="utf-8")
+    assert (
+        "a regenerate runs once per run, except that more than six blockers always "
+        "route to `regenerate` until the counter reaches the cap of 3 (`REGEN_CAP`); "
+        "at the cap the run ends blocked, publishes nothing, and the worker stops "
+        "under the stop definition of section 6."
+    ) in ref
+    assert "but a regenerate runs at most once per run" not in ref
+    assert (
+        "the route is `escalate` because more than six blocking findings reached" in ref
+    )
+
+
+def test_skill_wave_4r_names_the_clamp_the_counter_and_keeps_the_status_rule():
+    skill = (_SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    assert "more than six blocking findings override a forced route unless" in skill
+    assert "(no contract field stores the forced flag)" in skill
+    assert "the contract now stores that counter" in skill
+    assert "Every `route` call passes `--regenerations <n>`" in skill
+    # the rule that findings never change the workflow `status` is untouched
+    assert "findings never change the workflow `status`" in skill
+
+
+def test_remediation_ref_holds_the_stop_definition_once():
+    """Issue 1147: a worker with no user stops by this one definition."""
+    ref = (_SKILL_DIR / "refs/remediation.md").read_text(encoding="utf-8")
+    assert ref.count("**Stop definition for a worker with no user.**") == 1
+    sec = ref.split("**Stop definition for a worker with no user.**", 1)[1]
+    sec = sec.split("\n", 1)[0]
+    assert "the plan gate (`REM gate --root .`) refuses" in sec
+    assert "does not push and does not run `/sc:pr-submit`" in sec
+    assert "outcome `partial`" in sec and "exactly three lines" in sec
+    assert (
+        "`DECISION NEEDED:` line that names the open blocker ids and the head sha"
+        in sec
+    )
+    assert "A session that has a user keeps the report-to-the-user wording" in sec
+    # the two "report to the user" sentences point at it
+    assert ref.count("a worker with no user applies the stop definition") == 2
+
+
+# --- pull request 1214, finding 1: the counter is written before the next routing -----
+
+
+def test_remediation_ref_links_a_regenerated_package_before_its_review_is_routed():
+    """Without a link call right after each regeneration, route keeps reading 0 and never reaches the cap."""
+    ref = (_SKILL_DIR / "refs/remediation.md").read_text(encoding="utf-8")
+    sec = ref.split("## 5. The regenerate route", 1)[1].split("## 6.", 1)[0]
+    assert (
+        "Link the new package at once, before its review is routed: right after the "
+        "new package passes the Wave 3 gate and the old package is archived"
+    ) in sec
+    assert "so the counter is on the new package when `route` reads it" in sec
+    sec6 = ref.split("## 6. Cap, verdict and `mark`", 1)[1].split("## 7.", 1)[0]
+    assert "repeats the link flags unchanged" in sec6
+    assert "Call it once, with the final verdict" not in sec6
+
+
+def test_the_link_calls_of_a_regenerate_chain_reach_the_cap(repo):
+    """A, then B1, B2 and B3 each linked right after their creation: the counter reaches 3 and route escalates."""
+    ids = [f"TASK-WF-authLogin-2026100{n}-000000" for n in range(4)]
+    a = repo / ".dev/tasks/archive" / ids[0]
+    a.mkdir(parents=True)
+    (a / "return-contract.yaml").write_text(
+        BASE_CONTRACT
+    )  # no counter on the first package
+    for n in (1, 2, 3):
+        pkg = make_pkg(repo, contract=None, pid=ids[n])
+        rm.mark(
+            pkg, supersedes=ids[n - 1], route_name="regenerate", finding_counts=COUNTS
+        )
+        text = (pkg / "return-contract.yaml").read_text()
+        assert f"regenerations: {n}" in text
+    assert rm.route(7, 0, 0, regenerations=3)[0] == "escalate"
+    # the final verdict call repeats the link flags: same counter, one key
+    rm.mark(
+        pkg,
+        review_fail=True,
+        open_blockers="F1",
+        supersedes=ids[2],
+        route_name="regenerate",
+        finding_counts=COUNTS,
+        fix_cycles=0,
+    )
+    text = (pkg / "return-contract.yaml").read_text()
+    assert "regenerations: 3" in text and text.count("\nregenerations:") == 1
+    assert "review_verdict: FAIL" in text

@@ -1456,7 +1456,7 @@ def launch_scene(
     if hook:
         script = fake.home / ".claude" / "hooks" / "launch-level-guard.sh"
         script.parent.mkdir(parents=True)
-        script.write_text("#!/bin/sh\n# launch-level-guard-version: 4\n")
+        script.write_text("#!/bin/sh\n# launch-level-guard-version: 5\n")
         script.chmod(0o755 if hook == "exec" else 0o644)
         user_settings(fake).write_text(HOOKS_JSON.read_text())
     return wt
@@ -2087,11 +2087,11 @@ def test_ir7_l2_absent_warns_and_the_launch_proceeds(
 
 
 def run_enforce(
-    fake: FakeOrca, git_repo: Path, source: Path, level: str = "full"
+    fake: FakeOrca, git_repo: Path, source: Path, level: str = "full", **env: str
 ) -> dict:
     args = ["enforce", "--number", str(NUMBER), "--source", str(source)]
     args += ["--level", level]
-    return run_json(*args, env=fake.env(SC_ORCA_SHIM_INTERVAL="0"), cwd=git_repo)
+    return run_json(*args, env=fake.env(SC_ORCA_SHIM_INTERVAL="0", **env), cwd=git_repo)
 
 
 def folder_bytes(root: Path) -> dict[str, bytes]:
@@ -2155,6 +2155,63 @@ def test_enforce_refuses_a_worktree_prompt_that_differs_from_the_source(
     assert "not the launch prompt rendered for this claim" in data["detail"]
     assert data["layers"] is None
     assert folder_bytes(issue_dir) == before
+    assert launch_calls(fake_orca) == []
+
+
+def test_enforce_refuses_a_chain_that_breaks_the_route_floor(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    floor_files(wt, FLOOR_BAD_STEPS)
+    before = folder_bytes(issue_dir)
+    data = run_enforce(fake_orca, git_repo, issue_dir, **REAL_FLOOR)
+    assert data["status"] == "failed" and data["warning"] == "W-LAUNCH-FAILED"
+    assert set(data) == {"status", "warning", "detail", "layers"}
+    assert "route floor: missing-brainstorm" in data["detail"]
+    assert data["layers"] is None
+    assert folder_bytes(issue_dir) == before
+    assert launch_calls(fake_orca) == []
+    assert len(fake_orca.superclaude_calls()) == 1
+
+
+def test_enforce_without_the_superclaude_command_is_not_checked(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    floor_files(wt, ROWS["Feature, complex"])
+    path = fake_orca.path_without("superclaude")
+    data = run_enforce(fake_orca, git_repo, issue_dir, PATH=path, **REAL_FLOOR)
+    assert data["status"] == "failed" and data["warning"] == "W-LAUNCH-FAILED"
+    assert "route floor: not checked" in data["detail"]
+    assert data["layers"] is None
+    assert fake_orca.superclaude_calls() == []
+
+
+def test_enforce_passes_a_held_chain_through_the_real_check(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    floor_files(wt, ROWS["Feature, complex"])
+    before = folder_bytes(issue_dir)
+    data = run_enforce(fake_orca, git_repo, issue_dir, **REAL_FLOOR)
+    assert data["status"] == "ok"
+    assert len(fake_orca.superclaude_calls()) == 1
+    assert folder_bytes(issue_dir) == before
+    assert launch_calls(fake_orca) == []
+
+
+def test_enforce_exempts_a_rendered_stage_block_from_the_route_floor(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
+) -> None:
+    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    prompt = "Launch prompt\nStage: spec. Write the design only.\nLevel: worktree\n"
+    (issue_dir / "launch-prompt.md").write_text(prompt)
+    (wt / ".dev/issues/302/launch-prompt.md").write_text(prompt)
+    floor_files(wt, FLOOR_BAD_STEPS)
+    data = run_enforce(fake_orca, git_repo, issue_dir, **REAL_FLOOR)
+    assert data["status"] == "ok"
+    # the check ran (one call) and exempted the claim
+    assert len(fake_orca.superclaude_calls()) == 1
     assert launch_calls(fake_orca) == []
 
 
@@ -2222,13 +2279,25 @@ IR4_CASES = {
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 0\n"
         ),
-        ["launch-level-guard-version: 4", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 5", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-one": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 1\n"
         ),
-        ["launch-level-guard-version: 4", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 5", "stale", "superclaude install --force"],
+    ),
+    "wrong-version-line-three": (
+        lambda f, wt: guard_script(f).write_text(
+            "#!/bin/sh\n# launch-level-guard-version: 3\n"
+        ),
+        ["launch-level-guard-version: 5", "stale", "superclaude install --force"],
+    ),
+    "wrong-version-line-four": (
+        lambda f, wt: guard_script(f).write_text(
+            "#!/bin/sh\n# launch-level-guard-version: 4\n"
+        ),
+        ["launch-level-guard-version: 5", "stale", "superclaude install --force"],
     ),
     "no-user-prompt-registration": (
         lambda f, wt: edit_settings(user_settings(f), drop("UserPromptSubmit", GUARD)),
@@ -2386,7 +2455,7 @@ def test_ir4_rejects_pre_integration_guard_version(
     script.write_text("#!/bin/sh\n# launch-level-guard-version: 2\n")
     (reason,) = module.enforcement_preflight(str(project))
     assert "stale" in reason
-    assert "launch-level-guard-version: 4" in reason
+    assert "launch-level-guard-version: 5" in reason
     assert "superclaude install --force" in reason
 
 

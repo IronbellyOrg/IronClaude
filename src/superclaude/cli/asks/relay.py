@@ -21,6 +21,7 @@ from pathlib import Path
 
 from superclaude.cli.sweep import ledger as run_ledger
 from superclaude.cli.sweep.ledger import LockTimeout, orca_runner
+from superclaude.cli.sweep.report import ASK_SOURCE_PREFIXES
 
 from . import store
 
@@ -60,7 +61,16 @@ def run_sweep(run_id: str | None = None) -> tuple[dict | None, str]:
 
 
 def coverage_unknown(payload: dict) -> bool:
-    """True when the report says an ask may sit outside a cut transcript tail, or cannot be read."""
+    """True when an ask may sit outside a cut transcript tail or an unread source, or this cannot be told.
+
+    The sweep's own ``ask_coverage`` key decides when it is there (issue 757); a malformed value
+    counts as unknown. A payload from an older sweep has no such key, so the report text and the
+    sources list are read as before.
+    """
+    if "ask_coverage" in payload:
+        coverage = payload["ask_coverage"]
+        complete = coverage.get("complete") if isinstance(coverage, dict) else None
+        return complete is not True
     try:
         text = Path(payload["report_path"]).read_text(encoding="utf-8")
     except (KeyError, OSError, TypeError):
@@ -75,7 +85,7 @@ def coverage_unknown(payload: dict) -> bool:
     return any(
         isinstance(s, dict)
         and s.get("unscanned")
-        and str(s.get("name", "")).startswith(("claude project ", "transcript "))
+        and str(s.get("name", "")).startswith(ASK_SOURCE_PREFIXES)
         for s in sources
     )
 

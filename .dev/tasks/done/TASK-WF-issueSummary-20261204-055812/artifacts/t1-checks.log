@@ -1,0 +1,3 @@
+AC1: agent files gone; src agent .md count (was 52) -> 46; plugin agents entries (was 24) -> 21; missing=0 present-count
+AC2: git grep -l -w six names over src commands/skills/core/hooks/cli and plugin commands/skills prints:
+grep exit code 1 (1 = no match)

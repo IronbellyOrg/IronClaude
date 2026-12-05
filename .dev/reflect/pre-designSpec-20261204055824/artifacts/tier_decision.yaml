@@ -1,0 +1,24 @@
+selected_tier: 2
+fired_rule_number: 4            # first match in the 8-row table after the table-wide pre-filter; rows 5 and 6 also hold (S_dev_density 0.2564 > 0.20; C 0.78 < 0.85)
+coverage_degraded: parsed-sparse   # Step 1B.2b: 40 inferred rows against 0 parsed rows; forbids any Tier 1 stop (table-wide pre-filter)
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 1        # 9 tasks
+  task_count: 1
+  blast_radius: 1      # three domains: src, tests, docs/designs
+  spec_density: 2      # 188-line spec, 12 sections, 40 inferred requirement rows
+  ambiguity_signals: 1 # 10 of 39 rows lexically unmapped, all covered in substance by manual read
+escalation_reason: "coverage_degraded parsed-sparse pre-filter; S_domains 3 (rule 4); S_dev_density 0.2564 (rule 5); calibrated C 0.78 below 0.85 (rule 6)"
+calibrated_confidence_C: 0.78       # confidence-calibrator (sonnet class), blind, on t1-card.md
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null
+reviewers:
+  requested: 3
+  resolved: 2
+  composition:
+    - {reviewer: 1, persona: analyzer, alias_class: haiku, model: claude-gw-tier2}
+    - {reviewer: 2, persona: qa, alias_class: opus, model: claude-gw-tier1a}
+  note: "executor class (this session runs claude-gw-tier1b, the sonnet alias) was removed from the rotation per section 7.1; no qwen, kimi or deepseek alias exists, so the third slot could not be refilled; N=2 is the floor"
+calibrator_class: sonnet

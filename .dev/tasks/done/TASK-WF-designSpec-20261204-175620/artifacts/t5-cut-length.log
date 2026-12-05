@@ -1,0 +1,3 @@
+_HUNK_TAIL_CUT = 80
+measured by test_git_cuts_a_hunk_header_tail_at_the_known_length on the git in this checkout: a 200-byte first line is cut to 80 bytes after the leading space of the hunk header tail (tail length 81).
+the test passed (t5-green.log): the measured length equals the constant.

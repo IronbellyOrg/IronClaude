@@ -1,0 +1,5 @@
+# T3 acceptance: uv run pytest tests/issue_watch/test_github.py tests/issue_watch/test_module_boundaries.py
+
+============================= 628 passed in 1.75s ==============================
+All checks passed!
+2 files already formatted
