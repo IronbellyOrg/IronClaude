@@ -1,10 +1,10 @@
 # Iteration 4 work file: swill-ib, epic E4
 
-Generated Mon 07 Dec 2026 12:13 Central by `scripts/epic-files4.py` from the work map (`work-map.json`). Do not edit by hand: change the map's inputs and rebuild. Iteration 4 runs Monday 7 to Sunday 20 December. The stories are in several repositories; each story names its repository and base branch at the top of its story file (IronClaude `integration`).
+Generated Mon 07 Dec 2026 12:26 Central by `scripts/epic-files4.py` from the work map (`work-map.json`). Do not edit by hand: change the map's inputs and rebuild. Iteration 4 runs Monday 7 to Sunday 20 December. The stories are in several repositories; each story names its repository and base branch at the top of its story file (IronClaude `integration`).
 
 ## 1. Kickoff prompt
 
-This file and the story files live in IronClaude at `.dev/iterations/iteration-4/`, on `integration`. William starts the epic by opening a new Claude session in an IronClaude checkout of `integration` (after `git pull`) and pasting this:
+This file and the story files live in IronClaude at `.dev/iterations/iteration-4/`. Read them from the production branch, currently `master`, after Clay merges the release from `integration`. William starts the epic by updating their IronClaude checkout of `master`, opening a new Claude session there and pasting this. Nobody needs to pull `integration` to obtain the handoff files. Each story's development base is specified separately and is not changed by this delivery instruction:
 
 ```text
 You lead epic E4 for William in IronbellyOrg/IronClaude, iteration 4. Read .dev/iterations/iteration-4/epics/E4-swill-ib.md from top to bottom, then run it exactly as its section 4 says. Keep your progress in .dev/iterations/iteration-4/progress/E4.md, one line per story. Never merge a pull request. Ask William only where this file says the owner decides.
@@ -24,7 +24,7 @@ tests and tooling stay clean (no test reads committed .dev files, ruff follows t
 
 ## 4. How to run this epic (for the lead session)
 
-1. Check that the files are on `integration`: `git ls-tree origin/integration .dev/iterations/iteration-4/stories/` must list the story files. If it lists nothing, stop and tell William: the pull request that adds this folder has not merged yet, and the story files are read from your IronClaude checkout.
+1. Fetch `origin` and check that the files are released on `master`: `git ls-tree origin/master .dev/iterations/iteration-4/stories/` must list the story directory. If it lists nothing, stop and tell William: Clay's release merge has not delivered these handoffs yet. Read the handoff files from the updated production checkout, not from `integration`.
 2. Read this whole file before starting anything.
 3. Look at section 5. Every lane whose first story says **Start when: now** can start at once: start one agent for each, in parallel, except that only one shared-file story (section 5) runs at a time.
 4. Before you start any story, run its **Start when** check and its **Shared files** check. Start it only when both pass. A story that fails a check waits; check again whenever a pull request merges.
@@ -54,8 +54,8 @@ Stories in the same lane run one after another, in the order shown, except where
 | E4-L10 | #956 (William) | now | every other lane at the same time |
 | E4-L11 | #1162 (William) | now | every other lane at the same time |
 | E4-L12 | #1153 (William) | now | every other lane at the same time |
-| E4-L13 | #1163 (William) | now | every other lane at the same time |
 | E2-L13 | #991 (Clay) then #993 (William) then #994 (William) then #995 (William) | now | crosses owners: the second owner starts when the first story is closed |
+| E4-L13 | #1163 (William) | now | every other lane at the same time |
 | E4-L14 | #958 (William) | now | every other lane at the same time |
 | E4-L15 | #961 (William) | now | every other lane at the same time |
 | E4-L16 | #973 (William) | now | every other lane at the same time |

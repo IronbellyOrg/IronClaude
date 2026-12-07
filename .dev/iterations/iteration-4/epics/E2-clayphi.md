@@ -1,10 +1,10 @@
 # Iteration 4 work file: clayphi, epic E2
 
-Generated Mon 07 Dec 2026 12:13 Central by `scripts/epic-files4.py` from the work map (`work-map.json`). Do not edit by hand: change the map's inputs and rebuild. Iteration 4 runs Monday 7 to Sunday 20 December. The stories are in several repositories; each story names its repository and base branch at the top of its story file (Coder `main`, IronClaude `integration`, IronFlow `main`, IronOrca `main`, Ironbrain `main`, llm-workflows `main`, orchestrator-sandbox `main`).
+Generated Mon 07 Dec 2026 12:26 Central by `scripts/epic-files4.py` from the work map (`work-map.json`). Do not edit by hand: change the map's inputs and rebuild. Iteration 4 runs Monday 7 to Sunday 20 December. The stories are in several repositories; each story names its repository and base branch at the top of its story file (Coder `main`, IronClaude `integration`, IronFlow `main`, IronOrca `main`, Ironbrain `main`, llm-workflows `main`, orchestrator-sandbox `main`).
 
 ## 1. Kickoff prompt
 
-This file and the story files live in IronClaude at `.dev/iterations/iteration-4/`, on `integration`. Clay starts the epic by opening a new Claude session in an IronClaude checkout of `integration` (after `git pull`) and pasting this:
+This file and the story files live in IronClaude at `.dev/iterations/iteration-4/`. Read them from the production branch, currently `master`, after Clay merges the release from `integration`. Clay starts the epic by updating their IronClaude checkout of `master`, opening a new Claude session there and pasting this. Nobody needs to pull `integration` to obtain the handoff files. Each story's development base is specified separately and is not changed by this delivery instruction:
 
 ```text
 You lead epic E2 for Clay in IronbellyOrg/IronClaude, iteration 4. Read .dev/iterations/iteration-4/epics/E2-clayphi.md from top to bottom, then run it exactly as its section 4 says. Keep your progress in .dev/iterations/iteration-4/progress/E2.md, one line per story. Never merge a pull request. Ask Clay only where this file says the owner decides.
@@ -24,7 +24,7 @@ the claim and approval pipeline, the review panel and troubleshoot are dependabl
 
 ## 4. How to run this epic (for the lead session)
 
-1. Check that the files are on `integration`: `git ls-tree origin/integration .dev/iterations/iteration-4/stories/` must list the story files. If it lists nothing, stop and tell Clay: the pull request that adds this folder has not merged yet, and the story files are read from your IronClaude checkout.
+1. Fetch `origin` and check that the files are released on `master`: `git ls-tree origin/master .dev/iterations/iteration-4/stories/` must list the story directory. If it lists nothing, stop and tell Clay: Clay's release merge has not delivered these handoffs yet. Read the handoff files from the updated production checkout, not from `integration`.
 2. Read this whole file before starting anything.
 3. Look at section 5. Every lane whose first story says **Start when: now** can start at once: start one agent for each, in parallel, except that only one shared-file story (section 5) runs at a time.
 4. Before you start any story, run its **Start when** check and its **Shared files** check. Start it only when both pass. A story that fails a check waits; check again whenever a pull request merges.
@@ -42,8 +42,8 @@ Stories in the same lane run one after another, in the order shown, except where
 
 | Lane | Stories, in order (owner) | First story starts | Runs with |
 |---|---|---|---|
-| E1-L1 | #1078 (Ryan) then #734 (Clay) then #1037 (Clay) then #733 (Clay) then #1077 (Ryan) | now | crosses owners: the second owner starts when the first story is closed; shared-file stories: #734 (one at a time) |
 | E2-L1 | Coder#566 (Clay) | now | every other lane at the same time |
+| E1-L1 | #1078 (Ryan) then #734 (Clay) then #1037 (Clay) then #733 (Clay) then #1077 (Ryan) | now | crosses owners: the second owner starts when the first story is closed; shared-file stories: #734 (one at a time) |
 | E2-L2 | #1155 (Clay) | now | every other lane at the same time |
 | E1-L3 | #1091 (Ryan) then #925 (Clay) then Coder#516 (Clay) then #725 (Ryan) then Coder#552 (Clay) then Coder#531 (Clay) then #786 (Clay) | now | crosses owners: the second owner starts when the first story is closed |
 | E2-L3 | #1150 (Clay) | now | every other lane at the same time |
