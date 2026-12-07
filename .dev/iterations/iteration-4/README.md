@@ -1,6 +1,6 @@
 # Iteration 4: the work files
 
-Generated Mon 07 Dec 2026 11:35 Central from the iteration plan. The planning run lives in the IronFlow repository at `.dev/research/release-planning-20261127/`; paths such as `plan/...` and `scripts/...` named in these files' header lines are in that folder, not in IronClaude. Iteration 4 runs Monday 7 to Sunday 20 December. Its stories are in several repositories; the files all live here in IronClaude, and each story file names its repository and base branch. Open issues of Iteration 3 were carried into Iteration 4 on 4 Dec; on 4 Dec Leandro left the project and his stories went to William, Ryan and Clay.
+Generated Mon 07 Dec 2026 12:13 Central from the iteration plan. The planning run lives in the IronFlow repository at `.dev/research/release-planning-20261127/`; paths such as `plan/...` and `scripts/...` named in these files' header lines are in that folder, not in IronClaude. Iteration 4 runs Monday 7 to Sunday 20 December. Its stories are in several repositories; the files all live here in IronClaude, and each story file names its repository and base branch. Open issues of Iteration 3 were carried into Iteration 4 on 4 Dec; on 4 Dec Leandro left the project and his stories went to William, Ryan and Clay.
 
 ## How each owner starts
 

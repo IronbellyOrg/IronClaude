@@ -1,6 +1,6 @@
 # Iteration 4 work file: clayphi, epic E2
 
-Generated Mon 07 Dec 2026 11:35 Central by `scripts/epic-files4.py` from the work map (`work-map.json`). Do not edit by hand: change the map's inputs and rebuild. Iteration 4 runs Monday 7 to Sunday 20 December. The stories are in several repositories; each story names its repository and base branch at the top of its story file (Coder `main`, IronClaude `integration`, IronFlow `main`, IronOrca `main`, Ironbrain `main`, llm-workflows `main`, orchestrator-sandbox `main`).
+Generated Mon 07 Dec 2026 12:13 Central by `scripts/epic-files4.py` from the work map (`work-map.json`). Do not edit by hand: change the map's inputs and rebuild. Iteration 4 runs Monday 7 to Sunday 20 December. The stories are in several repositories; each story names its repository and base branch at the top of its story file (Coder `main`, IronClaude `integration`, IronFlow `main`, IronOrca `main`, Ironbrain `main`, llm-workflows `main`, orchestrator-sandbox `main`).
 
 ## 1. Kickoff prompt
 
@@ -38,7 +38,7 @@ the claim and approval pipeline, the review panel and troubleshoot are dependabl
 
 ## 5. Lanes: what runs at the same time, and what runs in sequence
 
-Stories in the same lane run one after another, in the order shown. Different lanes run at the same time, one agent each. The stories a lane row names as shared-file stories edit `WORKER-CONTRACT.md`: of those, only one is started and not yet merged at any time in this epic (each one's **Shared files** line gives the check); the other stories of such a lane are not held by it.
+Stories in the same lane run one after another, in the order shown, except where a story explicitly lists a partial-scope prerequisite: its independent portion may start earlier, and only its dependent portion waits, even when that prerequisite is the preceding lane story. Never convert a partial-scope link into a whole-story closure requirement. Different lanes run at the same time, one agent each. The stories a lane row names as shared-file stories edit `WORKER-CONTRACT.md`: of those, only one is started and not yet merged at any time in this epic (each one's **Shared files** line gives the check); the other stories of such a lane are not held by it.
 
 | Lane | Stories, in order (owner) | First story starts | Runs with |
 |---|---|---|---|
@@ -76,8 +76,8 @@ Stories in the same lane run one after another, in the order shown. Different la
 | E2-L30 | Coder#583 (Clay) | now | every other lane at the same time |
 | E2-L31 | Coder#432 (Clay) | now | every other lane at the same time |
 | E2-L32 | Ironbrain#4 (Clay) | now | every other lane at the same time |
-| E1-L33 | #1142 (Ryan) then #1218 (Clay) | after the existing reviewed plan TASK-WF-designSpec-20261204-231345 and its progress ledger are recovered and made available in the execution checkout; the orig | crosses owners: the second owner starts when the first story is closed |
 | E2-L33 | #1093 (Clay) | now | every other lane at the same time |
+| E1-L33 | #1142 (Ryan) then #1218 (Clay) | after the existing reviewed plan TASK-WF-designSpec-20261204-231345 and its progress ledger are recovered and made available in the execution checkout; the orig | crosses owners: the second owner starts when the first story is closed |
 | E2-L34 | IronOrca#15 (Clay) | now | every other lane at the same time |
 | E2-L35 | IronOrca#14 (Clay) | now | every other lane at the same time |
 | E2-L36 | IronOrca#2 (Clay) | now | every other lane at the same time |
@@ -112,15 +112,15 @@ This is the workflow of the team's routing guide (`src/superclaude/core/HOW-WE-W
 
 Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov (pull request 851 set `GOVERNED_LEVELS_ALLOWED = True` after #442's live observations passed), but a launched claim cannot carry this file's decisions into the agent it starts. So the story's agent runs the claim and its next steps in its own session, which the claim skill allows for `--pipeline none`, and adds the decisions itself in step 4.
 
-1. **Start check (lead).** Run the story's **Start when** command for each issue it names: each must print `CLOSED`. (Each of these is also a GitHub "blocked by" link, and since #848 the claim itself stops with `E-BLOCKED` while one is open, once your installed IronClaude has that change; this check stays the first line.) Run the story's **Shared files** command when it has one: it must print `[]`. If a check fails, the story waits. Then two more checks, for every story:
+1. **Start check (lead).** Run the explicit whole-story **Checks** on the story's **Start when** line: each must print `CLOSED`. Partial-scope prerequisites do not block independent scope; check them before only the dependent portion they name, never skip that limited gate. (Each of these is also a GitHub "blocked by" link, and since #848 the claim itself stops with `E-BLOCKED` while one is open, once your installed IronClaude has that change; this check stays the first line.) Run the story's **Shared files** command when it has one: it must print `[]`. If a check fails, the story waits. Then two more checks, for every story:
    - **Assignee.** `gh issue view <issue> --repo IronbellyOrg/<repo> --json assignees --jq '[.assignees[].login]'` must list only your own login (`gh api user --jq .login`) or nothing. If it lists anyone else, the claim in step 3 would stop: ask the owner to have that person removed (they remove themselves, or the owner runs `gh issue edit <issue> --repo IronbellyOrg/<repo> --remove-assignee <login>`), then start.
    - **Work already under way.** `orca-ide worktree list --json` (with the `orca-cli` skill) must show no worktree named `issue-<issue>`; if one exists, ask the owner before starting.
    - **Open pull request.** `gh pr list --repo IronbellyOrg/<repo> --state open --limit 200 --json number,title,body --jq '[.[] | select((.title + " " + .body) | test("(^|[^0-9])#?<issue>([^0-9]|$)")) | .number]'` must print `[]`. If it prints a number, that pull request already carries work on this issue: tell the owner, and do not start a second one. With the owner's go, the story continues on that pull request: make the worktree as in step 2 and type the pull request number into the agent's terminal; the agent checks out its branch (step 3), does only what it leaves undone (step 5), pushes to it (step 9) and attaches with `--pr` (step 10).
 2. **Worktree and agent (lead).** With the `orca-cli` skill, create an Orca worktree for the issue from `origin/<base>` of its repository and start a Claude agent in it, on the model tier its story file's **Expected route** names, with this prompt: `Follow .dev/iterations/iteration-4/stories/<file>.md from top to bottom.` (for a story of another repository, the absolute path of that file in your IronClaude checkout; the file name is in the story's entry in section 8).
 3. **Claim (agent).** If your Scope line names an open pull request that you continue, first run `gh pr checkout <number> --repo IronbellyOrg/<repo>` in this worktree, so you work on that pull request's branch. Then `/sc:issue --claim <issue> --pipeline none`. It assigns the issue, checks the issue text against today's code, and writes `.dev/issues/<issue>/issue-summary.md` and `.dev/issues/<issue>/next-steps.md`.
 4. **Decisions (agent).** Append the story's **Decided for this work** block, word for word, to the end of `.dev/issues/<issue>/issue-summary.md` under the heading `## Decided for this work (iteration 4)`, with any answer the lead typed in for it. Every later step reads that file, so the decisions reach the plan. Do this before step 5.
-5. **Next steps (agent).** If you continue an open pull request, first read its diff against the issue (`gh pr diff <number> --repo IronbellyOrg/<repo>`) and do only what it leaves undone. Open `next-steps.md`. Its first line names the model tier it was written for; if this session runs on a lower tier, say so and carry on. Run each step through the Skill tool, in order, in this session, up to and including the planning step; never run a step inside a subagent. `/sc:implement` is step 7: never run it from `next-steps.md` before step 6 is done. The story's **Expected route** says what the steps should look like; if `next-steps.md` differs, follow `next-steps.md` and note the difference in your report. For a bug: if the diagnosis report is inconclusive, failed or blocked, do not plan or apply a fix; stop and report it.
-6. **Plan (agent).** For a simple bug there is no plan: the diagnosis report goes straight to step 7. Otherwise the planning step (`/sc:workflow`) prints a plan path, `.dev/tasks/to-do/<id>/<id>.md`, and an advisory check result. Read both. Fix every gap the check names before implementing. If the story says **Plan approval: yes**, stop here: say in the terminal that the plan at that path waits for approval, and wait for the owner's go.
+5. **Next steps (agent).** If you continue an open pull request, first read its diff against the issue (`gh pr diff <number> --repo IronbellyOrg/<repo>`) and do only what it leaves undone. Open `next-steps.md`. Its first line names the model tier it was written for; if this session runs on a lower tier, say so and carry on. Run each step through the Skill tool, in order, in this session, up to and including the planning step; never run a step inside a subagent. `/sc:implement` is step 7: never run it from `next-steps.md` before step 6 is done. The story's explicit **Expected route**, decisions and gates are binding: brainstorm and design remain mandatory for new work, whatever its size. If generated `next-steps.md` omits a required stage, run the missing stage in the route's order rather than silently skipping it; record the discrepancy. An explicit **Route (replaces steps 5 to 10)** for existing or non-build work still governs instead. For a bug: if the diagnosis report is inconclusive, failed or blocked, do not plan or apply a fix; stop and report it.
+6. **Plan (agent).** The planning step (`/sc:workflow`) required by the story's route, including a simple-bug route, prints a plan path, `.dev/tasks/to-do/<id>/<id>.md`, and an advisory check result. Read both. Fix every gap the check names before implementing. If the story says **Plan approval: yes**, stop here: say in the terminal that the plan at that path waits for approval, and wait for the owner's go.
 7. **Implement (agent).** `/sc:implement <plan path>`. It implements each step, checks it against the plan's acceptance criteria and ends with an independent final review. If it stops with `E-RESUME-NEEDED`, run the same command again. If it stops with `E-HALT-QA` (a step still fails after its retries), stop and report the step and the progress file path: the owner either has the code fixed and the same command run again, or accepts the explained gap in this session, which `/sc:implement` records itself.
 8. **Confirm (agent).** Read `progress.md` beside the plan and the final review. Every step must pass. Run the related tests yourself if nothing ran them.
 9. **Commit and push (agent).** If you continue an open pull request: skip the next check, commit on its branch and push to that branch. Otherwise first check that no pull request exists for this branch: `gh pr list --repo IronbellyOrg/<repo> --head <branch> --state all` must print nothing; if one exists, stop and report it. Commit on a feature branch made from `<base>`, with a conventional-commit message (`type(scope): message`). Stage the changed files and `.dev/tasks`; never anything under `.claude/` or `.dev/issues/`. Push the feature branch to `origin`; never push `<base>` or any other base branch.
@@ -184,7 +184,8 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Feature:** E2-F1 Coordinator operation: sweep, wake and restart in workspaces
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** gap-closer; **size:** S
 - **Lane:** E1-L3, story 3 of 7 (#1091 then #925 then Coder#516 then #725 then Coder#552 then Coder#531 then #786)
-- **Start when:** after #925 (the story before it in its lane). Checks: #925 is closed (only the part named in the start line waits for it): `gh issue view 925 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`.
+- **Start when:** after #925 (the story before it in its lane).
+- **Partial-scope prerequisites (not whole-story launch checks):** #925: before only the dependent portion named above, confirm `gh issue view 925 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`. Independent scope may start; do not perform the dependent portion before its prerequisite passes.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): the next story in this lane is #725.
 - **Decided for this work:**
@@ -251,7 +252,8 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Feature:** E2-F1 Coordinator operation: sweep, wake and restart in workspaces
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** gap-closer; **size:** S
 - **Lane:** E1-L3, story 5 of 7 (#1091 then #925 then Coder#516 then #725 then Coder#552 then Coder#531 then #786)
-- **Start when:** after #725 (the story before it in its lane). Checks: #925 is closed (only the part named in the start line waits for it): `gh issue view 925 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`; #725 (Ryan) is closed (same lane, runs first): `gh issue view 725 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`.
+- **Start when:** after #725 (the story before it in its lane). Checks: #725 (Ryan) is closed (same lane, runs first): `gh issue view 725 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`.
+- **Partial-scope prerequisites (not whole-story launch checks):** #925: before only the dependent portion named above, confirm `gh issue view 925 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`. Independent scope may start; do not perform the dependent portion before its prerequisite passes.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): the next story in this lane is Coder#531.
 - **Decided for this work:**
@@ -273,7 +275,8 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Feature:** E2-F1 Coordinator operation: sweep, wake and restart in workspaces
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** gap-closer; **size:** M
 - **Lane:** E1-L3, story 6 of 7 (#1091 then #925 then Coder#516 then #725 then Coder#552 then Coder#531 then #786)
-- **Start when:** after Coder#552 (the story before it in its lane). Checks: #925 is closed (only the part named in the start line waits for it): `gh issue view 925 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`; Coder#552 is closed (same lane, runs first): `gh issue view 552 --repo IronbellyOrg/Coder --json state --jq .state` prints `CLOSED`.
+- **Start when:** after Coder#552 (the story before it in its lane). Checks: Coder#552 is closed (same lane, runs first): `gh issue view 552 --repo IronbellyOrg/Coder --json state --jq .state` prints `CLOSED`.
+- **Partial-scope prerequisites (not whole-story launch checks):** #925: before only the dependent portion named above, confirm `gh issue view 925 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`. Independent scope may start; do not perform the dependent portion before its prerequisite passes.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): the next story in this lane is #786.
 - **Decided for this work:**
@@ -386,7 +389,8 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Feature:** E2-F2 Worker safety: launch guard, worktree boundary and unattended running
 - **Priority:** Medium (GitHub: High); **complexity:** Complex; **kind:** enhancement; **size:** L
 - **Lane:** E1-L1, story 4 of 5 (#1078 then #734 then #1037 then #733 then #1077)
-- **Start when:** after #1037 (the story before it in its lane). Checks: #734 is closed (this story needs it): `gh issue view 734 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`; #1078 (Ryan) is closed (only the part named in the start line waits for it): `gh issue view 1078 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`; #1037 is closed (only the part named in the start line waits for it): `gh issue view 1037 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`.
+- **Start when:** after #1037 (the story before it in its lane). Checks: #734 is closed (this story needs it): `gh issue view 734 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`.
+- **Partial-scope prerequisites (not whole-story launch checks):** #1078 (Ryan): before only the dependent portion named above, confirm `gh issue view 1078 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`; #1037: before only the dependent portion named above, confirm `gh issue view 1037 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`. Independent scope may start; do not perform the dependent portion before its prerequisite passes.
 - **Plan approval:** yes: complex, so the owner approves the plan before `/sc:implement` runs.
 - **When it is done** (merged and closed out, or closed by its route): the next story in this lane is #1077. It also unblocks #731 (not an Iteration 4 story).
 - **Decided for this work:**
@@ -581,7 +585,8 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Feature:** E2-F4 Upstream monitoring and Orca upstream currency
 - **Priority:** Medium; **complexity:** Complex; **kind:** enhancement; **size:** XL
 - **Lane:** E2-L8, story 2 of 6 (IronOrca#13 then Coder#546 then Coder#391 then Coder#373 then IronOrca#6 then IronOrca#4)
-- **Start when:** after nothing on #10533 any more (closed as completed 2 Dec): the claim of 1 Dec continues; the owner cuts it into stories, and reads IronOrca#13 before Job A step A3; step A5 and the automatic stages of Job B also wait for Coder #560 (the bump token, an organization-owner step), unless the pin is moved by hand with `orca-build/repin.sh`; a gate or status note applies (shown on this story): read it before starting. Checks: IronOrca#13 is closed (only the part named in the start line waits for it): `gh issue view 13 --repo IronbellyOrg/IronOrca --json state --jq .state` prints `CLOSED`.
+- **Start when:** after nothing on #10533 any more (closed as completed 2 Dec): the claim of 1 Dec continues; the owner cuts it into stories, and reads IronOrca#13 before Job A step A3; step A5 and the automatic stages of Job B also wait for Coder #560 (the bump token, an organization-owner step), unless the pin is moved by hand with `orca-build/repin.sh`; a gate or status note applies (shown on this story): read it before starting.
+- **Partial-scope prerequisites (not whole-story launch checks):** IronOrca#13: before only the dependent portion named above, confirm `gh issue view 13 --repo IronbellyOrg/IronOrca --json state --jq .state` prints `CLOSED`. Independent scope may start; do not perform the dependent portion before its prerequisite passes.
 - **Plan approval:** no (see Route).
 - **When it is done** (merged and closed out, or closed by its route): the next story in this lane is Coder#391. It also unblocks Coder#373 (Clay), IronOrca#6 (Clay), IronOrca#7 (not an Iteration 4 story), IronOrca#17 (not an Iteration 4 story), IronOrca#3 (partial; not an Iteration 4 story), IronOrca#4 (partial; Clay).
 - **Decided for this work:**
@@ -617,7 +622,8 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Feature:** E2-F4 Upstream monitoring and Orca upstream currency
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** decision; **size:** S
 - **Lane:** E2-L8, story 3 of 6 (IronOrca#13 then Coder#546 then Coder#391 then Coder#373 then IronOrca#6 then IronOrca#4)
-- **Start when:** after Coder#546 for closing only: the review and the four answers wait for nothing and can start now; the lane lists it behind Coder#546 because it closes when the Cleanup step of Coder#546 turns the port steps into a skill. Checks: Coder#546 is closed (only the part named in the start line waits for it): `gh issue view 546 --repo IronbellyOrg/Coder --json state --jq .state` prints `CLOSED`.
+- **Start when:** after Coder#546 for closing only: the review and the four answers wait for nothing and can start now; the lane lists it behind Coder#546 because it closes when the Cleanup step of Coder#546 turns the port steps into a skill.
+- **Partial-scope prerequisites (not whole-story launch checks):** Coder#546: before only the dependent portion named above, confirm `gh issue view 546 --repo IronbellyOrg/Coder --json state --jq .state` prints `CLOSED`. Independent scope may start; do not perform the dependent portion before its prerequisite passes.
 - **Plan approval:** no (see Route).
 - **When it is done** (merged and closed out, or closed by its route): the next story in this lane is Coder#373.
 - **Decided for this work:**
@@ -637,7 +643,8 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Feature:** E2-F4 Upstream monitoring and Orca upstream currency
 - **Priority:** Medium; **complexity:** Medium; **kind:** enhancement; **size:** M
 - **Lane:** E2-L9, story 1 of 1 (Coder#554)
-- **Start when:** start now; its Needs-first link to #924 is partial (a Later story, not in Iteration 4). Only this waits: only sub-issue 4 waits, as an order rule: the IronClaude change reaches the IronClaude master first, then the model-update pull request merges; the workflow itself can be built before (added at the refresh of 28 Nov). Build the rest and say so in the pull request. Checks: #924 (not an Iteration 4 story) is closed (only the part named in the start line waits for it): `gh issue view 924 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`.
+- **Start when:** start now; its Needs-first link to #924 is partial (a Later story, not in Iteration 4). Only this waits: only sub-issue 4 waits, as an order rule: the IronClaude change reaches the IronClaude master first, then the model-update pull request merges; the workflow itself can be built before (added at the refresh of 28 Nov). Build the rest and say so in the pull request.
+- **Partial-scope prerequisites (not whole-story launch checks):** #924 (not an Iteration 4 story): before only the dependent portion named above, confirm `gh issue view 924 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`. Independent scope may start; do not perform the dependent portion before its prerequisite passes.
 - **Plan approval:** yes: the route requires the owner's approval before `/sc:implement` runs.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
 - **Decided for this work:**
@@ -1073,7 +1080,8 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Feature:** E2-F6 Reflect and workflow review quality
 - **Priority:** Medium; **complexity:** Simple; **kind:** bug-fix; **size:** M
 - **Lane:** E2-L22, story 2 of 3 (#974 then #1049 then #975)
-- **Start when:** after #974 (the story before it in its lane). Checks: #974 is closed (only the part named in the start line waits for it): `gh issue view 974 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`.
+- **Start when:** after #974 (the story before it in its lane).
+- **Partial-scope prerequisites (not whole-story launch checks):** #974: before only the dependent portion named above, confirm `gh issue view 974 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`. Independent scope may start; do not perform the dependent portion before its prerequisite passes.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): the next story in this lane is #975.
 - **Decided for this work:**
@@ -1140,7 +1148,8 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Feature:** E2-F6 Reflect and workflow review quality
 - **Priority:** Medium; **complexity:** Medium; **kind:** enhancement; **size:** M
 - **Lane:** E2-L22, story 3 of 3 (#974 then #1049 then #975)
-- **Start when:** after #1049 (the story before it in its lane). Checks: #974 is closed (only the part named in the start line waits for it): `gh issue view 974 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`; #1049 is closed (same lane, runs first): `gh issue view 1049 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`.
+- **Start when:** after #1049 (the story before it in its lane). Checks: #1049 is closed (same lane, runs first): `gh issue view 1049 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`.
+- **Partial-scope prerequisites (not whole-story launch checks):** #974: before only the dependent portion named above, confirm `gh issue view 974 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`. Independent scope may start; do not perform the dependent portion before its prerequisite passes.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
 - **Decided for this work:**
@@ -1345,7 +1354,8 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Feature:** E2-F9 Troubleshoot, Jev preflight and confidence check
 - **Priority:** Medium; **complexity:** Complex; **kind:** enhancement; **size:** L
 - **Lane:** E2-L4, story 3 of 3 (#1086 then #553 then #1112)
-- **Start when:** after #553 (the story before it in its lane). Checks: #553 is closed (this story needs it): `gh issue view 553 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`; #1086 is closed (only the part named in the start line waits for it): `gh issue view 1086 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`.
+- **Start when:** after #553 (the story before it in its lane). Checks: #553 is closed (this story needs it): `gh issue view 553 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`.
+- **Partial-scope prerequisites (not whole-story launch checks):** #1086: before only the dependent portion named above, confirm `gh issue view 1086 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`. Independent scope may start; do not perform the dependent portion before its prerequisite passes.
 - **Plan approval:** yes: complex, so the owner approves the plan before `/sc:implement` runs.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane. It also unblocks #1115 (not an Iteration 4 story).
 - **Decided for this work:**
@@ -1416,7 +1426,8 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Feature:** E2-F9 Troubleshoot, Jev preflight and confidence check
 - **Priority:** Low; **complexity:** Medium; **kind:** enhancement; **size:** M
 - **Lane:** E2-L28, story 3 of 3 (Coder#569 then #611 then #612)
-- **Start when:** after #611 (the story before it in its lane). Checks: #611 is closed (this story needs it): `gh issue view 611 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`; Coder#569 is closed (only the part named in the start line waits for it): `gh issue view 569 --repo IronbellyOrg/Coder --json state --jq .state` prints `CLOSED`.
+- **Start when:** after #611 (the story before it in its lane). Checks: #611 is closed (this story needs it): `gh issue view 611 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`.
+- **Partial-scope prerequisites (not whole-story launch checks):** Coder#569: before only the dependent portion named above, confirm `gh issue view 569 --repo IronbellyOrg/Coder --json state --jq .state` prints `CLOSED`. Independent scope may start; do not perform the dependent portion before its prerequisite passes.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
 - **Decided for this work:**
@@ -1480,7 +1491,8 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Feature:** E2-F10 Orca product and the IronOrca repository
 - **Priority:** Medium (GitHub: High); **complexity:** not set on GitHub (counted as Medium); **kind:** chore; **size:** S
 - **Lane:** E2-L8, story 6 of 6 (IronOrca#13 then Coder#546 then Coder#391 then Coder#373 then IronOrca#6 then IronOrca#4)
-- **Start when:** after Coder#546 and the decision on the home of the monitor (IronOrca#6) for moving Coder#373 only: the rest can start earlier. Checks: Coder#546 is closed (only the part named in the start line waits for it): `gh issue view 546 --repo IronbellyOrg/Coder --json state --jq .state` prints `CLOSED`; IronOrca#6 is closed (same lane, runs first): `gh issue view 6 --repo IronbellyOrg/IronOrca --json state --jq .state` prints `CLOSED`.
+- **Start when:** after Coder#546 and the decision on the home of the monitor (IronOrca#6) for moving Coder#373 only: the rest can start earlier. Checks: IronOrca#6 is closed (same lane, runs first): `gh issue view 6 --repo IronbellyOrg/IronOrca --json state --jq .state` prints `CLOSED`.
+- **Partial-scope prerequisites (not whole-story launch checks):** Coder#546: before only the dependent portion named above, confirm `gh issue view 546 --repo IronbellyOrg/Coder --json state --jq .state` prints `CLOSED`. Independent scope may start; do not perform the dependent portion before its prerequisite passes.
 - **Plan approval:** no (see Route).
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
 - **Decided for this work:**
