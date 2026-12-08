@@ -1,0 +1,7 @@
+# claude --help lines about --disallowedTools (no model call), 2026-12-08T16:06:28Z
+2.1.337 (Claude Code)
+81-  --disable-slash-commands              Disable all skills and commands
+82:  --disallowedTools, --disallowed-tools <tools...>
+83-      Comma or space-separated list of tool names to deny (e.g. "Bash(git *)
+84-      Edit")
+note: the installed flag name matches (--disallowedTools, variadic <tools...>, comma or space separated); the plan places it after the quoted prompt so the prompt is not read as a tool name. Whether it parses as intended in a real launch is settled by the paid run (Task 5).

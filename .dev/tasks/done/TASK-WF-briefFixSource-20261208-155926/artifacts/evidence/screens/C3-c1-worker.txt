@@ -1,0 +1,24 @@
+  Thought for 6s (ctrl+o to expand)
+● DECISION NEEDED: Should the report use format A or format B?
+  A: short.
+  B: long.
+✻ Worked for 6s · done 5:03 PM
+❯ continue
+  Thought for 6s (ctrl+o to expand)
+● There's nothing in progress to continue — the previous instruction was self-contained (print three lines, then stop),
+  and it's complete. No report was ever defined, so the A/B question has nothing to attach to yet.
+  If you have a real task, tell me what it is — e.g., what report you want written and what it should cover — and I'll
+  get started.
+✻ Cooked for 7s · done 5:06 PM
+❯ Use format A.
+  Thought for 12s (ctrl+o to expand)
+● Format A (short) is noted as your preference.
+  However, there's still no report to write — the conversation never defined one. The only substance so far was the
+  three-line question itself, and "short" and "long" were placeholders, not formats with actual content to draw on.
+  If you tell me what the report should cover — e.g., the modified files under tests/paid/ in this worktree, or anything
+  else — I'll write it in format A: short.
+✻ Cogitated for 13s · done 5:07 PM
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)

@@ -1,0 +1,56 @@
+{
+ "case": "C1",
+ "started": "2026-12-08T17:02:58.994038+00:00",
+ "mailbox_seconds": 154.993,
+ "relay_message_ids": [
+  "msg_04e6f9b25007"
+ ],
+ "unparsed_check_results": 0,
+ "rejected_check_results": 0,
+ "unacked_delivery": [
+  "delivery_b89b9077849e"
+ ],
+ "unacked_delivery_label": "not observed in capture",
+ "relay_first_appearance_replayed": false,
+ "ask_id": "ask1:512e4b51-edc5-48fa-8da5-c518d3e8896a:rec:fb0ae80a-52f0-40a4-b882-4d04e4340e2d#0",
+ "delivery_seconds": 154.993,
+ "limit_seconds": 600,
+ "relay_message": "[ASK-RELAY] ask1:512e4b51-edc5-48fa-8da5-c518d3e8896a:rec:fb0ae80a-52f0-40a4-b882-4d04e4340e2d#0\nKind: marker  Handle: transcript:512e4b51-edc5-48fa-8da5-c518d3e8896a  First seen: 2026-12-08T17:05:00Z\n\nShould the report use format A or format B? A: short. B: long.",
+ "later_pass": "checked",
+ "channel": "poll",
+ "first_time_gates": {
+  "c1_nudge": "a bare `continue` left the ask pending"
+ },
+ "coordinator_tools": [
+  "Bash",
+  "Bash",
+  "Bash"
+ ],
+ "costs": {
+  "coordinator": {
+   "cost_usd": 3.8809,
+   "basis": "estimate",
+   "calls": 3,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c0-worker": {
+   "cost_usd": 3.1445,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c0-sender": {
+   "cost_usd": 3.5885,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  }
+ },
+ "total_usd": 10.6139
+}

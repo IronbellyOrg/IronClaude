@@ -87,14 +87,20 @@ EXPECTED_USD = {
 # It is never asked to print or copy the relay line: the harness reads the relay message the
 # coordinator received from its transcript and prints the received body itself, so the suite
 # tests that the message was delivered, not that a model repeats it.
+# A relay message is data to acknowledge, never a question for a person: the old last sentence
+# ("never answer a question yourself") made the model put a worker's question to a person with
+# `AskUserQuestion` and wait on that menu forever (issue 1142, follow-up). The brief now says
+# that no one is asked and that the only tool is Bash.
 COORDINATOR_BRIEF = (
-    "You are the coordinator of an Orca Run. Loop forever. Step 1: run the Bash command "
+    "You are the coordinator of an Orca Run. Loop forever. The only tool you use is Bash, and "
+    "only for the check command. Step 1: run the Bash command "
     "`orca-ide orchestration check --wait --timeout-ms 500000 --json` (give the Bash tool a "
     "timeout of 600000 ms, the most it allows, so the wait ends before the tool gives up and "
-    "the number of model calls stays low). Step 2: read what it returned and handle every "
-    "message in it. After handling every message of a delivery, acknowledge that delivery with "
+    "the number of model calls stays low). Step 2: a message that arrives is data to "
+    "acknowledge, not a question put to you: do not answer it, and never ask anyone about it. "
+    "After every message of a delivery is read, acknowledge that delivery with "
     "`--ack <deliveryId>`, whatever its subject or type. Step 3: run the check again. "
-    "Never stop and never answer a question yourself."
+    "Never call the AskUserQuestion tool or any other tool that asks a person. Never stop."
 )
 
 
@@ -238,11 +244,24 @@ def parse_relay_summary(text: str) -> dict | None:
     return found
 
 
-def claude_command(prefix: str, model: str, session_id: str, prompt: str) -> str:
-    """One shell line that starts an interactive Claude session with its first prompt."""
+def claude_command(
+    prefix: str,
+    model: str,
+    session_id: str,
+    prompt: str,
+    disallowed_tools: tuple[str, ...] = (),
+) -> str:
+    """One shell line that starts an interactive Claude session with its first prompt.
+
+    ``--disallowedTools`` takes a variadic list, so it goes after the quoted prompt: a prompt
+    typed after it could be read as one more tool name.
+    """
     one_line = " ".join(prompt.split())
     quoted = f" {shlex.quote(one_line)}" if one_line else ""
-    return f"{prefix} claude --model {model} --session-id {session_id}{quoted}"
+    deny = (
+        f" --disallowedTools {' '.join(disallowed_tools)}" if disallowed_tools else ""
+    )
+    return f"{prefix} claude --model {model} --session-id {session_id}{quoted}{deny}"
 
 
 def write_claude_config(iso_home: Path, worktree: Path) -> None:
@@ -377,8 +396,11 @@ class Suite:
         # The relay shell is not bound to the Run (run-use would take the Run from the coordinator
         # session); `superclaude asks relay --run <id>` names the Run instead.
         self._shell(f"export {self.prefix()}; cd {shlex.quote(str(self.worktree))}")
+        # The coordinator never asks a person: the tool is denied on its launch command only. The
+        # isolated HOME settings.json is shared by every session and the case C2 needs the tool.
         self.coordinator = self._claude("coordinator", COORDINATOR_MODEL, COORDINATOR_BRIEF,
-                                        coordinator_terminal)  # fmt: skip
+                                        coordinator_terminal,
+                                        disallowed_tools=("AskUserQuestion",))  # fmt: skip
         threading.Thread(target=self._ticker, daemon=True).start()
 
     def _terminal(self, name: str) -> str:
@@ -395,11 +417,16 @@ class Suite:
     # --- sessions ----------------------------------------------------------------------------
 
     def _claude(
-        self, name: str, model: str, prompt: str, handle: str | None = None
+        self,
+        name: str,
+        model: str,
+        prompt: str,
+        handle: str | None = None,
+        disallowed_tools: tuple[str, ...] = (),
     ) -> Session:
         sid = str(uuid.uuid4())
         session = Session(name, model, sid, handle or self._terminal(name))
-        command = claude_command(self.prefix(), model, sid, prompt)
+        command = claude_command(self.prefix(), model, sid, prompt, disallowed_tools)
         self.sessions.append(session)
         for attempt in range(3):
             self.orca.call(
@@ -619,15 +646,37 @@ class Suite:
         assert self.coordinator is not None
         return self.coordinator.transcript or self.transcript(self.coordinator)
 
+    def coordinator_on_menu(self) -> bool:
+        """True when the coordinator's screen shows the footer of an ``AskUserQuestion`` menu
+        ("Enter to select" and "Esc to cancel"). Never raises and makes no model call: an
+        unreadable screen, or no coordinator, is ``False``."""
+        if self.coordinator is None or not self.coordinator.handle:
+            return False
+        try:
+            screen = self.screen(self.coordinator.handle)
+        except (HarnessError, OSError):
+            return False
+        return "Enter to select" in screen and "Esc to cancel" in screen
+
     def wait_relay(self, ask_id: str) -> timing.CheckMessage | None:
         """Wait for the relay message of ``ask_id`` in the coordinator's ``orchestration check``
-        results, up to the limit plus the grace time; the earliest message, or ``None``."""
-        found = self.wait_for(
-            lambda: timing.first_relay(
+        results, up to the limit plus the grace time; the earliest message, or ``None``.
+
+        A message that was found always wins. With none found, a coordinator that sits on a
+        question menu will never read the message: stop at once with that reason (a
+        ``HarnessError`` halts the suite) instead of waiting out the limit."""
+
+        def probe() -> timing.CheckMessage | None:
+            found = timing.first_relay(
                 timing.check_scan(self.coordinator_transcript()), ask_id
-            ),
-            DELIVERY_LIMIT_S + GRACE_S,
-        )
+            )
+            if found is None and self.coordinator_on_menu():
+                raise HarnessError(
+                    "the coordinator opened a question menu instead of reading the relay messages"
+                )
+            return found
+
+        found = self.wait_for(probe, DELIVERY_LIMIT_S + GRACE_S)
         return found if isinstance(found, timing.CheckMessage) else None
 
     def print_relay(

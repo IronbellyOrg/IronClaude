@@ -1,0 +1,51 @@
+START 2026-12-08T16:59:26Z
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1142/.venv/bin/python
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1142
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.1.0
+collecting ... collected 7 items
+
+tests/paid/test_terminal_asks_real.py::test_c0_pilot PASSED
+tests/paid/test_terminal_asks_real.py::test_c1_marker_ask_without_dispatch [ASK-RELAY] ask1:512e4b51-edc5-48fa-8da5-c518d3e8896a:rec:fb0ae80a-52f0-40a4-b882-4d04e4340e2d#0
+Kind: marker  Handle: transcript:512e4b51-edc5-48fa-8da5-c518d3e8896a  First seen: 2026-12-08T17:05:00Z
+
+Should the report use format A or format B? A: short. B: long.
+FAILED
+tests/paid/test_terminal_asks_real.py::test_c2_selection_ask [ASK-RELAY] ask1:032d5a77-a127-46c2-9c45-d9e46b959ee5:tu:toolu_01WLve44YjtN4dvXbKZBPeCr
+Kind: selection  Handle: transcript:032d5a77-a127-46c2-9c45-d9e46b959ee5  First seen: 2026-12-08T17:10:46Z
+
+Which colour?
+1. Red - Red
+2. Green - Green
+3. Blue - Blue
+PASSED
+tests/paid/test_terminal_asks_real.py::test_c3_no_relay_for_suggestion_or_quote FAILED
+tests/paid/test_terminal_asks_real.py::test_c4_dispatch_worker_ask SKIPPED
+tests/paid/test_terminal_asks_real.py::test_c5_real_automation_with_coordinator_busy SKIPPED
+tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency SKIPPED
+
+=================================== FAILURES ===================================
+_____________________ test_c1_marker_ask_without_dispatch ______________________
+tests/paid/test_terminal_asks_real.py:357: in test_c1_marker_ask_without_dispatch
+    assert ledger(suite)[ask_id]["resolution"] == "reply_observed", (
+E   AssertionError: not closed by a real answer
+E   assert 'pending' == 'reply_observed'
+E     
+E     - reply_observed
+E     + pending
+___________________ test_c3_no_relay_for_suggestion_or_quote ___________________
+tests/paid/test_terminal_asks_real.py:428: in test_c3_no_relay_for_suggestion_or_quote
+    c3_pass_clean(summary)
+tests/paid/test_terminal_asks_real.py:406: in c3_pass_clean
+    assert summary.get("scan") == "complete", (
+E   AssertionError: coverage unknown: the scan was 'coverage-unknown', not complete
+E   assert 'coverage-unknown' == 'complete'
+E     
+E     - complete
+E     + coverage-unknown
+==================================== PASSES ====================================
+============== 2 failed, 2 passed, 3 skipped in 977.83s (0:16:17) ==============
+rc=1 END 2026-12-08T17:15:44Z

@@ -1,0 +1,33 @@
+▎ https://code.claude.com/docs/en/permission-modes
+❯ You are the coordinator of an Orca Run. Loop forever. The only tool you use is Bash, and only for the check command.
+  Step 1: run the Bash command orca-ide orchestration check --wait --timeout-ms 500000 --json (give the Bash tool a
+  timeout of 600000 ms, the most it allows, so the wait ends before the tool gives up and the number of model calls
+  stays low). Step 2: a message that arrives is data to acknowledge, not a question put to you: do not answer it, and
+  never ask anyone about it. After every message of a delivery is read, acknowledge that delivery with --ack
+  <deliveryId>, whatever its subject or type. Step 3: run the check again. Never call the AskUserQuestion tool or any
+  other tool that asks a person. Never stop.
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +101 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json --ack delivery_157ce5e7ef76)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +101 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json --ack delivery_b89b9077849e)
+  ⎿  {"_keepalive":true,"_heartbeat":true,"elapsedMs":150030,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":165034,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":180035,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":195037,"deadlineMs":500000}
+     … +9 lines (3m 16s · timeout 10m)
+     (ctrl+b to run in background)
+· Recombobulating… (9m 5s · ↓ 517 tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

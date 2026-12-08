@@ -1,0 +1,29 @@
+# git status --short (tracked changes and untracked outside .dev/), 2026-12-08T16:50:19Z
+ M tests/paid/harness.py
+ M tests/paid/test_harness.py
+ M tests/paid/test_terminal_asks_real.py
+ M tests/paid/timing.py
+?? .dev/issues/1142/
+?? .dev/reflect/pre-briefFixSource-20261208152948/
+?? .dev/reflect/pre-designSpec-20261204171135/
+?? .dev/reflect/pre-designSpec-20261204180815/
+?? .dev/tasks/to-do/TASK-WF-briefFixSource-20261208-155926/artifacts/codegraph.md
+?? .dev/tasks/to-do/TASK-WF-briefFixSource-20261208-155926/artifacts/retries/
+?? .dev/tasks/to-do/TASK-WF-briefFixSource-20261208-155926/artifacts/t1-lint.log
+?? .dev/tasks/to-do/TASK-WF-briefFixSource-20261208-155926/artifacts/t1-test.log
+?? .dev/tasks/to-do/TASK-WF-briefFixSource-20261208-155926/artifacts/t2-claude-help.log
+?? .dev/tasks/to-do/TASK-WF-briefFixSource-20261208-155926/artifacts/t2-lint.log
+?? .dev/tasks/to-do/TASK-WF-briefFixSource-20261208-155926/artifacts/t2-test.log
+?? .dev/tasks/to-do/TASK-WF-briefFixSource-20261208-155926/artifacts/t3-lint.log
+?? .dev/tasks/to-do/TASK-WF-briefFixSource-20261208-155926/artifacts/t3-test.log
+?? .dev/tasks/to-do/TASK-WF-briefFixSource-20261208-155926/artifacts/t4-git-status.log
+?? .dev/tasks/to-do/TASK-WF-briefFixSource-20261208-155926/artifacts/t4-lint.log
+?? .dev/tasks/to-do/TASK-WF-briefFixSource-20261208-155926/artifacts/t4-make-test.log
+?? .dev/tasks/to-do/TASK-WF-briefFixSource-20261208-155926/artifacts/t4-sync-dev.log
+?? .dev/tasks/to-do/TASK-WF-briefFixSource-20261208-155926/artifacts/t4-test.log
+?? .dev/tasks/to-do/TASK-WF-briefFixSource-20261208-155926/artifacts/t4-verify-sync-rerun.log
+?? .dev/tasks/to-do/TASK-WF-briefFixSource-20261208-155926/progress.md
+--- staged .claude paths:
+0
+--- changes under src/superclaude/cli/asks/:
+0
