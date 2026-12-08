@@ -266,7 +266,7 @@ Do this for each project (`IronClaude`, `Coder`), in this order. `<Project>` is 
    cat <config dir>/issue-watch.d/<Project>-approvers.txt
    ```
 
-2. **The owner runs the ruleset commands.** The two `gh api --method PUT` commands (and their read-back) are in the plan package, `artifacts/t11-owner-commands.md` (in `.dev/tasks/to-do/TASK-WF-issueSummary-20261203-232113/`, or in `.dev/tasks/done/` once archived). The script `scripts/apply_org_rulesets.py` cannot do this change. Run them only after step 1; from then on every pull request into `integration` and `master` needs one approving review.
+2. **The owner runs the ruleset commands.** The two `gh api --method PUT` commands (and their read-back) are in the plan package, `artifacts/t11-owner-commands.md` (in `.dev/tasks/to-do/TASK-WF-issueSummary-20261203-232113/`, or in `.dev/tasks/done/` once archived). The script `scripts/apply_org_rulesets.py` cannot do this change. Run them only after step 1; from then on every pull request into `integration` and `master` needs one approving review. Done on 2026-12-08 for IronClaude: both live rulesets were read back with count 1, code-owner review and dismiss-on-push (`docs/developer-guide/branch-protection.md`).
 
 3. **Swap the key in the project's config.** Keep a backup, keep the file mode 600, and change nothing else:
 

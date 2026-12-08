@@ -105,6 +105,21 @@ def test_required_command_is_on_the_page(command):
     assert command in _TEXT
 
 
+@pytest.mark.parametrize(("step", "pr"), [("Step 2", "<n>"), ("Step 5", "<m>")])
+def test_merge_steps_read_the_review_state_before_the_merge(step, pr):
+    # Issue 900: every pull request needs one approving review, so each merge command of the
+    # procedure must be preceded, inside the same fence, by a read of reviewDecision and
+    # mergeStateStatus, and the text must say what to do when the review is missing.
+    section = _section(step)
+    lines = _fenced_lines(section)
+    read = f"gh pr view {pr} --repo IronbellyOrg/IronClaude --json reviewDecision,mergeStateStatus"
+    reads = [i for i, ln in enumerate(lines) if ln.startswith(read)]
+    merges = [i for i, ln in enumerate(lines) if ln.startswith(f"gh pr merge {pr} ")]
+    assert reads and merges, f"{step}: no review-state read or no merge line"
+    assert reads[0] < merges[0], f"{step}: the review-state read comes after the merge"
+    assert "APPROVED" in section and "REVIEW_REQUIRED" in section, step
+
+
 def test_step2_has_its_own_commands():
     # Whole fenced lines inside Step 2 only: the release-notes item names `make sync-dev` in prose and
     # Step 5 states the ancestry fact, so a substring test of the page or of the section text would
@@ -147,7 +162,15 @@ def test_banned_merge_options():
         if line.strip().startswith("```"):
             inside = not inside
             continue
-        if not inside and any(option in line for option in _BANNED_MERGE_OPTIONS):
+        if inside:
+            continue
+        # Issue 900: every pull request needs a review now, so the release owner may use
+        # --admin; prose may name it only as that owner-only bypass, never as a default.
+        if "--admin" in line:
+            assert "release owner" in line.lower(), line
+        if any(
+            option in line for option in _BANNED_MERGE_OPTIONS if option != "--admin"
+        ):
             assert "never" in line.lower(), line
 
 
