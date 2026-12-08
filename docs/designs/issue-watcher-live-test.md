@@ -137,7 +137,7 @@ Runbook rewrite for issue 823: pull request 1217
 
 ## Full-chain live test (issue 770)
 
-**Not run.** This section is the record that is ready to receive the full-chain run: cron tick, claim, listing, adoption, Run worker, result and `issue-pipeline complete`. No row below has been observed, so every verdict reads `Not observed` until a run produces the evidence named for it.
+**Run on 2026-12-08** on the disposable test issue 1230 (title "[TEST for 770 live run, do not work]"). The coordinator started the wake by hand, because the scheduled wake (issue 757) is not built. Result: five rows met (claim, listing, adoption, Run worker, complete), the cron-tick row not met under rule 4 below, and the result row not observed (the worker wrote no `result.md`). The raw lines, with the time each was read, are in `.dev/issues/770/live-run-evidence.md`; the worker's own files are copied under `.dev/issues/770/live-run/worker-worktree-1230/`. The Approved mark was set by the owner. The Project add and Status Research on the test item were written by the agent with the coordinator's go.
 
 What the earlier parts do and do not cover:
 
@@ -154,13 +154,13 @@ Procedure, once the code of issue 770 is merged:
 
 | Step | Evidence to record | Verdict |
 |---|---|---|
-| Cron tick | The cron job id and its fire time, and the matching watcher `audit.jsonl` cycle line. | Not observed |
-| Claim | The `dispatch.json` entry (state `claimed`, `approval_event_id`, the `launch_prompt` word) and its audit decision line. | Not observed |
-| Listing | The `pending-list` output of the first wake that showed the row in `unadopted`. | Not observed |
-| Adoption | The `adopt-create` result and the adoption row, then the `adopt-mark` result with state `started` and the Dispatch id. | Not observed |
-| Run worker | The `worker-start` receipt, with the Dispatch id and the Run id read from Orca. | Not observed |
-| Result | The `files` row for `result.md` from `pending-list`, then the rename to `result.done`. | Not observed |
-| Complete | The closed word that `issue-pipeline complete` printed, and the result comment marker on the issue. | Not observed |
+| Cron tick | The cron job id and its fire time, and the matching watcher `audit.jsonl` cycle line. | Not met (rule 4: no scheduled wake exists, the wake was by hand). What was observed: the host's crontab runs `issue-watch run-all` every minute, and cycle `f988c43459fe4e3282943dbb37463ee6` of 2026-12-08T16:45:09Z (kind `cycle`, exit 7, reason `launch_unknown`) is the one that launched the claim. No cron job woke the coordinator. |
+| Claim | The `dispatch.json` entry (state `claimed`, `approval_event_id`, the `launch_prompt` word) and its audit decision line. | Met, with findings. Decision 16:49:08Z `{"reason":"claimed","state":"claimed"}`; entry `state claimed`, `approval_event_id 1796748106`, `launches 1`. `launch_prompt` is `null` in the entry; the kept line in `launch-prompts.json` is `/sc:issue --claim 1230 --pipeline none --stage research`. Finding 1: the first decision at 16:45:09Z was `launch_unknown` (state `unknown`, no operation id) while a claim terminal was running; the watcher resolved it to `claimed` within 3m59s with no human action; cause unverified. Finding 2: before the issue was on the Project the watcher skipped it with `project_mismatch` (16:43:08Z), because an issue on no Project is never claimed. |
+| Listing | The `pending-list` output of the first wake that showed the row in `unadopted`. | Met. Row `{"approval_event_id":1796748106,"claimed_at":"2026-12-08T16:49:08Z","issue":1230,"level_source":"kept-line","ready":true,"stage":"research"}`, read 16:57Z. Finding 3: the coordinator's own run of the verb printed `refused:store_missing` (wrong approvals folder, as the coordinator reported); with `~/.local/state/superclaude/issue-pipeline/IronClaude-approvals` it works. |
+| Adoption | The `adopt-create` result and the adoption row, then the `adopt-mark` result with state `started` and the Dispatch id. | Met. `adopt-create` 16:56:36Z `created`; `adopt-mark` 16:58:08Z `marked`. Row `{"created_at":"2026-12-08T16:56:36Z","dispatch_id":"ctx_4270b0399aa6","issue":1230,"kind":"adoption","stage":"research","state":"started","updated_at":"2026-12-08T16:58:08Z"}`. Finding 4: `steps-check` printed `refused:next-steps-chain-mismatch` on the claim's `next-steps.md`; per the contract it was reported and did not stop the start; cause unverified. |
+| Run worker | The `worker-start` receipt, with the Dispatch id and the Run id read from Orca. | Met. `worker-list` read 16:58:25Z: `dispatchId ctx_4270b0399aa6`, `taskId task_19e40ea0a3b0`, `runId run_194a4f5c4a71`, `workerState ready`, `stage.activity working`, terminal `term_f59ca466-0ce6-4d85-b6e3-4753569a8f30`, worktree `.../IronClaude/issue-1230`. |
+| Result | The `files` row for `result.md` from `pending-list`, then the rename to `result.done`. | Not observed. The level-none worker wrote no `result.md`; it wrote `return-contract.yaml` (`worker_status: succeeded`) and sent `worker_done`. `pending-list` listed no file for 1230 (read 17:01Z). The coordinator completed from the worker's `worker_done` contract, which the Completion duty allows. Finding 5: a level-none worker produces no `result.md`, so the `files` rows cannot be its signal. |
+| Complete | The closed word that `issue-pipeline complete` printed, and the result comment marker on the issue. | Met. The coordinator ran `issue-pipeline complete --repo IronbellyOrg/IronClaude --issue 1230 --project-id PVT_kwDODPJUp84Bo16j --run 1796748106 --outcome succeeded --stage research` at about 17:01Z; it printed `completed`. Comment on the issue, 2026-12-08T17:00:58Z (https://github.com/IronbellyOrg/IronClaude/issues/1230#issuecomment-7524417358): `<!-- sc:issue:result issue=1230 run=1796748106 stage=research -->`, `Result of the run: succeeded`. Project Status read 17:01Z: `In review`. |
 
 ## Not observed
 
