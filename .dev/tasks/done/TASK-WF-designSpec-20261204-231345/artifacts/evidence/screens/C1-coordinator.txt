@@ -1,0 +1,44 @@
+ ▐▛███▛█   Claude Code v2.1.337
+▝▜██████▀  Sonnet 5.5 · API Usage Billing
+ ▝▝   ▝▝   /…/worktrees/IronClaude/issue-980-paid-f744d8
+⚠ 26 instruction files add up to 332.4k chars, over the
+  150.0k-char total limit · largest:
+  /home/coder/.claude/rules/core/file_conventions.md (50.5k),
+  /home/coder/.claude/rules/core/ib_agent_core.md (45.5k), /home/c
+  oder/.claude/rules/prompts/doc_code_analyst_worker_prompt.md
+  (20.7k) · /memory to free up context
+▎ Auto mode is now Claude Code's default permission mode.
+▎ Auto mode lets Claude handle permission prompts automatically.
+▎ Claude checks each tool call for risky actions and prompt
+▎ injection before executing, runs the ones it assesses as
+▎ lower-risk, and blocks the rest.
+▎ https://code.claude.com/docs/en/permission-modes
+❯ You are the coordinator of an Orca Run. Loop forever. Step 1:
+  run the Bash command orca-ide orchestration check --wait
+  --timeout-ms 500000 --json (give the Bash tool a timeout of
+  600000 ms, the most it allows, so the wait ends before the tool
+  gives up and the number of model calls stays low). Step 2:
+  read what it returned and handle every message in it. After
+  handling every message of a delivery, acknowledge that delivery
+  with --ack <deliveryId>, whatever its subject or type. Step 3:
+  run the check again. Never stop and never answer a question
+  yourself.
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000
+      --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +101 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+──────────────────────────────────────────────────────────────────
+ ☐ Report format
+│ A worker session asks: should the report use format A (short) or
+│ format B (long)?
+❯ 1. Format A (short)
+     Short report
+  2. Format B (long)
+     Long report
+  3. Type something.
+──────────────────────────────────────────────────────────────────
+  4. Chat about this
+Enter to select · ↑/↓ to navigate · Esc to cancel

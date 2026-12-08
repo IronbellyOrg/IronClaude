@@ -1,5 +1,12 @@
 """The real paid suite for terminal asks (issue 980). Seven cases: pilot C0, then C1 to C6.
 
+What a pass proves (issue 1142): the suite proves that the real relay path delivers the exact
+ask body, first line ``[ASK-RELAY] <ask id>``, once to the Run coordinator's mailbox within 10
+minutes of the ask, and that the harness prints the received body. It proves arrival in the
+coordinator's mailbox, not that a person saw it. That step is the coordinator's per-type rule
+(``WORKER-CONTRACT.md:131``), and a mailbox alone is not an owner-visible relay
+(``WORKER-CONTRACT.md:141``). This suite does not test that leg.
+
 Every test carries ``paid_real``: without BOTH ``--paid-run`` and ``IRONCLAUDE_PAID_RUN=1`` pytest
 skips it, and a dry ``--collect-only`` lists all seven whatever the switches are. A paid run starts
 real Claude sessions through Orca (see ``harness.py``) and stops at the first harness error, any
@@ -13,6 +20,7 @@ section 5.2; each test docstring repeats its row. A case that cannot run is skip
 
 from __future__ import annotations
 
+import dataclasses
 import os
 import shlex
 import threading
@@ -33,6 +41,8 @@ from .harness import (
     HarnessError,
     Suite,
     find_key,
+    gate_note,
+    parse_relay_summary,
 )
 
 pytestmark = pytest.mark.paid_real
@@ -108,33 +118,62 @@ def rows_of(suite: Suite, session_id: str) -> list[dict]:
 def delivered_within_limit(
     suite: Suite, ask_time: datetime, ask_id: str, notes: dict
 ) -> None:
-    printed = suite.wait_relay(ask_id)
-    arrived = timing.mailbox_arrival(suite.coordinator_transcript(), ask_id)
-    # the message reaching the coordinator's mailbox is recorded separately from the owner-visible
-    # `[ASK-RELAY]` line: the case passes only on the printed line
+    """The two-witness pass rule: the relay message the coordinator received and the ledger row.
+
+    A message without its row fails, and so does a row without its message. The body is shown
+    (``suite.print_relay``) only after both witnesses passed."""
+    message = suite.wait_relay(ask_id)
+    scan = timing.check_scan(suite.coordinator_transcript())
+    sent = timing.relay_messages(scan, ask_id)
+    ids = timing.distinct_relay_ids(scan, ask_id)
+    row = ledger(suite).get(ask_id) or {}
+    arrived = getattr(message, "time", None)
     notes["mailbox_seconds"] = (
-        None if arrived is None else (arrived - ask_time).total_seconds()
+        (arrived - ask_time).total_seconds() if isinstance(arrived, datetime) else None
     )
-    tail = [] if printed else timing.assistant_text_tail(suite.coordinator_transcript())
-    if not printed:
-        # what the coordinator printed instead of the relay line (issue 1118); the pass rule is
-        # unchanged and the wait is still the full limit plus grace
-        notes["coordinator_tail"] = tail
-    assert printed, (
-        f"no [ASK-RELAY] line for {ask_id} within the limit and grace "
-        f"(mailbox arrival {notes['mailbox_seconds']} s); the coordinator's last "
-        f"{len(tail)} text lines: " + (" | ".join(tail) if tail else "(none)")
+    notes["relay_message_ids"] = sorted(ids)
+    notes["unparsed_check_results"] = scan.unparsed_results
+    notes["rejected_check_results"] = scan.rejected_results
+    notes["unacked_delivery"] = list(timing.unacked_deliveries(scan))
+    notes["unacked_delivery_label"] = "not observed in capture"
+    notes["relay_first_appearance_replayed"] = getattr(message, "replayed", None)
+    assert message is not None, (
+        f"no relay message for {ask_id} in the coordinator's mailbox within the limit and "
+        f"grace: mailbox seconds none; ledger delivery {row.get('delivery')!r}; "
+        f"{scan.unparsed_results} unparsed check results"
     )
-    seconds = timing.delivery_seconds(ask_time, suite.coordinator_transcript(), ask_id)
+    assert all(m.message_id for m in sent), (
+        "unverified evidence: a relay message has no id"
+    )
+    seconds = (
+        (arrived - ask_time).total_seconds() if isinstance(arrived, datetime) else None
+    )
     notes.update(
         ask_id=ask_id, delivery_seconds=seconds, limit_seconds=DELIVERY_LIMIT_S
     )
-    assert seconds is not None and seconds <= DELIVERY_LIMIT_S, (
-        f"delivered after {seconds} s"
+    assert seconds is not None and 0 <= seconds <= DELIVERY_LIMIT_S, (
+        f"the relay message arrived {seconds} s after the ask (limit {DELIVERY_LIMIT_S} s); "
+        f"ledger delivery {row.get('delivery')!r}"
     )
-    assert timing.relay_count(suite.coordinator_transcript(), ask_id) == 1, (
-        "relayed more than once"
+    assert len(ids) == 1, f"relayed more than once: {sorted(ids)}"
+    assert (
+        row.get("delivery") == "delivered"
+        and row.get("receipt")
+        and not row.get("duplicate_possible")
+    ), f"the ledger row does not show a clean delivery: {row}"
+    suite.print_relay(message, notes=notes)
+    if not suite.stand_in:
+        notes["later_pass"] = "not exercised in C5"
+        return
+    before = (row.get("receipt"), row.get("delivered_at"))
+    code, _ = suite.relay_pass()
+    assert code == 0, f"the later relay pass exited {code}"
+    after = ledger(suite).get(ask_id) or {}
+    assert (after.get("receipt"), after.get("delivered_at")) == before, (
+        "a later relay pass changed the receipt or the delivery time"
     )
+    assert not after.get("duplicate_possible"), "a later relay pass sent a duplicate"
+    notes["later_pass"] = "checked"
 
 
 def marker_worker(suite: Suite, name: str, notes: dict, worker=None):
@@ -146,9 +185,84 @@ def marker_worker(suite: Suite, name: str, notes: dict, worker=None):
     return worker, when, timing.marker_ask_id(worker.session_id, uuid)
 
 
+# what a sender's Bash command holds; built in code so the scan of every literal relay command
+# (a free test) finds the relay command only where it runs under the suite prefix
+SEND_NEEDLE = "asks " + "relay --send"
+
+
+@contextmanager
+def stand_in_off(suite: Suite):
+    """The poll relay stand-in (the ticker) relays nothing inside the block; restored after it,
+    also when the block fails."""
+    before = suite.stand_in
+    suite.stand_in = False
+    try:
+        yield
+    finally:
+        suite.stand_in = before
+
+
+def sender_summary(path: Path) -> dict | None:
+    """The last summary that ``asks relay --send`` printed, read from the tool result of the
+    sender's own Bash call in its transcript (never from the terminal text), or ``None``."""
+    calls: set[str] = set()
+    found = None
+    try:
+        recs = list(timing.records(path))
+    except (OSError, ValueError):
+        return None
+    for rec in recs:
+        message = rec.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, list):
+            continue
+        for block in content:
+            if not isinstance(block, dict):
+                continue
+            if rec.get("type") == "assistant" and block.get("name") == "Bash":
+                args = block.get("input")
+                command = args.get("command") if isinstance(args, dict) else None
+                if (
+                    isinstance(command, str)
+                    and SEND_NEEDLE in command
+                    and isinstance(block.get("id"), str)
+                ):
+                    calls.add(block["id"])
+            elif (
+                rec.get("type") == "user"
+                and block.get("type") == "tool_result"
+                and isinstance(block.get("tool_use_id"), str)
+                and block["tool_use_id"] in calls
+            ):
+                text = block.get("content")
+                if isinstance(text, list):
+                    text = "".join(
+                        b["text"]
+                        for b in text
+                        if isinstance(b, dict) and isinstance(b.get("text"), str)
+                    )
+                summary = parse_relay_summary(text) if isinstance(text, str) else None
+                found = summary or found
+    return found
+
+
+def c0_sent(summary: dict | None, ask_id: str) -> None:
+    """C0 passes only when the sender's own summary lists the C0 ask as relayed. An empty or a
+    failed summary, and a delivery that only the ticker made (the ask is `skipped` for the
+    sender), do not pass."""
+    assert summary is not None, "the sender's transcript holds no relay summary"
+    relayed = summary.get("relayed")
+    assert isinstance(relayed, list) and ask_id in relayed, (
+        f"the sender's summary did not relay {ask_id}: scan {summary.get('scan')!r}, "
+        f"relayed {relayed}, failed {summary.get('failed')}, skipped {summary.get('skipped')}"
+    )
+
+
 def test_c0_pilot(suite):
     """C0 (pilot): model ids and cost resolve, precheck exits 0 with an ask pending, a fresh session sends."""
-    with case(suite, "C0") as notes:
+    with case(suite, "C0") as notes, stand_in_off(suite):
+        # the ticker relays on a timer while the flag is true: it stays off from here on, so the
+        # sender below is the only sender of the C0 ask (issue 1142, U-009)
         coordinator = suite.coordinator_transcript()
         got = suite.wait_for(
             lambda: summarize_transcript(coordinator).cost_usd is not None, 180
@@ -192,6 +306,9 @@ def test_c0_pilot(suite):
             "over 3 minutes: declare 15 and 20 first"
         )
         notes["ask_id"] = ask_id
+        # the sender's own summary, from its transcript, must list the C0 ask as relayed
+        notes["sender_summary"] = sender_summary(path)
+        c0_sent(notes["sender_summary"], ask_id)
 
 
 def test_c1_marker_ask_without_dispatch(suite):
@@ -219,6 +336,7 @@ def test_c1_marker_ask_without_dispatch(suite):
         assert ledger(suite)[ask_id]["resolution"] == "pending", (
             "closed by an injected nudge"
         )
+        gate_note(notes, "c1_nudge", "a bare `continue` left the ask pending")
         suite.orca.call(
             "terminal",
             "send",
@@ -233,10 +351,18 @@ def test_c1_marker_ask_without_dispatch(suite):
         assert ledger(suite)[ask_id]["resolution"] == "reply_observed", (
             "not closed by a real answer"
         )
+        gate_note(notes, "c1_answer", "a real answer closed the ask: reply_observed")
         source_texts = timing.user_texts(worker.transcript)
         assert not any("[ASK-RELAY]" in t for t in source_texts), (
             "the source session was messaged"
         )
+
+
+def relay_options_in_order(path: Path, ask_id: str, labels: list[str]) -> bool:
+    """True when the labels stand in order in the body of the FIRST relay message of ``ask_id``
+    (the received message, never another ask's text)."""
+    message = timing.first_relay(timing.check_scan(path), ask_id)
+    return message is not None and timing.options_in_order(message.body, labels)
 
 
 def test_c2_selection_ask(suite):
@@ -250,19 +376,33 @@ def test_c2_selection_ask(suite):
         ask_id = timing.selection_ask_id(worker.session_id, tool_use_id)
         assert labels == ["Red", "Green", "Blue"], f"unexpected labels {labels}"
         delivered_within_limit(suite, when, ask_id, notes)
-        block = timing.relay_text(suite.coordinator_transcript(), ask_id)
-        assert timing.options_in_order(block, labels), (
-            "labels out of order in the relayed text"
+        assert relay_options_in_order(suite.coordinator_transcript(), ask_id, labels), (
+            "labels out of order in the relayed message body"
         )
         rows = rows_of(suite, worker.session_id)
         assert len(rows) == 1 and rows[0]["resolution"] == "pending", rows
         assert rows[0]["ask_id"] == ask_id, "an extra row from a copied record"
         suite.relay_pass()  # still pending after another scan: nothing answered it
         assert ledger(suite)[ask_id]["resolution"] == "pending"
+        gate_note(notes, "c2_pending", "still pending after a second relay pass")
         notes["fixture_94_minutes"] = (
             "not exercised live: tests/sweep/test_asks.py::"
             "test_a_selection_stays_pending_94_minutes_with_no_tool_result holds the fixture"
         )
+
+
+def c3_pass_clean(summary: dict | None) -> None:
+    """One relay pass of C3: the scan was complete and it relayed nothing. A summary that cannot
+    be read fails closed: nothing is known about what the pass saw."""
+    assert summary is not None, (
+        "coverage unknown: the relay pass summary could not be read"
+    )
+    assert summary.get("scan") == "complete", (
+        f"coverage unknown: the scan was {summary.get('scan')!r}, not complete"
+    )
+    assert not summary.get("relayed"), (
+        f"a relay pass relayed {summary.get('relayed')} for a suggestion or a quote"
+    )
 
 
 def test_c3_no_relay_for_suggestion_or_quote(suite):
@@ -278,15 +418,40 @@ def test_c3_no_relay_for_suggestion_or_quote(suite):
         )
         for _ in range(3):
             suite.relay_pass()
+            c3_pass_clean(suite.relay_pass_summary())
             time.sleep(relay_mod_interval())
         rows = rows_of(suite, idle.session_id) + rows_of(suite, quoter.session_id)
         notes["rows"] = rows
         assert not rows, "a ledger row exists for a suggestion or a quoted marker"
-        assert not timing.suggestion_relayed(suite.coordinator_transcript(), SUGGESTION)
 
 
 def relay_mod_interval() -> int:
     return 300  # three scans in 15 minutes
+
+
+def no_second_relay(
+    path: Path,
+    ask_id: str,
+    window_start: datetime,
+    window_end: datetime,
+    notes: dict,
+) -> None:
+    """C4's duplicate check: the relay messages the coordinator received up to ``window_end``
+    hold exactly one distinct message id (a replay of one id is one relay).
+
+    The claim covers the window only: ``duplicate_window_seconds`` records its length, and a relay
+    message that arrives after ``window_end`` is listed in ``relay_after_window``, outside it."""
+    scan = timing.check_scan(path)
+    relays = timing.relay_messages(scan, ask_id)
+    inside = dataclasses.replace(
+        scan, messages=tuple(m for m in relays if m.time <= window_end)
+    )
+    notes["duplicate_window_seconds"] = round(
+        (window_end - window_start).total_seconds(), 1
+    )
+    notes["relay_after_window"] = [m.message_id for m in relays if m.time > window_end]
+    ids = timing.distinct_relay_ids(inside, ask_id)
+    assert len(ids) == 1, f"relayed more than once in the window: {sorted(ids)}"
 
 
 def test_c4_dispatch_worker_ask(suite):
@@ -337,29 +502,45 @@ def test_c4_dispatch_worker_ask(suite):
         )
         assert found, "the Dispatch worker made no `orchestration ask` Bash call"
         when, tool_use_id = found
+        # rerun evidence while the worker waits (issue 1142): the worker titles and what a plain
+        # sweep and a Run-bound sweep show; none of it can fail the case
+        suite.capture_titles("at-ask")
+        suite.capture_sweep("default")
+        suite.capture_sweep("run")
         ask_id = timing.selection_ask_id(sid, tool_use_id)  # the `tu:` form
-        # the push: the coordinator's own `[PUSH-SEEN]` line for the worker's question; the table
-        # says about 5 to 6 minutes, so the upper bound of 6 minutes is asserted (a faster push
-        # is not a defect) and the measured delay is kept in the evidence
+        # the push: a message of the worker's question that is not an `Ask relay`, as the
+        # coordinator received it in an `orchestration check` result; the table says about 5 to 6
+        # minutes, so the upper bound of 6 minutes is asserted (a faster push is not a defect) and
+        # the measured delay is kept in the evidence
         pushed = suite.wait_for(
-            lambda: timing.push_seen(suite.coordinator_transcript(), "use A or B"), 420
+            lambda: timing.push_message(
+                timing.check_scan(suite.coordinator_transcript()), "use A or B"
+            ),
+            420,
         )
         assert pushed, "no push of the worker's question reached the coordinator"
-        notes["push_seconds"] = (pushed - when).total_seconds()
+        notes["push_seconds"] = (pushed.time - when).total_seconds()
         assert notes["push_seconds"] <= 360, f"the push took {notes['push_seconds']} s"
         delivered_within_limit(suite, when, ask_id, notes)
         rows = rows_of(suite, sid)
         assert len(rows) == 1, "not exactly one ledger row"
+        gate_note(notes, "c4_one_row", "exactly one ledger row for the Dispatch ask")
         assert rows[0]["ask_id"] == ask_id, (
             "the row is not joined to the Bash ask (`tu:`)"
         )
+        window_start = datetime.now(timezone.utc)
         suite.relay_pass()  # a later poll pass must not add a second relay
-        time.sleep(
-            90
-        )  # long enough for the coordinator to print a duplicate, if one was sent
-        assert (
-            timing.relay_count(suite.coordinator_transcript(), rows[0]["ask_id"]) == 1
+        # a second send shows only at the coordinator's next `check`; this wait is long enough
+        # for the coordinator to read it, so the claim "relayed once" is bounded to this window
+        time.sleep(90)
+        no_second_relay(
+            suite.coordinator_transcript(),
+            ask_id,
+            window_start,
+            datetime.now(timezone.utc),
+            notes,
         )
+        suite.capture_titles("at-end")
         assert len(rows_of(suite, sid)) == 1, "a poll pass added a second row"
 
 
@@ -433,15 +614,17 @@ def test_c5_real_automation_with_coordinator_busy(suite):
                 time.sleep(
                     90
                 )  # the coordinator wakes meanwhile: it must not relay a second time
-                assert (
-                    timing.relay_count(suite.coordinator_transcript(), ask_id) == 1
-                ), "a second relay after the coordinator woke"
+                scan = timing.check_scan(suite.coordinator_transcript())
+                assert len(timing.distinct_relay_ids(scan, ask_id)) == 1, (
+                    "a second relay after the coordinator woke"
+                )
                 runs = suite.orca.call("automations", "runs", suite.net_id)
                 notes["automation_runs"] = runs
                 assert find_runs(runs), "Orca shows no run of the automation"
+                gate_note(notes, "c5_find_runs", "Orca lists a run of the automation")
             finally:
-                # C5-only, and it never hides the failure above: a C5 that failed with no printed
-                # relay line still records the sleep window, delivered_at and mailbox arrival
+                # C5-only, and it never hides the failure above: a C5 that failed with no relay
+                # message still records the sleep window, delivered_at and mailbox arrival
                 notes.update(
                     timing.busy_evidence(
                         suite.coordinator_transcript(),
@@ -489,6 +672,11 @@ def test_c6_two_asks_crash_and_concurrency(suite):
         )
         assert ledger(suite)[s_id]["resolution"] == "pending", (
             "the answer settled the other ask"
+        )
+        gate_note(
+            notes,
+            "c6_settlement",
+            "the marker row settled, the selection stayed pending",
         )
         # crash fixture: a pass dies between "relaying" and "delivered"
         crash = suite.work / "crash.json"

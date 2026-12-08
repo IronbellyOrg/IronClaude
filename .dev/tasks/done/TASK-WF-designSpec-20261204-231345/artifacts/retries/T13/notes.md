@@ -1,0 +1,2 @@
+a7b7a9cbcef8df929c86ff993667303c393e3d78
+A1 r1-1 F1.1 note tests/paid/test_harness.py:2225 ac=T13.AC1 amiss:n,false:n,harm:n,constraint:n the "second id" variant fails earlier, in delivered_within_limit ("relayed more than once"), so the rewired distinct-id assertion in C5 (test_terminal_asks_real.py:618-620) is never what fails in a free test; optional extra variant with a second id that first shows after the sleep window

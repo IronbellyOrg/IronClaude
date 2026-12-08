@@ -1,0 +1,4 @@
+$ git status --short -- src/superclaude/cli/sweep tests/sweep
+rc=0
+$ git diff --stat HEAD -- src/superclaude/cli/sweep tests/sweep
+rc=0 (no output between the commands and the rc lines means no change)
