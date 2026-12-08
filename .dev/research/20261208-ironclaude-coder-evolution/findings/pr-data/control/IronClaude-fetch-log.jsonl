@@ -1,0 +1,14 @@
+{"repo":"IronbellyOrg/IronClaude","month":"2026-01","query_window":"2025-12-31..2026-02-01","status":"ok","fetched":2,"at":"2026-12-08T19:47:58Z"}
+{"repo":"IronbellyOrg/IronClaude","month":"2026-02","query_window":"2026-01-31..2026-03-01","status":"ok","fetched":3,"at":"2026-12-08T19:47:59Z"}
+{"repo":"IronbellyOrg/IronClaude","month":"2026-03","query_window":"2026-02-28..2026-04-01","status":"ok","fetched":15,"at":"2026-12-08T19:48:00Z"}
+{"repo":"IronbellyOrg/IronClaude","month":"2026-04","query_window":"2026-03-31..2026-05-01","status":"ok","fetched":7,"at":"2026-12-08T19:48:04Z"}
+{"repo":"IronbellyOrg/IronClaude","month":"2026-05","query_window":"2026-04-30..2026-06-01","status":"ok","fetched":78,"at":"2026-12-08T19:48:05Z"}
+{"repo":"IronbellyOrg/IronClaude","month":"2026-06","query_window":"2026-05-31..2026-07-01","status":"ok","fetched":91,"at":"2026-12-08T19:48:12Z"}
+{"repo":"IronbellyOrg/IronClaude","month":"2026-07","query_window":"2026-06-30..2026-08-01","status":"ok","fetched":18,"at":"2026-12-08T19:48:19Z"}
+{"repo":"IronbellyOrg/IronClaude","month":"2026-08","query_window":"2026-07-31..2026-09-01","status":"ok","fetched":0,"at":"2026-12-08T19:48:20Z"}
+{"repo":"IronbellyOrg/IronClaude","month":"2026-09","query_window":"2026-08-31..2026-10-01","status":"ok","fetched":27,"at":"2026-12-08T19:48:21Z"}
+{"repo":"IronbellyOrg/IronClaude","month":"2026-10","query_window":"2026-09-30..2026-11-01","status":"ok","fetched":70,"at":"2026-12-08T19:48:22Z"}
+{"repo":"IronbellyOrg/IronClaude","month":"2026-11","query_window":"2026-10-31..2026-12-01","status":"ok","fetched":325,"at":"2026-12-08T19:48:31Z"}
+{"repo":"IronbellyOrg/IronClaude","month":"2026-12","query_window":"2026-11-30..2026-12-08","status":"ok","fetched":182,"at":"2026-12-08T19:48:44Z"}
+{"repo":"IronbellyOrg/IronClaude","month":"2026-12","query_window":"2026-11-30..2026-12-08","status":"ok","fetched":182,"at":"2026-12-08T19:53:12Z"}
+{"repo":"IronbellyOrg/IronClaude","month":"2026-12","query_window":"2026-11-30..2026-12-08","status":"ok","fetched":183,"note":"search result plus PR 1216 added from gh pr view (merged 2026-12-04, absent from the search index)","at":"2026-12-08T19:53:52Z"}

@@ -1,0 +1,13 @@
+month,ironclaude_merged_prs,coder_merged_prs,combined,month_completeness,coverage_note
+2026-01,1,0,1,full,exact
+2026-02,3,0,3,full,exact
+2026-03,15,0,15,full,exact
+2026-04,7,0,7,full,exact
+2026-05,76,31,107,full,exact
+2026-06,90,33,123,full,exact
+2026-07,18,18,36,full,exact
+2026-08,0,9,9,full,exact
+2026-09,24,91,115,full,exact
+2026-10,67,108,175,full,exact
+2026-11,282,78,360,full,exact
+2026-12,174,19,193,partial,"IronClaude: search API total 173 against 174 counted; December 1 to 8 only, merges through 19:33 UTC on December 8; the search API lacks PR 1216, so its total is one lower than the count at that time"
