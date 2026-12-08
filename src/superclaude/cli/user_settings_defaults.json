@@ -3,7 +3,7 @@
   "model": "opus[1m]",
   "effortLevel": "high",
   "alwaysThinkingEnabled": true,
-  "verbose": true,
+  "verbose": false,
   "teammateMode": "auto",
   "agentPushNotifEnabled": true,
   "skipDangerousModePermissionPrompt": true,
