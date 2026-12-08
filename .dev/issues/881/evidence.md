@@ -2,7 +2,7 @@
 
 Branch `ironbelly/issue-881-impl`, same commit as `origin/integration` (199aa3860) when checked. Plan: `.dev/issues/881/next-steps-agent.md`.
 
-The closeout comment of 2026-12-03 (pull request 1164) lists two open items. Both are delivered: follow-up issue 1168 (secret-scanning gaps) is closed, fixed by pull request 1213 (merge commit 41e378c) with tests that failed before the fix. Criterion 5 is the only one still open: the side-tool retirement waits for the owner's typed yes, and the dry run is shown only as a substitute that the owner has to accept.
+The closeout comment of 2026-12-03 (pull request 1164) lists two open items: (a) refuse whenever something would be lost, including a possible secret, and (b) symlinks, nested git folders and local-only commits saved and verified with tests. Both are now delivered (criteria 1 and 4 below): follow-up issue 1168 (secret-scanning gaps) is closed, fixed by pull request 1213 (merge commit 41e378c) with tests that failed before the fix. Separately from those two items, criterion 5 of the issue is still open: the side-tool retirement waits for the owner's typed yes, and the dry run is shown only as a substitute that the owner has to accept.
 
 ## The six acceptance criteria
 
