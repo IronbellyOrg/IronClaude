@@ -46,7 +46,7 @@ Evidence: `.dev/issues/1102/evidence/run2/` (run log `monitor-run-1243.jsonl`, 2
 ## Dependencies that mattered
 
 - Installed command, skill and loop-guard copies at 4 and 6: met (checked before the run).
-- Augment reviewed both pull requests. Codex reviewed the first poll of both, then hit its paid usage limit: it never re-reviewed after a push, so every wait for it ended `incomplete` at the 600 s timeout and Augment's result was used (recorded as `reviewer_incomplete{codex, rereview}`). Codex did answer the round 3 re-review once.
+- Augment reviewed both pull requests. Codex reviewed the first poll of both, then hit its paid usage limit. After a push it re-reviewed only once: the round 3 re-review on pull request 1243. In every other re-review wait (pull request 1239 round 1, pull request 1243 rounds 1, 2 and 4) it ended `incomplete` at the 600 s timeout and Augment's result was used (recorded as `reviewer_incomplete{codex, rereview}`).
 - On pull request 1243 Augment had not finished its first review when the first wait ended at 600 s (after the one allowed silence poke). The run went on with Codex's 16 findings. Augment's first review then arrived after push 1 and re-appeared as 16 outdated threads. The validator found none reproduce in current code, so they stayed report-only and spent no round.
 
 ## Deviations from the protocol, stated plainly
