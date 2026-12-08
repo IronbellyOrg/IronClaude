@@ -33,15 +33,20 @@ Run from any directory. `<P>` is each of `IronClaude`, `Coder`, `IronOrca`, `orc
 
 Expected effect from the read-only report of 2026-12-08 (`.dev/issues/753/artifacts/transition-report-20261208.md`): nobody loses authority in any of the four; on IronClaude one maintainer (id 363222915, BrunoCG-IB) gains it.
 
-## Rollback (per config, one key)
+## Rollback (remove the one key)
+
+Remove the key `approver_roles` from each config. Do not set it to `"off"`: that is enough for the current build only, and the older build of the build rollback below rejects the key whatever its value. This is paste-able as written (tested on copies of the four configs on 2026-12-08: it prints `false`, `configuration is valid` and `approver_roles: off` for each). It rewrites each file in place, mode 600, and changes nothing else:
 
 ```bash
 cd ~/.config/superclaude/issue-watch.d
-cp -p <P>.json.bak-20261208 <P>.json     # the backup has no approver_roles key; or: jq 'del(.approver_roles)' (setting it to "off" is enough for the current build only, not for the older build in the build rollback below)
-superclaude issue-watch check-config --config ~/.config/superclaude/issue-watch.d/<P>.json   # exit 0, approver_roles: off
+for P in IronClaude Coder IronOrca orchestrator-sandbox; do
+  (umask 077; jq 'del(.approver_roles)' "$P.json" > "$P.json.new") && mv "$P.json.new" "$P.json"
+  jq 'has("approver_roles")' "$P.json"                                # must print false
+  superclaude issue-watch check-config --config "$PWD/$P.json"        # exit 0, approver_roles: off
+done
 ```
 
-The next cycle gives the earlier answers; no code is removed.
+To roll back one config only, set `P` to its name and run the three lines of the loop body. Restoring `"$P.json.bak-20261208"` over `"$P.json"` (`cp -p`) also works, because the backup has no `approver_roles` key. The next cycle gives the earlier answers; no code is removed.
 
 ## Results
 
@@ -58,5 +63,5 @@ Binary used: `/usr/local/bin/superclaude` (version string 6.1.0; `check-config -
 - Each config was backed up as `<P>.json.bak-20261208` (mode 600); only the key `approver_roles` differs from its backup.
 - `orchestrator-sandbox` has never run a cycle, so its `status` exit 1 is not caused by the switch; the rule is set there but nothing exercises it until the project is enabled.
 - Not checked: that a demoted person stops approving within one cycle (needs a real role change, gate U-6), and large rosters (gates U-8, U-9).
-- No rollback was needed. Rollback of a config: copy `<P>.json.bak-20261208` over `<P>.json`.
-- Rollback of the build, from the coordinator. **Precondition: first remove the `approver_roles` key from all four configs (restore the backups, or `jq 'del(.approver_roles)'`), and check that `jq 'has("approver_roles")'` prints `false` for each.** Setting it to `"off"` is not enough: the pinned commit `e20e8cce6` (integration, 2026-11-26) has no `approver_roles` key in `cycle.py`, so that build rejects the key whatever its value, with `config_invalid` (the same failure as in "Why it waits"), and every watcher cycle on a config that still has the key would fail. Only then run: `sudo env UV_TOOL_DIR=/opt/uv/tools UV_TOOL_BIN_DIR=/usr/local/bin uv tool install --force --python /usr/bin/python3 "git+https://github.com/IronbellyOrg/IronClaude.git@e20e8cce6d4ed41657556467783f4ffee71f3171"`.
+- No rollback was needed. Rollback of a config: the loop in "Rollback (remove the one key)" above.
+- Rollback of the build, from the coordinator. **Precondition: first run the whole loop in "Rollback (remove the one key)" above, and check that each `has("approver_roles")` line printed `false`.** Setting it to `"off"` is not enough: the pinned commit `e20e8cce6` (integration, 2026-11-26) has no `approver_roles` key in `cycle.py`, so that build rejects the key whatever its value, with `config_invalid` (the same failure as in "Why it waits"), and every watcher cycle on a config that still has the key would fail. Only then run: `sudo env UV_TOOL_DIR=/opt/uv/tools UV_TOOL_BIN_DIR=/usr/local/bin uv tool install --force --python /usr/bin/python3 "git+https://github.com/IronbellyOrg/IronClaude.git@e20e8cce6d4ed41657556467783f4ffee71f3171"`.
