@@ -1,0 +1,4 @@
+$ git diff --stat HEAD -- src/superclaude/cli/asks
+rc=0
+$ git status --short -- src/superclaude/cli/asks
+rc=0 (no output above means no change)

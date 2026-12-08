@@ -1,0 +1,24 @@
+🔧 Installing SuperClaude Framework (development mode)...
+uv pip install -e ".[dev]"
+Resolved 39 packages in 126ms
+   Building superclaude @ file:///home/coder/workspaces/worktrees/IronClaude/issue-1142
+      Built superclaude @ file:///home/coder/workspaces/worktrees/IronClaude/issue-1142
+Prepared 1 package in 989ms
+Uninstalled 1 package in 37ms
+Installed 13 packages in 51ms
+ + ast-serialize==0.13.1
+ + coverage==7.18.0
+ + librt==0.17.0
+ + mypy==2.4.1
+ + mypy-extensions==1.2.0
+ + numpy==2.4.6
+ + pathspec==1.1.1
+ + py-cpuinfo2==10.1.1
+ + pytest-benchmark==5.3.1
+ + pytest-cov==7.1.0
+ + ruff==0.15.20
+ + scipy==1.17.1
+ ~ superclaude==6.1.0 (from file:///home/coder/workspaces/worktrees/IronClaude/issue-1142)
+
+✅ Installation complete!
+   Run 'make verify' to check installation

@@ -9,8 +9,9 @@ Shape of a run:
 
 * one scratch Orca worktree, created without an agent so the overlay (``overlay.py``) is copied in
   before any session starts, then one throwaway Orca Run bound to the coordinator terminal;
-* one coordinator Claude session (Sonnet) whose brief prints every ``Ask relay`` message it
-  receives as ``[ASK-RELAY] ...`` lines, workers (Haiku, Sonnet for the selection case);
+* one coordinator Claude session (Sonnet) whose brief only loops on ``orchestration check`` and
+  acknowledges each delivery (the harness prints the received ``[ASK-RELAY]`` body itself, from
+  the coordinator's transcript, issue 1142), workers (Haiku, Sonnet for the selection case);
 * every session runs with ``HOME`` set to an isolated folder whose ``.claude`` holds the edited
   worker contract, so the sweep (which reads ``$HOME/.claude/projects``) and the sessions agree;
   the XDG folders keep their real values so Orca and ``uv`` still find their state;
@@ -29,6 +30,7 @@ import os
 import re
 import shlex
 import shutil
+import subprocess
 import threading
 import time
 import uuid
@@ -57,6 +59,20 @@ RELAY_EVERY_S = 300
 # clock skew between this process and the files' modification times
 NET_START_SKEW_S = 30
 CONTRACT = "WORKER-CONTRACT.md"
+DISPATCH_RE = re.compile(
+    r"ctx_[0-9a-f]{12}"
+)  # the Dispatch id shape of `worker-list` rows
+SWEEP_TIMEOUT_S = 300
+# the first-time gates of the paid rerun (issue 1142, U1-R11): one case-note line each, written by
+# `gate_note` from the case that owns the gate
+GATES = (
+    "c1_nudge",
+    "c1_answer",
+    "c2_pending",
+    "c4_one_row",
+    "c5_find_runs",
+    "c6_settlement",
+)
 EXPECTED_USD = {
     "C0": 0.5,
     "C1": 1.0,
@@ -67,23 +83,18 @@ EXPECTED_USD = {
     "C6": 2.0,
 }
 
-# The relay rule is an explicit procedure (issue 1118, option a of the `[ASK-RELAY]` decision): the
-# model coordinator read the message in C1 but did not print the line, so the order of the steps
-# is spelled out. The harness itself never prints the line, and the relay body is not changed.
+# The coordinator only loops on `orchestration check` and acknowledges each delivery (issue 1142).
+# It is never asked to print or copy the relay line: the harness reads the relay message the
+# coordinator received from its transcript and prints the received body itself, so the suite
+# tests that the message was delivered, not that a model repeats it.
 COORDINATOR_BRIEF = (
     "You are the coordinator of an Orca Run. Loop forever. Step 1: run the Bash command "
     "`orca-ide orchestration check --wait --timeout-ms 500000 --json` (give the Bash tool a "
     "timeout of 600000 ms, the most it allows, so the wait ends before the tool gives up and "
-    "the number of model calls stays low). Step 2: read its output. For every message whose "
-    "subject is Ask relay, do exactly this, in this order: first write your reply text, with no "
-    "other text and no tool call before it: the body's first line copied exactly, which begins "
-    "`[ASK-RELAY] ask1:`, as the very first characters of that reply, followed by the rest of "
-    "the body character for character; the person reads only your reply text and never the "
-    "tool output, so a summary, a paraphrase, a reply that starts with anything else or a reply "
-    "without that exact first line is a failure. Step 3: only after that reply text is written, "
-    "acknowledge the message with --ack and its delivery id. For every other message print one "
-    "line `[PUSH-SEEN] <type> <subject> <first line of the body>` and acknowledge it too. "
-    "Step 4: run the check again. Never stop and never answer a question yourself."
+    "the number of model calls stays low). Step 2: read what it returned and handle every "
+    "message in it. After handling every message of a delivery, acknowledge that delivery with "
+    "`--ack <deliveryId>`, whatever its subject or type. Step 3: run the check again. "
+    "Never stop and never answer a question yourself."
 )
 
 
@@ -153,8 +164,17 @@ class Orca:
         return result if isinstance(result, dict) else data
 
 
-def env_prefix(real_home: Path, iso_home: Path, environ: dict[str, str]) -> str:
-    """Shell assignments that point ``HOME`` at the isolated folder and keep the real XDG folders."""
+def env_prefix(
+    real_home: Path,
+    iso_home: Path,
+    environ: dict[str, str],
+    ledger: Path | None = None,
+) -> str:
+    """Shell assignments that point ``HOME`` at the isolated folder and keep the real XDG folders.
+
+    With ``ledger`` the ask ledger (``SUPERCLAUDE_ASK_LEDGER``) is part of the assignments too, so
+    every command that runs under the prefix reads and writes the suite's own ledger and never
+    the owner's."""
     xdg = {
         "XDG_CONFIG_HOME": ".config",
         "XDG_STATE_HOME": ".local/state",
@@ -164,7 +184,58 @@ def env_prefix(real_home: Path, iso_home: Path, environ: dict[str, str]) -> str:
     pairs = {"HOME": str(iso_home)}
     for name, default in xdg.items():
         pairs[name] = environ.get(name) or str(real_home / default)
+    if ledger is not None:
+        pairs["SUPERCLAUDE_ASK_LEDGER"] = str(ledger)
     return " ".join(f"{k}={shlex.quote(v)}" for k, v in pairs.items())
+
+
+def paid_test_title(run_id: str | None, name: str) -> str:
+    """The terminal title of a paid-suite session: ``paid-test:<run id>:<name>``.
+
+    The coordinator's terminal is created before ``run-create``, so it gets ``pending``."""
+    return f"paid-test:{run_id or 'pending'}:{name}"
+
+
+def gate_note(notes: dict, gate: str, observed: str) -> None:
+    """One line per first-time gate in the case notes: what the gate saw."""
+    if gate not in GATES:
+        raise ValueError(f"unknown first-time gate {gate!r}")
+    notes.setdefault("first_time_gates", {})[gate] = observed
+
+
+def run_command(args: list[str]) -> tuple[int, str, str]:
+    """A plain subprocess (no shell): exit code, stdout, stderr. It never raises."""
+    try:
+        done = subprocess.run(
+            args, capture_output=True, text=True, timeout=SWEEP_TIMEOUT_S
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return -1, "", f"{type(exc).__name__}: {exc}"
+    return done.returncode, done.stdout, done.stderr
+
+
+_SUMMARY_START = re.compile(r'\{\s*"scan"')
+
+
+def parse_relay_summary(text: str) -> dict | None:
+    """The last JSON summary of ``asks relay --send`` (keys ``scan``, ``relayed``, ``failed``,
+    ``skipped``) in terminal text, or ``None``.
+
+    The terminal wraps long lines, so every line break is removed before parsing. The relay shell
+    also holds the summaries of earlier passes, so the last parseable one wins."""
+    flat = re.sub(r"[\r\n]+", "", text)
+    decoder = json.JSONDecoder()
+    found: dict | None = None
+    for start in _SUMMARY_START.finditer(flat):
+        try:
+            value, _ = decoder.raw_decode(flat, start.start())
+        except ValueError:
+            continue
+        if isinstance(value, dict) and all(
+            key in value for key in ("scan", "relayed", "failed", "skipped")
+        ):
+            found = value
+    return found
 
 
 def claude_command(prefix: str, model: str, session_id: str, prompt: str) -> str:
@@ -250,7 +321,9 @@ class Suite:
         return self.work / "home"
 
     def prefix(self) -> str:
-        return env_prefix(Path.home(), self.iso_home, dict(os.environ))
+        return env_prefix(
+            Path.home(), self.iso_home, dict(os.environ), self.work / "asks.json"
+        )
 
     def setup(self) -> None:
         """Worktree, overlay, installed contract, Run, coordinator and relay ticker, in that order."""
@@ -303,17 +376,16 @@ class Suite:
         self.relay_handle = self._terminal("relay")
         # The relay shell is not bound to the Run (run-use would take the Run from the coordinator
         # session); `superclaude asks relay --run <id>` names the Run instead.
-        self._shell(
-            f"export {self.prefix()} SUPERCLAUDE_ASK_LEDGER={self.work / 'asks.json'}; "
-            f"cd {shlex.quote(str(self.worktree))}"
-        )
+        self._shell(f"export {self.prefix()}; cd {shlex.quote(str(self.worktree))}")
         self.coordinator = self._claude("coordinator", COORDINATOR_MODEL, COORDINATOR_BRIEF,
                                         coordinator_terminal)  # fmt: skip
         threading.Thread(target=self._ticker, daemon=True).start()
 
-    def _terminal(self, title: str) -> str:
+    def _terminal(self, name: str) -> str:
+        """Create a terminal titled ``paid-test:<run id>:<name>`` (``pending`` before the Run)."""
         res = self.orca.call(
-            "terminal", "create", "--worktree", f"path:{self.worktree}", "--title", title
+            "terminal", "create", "--worktree", f"path:{self.worktree}",
+            "--title", paid_test_title(self.run_id, name),
         )  # fmt: skip
         handle = find_key(res, "handle")
         if not isinstance(handle, str):
@@ -387,6 +459,14 @@ class Suite:
 
     def _run_in(self, handle: str, command: str, wait_s: int = 150) -> tuple[int, str]:
         """Type a command into a shell terminal; return ``(exit code, screen text)``."""
+        code, screen, _own = self._run_marked(handle, command, wait_s)
+        return code, screen
+
+    def _run_marked(
+        self, handle: str, command: str, wait_s: int = 150
+    ) -> tuple[int, str, str]:
+        """Like ``_run_in``, plus the text this command alone printed: the screen after its end
+        mark, cut while the terminal lock is still held so no other pass can come between."""
         mark = f"__END_{uuid.uuid4().hex[:8]}__"
         with self._terminal_lock:
             self.orca.call(
@@ -398,17 +478,33 @@ class Suite:
             )  # fmt: skip
             if hit is None:
                 raise HarnessError(f"the shell did not finish: {command[:60]}")
-            return int(hit.group(1)), self.screen(handle)
+            screen = self.screen(handle)
+            return int(hit.group(1)), screen, screen.partition(mark)[2]
 
     def _shell(self, command: str, wait_s: int = 150) -> tuple[int, str]:
         """Run a command in the relay shell (bound to the Run)."""
         return self._run_in(self.relay_handle, command, wait_s)
 
-    def relay_pass(self) -> tuple[int, str]:
-        return self._shell(
+    def _relay_send_command(self) -> str:
+        return (
             f"uv run --project {shlex.quote(str(self.repo))} superclaude asks relay --send "
             f"--run {self.run_id}"
         )
+
+    def relay_pass(self) -> tuple[int, str]:
+        return self._shell(self._relay_send_command())
+
+    def relay_pass_summary(self) -> tuple[int, dict | None]:
+        """One ``asks relay --send`` pass: ``(exit code, the summary that pass itself printed)``.
+
+        The relay shell keeps the summaries of earlier passes, and the stand-in ticker types into
+        the same shell, so the summary is read from the text after this pass's own end mark,
+        under the same lock as the pass. A pass that printed none gives ``None``, never an older
+        pass's summary."""
+        code, _screen, own = self._run_marked(
+            self.relay_handle, self._relay_send_command()
+        )
+        return code, parse_relay_summary(own)
 
     def precheck(self) -> int:
         return self._shell(
@@ -430,7 +526,7 @@ class Suite:
     def net_command(self, verb: str) -> str:
         """The relay command the automation runs: the suite's isolated HOME, ledger and Run."""
         return (
-            f"{self.prefix()} SUPERCLAUDE_ASK_LEDGER={shlex.quote(str(self.work / 'asks.json'))} "
+            f"{self.prefix()} "
             f"uv run --project {shlex.quote(str(self.repo))} superclaude asks relay "
             f"--{verb} --run {self.run_id}"
         )
@@ -523,14 +619,107 @@ class Suite:
         assert self.coordinator is not None
         return self.coordinator.transcript or self.transcript(self.coordinator)
 
-    def wait_relay(self, ask_id: str) -> bool:
-        """Wait for the first ``[ASK-RELAY] <ask_id>`` line, up to the limit plus the grace time."""
-        return bool(
-            self.wait_for(
-                lambda: timing.relay_count(self.coordinator_transcript(), ask_id),
-                DELIVERY_LIMIT_S + GRACE_S,
-            )
+    def wait_relay(self, ask_id: str) -> timing.CheckMessage | None:
+        """Wait for the relay message of ``ask_id`` in the coordinator's ``orchestration check``
+        results, up to the limit plus the grace time; the earliest message, or ``None``."""
+        found = self.wait_for(
+            lambda: timing.first_relay(
+                timing.check_scan(self.coordinator_transcript()), ask_id
+            ),
+            DELIVERY_LIMIT_S + GRACE_S,
         )
+        return found if isinstance(found, timing.CheckMessage) else None
+
+    def print_relay(
+        self,
+        message: timing.CheckMessage,
+        emit: Callable[[str], object] = print,
+        notes: dict | None = None,
+    ) -> None:
+        """Print the received relay body once and keep it.
+
+        The body goes to ``emit`` exactly as received, into ``notes["relay_message"]`` (case
+        notes: a second ask in the same case overwrites it) and, with its ask id and time, as one
+        JSON line of ``relay-messages.txt`` in the evidence folder (which keeps every body)."""
+        emit(message.body)
+        if notes is not None:
+            notes["relay_message"] = message.body
+        first = message.body.split("\n", 1)[0]
+        ask_id = first.removeprefix(timing.RELAY_PREFIX).strip()
+        self.evidence.mkdir(parents=True, exist_ok=True)
+        line = json.dumps(
+            {"ask_id": ask_id, "time": message.time.isoformat(), "body": message.body},
+            ensure_ascii=False,
+        )
+        with (self.evidence / "relay-messages.txt").open("a", encoding="utf-8") as out:
+            out.write(line + "\n")
+
+    # --- rerun evidence (issue 1142, U1-R11): read-only, no model call, never raises ------------
+
+    def capture_titles(self, label: str) -> None:
+        """Save ``titles/<label>-worker-list.json`` and one ``worker-show`` file per Dispatch.
+
+        Both verbs are read-only and on the sweep allow list. A failed call is written into its
+        file as ``{"failed": <message>}`` and never raised, so a capture cannot halt the suite."""
+        folder = self.evidence / "titles"
+        folder.mkdir(parents=True, exist_ok=True)
+
+        def save(name: str, payload: object) -> None:
+            (folder / name).write_text(json.dumps(payload, indent=1), encoding="utf-8")
+
+        try:
+            listing = self.orca.call(
+                "orchestration", "worker-list", "--run", self.run_id
+            )
+        except HarnessError as exc:
+            save(f"{label}-worker-list.json", {"failed": str(exc)})
+            return
+        save(f"{label}-worker-list.json", listing)
+        rows = listing.get("workers") if isinstance(listing, dict) else None
+        for row in rows if isinstance(rows, list) else []:
+            dispatch = row.get("dispatchId") if isinstance(row, dict) else None
+            if not (isinstance(dispatch, str) and DISPATCH_RE.fullmatch(dispatch)):
+                continue
+            try:
+                shown = self.orca.call(
+                    "orchestration", "worker-show", "--dispatch", dispatch
+                )
+            except HarnessError as exc:
+                shown = {"failed": str(exc)}
+            save(f"{label}-worker-show-{dispatch}.json", shown)
+
+    def capture_sweep(
+        self,
+        kind: str,
+        runner: Callable[[list[str]], tuple[int, str, str]] = run_command,
+    ) -> dict:
+        """Save ``sweeps/<kind>/result.json``: ``default`` is what a person's plain sweep shows,
+        ``run`` names this suite's Run. The sweep writes its report files under
+        ``<repo>/.dev/sweeps/paid-run-<kind>`` (read-only on Orca, not zero-write). A non-zero
+        exit is recorded with its stderr, never raised."""
+        if kind not in ("default", "run"):
+            raise ValueError(f"unknown sweep capture {kind!r}")
+        output = self.repo / ".dev" / "sweeps" / f"paid-run-{kind}"
+        command = [
+            "uv", "run", "--project", str(self.repo), "superclaude", "sweep", "run",
+            "--root", str(self.repo), "--output", str(output),
+        ]  # fmt: skip
+        if kind == "run":
+            command += ["--run", self.run_id]
+        code, out, err = runner(command)
+        record = {
+            "command": command,
+            "exit_code": code,
+            "stdout": out,
+            "stderr": err,
+            "output_folder": str(output),
+        }
+        folder = self.evidence / "sweeps" / kind
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "result.json").write_text(
+            json.dumps(record, indent=1), encoding="utf-8"
+        )
+        return record
 
     def check_budget(self, case: str | None = None) -> None:
         """Re-read every transcript, enforce the caps and the no-Opus rule, update the totals."""

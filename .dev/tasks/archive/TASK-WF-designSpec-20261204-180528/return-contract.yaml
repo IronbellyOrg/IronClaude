@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261204-180528
+plan_path: ./TASK-WF-designSpec-20261204-180528.md
+source_path: ./source.md
+source_origin: .dev/reflect/pre-designSpec-20261204171135/regen/designSpec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1142/.dev/reflect/pre-designSpec-20261204180815/REPORT.md
+unresolved:
+  - "review_verdict FAIL: open blockers M-1, M-2, M-3, M-5 (second review of this plan; the route rule gave regenerate, which already ran once in this run, so the run escalated and repaired nothing more); /sc:implement refuses this package until they are fixed"
+  - "reflect re-review was a full Tier 2 review of the regenerated plan, status partial (two unsupported sub-claims dropped by the evidence validator; M-4 regraded Blocking to Medium)"
+  - "process notes: the new source.md was copied with cp (verified byte-identical with cmp) and the artifacts folder made with mkdir, not with the Write tool"
+  - "SUPERSEDED by TASK-WF-designSpec-20261204-231345: do not run /sc:implement on this package."
+review_verdict: FAIL
+open_blockers: ["M-1", "M-2", "M-3", "M-5"]
+supersedes: TASK-WF-designSpec-20261204-170538
+remediation_route: regenerate
+finding_counts: {"blocking": 4, "label_high": 0, "medium": 13, "note": 7}
+superseded_by: TASK-WF-designSpec-20261204-231345

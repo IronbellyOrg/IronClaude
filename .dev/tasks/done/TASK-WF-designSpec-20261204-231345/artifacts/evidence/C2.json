@@ -1,0 +1,48 @@
+{
+ "case": "C2",
+ "started": "2026-12-08T03:02:14.859896+00:00",
+ "mailbox_seconds": null,
+ "relay_message_ids": [],
+ "unparsed_check_results": 0,
+ "rejected_check_results": 0,
+ "unacked_delivery": [
+  "delivery_c4bd9a61a2ee"
+ ],
+ "unacked_delivery_label": "not observed in capture",
+ "relay_first_appearance_replayed": null,
+ "costs": {
+  "coordinator": {
+   "cost_usd": 3.9392,
+   "basis": "estimate",
+   "calls": 3,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c0-worker": {
+   "cost_usd": 3.1075,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c0-sender": {
+   "cost_usd": 3.5951,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c1-worker": {
+   "cost_usd": 0.6276,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "glm-5.3"
+   ]
+  }
+ },
+ "total_usd": 11.2694
+}

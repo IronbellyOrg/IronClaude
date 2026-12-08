@@ -1,0 +1,36 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1142/.venv/bin/python
+cachedir: .pytest_cache
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1142
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.1.0
+collecting ... collected 7 items
+
+tests/paid/test_terminal_asks_real.py::test_c0_pilot PASSED
+tests/paid/test_terminal_asks_real.py::test_c1_marker_ask_without_dispatch FAILED
+tests/paid/test_terminal_asks_real.py::test_c2_selection_ask FAILED
+tests/paid/test_terminal_asks_real.py::test_c3_no_relay_for_suggestion_or_quote SKIPPED
+tests/paid/test_terminal_asks_real.py::test_c4_dispatch_worker_ask SKIPPED
+tests/paid/test_terminal_asks_real.py::test_c5_real_automation_with_coordinator_busy SKIPPED
+tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency SKIPPED
+
+=================================== FAILURES ===================================
+_____________________ test_c1_marker_ask_without_dispatch ______________________
+tests/paid/test_terminal_asks_real.py:318: in test_c1_marker_ask_without_dispatch
+    delivered_within_limit(suite, when, ask_id, notes)
+tests/paid/test_terminal_asks_real.py:140: in delivered_within_limit
+    assert message is not None, (
+E   AssertionError: no relay message for ask1:eeb544ba-1cf7-4ca0-a7fa-031068d8d5e5:rec:bf5d71c0-bc66-44ea-9562-cf0020318578#0 in the coordinator's mailbox within the limit and grace: mailbox seconds none; ledger delivery 'delivered'; 0 unparsed check results
+E   assert None is not None
+____________________________ test_c2_selection_ask _____________________________
+tests/paid/test_terminal_asks_real.py:378: in test_c2_selection_ask
+    delivered_within_limit(suite, when, ask_id, notes)
+tests/paid/test_terminal_asks_real.py:140: in delivered_within_limit
+    assert message is not None, (
+E   AssertionError: no relay message for ask1:38d4227f-8d89-47a8-8e14-7a01b740881d:tu:toolu_01UbE1ufvL5cDYtJga34yAVU in the coordinator's mailbox within the limit and grace: mailbox seconds none; ledger delivery 'delivered'; 0 unparsed check results
+E   assert None is not None
+==================================== PASSES ====================================
+============= 2 failed, 1 passed, 4 skipped in 1809.22s (0:30:09) ==============
+paid run exit=1

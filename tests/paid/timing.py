@@ -2,14 +2,16 @@
 
 The delivery time of an ask is the time from the worker's turn ending (the timestamp of the record
 that holds the marker line, or of the pending selection's tool use) to the first coordinator
-assistant record that holds a line starting ``[ASK-RELAY] <ask id>``. Both times come from the
-transcripts, so a reviewer can recompute them.
+``orchestration check`` result that holds the relay message of the ask (``check_scan`` and
+``first_relay``, issue 1142). Both times come from the transcripts, so a reviewer can recompute
+them.
 """
 
 from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
@@ -40,41 +42,6 @@ def _text(record: dict) -> str:
         b["text"]
         for b in parts
         if isinstance(b, dict) and isinstance(b.get("text"), str)
-    )
-
-
-def relay_lines(path: Path) -> list[tuple[datetime, str, str]]:
-    """``(time, ask id, line)`` for each coordinator assistant line that starts ``[ASK-RELAY]``."""
-    found = []
-    for rec in records(path):
-        if rec.get("type") != "assistant":
-            continue
-        when = parse_time(rec.get("timestamp"))
-        for line in _text(rec).splitlines():
-            m = re.match(rf"{re.escape(RELAY_PREFIX)}\s+(\S+)", line)
-            if m and when is not None:
-                found.append((when, m.group(1), line))
-    return found
-
-
-def delivery_seconds(
-    ask_time: datetime, coordinator: Path, ask_id: str
-) -> float | None:
-    """Seconds from the worker's turn end to the first relay line for ``ask_id``; None if none."""
-    times = [t for t, i, _ in relay_lines(coordinator) if i == ask_id]
-    return (min(times) - ask_time).total_seconds() if times else None
-
-
-def relay_count(coordinator: Path, ask_id: str) -> int:
-    return sum(1 for _, i, _ in relay_lines(coordinator) if i == ask_id)
-
-
-def suggestion_relayed(coordinator: Path, suggestion: str) -> bool:
-    """True when any relayed message (its ``[ASK-RELAY]`` line or the question under it) holds the
-    suggestion text (C3 must be False)."""
-    return any(
-        suggestion.lower() in relay_text(coordinator, ask_id).lower()
-        for _, ask_id, _ in relay_lines(coordinator)
     )
 
 
@@ -129,31 +96,9 @@ def selection_ask_id(session_id: str, tool_use_id: str) -> str:
     return f"ask1:{session_id}:tu:{tool_use_id}"
 
 
-def relay_text(path: Path, ask_id: str) -> str:
-    """The whole text of the first coordinator record that holds a relay line for ``ask_id``."""
-    for rec in records(path):
-        if rec.get("type") == "assistant" and any(
-            re.match(rf"{re.escape(RELAY_PREFIX)}\s+{re.escape(ask_id)}(\s|$)", line)
-            for line in _text(rec).splitlines()
-        ):
-            return _text(rec)
-    return ""
-
-
 def user_texts(path: Path) -> list[str]:
     """The text of every user record (what was typed or injected into the session)."""
     return [_text(r) for r in records(path) if r.get("type") == "user"]
-
-
-def push_seen(path: Path, needle: str) -> datetime | None:
-    """Time of the first coordinator line ``[PUSH-SEEN] ...`` that contains ``needle``."""
-    for rec in records(path):
-        if rec.get("type") != "assistant":
-            continue
-        for line in _text(rec).splitlines():
-            if line.startswith("[PUSH-SEEN]") and needle.lower() in line.lower():
-                return parse_time(rec.get("timestamp"))
-    return None
 
 
 def bash_ask(path: Path) -> tuple[datetime, str] | None:
@@ -182,24 +127,238 @@ def bash_ask(path: Path) -> tuple[datetime, str] | None:
     return None
 
 
-def mailbox_arrival(path: Path, ask_id: str) -> datetime | None:
-    """Time of the first coordinator tool result that holds the relay message of ``ask_id``.
+# --- the check-result reader (issue 1142): the relay message as the coordinator received it ------
+#
+# The harness reads the coordinator's transcript file only, never the Run mailbox (a second reader
+# would share the replay and the ack). One `CheckMessage` is one message in one tool result of an
+# `orchestration check` call; the diagnostics in `CheckScan` say what could not be read.
 
-    The message reached the coordinator's mailbox; it is NOT the owner-visible relay line."""
-    for rec in records(path):
+
+@dataclass(frozen=True)
+class CheckMessage:
+    time: datetime
+    tool_use_id: str
+    delivery_id: str | None
+    acknowledged: str | None
+    message_id: str | None
+    subject: str
+    type: str
+    body: str
+    replayed: bool | None
+    run_id: str | None
+
+
+@dataclass(frozen=True)
+class CheckScan:
+    messages: tuple[CheckMessage, ...] = ()
+    results_seen: int = 0
+    empty_results: int = 0
+    unparsed_results: int = 0
+    rejected_results: int = 0
+    acknowledged_ids: frozenset[str] = frozenset()
+
+
+_CHECK_COMMAND = re.compile(r"\borchestration\s+check\b")
+
+
+def _result_text(content: object) -> str | None:
+    """A string as is; the ``text`` of a list's text blocks joined with no separator; else None."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "".join(
+            b["text"]
+            for b in content
+            if isinstance(b, dict)
+            and b.get("type") == "text"
+            and isinstance(b.get("text"), str)
+        )
+    return None
+
+
+def _without_keepalive(text: str) -> str:
+    """Drop the leading lines that decode to an object whose ``_keepalive`` is true."""
+    lines = text.split("\n")
+    at = 0
+    while at < len(lines):
+        try:
+            obj = json.loads(lines[at])
+        except ValueError:
+            break
+        if not (isinstance(obj, dict) and obj.get("_keepalive") is True):
+            break
+        at += 1
+    return "\n".join(lines[at:]).strip()
+
+
+def _str_or_none(value: object) -> str | None:
+    return value if isinstance(value, str) and value else None
+
+
+def check_scan(path: Path) -> CheckScan:
+    """Every message the coordinator received through ``orchestration check``; never raises."""
+    try:
+        recs = records(path)
+    except (OSError, ValueError):
+        return CheckScan(unparsed_results=1)
+    check_calls: set[str] = set()
+    for rec in recs:
+        message = rec.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        if rec.get("type") != "assistant" or not isinstance(content, list):
+            continue
+        for block in content:
+            if not isinstance(block, dict) or block.get("name") != "Bash":
+                continue
+            args = block.get("input")
+            command = args.get("command") if isinstance(args, dict) else None
+            if (
+                isinstance(command, str)
+                and isinstance(block.get("id"), str)
+                and _CHECK_COMMAND.search(command)
+            ):
+                check_calls.add(block["id"])
+    messages: list[CheckMessage] = []
+    acked: set[str] = set()
+    seen = empty = unparsed = rejected = 0
+    for rec in recs:
         message = rec.get("message")
         content = message.get("content") if isinstance(message, dict) else None
         if rec.get("type") != "user" or not isinstance(content, list):
             continue
+        when = parse_time(rec.get("timestamp"))
         for block in content:
             if (
-                isinstance(block, dict)
-                and block.get("type") == "tool_result"
-                and ask_id in str(block.get("content"))
-                and "Ask relay" in str(block.get("content"))
+                not isinstance(block, dict)
+                or block.get("type") != "tool_result"
+                or not isinstance(block.get("tool_use_id"), str)
+                or block["tool_use_id"] not in check_calls
+                or block.get("is_error") is True
             ):
-                return parse_time(rec.get("timestamp"))
-    return None
+                continue
+            seen += 1
+            text = _result_text(block.get("content"))
+            if text is None:
+                unparsed += 1
+                continue
+            rest = _without_keepalive(text)
+            if not rest:
+                empty += 1
+                continue
+            try:
+                data = json.loads(rest)
+            except ValueError:
+                unparsed += 1
+                continue
+            result = data.get("result") if isinstance(data, dict) else None
+            raw = result.get("messages") if isinstance(result, dict) else None
+            if (
+                not isinstance(data, dict)
+                or data.get("ok") is not True
+                or not isinstance(raw, list)
+            ):
+                rejected += 1
+                continue
+            ack = _str_or_none(result.get("acknowledged"))
+            if ack:
+                acked.add(ack)
+            if not raw:
+                empty += 1
+                continue
+            built: list[CheckMessage] = []
+            for item in raw:
+                if (
+                    not isinstance(item, dict)
+                    or not all(
+                        isinstance(item.get(k), str)
+                        for k in ("subject", "type", "body")
+                    )
+                    or when is None
+                ):
+                    rejected += 1
+                    continue
+                replayed = result.get("replayed")
+                built.append(
+                    CheckMessage(
+                        time=when,
+                        tool_use_id=str(block.get("tool_use_id")),
+                        delivery_id=_str_or_none(result.get("deliveryId")),
+                        acknowledged=ack,
+                        message_id=_str_or_none(item.get("id")),
+                        subject=item["subject"],
+                        type=item["type"],
+                        body=item["body"],
+                        replayed=replayed if isinstance(replayed, bool) else None,
+                        run_id=_str_or_none(result.get("runId"))
+                        or _str_or_none(item.get("run_id")),
+                    )
+                )
+            messages.extend(built)
+    return CheckScan(
+        messages=tuple(messages),
+        results_seen=seen,
+        empty_results=empty,
+        unparsed_results=unparsed,
+        rejected_results=rejected,
+        acknowledged_ids=frozenset(acked),
+    )
+
+
+def relay_messages(scan: CheckScan, ask_id: str) -> tuple[CheckMessage, ...]:
+    """The ``Ask relay`` status messages of ``ask_id``; the first body line is compared whole,
+    so ``#0`` never matches ``#01``."""
+    want = f"{RELAY_PREFIX} {ask_id}"
+    return tuple(
+        m
+        for m in scan.messages
+        if m.subject == "Ask relay"
+        and m.type == "status"
+        and m.body.split("\n", 1)[0].strip() == want
+    )
+
+
+def first_relay(scan: CheckScan, ask_id: str) -> CheckMessage | None:
+    """The relay message with the earliest time."""
+    return min(relay_messages(scan, ask_id), key=lambda m: m.time, default=None)
+
+
+def distinct_relay_ids(scan: CheckScan, ask_id: str) -> frozenset[str]:
+    """Message ids of the relay messages; a message without an id is left out here and failed by
+    the pass rule."""
+    return frozenset(
+        m.message_id for m in relay_messages(scan, ask_id) if m.message_id is not None
+    )
+
+
+def push_message(scan: CheckScan, needle: str) -> CheckMessage | None:
+    """First message that is not an ``Ask relay`` and whose body holds ``needle`` (any case)."""
+    low = needle.lower()
+    return next(
+        (
+            m
+            for m in scan.messages
+            if m.subject != "Ask relay" and low in m.body.lower()
+        ),
+        None,
+    )
+
+
+def unacked_deliveries(scan: CheckScan) -> tuple[str, ...]:
+    """Delivery ids that carried messages and never appear in ``acknowledged_ids``, first seen
+    first. Print it as "not observed in capture": the transcript may simply not show the ack."""
+    seen: dict[str, None] = {}
+    for m in scan.messages:
+        if m.delivery_id is not None and m.delivery_id not in scan.acknowledged_ids:
+            seen.setdefault(m.delivery_id)
+    return tuple(seen)
+
+
+def mailbox_arrival(path: Path, ask_id: str) -> datetime | None:
+    """Time of the first coordinator ``orchestration check`` result that holds the relay message
+    of ``ask_id``. The message reached the coordinator's mailbox; it is NOT the owner-visible
+    relay line."""
+    found = first_relay(check_scan(path), ask_id)
+    return found.time if found else None
 
 
 def _runs_command(command: str, needle: str) -> bool:
@@ -384,22 +543,3 @@ def busy_evidence(
         "delivered_at": iso(delivered_at),
         "mailbox_arrival": iso(arrival),
     }
-
-
-# --- a missing `[ASK-RELAY]` line: what the coordinator printed instead (issue 1118) -------------
-
-TAIL_LINES = 20
-
-
-def assistant_text_tail(path: Path, limit: int = TAIL_LINES) -> list[str]:
-    """The last ``limit`` non-blank lines of assistant text in a transcript, oldest first.
-
-    A failed C1 shows through this what the coordinator printed instead of the relay line."""
-    lines = [
-        line
-        for rec in records(path)
-        if rec.get("type") == "assistant"
-        for line in _text(rec).splitlines()
-        if line.strip()
-    ]
-    return lines[-limit:]
