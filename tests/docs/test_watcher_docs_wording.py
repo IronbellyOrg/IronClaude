@@ -46,8 +46,13 @@ def test_watcher_design_status_header_states_rollout_evidence():
 
 def test_watcher_cadence_is_every_minute_as_one_host_fact():
     design = _text("docs/designs/issue-watcher.md")
-    assert "a `* * * * *` run-all entry, every minute, was read on one host on 2026-12-03" in design
+    assert (
+        "a `* * * * *` run-all entry, every minute, was read on one host on 2026-12-03"
+        in design
+    )
     handoff = _text("docs/designs/issue-watcher-zero-setup-coder-handoff.md")
     assert "Read 2026-12-03 with `crontab -l` on one host" in handoff
     assert "\n* * * * * /usr/bin/flock -n" in handoff
     assert "\n*/5 * * * * /usr/bin/flock" not in handoff
+    for stale in ("no schedule is installed", "never run live"):
+        assert stale not in handoff.lower()
