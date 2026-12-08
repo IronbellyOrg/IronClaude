@@ -14,9 +14,12 @@ Repo: IronbellyOrg/IronClaude. Worktree: /home/coder/workspaces/worktrees/IronCl
 
 Two small differences between the installed copies and `src/` exist (the `src/` command has a Wave 0 plan gate line the installed one lacks, and one example sentence in loop-guard.md). Neither touches rounds, so I do not fix them here (out of scope).
 
-## How the live run can reach round four (verified in code, not assumed)
+## How the live run can reach round four
 
-`plan_dispatch` in `src/superclaude/pr_submit/fsm.py:477` batches verified findings by file, and each batch is one repair round. So one round is spent per file with a finding. If the fixture has six files with one defect each, the reviewers can report them all in the first review and the run still needs six rounds, so it must stop after four fix pushes with the rest deferred (status `terminal_max_rounds`). This removes the issue's assumption that a reviewer must deliver a NEW finding after each push. The counter still only moves when a re-review is seen for our own push (`refs/loop-guard.md` INV-001), so a reviewer must still re-review after each push.
+> **CORRECTION (2026-12-08, found during the live run): the paragraph below is WRONG and is kept only as the record of the original plan.**
+> The skill fixes all verified findings of a cycle in one commit and one push, `plan_dispatch` is not used by that flow, and a round counts only when a reviewer re-reviews a push. A round is therefore not spent per file. Round four is reached only when the reviewers keep raising new findings after each push. See `.dev/issues/1102/evidence/live-run.md`, section "Corrected premise".
+
+Original (wrong) text: `plan_dispatch` in `src/superclaude/pr_submit/fsm.py:477` batches verified findings by file, and each batch is one repair round. So one round is spent per file with a finding. If the fixture has six files with one defect each, the reviewers can report them all in the first review and the run still needs six rounds, so it must stop after four fix pushes with the rest deferred (status `terminal_max_rounds`). This removes the issue's assumption that a reviewer must deliver a NEW finding after each push. The counter still only moves when a re-review is seen for our own push (`refs/loop-guard.md` INV-001), so a reviewer must still re-review after each push.
 
 ## Steps
 
