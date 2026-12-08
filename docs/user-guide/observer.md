@@ -155,6 +155,7 @@ The observer is built so that missing data is shown as missing:
 - Stale is not failed. After about 45 seconds the freshness cell says `STALE` and the values are kept as last read, with the time.
 - A dirty or shared worktree is not conflict evidence. The observer never infers failure, conflict or approval from missing evidence.
 - Elapsed time is not progress, and a missing cost is not zero cost. Settled, policy-frozen and cost figures are shown as unavailable because Orca does not report them.
+- Synthetic Run counts are not real capacity. The fixtures and tests that draw 5, 8 and 10 Runs with 50, 80 and 100 sessions check that the screens stay readable and keep every row at those sizes. They do not measure how many Runs or sessions an orchestrator or Orca can really carry, and no size here has been tried live.
 
 ## Troubleshooting
 
