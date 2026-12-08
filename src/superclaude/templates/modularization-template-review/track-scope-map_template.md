@@ -2,7 +2,7 @@
 # --- Identity (MDTM-standard) ---
 id: "TMPL-SPEC-track-scope-map"
 title: "track-scope-map_template"
-description: "Optional orchestration-summary template modeling rf-team-lead's TRACK [T] SCOPE MAP fenced block, produced per track at Phase 2c Scope Discovery before spawning researchers."
+description: "Optional orchestration-summary template modeling the TRACK [T] SCOPE MAP fenced block of the team-lead agent (removed in the issue 572 cleanup), produced per track at Phase 2c Scope Discovery before spawning researchers."
 version: "1.0.0"
 status: "draft"
 type: "📝 Template"
@@ -19,14 +19,13 @@ coordinator: "/task executor"
 parent_doc: "templates/INDEX.md"
 parent_task: "TASK-RF-templated-reports-20260701-171419"
 depends_on: []
-spec_path: ".claude/agents/rf-team-lead.md:148-155 (TRACK [T] SCOPE MAP fenced block, Phase 2c Scope Discovery)"
-related_docs:
-  - ".claude/agents/rf-team-lead.md"
+spec_path: "removed team-lead agent prompt, lines 148-155 (TRACK [T] SCOPE MAP fenced block, Phase 2c Scope Discovery)"
+related_docs: []
 related_prd: ""
 related_tdd: ""
 tags:
   - templated-reports
-  - rf-team-lead
+  - team-lead
   - template
   - track-scope-map
 template_schema_doc: ".claude/templates/workflow/03_component_authoring_template.md"
@@ -45,7 +44,7 @@ family: "templated-reports"
 component_type: "template"
 externalize_status: "ANTICIPATORY"
 consumers:
-  - "rf-team-lead" # status: confirmed
+  - "team-lead agent (removed)" # status: removed
 ---
 
 <!-- ################################################################################
@@ -55,9 +54,10 @@ consumers:
 ################################################################################
 
 WHAT THIS IS:
-This template models the EXACT human-facing plain-text block rf-team-lead
-emits per track during Phase 2c (Scope Discovery), before spawning
-researchers, per `.claude/agents/rf-team-lead.md:148-155`. This is an
+This template models the EXACT human-facing plain-text block the team-lead
+agent (removed in the issue 572 cleanup) emitted per track during Phase 2c
+(Scope Discovery), before spawning researchers, per lines 148-155 of its
+prompt. This is an
 OPTIONAL orchestration summary, not a gated QA/analyst document. Like the
 pipeline-complete template, the PART 2 body is a literal reproduction of
 the plain-text block, wrapped in a single `##` section marker ONLY so the
@@ -69,7 +69,7 @@ SCOPE:
 Byte-order-exact reproduction of the TRACK [T] SCOPE MAP block: the
 banner line plus its 5 indented fields (Relevant directories, Key files
 found, Patterns/classes identified, Existing docs/templates, Estimated
-complexity), per rf-team-lead.md:148-155. The block is a single flat
+complexity), per lines 148-155 of the removed team-lead prompt. The block is a single flat
 5-field map with no internally distinct sub-groups, unlike the
 pipeline-complete block (which has 3 distinct list/closing-line groups);
 it is therefore modeled as ONE wrapper section.
@@ -90,13 +90,13 @@ WRITING DISCIPLINE:
 
 ## PART 2: THE TRACK SCOPE MAP SCAFFOLD (copy everything below this line)
 
-<!-- this scaffold reproduces rf-team-lead's literal TRACK [T] SCOPE MAP
+<!-- this scaffold reproduces the removed team-lead's literal TRACK [T] SCOPE MAP
      text output exactly; the ## heading above is wrapper-only structure for
      the sections convention and is NOT part of the emitted report text -->
 
 ## Track Scope Map
 
-<!-- one field per line, fixed order, per rf-team-lead.md:148-155 -->
+<!-- one field per line, fixed order, per lines 148-155 of the removed team-lead prompt -->
 
 TRACK {{RF_PLACEHOLDER:TRACK_ID}} SCOPE MAP:
   Relevant directories: {{RF_PLACEHOLDER:RELEVANT_DIRECTORIES}}

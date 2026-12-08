@@ -1,0 +1,15 @@
+selected_tier: 2
+fired_rule_number: 5
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 4.0
+per_signal_breakdown:
+  scope_size: 0
+  task_count: 0
+  blast_radius: 1
+  spec_density: 2
+  ambiguity_signals: 1
+escalation_reason: "Step 1B.2b parse-density guard: parsed_count 0, inferred_count 8, so no Tier 1 stop may fire (table-wide pre-filter). Independently, rule 5 fires: S_dev_density 0.375 > 0.20 (3 of 8 inferred rows are negative or no-change requirements that the containment rule cannot match to a task item). S_scope 2 tasks, S_domains 2 (docs, tests), coverage_pct_union 0.625."
+t2_engine_requested: null
+t2_engine_effective: null
+panel_fallback_reason: null

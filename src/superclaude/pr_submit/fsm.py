@@ -19,6 +19,7 @@ and Phase 7 (the L3 push triad ``S4_PUSHING`` / ``S6_REPLYING`` / ``RESOLVING``)
 from __future__ import annotations
 
 import argparse
+import json
 import re
 from dataclasses import dataclass, field
 from typing import Callable
@@ -29,8 +30,8 @@ from .severity_router import ROUTE_REPORT_ONLY, remap_severity, route
 
 # Defaults (spec FR-1.1 / FR-2.3).
 DEFAULT_MONITOR = 3
-DEFAULT_MAX_ROUNDS = 2
-HARD_CAP_MAX_ROUNDS = 5
+DEFAULT_MAX_ROUNDS = 4
+HARD_CAP_MAX_ROUNDS = 6
 MIN_POLL_INTERVAL = 30
 DEFAULT_TIMEOUT = 600
 DEFAULT_SILENCE_TIMEOUT = 300
@@ -42,7 +43,7 @@ DEFAULT_CONFLICT_MAX_TIER = 0
 DEFAULT_MERGE_GUARD = "draft"
 
 POLL_INTERVAL_ERROR = "minimum is 30 seconds"
-MAX_ROUNDS_ERROR = "--max-rounds hard cap is 5"
+MAX_ROUNDS_ERROR = "--max-rounds hard cap is 6"
 
 # The exact L1 user-facing proposal prompt (FR-4.1 / T-402).
 PROPOSE_PROMPT = "fix these? y/n"
@@ -125,7 +126,7 @@ def parse_args(argv: list[str]) -> SkillArgs:
 
     Raises :class:`ValueError` with the EXACT spec message when ``--poll-interval``
     is below 30 (T-111: "minimum is 30 seconds") or ``--max-rounds`` exceeds the
-    hard cap of 5 (T-102). ``--monitor`` choices are enforced by argparse (T-101).
+    hard cap of 6 (T-102). ``--monitor`` choices are enforced by argparse (T-101).
     """
     parser = build_arg_parser()
     ns = parser.parse_args(argv)
@@ -584,6 +585,27 @@ def origin_ok(origin_url: str, target_repo: str) -> bool:
         if rest == "" or rest.startswith("."):
             return True
     return False
+
+
+def plan_gate_ok(result_json: str | None) -> bool:
+    """Whether the plan gate's JSON output says the plan packages may be published (Wave 0).
+
+    ``result_json`` is the standard output of the workflow skill's read-only ``gate``
+    subcommand. True only for a parsed JSON object whose ``status`` is ``"ok"`` and
+    whose ``refusals`` (when present) is empty. A refusal, malformed JSON, an empty
+    string, a non-object or a missing ``status`` all fail closed. Core-pure: a pure
+    string check (the SKILL runs the gate and passes its output here), like
+    ``pr_head_ok`` it has no caller in code, only in the SKILL prose.
+    """
+    if not isinstance(result_json, str) or not result_json.strip():
+        return False
+    try:
+        parsed = json.loads(result_json)
+    except ValueError:
+        return False
+    if not isinstance(parsed, dict) or parsed.get("status") != "ok":
+        return False
+    return not parsed.get("refusals")
 
 
 _SHA40 = re.compile(r"[0-9a-fA-F]{40}")

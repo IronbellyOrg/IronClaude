@@ -1,0 +1,5 @@
+e90d324aadf9551a06982ba4a0b916a366804c51
+reviewed=0505e0989ef25beec24f51a1c2d4c5f82043af0d ref=r2-1
+F2.1 sev=blocking trigger=B2 ac=scope at=.dev/research/spec-panel-variants-877/findings.md:572 anchor=.dev/research/spec-panel-variants-877/findings.md:289-306 chk=n,y,n,n family=stale-count fix=change "ten-case proposed test matrix" to "fourteen-case" (the Stoprule matrix has 14 rows), then re-run the section 7 checks and re-save verification.txt first=A1 origin=late: the manifest text says the matrix is ten-case; the table has 14 cases (four rows were added by the independent-review fixes before A1)
+F2.2 sev=blocking trigger=B2 ac=scope at=.dev/research/spec-panel-variants-877/findings.md:615 anchor=.dev/research/spec-panel-variants-877/findings.md:396-409 chk=n,y,n,n family=stale-count fix=change "The seven Diffgate cases of FR-17 below" (row E1, Tests to add) and "the seven rows of Diffgate proposed behaviour cases" (line 650) to ten, then re-run the checks and re-save verification.txt first=A1 origin=late: the Diffgate case table has 10 rows (three were added by the independent-review fixes before A1)
+applied tree=56606fddcf14728c816ca0839033e6008dc2c72d

@@ -1,0 +1,3 @@
+uv run ruff check --no-cache src/superclaude/cli/install_hooks.py tests/hooks/test_estimate_agent_guard.py tests/skills/test_issue_estimate_agent.py tests/cli/test_install_hooks.py ; uv run ruff format --check --no-cache src/superclaude/cli/install_hooks.py tests/hooks/test_estimate_agent_guard.py tests/skills/test_issue_estimate_agent.py tests/cli/test_install_hooks.py
+All checks passed!
+4 files already formatted

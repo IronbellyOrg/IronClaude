@@ -2,18 +2,29 @@
 
 ``sweep run`` is the one impure step: it checks the arguments (exit 2), binds a Run,
 calls ``probes.collect``, ``classify.classify_all`` and ``report.render`` (the pure
-steps), publishes the report with ``_publish`` (the only function in the package that
-writes), and prints one JSON object. Exit 0 means the report was published; 1 is an
+steps), publishes the report with ``_publish`` (a second call writes the optional
+``<report stem>.json`` pair beside the report, and a failure there is one stderr line, not
+an error), and prints one JSON object. ``_publish``, ``_publish_latest`` and
+``_trim_history`` are the only functions in the package that write (the private ``_latest_*``
+helpers are steps of ``_publish_latest`` and are called from nowhere else): for the default
+folder ``<root>/.dev/sweeps`` only, the same JSON is written in place over the fixed
+``latest.json`` (the file the observer reads and a viewer may keep open) after its current
+content is copied to ``latest.json.bak``, and the sweep's own timestamped reports older
+than ``HISTORY_RETENTION_SECONDS`` are removed; a failure of either is one stderr line.
+Exit 0 means the report was published; 1 is an
 internal error with a ``[sweep <stage>]`` stderr prefix; 2 is a usage error. Only
 ``run`` ends the process.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import re
+import stat
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -23,10 +34,26 @@ from . import ledger, probes
 from .classify import classify_all
 from .models import SweepContext
 from .report import render, sanitize, to_json
+from .scope import ledger_entry_in_scope, project_scope
 
 DEFAULT_WINDOW = "6h"  # FR-003, OQ-5
 MAX_WINDOW_HOURS = 720  # 30 days
 MAX_SUFFIX = 99  # report names: <stem>.md, then <stem>-2.md to <stem>-99.md (FR-017)
+# The fixed name the observer reads (superclaude.cli.observe.sweepfile.LATEST_NAME is the same
+# text; a test pins it). It is rewritten in place after every successful run.
+LATEST_NAME = "latest.json"
+# The one place that sets how long the sweep keeps its own timestamped reports; raise it to
+# keep more history for debugging.
+HISTORY_RETENTION_SECONDS = 3600
+# The copy of the previous ``latest.json`` made before each in-place rewrite (owner decision A of
+# issue 757): one fixed name, replaced by rename, never touched by the history trim.
+LATEST_BACKUP_NAME = "latest.json.bak"
+# How long ``_publish_latest`` waits for another process that holds ``latest.json`` (a second
+# sweep, or a reader inside its short read) before it leaves the file untouched.
+LATEST_LOCK_WAIT_S = 2.0
+_LATEST_CHUNK = 64 * 1024
+_HISTORY_NAME = re.compile(r"^(\d{8})-(\d{6})-sweep(-\d+)?\.(md|json)$")
+_STALE_LATEST_TEMP = re.compile(r"^\.latest\.json(\.bak)?\.\d+\.\d+\.tmp$")
 
 
 class _PublishError(Exception):
@@ -150,9 +177,19 @@ def _write_all(fd: int, data: bytes) -> None:
     os.fsync(fd)
 
 
-def _publish(text: str, output_dir: Path, now: datetime) -> Path:
-    """Write ``text`` to a temp file, then link it to the first free report name."""
-    stem = now.strftime("%Y%m%d-%H%M%S") + "-sweep"
+def _publish(
+    text: str, output_dir: Path, now: datetime, pair_with: Path | None = None
+) -> Path:
+    """Write ``text`` to a temp file, then link it to the first free report name.
+
+    With ``pair_with`` (the path of the report just published) only one name is tried,
+    ``<report stem>.json`` beside it; it is never swapped for another free name.
+    """
+    stem = (
+        pair_with.stem
+        if pair_with is not None
+        else now.strftime("%Y%m%d-%H%M%S") + "-sweep"
+    )
     base = _sweeps_base(output_dir)
     try:
         os.makedirs(output_dir, exist_ok=True)
@@ -179,7 +216,10 @@ def _publish(text: str, output_dir: Path, now: datetime) -> Path:
             os.close(fd)
     except OSError as exc:
         raise _PublishError(f"[sweep publish] {exc}", *_drop_own_temp(tmp)) from exc
-    names = [f"{stem}.md"] + [f"{stem}-{n}.md" for n in range(2, MAX_SUFFIX + 1)]
+    if pair_with is not None:
+        names = [f"{stem}.json"]
+    else:
+        names = [f"{stem}.md"] + [f"{stem}-{n}.md" for n in range(2, MAX_SUFFIX + 1)]
     published: Path | None = None
     for name in names:
         try:
@@ -190,22 +230,258 @@ def _publish(text: str, output_dir: Path, now: datetime) -> Path:
             continue
         except OSError as exc:
             raise _PublishError(
-                f"[sweep publish] cannot link report: {exc}", *_drop_own_temp(tmp)
+                f"[sweep publish] cannot link {'json' if pair_with else 'report'}: {exc}",
+                *_drop_own_temp(tmp),
             ) from exc
         published = output_dir / name  # the commit point
         break
     if published is None:
-        raise _PublishError(
-            f"[sweep publish] report name space exhausted: {output_dir}",
-            *_drop_own_temp(tmp),
+        what = (
+            f"json name already taken: {output_dir / names[0]}"
+            if pair_with is not None
+            else f"report name space exhausted: {output_dir}"
         )
+        raise _PublishError(f"[sweep publish] {what}", *_drop_own_temp(tmp))
     try:
         os.unlink(tmp)
     except OSError as exc:  # the complete report stays; no success JSON
+        if pair_with is not None:
+            return published  # the json is linked and complete: it is written
         raise _PublishError(
             f"[sweep publish] could not remove temp file {tmp}"
         ) from exc
     return published
+
+
+def _write_loop(fd: int, data: bytes, offset: int | None = None) -> None:
+    """Write all of ``data`` (at ``offset`` when given, else at the current position); no sync."""
+    view = memoryview(data)
+    done = 0
+    while view:
+        if offset is None:
+            written = os.write(fd, view)
+        else:
+            written = os.pwrite(fd, view, offset + done)
+        view = view[written:]
+        done += written
+
+
+_LATEST_APPEARED = (
+    object()
+)  # ``_latest_create`` lost the race: another sweep made the file first
+
+
+def _latest_create(data: bytes, output_dir: Path) -> str | None | object:
+    """``latest.json`` did not exist a moment ago: create it whole, never over another file.
+
+    The complete temp file is hard-linked to the fixed name, which fails when the name exists, so
+    two first runs cannot replace each other's file (a replace would detach a viewer that
+    already opened the first one). The loser gets ``_LATEST_APPEARED`` and updates in place.
+    """
+    tmp = output_dir / f".{LATEST_NAME}.{os.getpid()}.{time.time_ns()}.tmp"
+    try:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+    except OSError as exc:
+        return str(exc)
+    try:
+        try:
+            _write_all(fd, data)
+        finally:
+            os.close(fd)
+        try:
+            os.link(tmp, output_dir / LATEST_NAME)  # fails when the name exists
+        except FileExistsError:
+            left = _drop_own_temp(tmp)
+            if left:
+                return "latest.json appeared; " + left[0].removeprefix(
+                    "[sweep publish] "
+                )
+            return _LATEST_APPEARED
+        _drop_own_temp(
+            tmp
+        )  # the file is linked and complete; a left temp is trimmed later
+    except OSError as exc:
+        left = _drop_own_temp(tmp)
+        reason = str(exc)
+        if left:
+            reason += "; " + left[0].removeprefix("[sweep publish] ")
+        return reason
+    return None
+
+
+def _latest_lock(fd: int, wait_s: float) -> bool:
+    """Exclusive advisory lock on ``fd``, polled every 50 ms up to ``wait_s``; False when busy."""
+    # Imported here, not at module level: ``main`` imports this module for every command, so a
+    # platform without fcntl must still import the CLI.
+    import fcntl  # shortcut: fcntl is Linux and macOS only, add msvcrt locking if Windows is ever needed
+
+    deadline = time.monotonic() + wait_s
+    while True:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.05)
+
+
+def _latest_backup(fd: int, size: int, output_dir: Path) -> str | None:
+    """Copy the first ``size`` bytes of the open ``latest.json`` to ``latest.json.bak``.
+
+    A copy, never a hard link: a link shares the inode, so the in-place write would change the
+    backup too. The copy is made in a temp file and renamed onto the fixed backup name.
+    """
+    tmp = output_dir / f".{LATEST_BACKUP_NAME}.{os.getpid()}.{time.time_ns()}.tmp"
+    try:
+        out = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+    except OSError as exc:
+        return f"backup not made: {exc}"
+    try:
+        try:
+            offset = 0
+            while offset < size:
+                chunk = os.pread(fd, min(_LATEST_CHUNK, size - offset), offset)
+                if not chunk:
+                    break
+                _write_loop(out, chunk)
+                offset += len(chunk)
+            os.fsync(out)
+        finally:
+            os.close(out)
+        os.replace(tmp, output_dir / LATEST_BACKUP_NAME)
+    except OSError as exc:
+        left = _drop_own_temp(tmp)
+        reason = f"backup not made: {exc}"
+        if left:
+            reason += "; " + left[0].removeprefix("[sweep publish] ")
+        return reason
+    return None
+
+
+def _latest_restore(fd: int, output_dir: Path) -> bool:
+    """Best effort after a failed in-place write: write the backed-up bytes back. True when done."""
+    try:
+        with open(output_dir / LATEST_BACKUP_NAME, "rb") as handle:
+            old = handle.read()
+        _write_loop(fd, old, 0)
+        os.ftruncate(fd, len(old))
+        os.fsync(fd)
+    except OSError:
+        return False
+    return True
+
+
+def _publish_latest(text: str, output_dir: Path) -> str | None:
+    """Rewrite the fixed ``latest.json`` in place; None on success, else a reason.
+
+    Owner decision A of issue 757: a viewer that keeps the file open (an Orca tab) follows the
+    same inode, so the file is no longer replaced by rename. Steps, all under an exclusive
+    ``flock`` (readers that lock wait for it): copy the current content to ``latest.json.bak``,
+    pad the new content with spaces up to the old length when it is shorter (trailing spaces are
+    valid JSON, so the file is a complete document between the write and the cut), write it from
+    offset 0, ``fsync``, ``ftruncate`` to the exact length, ``fsync``. A reader that does not
+    lock can still see a mix of old and new bytes during the one write call. A failure before
+    the write leaves the existing file untouched; a failure during it tries once to put the
+    backup back. The reason is returned, never raised. The first run (no file yet) still creates
+    the file by hard link, which fails if another sweep made it first; the loser then updates that
+    file in place.
+    """
+    try:
+        data = text.encode("utf-8")
+    except UnicodeError as exc:
+        return str(exc)
+    path = output_dir / LATEST_NAME
+    try:
+        os.lstat(path)
+    except FileNotFoundError:
+        created = _latest_create(data, output_dir)
+        if created is not _LATEST_APPEARED:
+            return created  # type: ignore[return-value]  # None or a reason string
+        # another sweep created the file first: update it like any later run
+    except OSError as exc:
+        return str(exc)
+    try:
+        fd = os.open(path, os.O_RDWR | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0))
+    except OSError as exc:  # a symlink fails with ELOOP and is never followed
+        return str(exc)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return f"{LATEST_NAME} is not a regular file"
+        if not _latest_lock(fd, LATEST_LOCK_WAIT_S):
+            return f"{LATEST_NAME} is locked"
+        old_size = os.fstat(fd).st_size
+        if old_size:
+            reason = _latest_backup(fd, old_size, output_dir)
+            if reason is not None:
+                return reason  # nothing was changed
+        try:
+            _write_loop(fd, data + b" " * (old_size - len(data)), 0)
+            os.fsync(fd)
+            if old_size > len(data):
+                os.ftruncate(fd, len(data))
+                os.fsync(fd)
+        except OSError as exc:
+            if not old_size:
+                return str(exc)
+            restored = _latest_restore(fd, output_dir)
+            return f"{exc}; old content {'restored' if restored else 'not restored'}"
+        return None
+    except OSError as exc:
+        return str(exc)
+    finally:
+        os.close(fd)
+
+
+def _trim_history(output_dir: Path, now: datetime, retention: int) -> tuple[str, ...]:
+    """Delete the sweep's own timestamped reports older than ``retention`` seconds.
+
+    Only regular files (never a symlink or a folder) directly in ``output_dir`` whose name is
+    ``<YYYYMMDD>-<HHMMSS>-sweep[-N].md|json`` and whose name time (UTC) is more than
+    ``retention`` before ``now``, and a leftover ``.latest.json.<pid>.<ns>.tmp`` or
+    ``.latest.json.bak.<pid>.<ns>.tmp`` of a killed run that old by modification time. It never
+    removes ``latest.json`` or ``latest.json.bak``. A failed delete adds one stderr line and the
+    others go on.
+    """
+    cutoff = now.timestamp() - retention
+    try:
+        names = sorted(os.listdir(output_dir))
+    except OSError as exc:
+        return (f"[sweep publish] could not remove old report: {sanitize(exc)}",)
+    failed: list[str] = []
+    for name in names:
+        path = output_dir / name
+        match = _HISTORY_NAME.match(name)
+        if match is not None:
+            try:
+                stamp = (
+                    datetime.strptime(match.group(1) + match.group(2), "%Y%m%d%H%M%S")
+                    .replace(tzinfo=timezone.utc)
+                    .timestamp()
+                )
+            except ValueError:
+                continue  # a name it cannot parse is not its own
+            old = stamp < cutoff
+        elif _STALE_LATEST_TEMP.match(name) is not None:
+            try:
+                old = os.lstat(path).st_mtime < cutoff
+            except OSError:
+                continue
+        else:
+            continue
+        if not old:
+            continue
+        try:
+            if not stat.S_ISREG(os.lstat(path).st_mode):
+                continue
+            os.unlink(path)
+        except FileNotFoundError:
+            continue
+        except OSError:
+            failed.append(
+                f"[sweep publish] could not remove old report: {sanitize(name)}"
+            )
+    return tuple(failed)
 
 
 # --- The command -------------------------------------------------------------------------
@@ -251,6 +527,7 @@ def run(
         now = datetime.now(timezone.utc).replace(microsecond=0)
         span = _parse_window(window)
         checkout = _check_root(root)
+        scope = project_scope(checkout)
         runs = _check_run_ids(tuple(run_ids))
         home = Path.home()
         state = Path(os.environ.get("XDG_STATE_HOME") or (home / ".local" / "state"))
@@ -265,10 +542,14 @@ def run(
         )
         budget = probes.Budget()
         run_source = None
+        bound: tuple[
+            str, ...
+        ] = ()  # explicit --run ids and ledger Runs are never bound
         if not runs:
             stage = "bind"
             try:
                 runs = (probes.bind_run(budget),)
+                bound = (runs[0],)
             except probes.BindingError as exc:
                 # No --run and no bound Run: take the Run ids from the Run ledger (no Orca call).
                 data = ledger.read_ledger(ledger.ledger_path(None))
@@ -276,11 +557,32 @@ def run(
                     raise probes.BindingError(
                         f'{exc} run "superclaude sweep ledger" first'
                     ) from None
-                runs = tuple(entry["id"] for entry in data["runs"])
+                # Keep a ledger Run unless every worktree id it names lies outside the project.
+                runs = tuple(
+                    entry["id"]
+                    for entry in data["runs"]
+                    if ledger_entry_in_scope(entry, scope)
+                )
                 run_source = ledger.source_line(data, now)
-        ctx = SweepContext(now, span, now - span, checkout, runs, run_source)
+        last_scan = ledger.last_scan(
+            ledger.ledger_path(None)
+        )  # read only; None if unknown
+        ctx = SweepContext(
+            now,
+            span,
+            now - span,
+            checkout,
+            runs,
+            run_source,
+            last_scan,
+            scope,
+            bound,
+        )
         stage = "collect"
         collected = probes.collect(ctx, runs, checkout, budget)
+        if run_source is not None and collected.trusted_runs is not None:
+            # Only the Runs collect trusted are printed (header line and JSON scope.runs).
+            ctx = dataclasses.replace(ctx, runs=collected.trusted_runs)
         stage = "classify"
         result = classify_all(collected, ctx)
         stage = "render"
@@ -289,6 +591,24 @@ def run(
         report = _publish(text, output_dir, now)
         stage = "output"
         payload = json.dumps(to_json(result, ctx, str(report)))
+        try:  # the JSON pair is optional: a failure here never fails a good report
+            _publish(payload + "\n", output_dir, now, pair_with=report)
+        except _PublishError as exc:
+            reason = "; ".join(
+                line.removeprefix("[sweep publish] ") for line in exc.lines
+            )
+            click.echo(f"[sweep publish] json file not written: {reason}", err=True)
+        if output_dir == (checkout / ".dev" / "sweeps").resolve():
+            # Only the default folder gets latest.json and the trim: a folder given by --output
+            # below it is a place a person may keep reports, and the observer does not read it.
+            problem = _publish_latest(payload + "\n", output_dir)
+            if problem is not None:
+                click.echo(
+                    f"[sweep publish] latest file not written: {problem}", err=True
+                )
+            else:  # the history never shrinks while the current file is stale
+                for line in _trim_history(output_dir, now, HISTORY_RETENTION_SECONDS):
+                    click.echo(line, err=True)
         click.echo(payload)
     except (click.UsageError, probes.BindingError) as exc:
         click.echo(getattr(exc, "message", None) or str(exc), err=True)

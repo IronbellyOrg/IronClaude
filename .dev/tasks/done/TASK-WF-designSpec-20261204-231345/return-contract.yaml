@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261204-231345
+plan_path: ./TASK-WF-designSpec-20261204-231345.md
+source_path: ./source.md
+source_origin: .dev/reflect/pre-designSpec-20261204171135/regen/designSpec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1142/.dev/reflect/pre-designSpec-20261204180815/re-review-1.md
+unresolved:
+  - "reflect_status describes the re-review of this package: scope is changed lines plus the four prior blockers (M-1, M-2, M-3, M-5), all resolved, verdict PASS (re-review-1.md); the full Tier 2 review that found the blockers is .dev/reflect/pre-designSpec-20261204180815/REPORT.md (status partial)"
+  - "13 Medium and 7 Note findings of that review (M-4, M-6 to M-24) are not repaired by design and stay as follow-up candidates in REPORT.md; the Medium list is not turned into an issue until the owner answers"
+  - "the re-reviewer was a read-only agent that ran no command; the orchestrator supplied the diff -w output (/tmp/rereview-diff-231345.txt)"
+  - "place did not copy codegraph-grounding.md into this package; it stays in the archived package .dev/tasks/archive/TASK-WF-designSpec-20261204-180528/artifacts/"
+  - "the launch guard blocked git submodule commands, so the before and after checkout digest skipped the one submodule, .vendor/anthropic-skills, which is empty"
+supersedes: TASK-WF-designSpec-20261204-180528
+remediation_route: surgical
+finding_counts: {"blocking": 4, "label_high": 0, "medium": 13, "note": 7}
+fix_cycles: 1

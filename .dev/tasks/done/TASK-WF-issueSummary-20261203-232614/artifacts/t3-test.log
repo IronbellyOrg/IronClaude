@@ -1,0 +1,14 @@
+check_orca_deny(SKILL_DIR): passed
+direct-call rc=0
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-787
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 26 items
+
+tests/skills/test_coordinator_protocol.py ..........................     [100%]
+
+============================== 26 passed in 0.48s ==============================
+pytest rc=0

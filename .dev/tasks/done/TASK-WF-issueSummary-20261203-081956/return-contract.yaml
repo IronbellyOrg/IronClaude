@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261203-081956
+plan_path: ./TASK-WF-issueSummary-20261203-081956.md
+source_path: ./source.md
+source_origin: .dev/issues/785/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-785/.dev/reflect/pre-issueSummary-20261203081639/REPORT.md
+unresolved:
+  - "reflect_report_path is the review of the first plan (4 blocking findings, fixed by regenerating); the re-review of this plan (4 prior blockers resolved, 0 blocking new findings, 2 medium: exact Wave 1 requirement and exact later-wave phrase in Task 2 and Task 4) ran as two reflect-reviewer cards that were not saved to disk"
+  - "blind calibration, adversarial merge and evidence-validator did not run in either review"
+supersedes: TASK-WF-issueSummary-20261203-081431
+remediation_route: regenerate
+finding_counts: {"blocking": 4, "label_high": 0, "medium": 3, "note": 3}

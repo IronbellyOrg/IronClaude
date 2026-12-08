@@ -1,0 +1,26 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261204-061509
++slug: TASK-WF-issueSummary-20261204-062107
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-04"
+@@ -176,7 +176,7 @@
+ 
+ Depends on: Task 13
+ 
+-Before the PR is opened, in the live session launched from this worktree, Read the command file and the protocol skill that session loads (the worktree copies under `.claude/commands/sc/` and `.claude/skills/sc-pr-submit-protocol/` that Task 13 synchronized; do not run `superclaude install` or edit any installed copy outside the worktree) and confirm they say default 4 and hard cap 6. Record which copy was read and the line that was read. If the copy the session follows still says default 2 and hard cap 5, write `outcome: blocked` with that reason and do not open the PR.
++Before the PR is opened, in the live session launched from this worktree, Read, read only, the command file and the protocol skill in both places the session may load them: the user-level copies `~/.claude/commands/sc/pr-submit.md` and `~/.claude/skills/sc-pr-submit-protocol/SKILL.md`, and the worktree copies under `.claude/commands/sc/` and `.claude/skills/sc-pr-submit-protocol/` that Task 13 synchronized. Do not run `superclaude install` or edit any copy outside the worktree. Confirm each copy says default 4 and hard cap 6, and record each copy read and the line read. If either user-level copy still says default 2 and hard cap 5, write `outcome: blocked` with the reason (a copy the session may load still says default 2 and hard cap 5; updating a user-level copy is outside this plan) and do not open the PR.
+ 
+ On a disposable branch, open a PR against the fork with `/sc:pr-submit --monitor 3` and no `--max-rounds` flag, with the repository named explicitly as `IronbellyOrg/IronClaude` on every `gh` call, so the run uses the new default of 4. Arrange sequential, distinct, verifiable review findings from the configured reviewers (Augment and Codex) so that each pushed fix is followed by an attributed re-review with a new finding, until a fourth fix push lands, then a clean re-review or the default budget ends the run. Do not use `--max-rounds`, do not merge, and close the disposable PR afterward. Write the record to `./artifacts/live-run.md`: the PR URL (it must be under `https://github.com/IronbellyOrg/IronClaude/pull/`), the branch, the exact command line, the run-log path, the sequence of fix commits and pushes with their SHAs, the final `status` value (`terminal_clean` or `terminal_max_rounds`), `round_counter`, `push_count` and the reviewers' `present`/`absent`/`incomplete` states. If a reviewer is unavailable or no fourth attributable finding can be obtained, write `outcome: blocked` with the reason and what was observed, and never describe it as a pass; do not confuse missing reviewer activity with the oversized-PR decline clamp.
+ 
+@@ -184,4 +184,4 @@
+ - `./artifacts/live-run.md` exists and records `outcome: succeeded` only if the run log shows four fix pushes (`push_count >= 4`, `round_counter == 4` or a clean exit after the fourth) with no `--max-rounds` override in the recorded command; otherwise it records `outcome: blocked` with the reason.
+ - The recorded PR URL is on `IronbellyOrg/IronClaude`, the PR is closed and not merged, and nothing was pushed to `master`, `main` or the upstream repository.
+ - The record states the final `status` and the reviewer states exactly as the run reported them.
+-- The record names the copy of the command file and protocol skill that was read before the PR was opened and the line showing default 4 and hard cap 6; if that line shows 2 and 5, the record is `outcome: blocked` and no PR was opened.
++- The record names each copy read before the PR was opened (the user-level `~/.claude/commands/sc/pr-submit.md` and `~/.claude/skills/sc-pr-submit-protocol/SKILL.md` and the worktree copies) and the line read in each; if either user-level copy shows 2 and 5, the record is `outcome: blocked` and no PR was opened.

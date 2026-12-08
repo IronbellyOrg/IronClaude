@@ -1,0 +1,111 @@
+# Derived only from merge/merged-review-card.md and merge/adversarial/return-contract.yaml. Values are copied, not re-graded.
+merge_method: adversarial
+verdict: PASS
+convergence_score: 1.0
+base_variant: "variant-3-original (reviewer-3; refactorer; requested class opus, backend unverified)"
+merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-926/.dev/tasks/to-do/TASK-WF-issueSummary-20261130-031007/artifacts/reflect-pre/merge/merged-review-card.md"
+source_cards:
+  - path: "reviewer-cards/reviewer-1.md"
+    persona: analyzer
+    requested_class: sonnet
+    calibrated_confidence: 0.79
+  - path: "reviewer-cards/reviewer-2.md"
+    persona: qa
+    requested_class: haiku
+    calibrated_confidence: 0.60
+  - path: "reviewer-cards/reviewer-3.md"
+    persona: refactorer
+    requested_class: opus
+    calibrated_confidence: 0.83
+identity_note: "Requested classes only; backend identities unverified; calibrator diversity degraded."
+finding_counts:
+  blocking: 0
+  label_high: 0
+  medium: 4
+  note: 8
+findings:
+  - id: M-01
+    table: Deviations
+    category: Drift
+    location: "Plan line 49, AC3 line 56"
+    summary: "The Coder follow-up proposal omits its specified contents (slots, short aliases and model order together, unchanged unrelated order/windows, #924 decision 10 sequence) and the consumers derived from the swapped slots."
+    label: "MEDIUM (reviewer-3); MEDIUM (INV-011)"
+    grade: Medium
+  - id: M-02
+    table: Other findings
+    kind: Plan ambiguity
+    location: "Plan line 47; AC1 line 54"
+    summary: "Preserving old MODEL-TIERS score/price rows as historical does not spell out their current Status cells, and marking new scores unknown needs the page's owner-exception record."
+    label: "MEDIUM (reviewer-3); LOW (INV-005)"
+    grade: Medium
+  - id: M-03
+    table: Other findings
+    kind: Plan risk (invariant probe)
+    location: "Task 1 line 31; AC1 line 36"
+    summary: "Removing the old Qwen3.8-max display override changes the still-deployed model's tier-mode label and conflicts with tests/unit/test_ccsession_tiers.py:3533; the plan does not choose a path."
+    label: "MEDIUM (INV-010)"
+    grade: Medium
+  - id: M-04
+    table: Other findings
+    kind: Plan risk (invariant probe)
+    location: "Task 1 lines 31, 38"
+    summary: "No planned assertion is an independent oracle for the exact spellings; a consistent casing error in both data files would pass every planned gate."
+    label: "MEDIUM (INV-014)"
+    grade: Medium
+  - id: M-05
+    table: Other findings
+    kind: Note
+    location: "Plan line 47"
+    summary: "The source allows updating or dating the retry sentence; the plan names only updating, and a plain swap would be false while the deployed Tier 3 slot still holds glm-5.3."
+    label: "MEDIUM (reviewer-3); LOW (INV-012)"
+    grade: Note
+  - id: M-06
+    table: Other findings
+    kind: Note
+    location: "Plan line 47; AC2 line 55"
+    summary: "MODEL-TIERS.md:68's 850K figure disagrees with the 900K Tier 2b/3 slot windows, and the window a named model gets depends on the code path."
+    label: "not graded (reviewer-3); LOW (INV-006)"
+    grade: Note
+  - id: M-07
+    table: Other findings
+    kind: Note
+    location: "Task 2 AC3 line 56"
+    summary: "The combined record's required contents do not name the #915 pilot's no-smoke fact, which gateway-observations.json:30-31 already preserves."
+    label: "MEDIUM (T1 F1)"
+    grade: Note
+  - id: M-08
+    table: Other findings
+    kind: Note
+    location: "source.md:36-37; plan line 49"
+    summary: "The source snapshot's relative links point back into the claim directory; the copied claim evidence needs an explicit mapping."
+    label: "(Note, reviewer-3)"
+    grade: Note
+  - id: M-09
+    table: Other findings
+    kind: Note
+    location: "Plan line 49; source.md:39"
+    summary: "Ownership of the combined check and the Decided block is stated two ways; the plan's assignment to Task 2 is workable."
+    label: "(T1 F3, note)"
+    grade: Note
+  - id: M-10
+    table: Other findings
+    kind: Note
+    location: "Constraint C4 line 21; AC2 line 55"
+    summary: "Until the owner-filed Coder change lands, named requests for glm-5.4/qwen4-max get no tier failover and the 1M fallback window; record this transition in model-tier-check.json."
+    label: "MEDIUM (INV-001, ADDRESSED)"
+    grade: Note
+  - id: M-11
+    table: Other findings
+    kind: Note
+    location: "Task 1 line 29"
+    summary: "The plan bounds the new bundled version only from below; the repo convention is the change date."
+    label: "LOW (INV-004)"
+    grade: Note
+  - id: M-12
+    table: Other findings
+    kind: Note
+    location: "Task 1 AC1 line 36"
+    summary: "Uniqueness of the new picker aliases among the 89 gateway models is UNVERIFIED, not disproven."
+    label: "LOW (INV-008)"
+    grade: Note
+unaddressed_medium_invariants_in_merged_card: [M-01, M-03, M-04]

@@ -27,7 +27,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -36,6 +36,7 @@ import pytest
 from click.testing import CliRunner
 
 from superclaude.cli.sweep import commands, probes, sweep_group
+from superclaude.cli.sweep.classify import NOTE_NO_CONTRACT
 from superclaude.cli.sweep.models import CLASSES
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -160,6 +161,17 @@ def _canned(env, run=RUN, *, workers=(), shows=None, ready=(), tasks=()) -> None
 
 def _ps(env, *paths: Path) -> None:
     env.orca.respond(WORKTREE_PS, {"worktrees": [{"path": str(p)} for p in paths]})
+
+
+def _worker_id(env, name: str = "wt-w") -> str:
+    """A ``resource.worktreeId``: ``<repoId>::<path inside W>`` of the fixture root."""
+    folder = env.sweep_root.base / "worktrees" / env.sweep_root.root.name / name
+    return f"repo-1::{folder}"
+
+
+def _bind(env, run: str = RUN) -> None:
+    """Bind ``run`` as the current Run (answer ``run-current``); the sweep then takes no ``--run``."""
+    env.orca.respond(RUN_CURRENT, run)
 
 
 def _world(env, *runs: str) -> None:
@@ -315,7 +327,8 @@ def test_duplicate_run_ids_collapse_to_one_worker_list_argv(env):
     payload = _payload(_run(env, "--run", RUN, "--run", RUN))
 
     assert _orca_calls(env).count(_worker_list(RUN)) == 1
-    assert _orca_calls(env).count(_task_list(RUN)) == 1
+    # No worker of RUN lies inside the project, so its task-list is not called (Task 7).
+    assert _orca_calls(env).count(_task_list(RUN)) == 0
     assert payload["scope"]["runs"] == [RUN]
 
 
@@ -356,10 +369,16 @@ def test_unknown_run_then_a_second_run_reads_both_and_exits_0(env, proc, fixed_n
     assert payload["orca_available"] is True
     assert _source(payload, f"orca worker-list {BAD}")["unscanned"] is None
     assert _source(payload, f"orca task-list {BAD}")["unscanned"] == (
-        "orca call failed (exit 1)"
+        "not tied to this project"
     )
     assert _source(payload, f"orca worker-list {RUN2}")["unscanned"] is None
-    assert _source(payload, f"orca task-list {RUN2}")["unscanned"] is None
+    assert _source(payload, f"orca task-list {RUN2}")["unscanned"] == (
+        "not tied to this project"
+    )
+    # Neither Run has a worker in the project, so no task-list call is made (N1).
+    calls = _orca_calls(env)
+    assert _task_list(BAD) not in calls and _task_list_ready(BAD) not in calls
+    assert _task_list(RUN2) not in calls and _task_list_ready(RUN2) not in calls
     # The Run is not confirmed, so an older unjoined transcript stays visible (FR-010).
     row = _row(payload, "transcript:session-0001")
     assert row["notes"] == ["origin unknown: Run not confirmed"]
@@ -544,9 +563,10 @@ def test_window_reaches_the_classification(env, window, class_name, historical):
     # transcript is historical under 1h and an active person session under 12h. An empty
     # Run has no scoped Dispatch row, so the join guard holds and the transcript is judged.
     _world(env)
+    _bind(env)
     env.sweep_root.transcript("aged-session", (env.now - timedelta(hours=2),))
 
-    payload = _payload(_run(env, "--run", RUN, f"--window={window}"))
+    payload = _payload(_run(env, f"--window={window}"))
 
     assert payload["window"] == window
     assert _row(payload, "transcript:aged-session")["class"] == class_name
@@ -816,7 +836,18 @@ def test_a_walk_that_reaches_the_filesystem_root_exits_2(env, monkeypatch):
 def _captured_world(env) -> Path:
     """Three captured workers, a second worktree and one active transcript (a person session)."""
     listing = _captured("captured-worker-list.json")["result"]
-    workers = listing["workers"][:3]
+    workers = [  # captured ids moved onto W in the loaded JSON only
+        {
+            **w,
+            "resource": {
+                **w["resource"],
+                "worktreeId": _worker_id(env, "issue-504").replace(
+                    "repo-1", w["resource"]["worktreeId"].split("::", 1)[0], 1
+                ),
+            },
+        }
+        for w in listing["workers"][:3]
+    ]
     shows = {}
     for n in range(1, 6):
         show = _captured(f"captured-worker-show-{n}.json")["result"]
@@ -890,10 +921,11 @@ def test_fr005_historical_rows_reconcile_with_visible_ones(env):
         env, RUN, ready=[{"id": "task_000000000002", "status": "ready", "spec": "x"}]
     )
     _ps(env)
+    _bind(env)
     env.sweep_root.transcript("old-session", (env.now - timedelta(hours=8),))
     env.sweep_root.transcript("new-session", (env.now - timedelta(minutes=5),))
 
-    payload = _payload(_run(env, "--run", RUN))
+    payload = _payload(_run(env))
 
     summary = payload["summary"]
     assert (summary["visible"], summary["historical"], summary["total"]) == (2, 1, 3)
@@ -926,6 +958,37 @@ _ROW = {
         "worktree": str,
         "reason": (str, type(None)),
     },
+    # Issue 706, additive: the per-row detail object (schema_version stays 1).
+    "detail": {
+        "worktree_path": (str, type(None)),
+        "branch": (str, type(None)),
+        "origin_repo": (str, type(None)),
+        "links": {
+            # ``links.issue`` is an object for some rows and null for others; _misfits has no
+            # union of shapes, so the leaf form (dict, NoneType) pins only its type here. The
+            # object's own keys are pinned in tests/sweep/test_report.py.
+            "issue": (dict, type(None)),
+            "pull_request": type(None),
+        },
+        "dimensions": {
+            "lifecycle": str,
+            "health": str,
+            "result": str,
+            "freshness": str,
+        },
+        "summary": (str, type(None)),
+        # Issue 706, stage 2, additive: the report's own "Next inspection" sentence.
+        "recommendation": str,
+        "source": {
+            "worktree_path": str,
+            "branch": str,
+            "origin_repo": str,
+            "links": str,
+            "dimensions": str,
+            "summary": str,
+            "recommendation": str,
+        },
+    },
 }
 _WORKTREE = {
     "path": str,
@@ -938,6 +1001,9 @@ _WORKTREE = {
     "shared_package_ids": [str],
     "removable": str,
     "removable_reason": (str, type(None)),
+    # Issue 706, additive: the worktree's branch and lower-cased owner/name of its origin.
+    "branch": (str, type(None)),
+    "origin_repo": (str, type(None)),
 }
 GOLDEN_V1 = {
     "schema_version": int,
@@ -957,6 +1023,36 @@ GOLDEN_V1 = {
     "rows": [_ROW],
     "worktrees": [_WORKTREE],
     "waiting": {"a": [str], "b": [str]},
+    # Issue 980, additive: open asks for the dashboard (schema_version stays 1).
+    "asks": [
+        {
+            "ask_id": str,
+            "kind": str,
+            "row_id": str,
+            "question": str,
+            "options": [{"label": str, "description": str}],
+            "record_time": (str, type(None)),
+            "age_seconds": (int, type(None)),
+            "past_limit": (bool, type(None)),
+            "past_degraded_limit": (bool, type(None)),
+            "moved_on": bool,
+            "multi_select": bool,
+            "alias": (str, type(None)),
+            "project_key": (str, type(None)),
+        }
+    ],
+    # Issue 980, additive: the ask safety net's last complete scan, for the dashboard.
+    "safety_net": {
+        "last_scan_at": (str, type(None)),
+        "limit_seconds": int,
+        "lapsed": (bool, type(None)),
+    },
+    # Issue 757, additive: whether every transcript tail an ask could be in was read.
+    "ask_coverage": {
+        "complete": bool,
+        "unknown_rows": [str],
+        "unscanned_sources": [str],
+    },
     "summary": {
         "counts": {name: int for name in CLASSES},
         "bound_reached": int,
@@ -994,7 +1090,7 @@ def _misfits(value: object, spec: object, path: str = "$") -> list[str]:
     return []
 
 
-def test_golden_v1_top_level_key_set_is_twelve_keys_with_schema_version_1(env):
+def test_golden_v1_top_level_key_set_is_fifteen_keys_with_schema_version_1(env):
     _captured_world(env)
 
     payload = _payload(_run(env, "--run", CAPTURED_RUN))
@@ -1010,10 +1106,13 @@ def test_golden_v1_top_level_key_set_is_twelve_keys_with_schema_version_1(env):
         "rows",
         "worktrees",
         "waiting",
+        "asks",  # issue 980: added after the first twelve; the schema version stays 1
+        "safety_net",  # issue 980: the ask safety net's last scan
+        "ask_coverage",  # issue 757: added after the first fourteen; the version stays 1
         "summary",
         "report_path",
     }
-    assert len(payload) == 12
+    assert len(payload) == 15
     assert payload["schema_version"] == 1
     assert type(payload["schema_version"]) is int
 
@@ -1095,6 +1194,7 @@ def test_waiting_lists_hold_row_ids_only(env):
         "runId": RUN,
         "workerState": "running",
         "dispatchStatus": "dispatched",
+        "resource": {"worktreeId": _worker_id(env)},
     }
     # Waiting (a) comes from a blocked contract the Task names (rule 1). This worker's
     # show has no agentWait key, so rule 4's agentWait signal does not apply.
@@ -1108,8 +1208,9 @@ def test_waiting_lists_hold_row_ids_only(env):
         tasks=[{"id": "task_000000000001", "spec": f"Write {contract}"}],
     )
     _ps(env)
+    _bind(env)
 
-    payload = _payload(_run(env, "--run", RUN))
+    payload = _payload(_run(env))
 
     waiting = payload["waiting"]
     assert waiting == {"a": [f"orca:{dispatch}"], "b": [f"orca:{ready}"]}
@@ -1129,6 +1230,7 @@ def _single_worker_world(env, show_name: str) -> str:
         "taskId": show["dispatch"]["taskId"],
         "runId": RUN,
         "dispatchStatus": show["dispatch"]["status"],
+        "resource": {"worktreeId": _worker_id(env)},
     }
     _canned(env, RUN, workers=[worker], shows={dispatch: show})
     _ps(env)
@@ -1172,6 +1274,11 @@ def test_a_captured_finished_worker_is_not_reported_as_working(env):
 
     assert _row(payload, row_id)["class"] != "working"
     assert payload["summary"]["counts"]["working"] == 0
+    # Issue 590: the worker settled with no contract read stays in the could-not-determine
+    # class; the JSON keeps the note that the report's separate group is built from.
+    row = _row(payload, row_id)
+    assert row["class"] == "could not determine"
+    assert NOTE_NO_CONTRACT in row["notes"]
 
 
 # =========================================================================================
@@ -1537,3 +1644,571 @@ def test_publish_unlink_failure_after_a_successful_link_leaves_one_complete_repo
     assert _temp_files(env.sweeps) == [temp.name]
     assert temp.read_bytes() == report.read_bytes()
     assert os.stat(report).st_nlink == 2
+
+
+# =========================================================================================
+# The JSON pair beside the report (issue 706, task 6)
+# =========================================================================================
+
+
+def _jsons(folder: Path) -> list[str]:
+    # the timestamped pairs only: latest.json is the fixed current file (tested below)
+    return sorted(
+        p.name
+        for p in folder.iterdir()
+        if p.name.endswith(".json") and p.name != commands.LATEST_NAME
+    )
+
+
+def _json_link_fails(monkeypatch, state: dict) -> None:
+    """Make ``os.link`` fail for a ``.json`` name while ``state["fail"]`` is true."""
+
+    def link(real, src, dst, *args, **kwargs):
+        if state["fail"] and str(dst).endswith(".json"):
+            raise OSError(errno.EPERM, "Operation not permitted")
+        return real(src, dst, *args, **kwargs)
+
+    _fail_in_commands(monkeypatch, commands.os, "link", link)
+
+
+def test_a_run_publishes_the_report_and_its_json_pair_and_a_same_second_run_pairs_again(
+    env,
+):
+    _world(env)
+
+    first = _payload(_run(env, "--run", RUN))
+    second = _payload(_run(env, "--run", RUN))
+
+    assert _reports(env.sweeps) == [f"{STEM}-2.md", f"{STEM}.md"]
+    assert _jsons(env.sweeps) == [f"{STEM}-2.json", f"{STEM}.json"]
+    for payload, name in ((first, STEM), (second, f"{STEM}-2")):
+        assert payload["report_path"] == str(env.sweeps / f"{name}.md")
+        assert json.loads((env.sweeps / f"{name}.json").read_text("utf-8")) == payload
+    assert _temp_files(env.sweeps) == []
+
+
+def test_a_failing_json_publish_is_one_stderr_line_and_changes_nothing_else(
+    env, monkeypatch
+):
+    _world(env)
+    normal = _run(env, "--run", RUN)
+    normal_payload = _payload(normal)
+    for name in (f"{STEM}.md", f"{STEM}.json"):
+        (env.sweeps / name).unlink()
+    state = {"fail": True}
+    _json_link_fails(monkeypatch, state)
+
+    result = _run(env, "--run", RUN)
+
+    assert result.exit_code == 0
+    assert result.stderr == (
+        "[sweep publish] json file not written: "
+        "cannot link json: [Errno 1] Operation not permitted\n"
+    )
+    assert result.stdout == normal.stdout
+    assert json.loads(result.stdout) == normal_payload
+    assert _reports(env.sweeps) == [f"{STEM}.md"]
+    assert _jsons(env.sweeps) == []
+    assert _temp_files(env.sweeps) == []
+
+
+def test_a_failed_json_publish_then_a_same_second_run_never_leaves_a_mismatched_pair(
+    env, monkeypatch
+):
+    _world(env)
+    state = {"fail": True}
+    _json_link_fails(monkeypatch, state)
+    _payload_ok = _run(env, "--run", RUN)
+    assert _payload_ok.exit_code == 0
+    state["fail"] = False
+
+    second = _payload(_run(env, "--run", RUN))
+
+    assert second["report_path"] == str(env.sweeps / f"{STEM}-2.md")
+    assert _reports(env.sweeps) == [f"{STEM}-2.md", f"{STEM}.md"]
+    assert _jsons(env.sweeps) == [f"{STEM}-2.json"]  # never <stem>.json for -2.md
+
+
+def test_a_taken_json_name_is_never_replaced_or_swapped_for_another(env):
+    _world(env)
+    env.sweeps.mkdir(parents=True)
+    (env.sweeps / f"{STEM}.json").write_bytes(b"not ours\n")
+
+    result = _run(env, "--run", RUN)
+
+    assert result.exit_code == 0
+    assert result.stderr.startswith(
+        "[sweep publish] json file not written: json name already taken: "
+    )
+    assert result.stderr.count("\n") == 1
+    assert (env.sweeps / f"{STEM}.json").read_bytes() == b"not ours\n"
+    assert _jsons(env.sweeps) == [f"{STEM}.json"]
+    assert _reports(env.sweeps) == [f"{STEM}.md"]
+
+
+def test_a_json_that_is_linked_but_whose_temp_file_cannot_be_removed_is_not_reported_as_unwritten(
+    env, monkeypatch
+):
+    _world(env)
+    calls = {"n": 0}
+
+    def unlink(real, path, *args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 2:  # the temp file of the json pair, after its link succeeded
+            raise OSError(errno.EPERM, "Operation not permitted")
+        return real(path, *args, **kwargs)
+
+    _fail_in_commands(monkeypatch, commands.os, "unlink", unlink)
+
+    result = _run(env, "--run", RUN)
+
+    assert result.exit_code == 0
+    assert "json file not written" not in result.stderr
+    assert _jsons(env.sweeps) == [f"{STEM}.json"]
+    assert json.loads((env.sweeps / f"{STEM}.json").read_text("utf-8")) == _payload(
+        result
+    )
+
+
+# =========================================================================================
+# The fixed latest.json and the one hour of history (issue 706, stage 2, task 1)
+# =========================================================================================
+
+_NOW = datetime(2026, 11, 8, 12, 0, 0, tzinfo=timezone.utc)  # fixed_now
+
+
+def _seed(folder: Path, name: str, age: int | None = None, text: str = "x\n") -> Path:
+    """Write ``folder/name``; ``age`` seconds before the fixed now sets its mtime."""
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / name
+    path.write_text(text)
+    if age is not None:
+        stamp = _NOW.timestamp() - age
+        os.utime(path, (stamp, stamp))
+    return path
+
+
+def _eperm(real, *args, **kwargs):
+    raise OSError(errno.EPERM, "Operation not permitted")
+
+
+def test_the_first_run_creates_latest_json_whole_and_leaves_no_temp_and_no_backup(env):
+    _world(env)
+
+    result = _run(env, "--run", RUN)
+
+    payload = _payload(result)
+    latest = env.sweeps / commands.LATEST_NAME
+    assert latest.read_text("utf-8") == result.stdout  # the payload plus its newline
+    assert json.loads(latest.read_text("utf-8")) == payload
+    assert _temp_files(env.sweeps) == []
+    assert not (env.sweeps / commands.LATEST_BACKUP_NAME).exists()  # nothing to back up
+    assert _reports(env.sweeps) == [
+        f"{STEM}.md"
+    ]  # the timestamped reports are still there
+    assert _jsons(env.sweeps) == [f"{STEM}.json"]
+
+
+def test_a_later_run_rewrites_latest_json_in_place_and_backs_up_the_old_content(env):
+    _world(env)
+    latest = _seed(env.sweeps, commands.LATEST_NAME, text='{"old": true}\n')
+    inode = os.stat(latest).st_ino
+
+    result = _run(env, "--run", RUN)
+
+    payload = _payload(result)
+    assert os.stat(latest).st_ino == inode  # the same file, so an open tab follows it
+    assert latest.read_text("utf-8") == result.stdout
+    assert json.loads(latest.read_text("utf-8")) == payload
+    backup = env.sweeps / commands.LATEST_BACKUP_NAME
+    assert backup.read_text("utf-8") == '{"old": true}\n'
+    assert (
+        os.stat(backup).st_ino != inode
+    )  # a copy, not a second name for the same file
+    assert _temp_files(env.sweeps) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        pytest.param("x" * 5000, '{"n": 1}\n', id="new-shorter-than-old"),
+        pytest.param('{"n": 1}\n', '{"n": 22222}\n', id="new-longer-than-old"),
+        pytest.param('{"n": 1}\n', '{"n": 2}\n', id="same-length"),
+        pytest.param("", '{"n": 1}\n', id="old-file-empty"),
+    ],
+)
+def test_the_in_place_write_leaves_exactly_the_new_bytes_for_any_size(
+    tmp_path, old, new
+):
+    latest = tmp_path / commands.LATEST_NAME
+    latest.write_bytes(old.encode())
+    inode = os.stat(latest).st_ino
+
+    assert commands._publish_latest(new, tmp_path) is None
+
+    assert latest.read_bytes() == new.encode()  # no padding left behind
+    assert os.stat(latest).st_ino == inode
+    backup = tmp_path / commands.LATEST_BACKUP_NAME
+    assert backup.exists() == bool(old)  # an empty old file is not backed up
+    if old:
+        assert backup.read_bytes() == old.encode()
+    assert [p.name for p in tmp_path.iterdir() if p.name.endswith(".tmp")] == []
+
+
+def test_a_failed_backup_keeps_the_old_latest_trims_nothing_and_is_one_stderr_line(
+    env, monkeypatch
+):
+    _world(env)
+    latest = _seed(env.sweeps, commands.LATEST_NAME, text='{"old": true}\n')
+    old = _seed(env.sweeps, "20261108-100000-sweep.md", age=7200)
+    _fail_in_commands(monkeypatch, commands.os, "replace", _eperm)
+
+    result = _run(env, "--run", RUN)
+
+    assert result.exit_code == 0
+    assert result.stderr == (
+        "[sweep publish] latest file not written: "
+        "backup not made: [Errno 1] Operation not permitted\n"
+    )
+    assert latest.read_text("utf-8") == '{"old": true}\n'  # not touched at all
+    assert old.exists()  # nothing is trimmed while the current file is stale
+    assert _reports(env.sweeps) == ["20261108-100000-sweep.md", f"{STEM}.md"]
+    assert _jsons(env.sweeps) == [f"{STEM}.json"]
+    assert _temp_files(env.sweeps) == []
+
+
+def test_a_locked_latest_json_is_left_alone_after_the_wait(env, monkeypatch):
+    import fcntl
+
+    _world(env)
+    latest = _seed(env.sweeps, commands.LATEST_NAME, text='{"old": true}\n')
+    old = _seed(env.sweeps, "20261108-100000-sweep.md", age=7200)
+    monkeypatch.setattr(commands, "LATEST_LOCK_WAIT_S", 0.1)
+    holder = os.open(latest, os.O_RDONLY)
+    fcntl.flock(holder, fcntl.LOCK_SH)  # a reader holding it; the sweep needs exclusive
+    try:
+        result = _run(env, "--run", RUN)
+    finally:
+        os.close(holder)
+
+    assert result.exit_code == 0
+    assert result.stderr == (
+        "[sweep publish] latest file not written: latest.json is locked\n"
+    )
+    assert latest.read_text("utf-8") == '{"old": true}\n'
+    assert not (env.sweeps / commands.LATEST_BACKUP_NAME).exists()
+    assert old.exists()
+
+
+def test_a_write_error_puts_the_backed_up_content_back(tmp_path, monkeypatch):
+    latest = tmp_path / commands.LATEST_NAME
+    latest.write_text('{"old": "' + "o" * 100 + '"}\n')
+    before = latest.read_bytes()
+    calls = []
+
+    def pwrite(real, fd, data, offset):
+        calls.append(offset)
+        if len(calls) == 1:  # the new content: half of it lands, then the disk fails
+            real(fd, bytes(data[:10]), offset)
+            raise OSError(errno.EIO, "Input/output error")
+        return real(fd, data, offset)  # the restore
+
+    _fail_in_commands(monkeypatch, commands.os, "pwrite", pwrite)
+
+    reason = commands._publish_latest('{"new": 1}\n', tmp_path)
+
+    assert reason == "[Errno 5] Input/output error; old content restored"
+    assert latest.read_bytes() == before
+
+
+def test_a_write_error_that_cannot_be_undone_says_so_and_the_backup_survives(
+    tmp_path, monkeypatch
+):
+    latest = tmp_path / commands.LATEST_NAME
+    latest.write_text('{"old": 1}\n')
+
+    def pwrite(real, fd, data, offset):
+        raise OSError(errno.EIO, "Input/output error")
+
+    _fail_in_commands(monkeypatch, commands.os, "pwrite", pwrite)
+
+    reason = commands._publish_latest('{"new": 1}\n', tmp_path)
+
+    assert reason == "[Errno 5] Input/output error; old content not restored"
+    assert (tmp_path / commands.LATEST_BACKUP_NAME).read_text() == '{"old": 1}\n'
+
+
+class _Crash(BaseException):
+    """Stands in for a kill between the write and the cut."""
+
+
+def test_a_crash_between_the_write_and_the_cut_leaves_a_valid_document(
+    tmp_path, monkeypatch
+):
+    latest = tmp_path / commands.LATEST_NAME
+    old = '{"old": "' + "o" * 200 + '"}\n'
+    new = '{"new": 1}\n'
+    latest.write_text(old)
+    _fail_in_commands(monkeypatch, commands.os, "ftruncate", _raise(_Crash()))
+
+    with pytest.raises(_Crash):
+        commands._publish_latest(new, tmp_path)
+
+    # The new content is whole and the old tail is spaces, so the file still parses.
+    assert json.loads(latest.read_text()) == {"new": 1}
+    assert len(latest.read_bytes()) == len(old)
+    assert (tmp_path / commands.LATEST_BACKUP_NAME).read_text() == old
+    import fcntl
+
+    fd = os.open(latest, os.O_RDWR)  # the lock went with the closed descriptor
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    finally:
+        os.close(fd)
+
+
+def test_a_latest_json_that_is_a_symlink_is_never_followed(tmp_path):
+    target = tmp_path / "elsewhere.json"
+    target.write_text("keep\n")
+    (tmp_path / commands.LATEST_NAME).symlink_to(target)
+
+    reason = commands._publish_latest('{"new": 1}\n', tmp_path)
+
+    assert reason is not None
+    assert target.read_text() == "keep\n"
+
+
+def test_the_first_run_links_a_complete_temp_file_from_the_same_folder(
+    env, monkeypatch
+):
+    _world(env)
+    seen = []
+
+    def link(real, src, dst, *args, **kwargs):
+        if Path(dst).name == commands.LATEST_NAME:
+            seen.append(
+                (Path(src), Path(dst), json.loads(Path(src).read_text("utf-8")))
+            )
+        return real(src, dst, *args, **kwargs)
+
+    _fail_in_commands(monkeypatch, commands.os, "link", link)
+
+    payload = _payload(_run(env, "--run", RUN))
+
+    ((src, dst, content),) = seen
+    assert src.parent == dst.parent == env.sweeps
+    assert dst.name == commands.LATEST_NAME
+    assert content == payload  # complete before the link, so a reader never sees half
+    assert _temp_files(env.sweeps) == []
+
+
+def test_a_failed_first_create_whose_temp_cannot_be_removed_is_still_one_stderr_line(
+    env, monkeypatch
+):
+    _world(env)
+
+    def link(real, src, dst, *args, **kwargs):
+        if Path(dst).name == commands.LATEST_NAME:
+            raise OSError(errno.EPERM, "Operation not permitted")
+        return real(src, dst, *args, **kwargs)
+
+    _fail_in_commands(monkeypatch, commands.os, "link", link)
+
+    def unlink(real, path, *args, **kwargs):
+        if Path(path).name.startswith(".latest.json."):
+            raise OSError(errno.EPERM, "Operation not permitted")
+        return real(path, *args, **kwargs)
+
+    _fail_in_commands(monkeypatch, commands.os, "unlink", unlink)
+
+    result = _run(env, "--run", RUN)
+
+    assert result.exit_code == 0
+    assert result.stderr.count("\n") == 1
+    assert result.stderr.startswith(
+        "[sweep publish] latest file not written: [Errno 1] Operation not permitted; "
+        "left temp file "
+    )
+
+
+def test_a_first_run_that_loses_the_race_updates_the_other_sweeps_file_in_place(
+    tmp_path, monkeypatch
+):
+    """Two sweeps both saw latest.json absent; the other one links its file first."""
+    latest = tmp_path / commands.LATEST_NAME
+    other, mine = '{"sweep": "other"}\n', '{"sweep": "mine", "more": 1}\n'
+    state = {"raced": False}
+
+    def link(real, src, dst, *args, **kwargs):
+        if Path(dst).name == commands.LATEST_NAME and not state["raced"]:
+            state["raced"] = True
+            assert commands._publish_latest(other, tmp_path) is None  # wins the race
+            state["viewer"] = os.open(latest, os.O_RDONLY)  # a tab opened on its file
+            state["inode"] = os.fstat(state["viewer"]).st_ino
+        return real(src, dst, *args, **kwargs)
+
+    _fail_in_commands(monkeypatch, commands.os, "link", link)
+
+    try:
+        assert commands._publish_latest(mine, tmp_path) is None
+
+        assert state["raced"]
+        assert (
+            os.stat(latest).st_ino == state["inode"]
+        )  # never replaced: the tab follows
+        assert latest.read_text() == mine
+        assert os.pread(state["viewer"], 100, 0) == mine.encode()
+        assert (tmp_path / commands.LATEST_BACKUP_NAME).read_text() == other
+        assert [p.name for p in tmp_path.iterdir() if p.name.endswith(".tmp")] == []
+    finally:
+        os.close(state["viewer"])
+
+
+def test_concurrent_first_runs_keep_one_file_and_lose_no_viewer(tmp_path):
+    import threading
+
+    latest = tmp_path / commands.LATEST_NAME
+    texts = [json.dumps({"sweep": i, "pad": "x" * (50 * i)}) + "\n" for i in range(6)]
+    barrier = threading.Barrier(len(texts) + 1)
+    results: list[str | None] = []
+    viewer: dict[str, int] = {}
+
+    def sweep(text):
+        barrier.wait()
+        results.append(commands._publish_latest(text, tmp_path))
+
+    def watch():  # a tab that opens latest.json as soon as it exists
+        barrier.wait()
+        while "fd" not in viewer:
+            try:
+                viewer["fd"] = os.open(latest, os.O_RDONLY)
+            except FileNotFoundError:
+                pass
+
+    threads = [threading.Thread(target=sweep, args=(t,)) for t in texts]
+    threads.append(threading.Thread(target=watch))
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(60)
+
+    try:
+        assert results == [None] * len(texts)
+        assert (
+            os.fstat(viewer["fd"]).st_ino == os.stat(latest).st_ino
+        )  # same file at the end
+        final = latest.read_text()
+        assert final in texts  # whole, not a mix
+        assert os.pread(viewer["fd"], 10_000, 0).decode() == final
+        assert [p.name for p in tmp_path.iterdir() if p.name.endswith(".tmp")] == []
+    finally:
+        os.close(viewer["fd"])
+
+
+def test_a_leftover_temp_with_this_process_id_never_blocks_the_first_run(env):
+    _world(env)
+    _seed(env.sweeps, f".latest.json.{os.getpid()}.5.tmp", age=10, text="stale\n")
+
+    result = _run(env, "--run", RUN)
+
+    assert json.loads(
+        (env.sweeps / commands.LATEST_NAME).read_text("utf-8")
+    ) == _payload(result)
+
+
+def test_the_trim_removes_only_the_sweeps_own_old_reports_directly_in_the_folder(env):
+    _world(env)
+    folder = env.sweeps
+    old_md = _seed(folder, "20261108-100000-sweep.md", age=7200)
+    old_json = _seed(folder, "20261108-100000-sweep.json", age=7200)
+    old_suffixed = _seed(folder, "20261108-100000-sweep-2.md", age=7200)
+    _seed(folder, "20261108-115500-sweep.md", age=300)  # younger than the retention
+    _seed(folder, "20261108-115500-sweep.json", age=300)
+    _seed(folder, "20261108-130000-sweep.md")  # a name in the future
+    _seed(folder, "notes.md", age=7200)  # not a report name
+    _seed(folder, ".other.9.tmp", age=7200)  # not the sweep's own temp name
+    inner = _seed(folder / "20261108-090000-sweep.md", "20261108-090000-sweep.json")
+    (folder / "20261108-080000-sweep.json").symlink_to(folder / "notes.md")
+    _seed(folder, commands.LATEST_NAME, age=7200, text="{}\n")
+    _seed(folder, commands.LATEST_BACKUP_NAME, age=7200, text="{}\n")
+    stale_temp = _seed(folder, ".latest.json.1.2.tmp", age=7200)
+    stale_backup_temp = _seed(folder, ".latest.json.bak.5.6.tmp", age=7200)
+    recent_temp = _seed(folder, ".latest.json.3.4.tmp", age=10)
+
+    result = _run(env, "--run", RUN)
+
+    payload = _payload(result)  # exit 0 and nothing on stderr
+    for gone in (old_md, old_json, old_suffixed, stale_temp, stale_backup_temp):
+        assert not gone.exists(), gone.name
+    assert sorted(os.listdir(folder)) == sorted(
+        [
+            "20261108-115500-sweep.md",
+            "20261108-115500-sweep.json",
+            "20261108-130000-sweep.md",
+            "notes.md",
+            ".other.9.tmp",
+            "20261108-090000-sweep.md",  # the folder
+            "20261108-080000-sweep.json",  # the symlink
+            commands.LATEST_NAME,
+            commands.LATEST_BACKUP_NAME,  # the trim never removes it, however old
+            recent_temp.name,
+            f"{STEM}.md",
+            f"{STEM}.json",
+        ]
+    )
+    assert inner.exists()
+    assert (folder / "20261108-080000-sweep.json").is_symlink()
+    assert json.loads((folder / commands.LATEST_NAME).read_text("utf-8")) == payload
+
+
+def test_a_failed_delete_is_one_stderr_line_and_the_other_old_reports_still_go(
+    env, monkeypatch
+):
+    _world(env)
+    bad = _seed(env.sweeps, "20261108-100000-sweep.md", age=7200)
+    good = _seed(env.sweeps, "20261108-100000-sweep.json", age=7200)
+
+    def unlink(real, path, *args, **kwargs):
+        if Path(path).name == bad.name:
+            raise OSError(errno.EPERM, "Operation not permitted")
+        return real(path, *args, **kwargs)
+
+    _fail_in_commands(monkeypatch, commands.os, "unlink", unlink)
+
+    result = _run(env, "--run", RUN)
+
+    assert result.exit_code == 0
+    assert result.stderr == f"[sweep publish] could not remove old report: {bad.name}\n"
+    assert bad.exists()
+    assert not good.exists()
+
+
+def test_the_retention_is_one_constant_and_raising_it_keeps_the_history(
+    env, monkeypatch
+):
+    assert commands.HISTORY_RETENTION_SECONDS == 3600
+    source = Path(commands.__file__).read_text("utf-8")
+    assert (
+        len(re.findall(r"\b3600\b", source)) == 1
+    )  # only the constant holds the number
+    _world(env)
+    old = _seed(env.sweeps, "20261108-100000-sweep.md", age=7200)
+    monkeypatch.setattr(commands, "HISTORY_RETENTION_SECONDS", 10 * 3600)
+
+    _payload(_run(env, "--run", RUN))
+
+    assert old.exists()  # the same file is removed with the default (test above)
+
+
+def test_another_output_folder_gets_no_latest_json_and_no_trim(env):
+    _world(env)
+    archive = env.sweeps / "archive"
+    old = _seed(archive, "20261108-100000-sweep.md", age=7200, text="keep\n")
+
+    result = _run(env, "--run", RUN, "--output", str(archive))
+
+    _payload(result)
+    assert old.read_text("utf-8") == "keep\n"  # a folder a person keeps reports in
+    assert (archive / f"{STEM}.md").exists()
+    assert not (archive / commands.LATEST_NAME).exists()
+    assert not (env.sweeps / commands.LATEST_NAME).exists()

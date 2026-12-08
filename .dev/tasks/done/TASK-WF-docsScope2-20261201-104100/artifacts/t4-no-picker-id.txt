@@ -1,0 +1,8 @@
+grep -c "claude-gw-" docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:
+0
+undated-or-dated native id pattern 'claude-(opus|sonnet|haiku|fable)-[0-9]' in the paragraph (line 414):
+0
+paragraph tail check (last two sentences unchanged):
+1
+last two sentences byte-identical
+ 1 file changed, 1 insertion(+), 1 deletion(-)

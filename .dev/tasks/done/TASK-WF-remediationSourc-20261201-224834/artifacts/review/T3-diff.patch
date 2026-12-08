@@ -1,0 +1,17 @@
+diff --git a/src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh b/src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
+index 96cd462e1..98484c9c5 100755
+--- a/src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
++++ b/src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
+@@ -961,6 +961,12 @@ cmd_evidence() {
+     tpr=$(gh pr view "$PR" --repo "$GH_REPO" --json body,files,changedFiles,baseRefName,mergedAt,closingIssuesReferences,statusCheckRollup </dev/null 2>/dev/null) ||
+         ev_fail "the pull request could not be read"
+     jq -e 'type == "object"' >/dev/null 2>&1 <<<"$tpr" || ev_fail "the pull request answer is not JSON"
++    # A pull request that has not merged (empty mergedAt) is refused: no evidence is kept.
++    if ! jq -e '(.mergedAt // "") != ""' >/dev/null 2>&1 <<<"$tpr"; then
++        rm -rf -- "$EV_DIR"
++        printf 'EVIDENCE escalated why=not_merged\n'
++        exit 1
++    fi
+     tl=$(gh api "repos/$GH_REPO/issues/$n/timeline?per_page=100" </dev/null 2>/dev/null) ||
+         ev_fail "the timeline could not be read"
+     jq -e 'type == "array"' >/dev/null 2>&1 <<<"$tl" || ev_fail "the timeline answer is not a list"

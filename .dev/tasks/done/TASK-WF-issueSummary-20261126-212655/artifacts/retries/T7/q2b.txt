@@ -1,0 +1,1 @@
+Q2b (Grep floor): dependents outside the diff: scripts/orca_worktree.py STAGES (Task 9), refs/claim.md, templates/next-steps.md, refs/chains.md (Task 8) still list four stages by design; later tasks own them.

@@ -1,0 +1,62 @@
+$ uv run superclaude estimate --help (and each subcommand --help), exit codes shown
+
+### uv run superclaude estimate --help
+Usage: superclaude estimate [OPTIONS] COMMAND [ARGS]...
+
+  Build and read the evidence behind the claim estimate.
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  acquire        Acquire the raw pages of every in-scope repository...
+  build-dataset  Build the dataset from the pending pages, then finalize...
+  rebuild        Rebuild snapshot FIRST_SNAPSHOT_ID with the subsystem...
+  survey         Survey the owner's repositories for claim comments...
+  table          Write table.json and table-report.md into the snapshot...
+exit code: 0
+
+### uv run superclaude estimate survey --help
+Usage: superclaude estimate survey [OPTIONS]
+
+  Survey the owner's repositories for claim comments (read-only GitHub).
+
+Options:
+  --help  Show this message and exit.
+exit code: 0
+
+### uv run superclaude estimate acquire --help
+Usage: superclaude estimate acquire [OPTIONS]
+
+  Acquire the raw pages of every in-scope repository (read-only GitHub).
+
+Options:
+  --help  Show this message and exit.
+exit code: 0
+
+### uv run superclaude estimate build-dataset --help
+Usage: superclaude estimate build-dataset [OPTIONS]
+
+  Build the dataset from the pending pages, then finalize the snapshot.
+
+Options:
+  --help  Show this message and exit.
+exit code: 0
+
+### uv run superclaude estimate rebuild --help
+Usage: superclaude estimate rebuild [OPTIONS] FIRST_SNAPSHOT_ID
+
+  Rebuild snapshot FIRST_SNAPSHOT_ID with the subsystem registry (no network).
+
+Options:
+  --help  Show this message and exit.
+exit code: 0
+
+### uv run superclaude estimate table --help
+Usage: superclaude estimate table [OPTIONS] FOLDER
+
+  Write table.json and table-report.md into the snapshot FOLDER.
+
+Options:
+  --help  Show this message and exit.
+exit code: 0

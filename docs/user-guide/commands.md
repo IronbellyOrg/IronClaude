@@ -95,14 +95,14 @@ This page is the per-command reference: exact syntax, options, and what each com
 
 | Command | Purpose | File | Changes files? |
 |---------|---------|------|----------------|
-| [`/sc:git`](#scgit---git-operations) | Git + smart commits | `git.md` | Yes |
+| [`/sc:git`](#scgit---git-operations) | Local git: status, add, commit, branch, submodule | `git.md` | Yes (only on a line you type) |
 | [`/sc:reflect`](#screflect---tiered-reflection) | Pre/post-execution audit | `reflect.md` | Only with `--mode post` (moves the work folder on a pass unless you add `--no-promote`) |
 | `/sc:help` | List installed commands, skills, process levels | `help.md` | No |
 | [`/sc:graph`](#scgraph---code-graph-index-status) | Code-graph index status; builds the index only on `init` | `graph.md` | Only with `init` |
-| [`/sc:issue`](#scissue---github-issue-claim-and-create) | Claim a GitHub issue (assign, accuracy check, summary, next-step prompt, then an Orca worktree and a launched agent) or create a templated issue | `issue.md` | Yes (posts to GitHub; writes `.dev/issues/`) |
+| [`/sc:issue`](#scissue---github-issue-claim-and-create) | Claim a GitHub issue (assign, accuracy check, summary, next-step prompt, then an Orca worktree and a coordinator-started agent) or create a templated issue | `issue.md` | Yes (posts to GitHub; writes `.dev/issues/`) |
 | [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) | Settle a merged pull request: decide whether its issue is done, then settle the work report entry and the worker's Orca task | `closeout.md` | Yes (posts to GitHub: one note, then one close or one not-done note; updates the entry and the task) |
 | [`/sc:sweep`](#scsweep---read-only-run-worktree-and-session-report) | Read-only snapshot of a Run, its worktrees and person sessions | `sweep.md` | Report only (writes `.dev/sweeps/`) |
-| [`/sc:worktrees`](#scworktrees---remove-merged-worktrees) | List the git worktrees of our repos with the reason each is kept or removable, and remove the ones whose work is finished | `worktrees.md` | Yes with `--apply` (removes worktrees, closes their Orca terminals, writes to the evidence repo); without it only `archive` writes (to the evidence repo), and the other verbs report only |
+| [`/sc:worktrees`](#scworktrees---remove-merged-worktrees) | List the git worktrees of our repos with the reason each is kept or removable, and remove the ones whose work is finished | `worktrees.md` | Yes with `--apply` (removes worktrees, closes their Orca terminals, writes to the evidence repo); without it plain `archive` writes to the evidence repo, `archive --as` does not (a dry run), and `prune` writes only its local report files |
 | `/sc:recommend` | Paste-ready prompt for the right command | `recommend.md` | Report only (inside an IronClaude checkout it writes its cache and telemetry under `.claude/cache/`) |
 | `/sc:init-lite` | Safe audit of project-local context surfaces | `init-lite.md` | Report only |
 | `/sc:pr-submit` | Open fork PR and monitor review fixes | `pr-submit.md` | Yes |
@@ -306,13 +306,13 @@ When codegraph, the index or its lookup tools are not usable, it falls back to G
 
 ### `/sc:issue` - GitHub Issue Claim and Create
 
-**When to use:** Take an existing GitHub issue on the repository `origin` points at, or file a new one. `--claim` assigns the issue to you, checks whether its text is still accurate against today's code and the pull requests merged since it was opened, writes a summary (with an effort estimate in hours) and a next-step prompt under `.dev/issues/<N>/`, posts an accuracy-check comment and a claim comment, then creates (or reuses) an Orca worktree named `issue-<N>` and launches one Claude Code agent in it. How far that agent goes is the `--pipeline` level (below); nothing ever merges. Orca must be running: without it the claim stops with `E-ORCA-REQUIRED` before it assigns or posts anything. `--create` turns a description into an issue built from one of four templates (feature or bug, simple or complex). It sets the GitHub issue type (Feature, Bug or Test) and the Complexity issue field of your organization (Simple, Medium or Complex, from `--depth`), and applies the `enhancement` or `bug` label when the repository has it. Anything it could not set is listed in the final output.
+**When to use:** Take an existing GitHub issue on the repository `origin` points at, or file a new one. `--claim` assigns the issue to you, checks whether its text is still accurate against today's code and the pull requests merged since it was opened, writes a summary (with an effort estimate in hours) and a next-step prompt under `.dev/issues/<N>/`, posts an accuracy-check comment and a claim comment, then creates (or reuses) an Orca worktree named `issue-<N>` and writes a handoff for the project's primary coordinator, which starts one Claude Code agent in it. How far that agent goes is the `--pipeline` level (below); nothing ever merges. Orca must be running: without it the claim stops with `E-ORCA-REQUIRED` before it assigns or posts anything. `--create` turns a description into an issue built from one of four templates (feature or bug, simple or complex). It sets the GitHub issue type (Feature, Bug or Test) and the Complexity issue field of your organization (Simple, Medium or Complex, from `--depth`), and applies the `enhancement` or `bug` label when the repository has it. Anything it could not set is listed in the final output.
 
 **Syntax:**
 
 ```
-/sc:issue --claim <number|url> [--pipeline worktree|full|none] [--submit]
-/sc:issue --create "<description>" [--depth quick|standard|deep] [--mode feature|bug] [--type <type>]
+/sc:issue --claim <number|url> [--pipeline worktree|full|none] [--submit] [--prepare [--prepare-status <backlog|research|spec|plan|debug|ready>] [--prepare-level <none|worktree|full|full-submit>]]
+/sc:issue --create "<description>" [--depth quick|standard|deep] [--mode feature|bug] [--type <type>] [--prepare [--prepare-status <backlog|research|spec|plan|debug|ready>] [--prepare-level <none|worktree|full|full-submit>]]
 ```
 
 **Options:**
@@ -324,23 +324,28 @@ When codegraph, the index or its lookup tools are not usable, it falls back to G
 | `--depth quick\|standard\|deep` | create | `quick` | How hard the command checks your flags and fills the body; `deep` uses the complex template |
 | `--mode feature\|bug` | create | chosen by a worker | Picks the feature or bug template, the Feature or Bug issue type and the `enhancement` or `bug` label |
 | `--type <type>` | create | chosen by a worker | Area of the change: `cicd`, `command`, `skill`, `agent`, `hook`, `cli`, `core`, `docs`, `tests`, `install` or `other`; a feature in `tests` gets the issue type Test, otherwise the area is recorded in `flags.md` and no label is applied for it |
-| `--pipeline worktree\|full\|none` | claim | `full` or `worktree`, picked from the issue | How far the launched agent goes (see the levels below); omitted means the level is picked from the issue: a bug or a simple or medium feature of 16 hours or less gets `full`, a complex feature, a feature over 16 hours or an issue that cannot be classified gets `worktree`; `worktree` and `full` create the worktree and launch an agent, `none` creates no worktree and launches no agent |
+| `--pipeline worktree\|full\|none` | claim | `full` or `worktree`, picked from the issue | How far the coordinator-started agent goes (see the levels below); omitted means the level is picked from the issue: a bug or a simple or medium feature of 16 hours or less gets `full`, a complex feature, a feature over 16 hours or an issue that cannot be classified gets `worktree`; `worktree` and `full` create the worktree and write a handoff, and the coordinator starts the agent in it; `none` creates no worktree and launches no agent |
 | `--submit` | claim | off | Only with `--pipeline full`: the agent also commits, pushes a feature branch and opens a PR through `/sc:pr-submit --monitor 3`. Takes no value |
+| `--prepare` | both | off | Your yes to four setup writes for this issue: assign it, apply the watcher's trigger label, set the Project Status, set the Project Pipeline. It never sets `Approved` and records no grant row or approval. Takes no value |
+| `--prepare-status <word>` | both | not requested | The Project Status to set, only with `--prepare`: `backlog`, `research`, `spec`, `plan`, `debug` or `ready`. It is set only when the current Status is empty or Backlog; `implement`, `in-progress`, `in-review` and `done` are not settable |
+| `--prepare-level <word>` | both | not requested | The value of the Project's `Pipeline` field that the watcher reads later, only with `--prepare`: `none`, `worktree`, `full` or `full-submit` (the option Full Submit). It is not `--pipeline` |
 
-`--depth`, `--mode` and `--type` work with `--create` only; `--pipeline` and `--submit` work with `--claim` only (`E-CLAIM-ONLY-FLAG`), and `--submit` with `--pipeline worktree`, with `--pipeline none` or with no `--pipeline` stops with `E-SUBMIT-NEEDS-FULL` (write `--pipeline full --submit`). An explicit `--pipeline` always wins over the picked level. The issue watcher never relies on the default: it always passes `--pipeline none`. There is no repository option: the repository is always `origin`.
+`--depth`, `--mode` and `--type` work with `--create` only; `--pipeline` and `--submit` work with `--claim` only (`E-CLAIM-ONLY-FLAG`), and `--submit` with `--pipeline worktree`, with `--pipeline none` or with no `--pipeline` stops with `E-SUBMIT-NEEDS-FULL` (write `--pipeline full --submit`). An explicit `--pipeline` always wins over the picked level. The issue watcher never relies on the default: it passes the Pipeline value of the issue as `--pipeline <level>`, with a `--stage` unless the issue is in Ready (`none` is one level among them). There is no repository option: the repository is always `origin`.
+
+`--prepare` sets an issue up for the watcher in one command: it assigns the issue to you, applies the watcher's trigger label when the repository already has it, and sets the Project Status and Pipeline you name, reading each value back and listing anything it could not set. `Approved` stays the owner's: `--prepare` never sets it, records no grant row, and writes no Status or Pipeline on an issue that is already approved. Status is written only when a requested Pipeline is already in place or was set and read back; if the Pipeline could not be set, Status is reported as `Pipeline not set` and left alone, so the watcher never sees an acting Status beside the old Pipeline. A claim with `--prepare` and no `--pipeline` runs at level `none` (no worktree, no agent), because a manual start would block the watcher's later claim; `--pipeline worktree` or `--pipeline full` together with `--prepare` stops with `E-PREPARE-PIPELINE-CLASH`. An issue that is not on the Project yet is reported (`issue is not in the Project`), never added.
 
 **Claim levels (`--pipeline`):**
 
 With no `--pipeline` the claim picks `full` or `worktree` from the issue (see the options table above); an explicit `--pipeline` always wins.
 
-| Level | What the launched agent does | Commit, push, PR |
+| Level | What the coordinator-started agent does | Commit, push, PR |
 |-------|------------------------------|------------------|
-| `worktree` | Runs the steps of `next-steps.md` up to the plan boundary, prints the plan path and `Waiting for approval`, then waits until you run the printed implement command (a plain `approved` reply no longer releases it) | No |
-| `full` | Runs every step, implementation included, and leaves the changes in the working tree, nothing staged | No |
+| `worktree` | Runs the steps of `next-steps.md` up to the plan boundary, prints the plan path and `Waiting for approval`, then waits until you run the printed implement command (a plain `approved` reply no longer releases it). For the stage `plan`: The agent writes the tasklist package and its result file and stops; a person moves the Status to Implement. | No |
+| `full` | Runs every step, implementation included, and leaves the changes in the working tree; the commands it runs may stage `.dev/tasks/` and nothing else is staged | No |
 | `full` with `--submit` | Does the same, then commits, pushes a feature branch to `origin` and opens a PR through `/sc:pr-submit --monitor 3` | Yes; never merges |
 | `none` | Stops after the comments: no worktree, no agent. You run `.dev/issues/<N>/next-steps.md` yourself from this checkout | No |
 
-No level merges anything: people review and merge. The agent starts behind the ccsession shim (the claim warns with `W-LAUNCH-NOT-CCSESSION` if it cannot confirm that). The launch-level guard (issue 394) checks the routes its design lists for a claimed agent; it is not universal prevention, and several of its live observations were not run (OB-H1 items 2, 3, 4, 6, 7, 8 and 9, `/clear`, auto mode, persistent cwd, PID reuse, the L2 hook's own live refusal; see `docs/designs/sc-issue-launch-level-hook.md` section 19.8). When the guard is missing or not effective (for example not installed, not registered, or `jq` missing) the claim refuses the launch with `W-ENFORCEMENT-ABSENT`: no agent starts and no launch record is written; run `superclaude install` and claim again. The claim also installs an L2 git `pre-push` hook in the clone's shared hooks directory (`git rev-parse --git-path hooks`, used by every worktree of the clone; issue 441). It refuses a push to `main` or `master` from a claimed agent with `L2-PROTECTED`; your own pushes as a person are not restricted. When the hook cannot tell who is pushing it refuses only pushes to `main` and `master`, with `L2-UNKNOWN` and the reason; when the reason is `stale` (a job record left behind by a killed session), run the `rm` command the message prints and push again. To remove the hook, delete both `pre-push` and `pre-push.launch-level` from that hooks directory. When the hook is not in effect the claim warns with `W-L2-ABSENT` and the launch continues: the IR-7 refusal arrives switched off in the separate last #441 commit (`IR7_REFUSE = False`), so only the L1 guard enforces the limits for that worktree. The ship gate is open: OB-H1 items 1 and 5, OB-H2, OB-H3 (runs W, F and FS) and OB-CTX ran and passed on 2026-11-25, so a governed claim (`worktree` or `full`) may be used on a real issue. LIM-1 (Monitor), LIM-2 (`setsid`) and LIM-3 (killed supervisor) stay open as documented limits, and the guard can over-block (a finding, not a failure; the three seen in run FS are in `docs/designs/sc-issue-launch-level-hook.md` section 19.8).
+No level merges anything: people review and merge. The coordinator starts the agent with `worker-start`, behind the ccsession shim. The claim itself starts no agent: it ends after it writes the handoff record (`superclaude issue-pipeline handoff-create`, result `written`, `already` or `blocked`). The launch-level guard (issue 394) checks the routes its design lists for a claimed agent; it is not universal prevention, and several of its live observations were not run (OB-H1 items 2, 3, 4, 6, 7, 8 and 9, `/clear`, auto mode, persistent cwd, PID reuse, the L2 hook's own live refusal; see `docs/designs/sc-issue-launch-level-hook.md` section 19.8). When the guard is missing or not effective (for example not installed, not registered, or `jq` missing) the coordinator's `enforce` step refuses the start with `W-ENFORCEMENT-ABSENT`: no agent starts; run `superclaude install` and claim again. The coordinator also installs an L2 git `pre-push` hook in the clone's shared hooks directory (`git rev-parse --git-path hooks`, used by every worktree of the clone; issue 441). It refuses a push to `main` or `master` from a claimed agent with `L2-PROTECTED`; your own pushes as a person are not restricted. When the hook cannot tell who is pushing it refuses only pushes to `main` and `master`, with `L2-UNKNOWN` and the reason; when the reason is `stale` (a job record left behind by a killed session), run the `rm` command the message prints and push again. To remove the hook, delete both `pre-push` and `pre-push.launch-level` from that hooks directory. When the hook is not in effect the coordinator warns with `W-L2-ABSENT` and the start continues: the IR-7 refusal arrives switched off in the separate last #441 commit (`IR7_REFUSE = False`), so only the L1 guard enforces the limits for that worktree. The ship gate is open: OB-H1 items 1 and 5, OB-H2, OB-H3 (runs W, F and FS) and OB-CTX ran and passed on 2026-11-25, so a governed claim (`worktree` or `full`) may be used on a real issue. LIM-1 (Monitor), LIM-2 (`setsid`) and LIM-3 (killed supervisor) stay open as documented limits, and the guard can over-block (a finding, not a failure; the three seen in run FS are in `docs/designs/sc-issue-launch-level-hook.md` section 19.8).
 
 **Examples:**
 
@@ -352,9 +357,11 @@ No level merges anything: people review and merge. The agent starts behind the c
 /sc:issue --claim 302 --pipeline full --submit
 /sc:issue --create "The sync check misses deleted skill files" --mode bug --type cli --depth standard
 /sc:issue --create @notes/new-command.md --depth deep
+/sc:issue --create "The sync check misses deleted skill files" --mode bug --type cli --prepare --prepare-status research --prepare-level worktree
+/sc:issue --claim 302 --prepare
 ```
 
-It posts directly to GitHub, without showing the comment or the issue body for approval first. The one exception is `--create`: it asks one question only when the drafted issue contradicts what you said (your description, an instruction or a flag you passed), and it keeps and lists everything else it added. It never creates labels, issue types or issue fields: a mode label that the repository does not have, and an issue type or Complexity field it cannot set, are skipped and listed in the final output. On claim it also assigns the matching ClickUp task, only when `CLICKUP_API_TOKEN` and `CLICKUP_WORKSPACE_ID` are set; `--create` never touches ClickUp. The claim itself never runs a step of `.dev/issues/<N>/next-steps.md`: the launched agent does, at the level you chose (with `--pipeline none` there is no worktree and you run them yourself from this checkout). A re-claim reuses the existing worktree and does not launch a second agent, also when you re-claim from inside the worktree; the claim output names the two files that hold the launch (`.dev/issues/<N>/worktree.json` and a file in the worktree's git directory), and removing the `launch` entry from both launches again. Worktree or launch problems are warnings: the issue stays assigned and the comments stay posted.
+It posts directly to GitHub, without showing the comment or the issue body for approval first. The one exception is `--create`: it first checks the repository's existing issues (a script runs several searches and fetches the candidates' bodies, and a judging agent that has no shell tool reads them, because other people wrote that text), and it asks one question only when the drafted issue contradicts what you said (your description, an instruction or a flag you passed), when an existing issue already asks for the same outcome (a Duplicate: nothing is posted, and you can have your details added as a comment on that issue instead) or when one already covers part of the work (an Overlap: it recommends posting with the overlap stated or commenting instead, and you can overrule it). It keeps and lists everything else it added, links related issues, and records Blocked by and Blocks relationships through GitHub's issue dependencies. It never creates labels, issue types or issue fields: a mode label that the repository does not have, and an issue type or Complexity field it cannot set, are skipped and listed in the final output. On claim it also assigns the matching ClickUp task, only when `CLICKUP_API_TOKEN` and `CLICKUP_WORKSPACE_ID` are set; `--create` never touches ClickUp. The claim itself never runs a step of `.dev/issues/<N>/next-steps.md`: the coordinator-started agent does, at the level you chose (with `--pipeline none` there is no worktree and you run them yourself from this checkout). A re-claim reuses the existing worktree and starts no second agent, also when you re-claim from inside the worktree: an earlier handoff of the issue that is not yet settled makes the new one `blocked`, and only the coordinator starts an agent. Worktree or handoff problems are warnings: the issue stays assigned and the comments stay posted.
 
 **ClickUp settings (claim only, environment variables):**
 
@@ -395,7 +402,7 @@ There is no repository option (the repo is always `origin`), no dry-run option a
 **What it does:**
 
 1. A script reads the pull request state first. Only a merged pull request goes on; any other state stops the run with nothing written. It also compares the files the pull request held with the files the merge changed, and never uses commit ancestry.
-2. The issue: the skill reads the issue's own criteria (Fix approach, Test plan, acceptance criteria or a "Done when" list) against what the pull request and its linked pull requests delivered, and writes a verdict. `done` closes the issue once, with a note that says why it is done, what merged and who merged it. `not_done` leaves it open with one short note of what remains and hands the unmet criteria back to the orchestrator in the result. A case it still cannot tell after investigating is escalated with one question for a person. The words `Fixes`, `Closes` and `Refs` in the pull request body are shown but decide nothing. An issue that is already closed is left alone, and an issue that a person reopened after the note is not closed again.
+2. The issue: the skill reads the issue's own criteria (Test plan, acceptance criteria or a "Done when" list; the Fix approach is read for what was planned and is never a criterion) against what the pull request and its linked pull requests delivered, and writes a verdict. `done` closes the issue once, with a note that says why it is done, what merged and who merged it. `not_done` leaves it open with one short note of what remains and hands the unmet criteria back to the orchestrator in the result. A case it still cannot tell after investigating is escalated with one question for a person. The words `Fixes`, `Closes` and `Refs` in the pull request body are shown but decide nothing. An issue that is already closed is left alone, and an issue that a person reopened after the note is not closed again.
 3. The entry and the task: the entry is settled through the orchestrator's report command and the task is set to completed, each only after a read. Where the report command or the Orca Run is missing, that item says so and is escalated; it is not skipped.
 
 **What it writes:** one note on the issue and, for a done issue, one close; or one not-done note and no close. It updates the work report entry and the worker's Orca task when those exist. The skill's working files (an evidence file and a verdict file) live in a private temporary directory outside the checkout. It never edits or deletes a comment, never reopens an issue, and never stops, releases or messages a worker. It never writes the word "deployed": completed means merged.
@@ -494,7 +501,7 @@ PM Agent:
 **Syntax:**
 
 ```
-/sc:pr-submit [--monitor {0,1,2,3}] [--max-rounds N≤5] [--poll-interval ≥30] [--timeout 600] [--silence-timeout 300] [--base <branch>] [--head <branch>] [--title ...] [--body ...] [--pr <N>] [--conflict-max-tier {0,1,2}] [--merge-guard {draft,off}] [--output-dir <dir>] [--resume <run-log.jsonl>]
+/sc:pr-submit [--monitor {0,1,2,3}] [--max-rounds N≤6] [--poll-interval ≥30] [--timeout 600] [--silence-timeout 300] [--base <branch>] [--head <branch>] [--title ...] [--body ...] [--pr <N>] [--conflict-max-tier {0,1,2}] [--merge-guard {draft,off}] [--output-dir <dir>] [--resume <run-log.jsonl>]
 ```
 
 **Merge conflicts:** `--monitor` defaults to `3`, but `--conflict-max-tier` defaults to `0` (detect and report only). These are independent ceilings: raising the conflict cap does not grant more monitor authority. Monitor 0 skips conflict handling; monitor 1 and above detect conflicts before the first review and report a per-file plan before editing. A branch that is merely behind the base is reported, not automatically rebased.
@@ -603,10 +610,12 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 |---|---|---|
 | `--run <id>` | the Run bound to this terminal | An Orca Run id (`run_` plus 12 lowercase hex digits). Repeat it to read several Runs. With no bound Run and no `--run`, the command exits with a message that asks for one. |
 | `--window <N>h\|<N>d` | `6h` | How far back a session counts as active (at most `720h` or `30d`). It bounds activity only; open Tasks, questions and unread reports are listed whatever their age. |
-| `--root <dir>` | the checkout above the current folder | The checkout root; it must hold `.git`. |
+| `--root <dir>` | the checkout above the current folder | The checkout root; it must hold `.git`. It also decides which project is read. |
 | `--output <dir>` | `<root>/.dev/sweeps/` | The report folder: that folder or one below it. |
 
-**What it reads:** Orca through a fixed allowlist of 10 read-only commands (`worker-list`, `worker-show`, `task-list`, `worktree ps` and a few more), `git status` in each worktree (no optional locks), Claude Code session transcripts, and the `return-contract.yaml` and `progress.md` files of the sessions it finds. It changes nothing in Orca, in git or in any worktree. The one file it adds is the report.
+**Which project it reads.** The sweep reads only the project of `--root`: that project's main checkout and the worktrees Orca keeps for it under `<workspaces>/worktrees/<Repo>/`. It reads no other project's worktrees, transcripts or Runs, and its report names none of them. It opens each ccsession tab file to see which folder the tab was launched in (a file name does not name a project), and keeps only the entries of this project. There is no flag to read every project; to sweep another project, run it with that project's `--root`. When the checkout is not recognised, the sweep reads the root alone and the report says `Project folders: <root> only`. A Run found only through the ledger is kept when one of its workers works inside the project; a ledger Run with no worker rows is not listed, and the ready Tasks of ledger Runs are not shown. A Run named with `--run` is always listed, but its ready Tasks that no worker holds are not shown (the report counts the ones it hides); to see them, leave out `--run` so the sweep reads the Run bound to this terminal. The ledger lists Runs by their worker identifiers, so the sweep still asks Orca about a ledger Run that has no worker identifiers (it publishes nothing from it unless one of its workers works inside the project). The ready Tasks of the bound Run are shown without an ownership check, because the bound Run is the project's own.
+
+**What it reads:** Orca through a fixed allowlist of 10 read-only commands (`worker-list`, `worker-show`, `task-list`, `worktree ps` and a few more), `git status` in each worktree of the project (no optional locks), Claude Code session transcripts, and the `return-contract.yaml` and `progress.md` files of the sessions it finds. It changes nothing in Orca, in git or in any worktree. It adds the dated report and its JSON pair; in the default folder it also rewrites `latest.json` in place with the same JSON (the file `superclaude observe` reads; the old content is first copied to `latest.json.bak`, so a tab kept open on the file follows it) and deletes its own reports older than one hour.
 
 **What you get:**
 
@@ -632,12 +641,12 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 
 ### `/sc:worktrees` - Remove Merged Worktrees
 
-**When to use:** Git worktrees pile up after their pull requests merge. This command lists every worktree of our repos with the reason it is kept or removable, saves the untracked and ignored `.dev/` files of a finished worktree to the evidence repo, and removes the worktrees whose work is safe. `list`, `retire` and `prune` are dry runs unless you type `--apply`; `archive` is the one verb that writes without it (it saves to the evidence repo and removes nothing). Use it after a pull request merges; the answer to "when do I remove a worktree after its pull request merges" is: after the pull request merges and every rule below holds.
+**When to use:** Git worktrees pile up after their pull requests merge. This command lists every worktree of our repos with the reason it is kept or removable, saves the untracked and ignored `.dev/` files of a finished worktree to the evidence repo, and removes the worktrees whose work is safe. A worktree with no merged pull request can be saved and removed with a reason a person states (`--as <label>` on `archive` or `retire`). `list`, `retire` and `prune` are dry runs unless you type `--apply`. Plain `archive` writes to the evidence repository without `--apply` and removes nothing; `archive --as` does not (it is a dry run without `--apply`); and `prune` without `--apply` writes only its local report files. Use it after a pull request merges; the answer to "when do I remove a worktree after its pull request merges" is: after the pull request merges and every rule below holds.
 
 **Syntax:**
 
 ```
-/sc:worktrees <list|archive|retire|prune> [<worktree>] [--apply] [--out <dir>]
+/sc:worktrees <list|archive|retire|prune> [<worktree>] [--as <label>] [--apply] [--out <dir>]
 ```
 
 **Options:**
@@ -645,13 +654,14 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 | Argument | What it does |
 |----------|--------------|
 | `list` | Prints the table of every worktree of every repo of ours, with its decision and reason. Removes nothing |
-| `archive <worktree>` | Runs only the save step for one worktree and prints `VERIFIED` when the saved copy matches GitHub. It writes to the evidence repo with or without `--apply`, and removes nothing. Saving tracked edits or later commits as a patch and a bundle is not built; such a worktree is kept |
+| `archive <worktree>` | Runs only the save step for one worktree and prints `VERIFIED` when the saved copy matches GitHub. Plain `archive` writes to the evidence repo without `--apply`; `archive --as` does not (see `--as`); neither removes anything. Without `--as`, saving tracked edits or later commits as a patch and a bundle is not built; such a worktree is kept |
 | `retire <worktree>` | Removes one worktree whose work is safe. Run it from outside that worktree. It takes a path or a unique folder name |
 | `prune` | Applies the same decision to every worktree. Without `--apply` it prints the table and writes `prune-<UTC stamp>.md` and `.json` under `--out`; with `--apply` it removes the removable ones |
 | `--apply` | Actually removes (`retire` and `prune`). Without it nothing is removed, closed or cleared |
+| `--as <label>` | `archive` and `retire` only, never `prune` or `list`. The label is one of `oneoff`, `abandoned`, `cancelled`, `detached`, `closed-pr<N>` or `landed-pr<N>`. The reason is typed by a person. `archive --as` is a dry run until `--apply`; with it, it also saves tracked edits as patches and commits on no remote branch as a bundle. A possible secret refuses the save, and an open issue refuses both verbs. A process inside, or a failed process scan, refuses `archive --as` even with an Orca terminal open; `retire --as` treats a process inside as it does without `--as`. `retire --as` keeps the idle floor and the pinning keeps. `archive` stops only for rules 1 to 5; under `--as` it also stops for a process inside the worktree or a failed process scan; the idle floor and pinning never block a save. A worktree holding a nested checkout is saved by `archive --as` but still kept by `retire --as` |
 | `--out <dir>` | The folder for the table files and the per-repo lock files. Never inside a worktree. Default `~/.local/state/worktree-cleanup` |
 
-**The eight rules.** A worktree is removed only when all of these hold, and the first one that fails is the reason shown: (1) it is a linked worktree of one of our repos, not the main checkout, not the folder you run in, not locked and not detached; (2) its own pull request is merged, judged from the pull request and not from commit ancestry; (3) nothing was added after that pull request; (4) every issue it relates to is closed; (5) nothing unsaved is in it, which means no changed tracked file, no untracked file outside `.dev/` and no ignored file that is not build output; (6) nothing but its own Orca terminals is using it; (7) it has been idle for the idle floor (7 days) and is not new; (8) it is not pinned in Orca and has no keep file. Anything the command cannot read counts as a reason to keep the worktree.
+**The eight rules.** A worktree is removed only when all of these hold, and the first one that fails is the reason shown: (1) it is a linked worktree of one of our repos, not the main checkout, not the folder you run in, not locked and not detached; (2) its own pull request is merged, judged from the pull request and not from commit ancestry; (3) nothing was added after that pull request; (4) every issue it relates to is closed; (5) nothing unsaved is in it, which means no changed tracked file, no untracked file outside `.dev/` and no ignored file that is not build output; (6) nothing but its own Orca terminals is using it; (7) it has been idle for the idle floor (7 days) and is not new; (8) it is not pinned in Orca and has no keep file. Anything the command cannot read counts as a reason to keep the worktree. Under `--as <label>` four rules change. Rule 1 no longer keeps a detached worktree when the label is `detached`. Rule 2 is the label: `closed-pr<N>` needs pull request N on this worktree's branch closed without merging, `landed-pr<N>` needs it merged, and the other four labels need no pull request. Rule 3 keeps the worktree only when the commits on no remote branch could not be counted. Rule 5 no longer keeps changed tracked files. For `retire --as` the other rules apply as written. `archive` stops only for rules 1 to 5; under `--as` it also stops for a process inside the worktree or a failed process scan; the idle floor and pinning never block a save.
 
 **What a removal does, in order:**
 
@@ -671,7 +681,7 @@ A failure at any step keeps the worktree and shows the cause.
 
 **Stops outside a checkout:** the command runs only inside an IronClaude checkout that has `scripts/worktree_cleanup.py`; anywhere else it prints that and runs nothing.
 
-**Who may run it:** a person only. It closes terminals and removes work, so it is on the never-as-worker list in `~/.claude/WORKER-CONTRACT.md`.
+**Who may run it:** a person, or the coordinator after the person's yes in chat for that exact worktree (`archive` first, then `retire --apply`, never `prune`). It closes terminals and removes work, so a dispatched worker never runs it: it is on the never-as-worker list in `~/.claude/WORKER-CONTRACT.md`.
 
 **Examples:**
 
@@ -869,13 +879,14 @@ A failure at any step keeps the worktree and shows the cause.
 - Keeps one progress ledger: for a `/sc:workflow` plan it is `progress.md` beside the plan; otherwise `.dev/implement/<slug>/progress.md` (override with `--ledger`)
 - `--resume` continues from the first task that is not complete
 - On a `/sc:workflow` plan, once every task passes it runs a final independent review and archives the plan folder to `.dev/tasks/done/`; on macOS (any system other than Linux) the archive is refused on purpose and the folder stays in `.dev/tasks/to-do/`. `--skip-final-review` skips the final review and, on such a plan, also blocks the archive
-- Never commits, opens PRs, or releases
+- Never commits on its own, opens PRs, or releases
+- `--commit-tasks` is an opt-in between-task commit: only when you type it on the `/sc:implement` line, each finished task or batch is committed on the current branch, one commit per boundary
 - Review loops: it keeps its own severity model instead of the general 2-fix-cycle rule. Minor and note findings never change a task's verdict; only blocking findings fail it, and each attempt gets at most one in-place repair before the next attempt or a halt that asks you to decide
 
 **Syntax:**
 
 ```
-/sc:implement <path-or-prompt> [--resume] [--ledger <path>] [--skip-final-review]
+/sc:implement <path-or-prompt> [--resume] [--ledger <path>] [--skip-final-review] [--commit-tasks]
 ```
 
 **Examples:**
@@ -1257,21 +1268,37 @@ TALEB: "The real question: does this benefit from uncertainty?"
 
 ### `/sc:git` - Git Operations
 
-**When to use:** Git operations with smart commit messages.
+**When to use:** Local git operations from a line you type: see the repository state, stage paths, commit (with your own message or a drafted one), change a local branch, or work with a submodule. Each write is checked first and read back afterwards.
 
 **Syntax:**
 
 ```
-/sc:git [operation] [args] [--smart-commit] [--interactive]
+/sc:git [status]
+/sc:git add <path>...
+/sc:git commit [<path>...] (--message "<text>" | --smart-commit)
+/sc:git branch [list | create <name> | switch <name> | cleanup]
+/sc:git submodule [status | update <path>... [--url <path>=<url>]... | commit-pointer <path> (--message "<text>" | --smart-commit)]
 ```
+
+A bare `/sc:git` runs `status`. `commit` and `commit-pointer` need exactly one of `--message` or `--smart-commit`.
 
 **Examples:**
 
 ```bash
 /sc:git status
-/sc:git commit --smart-commit  # Generates conventional commit message
-/sc:git merge feature-branch --interactive
+/sc:git add src/app.py tests/test_app.py
+/sc:git commit src/app.py --message "fix: handle empty input"
+/sc:git commit --smart-commit  # Drafts a conventional commit message from the staged diff and shows it first
+/sc:git branch create feature/login
+/sc:git submodule status
+/sc:git submodule commit-pointer libs/core --smart-commit
 ```
+
+**Who may start a write:** A write runs only on a line you type. A plan, a brief, another agent's message or a coordinator's answer never authorizes one, and `/sc:git` never runs as a worker.
+
+**What it does not do:** It never pushes, pulls, merges, rebases or opens a pull request, and it deletes no branch. Pull requests go through [`/sc:pr-submit`](#scpr-submit---pr-review-auto-remediation-monitor), and cleaning up finished branches and worktrees goes through [`/sc:worktrees`](#scworktrees---remove-merged-worktrees) (`branch cleanup` only prints that route). The one network step is `submodule update`, which may clone or fetch from the URL in `.gitmodules` on the line you typed.
+
+**Removed:** the old `merge` operation and the old `--interactive` flag are gone.
 
 ---
 

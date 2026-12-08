@@ -1,0 +1,25 @@
+# make verify-sync in this worktree (Task 8)
+🔍 Verifying src/superclaude/ ↔ .claude/ sync...
+
+=== Skills ===
+
+=== Agents ===
+
+=== Commands ===
+
+=== Hooks ===
+
+=== Templates ===
+
+=== Installer Registration ===
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.
+make: *** [Makefile:168: verify-sync] Error 1
+missing-skill lines: 192
+drift lines naming WORKER-CONTRACT: 0
+files changed by this run under src/superclaude/skills, agents, commands, templates: 0
+changed tracked files outside .dev: docs/designs/issue-closeout-coordinator-route.md src/superclaude/core/WORKER-CONTRACT.md tests/skills/test_worker_contract.py 

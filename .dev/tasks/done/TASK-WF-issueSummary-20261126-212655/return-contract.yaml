@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261126-212655
+plan_path: ./TASK-WF-issueSummary-20261126-212655.md
+source_path: ./source.md
+source_origin: .dev/tasks/to-do/TASK-WF-issueSummary-20261126-212135/source.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-891/.dev/reflect/pre-issueSummary-20261126191132/re-review-cycle-2.md
+unresolved:
+  - "Final re-review (review 3 of 3) is PASS with notes; its scope is the changed lines plus the prior blocker, not a full review of the plan (earlier full reviews of the earlier plans: .dev/reflect/pre-issueSummary-20261126180855/REPORT.md, .dev/reflect/pre-issueSummary-20261126182725/REPORT.md, .dev/reflect/pre-issueSummary-20261126191132/REPORT.md)."
+  - "Follow-up candidates, not repaired: one Medium (the second test added for R1 does not say it starts from a file consumed at an earlier wake, and the Status order including In review is not stated once), one wording note, and the earlier medium findings M-07 to M-10 in .dev/reflect/pre-issueSummary-20261126191132/adversarial/merged-verdict.yaml. No issue was opened."
+  - "Reviews ran with two reviewer classes, without blind calibration for the third full review and the re-reviews, with a reduced merge for the third review, and with codegraph stale (Grep and Read used)."
+supersedes: TASK-WF-issueSummary-20261126-212135
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 1, "note": 2}
+fix_cycles: 2

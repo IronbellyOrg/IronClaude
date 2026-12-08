@@ -1,0 +1,9 @@
+{
+  "source": "functions.Agent tool schema exposed in this session on 2026-11-29",
+  "model_optional": true,
+  "model_enum": ["sonnet", "opus", "haiku", "fable"],
+  "subagent_type": "string",
+  "direct_named_or_tier_model_argument": "excluded by enum; no invalid-schema request sent",
+  "environment_override_probe": "CLAUDE_CODE_SUBAGENT_MODEL and CLAUDE_CODE_SUBAGENT_MODEL_FORCE both unset (printenv exit1)",
+  "identity_warning": "Requested frontmatter and resolved frontend model are not proof of actual served backend under proxy failover."
+}

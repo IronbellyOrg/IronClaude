@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1118/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1118
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 7 items / 6 deselected / 1 selected
+
+tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency FAILED [100%]
+
+=================================== FAILURES ===================================
+____________________ test_c6_two_asks_crash_and_concurrency ____________________
+tests/paid/test_terminal_asks_real.py:472: in test_c6_two_asks_crash_and_concurrency
+    delivered_within_limit(suite, when, ask_id, notes.setdefault(ask_id, {}))
+tests/paid/test_terminal_asks_real.py:123: in delivered_within_limit
+    assert printed, (
+E   AssertionError: no [ASK-RELAY] line for ask1:a3fc865a-9214-4f21-9d47-8082dc8ea1aa:rec:b749ad02-943a-47e6-af35-0bee03ae10e0#0 within the limit and grace (mailbox arrival 325.62 s); the coordinator's last 0 text lines: (none)
+E   assert False
+=========================== short test summary info ============================
+FAILED tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency - AssertionError: no [ASK-RELAY] line for ask1:a3fc865a-9214-4f21-9d47-8082dc8ea1aa:rec:b749ad02-943a-47e6-af35-0bee03ae10e0#0 within the limit and grace (mailbox arrival 325.62 s); the coordinator's last 0 text lines: (none)
+assert False
+================= 1 failed, 6 deselected in 863.43s (0:14:23) ==================
+pytest rc=1

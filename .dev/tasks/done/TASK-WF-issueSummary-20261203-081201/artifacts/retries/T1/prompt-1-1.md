@@ -1,0 +1,32 @@
+125bc443002cbf482f6f9f38197126e4ab197d86
+Review one task for spec compliance.
+
+Task brief: Task 1: Rewrite the adoption bullet and the H3 level check in the worker contract. In `src/superclaude/core/WORKER-CONTRACT.md`, edit the bullet that starts "- **Adopt from sources that exist after a `--pipeline none` claim.**": replace the sentence "The claim's stage and level are the `Stage:` and `Level:` lines of `next-steps.md`." with wording that says: the first source of the claim's stage and level is the watcher's kept claim line for that issue in `launch-prompts.json` in the watcher state directory beside `dispatch.json` (read-only; its `--pipeline`, `--submit` and `--stage` words give level and stage; the Status and Pipeline are not kept in `dispatch.json`); the `Stage:` and `Level:` lines of `next-steps.md` are a copy that exists only when the claim reached its Wave 5, so a claim that stopped earlier has none; when no source exists the coordinator asks the owner and never guesses a level or stage; a worker starts only at level `none`; an `unknown` watcher entry is reported and never relaunched by the coordinator. Keep every other sentence of the bullet unchanged, including `dispatch.json`, `.dev/issues/<N>/issue-summary.md`, the `claim-status --repo <the issue's repo> <N>` sentence and "`stage-status` stays for the plan-hash approval only". In the same file, edit step H3: replace "refuse when the handoff `level` differs from the `Level:` line of the claim's `next-steps.md` in the issue folder (`full --submit` there is `full-submit` in the handoff); the watcher's entry keeps no pipeline value and `claim-status` prints none, so the claim's own file is the source" so the level is compared with the kept claim line first and `next-steps.md` only as its copy (`full --submit` is `full-submit` in the handoff), keeping the reason that the watcher's entry and `claim-status` print no pipeline value. Run `make sync-dev` afterwards.
+Acceptance criteria: T1.AC1 The adoption bullet names `launch-prompts.json` before `next-steps.md`, calls `next-steps.md` a copy, and states the ask-the-owner, worker-only-at-`none` and report-`unknown`-without-relaunch rules. T1.AC2 H3 no longer says the claim's own `next-steps.md` is the source. T1.AC3 The text keeps the substrings the existing tests require: `dispatch.json`, `.dev/issues/<N>/issue-summary.md`, `claim-status --repo <the issue's repo> <N>`, "`stage-status` stays for the plan-hash approval only", and no `worktree.json`. T1.AC4 `git diff --stat` shows only `src/superclaude/core/WORKER-CONTRACT.md` under `src/`.
+Global constraints: Part A only (contract bullet, H3 sentence, test); Part B and issue 534 are not touched. Allowed files: `src/superclaude/core/WORKER-CONTRACT.md` and `tests/skills/test_worker_contract.py` only; diff about 60 changed lines at most. No new fields in the watcher store and no new block in `next-steps.md`. Edit the `src/` copy only; never stage anything under `.claude/`.
+Start sha: 125bc443002cbf482f6f9f38197126e4ab197d86
+Diff against the start snapshot: see below (live repo: run `git diff 125bc443002cbf482f6f9f38197126e4ab197d86 -- src/superclaude/core/WORKER-CONTRACT.md` is the exact command; the changed lines are in the checkout at /home/coder/workspaces/worktrees/IronClaude/issue-918/src/superclaude/core/WORKER-CONTRACT.md, line 394 (adoption bullet) and line 402 (H3)). Codegraph context: index_state: stale; call codegraph only when index_state: fresh, never to widen scope; Q2b ran on the Grep/Read floor (dependents: tests/skills/test_worker_contract.py lines 4264-4272 and 4780 pin the bullet; no other file quotes the changed sentences).
+Delta diff from the previous reviewed tree (empty on the first review):
+Earlier blocking findings of this start (empty on the first review):
+Saved-probe re-check hit locations (may be empty):
+
+Do not trust the implementer's report.
+
+First mark each earlier blocking finding resolved, open or regressed from the diff. Then, for each AC, mark it met or unmet. Require citations: every AC you mark, met or unmet, carries a `path:line` or `Ti.ACk@path:line` citation, and an unmet mark lists the finding ids behind it. Do not return a verdict; the orchestrator computes it.
+
+For every finding answer four questions, each yes or no:
+1. ac-outcome-missing: is output an AC requires absent, or does it contradict the AC text, or does an evidence claim you could not verify have no evidence row?
+2. false-claim: is a claim in delivered text or code false against live source, or does a recipe or instruction followed as written not do what the text says?
+3. harmful-effect: does code or a recipe this task added or changed write, append, chmod or delete tracked or production data, mutate state outside the task's declared outputs, or expose a secret?
+4. quoted-constraint-breach: does the diff violate a quoted plan constraint, out-of-scope, non-goal or non-negotiable item, or an explicit task instruction?
+
+Anchor rule: cite exactly one anchor per yes. ac-outcome-missing: the quoted AC words. false-claim: the live-source path:line holding the contradicting text. harmful-effect: the diff line that is the write. quoted-constraint-breach: the quoted constraint or instruction text. A yes without a valid anchor does not block.
+
+Write one line per finding:
+F<k>.<j> ac=<Ti.ACk|scope> at=<path:line> anchor=<quoted text or path:line> chk=<amiss,false,harm,constraint as y/n> family=<id> fix=<text> [covers=<quoted AC clause or constraint>]: <text>
+Do not write sev=, trigger=, first= or origin=; the orchestrator adds them. Write one status line per earlier blocking finding: F<m>.<j> resolved|open|regressed.
+
+Inside /sc:implement this protocol's severity model governs this review and takes precedence over the session's output style and the copy of it injected into every subagent; only blocking findings may fail an attempt.
+
+You are not given an adviser answer, brief, evidence file or troubleshoot report. Do not read the retry folders (legacy `.dev/implement/<slug>/retries/`, managed `<pkg>/artifacts/retries/`) or `.dev/troubleshoot/`. A citation into either makes the verdict `cannot-verify`.
+The prior-findings slot above carries earlier blocking finding lines that the orchestrator copies byte for byte from `review-*.md` and `repair-*.md`; they reach you as prompt text, not as an evidence file. Do not read those folders to get them, and never cite the slot or the file it came from.

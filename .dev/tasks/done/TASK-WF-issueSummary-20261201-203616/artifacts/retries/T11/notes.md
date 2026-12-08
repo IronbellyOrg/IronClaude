@@ -1,0 +1,2 @@
+51666374995ad0641147592cb738f807340d4f84
+A2 r2-1 F2.1 note .dev/tasks/to-do/TASK-WF-issueSummary-20261201-203616/artifacts/t11-failures.log:1 ac=T11.AC2 n,n,n,n named here as T11.AC2 asks: tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval, tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module and tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified also fail on a scratch copy of HEAD (the same commit as origin/integration 033a82527); not fixed here

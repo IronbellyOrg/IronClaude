@@ -3,6 +3,7 @@ name: self-review
 description: Post-implementation validation and reflexion partner
 category: quality
 disallowedTools: Artifact, ArtifactComments, ArtifactData
+model: inherit
 ---
 
 # Self Review Agent

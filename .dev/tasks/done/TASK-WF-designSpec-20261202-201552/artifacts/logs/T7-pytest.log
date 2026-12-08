@@ -1,0 +1,12 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1083
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 19 items
+
+tests/issue_pipeline/test_handoff_cli.py ..............                  [ 73%]
+tests/issue_pipeline/test_handoff_concurrency.py .....                   [100%]
+
+============================== 19 passed in 5.70s ==============================

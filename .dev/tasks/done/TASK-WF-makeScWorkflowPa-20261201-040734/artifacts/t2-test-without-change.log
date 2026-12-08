@@ -1,0 +1,29 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-898
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 23 items / 19 deselected / 4 selected
+
+tests/commands/test_workflow_command.py .FFF                             [100%]
+
+=================================== FAILURES ===================================
+_____________ test_wave_4_quick_run_passes_depth_quick_to_reflect ______________
+tests/commands/test_workflow_command.py:282: in test_wave_4_quick_run_passes_depth_quick_to_reflect
+    depth = para.split("**Depth:**", 1)[1].split("Record reflect's", 1)[0]
+E   IndexError: list index out of range
+_________ test_wave_4_standard_and_deep_runs_pass_no_depth_to_reflect __________
+tests/commands/test_workflow_command.py:289: in test_wave_4_standard_and_deep_runs_pass_no_depth_to_reflect
+    depth = para.split("**Depth:**", 1)[1].split("Record reflect's", 1)[0]
+E   IndexError: list index out of range
+________ test_wave_4_unattended_call_keeps_its_flags_and_forwards_quick ________
+tests/commands/test_workflow_command.py:305: in test_wave_4_unattended_call_keeps_its_flags_and_forwards_quick
+    assert "`--depth quick` when this run's depth is `quick`" in line
+E   assert "`--depth quick` when this run's depth is `quick`" in 'Under `--unattended` (shared rules: `~/.claude/WORKER-CONTRACT.md`) that call passes `--unattended --output <report-d...ver reused), still without `--remediate`, and the nested contract is listed in `artifacts`, also when the call failed.'
+=========================== short test summary info ============================
+FAILED tests/commands/test_workflow_command.py::test_wave_4_quick_run_passes_depth_quick_to_reflect
+FAILED tests/commands/test_workflow_command.py::test_wave_4_standard_and_deep_runs_pass_no_depth_to_reflect
+FAILED tests/commands/test_workflow_command.py::test_wave_4_unattended_call_keeps_its_flags_and_forwards_quick
+================== 3 failed, 1 passed, 19 deselected in 1.15s ==================
+rc=1

@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-29",
+  "direct_Agent_model_probe": {
+    "outcome": "SCHEMA_EXCLUDED",
+    "invalid_request_sent": false,
+    "allowed_enum": ["sonnet", "opus", "haiku", "fable"]
+  },
+  "scratch_attempts": [
+    {
+      "subagent_type": "issue915-probe-tier",
+      "active_definition": ".claude/agents/issue915-probe-tier.md",
+      "requested_picker_id": "claude-gw-tier2",
+      "model_override_supplied": false,
+      "result": "Agent type 'issue915-probe-tier' not found.",
+      "outcome": "FRONTEND_UNDISCOVERED",
+      "resolved_native_request": null,
+      "observed_served_id": null,
+      "served_evidence_source": null,
+      "gateway_request_observed": false,
+      "scoring": "INVALID"
+    },
+    {
+      "subagent_type": "issue915-probe-sol",
+      "active_definition": ".claude/agents/issue915-probe-sol.md",
+      "requested_picker_id": "claude-gw-gpt-6.1-sol",
+      "model_override_supplied": false,
+      "result": "Agent type 'issue915-probe-sol' not found.",
+      "outcome": "FRONTEND_UNDISCOVERED",
+      "expected_native_if_resolved": "gpt-6.1-sol",
+      "resolved_native_request": null,
+      "observed_served_id": null,
+      "served_evidence_source": null,
+      "gateway_request_observed": false,
+      "scoring": "INVALID"
+    }
+  ],
+  "local_tier_check": {
+    "command": "uv run --no-project src/superclaude/skills/ccsession-tag/models.py tiers",
+    "exit_code": 0,
+    "allowed_tiers": ["tier0", "tier1a", "tier1b", "tier2", "tier2b", "tier3", "tier4"],
+    "tier_models": {
+      "tier0": ["claude-fable-5-1", "gpt-6-astra"],
+      "tier1a": ["claude-opus-5-5", "claude-sonnet-5-5"],
+      "tier1b": ["claude-sonnet-5-5", "gpt-6.1-sol", "muse-wonder-full-1.0"],
+      "tier2": ["gpt-6.1-sol", "glm-5.3", "grok-4.7", "Qwen3.8-max", "muse-wonder-1.0", "muse-spark-1.3"],
+      "tier2b": ["gpt-6.1-terra", "glm-5.3", "Qwen3.8-max", "muse-wonder-1.0"],
+      "tier3": ["glm-5.3", "Qwen3.8-max"],
+      "tier4": ["gpt-6-luna", "claude-haiku-5-5", "grok-4.7"]
+    },
+    "membership_checks": [
+      {"argument": "muse-ember-1.0", "exit_code": 1, "stdout": "", "interpretation": "outside locally resolved allowed tier model lists"},
+      {"argument": "glm-5.4", "exit_code": 1, "stdout": "", "interpretation": "outside locally resolved allowed tier model lists"},
+      {"argument": "qwen4-max", "exit_code": 1, "stdout": "", "interpretation": "outside locally resolved allowed tier model lists"}
+    ],
+    "caveat": "The successful tiers command and enumerated absence distinguish these membership results from bad-settings failure. They do not establish gateway catalog membership or availability."
+  },
+  "no_allowed_tier_gateway_question": {
+    "question": "Does the gateway accept a request for a model in no allowed tier?",
+    "outcome": "UNVERIFIED_ROUTE_UNAVAILABLE",
+    "evidence": "Both newly created project agent types were absent from the actual Agent lookup. Current allowed tiers resolve successfully, but no attributed gateway catalog or response for an excluded smoke ID is available through this route.",
+    "request_sent": false,
+    "requested_id": null,
+    "resolved_native_request": null,
+    "observed_served_id": null,
+    "extra_probe_definition_created": false,
+    "headless_launch_used": false,
+    "direct_HTTP_used": false,
+    "environment_remap_used": false,
+    "scoring": "INVALID"
+  },
+  "prior_legitimate_issue_protocol_calls": [
+    {"tool_use_id": "call_9e7bf08912c2481bb36ee4a2cd18c4ce", "subagent_type": "issue-worker-t3", "frontmatter_pin": "claude-gw-tier2b", "per_call_model_present": false, "tool_result_is_error": false, "artifact_exists": ".dev/issues/915/scout.md", "served_backend": "UNKNOWN"},
+    {"tool_use_id": "call_2cf8cbe30e0a48bda28e6dac91b4066b", "subagent_type": "issue-worker-t1", "frontmatter_pin": "claude-gw-tier1b", "per_call_model_present": false, "tool_result_is_error": false, "artifact_exists": ".dev/issues/915/accuracy-check.md", "served_backend": "UNKNOWN"}
+  ],
+  "prior_call_warning": "These calls already exercised installed tier-pinned definitions during the required issue claim; they are reused as historical frontend acceptance evidence, not repeated outside the issue workers' only-by-issue-protocol contract and not relabeled as new model probes.",
+  "cleanup": "Both active scratch definitions remain until Task3's last use, then copies must be confirmed under package artifacts and active originals removed before sync. Never stage .claude."
+}

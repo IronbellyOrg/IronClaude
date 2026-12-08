@@ -1,0 +1,8 @@
+[
+  {"type": "issue915-probe-base", "discovered": true, "start": "2026-11-30T21:17:46", "end": "2026-11-30T21:17:52", "result_text_or_error": "ISSUE915_BASE_RECEIPT"},
+  {"type": "issue915-probe-tier", "discovered": true, "start": "2026-11-30T21:17:54", "end": "2026-11-30T21:17:59", "result_text_or_error": "ISSUE915_TIER_RECEIPT"},
+  {"type": "issue915-probe-sol", "discovered": true, "start": "2026-11-30T21:18:01", "end": "2026-11-30T21:18:07", "result_text_or_error": "ISSUE915_SOL_RECEIPT"},
+  {"type": "issue915-probe-terra", "discovered": true, "start": "2026-11-30T21:18:08", "end": "2026-11-30T21:18:13", "result_text_or_error": "ISSUE915_TERRA_RECEIPT"},
+  {"type": "issue915-probe-wonder", "discovered": true, "start": "2026-11-30T21:18:15", "end": "2026-11-30T21:18:21", "result_text_or_error": "ISSUE915_WONDER_RECEIPT"},
+  {"type": "issue915-probe-ember", "discovered": true, "start": "2026-11-30T21:18:23", "end": "2026-11-30T21:18:28", "result_text_or_error": "ISSUE915_EMBER_RECEIPT"}
+]

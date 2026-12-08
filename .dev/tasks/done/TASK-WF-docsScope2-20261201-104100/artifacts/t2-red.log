@@ -1,0 +1,25 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-916
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 178 items
+
+tests/skills/test_model_alias_policy.py .................F.............. [ 17%]
+........................................................................ [ 58%]
+........................................................................ [ 98%]
+..                                                                       [100%]
+
+=================================== FAILURES ===================================
+_____________ test_cleanup_audit_docs_match_the_audit_scanner_pin ______________
+tests/skills/test_model_alias_policy.py:361: in test_cleanup_audit_docs_match_the_audit_scanner_pin
+    assert named == [], f"cleanup-audit docs that name a model: {named}"
+E   AssertionError: cleanup-audit docs that name a model: ['src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md', 'src/superclaude/skills/sc-cleanup-audit-protocol/templates/final-report.md', 'src/superclaude/commands/cleanup-audit.md']
+E   assert ['src/supercl...nup-audit.md'] == []
+E     
+E     Left contains 3 more items, first extra item: 'src/superclaude/skills/sc-cleanup-audit-protocol/SKILL.md'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/skills/test_model_alias_policy.py::test_cleanup_audit_docs_match_the_audit_scanner_pin
+======================== 1 failed, 177 passed in 2.45s =========================

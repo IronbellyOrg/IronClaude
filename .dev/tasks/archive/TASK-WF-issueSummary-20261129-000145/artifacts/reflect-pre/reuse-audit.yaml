@@ -1,0 +1,42 @@
+stage: pre
+candidates_scanned: 3
+neighbours_found: 9
+max_overlap: 0.86
+degraded: ["neighbour-search:auggie_not_queried"]
+sampled: false
+findings:
+  - candidate: model frontmatter predicate
+    neighbours: ["tests/skills/test_model_alias_policy.py:62", "tests/skills/test_model_alias_policy.py:99", "tests/skills/test_issue_worker_agents.py:65"]
+    C_cap: 0.85
+    C_shape: 0.80
+    C_aug: 0.0
+    S_reuse: 0.83
+    confidence: 0.85
+    tier: maybe-related
+    verdict: reuse-by-import
+    recommendation: Keep the existing frontmatter parser and pin-first branch; new allowed-ID predicate is new logic, not a second parser.
+  - candidate: allowed-path rule
+    neighbours: ["tests/skills/test_model_alias_policy.py:38", "tests/skills/test_model_alias_policy.py:115", "tests/skills/test_model_alias_policy.py:29"]
+    C_cap: 0.70
+    C_shape: 0.75
+    C_aug: 0.0
+    S_reuse: 0.72
+    confidence: 0.75
+    tier: maybe-related
+    verdict: mirror-shape
+    recommendation: Keep ID permission separate from broader existing protocol/launcher text exceptions; directories need trailing slash and files exact comparison.
+  - candidate: maintained named/tier ID derivation
+    neighbours: ["src/superclaude/skills/ccsession-tag/models.py:336", "src/superclaude/skills/ccsession-tag/models.py:341", "src/superclaude/skills/ccsession-tag/models.py:361", "src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:355", "tests/unit/test_ccsession_tiers.py:34"]
+    C_cap: 0.90
+    C_shape: 0.80
+    C_aug: 0.0
+    S_reuse: 0.86
+    confidence: 0.90
+    tier: maybe-related
+    verdict: reuse-by-import
+    recommendation: Use models.assign_aliases with tier-model order then named model data; gateway tiers from ccsession data, not review-seat tier5 entries. Read packaged JSON directly, not machine-dependent panel.load_tiers.
+notes:
+  - No shared helper module proposed.
+  - Exact issue-worker pins do not accept context suffix; optional suffix applies only to non-pinned agents.
+  - New GLM/Qwen IDs remain unmaintained until issue 926 adds their data.
+  - No blocking reuse finding; all candidates remain advisory due to missing agent-side Auggie query.

@@ -1,0 +1,3 @@
+search: never asks a worker|person-opened top-level session, never a worker|the person's own approval is recorded|in a person-opened session
+scope: src and plugins (ripgrep through the Grep tool)
+result: No matches found

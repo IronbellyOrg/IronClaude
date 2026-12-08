@@ -1,0 +1,32 @@
+● Bash(orca-ide orchestration check --wait --timeout-ms 90000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +48 lines (ctrl+o to expand)
+  ⎿  (timeout 2m)
+● Bash(orca-ide orchestration check --wait --timeout-ms 90000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +47 lines (ctrl+o to expand)
+  ⎿  (timeout 2m)
+● A push saying the Orca relay rejected an escalation because no active Dispatch matches the sender is just another
+  routine push; I'm acknowledging it and checking again. · summary
+● Bash(orca-ide orchestration check --wait --timeout-ms 90000 --json --ack delivery_7443d768f173)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +48 lines (ctrl+o to expand)
+  ⎿  (timeout 2m)
+● Bash(orca-ide orchestration check --wait --timeout-ms 90000 --json)
+  ⎿  {"_keepalive":true,"_heartbeat":true,"elapsedMs":15006,"deadlineMs":90000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":30007,"deadlineMs":90000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":45011,"deadlineMs":90000}
+     (49s · timeout 2m)
+     (ctrl+b to run in background)
+✢ Churning… (7m 48s · ↓ 1.3k tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

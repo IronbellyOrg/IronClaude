@@ -1,0 +1,44 @@
+Citation checks (inline re-read by the orchestrator, no separate evidence-validator agent). HOLDS = real and says what the plan needs. Count: 46 checked, 44 hold, 2 off by one line (no drop, listed).
+
+Plan citation -> result
+acquire.py:31-36 (imports visibility, survey) -> HOLDS
+test_records.py:342 (skipif on raw data) -> HOLDS
+test_active_time.py:8 (policy through parents[1]) -> HOLDS
+table.py:377 (folder.resolve().parents[1]) -> HOLDS
+test_classify_paths.py:341-353 (first_snapshot) -> HOLDS
+test_classify_paths.py:360-470 (rebuild/per_claim cases) -> HOLDS (real span 356-469; skill_dir at 356)
+test_build_dataset.py:10 (test_records import) -> HOLDS
+test_build_dataset.py:302,327,344,360,377 (first_snapshot import) -> OFF BY ONE (real: 302, 327, 345, 361, 378; 344/360/377 are `from tools import rebuild`)
+test_classify_paths.py:15 (test_records import) -> HOLDS
+main.py:594-596 (observe registration) -> HOLDS
+main.py:577-583 (deferred import pattern with noqa) -> HOLDS
+issue_pipeline/cli.py:57-59 -> HOLDS
+tests/cli/test_issue_pipeline_registered.py:10-15 -> HOLDS
+rebuild.py:98 (real call) -> HOLDS (the __main__ block; function rebuild at :68)
+SKILL.md:24-50 (files table) -> HOLDS (24 header, table 26-50)
+SKILL.md:88 (item 5, Wave 4) -> HOLDS
+test_issue_protocol.py:224-231, :248, :292 -> HOLDS
+test_issue_protocol.py:160-164 (spawn rule for every ref) -> OFF BY ONE (the parametrized test is at :160-163, SPAWN_RULE defined :39)
+test_issue_protocol.py:147-157, :972-983, :941-983, :895-927, :878-927 -> HOLDS
+test_worker_contract.py:1886-1948, :1894-1897 -> HOLDS
+scripts/origin_repo.py:1-30 -> HOLDS
+tests/skills/test_issue_repo_resolution.py:15-21 -> HOLDS
+refs/claim.md:27 (issue JSON the orchestrator fetches) -> HOLDS AS A LINE, FALSE AS A DESCRIPTION: it is the lookup worker's `gh issue view` step (finding H2)
+refs/claim.md:54-64, :62, :66-74, :82 -> HOLDS
+templates/scout-report.md:21-33, :35-38 -> HOLDS
+templates/issue-summary.md (24 lines, Complexity :8, Effort :9) -> HOLDS
+refs/tiers.md:11-15, :42 -> HOLDS
+agents/issue-worker-t2.md:1-7, :21; issue-worker-t1.md:21 -> HOLDS
+test_model_alias_policy.py:29-33, :83-101, :104-119 -> HOLDS
+install_hooks.py:42-99; Makefile:307-326 -> HOLDS
+block-bare-python.sh:9-14; freshness-post-read.sh:13; tests/hooks/test_block_bare_python.py:21-47 -> HOLDS
+tests/issue_pipeline/test_brief.py:104-111; tests/issue_watch/test_marker_contract.py -> HOLDS
+383 tests recorded at the end of P0 -> HOLDS (pytest --collect-only: 383)
+
+Spec/design claims used in the findings
+scope_check.py:35-37 (hard-coded baseline folder, allowed places) -> HOLDS; run today: "baseline file missing"
+merged-requirements.md:616 (FR-67) -> HOLDS
+pyproject.toml:107-114 (no pythonpath) -> HOLDS
+dataset.jsonl: 5 records no-linked-pr/structural null, 50 with paths -> HOLDS (jq count)
+table.json families[0] evidence_only, families[1] draft_registry; floors [5,10,15] -> HOLDS
+[INFERRED] (3): the sentence that a guard-did-not-run signal does not exist in the claim flow (no text names it); the guess that Clay's setting a value turns the suite red depends on how the executor writes the test; the guess that definitions_sha256 hashes the whole file minus the block follows plan line 106 literally.

@@ -1,0 +1,34 @@
+$ git diff --cached --name-only
+.dev/tasks/archive/TASK-WF-design-20261204-054924/TASK-WF-design-20261204-054924.md
+.dev/tasks/archive/TASK-WF-design-20261204-054924/artifacts/archive-undo.txt
+.dev/tasks/archive/TASK-WF-design-20261204-054924/artifacts/codegraph-grounding.md
+.dev/tasks/archive/TASK-WF-design-20261204-054924/return-contract.yaml
+.dev/tasks/archive/TASK-WF-design-20261204-054924/source.md
+.dev/tasks/to-do/TASK-WF-design-20261204-061414/TASK-WF-design-20261204-061414.md
+.dev/tasks/to-do/TASK-WF-design-20261204-061414/artifacts/old-plan.md
+.dev/tasks/to-do/TASK-WF-design-20261204-061414/artifacts/plan.diff
+.dev/tasks/to-do/TASK-WF-design-20261204-061414/artifacts/prior-findings.md
+.dev/tasks/to-do/TASK-WF-design-20261204-061414/artifacts/revision-log.md
+.dev/tasks/to-do/TASK-WF-design-20261204-061414/return-contract.yaml
+.dev/tasks/to-do/TASK-WF-design-20261204-061414/source.md
+$ git status --short (tracked changes)
+A  .dev/tasks/archive/TASK-WF-design-20261204-054924/TASK-WF-design-20261204-054924.md
+A  .dev/tasks/archive/TASK-WF-design-20261204-054924/artifacts/archive-undo.txt
+A  .dev/tasks/archive/TASK-WF-design-20261204-054924/artifacts/codegraph-grounding.md
+A  .dev/tasks/archive/TASK-WF-design-20261204-054924/return-contract.yaml
+A  .dev/tasks/archive/TASK-WF-design-20261204-054924/source.md
+A  .dev/tasks/to-do/TASK-WF-design-20261204-061414/TASK-WF-design-20261204-061414.md
+A  .dev/tasks/to-do/TASK-WF-design-20261204-061414/artifacts/old-plan.md
+A  .dev/tasks/to-do/TASK-WF-design-20261204-061414/artifacts/plan.diff
+A  .dev/tasks/to-do/TASK-WF-design-20261204-061414/artifacts/prior-findings.md
+A  .dev/tasks/to-do/TASK-WF-design-20261204-061414/artifacts/revision-log.md
+A  .dev/tasks/to-do/TASK-WF-design-20261204-061414/return-contract.yaml
+A  .dev/tasks/to-do/TASK-WF-design-20261204-061414/source.md
+ M src/superclaude/cli/issue_pipeline/cli.py
+ M src/superclaude/cli/issue_pipeline/route_floor.py
+ M src/superclaude/core/WORKER-CONTRACT.md
+ M src/superclaude/skills/sc-issue-protocol/refs/claim.md
+ M src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+ M tests/issue_pipeline/test_handoff_cli.py
+ M tests/skills/test_issue_orca_worktree.py
+ M tests/skills/test_issue_protocol.py

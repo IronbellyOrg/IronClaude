@@ -1,0 +1,3 @@
+A5 r5-1 F5.1 minor src/superclaude/cli/sweep/asks.py:224 ac=T13.AC5 n,n,n,n the pending-result test matches any result text containing "timeout" or "--resume"; a real answer holding those words, or an ask answered through `ask --resume`, stays open (never lost or doubled; shape UNVERIFIED, paid case C4 shows it)
+A5 r5-1 F5.2 minor tests/paid/test_terminal_asks_real.py:167 ac=T13.AC5 n,n,n,n the Bash ask timeout capture (INV-011) is in the C1 setup column of the table and no case exercises it; not exercised in the paid run
+A5 r5-1 F3.3 note tests/paid/test_terminal_asks_real.py:305 ac=T13.AC5 n,n,n,n C5 skips with OPEN BLOCKER (owner-gated automation); a skip is not a pass

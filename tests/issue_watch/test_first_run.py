@@ -11,6 +11,7 @@ import dataclasses
 import json
 import os
 import stat
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -20,6 +21,7 @@ from superclaude.cli.issue_watch import (
     cycle,
     defaults,
     first_run,
+    github,
     launch,
     record,
     repo_init,
@@ -27,13 +29,19 @@ from superclaude.cli.issue_watch import (
 from superclaude.cli.issue_watch.record import FileStore
 
 from .conftest import (
+    APPROVER_ID,
     CYCLE_NOW,
+    FIXED_NOW,
+    OWN_LOGIN,
+    T_APPROVED,
     FakeClock,
     FakeLauncher,
+    FakeRunner,
     GhWorld,
     default_which,
     launched_outcome,
     result,
+    role_reply,
 )
 
 REPO = "IronbellyOrg/IronClaude"
@@ -66,6 +74,8 @@ def _config(tmp_path: Path, *, approvers=(11, 22), worktree=True, **extra) -> Pa
         "state_dir": str(tmp_path / "state" / "issue-watch" / "IronClaude"),
         **extra,
     }
+    if "approvers_source" in raw:  # source mode: exactly one of the two keys
+        del raw["approvers_file"]
     path = tmp_path / "cfg" / "IronClaude.json"
     path.write_text(json.dumps(raw))
     path.chmod(0o600)
@@ -169,6 +179,47 @@ def test_when_every_step_passes_the_config_is_enabled(tmp_path) -> None:
         )
     ]
     _no_real_calls(h, tmp_path)
+
+
+SOURCE = {
+    "repo": REPO,
+    "branch": "integration",
+    "path": ".github/issue-watch-approvers/IronClaude.txt",
+}
+
+
+def test_a_source_mode_first_run_passes_step_one_with_a_good_list(tmp_path) -> None:
+    h = Harness(tmp_path, approvers_source=SOURCE)
+    out = h.run()
+    assert out.status == "enabled" and out.enabled and h.enabled()
+    assert [(s.name, s.ok) for s in out.steps] == [(n, True) for n in first_run.STEPS]
+    assert "approvers_source static_ids: 1" in h.report.read_text().splitlines()
+    assert not (h.cfg.state_dir / cycle.APPROVERS_CACHE_FILE).exists()  # nothing saved
+    _no_real_calls(h, tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("text", "failure", "reason"),
+    [
+        ("octocat\n", None, "approvers_invalid"),
+        ("# nobody\n", None, "approvers_invalid"),
+        (None, "failed", "approvers_unreadable"),
+        (None, "timeout", "approvers_unreadable"),
+    ],
+)
+def test_a_source_mode_first_run_fails_step_one_with_the_closed_reason__issue900(
+    tmp_path, text, failure, reason
+) -> None:
+    h = Harness(tmp_path, approvers_source=SOURCE)
+    if text is not None:
+        h.world.approvers_text = text
+    if failure is not None:
+        h.world.fail("approvers", failure, times=None)
+    out = h.run()
+    assert out.status == "failed" and not h.enabled()
+    assert [(s.name, s.ok, s.reason) for s in out.steps] == [("config", False, reason)]
+    assert f"first-run: failed config: {reason}" in out.report
+    assert not (h.cfg.state_dir / "dispatch.json").exists()
 
 
 def test_a_worktree_that_does_not_exist_keeps_the_config_disabled(tmp_path) -> None:
@@ -284,6 +335,37 @@ def test_a_second_run_changes_nothing(tmp_path) -> None:
     assert (len(h.router.calls), len(h.world.runner.calls), h.factory_calls) == calls
 
 
+def test_a_dry_run_of_a_replay_leaves_the_store_bytes_alone_and_still_passes(
+    tmp_path, monkeypatch
+) -> None:
+    """Issue 819: with the retry gate open, an eligible ``unknown`` entry is only
+    reported by the dry runs (``would_launch``); the restart test sees no change."""
+    monkeypatch.setattr(launch, "AUTO_RETRY_ALLOWED", True)
+    h = Harness(tmp_path)
+    h.world.issue(9)
+    record.init_state(h.cfg.state_dir, FIXED_NOW)
+    at = CYCLE_NOW - timedelta(minutes=10)
+    ctx = record.PendingContext(
+        approver_id=APPROVER_ID,
+        approval_event_id=2,
+        approved_at=T_APPROVED,
+        launch_cwd=str(h.cfg.worktree),
+        launch_login=OWN_LOGIN,
+        launch_account_id=LAUNCH_ID,
+        launch_prompt="/sc:issue --claim 9 --pipeline none --stage research",
+    )
+    store = FileStore(h.cfg.state_dir)
+    doc = record.mark_pending(store.load(), 9, ctx, at)
+    store.save(record.mark_unknown(doc, 9, f"{1764662400009}-{9:032x}", at))
+    before = (h.cfg.state_dir / "dispatch.json").read_bytes()
+    out = h.run()
+    assert out.status == "enabled"
+    assert [(s.name, s.ok) for s in out.steps] == [(n, True) for n in first_run.STEPS]
+    assert (h.cfg.state_dir / "dispatch.json").read_bytes() == before
+    assert not (h.cfg.state_dir / record.DRY_RUN_FILE).exists()
+    assert h.launcher.calls == [] and h.launcher.retry_calls == []
+
+
 def test_a_state_that_already_exists_is_kept_and_not_re_initialised(tmp_path) -> None:
     h = Harness(tmp_path)
     store = record.init_state(h.cfg.state_dir, CYCLE_NOW)
@@ -304,10 +386,63 @@ def test_the_report_shows_the_open_gate_and_the_launch_account_warning(
     lines = h.report.read_text().splitlines()
     assert launch.GOVERNED_LEVELS_ALLOWED is True
     assert "ship_gate: open (all pipeline levels may launch)" in lines
-    assert "warning: approver_is_launch_account" in lines
+    assert "warning: approver_is_launch_account (static_list)" in lines
     assert "approved_field: approved_field_present" in lines
     assert "trigger_label: created" in lines
     assert out.report == h.report.read_text()
+
+
+def _collaborator_calls(h: Harness) -> list[tuple[str, ...]]:
+    return [a for a in h.router.calls if any("collaborators" in x for x in a)]
+
+
+def test_rule_off_report_adds_only_the_roster_lines_and_makes_no_role_read(
+    tmp_path,
+) -> None:
+    h = Harness(tmp_path)
+    h.run()
+    assert h.report.read_text().splitlines() == [
+        "first-run: passed",
+        "ship_gate: open (all pipeline levels may launch)",
+        "approvers_file static_ids: 2",
+        "approver_roles: off",
+        "trigger_label: created",
+        "approved_field: approved_field_present",
+    ]
+    assert _collaborator_calls(h) == []
+    assert not any("collaborators" in x for a, _ in h.world.runner.calls for x in a)
+
+
+def test_rule_on_report_has_the_roster_gains_loses_and_launch_account_lines(
+    tmp_path,
+) -> None:
+    h = Harness(tmp_path, approvers=(11, LAUNCH_ID), approver_roles="on")
+    script = {}
+    for permission, ids in (("maintain", (33,)), ("admin", ())):
+        argv = tuple(github.argv_role_holders(REPO, permission, 1))
+        rows = [
+            {"login": f"u{i}", "id": i, "type": "User", "role_name": permission}
+            for i in ids
+        ]
+        script[argv] = role_reply(rows, ["Content-Type: application/json"], argv=argv)
+    roles = FakeRunner(script)
+    plain_run = h.router.run
+
+    def run(argv, timeout, *, cwd=None):
+        if tuple(argv) in script:
+            return roles.run(argv, timeout, cwd=cwd)
+        return plain_run(argv, timeout, cwd=cwd)
+
+    h.router.run = run
+    h.run()
+    lines = h.report.read_text().splitlines()
+    assert "approver_roles: on" in lines
+    assert "approver_roles_read: readable (1 holders)" in lines
+    assert "approver_gains_authority_count: 1" in lines
+    assert "approver_gains_authority: 33" in lines
+    assert "approver_loses_authority_count: 0" in lines
+    assert "warning: approver_is_launch_account (static_list)" in lines
+    assert len(roles.calls) == 2  # maintain, then admin
 
 
 def test_the_label_made_is_the_configs_own_trigger_not_the_default(tmp_path) -> None:

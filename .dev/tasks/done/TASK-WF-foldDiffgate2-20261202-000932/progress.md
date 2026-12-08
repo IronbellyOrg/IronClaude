@@ -1,0 +1,20 @@
+# implement ledger — source: ./TASK-WF-foldDiffgate2-20261202-000932.md — created: 2026-12-02T00:14:09Z
+PLAN: sha256=ce65d1e6db867eaa670553bea61dbc11a1acc4cdcd0683853883159647c534d6 source_sha256=bf956767e0443617fde4558ba48a6768b726c91ca3567870bb06bb4b8948adf6
+T1: start sha=f07b7b4f90c24cb79442b0b011593d60fb449ad3
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4 evidence=T1.AC1@./artifacts/base-sha.txt:1,T1.AC2@src/superclaude/commands/spec-panel.md:262,T1.AC3@src/superclaude/commands/spec-panel.md:264,T1.AC4@./artifacts/t1-checks.log:21 extras=lint:skip,typecheck:skip,test:pass files=src/superclaude/commands/spec-panel.md
+T2: start sha=67a16208a5260b1cb25916fb17d11b04a158c3b2
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@plugins/superclaude/commands/spec-panel.md:260,T2.AC2@plugins/superclaude/commands/spec-panel.md:260,T2.AC3@./artifacts/t2-checks.log:19 extras=lint:skip,typecheck:skip,test:pass files=plugins/superclaude/commands/spec-panel.md
+T3: start sha=2dc5a2fa39a769f169eee904c0489aa1ccc4b967
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4 evidence=T3.AC1@./artifacts/t3-checks.log:5,T3.AC2@./artifacts/t3-revert-probe.log:46,T3.AC2@./artifacts/t3-mutation-check.log:10,T3.AC3@./artifacts/t3-checks.log:8,T3.AC4@./artifacts/t3-checks.log:13 extras=lint:pass,typecheck:skip,test:pass files=tests/skills/test_spec_panel_diffgate_fold.py
+T4: start sha=55e9e9dbc82c330558943c9e1bc6c2694860680d
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2 evidence=T4.AC1@./artifacts/retirements.md:7,T4.AC1@./artifacts/retirements.md:14,T4.AC1@./artifacts/retirements.md:21,T4.AC2@./artifacts/retirements.md:3 extras=lint:skip,typecheck:skip,test:skip files=./artifacts/retirements.md
+T5: start sha=c94b6a8c691465b58105319c04f9b11f698cfaa9
+T5: complete verdict=compliant ac=T5.AC1,T5.AC2,T5.AC3 evidence=T5.AC1@./artifacts/t5-checks.log:250,T5.AC1@./artifacts/t5-checks.log:473,T5.AC1@./artifacts/t5-checks.log:475,T5.AC1@./artifacts/t5-checks.log:477,T5.AC1@./artifacts/t5-checks.log:482,T5.AC2@./artifacts/t5-checks.log:92,T5.AC3@./artifacts/t5-checks.log:479 extras=lint:pass,typecheck:skip,test:pass files=./artifacts/t5-checks.log
+T6: start sha=c357fd80502f7d4650e7f39650dbde81b3f704e1
+T6: blocked verdict=extra ac=T6.AC1,T6.AC2,T6.AC3,T6.AC4 evidence=T6.AC1@./artifacts/t6-scope.log:1,T6.AC2@./artifacts/t6-scope.log:3,T6.AC3@./artifacts/t6-scope.log:23,T6.AC4@./artifacts/t6-handoff.log:11 extras=lint:skip,typecheck:skip,test:skip files=./artifacts/t6-scope.log,./artifacts/t6-handoff.log,./artifacts/t6_scope.sh
+T6: retry n=3 step=open checkpoint=d7a7461b02ec4978f999a490da09693d0858c15d tier=unknown
+T6: retry n=3 step=revert brief=./artifacts/retries/T6_brief-3.md supersedes=none
+T6: retry n=3 step=review
+T6: complete verdict=compliant ac=T6.AC1,T6.AC2,T6.AC3,T6.AC4 evidence=T6.AC1@./artifacts/t6-scope.log:1,T6.AC1@./artifacts/t6-scope.log:17,T6.AC2@./artifacts/t6-scope.log:5,T6.AC3@./artifacts/t6-stage.log:8,T6.AC4@./artifacts/t6-handoff.log:7,notes@./artifacts/retries/T6/notes.md:1-3 extras=lint:skip,typecheck:skip,test:skip files=./artifacts/t6-scope.log,./artifacts/t6-handoff.log,./artifacts/t6-stage.log,./artifacts/t6_scope.sh
+FINAL: pass evidence=src/superclaude/commands/spec-panel.md:262,src/superclaude/commands/spec-panel.md:263,plugins/superclaude/commands/spec-panel.md:260,plugins/superclaude/commands/spec-panel.md:261,tests/skills/test_spec_panel_diffgate_fold.py:12,tests/skills/test_spec_panel_diffgate_fold.py:155,./artifacts/base-sha.txt:1,./artifacts/t1-checks.log:5,./artifacts/t2-checks.log:19,./artifacts/t3-revert-probe.log:46,./artifacts/t3-mutation-check.log:10,./artifacts/retirements.md:3,./artifacts/t5-checks.log:92,./artifacts/t5-checks.log:482,./artifacts/t6-scope.log:1,./artifacts/t6-stage.log:8,./artifacts/t6-handoff.log:7,notes@./artifacts/retries/T6/notes.md:1-3 state=804369bff3a493401abf477891abb7bf495a887d0e7ae691ddbbb90aad4c62c6
+ARCHIVE: start id=TASK-WF-foldDiffgate2-20261202-000932 token=0d6d06041ecd485c

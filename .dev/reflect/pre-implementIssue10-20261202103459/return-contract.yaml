@@ -1,0 +1,89 @@
+contract_version: "1.9.0"
+status: partial                       # 2 of 28 citations dropped by the evidence validator (forces partial)
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1011/.dev/reflect/pre-implementIssue10-20261202103459/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1011/.dev/reflect/pre-implementIssue10-20261202103459/audit.log
+confidence_calibrated: 0.73
+escalation_rule_matched: 6
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.8235
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-003, INF-012, INF-015]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+input_sha256: {tasklist: ef35505ec12fa8db35637f266ee24fc71fc746cd269e68fb436f4fe8a618b1a2, spec: acd04f3ad6d80a7dcff8d7319b0b355488c0b7e5a3cdcd2b8c6ab404c857b36b}
+input_tree_sha256: 56b064353bfd2fdb41134729ef14697ded5348496312dc8309450f4663910a33
+input_tree_file_count: 4
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1011/.dev/reflect/pre-implementIssue10-20261202103459/artifacts/input-hashes.txt
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 28
+citations_revalidated: 28
+citations_dropped: 2
+citations_dropped_extrapolated: 2
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1011/.dev/reflect/pre-implementIssue10-20261202103459/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1011/.dev/reflect/pre-implementIssue10-20261202103459/reviewer-cards/reviewer-2-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1011/.dev/reflect/pre-implementIssue10-20261202103459/reviewer-cards/reviewer-3-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1011/.dev/reflect/pre-implementIssue10-20261202103459/adversarial/adversarial
+adversarial_convergence_score: 0.9375
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 2, label_high: 0, medium: 5, note: 1}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_gate_passed: null
+promotion_log_path: null
+promotion_cross_fs: false
+promotion_pending: false
+telemetry:
+  t2_engine_requested: legacy
+  t2_engine_effective: legacy
+  panel_fallback_reason: null
+  executor_class_source: unknown
+  executor_class_resolved: false
+  executor_exclusion_degraded: false
+  reviewer_models: [claude-gw-tier1b, claude-gw-tier2, claude-gw-tier1a]
+  reviewer_personas: [analyzer, qa, refactorer]
+  degraded_components: [graph:unresolved, calibrator-diversity, executor-class]
+  fallback_path: null
+  debate_skipped_similar: false
+  judge_identity: unknown
+  judge_class_collision: unknown
+  memory_persist_failed: true        # not written on purpose: tracked docs/memory file is outside this run's allowed change set
+  metrics_json_written: false

@@ -1,0 +1,2 @@
+start=3a6f7bdffbef54814bbb86f3721ada46f5f1f3bb
+F1.1 sev=minor trigger=none ac=T1.AC3 at=docs/reference/model-aliases.md:42 anchor=src/superclaude/agents/issue-worker-t3.md:7 chk=n,n,n,n family=wording fix=Name issue-worker-t3 explicitly first=A1 origin=new tree=371a5036729a5922859274720929067519931b00: The third worker phrase is ambiguous after a t3,t2,t1 list; the low-effort fact is verified true and no required outcome changes.

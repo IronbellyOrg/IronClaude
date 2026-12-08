@@ -1,0 +1,22 @@
+ancestor-check exit code: 0
+--- git status --porcelain
+A  .dev/tasks/archive/TASK-WF-designSpec-20261128-225701/TASK-WF-designSpec-20261128-225701.md
+A  .dev/tasks/archive/TASK-WF-designSpec-20261128-225701/artifacts/archive-undo.txt
+A  .dev/tasks/archive/TASK-WF-designSpec-20261128-225701/artifacts/codegraph-grounding.md
+A  .dev/tasks/archive/TASK-WF-designSpec-20261128-225701/return-contract.yaml
+A  .dev/tasks/archive/TASK-WF-designSpec-20261128-225701/source.md
+A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/TASK-WF-designSpec-20261129-000611.md
+A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/old-plan.md
+A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/plan.diff
+A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/prior-findings.md
+A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/re-review-1.md
+A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/revision-log.md
+A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/return-contract.yaml
+A  .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/source.md
+?? .dev/brainstorms/20261128-212100-spec-panel-variants-877/
+?? .dev/issues/877/
+?? .dev/reflect/pre-designSpec-20261128230719/
+?? .dev/research/spec-panel-variants-877/
+?? .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/codegraph.md
+?? .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/artifacts/retries/
+?? .dev/tasks/to-do/TASK-WF-designSpec-20261129-000611/progress.md

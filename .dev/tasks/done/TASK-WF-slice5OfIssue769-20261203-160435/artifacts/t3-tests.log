@@ -1,0 +1,8 @@
+== pytest tests/core/test_project_claude_md_absolute_rules.py
+
+============================== 43 passed in 0.09s ==============================
+== ruff check
+All checks passed!
+== ruff format --check
+1 file already formatted
+== existing tests before the change: 27 (t1-tests.log line 3); now 43, so 16 new cases

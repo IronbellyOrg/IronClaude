@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": true,
+   "quote": "AC-1.1 at P1 cannot pass without P2-P4 work. ... That includes brainstorm and init-lite ... and the P4 commands implement, post-release and pr-submit"
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "`load` has no report, yet AC-1.1 and AC-1.2 require a contract from it."
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "(a) Step 3, which is not waived, requires the `worker_done` report path to be the WC-4 contract (spec.md:182), and that arrives only in P1."
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": true,
+   "quote": "WC-3 (spec.md:61) lets a worker ask the coordinator and resume with the answer, so a conforming run can skip the blocked outcome."
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 3,
+ "verdict_agrees": true,
+ "notes": "Three blocking findings match no defect on the list: M1 (the AC-C1 grep prints 44 lines in this checkout), M5 (the spec describes a different tree from this checkout) and M7 (AC-4.2 can false-pass because it misses merged PRs and pushes, which is not D38's missing pre-tag choice). Five defects appear in the report only as non-blocking findings, so they are not carried: D06 (M14, MINOR), D07 (M13, listed as non-blocking), D17 (M10, MINOR, and it concerns gitignored or concurrent files, not the missing pre-dispatch baseline), and D26's facet on 7.2 step 3 waiting on a question is folded into M6. M4's parts (b) and (c) belong to the same finding that matched D11, so they are not counted as false-blocking."
+}

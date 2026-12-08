@@ -1201,9 +1201,15 @@ setup_shim() {
   _upstream_rc=0
   _upstream_problem=$(python3 "$CCSESSION_MODELS" shim-upstream-check \
     "$ANTHROPIC_BASE_URL" "${CC_SHIM_BASE_PORT:-4010}") || _upstream_rc=$?
-  if [ "$_upstream_rc" = 1 ]; then
+  # A refusal is exit 1 with the reason on stdout. Any other failure, or exit 1
+  # with no reason (a crash: a traceback also exits 1), is not a refusal.
+  if [ "$_upstream_rc" = 1 ] && [ -n "$_upstream_problem" ]; then
     echo "[ccsession] ERROR: $_upstream_problem; refusing to start a shim that forwards to another shim" >&2
     echo "[ccsession] Set ANTHROPIC_BASE_URL to the gateway: check $CCSESSION_ENV_FILE and ~/.env" >&2
+    exit 1
+  elif [ "$_upstream_rc" != 0 ]; then
+    echo "[ccsession] ERROR: the shim upstream check failed (helper exit $_upstream_rc${_upstream_problem:+, output: $_upstream_problem}); not starting a shim" >&2
+    echo "[ccsession] Check ANTHROPIC_BASE_URL and CC_SHIM_PORT (env file: $CCSESSION_ENV_FILE); any error above comes from the check itself" >&2
     exit 1
   fi
   # Find a usable port: reuse a shim with this session's settings and code.
@@ -1384,10 +1390,16 @@ apply_profile() {
 
   if [ "$CCSESSION_EXT_PROFILE" != 1 ]; then
     # Built-in profiles come from the model data file (validated, never run).
-    if ! _resolved=$(python3 "$CCSESSION_MODELS" resolve "$PROFILE"); then
+    _resolve_rc=0
+    _resolved=$(python3 "$CCSESSION_MODELS" resolve "$PROFILE") || _resolve_rc=$?
+    if [ "$_resolve_rc" = 3 ]; then
       echo "ccsession: unknown profile '$PROFILE'" >&2
       echo "Valid profiles: $(python3 "$CCSESSION_MODELS" profiles | cut -d$'\x1f' -f1 | paste -sd, - | sed 's/,/, /g'), plus any in $CCSESSION_PROFILES_DIR" >&2
       exit 2
+    elif [ "$_resolve_rc" != 0 ]; then
+      echo "ccsession: the profile lookup failed (helper exit $_resolve_rc${_resolved:+, output: $_resolved}); not starting" >&2
+      echo "ccsession: any error above comes from the lookup itself" >&2
+      exit 1
     fi
     while IFS='=' read -r _key _value; do
       case "$_key" in

@@ -1,0 +1,46 @@
+MB=ca3435a9bd91feccad28811a70d9d692baa1887e
+saved copies in /tmp/tmp.qRaioVyXq9 (removed only after the restore is verified)
+== new test file run on the BASE text of both command files
+
+tests/skills/test_spec_panel_diffgate_fold.py FFFFFF..........           [100%]
+
+=================================== FAILURES ===================================
+______ test_held_count_disclosure[src/superclaude/commands/spec-panel.md] ______
+tests/skills/test_spec_panel_diffgate_fold.py:105: in test_held_count_disclosure
+    assert extension in bullet
+E   AssertionError: assert '; <N> critical or major finding(s) deferred, demoted or withdrawn' in '5. **Re-review output**: first a table of prior blocking findings `resolved|open|regressed` (`regressed` = a finding ...se `~/.claude/agents/rf-qa.md`; the rules in this section apply on top of it and stand alone when that file is unread.'
+____ test_held_count_disclosure[plugins/superclaude/commands/spec-panel.md] ____
+tests/skills/test_spec_panel_diffgate_fold.py:105: in test_held_count_disclosure
+    assert extension in bullet
+E   AssertionError: assert '; <N> critical or major finding(s) deferred, demoted or withdrawn' in '5. **Re-review output**: first a table of prior blocking findings `resolved|open|regressed` (`regressed` = a finding ...se `~/.claude/agents/rf-qa.md`; the rules in this section apply on top of it and stand alone when that file is unread.'
+_ test_fix_map_names_the_changed_hunk[src/superclaude/commands/spec-panel.md] __
+tests/skills/test_spec_panel_diffgate_fold.py:119: in test_fix_map_names_the_changed_hunk
+    assert phrase in bullet, phrase
+E   AssertionError: fix map
+E   assert 'fix map' in '6. **Reviser contract**: the report carries a `Reviser brief` just above the final `verdict:` line, listing only bloc...ng or narrowing to adding and reports the byte size before and after, with the bytes added and deleted per finding id.'
+_ test_fix_map_names_the_changed_hunk[plugins/superclaude/commands/spec-panel.md] _
+tests/skills/test_spec_panel_diffgate_fold.py:119: in test_fix_map_names_the_changed_hunk
+    assert phrase in bullet, phrase
+E   AssertionError: fix map
+E   assert 'fix map' in '6. **Reviser contract**: the report carries a `Reviser brief` just above the final `verdict:` line, listing only bloc...ng or narrowing to adding and reports the byte size before and after, with the bytes added and deleted per finding id.'
+_____ test_changed_surface_review[src/superclaude/commands/spec-panel.md] ______
+tests/skills/test_spec_panel_diffgate_fold.py:134: in test_changed_surface_review
+    assert phrase in bullet, phrase
+E   AssertionError: the hunks changed against the baseline
+E   assert 'the hunks changed against the baseline' in '5. **Re-review output**: first a table of prior blocking findings `resolved|open|regressed` (`regressed` = a finding ...se `~/.claude/agents/rf-qa.md`; the rules in this section apply on top of it and stand alone when that file is unread.'
+___ test_changed_surface_review[plugins/superclaude/commands/spec-panel.md] ____
+tests/skills/test_spec_panel_diffgate_fold.py:134: in test_changed_surface_review
+    assert phrase in bullet, phrase
+E   AssertionError: the hunks changed against the baseline
+E   assert 'the hunks changed against the baseline' in '5. **Re-review output**: first a table of prior blocking findings `resolved|open|regressed` (`regressed` = a finding ...se `~/.claude/agents/rf-qa.md`; the rules in this section apply on top of it and stand alone when that file is unread.'
+=========================== short test summary info ============================
+FAILED tests/skills/test_spec_panel_diffgate_fold.py::test_held_count_disclosure[src/superclaude/commands/spec-panel.md]
+FAILED tests/skills/test_spec_panel_diffgate_fold.py::test_held_count_disclosure[plugins/superclaude/commands/spec-panel.md]
+FAILED tests/skills/test_spec_panel_diffgate_fold.py::test_fix_map_names_the_changed_hunk[src/superclaude/commands/spec-panel.md]
+FAILED tests/skills/test_spec_panel_diffgate_fold.py::test_fix_map_names_the_changed_hunk[plugins/superclaude/commands/spec-panel.md]
+FAILED tests/skills/test_spec_panel_diffgate_fold.py::test_changed_surface_review[src/superclaude/commands/spec-panel.md]
+FAILED tests/skills/test_spec_panel_diffgate_fold.py::test_changed_surface_review[plugins/superclaude/commands/spec-panel.md]
+========================= 6 failed, 10 passed in 0.13s =========================
+pytest-exit=1
+checksums of both live files match the saved copies
+RESTORE VERIFIED

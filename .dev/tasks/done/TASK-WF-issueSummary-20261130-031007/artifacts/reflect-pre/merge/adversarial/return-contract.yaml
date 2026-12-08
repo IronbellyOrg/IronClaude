@@ -1,0 +1,17 @@
+# sc-adversarial-protocol Mode A return contract (written 2026-11-30, after Step 5 and the orchestrator's on-disk validation)
+# Inputs: reviewer-cards/reviewer-{1,2,3}.md, copied to variant-{1,2,3}-original.md; depth standard; focus correctness,coverage,deviation-classification; non-interactive.
+# convergence_score: 57 of 57 debate points agreed (49 of 49 before the forced L3 round). Taxonomy gate passed after one forced L3 round; invariant gate passed (0 HIGH UNADDRESSED).
+# Not blocking, recorded: 3 MEDIUM UNADDRESSED invariant warnings (INV-010, INV-011, INV-014, carried into merged findings M-03, M-01, M-04).
+# Base chosen by tiebreaker level 1: combined scores V1 0.762807, V3 0.762729 (margin 0.000079); debate points won V3 21, V1 11 of 42.
+# Limits: advocates, evaluators, fault-finder and merge-executor ran on the session default model; reviewer classes sonnet/haiku/opus are requested classes only; no backend identity or model independence is verified; calibrator diversity was degraded (C1 0.79, C2 0.60, C3 0.83). No implementation or test was run by this merge.
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-926/.dev/tasks/to-do/TASK-WF-issueSummary-20261130-031007/artifacts/reflect-pre/merge/merged-review-card.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-926/.dev/tasks/to-do/TASK-WF-issueSummary-20261130-031007/artifacts/reflect-pre/merge/adversarial"
+  status: "success"
+  base_variant: "variant-3-original (reviewer-3; refactorer; requested class opus, backend unverified)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

@@ -1,0 +1,13 @@
+tests/skills/test_worker_contract.py ..                                  [100%]
+
+====================== 2 passed, 812 deselected in 0.24s =======================
+---
+
+============================= 814 passed in 1.83s ==============================
+---
+All checks passed!
+---
+removed rejected: sentence must occur once in WC-16
+moved rejected: sentence out of place
+own line rejected: sentence out of place
+copy only elsewhere in file rejected: sentence must occur once in WC-16

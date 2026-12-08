@@ -1,0 +1,137 @@
+diff --git a/src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh b/src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
+index 889e97bd0..b8a04d088 100755
+--- a/src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
++++ b/src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
+@@ -1093,7 +1093,7 @@ cmd_evidence() {
+ # ---------------------------------------------------------------------------
+ 
+ cmd_entry() {
+-    local key="" issue_open=0 match=""
++    local key="" issue_open=0 match="" has_pr=0
+     while [ $# -gt 0 ]; do
+         once "$1"
+         case "$1" in
+@@ -1102,6 +1102,7 @@ cmd_entry() {
+                 key=$2
+                 shift 2
+                 ;;
++            --pr) need_value "$1" $#; parse_pr "$2"; has_pr=1; shift 2 ;;
+             --issue-open) issue_open=1; shift ;;
+             --match) need_value "$1" $#; set_match "$2"; match=$OPT_MATCH; shift 2 ;;
+             *) setfail usage "unknown argument $1" ;;
+@@ -1115,6 +1116,19 @@ cmd_entry() {
+         printf 'ENTRY escalated key=%s why=merge_differs\n' "$key"
+         exit 1
+     fi
++    [ "$has_pr" -eq 1 ] || setfail usage "entry needs --pr"
++    resolve_repo
++    # A pull request that has not merged (empty mergedAt) is refused, also with --issue-open.
++    local epj
++    epj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || epj=""
++    if ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$epj"; then
++        printf 'ENTRY escalated key=%s why=entry_command_failed\n' "$key"
++        exit 1
++    fi
++    if ! jq -e '(.mergedAt // "") != ""' >/dev/null 2>&1 <<<"$epj"; then
++        printf 'ENTRY escalated key=%s why=not_merged\n' "$key"
++        exit 1
++    fi
+     if [ "$issue_open" -eq 1 ]; then
+         printf 'ENTRY already_final key=%s how=issue_open\n' "$key"
+         exit 0
+diff --git a/tests/skills/test_closeout_protocol.py b/tests/skills/test_closeout_protocol.py
+index 6266faab2..24ce272b9 100644
+--- a/tests/skills/test_closeout_protocol.py
++++ b/tests/skills/test_closeout_protocol.py
+@@ -2881,9 +2881,10 @@ def test_check_knows_every_why_token_of_the_reference() -> None:
+ def test_entry_with_a_fake_report_command(
+     scratch: Scratch, word: str, rc: str, line: str
+ ) -> None:
++    scratch.add_pr(PR_N)
+     scratch.install_superclaude()
+     env = scratch.env(FAKE_ENTRY_WORD=word, FAKE_ENTRY_RC=rc)
+-    res = scratch.run(SETTLE, "entry", "--key", "k1", env=env)
++    res = scratch.run(SETTLE, "entry", "--key", "k1", "--pr", "34", env=env)
+     assert res.lines == [line]
+     assert res.code == (1 if "escalated" in line else 0)
+     log = scratch.sc_log.read_text(encoding="utf-8")
+@@ -2891,14 +2892,16 @@ def test_entry_with_a_fake_report_command(
+ 
+ 
+ def test_entry_without_the_report_command_is_surface_absent(scratch: Scratch) -> None:
+-    res = scratch.run(SETTLE, "entry", "--key", "acme__widgets__12")
++    scratch.add_pr(PR_N)
++    res = scratch.run(SETTLE, "entry", "--key", "acme__widgets__12", "--pr", "34")
+     assert res.code == 1
+     assert res.lines == ["ENTRY escalated key=acme__widgets__12 why=surface_absent"]
+ 
+ 
+ def test_entry_with_the_issue_open_runs_no_command(scratch: Scratch) -> None:
++    scratch.add_pr(PR_N)
+     scratch.install_superclaude()
+-    res = scratch.run(SETTLE, "entry", "--key", "k1", "--issue-open")
++    res = scratch.run(SETTLE, "entry", "--key", "k1", "--issue-open", "--pr", "34")
+     assert res.code == 0 and res.lines == ["ENTRY already_final key=k1 how=issue_open"]
+     assert scratch.sc_log.read_text(encoding="utf-8") == ""
+     res = scratch.run(
+@@ -3105,7 +3108,7 @@ def test_hand_run_with_no_orchestrator_and_no_orca(scratch: Scratch) -> None:
+     assert scratch.status() == ""
+     path = write_verdict(directory, verdict_text())
+     issue = run_issue(scratch, verdict=path, directory=directory)
+-    entry = scratch.run(SETTLE, "entry", "--key", "acme__widgets__12")
++    entry = scratch.run(SETTLE, "entry", "--key", "acme__widgets__12", "--pr", "34")
+     task = scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done")
+     assert issue.line.startswith("ISSUE settled ")
+     assert entry.line == "ENTRY escalated key=acme__widgets__12 why=surface_absent"
+@@ -3124,7 +3127,7 @@ def test_hand_run_without_a_verdict_leaves_the_issue_alone(scratch: Scratch) ->
+     scratch.ensure_repos()
+     issue = run_issue(scratch)
+     _expect_line(issue, "ISSUE", 1, why="no_verdict", n="12")
+-    entry = scratch.run(SETTLE, "entry", "--key", "k", "--issue-open")
++    entry = scratch.run(SETTLE, "entry", "--key", "k", "--issue-open", "--pr", "34")
+     assert entry.line == "ENTRY already_final key=k how=issue_open"
+     assert writes(scratch) == []
+     assert scratch.status() == ""
+@@ -3179,7 +3182,7 @@ def test_scripts_never_print_or_write_a_secret(scratch: Scratch) -> None:
+     path = write_verdict(directory, verdict_text())
+     results = [
+         run_issue(scratch, verdict=path, directory=directory),
+-        scratch.run(SETTLE, "entry", "--key", "k"),
++        scratch.run(SETTLE, "entry", "--key", "k", "--pr", "34"),
+         scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done"),
+     ]
+     for res in results:
+@@ -3634,7 +3637,7 @@ def test_a_full_run_writes_and_prints_no_secret(scratch: Scratch) -> None:
+     path = write_verdict(directory, verdict_text())
+     results = [
+         run_issue(scratch, verdict=path, directory=directory),
+-        scratch.run(SETTLE, "entry", "--key", "k", "--issue-open"),
++        scratch.run(SETTLE, "entry", "--key", "k", "--issue-open", "--pr", "34"),
+         scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done"),
+     ]
+     for res in results:
+@@ -3790,7 +3793,7 @@ def test_the_only_writes_of_a_full_run_are_one_note_one_close_and_one_task_updat
+     scratch.install_superclaude()
+     scratch.clear_calls()
+     issue_with_verdict(scratch, verdict_text())
+-    scratch.run(SETTLE, "entry", "--key", "acme__widgets__12")
++    scratch.run(SETTLE, "entry", "--key", "acme__widgets__12", "--pr", "34")
+     scratch.run(SETTLE, "task", "34", "--issue", "12", "--issue-done")
+     issue_writes = writes(scratch)
+     assert [tuple(c[:2]) for c in issue_writes] == [
+diff --git a/tests/skills/test_worker_contract.py b/tests/skills/test_worker_contract.py
+index 83b4bd2d5..3616614bf 100644
+--- a/tests/skills/test_worker_contract.py
++++ b/tests/skills/test_worker_contract.py
+@@ -3754,6 +3754,11 @@ WRITE_VERB_CLASSIFICATION = {
+         "gh pr",
+         'tpj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || task_out escalated why=task_lookup_failed',
+     ): ("never-worker", _CLOSEOUT_REASON),
++    (
++        _CLOSEOUT_SETTLE,
++        "gh pr",
++        'epj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || epj=""',
++    ): ("never-worker", _CLOSEOUT_REASON),
+ }
+ 
+ 

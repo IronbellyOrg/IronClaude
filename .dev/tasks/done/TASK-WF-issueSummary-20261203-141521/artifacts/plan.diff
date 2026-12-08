@@ -1,0 +1,17 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261203-140923
++slug: TASK-WF-issueSummary-20261203-141521
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-03"
+@@ -85,4 +85,4 @@
+ Acceptance criteria:
+ - `uv run pytest tests/skills/test_worker_contract.py tests/skills/test_issue_protocol.py -q` passes.
+ - Putting "(this branch)" back into the F12 row makes the new test fail.
+-- `uv run pytest tests/skills tests/issue_pipeline -q` shows no new failure compared with the same run before Task 1.
++- `uv run pytest tests/skills/test_worker_contract.py tests/skills/test_issue_protocol.py -q` ends with no failure (B1).

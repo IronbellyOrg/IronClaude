@@ -1,0 +1,37 @@
+contract_version: "1.0"
+status: partial
+seed_brief_path: "/home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/brainstorms/20261204-issue-771-release-or-retain-terminals/seed-brief.md"
+merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/brainstorms/20261204-issue-771-release-or-retain-terminals/merged-requirements.md"
+convergence_score: 1.00
+adversarial_artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/brainstorms/20261204-issue-771-release-or-retain-terminals/adversarial/adversarial/"
+domain: code
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-light
+    quality_tier: skipped
+  - source: research-deep
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "Q1 consent is the owner's decision and is not answered (recommended: a separate exact-target yes before the cleanup question)"
+  - "one question listing every Dispatch versus one question per Dispatch"
+  - "explicit workspace-loss acknowledgement before cleanup when a terminal is kept versus disclosure only"
+  - "5 HIGH-severity invariant-probe findings (INV-001, INV-004, INV-005, INV-014, INV-016) were resolved as requirements in the merge but not debated"
+
+telemetry:
+  wave_durations_ms: null   # not measured
+  token_usage:
+    wave_3: 1408342         # sum of the subagent token counts reported by the Agent tool: variants 301347, round 1 330885, round 2 301466, invariant probe 135228, qualitative pass 2 140680, merge 198736
+    other_waves: null       # not measured
+  token_budget_note: "Wave 2B used the reference file's 15000 per proposal and estimated about 50K; the skill's own table gives 150000 per proposal and about 495K. The measured total is above the 1.25 times estimate abort threshold (about 619K). The threshold was not tracked during the run, so no abort was triggered."
+  agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for code domain',sonnet:refactorer:'focus on technical debt, simplification, and minimal-risk transformation paths',haiku:qa:'focus on test surface, edge cases, regression risk, and acceptance criteria'"
+  enrichment_artifact_sizes:
+    codebase-context.md: 4714
+  deviations:
+    - "--blind: variants were anonymised as A, B and C for the debate and scoring; the mapping was revealed only after base selection"
+    - "Installed Orca release and retain syntax was not verified: the launch-level guard blocks every orca command in this session"
+    - "Quantitative scoring metrics were counted by hand; the second qualitative pass was run by a separate evaluator"
+    - "Two stray one-line files were created by mistake at /home/coder/workspaces/worktrins-placeholder-not-used and removed again; nothing else outside the brainstorm directory was written"

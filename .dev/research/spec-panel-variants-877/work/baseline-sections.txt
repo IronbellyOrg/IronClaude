@@ -1,0 +1,150 @@
+# Section headings (grep -n '^## ') of today's command and the five variants
+
+## today: src/superclaude/commands/spec-panel.md
+12:## Triggers
+19:## Usage
+28:## Behavioral Flow
+49:## Expert Panel System
+91:## MCP Integration
+99:## Expert Review Sequence
+115:## Analysis Modes
+129:## Focus Areas
+218:## Tool Coordination
+227:## Iterative Improvement Process
+256:## Review Loop
+266:## Review-loop prompts (hard gate)
+270:## Output Formats
+284:## Output — When Input Is a TDD
+292:## Output — When Input Is a PRD
+307:## Mandatory Output Artifacts
+345:## Review Heuristics
+408:## Examples
+427:## Integration Patterns
+441:## Quality Assurance Features
+447:## Advanced Features
+453:## Unattended mode
+465:## Boundaries
+
+## armb: .dev/experiments/346-validation/phase5/final-bundle/measurements/diffgate/reviews/instruments/commands/sc/spec-panel-armb.md
+12:## Triggers
+19:## Usage
+27:## Behavioral Flow
+47:## Expert Panel System
+89:## MCP Integration
+97:## Expert Review Sequence
+113:## Analysis Modes
+127:## Focus Areas
+216:## Tool Coordination
+225:## Iterative Improvement Process
+254:## Review Loop
+264:## Output Formats
+278:## Output — When Input Is a TDD
+286:## Output — When Input Is a PRD
+301:## Mandatory Output Artifacts
+339:## Review Heuristics
+404:## Examples
+423:## Integration Patterns
+437:## Quality Assurance Features
+443:## Advanced Features
+449:## Boundaries
+
+## diffgate: .dev/experiments/346-validation/phase5/final-bundle/builds/diffgate/source/spec-panel-diffgate.md
+12:## Triggers
+19:## Usage
+27:## Behavioral Flow
+47:## Expert Panel System
+89:## MCP Integration
+97:## Expert Review Sequence
+113:## Analysis Modes
+127:## Focus Areas
+216:## Tool Coordination
+225:## Iterative Improvement Process
+254:## Review Loop
+264:## Diffgate
+273:## Output Formats
+287:## Output — When Input Is a TDD
+295:## Output — When Input Is a PRD
+310:## Mandatory Output Artifacts
+348:## Review Heuristics
+413:## Examples
+432:## Integration Patterns
+446:## Quality Assurance Features
+452:## Advanced Features
+458:## Boundaries
+
+## ledger: .dev/experiments/346-validation/phase5/final-bundle/builds/ledger/source/spec-panel-ledger.md
+12:## Triggers
+19:## Usage
+27:## Behavioral Flow
+47:## Expert Panel System
+89:## MCP Integration
+97:## Expert Review Sequence
+113:## Analysis Modes
+127:## Focus Areas
+216:## Tool Coordination
+225:## Iterative Improvement Process
+254:## Review Ledger Loop
+267:## Output Formats
+281:## Output — When Input Is a TDD
+289:## Output — When Input Is a PRD
+304:## Mandatory Output Artifacts
+342:## Review Heuristics
+407:## Examples
+426:## Integration Patterns
+440:## Quality Assurance Features
+446:## Advanced Features
+452:## Boundaries
+
+## ponytail: .dev/experiments/346-validation/phase5/final-bundle/builds/ponytail/source/spec-panel-ponytail.md
+12:## Triggers
+19:## Usage
+28:## Behavioral Flow
+48:## Expert Panel System
+90:## MCP Integration
+98:## Expert Review Sequence
+114:## Analysis Modes
+128:## Focus Areas
+217:## Tool Coordination
+226:## Iterative Improvement Process
+255:## Review Loop
+265:## Fix Audit
+275:## Output Formats
+289:## Output — When Input Is a TDD
+297:## Output — When Input Is a PRD
+312:## Mandatory Output Artifacts
+350:## Review Heuristics
+415:## Examples
+434:## Integration Patterns
+448:## Quality Assurance Features
+454:## Advanced Features
+460:## Boundaries
+
+## stoprule: .dev/experiments/346-validation/phase5/final-bundle/builds/stoprule/source/spec-panel-stoprule.md
+12:## Activation
+20:## Triggers
+27:## Usage
+35:## Behavioral Flow
+55:## Expert Panel System
+97:## MCP Integration
+105:## Expert Review Sequence
+121:## Analysis Modes
+135:## Focus Areas
+224:## Tool Coordination
+233:## Iterative Improvement Process
+262:## Review Loop
+273:## Output Formats
+287:## Output — When Input Is a TDD
+295:## Output — When Input Is a PRD
+310:## Mandatory Output Artifacts
+348:## Review Heuristics
+413:## Examples
+432:## Integration Patterns
+446:## Quality Assurance Features
+452:## Advanced Features
+458:## Boundaries
+
+## Confirmation by reading the lines of today's command
+line 256: ## Review Loop
+line 266: ## Review-loop prompts (hard gate)
+line 453: ## Unattended mode
+Result: the requirements state 256, 266 and 453; the lines read are the same, so no difference is recorded.

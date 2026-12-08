@@ -1,0 +1,12 @@
+tests/skills/test_worker_contract.py ..                                  [100%]
+
+====================== 2 passed, 810 deselected in 0.67s =======================
+---
+
+============================= 812 passed in 1.48s ==============================
+---
+All checks passed!
+---
+blank rejected: S13 must be the row directly after S12
+moved rejected: S13 must be the row directly after S12
+dup rejected: S13 must be the last row

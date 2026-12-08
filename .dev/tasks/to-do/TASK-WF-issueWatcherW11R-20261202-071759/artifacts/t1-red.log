@@ -1,0 +1,21 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-819
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 733 items / 732 deselected / 1 selected
+
+tests/issue_watch/test_cycle.py F                                        [100%]
+
+=================================== FAILURES ===================================
+__ test_implement_launch_unknown_then_claimed_is_not_rearmed_by_the_same_move __
+tests/issue_watch/test_cycle.py:6061: in test_implement_launch_unknown_then_claimed_is_not_rearmed_by_the_same_move
+    assert len(launcher.calls) == 1, "a second Implement session was launched"
+E   AssertionError: a second Implement session was launched
+E   assert 2 == 1
+E    +  where 2 = len([('/opt/orca/bin/orca-ide', '/tmp/pytest-of-coder/pytest-116/test_implement_launch_unknown_0/worktree', '/sc:issue --c...est-116/test_implement_launch_unknown_0/worktree', '/sc:issue --claim 9 --pipeline worktree --stage implement', 120.0)])
+E    +    where [('/opt/orca/bin/orca-ide', '/tmp/pytest-of-coder/pytest-116/test_implement_launch_unknown_0/worktree', '/sc:issue --c...est-116/test_implement_launch_unknown_0/worktree', '/sc:issue --claim 9 --pipeline worktree --stage implement', 120.0)] = <tests.issue_watch.conftest.FakeLauncher object at 0x7aaa25213b10>.calls
+=========================== short test summary info ============================
+FAILED tests/issue_watch/test_cycle.py::test_implement_launch_unknown_then_claimed_is_not_rearmed_by_the_same_move
+====================== 1 failed, 732 deselected in 1.13s =======================

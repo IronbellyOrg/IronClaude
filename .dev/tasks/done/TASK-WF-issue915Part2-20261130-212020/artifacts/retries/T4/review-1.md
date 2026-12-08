@@ -1,0 +1,4 @@
+41f707fca60b7b6fa9ab06814391a775adef0fad tree=5de09bf04fe0e7f9d828ff2f178ed6fb9b217aa6
+AC marks (reviewer): T4.AC1 met (model-aliases.md:139-147 vs results.json); T4.AC2 met (t4-checks.log:4,7,9); T4.AC3 met (pr-body.md:10,56,62-67,80); T4.AC4 met (model-aliases.md:126,151).
+F1.1 sev=blocking trigger=B2 ac=T4.AC3 at=.dev/tasks/to-do/TASK-WF-issue915Part2-20261130-212020/artifacts/pr-body.md:7 anchor=.dev/tasks/to-do/TASK-WF-issue915Part2-20261130-212020/artifacts/probe/smoke-proxy-window.log:79 chk=n,y,n,n family=pr-body-evidence-claim fix=reword pr-body.md:7 so the TIER line applies to tier-member models only, and say Ember had a REQUEST and a served line and no TIER line first=start origin=new: the PR body says every named request showed a TIER line and includes Ember, which had none.
+F1.1 resolved

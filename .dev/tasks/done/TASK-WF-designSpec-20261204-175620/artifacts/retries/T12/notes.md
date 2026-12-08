@@ -1,0 +1,3 @@
+f04c2fe42e43909ca35c500680da617f8eed9584
+A1 r1-1 F1.1 note tests/worktree_cleanup/test_verbs.py:1155 ac=T12.AC3 n,n,n,n Note. The control test copies `remove_worktree`'s signature by hand (it matches scripts/worktree_cleanup.py:4101-4110 today). If the real signature changes, this test would still pass. The real spy would still fail loudly, because `bind` or the `"reason"` lookup would raise.
+A1 r1-1 F1.2 note .dev/tasks/to-do/TASK-WF-designSpec-20261204-175620/artifacts/t12-lint.log:2 ac=scope n,n,n,n Note. The format log says "14 files already formatted", which looks narrower than the full `src/ tests/` gate. It does include the two edited test files, so the change itself is shown as formatted.

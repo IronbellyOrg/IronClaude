@@ -13,15 +13,26 @@ import pytest
 
 from superclaude.cli.issue_watch.audit import REASONS
 from superclaude.cli.issue_watch.predicates import (
+    ADVANCE_MARKER_PREFIX,
+    IMPLEMENT_SOURCE_STATUSES,
+    ApproverPolicy,
+    ApproverSnapshot,
     CommentEdit,
     DiscoveredIssue,
     EditEvidence,
     LabelEvent,
     MarkerEvidence,
     ProjectItem,
+    StatusEvent,
+    Verdict,
+    advance_marker_newer,
     approval_of,
     eligibility_order,
     format_utc,
+    implement_move_newer,
+    implement_mover,
+    implement_mover_check,
+    implement_source_check,
     is_intended_owner,
     marker_in_window,
     parse_utc,
@@ -29,6 +40,7 @@ from superclaude.cli.issue_watch.predicates import (
     unchanged_since,
     valid_issue_number,
     valid_operation_id,
+    verdict,
 )
 
 T0 = datetime(2026, 11, 1, 12, 0, 0, tzinfo=timezone.utc)
@@ -88,7 +100,7 @@ def decide(events, *, labels_now=(TRIGGER, APPROVAL), store_created_at=T0):
         labels_now=labels_now,
         trigger_label=TRIGGER,
         approval_label=APPROVAL,
-        approvers={APPROVER_ID},
+        snapshot=ApproverSnapshot.static({APPROVER_ID}),
         store_created_at=store_created_at,
     )
 
@@ -100,16 +112,71 @@ def test_r33_an_approval_by_an_excluded_id_is_not_approved() -> None:
         labels_now=(TRIGGER, APPROVAL),
         trigger_label=TRIGGER,
         approval_label=APPROVAL,
-        approvers={APPROVER_ID, OUTSIDER_ID},
         store_created_at=T0,
     )
-    excluded = approval_of(events, excluded_ids={APPROVER_ID}, **common)
+    both = {APPROVER_ID, OUTSIDER_ID}
+    excluded = approval_of(
+        events, snapshot=ApproverSnapshot.static(both, {APPROVER_ID}), **common
+    )
     assert_skipped(excluded, "not_approved")
+    assert excluded.approver_detail == "excluded"
     # The same event by another approver passes, and an empty exclusion changes nothing.
     other = [trigger_on(), approval_on(actor_id=OUTSIDER_ID)]
-    assert approval_of(other, excluded_ids={APPROVER_ID}, **common).approved is True
-    assert approval_of(events, **common).approved is True
-    assert approval_of(events, excluded_ids=(), **common).approved is True
+    assert (
+        approval_of(
+            other, snapshot=ApproverSnapshot.static(both, {APPROVER_ID}), **common
+        ).approved
+        is True
+    )
+    assert (
+        approval_of(events, snapshot=ApproverSnapshot.static(both), **common).approved
+        is True
+    )
+    assert (
+        approval_of(
+            events, snapshot=ApproverSnapshot.static(both, ()), **common
+        ).approved
+        is True
+    )
+
+
+def test_approval_of_approves_a_role_only_actor_from_the_snapshot() -> None:
+    """A role holder with an ok role read approves; the result names the source."""
+    snap = ApproverSnapshot(
+        ApproverPolicy("o/r", frozenset(), frozenset(), frozenset(), "on"),
+        role_ids=frozenset({12}),
+        role_state="ok",
+    )
+    result = approval_of(
+        [trigger_on(), approval_on(actor_id=12)],
+        labels_now=(TRIGGER, APPROVAL),
+        trigger_label=TRIGGER,
+        approval_label=APPROVAL,
+        snapshot=snap,
+        store_created_at=T0,
+    )
+    assert result.approved is True
+    assert (result.approver_source, result.approver_detail) == ("role", "allowed")
+
+
+def test_approval_of_and_mover_refuse_the_old_keywords() -> None:
+    """Both functions are snapshot-only: the old keywords and a missing snapshot raise."""
+    kw = dict(
+        labels_now=(TRIGGER, APPROVAL),
+        trigger_label=TRIGGER,
+        approval_label=APPROVAL,
+        store_created_at=T0,
+    )
+    with pytest.raises(TypeError):
+        approval_of([], approvers={1}, **kw)  # type: ignore[call-arg]
+    with pytest.raises(TypeError):
+        approval_of([], **kw)  # type: ignore[call-arg]
+    with pytest.raises(TypeError):
+        implement_mover_check([], PROJECT)  # type: ignore[call-arg]
+    with pytest.raises(TypeError):
+        implement_mover_check([], PROJECT, approvers={1})  # type: ignore[call-arg]
+    with pytest.raises(TypeError):
+        implement_mover_check([], PROJECT, excluded_ids={1})  # type: ignore[call-arg]
 
 
 def assert_skipped(result, reason: str) -> None:
@@ -230,7 +297,7 @@ def test_ac3_bool_actor_id_is_not_an_allow_listed_id__fr005() -> None:
         labels_now=(TRIGGER, APPROVAL),
         trigger_label=TRIGGER,
         approval_label=APPROVAL,
-        approvers={1},
+        snapshot=ApproverSnapshot.static({1}),
         store_created_at=T0,
     )
     assert_skipped(result, "not_approved")
@@ -476,18 +543,20 @@ def item(
     return ProjectItem(is_archived=archived, project_id=project_id, status_name=status)
 
 
-@pytest.mark.parametrize("status", ["Research", "Spec", "Plan", "Debug"])
+@pytest.mark.parametrize(
+    "status", ["Research", "Spec", "Plan", "Implement", "Debug", "Ready"]
+)
 def test_fr007_one_live_item_in_an_allowed_status_passes(status) -> None:
-    """R22: exactly one live item at Research, Spec, Plan or Debug passes."""
+    """R22: one live item at Research, Spec, Plan, Implement, Debug or Ready passes (issue 1057)."""
     assert project_check([item(status=status)], PROJECT_ID) is None
 
 
 @pytest.mark.parametrize(
     "status",
-    ["Backlog", "Ready", "In progress", "In review", "Done", None, "Triage"],
+    ["Backlog", "In progress", "In review", "Done", None, "Triage"],
 )
 def test_r22_every_other_status_is_a_mismatch(status) -> None:
-    """R22: Backlog, Ready, In progress, In review, Done, empty and unknown refuse."""
+    """R22: Backlog, In progress, In review, Done, empty and unknown refuse."""
     assert project_check([item(status=status)], PROJECT_ID) == "project_mismatch"
 
 
@@ -590,6 +659,251 @@ def test_fr009_df16_edited_old_comment_counts() -> None:
 def test_fr009_no_pending_at_and_no_approval_never_counts() -> None:
     """FR-009: with neither floor known the marker cannot count."""
     assert in_window(marker(), pending_at=None, approved_at=None) is False
+
+
+# --- implement_source_check and advance_marker_newer (issue 891) -------------
+
+ALL_STATUSES = [
+    "Backlog",
+    "Ready",
+    "Research",
+    "Spec",
+    "Plan",
+    "Implement",
+    "Debug",
+    "In progress",
+    "In review",
+    "Done",
+    "Triage",
+    None,
+]
+
+
+@pytest.mark.parametrize("seen", ALL_STATUSES)
+@pytest.mark.parametrize("status", ALL_STATUSES)
+def test_implement_source_check_full_matrix(status, seen) -> None:
+    """Only an Implement item is judged; Backlog and In review pass, Ready does not (issue 1057)."""
+    result = implement_source_check(status, seen)
+    if status != "Implement" or seen in ("Backlog", "In review"):
+        assert result is None
+    elif seen is None:
+        assert result == "implement_source_unknown"
+    else:
+        assert result == "implement_source_invalid"
+
+
+def test_implement_source_check_reasons_are_audit_reasons() -> None:
+    assert IMPLEMENT_SOURCE_STATUSES == ("Backlog", "In review")
+    for seen in (None, "Plan", "Ready"):
+        assert implement_source_check("Implement", seen) in REASONS
+
+
+def test_a_ready_item_moved_to_implement_is_not_an_implement_source() -> None:
+    """Issue 1057: Ready is the source of /sc:recommend, so Ready to Implement is invalid."""
+    assert implement_source_check("Implement", "Ready") == "implement_source_invalid"
+    assert implement_source_check("Implement", "In review") is None
+    assert implement_source_check("Implement", "Backlog") is None
+
+
+def test_implement_source_check_near_miss_fails_closed() -> None:
+    assert (
+        implement_source_check("Implement", "In review ") == "implement_source_invalid"
+    )
+    assert implement_source_check("Implement", "") == "implement_source_invalid"
+
+
+def advance(*, login: str = OWN_LOGIN, created: int = 6000, has_marker: bool = True):
+    return marker(login=login, created=created, has_marker=has_marker)
+
+
+def test_advance_marker_prefix_is_an_html_comment_start() -> None:
+    assert ADVANCE_MARKER_PREFIX.startswith("<!--")
+    assert "sc:issue:advance" in ADVANCE_MARKER_PREFIX
+
+
+def test_advance_marker_newer_own_login_later_counts() -> None:
+    assert advance_marker_newer([advance(created=6000)], OWN_LOGIN, at(5000)) is True
+
+
+def test_advance_marker_newer_uses_the_later_of_created_and_updated() -> None:
+    edited = marker(created=100, updated=6000)
+    assert advance_marker_newer([edited], OWN_LOGIN, at(5000)) is True
+
+
+@pytest.mark.parametrize(
+    "evidence",
+    [
+        pytest.param(advance(login="mallory"), id="other-login"),
+        pytest.param(advance(created=4000), id="older"),
+        pytest.param(advance(created=5000), id="equal-time"),
+        pytest.param(advance(has_marker=False), id="no-marker"),
+    ],
+)
+def test_advance_marker_newer_ignores(evidence) -> None:
+    assert advance_marker_newer([evidence], OWN_LOGIN, at(5000)) is False
+
+
+def test_advance_marker_newer_empty_and_mixed() -> None:
+    assert advance_marker_newer([], OWN_LOGIN, at(5000)) is False
+    mixed = [advance(login="mallory"), advance(created=1), advance(created=7000)]
+    assert advance_marker_newer(mixed, OWN_LOGIN, at(5000)) is True
+
+
+# --- implement_mover_check (issue 891 follow-up) -------------------------------
+
+PROJECT = "PVT_test_project_0001"
+UNAUTHORIZED = "implement_mover_unauthorized"
+
+
+def move(
+    seconds: int = 100,
+    *,
+    status: str = "Implement",
+    automated: bool = False,
+    actor_id: int = APPROVER_ID,
+    actor_type: str | None = "User",
+    project: str | None = PROJECT,
+) -> StatusEvent:
+    """Build one ``StatusEvent`` at ``T0`` plus ``seconds``."""
+    return StatusEvent(
+        created_at=at(seconds),
+        status=status,
+        previous_status="In review",
+        automated=automated,
+        actor_id=actor_id,
+        actor_type=actor_type,
+        actor_login="alice",
+        project_id=project,
+    )
+
+
+@pytest.mark.parametrize(
+    ("events", "expected"),
+    [
+        pytest.param([move()], None, id="authorized-approver-move"),
+        pytest.param(
+            [move(actor_id=OUTSIDER_ID)], UNAUTHORIZED, id="non-approver-user"
+        ),
+        pytest.param([move(actor_id=0, actor_type="Bot")], UNAUTHORIZED, id="bot"),
+        pytest.param([move(actor_type="Bot")], UNAUTHORIZED, id="bot-type-with-an-id"),
+        pytest.param(
+            [move(actor_id=0, actor_type=None)], UNAUTHORIZED, id="deleted-actor"
+        ),
+        pytest.param([move(automated=True)], UNAUTHORIZED, id="automated-move"),
+        pytest.param([], UNAUTHORIZED, id="no-event"),
+        pytest.param([move(status="Plan")], UNAUTHORIZED, id="newest-not-implement"),
+        pytest.param(
+            [move(project="PVT_other")], UNAUTHORIZED, id="other-project-only"
+        ),
+        pytest.param([move(project=None)], UNAUTHORIZED, id="event-without-project"),
+        pytest.param(
+            [move(100), move(200, actor_id=OUTSIDER_ID)],
+            UNAUTHORIZED,
+            id="older-approved-then-newer-non-approver",
+        ),
+        pytest.param(
+            [move(200, actor_id=OUTSIDER_ID), move(100)],
+            UNAUTHORIZED,
+            id="newest-by-time-not-by-position",
+        ),
+        pytest.param(
+            [move(100, actor_id=OUTSIDER_ID), move(200)],
+            None,
+            id="older-non-approver-then-newer-approver",
+        ),
+        pytest.param(
+            [move(100, actor_id=OUTSIDER_ID), move(100)],
+            None,
+            id="tie-the-later-position-wins-approver",
+        ),
+        pytest.param(
+            [move(100), move(100, actor_id=OUTSIDER_ID)],
+            UNAUTHORIZED,
+            id="tie-the-later-position-wins-non-approver",
+        ),
+        pytest.param(
+            [move(100), move(300, project="PVT_other", actor_id=OUTSIDER_ID)],
+            None,
+            id="a-newer-event-of-another-project-is-ignored",
+        ),
+        pytest.param(
+            [move(100), move(200, status="In review"), move(300)],
+            None,
+            id="newest-is-an-approver-move-after-other-statuses",
+        ),
+    ],
+)
+def test_implement_mover_check_matrix__i891(events, expected) -> None:
+    snap = ApproverSnapshot.static({APPROVER_ID})
+    assert implement_mover_check(events, PROJECT, snap) == expected
+
+
+def test_implement_mover_check_reason_is_an_audit_reason_and_no_project_fails_closed():
+    assert UNAUTHORIZED in REASONS
+    snap = ApproverSnapshot.static({APPROVER_ID})
+    assert implement_mover_check([move(project="")], "", snap) == UNAUTHORIZED
+    assert (
+        implement_mover_check([move()], PROJECT, ApproverSnapshot.static(set()))
+        == UNAUTHORIZED
+    )
+
+
+def test_implement_mover_refuses_an_excluded_mover_with_the_verdict() -> None:
+    snap = ApproverSnapshot.static({APPROVER_ID}, {APPROVER_ID})
+    result = implement_mover([move()], PROJECT, snap)
+    assert result.reason == UNAUTHORIZED
+    assert result.verdict is not None and result.verdict.reason == "excluded"
+    ok = implement_mover([move()], PROJECT, ApproverSnapshot.static({APPROVER_ID}))
+    assert ok.reason is None and ok.verdict == Verdict(True, "allowed", "static")
+
+
+@pytest.mark.parametrize("bad", [None, True, 0, -5])
+def test_implement_mover_invalid_actor_id_is_a_denial_not_an_error(bad) -> None:
+    """Typed-input guard: a None or Boolean actor id never raises a TypeError."""
+    snap = ApproverSnapshot.static({APPROVER_ID, 1})
+    result = implement_mover([move(actor_id=bad)], PROJECT, snap)  # type: ignore[arg-type]
+    assert result.reason == UNAUTHORIZED
+    assert result.verdict is not None and result.verdict.reason == "invalid_actor"
+
+
+@pytest.mark.parametrize(
+    ("events", "expected"),
+    [
+        pytest.param([], False, id="no-events"),
+        pytest.param([move(500, project="PVT_other")], False, id="other-project-only"),
+        pytest.param([move(50)], False, id="newest-older-than-since"),
+        pytest.param([move(100)], False, id="newest-equal-to-since"),
+        pytest.param([move(101)], True, id="newest-later"),
+        pytest.param([move(50), move(200)], True, id="older-then-later"),
+        pytest.param([move(200), move(50)], True, id="newest-by-time-not-position"),
+        pytest.param(
+            [move(100), move(101, project="PVT_other")],
+            False,
+            id="later-event-of-another-project-ignored",
+        ),
+        pytest.param(
+            [move(200, actor_id=OUTSIDER_ID), move(200)],
+            True,
+            id="same-created-at-later-position-wins",
+        ),
+        pytest.param(
+            [move(300), move(100, status="In review")],
+            True,
+            id="tie-free-newest-by-time-decides",
+        ),
+        pytest.param(
+            [move(100), move(100, status="In review")],
+            False,
+            id="tie-at-since-later-position-wins-still-not-newer",
+        ),
+    ],
+)
+def test_implement_move_newer_matrix(events, expected) -> None:
+    assert implement_move_newer(events, PROJECT, at(100)) is expected
+
+
+def test_implement_move_newer_empty_project_is_false() -> None:
+    assert implement_move_newer([move(500, project="")], "", at(100)) is False
 
 
 # --- eligibility_order -------------------------------------------------------
@@ -757,3 +1071,93 @@ def test_every_predicate_reason_is_in_the_audit_table() -> None:
         is_intended_owner({"other"}, OWN_LOGIN)[1],
     }
     assert observed == returned
+
+
+def _snap(
+    *,
+    static=(),
+    excluded=(),
+    launch=(),
+    rule="off",
+    launch_by_role=False,
+    state="off",
+    roles=None,
+):
+    policy = ApproverPolicy(
+        "o/r",
+        frozenset(static),
+        frozenset(excluded),
+        frozenset(launch),
+        rule,
+        launch_by_role,
+    )
+    return ApproverSnapshot(
+        policy,
+        role_ids=None if roles is None else frozenset(roles),
+        role_state=state,
+    )
+
+
+VERDICT_TABLE = [
+    # (snapshot kwargs, actor, allowed, reason, source)
+    (dict(static={5}, excluded={5}), 5, False, "excluded", "none"),
+    (
+        dict(excluded={5}, rule="on", state="ok", roles={5}),
+        5,
+        False,
+        "excluded",
+        "none",
+    ),
+    (dict(static={1}, launch={1}), 1, True, "allowed", "static"),
+    (
+        dict(launch={1}, rule="on", state="ok", roles={1}),
+        1,
+        False,
+        "launch_account",
+        "none",
+    ),
+    (
+        dict(launch={1}, launch_by_role=True, rule="on", state="ok", roles={1}),
+        1,
+        True,
+        "allowed",
+        "role",
+    ),
+    (dict(roles={7}, state="ok"), 7, False, "not_member", "none"),
+    (dict(rule="on", state="unreadable"), 7, False, "roles_unreadable", "none"),
+    (dict(rule="on", state="rate_limited"), 7, False, "roles_unreadable", "none"),
+    (dict(static={7}, rule="on", state="unreadable"), 7, True, "allowed", "static"),
+    (dict(static={7}, rule="on", state="rate_limited"), 7, True, "allowed", "static"),
+    (dict(rule="on", state="ok", roles={7}), 7, True, "allowed", "role"),
+    (dict(rule="on", state="ok", roles={8}), 7, False, "not_member", "none"),
+]
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "actor", "allowed", "reason", "source"), VERDICT_TABLE
+)
+def test_verdict_table__t_verdict(kwargs, actor, allowed, reason, source) -> None:
+    assert verdict(_snap(**kwargs), actor) == Verdict(allowed, reason, source)
+
+
+@pytest.mark.parametrize("bad", [True, False, 0, -5, None, "7", 7.0])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {},
+        dict(static={1, 7}),
+        dict(rule="on", state="ok", roles={1, 7}),
+        dict(rule="on", state="unreadable"),
+    ],
+)
+def test_verdict_invalid_actor_id__t_verdict(bad, kwargs) -> None:
+    assert verdict(_snap(**kwargs), bad) == Verdict(False, "invalid_actor", "none")
+
+
+def test_static_snapshot_is_roles_off__t_verdict() -> None:
+    snap = ApproverSnapshot.static({1})
+    assert snap.role_state == "off"
+    assert snap.role_ids is None
+    assert snap.policy.role_rule == "off"
+    assert snap.policy.repo == ""
+    assert verdict(snap, 1).source == "static"

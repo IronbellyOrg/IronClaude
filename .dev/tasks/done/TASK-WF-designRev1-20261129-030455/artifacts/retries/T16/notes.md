@@ -1,0 +1,3 @@
+a8669e23b9cf8fe12ee9d5a874f2392dbdfe17d0
+A1 r1-1 F1.1 note .dev/issues/761/gap-coverage-761.draft.md:44 ac=T16.AC1 n/n/n/n register rows S-76 and S-77 still say first 9000 characters only for Coder#533 and IronOrca#13 while the gap 12 entry says both were read in full on 2026-11-29; the append-only register rule stops this task from editing them
+A1 r1-1 F1.2 note src/superclaude/cli/sweep/classify.py:197 ac=T16.AC1 n/n/n/n the G12.c2 sentence lists three conditions for the stalled class but lines 196-200 also require transcript_readable is not False; the point that a bare exited is not enough still holds

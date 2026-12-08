@@ -1,0 +1,25 @@
+$ make verify-deps
+# started 2026-12-08T02:13:14Z
+🔍 Verifying Python dependency allow-list (AC3 / R-015)...
+Baseline allow-list size: 47
+Currently installed:      39
+Allow-listed but not installed (informational, not a failure):
+  - black
+  - build
+  - exceptiongroup
+  - platformdirs
+  - py-cpuinfo
+  - pyproject-hooks
+  - pytokens
+  - sniffio
+  - tomli
+
+FAIL: new top-level dependencies detected outside AC3 allow-list:
+  + py-cpuinfo2
+
+AC3 (R-015) permits only `pexpect` and `jsonschema` as additions.
+If this addition is intentional and approved, update:
+  scripts/dependency_baseline.txt
+make: *** [Makefile:358: verify-deps] Error 1
+# finished 2026-12-08T02:13:14Z
+rc=2

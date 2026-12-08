@@ -1,0 +1,36 @@
+$ uv run pytest tests/issue_watch tests/issue_pipeline tests/skills/test_worker_contract.py tests/commands/test_issue_command.py -q -p no:cacheprovider
+........................................................................ [ 97%]
+.....................................................                    [ 98%]
+tests/commands/test_issue_command.py ................................... [ 99%]
+................                                                         [100%]
+
+============================ 4662 passed in 24.75s =============================
+rc=0
+
+$ make lint
+  Errors:   0
+  Warnings: 4
+  ✅ PASS — architecture policy compliant (4 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+rc=0
+
+$ make verify-sync
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+rc=0
+
+$ uv run pytest tests/hooks/test_launch_level_observations.py -q -p no:cacheprovider
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 21 items
+
+tests/hooks/test_launch_level_observations.py ..............sssssss      [100%]
+
+======================== 14 passed, 7 skipped in 0.59s =========================
+rc=0
+

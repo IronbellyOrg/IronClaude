@@ -1,0 +1,10 @@
+$ uv run ruff --version
+ruff 0.17.3
+exit=0
+
+$ uv run mypy --version
+error: Failed to spawn: `mypy`
+  Caused by: No such file or directory (os error 2)
+exit=2
+
+Type checking is unavailable and will be recorded as skipped. No tool installation was attempted.

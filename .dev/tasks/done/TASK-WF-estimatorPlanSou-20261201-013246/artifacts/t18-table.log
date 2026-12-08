@@ -1,0 +1,9 @@
+uv run superclaude estimate build-table --snapshot .dev/estimation/dataset/4ee616f7a807 --source-commit 44e87731900b9f092110659e434603a23dafc869 --out /tmp/t18-table.json && cmp /tmp/t18-table.json src/superclaude/skills/sc-issue-protocol/data/estimate-table.json
+wrote /tmp/t18-table.json: snapshot 2026-11-30, 20 classes
+build exit=0
+cmp exit=0 (0 means identical bytes)
+--- shipped-table test
+
+tests/estimate/test_estimate_table.py ..................                 [100%]
+
+============================== 18 passed in 0.94s ==============================

@@ -1,0 +1,191 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1142
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 4821 items
+
+tests/skills/test_api_error_detection_run.py ..
+detected at +10 min after the error (first sweep at or after W=10; sweeps every 5 min; transcript age 10 min >= 5)
+......................... [  0%]
+...............                                                          [  0%]
+tests/skills/test_api_error_recovery_run.py ......
+  +0 min sweep: not-due send_allowed=False (last transcript entry is 0:00:00 old, needs 5 min; 0:00:00.139000 since last semantic progress, needs W=10 min)
+  +5 min sweep: not-due send_allowed=False (0:05:00.139000 since last semantic progress, needs W=10 min)
+  +10 min sweep: S12 send_allowed=True (terminal API error, idle at an empty prompt, W and transcript age reached)
+  +10 min sent the retry message once for incident cdd68c50
+  +15 min sweep: not-due send_allowed=False (no terminal API error in the latest completed turn: the generic S3 path, not this message)
+  +15 min substantive resumed work seen (a new assistant turn)
+  detect +10 min -> record intent in run notes -> send once (+10 min) -> observe progress +15 min | gateway message requests: 2 | simulated coordinator, scripted gateway
+........
+  REAL CLI (simulated coordinator, scripted gateway): detect +10 min -> send once -> observe progress +15 min | gateway message requests: 2
+.              [  1%]
+tests/skills/test_brainstorm_protocol.py ....                            [  1%]
+tests/skills/test_clickup_claim.py ..................................... [  2%]
+....                                                                     [  2%]
+tests/skills/test_closeout_protocol.py ................................. [  2%]
+........................................................................ [  4%]
+........................................................................ [  5%]
+........................................................................ [  7%]
+........................................................................ [  8%]
+......................                                                   [  9%]
+tests/skills/test_codegraph_adoption.py ................................ [  9%]
+...............................................                          [ 10%]
+tests/skills/test_coordinator_guide_load.py ............                 [ 11%]
+tests/skills/test_coordinator_protocol.py .............................. [ 11%]
+..............                                                           [ 12%]
+tests/skills/test_coordinator_return_contract.py ...........             [ 12%]
+tests/skills/test_coordinator_startup_contract.py ..............         [ 12%]
+tests/skills/test_git_protocol.py .............................          [ 13%]
+tests/skills/test_implement_adviser_family.py ...                        [ 13%]
+tests/skills/test_implement_commit_option.py ........                    [ 13%]
+tests/skills/test_implement_commit_rules.py .................x......x... [ 13%]
+.................                                                        [ 14%]
+tests/skills/test_implement_launch_alias.py ............                 [ 14%]
+tests/skills/test_implement_retry_citation.py .....................      [ 14%]
+tests/skills/test_implement_retry_revert.py ............................ [ 15%]
+..........................                                               [ 16%]
+tests/skills/test_implement_saved_prompt_rule.py ....................... [ 16%]
+.................                                                        [ 16%]
+tests/skills/test_implement_severity_replay.py ............              [ 17%]
+tests/skills/test_implement_severity_static.py ......................... [ 17%]
+...                                                                      [ 17%]
+tests/skills/test_issue_candidate_overlap.py ......................      [ 18%]
+tests/skills/test_issue_create_kinds.py ................................ [ 18%]
+.............                                                            [ 19%]
+tests/skills/test_issue_create_question_scenarios.py ................... [ 19%]
+..................................                                       [ 20%]
+tests/skills/test_issue_criteria.py .................................... [ 21%]
+................                                                         [ 21%]
+tests/skills/test_issue_estimate_agent.py .............................. [ 21%]
+                                                                         [ 21%]
+tests/skills/test_issue_estimate_apply.py .............................. [ 22%]
+........................................................................ [ 24%]
+........................................                                 [ 24%]
+tests/skills/test_issue_estimate_claim_wiring.py .................       [ 25%]
+tests/skills/test_issue_estimate_constants.py .........................  [ 25%]
+tests/skills/test_issue_estimate_filter.py ............................. [ 26%]
+.................................................................
+ESTIMATE FILTER PRECISION (fixture set: issue 721 body, its review comment, findings comment, MASKED_LINES and KEPT_LINES)
+  lines that should survive: 72; survived: 72 (precision 100.0%)
+  lines that should be masked: 45; masked: 45 (recall 100.0%)
+  masked-pattern fixture lines that survived: 0
+  requirement lines lost: 0
+....... [ 27%]
+.....                                                                    [ 27%]
+tests/skills/test_issue_estimate_lookup.py ............................. [ 28%]
+........................................................................ [ 30%]
+.........                                                                [ 30%]
+tests/skills/test_issue_estimate_preflight.py .......................... [ 30%]
+.........                                                                [ 30%]
+tests/skills/test_issue_estimate_record.py ............................. [ 31%]
+.........                                                                [ 31%]
+tests/skills/test_issue_fetch_candidates.py ...............              [ 32%]
+tests/skills/test_issue_find_comment.py ...............                  [ 32%]
+tests/skills/test_issue_handoff_agreement.py .........                   [ 32%]
+tests/skills/test_issue_judge_agents.py ................................ [ 33%]
+............................                                             [ 33%]
+tests/skills/test_issue_l2_install.py ...............ss................. [ 34%]
+........................                                                 [ 35%]
+tests/skills/test_issue_orca_worktree.py ............................... [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+.......                                                                  [ 40%]
+tests/skills/test_issue_post_guards.py ................................. [ 40%]
+.........                                                                [ 41%]
+tests/skills/test_issue_prepare.py ..................................... [ 41%]
+....................                                                     [ 42%]
+tests/skills/test_issue_protocol.py .................................... [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+...................................................................      [ 50%]
+tests/skills/test_issue_repo_resolution.py ............................. [ 51%]
+...................................                                      [ 51%]
+tests/skills/test_issue_t1_fallback.py .................                 [ 52%]
+tests/skills/test_issue_worker_agents.py ............................... [ 52%]
+........................................................................ [ 54%]
+...............                                                          [ 54%]
+tests/skills/test_launch_prompt_handoff.py ............................. [ 55%]
+........................................................................ [ 56%]
+..........                                                               [ 56%]
+tests/skills/test_mcp_proxy_names.py ....                                [ 56%]
+tests/skills/test_model_alias_policy.py ................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 60%]
+.....                                                                    [ 60%]
+tests/skills/test_post_release_base_branch.py .............              [ 61%]
+tests/skills/test_primitive_dual_surface_lookup.py ....                  [ 61%]
+tests/skills/test_reflect_coverage_parsing.py ......                     [ 61%]
+tests/skills/test_reflect_input_snapshot.py ...............              [ 61%]
+tests/skills/test_repo_inventory_nongit.py .....                         [ 61%]
+tests/skills/test_review_brief_placement.py .....                        [ 61%]
+tests/skills/test_review_loop_extension.py ..................            [ 62%]
+tests/skills/test_review_old_rule_scan.py ....                           [ 62%]
+tests/skills/test_review_prompt_overrides.py ........................... [ 62%]
+...                                                                      [ 62%]
+tests/skills/test_review_severity_mapping.py ..............              [ 63%]
+tests/skills/test_review_severity_rule.py .............................. [ 63%]
+.............................                                            [ 64%]
+tests/skills/test_run_use_procedure.py ................................. [ 65%]
+..                                                                       [ 65%]
+tests/skills/test_sc_recommend_routing_contract.py ..................... [ 65%]
+......                                                                   [ 65%]
+tests/skills/test_spec_panel_diffgate_fold.py ................           [ 65%]
+tests/skills/test_spec_panel_review_loop.py ............................ [ 66%]
+..................                                                       [ 66%]
+tests/skills/test_spec_panel_stoprule.py ........................        [ 67%]
+tests/skills/test_stoprule_script.py ................................... [ 68%]
+.................................                                        [ 68%]
+tests/skills/test_task_workspace_lifecycle.py .......................... [ 69%]
+...............................................                          [ 70%]
+tests/skills/test_task_workspace_smoke.py ....                           [ 70%]
+tests/skills/test_tier2_tavily_consistency.py .....                      [ 70%]
+tests/skills/test_turn_end_marker.py 
+ok     src/superclaude/commands/coordinator.md:43: 'wait for the person'
+EXEMPT src/superclaude/skills/ccsession-tag/README.md:1019: 'Stop and ask'
+ok     src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:350: 'Wait for explicit user sign-off'
+ok     src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:135: 'Wait for user'
+ok     src/superclaude/skills/sc-cli-eval-protocol/SKILL.md:39: 'STOP and ask'
+ok     src/superclaude/skills/sc-coordinator-protocol/SKILL.md:31: 'wait for the person'
+ok     src/superclaude/skills/sc-coordinator-protocol/SKILL.md:104: 'wait for the person'
+ok     src/superclaude/skills/sc-git-protocol/refs/submodule.md:48: 'Stop and ask'
+ok     src/superclaude/skills/sc-implement-protocol/refs/commit-step.md:100: 'STOP and ask'
+EXEMPT src/superclaude/skills/sc-issue-protocol/refs/claim.md:201: 'approve the plan'
+EXEMPT src/superclaude/skills/sc-issue-protocol/templates/issue-bug-complex.md:93: 'Stop and ask'
+EXEMPT src/superclaude/skills/sc-issue-protocol/templates/issue-bug-simple.md:63: 'Stop and ask'
+EXEMPT src/superclaude/skills/sc-issue-protocol/templates/issue-feature-complex.md:79: 'Stop and ask'
+EXEMPT src/superclaude/skills/sc-issue-protocol/templates/issue-feature-simple.md:45: 'Stop and ask'
+ok     src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:35: 'approve the plan'
+ok     src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md:171: 'Reply **yes**'
+...........                         [ 70%]
+tests/skills/test_worker_contract.py ................................... [ 71%]
+........................................................................ [ 72%]
+........................................................................ [ 74%]
+........................................................................ [ 75%]
+........................................................................ [ 77%]
+........................................................................ [ 78%]
+........................................................................ [ 80%]
+........................................................................ [ 81%]
+........................................................................ [ 83%]
+........................................................................ [ 84%]
+........................................................................ [ 86%]
+........................................................................ [ 87%]
+........................................................................ [ 89%]
+........................................................................ [ 90%]
+........................................................................ [ 92%]
+........................................................................ [ 93%]
+.............                                                            [ 94%]
+tests/skills/test_workflow_archive.py .................................. [ 94%]
+........................................................................ [ 96%]
+........................................................................ [ 97%]
+........                                                                 [ 97%]
+tests/skills/test_workflow_criteria_citation.py ...........              [ 98%]
+tests/skills/test_workflow_remediation.py .............................. [ 98%]
+........................................................                 [100%]
+
+============ 4817 passed, 2 skipped, 2 xfailed in 298.64s (0:04:58) ============
+skills exit=0

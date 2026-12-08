@@ -1,0 +1,6 @@
+Saved reviewer prompt mechanical comparison
+Source template: /home/coder/.claude/skills/sc-implement-protocol/refs/qa.md, Subagent prompt fenced template.
+Compare exact non-slot text and first-line start SHA. Results follow.
+T1: PASS exact template outside seven slots; first-line SHA matches ledger
+T2: PASS exact template outside seven slots; first-line SHA matches ledger
+EXIT: 0

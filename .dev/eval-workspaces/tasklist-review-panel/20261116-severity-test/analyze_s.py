@@ -19,12 +19,13 @@ a = ap.parse_args()
 sc, rd, gtd, out = Path(a.scoring), Path(a.runs), Path(a.gt), Path(a.out)
 out.mkdir(parents=True, exist_ok=True)
 
-n_items, n_blk = {}, {}
+n_items, n_blk, blk_ids = {}, {}, {}
 for d in sorted(gtd.iterdir()):
     f = d / "ground-truth.json"
     if f.is_file():
         it = json.load(open(f))["items"]
         n_items[d.name], n_blk[d.name] = len(it), sum(bool(i.get("blocking_in_implement")) for i in it)
+        blk_ids[d.name] = {i["id"] for i in it if i.get("blocking_in_implement")}
 
 runs = []
 for line in open(sc / "labels.tsv"):
@@ -42,7 +43,7 @@ for line in open(sc / "labels.tsv"):
         t = json.load(open(rd / run / "timing.json"))
     except OSError:
         pass
-    runs.append(dict(arm=arm, doc=doc, run=run, found=len(s["gt_covered_any"]), blk=len(s["gt_covered_blocking"]),
+    runs.append(dict(arm=arm, doc=doc, run=run, found=len(s["gt_covered_any"]), blk=len(set(s["gt_covered_blocking"]) & blk_ids.get(doc, set())),
                      rows_blk=s["ledger_rows_blocking"], matched=s["blocking_rows_gt_matched"], wrong=s["wrong_blockers"],
                      rows=s["ledger_rows_total"], elapsed=t.get("panel_elapsed_s")))
 

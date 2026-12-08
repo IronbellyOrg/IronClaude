@@ -1,0 +1,12 @@
+$ uv run pytest -q -p no:cacheprovider tests/issue_pipeline tests/hooks/test_launch_level_guard_worker.py tests/skills/test_launch_prompt_handoff.py
+.................................................                        [ 93%]
+tests/skills/test_launch_prompt_handoff.py ............................. [ 97%]
+.......................                                                  [100%]
+
+============================= 834 passed in 15.33s =============================
+$ ruff
+All checks passed!
+14 files already formatted
+template slots named in the header and the docstring:
+2
+['{N}', '{STAGE}', '{NONCE}', '{ROUND}', '{PRS}']

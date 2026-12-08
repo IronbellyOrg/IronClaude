@@ -1,0 +1,32 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-916/.dev/reflect/pre-tiersScope-20261201065454/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-916/.dev/reflect/pre-tiersScope-20261201065454/audit.log
+confidence_calibrated: 0.62
+escalation_rule_matched: 6
+coverage_pct: null
+coverage_pct_union: 0.944
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-018, INF-017]
+input_tree_sha256: d45ebe73549e2e36be8461d09b469a1f63680ecb65513625110bff4b0e3c848d
+input_tree_file_count: 2
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-916/.dev/reflect/pre-tiersScope-20261201065454/artifacts/input-snapshot.yaml
+input_drift_detected: false
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-916/.dev/reflect/pre-tiersScope-20261201065454/adversarial/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+calibrator_diversity: degraded
+citations_total: 77
+citations_revalidated: 77
+citations_dropped: 1
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+needs_human_decision: false
+finding_counts: {blocking: 1, label_high: 0, medium: 6, note: 3}

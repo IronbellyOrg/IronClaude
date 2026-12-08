@@ -27,6 +27,8 @@ import pytest
 
 from superclaude.cli.sweep import report
 from superclaude.cli.sweep.classify import (
+    NOTE_INVALID_CONTRACT,
+    NOTE_NO_CONTRACT,
     RULES,
     classify,
     classify_all,
@@ -35,6 +37,7 @@ from superclaude.cli.sweep.classify import (
 )
 from superclaude.cli.sweep.models import (
     CLASSES,
+    AskEvidence,
     Classification,
     ClassifiedRow,
     ContractRecord,
@@ -62,7 +65,7 @@ UNKNOWN = "could not determine"
 
 NO_RECORDS = "No matching records. This is not an all-clear."
 BOUND_LINE = "[Show cap or time budget reached; row total is a lower bound]"
-PAGE_LINE = "[Orca rows: 100 shown; total is a lower bound (paging not yet captured)]"
+PAGE_LINE = "[Orca rows: worker list not read in full; total is a lower bound (see Source coverage)]"
 WORKTREES_BANNER = "[child worktrees not discovered: Orca unavailable; worktree count is a lower bound]"
 # DESIGN 7.5, second form: Orca answered but the ``orca worktree ps`` source is unscanned.
 # ``full_result`` carries that source row with the reason "orca call failed (exit 1)".
@@ -83,6 +86,7 @@ UNSCANNED_CONTRACT = "unscanned: contract not readable"
 HEADINGS = [
     "## Source coverage",
     "## Waiting on a person (a)",
+    "## Asks waiting for the owner",
     "## Waiting on a person (b)",
     "### Ready Tasks needing ownership review (creator not observable in Phase 1)",
     "## Could not determine",
@@ -546,12 +550,287 @@ def test_heading_order_equals_section_7_5(ctx, build):
     assert re.search(r"(?m)^## Sessions \(\d+/\d+\)$", text)
 
 
-def test_sections_tuple_has_twelve_functions_and_render_joins_them(ctx):
+def test_sections_tuple_has_thirteen_functions_and_render_joins_them(ctx):
     result = full_result(ctx)
-    assert len(report.SECTIONS) == 12
+    assert len(report.SECTIONS) == 13  # twelve, plus the asks group of issue 980
     assert report.render(result, ctx) == (
         "\n\n".join(section(result, ctx) for section in report.SECTIONS) + "\n"
     )
+
+
+# ===========================================================================================
+# Asks waiting for the owner (issue 980, WORKER-CONTRACT.md S14)
+# ===========================================================================================
+
+ASKS = "## Asks waiting for the owner"
+
+
+def an_ask(**kw) -> AskEvidence:
+    base = dict(
+        ask_id="ask1:S1:rec:u-1#0",
+        kind="marker",
+        question="Merge PR 12?",
+        record_uuid="u-1",
+        record_ts=datetime(
+            2026, 11, 8, 11, 40, tzinfo=UTC
+        ),  # 20 minutes before ctx.now
+    )
+    base.update(kw)
+    return AskEvidence(**base)
+
+
+def ask_row(row_id: str = "transcript:S1", *asks: AskEvidence) -> ClassifiedRow:
+    return crow(
+        row_id, WAITING, "terminal_ask", kind="a", asks=asks, transcript_readable=True
+    )
+
+
+def test_marker_ask_is_listed_with_age_flag_and_the_question(ctx):
+    result = result_of(ctx, [ask_row("transcript:S1", an_ask())])
+    text = report.render(result, ctx)
+    ((headers, body),) = tables(block(text, ASKS))
+    assert headers == [
+        "Ask ID",
+        "Handle",
+        "Kind",
+        "Age",
+        "Past limit",
+        "Question",
+        "Options",
+    ]
+    assert body == [
+        {
+            "Ask ID": "ask1:S1:rec:u-1#0",
+            "Handle": "transcript:S1",
+            "Kind": "marker",
+            "Age": "20m",
+            "Past limit": "yes",
+            "Question": "Merge PR 12?",
+            "Options": "none",
+        }
+    ]
+    assert "Delivery limit: 10 minutes" in block(text, ASKS)
+    # the row is in the asks group, not repeated as a contract question
+    assert "transcript:S1" not in block(text, "## Waiting on a person (a)")
+    payload = report.to_json(result, ctx, "/r.md")
+    assert (
+        payload["asks"]
+        == [
+            {
+                "ask_id": "ask1:S1:rec:u-1#0",
+                "kind": "marker",
+                "row_id": "transcript:S1",
+                "question": "Merge PR 12?",
+                "options": [],
+                "record_time": "2026-11-08T11:40:00Z",
+                "age_seconds": 1200,
+                "past_limit": True,
+                "past_degraded_limit": True,  # 20 minutes old, past the 15 minute reading too
+                "moved_on": False,
+                "multi_select": False,
+                "alias": None,
+                "project_key": None,  # this row has no transcript file
+            }
+        ]
+    )
+
+
+def test_selection_ask_lists_every_option_in_order_and_is_inside_the_limit(ctx):
+    ask = an_ask(
+        ask_id="ask1:S2:tu:toolu_77",
+        kind="selection",
+        question="Push merge?",
+        tool_use_id="toolu_77",
+        options=(("Yes", "push now"), ("No", "stay local"), ("chat", "talk first")),
+        record_ts=datetime(2026, 11, 8, 11, 55, tzinfo=UTC),
+    )
+    result = result_of(ctx, [ask_row("orca:D2", ask)])
+    text = report.render(result, ctx)
+    ((_, body),) = tables(block(text, ASKS))
+    assert body[0]["Options"] == "1. Yes; 2. No; 3. chat"
+    assert (body[0]["Age"], body[0]["Past limit"], body[0]["Kind"]) == (
+        "5m",
+        "no",
+        "selection",
+    )
+    item = report.to_json(result, ctx, "/r.md")["asks"][0]
+    assert [o["label"] for o in item["options"]] == ["Yes", "No", "chat"]
+    assert item["options"][0] == {"label": "Yes", "description": "push now"}
+    assert item["past_limit"] is False and item["age_seconds"] == 300
+
+
+@pytest.mark.parametrize("build", [full_result, empty_result], ids=["full", "empty"])
+def test_no_ask_says_none_and_is_not_an_all_clear(ctx, build):
+    result = build(ctx)
+    text = report.render(result, ctx)
+    section = block(text, ASKS)
+    assert report.ASKS_NONE in section.splitlines()
+    assert NO_RECORDS not in section  # the full report still prints it nowhere
+    assert report.to_json(result, ctx, "/r.md")["asks"] == []
+
+
+def test_a_500_character_question_is_printed_whole_in_the_report_and_the_json(ctx):
+    question = "q" * 250 + " " + "w" * 249
+    assert len(question) == 500
+    result = result_of(ctx, [ask_row("transcript:S1", an_ask(question=question))])
+    text = report.render(result, ctx)
+    ((_, body),) = tables(block(text, ASKS))
+    assert body[0]["Question"] == question and "..." not in body[0]["Question"]
+    assert report.to_json(result, ctx, "/r.md")["asks"][0]["question"] == question
+
+
+def test_one_ask_held_by_two_rows_is_one_entry_and_oldest_asks_come_first(ctx):
+    same = an_ask()
+    newer = an_ask(
+        ask_id="ask1:S3:rec:u-3#0", record_ts=datetime(2026, 11, 8, 11, 58, tzinfo=UTC)
+    )
+    rows = [
+        ask_row("orca:D1", same),
+        ask_row("transcript:S1", same),
+        ask_row("transcript:S3", newer),
+    ]
+    result = result_of(ctx, rows)
+    ((_, body),) = tables(block(report.render(result, ctx), ASKS))
+    assert [b["Ask ID"] for b in body] == ["ask1:S1:rec:u-1#0", "ask1:S3:rec:u-3#0"]
+    assert len(report.to_json(result, ctx, "/r.md")["asks"]) == 2
+
+
+LAPSE = "last sweep older than the delivery limit"
+
+
+def with_scan(ctx: SweepContext, minutes_ago: float | None) -> SweepContext:
+    when = None if minutes_ago is None else ctx.now - timedelta(minutes=minutes_ago)
+    return replace(ctx, last_scan_at=when)
+
+
+def test_lapsed_net_shows_the_scan_time_and_the_lapse_line_in_header_and_footer(ctx):
+    old = with_scan(ctx, 20)  # older than the 10 minute delivery limit
+    result = result_of(old)
+    text = report.render(result, old)
+    assert "Last complete ask scan: 2026-11-08T11:40:00Z" in header_block(text)
+    assert LAPSE in header_block(text)
+    footer = text.split("Inspection only.", 1)[1]
+    assert LAPSE in footer and footer.rstrip().endswith("Report complete")
+    safety = report.to_json(result, old, "/r.md")["safety_net"]
+    assert safety == {
+        "last_scan_at": "2026-11-08T11:40:00Z",
+        "limit_seconds": 600,
+        "lapsed": True,
+    }
+
+
+@pytest.mark.parametrize("minutes_ago", [0, 5, 10])
+def test_a_scan_inside_the_limit_prints_the_time_and_no_lapse_line(ctx, minutes_ago):
+    fresh = with_scan(ctx, minutes_ago)
+    result = result_of(fresh)
+    text = report.render(result, fresh)
+    assert "Last complete ask scan:" in header_block(text)
+    assert LAPSE not in text
+    assert report.to_json(result, fresh, "/r.md")["safety_net"]["lapsed"] is False
+
+
+def test_an_unknown_or_future_scan_time_gives_no_lapse_line(ctx):
+    unknown = with_scan(ctx, None)
+    text = report.render(result_of(unknown), unknown)
+    assert "Last complete ask scan" not in text and LAPSE not in text
+    assert report.NO_SCAN_LINE in block(text, ASKS)
+    assert report.to_json(result_of(unknown), unknown, "/r.md")["safety_net"] == {
+        "last_scan_at": None,
+        "limit_seconds": 600,
+        "lapsed": None,
+    }
+    future = with_scan(ctx, -30)
+    assert LAPSE not in report.render(result_of(future), future)
+    assert (
+        report.to_json(result_of(future), future, "/r.md")["safety_net"]["lapsed"]
+        is None
+    )
+
+
+def test_ask_text_is_sanitized_and_coverage_unknown_is_listed(ctx):
+    hostile = an_ask(question="go | [x](http://e) \x1b[31mred\x1b[0m")
+    unknown = crow("transcript:S9", UNKNOWN, "fallback", ask_coverage_unknown=True)
+    result = result_of(ctx, [ask_row("transcript:S1", hostile), unknown])
+    section = block(report.render(result, ctx), ASKS)
+    assert (
+        "\x1b" not in section and "[x](http" not in section
+    )  # escaped, not a live link
+    assert r"go \| \[x\]" in section
+    assert "Ask coverage unknown" in section and "transcript:S9" in section
+
+
+def _coverage(ctx, rows=(), sources=None) -> dict:
+    return report.to_json(result_of(ctx, rows, sources=sources), ctx, "/r.md")[
+        "ask_coverage"
+    ]
+
+
+def test_ask_coverage_is_complete_when_nothing_is_unknown_or_unscanned(ctx):
+    rows = [crow("transcript:S1", UNKNOWN, "fallback")]
+    assert _coverage(ctx, rows) == {
+        "complete": True,
+        "unknown_rows": [],
+        "unscanned_sources": [],
+    }
+
+
+def test_ask_coverage_lists_the_unknown_rows_sorted(ctx):
+    rows = [
+        crow("transcript:S9", UNKNOWN, "fallback", ask_coverage_unknown=True),
+        crow("transcript:S2", UNKNOWN, "fallback", ask_coverage_unknown=True),
+        crow("transcript:S5", UNKNOWN, "fallback"),
+    ]
+    assert _coverage(ctx, rows) == {
+        "complete": False,
+        "unknown_rows": ["transcript:S2", "transcript:S9"],
+        "unscanned_sources": [],
+    }
+
+
+def test_ask_coverage_names_only_unscanned_transcript_and_project_sources(ctx):
+    sources = (
+        SourceCoverage("claude project -home-x", "unscanned", None, "not readable"),
+        SourceCoverage("transcript /home/x/s.jsonl", "unscanned", None, "not readable"),
+        SourceCoverage("transcript /home/x/ok.jsonl", "3 records", 4, None),
+        SourceCoverage("orca worktree ps", "unscanned", None, "orca call failed"),
+    )
+    assert _coverage(ctx, sources=sources) == {
+        "complete": False,
+        "unknown_rows": [],
+        "unscanned_sources": ["claude project -home-x", "transcript /home/x/s.jsonl"],
+    }
+
+
+def test_ask_coverage_names_pass_through_sanitize(ctx):
+    sources = (SourceCoverage("transcript \x1b[31mred", "unscanned", None, "x"),)
+    (name,) = _coverage(ctx, sources=sources)["unscanned_sources"]
+    assert "\x1b" not in name and name.startswith("transcript ")
+
+
+def test_the_json_verdict_matches_what_the_relay_read_from_the_report_text(
+    ctx, tmp_path
+):
+    """The relay's old rule (report text and sources list) and the new key never disagree."""
+    from superclaude.cli.asks import relay
+
+    flagged = crow("transcript:S9", UNKNOWN, "fallback", ask_coverage_unknown=True)
+    clean = crow("transcript:S1", UNKNOWN, "fallback")
+    bad = SourceCoverage("transcript /home/x/s.jsonl", "unscanned", None, "x")
+    other = SourceCoverage("orca worktree ps", "unscanned", None, "down")
+    cases = [
+        ([clean], None),
+        ([flagged], None),
+        ([clean], (bad,)),
+        ([clean], (other,)),
+        ([flagged], (bad, other)),
+    ]
+    for rows, sources in cases:
+        result = result_of(ctx, rows, sources=sources)
+        payload = report.to_json(result, ctx, str(tmp_path / "r.md"))
+        (tmp_path / "r.md").write_text(report.render(result, ctx), encoding="utf-8")
+        old_rule = dict(payload)
+        del old_rule["ask_coverage"]
+        assert relay.coverage_unknown(payload) == relay.coverage_unknown(old_rule)
 
 
 @pytest.mark.parametrize("build", [full_result, empty_result], ids=["full", "empty"])
@@ -1018,6 +1297,67 @@ def test_source_loss_gives_could_not_determine_with_the_unscanned_reason(ctx):
     assert "not frozen" not in text.lower()
 
 
+def test_finished_row_with_an_incomplete_tail_reads_the_same_in_report_and_json(
+    ctx, monkeypatch
+):
+    # Issue 766: a row proven finished keeps its class under an incomplete transcript tail,
+    # and the Markdown report and the JSON say so alike (the note stays visible).
+    from superclaude.cli.sweep import classify as classify_module
+    from superclaude.cli.sweep.models import TabMapEntry
+
+    monkeypatch.setattr(classify_module, "JOIN_PATH", "B")
+    now = ctx.now
+    start = now - timedelta(hours=2)
+    row = obs(
+        "D1",
+        outcome="succeeded",
+        status="completed",
+        worktree_path="/wt/a",
+        session_join="pane-1",
+        dispatch_started=start,
+        dispatch_ended=now - timedelta(hours=1),
+        dispatch_status="completed",
+    )
+    seen = TranscriptTail(
+        path=Path("/home/u/.claude/projects/key/S.jsonl"),
+        session_id="S",
+        readable=True,
+        last_record_ts=now - timedelta(minutes=30),
+        first_record_ts=now - timedelta(hours=1, minutes=30),
+        tail_complete=False,
+        mtime=now - timedelta(minutes=30),
+        project_key="key",
+    )
+    inp = replace(
+        sweep_input(
+            now,
+            orca_rows=(row,),
+            contracts=(
+                ContractRecord(
+                    path=Path("/wt/a/return-contract.yaml"), worker_status="succeeded"
+                ),
+            ),
+        ),
+        transcripts=(seen,),
+        tab_map=(TabMapEntry("pane-1", "S", "/wt/a", "term-1"),),
+    )
+    result = classify_all(inp, ctx)
+    cls = {c.row.row_id: c.classification for c in result.rows}["orca:D1"]
+    assert (cls.class_name, cls.rule) == (FINISHED, "finished")
+    note = "session start not observable: transcript tail only"
+    assert note in cls.notes
+
+    text = report.render(result, ctx)
+    session = {r["ID"]: r for r in sessions_table(text)}["orca:D1"]
+    assert session["Class"] == FINISHED
+    assert note in session["Notes"]
+    assert "orca:D1" not in block(text, "## Could not determine")
+    payload = report.to_json(result, ctx, "/r.md")
+    json_row = next(r for r in payload["rows"] if r["row_id"] == "orca:D1")
+    assert json_row["class"] == FINISHED
+    assert note in json_row["notes"]
+
+
 @pytest.mark.parametrize(
     ("observed", "line"),
     [
@@ -1115,6 +1455,7 @@ RULE_CLASS = {
     "orca_exit_proof": (STALLED, None),
     "fenced": (FENCED, None),
     "waiting_signal": (WAITING, "b"),
+    "terminal_ask": (WAITING, "a"),
     "working": (WORKING, None),
     "finished": (FINISHED, None),
     "idle": (IDLE, None),
@@ -1147,6 +1488,31 @@ def test_every_sessions_row_has_a_next_inspection_cell_from_the_map(ctx):
             assert cells[f"orca:{name}"] == report.NEXT_INSPECTION[name]
     assert cells["orca:ZZ"].strip()
     assert all(v.strip() and BANNED_WORD.search(v) is None for v in cells.values())
+
+
+def test_json_recommendation_is_the_next_inspection_text_of_the_rule(ctx):
+    rows = [
+        crow(f"orca:{name}", cls, name, kind=kind)
+        for name, (cls, kind) in RULE_CLASS.items()
+    ]
+    rows.append(crow("orca:ZZ", UNKNOWN, "no_such_rule"))  # a rule with no map entry
+    result = result_of(ctx, rows)
+    cells = {
+        r["ID"]: r["Next inspection"]
+        for r in sessions_table(report.render(result, ctx))
+    }
+    detail = {
+        r["row_id"]: r["detail"] for r in report.to_json(result, ctx, "/r.md")["rows"]
+    }
+    for name in RULE_CLASS:
+        assert detail[f"orca:{name}"]["recommendation"] == report.NEXT_INSPECTION[name]
+        if name != "idle":  # idle rows print no Sessions row; checked against the table
+            assert detail[f"orca:{name}"]["recommendation"] == cells[f"orca:{name}"]
+    # an unknown rule gets the default, and the table prints the same text
+    assert detail["orca:ZZ"]["recommendation"] == report._NEXT_DEFAULT
+    assert cells["orca:ZZ"] == detail["orca:ZZ"]["recommendation"]
+    assert all(d["source"]["recommendation"] == "derived" for d in detail.values())
+    assert report.to_json(result, ctx, "/r.md")["schema_version"] == 1
 
 
 def test_next_inspection_waiting_signal_and_fallback_fit_every_outcome():
@@ -1215,6 +1581,64 @@ def test_sp16_literal_is_printed_under_could_not_determine(ctx):
     assert SP16 in tables(section)[0][1][0]["Notes"]  # and the row's note
     without = result_of(ctx, [crow("orca:U1", UNKNOWN, "fallback")])
     assert SP16 not in report.render(without, ctx)
+
+
+NO_CONTRACT_HEADING = "### Settled workers with no contract read"
+
+
+def test_settled_workers_with_no_contract_read_are_their_own_group(ctx):
+    unread = crow("orca:U1", UNKNOWN, "fallback", notes=(NOTE_NO_CONTRACT,))
+    other = crow("orca:U2", UNKNOWN, "fallback", notes=("some other reason",))
+    section = block(
+        report.render(result_of(ctx, [unread, other]), ctx), "## Could not determine"
+    )
+    head, group = section.split(NO_CONTRACT_HEADING)
+    assert [r["ID"] for r in tables(head)[0][1]] == ["orca:U2"]
+    assert [r["ID"] for r in tables(group)[0][1]] == ["orca:U1"]
+    assert report.NO_CONTRACT_LINE in group
+    assert (
+        "Distinct affected sessions: 2" in group
+    )  # one distinct line covers both tables
+
+
+def test_no_settled_group_heading_when_no_row_has_the_missing_contract_note(ctx):
+    plain = result_of(ctx, [crow("orca:U1", UNKNOWN, "fallback")])
+    assert NO_CONTRACT_HEADING not in report.render(plain, ctx)
+
+
+def test_report_literal_equals_the_classifier_note():
+    assert report.NO_CONTRACT == NOTE_NO_CONTRACT
+    assert report.INVALID_CONTRACT == NOTE_INVALID_CONTRACT
+
+
+def test_invalid_contract_rows_of_any_class_are_listed_under_retained_problems(ctx):
+    reasons = f"{NOTE_INVALID_CONTRACT} missing keys reason"
+    finished = crow(
+        "orca:D1",
+        FINISHED,
+        "finished",
+        notes=("partial: usable not yet judged", reasons),  # not the first note
+    )
+    waiting = crow("orca:D2", WAITING, "waiting_signal", kind="a", notes=(reasons,))
+    valid = crow("orca:D3", FINISHED, "finished")
+    unread = crow("orca:U1", UNKNOWN, "fallback", notes=(NOTE_NO_CONTRACT,))
+    text = report.render(result_of(ctx, [finished, waiting, valid, unread]), ctx)
+
+    retained = block(text, "## Retained problems").splitlines()
+    assert f"- orca:D1 ({FINISHED}): {reasons}" in retained
+    assert f"- orca:D2 ({WAITING}): {reasons}" in retained
+    assert not any("orca:D3" in line or "orca:U1" in line for line in retained)
+    assert NO_RECORDS not in retained
+    # the unread row stays in its own group, and no invalid row joins it
+    group = block(text, "## Could not determine").split(NO_CONTRACT_HEADING)[1]
+    assert "orca:U1" in group and "orca:D1" not in group and "orca:D2" not in group
+    assert len(report.SECTIONS) == 13
+
+
+def test_no_invalid_contract_bullet_when_no_row_has_the_note(ctx):
+    plain = result_of(ctx, [crow("orca:D1", FINISHED, "finished")])
+    retained = block(report.render(plain, ctx), "## Retained problems")
+    assert NOTE_INVALID_CONTRACT not in retained
 
 
 def test_wc13_row_is_listed_under_retained_problems(ctx):
@@ -1331,8 +1755,275 @@ def test_ten_dimensions_are_sessions_columns_and_not_json_keys(ctx):
     assert (first["Admission"], first["Evidence packet"]) == ("unknown", "present")
     assert first["Tests/review"] == "unavailable"  # None prints unavailable
     payload = report.to_json(result, ctx, "/r.md")
-    assert json_keys(payload).isdisjoint(DIMENSION_KEYS)
-    assert all(set(r) == ROW_KEYS for r in payload["rows"])
+    assert dimension_guard_violations(payload) == []
+
+
+# Issue 706 (owner ruling Q3 = yes, recorded in the design task's owner-answers.md): a row gains
+# the additive key ``detail``, and four dimension keys may appear, only under
+# ``rows[].detail.dimensions``. Everything else in DIMENSION_KEYS stays out of the JSON.
+DETAIL_DIMENSION_KEYS = {"lifecycle", "health", "result", "freshness"}
+
+
+def dimension_guard_violations(payload: dict) -> list[str]:
+    """What breaks the R1-01 rule: row keys, the exact dimensions object, any stray key."""
+    out = []
+    for r in payload["rows"]:
+        if set(r) != ROW_KEYS | {"detail"}:
+            out.append(f"row keys {sorted(r)}")
+        dims = r.get("detail", {}).get("dimensions", {})
+        if set(dims) != DETAIL_DIMENSION_KEYS:
+            out.append(f"detail.dimensions keys {sorted(dims)}")
+    rest = {
+        **payload,
+        "rows": [
+            {**r, "detail": {k: v for k, v in r["detail"].items() if k != "dimensions"}}
+            for r in payload["rows"]
+        ],
+    }
+    stray = json_keys(rest) & DIMENSION_KEYS
+    if stray:
+        out.append(f"dimension keys outside detail.dimensions: {sorted(stray)}")
+    return out
+
+
+def _dimension_payload(ctx: SweepContext) -> dict:
+    return json.loads(
+        json.dumps(
+            report.to_json(dimension_result(ctx), ctx, "/r.md"), ensure_ascii=False
+        )
+    )
+
+
+def test_the_dimension_guard_fails_on_a_dimension_key_at_the_row_top_level(ctx):
+    payload = _dimension_payload(ctx)
+    payload["rows"][0]["lifecycle"] = "running"
+    assert dimension_guard_violations(payload) != []
+
+
+@pytest.mark.parametrize(
+    "where",
+    ["row", "detail", "dimensions", "links", "top"],
+)
+@pytest.mark.parametrize(
+    "key",
+    [
+        "phase",
+        "approval",
+        "admission",
+        "evidence_packet",
+        "tests_review",
+        "freshness_age_s",
+    ],
+)
+def test_the_dimension_guard_fails_on_a_never_exported_key_anywhere(ctx, where, key):
+    payload = _dimension_payload(ctx)
+    holder = {
+        "row": payload["rows"][0],
+        "detail": payload["rows"][0]["detail"],
+        "dimensions": payload["rows"][0]["detail"]["dimensions"],
+        "links": payload["rows"][0]["detail"]["links"],
+        "top": payload,
+    }[where]
+    holder[key] = "x"
+    assert dimension_guard_violations(payload) != []
+
+
+def test_the_dimension_guard_fails_on_a_dimension_key_outside_detail_dimensions(ctx):
+    payload = _dimension_payload(ctx)
+    payload["rows"][0]["detail"]["health"] = "x"
+    payload["summary"]["freshness"] = 1
+    assert len(dimension_guard_violations(payload)) == 1
+
+
+# --- Issue 706: rows[].detail and worktrees[].branch / origin_repo ---------------------------
+
+# The JSON shape written before issue 706 (types per key); every one must survive.
+PRE_706_TOP = {
+    "schema_version": int,
+    "observed_at": str,
+    "collected": dict,
+    "scope": dict,
+    "window": str,
+    "orca_available": bool,
+    "sources": list,
+    "rows": list,
+    "worktrees": list,
+    "waiting": dict,
+    "asks": list,
+    "safety_net": dict,
+    "summary": dict,
+    "report_path": str,
+}
+PRE_706_ROW = {
+    "row_id": str,
+    "class": str,
+    "waiting_kind": (str, type(None)),
+    "rule": str,
+    "evidence": str,
+    "notes": list,
+    "policy": (str, type(None)),
+    "person_started": (bool, type(None)),
+    "safe_to_close": dict,
+}
+PRE_706_WORKTREE = {
+    "path": str,
+    "status_read": bool,
+    "uncommitted": (bool, type(None)),
+    "unpushed": (bool, type(None)),
+    "dev_tasks_unsaved": (bool, type(None)),
+    "frozen": (bool, type(None)),
+    "packages": list,
+    "shared_package_ids": list,
+    "removable": str,
+    "removable_reason": (str, type(None)),
+}
+FORK = "ironbellyorg/ironclaude"
+
+
+def _survives(spec: dict, value: dict) -> list[str]:
+    out = []
+    for key, typ in spec.items():
+        allowed = typ if isinstance(typ, tuple) else (typ,)
+        if key not in value:
+            out.append(f"missing {key}")
+        elif type(value[key]) not in allowed:
+            out.append(f"{key}: {type(value[key]).__name__}")
+    return out
+
+
+def detail_result(ctx, branch=None, origin=None, *, with_worktree=True):
+    wts = [wtree("/wt/a", branch=branch, origin_repo=origin)] if with_worktree else []
+    row = crow(
+        "orca:D1",
+        WORKING,
+        "working",
+        evidence="liveness_verdict live",
+        orca=obs("D1", worktree_path="/wt/a/" if with_worktree else None),
+        lifecycle="running",
+        health="ok",
+        result="unknown",
+    )
+    return result_of(ctx, [row], worktrees=wts)
+
+
+def test_json_keeps_every_key_written_before_issue_706(ctx):
+    payload = report.to_json(detail_result(ctx, "x/issue-1", FORK), ctx, "/r.md")
+    assert _survives(PRE_706_TOP, payload) == []
+    assert payload["schema_version"] == 1
+    assert type(payload["schema_version"]) is int
+    assert all(_survives(PRE_706_ROW, r) == [] for r in payload["rows"])
+    assert all(_survives(PRE_706_WORKTREE, w) == [] for w in payload["worktrees"])
+    # the one top-level key added since is ask_coverage (issue 757)
+    assert set(payload) == set(PRE_706_TOP) | {"ask_coverage"}
+    assert payload["worktrees"][0]["branch"] == "x/issue-1"
+    assert payload["worktrees"][0]["origin_repo"] == FORK
+
+
+@pytest.mark.parametrize(
+    ("branch", "origin", "number", "url"),
+    [
+        (
+            "ironbelly/issue-706",
+            FORK,
+            706,
+            "https://github.com/ironbellyorg/ironclaude/issues/706",
+        ),
+        (
+            "issue-706-words",
+            FORK,
+            706,
+            "https://github.com/ironbellyorg/ironclaude/issues/706",
+        ),
+        (
+            "ironbelly/issue-706-plan",
+            FORK,
+            706,
+            "https://github.com/ironbellyorg/ironclaude/issues/706",
+        ),
+        ("main", FORK, None, None),
+        ("feature/x", FORK, None, None),
+        ("ironbelly/issue-706", "superclaude-org/superclaude_framework", 706, None),
+        ("ironbelly/issue-706", None, 706, None),
+        (None, FORK, None, None),
+    ],
+)
+def test_issue_number_comes_from_the_branch_and_a_url_only_for_the_fork(
+    ctx, branch, origin, number, url
+):
+    payload = report.to_json(detail_result(ctx, branch, origin), ctx, "/r.md")
+    detail = payload["rows"][0]["detail"]
+    assert (detail["branch"], detail["origin_repo"]) == (branch, origin)
+    issue = detail["links"]["issue"]
+    if number is None:
+        assert issue is None
+    else:
+        assert issue == {"number": number, "url": url, "basis": "branch name"}
+    assert detail["links"]["pull_request"] is None
+
+
+def test_detail_of_a_row_with_a_worktree_is_complete(ctx):
+    payload = report.to_json(detail_result(ctx, "a/issue-9", FORK), ctx, "/r.md")
+    assert payload["rows"][0]["detail"] == {
+        "worktree_path": "/wt/a/",
+        "branch": "a/issue-9",
+        "origin_repo": FORK,
+        "links": {
+            "issue": {
+                "number": 9,
+                "url": "https://github.com/ironbellyorg/ironclaude/issues/9",
+                "basis": "branch name",
+            },
+            "pull_request": None,
+        },
+        "dimensions": {
+            "lifecycle": "running",
+            "health": "ok",
+            "result": "unknown",
+            "freshness": "unknown",
+        },
+        "summary": "working: liveness_verdict live",
+        "recommendation": report.NEXT_INSPECTION["working"],
+        "source": {
+            "worktree_path": "orca",
+            "branch": "git",
+            "origin_repo": "git",
+            "links": "derived",
+            "dimensions": "sweep",
+            "summary": "derived",
+            "recommendation": "derived",
+        },
+    }
+
+
+def test_a_row_without_a_worktree_has_null_path_branch_origin_and_issue(ctx):
+    payload = report.to_json(detail_result(ctx, with_worktree=False), ctx, "/r.md")
+    detail = payload["rows"][0]["detail"]
+    assert detail["worktree_path"] is None
+    assert detail["branch"] is None
+    assert detail["origin_repo"] is None
+    assert detail["links"] == {"issue": None, "pull_request": None}
+    assert detail["dimensions"] == {
+        "lifecycle": "running",
+        "health": "ok",
+        "result": "unknown",
+        "freshness": "unknown",
+    }
+    assert detail["summary"] == "working: liveness_verdict live"
+    # the recommendation does not depend on a worktree
+    assert detail["recommendation"] == report.NEXT_INSPECTION["working"]
+    assert set(detail["source"]) == {
+        "worktree_path",
+        "branch",
+        "origin_repo",
+        "links",
+        "dimensions",
+        "summary",
+        "recommendation",
+    }
+    assert json_keys(payload).isdisjoint(
+        {"phase", "approval", "admission", "evidence_packet", "tests_review"}
+    )
+    assert dimension_guard_violations(payload) == []
 
 
 def dimension_cells(text: str) -> dict[str, tuple[str, str, str, str]]:
@@ -1485,3 +2176,75 @@ def test_report_gives_no_advice_to_delete_anything_under_dev_tasks(ctx):
     banned = re.compile(r"delete|remove|rm |clean", re.IGNORECASE)
     for line in mentions:
         assert banned.search(line) is None, line
+
+
+# --- Issue 954, Task 8: the kept-copy labels reach both report formats ---------------------------------
+
+KEPT_SOURCES = (
+    ("contract D1", "read (kept copy)", 5, None),
+    ("contract D3", "unscanned", None, "kept copy refused: hash mismatch"),
+    (
+        "contract D4",
+        "read (kept copy; window check skipped: dispatch_ended absent)",
+        7,
+        None,
+    ),
+    ("contract D5", "read (kept copy; window start unknown)", 9, None),
+    (
+        "contract D6",
+        "unscanned",
+        None,
+        "kept copy refused: kept_at outside the dispatch window",
+    ),
+)
+
+
+def _kept_report_result(ctx):
+    finished = obs("D1", outcome="succeeded", status="completed")
+    conflict = obs("D2", outcome="failed", status="completed")
+    kept_paths = {
+        d: Path(f"/sweep-root/.dev/run-contracts/{d}/return-contract.yaml")
+        for d in ("D1", "D2")
+    }
+    inp = sweep_input(
+        ctx.now,
+        orca_rows=(finished, conflict),
+        contracts=(
+            ContractRecord(
+                path=kept_paths["D1"], worker_status="succeeded", kept_dispatch="D1"
+            ),
+            ContractRecord(
+                path=kept_paths["D2"], worker_status="succeeded", kept_dispatch="D2"
+            ),
+        ),
+        sources=tuple(SourceCoverage(*s) for s in KEPT_SOURCES),
+    )
+    return classify_all(inp, ctx)
+
+
+def test_the_kept_copy_labels_reach_the_text_report_and_the_json(ctx):
+    # report.py already prints each source's coverage and unscanned text, and each row's evidence
+    # and notes, through ``sanitize`` (lines 305-319 and 905-928); this test shows that sanitize
+    # leaves every kept-copy label as written, so report.py needs no edit.
+    result = _kept_report_result(ctx)
+    text = report.render(result, ctx)
+    payload = report.to_json(result, ctx, "/r.md")
+
+    sources = {s["name"]: s for s in payload["sources"]}
+    for name, coverage, _, unscanned in KEPT_SOURCES:
+        assert sources[name]["coverage"] == coverage
+        assert sources[name]["unscanned"] == unscanned
+        assert coverage in text
+        if unscanned:
+            assert f"unscanned: {unscanned}" in text
+
+    rows = {r["row_id"]: r for r in payload["rows"]}
+    assert rows["orca:D1"]["class"] == FINISHED
+    assert "parsed kept copy" in rows["orca:D1"]["evidence"]
+    assert "parsed kept copy" in text
+    assert rows["orca:D2"]["class"] == UNKNOWN
+    assert (
+        "conflict: kept copy disagrees with the Orca outcome"
+        in rows["orca:D2"]["notes"]
+    )
+    assert "conflict: kept copy disagrees with the Orca outcome" in text

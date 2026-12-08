@@ -1,0 +1,9 @@
+Launch-prompt submit block, step 5 (template command with --issue 9; --store points at an empty throwaway store)
+$ (cwd = throwaway checkout) uv run python /home/coder/workspaces/worktrees/IronClaude/issue-1147/src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py gate --root . --issue 9 --store /tmp/tmp77ru35kp/store
+exit=1
+--- stderr
+E-PLAN-REVIEW-FAIL: TASK-WF-witness-20261204-190000: review_verdict: is 'FAIL', not PASS
+E-PLAN-REVIEW-FAIL: TASK-WF-witness-20261204-190000: open_blockers: 2 open: F1, F2
+E-PLAN-RECORD: not honoured: no publish-ok record for this issue
+--- stdout
+{"status": "refused", "base": "origin/integration", "packages": [{"id": "TASK-WF-witness-20261204-190000", "state": "to-do", "verdict": "FAIL", "open_blockers": ["F1", "F2"], "reviewed_plan_sha256": "98acf32e1a70004b64cf74fc3195fbc6427da37e3987a4cec001ff107f09b844", "refused": true}], "refusals": [{"package": "TASK-WF-witness-20261204-190000", "state": "to-do", "code": "E-PLAN-REVIEW-FAIL", "key": "review_verdict", "message": "TASK-WF-witness-20261204-190000: review_verdict: is 'FAIL', not PASS"}, {"package": "TASK-WF-witness-20261204-190000", "state": "to-do", "code": "E-PLAN-REVIEW-FAIL", "key": "open_blockers", "message": "TASK-WF-witness-20261204-190000: open_blockers: 2 open: F1, F2"}], "unreviewed": [], "record": {"honoured": false, "reason": "no publish-ok record for this issue"}}

@@ -1,0 +1,32 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261203-223214
++slug: TASK-WF-issueSummary-20261203-232614
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-03"
+@@ -32,7 +32,7 @@
+ Edit `src/superclaude/skills/sc-coordinator-protocol/refs/watch.md` line 6: replace the partial command "`orca orchestration` check and wait" with plain wording ("Orca's check and wait verbs of the orchestration family"), keeping "Scaffolding", the owning-issue line and the template line, so the scan never reads an incomplete command.
+ 
+ Acceptance criteria:
+-- `src/superclaude/skills/sc-coordinator-protocol/SKILL.md` has a `## Allowed Orca commands` table of exactly two data rows, stays under 200 lines, and contains no write verb of `WRITE_VERB_RE`, no `src/superclaude/` path and no word "interrupt".
++- `src/superclaude/skills/sc-coordinator-protocol/SKILL.md` has a `## Allowed Orca commands` table of exactly two data rows, stays under 200 lines, and contains no write verb of `WRITE_VERB_RE`, no `src/superclaude/` path and no occurrence of "interrupt" (case-insensitive) outside `## Will Not Do`; the existing Will Not Do bullets stay (B1).
+ - `refs/watch.md` no longer contains a lowercase `orca` followed by a space, still has "Scaffolding" and at most 25 lines.
+ - `uv run pytest tests/skills/test_coordinator_protocol.py tests/skills/test_coordinator_startup_contract.py tests/skills/test_coordinator_guide_load.py tests/skills/test_coordinator_return_contract.py tests/commands/test_coordinator_command.py -q` passes unchanged, which keeps `check_file_table`, `check_wave_table`, `check_refs`, `check_text_rules`, `check_ordering` and `check_boundaries` green.
+ - `make sync-dev` followed by `make verify-sync` passes, and `git status --short` shows nothing staged under `.claude`.
+@@ -79,9 +79,9 @@
+ 
+ Depends on: Task 3, Task 4
+ 
+-In `tests/skills/test_coordinator_protocol.py` add tests using the `copy` fixture that assert `check_orca_commands` raises `AssertionError` for: `orca orchestration worker-stop` appended to a ref; `orca terminal send --text x` appended to a ref; `orca orchestration run-create` appended to a ref with no table row; a `run-create` table row added with `Run by` `coordinator` and an empty `Condition`; a line "A worker runs `orca orchestration task-create`" added to a ref (also with a table row for it); a line "The worker calls `orca orchestration worker-start`"; and a table row for `orca orchestration worker-start` with `Run by` `worker`. Add tests that must pass: a `run-create` table row with `Run by` `coordinator` and a `Condition` of "only when the owner's line names it" together with a coordinator-side use; and the unchanged real skill with the coordinator's `orca orchestration worker-start` in SKILL.md and `refs/start-worker.md`. Keep every added fixture text free of `gh` and `git` write verbs so `check_text_rules` is not tripped.
++In `tests/skills/test_coordinator_protocol.py` add tests using the `copy` fixture that assert `check_orca_commands` raises `AssertionError` for: `orca orchestration worker-stop` appended to a ref; `orca terminal send --text x` appended to a ref; `orca orchestration run-create` appended to a ref with no table row; a `run-create` table row added with `Run by` `coordinator` and an empty `Condition`; for the `worker-stop`, `terminal send` and `run-create`-without-row copies the test also asserts that `check_orca_deny(copy)` called directly raises `AssertionError`, because the allowed-table check alone would reject those copies (B3); a line "A worker runs `orca orchestration task-create`" added to a ref (also with a table row for it); a line "The worker calls `orca orchestration worker-start`"; and a table row for `orca orchestration worker-start` with `Run by` `worker`. Add tests that must pass: a `run-create` table row with `Run by` `coordinator` and a `Condition` of "only when the owner's line names it" together with a coordinator-side use; and the unchanged real skill with the coordinator's `orca orchestration worker-start` in SKILL.md and `refs/start-worker.md`. Keep every added fixture text free of `gh` and `git` write verbs so `check_text_rules` is not tripped.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/skills/test_coordinator_protocol.py tests/skills/test_coordinator_guide_load.py tests/skills/test_coordinator_startup_contract.py tests/skills/test_coordinator_return_contract.py tests/commands/test_coordinator_command.py -q` passes.
+ - `uv run ruff check tests/skills/test_coordinator_protocol.py` and `uv run ruff format --check tests/skills/test_coordinator_protocol.py` pass.
+-- `make sync-dev` then `make verify-sync` passes, and `git status --short` lists only `src/superclaude/skills/sc-coordinator-protocol/SKILL.md`, `src/superclaude/skills/sc-coordinator-protocol/refs/watch.md`, `tests/skills/test_coordinator_protocol.py` and the plan package.
++- `make sync-dev` then `make verify-sync` passes, and `git status --short -- . ':(exclude).dev'` (run from the worktree root) lists only `src/superclaude/skills/sc-coordinator-protocol/SKILL.md`, `src/superclaude/skills/sc-coordinator-protocol/refs/watch.md` and `tests/skills/test_coordinator_protocol.py`, with nothing staged under `.claude` (B2).

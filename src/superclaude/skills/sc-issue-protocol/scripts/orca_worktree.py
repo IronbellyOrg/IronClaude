@@ -6,7 +6,11 @@ Standard library only. Called by the claim flow as
 ``prompt``, ``launch``, ``pending``); the skill reads the one JSON object printed
 on stdout. ``pending --level worktree|full|full-submit`` writes one launch record
 (``publish_pending``) and prints ``{"ok": true, "nonce": "<32 hex>", "level": ...}``
-so a coordinator can bind the worker it starts to the launch-level guard.
+so a coordinator can bind the worker it starts to the launch-level guard. For
+``--level full-submit`` it also needs ``--number <N> --worktree <path> --handoff-branch <b>``:
+the script reads the branch of the worktree itself (``issue_branch``), refuses a
+``--handoff-branch`` that differs and a branch that is not the branch of issue ``<N>``, and
+writes ``full-submit``, a newline, the branch and a newline.
 
 Every runtime outcome exits 0 with a JSON object; exit code 2 is reserved for
 bad command-line arguments (argparse). Every subprocess runs without a shell,
@@ -29,7 +33,9 @@ only these commands: ``git rev-parse --path-format=absolute --git-common-dir``,
 ``git fetch origin``, ``git rev-parse --verify origin/<B>``,
 ``orca worktree list``, ``orca worktree create`` (no link flag, no agent flag),
 ``git -C <wt> rev-parse --path-format=absolute --git-common-dir`` and
-``git -C <wt> ls-files .dev/issues/<N>``. Only Orca makes the worktree; this
+``git -C <wt> ls-files .dev/issues/<N>``, ``git -C <wt> ls-files --
+.claude/settings.local.json`` and ``git -C <wt> rev-parse`` (the worker settings
+check). Only Orca makes the worktree; this
 file never commits, pushes, stages or removes anything. The create has no agent
 because the claim must copy ``<D>`` into the worktree before its agent starts; a
 create without ``--agent`` makes Orca open one plain first terminal tab, so after
@@ -37,7 +43,9 @@ a successful copy of a newly created worktree it also runs ``orca terminal list
 --worktree path:<wt> --json`` and, only when that lists exactly one terminal with
 no agent, ``orca terminal close --terminal <handle> --tab --json``. Any reason it
 cannot close the tab is the non-fatal warning ``W-FIRST-TAB-LEFT``; it never
-changes ``status``, and a reused worktree gets no ``terminal`` call.
+changes ``status``, and a reused worktree gets no ``terminal`` call. The step also
+writes the worker-only ``.claude/settings.local.json`` (prompt suggestions off)
+into the worktree; a refusal is the non-fatal warning ``W-WORKER-SETTINGS-FAILED``.
 
 ``prompt --template <file> --level worktree|full [--submit] --number <N>
 --repo <owner/repo> [--source <D>] --out <file>`` renders ``launch-prompt.md`` from the four blocks of
@@ -54,7 +62,9 @@ pre-push hook (``install_l2``, advisory) and re-checks it read-only
 (``l2_status``); any state other than ``owned`` adds the warning
 ``W-L2-ABSENT`` with the reason, and the launch goes ahead (IR-7 stays a
 warning while ``IR7_REFUSE`` is False). It then publishes the launch record the enforcement hook reads
-(``$HOME/.claude/state/launch-level/pending/<nonce>``, one word), then runs
+(``$HOME/.claude/state/launch-level/pending/<nonce>``, one word; with ``--submit``
+the word ``full-submit``, a newline and the worktree's branch, which must be the
+branch of issue ``<N>``, else the launch fails with no record), then runs
 ``orca agent launch --surface terminal`` with a prompt that starts with
 ``[sc-launch:v1:<nonce>]``, checks for the ccsession shim (its screen text, which
 is visible for only 1 to 2 seconds, or the ``sc-launch-v1-...`` session name that
@@ -180,13 +190,14 @@ def parse_json(text: str) -> object | None:
         return None
 
 
-def atomic_write_text(path: Path, text: str) -> None:
+def atomic_write_text(path: Path, text: str, mode: int = 0o644) -> None:
     """Write ``text`` to ``path`` through a random, exclusive temp file and a rename.
 
     A fixed temp name next to the target could be a planted symlink that a plain
     ``write_text`` would follow. ``mkstemp`` creates a fresh name with O_EXCL, and
     ``os.replace`` swaps the directory entry, so a symlink or hard link at the
-    final name is replaced, never written through.
+    final name is replaced, never written through. ``mode`` is set on the temp
+    file before the rename, so the new file is never visible at a wider mode.
     """
     fd, tmp_name = tempfile.mkstemp(
         dir=path.parent, prefix=path.name + ".", suffix=".tmp"
@@ -194,7 +205,7 @@ def atomic_write_text(path: Path, text: str) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(text)
-        os.chmod(tmp_name, 0o644)
+        os.chmod(tmp_name, mode)
         os.replace(tmp_name, path)
     except BaseException:
         Path(tmp_name).unlink(missing_ok=True)
@@ -234,6 +245,7 @@ WARNING_ORDER = [
     "W-WORKTREE-AMBIGUOUS",
     "W-WORKTREE-STALE",
     "W-WORKTREE-COPY-FAILED",
+    "W-WORKER-SETTINGS-FAILED",
     "W-ORIGIN-BASE-STALE",
     "W-FIRST-TAB-LEFT",  # cosmetic: an empty tab to close by hand, so it ranks last
 ]
@@ -476,6 +488,8 @@ def copy_issue_dir(
             rel = src_file.relative_to(source)
             if rel.as_posix() in (RECORD_NAME, LAUNCH_RESULT_NAME):
                 continue
+            if rel.parts[0] == "handoff" and len(rel.parts) > 1:
+                continue
             dst_file = dest / rel
             bad = first_symlink(root, dst_file.parent)
             if bad is not None:
@@ -535,6 +549,84 @@ def write_record(source: Path, path: str, status: str) -> None:
     atomic_write_text(source / RECORD_NAME, json.dumps(record, indent=2) + "\n")
 
 
+SETTINGS_REL = (".claude", "settings.local.json")
+SUGGESTION_ENV = "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION"
+
+
+def _reject_constant(name: str) -> None:
+    """``json.loads`` hook: NaN and Infinity are not JSON, so refuse them."""
+    raise ValueError(f"{name} is not valid JSON")
+
+
+def prepare_worker_settings(wt: str) -> tuple[str, str]:
+    """Switch Claude Code prompt suggestions off in the worker worktree ``wt``.
+
+    Merges ``promptSuggestionEnabled: false`` and ``env.CLAUDE_CODE_ENABLE_PROMPT_
+    SUGGESTION: "false"`` into ``<wt>/.claude/settings.local.json`` and returns
+    ``("written" | "unchanged" | "refused", reason)``. It never raises. It refuses,
+    and writes nothing, for a symlinked path component, a tracked file (or git
+    cannot say), the main checkout, a non-directory ``.claude``, a file that cannot
+    be read, decoded or parsed as a JSON object, and an ``env`` that is not an object.
+    """
+    target = Path(wt).joinpath(*SETTINGS_REL)
+    try:
+        bad = first_symlink(Path(wt), target)
+        if bad is not None:
+            return "refused", f"{bad} is a symlink, nothing was written through it"
+        listed = run(
+            ["git", "-C", wt, "ls-files", "--", "/".join(SETTINGS_REL)],
+        )
+        if not listed.ok or listed.out.strip():
+            return (
+                "refused",
+                f"{target} is tracked in the worktree or git could not say",
+            )
+        rev = run(
+            [
+                "git",
+                "-C",
+                wt,
+                "rev-parse",
+                "--path-format=absolute",
+                "--absolute-git-dir",
+                "--git-common-dir",
+            ]
+        )
+        dirs = rev.out.splitlines()
+        if not rev.ok or len(dirs) != 2:
+            return "refused", f"git could not say whether {wt} is the main checkout"
+        if real(dirs[0]) == real(dirs[1]):
+            return "refused", f"{wt} is the main checkout, not a worker worktree"
+        if target.parent.exists() and not target.parent.is_dir():
+            return "refused", f"{target.parent} exists and is not a directory"
+        existed = target.exists()
+        data: object = {}
+        mode = 0o644
+        if existed:
+            data = json.loads(
+                target.read_text(encoding="utf-8"),
+                parse_constant=_reject_constant,
+            )
+            mode = stat.S_IMODE(target.stat().st_mode)
+        if not isinstance(data, dict):
+            return "refused", f"{target} is not a JSON object (fix that file)"
+        env = data.get("env", {})
+        if not isinstance(env, dict):
+            return "refused", f"{target} has an env entry that is not an object"
+        if data.get("promptSuggestionEnabled") is False and (
+            env.get(SUGGESTION_ENV) == "false"
+        ):
+            return "unchanged", ""
+        data["promptSuggestionEnabled"] = False
+        env[SUGGESTION_ENV] = "false"
+        data["env"] = env
+        target.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write_text(target, json.dumps(data, indent=2) + "\n", mode=mode)
+        return "written", ""
+    except (OSError, ValueError, RecursionError) as exc:
+        return "refused", f"{target}: {exc}"
+
+
 def finish(
     out: Outcome,
     row: dict | None,
@@ -568,6 +660,9 @@ def finish(
             return
         if named:
             out.note("W-WORKTREE-COPY-FAILED", "not copied as is: " + "; ".join(named))
+    settings_state, settings_why = prepare_worker_settings(wt)
+    if settings_state == "refused":
+        out.note("W-WORKER-SETTINGS-FAILED", settings_why)
     try:
         write_record(source, str(Path(wt).resolve()), status)
     except OSError as exc:
@@ -754,7 +849,18 @@ def cmd_worktree(args: argparse.Namespace) -> int:
 BLOCK_MARKER = re.compile(r"^<!-- block:([a-z]+) -->[ \t]*$", re.M)
 
 
-STAGES = ("research", "spec", "plan", "debug")
+STAGES = ("research", "spec", "plan", "implement", "debug")
+# Stages whose block depends on the level; every other stage uses the block of its name.
+LEVEL_BLOCKS = {
+    "plan": {"worktree": "plan", "full": "planfull"},
+    "implement": {"worktree": "implementworktree", "full": "implementfull"},
+    "debug": {"worktree": "debugworktree", "full": "debugfull"},
+}
+
+
+def _whole_number(value: object) -> bool:
+    """A whole number of at least 1; a ``bool`` is not one."""
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 1
 
 
 def render_prompt(
@@ -764,35 +870,67 @@ def render_prompt(
     number: int,
     repo: str,
     stage: str | None = None,
+    round_no: int = 1,
+    prior_prs: tuple[int, ...] = (),
 ) -> str:
-    """Keep ``common``, the level block, ``submit``, the stage block and ``result``.
+    """Keep ``common``, the level block, ``round``, ``submit``, the stage block and ``result``.
 
-    The stage block is the stage's own (``research``, ``spec`` or ``plan``), or for
-    ``debug`` the ``debugworktree`` block at level ``worktree`` (no ``--fix``) and
-    ``debugfull`` at level ``full`` with or without ``--submit`` (with ``--fix``).
+    The stage block is the stage's own (``research`` or ``spec``); ``plan`` is the
+    ``plan`` block at level ``worktree`` (stop at the tasklist) and ``planfull`` at
+    level ``full`` (continue with the implement step); ``implement`` is
+    ``implementworktree`` (write ``continue.md`` and wait for the coordinator) or
+    ``implementfull`` (run ``/sc:implement``); ``debug`` is the ``debugworktree``
+    block at level ``worktree`` (no ``--fix``) and ``debugfull`` at level ``full``
+    (with ``--fix``). Level ``full`` covers a run with or without ``--submit``.
     ``result`` is always last: the launched agent's final step is its result file.
     Markers and every other block are dropped. ``<N>`` becomes the issue number and
     ``<R>`` the origin repository (validated as ``owner/repo`` by the argument
     parser, so it carries no markup).
+
+    From round 2 on, the ``round`` block follows the level block: ``<ROUND>`` becomes
+    ``round_no`` and ``<PRS>`` the ``prior_prs`` in the order given (``#21, #15``);
+    both are replaced only inside that block. A call without these arguments renders
+    exactly as before. ``round_no`` is a whole number of at least 1 with no upper
+    bound; round 1 takes no ``prior_prs`` and round 2 or more takes at least one, each
+    a whole number of at least 1 and none repeated. Anything else raises
+    ``ValueError`` with a fixed detail (``bad round`` or ``bad prior pull requests``)
+    that never repeats the input. A caller passes ``round_no`` of 2 or more only after
+    the person has re-approved the next round (the "Re-approval" rule of the C9 spec);
+    the loop that enforces that rule is not here.
     """
     if stage is not None and stage not in STAGES:
         raise ValueError(f"unknown stage: {stage}")
+    if not _whole_number(round_no):
+        raise ValueError("bad round")
+    if (
+        not isinstance(prior_prs, (tuple, list))
+        or not all(_whole_number(pr) for pr in prior_prs)
+        or len(set(prior_prs)) != len(prior_prs)
+        or (round_no == 1) != (len(prior_prs) == 0)
+    ):
+        raise ValueError("bad prior pull requests")
     parts = BLOCK_MARKER.split(template)  # [preamble, name, body, name, body, ...]
     blocks = dict(zip(parts[1::2], parts[2::2]))
     stage_block = (
-        []
-        if stage is None
-        else [("debugfull" if level == "full" else "debugworktree")]
-        if stage == "debug"
-        else [stage]
+        [] if stage is None else [LEVEL_BLOCKS.get(stage, {}).get(level, stage)]
     )
     wanted = (
-        ["common", level] + (["submit"] if submit else []) + stage_block + ["result"]
+        ["common", level]
+        + (["round"] if round_no >= 2 else [])
+        + (["submit"] if submit else [])
+        + stage_block
+        + ["result"]
     )
     missing = [name for name in wanted if name not in blocks]
     if missing:
         raise ValueError(f"template has no block: {', '.join(missing)}")
-    text = "\n\n".join(blocks[name].strip() for name in wanted) + "\n"
+    bodies = {name: blocks[name].strip() for name in wanted}
+    if "round" in bodies:
+        prs = ", ".join(f"#{pr}" for pr in prior_prs)
+        bodies["round"] = (
+            bodies["round"].replace("<ROUND>", str(round_no)).replace("<PRS>", prs)
+        )
+    text = "\n\n".join(bodies[name] for name in wanted) + "\n"
     return text.replace("<N>", str(number)).replace("<R>", repo)
 
 
@@ -813,7 +951,14 @@ def cmd_prompt(args: argparse.Namespace) -> int:
     try:
         template = Path(args.template).read_text(encoding="utf-8")
         text = render_prompt(
-            template, args.level, args.submit, args.number, args.repo, args.stage
+            template,
+            args.level,
+            args.submit,
+            args.number,
+            args.repo,
+            args.stage,
+            args.round,
+            tuple(args.prior_pr or ()),
         )
         atomic_write_text(Path(args.out), text)
     except (OSError, ValueError) as exc:
@@ -873,8 +1018,8 @@ L2_ABSENT_WHY = "the owned L2 pre-push hook is not in effect for this worktree: 
 # environment only and never edits any configuration.
 GUARD_COMMAND = "~/.claude/hooks/launch-level-guard.sh"
 IDENTITY_COMMAND = "~/.claude/hooks/launch-job-identity.sh"
-GUARD_VERSION_LINE = "# launch-level-guard-version: 2"
-L2_VERSION_LINE = "# launch-level-pre-push-version: 2"
+GUARD_VERSION_LINE = "# launch-level-guard-version: 5"
+L2_VERSION_LINE = "# launch-level-pre-push-version: 3"
 GOVERNED_TOOLS = (
     "Bash",
     "Skill",
@@ -1522,8 +1667,55 @@ def session_report(
     return release, ["L1 guard: effective (the IR-4 preflight passed)", l2_line]
 
 
-def publish_pending(word: str) -> tuple[str, Path]:
-    """Write ``pending/<nonce>`` (mode 0600, directories 0700); return nonce, path."""
+class BranchError(ValueError):
+    """The branch of a full-submit record is missing, unchecked or not the issue's."""
+
+
+# The characters the launch-level guard accepts in a pushed branch name.
+BRANCH_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._/-]{0,254}")
+
+
+def valid_branch(branch: object) -> bool:
+    return (
+        isinstance(branch, str)
+        and BRANCH_RE.fullmatch(branch) is not None
+        and ".." not in branch
+        and "//" not in branch
+    )
+
+
+def issue_branch(wt: str | Path, number: int) -> str:
+    """Return the branch checked out in ``wt`` when it is the branch of issue ``number``.
+
+    Read by a script from the worktree, never typed by an agent. The last path
+    component must be ``issue-<number>`` or start with ``issue-<number>-``.
+    """
+    res = run(["git", "-C", str(wt), "symbolic-ref", "--short", "HEAD"])
+    branch = res.out.strip() if res.ok else ""
+    if not branch:
+        raise BranchError("the worktree has no checked-out branch (detached HEAD)")
+    if not valid_branch(branch):
+        raise BranchError(f"branch {branch!r} has characters the guard does not accept")
+    last = branch.rsplit("/", 1)[-1]
+    if not (last == f"issue-{number}" or last.startswith(f"issue-{number}-")):
+        raise BranchError(f"branch {branch!r} is not a branch of issue {number}")
+    return branch
+
+
+def publish_pending(word: str, branch: str | None = None) -> tuple[str, Path]:
+    """Write ``pending/<nonce>`` (mode 0600, directories 0700); return nonce, path.
+
+    The record is the level word; for ``full-submit`` it is the word, a newline,
+    the branch and a newline.
+    """
+    if word == "full-submit":
+        if not valid_branch(branch):
+            raise BranchError("a full-submit record needs a valid branch")
+        text = f"{word}\n{branch}\n"
+    elif branch is not None:
+        raise BranchError("only a full-submit record holds a branch")
+    else:
+        text = word
     base = home_dir()
     for part in PENDING_PARTS:
         base = base / part
@@ -1541,7 +1733,7 @@ def publish_pending(word: str) -> tuple[str, Path]:
     try:
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w") as handle:
-            handle.write(word)
+            handle.write(text)
         os.replace(tmp, base / nonce)
     except OSError:
         tmp.unlink(missing_ok=True)
@@ -1551,13 +1743,28 @@ def publish_pending(word: str) -> tuple[str, Path]:
 
 def cmd_pending(args: argparse.Namespace) -> int:
     """Write one ``pending/<nonce>`` record for a coordinator-started worker (G2)."""
+    branch = None
+    if args.level == "full-submit":
+        # The branch comes from the worktree, never from the agent; the value the
+        # coordinator copied from the handoff record is only a cross-check.
+        try:
+            branch = issue_branch(args.worktree, args.number)
+            if branch != args.handoff_branch:
+                raise BranchError(
+                    f"--handoff-branch {args.handoff_branch!r} differs from the worktree's branch {branch!r}"
+                )
+        except BranchError as exc:
+            return emit({"ok": False, "detail": f"no launch record written: {exc}"})
     try:
-        nonce, _path = publish_pending(args.level)
-    except OSError as exc:
+        nonce, _path = publish_pending(args.level, branch)
+    except (OSError, BranchError) as exc:
         return emit(
             {"ok": False, "detail": f"could not write the launch record: {exc}"}
         )
-    return emit({"ok": True, "nonce": nonce, "level": args.level})
+    result = {"ok": True, "nonce": nonce, "level": args.level}
+    if branch is not None:
+        result["branch"] = branch
+    return emit(result)
 
 
 def find_handle(node: object) -> str | None:
@@ -1730,6 +1937,122 @@ def stale_prompt(source: Path, wt: Path, number: int) -> str | None:
     )
 
 
+def route_floor_refusal(wt: Path, number: int) -> str | None:
+    """Why the worktree's copies of the claim files break the route floor, else None.
+
+    Runs the offline ``superclaude issue-pipeline route-floor check`` on the three copies
+    in the worktree, the files the launched agent reads. Exit 0 passes; exit 1 is a
+    violation (the reason word is read from the JSON); anything else, a missing command
+    or a timeout is "not checked", which also refuses.
+    """
+    base = wt / ".dev" / "issues" / str(number)
+    argv = ["superclaude", "issue-pipeline", "route-floor", "check", "--json"]
+    argv += ["--summary", str(base / "issue-summary.md")]
+    argv += ["--next-steps", str(base / "next-steps.md")]
+    argv += ["--launch-prompt", str(base / "launch-prompt.md")]
+    res = run(argv)
+    if res.ok:
+        return None
+    if res.rc == 1 and not res.timed_out and not res.missing:
+        data = parse_json(res.out)
+        reason = data.get("reason") if isinstance(data, dict) else None
+        if not isinstance(reason, str) or not reason:
+            reason = next((ln.strip() for ln in res.out.splitlines() if ln.strip()), "")
+        return f"route floor: {reason or 'violated'}"
+    return "route floor: not checked"
+
+
+def start_refusal(source: Path, wt: Path, number: int) -> str | None:
+    """Why no agent may start in the worktree, else None: the pre-start checks of launch.
+
+    The stale-prompt check runs first, then the route floor check; ``launch`` and
+    ``enforce`` both call this, so the two start paths cannot drift apart.
+    """
+    return stale_prompt(source, wt, number) or route_floor_refusal(wt, number)
+
+
+def check_enforcement(
+    wt: str,
+) -> tuple[dict | None, tuple[str, str], list[tuple[str, str]]]:
+    """The enforcement block shared by ``launch`` and ``enforce``.
+
+    Returns (refusal, l2, l2_notes). ``refusal`` is a ready launch_result dict
+    when the IR-4 preflight failed (enforcement_hook "missing") or, with
+    IR7_REFUSE on, when the L2 hook is not owned (enforcement_hook "installed");
+    else None. ``l2`` is the (state, reason) answer of l2_status after
+    install_l2; ``l2_notes`` holds the W-L2-ABSENT note when it is not owned.
+    """
+    absent = enforcement_preflight(wt)
+    if absent:
+        note = (
+            "W-ENFORCEMENT-ABSENT",
+            "the launch-level guard would not be effective: "
+            + "; ".join(absent)
+            + ". This check verified the claim process only (its "
+            "HOME, PATH, environment and the settings files on "
+            "disk), not the environment the agent would run in",
+        )
+        return (
+            launch_result("failed", [note], enforcement_hook="missing"),
+            ("", ""),
+            [],
+        )
+    # Source §3.2 steps 4-6: claim the L2 hook (its answer is advisory), re-check
+    # it read-only (that answer is the one reported), and warn when it is not
+    # owned. With IR7_REFUSE on, the same note refuses here instead.
+    install_l2(wt)
+    l2, l2_reason = l2_status(wt)
+    l2_notes = [("W-L2-ABSENT", L2_ABSENT_WHY + l2_reason)] if l2 != "owned" else []
+    if IR7_REFUSE and l2_notes:
+        return (
+            launch_result("failed", l2_notes, enforcement_hook="installed"),
+            (l2, l2_reason),
+            l2_notes,
+        )
+    return None, (l2, l2_reason), l2_notes
+
+
+def cmd_enforce(args: argparse.Namespace) -> int:
+    """Check (and install) the enforcement layers for the issue worktree; start nothing.
+
+    Runs the same pre-start checks as launch (the stale prompt and the route floor), then
+    the enforcement layers. Writes no pending record, no launch entry and no
+    launch-result.json.
+    """
+    main_common = git_common_dir()
+    wt = guarded_record_path(Path(args.source), main_common) if main_common else None
+    if wt is None:
+        result = launch_result(
+            "failed", [("W-LAUNCH-FAILED", "no usable worktree record")]
+        )
+        layers = None
+    else:
+        # The same stale-prompt and route floor refusals as launch (the handoff worker
+        # reads these worktree copies), then the enforcement layers.
+        refusal = start_refusal(Path(args.source), Path(wt), args.number)
+        if refusal:
+            refused, l2, l2_notes = (
+                launch_result("failed", [("W-LAUNCH-FAILED", refusal)]),
+                None,
+                [],
+            )
+        else:
+            refused, l2, l2_notes = check_enforcement(wt)
+        if refused:
+            result, layers = refused, None
+        else:
+            result = launch_result("ok", l2_notes)
+            layers = session_report(wt, l2)[1]
+    return emit(
+        {
+            "status": result["status"],
+            "warning": result["warning"],
+            "detail": result["detail"],
+            "layers": layers,
+        }
+    )
+
+
 def cmd_launch(args: argparse.Namespace) -> int:
     source, number = Path(args.source), args.number
     failed = "W-LAUNCH-FAILED"
@@ -1762,46 +2085,35 @@ def cmd_launch(args: argparse.Namespace) -> int:
                 launched_at=at or None,
             )
         )
-    stale = stale_prompt(source, Path(wt), number)
-    if stale:
-        return finish(launch_result("failed", [(failed, stale)]))
-    # Order: the already-launched and stale-prompt checks above come first, the
-    # IR-4 preflight next, and only then publish_pending, so a refusal leaves no
-    # launch record and starts no agent. enforcement_hook in the result means:
-    # "installed" the preflight passed, "missing" it failed and the launch was
-    # refused, null (the launch_result default) no preflight ran.
-    absent = enforcement_preflight(wt)
-    if absent:
-        return finish(
-            launch_result(
-                "failed",
-                [
-                    (
-                        "W-ENFORCEMENT-ABSENT",
-                        "the launch-level guard would not be effective: "
-                        + "; ".join(absent)
-                        + ". This check verified the claim process only (its "
-                        "HOME, PATH, environment and the settings files on "
-                        "disk), not the environment the agent would run in",
-                    )
-                ],
-                enforcement_hook="missing",
-            )
-        )
+    # The stale prompt is refused first; the route floor check reads the worktree copies,
+    # so a stale or edited copy is judged.
+    refusal = start_refusal(source, Path(wt), number)
+    if refusal:
+        return finish(launch_result("failed", [(failed, refusal)]))
+    # Order: the already-launched, stale-prompt and route-floor checks above come first,
+    # the enforcement helper next, and only then publish_pending, so a refusal leaves
+    # no launch record and starts no agent.
+    refused, (l2, l2_reason), l2_notes = check_enforcement(wt)
+    if refused:
+        return finish(refused)
     hook = "installed"
     notes: list[tuple[str, str]] = []
-    # Source §3.2 steps 4-6, before publish_pending: claim the L2 hook (its
-    # answer is advisory), re-check it read-only (that answer is the one the
-    # launch reports), and warn when it is not owned. With IR7_REFUSE on, the
-    # same note refuses here instead, before any launch record or agent exists.
-    install_l2(wt)
-    l2, l2_reason = l2_status(wt)
-    l2_notes = [("W-L2-ABSENT", L2_ABSENT_WHY + l2_reason)] if l2 != "owned" else []
-    if IR7_REFUSE and l2_notes:
-        return finish(launch_result("failed", l2_notes, enforcement_hook=hook))
     word = "full-submit" if args.submit else args.level
+    branch = None
+    if args.submit:
+        # Only the push permission of full-submit needs a branch; worktree and full
+        # launches never read one, so a detached HEAD still launches there.
+        try:
+            branch = issue_branch(wt, number)
+        except BranchError as exc:
+            return finish(
+                launch_result(
+                    "failed",
+                    [(failed, f"cannot bind the push permission to a branch: {exc}")],
+                )
+            )
     try:
-        nonce, pending = publish_pending(word)
+        nonce, pending = publish_pending(word, branch)
         # The guard keeps the bound session file as a hard link of this record, so
         # its inode number picks this launch's session file out of the sessions folder.
         try:
@@ -1916,6 +2228,8 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--level", required=True, choices=["worktree", "full"])
     pr.add_argument("--submit", action="store_true")
     pr.add_argument("--stage", choices=list(STAGES))
+    pr.add_argument("--round", type=issue_number, default=1)
+    pr.add_argument("--prior-pr", type=issue_number, action="append")
     pr.add_argument("--number", required=True, type=issue_number)
     pr.add_argument("--repo", required=True, type=repo_name)
     pr.add_argument("--source", help="issue folder; keeps the prompt of a live launch")
@@ -1934,7 +2248,25 @@ def build_parser() -> argparse.ArgumentParser:
     pe.add_argument(
         "--level", required=True, choices=["worktree", "full", "full-submit"]
     )
+    pe.add_argument(
+        "--number", type=issue_number, help="issue number; with --level full-submit"
+    )
+    pe.add_argument("--worktree", help="issue worktree path; with --level full-submit")
+    pe.add_argument(
+        "--handoff-branch",
+        help="branch of the handoff record, checked against the worktree; with --level full-submit",
+    )
     pe.set_defaults(func=cmd_pending)
+    en = sub.add_parser(
+        "enforce",
+        help="check the launch-level guard for the issue worktree; start no agent",
+    )
+    en.add_argument("--number", required=True, type=issue_number)
+    en.add_argument("--source", required=True)
+    en.add_argument(
+        "--level", required=True, choices=["worktree", "full", "full-submit"]
+    )
+    en.set_defaults(func=cmd_enforce)
     return parser
 
 
@@ -1943,6 +2275,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command in ("prompt", "launch") and args.submit and args.level != "full":
         parser.error("--submit needs --level full")
+    if args.command == "pending":
+        given = [args.number, args.worktree, args.handoff_branch]
+        if args.level == "full-submit" and any(v is None for v in given):
+            parser.error(
+                "--level full-submit needs --number, --worktree and --handoff-branch"
+            )
+        if args.level != "full-submit" and any(v is not None for v in given):
+            parser.error(
+                "--number, --worktree and --handoff-branch only go with --level full-submit"
+            )
     return args.func(args)
 
 

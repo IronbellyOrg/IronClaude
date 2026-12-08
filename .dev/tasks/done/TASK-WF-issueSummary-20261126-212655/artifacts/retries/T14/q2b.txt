@@ -1,0 +1,1 @@
+Q2b (Grep floor): as in earlier T14 reviews. Attempt 3 re-implemented Task 14 after a revert, following brief 3 (leftover-file rule as step 2 of a Wake order bullet). Judge against the original AC; the reviewer does not see the brief. Implementer reports: tests/skills/test_worker_contract.py + registration + brief 809 passed; tests/hooks/test_launch_level_guard.py 3931 passed.

@@ -1,0 +1,14 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-issue915Part2-20261130-212020
+plan_path: ./TASK-WF-issue915Part2-20261130-212020.md
+source_path: ./source.md
+source_origin: .dev/issues/915/part2/issue915Part2.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-915/.dev/reflect/pre-issue915Part2-20261130212258/REPORT.md
+unresolved:
+  - "Wave 4 reflect ran as one independent reviewer pass, not the full protocol; the 4 blocking and 4 medium findings were fixed in the plan in place before execution (no surgical route, no re-review)"

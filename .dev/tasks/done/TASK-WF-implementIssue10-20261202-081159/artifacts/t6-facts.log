@@ -1,0 +1,62 @@
+# T6 facts (task-owned evidence), read now with grep -n -o
+## Contract 1: changed-surface review
+src/superclaude/rules/prompts/document_review_loop_prompts.md | surface
+    line 46:the hunks changed against BASELINE (ignoring whitespace-only changes) plus the prior blocking findings
+plugins/superclaude/rules/prompts/document_review_loop_prompts.md | surface
+    line 46:the hunks changed against BASELINE (ignoring whitespace-only changes) plus the prior blocking findings
+src/superclaude/commands/spec-panel.md | surface
+    line 262:the hunks changed against the baseline (ignoring whitespace-only changes) plus the prior blocking findings
+plugins/superclaude/commands/spec-panel.md | surface
+    line 260:the hunks changed against the baseline (ignoring whitespace-only changes) plus the prior blocking findings
+## Contract 2: held-count line
+src/superclaude/rules/prompts/document_review_loop_prompts.md | held count
+    line 46:`scoped PASS: changed lines + prior blockers`, extended by `; <N> critical or major finding(s) deferred, demoted or withdrawn`, where `<N>` counts the critical or major findings deferred, demoted or withdrawn in this review (zero is written as 0)
+plugins/superclaude/rules/prompts/document_review_loop_prompts.md | held count
+    line 46:`scoped PASS: changed lines + prior blockers`, extended by `; <N> critical or major finding(s) deferred, demoted or withdrawn`, where `<N>` counts the critical or major findings deferred, demoted or withdrawn in this review (zero is written as 0)
+src/superclaude/commands/spec-panel.md | held count
+plugins/superclaude/commands/spec-panel.md | held count
+## Contract 3: changed-hunk fix map
+src/superclaude/rules/prompts/document_review_loop_prompts.md | revise brief
+    line 54:name the changed hunk you edited inside the reason of that id's line
+src/superclaude/rules/prompts/document_review_loop_prompts.md | fix map paragraph
+    line 67:An applied line's one-sentence reason names the changed hunk the reviser edited; a rejected line's reason starts with `declined <id>`
+plugins/superclaude/rules/prompts/document_review_loop_prompts.md | revise brief
+    line 54:name the changed hunk you edited inside the reason of that id's line
+plugins/superclaude/rules/prompts/document_review_loop_prompts.md | fix map paragraph
+    line 67:An applied line's one-sentence reason names the changed hunk the reviser edited; a rejected line's reason starts with `declined <id>`
+src/superclaude/commands/spec-panel.md | bullet 6
+    line 263:names, for each blocking finding id it applied, the changed hunk it edited
+src/superclaude/commands/spec-panel.md | bullet 6 declined
+    line 263:`declined <id>` with a reason for each it did not apply
+plugins/superclaude/commands/spec-panel.md | bullet 6
+    line 261:names, for each blocking finding id it applied, the changed hunk it edited
+plugins/superclaude/commands/spec-panel.md | bullet 6 declined
+    line 261:`declined <id>` with a reason for each it did not apply
+## Pull requests 953 and 951 (re-check of the plan's open-PR note)
+PR 953: state=OPEN mergedAt=null
+PR 951: state=OPEN mergedAt=null
+## Scope
+origin/integration = 213dea05479e29f0ad3b5cb37dc5dabaf8ab8a56
+$ git diff --numstat origin/integration -- (the allowed delivery files)
+5	4	plugins/superclaude/rules/prompts/document_review_loop_prompts.md
+5	4	src/superclaude/rules/prompts/document_review_loop_prompts.md
+221	0	tests/review/test_review_loop_end_to_end.py
+28	0	tests/skills/test_spec_panel_review_loop.py
+added 259, deleted 8, changed-line total 267 (the plan estimate was under 400)
+$ git diff --name-only origin/integration, listed (every file this branch changes against integration)
+     30 .dev/reflect/pre-TASK-WF-implementIssue10-20261202081631/...
+     23 .dev/tasks/to-do/...
+      1 plugins/superclaude/rules/prompts/document_review_loop_prompts.md
+      1 src/superclaude/rules/prompts/document_review_loop_prompts.md
+      1 tests/review/test_review_loop_end_to_end.py
+      1 tests/skills/test_spec_panel_review_loop.py
+$ files of that diff outside the allowed list and outside the package folder, the reflect folder and the claim folder
+(end of that list)
+tracked files under the .claude folder changed against integration: 0
+files staged right now: 0
+review engine unchanged: 0 changed-file lines (0 means unchanged); command files of PR 1048 unchanged: 0
+## Contract 2, command files (second read: the wording differs from the prompt files)
+src/superclaude/commands/spec-panel.md | held count
+    line 262:ends `verdict: PASS` with the coverage line `scoped PASS: changed lines + prior blockers`, extended by `; <N> critical or major finding(s) deferred, demoted or withdrawn` where <N> counts the critical or major findings deferred, demoted or withdrawn in this review (zero is written as 0)
+plugins/superclaude/commands/spec-panel.md | held count
+    line 260:ends `verdict: PASS` with the coverage line `scoped PASS: changed lines + prior blockers`, extended by `; <N> critical or major finding(s) deferred, demoted or withdrawn` where <N> counts the critical or major findings deferred, demoted or withdrawn in this review (zero is written as 0)

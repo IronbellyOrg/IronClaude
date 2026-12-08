@@ -1,0 +1,26 @@
+uv run pytest tests/estimate tests/cli/test_estimate_registered.py tests/skills/test_issue_protocol.py -q -p no:cacheprovider
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-721
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 494 items
+
+tests/estimate/test_acquire.py ......................                    [  4%]
+tests/estimate/test_active_time.py .....................                 [  8%]
+tests/estimate/test_build_dataset.py ........................            [ 13%]
+tests/estimate/test_classify_paths.py .................................. [ 20%]
+.....                                                                    [ 21%]
+tests/estimate/test_estimate_table.py ..................                 [ 25%]
+tests/estimate/test_gh_calls.py ...........................              [ 30%]
+tests/estimate/test_raw_manifest.py ..                                   [ 30%]
+tests/estimate/test_records.py ....................................      [ 38%]
+tests/estimate/test_survey.py ...........                                [ 40%]
+tests/estimate/test_table.py ..................................          [ 47%]
+tests/estimate/test_transcripts.py ...................                   [ 51%]
+tests/estimate/test_visibility.py ..........................             [ 56%]
+tests/cli/test_estimate_registered.py .......                            [ 57%]
+tests/skills/test_issue_protocol.py .................................... [ 65%]
+........................................................................ [ 79%]
+........................................................................ [ 94%]
+............................                                             [100%]
+
+============================= 494 passed in 4.93s ==============================

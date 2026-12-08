@@ -1,0 +1,11 @@
+# Distinguishing run for the 2 make-test failures: same two tests with ruff supplied to a temporary environment (uv run --with ruff); the checkout .venv is not changed
+## is ruff installed in the checkout .venv?
+ruff is NOT installed in .venv
+## rerun of the whole file with ruff available
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 13 items
+
+tests/cli/eval/test_claude_process_adapter.py .............              [100%]
+
+============================== 13 passed in 1.57s ==============================
+rc=0

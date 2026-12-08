@@ -1,0 +1,7 @@
+$ sha256sum .dev/estimation/tools/scope_check.py .dev/estimation/tools/test_scope_check.py   # BEFORE Task 4 edits
+c4f838e830d483402b9e9bbb679800e8b1da51289b70ecdc2c29832566eb8b28  .dev/estimation/tools/scope_check.py
+6e3c2d0153155b478256e37eaf5d3ca0394ca946fc730a9f441b96f8238a9b01  .dev/estimation/tools/test_scope_check.py
+$ sha256sum .dev/estimation/tools/scope_check.py .dev/estimation/tools/test_scope_check.py   # AFTER Task 4 edits
+c4f838e830d483402b9e9bbb679800e8b1da51289b70ecdc2c29832566eb8b28  .dev/estimation/tools/scope_check.py
+6e3c2d0153155b478256e37eaf5d3ca0394ca946fc730a9f441b96f8238a9b01  .dev/estimation/tools/test_scope_check.py
+IDENTICAL: before and after hashes are equal

@@ -1,0 +1,18 @@
+# T6 AC2 evidence, 2026-12-01T23:16:51Z
+$ uv run pytest tests/skills/test_closeout_protocol.py -q
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1030
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 304 items
+
+tests/skills/test_closeout_protocol.py ................................. [ 10%]
+........................................................................ [ 34%]
+........................................................................ [ 58%]
+........................................................................ [ 81%]
+.......................................................                  [100%]
+
+======================= 304 passed in 140.51s (0:02:20) ========================
+rc=0

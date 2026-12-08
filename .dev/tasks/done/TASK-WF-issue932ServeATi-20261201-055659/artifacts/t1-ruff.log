@@ -1,0 +1,4 @@
+uv run ruff check src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py
+All checks passed!
+uv run ruff format --check src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py
+1 file already formatted

@@ -1,0 +1,76 @@
+{
+  "output_root": "/home/coder/workspaces/worktrees/IronClaude/issue-1223/.dev/reflect/pre-TASK-WF-resolveTheInProg-20261207-193011-20261207193625",
+  "input_tree_sha256": "e535a954b2bf9f3a6881ce6d60a222f98728f6d1cbe2540397601b2c4c27c858",
+  "file_count": 15,
+  "file_list": [
+    {
+      "path": ".dev/tasks/to-do/TASK-WF-resolveTheInProg-20261207-193011/TASK-WF-resolveTheInProg-20261207-193011.md",
+      "sha256": "372236c7d9b3a856c71a430c49850d06b6ff56d8f71e3570ce3217626c104475"
+    },
+    {
+      "path": ".dev/tasks/to-do/TASK-WF-resolveTheInProg-20261207-193011/source.md",
+      "sha256": "97ada7ef481184273f164b034405391eb527722b3f201fbcf6e4430b6c5f89dc"
+    },
+    {
+      "path": "docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md",
+      "sha256": "77288d09409c2340eeb042c1be393a68a806bec03771e74aa3eb750f7671d034"
+    },
+    {
+      "path": "plugins/superclaude/skills/sc-implement-protocol/SKILL.md",
+      "sha256": "16c4dac7f8ba8f9715146eb76d32468a3cfdd40daf56ca42bbd84bb97995fe5d"
+    },
+    {
+      "path": "plugins/superclaude/skills/sc-implement-protocol/refs/ledger.md",
+      "sha256": "42c598cc59ce577e546c68eb06760dfcba66bfc7b2568a9608d39b13301243c0"
+    },
+    {
+      "path": "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md",
+      "sha256": "db510aabc748384b424bfe9b227643b7e0a408edf903486bf4e169822db02bfd"
+    },
+    {
+      "path": "src/superclaude/core/HOW-WE-WORK.md",
+      "sha256": "db510aabc748384b424bfe9b227643b7e0a408edf903486bf4e169822db02bfd"
+    },
+    {
+      "path": "src/superclaude/core/WORKER-CONTRACT.md",
+      "sha256": "af184b7683caad85cf736bb216df54048a41370d3fd49eed58cbf2d3b1b53139"
+    },
+    {
+      "path": "src/superclaude/skills/sc-implement-protocol/SKILL.md",
+      "sha256": "16c4dac7f8ba8f9715146eb76d32468a3cfdd40daf56ca42bbd84bb97995fe5d"
+    },
+    {
+      "path": "src/superclaude/skills/sc-implement-protocol/refs/ledger.md",
+      "sha256": "42c598cc59ce577e546c68eb06760dfcba66bfc7b2568a9608d39b13301243c0"
+    },
+    {
+      "path": "src/superclaude/skills/sc-implement-protocol/refs/qa.md",
+      "sha256": "06fdb6482b82e87d71a79fb77a6ee27cfeb2ebce7c6408c5ac758dd813131d56"
+    },
+    {
+      "path": "tests/skills/test_confirmation_channels.py",
+      "sha256": "f03ffffaece8b5d6f9b0efdc3e5cbe2e8c0eaa9184003f296dc52e766844fcba"
+    },
+    {
+      "path": "tests/skills/test_implement_severity_static.py",
+      "sha256": "1d8a7175a769dd846427427dd18b76aa08b4e735c42fe8c9d5fc9971f838778f"
+    },
+    {
+      "path": "tests/skills/test_task_workspace_lifecycle.py",
+      "sha256": "5175c21e0af2e31138dd57c17814fc882c1545e3eaa1281e0c3d133717e7220a"
+    },
+    {
+      "path": "tests/skills/test_worker_contract.py",
+      "sha256": "66df0419be190f27e5b9348f7354b30453a70253439a7bcd4ef4a0bed5e9bac1"
+    }
+  ],
+  "missing_link_targets": [
+    "/home/coder/workspaces/worktrees/IronClaude/issue-1223/.dev/tasks/to-do/TASK-WF-resolveTheInProg-20261207-193011/artifacts",
+    "/home/coder/workspaces/worktrees/IronClaude/issue-1223/.dev/tasks/to-do/TASK-WF-resolveTheInProg-20261207-193011/artifacts/local-checks.md",
+    "/home/coder/workspaces/worktrees/IronClaude/issue-1223/.dev/tasks/to-do/TASK-WF-resolveTheInProg-20261207-193011/artifacts/merge-decisions.md",
+    "/home/coder/workspaces/worktrees/IronClaude/issue-1223/.dev/tasks/to-do/TASK-WF-resolveTheInProg-20261207-193011/artifacts/merge-decisions.md.",
+    "/home/coder/workspaces/worktrees/IronClaude/issue-1223/plugins/superclaude/skills/sc-implement-protocol/refs/qa.md.",
+    "/home/coder/workspaces/worktrees/IronClaude/issue-1223/tests/skills/test_task_workspace_lifecycle.py.",
+    "/home/coder/workspaces/worktrees/IronClaude/issue-1223/tests/skills/test_worker_contract.py."
+  ]
+}

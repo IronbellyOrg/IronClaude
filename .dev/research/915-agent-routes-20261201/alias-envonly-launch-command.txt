@@ -1,0 +1,1 @@
+ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-gw-muse-ember-1.0 ccsession routes-alias-envonly-915

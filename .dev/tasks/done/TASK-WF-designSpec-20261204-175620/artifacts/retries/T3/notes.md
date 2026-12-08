@@ -1,0 +1,3 @@
+77861a3461d76e527f5eb60e34da4cff03f23fdf
+A1 r1-1 F1.1 note tests/worktree_cleanup/test_archive.py:1432 ac=T3.AC1 n,n,n,n The red log cites line 1430 for the scan assert; the formatter wrapped the reason assignment after the red run, so the assert is now at 1432. The failing statement and message are the same.
+A1 r1-1 F1.2 note tests/worktree_cleanup/test_archive.py:1656-1663 ac=T3.AC2 n,n,n,n No test makes only the ls-files read go over the size cap; the existing over-cap test trips on the first read. The ls-files read is inside the same try, so the behaviour holds; the task did not ask for that test.

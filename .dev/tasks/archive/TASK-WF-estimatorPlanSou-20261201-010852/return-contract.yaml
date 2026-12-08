@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-estimatorPlanSou-20261201-010852
+plan_path: ./TASK-WF-estimatorPlanSou-20261201-010852.md
+source_path: ./source.md
+source_origin: .dev/estimation/evidence/estimator-plan-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-estimatorPlanSou-20261201-010852-20261201012000/REPORT.md
+unresolved: ["review FAIL: blocking findings B1, B2, B3, B4 stay open; a second regenerate routes to escalate, so the run stops here (refs/remediation.md section 5)", "SUPERSEDED by TASK-WF-estimatorPlanSou-20261201-013246: do not run /sc:implement on this package."]
+review_verdict: FAIL
+open_blockers: ["B1", "B2", "B3", "B4"]
+fix_cycles: 0
+supersedes: TASK-WF-estimatorPlanSou-20261201-003358
+remediation_route: regenerate
+finding_counts: {"blocking": 4, "label_high": 2, "medium": 6, "note": 5}
+superseded_by: TASK-WF-estimatorPlanSou-20261201-013246

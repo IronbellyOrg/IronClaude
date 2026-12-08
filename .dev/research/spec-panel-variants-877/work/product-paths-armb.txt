@@ -1,0 +1,1 @@
+source=.dev/experiments/346-validation/phase5/final-bundle/measurements/diffgate/reviews/instruments/commands/sc/spec-panel-armb.md exists=yes sha256=00cab10e9ffd1a3e908895508cfb0620486c07f25e0222ac5890bee63068dff4 target=src/superclaude/commands/spec-panel-armb.md flag=NEW

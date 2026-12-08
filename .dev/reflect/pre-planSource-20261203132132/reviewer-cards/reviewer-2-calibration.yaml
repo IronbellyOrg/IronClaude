@@ -1,0 +1,14 @@
+calibrator_model_class: sonnet (claude-gw-tier1a; blind, card only)
+calibration: blind
+per_dimension:
+  citation_grounding: {score: 0.92, reason: "14 citations checked incl. all BLOCKING HIGH findings; all resolve"}
+  coverage_completeness: {score: 0.90, reason: "all 16 tasks assessed, test IDs mapped, matrix omissions listed; Tasks 1, 2, 14 get one-line passes"}
+  deviation_classification_clarity: {score: 0.80, reason: "all 12 labelled Drift; Blocking (Missing) blurs the four-category scheme"}
+  risk_surface_coverage: {score: 0.88, reason: "approval-authority safety gate, unrunnable checks, red suite covered"}
+  recommendation_actionability: {score: 0.85, reason: "every BLOCKING row names task, target and fix; success criteria implied"}
+C: 0.87
+notes:
+  - "Every BLOCKING finding checked is supported by the cited text."
+  - "Card header says model_class haiku but self-reports OpenAI GPT; orchestrator should record which model produced it."
+  - "Not checked: spec:339/342/348/327/390, matrix ranges, first_run.py:230-245, merged-requirements.md:407-411, conftest.py:56-110, github.py:725-747/845-855."
+  - "Saved by the orchestrator from the read-only calibrator's returned YAML (shortened, content unchanged)."

@@ -1,0 +1,27 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1083
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 289 items
+
+tests/skills/test_issue_orca_worktree.py ............................... [ 10%]
+........................................................................ [ 35%]
+........................................................................ [ 60%]
+........................................F...............                 [ 79%]
+tests/skills/test_issue_l2_install.py ...............ss................. [ 91%]
+........................                                                 [100%]
+
+=================================== FAILURES ===================================
+________________ test_ws_tracked_settings_file_is_not_modified _________________
+tests/skills/test_issue_orca_worktree.py:3010: in test_ws_tracked_settings_file_is_not_modified
+    git(wt, "add", WS_FILE)
+tests/skills/test_issue_orca_worktree.py:204: in git
+    proc = subprocess.run(
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/subprocess.py:526: in run
+    raise CalledProcessError(retcode, process.args,
+E   subprocess.CalledProcessError: Command '['git', '-C', '/tmp/pytest-of-coder/pytest-51/test_ws_tracked_settings_file_0/wts/issue-302', 'add', '.claude/settings.local.json']' returned non-zero exit status 1.
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+============= 1 failed, 286 passed, 2 skipped in 71.16s (0:01:11) ==============

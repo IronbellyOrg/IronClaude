@@ -1,0 +1,10 @@
+$ uv run ruff check --no-cache src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py tests/skills/test_issue_estimate_apply.py
+All checks passed!
+$ uv run ruff format --check --no-cache src/superclaude/skills/sc-issue-protocol/scripts/estimate_lookup.py tests/skills/test_issue_estimate_apply.py
+2 files already formatted
+$ make lint   (last lines)
+  ✅ PASS — architecture policy compliant (4 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+exit=0

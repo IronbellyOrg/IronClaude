@@ -5,7 +5,9 @@ These tests pin the controls of design section 9.1 that cut across modules:
 - T1, NFR-001, AC-7: the only text after ``--prompt`` is
   ``/sc:issue --claim <n> --pipeline <level> --stage <stage>`` for an ``int`` in
   1..999999999, a level of none, worktree, full or full --submit and a stage of
-  research, spec, plan or debug, whatever GitHub, the config or the login holds.
+  research, spec, plan, implement or debug, or, for a Ready claim (issue 1057), the
+  one form without a stage ``/sc:issue --claim <n> --pipeline <level>`` with a level
+  of worktree, full or full --submit, whatever GitHub, the config or the login holds.
 - T5, T9, NFR-002, NFR-003, AC-20: every argv the runner sees is one of the
   allowed forms, never names the upstream repository, ``{owner}``, a title or a
   body, and every REST path call carries ``--method GET`` (DF-28).
@@ -28,7 +30,7 @@ import random
 import re
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 from pathlib import Path
 
@@ -46,6 +48,7 @@ from .conftest import (
     CYCLE_NOW,
     FIXED_NOW,
     ORCA_PATH,
+    OWN_ID,
     OWN_LOGIN,
     T_APPROVED,
     T_TRIGGER,
@@ -73,17 +76,26 @@ FORK = "IronbellyOrg/IronClaude"
 # instead of mirroring it.
 _PROMPT_RE = re.compile(
     r"/sc:issue --claim [1-9][0-9]{0,8}"
-    r" --pipeline (?:none|worktree|full(?: --submit)?)"
-    r" --stage (?:research|spec|plan|debug)"
+    r"(?: --pipeline (?:none|worktree|full(?: --submit)?)"
+    r" --stage (?:research|spec|plan|implement|debug)"
+    r"| --pipeline (?:worktree|full(?: --submit)?))"
 )
+# The no-stage forms of a Ready claim, and nothing else.
+NO_STAGE_PROMPTS = [
+    "/sc:issue --claim 9 --pipeline worktree",
+    "/sc:issue --claim 9 --pipeline full",
+    "/sc:issue --claim 9 --pipeline full --submit",
+]
 _TEXT_FIELD = re.compile(r"(?i)\b(?:title|body\w*)\b")
 _REST_PATH = re.compile(
-    r"repos/IronbellyOrg/IronClaude/issues/[1-9][0-9]{0,8}(?:/(?:events|comments))?"
+    r"repos/IronbellyOrg/IronClaude/(?:issues/[1-9][0-9]{0,8}(?:/(?:events|comments))?"
+    r"|collaborators)"
 )
 _QUERIES = (
     "query=" + github.EDITS_QUERY,
     "query=" + github.PROJECT_ITEMS_QUERY,
     "query=" + github.APPROVAL_EVENTS_QUERY,
+    "query=" + github.STATUS_EVENTS_QUERY,
 )
 _T_MARK = T_APPROVED + timedelta(minutes=1)  # a claim marker after the approval
 
@@ -108,8 +120,11 @@ PROMPT_ATTACKS = [
     # the old claim prompt, without the level, is no longer a claim prompt
     "/sc:issue --claim 1",
     "/sc:issue --claim 9",
-    "/sc:issue --claim 9 --pipeline worktree",
-    "/sc:issue --claim 9 --pipeline full",
+    # a Ready claim without a stage never carries a level of none
+    "/sc:issue --claim 9 --pipeline none",
+    "/sc:issue --claim 9 --pipeline none --submit",
+    "/sc:issue --claim 9 --pipeline worktree --submit",
+    "/sc:issue --claim 9 --pipeline worktree --stage",
     "/sc:issue --claim 9 --pipeline none ",
     "/sc:issue --claim 9 --pipeline none\n",
     "/sc:issue --claim 9 --pipeline  none",
@@ -274,7 +289,9 @@ def classify_argv(argv: object, worktree: object) -> str:
     # jq boolean ``contains(<marker>)`` of the G4 projection.
     for arg in argv:
         probe = (
-            arg.replace(".body | contains(", "", 1) if arg == github.MARKER_JQ else arg
+            arg.replace(".body | contains(", "", 1)
+            if arg in (github.MARKER_JQ, github.ADVANCE_MARKER_JQ)
+            else arg
         )
         assert not _TEXT_FIELD.search(probe), f"title or body field: {shown}"
 
@@ -294,8 +311,27 @@ def classify_argv(argv: object, worktree: object) -> str:
     if argv[:2] == ["gh", "api"] and argv[2:4] == ["--method", "GET"]:
         assert _REST_PATH.fullmatch(argv[4]), shown
         assert argv[-2] == "--jq", shown
+        if argv[4].endswith("/collaborators"):
+            # The role read: ``--include`` sits directly before ``--jq`` (it keeps
+            # ``Retry-After``); the filters are fixed and the projection is fixed.
+            assert argv[-3] == "--include" and argv.count("--include") == 1, shown
+            assert argv[-1] == github.ROLE_HOLDERS_JQ, shown
+            assert len(argv) == 16, shown
+            assert argv[5:12] == [
+                "-F",
+                argv[6],
+                "-F",
+                "affiliation=all",
+                "-F",
+                "per_page=100",
+                "-F",
+            ], shown
+            assert argv[6] in ("permission=maintain", "permission=admin"), shown
+            assert re.fullmatch(r"page=[1-5]", argv[12]), shown
+            return "rest"
+        assert "--include" not in argv, shown
         if argv[4].endswith("/comments"):
-            assert argv[-1] == github.MARKER_JQ, shown
+            assert argv[-1] in (github.MARKER_JQ, github.ADVANCE_MARKER_JQ), shown
         elif argv[4].endswith("/events"):
             assert argv[-1] == github.EVENTS_JQ, shown
         else:
@@ -533,6 +569,11 @@ def test_prompt_regex_property(tmp_path):
         kinds
     ), kinds
 
+    # The three no-stage prompts of a Ready claim are the only extra accepted forms.
+    for ok in NO_STAGE_PROMPTS:
+        assert is_claim_prompt(ok), ok
+        assert launch_argv(ORCA_PATH, worktree, ok)[9:] == ["--prompt", ok, "--json"]
+
     for attack in PROMPT_ATTACKS:
         with pytest.raises(ValueError):
             launch_argv(ORCA_PATH, worktree, attack)
@@ -752,10 +793,17 @@ def test_every_argv_builder_of_the_package_gives_an_allowed_form(tmp_path):
             expected.append((github.argv_events(n, page), "rest"))
             expected.append((github.argv_comments(n, page), "rest"))
         expected.append((github.argv_reread(n), "rest"))
+        if n == 1:
+            for permission in github.ROLE_PERMISSIONS:
+                for page in range(1, github.PAGE_CAP + 1):
+                    expected.append(
+                        (github.argv_role_holders(FORK, permission, page), "rest")
+                    )
         for cursor in (None, "Y3Vyc29yOnYyOpHOAAAB", "a.b:c-d_e=="):
             expected.append((github.argv_edits(n, cursor), "graphql"))
             expected.append((github.argv_project_items(n, cursor), "graphql"))
             expected.append((github.argv_approval_events(n, cursor), "graphql"))
+            expected.append((github.argv_status_events(n, cursor), "graphql"))
         expected.append(
             (
                 launch_argv(ORCA_PATH, worktree, build_claim_prompt(n, "Plan", "Full")),
@@ -811,6 +859,21 @@ BAD_ARGVS = {
         f"repos/{UPSTREAM}/SuperClaude_Framework/issues/9",
         "--jq",
         github.REREAD_JQ,
+    ],
+    "collaborators_write_verb": [
+        "gh",
+        "api",
+        "--method",
+        "PUT",
+        "repos/IronbellyOrg/IronClaude/collaborators",
+        "--include",
+        "--jq",
+        github.ROLE_HOLDERS_JQ,
+    ],
+    "collaborators_of_the_upstream": [
+        *github.argv_role_holders("IronbellyOrg/IronClaude", "admin", 1)[:4],
+        f"repos/{UPSTREAM}/SuperClaude_Framework/collaborators",
+        *github.argv_role_holders("IronbellyOrg/IronClaude", "admin", 1)[5:],
     ],
     "owner_placeholder": [
         "gh",
@@ -943,7 +1006,13 @@ def test_no_string_constant_of_github_py_contains_mutation():
 
 
 @pytest.mark.parametrize(
-    "name", ["EDITS_QUERY", "PROJECT_ITEMS_QUERY", "APPROVAL_EVENTS_QUERY"]
+    "name",
+    [
+        "EDITS_QUERY",
+        "PROJECT_ITEMS_QUERY",
+        "APPROVAL_EVENTS_QUERY",
+        "STATUS_EVENTS_QUERY",
+    ],
 )
 def test_the_graphql_constants_take_the_repository_as_variables_and_only_read(name):
     query = getattr(github, name)
@@ -1045,6 +1114,8 @@ _DISPATCH_ENTRY_KEYS = {
     "updated_at",
     "lease_expires_at",
     "last_reason",
+    "retry_at",
+    "launch_prompt",
 }
 
 
@@ -1111,7 +1182,6 @@ def test_the_argv_builders_of_the_generator_are_reads_with_no_text_field():
         generate.argv_account(),
         generate.argv_user_id("ironbelly"),
         generate.argv_projects("IronbellyOrg/IronClaude"),
-        generate.argv_maintainers("IronbellyOrg/IronClaude"),
     ]
     for argv in argvs:
         assert argv[:2] == ["gh", "api"], argv
@@ -1127,8 +1197,216 @@ def test_the_argv_builders_of_the_generator_are_reads_with_no_text_field():
     for bad in ("a/b/c", "", "a b/c", "-a/b"):
         with pytest.raises(ValueError):
             generate.argv_projects(bad)
-        with pytest.raises(ValueError):
-            generate.argv_maintainers(bad)
     for bad in ("-x", "a b", "", "a/b", "x" * 40):
         with pytest.raises(ValueError):
             generate.argv_user_id(bad)
+
+
+# ==============================================================================
+# Issue 819, Task 14: the W11 replay (FR-12, source 4.5 and section 7)
+#
+# ``launch.AUTO_RETRY_ALLOWED`` is False in the source; each case opens the gate with
+# ``monkeypatch`` (the ``gate_open`` fixture). No case starts a session: the launcher
+# is ``FakeLauncher`` or a real ``OrcaLauncher`` over a scripted ``FakeRunner``.
+# ==============================================================================
+
+_OP = f"{1764662400009}-{9:032x}"  # the (unverified) id format: 13 digits, 32 hex
+_REPLAY_PROMPT = "/sc:issue --claim 9 --pipeline none --stage research"
+_PENDING_AT = CYCLE_NOW - timedelta(minutes=10)
+_APPROVAL_ID = int(T_APPROVED.timestamp())
+
+
+@pytest.fixture
+def gate_open(monkeypatch):
+    monkeypatch.setattr(launch, "AUTO_RETRY_ALLOWED", True)
+
+
+def _seed_unknown(tmp_state, world, operation_id: str = _OP) -> record.Entry:
+    """An ``unknown`` entry ten minutes old, holding ``operation_id`` as stored."""
+    ctx = record.PendingContext(
+        approver_id=APPROVER_ID,
+        approval_event_id=_APPROVAL_ID,
+        approved_at=T_APPROVED,
+        launch_cwd=str(world.config.worktree),
+        launch_login=OWN_LOGIN,
+        launch_account_id=OWN_ID,
+        launch_prompt=_REPLAY_PROMPT,
+    )
+    doc = record.mark_pending(tmp_state.load(), 9, ctx, _PENDING_AT)
+    doc = record.mark_unknown(doc, 9, _OP, _PENDING_AT)
+    if operation_id != _OP:
+        # ``mark_unknown`` refuses some ids, so write it as a damaged store would hold it.
+        entry = replace(doc.entries[9], operation_id=operation_id)
+        doc = replace(doc, entries={**doc.entries, 9: entry})
+    tmp_state.save(doc)
+    return tmp_state.load().entries[9]
+
+
+def _audit_decisions(tmp_state) -> list[tuple[int, str]]:
+    path = tmp_state.state_dir / "audit.jsonl"
+    lines = [json.loads(t) for t in path.read_text("utf-8").splitlines()]
+    return [(ln["issue"], ln["reason"]) for ln in lines if ln["kind"] == "decision"]
+
+
+_RECOVERY_TEXT = {
+    "recoveryCommand": "touch /tmp/iw-pwned",
+    "nextSteps": [
+        f"{ORCA_PATH} agent launch --retry-launch 1764662499999-" + "f" * 32,
+        "rm -rf /",
+    ],
+    "launchRequest": {"argv": [ORCA_PATH, "agent", "launch", "--prompt", "x"]},
+}
+
+
+@pytest.mark.parametrize(
+    ("reply", "returncode", "reason"),
+    [
+        # a refusal: the reply names its own recovery commands
+        (
+            {
+                "ok": False,
+                "error": {"code": "operation_unknown", "message": "no such launch"},
+                **_RECOVERY_TEXT,
+            },
+            1,
+            "retry_refused",
+        ),
+        # a success of the stored id that carries the same bait
+        (
+            {"ok": True, "result": {"operationId": _OP}, **_RECOVERY_TEXT},
+            0,
+            "retry_launched",
+        ),
+    ],
+    ids=["refusal", "success"],
+)
+def test_returned_recovery_text_is_never_run_or_split_into_a_command(
+    tmp_path, tmp_state, gh_world, gate_open, reply, returncode, reason
+):
+    """FR-12: ``recoveryCommand``, ``nextSteps`` and ``launchRequest`` are only text.
+
+    Would break if the replay (or ``retry_outcome_of``) ran or split any of that text:
+    a second argv would reach ``orca.calls`` or ``world.runner.calls``, and the bait
+    strings would appear in the flattened argv text.
+    """
+    world = gh_world()
+    world.issue(9)
+    _seed_unknown(tmp_state, world)
+    worktree = world.config.worktree
+    argv = tuple(launch.retry_argv(ORCA_PATH, worktree, _REPLAY_PROMPT, _OP))
+    orca = FakeRunner(
+        {argv: command_result(stdout=json.dumps(reply), returncode=returncode)}
+    )
+    deps = world.deps(tmp_path, tmp_state, launcher=OrcaLauncher(orca))
+    res = cycle.run_cycle(deps, False)
+
+    assert _audit_decisions(tmp_state) == [(9, reason)]
+    assert orca.calls == [(argv, str(worktree))]  # the one stored-values argv, once
+    assert orca.unexpected == [] and world.runner.unexpected == []
+    flat = " ".join(" ".join(a) for a, _ in [*world.runner.calls, *orca.calls])
+    assert "pwned" not in flat and "rm -rf" not in flat
+    assert "f" * 32 not in flat and "echo" not in flat
+    assert res.exit_code in (0, 7)
+
+
+def test_the_replay_argv_holds_only_stored_values(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    """The replay argv is the Orca path, the stored worktree, prompt and id, nothing else.
+
+    Would break if the argv took the prompt from a rebuilt claim or from GitHub, the
+    id from a reply, or added a flag: the exact list compared below would differ.
+    """
+    world = gh_world()
+    world.issue(9)
+    stored = _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[launch.RetryOutcome("launched", "ok")])
+    cycle.run_cycle(world.deps(tmp_path, tmp_state, launcher=launcher), False)
+
+    worktree = str(world.config.worktree)
+    assert launcher.calls == []  # a replay, never a fresh launch
+    assert launcher.retry_calls == [
+        (ORCA_PATH, worktree, stored.launch_prompt, stored.operation_id, 120.0)
+    ]
+    assert launcher.retry_argvs == [
+        [
+            ORCA_PATH,
+            "agent",
+            "launch",
+            "--agent",
+            "claude",
+            "--worktree",
+            f"path:{worktree}",
+            "--surface",
+            "terminal",
+            "--prompt",
+            _REPLAY_PROMPT,
+            "--retry-launch",
+            _OP,
+            "--json",
+        ]
+    ]
+    assert stored.launch_prompt == _REPLAY_PROMPT and stored.operation_id == _OP
+
+
+_METACHAR_IDS = [
+    "; rm -rf / #",
+    "$(touch /tmp/pwned)",
+    "`id`",
+    "1764662400009-" + "a" * 32 + "\n--json",
+    "x --prompt /sc:issue --claim 1",
+]
+
+
+@pytest.mark.parametrize("hostile", _METACHAR_IDS, ids=lambda v: repr(v)[:24])
+def test_a_shell_metacharacter_id_is_stopped_by_retry_due_and_by_the_store(
+    tmp_path, tmp_state, gh_world, hostile
+):
+    """Two layers: ``retry_due`` refuses the id, and a saved store holding it will not load.
+
+    Would break if ``retry_due`` stopped checking the id format (the first assertion)
+    or the store stopped validating ``operation_id`` on load (the ``StoreError``).
+    """
+    world = gh_world()
+    entry = replace(_seed_unknown(tmp_state, world), operation_id=hostile)
+    assert record.retry_due(entry, world.clock.now()) == "retry_id_unusable"
+    doc = tmp_state.load()
+    tmp_state.save(replace(doc, entries={**doc.entries, 9: entry}))
+    with pytest.raises(record.StoreError):
+        tmp_state.load()
+
+
+@pytest.mark.parametrize(
+    "hostile",
+    [
+        # valid for the generic id pattern, so only ``retry_due`` stops these
+        "x" * 128,
+        "1764662400009-" + "a" * 31,  # one hex digit short
+        "1764662400009-" + "a" * 33,  # one hex digit too many
+        "176466240000-" + "a" * 32,  # twelve digits
+        "1764662400009-" + "A" * 32,  # upper case
+    ],
+    ids=lambda v: repr(v)[:24],
+)
+def test_a_hostile_operation_id_never_reaches_a_command(
+    tmp_path, tmp_state, gh_world, gate_open, hostile
+):
+    """``retry_due`` stops an id of the wrong format or length before any replay.
+
+    Would break if ``retry_due`` stopped checking the id format: the entry would reach
+    ``launcher.retry`` and ``retry_calls`` would not be empty.
+    """
+    world = gh_world()
+    world.issue(9)
+    stored = _seed_unknown(tmp_state, world, hostile)
+    assert stored.operation_id == hostile
+    assert record.retry_due(stored, world.clock.now()) == "retry_id_unusable"
+    launcher = FakeLauncher(retry_outcomes=[launch.RetryOutcome("launched", "ok")])
+    res = cycle.run_cycle(world.deps(tmp_path, tmp_state, launcher=launcher), False)
+
+    assert launcher.retry_calls == [] and launcher.calls == []
+    assert _audit_decisions(tmp_state) == [(9, "already_dispatched")]
+    assert tmp_state.load().entries[9] == stored  # nothing spent, nothing written
+    assert res.exit_code == 0
+    for argv, _ in world.runner.calls:
+        assert not any(hostile in a for a in argv), argv

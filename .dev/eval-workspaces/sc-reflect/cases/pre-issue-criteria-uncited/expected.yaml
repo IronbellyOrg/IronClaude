@@ -1,0 +1,11 @@
+# Expected outcomes for pre-issue-criteria-uncited fixture (UC-1, issue 899).
+mode: "pre"
+use_case: "UC-1"
+parsed_requirements: 4
+coverage_pct: 0.0
+unmapped_requirements:
+  - "REQ-4242001"
+  - "REQ-4242002"
+  - "REQ-4242003"
+  - "REQ-4242004"
+citation_rate: 0.0

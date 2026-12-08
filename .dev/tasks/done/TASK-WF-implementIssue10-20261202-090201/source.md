@@ -1,0 +1,1 @@
+Implement issue 1006 (RP-9, shared telemetry record) as scoped in @.dev/issues/1006/issue-summary.md and the issue's Done when list: add the optional served-model, token-lane and reconciliation fields to review-telemetry/1 plus the format provenance of goal G3, keep every old record valid, and change only the allowed files.

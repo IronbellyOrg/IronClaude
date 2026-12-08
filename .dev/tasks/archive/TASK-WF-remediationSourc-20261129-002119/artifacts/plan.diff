@@ -1,0 +1,80 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261128-222728
++slug: TASK-WF-remediationSourc-20261129-002119
+ version: "1"
+ priority: Medium
+ created_date: "2026-11-28"
+@@ -22,7 +22,7 @@
+ - Put every statement of new Python test code on its own line (no `a; b`), because the repo's ruff selects E, F, I, N, W and TID and rejects semicolon-joined statements.
+ - The allowed list for `_real_launch` starts with PATH only (plus the explicit settings the helper already sets and `CCSESSION_MODELS_REFRESH`); widen it only by a named variable when a named test goes red, citing the test and the variable's reader.
+ - Keep the refusal text, its two stderr lines and its `exit 1` unchanged; keep the helper's stderr visible (no redirect at the `shim-upstream-check` call).
+-- The 30 repeat runs of the tier test file named in the issue are done once by the owner after this plan is implemented and the result is written in the issue; they are not a task here. If the fix for issue 352 (pull request 908) already explains the earlier failures, the owner says so in the pull request and keeps the run count at one batch.
++- The 30 repeat runs of the tier test file named in the issue are Task 6 (M-1), run in CI once a pull request is open. If the fix for issue 352 (pull request 908) already explains the earlier failures, the owner says so in the pull request and keeps the run count at one batch.
+ - The pipeline-hardening closure stays recorded as blocked: the positive witness in Task 2 and an off-path review (`/sc:reflect --mode post`, which must include dirty and staged work) are the proofs still owed.
+ 
+ ## Phase 1: Launcher failure tests, written first
+@@ -108,7 +108,7 @@
+ Why each row: exit 1 with empty output is the crash case, exit 2 and 127 are the other-nonzero cases, exit 2 with output `boom` proves the helper output is shown, the real rows `CC_SHIM_PORT=abc` (`int("abc")` at `models.py` line 1056) and `ANTHROPIC_BASE_URL=http://[::1/cli` (`urlsplit` at `models.py` line 835, outside its `try`) are the two observed real crash triggers, and the control proves a refusal with a reason stays a refusal (it passes on both the old and the new launcher).
+ 
+ Acceptance criteria:
+-- The helpers `_check_launch` and `_assert_check_failed` and the tests `test_a_failed_upstream_check_is_not_a_refusal`, `test_a_crashing_upstream_check_is_not_a_refusal` and `test_a_genuine_refusal_is_still_a_refusal` exist in `tests/unit/test_ccsession_tag.py`, and `uv run ruff check tests/unit/test_ccsession_tag.py` reports no E702 or other new finding (reformat long lines with `uv run ruff format` only if `make lint` requires it).
++- The helpers `_check_launch` and `_assert_check_failed` and the tests `test_a_failed_upstream_check_is_not_a_refusal`, `test_a_crashing_upstream_check_is_not_a_refusal` and `test_a_genuine_refusal_is_still_a_refusal` exist in `tests/unit/test_ccsession_tag.py`, and `uv run ruff check tests/unit/test_ccsession_tag.py` reports no E702 or other new finding. Before the red run below, run `uvx ruff@0.15.20 format tests/unit/test_ccsession_tag.py` (M-3: the ruff version that CI pins in `pyproject.toml`, ruff==0.15.20; `uv run ruff` resolves to 0.17.3 in this worktree; never as `format src/ tests/`).
+ - Before the production edit of Task 2, `uv run pytest tests/unit/test_ccsession_tag.py -k "upstream_check_is_not_a_refusal or genuine_refusal or refuses_a_shim_address" -v` shows the six failure rows (exit 1 empty, exit 2 empty, exit 2 with output, exit 127, `port-abc`, `unbalanced-ipv6-url`) FAILING because the text `shim upstream check failed` is missing from stderr, while both `test_a_genuine_refusal_is_still_a_refusal` rows and both `test_launch_refuses_a_shim_address_as_upstream` rows PASS; the output is saved to `./artifacts/t1-red.log`.
+ - If a failure row fails for another reason (for example the launcher stops before `setup_shim` under the minimal environment), fix the test environment in `_check_launch` (not the launcher), and record in `./artifacts/t1-red.log` what stopped it and what was changed.
+ 
+@@ -180,10 +180,10 @@
+ Before writing it, confirm in `tests/unit/test_ccsession_tiers.py` that `_real_launch` calls `subprocess.run` exactly once, that `upstream` is popped from `extra` (every caller passes it as a keyword), and that `subprocess` is imported at module level; the test depends on all three.
+ 
+ Acceptance criteria:
+-- `test_real_launch_gives_the_script_only_an_allowed_environment` exists in `tests/unit/test_ccsession_tiers.py`, `uv run ruff check tests/unit/test_ccsession_tiers.py` reports no new finding, and no second function named `_launch_env` is added (`grep -c "^def _launch_env" tests/unit/test_ccsession_tiers.py` prints 1).
++- `test_real_launch_gives_the_script_only_an_allowed_environment` exists in `tests/unit/test_ccsession_tiers.py`, `uv run ruff check tests/unit/test_ccsession_tiers.py` reports no new finding, `uvx ruff@0.15.20 format tests/unit/test_ccsession_tiers.py` was run before the red run (M-3), and no second function named `_launch_env` is added (`grep -c "^def _launch_env" tests/unit/test_ccsession_tiers.py` prints 1).
+ - Before Task 4, `uv run pytest tests/unit/test_ccsession_tiers.py -k allowed_environment -v` FAILS on the unmodified `_real_launch` because the sentinel names are present in the captured environment; the output is saved to `./artifacts/t3-red.log`.
+ 
+-## Task 4: Build the _real_launch environment from an allowed list and clear the five tuning variables in _isolated
++## Task 4: Build the _real_launch environment from an allowed list and clear the five tuning variables in the fixtures of tests/unit/test_ccsession_tiers.py and tests/unit/test_ccsession_tag.py (M-2)
+ 
+ Depends on: Task 3
+ 
+@@ -211,11 +211,14 @@
+ "CCSESSION_PARK_MAX_SECONDS",
+ ```
+ 
++In `tests/unit/test_ccsession_tag.py`, append the same five names to the delete tuple at lines 86-97 (the second `for name in (...)` tuple of its autouse fixture) (M-2), because it does not clear them and four tests there fail when they are exported.
++
+ Acceptance criteria:
+ - `uv run pytest tests/unit/test_ccsession_tiers.py -k allowed_environment -v` passes; as a temporary experiment, restoring `env = os.environ.copy()` inside `_real_launch` makes it fail again (output in `./artifacts/t4-revert-check.log`), and the file is returned to the allowed-list version afterwards.
+ - The five names appear in the `_isolated` delete tuple, and `CCSESSION_COOLDOWN_SECONDS=60 CCSESSION_FIRST_BYTE_TIMEOUT=30 CCSESSION_FAILS_BEFORE_SWITCH=5 CCSESSION_PARK_SECONDS=7 CCSESSION_PARK_MAX_SECONDS=90 uv run pytest tests/unit/test_ccsession_tiers.py -k every_shim_launch_gets_the_port` passes.
++- With the five tuning variables exported, `test_profiles_launch_expected_models_and_windows`, `test_profile_warms_complete_gateway_cache_before_claude_starts`, `test_profile_keeps_same_shim_cache_when_warmup_fails` and `test_shim_uses_custom_port_and_requests_uncompressed_models` pass in `tests/unit/test_ccsession_tag.py` (M-2); the list of tests that failed before the tuple edit is saved in `./artifacts/t5-whole-files.log`.
+ - The callers `test_a_busy_shim_is_never_stopped_by_a_new_launch`, `test_forced_in_window_shim_port_is_skipped`, `test_tiers_off_launch_never_takes_over_a_tier_shim`, `test_every_shim_launch_gets_the_port_for_its_settings` and `test_upgraded_code_starts_a_new_shim_and_keeps_the_old` pass with the PATH-only list; if one goes red, add only the one variable it needs to the tuple and record the test name and the variable's reader in `./artifacts/t4-widening.md`.
+-- `uv run ruff check tests/unit/test_ccsession_tiers.py` reports no new finding, and the shim port window code (`_free_port`, `_free_port_clear_of`) is unchanged (`git diff` shows no edit in lines 825-880 of the file).
++- `uv run ruff check tests/unit/test_ccsession_tiers.py` reports no new finding, `uvx ruff@0.15.20 format` has been run once more, by file name, on both test files after the edits of this task, the tag-fixture edit included (M-3), and the shim port window code (`_free_port`, `_free_port_clear_of`) is unchanged (`git diff` shows no edit in lines 825-880 of the file).
+ 
+ ## Phase 4: Docs, sync and whole-file verification
+ 
+@@ -237,7 +240,20 @@
+ - The entry is the first item under `## [Unreleased]` in `CHANGELOG.md`, and no other line of `CHANGELOG.md` changed.
+ - `make verify-sync` exits 0, and `git status --short` lists no path under `.claude/` as staged.
+ - `uv run pytest tests/unit/test_ccsession_tiers.py tests/unit/test_ccsession_tag.py` passes in a clean shell, and passes again with the five tuning variables exported (`CCSESSION_COOLDOWN_SECONDS=60 CCSESSION_FIRST_BYTE_TIMEOUT=30 CCSESSION_FAILS_BEFORE_SWITCH=5 CCSESSION_PARK_SECONDS=7 CCSESSION_PARK_MAX_SECONDS=90`); both outputs are saved to `./artifacts/t5-whole-files.log`.
+-- `uv run ruff check` on the three changed Python files and `make lint` report no new finding, and `git diff --stat` lists only `src/superclaude/skills/ccsession-tag/ccsession`, `tests/unit/test_ccsession_tiers.py`, `tests/unit/test_ccsession_tag.py` and `CHANGELOG.md`.
++- `uv run ruff check` on the three changed Python files and `make lint` report no new finding, `uvx ruff@0.15.20 format --check src/ tests/` exits 0 with the ruff version recorded in `./artifacts/t5-whole-files.log` (M-3), and `git diff --stat` lists only `src/superclaude/skills/ccsession-tag/ccsession`, `tests/unit/test_ccsession_tiers.py`, `tests/unit/test_ccsession_tag.py` and `CHANGELOG.md`.
++
++## Phase 5: Repeat CI runs
++
++## Task 6: Record one batch of 30 repeat CI runs of the tier test file (M-1)
++
++Depends on: Task 5 and an open pull request on IronbellyOrg/IronClaude
++
++Record a start time T0. Dispatch `gh workflow run test.yml --repo IronbellyOrg/IronClaude --ref <branch>` 30 times (`test.yml` has `workflow_dispatch`). Select the runs with `gh run list --workflow test.yml --event workflow_dispatch --branch <branch> --json databaseId,headSha,status,conclusion,createdAt`, keep those with `createdAt >= T0`, and require exactly 30 runs and one identical `headSha`. The cost is 6 job instances per run (test, swarm-marker-matrix x2, lint, doctor-check, test-summary), 180 in all. If no pull request exists, report "blocked awaiting pull request" and stop; running `/sc:implement` again resumes at Task 6.
++
++Acceptance criteria:
++- For each run, read the `test` job log and record how many `test_ccsession_tiers.py` tests passed or were skipped (expect 227: the 226 in the baseline plus the new test); mark a run "not exercised" if the file did not run (the job uses `--maxfail=3`).
++- The record is saved to `./artifacts/t6-repeat-ci-runs.md` in the package folder (never the project-root `artifacts/`), then posted with `gh issue comment 879 --repo IronbellyOrg/IronClaude --body-file ./artifacts/t6-repeat-ci-runs.md`, and the comment URL is recorded in that file.
++- If fewer than 30 runs complete, write "N of 30", list the cancelled and startup_failure runs and the rerun attempts, and leave the task open.
+ 
+ ## Pipeline Hardening
+ 

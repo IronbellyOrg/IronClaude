@@ -1,0 +1,83 @@
+2026-11-30T21:17:44 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:17:44 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:17:45 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:17:45 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:17:47 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:17:47 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:17:49 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:17:49 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:17:50 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:17:50 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:17:51 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:17:51 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:17:52 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:17:52 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:17:53 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:17:53 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:17:55 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:17:55 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:17:55 RESPONSE backend served model=claude-opus-5-5
+2026-11-30T21:17:55 TIER tier1a: T1aModel01 -> claude-opus-5-5; answered status=200 count=0
+2026-11-30T21:17:57 RESPONSE backend served model=gpt-6.1-sol
+2026-11-30T21:17:57 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-11-30T21:17:57 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:17:57 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:17:58 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:17:58 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:17:59 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:17:59 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:00 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:18:00 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:02 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:18:02 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:03 REQUEST alias=claude-gw-gpt-6.1-sol -> real=gpt-6.1-sol
+2026-11-30T21:18:03 RESPONSE backend served model=claude-opus-5-5
+2026-11-30T21:18:03 TIER tier1a: T1aModel01 -> claude-opus-5-5; answered status=200 count=0
+2026-11-30T21:18:04 RESPONSE backend served model=gpt-6.1-sol
+2026-11-30T21:18:04 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-11-30T21:18:05 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:18:05 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:06 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:07 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:18:07 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:07 RESPONSE backend served model=claude-opus-5-5
+2026-11-30T21:18:07 TIER tier1a: T1aModel01 -> claude-opus-5-5; answered status=200 count=0
+2026-11-30T21:18:08 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:18:08 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:10 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:18:10 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:10 REQUEST alias=claude-gw-gpt-6.1-terra -> real=gpt-6.1-terra
+2026-11-30T21:18:11 RESPONSE backend served model=gpt-6.1-terra
+2026-11-30T21:18:11 TIER tier2b: T2bModel01 -> gpt-6.1-terra; answered status=200 count=0
+2026-11-30T21:18:11 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:18:11 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:13 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:13 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:18:13 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:14 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:18:14 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:16 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:18:16 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:17 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0
+2026-11-30T21:18:18 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:18:18 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:18 RESPONSE backend served model=muse-wonder-1.0
+2026-11-30T21:18:18 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0
+2026-11-30T21:18:21 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:18:21 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:21 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:18:21 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:23 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:18:23 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:24 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:18:24 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:25 REQUEST alias=claude-gw-muse-ember-1.0 -> real=muse-ember-1.0
+2026-11-30T21:18:26 RESPONSE backend served model=claude-opus-5-5
+2026-11-30T21:18:26 TIER tier1a: T1aModel01 -> claude-opus-5-5; answered status=200 count=0
+2026-11-30T21:18:26 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:18:26 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:27 RESPONSE backend served model=muse-ember-1.0
+2026-11-30T21:18:27 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:18:27 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0
+2026-11-30T21:18:28 RESPONSE backend served model=claude-sonnet-5-5
+2026-11-30T21:18:28 TIER tier1b: T1bModel01 -> claude-sonnet-5-5; answered status=200 count=0

@@ -1,0 +1,21 @@
+uv run ruff check --no-cache tests/skills/test_issue_estimate_constants.py
+All checks passed!
+--- uv run ruff format --no-cache --check tests/skills/test_issue_estimate_constants.py tests/skills/test_issue_protocol.py
+2 files already formatted
+--- make lint
+
+=== Check 11: Contract Constant Anti-Duplication (Contract #5 + #8) ===
+  ✅ [Check 11]: no contract-constant duplications
+
+=== Checks 5/7: NEEDS DESIGN (skipped) ===
+  ℹ️  Check 5 (inline protocol detection) — pending design
+  ℹ️  Check 7 (activation references correct skill) — pending design
+
+=== Summary ===
+  Errors:   0
+  Warnings: 4
+  ✅ PASS — architecture policy compliant (4 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+make lint exit=0

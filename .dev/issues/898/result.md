@@ -1,0 +1,3 @@
+outcome: Quick did not reach reflect (reflect ran at standard depth and went to Tier 2 via parsed-sparse); /sc:workflow Wave 4 now passes --depth quick for quick runs, standard and deep unchanged, with 3 regression tests that fail without the change.
+artifacts: .dev/issues/898/evidence.md; .dev/reflect/pre-TASK-WF-addAVerboseFlagT-20261201-040459-20261201040608/artifacts/tier_decision.yaml; .dev/tasks/done/TASK-WF-makeScWorkflowPa-20261201-040734/ (plan, ledger, test logs)
+pull_request: https://github.com/IronbellyOrg/IronClaude/pull/969 (open, not merged; 6 of 6 checks green, Augment 0 suggestions, Codex code and security review no findings)

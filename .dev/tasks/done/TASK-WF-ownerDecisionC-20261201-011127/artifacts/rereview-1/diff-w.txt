@@ -1,0 +1,16 @@
+6c6
+< slug: TASK-WF-ownerDecisionC-20261130-213517
+---
+> slug: TASK-WF-ownerDecisionC-20261201-011127
+67c67
+< The executor runs no checksum command and does not work around the launch-level guard: the coordinator, which is not guard-bound, takes the before reading (before `/sc:implement` is sent) and the after reading (after the worker reports done) of the two owner files and records both in `./artifacts/t2-external-checksums.md` with a `date -u` timestamp each. Do not run `superclaude install` at any point of this plan; `make sync-dev` writes only inside the repository `.claude/` folder, not `~/.claude`.
+---
+> The executor runs no checksum command and does not work around the launch-level guard: the coordinator, which is not guard-bound, takes the before reading of the two owner files before `/sc:implement` is sent and records it in `./artifacts/t2-external-checksums.md` with a `date -u` timestamp; the coordinator takes the after reading after the worker reports done and records it in the same file, outside the plan's checks (N1). Do not run `superclaude install` at any point of this plan; `make sync-dev` writes only inside the repository `.claude/` folder, not `~/.claude`.
+73c73
+< - `cmd_launch` (line 1739), `enforcement_preflight` (line 998) and `read_settings` (line 957) have no diff in this task, `git diff --name-only` for the whole change does not list `src/superclaude/skills/ccsession-tag/ccsession-orca`, and the coordinator's before and after readings in `./artifacts/t2-external-checksums.md` show identical `sha256sum` output for the two owner files, so a change to either makes the check fail.
+---
+> - `cmd_launch` (line 1739), `enforcement_preflight` (line 998) and `read_settings` (line 957) have no diff in this task, `git diff --name-only` for the whole change lists neither `~/.claude/settings.json` nor `src/superclaude/skills/ccsession-tag/ccsession-orca`, and the before reading file `./artifacts/t2-external-checksums.md` exists; the executor checks only these two points, and the after reading and its comparison are the coordinator's, outside the plan's checks (N1).
+167c167
+< - `./artifacts/t2-external-checksums.md` holds the coordinator's before and after readings (Task 2) and they are identical, so no task of this plan changed either owner file; the executor runs no checksum command.
+---
+> - `./artifacts/t2-external-checksums.md` exists (Task 2); the executor checks only that, and runs no checksum command. The after reading and the comparison are the coordinator's, taken after the worker reports done, outside the plan's checks (N1).

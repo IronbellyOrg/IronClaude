@@ -15,8 +15,10 @@ One call does, in order:
    run=<approval event id> -->``, unless a comment written by the runner's own login already
    holds that exact marker (a second call for the same run posts nothing new);
 4. for ``succeeded`` only, sets the Status to the end Status of the item's current Status, and
-   only when that current Status is one of ``ALLOWED_STATUSES``; any other current Status
-   (a person moved it, say to Done) leaves the Status alone and returns
+   only when that current Status is one of the five stage Statuses (``STAGE_STATUSES``), or,
+   for a Ready claim whose caller passes ``began_at="ready"`` (issue 1057), Ready or In
+   progress; any other current Status (a person moved it, say to Done, or to Ready or In
+   progress during a stage run) leaves the Status alone and returns
    ``status_moved_by_person``.
 
 A failed, blocked or partial outcome posts the comment and never moves the Status. Every result
@@ -33,10 +35,11 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 from superclaude.cli.issue_watch.predicates import (
-    ALLOWED_STATUSES,
+    ADVANCE_MARKER_PREFIX,
     CLAIM_MARKER,
     ProjectItem,
     live_item,
@@ -49,15 +52,27 @@ PAGE_SIZE = 100
 PAGE_CAP = 5
 
 OUTCOMES = ("succeeded", "failed", "blocked", "partial")
+# The closed stage words a result comment may be keyed by (the last stage of the chain run).
+STAGES = ("research", "spec", "plan", "implement", "debug")
 
-# The end Status of each allowed Status (owner decision of 2026-11-19: all four pipelines end
-# at In review). An exception is a one-line change here.
+# The end Status of each allowed Status (owner decision of 2026-11-19: all pipelines end
+# at In review; Implement joined in issue 891). An exception is a one-line change here.
 END_STATUS: dict[str, str] = {
     "Research": "In review",
     "Spec": "In review",
     "Plan": "In review",
+    "Implement": "In review",
     "Debug": "In review",
+    "Ready": "In review",  # issue 1057: a Ready claim ends at In review too
+    "In progress": "In review",  # issue 1057: where a Ready claim is once the worker began
 }
+
+# The five stage Statuses a ``complete`` call without ``began_at`` accepts as the current
+# Status (the old ``ALLOWED_STATUSES``): a person's move to Ready or In progress during one
+# of these runs is still left alone (``status_moved_by_person``).
+STAGE_STATUSES: tuple[str, ...] = ("Research", "Spec", "Plan", "Implement", "Debug")
+# The current Statuses a ``complete`` call with ``began_at="ready"`` accepts (issue 1057).
+READY_RUN_STATUSES: tuple[str, ...] = ("Ready", "In progress")
 
 # Closed result words.
 COMPLETED = (
@@ -67,16 +82,40 @@ COMMENTED = (
     "commented"  # failed, blocked or partial: comment in place, Status untouched
 )
 STATUS_MOVED_BY_PERSON = "status_moved_by_person"
+ADVANCED = "advanced"  # advance: the Status moved from the expected value to the target
+
+# The adjacent moves `advance` may make (design note section 14, Moves).
+STAGE_MOVES: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("Research", "Spec"),
+        ("Spec", "Plan"),
+        ("Plan", "Implement"),
+        # The Ready start move (issue 1057): the coordinator makes it when the worker
+        # of a Ready claim begins. It needs the `In progress` option on the Project
+        # (`refused:status_option_missing` otherwise; no option is ever created).
+        ("Ready", "In progress"),
+        ("In review", "Research"),
+        ("In review", "Spec"),
+        ("In review", "Plan"),
+        ("In review", "Implement"),
+        ("In review", "Debug"),
+    }
+)
 RESULT_WORDS = frozenset(
     {
         COMPLETED,
         COMMENTED,
         STATUS_MOVED_BY_PERSON,
+        ADVANCED,
+        "refused:bad_transition",
+        "failed:advance_marker",
         "refused:bad_outcome",
         "refused:bad_issue",
         "refused:bad_project_id",
         "refused:bad_repo",
         "refused:bad_run",
+        "refused:bad_stage",
+        "refused:bad_began_at",
         "refused:bad_summary",
         "refused:project_missing",
         "refused:project_ambiguous",
@@ -127,9 +166,10 @@ MOVE_MUTATION = """mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optio
 }"""
 
 
-def result_marker(issue: int, run_id: int) -> str:
-    """The per-run marker; it never contains the claim marker."""
-    return f"<!-- sc:issue:result issue={issue} run={run_id} -->"
+def result_marker(issue: int, run_id: int, stage: str | None = None) -> str:
+    """The per-run marker, keyed by stage when one is given; it never contains the claim marker."""
+    suffix = f" stage={stage}" if stage in STAGES else ""
+    return f"<!-- sc:issue:result issue={issue} run={run_id}{suffix} -->"
 
 
 @dataclass(frozen=True)
@@ -183,14 +223,21 @@ def _validate(
 ) -> str | None:
     if outcome not in OUTCOMES:
         return "refused:bad_outcome"
+    refused = _validate_target(repo, issue, project_id)
+    if refused is not None:
+        return refused
+    if type(run_id) is not int or not 0 < run_id < 10**18:
+        return "refused:bad_run"
+    return None
+
+
+def _validate_target(repo: object, issue: object, project_id: object) -> str | None:
     if not valid_issue_number(issue):
         return "refused:bad_issue"
     if not isinstance(project_id, str) or not _PROJECT_ID.fullmatch(project_id):
         return "refused:bad_project_id"
     if not isinstance(repo, str) or not _REPO.fullmatch(repo):
         return "refused:bad_repo"
-    if type(run_id) is not int or not 0 < run_id < 10**18:
-        return "refused:bad_run"
     return None
 
 
@@ -351,11 +398,22 @@ def complete(
     outcome: object,
     summary_path: object,
     runner: Runner,
+    stage: object = None,
+    began_at: object = None,
 ) -> str:
-    """Post the run's result comment and, for ``succeeded``, move the Status; return a closed word."""
+    """Post the run's result comment and, for ``succeeded``, move the Status; return a closed word.
+
+    ``began_at`` is ``None`` for a Research, Spec, Plan, Implement or Debug run: only a
+    current Status of those five is moved. For a Ready claim (issue 1057) the coordinator
+    passes ``"ready"``: then only a current Status of Ready or In progress is moved.
+    """
     refused = _validate(repo, issue, project_id, run_id, outcome)
     if refused is not None:
         return refused
+    if stage is not None and stage not in STAGES:
+        return "refused:bad_stage"
+    if began_at is not None and began_at != "ready":
+        return "refused:bad_began_at"
     assert isinstance(repo, str) and isinstance(issue, int)
     assert isinstance(project_id, str) and isinstance(run_id, int)
     summary = _read_summary(summary_path)
@@ -365,15 +423,14 @@ def complete(
     if summary.outcome is not None and summary.outcome != outcome:
         return "refused:bad_summary"
     owner, name = repo.split("/")
-    marker = result_marker(issue, run_id)
+    marker = result_marker(issue, run_id, stage if isinstance(stage, str) else None)
     assert CLAIM_MARKER not in marker
 
     target: _Target | None = None
     if outcome == "succeeded":
-        nodes = _items(runner, owner, name, issue)
-        if nodes is None:
-            return "failed:project_read"
-        picked = _select(nodes, project_id, set(END_STATUS.values()))
+        picked = _live_target(
+            runner, owner, name, issue, project_id, set(END_STATUS.values())
+        )
         if isinstance(picked, str):
             return picked
         target = picked
@@ -406,8 +463,28 @@ def complete(
     current = target.current
     if current in END_STATUS.values():
         return COMPLETED  # an earlier call already moved it
-    if current not in ALLOWED_STATUSES:
+    if current not in (STAGE_STATUSES if began_at is None else READY_RUN_STATUSES):
         return STATUS_MOVED_BY_PERSON
+    moved = _move(runner, project_id, target, END_STATUS[current])
+    return COMPLETED if moved else "failed:status_move"
+
+
+def _live_target(
+    runner: Runner,
+    owner: str,
+    name: str,
+    issue: int,
+    project_id: str,
+    end_statuses: set[str],
+) -> _Target | str:
+    """Read the issue's Project items and pick the one live item; shared by both verbs."""
+    nodes = _items(runner, owner, name, issue)
+    if nodes is None:
+        return "failed:project_read"
+    return _select(nodes, project_id, end_statuses)
+
+
+def _move(runner: Runner, project_id: str, target: _Target, to_status: str) -> bool:
     move = _json(
         _run(
             runner,
@@ -424,8 +501,63 @@ def complete(
                 "-f",
                 f"fieldId={target.field_id}",
                 "-f",
-                f"optionId={target.options[END_STATUS[current]]}",
+                f"optionId={target.options[to_status]}",
             ],
         )
     )
-    return COMPLETED if move is not None else "failed:status_move"
+    return move is not None
+
+
+def advance_marker(issue: int, to_status: str, at: datetime) -> str:
+    """The coordinator's advance comment: prefix, issue, target Status and UTC time."""
+    stamp = at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return f"{ADVANCE_MARKER_PREFIX} issue={issue} to={to_status} at={stamp} -->"
+
+
+def advance(
+    repo: object,
+    issue: object,
+    project_id: object,
+    from_status: object,
+    to_status: object,
+    runner: Runner,
+) -> str:
+    """Move the Status one allowed step, only when it still equals ``from_status``.
+
+    For a move to Implement the advance marker is posted first (the watcher reads it to
+    refuse treating the coordinator's own move as a person's); a failed post moves nothing.
+    """
+    refused = _validate_target(repo, issue, project_id)
+    if refused is not None:
+        return refused
+    if (from_status, to_status) not in STAGE_MOVES:
+        return "refused:bad_transition"
+    assert isinstance(repo, str) and isinstance(issue, int)
+    assert isinstance(project_id, str) and isinstance(to_status, str)
+    owner, name = repo.split("/")
+    picked = _live_target(runner, owner, name, issue, project_id, {to_status})
+    if isinstance(picked, str):
+        return picked
+    if picked.current != from_status:
+        return STATUS_MOVED_BY_PERSON
+    if to_status == "Implement":
+        body = advance_marker(issue, to_status, datetime.now(timezone.utc))
+        posted = _run(
+            runner,
+            [
+                "gh",
+                "api",
+                "--method",
+                "POST",
+                f"repos/{owner}/{name}/issues/{issue}/comments",
+                "-f",
+                f"body={body}",
+            ],
+        )
+        if posted is None:
+            return "failed:advance_marker"
+    return (
+        ADVANCED
+        if _move(runner, project_id, picked, to_status)
+        else "failed:status_move"
+    )

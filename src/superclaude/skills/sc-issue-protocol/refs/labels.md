@@ -4,7 +4,7 @@ Loaded in create Wave 5.
 
 Spawn workers with `subagent_type: issue-worker-t<N>` and never pass the `model` parameter. (No worker is spawned in Wave 5; the rule is repeated here so every ref carries it. Workers are `~/.claude/agents/issue-worker-t3.md`, `~/.claude/agents/issue-worker-t2.md` and `~/.claude/agents/issue-worker-t1.md`, project `.claude/agents/` copy first; they run `/sc:analyze` by following `~/.claude/commands/sc/analyze.md` (project `.claude/commands/sc/analyze.md` in a checkout).)
 
-`--create` classifies the new issue in three ways: a mode label, a GitHub issue type and the Complexity issue field of the organization. These are the only classifications `/sc:issue` ever sets (B7). It never creates a label, an issue type or an issue field. `--claim` changes no label, type or field.
+`--create` classifies the new issue in three ways: a mode label, a GitHub issue type and the Complexity issue field of the organization. These are the only classifications `/sc:issue` ever sets (B7); the trigger label, the Status and the Pipeline that `--prepare` sets are setup, not classification (`refs/prepare.md`). It never creates a label, an issue type or an issue field. `--claim` changes no label, type or field unless `--prepare` is typed (the rules are in `refs/prepare.md`).
 
 ## Mode label
 
@@ -53,7 +53,15 @@ For a single-select field, the read-back's `value` is an option id, not an optio
 not applied: label missing in repo: <name>
 not set: issue type <name>: <type missing in repo | lookup failed | not applied after create>
 not set: field Complexity <value>: <field not found in org | option not found | lookup failed | write failed (<error>) | not applied after create>
+not set: dependency <blocked-by | blocks> #<M>: <write failed (<error>) | not applied after create | not supported>
+related: #<M> (<Duplicate | Overlap | Related | Blocked by | Blocks>)
+dependency recorded: #<A> blocked by #<B>
+now blocks claiming #<M>
+unjudged: #<M>
+check did not run: <reason>
 ```
+
+In the `dependency recorded` line #<A> is the blocked issue and #<B> the blocking one: for a Blocked by pair #<A> is the new issue, for a Blocks pair #<A> is the existing issue.
 
 ## One-time creation lines for a maintainer (default D16)
 

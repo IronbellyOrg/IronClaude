@@ -1,0 +1,1 @@
+Q2b dependents (Grep, floor): tests/skills/test_issue_protocol.py splits claim.md line 191 on "For `worktree`:" and "For `full`:" (lines 2545-2560) and pins _FULL_SENTENCE and _MANUAL_VS_WATCHER; docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:1085 describes the retired manual launch path. No other file contains the edited clause.

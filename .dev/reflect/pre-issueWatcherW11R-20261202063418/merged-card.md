@@ -1,0 +1,47 @@
+<!-- Provenance: produced by the sc-adversarial-protocol Mode A pipeline; base = reviewer-1 card, merged with reviewer-2 and reviewer-3 -->
+# Merged findings card: pre-execution review of the W11R plan
+
+Plan: /home/coder/workspaces/worktrees/IronClaude/issue-819/.dev/tasks/to-do/TASK-WF-issueWatcherW11R-20261202-062844/TASK-WF-issueWatcherW11R-20261202-062844.md
+Spec: /home/coder/workspaces/worktrees/IronClaude/issue-819/.dev/tasks/to-do/TASK-WF-issueWatcherW11R-20261202-062844/source.md
+Code root: /home/coder/workspaces/worktrees/IronClaude/issue-819/src/superclaude/cli/issue_watch/ (cycle.py, record.py, predicates.py, cli.py); tests under /home/coder/workspaces/worktrees/IronClaude/issue-819/tests/issue_watch/
+
+Grading rule applied to every row: Blocking only for (a) Decision, (b) Missing or (c) Safety; else Medium; else Note. The reviewer's label is information only. Every file:line below was re-Read from the worktree before the debate. Refuted findings: none. Cites corrected: reviewer-1 F1 (source lines :55, :67 are content at source.md:165, :177) and reviewer-1 F5 (source.md:57 is content at source.md:167). Cite narrowed: reviewer-2 F6.
+
+Tally: Blocking 6, Medium 9, Note 1 (16 merged findings).
+
+## Blocking
+
+| ID | Claim | Citations | Consequence | Raised by | Refuted |
+|----|-------|-----------|-------------|-----------|---------|
+| M-01 | Task 9's dry run sets `would_launch`, and `_commit_shadow` treats any non-null `would_launch` as a launch, then saves the shadow file, so a replay dry run creates or rewrites it. | cycle.py:1407-1419; source.md:165, :177; plan:128 | Acceptance "bytes of the store and shadow file unchanged" cannot pass; D-12 is violated. Fix: carry the replay report apart from `would_launch`, or make `_commit_shadow` ignore it. Grade (a). | R1 F1(b), R2 F3 | No |
+| M-02 | Acceptance says the dry run "prints 'would retry'". No source text says so; the dry run prints `would_launch: N`; Task 9 changes cycle.py and tests only and Task 10 changes cli.py for `status` only. | cli.py:147-148; plan:128; plan Task 10 | Acceptance check unsatisfiable as written; the plan must name the real output (`would_launch`, `retry_due` decision) or add a cli change. Fixing M-01 alone does not clear it. Grade (a). | R1 F1(a) | No |
+| M-03 | Tasks 12 and 13 edit docs/designs/issue-watcher.md and issue-watcher-setup.md with no precondition; the source requires the owner's approval in chat first, and plan:23 records no such approval. | source.md:379; plan:20, :23, :157-177 | Acting outside the declared scope; docs edited without the required approval. Grade (c) and (b). | R1 F2, R2 F5 | No |
+| M-04 | Task 4's schema 2-to-3 migration gives no rule for a damaged store. Migration runs before validation and the loader catches only ValueError and RecursionError, so a plain migration raises KeyError/TypeError on `{"schema_version": 1}` or an entry without `state`. | record.py:272-274, :399-400; test_cycle.py:1690; test_no_text.py:692, :706 | A damaged store becomes exit 1 `cycle_crashed` instead of exit 6 `store_invalid`; Task 4's acceptance run breaks. Fix: pass non-dict or incomplete entries through, or raise `StoreError("store_invalid")`, and add a test. Grade (a). | R3 F1 | No |
+| M-05 | Task 3 acceptance requires dispatch.json "identical before and after the cycle". A later cycle still updates considered time and last_completed, so the check can reject the correct repair. The source rule is narrower: the refusal must not perform the re-arm. | cycle.py:1391-1400, :1046-1049; plan:54; source.md:293 | The acceptance check as written fails a correct fix or forces a wrong one. Fix: test that `rearmed` and the entry are unchanged, not the whole file. Grade (a). R2's own severity column said Medium; graded by consequence. | R2 F2 | No |
+| M-06 | The required test inventory is only partly carried: no test for reservation-save failure starting no process, deadline deferral and post-save rollback, no day-cap charge, successful-replay lease expiry with a late marker, replies with stderr id / conflicting ids / a valid id in the wrong envelope, or the no-fresh-relaunch property; and tests/issue_watch/test_security_invariants.py ("argv holds only stored values") has no task. | source.md:346-354; merged-requirements.md:269-280 (under /home/coder/workspaces/worktrees/IronClaude/issue-819/.dev/issues/819/brainstorm/); plan:87-91, :123-129 | Spec-named deliverables are absent in substance. Grade (b). | R2 F4, R1 F8 | No |
+
+## Medium
+
+| ID | Claim | Citations | Consequence | Raised by | Refuted |
+|----|-------|-----------|-------------|-----------|---------|
+| M-07 | Task 7 adds REASON_TABLE rows `retry_no_prompt` and `retry_id_unusable`, which the source says are status-only and not written to the audit log (nine rows in source, eleven in plan). | source.md:71, :324; plan:99, :172; test_audit.py:88, :157 | Dead rows; pinned lists and the runbook reason list diverge from the design. One advocate argued Blocking; the plan quotes no count and Task 7's own acceptance is met. | R1 F3, R2 F7 (Note) | No |
+| M-08 | Task 9 says the pass "stops after the first entry that reaches revalidation"; source 4.2 stops after `_replay` whatever the result and has step 3.1 (stop if `halt` or `timeout_for` is None), which Task 9 omits. | source.md:143-145; plan Task 9 | A literal reading continues after a step-2 deferral or a dry-run `would_launch`. Task 9 says "exactly as the source" which softens it. | R1 F4 | No |
+| M-09 | Task 9's "definite no" does not say which `_revalidate` outcomes count. `_revalidate` can raise `budget_exhausted` and `implement_source_unknown/invalid`; the source lists only `revalidation_failed` and an owner or Project skip. | cycle.py:1189-1190, :1247-1250; source.md:167 | Catching every skip would spend the retry on a budget cut-off. | R1 F5 | No (cite corrected) |
+| M-10 | Task 4's test-edit list misses test_record.py:86-106 (`entry_raw` keys), :420, :453, :477, :509, :2417 and test_cycle.py:3473, :5146. | test_record.py lines as listed; test_cycle.py:3473, :5146 | The acceptance run would expose each; wasted rework only. | R1 F6, R3 F3 | No |
+| M-11 | Task 8 and source say `_approve` is the only reader of `_Cand.issue` that needs a value; `_examine` also reads `c.issue.assignees`. | cycle.py:962, :1135; source.md:154 | An implementer fixes one reader and misses the other. The change is safe (new pass never calls `_examine`). R3 labelled it Blocking; graded Medium. | R3 F2 | No |
+| M-12 | A retained undiscovered Implement entry may fail the replay's source check: `set_seen_status` prunes undiscovered issues and `implement_source_check(Implement, None)` gives `implement_source_unknown`, while the plan's `test_retained_undiscovered_entry_requires_all_current_guards` expects a pass. Discovery selection not read; moderate confidence. | record.py:794-799; predicates.py:349-355; cycle.py:1247-1250; plan:125 | Possible unsatisfiable named test or silently skipped replays. | R1 (advisory) | No (unconfirmed) |
+| M-13 | The coverage matrix does not inventory the source body (union 24, matched 18, 0.75, flagged parsed-sparse) and mis-maps requirements (R-1 shown unmapped though Tasks 2-3 implement it; status-list and audit rows mapped to the wrong tasks). The mapping-error list was not re-checked. | .dev/reflect/pre-issueWatcherW11R-20261202063418/artifacts/coverage-matrix.json:18-22 | The 75% figure is not full-spec coverage. R1 F10's "R-1 and T-11 label gaps" belongs here. | R2 F1, R1 F10 | No |
+| M-14 | The operation-id path fix is left out of this plan (owner answer, plan:20) with no prerequisite note that W11 must not merge before the recorded-reply path fix and its success-mapping test. "Only then merge W11" is in merged-requirements.md:219-222, not in source.md:383-385 (which says "Useful alone"). | plan:20; merged-requirements.md:219-222; source.md:383-385 | W11 could merge first; harmless while `AUTO_RETRY_ALLOWED` is False. R2 labelled it Blocking; graded Medium. | R2 F6 | No (cite narrowed) |
+| M-15 | Source 7.2 still lists the case "Implement entry skipped", contradicting D-8 and the rejected-options row. Source defect only; the plan correctly omits it. | source.md:362, :24, :285 | None for the plan; a reader of the source could add a wrong test. | R1 F7 | No |
+
+## Note
+
+| ID | Claim | Citations | Consequence | Raised by | Refuted |
+|----|-------|-----------|-------------|-----------|---------|
+| M-16 | Line-cite and wording drifts: `PendingContext(...)` callers are test_cycle.py:2034 and :2477, test_dispatch.py:230; test_predicates.py:766/:770 are `def` lines (calls 767, 772, 773); predicates cite 371-382 should read 389-398; source 4.4 step 7 says OSError but `_save` raises `_Stop("state_dir_unwritable")`; test_record.py:484 passes unchanged; other loaders (cycle.py:1504, cli.py:278, dispatch.py:233 and :273, first_run.py:294) gain the migration step with no edit. | cycle.py:635-639; test_predicates.py:766; others as listed | Form only. | R1 F9, R3 F4-F6 | No |
+
+## Not findings (checked and correct)
+Task order is acyclic; Task 3 carries the R-1 content (SKEW_WARN_S, `mark_claimed`); Task 4 and Task 8 line ranges named in reviewer 3 hold; `find_orca` returns `str | None`.
+
+## Not verified by anyone
+Orca reply shapes; doc line numbers; status_report cites (cycle.py:1584-1651); discovery selection for M-12; the full R2 matrix mapping-error list.

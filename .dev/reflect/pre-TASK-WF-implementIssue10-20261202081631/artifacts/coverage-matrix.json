@@ -1,0 +1,32 @@
+[
+ {
+  "id": "INF-001",
+  "ratio": 0.278,
+  "task": null,
+  "method": "none"
+ },
+ {
+  "id": "INF-002",
+  "ratio": 0.5,
+  "task": null,
+  "method": "none"
+ },
+ {
+  "id": "INF-003",
+  "ratio": 1.0,
+  "task": "Task 3",
+  "method": "containment"
+ },
+ {
+  "id": "INF-004",
+  "ratio": 0.571,
+  "task": null,
+  "method": "none"
+ },
+ {
+  "id": "INF-005",
+  "ratio": 0.556,
+  "task": null,
+  "method": "none"
+ }
+]

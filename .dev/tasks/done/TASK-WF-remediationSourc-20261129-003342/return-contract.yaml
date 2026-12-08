@@ -1,0 +1,20 @@
+contract_version: "1.1"
+supersedes: TASK-WF-remediationSourc-20261129-002119
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 1, "medium": 3, "note": 5}
+fix_cycles: 2
+status: success
+slug: TASK-WF-remediationSourc-20261129-003342
+plan_path: ./TASK-WF-remediationSourc-20261129-003342.md
+source_path: ./source.md
+source_origin: /home/coder/workspaces/worktrees/IronClaude/issue-879/.dev/troubleshoot/bug-ccsession-test-helper-reallaunch-copies-20261128212052/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-879/.dev/reflect/pre-TASK-WF-remediationSourc-20261128-222728-20261128223057/re-review/review-3-of-3.md
+unresolved:
+  - "reflect_status is the re-review verdict (review 3 of 3, scope: changed lines plus prior blockers). The first full review, status partial, is /home/coder/workspaces/worktrees/IronClaude/issue-879/.dev/reflect/pre-TASK-WF-remediationSourc-20261128-222728-20261128223057/REPORT.md."
+  - "Medium follow-up candidates not repaired, by rule: M-4 cite the before-run baseline file in Task 5; M-5 add AIDEV_AI_DEFAULTS_PATH to the Task 2 replays; M-6 record the plain -n whitespace decision; F2 add --repo to gh run list; F3 Task 6 stops on its first pass because no pull request exists; F4 Task 4 and Task 5 share t5-whole-files.log; G1 a replacement for a cancelled run must be a rerun of the same run id. Notes N-1 to N-4 and F5 to F9 are in the two review files."
+  - "Owed and not done here: the off-path /sc:reflect --mode post review (dirty and staged work included); the 30 repeat CI runs (the owner step at the end of the plan, after the pull request opens; not a task, see artifacts/review-followups.md); pipeline_hardening_verdict stays blocked."

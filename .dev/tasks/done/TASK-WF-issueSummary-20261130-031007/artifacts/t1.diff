@@ -1,0 +1,339 @@
+diff --git a/src/superclaude/cli/review/data/review-tiers.default.json b/src/superclaude/cli/review/data/review-tiers.default.json
+index f27552186..20a97d882 100644
+--- a/src/superclaude/cli/review/data/review-tiers.default.json
++++ b/src/superclaude/cli/review/data/review-tiers.default.json
+@@ -1,12 +1,12 @@
+ {
+   "schema": "review-tiers/1",
+-  "version": "1.2.0",
++  "version": "1.3.0",
+   "aliases": {
+     "tier1a": {"alias": "claude-gw-tier1a[1m]", "models": ["claude-opus-5-5", "claude-sonnet-5-5"]},
+     "tier1b": {"alias": "claude-gw-tier1b[1m]", "models": ["claude-sonnet-5-5", "gpt-6.1-sol", "muse-wonder-full-1.0"]},
+-    "tier2": {"alias": "claude-gw-tier2[1m]", "models": ["gpt-6.1-sol", "glm-5.3", "grok-4.7", "Qwen3.8-max", "muse-wonder-1.0", "muse-spark-1.3"]},
+-    "tier2b": {"alias": "claude-gw-tier2b[1m]", "models": ["gpt-6.1-terra", "glm-5.3", "Qwen3.8-max", "muse-wonder-1.0"]},
+-    "tier3": {"alias": "claude-gw-tier3[1m]", "models": ["glm-5.3", "Qwen3.8-max"]},
++    "tier2": {"alias": "claude-gw-tier2[1m]", "models": ["gpt-6.1-sol", "glm-5.4", "grok-4.7", "qwen4-max", "muse-wonder-1.0", "muse-spark-1.3"]},
++    "tier2b": {"alias": "claude-gw-tier2b[1m]", "models": ["gpt-6.1-terra", "glm-5.4", "qwen4-max", "muse-wonder-1.0"]},
++    "tier3": {"alias": "claude-gw-tier3[1m]", "models": ["glm-5.4", "qwen4-max"]},
+     "tier4": {"alias": "claude-gw-tier4[1m]", "models": ["gpt-6-luna", "claude-haiku-5-5", "grok-4.7"]},
+     "tier5a": {"alias": "review-seat-5a", "models": ["muse-wonder-1.0", "claude-sonnet-5-5"]},
+     "tier5b": {"alias": "review-seat-5b", "models": ["gpt-6.1-sol"]},
+@@ -17,14 +17,14 @@
+     "claude-fable-5-1": "Claude Fable 5.1", "gpt-6.1-sol": "GPT 6.1 Sol", "gpt-6.1-terra": "GPT 6.1 Terra", "gpt-6-luna": "GPT 6 Luna",
+     "muse-wonder-full-1.0": "Muse Wonder Full 1.0", "muse-wonder-1.0": "Muse Wonder 1.0", "muse-spark-1.3": "Muse Spark 1.3",
+     "muse-ember-1.0": "Muse Ember 1.0",
+-    "glm-5.3": "GLM 5.3", "grok-4.7": "Grok 4.7", "Qwen3.8-max": "Qwen 3.8 Max"
++    "glm-5.4": "GLM 5.4", "grok-4.7": "Grok 4.7", "qwen4-max": "Qwen 4 Max"
+   },
+   "classes": {
+     "claude-opus-5-5": "opus", "claude-sonnet-5-5": "sonnet", "claude-haiku-5-5": "haiku", "claude-fable-5-1": "fable",
+     "gpt-6.1-sol": "gpt", "gpt-6.1-terra": "gpt", "gpt-6-luna": "gpt",
+     "muse-wonder-full-1.0": "muse", "muse-wonder-1.0": "muse", "muse-spark-1.3": "muse",
+     "muse-ember-1.0": "muse",
+-    "glm-5.3": "glm", "grok-4.7": "grok", "Qwen3.8-max": "qwen"
++    "glm-5.4": "glm", "grok-4.7": "grok", "qwen4-max": "qwen"
+   },
+   "environments": {
+     "gateway": {
+diff --git a/src/superclaude/skills/ccsession-tag/ccsession-models.json b/src/superclaude/skills/ccsession-tag/ccsession-models.json
+index e5d83c66d..24bfb1942 100644
+--- a/src/superclaude/skills/ccsession-tag/ccsession-models.json
++++ b/src/superclaude/skills/ccsession-tag/ccsession-models.json
+@@ -1,6 +1,6 @@
+ {
+   "schema": 2,
+-  "version": "2026-11-11.1",
++  "version": "2026-11-30.1",
+   "profiles": {
+     "claude": {
+       "aliases": [],
+@@ -52,19 +52,19 @@
+     },
+     "qwen": {
+       "aliases": [],
+-      "model": "Qwen3.8-max",
++      "model": "qwen4-max",
+       "context": 1000000,
+       "compact_window": 1000000,
+       "requires_shim": true,
+-      "label": "Qwen 3.8 Max and 1M context"
++      "label": "Qwen 4 Max and 1M context"
+     },
+     "glm": {
+       "aliases": [],
+-      "model": "glm-5.3",
++      "model": "glm-5.4",
+       "context": 1000000,
+       "compact_window": 1000000,
+       "requires_shim": true,
+-      "label": "GLM 5.3 and 1M context"
++      "label": "GLM 5.4 and 1M context"
+     }
+   },
+   "tiers": {
+@@ -138,19 +138,19 @@
+       "muse-spark-1.3",
+       "claude-sonnet-5-5",
+       "claude-fable-5-1",
+-      "Qwen3.8-max",
+-      "glm-5.3",
++      "qwen4-max",
++      "glm-5.4",
+       "gpt-image-2.5-sunburst",
+       "gpt-image-2.5",
+       "gpt-image-2.5-flare",
+       "grok-imagine-image-2.0"
+     ],
+     "one_million_context": [
+-      "Qwen3.8-max",
++      "qwen4-max",
+       "claude-fable-5-1",
+       "claude-opus-5-5",
+       "claude-sonnet-5-5",
+-      "glm-5.3",
++      "glm-5.4",
+       "gpt-6-astra",
+       "gpt-6-luna",
+       "gpt-6.1-sol",
+@@ -166,7 +166,7 @@
+       "muse-spark-1.3": "Muse Spark 1.3",
+       "glm-5.2": "GLM 5.2",
+       "Qwen/Qwen3-Max": "Qwen3 Max",
+-      "Qwen3.8-max": "Qwen 3.8 Max",
++      "qwen4-max": "Qwen 4 Max",
+       "claude-fable-5-1": "Claude Fable 5.1",
+       "gpt-6.1-sol": "GPT 6.1 Sol",
+       "claude-sonnet-5-5": "Claude Sonnet 5.5",
+@@ -174,7 +174,7 @@
+       "muse-wonder-full-1.0": "Muse Wonder Full 1.0",
+       "muse-wonder-1.0": "Muse Wonder 1.0",
+       "gpt-6.1-terra": "GPT 6.1 Terra",
+-      "glm-5.3": "GLM 5.3",
++      "glm-5.4": "GLM 5.4",
+       "claude-haiku-5-5": "Claude Haiku 5.5"
+     }
+   }
+diff --git a/tests/review/fixtures/panel-golden-packaged-tiers.json b/tests/review/fixtures/panel-golden-packaged-tiers.json
+index a0c2290af..21cec44a7 100644
+--- a/tests/review/fixtures/panel-golden-packaged-tiers.json
++++ b/tests/review/fixtures/panel-golden-packaged-tiers.json
+@@ -1,5 +1,5 @@
+ {
+- "default|anthropic-only|first": "{\"environment\":\"anthropic-only\",\"review_kind\":\"first\",\"reviewers\":[{\"alias\":\"claude-gw-tier1b[1m]\",\"fallback_depth\":0,\"fallbacks\":[],\"launch\":\"sonnet\",\"model\":\"claude-sonnet-5-5\",\"model_name\":\"Claude Sonnet 5.5\",\"reviewer_id\":\"t1b-1\",\"seed\":null,\"slot_id\":\"t1b\",\"stand_in\":false,\"strategy\":\"fixed\",\"tier\":\"tier1b\"},{\"alias\":\"claude-gw-tier2[1m]\",\"fallback_depth\":0,\"fallbacks\":[],\"launch\":\"haiku\",\"model\":\"claude-haiku-5-5\",\"model_name\":\"Claude Haiku 5.5\",\"reviewer_id\":\"t2-1\",\"seed\":\"1228767805|t2|1\",\"slot_id\":\"t2\",\"stand_in\":true,\"strategy\":\"random\",\"tier\":\"tier2\"},{\"alias\":\"claude-gw-tier3[1m]\",\"fallback_depth\":0,\"fallbacks\":[],\"launch\":\"haiku\",\"model\":\"claude-haiku-5-5\",\"model_name\":\"Claude Haiku 5.5\",\"reviewer_id\":\"t3-1\",\"seed\":\"1228767805|t3|1\",\"slot_id\":\"t3\",\"stand_in\":true,\"strategy\":\"random\",\"tier\":\"tier3\"},{\"alias\":\"claude-gw-tier3[1m]\",\"fallback_depth\":0,\"fallbacks\":[],\"launch\":\"haiku\",\"model\":\"claude-haiku-5-5\",\"model_name\":\"Claude Haiku 5.5\",\"reviewer_id\":\"t3-2\",\"seed\":\"1228767805|t3|2\",\"slot_id\":\"t3\",\"stand_in\":true,\"strategy\":\"random\",\"tier\":\"tier3\"}],\"run_id\":\"golden-run\",\"schema\":\"review-panel-resolution/1\",\"template_id\":\"default\",\"template_sha256\":\"fd2ef963a5c5e6dab3f405ebe980523101bca51802fe372fc019927a787146ba\",\"template_version\":\"1.0.0\",\"tiers_sha256\":\"ee6515febd0a182be3667ed01af7e7eb9f9172c3ef3265220b5bf4f45187d3d9\",\"tiers_version\":\"1.2.0\"}",
+- "live7|anthropic-only|first": "{\"environment\":\"anthropic-only\",\"review_kind\":\"first\",\"reviewers\":[{\"alias\":\"claude-gw-tier1b[1m]\",\"fallback_depth\":0,\"fallbacks\":[],\"launch\":\"sonnet\",\"model\":\"claude-sonnet-5-5\",\"model_name\":\"Claude Sonnet 5.5\",\"reviewer_id\":\"t1b-1\",\"seed\":null,\"slot_id\":\"t1b\",\"stand_in\":false,\"strategy\":\"fixed\",\"tier\":\"tier1b\"},{\"alias\":\"claude-gw-tier2[1m]\",\"fallback_depth\":0,\"fallbacks\":[],\"launch\":\"haiku\",\"model\":\"claude-haiku-5-5\",\"model_name\":\"Claude Haiku 5.5\",\"reviewer_id\":\"t2-1\",\"seed\":\"1228767805|t2|1\",\"slot_id\":\"t2\",\"stand_in\":true,\"strategy\":\"random\",\"tier\":\"tier2\"},{\"alias\":\"claude-gw-tier2b[1m]\",\"fallback_depth\":0,\"fallbacks\":[],\"launch\":\"haiku\",\"model\":\"claude-haiku-5-5\",\"model_name\":\"Claude Haiku 5.5\",\"reviewer_id\":\"t2b-1\",\"seed\":\"1228767805|t2b|1\",\"slot_id\":\"t2b\",\"stand_in\":true,\"strategy\":\"random\",\"tier\":\"tier2b\"},{\"alias\":\"claude-gw-tier3[1m]\",\"fallback_depth\":0,\"fallbacks\":[],\"launch\":\"haiku\",\"model\":\"claude-haiku-5-5\",\"model_name\":\"Claude Haiku 5.5\",\"reviewer_id\":\"t3-1\",\"seed\":\"1228767805|t3|1\",\"slot_id\":\"t3\",\"stand_in\":true,\"strategy\":\"random\",\"tier\":\"tier3\"},{\"alias\":\"claude-gw-tier3[1m]\",\"fallback_depth\":0,\"fallbacks\":[],\"launch\":\"haiku\",\"model\":\"claude-haiku-5-5\",\"model_name\":\"Claude Haiku 5.5\",\"reviewer_id\":\"t3-2\",\"seed\":\"1228767805|t3|2\",\"slot_id\":\"t3\",\"stand_in\":true,\"strategy\":\"random\",\"tier\":\"tier3\"},{\"alias\":\"claude-gw-tier4[1m]\",\"fallback_depth\":1,\"fallbacks\":[],\"launch\":\"haiku\",\"model\":\"claude-haiku-5-5\",\"model_name\":\"Claude Haiku 5.5\",\"reviewer_id\":\"t4-1\",\"seed\":\"1228767805|t4|1\",\"slot_id\":\"t4\",\"stand_in\":false,\"strategy\":\"random\",\"tier\":\"tier4\"},{\"alias\":\"claude-gw-tier4[1m]\",\"fallback_depth\":1,\"fallbacks\":[],\"launch\":\"haiku\",\"model\":\"claude-haiku-5-5\",\"model_name\":\"Claude Haiku 5.5\",\"reviewer_id\":\"t4-2\",\"seed\":\"1228767805|t4|2\",\"slot_id\":\"t4\",\"stand_in\":false,\"strategy\":\"random\",\"tier\":\"tier4\"}],\"run_id\":\"golden-run\",\"schema\":\"review-panel-resolution/1\",\"template_id\":\"live7\",\"template_sha256\":\"191ea47fb9c5617b24e132c81e173fb0f67896c22be122736ffb9e4bc463a848\",\"template_version\":\"1.0.0\",\"tiers_sha256\":\"ee6515febd0a182be3667ed01af7e7eb9f9172c3ef3265220b5bf4f45187d3d9\",\"tiers_version\":\"1.2.0\"}",
+- "tiers_sha256": "ee6515febd0a182be3667ed01af7e7eb9f9172c3ef3265220b5bf4f45187d3d9"
++ "default|anthropic-only|first": "{\"environment\":\"anthropic-only\",\"review_kind\":\"first\",\"reviewers\":[{\"alias\":\"claude-gw-tier1b[1m]\",\"fallback_depth\":0,\"fallbacks\":[],\"launch\":\"sonnet\",\"model\":\"claude-sonnet-5-5\",\"model_name\":\"Claude Sonnet 5.5\",\"reviewer_id\":\"t1b-1\",\"seed\":null,\"slot_id\":\"t1b\",\"stand_in\":false,\"strategy\":\"fixed\",\"tier\":\"tier1b\"},{\"alias\":\"claude-gw-tier2[1m]\",\"fallback_depth\":0,\"fallbacks\":[],\"launch\":\"haiku\",\"model\":\"claude-haiku-5-5\",\"model_name\":\"Claude Haiku 5.5\",\"reviewer_id\":\"t2-1\",\"seed\":\"1228767805|t2|1\",\"slot_id\":\"t2\",\"stand_in\":true,\"strategy\":\"random\",\"tier\":\"tier2\"},{\"alias\":\"claude-gw-tier3[1m]\",\"fallback_depth\":0,\"fallbacks\":[],\"launch\":\"haiku\",\"model\":\"claude-haiku-5-5\",\"model_name\":\"Claude Haiku 5.5\",\"reviewer_id\":\"t3-1\",\"seed\":\"1228767805|t3|1\",\"slot_id\":\"t3\",\"stand_in\":true,\"strategy\":\"random\",\"tier\":\"tier3\"},{\"alias\":\"claude-gw-tier3[1m]\",\"fallback_depth\":0,\"fallbacks\":[],\"launch\":\"haiku\",\"model\":\"claude-haiku-5-5\",\"model_name\":\"Claude Haiku 5.5\",\"reviewer_id\":\"t3-2\",\"seed\":\"1228767805|t3|2\",\"slot_id\":\"t3\",\"stand_in\":true,\"strategy\":\"random\",\"tier\":\"tier3\"}],\"run_id\":\"golden-run\",\"schema\":\"review-panel-resolution/1\",\"template_id\":\"default\",\"template_sha256\":\"fd2ef963a5c5e6dab3f405ebe980523101bca51802fe372fc019927a787146ba\",\"template_version\":\"1.0.0\",\"tiers_sha256\":\"bf3451640782c5eeb766bad17ac5d6bd80289fd0ddd33416e4da9ea33bab3dfe\",\"tiers_version\":\"1.3.0\"}",
++ "live7|anthropic-only|first": "{\"environment\":\"anthropic-only\",\"review_kind\":\"first\",\"reviewers\":[{\"alias\":\"claude-gw-tier1b[1m]\",\"fallback_depth\":0,\"fallbacks\":[],\"launch\":\"sonnet\",\"model\":\"claude-sonnet-5-5\",\"model_name\":\"Claude Sonnet 5.5\",\"reviewer_id\":\"t1b-1\",\"seed\":null,\"slot_id\":\"t1b\",\"stand_in\":false,\"strategy\":\"fixed\",\"tier\":\"tier1b\"},{\"alias\":\"claude-gw-tier2[1m]\",\"fallback_depth\":0,\"fallbacks\":[],\"launch\":\"haiku\",\"model\":\"claude-haiku-5-5\",\"model_name\":\"Claude Haiku 5.5\",\"reviewer_id\":\"t2-1\",\"seed\":\"1228767805|t2|1\",\"slot_id\":\"t2\",\"stand_in\":true,\"strategy\":\"random\",\"tier\":\"tier2\"},{\"alias\":\"claude-gw-tier2b[1m]\",\"fallback_depth\":0,\"fallbacks\":[],\"launch\":\"haiku\",\"model\":\"claude-haiku-5-5\",\"model_name\":\"Claude Haiku 5.5\",\"reviewer_id\":\"t2b-1\",\"seed\":\"1228767805|t2b|1\",\"slot_id\":\"t2b\",\"stand_in\":true,\"strategy\":\"random\",\"tier\":\"tier2b\"},{\"alias\":\"claude-gw-tier3[1m]\",\"fallback_depth\":0,\"fallbacks\":[],\"launch\":\"haiku\",\"model\":\"claude-haiku-5-5\",\"model_name\":\"Claude Haiku 5.5\",\"reviewer_id\":\"t3-1\",\"seed\":\"1228767805|t3|1\",\"slot_id\":\"t3\",\"stand_in\":true,\"strategy\":\"random\",\"tier\":\"tier3\"},{\"alias\":\"claude-gw-tier3[1m]\",\"fallback_depth\":0,\"fallbacks\":[],\"launch\":\"haiku\",\"model\":\"claude-haiku-5-5\",\"model_name\":\"Claude Haiku 5.5\",\"reviewer_id\":\"t3-2\",\"seed\":\"1228767805|t3|2\",\"slot_id\":\"t3\",\"stand_in\":true,\"strategy\":\"random\",\"tier\":\"tier3\"},{\"alias\":\"claude-gw-tier4[1m]\",\"fallback_depth\":1,\"fallbacks\":[],\"launch\":\"haiku\",\"model\":\"claude-haiku-5-5\",\"model_name\":\"Claude Haiku 5.5\",\"reviewer_id\":\"t4-1\",\"seed\":\"1228767805|t4|1\",\"slot_id\":\"t4\",\"stand_in\":false,\"strategy\":\"random\",\"tier\":\"tier4\"},{\"alias\":\"claude-gw-tier4[1m]\",\"fallback_depth\":1,\"fallbacks\":[],\"launch\":\"haiku\",\"model\":\"claude-haiku-5-5\",\"model_name\":\"Claude Haiku 5.5\",\"reviewer_id\":\"t4-2\",\"seed\":\"1228767805|t4|2\",\"slot_id\":\"t4\",\"stand_in\":false,\"strategy\":\"random\",\"tier\":\"tier4\"}],\"run_id\":\"golden-run\",\"schema\":\"review-panel-resolution/1\",\"template_id\":\"live7\",\"template_sha256\":\"191ea47fb9c5617b24e132c81e173fb0f67896c22be122736ffb9e4bc463a848\",\"template_version\":\"1.0.0\",\"tiers_sha256\":\"bf3451640782c5eeb766bad17ac5d6bd80289fd0ddd33416e4da9ea33bab3dfe\",\"tiers_version\":\"1.3.0\"}",
++ "tiers_sha256": "bf3451640782c5eeb766bad17ac5d6bd80289fd0ddd33416e4da9ea33bab3dfe"
+ }
+diff --git a/tests/review/test_review_panel.py b/tests/review/test_review_panel.py
+index 43d0235fd..e90a0e200 100644
+--- a/tests/review/test_review_panel.py
++++ b/tests/review/test_review_panel.py
+@@ -192,12 +192,12 @@ def test_random_is_reproducible_and_inside_candidates(tiers):
+     for _ in range(20):
+         assert pnl.resolve_slot(models, "random", "123|t3|1", "all", []) == first
+     seen = {
+-        pnl.resolve_slot(models, "random", f"s{i}", ["glm-5.3", "grok-4.7"], [])[
++        pnl.resolve_slot(models, "random", f"s{i}", ["glm-5.4", "grok-4.7"], [])[
+             "model"
+         ]
+         for i in range(40)
+     }
+-    assert seen <= {"glm-5.3", "grok-4.7"}
++    assert seen <= {"glm-5.4", "grok-4.7"}
+     assert len(seen) == 2
+ 
+ 
+diff --git a/tests/review/test_review_panel_live7.py b/tests/review/test_review_panel_live7.py
+index c1dc7333a..6c9d6a6ea 100644
+--- a/tests/review/test_review_panel_live7.py
++++ b/tests/review/test_review_panel_live7.py
+@@ -80,7 +80,7 @@ def _placeholder_tier2b(tiers):
+ def test_packaged_tier2b_has_the_owner_supplied_models_in_order(tiers):
+     assert tiers["aliases"]["tier2b"] == {
+         "alias": "claude-gw-tier2b[1m]",
+-        "models": ["gpt-6.1-terra", "glm-5.3", "Qwen3.8-max", "muse-wonder-1.0"],
++        "models": ["gpt-6.1-terra", "glm-5.4", "qwen4-max", "muse-wonder-1.0"],
+     }
+     assert all(m in tiers["names"] for m in tiers["aliases"]["tier2b"]["models"])
+ 
+@@ -92,12 +92,45 @@ CCSESSION_MODELS = (
+ 
+ 
+ def _assert_tiers_match_ccsession_slots(tiers):
+-    slots = json.loads(CCSESSION_MODELS.read_text(encoding="utf-8"))["tiers"]
+-    for tier in ("tier2b", "tier3", "tier4"):
+-        listed = tiers["aliases"][tier]["models"]
+-        assert len(listed) == len(slots[tier]["models_env"]), tier
+-    assert tiers["aliases"]["tier2b"]["models"][0] == "gpt-6.1-terra"
+-    assert tiers["aliases"]["tier3"]["models"][0] == "glm-5.3"
++    data = json.loads(CCSESSION_MODELS.read_text(encoding="utf-8"))
++    slots = data["tiers"]
++    expected = {
++        "tier2": [
++            "gpt-6.1-sol",
++            "glm-5.4",
++            "grok-4.7",
++            "qwen4-max",
++            "muse-wonder-1.0",
++            "muse-spark-1.3",
++        ],
++        "tier2b": ["gpt-6.1-terra", "glm-5.4", "qwen4-max", "muse-wonder-1.0"],
++        "tier3": ["glm-5.4", "qwen4-max"],
++        "tier4": ["gpt-6-luna", "claude-haiku-5-5", "grok-4.7"],
++    }
++    for tier, models in expected.items():
++        assert tiers["aliases"][tier]["models"] == models
++        assert len(models) == len(slots[tier]["models_env"]), tier
++    for profile, native, label in (
++        ("glm", "glm-5.4", "GLM 5.4"),
++        ("qwen", "qwen4-max", "Qwen 4 Max"),
++    ):
++        assert data["profiles"][profile]["model"] == native
++        assert data["profiles"][profile]["label"] == f"{label} and 1M context"
++        assert data["profiles"][profile]["context"] == 1000000
++        assert data["profiles"][profile]["compact_window"] == 1000000
++        assert native in data["picker"]["one_million_context"]
++        assert (
++            data["picker"]["display_overrides"][native]
++            == tiers["names"][native]
++            == label
++        )
++        assert tiers["classes"][native] == profile
++    assert data["picker"]["show"][10:12] == ["qwen4-max", "glm-5.4"]
++    assert data["picker"]["display_overrides"]["Qwen/Qwen3-Max"] == "Qwen3 Max"
++    assert data["picker"]["display_overrides"]["glm-5.2"] == "GLM 5.2"
++    for old in ("glm-5.3", "Qwen3.8-max"):
++        assert old not in json.dumps(data)
++        assert old not in json.dumps(tiers)
+ 
+ 
+ def test_review_tier_lists_match_the_ccsession_slot_counts(tiers):
+@@ -123,7 +156,7 @@ def test_gateway_resolves_all_seven_with_the_packaged_tier2b(tiers, live7):
+         tiers["aliases"]["tier4"]["models"]
+     )
+     assert got["t3-1"]["model"] != got["t3-2"]["model"]
+-    assert {got["t3-1"]["model"], got["t3-2"]["model"]} == {"glm-5.3", "Qwen3.8-max"}
++    assert {got["t3-1"]["model"], got["t3-2"]["model"]} == {"glm-5.4", "qwen4-max"}
+     assert all(not r["stand_in"] for r in out["reviewers"])
+ 
+ 
+@@ -154,7 +187,7 @@ def test_placeholder_tier_rules(tiers):
+     assert errs(lambda t: None) == []
+     assert any(
+         "placeholder tier must have an empty models list" in e
+-        for e in errs(lambda t: t["aliases"]["tier2b"].update(models=["glm-5.3"]))
++        for e in errs(lambda t: t["aliases"]["tier2b"].update(models=["glm-5.4"]))
+     )
+     assert any(
+         "placeholder must be a boolean" in e
+diff --git a/tests/skills/test_model_alias_policy.py b/tests/skills/test_model_alias_policy.py
+index 4cd0100be..dc8a742dc 100644
+--- a/tests/skills/test_model_alias_policy.py
++++ b/tests/skills/test_model_alias_policy.py
+@@ -309,8 +309,8 @@ def test_ordinary_agent_model_boundary(model: str, suffix: str) -> None:
+         "claude-gw-made-up",
+         "claude-opus-5-5",
+         "gpt-6.1-sol",
+-        "claude-gw-glm-5.4",
+-        "claude-gw-qwen4-max",
++        "claude-gw-glm-5.3",
++        "claude-gw-qwen3.8-max",
+         "claude-gw-muse-ember-1.0",
+         "fable",
+         "claude-gw-gpt-image-2.5",
+diff --git a/tests/unit/test_ccsession_tag.py b/tests/unit/test_ccsession_tag.py
+index 153ba1012..de4ba927a 100644
+--- a/tests/unit/test_ccsession_tag.py
++++ b/tests/unit/test_ccsession_tag.py
+@@ -183,8 +183,8 @@ def test_profiles_launch_expected_models_and_windows(tmp_path: Path) -> None:
+             "muse-wonder-full-1.0",
+         ),
+         "wonder": ("muse-wonder-1.0", "1000000", "1000000", "muse-wonder-1.0"),
+-        "qwen": ("Qwen3.8-max", "1000000", "1000000", "Qwen3.8-max"),
+-        "glm": ("glm-5.3", "1000000", "1000000", "glm-5.3"),
++        "qwen": ("qwen4-max", "1000000", "1000000", "qwen4-max"),
++        "glm": ("glm-5.4", "1000000", "1000000", "glm-5.4"),
+     }
+     for profile, wanted in expected.items():
+         result = _profile_result(tmp_path, profile, shim=profile != "claude")
+@@ -1073,6 +1073,7 @@ def test_shim_curates_models_and_preserves_wire_aliases() -> None:
+             {"id": "kimi-k2.8-code"},
+             {"id": "glm-5.2"},
+             {"id": "glm-5.3"},
++            {"id": "glm-5.4"},
+             {"id": "claude-opus-5"},
+             {"id": "claude-opus-5-5"},
+             {"id": "claude-fable-5-1"},
+@@ -1091,6 +1092,7 @@ def test_shim_curates_models_and_preserves_wire_aliases() -> None:
+             {"id": "muse-wonder-full-1.0-contributor"},
+             {"id": "Qwen/Qwen3-Max"},
+             {"id": "Qwen3.8-max"},
++            {"id": "qwen4-max"},
+             {"id": "gpt-image-2.5-sunburst"},
+             {"id": "gpt-5.5"},
+         ]
+@@ -1111,14 +1113,16 @@ def test_shim_curates_models_and_preserves_wire_aliases() -> None:
+         "claude-gw-muse-wonder-1.0[1m]",
+         "claude-gw-muse-spark-1.3[1m]",
+         "claude-fable-5-1[1m]",
+-        "claude-gw-qwen3.8-max[1m]",
+-        "claude-gw-glm-5.3[1m]",
++        "claude-gw-qwen4-max[1m]",
++        "claude-gw-glm-5.4[1m]",
+         "claude-gw-gpt-image-2.5-sunburst",
+         "claude-gw-gpt-image-2.5",
+         "claude-gw-gpt-image-2.5-flare",
+         "claude-gw-grok-imagine-image-2.0",
+     ]
+     for hidden in (
++        "claude-gw-qwen3.8-max[1m]",
++        "claude-gw-glm-5.3[1m]",
+         "claude-gw-gpt-6-sol[1m]",
+         "claude-gw-gpt-5.6-sol[1m]",
+         "claude-gw-gpt-5.6-luna[1m]",
+@@ -1146,6 +1150,10 @@ def test_shim_curates_models_and_preserves_wire_aliases() -> None:
+     assert aliases["claude-gw-gpt-6-luna"] == "gpt-6-luna"
+     assert aliases["claude-gw-gpt-5.6-sol"] == "gpt-5.6-sol"
+     assert aliases["claude-gw-muse-spark-1.3"] == "muse-spark-1.3"
++    assert aliases["claude-gw-glm-5.4"] == "glm-5.4"
++    assert aliases["claude-gw-qwen4-max"] == "qwen4-max"
++    assert aliases["claude-gw-glm-5.3"] == "glm-5.3"
++    assert aliases["claude-gw-qwen3.8-max"] == "Qwen3.8-max"
+     assert not any(alias.endswith("[1m]") for alias in aliases)
+ 
+ 
+diff --git a/tests/unit/test_ccsession_tiers.py b/tests/unit/test_ccsession_tiers.py
+index 78724c406..6cbe50a7d 100644
+--- a/tests/unit/test_ccsession_tiers.py
++++ b/tests/unit/test_ccsession_tiers.py
+@@ -316,6 +316,18 @@ def test_load_prefers_numerically_newer_copy(tmp_path: Path, monkeypatch) -> Non
+     bundled = json.loads(models.BUNDLED.read_text())
+     cache = Path(os.environ["XDG_CACHE_HOME"]) / "ccsession"
+     cache.mkdir(parents=True)
++    predecessor = json.loads(
++        json.dumps(bundled)
++        .replace("glm-5.4", "glm-5.3")
++        .replace("qwen4-max", "Qwen3.8-max")
++    )
++    predecessor["version"] = "2026-11-11.1"
++    assert models.validate(predecessor) == ""
++    (cache / "models.json").write_text(json.dumps(predecessor))
++    active, source = models.load()
++    assert source == "bundled" and active == bundled
++    assert active["profiles"]["glm"]["model"] == "glm-5.4"
++    assert active["profiles"]["qwen"]["model"] == "qwen4-max"
+     newer = dict(bundled, version=bundled["version"].split(".")[0] + ".10")
+     (cache / "models.json").write_text(json.dumps(newer))
+     monkeypatch.setattr(models, "BUNDLED", tmp_path / "bundled.json")
+@@ -3530,7 +3542,7 @@ def test_shim_lists_each_model_by_provider_for_role_holders(shim) -> None:
+         "Muse Spark 1.3",
+         "GLM 5.3",
+         "Grok 4.7",
+-        "Qwen 3.8 Max",
++        "Qwen3.8 Max",  # Retired override; synthetic old-ID env uses pretty().
+     ]
+     assert listing[3]["display_name"].startswith("Tier 2: ")
+     assert _ask(base, "claude-gw-tier1a")[0] == 200

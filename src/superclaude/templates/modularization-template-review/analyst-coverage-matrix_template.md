@@ -2,7 +2,7 @@
 # --- Identity (MDTM-standard) ---
 id: "TMPL-SPEC-analyst-coverage-matrix"
 title: "analyst-coverage-matrix_template"
-description: "Shared report template for the rf-analyst Coverage Audit type: the firm coverage-matrix column schema (Required Topic / Covered? / Source File(s) / Coverage Detail / Notes) derived from the underspecified source process."
+description: "Shared report template for the analyst Coverage Audit type: the firm coverage-matrix column schema (Required Topic / Covered? / Source File(s) / Coverage Detail / Notes)."
 version: "1.0.0"
 status: "draft"
 type: "📝 Template"
@@ -19,9 +19,8 @@ coordinator: "/task executor"
 parent_doc: "templates/INDEX.md"
 parent_task: "TASK-RF-templated-reports-20260701-171419"
 depends_on: []
-spec_path: ".claude/agents/rf-analyst.md:326-338 (Coverage Audit type, underspecified process)"
-related_docs:
-  - ".claude/agents/rf-analyst.md"
+spec_path: ".claude/templates/workflow/03_component_authoring_template.md"
+related_docs: []
 related_prd: ""
 related_tdd: ""
 tags:
@@ -46,7 +45,6 @@ component_type: "template"
 externalize_status: "ANTICIPATORY"
 consumers:
   - "task-builder" # status: confirmed
-  - "rf-analyst" # status: confirmed
 ---
 
 <!-- ################################################################################
@@ -56,19 +54,15 @@ consumers:
 ################################################################################
 
 WHAT THIS IS:
-This is the canonical schema for the rf-analyst "Coverage Audit" type
-(rf-analyst.md:326-338), which is underspecified in its own source agent
-(process only: read each file, check off which required topics are
-covered, flag zero/insufficient coverage; no matrix column schema, no
-verdict format). This template FIRMLY RESOLVES that gap by deriving the
-matrix columns from the process description itself.
+This is the canonical schema for the analyst "Coverage Audit" report
+(process: read each file, check off which required topics are covered,
+flag zero/insufficient coverage). This template fixes the matrix columns
+and the verdict format.
 
 SCOPE:
 Coverage matrix with fixed column order, a Summary line (N/total topics
 fully covered), and an Overall Verdict where any NO or PARTIAL row forces
-FAIL. No Confidence Gate (this is an rf-analyst type, which carries no
-Confidence Gate Protocol machinery, consistent with the other
-rf-analyst-only templates in this library).
+FAIL. No Confidence Gate.
 
 THE SECTIONS (fixed order, both required):
 1. Coverage Matrix -- one row per required topic, FIXED column order

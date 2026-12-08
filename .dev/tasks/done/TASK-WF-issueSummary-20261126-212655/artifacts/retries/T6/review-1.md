@@ -1,0 +1,4 @@
+0aeca64f8475be3b0569203a8e423e37d1b78240 tree=4717b686bf7a5a269b16a470bb921047c9107895
+T6.AC1 met cycle.py:1071-1086 ; T6.AC2 met cycle.py:861-865 ; T6.AC3 met cycle.py:851-853
+F1.1 sev=blocking trigger=B4 ac=scope at=tests/issue_watch/test_cycle_implement.py:1 anchor="Add tests to `tests/issue_watch/test_cycle.py` using the `gh_world` fixture" chk=amiss:n,false:n,harm:n,constraint:y family=test-location fix=move the new tests into tests/issue_watch/test_cycle.py first=A1 origin=new: new tests were in a separate file instead of test_cycle.py.
+F1.2 sev=minor trigger=none ac=T6.AC2 at=src/superclaude/cli/issue_watch/cycle.py:1083 anchor="(b) apply implement_source_check with the stored seen_status" chk=amiss:n,false:n,harm:n,constraint:n family=reporting first=A1 origin=new: a claimed entry whose live and stored Status are both Implement ends implement_source_invalid instead of already_dispatched.

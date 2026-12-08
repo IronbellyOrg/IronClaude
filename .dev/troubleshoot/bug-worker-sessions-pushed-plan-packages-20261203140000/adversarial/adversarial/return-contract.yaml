@@ -1,0 +1,16 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1147/.dev/troubleshoot/bug-worker-sessions-pushed-plan-packages-20261203140000/adversarial/adversarial/merged-output.md"
+  convergence_score: 0.52
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1147/.dev/troubleshoot/bug-worker-sessions-pushed-plan-packages-20261203140000/adversarial/adversarial"
+  status: "partial"
+  base_variant: "variant-2-original (fix-2, shared read-only publish gate)"
+  unresolved_conflicts: 10
+  unresolved_points: [S-002, C-001, C-004, C-005, C-008, C-009, X-002, X-003, A-003, A-004]
+  fallback_mode: true
+  fallback_reason: "The first debate-orchestrator agent ended its turn after launching its advocates and left stub artifacts; messaging it was blocked by the launch-level guard. The top-level session ran the advocates and wrote the debate transcript; a fresh debate-orchestrator did Steps 3 and 4 inline (its two position-bias passes were run by one agent, not independent judges); a merge-executor did Step 5."
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []
+  notes:
+    - "depth quick: Round 2, Round 2.5 (invariant probe) and Round 3 were skipped, so no invariant probe ran and the empty list means not run, not none found."
+    - "Non-convergence (52% against 80%) per the skill: force-selected by score (V2 0.875, V1 0.650; tiebreaker not used)."

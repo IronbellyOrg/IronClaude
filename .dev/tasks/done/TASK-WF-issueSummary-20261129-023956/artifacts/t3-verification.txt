@@ -1,0 +1,4 @@
+ORIGINAL_FULL_RUN: 3 failed, 26956 passed, 83 skipped, 2 xfailed; not a pass.
+CAUSED_FAILURE: test_alias_set_matches_doc required the phrase takes the aliases. Restored the accurate phrase in the route paragraph; all 250 focused tests including its 12-test file now pass.
+REMAINING_ENVIRONMENT_FAILURES: two unchanged adapter tests invoke ruff as a module under the project interpreter, which reports No module named ruff. The independent two-test rerun reproduces both failures. The tests, adapter and pyproject are byte-identical to task start.
+SYNC_DEV=pass; VERIFY_SYNC=pass; LINT=pass; FOCUSED_FINAL=250 passed. Original status is t3-check-status.txt. No full-suite green claim; no tools installed or out-of-scope test/environment fixes made.

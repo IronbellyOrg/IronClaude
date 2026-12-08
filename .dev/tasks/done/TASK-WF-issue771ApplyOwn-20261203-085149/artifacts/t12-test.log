@@ -1,0 +1,6 @@
+FAILED tests/issue_pipeline/test_brief.py::test_a_governed_row_points_at_the_launch_prompt_and_runs_nothing[research-full-submit]
+FAILED tests/issue_pipeline/test_brief.py::test_a_governed_row_points_at_the_launch_prompt_and_runs_nothing[spec-full-submit]
+FAILED tests/issue_pipeline/test_brief.py::test_a_governed_row_points_at_the_launch_prompt_and_runs_nothing[plan-full-submit]
+FAILED tests/issue_pipeline/test_brief.py::test_a_governed_row_points_at_the_launch_prompt_and_runs_nothing[debug-full-submit]
+FAILED tests/issue_pipeline/test_brief.py::test_a_governed_row_points_at_the_launch_prompt_and_runs_nothing[implement-full-submit]
+======================= 5 failed, 1831 passed in 16.13s ========================

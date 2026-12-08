@@ -2,7 +2,7 @@
 # --- Identity (MDTM-standard) ---
 id: "TMPL-SPEC-pipeline-complete-report"
 title: "pipeline-complete_report_template"
-description: "Optional orchestration-summary template modeling rf-team-lead's RIGORFLOW PIPELINE COMPLETE fenced block, emitted on EXECUTION_COMPLETE at Phase 7 (Report Results)."
+description: "Optional orchestration-summary template modeling the RIGORFLOW PIPELINE COMPLETE fenced block of the team-lead agent (removed in the issue 572 cleanup), emitted on EXECUTION_COMPLETE at Phase 7 (Report Results)."
 version: "1.0.0"
 status: "draft"
 type: "📝 Template"
@@ -19,14 +19,13 @@ coordinator: "/task executor"
 parent_doc: "templates/INDEX.md"
 parent_task: "TASK-RF-templated-reports-20260701-171419"
 depends_on: []
-spec_path: ".claude/agents/rf-team-lead.md:251-265 (RIGORFLOW PIPELINE COMPLETE fenced block, Phase 7 Report Results)"
-related_docs:
-  - ".claude/agents/rf-team-lead.md"
+spec_path: "removed team-lead agent prompt, lines 251-265 (RIGORFLOW PIPELINE COMPLETE fenced block, Phase 7 Report Results)"
+related_docs: []
 related_prd: ""
 related_tdd: ""
 tags:
   - templated-reports
-  - rf-team-lead
+  - team-lead
   - template
   - pipeline-complete
 template_schema_doc: ".claude/templates/workflow/03_component_authoring_template.md"
@@ -45,7 +44,7 @@ family: "templated-reports"
 component_type: "template"
 externalize_status: "ANTICIPATORY"
 consumers:
-  - "rf-team-lead" # status: confirmed
+  - "team-lead agent (removed)" # status: removed
 ---
 
 <!-- ################################################################################
@@ -55,9 +54,9 @@ consumers:
 ################################################################################
 
 WHAT THIS IS:
-This template models the EXACT human-facing plain-text block rf-team-lead
-emits on `EXECUTION_COMPLETE` at Phase 7 (Report Results), per
-`.claude/agents/rf-team-lead.md:251-265`. This is an OPTIONAL orchestration
+This template models the EXACT human-facing plain-text block the team-lead
+agent (removed in the issue 572 cleanup) emitted on `EXECUTION_COMPLETE` at
+Phase 7 (Report Results), per lines 251-265 of its prompt. This is an OPTIONAL orchestration
 summary, not a gated QA/analyst document. Like the ab-report template, the
 PART 2 body is a literal reproduction of the plain-text block, wrapped in a
 minimal set of `##` section markers ONLY so the `sections` frontmatter
@@ -68,7 +67,7 @@ SCOPE:
 Byte-order-exact reproduction of the RIGORFLOW PIPELINE COMPLETE block:
 the header line, the `Task File` / `Status` / `Items Completed` fields, the
 `OUTPUTS CREATED` list, the `ISSUES (if any)` list, and the `FOLLOW-UP
-NEEDED` line, per rf-team-lead.md:254-268.
+NEEDED` line, per lines 254-268 of the removed team-lead prompt.
 
 THE SECTIONS (fixed order, all 4 required, wrapper-only, not emitted text):
 1. Header -- the banner line plus Task File / Status / Items Completed
@@ -92,13 +91,13 @@ WRITING DISCIPLINE:
 
 ## PART 2: THE PIPELINE COMPLETE SCAFFOLD (copy everything below this line)
 
-<!-- this scaffold reproduces rf-team-lead's literal RIGORFLOW PIPELINE COMPLETE
+<!-- this scaffold reproduces the removed team-lead's literal RIGORFLOW PIPELINE COMPLETE
      text output exactly; the ## headings below are wrapper-only structure for
      the sections convention and are NOT part of the emitted report text -->
 
 ## Header
 
-<!-- banner plus the three fixed fields, in fixed order, per rf-team-lead.md:255-259 -->
+<!-- banner plus the three fixed fields, in fixed order, per lines 255-259 of the removed team-lead prompt -->
 
 RIGORFLOW PIPELINE COMPLETE
 ===========================
@@ -108,7 +107,7 @@ Items Completed: {{RF_PLACEHOLDER:ITEMS_COMPLETED}}
 
 ## Outputs Created
 
-<!-- one bullet per created file, per rf-team-lead.md:261-262 -->
+<!-- one bullet per created file, per lines 261-262 of the removed team-lead prompt -->
 
 OUTPUTS CREATED:
 - {{RF_PLACEHOLDER:OUTPUT_FILE}}
@@ -116,7 +115,7 @@ OUTPUTS CREATED:
 
 ## Issues
 
-<!-- one bullet per issue; omit the list body (keep only the "ISSUES (if any):" line) when there are none, per rf-team-lead.md:264-265 -->
+<!-- one bullet per issue; omit the list body (keep only the "ISSUES (if any):" line) when there are none, per lines 264-265 of the removed team-lead prompt -->
 
 ISSUES (if any):
 - {{RF_PLACEHOLDER:ISSUE}}
@@ -124,6 +123,6 @@ ISSUES (if any):
 
 ## Follow-Up
 
-<!-- closing line, always present, per rf-team-lead.md:267 -->
+<!-- closing line, always present, per line 267 of the removed team-lead prompt -->
 
 FOLLOW-UP NEEDED: {{RF_PLACEHOLDER:FOLLOW_UP_NEEDED}}

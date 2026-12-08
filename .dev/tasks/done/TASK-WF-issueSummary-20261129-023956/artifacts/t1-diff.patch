@@ -1,0 +1,183 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-023956/artifacts/t1-agent-schema.json b/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-023956/artifacts/t1-agent-schema.json
+new file mode 100644
+index 000000000..158fe1a11
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-023956/artifacts/t1-agent-schema.json
+@@ -0,0 +1,9 @@
++{
++  "source": "functions.Agent tool schema exposed in this session on 2026-11-29",
++  "model_optional": true,
++  "model_enum": ["sonnet", "opus", "haiku", "fable"],
++  "subagent_type": "string",
++  "direct_named_or_tier_model_argument": "excluded by enum; no invalid-schema request sent",
++  "environment_override_probe": "CLAUDE_CODE_SUBAGENT_MODEL and CLAUDE_CODE_SUBAGENT_MODEL_FORCE both unset (printenv exit1)",
++  "identity_warning": "Requested frontmatter and resolved frontend model are not proof of actual served backend under proxy failover."
++}
+diff --git a/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-023956/artifacts/t1-official-docs.txt b/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-023956/artifacts/t1-official-docs.txt
+new file mode 100644
+index 000000000..c0aaaf73f
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-023956/artifacts/t1-official-docs.txt
+@@ -0,0 +1,20 @@
++Retrieved via Context7 /websites/code_claude on 2026-11-29.
++Source: https://code.claude.com/docs/en/sub-agents
++
++Model selection for custom subagents:
++- Model alias: sonnet, opus, haiku, or fable.
++- Full model ID: a value the --model flag accepts.
++- inherit: main conversation model, or spawning subagent for a nested agent.
++
++Precedence from the retrieved page:
++1. Per-invocation model parameter (an alias, not full model ID or inherit).
++2. Definition model field, including inherit.
++3. CLAUDE_CODE_SUBAGENT_MODEL environment variable.
++4. Main conversation model or spawning subagent for a nested agent.
++
++Documented exception: CLAUDE_CODE_SUBAGENT_MODEL_FORCE can ignore definition model fields. Both variables were unset in the local read-only environment check. No environment was changed.
++
++Source: https://code.claude.com/docs/en/hooks
++Documentation describes Agent response resolvedModel and modelsUsed as frontend launch telemetry. These fields are not exposed in the current wrapper's returned agent launch metadata, and neither would independently prove actual backend identity through gateway failover.
++
++The retrieved passages did not answer whether a newly created project agents folder is watched in an already running session. Actual discovery attempts are recorded separately; no restart or headless workaround is authorized.
+diff --git a/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-023956/artifacts/t1-probe.md b/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-023956/artifacts/t1-probe.md
+new file mode 100644
+index 000000000..640032891
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-023956/artifacts/t1-probe.md
+@@ -0,0 +1,53 @@
++# QA Research Evidence: Model-route probe
++
++- **Topic:** Agent-call schema, agent-file route, no-tier gateway observation
++- **Date:** 2026-11-29
++- **Phase:** research-evidence
++- **Fix cycle:** 0 / 2
++- **Template:** /home/coder/.claude/templates/modularization-template-review/qa-research-evidence_report_template.md
++- **Scope:** Evidence accuracy, not a gateway availability or model-quality verdict. Unrun, undiscoverable and unknown-served cases never count as live success.
++
++## Overall Verdict: PASS
++
++This verdict means the observations below are recorded accurately. It does not mean named-model delivery or gateway access passed a live check. Independent task QA still owns the implementation verdict.
++
++## Items Reviewed
++
++| # | Check | Result | Evidence |
++|---|---|---|---|
++| 1 | Can Agent.model directly carry a named or tier picker ID? | SCHEMA EXCLUDED. The exposed enum permits only sonnet/opus/haiku/fable. No invalid-schema call was sent; this is schema inspection, not a reproduced runtime rejection. | ./artifacts/t1-agent-schema.json:2-6 |
++| 2 | Does the documented agent-definition route accept a full ID and outrank inherited model defaults when no call override is passed? | DOCUMENTED. Select literal frontmatter plus Agent(subagent_type), not environment interpolation, remapping or a generated dispatcher. | ./artifacts/t1-official-docs.txt:2-15 |
++| 3 | Is a force override active? | Both model-default and force variables are unset; printenv exit1, no environment change. | ./artifacts/t1-agent-schema.json:7 |
++| 4 | Have existing tier-pinned definitions been exercised without a model override? | HISTORICAL FRONTEND ACCEPTANCE during the required issue claim: issue-worker-t3 and issue-worker-t1 launches had no model argument, non-error tool results and produced their claim artifacts. These are not fresh smoke calls or served-backend proof. Do not rerun those workers outside their issue-protocol-only contract. | ./artifacts/t1-run-records.json:71-75; installed issue-worker-t3.md:6 and issue-worker-t1.md:6 |
++| 5 | Fresh scratch tier definition | FRONTEND UNDISCOVERED: Agent type issue915-probe-tier not found. No resolved native request, served ID or quality score. | ./artifacts/t1-run-records.json:9-20 |
++| 6 | Fresh maintained named definition | FRONTEND UNDISCOVERED: Agent type issue915-probe-sol not found. Expected native gpt-6.1-sol was not observed as a request or response. | ./artifacts/t1-run-records.json:22-34 |
++| 7 | Do excluded smoke candidates fall outside valid current allowed-tier data? | Local tiers command exits0 and lists seven tiers. Ember, glm-5.4 and qwen4-max each return membership exit1 and are absent from that resolved model union. This is local membership, not gateway listing or availability. | ./artifacts/t1-run-records.json:37-55; src/superclaude/skills/ccsession-tag/models.py:893-904 |
++| 8 | Can this session establish no-allowed-tier gateway acceptance using the permitted route? | EVIDENCE-BACKED INABILITY: both new project types are undiscoverable, and no attributable catalog/response for an excluded smoke ID is available through this route. No extra scratch definition or gateway request was sent. Local forwarding is not downstream acceptance. | ./artifacts/t1-run-records.json:57-69; src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py:706-711 |
++| 9 | Does a maintained named ID actually reach its requested backend here? | UNVERIFIABLE through this session's discovered types. Do not infer success from docs or historical tier workers. | ./artifacts/t1-run-records.json:22-34 |
++| 10 | Does the gateway accept a model in no allowed tier? | UNVERIFIED. No qualifying attributed response exists. A future permitted agent-file smoke must establish it, not a direct HTTP/headless workaround. | ./artifacts/t1-run-records.json:57-69 |
++
++## Summary
++
++- Checks passed: 8 / 10 observation claims; checks failed: 0; unverifiable live claims: 2; critical issues: 0. These are evidence-accuracy counts, not model-quality or availability scores.
++- Selected configuration route: author a project agent definition before it is discoverable, place a literal maintained picker ID in model frontmatter, then call Agent(subagent_type) with no model argument. Humans author the same file; skills and agents select the same type. Existing alias calls remain untouched. No new router, generator, environment remap or headless process.
++- Current limitation: the project agent directory was absent at intake; after the two files were written, both actual lookup attempts still returned type-not-found. This proves failure to discover these files in this running session, not a universal hot-reload rule. Official passages retrieved did not settle reload behavior. No restart was performed.
++- Native request and served identity are null for both failed scratch attempts. Every attempt is INVALID for scoring. A receipt or model self-identification would not prove identity anyway. Proxy served audit samples only the first8192 response bytes (local-gateway-alias-proxy.py:1033-1048), and a separate response line has no guaranteed same-record request pairing.
++- Active scratch files: .claude/agents/issue915-probe-tier.md and .claude/agents/issue915-probe-sol.md. Task3 retains final copies under package artifacts, confirms them, then removes the active originals before sync or full pytest. Never stage these active .claude files.
++- Existing issue-worker pins, E-TIER-UNAVAILABLE behavior, production agents and runtime proxy code are unchanged. GLM/Qwen placement and windows remain with issue926. Task3 reuses the no-tier inability record; it does not claim an unrun request happened earlier.
++
++## Issues Found
++
++| # | Severity | Location | Issue | Required Fix |
++|---|---|---|---|---|
++| L1 | MINOR | Current Agent lookup | Newly authored project agent types are unavailable in this running session. | Record unsupported attempts, preserve scratch evidence, and require a discoverable-agent follow-up for live named delivery; no workaround is authorized here. |
++| L2 | MINOR | Gateway-side identity/access | No attributed response for a named or excluded-tier request was obtained. | Leave availability and no-tier acceptance unverified and unscored. This is an allowed evidence-backed inability, not a claim the gateway denied access. |
++
++## Confidence Gate
++
++- Confidence: "Verified: 8/10 | Unverifiable: 2 | Unchecked: 0 | Confidence: 100%". Computed template metric:8/(10-2)*100, scoped strictly to recorded evidence accuracy. It is not100% confidence in backend delivery. Zero fresh backend deliveries were verified.
++- Tool engagement: actual schema inspection, official-doc retrieval, two Agent lookup attempts, local tiers read and three membership checks are recorded above. Read/Grep confirmed alias generation and both callers (models.py:701,889), proxy fallback/forwarding/audit, installed pins and prior claim artifacts. Aggregate tool counts are not reconstructed from memory.
++- Unchecked items: none among the ten declared claims. Unverifiable items:9 and10, for the discovery and attributable-response limits stated in their rows.
++
++## QA Complete
++
++VERDICT: PASS
+diff --git a/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-023956/artifacts/t1-run-records.json b/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-023956/artifacts/t1-run-records.json
+new file mode 100644
+index 000000000..d614f1466
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-023956/artifacts/t1-run-records.json
+@@ -0,0 +1,77 @@
++{
++  "date": "2026-11-29",
++  "direct_Agent_model_probe": {
++    "outcome": "SCHEMA_EXCLUDED",
++    "invalid_request_sent": false,
++    "allowed_enum": ["sonnet", "opus", "haiku", "fable"]
++  },
++  "scratch_attempts": [
++    {
++      "subagent_type": "issue915-probe-tier",
++      "active_definition": ".claude/agents/issue915-probe-tier.md",
++      "requested_picker_id": "claude-gw-tier2",
++      "model_override_supplied": false,
++      "result": "Agent type 'issue915-probe-tier' not found.",
++      "outcome": "FRONTEND_UNDISCOVERED",
++      "resolved_native_request": null,
++      "observed_served_id": null,
++      "served_evidence_source": null,
++      "gateway_request_observed": false,
++      "scoring": "INVALID"
++    },
++    {
++      "subagent_type": "issue915-probe-sol",
++      "active_definition": ".claude/agents/issue915-probe-sol.md",
++      "requested_picker_id": "claude-gw-gpt-6.1-sol",
++      "model_override_supplied": false,
++      "result": "Agent type 'issue915-probe-sol' not found.",
++      "outcome": "FRONTEND_UNDISCOVERED",
++      "expected_native_if_resolved": "gpt-6.1-sol",
++      "resolved_native_request": null,
++      "observed_served_id": null,
++      "served_evidence_source": null,
++      "gateway_request_observed": false,
++      "scoring": "INVALID"
++    }
++  ],
++  "local_tier_check": {
++    "command": "uv run --no-project src/superclaude/skills/ccsession-tag/models.py tiers",
++    "exit_code": 0,
++    "allowed_tiers": ["tier0", "tier1a", "tier1b", "tier2", "tier2b", "tier3", "tier4"],
++    "tier_models": {
++      "tier0": ["claude-fable-5-1", "gpt-6-astra"],
++      "tier1a": ["claude-opus-5-5", "claude-sonnet-5-5"],
++      "tier1b": ["claude-sonnet-5-5", "gpt-6.1-sol", "muse-wonder-full-1.0"],
++      "tier2": ["gpt-6.1-sol", "glm-5.3", "grok-4.7", "Qwen3.8-max", "muse-wonder-1.0", "muse-spark-1.3"],
++      "tier2b": ["gpt-6.1-terra", "glm-5.3", "Qwen3.8-max", "muse-wonder-1.0"],
++      "tier3": ["glm-5.3", "Qwen3.8-max"],
++      "tier4": ["gpt-6-luna", "claude-haiku-5-5", "grok-4.7"]
++    },
++    "membership_checks": [
++      {"argument": "muse-ember-1.0", "exit_code": 1, "stdout": "", "interpretation": "outside locally resolved allowed tier model lists"},
++      {"argument": "glm-5.4", "exit_code": 1, "stdout": "", "interpretation": "outside locally resolved allowed tier model lists"},
++      {"argument": "qwen4-max", "exit_code": 1, "stdout": "", "interpretation": "outside locally resolved allowed tier model lists"}
++    ],
++    "caveat": "The successful tiers command and enumerated absence distinguish these membership results from bad-settings failure. They do not establish gateway catalog membership or availability."
++  },
++  "no_allowed_tier_gateway_question": {
++    "question": "Does the gateway accept a request for a model in no allowed tier?",
++    "outcome": "UNVERIFIED_ROUTE_UNAVAILABLE",
++    "evidence": "Both newly created project agent types were absent from the actual Agent lookup. Current allowed tiers resolve successfully, but no attributed gateway catalog or response for an excluded smoke ID is available through this route.",
++    "request_sent": false,
++    "requested_id": null,
++    "resolved_native_request": null,
++    "observed_served_id": null,
++    "extra_probe_definition_created": false,
++    "headless_launch_used": false,
++    "direct_HTTP_used": false,
++    "environment_remap_used": false,
++    "scoring": "INVALID"
++  },
++  "prior_legitimate_issue_protocol_calls": [
++    {"tool_use_id": "call_9e7bf08912c2481bb36ee4a2cd18c4ce", "subagent_type": "issue-worker-t3", "frontmatter_pin": "claude-gw-tier2b", "per_call_model_present": false, "tool_result_is_error": false, "artifact_exists": ".dev/issues/915/scout.md", "served_backend": "UNKNOWN"},
++    {"tool_use_id": "call_2cf8cbe30e0a48bda28e6dac91b4066b", "subagent_type": "issue-worker-t1", "frontmatter_pin": "claude-gw-tier1b", "per_call_model_present": false, "tool_result_is_error": false, "artifact_exists": ".dev/issues/915/accuracy-check.md", "served_backend": "UNKNOWN"}
++  ],
++  "prior_call_warning": "These calls already exercised installed tier-pinned definitions during the required issue claim; they are reused as historical frontend acceptance evidence, not repeated outside the issue workers' only-by-issue-protocol contract and not relabeled as new model probes.",
++  "cleanup": "Both active scratch definitions remain until Task3's last use, then copies must be confirmed under package artifacts and active originals removed before sync. Never stage .claude."
++}

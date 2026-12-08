@@ -1,0 +1,17 @@
+{wave: 0, step: "1-2", outcome: ok, note: "second review of the regenerated plan; mode pre; inputs read"}
+{wave: 0, step: 4, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml, note: "tree hash over tasklist and spec; output root pinned to reflect/ inside the package"}
+{wave: 0, step: 5, outcome: ok, evidence_ref: artifacts/tier_decision.yaml, note: "3 aliases; executor class sonnet excluded; N=2"}
+{wave: 0, step: 6, outcome: warn, note: "t2_vendor_diversity single"}
+{wave: 0, step: "7,9", outcome: skip, note: "memory hydrate skipped; no --budget-remaining"}
+{wave: 1, step: "1A", outcome: ok, evidence_ref: reflection-card.md, note: "Grep/Read floor; codegraph unlisted"}
+{wave: 1, step: "1B.0", outcome: ok, evidence_ref: artifacts/coverage-matrix.md, note: "pass 1 zero ids; pass 2 60 rows; union 0.8833"}
+{wave: 1, step: "1B.2b", outcome: warn, note: "coverage_degraded parsed-sparse"}
+{wave: 1, step: "1D", outcome: ok, evidence_ref: reviewer-cards/calibration.yaml, note: "C 0.59, parallel with Wave 3"}
+{wave: 2, step: 1, outcome: ok, evidence_ref: artifacts/tier_decision.yaml, note: "rule 4: tier 2"}
+{wave: 3, step: "3B,3C", outcome: ok, evidence_ref: reviewer-briefs/, note: "haiku analyzer and opus qa reviewers; calibrations 0.71 and 0.84"}
+{wave: 4, step: 1, outcome: ok, evidence_ref: adversarial/adversarial/, note: "full pipeline; invariant gate blocked convergence (2 HIGH)"}
+{wave: 4, step: "EV-1", outcome: ok, evidence_ref: adversarial/merged-verdict.yaml, note: "merge_method adversarial on disk; 2 reviewer cards on disk"}
+{wave: 5, step: validator, outcome: ok, note: "evidence-validator: 0 dropped, 3 line-off corrected; zero-drop-flag true"}
+{wave: 5, step: "5.x", outcome: ok, note: "input hashes unchanged"}
+{wave: 6, step: all, outcome: skip, note: "no --remediate"}
+{wave: 7, step: all, outcome: skip, note: "UC-1: not applicable"}

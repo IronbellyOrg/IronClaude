@@ -1,0 +1,5 @@
+2edd1996821433c091ece710ffd5961977b50992 tree=f1392f991a426a56ca84ba86d258b4a655f5e8da
+T9.AC1 unmet F1.1,F1.2 docs/reference/model-aliases.md:3,docs/reference/model-aliases.md:150
+T9.AC2 met docs/reference/model-aliases.md:33
+F1.1 sev=blocking trigger=B2 ac=T9.AC1 at=docs/reference/model-aliases.md:3 anchor=docs/reference/model-aliases.md:3 chk=amiss:n,false:y,harm:n,constraint:n family=stale-916-ownership fix=reword line 3 and line 50 to say the 32 agents were given model: inherit and the 12 sonnet agents wait for issue 932 covers="no longer says issue 916 \"owns migration\"" first=start origin=inherited: line 3 still says issue 916 owns the agent-file migration
+F1.2 sev=blocking trigger=B2 ac=scope at=docs/reference/model-aliases.md:150 anchor=docs/reference/model-aliases.md:150 chk=amiss:n,false:y,harm:n,constraint:n family=stale-916-ownership fix=reword the clause to the 12 sonnet agents tied to issue 932 covers="no longer says issue 916 \"owns migration\"" first=start origin=inherited: line 150 says migrating the production agents remains for issue 916

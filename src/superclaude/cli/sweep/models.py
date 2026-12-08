@@ -15,11 +15,38 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from .scope import ProjectScope
+
 JSON_SCHEMA_VERSION = 1
 
 # Shared by ``probes`` (which reads a contract through a row's report folder) and
 # ``classify`` (which attaches that contract to the row), so the two cannot drift.
 CONTRACT_FILE = "return-contract.yaml"
+# The seven worker-contract keys of WORKER-CONTRACT.md WC-4; ``probes`` records which a file
+# holds and ``classify`` reports the missing ones.
+WC4_KEYS = (
+    "worker_contract_version",
+    "worker_status",
+    "command",
+    "report_path",
+    "artifacts",
+    "blocked_question",
+    "reason",
+)
+# Kept return contracts (issue 954): the folder under the Coordinator checkout, the receipt file name
+# and the receipt keys. The writer (``cli/contract.py``) and the sweep reader share them, so they cannot drift.
+RUN_CONTRACTS_DIR = ".dev/run-contracts"
+RECEIPT_FILE = "receipt.yaml"
+RECEIPT_KEYS = (
+    "dispatch_id",
+    "run_id",
+    "task_id",
+    "source_path",
+    "sha256",
+    "source_mtime_ns",
+    "kept_at",
+    "admitted_status",
+)
 REPORT_DIR_RE = re.compile(
     r"--(?:report-dir|output-dir|output)[ =]+"
     r"(?:\"([^\"]+)\"|'([^']+)'|([^\s'\"`]+))"  # a quoted value is taken whole
@@ -40,6 +67,42 @@ def report_folders(text: str, worktree: str | None) -> tuple[str, ...]:
         elif worktree:
             folders.append(os.path.normpath(os.path.join(worktree, raw)))
     return tuple(folders)
+
+
+# A relative contract path in a brief (``.dev/x/g5/return-contract.yaml``): it starts at a
+# word boundary (never inside a longer path or a URL) and holds at least one folder.
+# The path token must end at the file name: only prose punctuation may follow, then a
+# delimiter or the end (so ``.yaml.bak``, ``.yaml..bak`` and ``.yaml../x`` are other paths).
+END_OF_PATH = r"[.,;:!?]*(?:[\s'\"`<>()\[\]]|$)"
+_REL_CONTRACT_RE = re.compile(
+    rf"(?<![^\s'\"`<>()\[\]=,;:])((?:\./)?[\w.-]+(?:/[\w.-]+)*/{re.escape(CONTRACT_FILE)})"
+    rf"(?={END_OF_PATH})"
+)
+# A quoted span with a space cannot be told from several words: it names nothing. A quote
+# opens only after a non-word character and closes before one, so the apostrophes of
+# "worker's ... it's" in prose are not a quoted span.
+_QUOTED_WITH_SPACE_RE = re.compile(
+    r"(?<!\w)\"[^\"\n]*\s[^\"\n]*\"(?!\w)|(?<!\w)'[^'\n]*\s[^'\n]*'(?!\w)"
+)
+
+
+def relative_contract_paths(text: str, worktree: str | None) -> tuple[str, ...]:
+    """Contract files a brief names by a relative path, resolved against the worker's worktree.
+
+    Absolute and normalized (no symlink is followed here; ``probes`` checks the allowed
+    roots). With no absolute worktree path nothing is named, and a path with a ``..`` part
+    is never taken. Probes and classify both call this, so the contract that is read is the
+    contract that is attached.
+    """
+    if not worktree or not worktree.startswith("/"):
+        return ()
+    found: list[str] = []
+    for match in _REL_CONTRACT_RE.finditer(_QUOTED_WITH_SPACE_RE.sub(" ", text)):
+        raw = match.group(1)
+        if ".." in raw.split("/"):
+            continue
+        found.append(os.path.normpath(os.path.join(worktree, raw)))
+    return tuple(dict.fromkeys(found))
 
 
 # Reason texts ``probes`` writes into an unscanned ``worker-show`` source row and
@@ -80,6 +143,13 @@ class SweepContext:
     runs: tuple[str, ...]
     # Header line saying where the Run ids came from (the Run ledger); None for --run or a bound Run.
     run_source: str | None = None
+    # When the ask safety net last finished a complete scan (the run ledger's ``last_scan_at``,
+    # issue 980); None when none is recorded. The report prints it and flags a lapse.
+    last_scan_at: datetime | None = None
+    # The project of --root (None for a hand-built context: collect derives it from the root).
+    scope: ProjectScope | None = None
+    # The Run that bind_run found (the coordinator's own Run); explicit --run ids are never bound.
+    bound_runs: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -125,6 +195,33 @@ class ContractRecord:
     command: str | None = None
     # The contract file's st_mtime (aware UTC); the Waiting (a) age uses it (SP-15).
     mtime: datetime | None = None
+    # The WC4_KEYS the file holds, sorted; None = not observed (never flagged for a missing key).
+    keys_present: tuple[str, ...] | None = None
+    # The dispatch id a kept copy was read for; None for an original contract.
+    kept_dispatch: str | None = None
+
+
+@dataclass(frozen=True)
+class AskEvidence:
+    """One open ask found in a transcript tail (issue 980, WORKER-CONTRACT.md WC-20, S14).
+
+    ``kind`` is ``marker`` (a ``DECISION NEEDED:`` line) or ``selection`` (an
+    ``AskUserQuestion`` tool use with no result yet). ``ask_id`` is built only from
+    transcript fields, so both channels and every scan give the same id. ``options`` holds
+    ``(label, description)`` pairs in the order the record shows them. ``moved_on`` is True
+    when a later assistant record exists, so the worker kept working without an answer.
+    """
+
+    ask_id: str
+    kind: str
+    question: str
+    options: tuple[tuple[str, str], ...] = ()
+    record_uuid: str | None = None
+    tool_use_id: str | None = None
+    record_ts: datetime | None = None
+    moved_on: bool = False
+    multi_select: bool = False
+    alias: str | None = None
 
 
 @dataclass(frozen=True)
@@ -140,6 +237,11 @@ class TranscriptTail:
     tail_complete: bool
     mtime: datetime
     project_key: str
+    # Open asks found in the tail (issue 980); empty when none, and for every older caller.
+    asks: tuple[AskEvidence, ...] = ()
+    # True when the tail is cut and holds no assistant record, so an ask could be outside it:
+    # "ask coverage unknown", never "no ask".
+    ask_coverage_unknown: bool = False
 
 
 @dataclass(frozen=True)
@@ -173,6 +275,10 @@ class SessionRow:
     admission: str = "unknown"
     evidence_packet: str = "unknown"
     tests_review: str | None = None
+    # Open asks read from this session's transcript tail (issue 980); empty for every row
+    # built without a readable tail. The ask id is the dedupe key across rows and channels.
+    asks: tuple[AskEvidence, ...] = ()
+    ask_coverage_unknown: bool = False
 
 
 @dataclass(frozen=True)
@@ -182,6 +288,7 @@ class StatusParse:
     ahead: int | None
     has_upstream: bool | None
     header_note: str | None
+    branch: str | None = None  # the branch name only; None when detached or unreadable
 
 
 @dataclass(frozen=True)
@@ -209,6 +316,10 @@ class WorktreeState:
     # Set after mark_shared_packages / classify.removable (DESIGN 7.2 SweepResult, 7.4 JSON).
     removable: str = "could not determine"
     removable_reason: str | None = None
+    # Issue 706: the branch name and the lower-cased owner/name of remote.origin.url; None when
+    # the status was not read or the value is not available.
+    branch: str | None = None
+    origin_repo: str | None = None
 
 
 @dataclass(frozen=True)
@@ -249,6 +360,8 @@ class SweepInput:
     truncated: bool
     collected_start: datetime
     collected_end: datetime
+    # The Runs collect kept (named with --run, or trusted from the ledger); None = not reported.
+    trusted_runs: tuple[str, ...] | None = None
 
 
 # OQ-14: builder decision, the row plus Classification, policy and SafeToClose (DESIGN line 468).

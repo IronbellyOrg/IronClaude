@@ -1,0 +1,143 @@
+contract_version: "1.9.0"
+status: partial                       # 3 of 60 citations dropped by the evidence validator (all re-read); the review itself is complete
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-designSpecR1-20261129-002528-20261129002947/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-designSpecR1-20261129-002528-20261129002947/audit.log
+confidence_calibrated: 0.87           # mean of the two blind-calibrated Tier 2 cards (0.86, 0.88); Tier 1 card 0.72
+escalation_rule_matched: 4
+onboarding_ran: false
+
+coverage_pct: null                    # parsed-only denominator: 0 parsed requirement ids (the spec labels requirements FR-n)
+coverage_pct_union: 0.5802            # 47 of 81 inferred rows matched; 35 of the 81 belong to deferred phases P1 to P3 (P0: 38 of 46, 0.8261)
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: ["INF-004", "INF-005", "INF-008", "INF-009", "INF-015", "INF-016", "INF-017", "INF-018", "INF-019", "INF-020", "INF-021", "INF-022", "INF-023", "INF-024", "INF-025", "INF-026", "INF-027", "INF-028", "INF-029", "INF-032", "INF-033", "INF-035", "INF-040", "INF-041", "INF-049", "INF-051", "INF-052", "INF-053", "INF-054", "INF-055", "INF-056", "INF-065", "INF-066", "INF-070"]
+best_practice_grade: null             # not computed at standard depth (no external lookup run)
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}   # UC-1: not applicable
+deviation_register_path: null
+grounding_gaps_path: null             # the three dropped citations are recorded in REPORT.md under Grounding Gaps; no unclassifiable finding
+hunk_to_declaration_map_path: null
+third_party_api_grounding: []
+third_party_api_verified: false
+verification_ran: false
+verification_invocations: 0
+verification_failures: 0
+verification_regressions_detected: 0
+verification_skip_reason: null        # UC-1: no verification run
+runtime_surface_requirements: []
+runtime_surface_sweep_ran: false
+runtime_surface_ledger_path: null
+runtime_surface_unreached: 0
+runtime_surface_degraded: false
+unreached_surfaces: []
+reachability_gate_ran: false
+reachability_ledger_path: null
+reachability_requirements_scanned: 0
+reachability_unreachable: 0
+reachability_unproven: 0
+reachability_real_boot_ran: false
+reachability_skip_reason: spec-and-tasklist-absent   # UC-1 (pre): gate not applicable
+reuse_sweep_ran: false
+reuse_audit_path: null
+reuse_miss_blocking: 0
+reuse_miss_advisory: 0
+reuse_verdict_count_by_type: {reuse_by_import: 0, mirror_shape: 0, extract_shared: 0, distinct: 0}
+reuse_grounding_gap_count: 0
+neighbour_search_sampled: false
+neighbour_search_degraded: false
+max_overlap_score: null
+
+input_sha256: {tasklist: 936702e3037161af6c412f698681472fb74aa74577e2625be5e5ea5c8bf2e417, spec: ddf011a6c45f641fbf8899ee2d9ef651a1a1d0afb7cef03efeea58c03e408f6f}
+input_tree_sha256: 056c12e86cbc88d854e7e0f330f93330ea5e3f3b2e930a5bca27f98d3a35ea1f
+input_tree_file_count: 7
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-designSpecR1-20261129-002528-20261129002947/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+citations_total: 60
+citations_revalidated: 60
+citations_dropped: 3
+citations_dropped_extrapolated: 3
+citations_inferred: 0
+citation_budget_policy: sampled
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+reviewer_cards: [/home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-designSpecR1-20261129-002528-20261129002947/reviewer-cards/reviewer-1-card.md, /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-designSpecR1-20261129-002528-20261129002947/reviewer-cards/reviewer-2-card.md]
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/reflect/pre-TASK-WF-designSpecR1-20261129-002528-20261129002947/adversarial/adversarial   # remapped from the skill's artifacts_dir
+adversarial_convergence_score: 0.9565    # diff-point agreement 22 of 23; convergence gate BLOCKED_BY_INVARIANTS (3 HIGH unaddressed)
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded    # 2 reviewers (haiku, opus) after the executor class sonnet was excluded
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded        # sonnet calibrators: disjoint from the reviewers, equal to the executor class
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 5, label_high: 3, medium: 6, note: 2}
+
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+
+telemetry:
+  completed_at: 2026-11-29T01:20:00Z
+  reviewer_models: [haiku, opus]
+  reviewer_personas: [analyzer, qa]
+  reviewer_vendors: [anthropic-gateway, anthropic-gateway]
+  degraded_components: ["graph:unlisted", "t2_model_class_diversity", "t2_vendor_diversity", "calibrator_diversity"]
+  fallback_path: null
+  executor_class_source: log-heuristic   # taken from the session identity (model id equals the SONNET alias), not from a flag or env var
+  executor_class_resolved: true
+  executor_exclusion_degraded: false
+  memory_hits: 2
+  memory_misses: 0
+  memory_retention_actions: 0
+  t2_engine_requested: legacy
+  t2_engine_effective: legacy
+  reviewer_briefs_materialized: 2
+  convergence_status: BLOCKED_BY_INVARIANTS
+  invariant_probe: {total: 13, unaddressed: 12, high_unaddressed: 3, medium_unaddressed: 9}
+  position_bias_check: run
+  scores_estimated: true
+  deprecated_fields: []

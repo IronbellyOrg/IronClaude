@@ -1,0 +1,22 @@
+{
+  "mode": "pre",
+  "depth": "standard",
+  "tier": "auto",
+  "engine": "legacy",
+  "codegraph": {"index_state": "fresh", "access": "mcp", "checked_at": "2026-11-30T03:14:57Z", "projectPath": "/home/coder/workspaces/worktrees/IronClaude/issue-926"},
+  "aliases": {"opus": "claude-gw-tier1a[1m]", "sonnet": "claude-gw-tier1b[1m]", "haiku": "claude-gw-tier2[1m]"},
+  "resolved_alias_classes": 3,
+  "identity_source": "requested-pinned",
+  "executor_class_source": "unknown",
+  "executor_class_resolved": false,
+  "diversity_note": "Alias classes are requested labels, not observed backend identity. Gateway tier aliases may resolve or fail over; no verified backend independence claimed.",
+  "memory_hits": 0,
+  "memory_misses": 2,
+  "memory_note": "Local .superclaude/memory/reflect directory absent; no issue-926 tracked deviation-pattern file found.",
+  "budget_check_skipped": true,
+  "verification_ran": false,
+  "verification_note": "Pre-execution audit; post-execution verifier and promotion are not applicable. Existing 134-test baseline is not a new verifier run.",
+  "reuse_candidates": 0,
+  "reuse_note": "Data/document replacement with tests using existing helpers; no proposed new runtime component or executable implementation to consolidate.",
+  "cli_probe": "reflect run --help supports POST only; not used for this pre-execution audit"
+}

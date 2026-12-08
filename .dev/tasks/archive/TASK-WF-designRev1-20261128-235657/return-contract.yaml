@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designRev1-20261128-235657
+plan_path: ./TASK-WF-designRev1-20261128-235657.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261128-211948-761-gap-coverage/design-rev1.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-761/.dev/reflect/pre-designRev1-20261129001057/REPORT.md
+unresolved:
+  - "Review FAIL: 2 blocking findings stay open (M2-01: Task 4 looks for the P2 block in the draft instead of the final file; M2-02: the hash line is appended before the executor's fix pass). The regenerate route already ran once, so the route table gave escalate (10 Medium findings reach the regenerate threshold). /sc:implement refuses this package until the blockers are repaired; the exact edit strings are in .dev/reflect/pre-designRev1-20261129001057/adversarial/merged-review-card.md (Recommendation detail M2-01 and M2-02)."
+  - "SUPERSEDED by TASK-WF-designRev1-20261129-012348: do not run /sc:implement on this package."
+review_verdict: FAIL
+open_blockers: ["M2-01", "M2-02"]
+fix_cycles: 0
+supersedes: TASK-WF-design-20261128-224722
+remediation_route: regenerate
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 10, "note": 9}
+superseded_by: TASK-WF-designRev1-20261129-012348

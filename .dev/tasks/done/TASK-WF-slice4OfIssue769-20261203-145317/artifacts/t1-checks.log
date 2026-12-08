@@ -1,0 +1,15 @@
+== jq of the two keys and skillOverrides
+[0.006,false,false]
+== git diff --stat for the defaults file
+ src/superclaude/cli/user_settings_defaults.json | 2 ++
+ 1 file changed, 2 insertions(+)
+== git diff --stat origin/integration for the two install modules (empty means unchanged)
+== end of diff stat
+== pytest tests/cli/test_install_user_setup.py
+......................                                                   [100%]
+
+============================== 57 passed in 0.70s ==============================
+== pytest tests/unit/test_cli_install.py ownership list
+90:user_settings_defaults.json
+
+============================== 94 passed in 0.80s ==============================

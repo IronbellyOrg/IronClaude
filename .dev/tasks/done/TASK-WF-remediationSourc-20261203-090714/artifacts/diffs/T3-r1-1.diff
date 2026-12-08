@@ -1,0 +1,24 @@
+diff --git a/tests/skills/test_closeout_protocol.py b/tests/skills/test_closeout_protocol.py
+index d1fde814f..a0fc62939 100644
+--- a/tests/skills/test_closeout_protocol.py
++++ b/tests/skills/test_closeout_protocol.py
+@@ -2281,6 +2281,19 @@ def test_rerun_after_a_reopen_stops_and_writes_nothing(scratch: Scratch) -> None
+     assert writes(scratch) == []
+ 
+ 
++def test_rerun_with_a_reopen_in_the_same_second_as_the_marker_stops_and_writes_nothing(
++    scratch: Scratch,
++) -> None:
++    make_world(
++        scratch,
++        comments=[comment(DONE, at=REOPENED_EVENT["created_at"])],
++        timeline=[CLOSED_EVENT, REOPENED_EVENT],
++    )
++    res = run_issue(scratch)
++    _expect_line(res, "ISSUE", 1, why="reopened", note="already_there")
++    assert writes(scratch) == []
++
++
+ def test_rerun_reads_the_reopen_past_the_first_timeline_page(scratch: Scratch) -> None:
+     filler = [
+         {"event": "labeled", "created_at": "2026-11-19T07:00:00Z"} for _ in range(150)

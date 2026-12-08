@@ -1,0 +1,19 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-555-regression
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 1 item
+
+tests/swarm/test_tmux_detached.py F                                      [100%]
+
+=================================== FAILURES ===================================
+__ test_detached_parent_defers_completion_to_actual_child[False-False-False] ___
+/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/tests/swarm/test_tmux_detached.py:505: in test_detached_parent_defers_completion_to_actual_child
+    with pytest.raises(AssertionError, match="worker output paths are not distinct"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE AssertionError
+=========================== short test summary info ============================
+FAILED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-False-False]
+============================== 1 failed in 1.98s ===============================

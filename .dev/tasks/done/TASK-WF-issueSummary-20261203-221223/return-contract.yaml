@@ -1,0 +1,15 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261203-221223
+plan_path: ./TASK-WF-issueSummary-20261203-221223.md
+source_path: ./source.md
+source_origin: .dev/issues/789/issue-summary.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-789/.dev/reflect/pre-issueSummary-20261203222024/REPORT.md
+unresolved:
+  - "reflect pre-check verdict is PASS (with notes), run status partial (3 of 23 report citations dropped by its evidence validator); no blocking finding, so the remediation route is none and the plan was not changed"
+  - "open Medium findings in the reflect report: QA-1 (Constraints line 20 omits tests/skills/test_worker_contract.py, which Task 2 edits) and F1 (the new stop does not say whether post-merge finish or the hand-back send is exempt)"

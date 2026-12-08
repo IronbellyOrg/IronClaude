@@ -1,0 +1,4 @@
+CLAUDE.md after stage 2: 18563 bytes (the plan expected about 18,400)
+saving against the stage 2 start (22,046 on origin/integration): 3483 bytes (15.7 percent)
+saving against the stage 1 start (29,163): 10600 bytes (36.3 percent)
+the hand-off's stage 2 target of about 17,400 would need cuts inside the pinned sections (the five ABSOLUTE RULE sections, Git Workflow and its worktree subsection hold 15,800 bytes together with the preamble and Python rules)

@@ -1,0 +1,43 @@
+input_tree_files:
+  - path: .dev/brainstorms/20261120-pr686-unify/spec/SPEC.md
+    sha256: b1b96a3ef84512e6ff9dbba6172e7a7cd803219b6c5fdfdb8efae92f98e113d7
+  - path: .dev/releases/backlog/issue-watcher-zero-setup/requirements.md
+    sha256: cbb7ccb3cf756209bdcd922b6df47013d9308a9049d4bdb059df2efb9d4834c6
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-231929/TASK-WF-issueSummary-20261203-231929.md
+    sha256: 6886461c1a9ca1bc239feeb1e721e2471642dbf9d6eae88adfb0b55d1eb28129
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-231929/artifacts/codegraph-grounding.md
+    sha256: 4376eeb8f61fd16dd471ea0f562432b5ac2ba5c8af48ec855964b30c6e332994
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-231929/source.md
+    sha256: 3c209d5cc48653e00f94c4cff44a6971745cc14745146a359527566011cd8410
+  - path: docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md
+    sha256: f303680953deb347c440bf33d06438dd2b63edfe52dbd6c93c6b45d5879676f0
+  - path: docs/designs/issue-pipeline-fu1.md
+    sha256: 0db3823a71615ee4bd8a972561ec10d3ff19f4444352498ec3f894d531775f23
+  - path: docs/designs/issue-watcher-live-test.md
+    sha256: 8a1149bb9adfe0dd6ed0c4974d72296f04bdc592334ae3b1286aa1d53b9174ae
+  - path: docs/designs/issue-watcher-setup.md
+    sha256: 902347410ab8bc161de8e88a2c60512f172cde3665525e2143a71ef4bf3ad59c
+  - path: docs/designs/issue-watcher-status-pipelines.md
+    sha256: c18e4b68072112ce71daaf151e5d150fb2743559948cbfef6e781cc254e3d526
+  - path: docs/designs/issue-watcher-zero-setup-coder-handoff.md
+    sha256: e356088dcb14c1aa0f22a91a7317c00749d0011df9fb3acd83152195f3223c63
+  - path: docs/designs/issue-watcher.md
+    sha256: 04caf235a3e164290b06d1ad1d1c171567946b23ccd5b7e3a691cba0def1eb19
+  - path: docs/user-guide/cli-groups.md
+    sha256: 23188826471b07784ce308890393b4196fe5dc98b2ead40920cca9d664de3f23
+  - path: src/superclaude/cli/issue_watch/cli.py
+    sha256: 558ac4d2e3e6c7c4f9b9948405e502441b237d6f0ccf30ab49c4c2e875332964
+  - path: src/superclaude/cli/issue_watch/dispatch.py
+    sha256: 740056c76171d2346ed162f0bc7d3e636d49194cf314e564114eba4bf5765546
+  - path: src/superclaude/cli/issue_watch/first_run.py
+    sha256: be3b51fd54d169dcdcbf66c866e035cbb458912d11caa91780d3ca98ec22cbbc
+  - path: src/superclaude/cli/issue_watch/launch.py
+    sha256: 58b2092c5bbc8eb5bfdd01c3969b75327eb3564a789e410829796971af2543e6
+  - path: tests/docs/test_watcher_docs_wording.py
+    sha256: 4bf63cf902cb9279e87b34d561919f20b4f37671826b9f020514132a5d9f7df8
+  - path: tests/issue_watch/test_auto_retry_gate.py
+    sha256: b58595bb00b9f5b39b1a089230b3c8b6da2733e24116bc4b9478e753c269d1d4
+  - path: tests/issue_watch/test_first_run.py
+    sha256: daa309f0dea43649d3993d2d84ea52e792062a862268d3a716a70b6c583e58f8
+input_tree_sha256: 13c189661efe840abef05c935502662a67d224deda1df314ea6ec1e91f638462
+file_count: 20

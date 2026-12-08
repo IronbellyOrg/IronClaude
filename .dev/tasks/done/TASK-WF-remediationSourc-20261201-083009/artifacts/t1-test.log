@@ -1,0 +1,13 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-890/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-890
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 3 items
+
+.dev/eval-workspaces/tasklist-review-panel/20261116-levers-report/tests/test_joint_report.py::test_lever_needs_difference_and_lower_bound PASSED [ 33%]
+.dev/eval-workspaces/tasklist-review-panel/20261116-levers-report/tests/test_joint_report.py::test_as_run_uses_the_moved_aside_original_and_substituted_uses_the_rerun PASSED [ 66%]
+.dev/eval-workspaces/tasklist-review-panel/20261116-levers-report/tests/test_joint_report.py::test_as_run_drops_a_cell_whose_moved_aside_original_was_never_judged PASSED [100%]
+
+============================== 3 passed in 1.51s ===============================

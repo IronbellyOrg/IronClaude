@@ -1,0 +1,35 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/brainstorms/20261128-211731-claim-estimate-evidence/seed-brief.md
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/brainstorms/20261128-211731-claim-estimate-evidence/merged-requirements.md
+convergence_score: 1.0   # 32 of 32 diff points by majority; 28 unanimous (0.875); invariant gate passed after Round 3
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/brainstorms/20261128-211731-claim-estimate-evidence/adversarial/adversarial
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary      # Augment code search (two queries) plus a read-only gh count; codegraph was unavailable
+  - source: research-deep
+    quality_tier: primary      # Tavily search and extract, 3 hops; written to enrichment/research-deep.md
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: []       # owner decisions O-1..O-21 are in merged-requirements.md section 13
+telemetry:
+  note: "Durations are the orchestrator's clock (approximate). Token figures are the sums of the subagent usage totals reported by the harness, which count context reads, not billed output."
+  wave_durations_ms:
+    wave_0: 300000
+    wave_1: 120000
+    wave_2a: 180000
+    wave_2b: 60000
+    wave_3: 6300000
+    wave_4: 60000
+  token_usage:
+    wave_3_estimated_by_protocol: 126000
+    wave_3_hard_kill_threshold_1_25x: 157500
+    wave_3_measured_subagent_total: 2636279
+    deviation: "The protocol's hard-kill threshold (1.25 x estimate) was exceeded by a wide margin and the run was not aborted. Deep depth, the invariant probe, Round 3 and the merge each cost more than the per-proposal estimate allows."
+  agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',opus:analyzer:'focus on root-cause analysis and evidence-based reasoning for architecture',haiku:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'"
+  enrichment_artifact_sizes:
+    codebase-context.md: 3748
+    research-deep.md: 14333
+  adversarial_output_note: "--output was <brainstorm>/adversarial/, so the adversarial skill's own adversarial/ folder sits at <brainstorm>/adversarial/adversarial/."

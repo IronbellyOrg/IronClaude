@@ -1,0 +1,3 @@
+4948911f35049e94d1c8b6988c185260666f00f2
+A1 r1-1 F1.1 note tests/skills/test_coordinator_protocol.py:756 ac=T5.AC1 chk=n,n,n,n The task-create worker test covers the with-row copy only; a copy with no row fails the table check before the worker wording is reached, so a no-row variant adds no coverage of the worker branch. Recorded only.
+A1 r1-1 F1.2 note tests/skills/test_coordinator_protocol.py:718 ac=scope chk=n,n,n,n The comment "the table check would reject this copy anyway" is wording only; the direct check_orca_deny assertions at the three listed copies cover the B3 point. Recorded only.

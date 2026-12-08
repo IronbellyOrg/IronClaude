@@ -1,0 +1,46 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-771-2
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 1192 items
+
+tests/commands/test_worktrees_command.py ...................             [  1%]
+tests/core/test_how_we_work_routing_table.py ........................... [  3%]
+........................................................................ [  9%]
+......................                                                   [ 11%]
+tests/issue_pipeline/test_brief.py ..................................... [ 14%]
+........................................................................ [ 20%]
+........................................................................ [ 26%]
+..                                                                       [ 27%]
+tests/issue_pipeline/test_start_fault.py ..                              [ 27%]
+tests/paid/test_harness.py .................................             [ 30%]
+tests/skills/test_api_error_detection_run.py ..
+detected at +10 min after the error (first sweep at or after W=10; sweeps every 5 min; transcript age 10 min >= 5)
+......................... [ 32%]
+...............                                                          [ 33%]
+tests/skills/test_coordinator_protocol.py .............................. [ 36%]
+..............                                                           [ 37%]
+tests/skills/test_coordinator_startup_contract.py ..............         [ 38%]
+tests/skills/test_implement_commit_rules.py .................x......x... [ 40%]
+.................                                                        [ 42%]
+tests/skills/test_issue_handoff_agreement.py .........                   [ 42%]
+tests/skills/test_issue_protocol.py .................................... [ 45%]
+........................................................................ [ 52%]
+........................................................................ [ 58%]
+........................................................................ [ 64%]
+........................................................................ [ 70%]
+....................................................                     [ 74%]
+tests/skills/test_launch_prompt_handoff.py ............................. [ 76%]
+........................................................................ [ 82%]
+..........                                                               [ 83%]
+tests/skills/test_run_use_procedure.py ................................. [ 86%]
+..                                                                       [ 86%]
+tests/sweep/test_asks.py ....................................            [ 89%]
+tests/sweep/test_report.py ............................................. [ 93%]
+........................................................................ [ 99%]
+.....                                                                    [100%]
+
+======================= 1190 passed, 2 xfailed in 7.98s ========================
+rc=0

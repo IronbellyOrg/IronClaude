@@ -128,6 +128,13 @@ def _isolated(monkeypatch, tmp_path_factory):
         "CCSESSION_MODEL_ORDER",
         "CODER_WORKSPACE_OWNER_NAME",
         "CODER_WORKSPACE_OWNER_ROLES",
+        # Shim tuning read by models._settings_key: exported in a shell, they
+        # would change the settings port that a test computes in this process.
+        "CCSESSION_COOLDOWN_SECONDS",
+        "CCSESSION_FIRST_BYTE_TIMEOUT",
+        "CCSESSION_FAILS_BEFORE_SWITCH",
+        "CCSESSION_PARK_SECONDS",
+        "CCSESSION_PARK_MAX_SECONDS",
         # A permission choice or flag override exported in the developer's shell
         # would change the flags the launch tests expect (and a bad value makes
         # ccsession exit 2).
@@ -145,6 +152,22 @@ def _defaults(tmp_path: Path, text: str = TIER_BLOCK) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
     return path
+
+
+def _allowed_env(**extra: str) -> dict[str, str]:
+    """A short allowed environment for a script under test: PATH and the names `_isolated` sets."""
+    env = {
+        k: os.environ[k]
+        for k in (
+            "PATH",
+            "CCSESSION_MODELS_REFRESH",
+            "XDG_CACHE_HOME",
+            "AIDEV_AI_DEFAULTS_PATH",
+        )
+        if k in os.environ
+    }
+    env.update(extra)
+    return env
 
 
 # --- tier settings (models.py) -------------------------------------------------
@@ -293,6 +316,18 @@ def test_load_prefers_numerically_newer_copy(tmp_path: Path, monkeypatch) -> Non
     bundled = json.loads(models.BUNDLED.read_text())
     cache = Path(os.environ["XDG_CACHE_HOME"]) / "ccsession"
     cache.mkdir(parents=True)
+    predecessor = json.loads(
+        json.dumps(bundled)
+        .replace("glm-5.4", "glm-5.3")
+        .replace("qwen4-max", "Qwen3.8-max")
+    )
+    predecessor["version"] = "2026-11-11.1"
+    assert models.validate(predecessor) == ""
+    (cache / "models.json").write_text(json.dumps(predecessor))
+    active, source = models.load()
+    assert source == "bundled" and active == bundled
+    assert active["profiles"]["glm"]["model"] == "glm-5.4"
+    assert active["profiles"]["qwen"]["model"] == "qwen4-max"
     newer = dict(bundled, version=bundled["version"].split(".")[0] + ".10")
     (cache / "models.json").write_text(json.dumps(newer))
     monkeypatch.setattr(models, "BUNDLED", tmp_path / "bundled.json")
@@ -428,14 +463,7 @@ json.dump({
     )
     for f in (fake_claude, fake_lsof, fake_curl):
         f.chmod(f.stat().st_mode | stat.S_IXUSR)
-    env = os.environ.copy()
-    for inherited in (
-        "CLAUDE_CODE_MAX_CONTEXT_TOKENS",
-        "CLAUDE_CODE_AUTO_COMPACT_WINDOW",
-    ):
-        env.pop(
-            inherited, None
-        )  # set when the test runner itself runs inside Claude Code
+    env = _allowed_env()
     env.update(
         {
             "HOME": str(home),
@@ -887,7 +915,7 @@ def shim(tmp_path: Path):
     procs = []
 
     def start(defaults: str = TIER_BLOCK, **extra: str):
-        env = os.environ.copy()
+        env = _allowed_env()
         env.update(
             {
                 "GW_PROXY_UPSTREAM": gateway.url,
@@ -922,7 +950,12 @@ def shim(tmp_path: Path):
     gateway.close()
 
 
-def _ask(base: str, model: str, extra: dict | None = None):
+def _ask(
+    base: str,
+    model: str,
+    extra: dict | None = None,
+    headers: dict | None = None,
+):
     body = {
         "model": model,
         "max_tokens": 10,
@@ -933,7 +966,11 @@ def _ask(base: str, model: str, extra: dict | None = None):
     req = urllib.request.Request(
         f"{base}/v1/messages",
         data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json", "x-api-key": "test"},
+        headers={
+            "Content-Type": "application/json",
+            "x-api-key": "test",
+            **(headers or {}),
+        },
         method="POST",
     )
     try:
@@ -1608,9 +1645,7 @@ def test_show_all_launch_runs_its_own_shim(tmp_path: Path) -> None:
     path = _defaults(tmp_path)
     shim_copy = tmp_path / "shim-under-test.py"
     shim_copy.write_text((SKILL_DIR / "local-gateway-alias-proxy.py").read_text())
-    env = os.environ.copy()
-    for k in ("CC_SHIM_PORT",):
-        env.pop(k, None)
+    env = _allowed_env()
     env.update(
         HOME=str(home),
         CLAUDE_BIN=str(fake_claude),
@@ -1960,7 +1995,8 @@ def _real_launch(tmp_path: Path, port: int | None, *args: str, **extra: str):
     fake.write_text('#!/bin/sh\necho "$ANTHROPIC_BASE_URL" > "$SEEN_FILE"\n')
     fake.chmod(0o755)
     upstream = extra.pop("upstream")
-    env = os.environ.copy()
+    # A short allowed list, not the tester's whole environment (no token, CODER_*, ORCA_*).
+    env = {k: os.environ[k] for k in ("PATH",) if k in os.environ}
     env.update(
         HOME=str(tmp_path / "home"),
         CLAUDE_BIN=str(fake),
@@ -1968,8 +2004,8 @@ def _real_launch(tmp_path: Path, port: int | None, *args: str, **extra: str):
         CC_SHIM_SCRIPT=str(tmp_path / "shim-under-test.py"),
         SEEN_FILE=str(tmp_path / "seen"),
         AIDEV_AI_DEFAULTS_PATH=str(_defaults(tmp_path)),
+        CCSESSION_MODELS_REFRESH="0",
     )
-    env.pop("CC_SHIM_PORT", None)
     if port is not None:
         env["CC_SHIM_PORT"] = str(port)
     env.update(extra)
@@ -1993,6 +2029,63 @@ def _real_launch(tmp_path: Path, port: int | None, *args: str, **extra: str):
     )
     assert proc.stdout == ""  # the fake claude prints nothing; status is on stderr
     return proc.stderr, (tmp_path / "seen").read_text().strip()
+
+
+def test_real_launch_gives_the_script_only_an_allowed_environment(
+    tmp_path, monkeypatch
+):
+    leaks = {
+        n: f"sentinel-{n.lower()}"
+        for n in (
+            "ANTHROPIC_AUTH_TOKEN",
+            "ANTHROPIC_API_KEY",
+            "LITELLM_API_KEY",
+            "GITHUB_TOKEN",
+            "CODER_WORKSPACE_OWNER_NAME",
+            "ORCA_TERMINAL_HANDLE",
+            "CCSESSION_COOLDOWN_SECONDS",
+            "CC_SHIM_PORT",
+            "SENTINEL_UNRELATED",
+        )
+    }
+    for name, value in leaks.items():
+        monkeypatch.setenv(name, value)
+    seen = {}
+
+    def fake_run(cmd, **kwargs):
+        seen["env"] = kwargs["env"]
+        (tmp_path / "seen").write_text("http://127.0.0.1:1\n")
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    _real_launch(
+        tmp_path, None, "--shim", upstream="http://127.0.0.1:1", CCSESSION_TIERS="0"
+    )
+    env = seen["env"]
+    # Every assertion below names variables only: a failing run must never print
+    # the environment's values, which can hold real credentials.
+    leaked_names = sorted(set(leaks) & set(env))
+    assert not leaked_names, f"names that reached the script: {leaked_names}"
+    leaked_values = sorted(
+        n for n, v in leaks.items() if any(v in x for x in env.values())
+    )
+    assert not leaked_values, f"values that reached the script: {leaked_values}"
+    assert env["PATH"] == os.environ["PATH"]
+    assert env["CCSESSION_TIERS"] == "0"
+    assert env["CCSESSION_MODELS_REFRESH"] == "0"
+    allowed = {
+        "PATH",
+        "HOME",
+        "CLAUDE_BIN",
+        "ANTHROPIC_BASE_URL",
+        "CC_SHIM_SCRIPT",
+        "SEEN_FILE",
+        "AIDEV_AI_DEFAULTS_PATH",
+        "CCSESSION_MODELS_REFRESH",
+        "CCSESSION_TIERS",
+    }
+    extra = sorted(set(env) - allowed)
+    assert not extra, f"names outside the allowed list: {extra}"
 
 
 def test_free_port_clear_of_skips_a_port_in_the_shim_window(monkeypatch) -> None:
@@ -2211,7 +2304,7 @@ def test_shim_outlives_the_terminal_that_started_it(tmp_path: Path) -> None:
     gateway = StandInGateway()
     try:
         port = _free_port_clear_of(gateway.url)
-        env = os.environ.copy()
+        env = _allowed_env()
         env.update(
             HOME=str(tmp_path / "home"),
             CLAUDE_BIN=str(fake),
@@ -2568,7 +2661,7 @@ def test_relative_defaults_path_keeps_each_directory_on_its_own_shim(
             (d / "defaults.sh").write_text(
                 TIER_BLOCK.replace("T2Model01=muse-spark-1.3", f"T2Model01={first}")
             )
-            env = os.environ.copy()
+            env = _allowed_env()
             env.update(
                 HOME=str(tmp_path / "home"),
                 CLAUDE_BIN=str(tmp_path / "bin" / "claude"),
@@ -2700,7 +2793,7 @@ def test_launch_never_attaches_to_a_shim_that_won_the_port_race(
     fake.parent.mkdir(exist_ok=True)
     fake.write_text('#!/bin/sh\necho "$ANTHROPIC_BASE_URL" > "$SEEN_FILE"\n')
     fake.chmod(0o755)
-    env = os.environ.copy()
+    env = _allowed_env()
     env.update(
         HOME=str(tmp_path / "home"),
         CLAUDE_BIN=str(fake),
@@ -3458,7 +3551,7 @@ def test_shim_lists_each_model_by_provider_for_role_holders(shim) -> None:
         "Muse Spark 1.3",
         "GLM 5.3",
         "Grok 4.7",
-        "Qwen 3.8 Max",
+        "Qwen3.8 Max",  # Retired override; synthetic old-ID env uses pretty().
     ]
     assert listing[3]["display_name"].startswith("Tier 2: ")
     assert _ask(base, "claude-gw-tier1a")[0] == 200
@@ -3476,6 +3569,95 @@ def test_shim_gives_members_tiers_2_to_4_and_no_models(shim) -> None:
     assert ids == ["claude-gw-tier2[1m]", "claude-gw-tier3[1m]", "claude-gw-tier4[1m]"]
     status, body = _ask(base, "claude-gw-tier1a")
     assert status == 400 and b"tier1a is not available to bruno" in body
+
+
+# Issue 932: the role limit is for the person's own choices. Claude Code sets
+# x-claude-code-agent-id on every request an agent makes (and on no other), so
+# the shim serves such a request from any defined tier.
+AGENT = {"x-claude-code-agent-id": "a1b2c3d4e5f60718"}
+AGENT_AUDIT = "agent request (x-claude-code-agent-id); role limit not applied"
+
+
+def _model_ids(base: str) -> list[str]:
+    listing = json.loads(urllib.request.urlopen(f"{base}/v1/models", timeout=5).read())
+    return [m["id"] for m in listing["data"]]
+
+
+def test_agent_request_is_served_from_a_tier_outside_the_role(shim) -> None:
+    gateway, start, log = shim
+    base = start(RULES_BLOCK, CODER_WORKSPACE_OWNER_NAME="bruno")
+    # The person's own request, with no marker, an empty one or a blank one,
+    # keeps the limit and never reaches the gateway.
+    for headers in (
+        None,
+        {"x-claude-code-agent-id": ""},
+        {"x-claude-code-agent-id": " "},
+    ):
+        status, body = _ask(base, "claude-gw-tier1a", headers=headers)
+        assert status == 400 and b"tier1a is not available to bruno" in body
+    assert gateway.models_called() == []
+    assert AGENT_AUDIT not in log.read_text()
+    # The same request made for an agent is served by tier 1a's first model.
+    assert _ask(base, "claude-gw-tier1a", headers=AGENT)[0] == 200
+    assert gateway.models_called() == ["claude-opus-5-5"]
+    assert log.read_text().count(AGENT_AUDIT) == 1
+    # An agent request inside the role is served as before and writes no line.
+    assert _ask(base, "claude-gw-tier3", headers=AGENT)[0] == 200
+    assert gateway.models_called()[-1] == "glm-5.3"
+    assert log.read_text().count(AGENT_AUDIT) == 1
+    # The picker and the health report are not widened by agent traffic.
+    assert _model_ids(base) == [
+        "claude-gw-tier2[1m]",
+        "claude-gw-tier3[1m]",
+        "claude-gw-tier4[1m]",
+    ]
+    health = json.loads(
+        urllib.request.urlopen(f"{base}/__ccsession_shim", timeout=5).read()
+    )
+    assert list(health["tiers"]) == ["tier2", "tier3", "tier4"]
+
+
+def test_agent_request_for_a_named_model_outside_the_role_uses_its_tier(shim) -> None:
+    gateway, start, _ = shim
+    base = start(RULES_BLOCK, CODER_WORKSPACE_OWNER_NAME="bruno")
+    # claude-opus-5-5 is the first model of tier 1a and no Member tier lists it.
+    # Its gateway answer is a switch error: only a request routed through tier
+    # 1a's list moves on to the next model, so this tells the two paths apart.
+    gateway.script["claude-opus-5-5"] = [COOLING]
+    # The person's own request is forwarded unchanged: the 429 comes back.
+    status, body = _ask(base, "claude-opus-5-5")
+    assert status == 429 and b"cooling down" in body
+    assert gateway.models_called() == ["claude-opus-5-5"]
+    # The same request made for an agent fails over inside tier 1a's list.
+    assert _ask(base, "claude-opus-5-5", headers=AGENT)[0] == 200
+    assert gateway.models_called()[1:] == ["claude-opus-5-5", "claude-sonnet-5-5"]
+
+
+@pytest.mark.parametrize("headers", [None, AGENT], ids=["person", "agent"])
+def test_model_in_an_allowed_tier_keeps_its_in_role_failover(shim, headers) -> None:
+    gateway, start, log = shim
+    base = start(RULES_BLOCK, CODER_WORKSPACE_OWNER_NAME="bruno")
+    # gpt-6.1-sol is in tier 2 (a Member tier, position 5) and in tier 1b (not a
+    # Member tier, position 1). Tier 1b would win a search over every tier, so
+    # the failover model tells the routes apart: tier 2's next model is
+    # muse-spark-1.3, tier 1b's is claude-sonnet-5-5. An agent request must
+    # stay in the role when an allowed tier lists the model, as the person's own
+    # request does.
+    gateway.script["gpt-6.1-sol"] = [COOLING]
+    assert _ask(base, "gpt-6.1-sol", headers=headers)[0] == 200
+    assert gateway.models_called() == ["gpt-6.1-sol", "muse-spark-1.3"]
+    assert AGENT_AUDIT not in log.read_text()
+
+
+def test_agent_request_with_a_broken_owner_entry_gets_the_same_400(shim) -> None:
+    gateway, start, _ = shim
+    base = start(
+        TIER_BLOCK + 'export CCSESSION_ACCESS="bob=tier7"\n',
+        CODER_WORKSPACE_OWNER_NAME="bob",
+    )
+    status, body = _ask(base, "claude-gw-tier2", headers=AGENT)
+    assert status == 400 and b"tier7 is not a defined tier" in body
+    assert gateway.models_called() == []
 
 
 def test_shim_offers_and_routes_only_the_owners_tiers(shim, tmp_path) -> None:
@@ -3579,16 +3761,17 @@ def test_limited_owner_gets_only_the_haiku_alias_variable(
     assert _seen_aliases(seen) == ("", "", "claude-gw-tier2[1m]")
 
 
-def test_limited_owner_keeps_inherited_alias_values(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_limited_owner_keeps_inherited_alias_values(tmp_path: Path) -> None:
     # A variable for a tier the owner may not use stays exactly as inherited;
     # the one for a tier the owner may use is set.
-    monkeypatch.setenv("ANTHROPIC_DEFAULT_OPUS_MODEL", "inherited-opus")
-    monkeypatch.setenv("ANTHROPIC_DEFAULT_SONNET_MODEL", "inherited-sonnet")
-    monkeypatch.setenv("ANTHROPIC_DEFAULT_HAIKU_MODEL", "inherited-haiku")
     rc, out, err, seen = _launch(
-        tmp_path, "work", defaults=ACCESS_BLOCK, CODER_WORKSPACE_OWNER_NAME="bob"
+        tmp_path,
+        "work",
+        defaults=ACCESS_BLOCK,
+        CODER_WORKSPACE_OWNER_NAME="bob",
+        ANTHROPIC_DEFAULT_OPUS_MODEL="inherited-opus",
+        ANTHROPIC_DEFAULT_SONNET_MODEL="inherited-sonnet",
+        ANTHROPIC_DEFAULT_HAIKU_MODEL="inherited-haiku",
     )
     assert rc == 0, err
     assert _seen_aliases(seen) == (
@@ -3624,11 +3807,14 @@ def test_workspace_without_tier1a_and_tier1b_exports_only_its_tiers(
     assert _seen_aliases(seen) == ("", "", "claude-gw-tier2[1m]")
 
     # ... and inherited values already set.
-    monkeypatch.setenv("ANTHROPIC_DEFAULT_OPUS_MODEL", "inherited-opus")
-    monkeypatch.setenv("ANTHROPIC_DEFAULT_SONNET_MODEL", "inherited-sonnet")
     set_dir = tmp_path / "set"
     set_dir.mkdir()
-    rc, out, err, seen = _launch(set_dir, "work")
+    rc, out, err, seen = _launch(
+        set_dir,
+        "work",
+        ANTHROPIC_DEFAULT_OPUS_MODEL="inherited-opus",
+        ANTHROPIC_DEFAULT_SONNET_MODEL="inherited-sonnet",
+    )
     assert rc == 0, err
     assert _seen_aliases(seen) == (
         "inherited-opus",
@@ -4030,12 +4216,9 @@ def test_unwritable_log_does_not_break_requests(shim, tmp_path) -> None:
     assert _ask(base, "claude-gw-tier2")[0] == 200
 
 
-def test_logs_redact_credentials_echoed_in_gateway_errors(
-    shim, monkeypatch, tmp_path
-) -> None:
+def test_logs_redact_credentials_echoed_in_gateway_errors(shim, tmp_path) -> None:
     gateway, start, log = shim
     credential = os.urandom(24).hex()
-    monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", credential)
     gateway.script["muse-spark-1.3"] = [
         (
             500,
@@ -4050,7 +4233,9 @@ def test_logs_redact_credentials_echoed_in_gateway_errors(
             ).encode(),
         )
     ]
-    base = start(GW_PROXY_LOGFILE=str(tmp_path / "audit.log"))
+    base = start(
+        GW_PROXY_LOGFILE=str(tmp_path / "audit.log"), ANTHROPIC_AUTH_TOKEN=credential
+    )
     _ask(base, "claude-gw-tier2")
     for path in (log, tmp_path / "audit.log"):
         text = path.read_text()

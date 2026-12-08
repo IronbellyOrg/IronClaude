@@ -192,12 +192,12 @@ def test_random_is_reproducible_and_inside_candidates(tiers):
     for _ in range(20):
         assert pnl.resolve_slot(models, "random", "123|t3|1", "all", []) == first
     seen = {
-        pnl.resolve_slot(models, "random", f"s{i}", ["glm-5.3", "grok-4.7"], [])[
+        pnl.resolve_slot(models, "random", f"s{i}", ["glm-5.4", "grok-4.7"], [])[
             "model"
         ]
         for i in range(40)
     }
-    assert seen <= {"glm-5.3", "grok-4.7"}
+    assert seen <= {"glm-5.4", "grok-4.7"}
     assert len(seen) == 2
 
 

@@ -1,0 +1,24 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designRegen-20261204-231529
+remediation_route: surgical
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 1, "note": 2}
+fix_cycles: 1
+status: success
+slug: TASK-WF-designRegen-20261205-001301
+plan_path: ./TASK-WF-designRegen-20261205-001301.md
+source_path: ./source.md
+source_origin: .dev/issues/771/designRegen.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/reflect/pre-designRegen-20261204174225/rereview3/report.md
+unresolved:
+  - "Chain of reviews: review 1 failed the first plan (4 blocking, regenerate); review 2 failed its replacement (2 blocking, surgical); review 3 passed the repaired plan; review 4 (owner-ordered, six Medium findings repaired) passed with one Medium and two Notes; review 5 (this round, owner-ordered 2026-12-05 00:11 UTC, changed lines plus the three findings of review 4) passed this plan. reflect_status records review 5, not a full review of the plan. fix_cycles counts this run only; the earlier surgical rounds are recorded in the archived packages."
+  - "Exception to the usual rule: this round repaired one Medium and two Notes (N1, N2, N3 of review 4) by the owner's order; the finding counts of the contract (0 blocking, 1 medium, 2 note) are those three."
+  - "Open after review 5, not repaired: F1 (Note) Task 1 tags the retained-row sentence with (N3) while Tasks 6 and 7 tag the same rule with (M2), and Task 1 places a review label beside required wording; no substring check is affected. The implementer must not copy the tag into the contract."
+  - "Earlier open points: other review 2 notes A6, A7, A9 and probe items INV-004, INV-006, INV-008, INV-009; B2 of review 2 was graded Blocking by an orchestrator ruling at 70 percent confidence, resolved in review 3."
+  - "Owner confirmation needed: the owner's word 'closes' is read as Orca's release operation, not the terminal close command; if the owner meant the close command, this plan must be revised before it is run."
+  - "Coordination with issue 1209 (the closeout command itself closes the terminal): the plan edits only the coordinator side; the coordinator confirms the landing order with the owner of 1209; Task 10 has a no-edit path."
+  - "Unverified: installed Orca release syntax, the live worker-list row fields, whether issue 1209 has landed. No test, lint or sync check was run for this plan."

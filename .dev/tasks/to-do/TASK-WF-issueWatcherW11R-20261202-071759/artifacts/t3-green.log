@@ -1,0 +1,9 @@
+$ uv run pytest -p no:cacheprovider tests/issue_watch/test_cycle.py -k "not_rearmed_by_the_same_move or after_the_launch_still_re_arms" -v
+tests/issue_watch/test_cycle.py::test_implement_launch_unknown_then_claimed_is_not_rearmed_by_the_same_move PASSED [ 50%]
+tests/issue_watch/test_cycle.py::test_an_approvers_move_after_the_launch_still_re_arms_a_claimed_implement_entry PASSED [100%]
+====================== 2 passed, 732 deselected in 1.04s =======================
+
+$ uv run pytest -p no:cacheprovider tests/issue_watch/test_cycle.py tests/issue_watch/test_predicates.py tests/issue_watch/test_audit.py -q
+...                                                                      [100%]
+
+============================ 1223 passed in 21.97s =============================

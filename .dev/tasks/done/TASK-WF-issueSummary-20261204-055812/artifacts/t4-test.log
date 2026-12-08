@@ -1,0 +1,12 @@
+== pytest tests/agents
+........................................................                 [ 91%]
+tests/agents/test_codegraph_rosters.py ..........                        [ 95%]
+tests/agents/test_tavily_tool_parity.py ......                           [ 97%]
+tests/agents/test_workflow_reviser_readonly.py .....                     [100%]
+
+======================== 245 passed, 2 skipped in 0.43s ========================
+== six names in tests/agents
+grep exit code 1 (1 = no match)
+== counts: blocked tuple entries / body pins / comment
+17 45 [] ('rf-qa', 'rf-qa-qualitative')
+22:# The 17 agents with no `tools:` list that must keep the three Artifact tools out.

@@ -1,0 +1,21 @@
+contract_version: "1.0"
+status: partial
+seed_brief_path: ./seed-brief.md
+merged_output_path: ./merged-requirements.md
+convergence_score: 0.943
+adversarial_artifacts_dir: ./adversarial/
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: fallback_1
+  - source: research-light
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "INV-002: unattended automation agent may run the relay send (unproven until pilot C0)"
+  - "INV-003: six-gate path to the owner (owner-visible surface and dead-coordinator alarm have no verified surface)"
+notes:
+  - "Wave 3 PASS by convergence (0.943 >= 0.65); status partial because two HIGH invariants stay open."
+  - "Advocates V1 and V2 did not answer Round 2.5b (logged OMISSION); V2 Round 1 reply was misrouted and re-collected."

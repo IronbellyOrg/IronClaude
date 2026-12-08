@@ -1,0 +1,6 @@
+DO NOT ADOPT: failed G3 found fraction
+S blocking_fraction new 0.058 old 0.117
+Z0 blocking_fraction new 0.025 old 0.075
+{'G1 wrong blockers per run: S at most 0.70 x Z0': True, 'G2 real blocking matched (total over runs): S at least Z0': True, 'G3 found fraction: S at least Z0 - 0.02': False, 'G4 pooled median time: S at most 1.10 x Z0': True}
+DO NOT ADOPT: failed G3 found fraction
+other fields equal: True True True

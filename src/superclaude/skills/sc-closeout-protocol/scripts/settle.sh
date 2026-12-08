@@ -13,18 +13,25 @@
 #           the read-backs.
 # Usage   : settle.sh issue    <PR> [--issue N] [--match M] [--verdict F --dir D] [--what TEXT]
 #           settle.sh evidence <PR> --issue N [--match M]     (prints dir=<path> on its line)
-#           settle.sh entry    --key <key> [--issue-open] [--match M]
+#           settle.sh audit    <PR> [--issue N] [--match M] [--verdict F --dir D]   (reads only)
+#           settle.sh entry    --key <key> [--issue-open] --pr <PR> [--match M]
 #           settle.sh task     <PR> [--issue N] [--issue-done] [--dispatch ID | --title T] [--match M]
 #           settle.sh check                                    (reads three lines on stdin)
 #           <PR> is a number or #<number>. --match carries the match= value of the
 #           branch-landed.sh line; with "differs" every step prints
-#           "escalated why=merge_differs" and writes nothing. --dir D is required with
+#           "escalated why=merge_differs" and writes nothing. Next, every step reads the
+#           pull request and, when it has not merged (empty mergedAt), prints
+#           "escalated why=not_merged" and writes nothing. --dir D is required with
 #           --verdict and is the dir= value of the EVIDENCE line. The repository is the
 #           origin remote of the current directory and nothing else; every gh call
 #           names it with --repo.
 # Output  : exactly one stdout line per step, "<ITEM> <status> <key>=<value> ... how=<token>"
 #           or "... why=<token>"; details go to stderr. The status words, the tokens and
 #           the fixed sentences are in refs/settle.md next to this folder's scripts.
+#           audit prints "AUDIT <status> n=<N> links=<...> how=<token> note=none" (status
+#           clear or flagged; "remaining=<k>" ends a flagged line) or "AUDIT escalated ...
+#           why=<token>". It writes nothing; the link word decides no status of the issue
+#           item, and a flagged line only reports.
 # Exit    : 0 for settled, already_final and none_found; 1 for escalated; 2 for bad
 #           arguments ("SETTLE_FAIL <reason>") and for a failed check ("CHECK_FAIL <item>").
 # Contract: no stdin read except in check, no prompt, never prints an environment value.
@@ -127,7 +134,7 @@ cmd_check() {
     known=$(grep -E '^\| (issue|entry|task|all three|any) \| `[a-z_]+` \|' "$SETTLE_REF" |
         sed -E 's/^\| [a-z ]+ \| `([a-z_]+)` \|.*/\1/')
     for item in ISSUE ENTRY TASK; do
-        line=$(printf '%s\n' "$input" | grep -E "^$item " | head -n 1)
+        line=$(grep -E "^$item " <<<"$input" | sed -n 1p)
         if [ -z "$line" ]; then
             printf 'CHECK_FAIL %s\n' "$item"
             exit 2
@@ -136,8 +143,8 @@ cmd_check() {
         case "$second" in
             settled | already_final | none_found) ;;
             escalated)
-                why=$(printf '%s\n' "$line" | tr ' ' '\n' | sed -n 's/^why=//p' | head -n 1)
-                if [ -z "$why" ] || ! printf '%s\n' "$known" | grep -Fxq -- "$why"; then
+                why=$(tr ' ' '\n' <<<"$line" | sed -n 's/^why=//p' | sed -n 1p)
+                if [ -z "$why" ] || ! grep -Fxq -- "$why" <<<"$known"; then
                     printf 'CHECK_FAIL %s\n' "$item"
                     exit 2
                 fi
@@ -157,13 +164,45 @@ cmd_check() {
 # ---------------------------------------------------------------------------
 
 # text_refused <file> <title>: 0 (refused, reason on stderr) when the text holds a
-# dash, the pull request title (any letter case) or a name from deny-names.txt.
+# dash, a token-shaped string, the pull request title (any letter case) or a name from
+# deny-names.txt. A token check that cannot run also refuses (fail closed).
 text_refused() {
-    local file=$1 title=$2 stripped patterns
+    local file=$1 title=$2 stripped patterns pat_name pat_flag pat_re pat_status
     if LC_ALL=C grep -qF -e "$EM_DASH" -e "$EN_DASH" -- "$file"; then
         printf 'settle: the text holds an em dash or an en dash\n' >&2
         return 0
     fi
+    # Token-shaped strings: the patterns of credential_scanner.py as extended regular
+    # expressions, one per line (name, flag i or -, expression). The scanner's
+    # placeholder exclusion is deliberately not applied. The match is never printed:
+    # grep runs quiet, so only the fixed reasons below can reach an output. A grep
+    # status above 1 means the check did not run, which refuses.
+    while IFS=' ' read -r pat_name pat_flag pat_re; do
+        [ -n "$pat_name" ] || continue
+        if [ "$pat_flag" = i ]; then
+            LC_ALL=C grep -q -E -i -e "$pat_re" -- "$file"
+        else
+            LC_ALL=C grep -q -E -e "$pat_re" -- "$file"
+        fi
+        pat_status=$?
+        if [ "$pat_status" -eq 0 ]; then
+            printf 'settle: the text holds a token-shaped string\n' >&2
+            return 0
+        elif [ "$pat_status" -gt 1 ]; then
+            printf 'settle: the text could not be checked for token-shaped strings\n' >&2
+            return 0
+        fi
+    done <<'TOKEN_PATTERNS'
+aws_access_key - AKIA[0-9A-Z]{16}
+aws_secret_key - (aws_secret_access_key|AWS_SECRET)[[:space:]]*[=:][[:space:]]*[A-Za-z0-9/+=]{40}
+github_token - gh[ps]_[A-Za-z0-9_]{36,}
+generic_api_key i (api[_-]?key|apikey|api[_-]?secret)[[:space:]]*[=:"'][[:space:]]*[A-Za-z0-9_-]{20,}
+generic_token i (token|bearer|auth[_-]?token)[[:space:]]*[=:"'][[:space:]]*[A-Za-z0-9_.-]{20,}
+generic_password i (password|passwd|pwd)[[:space:]]*[=:][[:space:]]*["']?[^[:space:]"']{8,}
+private_key - -----BEGIN (RSA |EC |DSA )?PRIVATE KEY-----
+slack_token - xox[baprs]-[0-9a-zA-Z-]{10,}
+stripe_key - sk_(live|test)_[0-9a-zA-Z]{24,}
+TOKEN_PATTERNS
     # The closeout markers are owned by this script: text that a person wrote (a
     # criterion) must never carry one into a posted note, where a later run would count it.
     if grep -qF -e 'sc:closeout pr=' -- "$file"; then
@@ -210,9 +249,11 @@ render() {
 
 ISSUE_N=""
 LINKS=""
+OUT_KIND=ISSUE
 issue_out() {
     # issue_out <status> <how=... or why=...> <note> [extra]
-    local line="ISSUE $1"
+    # OUT_KIND is the first word of the line: ISSUE, or AUDIT inside the audit step.
+    local line="$OUT_KIND $1"
     [ -n "$ISSUE_N" ] && line="$line n=$ISSUE_N"
     [ -n "$LINKS" ] && line="$line links=$LINKS"
     line="$line $2 note=$3"
@@ -282,10 +323,10 @@ find_issue() {
     fi
     ISSUE_N=${remaining# }
     # The link is data and decides nothing (step 2).
-    if printf '%s\n' "$cl_nums" | grep -Fxq -- "$ISSUE_N" ||
-        printf '%s\n' "$body_lines" | grep -Fxq -- "closing $ISSUE_N"; then
+    if grep -Fxq -- "$ISSUE_N" <<<"$cl_nums" ||
+        grep -Fxq -- "closing $ISSUE_N" <<<"$body_lines"; then
         LINKS=closing
-    elif printf '%s\n' "$body_lines" | grep -Fxq -- "refs $ISSUE_N"; then
+    elif grep -Fxq -- "refs $ISSUE_N" <<<"$body_lines"; then
         LINKS=refs
     else
         LINKS=none
@@ -301,7 +342,7 @@ PERM_RES=""
 perm_lookup() {
     # perm_lookup <login>: sets PERM_RES to yes, no or fail. One call per author per run.
     local login=$1 hit out rc re='^[A-Za-z0-9][]A-Za-z0-9._[-]*$'
-    hit=$(printf '%s' "$PERM_CACHE" | awk -F'\t' -v l="$login" '$1 == l {print $2; exit}')
+    hit=$(awk -F'\t' -v l="$login" '$1 == l {print $2; exit}' <<<"$PERM_CACHE")
     if [ -n "$hit" ]; then
         PERM_RES=$hit
         return 0
@@ -366,6 +407,8 @@ read_issue() {
 
 reopen_guard() {
     # Reads every page of the timeline, kept to the closed and reopened events.
+    # A reopen at or after the marker note counts: the times are whole seconds, so a
+    # reopen in the same second as the note cannot be told from one after it.
     local tl line ev at reopened=0 re
     re=$'^(closed|reopened)\t[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
     tl=$(gh api --paginate "repos/$GH_REPO/issues/$ISSUE_N/timeline?per_page=100" --jq '.[] | select(.event=="closed" or .event=="reopened") | [.event, .created_at] | @tsv' </dev/null 2>/dev/null) ||
@@ -375,7 +418,7 @@ reopen_guard() {
         [[ "$line" =~ $re ]] || issue_out escalated why=issue_lookup_failed already_there
         ev=${line%%"$TAB"*}
         at=${line#*"$TAB"}
-        if [ "$ev" = reopened ] && [[ "$at" > "$MARK_AT" ]]; then reopened=1; fi
+        if [ "$ev" = reopened ] && [[ "$at" > "$MARK_AT" || "$at" == "$MARK_AT" ]]; then reopened=1; fi
     done <<<"$tl"
     if [ "$reopened" -eq 1 ]; then
         issue_out escalated why=reopened already_there
@@ -464,7 +507,7 @@ function parse_crit(item,   src, rest, n, p, prs, dl, crit, j, m, q, part, colon
 }
 BEGIN {
   KINDS = "issue_body issue_comments target_pr linked_pr other_pr later_stage remaining_item timeline"
-  SOURCES = "fix_approach test_plan acceptance done_when other"
+  SOURCES = "test_plan acceptance done_when other"
   DELIVERED = "delivered partly not_delivered unknown"
   VERDICTS = "done not_done unclear_escalate"
   nkeys = 0; section = ""
@@ -551,12 +594,12 @@ verdict_load() {
         verdict_refuse "the evidence file names another issue or pull request" || return 1
     tr '\t' ' ' <"$file" >"$WORK/verdict.txt"
     if text_refused "$WORK/verdict.txt" "$PR_TITLE"; then
-        verdict_refuse "the text breaks the title, name or dash rule" || return 1
+        verdict_refuse "the text breaks the title, name, dash or token rule" || return 1
     fi
     out=$(awk -v WANT_ISSUE="$GH_REPO#$ISSUE_N" -v WANT_PR="$PR" "$VERDICT_AWK" "$WORK/verdict.txt")
     rc=$?
     if [ "$rc" -ne 0 ]; then
-        err=$(printf '%s\n' "$out" | grep '^ERR ' | head -n 1)
+        err=$(grep '^ERR ' <<<"$out" | sed -n 1p)
         verdict_refuse "${err#ERR }" || return 1
     fi
     table=$(awk "$EVIDENCE_TABLE_AWK" "$ev")
@@ -569,7 +612,7 @@ verdict_load() {
     # (a) every cited pull request is the target or was read; for a done verdict it merged.
     while IFS="$TAB" read -r kind rd num; do
         [ "$kind" = CRITPR ] || continue
-        st=$(printf '%s\n' "$table" | awk -F'\t' -v n="$num" '$1 == "H" && $2 == n {print $3; exit}')
+        st=$(awk -F'\t' -v n="$num" '$1 == "H" && $2 == n {print $3; exit}' <<<"$table")
         if [ -z "$st" ] && [ "$num" != "$PR" ]; then
             verdict_refuse "a criterion cites PR #$num, which the evidence does not hold" || return 1
         fi
@@ -580,10 +623,10 @@ verdict_load() {
     # (b) every cited file is one the evidence lists, unless that list is truncated.
     while IFS="$TAB" read -r kind rd num f; do
         [ "$kind" = CITE ] || continue
-        st=$(printf '%s\n' "$table" | awk -F'\t' -v n="$num" '$1 == "H" && $2 == n {print $4; exit}')
+        st=$(awk -F'\t' -v n="$num" '$1 == "H" && $2 == n {print $4; exit}' <<<"$table")
         [ -n "$st" ] || continue
         [ "$st" = yes ] && continue
-        if ! printf '%s\n' "$table" | grep -Fxq -- "F$TAB$num$TAB$f"; then
+        if ! grep -Fxq -- "F$TAB$num$TAB$f" <<<"$table"; then
             verdict_refuse "PR #$num is cited with a file the evidence does not list: $f" || return 1
         fi
     done < <(printf '%s\n' "$out" | awk -F'\t' '$1 == "CITE"')
@@ -592,7 +635,7 @@ verdict_load() {
         case "$rd" in
             target_pr | linked_pr)
                 n=${num#PR #}
-                st=$(printf '%s\n' "$table" | awk -F'\t' -v n="$n" '$1 == "H" && $2 == n {print $3; exit}')
+                st=$(awk -F'\t' -v n="$n" '$1 == "H" && $2 == n {print $3; exit}' <<<"$table")
                 if [ -z "$st" ] && [ "$n" != "$PR" ]; then
                     verdict_refuse "a $rd line names PR #$n, which the evidence does not hold" || return 1
                 fi
@@ -613,7 +656,9 @@ merger_name() {
         printf 'someone GitHub does not name'
         return 0
     fi
-    name=$(gh api "users/$login" --jq .name </dev/null 2>/dev/null | head -n 1 | tr -d '\r')
+    name=$(gh api "users/$login" --jq .name </dev/null 2>/dev/null)
+    name=${name%%$'\n'*}
+    name=${name//$'\r'/}
     case "$name" in
         '' | null) name=$login ;;
     esac
@@ -709,12 +754,14 @@ write_done() {
     # The two guarded writes of a done verdict.
     local what name date commit sentence_file
     what=${OPT_WHAT:-}
+    # Flatten first, so the check reads the sentence exactly as it will be posted: a
+    # label and a value on two lines would pass a line by line check and join later.
+    what=$(printf '%s' "$what" | tr '\r\n' '  ')
     sentence_file="$WORK/what.txt"
     printf '%s\n' "$what" >"$sentence_file"
     if [ -z "$what" ] || text_refused "$sentence_file" "$PR_TITLE"; then
         what="$PR_FILES files changed."
     fi
-    what=$(printf '%s' "$what" | tr '\r\n' '  ')
     name=$(merger_name)
     date=$(jq -r '(.mergedAt // "") | split("T")[0]' <<<"$PRJ" 2>/dev/null)
     commit=$(jq -r '(.mergeCommit.oid // "unknown") | .[0:7]' <<<"$PRJ" 2>/dev/null)
@@ -747,6 +794,23 @@ write_not_done() {
 # issue
 # ---------------------------------------------------------------------------
 
+load_pr() {
+    # load_pr: sets PRJ, PR_TITLE and PR_FILES; a failed read is issue_lookup_failed.
+    # Shared by the issue step and the audit step, so the one read of the pull request
+    # stays a single line of this script.
+    PRJ=$(gh pr view "$PR" --repo "$GH_REPO" --json number,title,body,closingIssuesReferences,mergedAt,mergedBy,mergeCommit,changedFiles </dev/null 2>/dev/null) ||
+        issue_out escalated why=issue_lookup_failed none
+    jq -e 'type == "object"' >/dev/null 2>&1 <<<"$PRJ" || issue_out escalated why=issue_lookup_failed none
+    # A pull request that has not merged (empty mergedAt) is refused before anything else is read.
+    if ! jq -e '(.mergedAt // "") != ""' >/dev/null 2>&1 <<<"$PRJ"; then
+        ISSUE_N=$OPT_ISSUE
+        issue_out escalated why=not_merged none
+    fi
+    PR_TITLE=$(jq -r '.title // ""' <<<"$PRJ" | head -n 1)
+    PR_FILES=$(jq -r '.changedFiles // ((.files // []) | length) // 0' <<<"$PRJ" 2>/dev/null)
+    [ -n "$PR_FILES" ] || PR_FILES=0
+}
+
 cmd_issue() {
     [ $# -ge 1 ] || setfail usage "issue needs <PR>"
     parse_pr "$1"
@@ -777,12 +841,7 @@ cmd_issue() {
     DONE_MARK="<!-- sc:closeout pr=$PR -->"
     ND_MARK="<!-- sc:closeout pr=$PR verdict=not_done -->"
 
-    PRJ=$(gh pr view "$PR" --repo "$GH_REPO" --json number,title,body,closingIssuesReferences,mergedAt,mergedBy,mergeCommit,changedFiles </dev/null 2>/dev/null) ||
-        issue_out escalated why=issue_lookup_failed none
-    jq -e 'type == "object"' >/dev/null 2>&1 <<<"$PRJ" || issue_out escalated why=issue_lookup_failed none
-    PR_TITLE=$(jq -r '.title // ""' <<<"$PRJ" | head -n 1)
-    PR_FILES=$(jq -r '.changedFiles // ((.files // []) | length) // 0' <<<"$PRJ" 2>/dev/null)
-    [ -n "$PR_FILES" ] || PR_FILES=0
+    load_pr
 
     find_issue
     read_issue
@@ -815,6 +874,64 @@ cmd_issue() {
     case "$V_WORD" in
         done) write_done ;;
         not_done) write_not_done ;;
+        unclear_escalate)
+            printf 'settle: unsettled: %s\n' "$V_UNSETTLED" >&2
+            printf 'settle: question: %s\n' "$V_QUESTION" >&2
+            issue_out escalated why=unclear none
+            ;;
+    esac
+    issue_out escalated why=no_verdict none
+}
+
+# ---------------------------------------------------------------------------
+# audit: a merged pull request that names its issue with a closing word, while the
+# done-check verdict still lists criteria that are not delivered. It only reports.
+# ---------------------------------------------------------------------------
+
+cmd_audit() {
+    [ $# -ge 1 ] || setfail usage "audit needs <PR>"
+    parse_pr "$1"
+    shift
+    OPT_ISSUE="" OPT_MATCH="" OPT_VERDICT="" OPT_DIR="" OPT_WHAT=""
+    while [ $# -gt 0 ]; do
+        once "$1"
+        case "$1" in
+            --issue)
+                need_value "$1" $#
+                is_number "$2" || setfail usage "--issue needs a number"
+                OPT_ISSUE=$((10#$2))
+                shift 2
+                ;;
+            --match) need_value "$1" $#; set_match "$2"; shift 2 ;;
+            --verdict) need_value "$1" $#; OPT_VERDICT=$2; shift 2 ;;
+            --dir) need_value "$1" $#; OPT_DIR=$2; shift 2 ;;
+            *) setfail usage "unknown argument $1" ;;
+        esac
+    done
+    OUT_KIND=AUDIT
+    if [ "$OPT_MATCH" = differs ]; then
+        ISSUE_N=$OPT_ISSUE
+        issue_out escalated why=merge_differs none
+    fi
+    resolve_repo
+    make_work
+    load_pr
+
+    # Branch order: the lookup, then the link, then the verdict. The state of the issue
+    # (open or closed) does not change the branch, so a reopened or still open issue is
+    # audited like a closed one.
+    find_issue
+    read_issue
+    if [ "$LINKS" != closing ]; then
+        issue_out clear how=not_closing none
+    fi
+    [ -n "$OPT_VERDICT" ] || issue_out escalated why=no_verdict none
+    if ! verdict_load; then
+        issue_out escalated why=no_verdict none
+    fi
+    case "$V_WORD" in
+        done) issue_out clear how=done none ;;
+        not_done) issue_out flagged how=remaining none "remaining=$V_UNMET" ;;
         unclear_escalate)
             printf 'settle: unsettled: %s\n' "$V_UNSETTLED" >&2
             printf 'settle: question: %s\n' "$V_QUESTION" >&2
@@ -882,6 +999,12 @@ cmd_evidence() {
     tpr=$(gh pr view "$PR" --repo "$GH_REPO" --json body,files,changedFiles,baseRefName,mergedAt,closingIssuesReferences,statusCheckRollup </dev/null 2>/dev/null) ||
         ev_fail "the pull request could not be read"
     jq -e 'type == "object"' >/dev/null 2>&1 <<<"$tpr" || ev_fail "the pull request answer is not JSON"
+    # A pull request that has not merged (empty mergedAt) is refused: no evidence is kept.
+    if ! jq -e '(.mergedAt // "") != ""' >/dev/null 2>&1 <<<"$tpr"; then
+        rm -rf -- "$EV_DIR"
+        printf 'EVIDENCE escalated why=not_merged\n'
+        exit 1
+    fi
     tl=$(gh api "repos/$GH_REPO/issues/$n/timeline?per_page=100" </dev/null 2>/dev/null) ||
         ev_fail "the timeline could not be read"
     jq -e 'type == "array"' >/dev/null 2>&1 <<<"$tl" || ev_fail "the timeline answer is not a list"
@@ -1008,7 +1131,7 @@ cmd_evidence() {
 # ---------------------------------------------------------------------------
 
 cmd_entry() {
-    local key="" issue_open=0 match=""
+    local key="" issue_open=0 match="" has_pr=0
     while [ $# -gt 0 ]; do
         once "$1"
         case "$1" in
@@ -1017,6 +1140,7 @@ cmd_entry() {
                 key=$2
                 shift 2
                 ;;
+            --pr) need_value "$1" $#; parse_pr "$2"; has_pr=1; shift 2 ;;
             --issue-open) issue_open=1; shift ;;
             --match) need_value "$1" $#; set_match "$2"; match=$OPT_MATCH; shift 2 ;;
             *) setfail usage "unknown argument $1" ;;
@@ -1030,6 +1154,19 @@ cmd_entry() {
         printf 'ENTRY escalated key=%s why=merge_differs\n' "$key"
         exit 1
     fi
+    [ "$has_pr" -eq 1 ] || setfail usage "entry needs --pr"
+    resolve_repo
+    # A pull request that has not merged (empty mergedAt) is refused, also with --issue-open.
+    local epj
+    epj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || epj=""
+    if ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$epj"; then
+        printf 'ENTRY escalated key=%s why=entry_command_failed\n' "$key"
+        exit 1
+    fi
+    if ! jq -e '(.mergedAt // "") != ""' >/dev/null 2>&1 <<<"$epj"; then
+        printf 'ENTRY escalated key=%s why=not_merged\n' "$key"
+        exit 1
+    fi
     if [ "$issue_open" -eq 1 ]; then
         printf 'ENTRY already_final key=%s how=issue_open\n' "$key"
         exit 0
@@ -1041,7 +1178,7 @@ cmd_entry() {
     local out rc word
     out=$(superclaude orchestrator report-entry --key "$key" --closed </dev/null 2>/dev/null)
     rc=$?
-    word=$(printf '%s\n' "$out" | head -n 1 | awk '{print $1}')
+    word=$(sed -n 1p <<<"$out" | awk '{print $1}')
     if [ "$rc" -eq 0 ]; then
         case "$word" in
             moved)
@@ -1121,6 +1258,11 @@ cmd_task() {
         printf 'task: no --dispatch and the issue did not end closed by a done verdict, so no task is chosen by its title\n' >&2
         task_out escalated why=not_reached
     fi
+    # A pull request that has not merged (empty mergedAt) is refused before any Orca call.
+    local tpj
+    tpj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || task_out escalated why=task_lookup_failed
+    jq -e 'type == "object"' >/dev/null 2>&1 <<<"$tpj" || task_out escalated why=task_lookup_failed
+    jq -e '(.mergedAt // "") != ""' >/dev/null 2>&1 <<<"$tpj" || task_out escalated why=not_merged
     make_work
 
     command -v orca >/dev/null 2>&1 || task_out escalated why=no_orca
@@ -1182,11 +1324,12 @@ cmd_task() {
 # main
 # ---------------------------------------------------------------------------
 
-[ $# -ge 1 ] || setfail usage "usage: settle.sh issue|evidence|entry|task|check (see the header of this file)"
+[ $# -ge 1 ] || setfail usage "usage: settle.sh issue|audit|evidence|entry|task|check (see the header of this file)"
 sub=$1
 shift
 case "$sub" in
     issue) cmd_issue "$@" ;;
+    audit) cmd_audit "$@" ;;
     evidence) cmd_evidence "$@" ;;
     entry) cmd_entry "$@" ;;
     task) cmd_task "$@" ;;

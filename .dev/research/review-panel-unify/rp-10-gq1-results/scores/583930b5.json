@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "F5 | MAJOR | yes | AC-1.2 cannot pass for `load` (no report, not its own Task)"
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": true,
+   "quote": "F4 | MAJOR | yes | WC-4 assumes `<output-dir>`; tdd and init-lite take `--output <file>`"
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "F1 | MAJOR | yes | AC-0.4 makes 7.2 step 3 must-pass in P0 but the WC-4 contract does not exist until P1"
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 2,
+ "verdict_agrees": true,
+ "notes": "The report marks 5 findings as blocking (F1-F5). F1, F4 and F5 match D11, D06 and D03. F2 (AC-0.4 step 4 run on existing reports with different workflow status values) and F3 (the WC-4 status set clashing with commands' own status values) match no defect on the list, so they are the 2 false-blocking findings. F6 points at the AC-1.1 scope problem for load and pr-submit, which is part of D01, but the report downgraded it to a non-blocking MINOR, so D01 is not carried. F10 mentions that WC-3 is unchecked, but it is non-blocking and does not name the D24 or D26 consequence. The report's verdict is FAIL, which agrees with the list."
+}

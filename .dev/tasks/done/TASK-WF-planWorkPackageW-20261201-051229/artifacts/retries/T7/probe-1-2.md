@@ -1,0 +1,1 @@
+family=ac3-full-run-failures: other tests in tests/cli or tests/hooks that need a tool missing from the venv. Probe: the full run listed 2 failed in total; both name `No module named ruff`. No other failure in the run.

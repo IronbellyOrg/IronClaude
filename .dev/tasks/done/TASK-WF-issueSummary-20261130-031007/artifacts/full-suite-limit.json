@@ -1,0 +1,23 @@
+{
+  "status": "failed-environment-prerequisite",
+  "command": "PYTHONDONTWRITEBYTECODE=1 uv run pytest",
+  "exit_code": 1,
+  "observed_summary": {"failed": 2, "passed": 27565, "skipped": 83, "xfailed": 2, "warnings": 9, "seconds": 1590.02},
+  "log": "./full-pytest.log",
+  "failure_span": "full-pytest.log:27663-27675",
+  "summary_span": "full-pytest.log:27722-27727",
+  "failed_tests": [
+    "tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval",
+    "tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module"
+  ],
+  "observed_cause": "Both unchanged tests invoke Ruff as a module of sys.executable. The worktree pytest interpreter reports No module named ruff. A direct importlib.util.find_spec check in that same uv project environment returned false. make lint invokes the separate ruff command and passed; its success does not establish that the pytest interpreter can import Ruff.",
+  "ruff_module_available_in_pytest_environment": false,
+  "baseline_unchanged_check": {
+    "reference": "d42e1b24198ed74cadaa6ac132fb687a96e62fd0",
+    "command": "git diff --exit-code d42e1b24198ed74cadaa6ac132fb687a96e62fd0 -- tests/cli/eval/test_claude_process_adapter.py src/superclaude/cli/eval/claude_process.py pyproject.toml uv.lock",
+    "exit_code": 0
+  },
+  "classification": "unrelated-red: failing test and traceback files do not intersect this story's delivery source/test files",
+  "action_taken": "Preserve the failed full-suite attempt and exact cause. No dependency/tool installation, environment change or out-of-scope code repair. Continue the bounded model-data task under its explicit acceptance rule for unrelated failures.",
+  "not_claimed": "No full-suite pass and no baseline full-suite execution are claimed. CI still must be checked on the pull request."
+}

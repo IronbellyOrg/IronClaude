@@ -1,0 +1,48 @@
+## git diff --cached --name-only | grep '^.claude/' (expect none)
+rc=1 (1 = none)
+## staged agent files numstat
+1	0	plugins/superclaude/agents/backend-architect.md
+1	0	plugins/superclaude/agents/business-panel-experts.md
+1	0	plugins/superclaude/agents/deep-research-agent.md
+1	0	plugins/superclaude/agents/deep-research.md
+1	0	plugins/superclaude/agents/devops-architect.md
+1	0	plugins/superclaude/agents/frontend-architect.md
+1	0	plugins/superclaude/agents/learning-guide.md
+1	0	plugins/superclaude/agents/performance-engineer.md
+1	0	plugins/superclaude/agents/pm-agent.md
+1	0	plugins/superclaude/agents/python-expert.md
+1	0	plugins/superclaude/agents/quality-engineer.md
+1	0	plugins/superclaude/agents/refactoring-expert.md
+1	0	plugins/superclaude/agents/repo-index.md
+1	0	plugins/superclaude/agents/requirements-analyst.md
+1	0	plugins/superclaude/agents/root-cause-analyst.md
+1	0	plugins/superclaude/agents/security-engineer.md
+1	0	plugins/superclaude/agents/self-review.md
+1	0	plugins/superclaude/agents/socratic-mentor.md
+1	0	plugins/superclaude/agents/system-architect.md
+1	0	plugins/superclaude/agents/technical-writer.md
+1	1	plugins/superclaude/agents/workflow-reviser.md
+1	1	src/superclaude/agents/audit-analyzer.md
+1	1	src/superclaude/agents/audit-comparator.md
+1	1	src/superclaude/agents/audit-consolidator.md
+1	1	src/superclaude/agents/audit-scanner.md
+1	1	src/superclaude/agents/audit-validator.md
+1	1	src/superclaude/agents/confidence-calibrator.md
+1	1	src/superclaude/agents/eval-docs-loader.md
+1	1	src/superclaude/agents/eval-run-reporter.md
+1	1	src/superclaude/agents/evidence-validator.md
+1	1	src/superclaude/agents/reflect-reviewer.md
+1	1	src/superclaude/agents/reuse-auditor.md
+1	1	src/superclaude/agents/workflow-reviser.md
+## counts
+  1 0: 20
+  1 1: 13
+  total: 33
+## other staged paths outside .dev/tasks and .dev/reflect
+.dev/issues/916/blocker.md
+.dev/issues/916/caller-override-inventory-tiers.md
+.dev/issues/916/result.md
+.dev/issues/916/sweep-callers-tiers.sh
+.dev/issues/916/tiers-scope.md
+docs/reference/model-aliases.md
+tests/skills/test_model_alias_policy.py

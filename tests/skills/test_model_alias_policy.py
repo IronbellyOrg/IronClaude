@@ -1,12 +1,11 @@
-"""Alias-only model selection policy (issue #384, owner decision: option A).
+"""Model selection boundaries (issues #384 and #915).
 
-These tests check, at the points each test names, that the agent, command and
-skill files and the Python package under ``src/superclaude`` use the plain aliases
-``opus``, ``sonnet`` and ``haiku`` (or ``inherit`` in frontmatter), apart from the
-allow-lists below. In tier mode the launcher sets each ``ANTHROPIC_DEFAULT_*_MODEL``
-for a tier the owner may use, so those aliases map to tier models inside a
-ccsession tier workspace; otherwise the workspace defaults file's real model ids
-apply. See ``docs/reference/model-aliases.md``.
+Skills and commands retain alias-only frontmatter. Ordinary agents may also
+select a ccsession tier picker ID or the picker ID of any gateway model, whether
+or not that model is in a tier (owner decision of 2026-11-30, issue #915); exact
+owner pins take precedence.
+The data/text exceptions below do not widen skill or command frontmatter.
+See ``docs/reference/model-aliases.md``.
 
 Enforcement type: STATIC (file text and ast). The allow-lists below are the
 documented exceptions; every entry carries its reason.
@@ -15,6 +14,7 @@ documented exceptions; every entry carries its reason.
 import ast
 import json
 import re
+import runpy
 from pathlib import Path
 
 import pytest
@@ -30,18 +30,79 @@ ISSUE_WORKER_PINS = {
     "src/superclaude/agents/issue-worker-t3.md": "claude-gw-tier2b",
     "src/superclaude/agents/issue-worker-t2.md": "claude-gw-tier2",
     "src/superclaude/agents/issue-worker-t1.md": "claude-gw-tier1b",
+    "src/superclaude/agents/issue-estimator.md": "claude-gw-tier2",
+    # The Bash-free judging agents of /sc:issue --create (issue 963) keep the same
+    # depth-to-model mapping as the workers.
+    "src/superclaude/agents/issue-judge-t3.md": "claude-gw-tier2b",
+    "src/superclaude/agents/issue-judge-t2.md": "claude-gw-tier2",
+    "src/superclaude/agents/issue-judge-t1.md": "claude-gw-tier1b",
 }
 
-# Allow-list 2: paths that may contain the text "claude-gw-tier". The issue
-# workers and their protocol pin tier ids on purpose; ccsession-tag is the
-# launcher package (owned by issue #315, read-only for this policy).
+# Owner exceptions are separate from issue workers and override generic allowance.
+OWNER_MODEL_PINS = {
+    "src/superclaude/agents/auggie-reviewer.md": "opus",
+    "src/superclaude/agents/eval-suite-author.md": "opus",
+}
+
+MODEL_ID_LOCATIONS = (
+    "src/superclaude/agents/",
+    "src/superclaude/cli/review/data/",
+    # UNVERIFIED reserve, only if data ships here later; no existence requirement.
+    "src/superclaude/cli/eval/slots/",
+)
+# Existing launcher/protocol text exceptions, not frontmatter permissions.
 TIER_TEXT_ALLOWED = (
-    *ISSUE_WORKER_PINS,
     "src/superclaude/skills/sc-issue-protocol/",
     "src/superclaude/skills/ccsession-tag/",
-    # The review panel tier file maps the gateway tier aliases to model lists by design (PN1, shared contract C2).
-    "src/superclaude/cli/review/data/",
 )
+
+# Curated gateway tiers in packaged order, not review seats, display metadata or
+# image-picker entries. Reuse the launcher's collision-sensitive ID generator.
+_MODEL_HELPERS = runpy.run_path(str(SRC / "skills/ccsession-tag/models.py"))
+_REVIEW_TIERS = json.loads(
+    (SRC / "cli/review/data/review-tiers.default.json").read_text(encoding="utf-8")
+)["aliases"]
+_TIER_DATA = [
+    row for row in _REVIEW_TIERS.values() if row["alias"].startswith("claude-gw-tier")
+]
+TIER_IDS = {
+    f"claude-gw-{tier}"
+    for tier in json.loads(
+        (SRC / "skills/ccsession-tag/ccsession-models.json").read_text(encoding="utf-8")
+    )["tiers"]
+}
+NAMED_IDS = set(
+    _MODEL_HELPERS["assign_aliases"](
+        model for row in _TIER_DATA for model in row["models"]
+    ).values()
+)
+
+# Any gateway model may be named by an ordinary agent, in a tier or not. The
+# repository cannot list every model the gateway serves, so the rule is the shape
+# of the picker id (``gateway_alias`` in models.py: ``claude-gw-`` plus a lowercase
+# slug of ``[a-z0-9.-]``), minus two reserved families: tier-shaped names that are
+# not a known tier, and image-generation entries, which are not chat models.
+GATEWAY_NAMED_ID = re.compile(r"claude-gw-[a-z0-9]+(?:[.-][a-z0-9]+)*")
+IMAGE_MODEL_ID = re.compile(r"claude-gw-(?:.*-)?image(?:-.*)?")
+
+# Effort levels a named gateway model refuses, from the live test of 2026-12-01
+# (issue #915: 30 agent-file calls at low, medium, high, xhigh and max; evidence in
+# .dev/research/915-effort-limits-20261201/). glm-5.4 answers "medium" with HTTP
+# 400; every other tested model served all five. An agent naming such a model must
+# set an accepted ``effort:``, because with no line it inherits the caller's effort.
+REFUSED_EFFORTS = {"claude-gw-glm-5.4": {"medium"}}
+
+
+def _gateway_id_allowed(bare: str) -> bool:
+    """True for a known tier id or the picker id of any non-image gateway model."""
+    if bare in TIER_IDS:
+        return True
+    if bare.startswith("claude-gw-tier"):
+        return False  # a tier-shaped name that is not a known tier
+    if IMAGE_MODEL_ID.fullmatch(bare):
+        return False
+    return GATEWAY_NAMED_ID.fullmatch(bare) is not None
+
 
 # Residual allow-list for full model ids in Python string constants:
 # path -> reason. Empty: the only hit when this test was written was fixed.
@@ -59,16 +120,25 @@ def _rel(path: Path) -> str:
     return path.relative_to(ROOT).as_posix()
 
 
-def _frontmatter_model(path: Path) -> str | None:
+def _frontmatter_value(path: Path, name: str) -> str | None:
     text = path.read_text(encoding="utf-8")
     if not text.startswith("---\n"):
         return None
     head = text[4:].split("\n---\n", 1)[0]
     for line in head.splitlines():
         key, _, value = line.partition(":")
-        if key.strip() == "model":
+        if key.strip() == name:
             return value.strip().strip("\"'")
     return None
+
+
+def _frontmatter_model(path: Path) -> str | None:
+    return _frontmatter_value(path, "model")
+
+
+def _effort_allowed(model: str, effort: str | None) -> bool:
+    refused = REFUSED_EFFORTS.get(model.removesuffix("[1m]"))
+    return refused is None or (effort is not None and effort not in refused)
 
 
 def _markdown_under(*dirs: str) -> list[Path]:
@@ -80,8 +150,24 @@ def _markdown_under(*dirs: str) -> list[Path]:
     return found
 
 
+def _model_allowed(rel: str, model: str) -> bool:
+    if rel in ISSUE_WORKER_PINS:
+        return model == ISSUE_WORKER_PINS[rel]
+    if rel in OWNER_MODEL_PINS:
+        return model == OWNER_MODEL_PINS[rel]
+    if model in ALIASES:
+        return True
+    return rel.startswith(MODEL_ID_LOCATIONS[0]) and _gateway_id_allowed(
+        model.removesuffix("[1m]")
+    )
+
+
+def _gateway_text_allowed(rel: str) -> bool:
+    return rel.startswith(MODEL_ID_LOCATIONS + TIER_TEXT_ALLOWED)
+
+
 def test_frontmatter_model_is_an_alias_when_present() -> None:
-    """A frontmatter ``model:`` is an alias or ``inherit``; issue workers are pinned."""
+    """Skills/commands use aliases; agents also accept maintained IDs after pins."""
     files = [
         *sorted((SRC / "agents").glob("*.md")),
         *sorted((SRC / "skills").glob("*/SKILL.md")),
@@ -92,17 +178,79 @@ def test_frontmatter_model_is_an_alias_when_present() -> None:
         model = _frontmatter_model(path)
         if model is None:
             continue
-        pin = ISSUE_WORKER_PINS.get(_rel(path))
-        if pin is not None:
-            if model != pin:
-                bad.append(f"{_rel(path)}: {model!r} (pinned {pin!r})")
-        elif model not in ALIASES:
+        if not _model_allowed(_rel(path), model):
             bad.append(f"{_rel(path)}: {model!r}")
     assert bad == []
 
 
+# D3 (issue 915): the owner requires one explicit model outcome per agent file.
+def test_every_agent_has_an_explicit_model_outcome() -> None:
+    """Every agent file states one ``model:`` value (owner decision D3, issue #915).
+
+    A file with no line silently inherits the caller's model. An explicit ``inherit``
+    (or an alias, tier id or pin) makes the choice visible, so an eval can tell a
+    deliberate inherit from a forgotten line. ``README.md`` is an index, not an agent.
+    """
+    missing = [
+        _rel(path)
+        for path in sorted((SRC / "agents").glob("*.md"))
+        if path.name != "README.md" and not _frontmatter_model(path)
+    ]
+    assert missing == [], f"agent files with no model line: {missing}"
+
+
+# Issue 916: the plugin agent copies mirror their source's model line.
+def test_plugin_agent_copies_carry_their_sources_model_line() -> None:
+    """Every plugin agent copy states the same ``model:`` value as its source (issue #916).
+
+    The plugin ships these copies on their own, so a copy that drifts from its source
+    would run on another model. ``README.md`` is an index, not an agent.
+    """
+    folder = ROOT / "plugins" / "superclaude" / "agents"
+    copies = [path for path in sorted(folder.glob("*.md")) if path.name != "README.md"]
+    assert copies, f"no plugin agent copies found under {_rel(folder)}"
+    bad = []
+    for path in copies:
+        source = SRC / "agents" / path.name
+        if not source.is_file():
+            bad.append(f"{_rel(path)}: no source file {_rel(source)}")
+        elif _frontmatter_model(path) != _frontmatter_model(source):
+            bad.append(
+                f"{_rel(path)}: model {_frontmatter_model(path)!r}, "
+                f"source says {_frontmatter_model(source)!r}"
+            )
+    assert bad == [], f"plugin agent copies that differ from their source: {bad}"
+
+
+def test_agent_effort_is_one_its_named_model_accepts() -> None:
+    """An agent naming a model in REFUSED_EFFORTS sets an effort that model serves."""
+    bad = []
+    for path in sorted((SRC / "agents").glob("*.md")):
+        model = _frontmatter_model(path)
+        effort = _frontmatter_value(path, "effort")
+        if model is not None and not _effort_allowed(model, effort):
+            bad.append(f"{_rel(path)}: {model} with effort {effort!r}")
+    assert bad == []
+
+
+@pytest.mark.parametrize(
+    ("model", "effort", "allowed"),
+    [
+        ("claude-gw-glm-5.4", None, False),
+        ("claude-gw-glm-5.4", "medium", False),
+        ("claude-gw-glm-5.4[1m]", "medium", False),
+        ("claude-gw-glm-5.4", "low", True),
+        ("claude-gw-glm-5.4", "max", True),
+        ("claude-gw-gpt-6.1-sol", None, True),
+        ("claude-gw-gpt-6.1-sol", "medium", True),
+    ],
+)
+def test_refused_effort_rule(model: str, effort: str | None, allowed: bool) -> None:
+    assert _effort_allowed(model, effort) is allowed
+
+
 def test_tier_ids_appear_only_in_allowed_paths() -> None:
-    """The text ``claude-gw-tier`` stays inside the documented allow-list."""
+    """Tier and named gateway text stays inside component-bounded locations."""
     bad = []
     for name in TIER_TEXT_DIRS:
         base = SRC / name
@@ -112,9 +260,9 @@ def test_tier_ids_appear_only_in_allowed_paths() -> None:
             if not path.is_file() or path.suffix not in TEXT_SUFFIXES:
                 continue
             rel = _rel(path)
-            if rel.startswith(TIER_TEXT_ALLOWED):
+            if _gateway_text_allowed(rel):
                 continue
-            if "claude-gw-tier" in path.read_text(encoding="utf-8", errors="ignore"):
+            if "claude-gw-" in path.read_text(encoding="utf-8", errors="ignore"):
                 bad.append(rel)
     assert bad == []
 
@@ -197,13 +345,21 @@ def test_issue_chains_use_the_default_brainstorm_models() -> None:
 
 
 def test_cleanup_audit_docs_match_the_audit_scanner_pin() -> None:
-    """audit-scanner pins sonnet, so the cleanup-audit docs do not say Haiku."""
-    assert _frontmatter_model(SRC / "agents/audit-scanner.md") == "sonnet"
+    """audit-scanner names tier 1b, so the cleanup-audit docs name neither Haiku nor Sonnet.
+
+    The audit agents' model is set in their agent files, so the docs do not repeat it.
+    """
+    assert _frontmatter_model(SRC / "agents/audit-scanner.md") == "claude-gw-tier1b"
     files = [
         *sorted((SRC / "skills/sc-cleanup-audit-protocol").rglob("*.md")),
         SRC / "commands/cleanup-audit.md",
     ]
-    assert [_rel(p) for p in files if "Haiku" in p.read_text(encoding="utf-8")] == []
+    named = [
+        _rel(p)
+        for p in files
+        if any(model in p.read_text(encoding="utf-8") for model in ("Haiku", "Sonnet"))
+    ]
+    assert named == [], f"cleanup-audit docs that name a model: {named}"
 
 
 RETRY_REFS = (
@@ -247,3 +403,165 @@ def test_mapping_document_states_the_exports_and_tiers_exist() -> None:
 def test_issue_worker_allow_list_entries_exist(pin: str) -> None:
     """Every allow-listed issue worker file exists (the list cannot go stale)."""
     assert (ROOT / pin).is_file()
+
+
+@pytest.mark.parametrize("pin", sorted(OWNER_MODEL_PINS))
+def test_owner_pin_entries_exist(pin: str) -> None:
+    """Delete the matching map entry when an owner-pinned agent is removed."""
+    assert (ROOT / pin).is_file()
+
+
+@pytest.mark.parametrize("model", sorted(ALIASES | TIER_IDS | NAMED_IDS))
+@pytest.mark.parametrize("suffix", ["", "[1m]"])
+def test_ordinary_agent_model_boundary(model: str, suffix: str) -> None:
+    value = model + suffix
+    expected = not suffix or model not in ALIASES
+    assert _model_allowed("src/superclaude/agents/example.md", value) == expected
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        "claude-gw-tier99",  # tier-shaped but not a known tier
+        "claude-gw-tier5a",
+        "claude-gw-tier2c",
+        "claude-gw-tier2-extra",
+        "claude-opus-5-5",  # native ids are not picker ids
+        "gpt-6.1-sol",
+        "muse-ember-1.0",
+        "fable",  # not in this repository's alias set
+        "claude-gw-gpt-image-2.5",  # image-generation entries are not chat models
+        "claude-gw-image",
+        "claude-gw-gpt-6.1-sol[1m][1m]",  # one suffix only
+        "claude-gw-gpt-6.1-sol[2m]",
+        "claude-gw-",  # no model name
+        "claude-gw--x",
+        "claude-gw-x-",
+        "claude-gw-.x",
+        "claude-gw-Muse-Ember-1.0",  # picker ids are lowercase
+        "claude-gw-has space",
+        "claude-gw-a_b",  # the launcher turns "_" into "-"
+        "gw-muse-ember-1.0",
+        "",
+    ],
+)
+def test_unknown_or_native_agent_models_fail(model: str) -> None:
+    assert not _model_allowed("src/superclaude/agents/example.md", model)
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        "claude-gw-muse-ember-1.0",  # in no tier; served on 2026-11-30 (issue #915)
+        "claude-gw-muse-spark-2.0",
+        "claude-gw-some-future-model-9",
+    ],
+)
+@pytest.mark.parametrize("suffix", ["", "[1m]"])
+def test_agent_may_name_a_gateway_model_in_no_tier(model: str, suffix: str) -> None:
+    """Owner decision of 2026-11-30: a model outside every tier is allowed in agent files."""
+    assert model not in NAMED_IDS  # the point: it is not one of the tier models
+    assert _model_allowed("src/superclaude/agents/example.md", model + suffix)
+
+
+@pytest.mark.parametrize(
+    "rel",
+    [
+        "src/superclaude/skills/example/SKILL.md",
+        "src/superclaude/commands/example.md",
+    ],
+)
+@pytest.mark.parametrize("model", ["claude-gw-muse-ember-1.0", "claude-gw-glm-5.4"])
+def test_skill_command_still_reject_a_model_in_no_tier(rel: str, model: str) -> None:
+    assert not _model_allowed(rel, model)
+    assert not _model_allowed(rel, model + "[1m]")
+
+
+@pytest.mark.parametrize(
+    "rel,pin", sorted((ISSUE_WORKER_PINS | OWNER_MODEL_PINS).items())
+)
+def test_pinned_agents_do_not_gain_the_new_allowance(rel: str, pin: str) -> None:
+    assert not _model_allowed(rel, "claude-gw-muse-ember-1.0")
+    assert _model_allowed(rel, pin)
+
+
+@pytest.mark.parametrize(
+    "rel",
+    [
+        "src/superclaude/skills/example/SKILL.md",
+        "src/superclaude/commands/example.md",
+    ],
+)
+@pytest.mark.parametrize("model", sorted(TIER_IDS | NAMED_IDS))
+def test_skill_command_frontmatter_stays_alias_only(rel: str, model: str) -> None:
+    assert not _model_allowed(rel, model)
+    assert not _model_allowed(rel, model + "[1m]")
+    assert all(_model_allowed(rel, alias) for alias in ALIASES)
+
+
+@pytest.mark.parametrize(
+    "rel,pin", sorted((ISSUE_WORKER_PINS | OWNER_MODEL_PINS).items())
+)
+def test_exact_pins_precede_generic_allowance(rel: str, pin: str) -> None:
+    assert _model_allowed(rel, pin)
+    for value in ALIASES | TIER_IDS | NAMED_IDS | {pin + "[1m]"}:
+        assert _model_allowed(rel, value) == (value == pin)
+
+
+@pytest.mark.parametrize(
+    "rel,allowed",
+    [
+        ("agents/example.md", True),
+        ("cli/review/data/tiers.json", True),
+        ("cli/eval/slots/example.yaml", True),  # conditional reserve, not a real folder
+        ("skills/sc-issue-protocol/refs/tiers.md", True),
+        ("skills/ccsession-tag/models.py", True),
+        ("agents-extra/example.md", False),
+        ("agents.md", False),
+        ("cli/review/database/tiers.json", False),
+        ("cli/review/data.json", False),
+        ("cli/eval/slots-extra/example.yaml", False),
+        ("cli/eval/slots.yaml", False),
+        ("skills/sc-issue-protocol-extra/tiers.md", False),
+        ("skills/ccsession-tag-extra/models.py", False),
+        ("commands/example.md", False),
+        ("hooks/example.py", False),
+    ],
+)
+@pytest.mark.parametrize("model", ["claude-gw-tier2", "claude-gw-gpt-6.1-sol"])
+def test_gateway_text_location_boundaries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rel: str, allowed: bool, model: str
+) -> None:
+    """Exercise the scanner too, so fixtures cannot pass through an unused helper."""
+    monkeypatch.setitem(globals(), "ROOT", tmp_path)
+    monkeypatch.setitem(globals(), "SRC", tmp_path / "src/superclaude")
+    target = SRC / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(model, encoding="utf-8")
+    assert _gateway_text_allowed(_rel(target)) == allowed
+    if Path(rel).parts[0] not in TIER_TEXT_DIRS:
+        return  # These prefix fixtures test the helper, outside the scanner's roots.
+    if allowed:
+        test_tier_ids_appear_only_in_allowed_paths()
+    else:
+        with pytest.raises(AssertionError):
+            test_tier_ids_appear_only_in_allowed_paths()
+
+
+def test_named_id_authority_uses_curated_tiers_and_launcher_spelling() -> None:
+    assert {
+        "claude-gw-gpt-6.1-sol",
+        "claude-gw-gpt-6.1-terra",
+        "claude-gw-gpt-6-luna",
+        "claude-gw-muse-wonder-1.0",
+        "claude-gw-muse-wonder-full-1.0",
+    } <= NAMED_IDS
+    # NAMED_IDS is the curated tier models only. A model outside every tier is not
+    # in it, yet an agent file may name it (test_agent_may_name_a_gateway_model_in_no_tier).
+    assert "claude-gw-muse-ember-1.0" not in NAMED_IDS
+    assert not any("image" in model for model in NAMED_IDS)
+    assert all(_gateway_id_allowed(model) for model in NAMED_IDS | TIER_IDS)
+    assert _MODEL_HELPERS["assign_aliases"](["a_b", "a-b", "a_b"]) == {
+        "a_b": "claude-gw-a-b",
+        "a-b": "claude-gw-a-b-2",
+    }

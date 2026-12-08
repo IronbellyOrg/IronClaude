@@ -1,0 +1,38 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1083
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 713 items
+
+tests/issue_watch/test_module_boundaries.py ............................ [  3%]
+..................................................                       [ 10%]
+tests/issue_pipeline/test_approval_concurrency.py ..                     [ 11%]
+tests/issue_pipeline/test_approval_crash.py ...                          [ 11%]
+tests/issue_pipeline/test_approval_line.py ............................  [ 15%]
+tests/issue_pipeline/test_approval_record.py ........................... [ 19%]
+..........................                                               [ 23%]
+tests/issue_pipeline/test_brief.py ..................................... [ 28%]
+........................................................................ [ 38%]
+.........................................................                [ 46%]
+tests/issue_pipeline/test_claim_status.py .........................      [ 49%]
+tests/issue_pipeline/test_complete.py .................................. [ 54%]
+....................................................................     [ 64%]
+tests/issue_pipeline/test_complete_cli.py ......................         [ 67%]
+tests/issue_pipeline/test_handoff.py ................................... [ 72%]
+................................                                         [ 76%]
+tests/issue_pipeline/test_handoff_cli.py ..............                  [ 78%]
+tests/issue_pipeline/test_handoff_concurrency.py .....                   [ 79%]
+tests/issue_pipeline/test_handoff_crash.py .....                         [ 79%]
+tests/issue_pipeline/test_plan_hash.py ...............                   [ 82%]
+tests/issue_pipeline/test_reads.py .....................                 [ 84%]
+tests/issue_pipeline/test_release.py ..............................      [ 89%]
+tests/issue_pipeline/test_release_docs.py .                              [ 89%]
+tests/issue_pipeline/test_stage_predicates.py .......................... [ 92%]
+................                                                         [ 95%]
+tests/issue_pipeline/test_stage_status.py .............................. [ 99%]
+....                                                                     [100%]
+
+============================= 713 passed in 33.55s =============================
+rc=0

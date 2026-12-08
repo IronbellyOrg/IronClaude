@@ -1,0 +1,138 @@
+[
+ {
+  "id": "INF-001",
+  "valid": true,
+  "citation": "source.md:16",
+  "quote": "one cross-caller test showing that spec-panel and reflect's `panel` engine resolve the same template, parse through the shared finding model and obey RP-5's grading statement",
+  "ratio": 0.8261,
+  "task": 3,
+  "match": "containment"
+ },
+ {
+  "id": "INF-002",
+  "valid": true,
+  "citation": "source.md:16",
+  "quote": "Update the existing caller document to the paths actually shipped, with rollback notes",
+  "ratio": 0.8889,
+  "task": 4,
+  "match": "containment"
+ },
+ {
+  "id": "INF-003",
+  "valid": true,
+  "citation": "source.md:16",
+  "quote": "workflow continues to call reflect with defaults, not an explicit panel flag; #520 AC4 remains recorded as not covered until reflect's default changes",
+  "ratio": 0.7778,
+  "task": 4,
+  "match": "containment"
+ },
+ {
+  "id": "INF-004",
+  "valid": true,
+  "citation": "source.md:16",
+  "quote": "No production feature code belongs in this issue",
+  "ratio": 0.6,
+  "task": 4,
+  "match": "containment"
+ },
+ {
+  "id": "INF-005",
+  "valid": true,
+  "citation": "source.md:22",
+  "quote": "do not treat mocked, skipped or text-only checks as completed cross-caller integration evidence",
+  "ratio": 0.6,
+  "task": 3,
+  "match": "containment"
+ },
+ {
+  "id": "INF-006",
+  "valid": true,
+  "citation": "source.md:22",
+  "quote": "re-read their actual implementations before final assertions",
+  "ratio": 0.25,
+  "task": 4,
+  "match": "none"
+ },
+ {
+  "id": "INF-007",
+  "valid": false,
+  "quote": "G-A runs in the issue's stated order on a current integration-based checkout with fresh output and commit SHA"
+ },
+ {
+  "id": "INF-008",
+  "valid": true,
+  "citation": "source.md:43",
+  "quote": "the existing contract test participates; at least 38 verdict tests remain",
+  "ratio": 0.6667,
+  "task": 5,
+  "match": "containment"
+ },
+ {
+  "id": "INF-009",
+  "valid": true,
+  "citation": "source.md:65",
+  "quote": "Do not fake them and do not build them",
+  "ratio": 0.75,
+  "task": 3,
+  "match": "containment"
+ },
+ {
+  "id": "INF-010",
+  "valid": true,
+  "citation": "source.md:65",
+  "quote": "in the pull request body list exactly which parts of the test wait for which issue (1002 or 1007)",
+  "ratio": 0.6154,
+  "task": 1,
+  "match": "containment"
+ },
+ {
+  "id": "INF-011",
+  "valid": true,
+  "citation": "source.md:65",
+  "quote": "Post nothing on any issue",
+  "ratio": 0.6667,
+  "task": 2,
+  "match": "containment"
+ },
+ {
+  "id": "INF-012",
+  "valid": false,
+  "quote": "Mocks may isolate model output and external execution, but may not replace the selection/parsing boundary the test is intended to prove"
+ },
+ {
+  "id": "INF-013",
+  "valid": true,
+  "citation": "source.md:61",
+  "quote": "do not promise that reverting this PR reverses another step's production behavior",
+  "ratio": 0.4444,
+  "task": 4,
+  "match": "none"
+ },
+ {
+  "id": "INF-014",
+  "valid": true,
+  "citation": "source.md:28",
+  "quote": "Must check actual caller resolution/parsing boundaries rather than call the same helper twice under different labels",
+  "ratio": 0.5385,
+  "task": 2,
+  "match": "none"
+ },
+ {
+  "id": "INF-015",
+  "valid": true,
+  "citation": "source.md:31",
+  "quote": "RP-12 must not invent a replacement",
+  "ratio": 0.5,
+  "task": 3,
+  "match": "none"
+ },
+ {
+  "id": "INF-016",
+  "valid": true,
+  "citation": "source.md:29",
+  "quote": "Update actual shipped paths and add rollback notes; do not recreate it",
+  "ratio": 0.875,
+  "task": 4,
+  "match": "containment"
+ }
+]

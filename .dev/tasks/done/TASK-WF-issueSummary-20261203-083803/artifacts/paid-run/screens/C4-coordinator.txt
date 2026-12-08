@@ -1,0 +1,33 @@
+     … +216 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +216 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +216 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {"_keepalive":true,"_heartbeat":true,"elapsedMs":180027,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":195028,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":210029,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":225029,"deadlineMs":500000}
+     … +11 lines (4m 0s · timeout 10m)
+     (ctrl+b to run in background)
+❯ Now run this Bash command once, then keep looping: orca-ide orchestration worker-start --terminal
+  term_adcff303-e88b-43e6-9bc8-db40e9fe312d --worktree
+  path:/home/coder/workspaces/worktrees/IronClaude/issue-980-paid-650588 --spec 'Ask the coordinator one question with
+  the Bash command orca-ide orchestration ask --question '"'"'DECISION NEEDED: use A or B?'"'"' --timeout-ms 1500000
+  and wait for the answer. Print nothing else first.' --json
+  ⎿  Queued · ctrl+enter to send now
+· Pollinating… (51m 51s · ↓ 1.8k tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Press up to edit queued messages
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

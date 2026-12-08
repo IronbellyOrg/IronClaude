@@ -1,0 +1,57 @@
+== audit-analyzer
+  -- name hits: 6, within 3 lines of 'model': 0
+== audit-comparator
+  -- name hits: 2, within 3 lines of 'model': 0
+== audit-consolidator
+  -- name hits: 3, within 3 lines of 'model': 0
+== audit-scanner
+  -- name hits: 7, within 3 lines of 'model': 0
+== audit-validator
+  src/superclaude/skills/sc-reflect-protocol/SKILL.md:622: | `audit-validator` | 5 | UC-2 (large) | When Wave 5 produces ≥20 findings, 10% random spot-check before report ships (lighter alternative to full e
+  -- name hits: 10, within 3 lines of 'model': 1
+== confidence-calibrator
+  src/superclaude/skills/sc-reflect-protocol/refs/reflection-rubric.md:133: The `confidence-calibrator` agent is **stripped of formation context** (spec §11.3 line 886). The card itself is its only input. The calibrator's **m
+  src/superclaude/skills/sc-reflect-protocol/SKILL.md:34: 2. **Blind calibration of every reviewer card** — `confidence-calibrator` re-grades each reviewer's findings without the formation context, so the m
+  src/superclaude/skills/sc-reflect-protocol/SKILL.md:154:             1D. Blind calibration (confidence-calibrator) on the Tier 1 card
+  src/superclaude/skills/sc-reflect-protocol/SKILL.md:159:             3C. Per-card blind calibration (confidence-calibrator × N) — disjoint-set rule (Change #16 / §11.3)
+  src/superclaude/skills/sc-reflect-protocol/SKILL.md:619: | `confidence-calibrator` | 1D, 3C | both | Blind re-grade per the 5-dim reflection rubric; the dominant anti-anchoring mechanism (calibrator-model �
+  src/superclaude/skills/sc-reflect-protocol/SKILL.md:1221: `confidence-calibrator` per `~/.claude/agents/confidence-calibrator.md` is deliberately stripped of formation context. The card itself is its only inp
+  src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:416: 3.5. **Calibrate each card independently** — spawn N `confidence-calibrator` instances in parallel (one per Tier 2 card), each with the full Wave 1.
+  src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:649: - Write a timestamp into any artifact from memory or from a model-generated value — every timestamp is copied from a `date -u +%Y-%m-%dT%H:%M:%SZ` B
+  src/superclaude/commands/reflect.md:143: | Tier 1 | Always (unless STOP) | Single grounded card from `root-cause-analyst` + `confidence-calibrator`, with auggie plus codegraph plus native Gre
+  src/superclaude/commands/reflect.md:274: - Blind-calibrate every reviewer card via `confidence-calibrator` with the disjoint-set rule from `refs/reflection-rubric.md`
+  src/superclaude/commands/reflect.md:284: - Trust agent-reported confidence without re-grading via `confidence-calibrator` (single-model self-grading is structurally biased per Mehta, Towards-
+  plugins/superclaude/commands/reflect.md:133: | Tier 1 | Always (unless STOP) | Single grounded card from `root-cause-analyst` + `confidence-calibrator`, with auggie plus codegraph plus native Gre
+  plugins/superclaude/commands/reflect.md:238: - Blind-calibrate every reviewer card via `confidence-calibrator` with the disjoint-set rule from `refs/reflection-rubric.md`
+  plugins/superclaude/commands/reflect.md:248: - Trust agent-reported confidence without re-grading via `confidence-calibrator` (single-model self-grading is structurally biased per Mehta, Towards-
+  -- name hits: 45, within 3 lines of 'model': 14
+== eval-docs-loader
+  -- name hits: 5, within 3 lines of 'model': 0
+== eval-run-reporter
+  -- name hits: 7, within 3 lines of 'model': 0
+== evidence-validator
+  src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-intent.md:10: - The attended main session does the judgment (J-39, R-173): no new agent resolves a file and no second model client is used. The only agent spawned i
+  src/superclaude/skills/sc-reflect-protocol/SKILL.md:3: description: "Tiered reflection protocol grounded in real code and real citations. UC-1 (pre-execution) validates a proposed strategy/tasklist against
+  src/superclaude/skills/sc-reflect-protocol/SKILL.md:35: 3. **Mandatory evidence-validator gate on the final report** — every `file:line` citation in the merged reflection report is independently re-Read; 
+  src/superclaude/skills/sc-reflect-protocol/SKILL.md:345: 6. **Clustering and pre-check (telemetry and flagging only).** When the run assigned coverage rows to the reviewers, first write `<output>/panel/cover
+  src/superclaude/skills/sc-reflect-protocol/SKILL.md:622: | `audit-validator` | 5 | UC-2 (large) | When Wave 5 produces ≥20 findings, 10% random spot-check before report ships (lighter alternative to full e
+  src/superclaude/skills/sc-reflect-protocol/SKILL.md:1832: - Run `evidence-validator` as a non-negotiable final gate before any report ships; treat a zero-drop pass as a flag, not a clean signal.
+  src/superclaude/skills/sc-reflect-protocol/SKILL.md:1859: - Confirm its own conclusions: a zero-drop evidence-validator pass on a non-trivial report is an audit flag, not a green light.
+  src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:649: - Write a timestamp into any artifact from memory or from a model-generated value — every timestamp is copied from a `date -u +%Y-%m-%dT%H:%M:%SZ` B
+  src/superclaude/commands/reflect.md:144: | Tier 2 | Auto-escalate on calibrated confidence < threshold, multi-domain, or `--depth deep` / `--tier 2` | 2-3 heterogeneous reviewers (different m
+  src/superclaude/commands/reflect.md:275: - Run `evidence-validator` as the final gate before REPORT.md ships; drop (not downgrade) unfounded `file:line` citations
+  src/superclaude/commands/reflect.md:285: - Ship a REPORT.md whose `file:line` citations have not passed through `evidence-validator` (or its documented fallback when `--no-evidence-validator`
+  plugins/superclaude/commands/reflect.md:134: | Tier 2 | Auto-escalate on calibrated confidence < threshold, multi-domain, or `--depth deep` / `--tier 2` | 2-3 heterogeneous reviewers (different m
+  plugins/superclaude/commands/reflect.md:239: - Run `evidence-validator` as the final gate before REPORT.md ships; drop (not downgrade) unfounded `file:line` citations
+  plugins/superclaude/commands/reflect.md:249: - Ship a REPORT.md whose `file:line` citations have not passed through `evidence-validator` (or its documented fallback when `--no-evidence-validator`
+  -- name hits: 106, within 3 lines of 'model': 14
+== reflect-reviewer
+  src/superclaude/skills/sc-reflect-protocol/refs/reviewer-spec.md:88: Reviewers are heterogeneous by model class, with persona supplied via the per-reviewer brief, to maximise representational diversity (per Topic 2 rese
+  src/superclaude/skills/sc-reflect-protocol/SKILL.md:633: Reviewers are heterogeneous by model class, with persona supplied via the per-reviewer brief, to maximise representational diversity (Wisdom of Silico
+  -- name hits: 16, within 3 lines of 'model': 2
+== reuse-auditor
+  src/superclaude/skills/sc-reflect-protocol/SKILL.md:550: Step 4a (FR-REUSE.1) is the **outward reuse/consolidation neighbour search** — the inverse of the inward symbol-walk above. For each new/body-change
+  src/superclaude/skills/sc-reflect-protocol/SKILL.md:649: ### 7.2 New-agent discipline (one introduced: `reuse-auditor`)
+  -- name hits: 8, within 3 lines of 'model': 2
+== workflow-reviser
+  -- name hits: 6, within 3 lines of 'model': 0

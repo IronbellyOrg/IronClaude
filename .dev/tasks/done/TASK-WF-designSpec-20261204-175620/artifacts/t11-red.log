@@ -1,0 +1,14 @@
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 247 items / 243 deselected / 4 selected
+
+tests/worktree_cleanup/test_archive.py ...F                              [100%]
+
+=================================== FAILURES ===================================
+___ test_a_secret_named_link_in_a_nested_git_folder_refuses_the_save_by_name ___
+tests/worktree_cleanup/test_archive.py:1628: in test_a_secret_named_link_in_a_nested_git_folder_refuses_the_save_by_name
+    assert scan(case, folder) == "possible secret in .dev/nested/.git/id_rsa"
+E   AssertionError: assert None == 'possible secret in .dev/nested/.git/id_rsa'
+E    +  where None = scan(<tests.worktree_cleanup.test_archive.Case object at 0x7f96e5ca6950>, PosixPath('/tmp/pytest-of-coder/pytest-1827/test_a_secret_named_link_in_a_0/repo/wts/topic/.dev/nested'))
+=========================== short test summary info ============================
+FAILED tests/worktree_cleanup/test_archive.py::test_a_secret_named_link_in_a_nested_git_folder_refuses_the_save_by_name
+================= 1 failed, 3 passed, 243 deselected in 8.76s ==================

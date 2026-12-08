@@ -624,11 +624,17 @@ ccsession notes --tier tier1a         # a specific tier (tier1a and 1a both work
 ccsession notes --model gpt-6-astra   # start on this model; fallback within its tier
 ```
 
-The defined tiers are Tier 0, 1a, 1b, 2, 2b, 3 and 4. Tier 2b (picker id
-`claude-gw-tier2b[1m]`, slots `T2bModel01` to `T2bModel04`, window `T2b_WINDOW`) holds
-GPT-6.1 Terra, GLM-5.3, Qwen3.8 Max and Muse Wonder 1.0. A tier whose slots the
-workspace env file does not set stops tier-mode launches, so the env file must carry
-a tier before this data names it (see `MODEL-TIERS.md`, "How to update this page").
+The defined tiers are Tier 0, 1a, 1b, 2, 2b, 3 and 4. Current packaged review data lists
+Tier 2b (picker id `claude-gw-tier2b[1m]`, slots `T2bModel01` to `T2bModel04`, window
+`T2b_WINDOW`) as GPT-6.1 Terra, GLM 5.4 (`glm-5.4`), Qwen 4 Max (`qwen4-max`) and Muse
+Wonder 1.0. Issue 926 replaces only `glm-5.3` and `Qwen3.8-max` in their old positions.
+Tier 3's packaged order is GLM 5.4 then Qwen 4 Max. The actual tier picker and failover
+still read external Coder slots, which contained the old pair when inspected on 2026-11-30.
+This repository does not update those defaults: an owner-filed Coder follow-up must change
+slots, short aliases and model order together, preserving unrelated order/windows and following
+issue 924 decision 10. Until then, new named IDs use plain forwarding without local tier
+fallback and retain the 1M configured fallback window. A tier whose slots the workspace env
+file does not set stops tier-mode launches (see `MODEL-TIERS.md`, "How to update this page").
 
 What a 429 (too many requests) does, in every tier: it is not retried straight away on the
 next model, except for the three 429 replies on the immediate-switch list (all accounts
@@ -638,8 +644,9 @@ the first two from a model go back to Claude Code, which retries the
 request on the same model. The third 429 parks that model for a while (see the Cooldown
 row below), and the same request then moves to the next eligible model in the tier. Tier 2b
 has no rule of its own for GPT-6.1 Terra: Terra's 429s follow this same count, and the next
-model after Terra in the list is GLM-5.3 (owner decision of 2026-11-12, issue 488; the
-behavior comes from the failover change merged earlier).
+model after Terra in the historical 2026-11-12 owner decision was GLM-5.3 (issue 488).
+The desired packaged successor is GLM 5.4 in that same position; deployed failover changes only
+when the Coder defaults are updated. The error-handling behavior remains unchanged.
 
 | | What happens |
 |---|---|
@@ -685,7 +692,7 @@ picker also lists each model:
 
 ```bash
 export CCSESSION_TIER_RULES="role:owner=tier1a+models role:auditor=tier1a+models *=tier2:tier2,tier3,tier4"
-export CCSESSION_MODEL_ORDER="claude-fable-5-1 claude-opus-5-5 ... Qwen3.8-max"
+export CCSESSION_MODEL_ORDER="claude-fable-5-1 claude-opus-5-5 ... qwen4-max"
 ```
 
 Entries are space-separated `<who>=<start tier>[:<tier>,<tier>,...][+models]`.
@@ -701,7 +708,14 @@ tier order). With no matching entry, the user starts on
 `CODER_WORKSPACE_OWNER_NAME` and their roles from
 `CODER_WORKSPACE_OWNER_ROLES`, both set by the Coder template. For a limited
 user, `--help` and `/model` show only their tiers, `--tier` and `--model`
-refuse anything outside them, and the shim refuses requests for other tiers.
+refuse anything outside them, and the shim refuses the person's own requests
+for other tiers. A request made for an agent is the exception: Claude Code
+marks every agent request with the header `x-claude-code-agent-id`, and the
+shim serves such a request from any tier whatever the role, so an agent file
+may name a tier the person cannot pick (issue 932). The picker and the start
+tier are unchanged. A person can also send that header, which adds no exposure
+beyond an agent file naming the tier: the limit is advisory (see below), and an
+agent file is plain text anyone can write.
 A broken or repeated entry that applies to this user stops their launch with
 the reason, rather than opening every tier. Set it on one line with a literal
 value, `export CCSESSION_TIER_RULES="..."`, and do not name it on any other
@@ -778,8 +792,15 @@ ccsession notes --profile gpt --shim
 | `muse` | Muse Spark 1.3 | 950,000 | yes |
 | `wonderfull` | Muse Wonder Full 1.0 | 1,000,000 | yes |
 | `wonder` | Muse Wonder 1.0 | 1,000,000 | yes |
-| `qwen` | Qwen 3.8 Max | 1,000,000 | yes |
-| `glm` | GLM 5.3 | 1,000,000 | yes |
+| `qwen` | Qwen 4 Max (`qwen4-max`) | 1,000,000 | yes |
+| `glm` | GLM 5.4 (`glm-5.4`) | 1,000,000 | yes |
+
+The replacement rows retain configured profile/picker windows, not verified backend limits.
+Gateway catalog/detail metadata supplied no limits on 2026-11-30, so maximum context support
+remains UNVERIFIED. Tiny direct requests returned matching response IDs, not quality scores,
+agent-file discovery or independently proven provider identity. Historical scores/prices are
+not transferred to these models; see the single shared issue 915/922/926 check in issue 926's
+tracked task package and pull request.
 
 Which model sits in which tier, and the scores and prices behind it, are in
 [MODEL-TIERS.md](MODEL-TIERS.md).

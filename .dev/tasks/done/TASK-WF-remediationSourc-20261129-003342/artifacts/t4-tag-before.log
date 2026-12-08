@@ -1,0 +1,46 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-879/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-879
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 495 items / 491 deselected / 4 selected
+
+tests/unit/test_ccsession_tag.py::test_profiles_launch_expected_models_and_windows FAILED [ 25%]
+tests/unit/test_ccsession_tag.py::test_profile_warms_complete_gateway_cache_before_claude_starts FAILED [ 50%]
+tests/unit/test_ccsession_tag.py::test_profile_keeps_same_shim_cache_when_warmup_fails FAILED [ 75%]
+tests/unit/test_ccsession_tag.py::test_shim_uses_custom_port_and_requests_uncompressed_models FAILED [100%]
+
+=========================== short test summary info ============================
+FAILED tests/unit/test_ccsession_tag.py::test_profiles_launch_expected_models_and_windows - subprocess.CalledProcessError: Command '['/home/coder/workspaces/worktrees/IronClaude/issue-879/src/superclaude/skills/ccsession-tag/ccsession', '--profile', 'gpt', '--shim']' returned non-zero exit status 1.
+FAILED tests/unit/test_ccsession_tag.py::test_profile_warms_complete_gateway_cache_before_claude_starts - subprocess.CalledProcessError: Command '['/home/coder/workspaces/worktrees/IronClaude/issue-879/src/superclaude/skills/ccsession-tag/ccsession', '--profile', 'claude', '--shim']' returned non-zero exit status 1.
+FAILED tests/unit/test_ccsession_tag.py::test_profile_keeps_same_shim_cache_when_warmup_fails - subprocess.CalledProcessError: Command '['/home/coder/workspaces/worktrees/IronClaude/issue-879/src/superclaude/skills/ccsession-tag/ccsession', '--profile', 'claude', '--shim']' returned non-zero exit status 1.
+FAILED tests/unit/test_ccsession_tag.py::test_shim_uses_custom_port_and_requests_uncompressed_models - AssertionError: assert {'service': 'ccsession-gateway-alias-proxy', 'upstream': 'http://127.0.0.1:40683', 'port': 60999, 'model_data': '2026-11-11.1', 'show_all': False, 'settings': 'bf71474f555be49b', 'code': '3f99092b01653444', 'tier_mode': False, 'tiers': {}} == {'service': 'ccsession-gateway-alias-proxy', 'upstream': 'http://127.0.0.1:40683', 'port': 60999, 'model_data': '2026-11-11.1', 'settings': 'e3b0c44298fc1c14', 'code': '3f99092b01653444', 'show_all': False, 'tier_mode': False, 'tiers': {}}
+  
+  Common items:
+  {'code': '3f99092b01653444',
+   'model_data': '2026-11-11.1',
+   'port': 60999,
+   'service': 'ccsession-gateway-alias-proxy',
+   'show_all': False,
+   'tier_mode': False,
+   'tiers': {},
+   'upstream': 'http://127.0.0.1:40683'}
+  Differing items:
+  {'settings': 'bf71474f555be49b'} != {'settings': 'e3b0c44298fc1c14'}
+  
+  Full diff: (-: missing in left side, +: extra in left side)
+    {
+        'service': 'ccsession-gateway-alias-proxy',
+        'upstream': 'http://127.0.0.1:40683',
+        'port': 60999,
+        'model_data': '2026-11-11.1',
+  -     'settings': 'e3b0c44298fc1c14',
+  +     'show_all': False,
+  +     'settings': 'bf71474f555be49b',
+        'code': '3f99092b01653444',
+  -     'show_all': False,
+        'tier_mode': False,
+        'tiers': {},
+    }
+====================== 4 failed, 491 deselected in 3.74s =======================

@@ -1,0 +1,9 @@
+archived outputs changed vs HEAD (expect none):
+(end)
+ M .dev/eval-workspaces/tasklist-review-panel/20261116-levers-report/READING.md
+ M .dev/eval-workspaces/tasklist-review-panel/20261116-levers-report/joint_report.py
+ M .dev/eval-workspaces/tasklist-review-panel/20261116-levers-report/run-joint.sh
+ M .dev/eval-workspaces/tasklist-review-panel/20261116-levers-report/tests/test_joint_report.py
+ M .dev/eval-workspaces/tasklist-review-panel/20261116-severity-test/analyze_s.py
+?? .dev/eval-workspaces/tasklist-review-panel/20261116-severity-test/RECALL-CORRECTION.md
+?? .dev/eval-workspaces/tasklist-review-panel/20261116-severity-test/tests/

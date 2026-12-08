@@ -1,0 +1,46 @@
+Coverage matrix (UC-1). Labelled ids parsed: 0 for FR-n of the design (the spec names B1-B4, M1-M9, N1-N3, R2-1, R2-2 as labels; these are listed as rows below). 38 rows, every inferred row cites spec lines (source.md).
+Result: C = covered with an acceptance line, P = partly, G = gap.
+
+row | spec cite | requirement | tasks | result
+01 | :18 | R2-1 projection varies with complexity, per class | 7, 10, 18 | C (structure + fixtures)
+02 | :19 | R2-2 allowance measured apart, owner value, no code change | 6, 7, 10, 18 | P (tests pin null: H1)
+03 | :29 | estimate_lookup.py validate/classify/apply, phase 2/3 logic built | 8, 9, 10 | P (FR-15 regex, B3)
+04 | :29 | estimate_filter.py | 12 | P (issue JSON source: H2)
+05 | :30 | refs/estimate.md and constants block incl. allowance keys | 6 | C
+06 | :31 | estimate-table.json aggregates, overhead apart, ratios, basis forms | 7, 10 | P (stale hash: B4)
+07 | :32 | draft registry placed, shipped hash tested | none new; 9, 10 | G (FR-67 test)
+08 | :33 | issue-estimator agent, guard hook, install entry, read hook docs first, DD-3 | 13, 14 | P (guard signal: M2)
+09 | :34 | claim.md 4b, Wave 5 label, tiers.md, template | 13, 15, 16 | C
+10 | :34 | test_issue_protocol.py:895-927 unedited | 15, 16 | C
+11 | :35 | shadow records, collect | 11, 17 | C
+12 | :35 | promote P0 tools, command group | 1-5 | P (B1, B2, M6)
+13 | :36 | tests of design section 8 (FR-15..23, 27..31, 37..44, 25, 26, 46) | 8-15 | P (B3, M1, M5, N2)
+14 | :36 | sync-dev, verify-sync, grep per step | all src tasks | C
+15 | :40 | switch commit named as single blocker, what unblocks | 18 | C
+16 | :41 | adoption blocked | 18 | C
+17 | :45 | registry decides complexity, not the agent | 9 | C
+18 | :46 | recorded vs structural differ 16 of 50 | 18 (inputs) | C
+19 | :47 | active hours 7 of 55, allowance never a default | 10, 18 | C
+20 | :48 | only evidence figures copied, thin n<=2, no single floor | 7, 10 | C
+21 | :49 | non-public counts only | 7 | C
+22 | :53 | no src/superclaude path in primitives; sync-dev | 6-17 | C
+23 | :54 | uv run, stdlib scripts | 8-12 | C
+24 | :55 | branch, PR route, Orca flags | Constraints | C
+25 | :56 | no owner value chosen | 6, 10 | P (H1)
+26 | :57 | .dev/tasks staged, local never committed | Constraints, 1 | C
+27 | :65 | B1/B2 promotion order | 1-5 | P (B1 here)
+28 | :66 | B3 literals | 16 | C
+29 | :67 | B4 null rule, clock_end, status doc | 6, 10, 18 | C
+30 | :71 | M1 anchors, scan > 0 | 1-4 | C
+31 | :72 | M2 untracked, hashes | 1, Constraints | C
+32 | :73 | M3 spec-listed tests | 10, 6, 13, 12, 14 | P (FR-19, FR-38, FR-43 missing)
+33 | :74 | M4 header fields | 7, 10 | C
+34 | :75 | M5 hash without block | 7 | P (B4)
+35 | :76 | M6 pointer file | 12, 14 | C
+36 | :77 | M7 --isolation | 11, 15 | P (M2)
+37 | :78 | M8 R2-1 honest | 18 | C
+38 | :79-80 | M9 block, N1-N3 | 6, Constraints | P (N2)
+
+Counts: C 21, P 15, G 2 (row 07 and the FR-67 part of row 13; row 06 is P). 38 rows in all.
+coverage_pct_union (a row counts as mapped when a task exists for it, partial included) = 36 / 38 = 0.9474. Fully covered with an acceptance line that passes as written: 21 / 38 = 0.5526.
+Unmapped: INF-07 (shipped registry and definitions hashes tested) and the FR-67 part of INF-13.

@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/brainstorms/20261128-211731-claim-estimate-evidence/adversarial/merged-spec.md"
+  convergence_score: 1.0            # 32 of 32 diff points agreed by the majority rule; 28 unanimous (0.875), see debate-transcript.md
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-721/.dev/brainstorms/20261128-211731-claim-estimate-evidence/adversarial/adversarial"
+  status: "success"
+  base_variant: "opus:architect"    # chosen by the Level 1 tiebreaker (6 points won to 2); variant B scored 0.016 higher
+  unresolved_conflicts: 0           # by vote; owner decisions O-1..O-21 are listed in merged-spec.md section 13
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []        # Round 2.5 found 10 HIGH UNADDRESSED; all resolved in Round 3 (invariant-probe.md Resolution Log); OWNER-DECISION parts: INV-014, INV-036 (enforcement), INV-039

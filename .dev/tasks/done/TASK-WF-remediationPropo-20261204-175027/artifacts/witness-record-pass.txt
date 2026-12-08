@@ -1,0 +1,15 @@
+Valid publish-ok record for head a62f4d8e1f6becfef4164d109032adb46e9731be and package TASK-WF-witness-20261204-190000
+
+launch-prompt command: exit=0
+$ uv run python /home/coder/workspaces/worktrees/IronClaude/issue-1147/src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py gate --root . --issue 9 --store /tmp/tmp77ru35kp/store
+--- stderr
+
+--- stdout
+{"status": "ok", "base": "origin/integration", "packages": [{"id": "TASK-WF-witness-20261204-190000", "state": "to-do", "verdict": "FAIL", "open_blockers": ["F1", "F2"], "reviewed_plan_sha256": "98acf32e1a70004b64cf74fc3195fbc6427da37e3987a4cec001ff107f09b844", "refused": true}], "refusals": [], "unreviewed": [], "approved_by_record": true, "lifted_refusals": [{"package": "TASK-WF-witness-20261204-190000", "state": "to-do", "code": "E-PLAN-REVIEW-FAIL", "key": "review_verdict", "message": "TASK-WF-witness-20261204-190000: review_verdict: is 'FAIL', not PASS"}, {"package": "TASK-WF-witness-20261204-190000", "state": "to-do", "code": "E-PLAN-REVIEW-FAIL", "key": "open_blockers", "message": "TASK-WF-witness-20261204-190000: open_blockers: 2 open: F1, F2"}], "record": {"honoured": true, "issue": 9, "head": "a62f4d8e1f6becfef4164d109032adb46e9731be", "packages": ["TASK-WF-witness-20261204-190000"]}}
+
+wave 0 command: exit=0
+$ uv run python /home/coder/workspaces/worktrees/IronClaude/issue-1147/src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py gate --root . --base origin/integration --issue 9 --store /tmp/tmp77ru35kp/store
+--- stderr
+
+--- stdout
+{"status": "ok", "base": "origin/integration", "packages": [{"id": "TASK-WF-witness-20261204-190000", "state": "to-do", "verdict": "FAIL", "open_blockers": ["F1", "F2"], "reviewed_plan_sha256": "98acf32e1a70004b64cf74fc3195fbc6427da37e3987a4cec001ff107f09b844", "refused": true}], "refusals": [], "unreviewed": [], "approved_by_record": true, "lifted_refusals": [{"package": "TASK-WF-witness-20261204-190000", "state": "to-do", "code": "E-PLAN-REVIEW-FAIL", "key": "review_verdict", "message": "TASK-WF-witness-20261204-190000: review_verdict: is 'FAIL', not PASS"}, {"package": "TASK-WF-witness-20261204-190000", "state": "to-do", "code": "E-PLAN-REVIEW-FAIL", "key": "open_blockers", "message": "TASK-WF-witness-20261204-190000: open_blockers: 2 open: F1, F2"}], "record": {"honoured": true, "issue": 9, "head": "a62f4d8e1f6becfef4164d109032adb46e9731be", "packages": ["TASK-WF-witness-20261204-190000"]}}

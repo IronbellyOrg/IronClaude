@@ -1,0 +1,13 @@
+== 1 new tests
+tests/cli/test_install_hooks.py::test_worker_stop_guard_coexists_with_orca_shaped_user_stop_hook[False] PASSED [ 33%]
+tests/cli/test_install_hooks.py::test_worker_stop_guard_coexists_with_orca_shaped_user_stop_hook[True] PASSED [ 66%]
+tests/cli/test_install_hooks.py::test_worker_stop_guard_installs_alone_when_no_user_stop_hook PASSED [100%]
+======================= 3 passed, 50 deselected in 0.43s =======================
+== 2 whole file
+
+============================== 53 passed in 1.09s ==============================
+== 3 ruff
+All checks passed!
+1 file already formatted
+== 4 diff touches only additions beyond Task 3 edits
+-        assert settings["hooks"]["Stop"] == [user_stop]

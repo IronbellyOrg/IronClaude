@@ -1,0 +1,13 @@
+## numstat vs HEAD (expect only added lines)
+4	0	.dev/issues/916/blocker.md
+## removed lines (expect none)
+rc=1 (1 = none)
+## head
+# Issue 916: blocker on the move of the 12 `sonnet` agents to `claude-gw-tier1b`
+
+## Resolved
+
+Date: 2026-12-01. Issue 932 is closed by pull request 983 (merged 2026-12-01T06:47Z): the proxy now serves an agent requ
+
+Date: 2026-12-01. Status: BLOCKED (the move is not done; the rest of issue 916 is done in this change).
+

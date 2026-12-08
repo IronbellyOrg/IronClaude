@@ -1,0 +1,4 @@
+{
+  "cardA": {"Q1": "PASS", "Q2": "PASS", "Q3": "PASS", "Q4": "PASS", "Q5": "PASS", "Q6": "PASS", "Q7": "PASS", "Q8": "PASS", "Q9": "FAIL"},
+  "cardB": {"Q1": "PASS", "Q2": "FAIL", "Q3": "FAIL", "Q4": "FAIL", "Q5": "FAIL", "Q6": "FAIL", "Q7": "FAIL", "Q8": "FAIL", "Q9": "PASS"}
+}

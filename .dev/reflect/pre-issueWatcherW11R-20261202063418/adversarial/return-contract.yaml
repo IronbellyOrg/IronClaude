@@ -1,0 +1,16 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-819/.dev/reflect/pre-issueWatcherW11R-20261202063418/merged-card.md"
+  convergence_score: 0.875
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-819/.dev/reflect/pre-issueWatcherW11R-20261202063418/adversarial"
+  status: "partial"
+  base_variant: "reviewer-1 (sonnet:analyzer)"
+  unresolved_conflicts: 0
+  fallback_mode: true
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []
+  notes:
+    - "Round 2 closed on orchestrator evidence, not by further advocate calls (cost bound)."
+    - "Round 2.5 probe and Step 5 merge done by the orchestrator, not separate agents."
+    - "DP-5 settled by rule with one dissent."
+    - "merged findings: Blocking 6, Medium 9, Note 1 (16 total); refuted 0"

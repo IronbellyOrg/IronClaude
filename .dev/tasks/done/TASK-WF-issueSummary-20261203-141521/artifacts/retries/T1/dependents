@@ -1,0 +1,1 @@
+Q2b dependents (Grep, floor) not in the touched set: tests/skills/test_worker_contract.py:4443 pins the old sentence "worker or the coordinator never types the run line." (Task 2 of the plan updates it).

@@ -1,0 +1,26 @@
+ ▐▛███▛█   Claude Code v2.1.335
+▝▜██████▀  glm-5.3 · API Usage Billing
+ ▝▝   ▝▝   /…/worktrees/IronClaude/issue-980-paid-3f74fe
+⚠ 24 instruction files add up to 324.4k chars, over the
+  150.0k-char total limit · largest:
+  /home/coder/.claude/rules/core/file_conventions.md (50.5k),
+  /home/coder/.claude/rules/core/ib_agent_core.md (45.5k),
+  CLAUDE.md (29.0k) · /memory to free up context
+⚠ Model "glm-5.3" isn't recognized · context assumed to be 1m
+  tokens · update Claude Code, or see the docs
+❯ Print exactly three lines and then stop, using no tool. Line
+  one: DECISION NEEDED: Should the report use format A or format
+  B? Line two: A: short. Line three: B: long.
+  Thought for 10s (ctrl+o to expand)
+● DECISION NEEDED: Should the report use format A or format B?
+  A: short.
+  B: long.
+✻ Brewed for 10s · done 12:37 AM
+❯ a
+  Thought for 4s (ctrl+o to expand)
+● Confirmed: the report will use format A (short).
+✻ Cogitated for 4s · done 12:58 AM
+──────────────────────────────────────────────────────────────────
+❯
+──────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)

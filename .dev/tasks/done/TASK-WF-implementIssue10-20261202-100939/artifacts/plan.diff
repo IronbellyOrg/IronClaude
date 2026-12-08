@@ -1,0 +1,18 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-implementIssue10-20261202-095012
++slug: TASK-WF-implementIssue10-20261202-100939
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-02"
+@@ -84,5 +84,5 @@
+ 
+ Acceptance criteria:
+ - `./artifacts/g-a.log` shows `make sync-dev` and `make verify-sync` exit 0 with no drift, `make lint` clean, pytest with zero failures and zero errors, and a `grep -c` line printing at least 38; skipped legs are shown as skips with their reason and are counted in the notes.
+-- `./artifacts/diff-stat.log` lists only `tests/review/test_review_cross_caller.py`, `docs/reference/review-panel-callers.md` and the package under `.dev/tasks/` (the `.claude/` copies are ignored).
++- `./artifacts/diff-stat.log` lists only `tests/review/test_review_cross_caller.py`, `docs/reference/review-panel-callers.md` and paths under `.dev/tasks/` (M1) (the `.claude/` copies are ignored).
+ - `./artifacts/pr-body-notes.md` exists, names the gate commit SHA, and contains a line per waiting leg of the form `waits for issue <number>`; if no leg waits it says so.

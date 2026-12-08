@@ -133,7 +133,7 @@ def test_committed_data_equals_the_generator_output():
 
 
 # Names that a release stopped shipping, by release. Each 6.1.0 removal pull request
-# adds its names here; the data is generated from the v5.0.0 and v6.0.0 tags.
+# adds its names here; the data is generated from the v5.0.0, v6.0.0 and v6.1.0 tags.
 _REMOVED_IN_6_0_0_COMMANDS = (
     "build",
     "cli-portify",
@@ -167,7 +167,17 @@ _REMOVED_IN_6_1_0_SKILLS = (
     "tech-reference",
     "tech-research",
 )
-_REMOVED_IN_6_1_0_AGENTS: tuple = ()
+_REMOVED_IN_6_1_0_AGENTS = (
+    "business-panel-experts",
+    "frontend-architect",
+    "learning-guide",
+    "rf-analyst",
+    "rf-assembler",
+    "rf-task-builder",
+    "rf-task-executor",
+    "rf-task-researcher",
+    "rf-team-lead",
+)
 
 
 @requires_tag

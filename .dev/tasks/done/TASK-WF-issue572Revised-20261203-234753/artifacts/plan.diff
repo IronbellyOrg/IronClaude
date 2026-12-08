@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue572Revised-20261203-231740
++slug: TASK-WF-issue572Revised-20261203-234753
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-03"
+@@ -118,7 +118,7 @@
+ 
+ Then delete `src/superclaude/agents/rf-team-lead.md` (no command or skill names it). In the same pull request:
+ 
+-- `tests/audit/test_dnsp_all_agents_fail_bypass.py` and its fixture: rename the fixture with `git mv tests/audit/fixtures/rf-team-lead-fix-cycles-rule.txt tests/audit/fixtures/fix-cycles-rule.txt` and update its path constant; delete the constant `RF_TEAM_LEAD_SRC` (line 59), the test `test_rf_team_lead_source_exists` and the fixture `rf_team_lead_text`; make the byte-stability tests (class at line 368, tests at lines 376, 396 and 403) loop over the three wrapper agent files, each asserting that its single Fix Cycles line equals the fixture bytes and holds the phrases `max 2 cycles per phase` and `HALT and ask user`; change the pointer test (line 320) to look for "this file's Fix Cycles rule"; keep every Path A, B and C selection test and the hash tests unchanged in meaning; reword every docstring, comment and message so that no line of the file contains the hyphenated name `rf-team-lead`.
++- `tests/audit/test_dnsp_all_agents_fail_bypass.py` and its fixture: rename the fixture with `git mv tests/audit/fixtures/rf-team-lead-fix-cycles-rule.txt tests/audit/fixtures/fix-cycles-rule.txt` and update its path constant; delete the constant `RF_TEAM_LEAD_SRC` (line 59), the test `test_rf_team_lead_source_exists` and the fixture `rf_team_lead_text`, which four tests use; make the byte-stability tests (class at line 368, tests at lines 376, 396 and 403) and the fourth user, `TestPathAExecutionLogHaltBinding.test_fix_cycles_line_contains_halt_verb` (line 645, asserting `HALT` in the line), loop over the three wrapper agent files, each asserting that its single Fix Cycles line equals the fixture bytes and holds the phrases `max 2 cycles per phase` and `HALT and ask user`; change the pointer test (line 320) to look for "this file's Fix Cycles rule"; keep every Path A, B and C selection test and the hash tests unchanged in meaning; reword every docstring, comment and message so that no line of the file contains the hyphenated name `rf-team-lead`.
+ - `tests/unit/test_cli_install.py` line 64: remove `rf-team-lead.md` from the baseline agent names.
+ - `tests/agents/test_agent_frontmatter_policy.py`: delete the `rf-team-lead` entry of `_BODY_SHA256` (line 294) and, after the owner's yes, refresh the pins of `rf-analyst`, `rf-qa`, `rf-qa-qualitative`, `rf-assembler` and `rf-task-researcher`.
+ - `tests/skills/fixtures/review_severity_cap_edits.yaml` and `.dev/review-severity-rule/cap-edits.yaml` (identical edits): rewrite the `handled_elsewhere` entries at lines 498, 500, 512, 513 and 514 so they no longer contain the hyphenated name (call it "the removed team-lead agent" and name the fixture by its new file name); keep the YAML valid and the `rows` list untouched; the pinned row count stays 52.

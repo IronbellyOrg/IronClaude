@@ -1,0 +1,6 @@
+== matrix against the pre-slice script (one-off, temporary copy removed afterwards), second run after the counter test fix
+========================= 4 failed, 34 passed in 0.97s =========================
+FAILED tests/hooks/_tmp_old_hook_matrix.py::test_policy_copy_is_skipped_when_claude_md_carries_it[general-purpose-with-import]
+FAILED tests/hooks/_tmp_old_hook_matrix.py::test_policy_copy_is_skipped_when_claude_md_carries_it[custom-no-omit]
+FAILED tests/hooks/_tmp_old_hook_matrix.py::test_policy_copy_is_skipped_when_claude_md_carries_it[custom-omit-false]
+FAILED tests/hooks/_tmp_old_hook_matrix.py::test_policy_copy_is_skipped_when_claude_md_carries_it[omit-text-only-in-body]

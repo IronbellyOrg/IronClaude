@@ -1,0 +1,15 @@
+== diff of the design doc: changed places
+@@ -245 +245 @@ These are the default ro
+@@ -250 +250 @@ Notes:
+@@ -253,0 +254 @@ Notes:
+ docs/designs/sc-issue-command.md | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+== the simple rows read the same in chains.md and the design doc
+SAME_ROW
+== old text left in the design doc (expect none)
+0
+0
+== tests
+...............                                                          [100%]
+
+============================= 510 passed in 1.77s ==============================

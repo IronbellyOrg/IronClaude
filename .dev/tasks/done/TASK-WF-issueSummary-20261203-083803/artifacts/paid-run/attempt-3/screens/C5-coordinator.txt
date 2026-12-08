@@ -1,0 +1,31 @@
+❯ Before anything else run this one Bash command in the foreground (not in the background) and wait for it, exactly as
+  written: until [ -e /tmp/pytest-of-coder/pytest-965/paid-work0/c5-busy-release ]; do sleep 2; done Give the Bash tool
+  a timeout of 600000 ms (the most it allows) so the wait is not cut short. Then continue your loop as before.
+● Bash(until [ -e /tmp/pytest-of-coder/pytest-965/paid-work0/c5-busy-release ]; do sleep 2; done)
+  ⎿  (No output)
+  ⎿  (timeout 10m)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "id": "42f8ad53-24ca-4a4c-942e-97898c5d14ce",
+       "ok": true,
+     … +37 lines (ctrl+o to expand)
+● Should the report use format A (short) or format B (long)? I'm waiting on your choice before I write it. · summary
+● Bash(orca-ide orchestration check --ack delivery_eb0e7733bfcc --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +216 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+  Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {"_keepalive":true,"_heartbeat":true,"elapsedMs":165028,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":180029,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":195032,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":210032,"deadlineMs":500000}
+     … +10 lines (3m 31s · timeout 10m)
+     (ctrl+b to run in background)
+✽ Jitterbugging… (19m 11s · ↓ 760 tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

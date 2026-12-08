@@ -1,0 +1,4 @@
+2026-12-01T05:23:35Z sha256=f754f0decd8b766c319862a5fdc4a8e31ffd9ea2621662a8534b337095c23a9c artifacts/reference-bands.md
+2026-12-01T05:35:28Z sha256=4ddeb5310dc91c2e268b303e6c4f12cd3cd03dcb8ec568093be502f626799aaa artifacts/factor-definitions.md
+2026-12-01T05:35:28Z sha256=c3fa0ce5ac35ee73530a7eaab72171fbfca9e2fea5ffadc8e8671a8d14b1f3dd artifacts/issue-inputs.json
+2026-12-01T05:39:35Z sha256=19770f4dd77dbd3f865236d859fd299985e4b258c1dd8b8712cf294356f1b653 artifacts/scores.md

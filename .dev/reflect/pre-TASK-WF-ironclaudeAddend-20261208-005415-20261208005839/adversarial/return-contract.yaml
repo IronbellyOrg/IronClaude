@@ -1,0 +1,16 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-TASK-WF-ironclaudeAddend-20261208-005415-20261208005839/merged-reviewers.md"
+  convergence_score: 0.9444
+  artifacts_dir: ".dev/reflect/pre-TASK-WF-ironclaudeAddend-20261208-005415-20261208005839/adversarial"
+  status: "partial"
+  base_variant: "opus:analyzer (reviewer-1 card)"
+  unresolved_conflicts: 1
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+  notes:
+    - "status partial: the two HIGH invariant items (INV-007, INV-011) were resolved by orchestrator amendment after the debate, not by advocate agreement; Round 3 does not exist at standard depth"
+    - "unresolved_conflicts 1: diff point C-003 (combined review scope) stayed open between the advocates and was adjudicated by the orchestrator as Blocking (Missing), narrowed"
+    - "argument deviation: --output was the run directory so the skill's adversarial/ child sits at <run>/adversarial/ as the reflect EV-1 disk check requires"
+    - "the analytical step (diff-analysis.md) and the dual-pass scoring ran in the orchestrator main session; no subagent wrote a file (harness denial of subagent report writes); the orchestrator persisted every artifact"

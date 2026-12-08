@@ -27,7 +27,7 @@ The groups `prd`, `cleanup-audit`, `cli-portify`, `roadmap`, `tasklist` and `spr
 
 ## `superclaude sweep`
 
-`superclaude sweep run` collects, classifies and publishes one read-only report and prints one JSON object. It reads Orca Runs, the worktrees of the checkout and the Claude Code sessions in an activity window; it changes nothing in Orca, in git or in any worktree. The report is one dated file under `.dev/sweeps/`.
+`superclaude sweep run` collects, classifies and publishes one read-only report and prints one JSON object. It reads Orca Runs, the worktrees of the checkout and the Claude Code sessions in an activity window; it changes nothing in Orca, in git or in any worktree. The report is one dated file under `.dev/sweeps/`, with a JSON pair; in the default folder the same JSON is also written into `latest.json` in place (the old content is first copied to `latest.json.bak`) and the sweep's own reports older than one hour are deleted.
 
 | Option | Meaning |
 |--------|---------|
@@ -60,7 +60,7 @@ Polls GitHub for approved issues and starts one Orca claim session for each. Run
 
 | Subcommand | What it does |
 |------------|--------------|
-| `check-config` | Validates the configuration, the worktree and the approvers file; writes nothing. |
+| `check-config` | Validates the configuration, the worktree and the approvers list (a local file, or with `approvers_source` the list file read once from the IronClaude repo on GitHub); writes nothing. |
 | `init-state` | Creates the state directory, store and lock; refuses if a store exists. |
 | `once` | Runs one poll cycle and exits with its code. `--dry-run` reads and decides but writes no store and never calls Orca. |
 | `status` | Reports health, counts, stale entries and retry commands (read-only). `--json` prints JSON. |
@@ -81,5 +81,5 @@ The design and the setup steps are in [issue-watcher.md](../designs/issue-watche
 
 Both have their own subcommands; `superclaude <group> <subcommand> --help` shows the options of each.
 
-- `issue-pipeline` is the approval core for a coordinator-started plan-writing worker. Its subcommands are `init`, `adopt-create`, `adopt-mark`, `check-approval`, `plan-hash`, `record-create`, `record-mark`, `record-show`, `release-worker` and `stage-status`.
+- `issue-pipeline` is the approval core for a coordinator-started plan-writing worker. Its subcommands are `init`, `adopt-create`, `adopt-mark`, `check-approval`, `plan-hash`, `record-create`, `record-mark`, `record-show`, `release-worker` and `stage-status`. `release-worker` is run as `release-worker SESSION_ID APPROVALS_DIR --issue N --plan-hash H [--store DIR]` and releases the worker only when a live approval row exists for that issue and plan hash. It prints `released` or `already-released`, or refuses with one of `no-approval`, `approval-invalid`, `approval-revoked` and `bad-approval-key`; a call without the approvals directory, `--issue` or `--plan-hash` is a usage error (exit 2).
 - `review` holds deterministic helpers for document review loops. Its subcommands are `cluster`, `fixcheck`, `ledger`, `manifest`, `merge`, `panel`, `safety-scan`, `telemetry` and `verify-citations`. The reviewer panel it resolves is described in [review-panel-live7.md](../reference/review-panel-live7.md).

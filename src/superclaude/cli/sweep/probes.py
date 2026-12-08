@@ -2,29 +2,39 @@
 
 It holds the two seams (``_git`` and ``_orca``), the argv allowlists, the time budget,
 the readers for disk and git state, and ``collect``, which gathers one ``SweepInput``
-(DESIGN sections 2.1, 7.1 and 7.3). Nothing here writes a file, takes a lock or uses the
-network: every ``open`` is a read, every subprocess is one allowlisted ``git status`` or
+(DESIGN sections 2.1, 7.1 and 7.3). Nothing here writes a file, takes a file lock or uses the
+network (the only lock is the in-process one that keeps the call count exact when the
+``worker-show`` reads run in threads): every ``open`` is a read, every subprocess is one allowlisted ``git status`` or
 one allowlisted ``orca-ide`` read verb.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import subprocess
+import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, replace
-from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import yaml
 
+from .asks import detect_asks, has_human_reply
 from .models import (
     CONTRACT_FILE,
+    END_OF_PATH,
+    RECEIPT_FILE,
+    RECEIPT_KEYS,
+    RUN_CONTRACTS_DIR,
     SHOW_CAP_REASON,
     TIME_BUDGET_REASON,
+    WC4_KEYS,
     ContractRecord,
     OrcaObservation,
     PackageRecord,
@@ -35,8 +45,10 @@ from .models import (
     TabMapEntry,
     TranscriptTail,
     WorktreeState,
+    relative_contract_paths,
     report_folders,
 )
+from .scope import ProjectScope, path_of_ident, project_scope
 
 # --- Allowlist constants (DESIGN 7.3) ---------------------------------------------------
 
@@ -49,6 +61,20 @@ DISPATCH_ID_RE = r"ctx_[0-9a-f]{12}"
 ALLOWED_ORCA: tuple[tuple[str, ...], ...] = (
     ("orchestration", "run-current"),
     ("orchestration", "worker-list", "--run", "<run>", "--json"),
+    # Paging (owner ruling 2026-11-28, issue 766): the same read-only call with a validated
+    # page size and, for pages after the first, a validated opaque cursor.
+    ("orchestration", "worker-list", "--run", "<run>", "--json", "--limit", "<limit>"),
+    (
+        "orchestration",
+        "worker-list",
+        "--run",
+        "<run>",
+        "--json",
+        "--limit",
+        "<limit>",
+        "--cursor",
+        "<cursor>",
+    ),
     ("orchestration", "worker-show", "--dispatch", "<dispatch>", "--json"),
     ("orchestration", "task-list", "--ready", "--run", "<run>", "--json"),
     ("orchestration", "task-list", "--run", "<run>", "--json"),
@@ -57,7 +83,7 @@ ALLOWED_ORCA: tuple[tuple[str, ...], ...] = (
     ("worktree", "current", "--json"),  # pinned, not called in Phase 1
     ("worktree", "ps", "--agent-wait"),  # allowed by R5 (owner 2026-11-08), not called
     ("worktree", "ps", "--agent-wait", "--json"),  # allowed by R5, not called
-)  # 10 templates, 7 verbs (NFR-014)
+)  # 12 templates, 7 verbs (NFR-014; two worker-list paging forms added for issue 766)
 
 FORBIDDEN_TOKENS = frozenset({"--include-remote"})  # rejected in any position
 
@@ -86,9 +112,29 @@ OUTPUT_LIMIT = 8 * 1024 * 1024  # proposed (DESIGN 17 open item 19)
 CONTRACT_LIMIT = LEDGER_LIMIT = 1024 * 1024  # proposed (DESIGN 17 open item 19)
 LEDGER_SPLIT = 512 * 1024  # proposed (DESIGN 17 open item 19)
 TRANSCRIPT_TAIL = 256 * 1024  # proposed (DESIGN 17 open item 19)
-WORKER_LIST_PAGE = 100  # a full page sets truncated (page size from the 1.0a capture)
+# Bounds on the Orca worker reads, all in one place (issue 590). The worker list is read in
+# pages of ``WORKER_LIST_PAGE`` (100) workers, at most ``WORKER_LIST_MAX_PAGES`` (50) pages per
+# Run; ``SHOW_THREADS`` (5) threads read the ``worker-show`` replies; ``Budget.__init__`` allows
+# 90 seconds in total and 10 seconds per call. By default only that time budget bounds the
+# shows. Every read that is skipped (page cap, an explicit show cap, time) is recorded as an
+# unscanned source with its reason, never dropped silently.
+WORKER_LIST_PAGE = 100  # page size from the 1.0a capture; also the largest ``--limit``
+WORKER_LIST_MAX_PAGES = 50  # same page cap as the Run-list builder (ledger.py)
+# Threads that read the ``worker-show`` replies (issue 766 measured 4.6 times faster at five
+# threads with identical answers; a measurement, not a guarantee). 1 reads them one by one.
+SHOW_THREADS = 5
+# A worker-list cursor is opaque: printable ASCII, not empty, not starting with ``-``, at most
+# 2048 bytes (the bound of ``cli/observe/adapter.py``). Stricter than that adapter (no
+# non-ASCII): a cursor outside the form is refused and reported as an unread page.
+CURSOR_RE = r"[!-,.-~][ -~]{0,2047}"
+LIMIT_RE = r"[1-9][0-9]?|100"
 
-_PLACEHOLDERS = {"<run>": RUN_ID_RE, "<dispatch>": DISPATCH_ID_RE}
+_PLACEHOLDERS = {
+    "<run>": RUN_ID_RE,
+    "<dispatch>": DISPATCH_ID_RE,
+    "<limit>": LIMIT_RE,
+    "<cursor>": CURSOR_RE,
+}
 _MIB = 1024 * 1024
 _NO_BINDING = "No Run is bound to this terminal."  # captured no-binding sentence
 # The two accepted time forms (DESIGN 7.2): SQLite, or ISO 8601 with seconds.
@@ -126,12 +172,16 @@ class Budget:
 
     def __init__(
         self,
-        shows: int = 50,
+        shows: int | None = None,
         total_s: float = 90.0,
         per_call_s: float = 10.0,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
-        self.shows = shows
+        # ``shows`` None (the default, issue 766) sizes the show allowance from the workers
+        # the Runs hold (``share_shows``), so only the time budget bounds the shows; an int
+        # is a hard cap that is split across the Runs as before.
+        self._sized = shows is None
+        self.shows = 0 if shows is None else shows
         self.total_s = total_s
         self.per_call_s = per_call_s
         self._clock = clock
@@ -141,16 +191,21 @@ class Budget:
         self._cut = False
         # Orca calls started so far; the first call's failure means unavailable.
         self.orca_calls = 0
+        # Parallel shows start their calls from several threads (``begin_call``).
+        self._lock = threading.Lock()
 
     def share_shows(
         self, runs: tuple[str, ...], wanted: dict[str, int] | None = None
     ) -> None:
-        """Split the show cap evenly across ``runs``; the remainder goes to the first.
+        """Split the show allowance across ``runs``; the remainder goes to the first.
 
         ``wanted`` (shows each Run needs, known once every ``worker-list`` is read) lets
         a Run that needs less than its share hand the rest to the Runs that still need
-        shows, so ``worker-show`` is ``min(D, shows)`` (DESIGN 7.1 counts table).
+        shows, so ``worker-show`` is ``min(D, shows)`` (DESIGN 7.1 counts table). A sized
+        budget (no explicit cap) allows exactly what the Runs want.
         """
+        if self._sized and wanted is not None:
+            self.shows = sum(wanted.get(run, 0) for run in runs)
         self._shares = {}
         if not runs:
             return
@@ -170,6 +225,10 @@ class Budget:
 
     def take_show(self, run: str) -> bool:
         """True and count one show for ``run``; False once its share is spent."""
+        if self._sized and not self._shares:
+            return (
+                True  # no allowance was sized yet: only the time budget bounds a show
+            )
         used = sum(self._taken.values())
         if used >= self.shows:
             return False
@@ -189,6 +248,23 @@ class Budget:
             return None
         self._cut = remaining < self.per_call_s
         return min(self.per_call_s, remaining)
+
+    def begin_call(self) -> tuple[float, bool, bool] | None:
+        """Start one Orca call under the lock: ``(timeout, cut, first)``, or None when spent.
+
+        ``cut`` says this call's timeout was cut below ``per_call_s``; ``first`` says it is the
+        very first Orca call. The call count and the cut flag change together, so calls
+        started from several threads never see each other's values.
+        """
+        with self._lock:
+            remaining = self._remaining()
+            if remaining < 1.0:
+                return None
+            cut = remaining < self.per_call_s
+            self._cut = cut
+            first = self.orca_calls == 0
+            self.orca_calls += 1
+            return min(self.per_call_s, remaining), cut, first
 
     def _remaining(self) -> float:
         return self.total_s - (self._clock() - self._start)
@@ -368,11 +444,10 @@ _LIST_KEY = {
 
 def _call(budget: Budget, *args: str) -> OrcaResult:
     """One budgeted Orca call. A budget-cut timeout is ``call_failed``, never unavailable."""
-    timeout = budget.call_timeout()
-    if timeout is None:
+    call = budget.begin_call()
+    if call is None:
         return OrcaResult("call_failed", None, budget.budget_reason())
-    first = budget.orca_calls == 0
-    budget.orca_calls += 1
+    timeout, cut, first = call
     result = _orca(*args, timeout=timeout)
     list_key = _LIST_KEY.get(tuple(args[:2]))
     if (
@@ -385,7 +460,7 @@ def _call(budget: Budget, *args: str) -> OrcaResult:
     if (
         result.kind == "unavailable"
         and (result.reason or "").startswith("timeout")
-        and budget.cut()
+        and cut
     ):
         return OrcaResult("call_failed", None, budget.budget_reason())
     if first and result.kind == "call_failed":
@@ -468,6 +543,24 @@ def _agent_wait(show: object | None) -> tuple[bool, object | None]:
     return False, None
 
 
+def _worker_worktree_path(show: object | None) -> str | None:
+    """The worker's worktree path from ``worker.worktreeId`` (``<id>::<absolute path>``).
+
+    ``terminal.worktreePath`` is empty once the worker's terminal has gone, so every worker
+    that already ended had no worktree and its relative contract path could not be placed
+    (issue 766). The value is only a path to join; ``_read_contracts`` still checks that the
+    resolved file lies inside an allowed root.
+    """
+    return path_of_ident(_text(_get(show, "worker", "worktreeId")))
+
+
+def _list_row_path(row: object) -> str | None:
+    """The worktree path of a ``worker-list`` row: ``resource.worktreeId``, else ``projection.workspace.id``."""
+    return path_of_ident(_text(_get(row, "resource", "worktreeId"))) or path_of_ident(
+        _text(_get(row, "projection", "workspace", "id"))
+    )
+
+
 def parse_worker_show(
     run: str, list_row: object, show: object | None
 ) -> OrcaObservation:
@@ -498,7 +591,9 @@ def parse_worker_show(
                 _get(list_row, "projection", "parent"),
             )
         ),
-        worktree_path=_text(_get(show, "terminal", "worktreePath")),
+        # An empty terminal path counts as absent: an ended worker keeps its path only in worktreeId.
+        worktree_path=_text(_get(show, "terminal", "worktreePath"))
+        or _worker_worktree_path(show),
         terminal_state=_text(
             _first(
                 _get(show, "projection", "resource", "terminalState"),
@@ -536,7 +631,18 @@ def parse_status(raw: str) -> StatusParse:
             entries.append((code, fields[i]))  # rename or copy: the old path as well
             i += 1
     ahead, has_upstream, note = _parse_header(header)
-    return StatusParse(tuple(entries), header, ahead, has_upstream, note)
+    return StatusParse(
+        tuple(entries), header, ahead, has_upstream, note, _header_branch(header)
+    )
+
+
+def _header_branch(header: str) -> str | None:
+    """The branch name only: before ``...`` and ``" ["``; None for a detached HEAD."""
+    if header.startswith("HEAD (no branch)"):
+        return None
+    name = header.removeprefix("No commits yet on ")
+    name = name.partition("...")[0].partition(" [")[0]
+    return name or None
 
 
 def _parse_header(header: str) -> tuple[int | None, bool | None, str | None]:
@@ -734,6 +840,20 @@ def _yaml_top(text: str) -> dict[str, object]:
     return data if isinstance(data, dict) else {}
 
 
+def contract_status(text: str) -> str | None:
+    """The stripped ``worker_status`` of a usable contract, else None.
+
+    Usable means a real mapping whose ``worker_status`` is a non-empty string. Invalid YAML, a
+    non-mapping, or a missing, empty or non-string status gives None. Never raises. The writer
+    (``cli/contract.py``) and the kept-copy reader both use this one helper, so they cannot
+    disagree about what a usable status is.
+    """
+    status = _yaml_top(text).get("worker_status")
+    if not isinstance(status, str):
+        return None
+    return status.strip() or None
+
+
 def _contract_from_text(
     path: Path, text: str, mtime: datetime | None = None
 ) -> ContractRecord:
@@ -757,6 +877,9 @@ def _contract_from_text(
         else (),
         command=scalar("command"),
         mtime=mtime,
+        # A key counts as present even when its value is empty or null; a file that is not
+        # YAML or not a mapping holds none, so it is a parsed contract with every key missing.
+        keys_present=tuple(sorted(k for k in top if k in WC4_KEYS)),
     )
 
 
@@ -787,6 +910,7 @@ def _tail_from_bytes(
     path: Path, data: bytes, complete: bool, mtime: datetime
 ) -> TranscriptTail:
     stamps: list[datetime] = []
+    parsed: list[object] = []
     session_id: str | None = None
     last_ts: datetime | None = None
     for line in data.decode("utf-8", "replace").splitlines():
@@ -795,6 +919,7 @@ def _tail_from_bytes(
         record = _json_or_none(line)
         if not isinstance(record, dict):
             continue  # a last line cut mid-object, or not an object
+        parsed.append(record)
         ts = parse_time(record.get("timestamp"))
         sid = record.get("sessionId")
         if ts is not None:
@@ -804,6 +929,11 @@ def _tail_from_bytes(
             last_ts = ts  # only a complete record sets the last time (a trailing
             # record without a timestamp must not blank it)
     readable = session_id is not None
+    # Open asks (issue 980): read from the records already parsed above, no extra read.
+    asks = detect_asks(parsed, path.stem, parse_time) if readable else ()
+    # A cut tail is known only when a person's reply is in it: a worker's own later messages
+    # settle no ask, so an unsettled ask can sit before the cut (WORKER-CONTRACT.md S14).
+    saw_reply = has_human_reply(parsed)
     return TranscriptTail(
         path=path,
         session_id=session_id,
@@ -813,6 +943,8 @@ def _tail_from_bytes(
         tail_complete=complete,
         mtime=mtime,
         project_key=path.parent.name,
+        asks=asks,
+        ask_coverage_unknown=readable and not complete and not saw_reply,
     )
 
 
@@ -867,7 +999,12 @@ def read_transcript_tail(path: Path, root: Path | None = None) -> TranscriptTail
     return _transcript(path, root)[0]
 
 
-def _tab_map(state_dir: Path) -> tuple[tuple[TabMapEntry, ...], str | None]:
+def _tab_map(
+    state_dir: Path, scope: ProjectScope | None = None
+) -> tuple[tuple[TabMapEntry, ...], str | None]:
+    # The tab files are still opened when a scope is given: a file name names no
+    # project, so that is the one declared exception to "no foreign read". Only
+    # entries whose launch folder is inside the project scope are kept.
     folder = state_dir / "ccsession" / "orca-tabs"
     try:
         with os.scandir(folder) as scan:
@@ -891,6 +1028,8 @@ def _tab_map(state_dir: Path) -> tuple[tuple[TabMapEntry, ...], str | None]:
             problem = "tab map entry not readable"
             continue
         if len(lines) >= 3 and all(lines[:3]):
+            if scope is not None and not scope.contains(lines[1]):
+                continue
             entries.append(TabMapEntry(name, lines[0], lines[1], lines[2]))
     return tuple(entries), problem
 
@@ -918,7 +1057,10 @@ def read_orca_version(path: Path = ORCA_VERSION_FILE) -> str | None:
 
 
 def _worktree_state(
-    path: Path, status: StatusParse | None, packages: tuple[PackageRecord, ...]
+    path: Path,
+    status: StatusParse | None,
+    packages: tuple[PackageRecord, ...],
+    origin_repo: str | None = None,
 ) -> WorktreeState:
     if status is None:
         return WorktreeState(
@@ -954,6 +1096,8 @@ def _worktree_state(
         shared_package_ids=(),
         frozen=None,  # set to True by classify_all from the rows' policy, never here
         upstream_note=status.header_note,
+        branch=status.branch,
+        origin_repo=origin_repo,
     )
 
 
@@ -992,8 +1136,32 @@ def _filter_drivers(config: bytes) -> set[bytes]:
     }
 
 
-def _filter_blocks_status(path: Path, timeout: float) -> bool:
-    """True when a git filter with a command is selected by a tracked path of ``path``.
+_GITHUB_URL = re.compile(
+    r"(?:https://(?:[^/@]+@)?github\.com/|git@github\.com:|ssh://git@github\.com/)"
+    r"([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?/?"
+)
+
+
+def _origin_repo(config: bytes) -> str | None:
+    """Lower-cased ``owner/name`` of ``remote.origin.url``; None for any other URL form.
+
+    ``config`` is the ``git config --show-origin --list -z`` output ``_filter_drivers`` reads.
+    """
+    parts = config.split(b"\0")
+    if parts and parts[-1] == b"":
+        parts.pop()
+    url = b""
+    for entry in parts[1::2]:
+        key, _, value = entry.partition(b"\n")
+        if key == b"remote.origin.url":
+            url = value  # a later entry overrides an earlier one
+    match = _GITHUB_URL.fullmatch(url.decode("utf-8", "replace"))
+    return f"{match[1]}/{match[2]}".lower() if match else None
+
+
+def _filter_blocks_status(path: Path, timeout: float) -> tuple[bool, str | None]:
+    """(blocked, origin_repo): blocked is True when a git filter with a command is selected
+    by a tracked path of ``path``; origin_repo comes from the same config bytes.
 
     ``git status`` runs that command for a file it has to re-read. The three calls only
     read; each runs with fsmonitor off (``_git``). A driver defined only in a submodule's
@@ -1002,12 +1170,14 @@ def _filter_blocks_status(path: Path, timeout: float) -> bool:
     """
     # shortcut: a filter named only in a submodule's own config is not seen here; the status
     # call's --ignore-submodules=all closes it. Upgrade if submodule state is ever reported.
-    drivers = _filter_drivers(_git(path, *CONFIG_LIST, timeout=timeout, binary=True))
+    config = _git(path, *CONFIG_LIST, timeout=timeout, binary=True)
+    drivers = _filter_drivers(config)
+    origin = _origin_repo(config)
     if not drivers:
-        return False
+        return False, origin
     tracked = _git(path, *LS_FILES, timeout=timeout, binary=True)
     if not tracked:
-        return False
+        return False, origin
     attrs = _git(path, *CHECK_ATTR, timeout=timeout, stdin=tracked, binary=True).split(
         b"\0"
     )
@@ -1015,7 +1185,7 @@ def _filter_blocks_status(path: Path, timeout: float) -> bool:
         attrs.pop()
     if len(attrs) % 3:  # path, attribute, value per tracked path
         raise GitCallFailed("unreadable git attributes")
-    return any(value in drivers for value in attrs[2::3])
+    return any(value in drivers for value in attrs[2::3]), origin
 
 
 def _read_worktree(
@@ -1035,7 +1205,8 @@ def _read_worktree(
         state, row = _failed_worktree(path, packages, name, reason)
         return state, (row, *package_rows)
     try:
-        if _filter_blocks_status(path, timeout):
+        blocked, origin_repo = _filter_blocks_status(path, timeout)
+        if blocked:
             state, row = _failed_worktree(path, packages, name, FILTER_REASON)
             return state, (row, *package_rows)
         raw = _git(path, *ALLOWED_GIT[0], timeout=timeout)
@@ -1044,7 +1215,7 @@ def _read_worktree(
         reason = _unscanned(budget.budget_reason()) if cut else "worktree not readable"
         state, row = _failed_worktree(path, packages, name, reason)
         return state, (row, *package_rows)
-    state = _worktree_state(path, parse_status(raw), packages)
+    state = _worktree_state(path, parse_status(raw), packages, origin_repo)
     return state, (SourceCoverage(name, "read", None, None), *package_rows)
 
 
@@ -1084,7 +1255,13 @@ def _task_body(task: dict) -> str | None:
     return _text(parsed.get("body")) if isinstance(parsed, dict) else None
 
 
-_CONTRACT_PATH_RE = re.compile(rf"(/[^\s'\"`<>()]*/{re.escape(CONTRACT_FILE)})")
+# The lookbehind keeps a relative token such as ``.dev/x/return-contract.yaml`` from yielding
+# its tail ``/x/return-contract.yaml`` as a false absolute path (issue 766).
+# A relative path is resolved against the worktree by ``relative_contract_paths``. The file
+# name must end the token: ``return-contract.yaml.bak`` is another file.
+_CONTRACT_PATH_RE = re.compile(
+    rf"(?<![\w.~-])(/[^\s'\"`<>()]*/{re.escape(CONTRACT_FILE)})(?={END_OF_PATH})"
+)
 # A quoted full path may hold spaces; it is one value, read whole before the bare scan.
 _QUOTED_CONTRACT_RE = re.compile(rf"([\"'])(/[^\"'\n]*/{re.escape(CONTRACT_FILE)})\1")
 
@@ -1102,6 +1279,8 @@ def _contract_candidates(obs: OrcaObservation) -> tuple[Path, ...]:
             found[match.group(1)] = None
         for folder in report_folders(text, obs.worktree_path):
             found[f"{folder}/{CONTRACT_FILE}"] = None
+        for relative in relative_contract_paths(text, obs.worktree_path):
+            found[relative] = None
     return tuple(Path(p) for p in found)
 
 
@@ -1109,6 +1288,117 @@ def _contract_candidates(obs: OrcaObservation) -> tuple[Path, ...]:
 class _OrcaState:
     available: bool = True
     truncated: bool = False
+    # Dispatch id of every admitted worker row -> the path of its admitted list row.
+    admitted_dispatches: dict[str, str] = field(default_factory=dict)
+    # Task ids of the workerless ready Tasks published for a bound Run.
+    admitted_ready: set[str] = field(default_factory=set)
+    # The Runs kept: named with --run, bound, tied, in input order.
+    trusted_runs: list[str] = field(default_factory=list)
+
+
+def _worker_page(data: object) -> tuple[list[dict], int]:
+    """The object rows of one ``worker-list`` page and how many entries it held in all."""
+    raw = _get(data, "workers")
+    if not isinstance(raw, list):
+        return [], 0
+    return [w for w in raw if isinstance(w, dict)], len(raw)
+
+
+def _distinct_workers(workers: list[dict]) -> int:
+    """Workers read: distinct Dispatch ids; a row without a usable id counts once each."""
+    ids = {
+        w["dispatchId"]
+        for w in workers
+        if isinstance(w.get("dispatchId"), str) and w["dispatchId"]
+    }
+    return len(ids) + sum(
+        1
+        for w in workers
+        if not (isinstance(w.get("dispatchId"), str) and w["dispatchId"])
+    )
+
+
+def _all_worker_pages(
+    run: str,
+    first: object,
+    budget: Budget,
+    state: _OrcaState,
+    sources: list[SourceCoverage],
+) -> list[dict]:
+    """Every worker row of a Run: the first page plus each page its cursor leads to.
+
+    Pages are followed only while ``page.hasMore`` is true, at most ``WORKER_LIST_MAX_PAGES``
+    in all, each through the budgeted, allowlisted call. Anything that leaves a worker
+    unread (a missing, repeated or refused cursor, a failed or budget-cut call, a page cap,
+    an entry that is not an object, or a ``page.total`` above the rows read) adds one
+    unscanned source row and sets ``state.truncated``; no worker is dropped silently.
+    """
+    workers, entries = _worker_page(first)
+    entries_read = entries
+    page = _get(first, "page")
+    limit = _get(page, "limit")
+    if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+        limit = WORKER_LIST_PAGE
+    seen: set[str] = set()
+    number = 1
+    gap: tuple[str, str] | None = None
+    while gap is None and _get(page, "hasMore") is True:
+        number += 1
+        name = f"orca worker-list {run} page {number}"
+        cursor = _get(page, "nextCursor")
+        if number > WORKER_LIST_MAX_PAGES:
+            gap = (name, f"more than {WORKER_LIST_MAX_PAGES} pages")
+        elif not isinstance(cursor, str) or not cursor:
+            gap = (name, "page cursor missing")
+        elif cursor in seen:
+            gap = (name, "page cursor repeated")
+        else:
+            seen.add(cursor)
+            try:
+                result = _call(
+                    budget,
+                    "orchestration",
+                    "worker-list",
+                    "--run",
+                    run,
+                    "--json",
+                    "--limit",
+                    str(limit),
+                    "--cursor",
+                    cursor,
+                )
+            except ValueError:  # the cursor is outside the validated form
+                gap = (name, "page cursor refused")
+                continue
+            if result.kind != "ok":
+                gap = (name, _unscanned(result.reason) or "orca call failed")
+                if result.kind == "unavailable":
+                    state.available = False
+                continue
+            rows, entries = _worker_page(result.data)
+            workers += rows
+            entries_read += entries
+            sources.append(SourceCoverage(name, "read", None, None))
+            page = _get(result.data, "page")
+    if gap is None:
+        total = _get(page, "total")
+        dropped = entries_read - len(workers)
+        if dropped:
+            gap = (
+                f"orca worker-list {run} rows",
+                f"worker entries that were not objects were dropped: {dropped}",
+            )
+        elif isinstance(total, int) and not isinstance(total, bool):
+            distinct = _distinct_workers(workers)
+            if total > distinct:  # a worker repeated across pages counts once
+                gap = (
+                    f"orca worker-list {run} rows",
+                    f"{distinct} of {total} workers read",
+                )
+    if gap is not None:
+        sources.append(SourceCoverage(gap[0], "unscanned", None, gap[1]))
+        state.truncated = True
+    return workers
 
 
 def _orca_reads(
@@ -1116,56 +1406,131 @@ def _orca_reads(
     budget: Budget,
     state: _OrcaState,
     sources: list[SourceCoverage],
+    *,
+    scope: ProjectScope,
+    bound: frozenset[str] = frozenset(),
+    from_ledger: bool = False,
 ) -> list[OrcaObservation]:
     """worker-list and task-list (ready and all) for every Run, then worker-show.
 
-    The shows start only after every ``worker-list`` is read, so the show cap is split by
-    the rows each Run really has (DESIGN 7.1: ``min(D, 50)``).
+    The shows start only after every ``worker-list`` is read. With the default
+    ``Budget(shows=None)`` the show allowance is sized from the workers the Runs hold, so only
+    the 90-second time budget bounds the shows; an explicit integer cap is split across the
+    Runs by the rows each one really has. The bounds are listed above ``WORKER_LIST_PAGE``.
+
+    Only a worker whose list row has a path inside the project scope is read. A Run is
+    trusted when it is bound, named with ``--run`` (``from_ledger`` false) or tied (it holds
+    an admitted worker); the source rows of an untrusted ledger Run are never committed.
     """
     rows: list[OrcaObservation] = []
     fetched: list[tuple[str, list[dict], list[dict], dict[str, dict]]] = []
+    hidden: dict[str, set] = {}
+    pathless_total = 0
+    ready_hidden = 0
+    generic_failed = False
 
-    def skip(name: str) -> None:
-        sources.append(SourceCoverage(name, "unscanned", None, "orca unavailable"))
+    def skip(name: str, sink: list[SourceCoverage]) -> None:
+        sink.append(SourceCoverage(name, "unscanned", None, "orca unavailable"))
 
-    def record(name: str, result: OrcaResult, note: str = "read") -> bool:
+    def record(
+        name: str, result: OrcaResult, sink: list[SourceCoverage], note: str = "read"
+    ) -> bool:
         """Source row for one call; True when the call gave data."""
         if result.kind == "ok":
-            sources.append(SourceCoverage(name, note, None, None))
+            sink.append(SourceCoverage(name, note, None, None))
             return True
-        sources.append(
-            SourceCoverage(name, "unscanned", None, _unscanned(result.reason))
-        )
+        sink.append(SourceCoverage(name, "unscanned", None, _unscanned(result.reason)))
         if result.kind == "unavailable":
-            state.available = False
+            state.available = False  # host state: committed whatever the Run
         return False
+
+    def generic_row() -> None:
+        nonlocal generic_failed
+        if not generic_failed:
+            generic_failed = True
+            sources.append(
+                SourceCoverage(
+                    "orca worker-list (ledger Run)",
+                    "call failed",
+                    None,
+                    "orca unavailable",
+                )
+            )
 
     for run in runs:
         list_name, task_name = f"orca worker-list {run}", f"orca task-list {run}"
         ready_name = f"orca task-list --ready {run}"
+        ledger_run = from_ledger and run not in bound
         if not state.available:
+            if ledger_run:
+                generic_row()  # tie unknown: nothing that names the Run is committed
+                continue
             for name in (list_name, ready_name, task_name):
-                skip(name)
+                skip(name, sources)
+            state.trusted_runs.append(run)
             continue
+        buf: list[SourceCoverage] = []
+        sub = _OrcaState(available=state.available)
         listing = _call(budget, "orchestration", "worker-list", "--run", run, "--json")
         workers: list[dict] = []
-        if record(list_name, listing):
-            raw = _get(listing.data, "workers")
-            workers = (
-                [w for w in raw if isinstance(w, dict)] if isinstance(raw, list) else []
+        listed = record(list_name, listing, buf)
+        if listed:
+            workers = _all_worker_pages(run, listing.data, budget, sub, buf)
+            if not sub.available:
+                state.available = False
+        admitted = [
+            w for w in workers if (p := _list_row_path(w)) and scope.contains(p)
+        ]
+        pathless = [w for w in workers if _list_row_path(w) is None]
+        removed = [w for w in workers if not any(w is a for a in admitted)]
+        tied = bool(admitted)
+        if ledger_run and not tied:
+            if not listed:
+                generic_row()
+            continue  # no row, no flag, no further call
+        # The Run is trusted from here on: bound, named with --run, or tied.
+        state.trusted_runs.append(run)
+        state.truncated = state.truncated or sub.truncated
+        sources.extend(buf)
+        pathless_total += len(pathless)
+        task_calls = tied or run in bound
+        if not task_calls:
+            if listed:
+                sources.append(
+                    SourceCoverage(
+                        f"orca Run {run}", "not tied to this project", None, "not read"
+                    )
+                )
+                reason = "not tied to this project"
+            elif state.available:
+                reason = _unscanned(listing.reason)
+            else:
+                reason = "orca unavailable"
+            for name in (ready_name, task_name):
+                sources.append(SourceCoverage(name, "unscanned", None, reason))
+            continue
+        if listed and workers and not tied and any(_list_row_path(w) for w in workers):
+            sources.append(
+                SourceCoverage(
+                    f"orca Run {run}",
+                    "bound Run not tied to this checkout",
+                    None,
+                    "no worker worktree is inside the project folders",
+                )
             )
-            more = _get(listing.data, "page", "hasMore") is True
-            # The raw row count: a malformed entry dropped above must not hide a full page.
-            raw_count = len(raw) if isinstance(raw, list) else 0
-            if raw_count >= WORKER_LIST_PAGE or more:
-                state.truncated = True
+        for w in admitted:
+            dispatch = w.get("dispatchId")
+            path = _list_row_path(w)
+            if isinstance(dispatch, str) and path is not None:
+                state.admitted_dispatches.setdefault(dispatch, path)
+        hidden[run] = {w.get("taskId") for w in removed}
         tasks_by_id: dict[str, dict] = {}
         ready_tasks: list[dict] = []
         if state.available:
             ready = _call(
                 budget, "orchestration", "task-list", "--ready", "--run", run, "--json"
             )
-            if record(ready_name, ready):
+            if record(ready_name, ready, sources):
                 raw = _get(ready.data, "tasks")
                 ready_tasks = (
                     [t for t in raw if isinstance(t, dict)]
@@ -1173,21 +1538,57 @@ def _orca_reads(
                     else []
                 )
         else:
-            skip(ready_name)
+            skip(ready_name, sources)
         if state.available:
             every = _call(budget, "orchestration", "task-list", "--run", run, "--json")
-            if record(task_name, every):
+            if record(task_name, every, sources):
                 raw = _get(every.data, "tasks")
                 for task in raw if isinstance(raw, list) else []:
                     if isinstance(task, dict) and isinstance(task.get("id"), str):
                         tasks_by_id[task["id"]] = task
         else:
-            skip(task_name)
-        fetched.append((run, workers, ready_tasks, tasks_by_id))
+            skip(task_name, sources)
+        if run not in bound:
+            known = {w.get("taskId") for w in workers}
+            ready_hidden += sum(
+                1
+                for t in ready_tasks
+                if isinstance(t.get("id"), str) and t["id"] not in known
+            )
+            ready_tasks = []
+        fetched.append((run, admitted, ready_tasks, tasks_by_id))
+    if pathless_total:
+        sources.append(
+            SourceCoverage(
+                "orca worker rows",
+                f"{pathless_total} without a worktree path",
+                None,
+                "not read: unknown ownership is foreign",
+            )
+        )
+    if ready_hidden:
+        sources.append(
+            SourceCoverage(
+                "orca ready Tasks",
+                f"{ready_hidden} not shown",
+                None,
+                "Run is not the bound Run",
+            )
+        )
     budget.share_shows(runs, {run: _show_demand(w) for run, w, _, _ in fetched})
+    shows = _read_shows(fetched, budget, state)
     for run, workers, ready_tasks, tasks_by_id in fetched:
         rows.extend(
-            _run_rows(run, workers, ready_tasks, tasks_by_id, budget, state, sources)
+            _run_rows(
+                run,
+                workers,
+                ready_tasks,
+                tasks_by_id,
+                shows,
+                sources,
+                hidden_task_ids=hidden.get(run, set()),
+                state=state,
+            )
         )
     return rows
 
@@ -1207,14 +1608,15 @@ def _run_rows(
     workers: list[dict],
     ready_tasks: list[dict],
     tasks_by_id: dict[str, dict],
-    budget: Budget,
-    state: _OrcaState,
+    shows: dict[tuple[str, str], ShowRead],
     sources: list[SourceCoverage],
+    hidden_task_ids: set | None = None,
+    state: _OrcaState | None = None,
 ) -> list[OrcaObservation]:
     raws: dict[str, list[dict]] = {}
     for row in workers:
         raws.setdefault(str(row.get("dispatchId")), []).append(row)
-    shows: dict[str, object | None] = {}
+    shown: set[str] = set()
     rows: list[OrcaObservation] = []
     for index, row in enumerate(workers):
         dispatch = row.get("dispatchId")
@@ -1242,15 +1644,17 @@ def _run_rows(
             )
             rows.append(_with_task(obs, row, tasks_by_id))
             continue
-        show = shows.get(dispatch)
-        if dispatch not in shows:
-            show = _show(dispatch, run, budget, state, sources)
-            shows[dispatch] = show
+        show, source_row = shows[(run, dispatch)]
+        if dispatch not in shown:  # a repeated, agreeing row adds no second source row
+            shown.add(dispatch)
+            sources.append(source_row)
         rows.append(_with_task(parse_worker_show(run, row, show), row, tasks_by_id))
-    known = {r.get("taskId") for r in workers}
+    known = {r.get("taskId") for r in workers} | (hidden_task_ids or set())
     for task in ready_tasks:
         task_id = task.get("id")
         if isinstance(task_id, str) and task_id not in known:
+            if state is not None:
+                state.admitted_ready.add(task_id)
             rows.append(
                 OrcaObservation(
                     dispatch=task_id,
@@ -1262,32 +1666,83 @@ def _run_rows(
     return rows
 
 
-def _show(
-    dispatch: str,
-    run: str,
-    budget: Budget,
-    state: _OrcaState,
-    sources: list[SourceCoverage],
-) -> object | None:
+ShowRead = tuple[object | None, SourceCoverage]
+
+
+def _show_call(dispatch: str, budget: Budget, state: _OrcaState) -> ShowRead:
+    """One ``worker-show`` call: the reply (or None) and its source row; safe to run in a thread."""
     name = f"orca worker-show {dispatch}"
-    if not state.available:
-        sources.append(SourceCoverage(name, "unscanned", None, "orca unavailable"))
-        return None
-    if not budget.take_show(run):
-        sources.append(
-            SourceCoverage(name, "unscanned", None, budget.show_cap_reason())
-        )
-        return None
+    if not state.available:  # an outage seen by an earlier show stops the later ones
+        return None, SourceCoverage(name, "unscanned", None, "orca unavailable")
     result = _call(
         budget, "orchestration", "worker-show", "--dispatch", dispatch, "--json"
     )
     if result.kind == "ok":
-        sources.append(SourceCoverage(name, "read", None, None))
-        return result.data
-    sources.append(SourceCoverage(name, "unscanned", None, _unscanned(result.reason)))
+        return result.data, SourceCoverage(name, "read", None, None)
     if result.kind == "unavailable":
         state.available = False
-    return None
+    return None, SourceCoverage(name, "unscanned", None, _unscanned(result.reason))
+
+
+def _show_jobs(run: str, workers: list[dict]) -> list[str]:
+    """The Dispatch ids of ``run`` that get a show, in worker order, each once.
+
+    A valid id whose duplicate rows all agree; the same rule ``_show_demand`` counts.
+    """
+    raws: dict[str, list[dict]] = {}
+    for row in workers:
+        raws.setdefault(str(row.get("dispatchId")), []).append(row)
+    jobs: dict[str, None] = {}
+    for row in workers:
+        dispatch = row.get("dispatchId")
+        if (
+            isinstance(dispatch, str)
+            and re.fullmatch(DISPATCH_ID_RE, dispatch)
+            and all(r == raws[dispatch][0] for r in raws[dispatch])
+        ):
+            jobs[dispatch] = None
+    return list(jobs)
+
+
+def _read_shows(
+    fetched: list[tuple[str, list[dict], list[dict], dict[str, dict]]],
+    budget: Budget,
+    state: _OrcaState,
+) -> dict[tuple[str, str], ShowRead]:
+    """Every ``worker-show`` of every Run, read by ``SHOW_THREADS`` threads.
+
+    The show allowance is decided here, in worker order, before any call starts, so the
+    allowance and the rows are the same whatever the thread count. The calls then run in
+    parallel (``SHOW_THREADS`` of 1 runs them one by one) and each result keeps its own
+    slot, so the rows come back in worker order. An outage seen by one show stops the
+    shows that have not started; a call already running finishes.
+    """
+    done: dict[tuple[str, str], ShowRead] = {}
+    todo: list[tuple[str, str]] = []
+    for run, workers, _, _ in fetched:
+        for dispatch in _show_jobs(run, workers):
+            name = f"orca worker-show {dispatch}"
+            if not state.available:
+                done[(run, dispatch)] = (
+                    None,
+                    SourceCoverage(name, "unscanned", None, "orca unavailable"),
+                )
+            elif not budget.take_show(run):
+                done[(run, dispatch)] = (
+                    None,
+                    SourceCoverage(name, "unscanned", None, budget.show_cap_reason()),
+                )
+            else:
+                todo.append((run, dispatch))
+    if SHOW_THREADS > 1 and len(todo) > 1:
+        with ThreadPoolExecutor(max_workers=SHOW_THREADS) as pool:
+            results = list(
+                pool.map(lambda key: _show_call(key[1], budget, state), todo)
+            )
+    else:
+        results = [_show_call(key[1], budget, state) for key in todo]
+    done.update(zip(todo, results))
+    return done
 
 
 def _with_task(
@@ -1305,18 +1760,80 @@ def _with_task(
     )
 
 
-def _worktree_paths(root: Path, result: OrcaResult | None) -> tuple[Path, ...]:
-    """The root, then each distinct canonical path from ``worktree ps``."""
+def _repo_ids(item: object) -> tuple[str | None, str | None]:
+    """The non-empty ``repoId`` and ``repo`` strings of a ``worktree ps`` row."""
+    ids = []
+    for key in ("repoId", "repo"):
+        value = _get(item, key)
+        ids.append(value if isinstance(value, str) and value else None)
+    return ids[0], ids[1]
+
+
+def _worktree_paths(
+    root: Path, result: OrcaResult | None, scope: ProjectScope
+) -> tuple[tuple[Path, ...], tuple[SourceCoverage, ...]]:
+    """The root, then each project path from ``worktree ps``, and the coverage rows.
+
+    A listed path outside the scope is dropped without a trace. A path inside it is
+    admitted when no reference row exists or its repo id or repo name matches the
+    reference row's (the row of the root, else of the main checkout).
+    """
     paths: dict[Path, None] = {root: None}
+    rows: list[SourceCoverage] = []
     raw = _get(result.data, "worktrees") if result is not None else None
+    listed: list[tuple[Path, object]] = []
     for item in raw if isinstance(raw, list) else []:
         text = _get(item, "path")
         if isinstance(text, str) and text:
             try:
-                paths[Path(text).resolve()] = None
+                listed.append((Path(text).resolve(), item))
             except (OSError, RuntimeError):
                 continue
-    return tuple(paths)
+    reference: tuple[str | None, str | None] = (None, None)
+    for target in (scope.root, scope.main):
+        if target is None:
+            continue
+        found = next((_repo_ids(i) for p, i in listed if p == target), None)
+        if found is not None:
+            # The first target that has a row decides; a row with neither id is "no reference".
+            reference = found
+            break
+    has_reference = bool(reference[0] or reference[1])
+    not_read = 0
+    admitted_other = False
+    for path, item in listed:
+        if not scope.contains(path):
+            continue
+        repo_id, repo = _repo_ids(item)
+        if (
+            not has_reference
+            or (repo_id is not None and repo_id == reference[0])
+            or (repo is not None and repo == reference[1])
+        ):
+            if path != root:
+                admitted_other = True
+            paths[path] = None
+        else:
+            not_read += 1
+    if not_read:
+        rows.append(
+            SourceCoverage(
+                "project worktrees",
+                f"{not_read} not read",
+                None,
+                "repo id and repo name differ from the root's",
+            )
+        )
+    if admitted_other and not has_reference:
+        rows.append(
+            SourceCoverage(
+                "project scope",
+                "repo check not run",
+                None,
+                "root has no listing row",
+            )
+        )
+    return tuple(paths), tuple(rows)
 
 
 def collect(
@@ -1328,7 +1845,16 @@ def collect(
     sources: list[SourceCoverage] = []
     version = read_orca_version()
     state = _OrcaState()
-    orca_rows = _orca_reads(runs, budget, state, sources)
+    scope = ctx.scope if ctx.scope is not None else project_scope(root)
+    orca_rows = _orca_reads(
+        runs,
+        budget,
+        state,
+        sources,
+        scope=scope,
+        bound=frozenset(ctx.bound_runs),
+        from_ledger=ctx.run_source is not None,
+    )
 
     ps_result: OrcaResult | None = None
     if state.available:
@@ -1357,19 +1883,47 @@ def collect(
             SourceCoverage("orca worktree ps", "unscanned", None, "orca unavailable")
         )
 
-    paths = _worktree_paths(root.resolve(), ps_result)
+    if not scope.known:
+        sources.append(
+            SourceCoverage(
+                "project scope", "root only", None, f"identity unknown: {scope.reason}"
+            )
+        )
+    if ps_result is not None and _get(ps_result.data, "truncated") is True:
+        sources.append(
+            SourceCoverage(
+                "project scope",
+                "listing truncated",
+                None,
+                "own worktrees may be missing",
+            )
+        )
+    paths, path_rows = _worktree_paths(root.resolve(), ps_result, scope)
+    sources.extend(path_rows)
     worktrees = []
     for path in paths:
         worktree, rows = _read_worktree(path, budget)
         worktrees.append(worktree)
         sources.extend(rows)
 
-    contracts = _read_contracts(orca_rows, paths, started, sources, budget)
+    # An admitted worker's show answer may name a foreign folder; repair it now, because
+    # a relative contract path is placed against it (the guard below stays as a backstop).
+    orca_rows = [
+        replace(o, worktree_path=state.admitted_dispatches[o.dispatch])
+        if o.dispatch in state.admitted_dispatches
+        and o.worktree_path is not None
+        and not scope.contains(o.worktree_path)
+        else o
+        for o in orca_rows
+    ]
+    contracts = _read_contracts(
+        orca_rows, paths, started, sources, budget, root=root.resolve()
+    )
     transcripts = _read_transcripts(paths, sources, budget)
     state_dir = Path(
         os.environ.get("XDG_STATE_HOME") or (Path.home() / ".local" / "state")
     )
-    tab_map, problem = _tab_map(state_dir)
+    tab_map, problem = _tab_map(state_dir, scope)
     sources.append(
         SourceCoverage(
             "ccsession orca-tabs",
@@ -1379,6 +1933,19 @@ def collect(
         )
     )
     sources.append(SourceCoverage("remote hosts", "unknown", None, None))
+
+    orca_rows, contracts, transcripts, tab_map, worktrees, removed = _scope_guard(
+        scope, paths, state, orca_rows, contracts, transcripts, tab_map, worktrees
+    )
+    if removed:
+        sources.append(
+            SourceCoverage(
+                "scope guard",
+                f"removed {removed} items",
+                None,
+                "outside the project scope",
+            )
+        )
 
     return SweepInput(
         orca_rows=tuple(orca_rows),
@@ -1393,7 +1960,190 @@ def collect(
         truncated=state.truncated,
         collected_start=started,
         collected_end=_utcnow(),
+        trusted_runs=tuple(state.trusted_runs),
     )
+
+
+def _scope_guard(
+    scope: ProjectScope,
+    paths: tuple[Path, ...],
+    state: _OrcaState,
+    orca_rows: list[OrcaObservation],
+    contracts: tuple[ContractRecord, ...],
+    transcripts: tuple[TranscriptTail, ...],
+    tab_map: tuple[TabMapEntry, ...],
+    worktrees: list[WorktreeState],
+) -> tuple[
+    list[OrcaObservation],
+    tuple[ContractRecord, ...],
+    tuple[TranscriptTail, ...],
+    tuple[TabMapEntry, ...],
+    list[WorktreeState],
+    int,
+]:
+    """Drop anything still outside the project scope; returns the cleaned data and the removed count."""
+    keys = {_project_key(p) for p in paths}
+    kept_worktrees = [w for w in worktrees if scope.contains(w.path)]
+    kept_transcripts = tuple(t for t in transcripts if t.project_key in keys)
+    kept_contracts = tuple(
+        c for c in contracts if any(_inside(c.path, p) for p in paths)
+    )
+    kept_tabs = tuple(e for e in tab_map if scope.contains(e.launch_dir))
+    kept_obs: list[OrcaObservation] = []
+    for obs in orca_rows:
+        admitted_path = state.admitted_dispatches.get(obs.dispatch)
+        if admitted_path is None and obs.dispatch not in state.admitted_ready:
+            continue
+        if (
+            admitted_path is not None
+            and obs.worktree_path is not None
+            and not scope.contains(obs.worktree_path)
+        ):
+            obs = replace(obs, worktree_path=admitted_path)
+        kept_obs.append(obs)
+    removed = (
+        (len(worktrees) - len(kept_worktrees))
+        + (len(transcripts) - len(kept_transcripts))
+        + (len(contracts) - len(kept_contracts))
+        + (len(tab_map) - len(kept_tabs))
+        + (len(orca_rows) - len(kept_obs))
+    )
+    return (
+        kept_obs,
+        kept_contracts,
+        kept_transcripts,
+        kept_tabs,
+        kept_worktrees,
+        removed,
+    )
+
+
+WORKTREE_GONE_REASON = "worktree removed: contract gone"
+
+
+def _outside_reason(candidate: Path, obs: OrcaObservation) -> str:
+    """Why a contract path lies outside the allowed roots: its worker's worktree is gone, or it is elsewhere."""
+    if obs.worktree_path and _inside(candidate, Path(obs.worktree_path)):
+        try:
+            if not Path(obs.worktree_path).is_dir():
+                return WORKTREE_GONE_REASON
+        except OSError:
+            pass
+    return "outside root"
+
+
+KEPT_REFUSED = "kept copy refused: "
+KEPT_COVERAGE = "read (kept copy)"
+KEPT_COVERAGE_NO_END = "read (kept copy; window check skipped: dispatch_ended absent)"
+KEPT_COVERAGE_NO_START = "read (kept copy; window start unknown)"
+# How long after Orca's ``dispatch_ended`` a coordinator may still keep a copy. The owner stated
+# 24 hours on 2026-12-04; the evidence is ./artifacts/kept-at-slack.md of the plan package
+# (not derived from fixtures: their times are worker report times, never coordinator admit times).
+KEPT_AT_SLACK = timedelta(hours=24)
+
+
+class _KeptRefused(Exception):
+    """A kept copy failed a trust check; ``reason`` is a fixed phrase, never text from a file."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+def _kept_time(ns: int) -> datetime:
+    """The original file's time (aware UTC) from the receipt's ``source_mtime_ns``."""
+    return datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(
+        microseconds=ns // 1000
+    )
+
+
+def _kept_file(path: Path, budget: Budget | None) -> bytes:
+    """The bytes of one kept file: a regular file, not a symlink, within the size limit."""
+    if os.path.islink(path):
+        raise _KeptRefused("symlink")
+    if not os.path.isfile(path):
+        raise _KeptRefused("not a regular file")
+    if os.stat(path).st_size > CONTRACT_LIMIT:
+        raise _KeptRefused("too large")
+    raw = _stable(path, lambda: path.read_bytes(), budget)
+    assert isinstance(raw, bytes)
+    return raw
+
+
+def _kept_receipt(raw: bytes) -> dict[str, object]:
+    """The receipt as a mapping with every key and the right types, else a refusal."""
+    try:
+        data = yaml.safe_load(raw.decode("utf-8"))
+    except (yaml.YAMLError, RecursionError, ValueError):
+        raise _KeptRefused("receipt not readable") from None
+    if not isinstance(data, dict) or any(key not in data for key in RECEIPT_KEYS):
+        raise _KeptRefused("receipt not readable")
+    texts = ("dispatch_id", "run_id", "source_path", "sha256", "admitted_status")
+    mtime_ns = data["source_mtime_ns"]
+    if (
+        any(not isinstance(data[key], str) for key in texts)
+        or not isinstance(mtime_ns, int)
+        or isinstance(mtime_ns, bool)
+        or not (data["task_id"] is None or isinstance(data["task_id"], str))
+    ):
+        raise _KeptRefused("receipt not readable")
+    if (
+        parse_time(data["kept_at"]) is None
+    ):  # also a YAML date or datetime, not a string
+        raise _KeptRefused("kept_at is not a time")
+    return data
+
+
+def _window_coverage(obs: OrcaObservation, kept_at: datetime) -> str:
+    """The coverage text of an accepted copy, or ``_KeptRefused`` when ``kept_at`` is outside the window.
+
+    Only an absent ``dispatch_ended`` skips the check. With the end known and the start missing,
+    the upper bound is still enforced.
+    """
+    ended, started = obs.dispatch_ended, obs.dispatch_started
+    if ended is None:
+        return KEPT_COVERAGE_NO_END
+    if kept_at > ended + KEPT_AT_SLACK or (started is not None and kept_at < started):
+        raise _KeptRefused("kept_at outside the dispatch window")
+    return KEPT_COVERAGE if started is not None else KEPT_COVERAGE_NO_START
+
+
+def _read_kept(
+    obs: OrcaObservation, root: Path, budget: Budget | None = None
+) -> tuple[ContractRecord, str]:
+    """The kept copy of one dispatch as a ``ContractRecord`` plus its coverage text, or ``_KeptRefused``.
+
+    Read-only. The dispatch id and the Run id come from Orca (``obs``); nothing inside the
+    copy is an id. Every check below must hold, so a wrong, forged or stale copy never counts.
+    """
+    folder = root / RUN_CONTRACTS_DIR / obs.dispatch
+    if os.path.islink(folder) or not os.path.isdir(folder) or not _inside(folder, root):
+        raise _KeptRefused("outside root")
+    copy_path = folder / CONTRACT_FILE
+    copy_bytes = _kept_file(copy_path, budget)
+    receipt = _kept_receipt(_kept_file(folder / RECEIPT_FILE, budget))
+    if hashlib.sha256(copy_bytes).hexdigest() != receipt["sha256"]:
+        raise _KeptRefused("hash mismatch")
+    if receipt["dispatch_id"] != obs.dispatch:
+        raise _KeptRefused("dispatch id mismatch")
+    if receipt["run_id"] != obs.run:
+        raise _KeptRefused("run id mismatch")
+    named = {os.path.normpath(str(c)) for c in _contract_candidates(obs)}
+    if os.path.normpath(str(receipt["source_path"])) not in named:
+        raise _KeptRefused("source path not named in the brief")
+    text = copy_bytes.decode("utf-8", "replace")
+    status = contract_status(text)
+    if status is None:
+        raise _KeptRefused("copy has no usable worker_status")
+    if status != receipt["admitted_status"]:
+        raise _KeptRefused("status differs from admitted status")
+    kept_at = parse_time(receipt["kept_at"])  # a time: _kept_receipt checked it
+    assert kept_at is not None
+    coverage = _window_coverage(obs, kept_at)
+    record = _contract_from_text(
+        copy_path, text, _kept_time(int(str(receipt["source_mtime_ns"])))
+    )
+    return replace(record, kept_dispatch=obs.dispatch), coverage
 
 
 def _read_contracts(
@@ -1402,17 +2152,24 @@ def _read_contracts(
     now: datetime,
     sources: list[SourceCoverage],
     budget: Budget | None = None,
+    root: Path | None = None,
 ) -> tuple[ContractRecord, ...]:
     allowed = tuple(paths)
     loaded: dict[Path, tuple[ContractRecord | None, str | None]] = {}
     records: dict[Path, ContractRecord] = {}
     for obs in rows:
+        name = f"contract {obs.dispatch}"
+        # The rows of this dispatch are held back until the end: an accepted or refused kept
+        # copy replaces them, because ``_source_flags`` would force could not determine on any
+        # unscanned row that stays beside it.
+        held: list[SourceCoverage] = []
+        found = False
+        gone = False
         for candidate in _contract_candidates(obs):
-            name = f"contract {obs.dispatch}"
             try:
                 if candidate not in loaded:
                     if not any(_inside(candidate, base) for base in allowed):
-                        loaded[candidate] = (None, "outside root")
+                        loaded[candidate] = (None, _outside_reason(candidate, obs))
                     elif not candidate.exists():
                         loaded[candidate] = (
                             None,
@@ -1422,24 +2179,67 @@ def _read_contracts(
                         loaded[candidate] = _contract(candidate, None, budget)
                 record, reason = loaded[candidate]
                 if reason == "absent":
+                    # Not a source, but a worktree that was removed under an allowed root still
+                    # counts as gone, so its kept copy is looked for.
+                    gone = (
+                        gone or _outside_reason(candidate, obs) == WORKTREE_GONE_REASON
+                    )
                     continue
                 if record is not None and record.mtime is not None:
                     records[candidate] = record
-                    sources.append(
+                    found = True
+                    held.append(
                         SourceCoverage(name, "read", _age(now, record.mtime), None)
                     )
                 else:
-                    sources.append(
+                    gone = gone or reason == WORKTREE_GONE_REASON
+                    held.append(
                         SourceCoverage(
                             name, "unscanned", None, reason or "contract not readable"
                         )
                     )
             except (OSError, ValueError, OverflowError):
                 # A contract that vanished or turned unreadable mid-sweep is one row.
-                sources.append(
+                held.append(
                     SourceCoverage(name, "unscanned", None, "contract not readable")
                 )
+        if not found and gone and root is not None:
+            kept = _kept_outcome(obs, root, now, budget)
+            if kept is not None:
+                copy, row = kept
+                if copy is not None:
+                    records[copy.path] = copy
+                sources.append(row)
+                continue
+        sources.extend(held)
     return tuple(records.values())
+
+
+def _kept_outcome(
+    obs: OrcaObservation, root: Path, now: datetime, budget: Budget | None
+) -> tuple[ContractRecord | None, SourceCoverage] | None:
+    """The kept-copy answer for one dispatch whose worktree is gone, or None when none was kept.
+
+    An accepted copy gives its record and the one ``read (kept copy)`` row; a refused copy gives
+    no record and the one ``unscanned`` row that names the refusal.
+    """
+    name = f"contract {obs.dispatch}"
+    if re.fullmatch(DISPATCH_ID_RE, obs.dispatch) is None:
+        return None  # no id, no folder to look for: the worktree-gone row stands (never join it into a path)
+    if not os.path.lexists(root / RUN_CONTRACTS_DIR / obs.dispatch):
+        return None  # nothing was kept: the worktree-gone row stands, as it always did
+    try:
+        record, coverage = _read_kept(obs, root, budget)
+    except _KeptRefused as refused:
+        return None, SourceCoverage(
+            name, "unscanned", None, KEPT_REFUSED + refused.reason
+        )
+    except (ReadFailed, OSError, ValueError, OverflowError, TypeError):
+        return None, SourceCoverage(
+            name, "unscanned", None, KEPT_REFUSED + "not readable"
+        )
+    assert record.mtime is not None
+    return record, SourceCoverage(name, coverage, _age(now, record.mtime), None)
 
 
 def _read_transcripts(
@@ -1452,6 +2252,20 @@ def _read_transcripts(
     for key in dict.fromkeys(_project_key(p) for p in paths):
         folder = home / ".claude" / "projects" / key
         name = f"claude project {key}"
+        try:
+            # A folder that is a symlink to another project's folder is never read.
+            elsewhere = (
+                folder.resolve() != (home / ".claude" / "projects").resolve() / key
+            )
+        except (OSError, RuntimeError):
+            elsewhere = True
+        if elsewhere:
+            sources.append(
+                SourceCoverage(
+                    name, "unscanned", None, "project folder resolves elsewhere"
+                )
+            )
+            continue
         try:
             with os.scandir(folder) as scan:
                 files = sorted(

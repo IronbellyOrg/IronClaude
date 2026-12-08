@@ -1,9 +1,13 @@
 """Tests for the audit log: reason table pin, line builders, writer, rotation.
 
-The 60 reason names and the (kind, exit) table below are literal copies of the
+The 77 reason names and the (kind, exit) table below are literal copies of the
 closed reason table (spec lines 330-358 plus the five proposals DF-02, DF-03,
 DF-22 and DF-57, and the two Gate C proposals ``cycle_complete`` (exit 0) and
-``cycle_crashed`` (exit 1), fix findings C-2 and C-3). They are never imported
+``cycle_crashed`` (exit 1), fix findings C-2 and C-3, ``ready_level_none``
+of issue 1057, the nine W11 retry reasons of the retry design, section 5, and
+``approver_roles_unreadable`` of issue 753, and ``approvers_unreadable`` and
+``approvers_stale`` of issue 900).
+They are never imported
 from the module under test and never read from the design or spec (decision
 DF-31), so adding or removing a name in ``audit.py`` fails the pin test.
 """
@@ -35,7 +39,7 @@ from .conftest import FakeClock
 MIB = 1024 * 1024
 ROTATE_AT = 5 * MIB
 
-# The 60 reason names, in the order of the reason table.
+# The 79 reason names, in the order of the reason table.
 EXPECTED_NAMES = [
     "config_invalid",
     "approvers_invalid",
@@ -54,6 +58,7 @@ EXPECTED_NAMES = [
     "gh_timeout",
     "gh_non_json",
     "project_read_failed",
+    "approvers_unreadable",
     "truncated",
     "discovery_duplicate",
     "rate_limited",
@@ -82,6 +87,15 @@ EXPECTED_NAMES = [
     "marker_unreadable",
     "edits_unreadable",
     "level_gated",
+    "implement_source_unknown",
+    "implement_source_invalid",
+    "implement_coordinator_move",
+    "implement_mover_unauthorized",
+    "implement_move_not_newer",
+    "implement_level_none",
+    "ready_level_none",
+    "retry_due",
+    "retry_stage_changed",
     "prompt_invalid",
     "revalidation_transient",
     "attempts_exhausted",
@@ -91,11 +105,20 @@ EXPECTED_NAMES = [
     "claim_not_observed",
     "launched",
     "claimed",
+    "retry_started",
+    "retry_launched",
+    "retry_unknown",
+    "retry_refused",
+    "retry_protocol_fault",
+    "retry_spawn_error",
+    "retry_not_attempted",
     "re-approved",
     "discovery_count",
     "clock_skew",
     "dry_run_shadow_reset",
     "reset_refused",
+    "approver_roles_unreadable",
+    "approvers_stale",
     "operator_reset",
 ]
 
@@ -118,6 +141,7 @@ EXPECTED_TABLE = {
     "gh_timeout": ("cycle", 3),
     "gh_non_json": ("cycle", 3),
     "project_read_failed": ("cycle", 3),
+    "approvers_unreadable": ("cycle", 3),
     "truncated": ("cycle", 4),
     "discovery_duplicate": ("cycle", 4),
     "rate_limited": ("cycle", 5),
@@ -146,6 +170,15 @@ EXPECTED_TABLE = {
     "marker_unreadable": ("skip", 0),
     "edits_unreadable": ("skip", 0),
     "level_gated": ("skip", 0),
+    "implement_source_unknown": ("skip", 0),
+    "implement_source_invalid": ("skip", 0),
+    "implement_coordinator_move": ("skip", 0),
+    "implement_mover_unauthorized": ("skip", 0),
+    "implement_move_not_newer": ("skip", 0),
+    "implement_level_none": ("skip", 0),
+    "ready_level_none": ("skip", 0),
+    "retry_due": ("skip", 0),
+    "retry_stage_changed": ("skip", 0),
     "prompt_invalid": ("entry", 7),
     "revalidation_transient": ("entry", 7),
     "attempts_exhausted": ("entry", 0),
@@ -155,11 +188,20 @@ EXPECTED_TABLE = {
     "claim_not_observed": ("entry", 0),
     "launched": ("entry", 0),
     "claimed": ("entry", 0),
+    "retry_started": ("entry", 0),
+    "retry_launched": ("entry", 0),
+    "retry_unknown": ("entry", 7),
+    "retry_refused": ("entry", 7),
+    "retry_protocol_fault": ("entry", 7),
+    "retry_spawn_error": ("entry", 7),
+    "retry_not_attempted": ("entry", 0),
     "re-approved": ("note", 0),
     "discovery_count": ("warning", 0),
     "clock_skew": ("warning", 0),
     "dry_run_shadow_reset": ("warning", 0),
     "reset_refused": ("warning", 2),
+    "approver_roles_unreadable": ("warning", 0),
+    "approvers_stale": ("warning", 0),
     "operator_reset": ("skip/warning", 0),
 }
 
@@ -213,13 +255,40 @@ def names_in(directory) -> list[str]:
 # ---------------------------------------------------------------- reason table
 
 
-def test_reasons_pin_60_names__ac14_fr020_nfr006():
-    assert len(EXPECTED_NAMES) == 60
-    assert len(set(EXPECTED_NAMES)) == 60
+def test_reasons_pin_79_names__ac14_fr020_nfr006():
+    assert len(EXPECTED_NAMES) == 79
+    assert len(set(EXPECTED_NAMES)) == 79
     assert isinstance(REASONS, frozenset)
     assert REASONS == frozenset(EXPECTED_NAMES)
-    assert len(REASON_TABLE) == 60
+    assert len(REASON_TABLE) == 79
     assert list(REASON_TABLE) == EXPECTED_NAMES
+    assert REASON_TABLE["ready_level_none"] == ("skip", 0)
+
+
+@pytest.mark.parametrize(
+    ("reason", "kind", "code"),
+    [
+        ("retry_started", "entry", 0),
+        ("retry_launched", "entry", 0),
+        ("retry_unknown", "entry", 7),
+        ("retry_refused", "entry", 7),
+        ("retry_protocol_fault", "entry", 7),
+        ("retry_spawn_error", "entry", 7),
+        ("retry_not_attempted", "entry", 0),
+        ("retry_due", "skip", 0),
+        ("retry_stage_changed", "skip", 0),
+    ],
+)
+def test_retry_reasons_have_their_kind_and_exit_code(reason, kind, code):
+    from superclaude.cli.issue_watch.cycle import exit_for
+
+    assert REASON_TABLE[reason] == (kind, code)
+    assert exit_for(reason) == code
+
+
+@pytest.mark.parametrize("reason", ["retry_no_prompt", "retry_id_unusable"])
+def test_status_only_retry_reasons_have_no_row(reason):
+    assert reason not in REASON_TABLE
 
 
 def test_reason_table_kind_and_exit__ac14_fr020_nfr006():
@@ -843,6 +912,151 @@ def test_warning_line_reset_refused__ac17_fr026(ts):
     assert built["reason"] == "reset_refused"
     assert built["issue"] == 9
     assert REASON_TABLE["reset_refused"] == ("warning", 2)
+
+
+def test_warning_line_approver_roles_unreadable__issue753(ts):
+    built = warning_line(
+        **common(ts, reason="approver_roles_unreadable"),
+        role_read_kind="rate_limited",
+        wait_s=120,
+    )
+    assert built["role_read_kind"] == "rate_limited"
+    assert built["wait_s"] == 120
+    assert REASON_TABLE["approver_roles_unreadable"] == ("warning", 0)
+    bare = warning_line(**common(ts, reason="approver_roles_unreadable"))
+    assert "role_read_kind" not in bare
+    assert "wait_s" not in bare
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"role_read_kind": "bogus"},
+        {"role_read_kind": "failed", "wait_s": "120"},
+        {"role_read_kind": "failed", "wait_s": True},
+        {"wait_s": None},
+    ],
+)
+def test_warning_line_rejects_bad_role_keys__issue753(ts, extra):
+    with pytest.raises(ValueError):
+        line(
+            "warning",
+            **common(ts, reason="approver_roles_unreadable"),
+            **extra,
+        )
+
+
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
+
+
+def test_cycle_line_carries_the_approvers_commit__issue900(ts):
+    base = dict(
+        **common(ts, reason="cycle_complete"),
+        exit_code=0,
+        gh_calls=3,
+        duration_ms=10,
+    )
+    built = cycle_line(**base, approvers_commit=COMMIT)
+    assert built["approvers_commit"] == COMMIT
+    assert "approvers_commit" not in cycle_line(**base)
+    for bad in ("0123", COMMIT.upper(), COMMIT + "0", "g" * 40, ""):
+        with pytest.raises(ValueError):
+            cycle_line(**base, approvers_commit=bad)
+
+
+def test_warning_line_approvers_stale__issue900(ts):
+    built = warning_line(
+        **common(ts, reason="approvers_stale"),
+        approvers_commit=COMMIT,
+        approvers_age_s=120,
+    )
+    assert (built["approvers_commit"], built["approvers_age_s"]) == (COMMIT, 120)
+    assert REASON_TABLE["approvers_stale"] == ("warning", 0)
+    assert REASON_TABLE["approvers_unreadable"] == ("cycle", 3)
+    bare = warning_line(**common(ts, reason="approvers_stale"))
+    assert "approvers_commit" not in bare and "approvers_age_s" not in bare
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"approvers_commit": "abc"},
+        {"approvers_commit": COMMIT.upper()},
+        {"approvers_commit": None},
+        {"approvers_age_s": -1},
+        {"approvers_age_s": "5"},
+        {"approvers_age_s": True},
+        {"approvers_age_s": None},
+    ],
+)
+def test_warning_line_rejects_bad_approvers_keys__issue900(ts, extra):
+    with pytest.raises(ValueError):
+        line("warning", **common(ts, reason="approvers_stale"), **extra)
+
+
+def test_approvers_keys_are_not_allowed_on_a_decision_line__issue900(ts):
+    with pytest.raises(ValueError):
+        line(
+            "decision",
+            **common(ts, reason="not_approved"),
+            issue=5,
+            approver_id=None,
+            approval_event_id=None,
+            approved_at=None,
+            approvers_commit=COMMIT,
+        )
+
+
+def test_approvers_lines_round_trip_through_the_log__issue900(ts, tmp_path):
+    log = AuditLog(tmp_path)
+    cycle = cycle_line(
+        **common(ts, reason="approvers_unreadable"),
+        exit_code=3,
+        gh_calls=2,
+        duration_ms=7,
+        approvers_commit=COMMIT,
+    )
+    warning = warning_line(
+        **common(ts, reason="approvers_stale"),
+        approvers_commit=COMMIT,
+        approvers_age_s=90,
+    )
+    log.append(warning)
+    log.append(cycle)
+    tail = log.read_tail()
+    assert tail.lines == (warning, cycle)
+    assert (tail.skipped, tail.read_error) == (0, None)
+
+
+def test_decision_line_approver_keys__issue753(ts):
+    built = decision_line(
+        **common(ts, reason="not_approved"),
+        issue=5,
+        approver_source="role",
+        approver_detail="allowed",
+        role_read_kind="gh_timeout",
+    )
+    assert built["approver_source"] == "role"
+    assert built["approver_detail"] == "allowed"
+    assert built["role_read_kind"] == "gh_timeout"
+    plain = decision_line(**common(ts, reason="not_approved"), issue=5)
+    for key in ("approver_source", "approver_detail", "role_read_kind"):
+        assert key not in plain
+    for key, bad in (
+        ("approver_detail", "nope"),
+        ("approver_source", "nope"),
+        ("role_read_kind", "nope"),
+    ):
+        with pytest.raises(ValueError):
+            decision_line(**common(ts, reason="not_approved"), issue=5, **{key: bad})
+
+
+def test_audit_closed_sets_equal_predicates__issue753():
+    from superclaude.cli.issue_watch import predicates
+
+    assert audit._APPROVER_DETAILS == predicates.VERDICT_REASONS
+    assert audit._APPROVER_SOURCES == predicates.VERDICT_SOURCES
+    assert audit._ROLE_READ_KINDS == predicates.ROLE_READ_KINDS
 
 
 def test_warning_line_dry_run_shadow_reset__ac13_fr019(ts):

@@ -51,7 +51,7 @@ This repository is a **fork**. This clone has only one remote, `origin` = `Ironb
 
 **Allowed gh forms:** a command that accepts `--repo` passes `--repo IronbellyOrg/IronClaude`; a command that takes the repo as a positional argument (`gh repo view`) names `IronbellyOrg/IronClaude` explicitly; a `gh api` path spells `repos/IronbellyOrg/IronClaude/...`, never the `{owner}/{repo}` placeholder.
 
-**Orca:** Orca identified this project as `github:superclaude-org/superclaude_framework` in `orca worktree current --json` on 2026-11-02. Orca derives the project id from the `upstream` field stored in its repo record before it looks at the git remote, and the stored value was the fork's GitHub parent (`SuperClaude-Org/SuperClaude_Framework`) before the 2026-11-26 override and now reads null; `pyproject.toml` and `package.json` are not read. A one-time override on 2026-11-26 set the stored upstream to null, but `orca worktree current --json` still showed `github:superclaude-org/superclaude_framework` right after the call and again 27 seconds later, so the id still shows the upstream. Whether it changes after an Orca restart or after the repo's Settings panel is opened is unverified. `--issue`, `--pr` and other Orca link flags are never passed for this repo, and that ban holds until the owner agrees to lift it (a corrected id alone does not lift it).
+**Orca:** Orca identified this project as `github:superclaude-org/superclaude_framework` in `orca worktree current --json` on 2026-11-02. Orca derives the project id from the `upstream` field stored in its repo record before it looks at the git remote, and the stored value was the fork's GitHub parent (`SuperClaude-Org/SuperClaude_Framework`) before the 2026-11-26 override and now reads null; `pyproject.toml` and `package.json` are not read. A one-time override on 2026-11-26 set the stored upstream to null. It held through the Orca restart of 2026-11-27: Orca's project record now reads `github:ironbellyorg/ironclaude`, and worktrees created after the override report that id. Each worktree keeps a copy of the project id stored when it was created, so the 25 worktrees that predate the override still report `github:superclaude-org/superclaude_framework` in `orca worktree current --json`; the Orca CLI cannot change that copy, and the fix (an Orca change, or a one-time rewrite with Orca stopped) waits on the owner (issue 780). `--issue`, `--pr` and other Orca link flags are never passed for this repo, and that ban holds until the owner agrees to lift it (a corrected id alone does not lift it).
 
 **Scope:** static references to the upstream repository in documentation and test fixtures (for example the negative fixtures in `tests/pr_submit/test_pre_pr_checks.py`) are not interaction and are out of scope.
 
@@ -99,191 +99,29 @@ Commands, skills, agents, hooks and core files are copied to `~/.claude/` by `su
 
 **Rationale:** 25 `src/superclaude/...` references in installed primitives broke them outside a checkout; they were rewritten in PR #278, and the first rewrite then dropped the project `.claude/` copy, which is why the dual-surface rule exists.
 
-### Required Commands
-
-```bash
-# All Python operations must use UV
-uv run pytest                    # Run tests
-uv run pytest tests/pm_agent/   # Run specific tests
-uv pip install package           # Install dependencies
-uv run python script.py          # Execute scripts
-```
-
 ## 📂 Project Structure
 
-**Current v6.1.0 Architecture**: Python package with slash commands
-
-```text
-# Claude Code Configuration (v6.1.0)
-.claude/
-├── settings.json        # User settings
-├── commands/sc/         # Dev copies of the slash commands, synced from src/ by `make sync-dev`
-├── agents/              # Dev copies of the agents, synced from src/ by `make sync-dev`
-└── skills/              # Dev copies of the skills, synced from src/ by `make sync-dev`
-
-# Python Package
-src/superclaude/         # Pytest plugin + CLI tools
-├── core/                # Framework .md files installed to ~/.claude/ (CLAUDE.md, RULES, PRINCIPLES, etc.)
-├── commands/            # Slash command definitions
-├── pytest_plugin.py     # Auto-loaded pytest integration
-├── pm_agent/            # confidence.py, self_check.py, reflexion.py
-├── execution/           # parallel.py, reflection.py, self_correction.py
-├── cli/                 # Python CLI: audit, eval, reflect, swarm, pipeline
-├── agents/              # Agent definition source files (.md)
-└── skills/              # Skill packages (SKILL.md + rules/ + templates/ + scripts/)
-
-# Project Files
-tests/                   # Python test suite
-docs/                    # Documentation (docs/generated/ = CLI pipeline artifacts)
-scripts/                 # Analysis tools (workflow metrics, A/B testing)
-KNOWLEDGE.md             # Accumulated insights
-```
+Python package in `src/superclaude/` (`core/`, `commands/`, `agents/`, `skills/`, `cli/`, `pm_agent/`, `execution/`, `pytest_plugin.py`); `tests/`, `docs/`, `scripts/`, `KNOWLEDGE.md`. `.claude/` holds dev copies of `src/` made by `make sync-dev`.
 
 ## 🔧 Development Workflow
 
-### Essential Commands
-
 ```bash
-# Setup
-make install          # Install editable + dev dependencies (ruff included)
-make verify           # Verify installation (package, plugin, health)
-
-# Testing
-make test             # Run full test suite
-uv run pytest tests/pm_agent/ -v              # Run specific directory
-uv run pytest tests/test_file.py -v           # Run specific file
-uv run pytest -m confidence_check             # Run by marker
-uv run pytest --cov=superclaude               # With coverage
-
-# Code Quality
-make lint             # Run ruff linter
-make format           # Format code with ruff
-make doctor           # Health check diagnostics
-
-# Component Sync (skills + agents)
-make sync-dev         # Copy src/superclaude/{skills,agents,commands,hooks,templates} → .claude/
-make verify-sync      # Check src/ and .claude/ are in sync (CI-friendly)
-
-# Pipelines
-superclaude reflect run <tasklist.md> --fix   # Run the reflect gate
-
-# MCP Servers
-superclaude mcp                              # Interactive install (gateway default)
-superclaude mcp --list                       # List available servers
-superclaude mcp --servers airis-mcp-gateway  # Install AIRIS Gateway (recommended)
-superclaude mcp --servers tavily --servers context7  # Install individual servers (one --servers per server)
-
-# Plugin Packaging
-make build-plugin            # Build plugin artefacts into dist/
-make sync-plugin-repo        # Sync artefacts into ../SuperClaude_Plugin
-
-# Maintenance
-make clean            # Remove build artifacts
+make install       # editable install with dev dependencies (ruff included)
+make test          # full suite; one file: uv run pytest tests/test_file.py -v
+make lint          # ruff check (make format runs ruff format)
+make sync-dev      # copy src/superclaude/{skills,agents,commands,hooks,templates} → .claude/
+make verify-sync   # check src/ and .claude/ agree (run before committing)
 ```
+
+Other targets (`make verify`, `doctor`, `build-plugin`, `clean`) are in the Makefile; the rest of the command list is in the archive.
 
 ## 🔄 Component Sync
 
-**Source of truth**: `src/superclaude/` is the canonical location for all distributable components (skills, agents, commands, core files). The `superclaude install` CLI reads from here.
-
-**Dev copies**: `.claude/skills/` and `.claude/agents/` in the repo root are convenience copies that Claude Code reads directly during development.
-
-**Workflow when adding/editing components**:
-
-1. Edit files in `src/superclaude/skills/` or `src/superclaude/agents/`
-2. Run `make sync-dev` to copy changes to `.claude/`
-3. Run `make verify-sync` to confirm sync (also run before committing)
-
-**If you edited `.claude/` directly** (e.g., iterating on a skill with Claude Code):
-
-1. Copy your changes to `src/superclaude/` manually
-2. Run `make verify-sync` to confirm both sides match
+`src/superclaude/` is the source of truth for skills, agents, commands and core files (`superclaude install` reads it). Edit there, run `make sync-dev`, confirm with `make verify-sync`. If you edited `.claude/` directly, copy the change to `src/superclaude/` first.
 
 ## Plugin Override — Skill-Creator Workspace Destination
 
-**Override:** The `skill-creator` plugin (and any plugin following the same convention) creates an eval/iteration workspace as a **sibling to the skill directory** — e.g. `.claude/skills/<skill-name>-workspace/`. **In this project that convention is overridden.**
-
-**Destination rule:** When invoking `skill-creator` or any plugin that uses a sibling-workspace convention, the eval workspace **MUST** be written to `.dev/eval-workspaces/<skill-name>/` instead of `.claude/skills/<skill-name>-workspace/`. This applies regardless of any path the plugin itself suggests or attempts.
-
-**Rationale (behavior, not file path):** `.claude/skills/<skill-name>/` is reserved for the distributable skill package (`SKILL.md` + `refs/`, `rules/`, `templates/`, `scripts/`). Anything generated by a skill's evaluation, debugging, or release workflow belongs under `.dev/`, never under `.claude/skills/`. This addendum cites the *sibling-workspace behavior* rather than a specific plugin file or line number so the override survives upstream skill-creator updates.
-
-**Authoritative source:** See `.dev/README.md` for the canonical convention and the full "where things go" decision guide. Enforcement is layered: the PreToolUse hook in `.claude/settings.json` rejects writes to `.claude/skills/*-workspace/**` with a redirect to `.dev/eval-workspaces/<skill-name>/`, and `.gitignore` matches `.claude/skills/*-workspace/` so any misplaced workspace cannot be committed.
-
-## 📦 Core Architecture
-
-### Pytest Plugin (Auto-loaded)
-
-Registered via `pyproject.toml` entry point, automatically available after installation.
-
-**Fixtures**: `confidence_checker`, `self_check_protocol`, `reflexion_pattern`, `token_budget`, `pm_context`
-
-**Auto-markers**:
-
-- Tests in `/unit/` → `@pytest.mark.unit`
-- Tests in `/integration/` → `@pytest.mark.integration`
-
-**Custom markers**: `@pytest.mark.confidence_check`, `@pytest.mark.self_check`, `@pytest.mark.reflexion`
-
-### PM Agent - Three Core Patterns
-
-**1. ConfidenceChecker** (src/superclaude/pm_agent/confidence.py)
-
-- Pre-execution confidence assessment: ≥90% required, 70-89% present alternatives, <70% ask questions
-- Prevents wrong-direction work, ROI: 25-250x token savings
-
-**2. SelfCheckProtocol** (src/superclaude/pm_agent/self_check.py)
-
-- Post-implementation evidence-based validation
-- No speculation - verify with tests/docs
-
-**3. ReflexionPattern** (src/superclaude/pm_agent/reflexion.py)
-
-- Error learning and prevention
-- Cross-session pattern matching
-
-### Parallel Execution
-
-**Wave → Checkpoint → Wave pattern** (src/superclaude/execution/parallel.py):
-
-- 3.5x faster than sequential execution
-- Automatic dependency analysis
-- Example: [Read files in parallel] → Analyze → [Edit files in parallel]
-
-### Slash Commands (v6.1.0)
-
-- Install via: `pipx install git+https://github.com/IronbellyOrg/IronClaude && superclaude install` (the PyPI `superclaude` package is the upstream project, not this fork)
-- Commands installed to: `~/.claude/commands/sc/`
-- Available: run `/sc:help` to list every installed command and skill
-
-> **Note**: A TypeScript plugin system is planned for a later release; it is not part of 6.1.0.
-
-## 🧪 Testing with PM Agent
-
-### Example Test with Markers
-
-```python
-@pytest.mark.confidence_check
-def test_feature(confidence_checker):
-    """Pre-execution confidence check - skips if < 70%"""
-    context = {"test_name": "test_feature", "has_official_docs": True}
-    assert confidence_checker.assess(context) >= 0.7
-
-@pytest.mark.self_check
-def test_implementation(self_check_protocol):
-    """Post-implementation validation with evidence"""
-    implementation = {"code": "...", "tests": [...]}
-    passed, issues = self_check_protocol.validate(implementation)
-    assert passed, f"Validation failed: {issues}"
-
-@pytest.mark.reflexion
-def test_error_learning(reflexion_pattern):
-    """If test fails, reflexion records for future prevention"""
-    pass
-
-@pytest.mark.complexity("medium")  # simple: 200, medium: 1000, complex: 2500
-def test_with_budget(token_budget):
-    """Token budget allocation"""
-    assert token_budget.limit == 1000
-```
+A plugin that makes an eval workspace beside the skill (for example `skill-creator`'s `.claude/skills/<skill-name>-workspace/`) is overridden here: write it to `.dev/eval-workspaces/<skill-name>/`, whatever path the plugin suggests. `.claude/skills/<skill-name>/` is only for the distributable skill package; anything an evaluation, debugging or release run generates goes under `.dev/`. A PreToolUse hook in `.claude/settings.json` rejects writes to `.claude/skills/*-workspace/**`, `.gitignore` blocks committing them, and `.dev/README.md` has the full "where things go" guide.
 
 ## 🌿 Git Workflow
 
@@ -346,115 +184,6 @@ orca worktree rm --worktree name:issue-289-wtrule
 
 **`src/superclaude/core/HOW-WE-WORK.md`** - the routing guide: which command or skill to use for each kind of work, in what order, with which required flags. Edit it here; it installs to `~/.claude/HOW-WE-WORK.md`. After editing, copy it byte-for-byte to `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md` and re-run the level-table copy into `src/superclaude/core/CLAUDE.md` (tests check both). Never add it as an `@` import.
 
-**KNOWLEDGE.md** - Accumulated insights and troubleshooting
+**KNOWLEDGE.md** - accumulated insights and troubleshooting. More docs: `docs/user-guide/`, `docs/developer-guide/`, `docs/reference/`.
 
-Additional docs in `docs/user-guide/`, `docs/developer-guide/`, `docs/reference/`
-
-## 💡 Core Development Principles
-
-### 1. Evidence-Based Development
-
-**Never guess** - verify with official docs (Context7 MCP, WebFetch, WebSearch) before implementation.
-
-### 2. Confidence-First Implementation
-
-Check confidence BEFORE starting: ≥90% proceed, 70-89% present alternatives, <70% ask questions.
-
-### 3. Parallel-First Execution
-
-Use **Wave → Checkpoint → Wave** pattern (3.5x faster). Example: `[Read files in parallel]` → Analyze → `[Edit files in parallel]`
-
-### 4. Token Efficiency
-
-- Simple (typo): 200 tokens
-- Medium (bug fix): 1,000 tokens
-- Complex (feature): 2,500 tokens
-- Confidence check ROI: spend 100-200 to save 5,000-50,000
-
-## 🔧 MCP Server Integration
-
-**Recommended**: Use **airis-mcp-gateway** for unified MCP management.
-**HIGHEST PRIORITY SERVER**
-Auggie MCP should be used whenever broader codebase context and knowledge would be valuable.  It is free and costs little to no tokens
-
-```bash
-superclaude mcp  # Interactive install, gateway is default (requires Docker)
-```
-
-**Gateway Benefits** (advertised figures, also used in this repo's installer text; not measured here; UNVERIFIED): 60+ tools, 98% token reduction, single SSE endpoint, Web UI
-
-**Servers the gateway can offer** depend on the backend configuration the installer downloads from the upstream gateway repository; that content and its availability are UNVERIFIED here:
-
-- **Tavily**: Web search (Deep Research)
-- **Context7**: Official documentation (prevent hallucination)
-
-**Built-in install, successful fresh-template path: Mindbase and Airis Agent are disabled.** When the installer downloads the backend configuration (`mcp-config.json`) and parses it, it marks any `mindbase` and `airis-agent` entries `enabled: false`, because their containers are not in the distribution Compose file (`src/superclaude/cli/install_mcp.py`). Other paths differ: an already-existing `mcp-config.json` is reused unchanged, a failed download (non-zero exit) writes a minimal default config, any other exception writes an empty config, and an unparseable download is used as-is. Do not assume every installation matches, and whether the gateway honors the disabled flag at runtime is UNVERIFIED. The manual guides (`src/superclaude/mcp/MCP_Mindbase.md`, `src/superclaude/mcp/MCP_Airis-Agent.md`) describe a separate git clone plus `docker compose up` deployment; whether MindBase is available there is UNVERIFIED.
-
-**Individual servers (not in the gateway; install with `superclaude mcp --servers <name>`)**:
-
-- **Morphllm** (`morphllm-fast-apply`): Fast bulk edits (needs `MORPH_API_KEY`)
-- **Auggie** (`auggie`): Codebase context retrieval (needs the global `auggie` npm binary and a one-time `auggie login`)
-
-**Optional**: Playwright (browser automation)
-
-**Usage**: TypeScript plugins and Python pytest plugin can call MCP servers. Always prefer MCP tools over speculation for documentation/research.
-
-## 🚀 Development & Installation
-
-### Current Installation Method (v6.1.0)
-
-**Standard Installation**:
-
-```bash
-# Option 1: pipx (recommended; the PyPI "superclaude" package is upstream, so install from the fork)
-pipx install git+https://github.com/IronbellyOrg/IronClaude
-superclaude install        # Installs core files, commands, agents, skills, hooks, templates and user setup
-
-# Option 2: From a clone
-git clone https://github.com/IronbellyOrg/IronClaude.git
-cd IronClaude
-uv venv && make install && uv run superclaude install
-```
-
-**`superclaude install` installs these component types (plus ccsession, hooks, templates and user setup)**:
-
-1. Core framework files (`.md`) → `~/.claude/`
-2. Slash commands (`.md`) → `~/.claude/commands/sc/`
-3. Agent definitions (`.md`) → `~/.claude/agents/`
-4. Skills (directories with `SKILL.md`) → `~/.claude/skills/`
-
-**Development Mode**:
-
-```bash
-# Install in editable mode
-make install
-
-# Run tests
-make test
-
-# Verify installation
-make verify
-```
-
-### Plugin System (Not Yet Available)
-
-The TypeScript plugin system (`.claude-plugin/`, marketplace) is planned for a later release; 6.1.0 does not include it.
-See `docs/plugin-reorg.md` for details.
-
-## 📊 Package Information
-
-**Package name**: `superclaude`
-**Version**: 6.1.0 (see `version` in `pyproject.toml`)
-**Python**: >=3.10
-**Build system**: hatchling (PEP 517)
-
-**Entry points**:
-
-- CLI: `superclaude` command
-- Pytest plugin: Auto-loaded as `superclaude`
-
-**Dependencies**:
-
-- pytest>=7.0.0
-- click>=8.0.0
-- rich>=13.0.0
+Moved out of this file, verbatim: `docs/developer-guide/technical-architecture.md`, section "Moved from CLAUDE.md" (Core Architecture, Testing with PM Agent, Core Development Principles, MCP Server Integration, Development & Installation, Package Information, Required Commands, and the long forms of Project Structure, Development Workflow, Component Sync and Plugin Override).

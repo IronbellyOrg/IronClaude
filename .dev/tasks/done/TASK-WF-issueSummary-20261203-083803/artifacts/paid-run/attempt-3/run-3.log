@@ -1,0 +1,68 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1118/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1118
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 7 items / 2 deselected / 5 selected
+
+tests/paid/test_terminal_asks_real.py::test_c1_marker_ask_without_dispatch FAILED [ 20%]
+tests/paid/test_terminal_asks_real.py::test_c2_selection_ask FAILED      [ 40%]
+tests/paid/test_terminal_asks_real.py::test_c4_dispatch_worker_ask FAILED [ 60%]
+tests/paid/test_terminal_asks_real.py::test_c5_real_automation_with_coordinator_busy FAILED [ 80%]
+tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency FAILED [100%]
+
+=================================== FAILURES ===================================
+_____________________ test_c1_marker_ask_without_dispatch ______________________
+tests/paid/test_terminal_asks_real.py:201: in test_c1_marker_ask_without_dispatch
+    delivered_within_limit(suite, when, ask_id, notes)
+tests/paid/test_terminal_asks_real.py:123: in delivered_within_limit
+    assert printed, (
+E   AssertionError: no [ASK-RELAY] line for ask1:9c0e26ee-033c-426a-8472-e0106bb86cdb:rec:41366cfa-57e6-45f5-a9c9-dd359eb05701#0 within the limit and grace (mailbox arrival 329.552 s); the coordinator's last 0 text lines: (none)
+E   assert False
+____________________________ test_c2_selection_ask _____________________________
+tests/paid/test_terminal_asks_real.py:252: in test_c2_selection_ask
+    delivered_within_limit(suite, when, ask_id, notes)
+tests/paid/test_terminal_asks_real.py:123: in delivered_within_limit
+    assert printed, (
+E   AssertionError: no [ASK-RELAY] line for ask1:ce2d4247-c02c-4f3e-8f54-cce4a3cebf7d:tu:toolu_01M6gWenuCRAdRAZZGiyr6d3 within the limit and grace (mailbox arrival 217.215 s); the coordinator's last 0 text lines: (none)
+E   assert False
+_________________________ test_c4_dispatch_worker_ask __________________________
+tests/paid/test_terminal_asks_real.py:350: in test_c4_dispatch_worker_ask
+    delivered_within_limit(suite, when, ask_id, notes)
+tests/paid/test_terminal_asks_real.py:123: in delivered_within_limit
+    assert printed, (
+E   AssertionError: no [ASK-RELAY] line for ask1:c37ae2a8-d59e-4f96-a613-46df120e54f5:tu:call_8ff8041a869d415697507b4f within the limit and grace (mailbox arrival 61.413 s); the coordinator's last 1 text lines: [PUSH-SEEN] question Question DECISION NEEDED: use A or B?
+E   assert False
+________________ test_c5_real_automation_with_coordinator_busy _________________
+tests/paid/test_terminal_asks_real.py:413: in test_c5_real_automation_with_coordinator_busy
+    delivered_within_limit(suite, when, ask_id, notes)
+tests/paid/test_terminal_asks_real.py:123: in delivered_within_limit
+    assert printed, (
+E   AssertionError: no [ASK-RELAY] line for ask1:709df756-4a2c-4345-847c-b5a8bf10d270:rec:15743eea-e4de-46d7-85f1-5775bff0c68a#0 within the limit and grace (mailbox arrival 415.474 s); the coordinator's last 1 text lines: [PUSH-SEEN] question Question DECISION NEEDED: use A or B?
+E   assert False
+____________________ test_c6_two_asks_crash_and_concurrency ____________________
+tests/paid/test_terminal_asks_real.py:461: in test_c6_two_asks_crash_and_concurrency
+    with case(suite, "C6") as notes:
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+tests/paid/test_terminal_asks_real.py:78: in case
+    suite.check_budget(name)
+tests/paid/harness.py:546: in check_budget
+    fresh.record(summary)
+tests/paid/budget.py:170: in record
+    raise BudgetStop(
+E   tests.paid.budget.BudgetStop: a session cost is unknown (fails closed): the suite stops
+=========================== short test summary info ============================
+FAILED tests/paid/test_terminal_asks_real.py::test_c1_marker_ask_without_dispatch - AssertionError: no [ASK-RELAY] line for ask1:9c0e26ee-033c-426a-8472-e0106bb86cdb:rec:41366cfa-57e6-45f5-a9c9-dd359eb05701#0 within the limit and grace (mailbox arrival 329.552 s); the coordinator's last 0 text lines: (none)
+assert False
+FAILED tests/paid/test_terminal_asks_real.py::test_c2_selection_ask - AssertionError: no [ASK-RELAY] line for ask1:ce2d4247-c02c-4f3e-8f54-cce4a3cebf7d:tu:toolu_01M6gWenuCRAdRAZZGiyr6d3 within the limit and grace (mailbox arrival 217.215 s); the coordinator's last 0 text lines: (none)
+assert False
+FAILED tests/paid/test_terminal_asks_real.py::test_c4_dispatch_worker_ask - AssertionError: no [ASK-RELAY] line for ask1:c37ae2a8-d59e-4f96-a613-46df120e54f5:tu:call_8ff8041a869d415697507b4f within the limit and grace (mailbox arrival 61.413 s); the coordinator's last 1 text lines: [PUSH-SEEN] question Question DECISION NEEDED: use A or B?
+assert False
+FAILED tests/paid/test_terminal_asks_real.py::test_c5_real_automation_with_coordinator_busy - AssertionError: no [ASK-RELAY] line for ask1:709df756-4a2c-4345-847c-b5a8bf10d270:rec:15743eea-e4de-46d7-85f1-5775bff0c68a#0 within the limit and grace (mailbox arrival 415.474 s); the coordinator's last 1 text lines: [PUSH-SEEN] question Question DECISION NEEDED: use A or B?
+assert False
+FAILED tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency - tests.paid.budget.BudgetStop: a session cost is unknown (fails closed): the suite stops
+================= 5 failed, 2 deselected in 3515.25s (0:58:35) =================
+pytest rc=1

@@ -1,6 +1,9 @@
 """Findings block (findings-v1), fix map (fixmap-v1), anchors, fingerprints and clusters.
 
 Everything here is deterministic and uses the standard library only.
+
+GRADING_STATEMENT (below) is the one written statement of the core grading rule and of where each rule
+difference between findings-v1 and findings-v2 applies.
 """
 
 from __future__ import annotations
@@ -9,9 +12,11 @@ import difflib
 import hashlib
 import json
 import re
-from typing import Any, Iterable, Sequence
+from pathlib import Path, PurePosixPath, PureWindowsPath
+from typing import Any, Collection, Iterable, Sequence
 
 SEVERITIES = ("CRITICAL", "MAJOR", "MINOR")
+ROLES = ("plan", "spec", "source", "test", "diff", "artifact")
 CATEGORIES = (
     "contradiction",
     "unpassable-check",
@@ -20,6 +25,26 @@ CATEGORIES = (
     "missing-requirement",
     "other",
 )
+GRADING_STATEMENT = """\
+Grading statement for the shared finding model (owner card D1-a: findings-v1 and review-ledger/1 are the
+core, findings-v2 is reflect's extension).
+
+Core rule: consequence grading (PR 582; `review fixcheck` applies it). A finding is blocking by its
+consequence, not by its label, so a MAJOR finding may be non-blocking.
+
+Rule 1 (anchor). Applies to the core and to findings-v2: a finding needs an anchor or citations, and a
+missing anchor is accepted only when every citation passes check_citation_shape; "validates" means the
+shape check at parse time, while the file-level check stays advisory.
+Rule 2 (prior lines). Core only: findings-v1 accepts prior lines, because the 3-review cap depends on round
+memory; findings-v2 refuses them because it serves one-pass callers such as reflect.
+Rule 3 (empty block). Core: a bare empty block means "no findings". Findings-v2 only: an empty block is
+complete only when coverage rows were assigned and every one is observed. Departure from RP-4 section C3
+rule 3: no coverage-proof parameter is added to the core, because no core caller asks for proof and the
+callers that do (cluster_cmd.py, verify_cmd.py) already parse with findings_v2.parse_block.
+Rule 4 (MAJOR grading). Core: a MAJOR finding may be non-blocking. Findings-v2 only, and only when
+reflect_category is set: severity and blocking must agree (MAJOR or CRITICAL blocks, MINOR does not); that
+stricter rule stays confined to reflect's extension.
+"""
 PRIOR_STATUSES = ("resolved", "open", "regressed")
 ACTIONS = ("applied", "rejected")
 
@@ -87,6 +112,108 @@ def _check_flat(value: Any, name: str, lo: int | None, hi: int) -> str | None:
     return None
 
 
+def _one_of(value: Any, allowed: Collection[str]) -> bool:
+    return isinstance(value, str) and value in allowed
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def check_citation_shape(c: Any) -> str | None:
+    """An error message for one citation's shape, or None. Reads no file."""
+    if not isinstance(c, dict):
+        return "a citation must be an object"
+    if not _one_of(c.get("role"), ROLES):
+        return "citation role must be plan, spec, source, test, diff or artifact"
+    path = c.get("path")
+    if not isinstance(path, str) or not path:
+        return "citation path must be a non-empty string"
+    win = PureWindowsPath(path)
+    if (
+        PurePosixPath(path).is_absolute()
+        or win.is_absolute()
+        or win.drive
+        or path.startswith(("\\", "/"))
+        or ".." in path.replace("\\", "/").split("/")
+    ):
+        return "citation path must be repo-relative"
+    start, end = c.get("line_start"), c.get("line_end")
+    if not _is_int(start) or not _is_int(end) or start < 1 or end < start:
+        return "citation line_start and line_end must be integers with 1 <= line_start <= line_end"
+    if c.get("quote") is not None:
+        return _check_flat(c["quote"], "citation quote", 12, 200)
+    return None
+
+
+def check_anchor_or_citations(obj: dict) -> str | None:
+    """Grading rule 1: a finding needs an anchor or citations; a missing anchor is allowed only with valid citations."""
+    citations = obj.get("citations")
+    if citations is None:
+        if obj.get("anchor") is None:
+            return "a finding needs an anchor or citations"
+        return _check_flat(obj["anchor"], "anchor", 12, 200)
+    if not isinstance(citations, list) or not 1 <= len(citations) <= 8:
+        return "citations must be a list of 1 to 8 citations"
+    err = next((e for e in map(check_citation_shape, citations) if e), None)
+    if not err and obj.get("anchor") is not None:
+        err = _check_flat(obj["anchor"], "anchor", 12, 200)
+    return err
+
+
+def check_citation_file(
+    citation: dict, snapshot: set[str], root: Path, cache: dict
+) -> tuple[str | None, str | None]:
+    """(flag, reason) for one well-formed citation; (None, None) when it checks out. Advisory, never raises.
+
+    missing-file (not-in-snapshot, outside-root, not-readable), out-of-range, quote-not-found.
+    """
+    path = citation["path"]
+    if path not in snapshot:
+        return "missing-file", "not-in-snapshot"
+    if path not in cache:
+        try:
+            target = (root / path).resolve()
+            if root != target and root not in target.parents:
+                cache[path] = ("outside-root", None)
+            else:
+                cache[path] = (
+                    "ok",
+                    target.read_text(encoding="utf-8", errors="replace").splitlines(),
+                )
+        except OSError:
+            cache[path] = ("unreadable", None)
+    state, lines = cache[path]
+    if state == "outside-root":
+        return "missing-file", "outside-root"
+    if state == "unreadable":
+        return "missing-file", "not-readable"
+    if citation["line_end"] > len(lines):
+        return "out-of-range", f"file has {len(lines)} lines"
+    quote = citation.get("quote")
+    if quote and flat(quote) not in flat(
+        " ".join(lines[citation["line_start"] - 1 : citation["line_end"]])
+    ):
+        return "quote-not-found", "quote is not in the cited lines"
+    return None, None
+
+
+def check_finding_citations(
+    finding: dict, snapshot: set[str], root: Path, cache: dict
+) -> list[tuple[int, dict, str | None, str | None]]:
+    """One (number from 1, citation, flag, reason) row per well-formed citation of the finding.
+
+    A malformed citation is skipped but still counted: the block checker reports it.
+    """
+    rows = []
+    for i, c in enumerate(finding.get("citations") or [], 1):
+        if check_citation_shape(c) is not None:
+            continue
+        flag, reason = check_citation_file(c, snapshot, root, cache)
+        rows.append((i, c, flag, reason))
+    return rows
+
+
 def _check_finding(obj: dict, seen: set[str]) -> str | None:
     fid = obj.get("id")
     if not isinstance(fid, str) or not _ID.match(fid):
@@ -101,7 +228,7 @@ def _check_finding(obj: dict, seen: set[str]) -> str | None:
         return "a MINOR finding cannot be blocking"
     if obj.get("category") not in CATEGORIES:
         return "category is not one of the allowed values"
-    err = _check_flat(obj.get("anchor"), "anchor", 12, 200)
+    err = check_anchor_or_citations(obj)
     if err:
         return err
     if "anchor2" in obj and obj["anchor2"] is not None:
@@ -346,8 +473,11 @@ def fingerprint(section: str, refs: Iterable[str]) -> str:
 def annotate(finding: dict, text: str) -> dict:
     """Return a copy of a finding with span, span2, section, refs_norm, fp and anchor flags for a document version."""
     out = dict(finding)
-    spans = locate(text, finding["anchor"])
-    out["anchor_status"] = "found" if spans else "missing"
+    anchor = finding.get("anchor")
+    spans = locate(text, anchor) if anchor is not None else []
+    out["anchor_status"] = (
+        "no-anchor" if anchor is None else ("found" if spans else "missing")
+    )
     out["anchor_ambiguous"] = len(spans) > 1
     out["span"] = spans[0] if spans else None
     out["span2"] = None

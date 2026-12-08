@@ -1,0 +1,14 @@
+{
+  "status": "pass",
+  "historical_metric_rows_preserved": 4,
+  "prior_915_922_attribution_section_byte_identical": true,
+  "retry_mirror_identical": true,
+  "retry_only_dated_model_explanation_changed": true,
+  "source_snapshot_unchanged": true,
+  "byte_identical_evidence_sha256": {
+    "gateway-observations.json": "369160f47d615822d0597fb6d82eec147386f04ca53bcdb4ed01872b0e4d5378",
+    "claim-evidence/scout.md": "fc69fbfb0be1e035ce0eee3c275f2db8ae4c081d7bb28a26cc6e0ef17adfa7d3",
+    "claim-evidence/accuracy-check.md": "75bc712866bc99b33d2544e0bbb5b503062362eefbbadcdf22cee02ff3fb89b8",
+    "claim-evidence/analyze-ccsession-tag.md": "0bfd22e40bad8a0dff6f99cf7b09ae324f47f904aa66f4d09f8784adaa5eaef1"
+  }
+}

@@ -1,0 +1,319 @@
+diff --git a/src/superclaude/cli/issue_watch/record.py b/src/superclaude/cli/issue_watch/record.py
+index 970ae2654..86ce27b77 100644
+--- a/src/superclaude/cli/issue_watch/record.py
++++ b/src/superclaude/cli/issue_watch/record.py
+@@ -518,6 +518,23 @@ LEASE = timedelta(minutes=60)
+ DAY_CAP_WINDOW = timedelta(hours=24)
+ """Day-cap window and ``consumed_log`` retention (design section 7.5)."""
+ 
++RETRY_MAX_AGE = timedelta(hours=24)
++"""An ``unknown`` entry older than this (from ``pending_at``) is not replayed (W11)."""
++
++_ORCA_ID = re.compile(r"^\d{13}-[0-9a-f]{32}$", re.ASCII)
++"""Orca's operation-id format (UNVERIFIED until the live test); ``retry_due`` only."""
++
++_RETRY_CLOSE_REASONS = frozenset({"retry_started", "retry_not_attempted"})
++_RETRY_OUTCOME_REASONS = frozenset(
++    {
++        "retry_launched",
++        "retry_unknown",
++        "retry_refused",
++        "retry_protocol_fault",
++        "retry_spawn_error",
++    }
++)
++
+ _FAIL_REASONS = frozenset({"prompt_invalid", "revalidation_transient"})
+ _CLAIMABLE = frozenset({"launched", "unknown", "abandoned"})  # T-10
+ _RESETTABLE = frozenset({"abandoned", "unknown"})  # T-13
+@@ -694,6 +711,86 @@ def mark_unknown(
+     )
+ 
+ 
++def retry_due(
++    entry: Entry, now: datetime, *, max_age: timedelta = RETRY_MAX_AGE
++) -> str | None:
++    """W11: None when ``entry`` may be replayed as far as local data can tell.
++
++    Otherwise the first failing reason, checked in this order: ``not_unknown``,
++    ``retry_closed`` (``retry_at`` set), ``retry_no_id``, ``retry_id_unusable``
++    (not Orca's id format), ``retry_no_prompt``, ``retry_context_changed``
++    (``launch_cwd`` is None) and ``retry_too_old`` (``pending_at`` is None or
++    ``now - pending_at >= max_age``). Pure: no clock, no configuration.
++    """
++    if entry.state != "unknown":
++        return "not_unknown"
++    if entry.retry_at is not None:
++        return "retry_closed"
++    if entry.operation_id is None:
++        return "retry_no_id"
++    if _ORCA_ID.fullmatch(entry.operation_id) is None:
++        return "retry_id_unusable"
++    if entry.launch_prompt is None:
++        return "retry_no_prompt"
++    if entry.launch_cwd is None:
++        return "retry_context_changed"
++    if entry.pending_at is None or now - entry.pending_at >= max_age:
++        return "retry_too_old"
++    return None
++
++
++def mark_retry_closed(doc: StoreDoc, n: int, reason: str, now: datetime) -> StoreDoc:
++    """T-14: close the one retry allowance of an ``unknown`` entry.
++
++    Allowed only from ``unknown`` with ``retry_at`` None. Sets ``retry_at`` to
++    ``now`` and ``last_reason`` to ``retry_started`` (a replay follows) or
++    ``retry_not_attempted`` (closed without one); ``updated_at`` is unchanged.
++    Any other ``reason`` raises ``ValueError``. The only writer of ``retry_at``.
++    """
++    if reason not in _RETRY_CLOSE_REASONS:
++        raise ValueError("reason must be retry_started or retry_not_attempted")
++    entry = doc.entries.get(n)
++    if entry is None or entry.state != "unknown" or entry.retry_at is not None:
++        raise _refuse(n, _state_of(doc, n), "retry_closed")
++    return _with_entry(doc, replace(entry, retry_at=now, last_reason=reason))
++
++
++def mark_retry_outcome(
++    doc: StoreDoc, n: int, outcome_reason: str, now: datetime
++) -> StoreDoc:
++    """T-15: record the result of the replay started by T-14.
++
++    Allowed only from ``unknown`` with ``retry_at`` set and ``last_reason``
++    ``retry_started``. ``retry_launched`` moves the entry to ``launched`` with
++    a lease of ``LEASE`` and ``updated_at`` ``now``; ``retry_unknown``,
++    ``retry_refused``, ``retry_protocol_fault`` and ``retry_spawn_error`` change
++    only ``last_reason``. ``operation_id``, ``retry_at`` and ``launches`` are
++    kept; this never calls ``mark_unknown``. Any other reason: ``ValueError``.
++    """
++    if outcome_reason not in _RETRY_OUTCOME_REASONS:
++        raise ValueError("outcome_reason is not a retry outcome")
++    entry = doc.entries.get(n)
++    if (
++        entry is None
++        or entry.state != "unknown"
++        or entry.retry_at is None
++        or entry.last_reason != "retry_started"
++    ):
++        raise _refuse(n, _state_of(doc, n), outcome_reason)
++    if outcome_reason == "retry_launched":
++        return _with_entry(
++            doc,
++            replace(
++                entry,
++                state="launched",
++                lease_expires_at=now + LEASE,
++                updated_at=now,
++                last_reason=outcome_reason,
++            ),
++        )
++    return _with_entry(doc, replace(entry, last_reason=outcome_reason))
++
++
+ def mark_spawn_error(doc: StoreDoc, n: int, now: datetime) -> StoreDoc:
+     """T-7: ``pending`` to ``abandoned`` ``spawn_error`` (OSError before the child)."""
+     return _pending_to(
+diff --git a/tests/issue_watch/test_record.py b/tests/issue_watch/test_record.py
+index c6196d583..aa7211e7c 100644
+--- a/tests/issue_watch/test_record.py
++++ b/tests/issue_watch/test_record.py
+@@ -2646,3 +2646,199 @@ def test_a_version_1_dry_run_file_still_loads_and_save_keeps_version_1(tmp_path)
+     saved = json.loads((tmp_path / record.DRY_RUN_FILE).read_text())
+     assert saved["schema_version"] == 1
+     assert record.load_dry_run(tmp_path) == (doc, False)
++
++
++# ---------------------------------------------- W11: retry_due, T-14 and T-15
++# The retry reasons join audit.REASONS in a later task, so these cases build
++# documents with ``_with_entry`` and read ``doc.entries`` directly instead of
++# going through ``doc_of`` / ``ent`` (which check ``last_reason``).
++
++ORCA_ID = "1764662400000-" + "ab12" * 8
++RETRY_NOW = FIXED_NOW + timedelta(hours=2)
++
++
++def retry_entry(**over: object) -> Entry:
++    """Issue 7 as a replayable ``unknown`` entry; ``over`` overrides fields."""
++    base = dataclasses.replace(
++        doc_in("unknown").entries[7], operation_id=ORCA_ID, launch_prompt="go"
++    )
++    return dataclasses.replace(base, **over)
++
++
++def retry_doc(**over: object) -> StoreDoc:
++    return record._with_entry(doc_in(None), retry_entry(**over))
++
++
++RETRY_DUE_CASES = [
++    ("not_unknown", {"state": "launched"}),
++    ("retry_closed", {"retry_at": FIXED_NOW}),
++    ("retry_no_id", {"operation_id": None}),
++    ("retry_id_unusable", {"operation_id": "op-1"}),
++    ("retry_id_unusable", {"operation_id": "1764662400000-" + "AB12" * 8}),
++    ("retry_no_prompt", {"launch_prompt": None}),
++    ("retry_context_changed", {"launch_cwd": None}),
++    ("retry_too_old", {"pending_at": None}),
++    ("retry_too_old", {"pending_at": RETRY_NOW - timedelta(hours=24)}),
++    (None, {}),
++    (None, {"pending_at": RETRY_NOW - timedelta(hours=24) + timedelta(seconds=1)}),
++]
++
++
++@pytest.mark.parametrize("expected, over", RETRY_DUE_CASES)
++def test_retry_due_returns_the_first_failing_reason_or_none__w11(expected, over):
++    assert record.retry_due(retry_entry(**over), RETRY_NOW) == expected
++
++
++def test_retry_due_checks_the_reasons_in_the_documented_order__w11():
++    worst = retry_entry(
++        state="claimed",
++        retry_at=FIXED_NOW,
++        operation_id=None,
++        launch_prompt=None,
++        launch_cwd=None,
++        pending_at=None,
++    )
++    order = []
++    for field, value in [
++        ("state", "unknown"),
++        ("retry_at", None),
++        ("operation_id", ORCA_ID),
++        ("launch_prompt", "go"),
++        ("launch_cwd", "/work/repo"),
++        ("pending_at", FIXED_NOW),
++    ]:
++        order.append(record.retry_due(worst, RETRY_NOW))
++        worst = dataclasses.replace(worst, **{field: value})
++    assert order == [
++        "not_unknown",
++        "retry_closed",
++        "retry_no_id",
++        "retry_no_prompt",
++        "retry_context_changed",
++        "retry_too_old",
++    ]
++    assert record.retry_due(worst, RETRY_NOW) is None
++
++
++def test_retry_due_takes_a_max_age_and_is_pure__w11():
++    entry = retry_entry()
++    before = copy.deepcopy(entry)
++    assert record.RETRY_MAX_AGE == timedelta(hours=24)
++    assert record.retry_due(entry, RETRY_NOW, max_age=timedelta(hours=1)) == (
++        "retry_too_old"
++    )
++    assert entry == before
++
++
++@pytest.mark.parametrize("reason", ["retry_started", "retry_not_attempted"])
++def test_t14_closes_the_retry_allowance_and_leaves_updated_at__w11(reason):
++    before = retry_doc()
++    after = record.mark_retry_closed(before, 7, reason, NOW_B)
++    assert after.entries[7] == dataclasses.replace(
++        before.entries[7], retry_at=NOW_B, last_reason=reason
++    )
++    assert after.entries[7].updated_at == FIXED_NOW
++    assert before.entries[7].retry_at is None
++
++
++@pytest.mark.parametrize("reason", ["launch_unknown", "retry_launched", "", None])
++def test_t14_refuses_a_reason_that_is_not_a_close_reason__w11(reason):
++    with pytest.raises(ValueError):
++        record.mark_retry_closed(retry_doc(), 7, reason, NOW_B)
++
++
++def test_t14_table_rejects_unintended_edges__w11():
++    cases = [
++        retry_doc(retry_at=FIXED_NOW),
++        record._with_entry(
++            doc_in(None), retry_entry(retry_at=FIXED_NOW, last_reason="retry_started")
++        ),
++        doc_in(None),
++    ]
++    cases += [
++        record._with_entry(doc_in(None), retry_entry(state=s))
++        for s in ("pending", "launched", "failed", "abandoned", "claimed")
++    ]
++    for doc in cases:
++        for reason in ("retry_started", "retry_not_attempted"):
++            with pytest.raises(TransitionError):
++                record.mark_retry_closed(doc, 7, reason, NOW_B)
++
++
++def started_doc(**over: object) -> StoreDoc:
++    return retry_doc(retry_at=FIXED_NOW, last_reason="retry_started", **over)
++
++
++def test_t15_success_launches_with_a_sixty_minute_lease__w11():
++    before = started_doc()
++    after = record.mark_retry_outcome(before, 7, "retry_launched", NOW_B)
++    got = after.entries[7]
++    assert got == dataclasses.replace(
++        before.entries[7],
++        state="launched",
++        lease_expires_at=NOW_B + timedelta(minutes=60),
++        updated_at=NOW_B,
++        last_reason="retry_launched",
++    )
++    assert got.operation_id == ORCA_ID
++    assert got.retry_at == FIXED_NOW
++    assert got.launches == 1
++    assert before.entries[7].state == "unknown"
++
++
++@pytest.mark.parametrize(
++    "reason",
++    ["retry_unknown", "retry_refused", "retry_protocol_fault", "retry_spawn_error"],
++)
++def test_t15_a_refused_or_lost_reply_changes_only_the_reason__w11(reason):
++    before = started_doc()
++    after = record.mark_retry_outcome(before, 7, reason, NOW_B)
++    assert after.entries[7] == dataclasses.replace(
++        before.entries[7], last_reason=reason
++    )
++    got = after.entries[7]
++    assert (got.operation_id, got.launches, got.updated_at, got.retry_at) == (
++        ORCA_ID,
++        1,
++        FIXED_NOW,
++        FIXED_NOW,
++    )
++    assert got.state == "unknown"
++    assert got.lease_expires_at is None
++
++
++@pytest.mark.parametrize(
++    "reason", ["launch_unknown", "retry_started", "launched", None]
++)
++def test_t15_refuses_a_reason_that_is_not_an_outcome__w11(reason):
++    with pytest.raises(ValueError):
++        record.mark_retry_outcome(started_doc(), 7, reason, NOW_B)
++
++
++def test_t15_table_rejects_unintended_edges__w11():
++    cases = [
++        retry_doc(),  # retry_at not set
++        retry_doc(last_reason="retry_started"),  # retry_at not set
++        retry_doc(retry_at=FIXED_NOW, last_reason="retry_not_attempted"),
++        retry_doc(retry_at=FIXED_NOW, last_reason="retry_unknown"),
++        doc_in(None),
++    ]
++    cases += [
++        record._with_entry(
++            doc_in(None),
++            retry_entry(state=s, retry_at=FIXED_NOW, last_reason="retry_started"),
++        )
++        for s in ("pending", "launched", "failed", "abandoned", "claimed")
++    ]
++    for doc in cases:
++        for reason in sorted(record._RETRY_OUTCOME_REASONS):
++            with pytest.raises(TransitionError):
++                record.mark_retry_outcome(doc, 7, reason, NOW_B)
++
++
++def test_t15_cannot_run_twice_so_a_retry_is_at_most_one_replay__w11():
++    once = record.mark_retry_outcome(started_doc(), 7, "retry_unknown", NOW_B)
++    with pytest.raises(TransitionError):
++        record.mark_retry_outcome(once, 7, "retry_launched", NOW_B)
++    with pytest.raises(TransitionError):
++        record.mark_retry_closed(once, 7, "retry_started", NOW_B)

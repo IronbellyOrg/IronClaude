@@ -1,0 +1,7 @@
+# Brief for the final independent review
+
+Reviewers: fresh read-only reviewers. Scope: merge commit 9f048cc634d9c09236cdf9d510f58f977831a366 and the follow-up change together. The follow-up change is the working tree and index of `/home/coder/workspaces/worktrees/IronClaude/issue-1223` against that commit (`git diff 9f048cc63`; 14 files: the worker contract, the QA reference, the implement SKILL and ledger, the routing guide, the architecture reference, their plugin mirrors and four test files).
+
+Read both: the merge commit (`git show 9f048cc63`, including how it resolved `src/superclaude/core/WORKER-CONTRACT.md` and `src/superclaude/skills/sc-implement-protocol/refs/qa.md`, evidence in `.dev/tasks/done/TASK-WF-resolveTheInProg-20261207-232448/artifacts/merge-decisions.md`) and the follow-up that changes the two-channel confirmation rule to three channels (chat message, dashboard response, coordinator's specific relay that quotes the person's words and names the exact scope).
+
+Check: the plan `.dev/tasks/to-do/TASK-WF-ironclaudeAddend-20261208-015508/TASK-WF-ironclaudeAddend-20261208-015508.md` and its Constraints; that no two-channel statement of the rule remains; that unchanged rules (S14, standing orders O1 to O9, WC-13, WC-20, the [ASK-RELAY] lines, the Never bullet) are byte-identical to the merge commit; that source and plugin mirrors are byte-identical; the logs in `.dev/tasks/to-do/TASK-WF-ironclaudeAddend-20261208-015508/artifacts/` and `local-checks.md` (one failed check, `make verify-deps`, with its cause).

@@ -10,14 +10,19 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 
-from superclaude.cli.issue_watch import github
+from superclaude.cli.issue_watch import audit, github
 from superclaude.cli.issue_watch.predicates import (
+    ADVANCE_MARKER_PREFIX,
     CLAIM_MARKER,
+    ROLE_READ_KINDS,
+    ApproverPolicy,
+    ApproverSnapshot,
     CommentEdit,
     DiscoveredIssue,
     EditEvidence,
@@ -26,10 +31,12 @@ from superclaude.cli.issue_watch.predicates import (
     Login,
     MarkerEvidence,
     ProjectItem,
+    StatusEvent,
+    advance_marker_newer,
     approval_of,
 )
 
-from .conftest import FakeRunner, result
+from .conftest import FakeRunner, load_fixture, result, role_reply
 
 FIXTURES = Path(__file__).parent / "fixtures" / "_assumed_shape"
 NOW = datetime(2026, 11, 7, 12, 0, 0, tzinfo=timezone.utc)
@@ -183,6 +190,50 @@ def test_g4_argv_is_literal__fr009() -> None:
     ]
 
 
+def test_g4_argv_with_the_advance_marker_changes_only_the_jq() -> None:
+    claim = github.argv_comments(7, 1)
+    advance = github.argv_comments(7, 1, marker=ADVANCE_MARKER_PREFIX)
+    assert advance[:-1] == claim[:-1]
+    assert advance[-1] == github.ADVANCE_MARKER_JQ != github.MARKER_JQ
+    assert json.dumps(ADVANCE_MARKER_PREFIX) in advance[-1]
+    assert github.argv_comments(7, 1, marker=CLAIM_MARKER) == claim
+
+
+def test_advance_marker_comments_flags_only_advance_comments(fake_runner) -> None:
+    runner = fake_runner(
+        {
+            tuple(github.argv_comments(42, 1, marker=ADVANCE_MARKER_PREFIX)): ok(
+                [
+                    marker_item(1, login="watcher-bot", marker=True),
+                    marker_item(2, login="other-user", marker=False),
+                ],
+            )
+        }
+    )
+    got = github.advance_marker_comments(runner, github.CallBudget(), 42, timeout)
+    assert got.reason is None
+    assert [(m.id, m.marker) for m in got.value] == [(1, True), (2, False)]
+    assert advance_marker_newer(got.value, "watcher-bot", STAMPED - timedelta(hours=1))
+    assert not advance_marker_newer(
+        got.value, "other-user", STAMPED - timedelta(hours=1)
+    )
+
+
+@pytest.mark.parametrize("reply", ["{}", "null", "not json"])
+def test_advance_marker_comments_fails_closed(fake_runner, reply: str) -> None:
+    argv = tuple(github.argv_comments(42, 1, marker=ADVANCE_MARKER_PREFIX))
+    runner = fake_runner({argv: result(stdout=reply, argv=argv)})
+    got = github.advance_marker_comments(runner, github.CallBudget(), 42, timeout)
+    assert (got.value, got.reason) == (None, "marker_unreadable")
+
+
+def test_advance_marker_comments_failed_call_is_not_an_empty_tuple(fake_runner) -> None:
+    argv = tuple(github.argv_comments(42, 1, marker=ADVANCE_MARKER_PREFIX))
+    runner = fake_runner({argv: result(returncode=1, stderr="boom", argv=argv)})
+    got = github.advance_marker_comments(runner, github.CallBudget(), 42, timeout)
+    assert got.value is None and got.reason == "marker_unreadable"
+
+
 REPO_VARS = ["-f", "owner=IronbellyOrg", "-f", "name=IronClaude"]
 
 
@@ -255,6 +306,7 @@ def _every_argv_for(repo: str) -> dict[str, list[str]]:
         "edits": github.argv_edits(42, None, repo),
         "project_items": github.argv_project_items(42, None, repo),
         "approval_events": github.argv_approval_events(42, None, repo),
+        "status_events": github.argv_status_events(42, None, repo),
         "reread": github.argv_reread(42, repo),
     }
 
@@ -264,7 +316,7 @@ def test_every_argv_carries_the_passed_repo_and_not_the_default() -> None:
     for kind, argv in _every_argv_for(OTHER).items():
         joined = "\n".join(argv)
         assert "IronbellyOrg" not in joined and "IronClaude" not in joined, kind
-        if kind in ("edits", "project_items", "approval_events"):
+        if kind in ("edits", "project_items", "approval_events", "status_events"):
             assert f"owner={owner}" in argv and f"name={name}" in argv, kind
         else:
             assert OTHER in joined, kind
@@ -289,6 +341,7 @@ def test_a_repo_that_is_not_owner_slash_name_is_refused_before_any_call(
         lambda: github.argv_edits(42, None, bad),
         lambda: github.argv_project_items(42, None, bad),
         lambda: github.argv_approval_events(42, None, bad),
+        lambda: github.argv_status_events(42, None, bad),
         lambda: github.argv_reread(42, bad),
     ):
         with pytest.raises(ValueError):
@@ -657,10 +710,20 @@ def test_user_reads_login_id_and_date_from_the_g1_fixture__fr002(fake_runner) ->
 def test_every_assumed_shape_fixture_parses_and_is_labelled() -> None:
     """Stands in for the check-json hook that is not installed locally."""
     files = sorted(FIXTURES.glob("*.json"))
-    assert len(files) == 20
+    assert len(files) == 25  # the two launch replies of the live test are captured
     for path in files:
         data = json.loads(path.read_text(encoding="utf-8"))
         assert data["_assumed_shape"] is True, path.name
+        assert isinstance(data["source"], str) and data["source"], path.name
+
+
+def test_every_captured_fixture_parses_and_says_when_it_was_captured() -> None:
+    files = sorted((FIXTURES.parent / "captured").glob("*.json"))
+    assert len(files) == 3
+    for path in files:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert "_assumed_shape" not in data, path.name
+        assert data["captured"].startswith("2026-12-02 live test"), path.name
         assert isinstance(data["source"], str) and data["source"], path.name
 
 
@@ -1515,7 +1578,7 @@ def test_events_reads_the_rest_events_fixture__fr005_fr006(fake_runner) -> None:
         labels_now=("trigger-label", "approval-label"),
         trigger_label="trigger-label",
         approval_label="approval-label",
-        approvers={2002},
+        snapshot=ApproverSnapshot.static({2002}),
         store_created_at=utc(2025, 12, 31, 0, 0, 0),
     )
     assert (verdict.approved, verdict.reason) == (False, "not_approved")
@@ -1700,6 +1763,143 @@ def test_approval_events_read_the_recorded_shape_fixture__r35(fake_runner):
     runner = fake_runner({argv: ok(payload, argv)})
     got = github.approval_events(runner, github.CallBudget(), 42, timeout)
     assert [(e.event, e.actor_id) for e in got.value] == [("labeled", 7361222)]
+
+
+# --- G9: the Project Status change events (issue 891) --------------------------
+
+
+def status_node(**over: object) -> dict:
+    """One G9 node; the shape was read from a live issue on 2026-11-30."""
+    node: dict = {
+        "__typename": "ProjectV2ItemStatusChangedEvent",
+        "createdAt": STAMP,
+        "previousStatus": "In review",
+        "status": "Implement",
+        "wasAutomated": False,
+        "actor": {"__typename": "User", "login": "ironbelly", "databaseId": 7361222},
+        "project": {"id": "PVT_test_project_0001"},
+    }
+    node.update(over)
+    return node
+
+
+def status_page(nodes: list, more: bool = False, cursor: object = None):
+    return gql("timelineItems", nodes, more, cursor)
+
+
+def read_status_events(fake_runner, replies: list):
+    runner = fake_runner(cursor_script(github.argv_status_events, replies))
+    return github.status_events(runner, github.CallBudget(), 42, timeout)
+
+
+def test_status_events_argv_is_the_graphql_form_with_the_repo_variables__i891() -> None:
+    argv = github.argv_status_events(42)
+    assert argv == github._argv_graphql(github.STATUS_EVENTS_QUERY, 42, None)
+    assert argv[:3] == ["gh", "api", "graphql"]
+    assert f"query={github.STATUS_EVENTS_QUERY}" in argv
+    assert all(
+        v in argv for v in ("owner=IronbellyOrg", "name=IronClaude", "number=42")
+    )
+    assert "PROJECT_V2_ITEM_STATUS_CHANGED_EVENT" in github.STATUS_EVENTS_QUERY
+    # the event-level __typename is what the parser's type check reads (M-01)
+    assert "nodes {\n          __typename" in github.STATUS_EVENTS_QUERY
+    assert github.argv_status_events(42, "Y3Vyc29yOjE=") != argv
+
+
+def test_status_events_a_user_actor_keeps_its_database_id__i891(fake_runner):
+    got = read_status_events(fake_runner, [status_page([status_node()])])
+    assert (got.reason, got.kind) == (None, "ok")
+    (event,) = got.value
+    assert event == StatusEvent(
+        created_at=STAMPED,
+        status="Implement",
+        previous_status="In review",
+        automated=False,
+        actor_id=7361222,
+        actor_type="User",
+        actor_login="ironbelly",
+        project_id="PVT_test_project_0001",
+    )
+
+
+def test_status_events_bot_null_actor_null_project_and_null_previous__i891(
+    fake_runner,
+):
+    nodes = [
+        status_node(actor={"__typename": "Bot", "login": "github-project-automation"}),
+        status_node(actor=None),
+        status_node(project=None, previousStatus=None, wasAutomated=True),
+    ]
+    got = read_status_events(fake_runner, [status_page(nodes)])
+    bot, deleted, odd = got.value
+    assert (bot.actor_id, bot.actor_type, bot.actor_login) == (
+        0,
+        "Bot",
+        "github-project-automation",
+    )
+    assert (deleted.actor_id, deleted.actor_type, deleted.actor_login) == (
+        0,
+        None,
+        None,
+    )
+    assert (odd.project_id, odd.previous_status, odd.automated) == (None, "", True)
+
+
+def test_status_events_page_through_a_cursor__i891(fake_runner):
+    replies = [
+        status_page([status_node(status="Plan")], True, "c1"),
+        status_page([status_node(status="Implement")]),
+    ]
+    got = read_status_events(fake_runner, replies)
+    assert [e.status for e in got.value] == ["Plan", "Implement"]
+
+
+@pytest.mark.parametrize(
+    "over",
+    [
+        {"createdAt": None},
+        {"createdAt": "x"},
+        {"__typename": "Surprise"},
+        {"__typename": None},
+        {"wasAutomated": "false"},
+        {"wasAutomated": None},
+        {"status": None},
+        {"actor": 5},
+        {"actor": {"__typename": "User", "login": "x", "databaseId": True}},
+        {"actor": {"__typename": "User", "login": "x", "databaseId": 0}},
+        {"project": 5},
+        {"project": {"id": None}},
+    ],
+)
+def test_status_events_malformed_node_is_unreadable__i891(fake_runner, over):
+    got = read_status_events(fake_runner, [status_page([status_node(**over)])])
+    assert (got.value, got.reason) == (None, "events_unreadable")
+
+
+@pytest.mark.parametrize(
+    "key", ["createdAt", "previousStatus", "status", "wasAutomated", "actor", "project"]
+)
+def test_status_events_missing_key_is_unreadable__i891(fake_runner, key):
+    node = status_node()
+    del node[key]
+    got = read_status_events(fake_runner, [status_page([node])])
+    assert (got.value, got.reason) == (None, "events_unreadable")
+
+
+def test_status_events_repeated_end_cursor_is_incomplete__i891(fake_runner):
+    replies = [
+        status_page([status_node()], True, "c1"),
+        status_page([status_node()], True, "c1"),
+    ]
+    got = read_status_events(fake_runner, replies)
+    assert (got.value, got.reason) == (None, "events_unreadable")
+
+
+def test_status_events_failed_call_is_not_an_empty_tuple__i891(fake_runner) -> None:
+    argv = tuple(github.argv_status_events(42))
+    runner = fake_runner({argv: result(returncode=1, stderr="boom", argv=argv)})
+    got = github.status_events(runner, github.CallBudget(), 42, timeout)
+    assert got.value is None and got.reason == "events_unreadable"
 
 
 def test_reread_projection_shows_an_approved_yes_field_as_the_pseudo_label__r35():
@@ -2380,3 +2580,720 @@ def test_graphql_odd_end_cursor_on_the_last_page_is_still_complete__df19(
     runner = fake_runner(cursor_script(argv_for, [page([node(1)], False, "a b")]))
     got = read(runner, github.CallBudget(), 42, timeout)
     assert got.reason is None
+
+
+# --- role holders argv and the additive _rest_read parameters (issue 753, Task 4) ---
+
+
+def _role_page(argv_for, pages):
+    return {
+        tuple(argv_for(p)): ok(items, tuple(argv_for(p)))
+        for p, items in enumerate(pages, start=1)
+    }
+
+
+def _include_reply(status: str, headers: list[str], body: str, argv, rc=0):
+    head = "".join(f"{h}\n" for h in headers)
+    return result(stdout=f"{status}\n{head}\n{body}", returncode=rc, argv=argv)
+
+
+def test_role_holders_argv_is_literal_with_include_before_jq__t_argv() -> None:
+    argv = github.argv_role_holders("IronbellyOrg/IronClaude", "maintain", 1)
+    assert argv == [
+        "gh",
+        "api",
+        "--method",
+        "GET",
+        "repos/IronbellyOrg/IronClaude/collaborators",
+        "-F",
+        "permission=maintain",
+        "-F",
+        "affiliation=all",
+        "-F",
+        "per_page=100",
+        "-F",
+        "page=1",
+        "--include",
+        "--jq",
+        github.ROLE_HOLDERS_JQ,
+    ]
+    assert argv.index("--include") == argv.index("--jq") - 1
+    assert argv[-2] == "--jq"
+    for word in ("title", "body", "text", "message"):
+        assert word not in github.ROLE_HOLDERS_JQ
+    # The projection maps fields and never filters rows.
+    assert "select(" not in github.ROLE_HOLDERS_JQ
+    assert github.ROLE_PERMISSIONS == ("maintain", "admin")
+
+
+@pytest.mark.parametrize(
+    ("repo", "permission", "page"),
+    [
+        ("bad repo", "admin", 1),
+        ("IronbellyOrg/IronClaude", "write", 1),
+        ("IronbellyOrg/IronClaude", "admin", 0),
+        ("IronbellyOrg/IronClaude", "admin", 6),
+        ("IronbellyOrg/IronClaude", "admin", True),
+    ],
+)
+def test_role_holders_argv_rejects_bad_input(repo, permission, page) -> None:
+    with pytest.raises(ValueError):
+        github.argv_role_holders(repo, permission, page)
+
+
+def test_rest_read_with_no_budget_spends_no_per_issue_call(fake_runner) -> None:
+    def argv_for(page):
+        return github.argv_role_holders("IronbellyOrg/IronClaude", "admin", page)
+
+    runner = fake_runner(_role_page(argv_for, [[{"id": 1}, {"id": 2}]]))
+    got = github._rest_read(
+        runner, None, timeout, argv_for, lambda i: i["id"], "u", "i", False
+    )
+    assert (got.value, got.kind) == ((1, 2), "ok")
+    assert len(runner.calls) == 1
+    # The same read with a budget spends one per-issue call; with None it spends none.
+    budget = github.CallBudget()
+    github._rest_read(
+        runner, budget, timeout, argv_for, lambda i: i["id"], "u", "i", False
+    )
+    assert budget.calls == 1
+    assert budget.shared_calls == 0
+
+
+def test_rest_read_on_fail_receives_the_failing_reply(fake_runner) -> None:
+    def argv_for(page):
+        return github.argv_role_holders("IronbellyOrg/IronClaude", "admin", page)
+
+    argv = tuple(argv_for(1))
+    runner = fake_runner({argv: result(stderr="gh: HTTP 404", returncode=1, argv=argv)})
+    seen: list[github.Reply] = []
+
+    def on_fail(reply):
+        seen.append(reply)
+        return github.Read(None, "mapped", "mapped")
+
+    got = github._rest_read(
+        runner, None, timeout, argv_for, lambda i: i, "u", "i", False, on_fail=on_fail
+    )
+    assert (got.reason, got.kind) == ("mapped", "mapped")
+    assert len(seen) == 1 and seen[0].kind == "failed"
+    assert "HTTP 404" in seen[0].result.stderr
+
+
+def test_rest_read_include_headers_parses_the_same_items_as_the_bare_body(
+    fake_runner,
+) -> None:
+    items = [{"id": 5}, {"id": 6}]
+
+    def argv_for(page):
+        return github.argv_role_holders("IronbellyOrg/IronClaude", "admin", page)
+
+    argv = tuple(argv_for(1))
+    layout = _include_reply(
+        "HTTP/2.0 200 OK", ["Content-Type: application/json"], json.dumps(items), argv
+    )
+    with_headers = github._rest_read(
+        fake_runner({argv: layout}),
+        None,
+        timeout,
+        argv_for,
+        lambda i: i["id"],
+        "u",
+        "i",
+        False,
+        include_headers=True,
+    )
+    bare = github._rest_read(
+        fake_runner({argv: ok(items, argv)}),
+        None,
+        timeout,
+        argv_for,
+        lambda i: i["id"],
+        "u",
+        "i",
+        False,
+    )
+    assert with_headers.value == bare.value == (5, 6)
+
+
+def test_rest_read_include_headers_failure_keeps_retry_after(fake_runner) -> None:
+    def argv_for(page):
+        return github.argv_role_holders("IronbellyOrg/IronClaude", "admin", page)
+
+    argv = tuple(argv_for(1))
+    reply = _include_reply(
+        "HTTP/2.0 403 Forbidden",
+        ["Retry-After: 120"],
+        '{"message": "API rate limit exceeded"}',
+        argv,
+        rc=1,
+    )
+    reply = result(
+        stdout=reply.stdout,
+        stderr="gh: API rate limit exceeded (HTTP 403)",
+        returncode=1,
+        argv=argv,
+    )
+    got = github._rest_read(
+        fake_runner({argv: reply}),
+        None,
+        timeout,
+        argv_for,
+        lambda i: i,
+        "u",
+        "i",
+        False,
+        include_headers=True,
+    )
+    assert (got.reason, got.kind, got.retry_after_s) == ("u", "rate_limited", 120)
+
+
+# --- repo_role_holders, approver_snapshot and bounded_timeout_for (issue 753, Task 5) ---
+
+ROLE_REPO = "IronbellyOrg/IronClaude"
+INCLUDE_JSON = ["Content-Type: application/json"]
+
+
+def _policy(rule: str = "on") -> ApproverPolicy:
+    return ApproverPolicy(
+        ROLE_REPO, frozenset(), frozenset(), frozenset(), role_rule=rule
+    )
+
+
+def _role_row(i: int, role: object = "maintain", type_: str = "User", **perms) -> dict:
+    """One collaborator row in the observed shape (``permissions`` only when given)."""
+    row = {"login": f"user-{i}", "id": i, "type": type_, "role_name": role}
+    if perms:
+        row["permissions"] = perms
+    return row
+
+
+def _role_script(maintain=(), admin=()) -> dict:
+    """Script the two lists; a page is rows (an ``--include`` reply) or a result."""
+    script = {}
+    for permission, pages in (("maintain", maintain), ("admin", admin)):
+        for p, page in enumerate(pages, start=1):
+            argv = tuple(github.argv_role_holders(ROLE_REPO, permission, p))
+            if isinstance(page, list):
+                script[argv] = role_reply(page, INCLUDE_JSON, argv=argv)
+            else:
+                script[argv] = replace(page, argv=argv)
+    return script
+
+
+def _snapshot(fake_runner, maintain=(), admin=(), tf=timeout):
+    runner = fake_runner(_role_script(maintain, admin))
+    snap = github.approver_snapshot(_policy(), runner, tf, now=NOW)
+    return snap, runner
+
+
+def test_role_fixtures_follow_the_observed_shape_and_union_one_id_per_person(
+    fake_runner,
+) -> None:
+    maintain = load_fixture("gh_collaborators_maintain_with_admin.json")["payload"]
+    admin = load_fixture("gh_collaborators_admin.json")["payload"]
+    for row in maintain + admin:
+        assert set(row["permissions"]) == {
+            "admin",
+            "maintain",
+            "pull",
+            "push",
+            "triage",
+        }
+    snap, runner = _snapshot(fake_runner, [maintain], [admin])
+    assert (snap.role_state, snap.role_ids) == ("ok", frozenset({21, 22}))
+    assert snap.read_at == NOW
+    assert len(runner.calls) == 2
+
+
+def test_role_snapshot_unions_the_two_reads__t_role(fake_runner) -> None:
+    snap, _ = _snapshot(
+        fake_runner,
+        [[_role_row(11), _role_row(12)]],
+        [[_role_row(12, "admin"), _role_row(13, "admin")]],
+    )
+    assert (snap.role_state, snap.role_ids) == ("ok", frozenset({11, 12, 13}))
+    assert snap.role_read_kind is None
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        _role_row(11, "write"),
+        _role_row(11, "triage"),
+        _role_row(11, "custom-role"),
+        _role_row(11, "maintain", "Bot"),
+        _role_row(11, "admin", "Organization"),
+    ],
+)
+def test_role_non_holders_are_not_in_the_set__t_role(fake_runner, row) -> None:
+    snap, _ = _snapshot(fake_runner, [[row, _role_row(12)]], [[]])
+    assert snap.role_ids == frozenset({12})
+
+
+LIVE_ROLE_REPLY = (
+    "HTTP/2.0 200 OK\n"
+    "Content-Type: application/json; charset=utf-8\n"
+    'Etag: W/"0123abcd"\n'
+    "X-Ratelimit-Limit: 5000\n"
+    "X-Ratelimit-Remaining: 4708\n"
+    "\n"
+    '[{"id":31,"permissions":{"admin":true,"maintain":true},"role_name":"admin","type":"User"},'
+    '{"id":32,"permissions":{"admin":false,"maintain":true},"role_name":"maintain","type":"User"}]'
+)
+
+
+def test_role_read_accepts_the_live_include_jq_layout__gate_u10(fake_runner) -> None:
+    """Gate U-10, observed 2026-12-08: ``--include --jq`` prints the status line,
+    the headers, a blank line, then the compact filtered JSON (keys sorted)."""
+    argv = tuple(github.argv_role_holders(ROLE_REPO, "maintain", 1))
+    admin_argv = tuple(github.argv_role_holders(ROLE_REPO, "admin", 1))
+    runner = fake_runner(
+        {
+            argv: result(stdout=LIVE_ROLE_REPLY, argv=argv),
+            admin_argv: result(stdout=LIVE_ROLE_REPLY, argv=admin_argv),
+        }
+    )
+    snap = github.approver_snapshot(_policy(), runner, timeout, now=NOW)
+    assert (snap.role_state, snap.role_ids) == ("ok", frozenset({31, 32}))
+
+
+def test_role_row_without_the_optional_boolean_is_a_holder__t_role(
+    fake_runner,
+) -> None:
+    rows = [_role_row(11, admin=None), _role_row(12, maintain=None, admin=False)]
+    snap, _ = _snapshot(fake_runner, [rows], [[]])
+    assert snap.role_ids == frozenset({11, 12})
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        _role_row(11, "maintain", maintain=False),
+        _role_row(11, "admin", admin=False),
+        _role_row(11, None),
+        _role_row(11, ""),
+        _role_row(11, 5),
+        {"id": 11, "type": "User"},
+        _role_row(True),
+        _role_row(None),
+        _role_row(11, "maintain", maintain="yes"),
+    ],
+)
+def test_role_contradictory_or_incomplete_row_makes_it_unreadable__t_role(
+    fake_runner, row
+) -> None:
+    snap, _ = _snapshot(fake_runner, [[_role_row(12), row]], [[]])
+    assert (snap.role_state, snap.role_read_kind) == ("unreadable", "non_json")
+    assert snap.role_ids is None
+
+
+def test_role_page_two_transient_failure_drops_page_one__t_fail(fake_runner) -> None:
+    full = [_role_row(i) for i in range(1, 101)]
+    stderr = load_fixture("gh_stderr_http_502.json")["stderr"]
+    snap, runner = _snapshot(
+        fake_runner, [full, result(stderr=stderr, returncode=1)], [[_role_row(500)]]
+    )
+    assert (snap.role_state, snap.role_read_kind) == ("unreadable", "gh_timeout")
+    assert snap.role_ids is None
+    assert len(runner.calls) == 2  # the failed read stops at once
+
+
+def test_role_five_full_pages_are_incomplete__t_fail(fake_runner) -> None:
+    pages = [[_role_row(p * 1000 + i + 1) for i in range(100)] for p in range(5)]
+    snap, runner = _snapshot(fake_runner, pages)
+    assert (snap.role_state, snap.role_read_kind) == ("unreadable", "incomplete")
+    assert len(runner.calls) == github.PAGE_CAP
+
+
+@pytest.mark.parametrize(
+    ("fixture", "kind"),
+    [
+        ("gh_stderr_auth_401.json", "auth_failed"),
+        ("gh_stderr_http_403_plain.json", "cannot_list"),
+        ("gh_stderr_http_404.json", "cannot_list"),
+        ("gh_stderr_scope_read_project.json", "failed"),
+    ],
+)
+def test_role_stderr_fixtures_map_to_the_closed_kind__t_fail(
+    fake_runner, fixture, kind
+) -> None:
+    stderr = load_fixture(fixture)["stderr"]
+    snap, _ = _snapshot(fake_runner, [result(stderr=stderr, returncode=1)])
+    assert (snap.role_state, snap.role_read_kind) == ("unreadable", kind)
+    assert snap.wait_s is None
+
+
+RATE_STDERR = "gh: API rate limit exceeded (HTTP 403)"
+
+
+@pytest.mark.parametrize(
+    ("status", "stderr", "headers", "wait"),
+    [
+        ("HTTP/2.0 403 Forbidden", RATE_STDERR, ["Retry-After: 120"], 120),
+        ("HTTP/2.0 403 Forbidden", RATE_STDERR, None, 3600),
+        ("HTTP/2.0 403 Forbidden", RATE_STDERR, ["Retry-After: 99999"], 3600),
+        ("HTTP/2.0 403 Forbidden", RATE_STDERR, ["Retry-After: 0"], 3600),
+        (
+            "HTTP/2.0 429 Too Many Requests",
+            "gh: rate limit (HTTP 429)",
+            ["Retry-After: 120"],
+            120,
+        ),
+    ],
+)
+def test_role_rate_limit_wait_comes_from_retry_after__t_fail(
+    fake_runner, status, stderr, headers, wait
+) -> None:
+    reply = role_reply(
+        {"message": "API rate limit exceeded"},
+        headers,
+        status=status,
+        returncode=1,
+        stderr=stderr,
+    )
+    snap, _ = _snapshot(fake_runner, [reply])
+    assert snap.role_state == "rate_limited"
+    assert (snap.role_read_kind, snap.wait_s) == ("rate_limited", wait)
+
+
+def test_role_timeout_non_json_repeat_and_redirect_give_their_kinds__t_fail(
+    fake_runner,
+) -> None:
+    redirect = result(stdout="HTTP/2.0 302 Found\nLocation: https://x\n\n")
+    cases = [
+        (result(timed_out=True), "gh_timeout"),
+        (result(stdout="not json"), "non_json"),
+        ([_role_row(5), _role_row(5)], "incomplete"),
+        (redirect, "non_json"),
+    ]
+    for page, kind in cases:
+        snap, _ = _snapshot(fake_runner, [page])
+        assert (snap.role_state, snap.role_read_kind) == ("unreadable", kind)
+
+
+def test_role_every_kind_maps_into_the_closed_set_and_audits__t_fail(
+    fake_runner,
+) -> None:
+    assert set(github._ROLE_KINDS.values()) <= ROLE_READ_KINDS
+    pages = {
+        "timeout": result(timed_out=True),
+        "non_json": result(stdout="not json"),
+        "auth_failed": result(stderr="gh: HTTP 401", returncode=1),
+        "scope_missing": result(stderr="needs read:project", returncode=1),
+        "rate_limited": result(stderr=RATE_STDERR, returncode=1),
+        "transient": result(stderr="gh: HTTP 502", returncode=1),
+        "failed": result(stderr="boom", returncode=1),
+        "incomplete": [_role_row(5), _role_row(5)],
+    }
+    assert set(github._ROLE_KINDS) >= set(pages)
+    snaps = {k: _snapshot(fake_runner, [page])[0] for k, page in pages.items()}
+    snaps["budget_exhausted"], _ = _snapshot(fake_runner, [], tf=lambda: None)
+    snaps["cannot_list"], _ = _snapshot(
+        fake_runner, [result(stderr="gh: HTTP 404", returncode=1)]
+    )
+    for name, snap in snaps.items():
+        assert snap.role_read_kind in ROLE_READ_KINDS, name
+        built = audit.warning_line(
+            ts="2026-11-07T12:00:00Z",
+            host="box1",
+            login="octo",
+            cycle_id="c" * 32,
+            dry_run=False,
+            reason="approver_roles_unreadable",
+            role_read_kind=snap.role_read_kind,
+        )
+        assert built["role_read_kind"] == snap.role_read_kind, name
+    assert snaps["budget_exhausted"].role_read_kind == "budget_exhausted"
+    assert snaps["scope_missing"].role_read_kind == "failed"
+    assert snaps["transient"].role_read_kind == "gh_timeout"
+    unknown = github._role_result(github.Read(None, "x", "brand_new"))
+    assert unknown.kind == "failed"
+
+
+def test_role_endless_full_pages_stop_and_use_only_shared_calls__t_cost(
+    fake_runner,
+) -> None:
+    def endless(argv, cwd):
+        page = int(next(a for a in argv if a.startswith("page=")).split("=")[1])
+        rows = [_role_row(page * 1000 + i) for i in range(100)]
+        return role_reply(rows, INCLUDE_JSON, argv=tuple(argv))
+
+    script = {
+        tuple(github.argv_role_holders(ROLE_REPO, perm, p)): endless
+        for perm in github.ROLE_PERMISSIONS
+        for p in range(1, github.PAGE_CAP + 1)
+    }
+    runner = fake_runner(script)
+    budget = github.CallBudget()
+
+    def tf() -> float:
+        budget.spend_shared()
+        return 30.0
+
+    snap = github.approver_snapshot(_policy(), runner, tf, now=NOW)
+    assert (snap.role_state, snap.role_read_kind) == ("unreadable", "incomplete")
+    assert len(runner.calls) <= 2 * github.PAGE_CAP
+    assert budget.calls == 0
+    assert budget.shared_calls == len(runner.calls)
+
+
+def test_role_rule_off_makes_no_call__t_role(fake_runner) -> None:
+    runner = fake_runner({})
+    snap = github.approver_snapshot(_policy("off"), runner, timeout, now=NOW)
+    assert (snap.role_state, snap.role_ids, snap.role_read_kind) == ("off", None, None)
+    assert runner.calls == [] and runner.unexpected == []
+
+
+def test_bounded_timeout_for_stops_after_the_total__t_cost() -> None:
+    clock = {"t": NOW}
+
+    def now() -> datetime:
+        current = clock["t"]
+        clock["t"] = current + timedelta(seconds=35)
+        return current
+
+    asked: list[int] = []
+
+    def inner() -> float:
+        asked.append(1)
+        return 100.0
+
+    bounded = github.bounded_timeout_for(inner, now, 60)
+    assert github.ROLE_READ_TOTAL_S == 60
+    assert [bounded(), bounded(), bounded()] == [60, 25, None]
+    assert len(asked) == 2  # a spent budget never reaches timeout_for
+
+
+def test_bounded_timeout_for_never_gets_time_back_from_a_backward_clock() -> None:
+    steps = iter([0, 50, -3600, -3600])
+
+    def now() -> datetime:
+        return NOW + timedelta(seconds=next(steps))
+
+    bounded = github.bounded_timeout_for(lambda: 100.0, now, 60)
+    assert [bounded(), bounded()] == [60, 10]
+    assert bounded() == 10  # the clock went back an hour: still 50 s spent
+    assert bounded() == 10
+
+
+def test_bounded_timeout_for_passes_on_a_none_and_a_smaller_timeout() -> None:
+    fixed = lambda: NOW  # noqa: E731
+    assert github.bounded_timeout_for(lambda: None, fixed, 60)() is None
+    assert github.bounded_timeout_for(lambda: 12.0, fixed, 60)() == 12.0
+
+
+# --- read_approvers_source (issue 900, Task 3) ---
+
+SRC_REPO = "IronbellyOrg/IronClaude"
+SRC_BRANCH = "integration"
+SRC_PATH = ".github/issue-watch-approvers/IronClaude.txt"
+SRC_COMMIT = "a" * 40
+SRC_OID = "b" * 40
+SRC_TEXT = "# list\n193966884\n7361222\n"
+
+
+def _src_argv() -> tuple[str, ...]:
+    return tuple(github.argv_approvers_source(SRC_REPO, SRC_BRANCH, SRC_PATH))
+
+
+def _src_body(**blob) -> dict:
+    """A good GraphQL reply; keyword arguments replace blob fields."""
+    fields = {
+        "text": SRC_TEXT,
+        "oid": SRC_OID,
+        "byteSize": len(SRC_TEXT.encode()),
+        "isBinary": False,
+        "isTruncated": False,
+    }
+    fields.update(blob)
+    return {
+        "data": {
+            "repository": {
+                "object": fields,
+                "ref": {"target": {"oid": SRC_COMMIT}},
+            }
+        }
+    }
+
+
+def _src_read(fake_runner, reply, tf=lambda: 30.0):
+    argv = _src_argv()
+    if isinstance(reply, (dict, list)):
+        reply = result(stdout=json.dumps(reply), argv=argv)
+    runner = fake_runner({argv: reply})
+    read = github.read_approvers_source(
+        runner, tf, repo=SRC_REPO, branch=SRC_BRANCH, path=SRC_PATH
+    )
+    return read, runner
+
+
+def test_approvers_source_argv_keeps_branch_and_path_out_of_the_query__issue900():
+    argv = github.argv_approvers_source(SRC_REPO, "my-branch", "d/List 1.txt")
+    query = next(a for a in argv if a.startswith("query="))
+    assert "my-branch" not in query and "d/List" not in query
+    assert query == "query=" + github.APPROVERS_QUERY
+    assert "expr=refs/heads/my-branch:d/List 1.txt" in argv
+    assert "ref=refs/heads/my-branch" in argv
+    assert argv[:3] == ["gh", "api", "graphql"]
+    assert "owner=IronbellyOrg" in argv and "name=IronClaude" in argv
+    assert all(argv[i] == "-f" for i in range(3, len(argv), 2))
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"branch": "refs/heads/x"},
+        {"branch": "a..b"},
+        {"branch": "-x"},
+        {"branch": "a:b"},
+        {"branch": "a b"},
+        {"branch": ""},
+        {"path": "/abs.txt"},
+        {"path": "a/../b.txt"},
+        {"path": "a//b.txt"},
+        {"path": ""},
+        {"path": "a\nb.txt"},
+        {"repo": "not a repo"},
+    ],
+)
+def test_approvers_source_argv_refuses_a_bad_argument__issue900(kwargs):
+    args = {"repo": SRC_REPO, "branch": SRC_BRANCH, "path": SRC_PATH, **kwargs}
+    with pytest.raises(ValueError):
+        github.argv_approvers_source(**args)
+
+
+def test_approvers_source_good_reply_gives_the_bytes_and_the_commit__issue900(
+    fake_runner,
+):
+    read, runner = _src_read(fake_runner, _src_body())
+    assert read.value == github.ApproversBlob(SRC_TEXT.encode(), SRC_COMMIT, SRC_OID)
+    assert (read.reason, read.kind) == (None, "ok")
+    assert len(runner.calls) == 1
+
+
+def test_approvers_source_keeps_the_exact_bytes_of_the_text__issue900(fake_runner):
+    text = "1\r\né\n"
+    read, _ = _src_read(
+        fake_runner, _src_body(text=text, byteSize=len(text.encode("utf-8")))
+    )
+    assert read.value.data == text.encode("utf-8")
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {
+            "data": {
+                "repository": {"object": None, "ref": {"target": {"oid": "a" * 40}}}
+            }
+        },
+        {"data": {"repository": {"object": {"text": ""}, "ref": None}}},
+        {"data": {"repository": None}},
+    ],
+)
+def test_approvers_source_missing_file_branch_or_repo_is_not_found__issue900(
+    fake_runner, body
+):
+    read, _ = _src_read(fake_runner, body)
+    assert (read.value, read.reason, read.kind) == (
+        None,
+        "approvers_unreadable",
+        "not_found",
+    )
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        _src_body(isTruncated=True),
+        _src_body(isBinary=True),
+        _src_body(isBinary=None),
+        _src_body(text=None),
+        _src_body(byteSize=5),
+        _src_body(byteSize=True),
+        _src_body(oid="short"),
+        {"data": {"repository": {"object": {}, "ref": {"target": {"oid": "a" * 40}}}}},
+        {"data": []},
+        [],
+    ],
+)
+def test_approvers_source_unusable_blob_is_malformed__issue900(fake_runner, body):
+    read, _ = _src_read(fake_runner, body)
+    assert (read.value, read.reason, read.kind) == (
+        None,
+        "approvers_unreadable",
+        "malformed",
+    )
+
+
+@pytest.mark.parametrize("commit", ["A" * 40, "a" * 39, "a" * 41, "g" * 40, "", None])
+def test_approvers_source_commit_not_40_lowercase_hex_is_malformed__issue900(
+    fake_runner, commit
+):
+    body = _src_body()
+    body["data"]["repository"]["ref"] = {"target": {"oid": commit}}
+    read, _ = _src_read(fake_runner, body)
+    assert (read.value, read.kind) == (None, "malformed")
+
+
+def test_approvers_source_errors_key_fails_with_the_role_kind__issue900(fake_runner):
+    plain = {"errors": [{"message": "boom"}], "data": None}
+    rate = {"errors": [{"type": "RATE_LIMITED", "message": "x"}], "data": None}
+    scope = {"errors": [{"type": "INSUFFICIENT_SCOPES"}], "data": None}
+    for body, kind in ((plain, "failed"), (rate, "rate_limited"), (scope, "failed")):
+        read, _ = _src_read(fake_runner, {**_src_body(), **body})
+        assert (read.value, read.reason, read.kind) == (
+            None,
+            "approvers_unreadable",
+            kind,
+        )
+
+
+def test_approvers_source_non_json_reply_fails__issue900(fake_runner):
+    read, _ = _src_read(fake_runner, result(stdout="not json", argv=_src_argv()))
+    assert (read.value, read.kind) == (None, "non_json")
+
+
+@pytest.mark.parametrize(
+    ("reply", "kind"),
+    [
+        (result(timed_out=True), "gh_timeout"),
+        (result(stderr="gh: HTTP 502", returncode=1), "gh_timeout"),
+        (result(stderr="gh: HTTP 401", returncode=1), "auth_failed"),
+        (
+            result(stderr="gh: API rate limit exceeded (HTTP 403)", returncode=1),
+            "rate_limited",
+        ),
+        (result(stderr="needs read:project", returncode=1), "failed"),
+        (result(stderr="boom", returncode=1), "failed"),
+    ],
+)
+def test_approvers_source_failures_map_like_the_role_read__issue900(
+    fake_runner, reply, kind
+):
+    read, _ = _src_read(fake_runner, reply)
+    assert (read.value, read.reason, read.kind) == (None, "approvers_unreadable", kind)
+    role = github._role_result(github._failed(github.classify(reply), "x"))
+    assert read.kind == role.kind
+
+
+def test_approvers_source_no_time_left_makes_no_call__issue900(fake_runner):
+    read, runner = _src_read(fake_runner, _src_body(), tf=lambda: None)
+    assert (read.value, read.kind) == (None, "gh_timeout")
+    assert runner.calls == []
+
+
+def test_approvers_source_is_one_shared_call_and_spends_no_budget__issue900(
+    fake_runner,
+):
+    budget = github.CallBudget()
+
+    def tf() -> float:
+        budget.spend_shared()
+        return 30.0
+
+    read, runner = _src_read(fake_runner, _src_body(), tf=tf)
+    assert read.value is not None
+    assert len(runner.calls) == 1
+    assert (budget.calls, budget.shared_calls) == (0, 1)

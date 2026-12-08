@@ -1,0 +1,16 @@
+{
+ "case": "C4",
+ "started": "2026-12-03T10:10:44.130045+00:00",
+ "lost_push": "not exercised in this run (no way to drop a push on demand)",
+ "push_seconds": 2.434,
+ "mailbox_seconds": null,
+ "coordinator_tail": [
+  "[PUSH-SEEN] question Question DECISION NEEDED: use A or B?",
+  "[PUSH-SEEN] heartbeat alive",
+  "[ASK-RELAY] ask1:862ef05c-ac73-4467-a458-76b1081efa65:tu:toolu_01AmetMSeAHFuh2Dh5FrGddY",
+  "Kind: dispatch  Handle: transcript:862ef05c-ac73-4467-a458-76b1081efa65  First seen: 2026-12-03T10:15:45Z",
+  "\""
+ ],
+ "costs": {},
+ "total_usd": 20.1305
+}

@@ -1,0 +1,22 @@
+ok VALID named
+ok VALID named, slow call
+ok VALID named, next call's REQUEST two seconds after this call's end
+ok VALID weak baseline
+ok VALID weak baseline with another session's REQUEST
+ok INVALID substituted
+ok INVALID missing REQUEST
+ok INVALID two REQUEST
+ok INVALID tier member without TIER
+ok VALID [1m] receipt
+ok FORMAT-INVALID outcome
+ok FORMAT-INVALID score is 0
+ok INVALID attribution stays visible
+ok valid answers are scored
+ok INVALID attribution with bad answer has no score
+ok INVALID attribution with good answer has no score
+ok FORMAT-INVALID counts 0 in total
+ok INVALID row blocks the total
+ok one card missing blocks the total
+selftest rc=0
+score run2 rc=0
+All checks passed!

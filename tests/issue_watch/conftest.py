@@ -15,7 +15,12 @@ from pathlib import Path
 import pytest
 
 from superclaude.cli.issue_watch import audit, cycle, github, launch, record
-from superclaude.cli.issue_watch.launch import LaunchOutcome, launch_argv
+from superclaude.cli.issue_watch.launch import (
+    LaunchOutcome,
+    RetryOutcome,
+    launch_argv,
+    retry_argv,
+)
 from superclaude.cli.issue_watch.predicates import format_utc
 from superclaude.cli.issue_watch.record import FileStore, Store, StoreDoc
 from superclaude.cli.issue_watch.runner import CommandResult
@@ -269,12 +274,22 @@ class FakeLauncher:
         *,
         raises: BaseException | type[BaseException] | None = None,
         on_call: Callable[[], None] | None = None,
+        retry_outcomes: list[RetryOutcome]
+        | Callable[[int], RetryOutcome]
+        | None = None,
+        retry_raises: BaseException | type[BaseException] | None = None,
     ) -> None:
         self._outcomes = outcomes if callable(outcomes) else list(outcomes or [])
         self.raises = raises
         self.on_call = on_call
         self.calls: list[tuple[str, str, str, float]] = []
         self.argvs: list[list[str]] = []
+        self._retry_outcomes = (
+            retry_outcomes if callable(retry_outcomes) else list(retry_outcomes or [])
+        )
+        self.retry_raises = retry_raises
+        self.retry_calls: list[tuple[str, str, str, str, float]] = []
+        self.retry_argvs: list[list[str]] = []
 
     def launch(
         self, orca: str, worktree: Path, prompt: str, timeout: float
@@ -292,6 +307,32 @@ class FakeLauncher:
         if not self._outcomes:
             raise AssertionError("FakeLauncher: no outcome left for this launch")
         return self._outcomes.pop(0)
+
+    def retry(
+        self,
+        orca: str,
+        worktree: Path,
+        prompt: str,
+        operation_id: str,
+        timeout: float,
+    ) -> RetryOutcome:
+        """Record a replay in ``retry_calls``, then raise or return the next outcome.
+
+        ``retry_outcomes`` (a list, or a callable of the 1-based call number) and
+        ``retry_raises`` script it. ``retry_argvs`` holds the argv ``retry_argv``
+        builds, so a prompt or id the real launcher refuses raises ``ValueError``
+        here and records nothing. An exhausted list fails the test.
+        """
+        argv = retry_argv(orca, worktree, prompt, operation_id)
+        self.retry_calls.append((orca, str(worktree), prompt, operation_id, timeout))
+        self.retry_argvs.append(argv)
+        if self.retry_raises is not None:
+            raise self.retry_raises
+        if callable(self._retry_outcomes):
+            return self._retry_outcomes(len(self.retry_calls))
+        if not self._retry_outcomes:
+            raise AssertionError("FakeLauncher: no outcome left for this retry")
+        return self._retry_outcomes.pop(0)
 
 
 # ==============================================================================
@@ -320,9 +361,53 @@ T_APPROVED = FIXED_NOW + timedelta(minutes=2)
 CYCLE_NOW = FIXED_NOW + timedelta(hours=1)
 
 
+CAPTURED_DIR = Path(__file__).parent / "fixtures" / "captured"
+"""Replies recorded from the real host (the live test), not assumed."""
+
+
 def load_fixture(name: str) -> dict:
-    """Return one ``_assumed_shape`` fixture; each call parses a fresh copy."""
-    return json.loads((FIXTURE_DIR / name).read_text(encoding="utf-8"))
+    """Return one captured or ``_assumed_shape`` fixture; a fresh copy each call."""
+    path = CAPTURED_DIR / name
+    if not path.is_file():
+        path = FIXTURE_DIR / name
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def role_reply(
+    rows: object,
+    headers: list[str] | None = None,
+    *,
+    argv: tuple[str, ...] = (),
+    status: str = "HTTP/2.0 200 OK",
+    returncode: int = 0,
+    stderr: str = "",
+) -> CommandResult:
+    """A scripted collaborator-list reply for ``FakeRunner``.
+
+    ``rows`` is the JSON body (a list of rows). ``headers`` None gives the bare body;
+    a list of ``Name: value`` lines gives the ``--include`` layout (status line,
+    headers, blank line, body) the role read asks for.
+    """
+    body = json.dumps(rows)
+    if headers is not None:
+        head = "".join(f"{h}\n" for h in headers)
+        body = f"{status}\n{head}\n{body}"
+    return result(stdout=body, stderr=stderr, returncode=returncode, argv=argv)
+
+
+def approvers_reply(
+    text: str, commit: str = "c" * 40, argv: tuple[str, ...] = ()
+) -> CommandResult:
+    """A good approvers-list reply (issue 900): the file ``text`` at branch tip ``commit``."""
+    blob = {
+        "text": text,
+        "oid": "d" * 40,
+        "byteSize": len(text.encode("utf-8")),
+        "isBinary": False,
+        "isTruncated": False,
+    }
+    repository = {"object": blob, "ref": {"target": {"oid": commit}}}
+    return result(stdout=json.dumps({"data": {"repository": repository}}), argv=argv)
 
 
 def _stamp(value: object) -> object:
@@ -517,6 +602,8 @@ _ISSUE_KEYS = frozenset(
         "listed",
         "events",
         "markers",
+        "advance_markers",
+        "status_events",
         "edits",
         "items",
         "reread",
@@ -544,6 +631,16 @@ class GhWorld:
     - ``discovered``: raw overrides of the discovery item (labels, assignees);
     - ``events``: G3 items from ``label_event`` (default ``default_events``);
     - ``markers``: G4 items from ``marker_comment`` (default none);
+    - ``advance_markers``: the G4 read of the advance marker (default none), the
+      same items; the ``advance`` call fails like ``comments``;
+    - ``status_events``: the G9 Project Status changes (issue 891). Default one
+      authorized move: status ``Implement`` from ``In review``, not automated, by a
+      User with ``APPROVER_ID`` and the world's login, in the configured project,
+      one second before ``CYCLE_NOW``. A list of dicts replaces it (keys
+      ``status``, ``previous_status``, ``actor_id``, ``actor_type`` (None serves a
+      null actor), ``actor_login``, ``automated``, ``project_id``,
+      ``created_at``; any key left out takes the default). The call is
+      ``status_events``;
     - ``edits``: ``created_at``, ``edited_at`` and ``comments`` (list of
       ``{id, author, created_at, edited_at}``); default the fixture as it is;
     - ``items``: Project items (list of ``{project_id, status, archived}``);
@@ -556,8 +653,9 @@ class GhWorld:
 
     ``fail(call, how)`` makes a call fail and ``on(call, fn)`` runs ``fn`` when
     it is made. ``call`` is ``user``, ``discover``, ``origin``, ``probe``,
-    ``events``, ``comments``, ``edits``, ``items`` or ``reread``; the last five
-    take an issue number or None for every issue.
+    ``approvers`` (source mode only; it serves ``approvers_text`` at
+    ``approvers_commit``), ``events``, ``comments``, ``edits``, ``items``, ``status_events`` or
+    ``reread``; the last six take an issue number or None for every issue.
     """
 
     def __init__(
@@ -576,6 +674,9 @@ class GhWorld:
         self.which = default_which if which is None else which
         self.runner = FakeRunner() if runner is None else runner
         self.skew_s = 0.0
+        # Source mode (issue 900): the list file and branch tip the approvers call serves.
+        self.approvers_text = f"# approvers\n{APPROVER_ID}\n"
+        self.approvers_commit = "c" * 40
         self.date_text: str | None = None
         self.user_retry_after: str | None = "120"
         self.origin_url = (
@@ -613,6 +714,8 @@ class GhWorld:
             "listed": 1,
             "events": None,
             "markers": [],
+            "advance_markers": [],
+            "status_events": None,
             "edits": None,
             "items": None,
             "reread": None,
@@ -738,6 +841,10 @@ class GhWorld:
         launch.find_orca(probe, which=self.which, timeout=1.0)
         for argv in probe.argvs:
             script[argv] = self._served("probe", None, self._probe_reply)
+        source = cfg.approvers_source
+        if source is not None:
+            argv = github.argv_approvers_source(source.repo, source.branch, source.path)
+            script[tuple(argv)] = self._served("approvers", None, self._approvers_reply)
 
     def _register_issue(self, n: int) -> None:
         script, repo = self.runner.script, self.config.repo
@@ -748,8 +855,17 @@ class GhWorld:
             script[tuple(github.argv_comments(n, page, repo))] = self._served(
                 "comments", n, lambda argv, p=page: self._comments_reply(argv, n, p)
             )
+            advance = github.argv_comments(
+                n, page, repo, cycle.predicates.ADVANCE_MARKER_PREFIX
+            )
+            script[tuple(advance)] = self._served(
+                "advance", n, lambda argv, p=page: self._advance_reply(argv, n, p)
+            )
         script[tuple(github.argv_approval_events(n, None, repo))] = self._served(
             "approval_events", n, lambda argv: self._approval_reply(argv, n)
+        )
+        script[tuple(github.argv_status_events(n, None, repo))] = self._served(
+            "status_events", n, lambda argv: self._status_events_reply(argv, n)
         )
         script[tuple(github.argv_edits(n, None, repo))] = self._served(
             "edits", n, lambda argv: self._ok(argv, self._edits_payload(n))
@@ -807,6 +923,9 @@ class GhWorld:
     def _probe_reply(self, argv: tuple[str, ...]) -> CommandResult:
         # The shape install_user_setup._find_orca reads: a list of named topics.
         return self._ok(argv, {"topics": [{"name": "orca-cli"}]})
+
+    def _approvers_reply(self, argv: tuple[str, ...]) -> CommandResult:
+        return approvers_reply(self.approvers_text, self.approvers_commit, argv)
 
     def _discovery_reply(self, argv: tuple[str, ...]) -> CommandResult:
         template = load_fixture("gh_issue_list.json")["payload"][0]
@@ -892,10 +1011,56 @@ class GhWorld:
         }
         return self._ok(argv, payload)
 
+    def _status_events_reply(self, argv: tuple[str, ...], n: int) -> CommandResult:
+        """The GraphQL Status changes G9: the default is one authorized approver move."""
+        specs = self.issues[n]["status_events"]
+        if specs is None:
+            specs = [{}]
+        nodes: list[dict] = []
+        for s in specs:
+            actor_type = s.get("actor_type", "User")
+            actor = None
+            if actor_type is not None:
+                actor = {
+                    "__typename": actor_type,
+                    "login": s.get("actor_login", self.login),
+                }
+                if actor_type == "User":
+                    actor["databaseId"] = s.get("actor_id", APPROVER_ID)
+            nodes.append(
+                {
+                    "__typename": "ProjectV2ItemStatusChangedEvent",
+                    "createdAt": _stamp(
+                        s.get("created_at", CYCLE_NOW - timedelta(seconds=1))
+                    ),
+                    "previousStatus": s.get("previous_status", "In review"),
+                    "status": s.get("status", "Implement"),
+                    "wasAutomated": s.get("automated", False),
+                    "actor": actor,
+                    "project": {"id": s.get("project_id", self.config.project_id)},
+                }
+            )
+        payload = {
+            "data": {
+                "repository": {
+                    "issue": {
+                        "timelineItems": {
+                            "nodes": nodes,
+                            "pageInfo": {"hasNextPage": False, "endCursor": None},
+                        }
+                    }
+                }
+            }
+        }
+        return self._ok(argv, payload)
+
     def _comments_reply(
         self, argv: tuple[str, ...], n: int, page: int
     ) -> CommandResult:
         return self._paged(argv, self.issues[n]["markers"], page)
+
+    def _advance_reply(self, argv: tuple[str, ...], n: int, page: int) -> CommandResult:
+        return self._paged(argv, self.issues[n]["advance_markers"], page)
 
     def _edits_payload(self, n: int) -> dict:
         payload = load_fixture("graphql_edits.json")["payload"]

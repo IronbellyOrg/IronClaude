@@ -254,6 +254,8 @@ uv.lock
 .dev/sprint-state/
 # superclaude sweep reports: dated, operator-local, never posted (WC-16). Never tracked.
 .dev/sweeps/
+# Kept worker return contracts (superclaude contract keep): operator-local copies, never tracked.
+.dev/run-contracts/
 # e2e-reflect harness sprint-state (same ephemeral exitcode/state, nested
 # under per-scenario test dirs). FU-001 forbids tracking .sprint-exitcode.
 .dev/e2e-reflect/**/sprint-state/
@@ -261,6 +263,9 @@ uv.lock
 # pre-commit large-file threshold; the manifest, execution-log, tasklists,
 # and verification artifacts in the same release directory remain tracked.
 .dev/releases/**/results/phase-*-task-*-output.txt
+
+# Active estimate-run pointer written by sc-issue-protocol's estimate_filter.py; read by the estimate guard hook, per checkout, never tracked.
+.dev/estimate-active-run.json
 
 # codegraph's per-checkout index (created by the codegraph SessionStart hook and
 # `codegraph init`). Its own .codegraph/.gitignore is `*` plus `!.gitignore`, so the

@@ -1,0 +1,3 @@
+22:WSG_OPEN_STATUSES="dispatched"
+136:#     shortcut: an open dispatch is only the status in WSG_OPEN_STATUSES (top of the
+212:            if [[ " $WSG_OPEN_STATUSES " != *" $status "* ]]; then

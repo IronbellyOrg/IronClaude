@@ -1,0 +1,21 @@
+selected_tier: 2
+fired_rule_number: 4            # S_domains >= 3 (code, tests, docs/evidence); rule 6 (C < 0.85) also true. First match wins: rows 1 and 2 fail on S_domains and C, row 3 is UC-2 only.
+coverage_degraded: null         # inferred_count 20 is not greater than parsed_count 23
+surface_unreached: null
+composite_score: 6.0            # recorded, not deciding (scope 2, task_count 2, blast_radius 1, spec_density 1, ambiguity 0)
+per_signal_breakdown:
+  scope_size: 2
+  task_count: 2
+  blast_radius: 1
+  spec_density: 1
+  ambiguity_signals: 0
+escalation_reason: "S_domains >= 3 and S_scope 15 > 10; blind calibrated confidence of the Tier 1 card is 0.68 (< 0.85)."
+t1_calibration:
+  calibrated_confidence: 0.68
+  dimension_scores: {citation_grounding: 0.85, coverage_completeness: 0.72, deviation_classification_clarity: 0.65, risk_surface_coverage: 0.60, recommendation_actionability: 0.60}
+  calibrator_alias: sonnet
+  calibration: agent
+structural_signals: {S_scope: 15, S_domains: 3, S_dev_density: 0.1163, coverage_pct: 1.0, coverage_pct_union: 0.8837}
+t2_engine_requested: null       # --t2-engine not passed; legacy engine ran
+t2_engine_effective: legacy
+panel_fallback_reason: null

@@ -1,0 +1,7 @@
+$ uv run pytest tests/issue_watch/test_cycle.py -q
+......................                                                   [100%]
+
+============================= 638 passed in 7.64s ==============================
+rc=0
+
+$ strict ">" mutation: uv run pytest tests/issue_watch/test_cycle.py -k pr944 (run before restoring ">=") -> 1 failed (same-second test), 5 passed

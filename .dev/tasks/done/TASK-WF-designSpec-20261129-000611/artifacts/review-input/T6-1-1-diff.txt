@@ -1,0 +1,72 @@
+### diff of .dev/research/spec-panel-variants-877/findings.md (vs start snapshot)
+--- a/.dev/research/spec-panel-variants-877/findings.md
++++ b/.dev/research/spec-panel-variants-877/findings.md
+@@ -20,7 +20,7 @@
+ 
+ 2. **What it does**: It replaces today's Review Loop bullets 1 to 7 ([today]:258-264) with eight bullets ([cmd]:264-271) that hand the review-loop verdict, the review cap and the Reviser brief to a script. Critique mode must invoke the skill `sc-spec-panel-stoprule-protocol` ([cmd]:271), whose script `stoprule.py` seals the reviewer's claims into a ledger inside the report, computes the last line `verdict: PASS` or `verdict: FAIL` and the `review: N of 3` sentinel, and fails `check` on a hand-typed verdict line ([cmd]:266). A separate agent, `finding-grader`, decides blind whether each claim is blocking under the frozen rubric `refs/rubric.md` (blocking needs B1, B2 and B3). The Guard Condi
+ 
+-3. **Dependencies and consumers**: Companion files with line counts, all read in the archive (VERIFIED by `wc -l` of the build): skill `[build]src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md` 65; script `.../scripts/stoprule.py` 2,050; `.../refs/rubric.md` 15 (sha256 `dbc4926c7421d51337e6963f28116d74dcbebde2deac018857882922bc6d4d61`); `.../refs/canaries.json` 58; agent `[build]src/superclaude/agents/finding-grader.md` 35; tests `test_spec_panel_stoprule.py` 286 and `test_stoprule_script.py` 1,998; fixtures `tests/skills/fixtures/stoprule/` (`ctl-r1/review3-claims.jsonl` 8, `ctl-r1/review3-expected.json` 42, `ctl-r1/spec-v2.md` 307, `ctl-r1/spec-v3.md` 363, `spec-panel-armb-b
++3. **Dependencies and consumers**: Companion files with line counts, all read in the archive (VERIFIED by `wc -l` of the build): skill `[build]src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md` 65; script `.../scripts/stoprule.py` 2,050; `.../refs/rubric.md` 15 (sha256 `dbc4926c7421d51337e6963f28116d74dcbebde2deac018857882922bc6d4d61`); `.../refs/canaries.json` 58; agent `[build]src/superclaude/agents/finding-grader.md` 35; tests `test_spec_panel_stoprule.py` 286 and `test_stoprule_script.py` 1,998; fixtures `tests/skills/fixtures/stoprule/` (`ctl-r1/review3-claims.jsonl` 8, `ctl-r1/review3-expected.json` 42, `ctl-r1/spec-v2.md` 307, `ctl-r1/spec-v3.md` 363, `spec-panel-armb-b
+ 
+ 4. **Comparison with today's spec-panel**: The full diff is `.dev/research/spec-panel-variants-877/work/diff-stoprule.diff` (9 hunks). Section difference in the review-loop area: stoprule has `## Review Loop` at [cmd]:262 (eight bullets) and `## Activation` at [cmd]:12; it lacks today's `## Review-loop prompts (hard gate)` ([today]:266) and today's `## Unattended mode` ([today]:453) (VERIFIED, `.dev/research/spec-panel-variants-877/work/baseline-sections.txt` and `.dev/research/spec-panel-variants-877/work/unattended-flag.txt`, stoprule row). It accepts `--unattended`: no; the only line with that text is its own disclaimer ([cmd]:18, `unattended-flag.txt` shows 1 for stoprule against 4 for 
+ 
+@@ -38,6 +38,18 @@
+ 
+ Grade for field 4: VERIFIED for every line cited in the table (read in [cmd], [today] and the archived test); the classification and the recommendations are the author's, for Clay to approve or change.
+ 
++5. **Contract dispositions**: Gate fields of #733's unattended gate (the gate-field list; the rest of this field is filled in the next step). #733 body line 121 (gate UI-24) accepts a report only if all five of these hold:
++
++| Gate field | Quoted words (issue 733, body line 121) | Grade |
++|---|---|---|
++| verdict PASS | "(b) its last non-empty line is `verdict: PASS`" | VERIFIED (quote read) |
++| sentinel `review=N/3` | "(c) its last `<!-- stoprule v1 ... -->` sentinel has `review=N/3` with 1 <= N <= 3" | VERIFIED (quote read) |
++| confirmed 0 | "and `confirmed=0`" (the same clause (c)) | VERIFIED (quote read) |
++| matching plan hash | "(d) the sentinel's `spec=` equals the first 12 hex of the SHA-256 of the plan read as UTF-8 text and re-encoded, as `stoprule.py` hashes" | VERIFIED (quote read) |
++| `stoprule.py check` exit 0 | "(e) `stoprule.py check --report <report> --spec <plan>` exits 0" | VERIFIED (quote read) |
++
++What the archived tests fix about the last field (lines as read in `.dev/experiments/346-validation/phase5/final-bundle/builds/stoprule/repo-files/tests/skills/test_stoprule_script.py`; the task named lines 1145 to 1160 and 1272 to 1308, and those are the ranges read): `test_check_passes_on_a_fresh_report_and_is_repeatable` (lines 1145-1160) finalizes a report whose last line is `verdict: FAIL` (line 1150) and asserts that `check` exits 0 (line 1158). `test_edited_computed_block_makes_check_exit_6` (lines 1199-1205) replaces `verdict: FAIL` by `verdict: PASS` in a finalized report and asserts that `check` then exits 6 (lines 1204-1205). `test_label_count_line_counts_a_critical_late_found_cl
++
+ ## Cross-variant contract table and #549 port list
+ 
+ ## Shared finding model position
+### new file .dev/research/spec-panel-variants-877/work/consumers.json (44 lines, sha256 b06ebdaf189bd60c09ef312cc345bdb4ca57117db2926d25922a19b443cc5baa); too long to inline: read it at that path. First 40 lines:
+     1	[
+     2	  {
+     3	    "body": "**How to use this issue:** take this spec straight to `/sc:workflow` (give it this issue's number or the spec text), then `/sc:implement`. Owner decision O3 is answered (2026-11-23): no human plan approval; a review-panel verdict with no blockers gates the build (UI-24 to UI-26). One question (OD-1) is still open and does not block the build.\n\n## Feature Summary\n\nAdd an `## Unattended mode` section to `/sc:implement` so an Orca coordinator can start a worker that runs it with no person present and read the result from one file, `<report-dir>/return-contract.yaml`. The mode adds four flags (`--unattended`, `--report-dir`, a required `--plan-review <panel report>`, and 
+     4	    "number": 733,
+     5	    "state": "OPEN",
+     6	    "title": "[FEATURE] Unattended mode for /sc:implement"
+     7	  },
+     8	  {
+     9	    "body": "<!-- /sc:issue feature template (simple). Copy to <D>/issue-body.md and fill every placeholder in place. Keep every heading. Write \"Not known yet\" under a heading when the description and the codebase pass give nothing; never invent a fact. The exception is ## Priority, ## Fix approach and ## Test plan: fill them at every depth from the codebase pass, never write \"Not known yet\" there, and state any assumption in the section (rules in refs/create.md). -->\n\n## Feature Summary\n\nAdd an `## Unattended mode` section to `/sc:spec-panel-stoprule` (and matching rules in its protocol skill `sc-spec-panel-stoprule-protocol`) so an Orca coordinator can start a worker with `C
+    10	    "number": 734,
+    11	    "state": "OPEN",
+    12	    "title": "[FEATURE] Unattended mode for /sc:spec-panel-stoprule (plan review loop as a worker)"
+    13	  },
+    14	  {
+    15	    "body": "## What was tried\n\nFirst design pass on 2026-11-22 and 2026-11-23, on the dashboard roadmap of issue #727. Nothing of the pipeline is built yet; the final form is to be formulated after the first release has gone through it.\n\n- Two planning agents (one for BMAD, one for IronClaude) debated the pipeline for three rounds and signed a consensus with no open topics. Plan: BMAD does the upfront planning and collaboration (epics and user stories as the release plan), then hands each feature to IronClaude as a folder with one file per story; IronClaude reviews the spec, plans with `/sc:workflow`, executes with `/sc:implement`, and only the coordinator writes progress back. 1
+    16	    "number": 731,
+    17	    "state": "OPEN",
+    18	    "title": "[BACKLOG] Reusable release planning pipeline: BMAD for planning, IronClaude for implementation"
+    19	  },
+    20	  {
+    21	    "body": "<!-- /sc:issue feature template (simple). Copy to <D>/issue-body.md and fill every placeholder in place. Keep every heading. Write \"Not known yet\" under a heading when the description and the codebase pass give nothing; never invent a fact. -->\n\n## Feature Summary\n\nUnify the three overlapping review efforts into one shared Review Panel core in `src/superclaude/cli/review/`, with thin modules for reflect, tasklist and workflow, spec review, and later PR review. Track the programme and its sequencing through the agreed worktree transition.\n\n## Problem Statement\n\nThe reflect Tier 2 panel, the tasklist review-panel study, and the #346 review loop overlap and need a 
+    22	    "number": 549,
+    23	    "state": "OPEN",
+    24	    "title": "[FEATURE] Review-Panel Merged Efforts"
+    25	  },
+    26	  {
+    27	    "body": "<!-- /sc:issue feature template (simple). Copy to <D>/issue-body.md and fill every placeholder in place. Keep every heading. Write \"Not known yet\" under a heading when the description and the codebase pass give nothing; never invent a fact. -->\n\n## Feature Summary\n\nDeliver a reusable Review Panel with one shared review model that spec-panel, workflow, reflect and other commands can call. Unify the work associated with #346, including #519 (merged 2026-11-12, dormant and shadow stages only) and #500, #498, #490, #484 and #482 (all merged), rather than treating the existing pieces as completed adoption across callers.\n\n## Problem Statement\n\nThe #346 work establish
+    28	    "number": 520,
+    29	    "state": "OPEN",
+    30	    "title": "[FEATURE] Centralized Review Panel"
+    31	  },
+    32	  {
+    33	    "body": "## What was tried\n\n`src/superclaude/commands/agent.md` starts with `name: sc:agent` on line 1 and has no opening `---` line, so its front matter is malformed. The closing `---` is present. Other command files, for example `sweep.md`, start with `---`. This was found by a worktree audit that was deleted, and rechecked on 2026-11-26 on `origin/integration` and `origin/master`: both are the same. Nothing has been changed. No issue existed for it.\n\n## Relevant files and links\n\n- `src/superclaude/commands/agent.md` (line 1).\n- Last changed by commits `89df2c110` and `c6e72825b`.\n- Reference command with correct front matter: `src/superclaude/commands/sweep.md`.\n\n## D
+    34	    "number": 878,
+    35	    "state": "OPEN",
+    36	    "title": "[BUG] src/superclaude/commands/agent.md has no opening --- in its front matter"
+    37	  },
+    38	  {
+    39	    "body": "## What was tried\n\nPull request 886 (merged 2026-11-26) put the evidence behind today's default review panel `wonsol` on `integration`, under `.dev/eval-workspaces/tasklist-review-panel/`. The Codex review raised four findings. Two were fixed before the merge (the confirming analysis `20261117-confirm/analyze.py` now works without the uncommitted run folders, and `20261117-confirm/RESULTS.md` now labels its row \"Known defects covered by blocking findings\"). Two were left open on purpose and were rechecked on `origin/integration` on 2026-11-26:\n\n1. `20261116-severity-test/analyze_s.py` (around lines 59 to 70): the blocking recall counts every ground-truth defect cove
+    40	    "number": 890,

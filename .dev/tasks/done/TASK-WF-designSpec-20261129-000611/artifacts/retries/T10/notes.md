@@ -1,0 +1,5 @@
+0511c67646022c8584128a3d4c6a20c21afb2694
+A1 r1-1 F1.1 minor .dev/research/spec-panel-variants-877/findings.md:177 ac=scope n,n,n,n hunks 2 and 4 of the Diffgate table disagree if kept: hunk 2 restores --re-review/--baseline while the kept bullet 1 says they are not accepted (carry to Task 18 review fixes)
+A1 r1-1 F1.2 minor .dev/research/spec-panel-variants-877/findings.md:172 ac=scope n,n,n,n field 4 compares 8 of the 12 FR-9 contracts; model provenance (today's bullet 1 records the reviewer model, dropped by the diffgate rewrite) and the other missing rows are in the cross-variant table (carry to Task 13 and Task 18)
+A1 r1-1 F1.3 minor .dev/research/spec-panel-variants-877/findings.md:199 ac=scope n,n,n,n field 10 points to the Promotion manifests entry, which Task 16 writes with the 26 rows marked not promoted (carry to Task 16)
+A1 r1-1 F1.4 note .dev/research/spec-panel-variants-877/findings.md:168 ac=scope n,n,n,n field 2 is five sentences plus a Grade line; the class label bound to the script contract stands in for rubric-bound (explained at findings.md:164)

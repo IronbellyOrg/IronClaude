@@ -1,0 +1,24 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-721
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 298 items
+
+.dev/estimation/tools/test_active_time.py .....................          [  7%]
+.dev/estimation/tools/test_backtest_baseline.py ........................ [ 15%]
+.........................                                                [ 23%]
+.dev/estimation/tools/test_build_dataset.py ........................     [ 31%]
+.dev/estimation/tools/test_classify_paths.py ........................... [ 40%]
+...................                                                      [ 46%]
+.dev/estimation/tools/test_findings_figures.py ......................... [ 55%]
+......                                                                   [ 57%]
+.dev/estimation/tools/test_proposal_figures.py ......................    [ 64%]
+.dev/estimation/tools/test_records.py .................................. [ 76%]
+..                                                                       [ 76%]
+.dev/estimation/tools/test_scope_check.py ...............s.              [ 82%]
+.dev/estimation/tools/test_table.py .................................    [ 93%]
+.dev/estimation/tools/test_transcripts.py ...................            [100%]
+
+======================== 297 passed, 1 skipped in 4.56s ========================

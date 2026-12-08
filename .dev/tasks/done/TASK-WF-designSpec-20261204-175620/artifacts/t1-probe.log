@@ -1,0 +1,21 @@
+OK  _git_object_hit empty: new=(None, True, set()) old=(None, True, set())
+OK  _git_object_hit good: new=(None, True, {'cccccccccccccccccccccccccccccccccccccccc', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'}) old=(None, True, {'cccccccccccccccccccccccccccccccccccccccc', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'})
+OK  _git_object_hit token_in_second: new=('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', True, {'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'}) old=('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', True, {'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'})
+OK  _git_object_hit header_two_parts: new=(None, False, set()) old=(None, False, set())
+OK  _git_object_hit header_four_parts: new=(None, False, set()) old=(None, False, set())
+OK  _git_object_hit size_not_digits: new=(None, False, set()) old=(None, False, set())
+OK  _git_object_hit no_newline_after_body: new=(None, False, set()) old=(None, False, set())
+OK  _git_object_hit body_past_data: new=(None, False, set()) old=(None, False, set())
+OK  _git_object_hit no_header_newline: new=(None, False, set()) old=(None, False, set())
+OK  _git_object_hit unreadable_after_good: new=(None, False, {'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}) old=(None, False, {'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'})
+random differential cases: 5000
+OK  ValueError for header_two_parts
+OK  ValueError for header_four_parts
+OK  ValueError for size_not_digits
+OK  ValueError for no_newline_after_body
+OK  ValueError for body_past_data
+OK  ValueError for no_header_newline
+OK  ValueError for unreadable_after_good
+generator: True
+good records: [('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', b'blob', 48, 53), ('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', b'tree', 102, 102), ('cccccccccccccccccccccccccccccccccccccccc', b'commit', 153, 156)]
+RESULT PASS 0

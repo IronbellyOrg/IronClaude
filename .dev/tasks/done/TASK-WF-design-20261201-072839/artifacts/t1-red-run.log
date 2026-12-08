@@ -1,0 +1,249 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-790
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 42 items
+
+tests/skills/test_launch_prompt_handoff.py F............FFFFFFFFFFFFFFFF [ 69%]
+FFFFFFFFFF.F.                                                            [100%]
+
+=================================== FAILURES ===================================
+___________ test_c9_fixes_refs_sentence_exact_and_before_the_commit ____________
+tests/skills/test_launch_prompt_handoff.py:112: in test_c9_fixes_refs_sentence_exact_and_before_the_commit
+    assert step in text.splitlines()
+E   AssertionError: assert '3. Name issue 302 on exactly one line of the pull request body. Write `Fixes Acme/Widgets#302` only when every accept...sage. GitHub closes the issue when this pull request merges into the default branch, and no script checks your choice.' in ['You were started by `/sc:issue --claim 302` in this worktree. Read `.dev/issues/302/issue-summary.md` and `.dev/issu...tten for on its first line. If this session runs on a lower tier, say so in your first message and carry on.', '', ...]
+E    +  where ['You were started by `/sc:issue --claim 302` in this worktree. Read `.dev/issues/302/issue-summary.md` and `.dev/issu...tten for on its first line. If this session runs on a lower tier, say so in your first message and carry on.', '', ...] = <built-in method splitlines of str object at 0x55aa2a75f330>()
+E    +    where <built-in method splitlines of str object at 0x55aa2a75f330> = 'You were started by `/sc:issue --claim 302` in this worktree. Read `.dev/issues/302/issue-summary.md` and `.dev/issue...n place of `succeeded` when that is the truth. The coordinator reads this file and does everything on GitHub itself.\n'.splitlines
+________________________ test_c9_gate_step_fails_closed ________________________
+tests/skills/test_launch_prompt_handoff.py:130: in test_c9_gate_step_fails_closed
+    assert GATE_STEP in text.splitlines()
+E   assert "2. Run the regression gate: the test and lint commands that the repository's `Makefile`, `CLAUDE.md` or `README` name...eck cannot run, do not commit or push; write the reason in that file, go to the last step and write outcome `blocked`." in ['You were started by `/sc:issue --claim 302` in this worktree. Read `.dev/issues/302/issue-summary.md` and `.dev/issu...tten for on its first line. If this session runs on a lower tier, say so in your first message and carry on.', '', ...]
+E    +  where ['You were started by `/sc:issue --claim 302` in this worktree. Read `.dev/issues/302/issue-summary.md` and `.dev/issu...tten for on its first line. If this session runs on a lower tier, say so in your first message and carry on.', '', ...] = <built-in method splitlines of str object at 0x55aa2a73d7c0>()
+E    +    where <built-in method splitlines of str object at 0x55aa2a73d7c0> = 'You were started by `/sc:issue --claim 302` in this worktree. Read `.dev/issues/302/issue-summary.md` and `.dev/issue...n place of `succeeded` when that is the truth. The coordinator reads this file and does everything on GitHub itself.\n'.splitlines
+_______________________ test_c9_push_step_forbids_force ________________________
+tests/skills/test_launch_prompt_handoff.py:141: in test_c9_push_step_forbids_force
+    assert PUSH_STEP in text.splitlines()
+E   AssertionError: assert '5. Push the current feature branch with `git push origin <branch>`, never `master` or `main`, and never with `--force` or `--force-with-lease`.' in ['You were started by `/sc:issue --claim 302` in this worktree. Read `.dev/issues/302/issue-summary.md` and `.dev/issu...tten for on its first line. If this session runs on a lower tier, say so in your first message and carry on.', '', ...]
+E    +  where ['You were started by `/sc:issue --claim 302` in this worktree. Read `.dev/issues/302/issue-summary.md` and `.dev/issu...tten for on its first line. If this session runs on a lower tier, say so in your first message and carry on.', '', ...] = <built-in method splitlines of str object at 0x55aa2a9fd3c0>()
+E    +    where <built-in method splitlines of str object at 0x55aa2a9fd3c0> = 'You were started by `/sc:issue --claim 302` in this worktree. Read `.dev/issues/302/issue-summary.md` and `.dev/issue...n place of `succeeded` when that is the truth. The coordinator reads this file and does everything on GitHub itself.\n'.splitlines
+_ test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-False-None] _
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+_ test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-False-research] _
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+_ test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-False-spec] _
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+_ test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-False-plan] _
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+_ test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-False-implement] _
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+_ test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-False-debug] _
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+_ test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-True-None] _
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+_ test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-True-research] _
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+_ test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-True-spec] _
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+_ test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-True-plan] _
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+_ test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-True-implement] _
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+_ test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-True-debug] _
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+__ test_c9_secrets_line_in_every_prompt_equals_the_contract[full-False-None] ___
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+_ test_c9_secrets_line_in_every_prompt_equals_the_contract[full-False-research] _
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+__ test_c9_secrets_line_in_every_prompt_equals_the_contract[full-False-spec] ___
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+__ test_c9_secrets_line_in_every_prompt_equals_the_contract[full-False-plan] ___
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+_ test_c9_secrets_line_in_every_prompt_equals_the_contract[full-False-implement] _
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+__ test_c9_secrets_line_in_every_prompt_equals_the_contract[full-False-debug] __
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+___ test_c9_secrets_line_in_every_prompt_equals_the_contract[full-True-None] ___
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+_ test_c9_secrets_line_in_every_prompt_equals_the_contract[full-True-research] _
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+___ test_c9_secrets_line_in_every_prompt_equals_the_contract[full-True-spec] ___
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+___ test_c9_secrets_line_in_every_prompt_equals_the_contract[full-True-plan] ___
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+_ test_c9_secrets_line_in_every_prompt_equals_the_contract[full-True-implement] _
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+__ test_c9_secrets_line_in_every_prompt_equals_the_contract[full-True-debug] ___
+tests/skills/test_launch_prompt_handoff.py:150: in test_c9_secrets_line_in_every_prompt_equals_the_contract
+    assert contract == [SECRETS]
+E   AssertionError: assert [] == ['Secrets: ne... it nowhere.']
+E     
+E     Right contains one more item: 'Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.'
+E     Use -v to get more diff
+_______________ test_c9_skill_states_no_script_checks_the_choice _______________
+tests/skills/test_launch_prompt_handoff.py:171: in test_c9_skill_states_no_script_checks_the_choice
+    assert SKILL_SENTENCE in SKILL.read_text(encoding="utf-8")
+E   assert 'No script checks whether a pull request body says `Fixes` or `Refs`; the agent that writes the body chooses, by step 3 of the `submit` block in `templates/launch-prompt.md`.' in '---\nname: sc:issue-protocol\ndescription: "Behavioral protocol for /sc:issue: --claim assigns an existing GitHub iss...gin`, or fetch any other remote.\n- Stage or commit `.dev/issues/`, or edit source code.\n- Print the ClickUp token.\n'
+E    +  where '---\nname: sc:issue-protocol\ndescription: "Behavioral protocol for /sc:issue: --claim assigns an existing GitHub iss...gin`, or fetch any other remote.\n- Stage or commit `.dev/issues/`, or edit source code.\n- Print the ClickUp token.\n' = read_text(encoding='utf-8')
+E    +    where read_text = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-790/src/superclaude/skills/sc-issue-protocol/SKILL.md').read_text
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/skills/test_launch_prompt_handoff.py::test_c9_no_issue_line_without_submit[worktree-None]
+PASSED tests/skills/test_launch_prompt_handoff.py::test_c9_no_issue_line_without_submit[worktree-research]
+PASSED tests/skills/test_launch_prompt_handoff.py::test_c9_no_issue_line_without_submit[worktree-spec]
+PASSED tests/skills/test_launch_prompt_handoff.py::test_c9_no_issue_line_without_submit[worktree-plan]
+PASSED tests/skills/test_launch_prompt_handoff.py::test_c9_no_issue_line_without_submit[worktree-implement]
+PASSED tests/skills/test_launch_prompt_handoff.py::test_c9_no_issue_line_without_submit[worktree-debug]
+PASSED tests/skills/test_launch_prompt_handoff.py::test_c9_no_issue_line_without_submit[full-None]
+PASSED tests/skills/test_launch_prompt_handoff.py::test_c9_no_issue_line_without_submit[full-research]
+PASSED tests/skills/test_launch_prompt_handoff.py::test_c9_no_issue_line_without_submit[full-spec]
+PASSED tests/skills/test_launch_prompt_handoff.py::test_c9_no_issue_line_without_submit[full-plan]
+PASSED tests/skills/test_launch_prompt_handoff.py::test_c9_no_issue_line_without_submit[full-implement]
+PASSED tests/skills/test_launch_prompt_handoff.py::test_c9_no_issue_line_without_submit[full-debug]
+PASSED tests/skills/test_launch_prompt_handoff.py::test_c9_result_block_still_three_lines
+PASSED tests/skills/test_launch_prompt_handoff.py::test_c9_brief_is_unchanged
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_fixes_refs_sentence_exact_and_before_the_commit
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_gate_step_fails_closed
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_push_step_forbids_force
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-False-None]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-False-research]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-False-spec]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-False-plan]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-False-implement]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-False-debug]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-True-None]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-True-research]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-True-spec]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-True-plan]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-True-implement]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[worktree-True-debug]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[full-False-None]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[full-False-research]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[full-False-spec]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[full-False-plan]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[full-False-implement]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[full-False-debug]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[full-True-None]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[full-True-research]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[full-True-spec]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[full-True-plan]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[full-True-implement]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_secrets_line_in_every_prompt_equals_the_contract[full-True-debug]
+FAILED tests/skills/test_launch_prompt_handoff.py::test_c9_skill_states_no_script_checks_the_choice
+======================== 28 failed, 14 passed in 1.39s =========================

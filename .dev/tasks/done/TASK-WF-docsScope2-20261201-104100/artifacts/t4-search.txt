@@ -1,0 +1,3 @@
+search: grep -rl --include='*.py' Developer-Guide-Commands-Skills-Agents tests
+tests/skills/test_closeout_protocol.py
+tests/docs/test_retired_docs_absent.py

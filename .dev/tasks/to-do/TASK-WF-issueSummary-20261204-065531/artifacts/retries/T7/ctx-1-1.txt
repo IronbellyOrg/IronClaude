@@ -1,0 +1,7 @@
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-04T07:32:03Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-954
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-954
+call codegraph only when index_state: fresh, never to widen scope
+Q2b dependents not in the diff: _contract_for is called by classify_all (classify.py); _rule_finished is the "finished" rule of RULES; classify() is called by classify_all and by many tests. report.py reads the classification notes and coverage text unchanged (rendering them is Task 8). Rule order (classify.py RULES): rule 1 blocked_contract runs before rule 7 finished, so a kept blocked copy with a settled Orca outcome waits (rule 1) and is never finished; a guard-refused Orca body has no contract (src/superclaude/core/WORKER-CONTRACT.md line 327). The full tests/sweep and tests/cli/test_contract_keep.py run passes (artifact t7-tests.log).

@@ -1,0 +1,738 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-769-trim
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 11717 items
+
+tests/core/test_claude_md_routing_block.py ......                        [  0%]
+tests/core/test_claude_md_worktree_rule.py .....                         [  0%]
+tests/core/test_codegraph_guide.py ...............                       [  0%]
+tests/core/test_default_branch_agreement.py .                            [  0%]
+tests/core/test_how_we_work_routing_table.py ........................... [  0%]
+........................................................................ [  1%]
+......................                                                   [  1%]
+tests/core/test_how_we_work_worktree_policy.py ......................... [  1%]
+........................................................................ [  2%]
+...........                                                              [  2%]
+tests/core/test_orca_session_launch_guidance.py .....                    [  2%]
+tests/core/test_project_claude_md_absolute_rules.py ..................   [  2%]
+tests/core/test_research_config.py ....                                  [  2%]
+tests/core/test_research_routing_rule.py ...                             [  2%]
+tests/skills/test_api_error_detection_run.py ..
+detected at +10 min after the error (first sweep at or after W=10; sweeps every 5 min; transcript age 10 min >= 5)
+......................... [  2%]
+...............                                                          [  2%]
+tests/skills/test_api_error_recovery_run.py ......
+  +0 min sweep: not-due send_allowed=False (last transcript entry is 0:00:00 old, needs 5 min; 0:00:00.139000 since last semantic progress, needs W=10 min)
+  +5 min sweep: not-due send_allowed=False (0:05:00.139000 since last semantic progress, needs W=10 min)
+  +10 min sweep: S12 send_allowed=True (terminal API error, idle at an empty prompt, W and transcript age reached)
+  +10 min sent the retry message once for incident cdd68c50
+  +15 min sweep: not-due send_allowed=False (no terminal API error in the latest completed turn: the generic S3 path, not this message)
+  +15 min substantive resumed work seen (a new assistant turn)
+  detect +10 min -> record intent in run notes -> send once (+10 min) -> observe progress +15 min | gateway message requests: 2 | simulated coordinator, scripted gateway
+........
+  REAL CLI (simulated coordinator, scripted gateway): detect +10 min -> send once -> observe progress +15 min | gateway message requests: 2
+.              [  2%]
+tests/skills/test_brainstorm_protocol.py ....                            [  2%]
+tests/skills/test_clickup_claim.py ..................................... [  3%]
+....                                                                     [  3%]
+tests/skills/test_closeout_protocol.py ................................. [  3%]
+........................................................................ [  4%]
+........................................................................ [  4%]
+........................................................................ [  5%]
+.......................................................                  [  5%]
+tests/skills/test_codegraph_adoption.py ................................ [  6%]
+...............................................                          [  6%]
+tests/skills/test_git_protocol.py .............................          [  6%]
+tests/skills/test_implement_adviser_family.py ...                        [  6%]
+tests/skills/test_implement_commit_option.py ........                    [  6%]
+tests/skills/test_implement_commit_rules.py .................x......x... [  7%]
+.................                                                        [  7%]
+tests/skills/test_implement_launch_alias.py ............                 [  7%]
+tests/skills/test_implement_retry_citation.py .....................      [  7%]
+tests/skills/test_implement_retry_revert.py ............................ [  7%]
+..........................                                               [  8%]
+tests/skills/test_implement_saved_prompt_rule.py ....................... [  8%]
+.................                                                        [  8%]
+tests/skills/test_implement_severity_replay.py ............              [  8%]
+tests/skills/test_implement_severity_static.py ......................... [  8%]
+...                                                                      [  8%]
+tests/skills/test_issue_candidate_overlap.py ......................      [  8%]
+tests/skills/test_issue_create_kinds.py ................................ [  9%]
+.............                                                            [  9%]
+tests/skills/test_issue_create_question_scenarios.py ................... [  9%]
+..................................                                       [  9%]
+tests/skills/test_issue_criteria.py .................................... [ 10%]
+................                                                         [ 10%]
+tests/skills/test_issue_estimate_agent.py .............................. [ 10%]
+                                                                         [ 10%]
+tests/skills/test_issue_estimate_apply.py .............................. [ 10%]
+........................................................................ [ 11%]
+........................................                                 [ 11%]
+tests/skills/test_issue_estimate_claim_wiring.py .................       [ 11%]
+tests/skills/test_issue_estimate_constants.py .........................  [ 12%]
+tests/skills/test_issue_estimate_filter.py ............................. [ 12%]
+.................................................................
+ESTIMATE FILTER PRECISION (fixture set: issue 721 body, its review comment, findings comment, MASKED_LINES and KEPT_LINES)
+  lines that should survive: 72; survived: 72 (precision 100.0%)
+  lines that should be masked: 45; masked: 45 (recall 100.0%)
+  masked-pattern fixture lines that survived: 0
+  requirement lines lost: 0
+....... [ 12%]
+.....                                                                    [ 12%]
+tests/skills/test_issue_estimate_lookup.py ............................. [ 13%]
+........................................................................ [ 13%]
+.........                                                                [ 13%]
+tests/skills/test_issue_estimate_preflight.py .......................... [ 14%]
+........s                                                                [ 14%]
+tests/skills/test_issue_estimate_record.py ............................. [ 14%]
+.........                                                                [ 14%]
+tests/skills/test_issue_fetch_candidates.py ...............              [ 14%]
+tests/skills/test_issue_find_comment.py ...............                  [ 14%]
+tests/skills/test_issue_handoff_agreement.py ..........                  [ 14%]
+tests/skills/test_issue_judge_agents.py ................................ [ 15%]
+............................                                             [ 15%]
+tests/skills/test_issue_l2_install.py ...............ss................. [ 15%]
+........................                                                 [ 15%]
+tests/skills/test_issue_orca_worktree.py ............................... [ 16%]
+........................................................................ [ 16%]
+........................................................................ [ 17%]
+......................................................                   [ 17%]
+tests/skills/test_issue_post_guards.py ................................. [ 18%]
+.........                                                                [ 18%]
+tests/skills/test_issue_protocol.py .................................... [ 18%]
+........................................................................ [ 19%]
+........................................................................ [ 19%]
+........................................................................ [ 20%]
+........................................................................ [ 20%]
+...........                                                              [ 21%]
+tests/skills/test_issue_repo_resolution.py ............................. [ 21%]
+...................................                                      [ 21%]
+tests/skills/test_issue_t1_fallback.py .................                 [ 21%]
+tests/skills/test_issue_worker_agents.py ............................... [ 21%]
+........................................................................ [ 22%]
+...............                                                          [ 22%]
+tests/skills/test_launch_prompt_handoff.py ............................. [ 22%]
+........................................................................ [ 23%]
+..........                                                               [ 23%]
+tests/skills/test_mcp_proxy_names.py ....                                [ 23%]
+tests/skills/test_model_alias_policy.py ................................ [ 23%]
+........................................................................ [ 24%]
+........................................................................ [ 25%]
+.....                                                                    [ 25%]
+tests/skills/test_post_release_base_branch.py .............              [ 25%]
+tests/skills/test_primitive_dual_surface_lookup.py ..                    [ 25%]
+tests/skills/test_reflect_coverage_parsing.py ......                     [ 25%]
+tests/skills/test_reflect_input_snapshot.py ...............              [ 25%]
+tests/skills/test_repo_inventory_nongit.py .....                         [ 25%]
+tests/skills/test_review_brief_placement.py .....                        [ 25%]
+tests/skills/test_review_loop_extension.py ..................            [ 25%]
+tests/skills/test_review_old_rule_scan.py ....                           [ 25%]
+tests/skills/test_review_prompt_overrides.py ........................... [ 26%]
+...                                                                      [ 26%]
+tests/skills/test_review_severity_mapping.py ..............              [ 26%]
+tests/skills/test_review_severity_rule.py .............................. [ 26%]
+.............................                                            [ 26%]
+tests/skills/test_run_use_procedure.py ................................. [ 26%]
+..                                                                       [ 26%]
+tests/skills/test_sc_recommend_routing_contract.py ..................... [ 27%]
+......                                                                   [ 27%]
+tests/skills/test_spec_panel_diffgate_fold.py ................           [ 27%]
+tests/skills/test_spec_panel_review_loop.py ............................ [ 27%]
+..................                                                       [ 27%]
+tests/skills/test_spec_panel_stoprule.py ........................        [ 27%]
+tests/skills/test_stoprule_script.py ................................... [ 28%]
+.................................                                        [ 28%]
+tests/skills/test_task_workspace_lifecycle.py .......................... [ 28%]
+...............................................                          [ 29%]
+tests/skills/test_task_workspace_smoke.py ....                           [ 29%]
+tests/skills/test_tier2_tavily_consistency.py .....                      [ 29%]
+tests/skills/test_worker_contract.py ................................... [ 29%]
+........................................................................ [ 30%]
+........................................................................ [ 30%]
+........................................................................ [ 31%]
+........................................................................ [ 31%]
+........................................................................ [ 32%]
+........................................................................ [ 33%]
+........................................................................ [ 33%]
+........................................................................ [ 34%]
+........................................................................ [ 35%]
+........................................................................ [ 35%]
+........................................................................ [ 36%]
+........................................................................ [ 36%]
+........................................................................ [ 37%]
+........................................................................ [ 38%]
+.....                                                                    [ 38%]
+tests/skills/test_workflow_archive.py .................................. [ 38%]
+........................................................................ [ 39%]
+........................................................................ [ 39%]
+........                                                                 [ 39%]
+tests/skills/test_workflow_criteria_citation.py ...........              [ 39%]
+tests/skills/test_workflow_remediation.py .............................. [ 40%]
+........................................................                 [ 40%]
+tests/agents/test_agent_frontmatter_policy.py ......s.......s........... [ 40%]
+........................................................................ [ 41%]
+........................................................................ [ 42%]
+........................................................................ [ 42%]
+......................                                                   [ 42%]
+tests/agents/test_codegraph_rosters.py ..........                        [ 42%]
+tests/agents/test_tavily_tool_parity.py ......                           [ 42%]
+tests/agents/test_workflow_reviser_readonly.py .....                     [ 43%]
+tests/hooks/test_auggie_first.py .......                                 [ 43%]
+tests/hooks/test_auggie_flag_clear_mcp_prefix.py ........                [ 43%]
+tests/hooks/test_block_bare_python.py .................................. [ 43%]
+........................................................................ [ 44%]
+........................                                                 [ 44%]
+tests/hooks/test_estimate_agent_guard.py ............................... [ 44%]
+........................................................................ [ 45%]
+........................................................................ [ 45%]
+...........                                                              [ 45%]
+tests/hooks/test_freshness_pre_edit_create_case.py ...                   [ 45%]
+tests/hooks/test_freshness_subagent_start_policy.py .....                [ 45%]
+tests/hooks/test_launch_job_identity.py ................................ [ 46%]
+........................................................................ [ 46%]
+...............................................                          [ 47%]
+tests/hooks/test_launch_level_guard.py ................................. [ 47%]
+........................................................................ [ 48%]
+........................................................................ [ 48%]
+........................................................................ [ 49%]
+........................................................................ [ 49%]
+........................................................................ [ 50%]
+........................................................................ [ 51%]
+........................................................................ [ 51%]
+........................................................................ [ 52%]
+........................................................................ [ 53%]
+........................................................................ [ 53%]
+........................................................................ [ 54%]
+........................................................................ [ 54%]
+........................................................................ [ 55%]
+........................................................................ [ 56%]
+........................................................................ [ 56%]
+........................................................................ [ 57%]
+........................................................................ [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 59%]
+........................................................................ [ 60%]
+........................................................................ [ 61%]
+........................................................................ [ 61%]
+........................................................................ [ 62%]
+........................................................................ [ 62%]
+........................................................................ [ 63%]
+........................................................................ [ 64%]
+........................................................................ [ 64%]
+........................................................................ [ 65%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+........................................................................ [ 67%]
+........................................................................ [ 67%]
+........................................................................ [ 68%]
+........................................................................ [ 69%]
+........................................................................ [ 69%]
+........................................................................ [ 70%]
+........................................................................ [ 70%]
+........................................................................ [ 71%]
+........................................................................ [ 72%]
+........................................................................ [ 72%]
+........................................................................ [ 73%]
+........................................................................ [ 73%]
+........................................................................ [ 74%]
+........................................................................ [ 75%]
+........................................................................ [ 75%]
+........................................................................ [ 76%]
+........................................................................ [ 76%]
+........................................................................ [ 77%]
+........................................................................ [ 78%]
+........................................................................ [ 78%]
+........................................................................ [ 79%]
+........................................................................ [ 80%]
+........................................................................ [ 80%]
+..........                                                               [ 80%]
+tests/hooks/test_launch_level_guard_l2_tokens.py ....................... [ 80%]
+........................................................................ [ 81%]
+............................................                             [ 81%]
+tests/hooks/test_launch_level_guard_registration.py ............         [ 82%]
+tests/hooks/test_launch_level_guard_with_identity.py ......              [ 82%]
+tests/hooks/test_launch_level_guard_worker.py .......................... [ 82%]
+........................................................................ [ 82%]
+.................................................                        [ 83%]
+tests/hooks/test_launch_level_observations.py ..............sssssss      [ 83%]
+tests/hooks/test_launch_level_pre_push.py .............................. [ 83%]
+........................................................................ [ 84%]
+..............................s......................................... [ 85%]
+......................                                                   [ 85%]
+tests/hooks/test_launch_level_pre_push_records.py ...................... [ 85%]
+...                                                                      [ 85%]
+tests/hooks/test_ob_ctx_check.py ...................                     [ 85%]
+tests/hooks/test_require_orca_worktree_agent.py ........................ [ 85%]
+....................................                                     [ 86%]
+tests/hooks/test_require_orca_worktree_agent_governed.py .               [ 86%]
+tests/hooks/test_worker_stop_guard.py .................................. [ 86%]
+............                                                             [ 86%]
+tests/hooks/test_worker_stop_guard_registration.py ....                  [ 86%]
+tests/audit/test_ac_validation.py ...................................... [ 86%]
+..                                                                       [ 86%]
+tests/audit/test_agent_regression.py ................................... [ 87%]
+.......                                                                  [ 87%]
+tests/audit/test_already_tracked.py .......                              [ 87%]
+tests/audit/test_anti_lazy.py ........                                   [ 87%]
+tests/audit/test_artifact_emitter.py ...........                         [ 87%]
+tests/audit/test_auto_config.py ...........                              [ 87%]
+tests/audit/test_axis_column_populated.py .F..E...FE                     [ 87%]
+tests/audit/test_batch_decomposer.py ...............                     [ 87%]
+tests/audit/test_batch_retry.py ...........                              [ 87%]
+tests/audit/test_benchmark.py .........                                  [ 87%]
+tests/audit/test_budget.py .............................                 [ 88%]
+tests/audit/test_budget_caveat.py ......                                 [ 88%]
+tests/audit/test_checkpoint.py ......                                    [ 88%]
+tests/audit/test_classification.py ..............                        [ 88%]
+tests/audit/test_concurrent_isolation.py ........                        [ 88%]
+tests/audit/test_consolidation.py ............                           [ 88%]
+tests/audit/test_coverage.py .......                                     [ 88%]
+tests/audit/test_credential_scanner.py ..............                    [ 88%]
+tests/audit/test_dead_code.py ........                                   [ 88%]
+tests/audit/test_dependency_graph.py ..........                          [ 88%]
+tests/audit/test_dir_assessment.py ............                          [ 89%]
+tests/audit/test_dnsp_all_agents_fail_bypass.py ........................ [ 89%]
+.........................                                                [ 89%]
+tests/audit/test_dnsp_dedup_collapse.py ......................           [ 89%]
+tests/audit/test_dnsp_does_not_serialize_cohort.py ..................... [ 89%]
+..........                                                               [ 89%]
+tests/audit/test_dnsp_twice_exhaust.py ................................. [ 90%]
+.                                                                        [ 90%]
+tests/audit/test_docs_audit.py .............                             [ 90%]
+tests/audit/test_drift_axis_inactive_when_no_goal_baseline.py .E..E      [ 90%]
+tests/audit/test_dry_run.py ............                                 [ 90%]
+tests/audit/test_duplication.py .........                                [ 90%]
+tests/audit/test_dynamic_enumeration_inv_010.py ........F......          [ 90%]
+tests/audit/test_dynamic_imports.py ............                         [ 90%]
+tests/audit/test_env_matrix.py ................                          [ 90%]
+tests/audit/test_escalation.py ............                              [ 90%]
+tests/audit/test_eval_wiring_multifile.py .........                      [ 91%]
+tests/audit/test_evidence_bound_tb_add_8.py ..........                   [ 91%]
+tests/audit/test_execution_context_full.py .....                         [ 91%]
+tests/audit/test_execution_context_minimal_buildrequest.py ......        [ 91%]
+tests/audit/test_execution_context_no_file_paths.py .....                [ 91%]
+tests/audit/test_filetype_rules.py ......................                [ 91%]
+tests/audit/test_five_axes_overlay.py .F.E..F.FE                         [ 91%]
+tests/audit/test_full_docs_audit.py ...................                  [ 91%]
+tests/audit/test_gitignore_checker.py ........                           [ 91%]
+tests/audit/test_hidden_input_guard.py ...................               [ 91%]
+tests/audit/test_inherited_verdict_freshness_inv_002.py ................ [ 92%]
+..                                                                       [ 92%]
+tests/audit/test_invariant_preservation_NFR_6_through_10.py ............ [ 92%]
+......                                                                   [ 92%]
+tests/audit/test_known_issues.py ............                            [ 92%]
+tests/audit/test_known_issues_lifecycle.py ............                  [ 92%]
+tests/audit/test_monotonicity_halt_F_5_5_5.py ...........                [ 92%]
+tests/audit/test_nfr_conv_6_self_contained.py ..........                 [ 92%]
+tests/audit/test_nfr_conv_9_zero_trust.py .......EE.E................... [ 92%]
+....                                                                     [ 92%]
+tests/audit/test_profile_generator.py .................                  [ 93%]
+tests/audit/test_profiler.py .............................               [ 93%]
+tests/audit/test_regression_halt_pass1_fail2.py ...............          [ 93%]
+tests/audit/test_report_completeness.py ...........                      [ 93%]
+tests/audit/test_report_depth.py ..................                      [ 93%]
+tests/audit/test_report_limitations.py .......                           [ 93%]
+tests/audit/test_resume.py .......                                       [ 93%]
+tests/audit/test_scanner_schema.py .............                         [ 93%]
+tests/audit/test_self_audit_inv_019.py .F.F......E.............          [ 94%]
+tests/audit/test_sequencing_PR06_before_PR04.py ...........F.....        [ 94%]
+tests/audit/test_severity_floor_unweakened.py .F.FF.E.                   [ 94%]
+tests/audit/test_slow_shrink_continues.py ............                   [ 94%]
+tests/audit/test_spot_check.py ..........                                [ 94%]
+tests/audit/test_synthetic_dnsp_dedup_not_regression.py .............    [ 94%]
+tests/audit/test_tiered_keep.py .............                            [ 94%]
+tests/audit/test_tool_orchestrator.py ................                   [ 94%]
+tests/audit/test_validation.py .........                                 [ 94%]
+tests/audit/test_validation_output.py ........                           [ 95%]
+tests/audit/test_wiring_analyzer.py ...................                  [ 95%]
+tests/audit/test_wiring_gate.py ........................................ [ 95%]
+.......................................                                  [ 95%]
+tests/audit/test_wiring_integration.py ....                              [ 95%]
+tests/cli/reflect/test_base_precedence.py ......                         [ 95%]
+tests/cli/reflect/test_classify_fix.py ...........                       [ 96%]
+tests/cli/reflect/test_claudeprocess_reflect_children_restricted.py .... [ 96%]
+.                                                                        [ 96%]
+tests/cli/reflect/test_cli_smoke.py ............                         [ 96%]
+tests/cli/reflect/test_contract_fallback_metadata.py ........            [ 96%]
+tests/cli/reflect/test_contract_status_cli.py ........                   [ 96%]
+tests/cli/reflect/test_docs_cli_parity.py ..                             [ 96%]
+tests/cli/reflect/test_ensemble_fallback_engage.py ...                   [ 96%]
+tests/cli/reflect/test_ensemble_fallback_stub.py ............            [ 96%]
+tests/cli/reflect/test_ensemble_stub_integration.py ...............      [ 96%]
+tests/cli/reflect/test_ensemble_unit.py ..........................       [ 96%]
+tests/cli/reflect/test_fallback_classify.py ......                       [ 96%]
+tests/cli/reflect/test_fallback_config.py .....                          [ 96%]
+tests/cli/reflect/test_fallback_plan.py .............                    [ 97%]
+tests/cli/reflect/test_fallback_select.py ..........                     [ 97%]
+tests/cli/reflect/test_fallback_slot_factory.py ..                       [ 97%]
+tests/cli/reflect/test_fix_loop.py .............                         [ 97%]
+tests/cli/reflect/test_grader_yaml_root.py .                             [ 97%]
+tests/cli/reflect/test_isolate_reviewers_cli.py .......                  [ 97%]
+tests/cli/reflect/test_marker_suppression.py ......                      [ 97%]
+tests/cli/reflect/test_no_nesting_guard.py .....                         [ 97%]
+tests/cli/reflect/test_panel_contract_lint.py .......................... [ 97%]
+................                                                         [ 97%]
+tests/cli/reflect/test_panel_engine.py ...................               [ 97%]
+tests/cli/reflect/test_preflight_phase_complete.py ........              [ 97%]
+tests/cli/reflect/test_promote_plumbing.py .........                     [ 98%]
+tests/cli/reflect/test_remediation_route_table.py ..........             [ 98%]
+tests/cli/reflect/test_remediation_source_template.py .....              [ 98%]
+tests/cli/reflect/test_reviewer_brief_constraints.py ...                 [ 98%]
+tests/cli/reflect/test_reviewer_finding_parity.py .....                  [ 98%]
+tests/cli/reflect/test_reviewer_isolation_gate.py ....                   [ 98%]
+tests/cli/reflect/test_reviewer_readonly_tools.py .....                  [ 98%]
+tests/cli/reflect/test_reviewer_swarm_target_grounding.py ..             [ 98%]
+tests/cli/reflect/test_runner_e2e.py ..........                          [ 98%]
+tests/cli/reflect/test_shadow_exit_script.py ....................        [ 98%]
+tests/cli/reflect/test_shadow_skill_contract.py ...........              [ 98%]
+tests/cli/reflect/test_verdict_mapping.py .............................. [ 98%]
+........                                                                 [ 99%]
+tests/cli/reflect/test_verdict_replay_script.py .............            [ 99%]
+tests/cli/reflect/test_verify_denylist_git_mutations.py ...              [ 99%]
+tests/cli/reflect/test_writeback.py ....                                 [ 99%]
+tests/unit/test_cli_install.py ......................................... [ 99%]
+.....................................................                    [100%]
+
+==================================== ERRORS ====================================
+_ ERROR at setup of TestAxisColumnCanonicalVocabulary.test_canonical_set_in_mirror _
+tests/audit/test_axis_column_populated.py:52: in mirror_text
+    return AGENT_MIRROR.read_text(encoding="utf-8")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md'
+_ ERROR at setup of TestAxisColumnSourceMirrorParity.test_files_byte_identical _
+tests/audit/test_axis_column_populated.py:52: in mirror_text
+    return AGENT_MIRROR.read_text(encoding="utf-8")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md'
+_ ERROR at setup of TestDriftAnnotationRulePresent.test_annotation_token_in_mirror _
+tests/audit/test_drift_axis_inactive_when_no_goal_baseline.py:39: in mirror_text
+    return AGENT_MIRROR.read_text(encoding="utf-8")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md'
+_ ERROR at setup of TestDriftAnnotationSourceMirrorParity.test_files_byte_identical _
+tests/audit/test_drift_axis_inactive_when_no_goal_baseline.py:39: in mirror_text
+    return AGENT_MIRROR.read_text(encoding="utf-8")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md'
+_ ERROR at setup of TestFiveAxesHeaderPresent.test_axes_header_present_in_mirror _
+tests/audit/test_five_axes_overlay.py:46: in mirror_text
+    return AGENT_MIRROR.read_text(encoding="utf-8")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md'
+__ ERROR at setup of TestFiveAxesSourceMirrorParity.test_byte_identical_files __
+tests/audit/test_five_axes_overlay.py:46: in mirror_text
+    return AGENT_MIRROR.read_text(encoding="utf-8")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md'
+_ ERROR at setup of TestPassFailBulletsByteIdentical.test_pass_bullet_present_in_mirror _
+tests/audit/test_nfr_conv_9_zero_trust.py:158: in rf_qa_mirror_text
+    return RF_QA_MIRROR.read_text(encoding="utf-8")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa.md'
+_ ERROR at setup of TestPassFailBulletsByteIdentical.test_fail_bullet_present_in_mirror _
+tests/audit/test_nfr_conv_9_zero_trust.py:158: in rf_qa_mirror_text
+    return RF_QA_MIRROR.read_text(encoding="utf-8")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa.md'
+_ ERROR at setup of TestPassFailBulletsByteIdentical.test_source_and_mirror_byte_identical _
+tests/audit/test_nfr_conv_9_zero_trust.py:158: in rf_qa_mirror_text
+    return RF_QA_MIRROR.read_text(encoding="utf-8")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa.md'
+_ ERROR at setup of TestSelfAuditMirrorParity.test_source_and_mirror_byte_identical _
+tests/audit/test_self_audit_inv_019.py:259: in mirror_text
+    return AGENT_MIRROR.read_text(encoding="utf-8")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md'
+______ ERROR at setup of TestRule6Verbatim.test_rule_6_present_in_mirror _______
+tests/audit/test_severity_floor_unweakened.py:128: in mirror_text
+    return AGENT_MIRROR.read_text(encoding="utf-8")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md'
+=================================== FAILURES ===================================
+__________ TestAxisColumnHeaderPresent.test_header_present_in_mirror ___________
+tests/audit/test_axis_column_populated.py:66: in test_header_present_in_mirror
+    line_no, line = _find_header_line(AGENT_MIRROR)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/audit/test_axis_column_populated.py:39: in _find_header_line
+    for idx, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md'
+_______ TestAxisColumnSourceMirrorParity.test_header_line_number_matches _______
+tests/audit/test_axis_column_populated.py:137: in test_header_line_number_matches
+    mirror_line, _ = _find_header_line(AGENT_MIRROR)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/audit/test_axis_column_populated.py:39: in _find_header_line
+    for idx, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md'
+___ TestCanonicalFileUntouched.test_mirror_rf_qa_byte_identical_post_fixture ___
+tests/audit/test_dynamic_enumeration_inv_010.py:403: in test_mirror_rf_qa_byte_identical_post_fixture
+    mirror = RF_QA_MIRROR.read_bytes()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1050: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa.md'
+______________ TestFiveAxesHeaderPresent.test_agent_mirror_exists ______________
+tests/audit/test_five_axes_overlay.py:58: in test_agent_mirror_exists
+    assert AGENT_MIRROR.is_file(), (
+E   AssertionError: missing mirror rf-qa-qualitative.md at /home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md
+E   assert False
+E    +  where False = is_file()
+E    +    where is_file = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md').is_file
+______________ TestFiveAxesHeaderOrdering.test_ordering_in_mirror ______________
+tests/audit/test_five_axes_overlay.py:97: in test_ordering_in_mirror
+    ord_ = self._ordering(AGENT_MIRROR)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/audit/test_five_axes_overlay.py:82: in _ordering
+    axes = _line_of(path, lambda line: line.startswith(AXES_HEADER_PREFIX))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/audit/test_five_axes_overlay.py:33: in _line_of
+    for idx, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md'
+________ TestFiveAxesCanonicalAxes.test_all_five_axes_appear_in_mirror _________
+tests/audit/test_five_axes_overlay.py:133: in test_all_five_axes_appear_in_mirror
+    body = "\n".join(self._slice_between_headers(AGENT_MIRROR))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/audit/test_five_axes_overlay.py:113: in _slice_between_headers
+    lines = path.read_text(encoding="utf-8").splitlines()
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md'
+_____________ TestSelfAuditHeadingPresent.test_agent_mirror_exists _____________
+tests/audit/test_self_audit_inv_019.py:279: in test_agent_mirror_exists
+    assert AGENT_MIRROR.is_file(), (
+E   AssertionError: missing mirror rf-qa-qualitative.md at /home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md
+E   assert False
+E    +  where False = is_file()
+E    +    where is_file = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md').is_file
+_ TestSelfAuditHeadingPresent.test_self_audit_heading_at_or_after_line_794_mirror _
+tests/audit/test_self_audit_inv_019.py:293: in test_self_audit_heading_at_or_after_line_794_mirror
+    line = _line_of(
+tests/audit/test_self_audit_inv_019.py:263: in _line_of
+    for idx, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md'
+___ TestCanonicalRfQaUntouched.test_mirror_rf_qa_byte_identical_post_fixture ___
+tests/audit/test_sequencing_PR06_before_PR04.py:476: in test_mirror_rf_qa_byte_identical_post_fixture
+    mirror = RF_QA_MIRROR.read_bytes()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1050: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa.md'
+______ TestSeverityFloorSliceHash.test_slice_hash_matches_baseline_mirror ______
+tests/audit/test_severity_floor_unweakened.py:163: in test_slice_hash_matches_baseline_mirror
+    start, end, slice_text = self._locate_post_m4_slice(AGENT_MIRROR)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/audit/test_severity_floor_unweakened.py:145: in _locate_post_m4_slice
+    header_line = _find_line(
+tests/audit/test_severity_floor_unweakened.py:91: in _find_line
+    for idx, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md'
+______ TestCriticalRulesBlockHash.test_block_hash_matches_baseline_mirror ______
+tests/audit/test_severity_floor_unweakened.py:184: in test_block_hash_matches_baseline_mirror
+    _, _, block_text = _critical_rules_block(AGENT_MIRROR)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/audit/test_severity_floor_unweakened.py:102: in _critical_rules_block
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md'
+___ TestCriticalRulesBlockHash.test_byte_diff_block_source_vs_mirror_is_zero ___
+tests/audit/test_severity_floor_unweakened.py:193: in test_byte_diff_block_source_vs_mirror_is_zero
+    _, _, mirror_block = _critical_rules_block(AGENT_MIRROR)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/audit/test_severity_floor_unweakened.py:102: in _critical_rules_block
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.claude/agents/rf-qa-qualitative.md'
+=============================== warnings summary ===============================
+tests/audit/test_invariant_preservation_NFR_6_through_10.py::TestInvariant3_PersistentArtifact::test_canonical_subdirs_all_present
+  /home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.venv/lib/python3.11/site-packages/_pytest/fixtures.py:1392: PytestRemovedIn10Warning: Class-scoped fixtures defined as instance methods are deprecated.
+  Instance attributes set in the 'observed_subdirs' fixture will NOT be visible to test methods,
+  as each test gets a new instance while the fixture runs only once per class.
+  Use a @classmethod decorator below @pytest.fixture and set attributes on cls instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#class-scoped-fixture-as-instance-method
+    fixturefunc = resolve_fixture_function(fixturedef, request)
+
+tests/audit/test_invariant_preservation_NFR_6_through_10.py::TestInvariant4_ZeroTrustQA::test_pass_bullet_byte_identical
+  /home/coder/workspaces/worktrees/IronClaude/issue-769-trim/.venv/lib/python3.11/site-packages/_pytest/fixtures.py:1392: PytestRemovedIn10Warning: Class-scoped fixtures defined as instance methods are deprecated.
+  Instance attributes set in the 'rf_qa_text' fixture will NOT be visible to test methods,
+  as each test gets a new instance while the fixture runs only once per class.
+  Use a @classmethod decorator below @pytest.fixture and set attributes on cls instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#class-scoped-fixture-as-instance-method
+    fixturefunc = resolve_fixture_function(fixturedef, request)
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_runs_without_tasklist
+  /home/coder/workspaces/worktrees/IronClaude/issue-769-trim/tests/cli/reflect/test_contract_status_cli.py:90: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem():
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_does_not_launch_reflect_audit_machinery
+  /home/coder/workspaces/worktrees/IronClaude/issue-769-trim/tests/cli/reflect/test_contract_status_cli.py:109: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem():
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_validate_does_not_write_lock_by_default
+  /home/coder/workspaces/worktrees/IronClaude/issue-769-trim/tests/cli/reflect/test_contract_status_cli.py:133: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem() as fs:
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_output_is_metadata_only
+  /home/coder/workspaces/worktrees/IronClaude/issue-769-trim/tests/cli/reflect/test_contract_status_cli.py:157: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem():
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_validate_output_redacts_raw_payload_body
+  /home/coder/workspaces/worktrees/IronClaude/issue-769-trim/tests/cli/reflect/test_contract_status_cli.py:259: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem() as fs:
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/audit/test_axis_column_populated.py::TestAxisColumnHeaderPresent::test_header_present_in_mirror
+FAILED tests/audit/test_axis_column_populated.py::TestAxisColumnSourceMirrorParity::test_header_line_number_matches
+FAILED tests/audit/test_dynamic_enumeration_inv_010.py::TestCanonicalFileUntouched::test_mirror_rf_qa_byte_identical_post_fixture
+FAILED tests/audit/test_five_axes_overlay.py::TestFiveAxesHeaderPresent::test_agent_mirror_exists
+FAILED tests/audit/test_five_axes_overlay.py::TestFiveAxesHeaderOrdering::test_ordering_in_mirror
+FAILED tests/audit/test_five_axes_overlay.py::TestFiveAxesCanonicalAxes::test_all_five_axes_appear_in_mirror
+FAILED tests/audit/test_self_audit_inv_019.py::TestSelfAuditHeadingPresent::test_agent_mirror_exists
+FAILED tests/audit/test_self_audit_inv_019.py::TestSelfAuditHeadingPresent::test_self_audit_heading_at_or_after_line_794_mirror
+FAILED tests/audit/test_sequencing_PR06_before_PR04.py::TestCanonicalRfQaUntouched::test_mirror_rf_qa_byte_identical_post_fixture
+FAILED tests/audit/test_severity_floor_unweakened.py::TestSeverityFloorSliceHash::test_slice_hash_matches_baseline_mirror
+FAILED tests/audit/test_severity_floor_unweakened.py::TestCriticalRulesBlockHash::test_block_hash_matches_baseline_mirror
+FAILED tests/audit/test_severity_floor_unweakened.py::TestCriticalRulesBlockHash::test_byte_diff_block_source_vs_mirror_is_zero
+ERROR tests/audit/test_axis_column_populated.py::TestAxisColumnCanonicalVocabulary::test_canonical_set_in_mirror
+ERROR tests/audit/test_axis_column_populated.py::TestAxisColumnSourceMirrorParity::test_files_byte_identical
+ERROR tests/audit/test_drift_axis_inactive_when_no_goal_baseline.py::TestDriftAnnotationRulePresent::test_annotation_token_in_mirror
+ERROR tests/audit/test_drift_axis_inactive_when_no_goal_baseline.py::TestDriftAnnotationSourceMirrorParity::test_files_byte_identical
+ERROR tests/audit/test_five_axes_overlay.py::TestFiveAxesHeaderPresent::test_axes_header_present_in_mirror
+ERROR tests/audit/test_five_axes_overlay.py::TestFiveAxesSourceMirrorParity::test_byte_identical_files
+ERROR tests/audit/test_nfr_conv_9_zero_trust.py::TestPassFailBulletsByteIdentical::test_pass_bullet_present_in_mirror
+ERROR tests/audit/test_nfr_conv_9_zero_trust.py::TestPassFailBulletsByteIdentical::test_fail_bullet_present_in_mirror
+ERROR tests/audit/test_nfr_conv_9_zero_trust.py::TestPassFailBulletsByteIdentical::test_source_and_mirror_byte_identical
+ERROR tests/audit/test_self_audit_inv_019.py::TestSelfAuditMirrorParity::test_source_and_mirror_byte_identical
+ERROR tests/audit/test_severity_floor_unweakened.py::TestRule6Verbatim::test_rule_6_present_in_mirror
+= 12 failed, 11679 passed, 13 skipped, 2 xfailed, 7 warnings, 11 errors in 994.14s (0:16:34) =
+rc=1

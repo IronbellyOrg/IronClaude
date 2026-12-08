@@ -1,0 +1,29 @@
+# Consumer projection of ../merge/adversarial/merged-verdict.yaml and its actual return contract.
+merge_method: adversarial
+verdict: PASS
+convergence_score: 1.0
+base_variant: "variant-3-original (reviewer-3; refactorer; requested class opus, backend unverified)"
+source_cards:
+  - path: reviewer-cards/reviewer-1.md
+    calibrated_confidence: 0.79
+  - path: reviewer-cards/reviewer-2.md
+    calibrated_confidence: 0.60
+  - path: reviewer-cards/reviewer-3.md
+    calibrated_confidence: 0.83
+finding_counts: {blocking: 0, label_high: 0, medium: 4, note: 8}
+findings:
+  - {id: M-01, grade: Medium, category: Drift, summary: "Coder proposal omits specified contents and derived consumers."}
+  - {id: M-02, grade: Medium, kind: Plan ambiguity, summary: "Historical score/price rows need historical Status cells and new unscored placement needs an owner-exception record."}
+  - {id: M-03, grade: Medium, kind: Plan risk, summary: "Removing the old Qwen display override changes deployed old-model labels and conflicts with a synthetic test expectation."}
+  - {id: M-04, grade: Medium, kind: Plan risk, summary: "Exact-spelling assertions need an oracle independent of self-consistent changed data."}
+  - {id: M-05, grade: Note, summary: "Retry descriptions must distinguish dated and deployed membership."}
+  - {id: M-06, grade: Note, summary: "Configured slot windows differ by tier and code path."}
+  - {id: M-07, grade: Note, summary: "The observation record already preserves the prior pilot's no-smoke fact."}
+  - {id: M-08, grade: Note, summary: "Copied claim evidence needs an explicit link mapping."}
+  - {id: M-09, grade: Note, summary: "Combined-check ownership wording is workable."}
+  - {id: M-10, grade: Note, summary: "Package and deployed slots differ until Coder coordination lands."}
+  - {id: M-11, grade: Note, summary: "New bundled version follows the change date convention."}
+  - {id: M-12, grade: Note, summary: "Gateway-wide new-alias uniqueness is UNVERIFIED."}
+producer_contract: ../merge/adversarial/return-contract.yaml
+producer_verdict: ../merge/adversarial/merged-verdict.yaml
+merged_output: ../merge/merged-review-card.md

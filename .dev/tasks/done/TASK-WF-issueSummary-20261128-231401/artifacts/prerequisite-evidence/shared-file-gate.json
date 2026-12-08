@@ -1,0 +1,19 @@
+{
+  "checked_at": "2026-11-28T22:53:20Z",
+  "authority": ".dev/iterations/iteration-3/stories/901.md:15",
+  "scope": "Parent-controlled shared-file sequencing; not a plan mutation or runtime lock",
+  "open_prs_touching_worker_contract": [],
+  "claims_updated_since": "2026-11-26",
+  "claim_marker": "<!-- sc:issue:claim -->",
+  "issues": [
+    {"repo": "IronbellyOrg/IronClaude", "number": 793, "state": "OPEN", "recent_claim_count": 0},
+    {"repo": "IronbellyOrg/IronClaude", "number": 734, "state": "OPEN", "recent_claim_count": 0},
+    {"repo": "IronbellyOrg/IronClaude", "number": 869, "state": "OPEN", "recent_claim_count": 0},
+    {"repo": "IronbellyOrg/IronClaude", "number": 918, "state": "OPEN", "recent_claim_count": 0},
+    {"repo": "IronbellyOrg/IronClaude", "number": 788, "state": "OPEN", "recent_claim_count": 0},
+    {"repo": "IronbellyOrg/IronOrca", "number": 13, "planning_key": 20013, "state": "OPEN", "recent_claim_count": 0}
+  ],
+  "all_commands_exit_code": 0,
+  "gate_passed": true,
+  "limitation": "Point-in-time evidence only. Reconfirm before shared-file execution if time or competing state changes; before shipping update from origin/integration as story requires."
+}

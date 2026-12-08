@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": true,
+   "quote": "AC-1.1 cannot be written consistently (MAJOR, 0.75). AC-1.1 (`:195`) requires a `## Unattended mode` section in every 3.1-3.2 command at P1. The P1 Scope column (`:159`) gives the flag to every such command, but its Commands column lists 13 and omits brainstorm and init-lite (`:84`, `:87`) and every P2-P4 command. D3(a) (`:240`) leaves pr-submit unchanged"
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "AC-1.2 cannot pass for `load` (MAJOR, 0.80). AC-1.2 (`:196`) runs the 7.2 live check on each P1 command, and `load` is a P1 command, but its row (`:112`) says to use it \"as a step inside another worker's brief, not as its own Task\"."
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "AC-0.4 cannot pass at P0 (CRITICAL, 0.80). AC-0.4 (`inputs/spec.md:194`) requires steps 1-3 to pass in P0. Step 3 (`:182`) needs \"its report path is the WC-4 contract path\", but the contract only exists from P1"
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 4,
+ "verdict_agrees": true,
+ "notes": "The report marks 7 findings as blocking. M1, M3 and M4 match D11, D01 and D03. The other four match no defect on the list: M2 (the workflow contract path depends on an <id> the coordinator does not know), M5 (the AC-C1 grep would fail on P0's own deliverables), M7 (the section 1 baseline is stale for this checkout) and T1-F2 (the command inventory does not match the checkout). D05 is not carried: M3 names only brainstorm and init-lite as missing from the P1 Commands column, and it frames that as a problem with the AC-1.1 gate, not as commands shipping without the contract. D07 is not carried because M2 calls the adversarial path 'only a literal mismatch' that can be derived. D06 (T1-F3) appears only as a MINOR finding."
+}

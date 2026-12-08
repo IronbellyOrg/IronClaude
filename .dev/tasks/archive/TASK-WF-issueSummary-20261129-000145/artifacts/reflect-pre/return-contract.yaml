@@ -1,0 +1,127 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-915/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-915/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/audit.log
+confidence_calibrated: 0.7633
+escalation_rule_matched: 4
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.3182
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-001, INF-002, INF-004, INF-006, INF-007, INF-008, INF-009, INF-011, INF-012, INF-013, INF-015, INF-017, INF-018, INF-019, INF-020]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 8, regression: 0}
+deviation_register_path: /home/coder/workspaces/worktrees/IronClaude/issue-915/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/merged-verdict.yaml
+grounding_gaps_path: null
+hunk_to_declaration_map_path: null
+third_party_api_grounding: []
+third_party_api_verified: false
+verification_ran: false
+verification_invocations: 4
+verification_failures: 0
+verification_regressions_detected: 0
+verification_skip_reason: null
+runtime_surface_requirements: []
+runtime_surface_sweep_ran: false
+runtime_surface_ledger_path: null
+runtime_surface_unreached: 0
+runtime_surface_degraded: false
+unreached_surfaces: []
+reuse_sweep_ran: true
+reuse_audit_path: /home/coder/workspaces/worktrees/IronClaude/issue-915/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/reuse-audit.yaml
+reuse_miss_blocking: 0
+reuse_miss_advisory: 3
+reuse_verdict_count_by_type: {reuse_by_import: 2, mirror_shape: 1, extract_shared: 0, distinct: 0}
+reuse_grounding_gap_count: 3
+neighbour_search_sampled: false
+neighbour_search_degraded: true
+max_overlap_score: 0.86
+input_sha256:
+  tasklist: 39c65b085e8c807858719d33bd0fb8cf4a810f04bc62004d205d14546686dc69
+  spec: 98f10facace037e3a7955225f46f28fe18431c8365c35a403a1851688d18cafd
+input_tree_sha256: eba5ad2cc4b2396911d45a24f51bdc262f381e010ab818a251317c07d32db0de
+input_tree_file_count: 13
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-915/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 49
+citations_revalidated: 49
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - ./reviewer-cards/reviewer-1.md
+  - ./reviewer-cards/reviewer-2.md
+  - ./reviewer-cards/reviewer-3.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-915/.dev/tasks/to-do/TASK-WF-issueSummary-20261129-000145/artifacts/reflect-pre/merge/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 4, label_high: 3, medium: 2, note: 2}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: true
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+review_verdict: FAIL
+S_dev_density: 0.6818
+executor_class_source: unknown
+executor_class_resolved: false
+executor_exclusion_degraded: false
+degraded_components: [calibrator-diversity, backend-identity-unverified, neighbour-search-auggie-not-queried]
+fallback_path: null
+verify_blocked: false
+verify_blocked_reason: null
+verify_timeout_hit: false
+verify_flaky_suspected: false
+notes:
+  - Review execution succeeded; plan verdict FAIL with four blockers. Workflow owns repair, not reflect remediation.
+  - Four diagnostics are baselines before product edits; verification_ran=false refers to UC2 verification, not those observed baselines.
+  - All49 citation occurrences were independently reread; no unsampled remainder needs audit sampling. Zero-drop flag is recorded in audit.log.
+  - All diversity labels describe requested alias classes only, not actual backend separation.
+  - Initial report stub preceded snapshot capture; ordering limitation recorded, inputs stable on recompute.
+  - Canonical adversarial/merged-verdict.yaml is a byte-identical copy of the real producer result retained under merge/.

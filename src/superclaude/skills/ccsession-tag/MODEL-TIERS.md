@@ -3,7 +3,9 @@
 One place to see which model sits in which tier, and the evals and prices that put it there.
 
 - **Scores and prices checked:** 2026-09-30 (Muse Wonder rows: 2026-10-14).
-- **Tiers last changed:** 2026-11-11 (owner decisions of 2026-11-10 and 2026-11-11, IronClaude issue 488 and Coder
+- **Packaged membership last changed:** 2026-11-30 (issue 926): `glm-5.4` replaces `glm-5.3` and
+  `qwen4-max` replaces `Qwen3.8-max`, in the same positions. New scores and prices are Not known yet.
+- **Earlier tier decisions:** 2026-11-11 (owner decisions of 2026-11-10 and 2026-11-11, IronClaude issue 488 and Coder
   issue 494: new Tier 2b, Tier 3 cut to GLM-5.3 and Qwen3.8 Max, Tier 4 adds Claude Haiku 5.5 and Grok 4.7).
   On 2026-11-12 the owner confirmed Claude Haiku 5.5 in Tier 4 as an exception to the placement rules, pinned
   `issue-worker-t3` to Tier 2b and moved retry-ladder rung 0 to `T2bModel01`; no tier contents changed that day.
@@ -11,7 +13,12 @@ One place to see which model sits in which tier, and the evals and prices that p
 - **Where tiers actually take effect:** the Coder workspace env, `IronbellyOrg/Coder` file
   `templates/VSCode-AIDev02/aienv.d/defaults.sh` (`T<N>Model0<M>` slots, for example `T1aModel01`). ccsession profiles live
   in `ccsession-models.json` next to this file. This page is the reasoning behind both; when a tier
-  changes, update all three together.
+  changes, coordinate all three together. The table below describes current packaged review data and desired
+  workspace order, not a deployed migration: the defaults inspected on 2026-11-30 still name the old pair.
+  No Coder file is changed by issue 926. An owner-filed Coder follow-up must replace existing slots,
+  short aliases and `CCSESSION_MODEL_ORDER` together, preserving other order/windows and following
+  issue 924 decision 10. Until then, tier aliases use the old external slots; the new named IDs are
+  outside those slots and have plain forwarding without local tier fallback.
 
 ## Contents
 
@@ -23,26 +30,76 @@ One place to see which model sits in which tier, and the evals and prices that p
 6. [How to update this page](#6-how-to-update-this-page)
 7. [Column meanings and footnotes](#7-column-meanings-and-footnotes)
 
+## Agent-file selection and failover attribution
+
+The issue #915 route uses a literal picker ID (a tier ID, or the ID of any gateway chat model,
+in a tier or not; image-generation entries are excluded) in a discoverable project agent's
+`model:` frontmatter, then `Agent(subagent_type="<name>", prompt="...")` with no per-call
+`model` override. The exposed Agent model argument is alias-only; skill and command frontmatter
+also stays alias-only by repository policy. No headless process, generator or environment remap
+is introduced. Existing issue-worker pins and their `E-TIER-UNAVAILABLE` stop remain exact;
+`auggie-reviewer` and `eval-suite-author` retain `opus`, and `sc-bare-review` retains `sonnet`.
+On 2026-11-30 named and tier IDs written in agent files were served as requested when the files
+existed before the session started (evidence and limits: `docs/reference/model-aliases.md`).
+A file's existence alone does not prove discovery or availability.
+
+A **named ID is not a pin**. `local-gateway-alias-proxy.py:named_fallback` chooses the allowed
+tier with the requested model's best position (then tier number/suffix), tries that model first,
+then the other unique models in that tier. Production accepts silent failover. A model in no
+allowed tier has no tier fallback chain and reaches ordinary forwarding (sent as asked, never
+switched to another model); one such model, `muse-ember-1.0`, was served on 2026-11-30 for one
+user, which does not establish acceptance for every user. Agent files may name such a model
+(owner decision of 2026-11-30). No tier placement, window or runtime access rule changes here.
+
+Evaluation records must separate requested picker ID, resolved native request, observed served ID
+and its source, effort/context, and outcome. Stop new scoring and mark **INVALID** when unserved,
+substituted, or served identity is unknown; text replies and model self-identification are not
+proof. The proxy's alias-resolution REQUEST and sampled backend-model RESPONSE audit lines are
+separate, without a shared request ID or guaranteed pairing. The initial response sample may
+miss a model field. Do not infer identity from nearby concurrent log lines or frontend telemetry,
+and do not expose secrets or unrelated request content when collecting evidence.
+
+The launcher's default aliases request tiers with `[1m]`, only for tiers the workspace owner
+may use; other alias variables remain inherited. The suffix identifies a request convention,
+not the backend that served it, and does not override the configured windows below.
+The review-panel labels `review-seat-5a`, `review-seat-5b` and `review-seat-5c` (legacy review-data
+keys `tier5a`, `tier5b`, `tier5c`) are review seats, not ccsession tiers or additions to this table.
+
 ## 1. Tiers at a glance
 
 Tier names match the Coder env slots (`T0Model01` is Tier 0, `T1aModel01` is Tier 1a); a tier is a
 number with an optional letter. Prices are USD per million tokens (input / cached input / output).
 Who starts where and which tiers they see come from `CCSESSION_TIER_RULES` in the same Coder env
 file (see the README's "Per-user tiers"): anyone with a Coder role above Member starts on Tier 1b
-(Coder issue 445, release `20261104-1`; Tier 1a before that) with every tier and each model listed in the picker; a Member starts on Tier 2 and sees Tiers 2, 3
-and 4 only.
+(Coder issue 445, release `20261104-1`; Tier 1a before that) with every tier and each model listed in the picker; a Member starts on Tier 2 and sees Tiers 2, 2b, 3
+and 4 only. That limit applies to the person's own choices (the picker, the start tier, `/model` and
+`--tier`). A request made for an agent is served from any tier whatever the person's role, so an agent
+file may name a tier the person cannot pick (issue 932). Claude Code marks every agent request with the
+header `x-claude-code-agent-id`; the picker and the start tier are unchanged.
 
-Every model also has its own window, used when it is chosen by name (`--model` or the picker's
-individual entries): 850K for each model except Grok 4.7 (500K).
+Windows are configured policy, not measured backend maxima. The inspected predecessor slots use
+850K in Tier 2 and 900K in Tiers 2b/3 (Grok remains 500K). Named launch takes the first matching
+slot in tier order; named failover chooses the best list position, so these paths can use different
+slots. The replacement profiles and picker large-context settings retain 1,000,000. A model in no
+tier gets 1,000,000 only if the picker's `one_million_context` list names it; otherwise
+`models.py:model_window` returns the 200,000 default (`not in any tier`), and `ccsession --model`
+prints a warning. Neither is proof of backend support (pinned by `tests/unit/test_ccsession_tiers.py`).
+
+On 2026-11-30 the raw gateway catalog listed exact `glm-5.4` and `qwen4-max`; a tiny direct request
+to each returned HTTP 200 with the matching response `model`. Catalog/detail responses exposed no
+context limits; `/model/info` had no matching models and `/cli/model/info` returned 404. Maximum
+supported context is **UNVERIFIED**. These are response-reported IDs, not independently established
+provider identities, agent-file discovery or quality scores. One shared check for issues 915/922/926
+preserves these observations; the earlier 915 pilot sent neither replacement to the gateway.
 
 | Tier | Role | Models in failover order (gateway id) | Intelligence | Price range | Tier window | ccsession profile |
 |---|---|---|---|---|---|---|
 | **Tier 0** | Premium. Top-priced reasoning, used on purpose, never by default. | Claude Fable 5.1 (`claude-fable-5-1`), GPT-6 Astra (`gpt-6-astra`) | 52.7-53.4 | $10.00 / $0.25-1.00 / $50.00 | 850K | none |
 | **Tier 1a** | Claude frontier. | Claude Opus 5.5 (`claude-opus-5-5`), Claude Sonnet 5.5 (`claude-sonnet-5-5`) | 56.0-57.6 | $2.00-4.00 / $0.20 / $10.00-20.00 | 850K | `claude` (Opus) |
 | **Tier 1b** | Frontier mix. Start tier for roles above Member. | Claude Sonnet 5.5 (`claude-sonnet-5-5`), GPT-6.1 Sol (`gpt-6.1-sol`), Muse Wonder Full 1.0 (`muse-wonder-full-1.0`) | 51.8-56.0 | $2.00 / $0.10-0.20 / $10.00; Muse Wonder Full on subscription | 850K | `gpt` (6.1 Sol), `wonderfull` |
-| **Tier 2** | Strong and cheap. Start tier for Members. | GPT-6.1 Sol (`gpt-6.1-sol`), GLM-5.3 (`glm-5.3`), Grok 4.7 (`grok-4.7`), Qwen3.8 Max (`Qwen3.8-max`), Muse Wonder 1.0 (`muse-wonder-1.0`), Muse Spark 1.3 (`muse-spark-1.3`) | 44.8-52 | $1.25-2.00 / $0.10-0.50 / $4.25-10.00; Muse Wonder on subscription | 500K | `grok`, `qwen`, `glm`, `muse`, `wonder` |
-| **Tier 2b** | Review-panel and fallback tier: the old Tier 3 list without Grok 4.7 and Muse Spark 1.3. After repeated 429s from GPT-6.1 Terra the request moves on to GLM-5.3 (a 429 on the immediate-switch list moves it at once): the first two other 429s go back to Claude Code to retry, the third parks Terra and the request moves to the next eligible model, with no Terra-specific rule (owner, 2026-11-12; see the README tier section). | GPT-6.1 Terra (`gpt-6.1-terra`), GLM-5.3 (`glm-5.3`), Qwen3.8 Max (`Qwen3.8-max`), Muse Wonder 1.0 (`muse-wonder-1.0`) | 44.8-52 (GPT-6.1 Terra not scored yet) | $1.40-4.00 / $0.20-0.26 / $4.40-20.00 (Terra not priced yet); Muse Wonder on subscription | 900K | none |
-| **Tier 3** | Strong and cheap, GLM-5.3 first. | GLM-5.3 (`glm-5.3`), Qwen3.8 Max (`Qwen3.8-max`) | 44.8-45.4 | $1.40-1.65 / $0.206-0.26 / $4.40-4.951 | 900K | none |
+| **Tier 2** | Start tier for Members; replacements retain predecessor positions by owner direction. | GPT-6.1 Sol (`gpt-6.1-sol`), GLM 5.4 (`glm-5.4`), Grok 4.7 (`grok-4.7`), Qwen 4 Max (`qwen4-max`), Muse Wonder 1.0 (`muse-wonder-1.0`), Muse Spark 1.3 (`muse-spark-1.3`) | Not known yet for replacements; other models in section 2 | Not known yet for replacements; other models in section 2 | 500K | `grok`, `qwen`, `glm`, `muse`, `wonder` |
+| **Tier 2b** | Review-panel and fallback tier. Terra follows the unchanged general 429 count: first two other 429s go back to Claude Code, third parks Terra; immediate-switch errors switch at once. The historical 2026-11-12 next model was GLM-5.3; the desired replacement is GLM 5.4 (see README). | GPT-6.1 Terra (`gpt-6.1-terra`), GLM 5.4 (`glm-5.4`), Qwen 4 Max (`qwen4-max`), Muse Wonder 1.0 (`muse-wonder-1.0`) | Not known yet for replacements/Terra; Muse Wonder 52 | Not known yet for replacements/Terra; Muse Wonder on subscription | 900K | none |
+| **Tier 3** | GLM 5.4 first; unchanged relative positions. | GLM 5.4 (`glm-5.4`), Qwen 4 Max (`qwen4-max`) | Not known yet | Not known yet | 900K | none |
 | **Tier 4** | Budget. Bulk and low-stakes work. | GPT-6 Luna (`gpt-6-luna`), Claude Haiku 5.5 (`claude-haiku-5-5`, unscored, placed by the owner), Grok 4.7 (`grok-4.7`, last because its own window is 500K) | 38.1 (Luna); Haiku 5.5 not scored yet | $0.10 / $0.01 / $0.50 (Luna); Haiku 5.5 not priced here yet | 500K | none |
 
 **Note on Tier 0 versus Tier 1a.** Tier 0 is a price category, not a capability step: Opus 5.5 and
@@ -63,9 +120,10 @@ strong, budget) plus an empty "2". The deployed names above are what the env and
 
 ## 2. Full scoreboard
 
-Every model scored, highest intelligence first. Status: **Tier N** (in use), **Candidate** (fits a
-tier, waiting on gateway access), **Removed** (superseded by a newer model from the same provider),
-**Excluded** (beaten on both score and price). Gateway = served by the company gateway on 2026-10-14.
+Historical scored models are ordered by intelligence; unscored replacements follow them. Status:
+**Tier N** names packaged membership, not proof of the deployed workspace slots. **Candidate** waits
+on gateway access, **Removed** is superseded in the package, **Excluded** lost the score/price comparison.
+Gateway is the historical 2026-10-14 observation except replacement rows [i], dated 2026-11-30.
 
 | Model | Provider | Status | Intelligence | HLE % | Terminal-Bench 4.0 % | Input | Cached input | Output | AA $/task | Gateway |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -82,8 +140,8 @@ tier, waiting on gateway access), **Removed** (superseded by a newer model from 
 | GPT-5.6 Sol | OpenAI | Removed | 47.0 | 49.5 | 39.9 | $4.00 | $0.40 | $20.00 | $1.99 | yes |
 | Grok 4.7 [c] | xAI | **Tier 2, 4** | 46.4 | 43.1 | 25.8 | $2.00 | $0.50 | $6.00 | $3.74 | yes |
 | MiMo-V2.6-Pro | Xiaomi | Candidate (Tier 2) | 46.3 | 49.4 | 34.8 | $0.435 | $0.0036 | $0.87 | n/a | no |
-| Qwen3.8 Max (0902) [d] | Alibaba | **Tier 2, 2b, 3** | 45.4 | 43.1 | 38.9 | $1.65 | $0.206 | $4.951 | $5.41 | yes |
-| GLM-5.3 | Z AI | **Tier 2, 2b, 3** | 44.8 | 42.3 | 41.9 | $1.40 | $0.26 | $4.40 | $2.01 | yes |
+| Qwen3.8 Max (0902) [d] | Alibaba | Removed from package 2026-11-30 | 45.4 | 43.1 | 38.9 | $1.65 | $0.206 | $4.951 | $5.41 | yes |
+| GLM-5.3 | Z AI | Removed from package 2026-11-30 | 44.8 | 42.3 | 41.9 | $1.40 | $0.26 | $4.40 | $2.01 | yes |
 | Step 5 Preview | StepFun | Excluded | 43.7 | 46.5 | 33.3 | $1.00 | $0.05 | $2.70 | n/a | no |
 | Kimi K3 (Max) | Moonshot | Excluded | 43.6 | 46.9 | 12.6 | $3.00 | $0.30 | $15.00 | n/a | no |
 | GPT-5.6 Terra | OpenAI | Removed | 42.1 | 42.9 | 35.4 | $2.00 | $0.20 | $12.00 | $1.40 | yes |
@@ -96,6 +154,8 @@ tier, waiting on gateway access), **Removed** (superseded by a newer model from 
 | GPT-5.6 Luna | OpenAI | Removed | 37.3 | 39.5 | 11.6 | $0.20 | $0.02 | $1.20 | $0.18 | yes |
 | MiniMax M3 [g] | MiniMax | Excluded | 29.2 | 39.0 | 2.0 | $0.30 | $0.06 | $1.20 | n/a | no |
 | Claude Haiku 4.5 (reasoning) | Anthropic | Excluded | 16.9 | 10.4 | 0.0 | $1.00 | $0.10 | $5.00 | n/a | yes |
+| GLM 5.4 [i] | Z AI | **Tier 2, 2b, 3** (unscored) | Not known yet | Not known yet | Not known yet | Not known yet | Not known yet | Not known yet | Not known yet | direct 200 [i] |
+| Qwen 4 Max [i] | Alibaba | **Tier 2, 2b, 3** (unscored) | Not known yet | Not known yet | Not known yet | Not known yet | Not known yet | Not known yet | Not known yet | direct 200 [i] |
 
 ## 3. By provider
 
@@ -139,14 +199,18 @@ Only providers with a model in a tier are shown; candidates and excluded provide
 | Model | Status | Intelligence | HLE % | Terminal 4.0 % | Input | Cached | Output | AA $/task |
 |---|---|---|---|---|---|---|---|---|
 | Grok 4.7 [c] | **Tier 2, 4** | 46.4 | 43.1 | 25.8 | $2.00 | $0.50 | $6.00 | $3.74 |
-| Qwen3.8 Max (0902) [d] | **Tier 2, 2b, 3** | 45.4 | 43.1 | 38.9 | $1.65 | $0.206 | $4.951 | $5.41 |
-| GLM-5.3 | **Tier 2, 2b, 3** | 44.8 | 42.3 | 41.9 | $1.40 | $0.26 | $4.40 | $2.01 |
+| Qwen 4 Max [i] | **Tier 2, 2b, 3** (unscored) | Not known yet | Not known yet | Not known yet | Not known yet | Not known yet | Not known yet | Not known yet |
+| GLM 5.4 [i] | **Tier 2, 2b, 3** (unscored) | Not known yet | Not known yet | Not known yet | Not known yet | Not known yet | Not known yet | Not known yet |
+| Qwen3.8 Max (0902) [d] | Removed from package 2026-11-30 | 45.4 | 43.1 | 38.9 | $1.65 | $0.206 | $4.951 | $5.41 |
+| GLM-5.3 | Removed from package 2026-11-30 | 44.8 | 42.3 | 41.9 | $1.40 | $0.26 | $4.40 | $2.01 |
 | GLM-5.3-Flash | Candidate | 41.8 | 39.9 | 32.8 | $0.15 | $0.03 | $0.50 | n/a |
 
 ## 4. Removed and excluded models
 
 | Model | Decision | Why |
 |---|---|---|
+| GLM-5.3 (`glm-5.3`) | Removed from package 2026-11-30 | Owner-directed in-place replacement by `glm-5.4` (issue 926), not a measured score/price comparison. Old measurements stay historical. External Coder slots still require coordination. |
+| Qwen3.8 Max (`Qwen3.8-max`) | Removed from package 2026-11-30 | Owner-directed in-place replacement by `qwen4-max` (issue 926), not a measured score/price comparison. Old measurements stay historical. External Coder slots still require coordination. |
 | GPT-6 Sol | Removed | GPT-6.1 Sol scores higher on every eval at the same input and output price and half the cached-input price ($0.72 vs $1.05 per AA task). |
 | GPT-5.6 Sol | Removed | Beaten by GPT-6.1 Sol on intelligence and terminal score at half the price or less on every token type. |
 | GPT-5.6 Terra | Removed | Lower scores than GPT-6.1 Sol and a higher output price. |
@@ -156,8 +220,9 @@ Only providers with a model in a tier are shown; candidates and excluded provide
 | MiniMax M3 | Excluded | GPT-6 Luna scores 38.1 vs 29.2 and is cheaper on every token type. |
 | Step 5 Preview, Kimi K3 | Excluded | MiMo-V2.6-Pro beats both on all three evals and is cheaper on every token type. |
 
-A removed model can still be reachable on the gateway; it just never gets a tier slot or a fallback
-position, because the newer model wins on both score and price.
+A model removed from the package can still be reachable on the gateway or remain in deployed
+Coder slots until those defaults change. Most earlier removals followed score/price comparisons;
+the issue 926 pair is the explicit unscored owner-directed exception below.
 
 ## 5. How models are placed
 
@@ -180,6 +245,11 @@ position, because the newer model wins on both score and price.
 **Owner exception: Claude Haiku 5.5.** Claude Haiku 5.5 (`claude-haiku-5-5`) is in Tier 4 by the
 owner's instruction (2026-11-10, confirmed 2026-11-12), which overrides rules 1 and 2 above: they would hold
 an unscored model back. Its status is "unscored". No score is invented for it; score it and revisit.
+
+**Owner exception: GLM 5.4 and Qwen 4 Max.** The issue 926 decision applied on 2026-11-30 keeps
+`glm-5.4` and `qwen4-max` in their predecessors' positions in Tiers 2/2b/3. Placement is unscored,
+not inferred from the old models' scores or prices. Tiny direct responses establish only the
+reported IDs, not a quality comparison or maximum context. New measurements remain Not known yet.
 
 ## 6. How to update this page
 
@@ -222,6 +292,8 @@ Footnotes:
   models are covered by the Muse Code subscription. Muse Wonder's listed prices are Meta's public
   API rates, shown for comparison only. Gateway ids: `muse-wonder-full-1.0`, `muse-wonder-1.0` (each also
   has a `-contributor` copy). Both have 1M context.
-- **Unscored:** `claude-haiku-5-5` and `gpt-6.1-terra` have no scores or prices on this page yet. Claude Haiku 5.5 sits in
+- **[i]** GLM 5.4 / Qwen 4 Max observations date to 2026-11-30. HTTP 200 and matching response IDs
+  are not provider-identity, discovery, quality or backend-window proof; maximum context is UNVERIFIED.
+- **Unscored:** `glm-5.4`, `qwen4-max`, `claude-haiku-5-5` and `gpt-6.1-terra` have no scores or prices on this page yet. Claude Haiku 5.5 sits in
   Tier 4 by the owner's decision of 2026-11-10, confirmed 2026-11-12 (an owner exception to placement rules 1
   and 2, which would hold an unscored model back; see section 5); score it and revisit. Claude Haiku 4.5 stays Excluded in section 4.

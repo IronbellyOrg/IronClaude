@@ -27,6 +27,7 @@ from superclaude.cli.sweep.classify import (
     RULES,
     classify,
     classify_all,
+    contract_problems,
     mark_shared_packages,
     package_state,
     policy_of,
@@ -37,6 +38,8 @@ from superclaude.cli.sweep.models import (
     CLASSES,
     PACKAGE_STATES,
     SAFE_VALUES,
+    WC4_KEYS,
+    AskEvidence,
     ContractRecord,
     OrcaObservation,
     PackageRecord,
@@ -92,6 +95,7 @@ N_TRANSCRIPT = "unscanned: transcript not readable"
 N_CONTRACT = "unscanned: contract not readable"
 N_PARTIAL = "partial: usable not yet judged"
 N_NO_CONTRACT = "no contract read for this row; finished needs a parsed contract"
+N_INVALID = "invalid contract:"
 
 UTC = timezone.utc
 HOUR = timedelta(hours=1)
@@ -177,6 +181,7 @@ def tail(
     complete: bool = True,
     readable: bool = True,
     mtime: datetime | None = None,
+    asks: tuple[AskEvidence, ...] = (),
 ) -> TranscriptTail:
     name = sid or "unnamed"
     return TranscriptTail(
@@ -188,6 +193,7 @@ def tail(
         tail_complete=complete,
         mtime=mtime if mtime is not None else (last or at(12)),
         project_key="key",
+        asks=asks,
     )
 
 
@@ -274,6 +280,17 @@ def assert_no_sp16(result) -> None:
 # ===========================================================================================
 
 
+def marker_ask(now: datetime, ask_id: str = "ask1:S:rec:u-1#0") -> AskEvidence:
+    """An open marker ask as the transcript reader yields it (issue 980)."""
+    return AskEvidence(
+        ask_id=ask_id,
+        kind="marker",
+        question="Merge PR 12?",
+        record_uuid="u-1",
+        record_ts=now - 10 * MINUTE,
+    )
+
+
 def _rule_cases(now: datetime) -> dict[str, tuple[SessionRow, str, str | None]]:
     # Rule 5 (working) holds the four conditions captured from a running worker on
     # 2026-11-16: liveness `live`, outcome `in_progress`, agentWait present and null.
@@ -317,6 +334,16 @@ def _rule_cases(now: datetime) -> dict[str, tuple[SessionRow, str, str | None]]:
             WAITING,
             "a",
         ),
+        "terminal_ask": (
+            row(
+                person_started=True,
+                transcript_readable=True,
+                last_activity=now - HOUR,
+                asks=(marker_ask(now),),
+            ),
+            WAITING,
+            "a",
+        ),
         "working": (row(orca=live_unwaiting), WORKING, None),
         "finished": (
             row(
@@ -353,6 +380,7 @@ RULE_NAMES = [
     "orca_exit_proof",
     "fenced",
     "waiting_signal",
+    "terminal_ask",
     "working",
     "finished",
     "idle",
@@ -723,6 +751,168 @@ def test_rule1_without_orca_row_declines_unless_ruling_halt(now):
         "a",
     )
     assert "Ruling halt E-HALT-QA; no Orca row" in halted.evidence
+
+
+# --- Contract validity (WC-4 keys, WC-5 outcome mapping) -----------------------------------
+
+ALL_KEYS = tuple(sorted(WC4_KEYS))
+COMMIT_NOT_MADE = "worker_status: succeeded; commit not made"
+
+
+def checked(status, question="q", **kw) -> ContractRecord:
+    """A contract the reader built: key presence was observed (all seven keys)."""
+    kw.setdefault("keys_present", ALL_KEYS)
+    return contract(status, blocked_question=question, **kw)
+
+
+def _missing_key_cases():
+    for key in WC4_KEYS:
+        present = tuple(sorted(set(WC4_KEYS) - {key}))
+        yield pytest.param(
+            checked("succeeded", keys_present=present),
+            None,
+            f"missing keys {key}",
+            id=f"missing-{key}",
+        )
+
+
+@pytest.mark.parametrize(
+    "cont, observed, expected",
+    [
+        # valid: each status word with the Orca outcome WC-5 maps it to
+        pytest.param(
+            checked("succeeded"), orca(outcome="succeeded"), None, id="ok-succeeded"
+        ),
+        pytest.param(
+            checked("partial"), orca(outcome="succeeded"), None, id="ok-partial"
+        ),
+        pytest.param(checked("failed"), orca(outcome="failed"), None, id="ok-failed"),
+        pytest.param(checked("blocked"), orca(outcome="failed"), None, id="ok-blocked"),
+        # all seven keys present, conditional values empty: still valid
+        pytest.param(
+            checked("succeeded", question=None, reason=None),
+            orca(outcome="succeeded"),
+            None,
+            id="ok-empty-conditional-values",
+        ),
+        # WC-5 exception: an authorized commit was refused after a succeeded run
+        pytest.param(
+            checked("succeeded"),
+            orca(outcome="failed", body_text=f"{COMMIT_NOT_MADE}: hook refused\nmore"),
+            None,
+            id="ok-commit-not-made",
+        ),
+        # evidence that is unavailable never raises a flag
+        pytest.param(checked("succeeded"), None, None, id="ok-no-orca-row"),
+        pytest.param(
+            checked("succeeded"), orca(outcome="in_progress"), None, id="ok-in-progress"
+        ),
+        pytest.param(checked("succeeded"), orca(), None, id="ok-no-outcome"),
+        pytest.param(
+            checked("succeeded"),
+            orca(outcome="failed"),
+            None,
+            id="ok-body-text-unavailable",
+        ),
+        pytest.param(
+            checked("failed"), orca(outcome="partial"), None, id="ok-orca-partial"
+        ),
+        # key presence not observed (a record not built by the reader): nothing to validate
+        pytest.param(
+            contract("running"), orca(outcome="failed"), None, id="ok-keys-not-observed"
+        ),
+        pytest.param(
+            contract("blocked"), None, None, id="ok-keys-not-observed-blocked"
+        ),
+        # flagged: a key is missing (each of the seven in turn)
+        *_missing_key_cases(),
+        # flagged: worker_status is not one of the four words
+        pytest.param(
+            checked("running"), None, "worker_status is not one of", id="bad-status"
+        ),
+        pytest.param(
+            checked(None), None, "worker_status is not one of", id="absent-status"
+        ),
+        pytest.param(
+            checked("Succeeded"), None, "worker_status is not one of", id="status-case"
+        ),
+        # flagged: blocked without a question (empty, whitespace, absent)
+        pytest.param(
+            checked("blocked", question=""),
+            None,
+            "empty blocked_question",
+            id="blocked-empty",
+        ),
+        pytest.param(
+            checked("blocked", question="  \n"),
+            None,
+            "empty blocked_question",
+            id="blocked-blank",
+        ),
+        pytest.param(
+            checked("blocked", question=None),
+            None,
+            "empty blocked_question",
+            id="blocked-absent",
+        ),
+        # flagged: the status disagrees with the settled Orca outcome
+        pytest.param(
+            checked("failed"),
+            orca(outcome="succeeded"),
+            "disagrees with Orca outcome",
+            id="failed-vs-succeeded",
+        ),
+        pytest.param(
+            checked("blocked"),
+            orca(outcome="succeeded"),
+            "disagrees with Orca outcome",
+            id="blocked-vs-succeeded",
+        ),
+        pytest.param(
+            checked("partial"),
+            orca(outcome="failed"),
+            "disagrees with Orca outcome",
+            id="partial-vs-failed",
+        ),
+        pytest.param(
+            checked("succeeded"),
+            orca(outcome="failed", body_text="worker_done: ordinary failure"),
+            "disagrees with Orca outcome",
+            id="succeeded-vs-failed-no-marker",
+        ),
+        pytest.param(
+            checked("succeeded"),
+            orca(outcome="failed", body_text=""),
+            "disagrees with Orca outcome",
+            id="succeeded-vs-failed-empty-body",
+        ),
+    ],
+)
+def test_contract_problems_table(cont, observed, expected):
+    problems = contract_problems(cont, observed)
+
+    if expected is None:
+        assert problems == ()
+    else:
+        assert problems and expected in " | ".join(problems)
+
+
+def test_an_invalid_contract_keeps_its_class_and_gains_the_note(now):
+    unobserved = classify(row(contract=contract("blocked", reason="q")), make_ctx(now))
+    invalid = classify(
+        row(contract=contract("blocked", reason="q", keys_present=ALL_KEYS)),
+        make_ctx(now),
+    )
+
+    assert (invalid.class_name, invalid.rule, invalid.evidence) == (
+        unobserved.class_name,
+        unobserved.rule,
+        unobserved.evidence,
+    )
+    assert not any(n.startswith(N_INVALID) for n in unobserved.notes)
+    assert [n for n in invalid.notes if n.startswith(N_INVALID)] == [
+        f"{N_INVALID} worker_status blocked with an empty blocked_question"
+    ]
 
 
 @pytest.mark.parametrize(
@@ -1350,6 +1540,54 @@ def test_r2_b1_row_with_no_observable_start_never_joins_by_path_b(path_b):
 # ===========================================================================================
 
 
+def test_terminal_ask_without_a_dispatch_is_waiting_by_rule_terminal_ask(now):
+    """A person-started or unbound session with an open marker ask is not idle or active."""
+    ask = marker_ask(now)
+    s = tail("S", now - 10 * MINUTE, asks=(ask,))
+    result = run(sweep_input(now, transcripts=[s]), make_ctx(now))
+    c = by_id(result)["transcript:S"]
+    assert c.row.orca is None
+    assert (c.classification.class_name, c.classification.rule) == (
+        WAITING,
+        "terminal_ask",
+    )
+    assert c.classification.waiting_kind == "a"
+    assert ask.ask_id in c.classification.evidence
+    assert "in session S" in c.classification.evidence
+    assert (now - 10 * MINUTE).isoformat() in c.classification.evidence
+
+
+def test_the_same_ask_on_a_dispatch_row_and_by_polling_is_one_row(path_b):
+    """The Dispatch row and its joined transcript are one row, so one ask is one entry."""
+    now = at(12)
+    ask = marker_ask(now)
+    d1 = pane_row("D1", at(10), None, "dispatched")
+    s = tail("S", **S_TAIL, first=at(10, 5), asks=(ask,))
+    result = b_result([d1], [s])
+    assert set(by_id(result)) == {"orca:D1"}
+    c = by_id(result)["orca:D1"]
+    assert c.row.asks == (ask,)
+    assert c.classification.rule == "terminal_ask"
+    assert sum(ask.ask_id in r.classification.evidence for r in result.rows) == 1
+
+
+def test_a_grey_suggestion_like_last_text_is_not_a_terminal_ask(now, tmp_path):
+    """Typed or suggested text never reaches a transcript; a plain last line is no ask."""
+    path = tmp_path / "S.jsonl"
+    record = {
+        "type": "assistant",
+        "uuid": "u-9",
+        "sessionId": "S",
+        "timestamp": "2026-11-08T11:50:00.000Z",
+        "message": {"content": [{"type": "text", "text": "merge the pull request"}]},
+    }
+    path.write_text(json.dumps(record) + "\n", encoding="utf-8")
+    read = probes.read_transcript_tail(path)
+    assert read.asks == ()
+    result = run(sweep_input(now, transcripts=[read]), make_ctx(now))
+    assert all(c.classification.rule != "terminal_ask" for c in result.rows)
+
+
 def test_path_b_window_open_row_joins(path_b):
     d1 = pane_row("D1", at(10), None, "dispatched")
     s = tail("S", **S_TAIL, first=at(10, 5))
@@ -1410,6 +1648,97 @@ def test_path_b_incomplete_tail_has_no_session_start(path_b):
     c = by_id(result)["transcript:S"]
     assert c.row.person_started is None  # never False or True
     assert N_TAIL in c.classification.notes
+
+
+def _proven_row(dispatch, start, end, report="d1", **kw):
+    """A pane row whose Orca outcome and parsed contract both say it finished."""
+    return pane_row(
+        dispatch,
+        start,
+        end,
+        "completed",
+        outcome="succeeded",
+        task_spec_text=f"--report-dir /sweep-root/.dev/reports/{report}",
+        **kw,
+    )
+
+
+def _report(report="d1", status="succeeded"):
+    return contract(
+        status, path=f"/sweep-root/.dev/reports/{report}/return-contract.yaml"
+    )
+
+
+def _tail_result(rows, contracts, **tail_kw):
+    inp = sweep_input(
+        at(12),
+        orca_rows=rows,
+        transcripts=(tail("S", **S_TAIL, first=at(10, 40), **tail_kw),),
+        tab_map=(entry("S"),),
+        contracts=contracts,
+    )
+    return run(inp, make_ctx(at(12)))
+
+
+def test_incomplete_tail_keeps_a_row_proven_finished_by_orca_and_contract(path_b):
+    # Issue 766, owner ruling 2026-11-28: the tail alone no longer overrides a finished row.
+    result = _tail_result(
+        [_proven_row("D1", at(10, 30), at(11))], [_report()], complete=False
+    )
+    c = by_id(result)["orca:D1"]
+    assert c.classification.class_name == "finished"
+    assert c.classification.rule == "finished"
+    assert N_TAIL in c.classification.notes  # kept as an informational note
+    assert "Orca outcome succeeded" in c.classification.evidence
+    assert c.row.person_started is None  # the transcript was still not joined
+
+
+def test_two_rows_sharing_one_incomplete_tail_split_by_independent_proof(path_b):
+    proven = _proven_row("D1", at(9), at(10))
+    unproven = pane_row("D2", at(10, 30), None, "dispatched")
+    for order in ((proven, unproven), (unproven, proven)):
+        result = _tail_result(list(order), [_report()], complete=False)
+        one = by_id(result)["orca:D1"]
+        assert one.classification.class_name == "finished"
+        assert N_TAIL in one.classification.notes
+        assert_unknown(by_id(result)["orca:D2"], N_TAIL)
+        assert by_id(result)["transcript:S"].row.person_started is None
+
+
+@pytest.mark.parametrize(
+    "row_kw, status",
+    [
+        pytest.param(dict(outcome="succeeded"), None, id="orca-settled-contract-open"),
+        pytest.param(
+            dict(outcome="succeeded"), "in_progress", id="contract-not-settled"
+        ),
+        pytest.param(dict(outcome=None), "succeeded", id="contract-settled-orca-open"),
+    ],
+)
+def test_incomplete_tail_keeps_contradictory_evidence_unknown(path_b, row_kw, status):
+    row_ = pane_row(
+        "D1",
+        at(10, 30),
+        at(11),
+        "completed",
+        task_spec_text="--report-dir /sweep-root/.dev/reports/d1",
+        **row_kw,
+    )
+    result = _tail_result([row_], [_report(status=status)], complete=False)
+    assert_unknown(by_id(result)["orca:D1"], N_TAIL)
+
+
+def test_the_tail_ruling_does_not_cover_other_unknown_causes(path_b):
+    # A finished row still ends unknown when the window is not observable, even with an
+    # incomplete tail: the owner ruled only on tail completeness.
+    blind = _proven_row("D1", None, None)
+    result = _tail_result([blind], [_report()], complete=False)
+    assert_unknown(by_id(result)["orca:D1"], N_WINDOW)
+    # A complete tail that starts after the window (pane moved) is a different cause.
+    moved = _proven_row("D1", at(9), at(10))
+    result = _tail_result([moved], [_report()])
+    assert_unknown(by_id(result)["orca:D1"], N_MOVED)
+    assert by_id(result)["orca:D1"].classification.rule != "finished"
 
 
 # ===========================================================================================
@@ -1705,6 +2034,53 @@ def test_relative_report_dir_names_the_contract_under_the_worker_worktree():
     assert classify_module._contract_for(host, (a, b), [host]) is b
 
 
+def test_workers_sharing_one_worktree_each_get_only_their_own_contract():
+    # Issue 766: a shared worktree with two contracts must never hand one worker the other's
+    # contract by the worktree fallback.
+    a_host = orca("D1", worktree_path="/w1", task_spec_text="--report-dir /w1/.dev/r/a")
+    b_host = orca("D2", worktree_path="/w1", task_spec_text="--report-dir /w1/.dev/r/b")
+    prose = orca(
+        "D3", worktree_path="/w1", task_spec_text="see .dev/r/c/return-contract.yaml"
+    )
+    a = contract("failed", path="/w1/.dev/r/a/return-contract.yaml")
+    b = contract("succeeded", path="/w1/.dev/r/b/return-contract.yaml")
+    rows = [a_host, b_host, prose]
+    assert classify_module._contract_for(a_host, (a, b), rows) is a
+    assert classify_module._contract_for(b_host, (a, b), rows) is b
+    # A worker that names no collected contract gets none: the worktree holds several rows
+    # and several contracts, so the fallback never picks one.
+    assert classify_module._contract_for(prose, (a, b), rows) is None
+    # With no worktree path at all there is no fallback either.
+    unplaced = orca("D4", task_spec_text="see .dev/r/c/return-contract.yaml")
+    assert classify_module._contract_for(unplaced, (a, b), [unplaced]) is None
+
+
+def test_a_relative_contract_path_attaches_the_contract_to_its_own_worker():
+    # Issue 766: a brief naming ".dev/r/a/return-contract.yaml" means the file under that
+    # worker's worktree; with two workers and two contracts it picks only its own.
+    a_host = orca(
+        "D1", worktree_path="/w1", task_spec_text="write .dev/r/a/return-contract.yaml"
+    )
+    b_host = orca(
+        "D2",
+        worktree_path="/w2",
+        task_spec_text="write ./.dev/r/a/return-contract.yaml",
+    )
+    other = orca(
+        "D3", worktree_path="/w3", task_spec_text="write .dev/r/a/return-contract.yaml"
+    )
+    a = contract("succeeded", path="/w1/.dev/r/a/return-contract.yaml")
+    b = contract("failed", path="/w2/.dev/r/a/return-contract.yaml")
+    rows = [a_host, b_host, other]
+    assert classify_module._contract_for(a_host, (a, b), rows) is a
+    assert classify_module._contract_for(b_host, (a, b), rows) is b
+    # /w3 holds no contract, and the relative path never matches another worktree's file.
+    assert classify_module._contract_for(other, (a, b), rows) is None
+    # No worktree path: a relative path names nothing.
+    unplaced = orca("D4", task_spec_text="write .dev/r/a/return-contract.yaml")
+    assert classify_module._contract_for(unplaced, (a, b), [unplaced]) is None
+
+
 def test_fr013_frozen_row_makes_its_worktree_a_frozen_plan(now):
     host = orca(
         "D1",
@@ -1976,3 +2352,176 @@ def test_b5_no_type_is_redeclared_from_superclaude_contracts():
         models and contracts
     )  # both sides found, so an empty intersection means something
     assert models & contracts == set()
+
+
+# --- Issue 954, Task 7: a kept copy belongs to its own row only, and only some copies finish -----------
+
+N_KEPT_CONFLICT = "conflict: kept copy disagrees with the Orca outcome"
+
+
+def kept(status: str | None, dispatch: str = "D1", **kw) -> ContractRecord:
+    path = f"/sweep-root/.dev/run-contracts/{dispatch}/return-contract.yaml"
+    return contract(status, path, kept_dispatch=dispatch, **kw)
+
+
+def settled(outcome: str, dispatch: str = "D1", **kw) -> OrcaObservation:
+    return orca(dispatch, status="completed", outcome=outcome, **kw)
+
+
+def test_kept_succeeded_with_orca_succeeded_is_finished_with_the_kept_copy_evidence(
+    now,
+):
+    cls = classify(
+        row(orca=settled("succeeded"), contract=kept("succeeded")), make_ctx(now)
+    )
+
+    assert (cls.class_name, cls.rule) == (FINISHED, "finished")
+    assert "parsed kept copy" in cls.evidence
+    assert "Orca outcome succeeded" in cls.evidence
+    assert N_KEPT_CONFLICT not in cls.notes
+
+
+def test_kept_partial_with_orca_succeeded_is_finished_with_the_partial_note(now):
+    cls = classify(
+        row(orca=settled("succeeded"), contract=kept("partial")), make_ctx(now)
+    )
+
+    assert (cls.class_name, cls.rule) == (FINISHED, "finished")
+    assert N_PARTIAL in cls.notes
+
+
+def test_kept_partial_with_orca_partial_is_a_conflict_row(now):
+    cls = classify(
+        row(orca=settled("partial"), contract=kept("partial")), make_ctx(now)
+    )
+
+    assert (cls.class_name, cls.rule) == (UNKNOWN, "fallback")
+    assert N_KEPT_CONFLICT in cls.notes
+
+
+def test_kept_failed_with_orca_failed_is_not_finished_and_not_a_conflict(now):
+    cls = classify(row(orca=settled("failed"), contract=kept("failed")), make_ctx(now))
+
+    assert cls.class_name != FINISHED
+    assert N_KEPT_CONFLICT not in cls.notes
+
+
+def test_a_kept_blocked_copy_with_orca_failed_waits_by_rule_1_and_is_not_finished(now):
+    cls = classify(row(orca=settled("failed"), contract=kept("blocked")), make_ctx(now))
+
+    assert (cls.class_name, cls.rule) == (WAITING, "blocked_contract")
+    assert N_KEPT_CONFLICT not in cls.notes
+
+
+def test_a_kept_blocked_copy_with_orca_succeeded_is_a_conflict_row(now):
+    cls = classify(
+        row(orca=settled("succeeded"), contract=kept("blocked")), make_ctx(now)
+    )
+
+    assert (cls.class_name, cls.rule) == (UNKNOWN, "fallback")
+    assert N_KEPT_CONFLICT in cls.notes
+
+
+def test_orca_failed_with_a_kept_succeeded_copy_is_could_not_determine_with_the_note(
+    now,
+):
+    # No commit-refused exemption applies to a kept copy (stricter than contract_problems).
+    cls = classify(
+        row(
+            orca=settled(
+                "failed", body_text="worker_status: succeeded; commit not made"
+            ),
+            contract=kept("succeeded"),
+        ),
+        make_ctx(now),
+    )
+
+    assert (cls.class_name, cls.rule) == (UNKNOWN, "fallback")
+    assert N_KEPT_CONFLICT in cls.notes
+
+
+def test_an_orca_settled_row_with_no_contract_is_not_finished(now):
+    cls = classify(row(orca=settled("succeeded")), make_ctx(now))
+
+    assert cls.class_name != FINISHED
+    assert N_NO_CONTRACT in cls.notes
+
+
+def test_an_original_failed_contract_with_orca_failed_is_still_finished(now):
+    cls = classify(
+        row(orca=settled("failed"), contract=contract("failed")), make_ctx(now)
+    )
+
+    assert (cls.class_name, cls.rule) == (FINISHED, "finished")
+    assert "parsed contract" in cls.evidence
+    assert "kept copy" not in cls.evidence
+
+
+def test_a_kept_copy_of_another_dispatch_never_finishes_a_row(now):
+    # _rule_finished compares the dispatch itself, whatever way the copy was attached.
+    cls = classify(
+        row(orca=settled("succeeded", "D1"), contract=kept("succeeded", "D9")),
+        make_ctx(now),
+    )
+
+    assert cls.class_name != FINISHED
+
+
+def test_a_guard_refused_row_with_no_contract_is_finished_by_the_guard_rule(now):
+    guarded = settled(
+        "failed", body_text="guard refused: no admitted contract\nmore text"
+    )
+
+    cls = classify(row(orca=guarded), make_ctx(now))
+
+    assert (cls.class_name, cls.rule) == (FINISHED, "finished")
+    assert "guard refused:" in cls.evidence
+    assert "kept copy" not in cls.evidence
+
+
+def test_two_rows_in_one_worktree_each_attach_only_their_own_kept_copy(now):
+    rows = (
+        settled("succeeded", "D1", worktree_path="/gone/wt"),
+        settled("succeeded", "D2", worktree_path="/gone/wt"),
+    )
+    copies = (kept("succeeded", "D1"), kept("succeeded", "D2"))
+
+    for order in (copies, copies[::-1]):
+        result = run(sweep_input(now, orca_rows=rows, contracts=order), make_ctx(now))
+
+        by = by_id(result)
+        assert by["orca:D1"].row.contract.kept_dispatch == "D1"
+        assert by["orca:D2"].row.contract.kept_dispatch == "D2"
+        assert by["orca:D1"].classification.class_name == FINISHED
+        assert by["orca:D2"].classification.class_name == FINISHED
+
+
+def test_a_row_with_no_copy_of_its_own_attaches_none_of_the_other_copies(now):
+    # Another dispatch's copy sits under the sweep root, which is also this row's worktree.
+    lone = settled("succeeded", "D1", worktree_path="/sweep-root")
+    other = kept("succeeded", "D2")
+
+    result = run(sweep_input(now, orca_rows=(lone,), contracts=(other,)), make_ctx(now))
+
+    only = by_id(result)["orca:D1"]
+    assert only.row.contract is None
+    assert only.classification.class_name != FINISHED
+    assert N_NO_CONTRACT in only.classification.notes
+
+
+def test_a_row_in_the_sweep_root_keeps_its_own_original_beside_other_copies(now):
+    lone = settled("succeeded", "D1", worktree_path="/sweep-root")
+    original = contract(
+        "succeeded", "/sweep-root/.dev/reports/run/return-contract.yaml"
+    )
+    other = kept("succeeded", "D2")
+
+    result = run(
+        sweep_input(now, orca_rows=(lone,), contracts=(other, original)),
+        make_ctx(now),
+    )
+
+    only = by_id(result)["orca:D1"]
+    assert only.row.contract is original
+    assert only.classification.class_name == FINISHED
+    assert "parsed contract" in only.classification.evidence

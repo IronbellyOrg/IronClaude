@@ -18,6 +18,7 @@ from .models import (
     PACKAGE_STATES,
     SHOW_CAP_REASON,
     TIME_BUDGET_REASON,
+    WC4_KEYS,
     Classification,
     ClassifiedRow,
     ContractRecord,
@@ -32,6 +33,7 @@ from .models import (
     TabMapEntry,
     TranscriptTail,
     WorktreeState,
+    relative_contract_paths,
     report_folders,
 )
 
@@ -75,6 +77,7 @@ NOTE_ORIGIN_RUN_NOT_CONFIRMED = "origin unknown: Run not confirmed"
 NOTE_ORIGIN_TAB_MAP = "origin unknown: tab map unreadable"
 NOTE_DUPLICATE_DISPATCH = "conflict: duplicate Dispatch rows disagree"
 NOTE_INCONSISTENT = "conflict: inconsistent observation"
+NOTE_KEPT_CONFLICT = "conflict: kept copy disagrees with the Orca outcome"
 NOTE_WC13 = "WC-13 violation, review"
 NOTE_ASK_COORDINATOR = "blocked contract under ask the coordinator; may be re-running"
 NOTE_ORCA_NOT_OBSERVED = "blocked contract; Orca state not observed"
@@ -84,6 +87,9 @@ NOTE_TRANSCRIPT_UNREADABLE = "unscanned: transcript not readable"
 NOTE_CONTRACT_UNREADABLE = "unscanned: contract not readable"
 NOTE_PARTIAL = "partial: usable not yet judged"
 NOTE_NO_CONTRACT = "no contract read for this row; finished needs a parsed contract"
+# Prefix of the note a parsed contract that fails ``contract_problems`` adds to its row.
+# Must equal ``report.INVALID_CONTRACT``.
+NOTE_INVALID_CONTRACT = "invalid contract:"
 REASON_WORKTREE_UNREADABLE = "unscanned: worktree not readable"
 REASON_NOT_OBSERVABLE = (
     "report read, open PR and unmerged commits not observable"  # SPEC section 7
@@ -112,6 +118,65 @@ _GATE_LINE = re.compile(
 
 def _settled(orca: OrcaObservation | None) -> bool:
     return orca is not None and orca.outcome in _SETTLED_OUTCOMES
+
+
+# WC-5: the Orca outcome the worker reports for each worker_status word.
+_STATUS_OUTCOME = {
+    "succeeded": "succeeded",
+    "partial": "succeeded",
+    "failed": "failed",
+    "blocked": "failed",
+}
+# WC-5: after an authorized commit is refused or fails, the worker reports Orca ``failed``
+# with ``worker_status: succeeded`` and starts its done message with this sentence.
+_COMMIT_NOT_MADE = "worker_status: succeeded; commit not made"
+
+
+def contract_problems(
+    contract: ContractRecord, orca: OrcaObservation | None
+) -> tuple[str, ...]:
+    """What is wrong with a parsed worker contract (WC-4, WC-5); ``()`` when it is valid.
+
+    The reasons name only fixed words (a WC-4 key, a worker_status word, an Orca outcome),
+    never text copied from the contract file. A key counts as present even when its value is
+    empty. ``keys_present`` None means the record was not built by the contract reader (the
+    reader always sets it), so there is nothing to validate and the result is ``()``.
+    Outcome evidence that is unavailable (no Orca row, no settled outcome, no done message)
+    never raises a flag.
+    """
+    if contract.keys_present is None:
+        return ()
+    problems: list[str] = []
+    missing = [k for k in WC4_KEYS if k not in contract.keys_present]
+    if missing:
+        problems.append("missing keys " + ", ".join(missing))
+    status = contract.worker_status
+    if status not in _STATUS_OUTCOME:
+        problems.append("worker_status is not one of " + ", ".join(_STATUS_OUTCOME))
+        return tuple(problems)
+    if status == "blocked" and not (contract.blocked_question or "").strip():
+        problems.append("worker_status blocked with an empty blocked_question")
+    expected = _STATUS_OUTCOME[status]
+    if (
+        orca is not None
+        and orca.outcome in ("succeeded", "failed")
+        and (orca.outcome != expected)
+    ):
+        first = (
+            (orca.body_text.splitlines() or [""])[0]
+            if orca.body_text is not None
+            else None
+        )
+        commit_refused = (
+            status == "succeeded"
+            and orca.outcome == "failed"
+            and (first is None or first.startswith(_COMMIT_NOT_MADE))
+        )
+        if not commit_refused:
+            problems.append(
+                f"worker_status {status} disagrees with Orca outcome {orca.outcome}"
+            )
+    return tuple(problems)
 
 
 def _stop_codes(contract: ContractRecord) -> tuple[str, ...]:
@@ -248,6 +313,29 @@ def _rule_waiting_signal(row: SessionRow, ctx: SweepContext) -> Classification |
     return None
 
 
+def _rule_terminal_ask(row: SessionRow, ctx: SweepContext) -> Classification | None:
+    """An open ask in the transcript tail (WORKER-CONTRACT.md S14): the worker waits on a person.
+
+    It applies to every row with a readable tail, with or without a Dispatch, and sits before
+    ``working`` so an ask is never shown as only working or idle. Its evidence names each ask id,
+    the session and the record time; the report groups rows by ask id.
+    """
+    if not row.asks or row.transcript_readable is False:
+        return None
+    parts = []
+    for ask in row.asks:
+        when = (
+            ask.record_ts.isoformat() if ask.record_ts is not None else "time unknown"
+        )
+        moved = "; the worker moved on" if ask.moved_on else ""
+        parts.append(
+            f"{ask.kind} ask {ask.ask_id} in session {row.id} at {when}{moved}"
+        )
+    return _classification(
+        C_WAITING, "terminal_ask", "open " + "; open ".join(parts), "a"
+    )
+
+
 def _rule_working(row: SessionRow, ctx: SweepContext) -> Classification | None:
     # The four conditions of DESIGN 7.2 (SP-24), with the names captured from a running
     # worker on 2026-11-16: projection.liveness.verdict "live", projection.outcome
@@ -269,6 +357,45 @@ def _rule_working(row: SessionRow, ctx: SweepContext) -> Classification | None:
     return None
 
 
+def _kept_conflict(
+    contract: ContractRecord | None, orca: OrcaObservation | None
+) -> bool:
+    """A kept copy whose status disagrees with a settled Orca outcome (issue 954).
+
+    Stricter than ``contract_problems`` for originals: no commit-refused exemption applies, and
+    a kept ``partial`` copy beside Orca ``partial`` counts too (the source is silent on it).
+    """
+    if contract is None or contract.kept_dispatch is None or not _settled(orca):
+        return False
+    assert orca is not None
+    expected = _STATUS_OUTCOME.get(contract.worker_status or "")
+    return expected is not None and orca.outcome != expected
+
+
+def _finished_by_kept_copy(
+    orca: OrcaObservation | None, contract: ContractRecord
+) -> Classification | None:
+    """Finished from a kept copy: only its own dispatch, status succeeded or partial, outcome agrees.
+
+    A kept ``failed`` or ``blocked`` copy never finishes a row, and Orca's outcome alone never does.
+    """
+    status = contract.worker_status
+    if (
+        orca is None
+        or not _settled(orca)
+        or contract.kept_dispatch != orca.dispatch
+        or status not in ("succeeded", "partial")
+        or orca.outcome != _STATUS_OUTCOME[status]
+    ):
+        return None
+    evidence = (
+        f"Orca outcome {orca.outcome}; parsed kept copy {contract.path} "
+        f"worker_status {status}"
+    )
+    notes = (NOTE_PARTIAL,) if status == "partial" else ()
+    return _classification(C_FINISHED, "finished", evidence, None, notes)
+
+
 def _rule_finished(row: SessionRow, ctx: SweepContext) -> Classification | None:
     orca, contract = row.orca, row.contract
     if orca is not None and orca.body_text is not None:
@@ -276,6 +403,8 @@ def _rule_finished(row: SessionRow, ctx: SweepContext) -> Classification | None:
         if lines and lines[0].startswith(_GUARD_REFUSED):
             evidence = f"Orca body_text first line starts with {_GUARD_REFUSED}"
             return _classification(C_FINISHED, "finished", evidence)
+    if contract is not None and contract.kept_dispatch is not None:
+        return _finished_by_kept_copy(orca, contract)
     if (
         _settled(orca)
         and orca is not None
@@ -347,6 +476,7 @@ RULES: tuple[Rule, ...] = (
     Rule("orca_exit_proof", _rule_orca_exit_proof),
     Rule("fenced", _rule_fenced),
     Rule("waiting_signal", _rule_waiting_signal),
+    Rule("terminal_ask", _rule_terminal_ask),
     Rule("working", _rule_working),
     Rule("finished", _rule_finished),
     Rule("idle", _rule_idle),
@@ -380,7 +510,14 @@ def classify(row: SessionRow, ctx: SweepContext) -> Classification:
         notes.append(NOTE_WC13)
     if row.last_activity is not None and row.last_activity > ctx.now:
         notes.append(NOTE_FUTURE)
+    problems = contract_problems(row.contract, row.orca) if row.contract else ()
+    if (
+        problems
+    ):  # a note only: the class, rule and evidence stay as the rules gave them
+        notes.append(f"{NOTE_INVALID_CONTRACT} " + "; ".join(problems))
     result = replace(result, notes=_unique(notes))
+    if _kept_conflict(row.contract, row.orca):
+        result = _force_unknown(result, (NOTE_KEPT_CONFLICT,))
     if row.transcript_readable is False:
         result = _force_unknown(result, (NOTE_TRANSCRIPT_UNREADABLE,))
     return result
@@ -573,13 +710,25 @@ def _contract_for(
     all_rows: list[OrcaObservation],
 ) -> ContractRecord | None:
     """DESIGN names no key between a contract and its row; see the final report."""
+    # A kept copy belongs to exactly one dispatch. Its own comes first; every other kept copy is
+    # ignored below, so a copy can never be attached through a worktree, a path or a folder.
+    for kept in contracts:
+        if kept.kept_dispatch is not None and kept.kept_dispatch == orca.dispatch:
+            return kept
+    contracts = tuple(c for c in contracts if c.kept_dispatch is None)
     texts = [t for t in (orca.task_spec_text, orca.body_text) if t]
     # A report folder named in the text (``--report-dir <folder>``) names its contract.
     folders = {f for t in texts for f in report_folders(t, orca.worktree_path)}
+    # A relative path in the brief names the same file probes read (issue 766).
+    relative = {
+        p for t in texts for p in relative_contract_paths(t, orca.worktree_path)
+    }
     named = {
         c.path: c
         for c in contracts
-        if str(c.path.parent) in folders or any(str(c.path) in t for t in texts)
+        if str(c.path.parent) in folders
+        or str(c.path) in relative
+        or any(str(c.path) in t for t in texts)
     }
     if named:
         return next(iter(named.values())) if len(named) == 1 else None
@@ -904,6 +1053,10 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             lifecycle=_lifecycle(o),
             health=_health(contract),
             result=_result(contract),
+            asks=tail.asks if tail is not None else (),
+            ask_coverage_unknown=tail.ask_coverage_unknown
+            if tail is not None
+            else False,
         )
         forced = list(joins.forced.get(o.dispatch, ()))
         if o.dispatch in conflicts:
@@ -933,6 +1086,8 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             row_id=f"transcript:{sid}",
             freshness=("stale" if stale else "fresh") if age_ok else "unknown",
             freshness_age_s=int((ctx.now - last).total_seconds()) if age_ok else None,
+            asks=tail.asks,
+            ask_coverage_unknown=tail.ask_coverage_unknown,
         )
         flags = _source_flags(inp.sources, None, tail.path)
         built.append((row, notes, flags, source))
@@ -957,7 +1112,13 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             cls = replace(cls, notes=_unique(cls.notes + info))
         if cls.rule in ("idle", "person_active"):
             cls = replace(cls, evidence=f"{cls.evidence}; last_activity from {source}")
-        if forced:
+        if forced == (NOTE_TAIL_ONLY,) and cls.rule == "finished":
+            # Owner ruling 2026-11-28 (issue 766): an incomplete transcript tail alone does
+            # not undo a finished outcome the Orca row and the contract prove on their own.
+            # Any other forced note (several rows, moved pane, unobservable window, source
+            # flags, a conflict) still ends in could not determine.
+            cls = replace(cls, notes=_unique(cls.notes + forced))
+        elif forced:
             cls = _force_unknown(cls, forced)
         wt = None
         if row.orca is not None and row.orca.worktree_path is not None:

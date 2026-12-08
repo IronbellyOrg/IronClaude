@@ -1,0 +1,73 @@
+# T4 checks
+## source sha256 of the archived test (expected a870bb31...b8294), lines
+a870bb31f275c8bf365346920f3090f1cc23c75741cd33316edcefd2350b8294
+  286 .dev/experiments/346-validation/phase5/final-bundle/builds/stoprule/repo-files/tests/skills/test_spec_panel_stoprule.py
+  341 tests/skills/test_spec_panel_stoprule.py
+  627 total
+## diff of lines containing RUBRIC_SHA12, archive vs target (must print nothing)
+(nothing)
+## BASE_SHA256 / 472-line / cap-text assertion lines unchanged?
+unchanged: BASE_SHA256 =
+unchanged: len(data.decode("utf-8").splitlines()) == 472
+unchanged: CANONICAL_CAP_TEXT
+## full diff archive test -> target test
+61a62,86
+> # Edits adopted from today's /sc:spec-panel in the promotion (hunks 1, 2, 3, 5, 6 FR-10 and 7 of the
+> # stoprule record), again keyed by base line number: the same text anywhere else is drift.
+> MCP_LINE = 6  # hunk 1: today's mcp-servers
+> USAGE_AFTER = 22  # hunk 2: the restored second usage line follows the first one
+> TDD_LINE = 35  # hunk 3: today's --target-release sentence follows step 6a
+> ROADMAP_WORDING = {
+>     36,
+>     38,
+> }  # hunk 3: steps 6b and 6d say "roadmap generation", not sc:roadmap
+> TEMPLATE_LINE = 311  # hunk 5: today's table-template wording
+> FR10 = 328  # hunk 6: today's FR-10 clause (every input class gets a row or a one-line reason)
+> ROADMAP_ROWS = {399, 400}  # hunk 7: the two sc:roadmap integration rows are removed
+> TARGET_RELEASE_SENTENCE = (
+>     "    When `--target-release <release>` is passed (in any run), that value is used as "
+>     "the target release and the question above is not asked."
+> )
+> SECOND_USAGE = (
+>     "/sc:spec-panel-stoprule [specification_content|@file] [--target-release <release>] "
+>     "[--output <file>] [--improve]"
+> )
+> TEMPLATE_TODAY = (
+>     "**Template** (7 columns, one row per input class that applies to the guard; the six "
+>     "classes below are the menu, not a quota, so leave out a class that cannot occur for the "
+>     "guard and say why in one line):"
+> )
+95a121,146
+>         elif n == MCP_LINE:
+>             out.append(line.replace("[context7]", "[litellm, context7]"))
+>         elif n in ROADMAP_WORDING:
+>             adopted = line.replace(
+>                 "output intended for sc:roadmap)",
+>                 "output intended for roadmap generation)",
+>             ).replace(
+>                 "feed the output into sc:roadmap (",
+>                 "feed the output into roadmap generation (",
+>             )
+>             assert adopted != line, (
+>                 f"base line {n} holds no sc:roadmap wording to adopt"
+>             )
+>             out.append(adopted)
+>         elif n == TEMPLATE_LINE:
+>             out.append(TEMPLATE_TODAY)
+>         elif n == FR10:
+>             adopted = line.replace(
+>                 "all guards enumerated)",
+>                 "all guards enumerated, and every input class either given a row or left out "
+>                 "with its one-line reason)",
+>             )
+>             assert adopted != line, f"base line {n} holds no FR-10 clause to adopt"
+>             out.append(adopted)
+>         elif n in ROADMAP_ROWS:
+>             continue
+97a149,152
+>         if n == USAGE_AFTER:
+>             out.append(SECOND_USAGE)
+>         if n == TDD_LINE:
+>             out.append(TARGET_RELEASE_SENTENCE)
+## pytest result
+11:============================== 24 passed in 1.03s ==============================

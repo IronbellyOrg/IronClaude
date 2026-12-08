@@ -1,0 +1,3 @@
+command: grep -rlE "files that pin a picker ID|Uses Sonnet agents|read by Claude Code as an alias" plugins/superclaude
+run: 2026-12-01T10:56:53Z, before the first edit of Task 1 and again after it
+matches: 0 (artifacts/t1-plugin-mirrors.txt is empty)

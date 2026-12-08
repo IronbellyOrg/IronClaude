@@ -1,0 +1,33 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-916/.dev/reflect/pre-issue916Ironbell-20261201041318/adversarial/merged-card.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-916/.dev/reflect/pre-issue916Ironbell-20261201041318/adversarial/adversarial"
+  status: "partial"
+  base_variant: "opus:refactorer"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants:
+    - id: "INV-001"
+      category: "sufficiency_challenge"
+      assumption: "The three-agent caller list (merge-executor, implement-retry-adviser, troubleshoot-analyst) covers every caller whose model choice interacts with the new inherit line; the troubleshoot skill lets the parent read a specialist agent's model metadata, and its specialist lenses are among the 32"
+      severity: "HIGH"
+  # Extra fields beyond the protocol's schema; consumers that read only the fields above can ignore them.
+  convergence_status: "BLOCKED_BY_INVARIANTS"
+  convergence_note: "15 of 15 diff points agreed after Round 2 (100%, threshold 80%); the invariant gate blocks convergence because INV-001 is HIGH and UNADDRESSED. Depth standard has no Round 3 and no user was present to accept the risk, so status is partial."
+  debate:
+    depth: "standard"
+    rounds: 2
+    invariant_probe: true
+    advocates: 3
+    base_selection: "variant 3 (reviewer-3 card): combined 0.9500 vs variant 1 0.9067 (margin 4.3%, level 1 tiebreaker on debate points: 6 vs 4)"
+  surviving_findings:
+    count: 5
+    blocking: 1
+    medium: 2
+    note: 2
+    folded: ["reviewer-1 F2 into M1"]
+  warnings:
+    - "INV-002, INV-006 and INV-008 are MEDIUM unaddressed invariants (warnings); see adversarial/invariant-probe.md"
+    - "Two correctness defects found inside cards were not carried into the merged card: reviewer-1's incomplete 'only' list of src/superclaude/cli files and reviewer-3's 'tools: lines are YAML lists' premise"

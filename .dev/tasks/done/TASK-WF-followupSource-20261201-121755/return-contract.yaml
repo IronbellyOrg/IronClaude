@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-followupSource-20261201-121755
+plan_path: ./TASK-WF-followupSource-20261201-121755.md
+source_path: ./source.md
+source_origin: file
+strategy: systematic
+depth: standard
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-790/.dev/reflect/pre-followupSource-20261201120400/REPORT-rereview-2.md
+handoff: none
+supersedes: TASK-WF-followupSource-20261201-120808
+remediation_route: surgical
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 0, "note": 0}
+fix_cycles: 2
+unresolved:
+  - "Reflect reviews ran at reduced fidelity: two reviewers (sonnet, haiku) for the first review; no blind calibration, no adversarial debate and no evidence-validator agent ran, so reflect_status is partial. The re-reviews used one reviewer each."
+  - "Open follow-up candidates from review 2 (Medium F2 to F4, Note F5 to F7), not repaired: the no-commit check uses @{u} which may not exist; audit handling of --match differs and the other find_issue outcomes; test_settle_script_source_scan forbids some verb strings anywhere in settle.sh; closeout.md Will and Will Not bullets must mirror SKILL.md; lookup failures print no n=; the brief must not contain commit, push or pr-submit strings."
+  - "Chain of packages: TASK-WF-followupSource-20261201-120109 (first plan, 9 blocking, regenerated) then -120808 (1 blocking, repaired surgically) then this one; both earlier packages are in .dev/tasks/archive/."
+review_verdict: PASS
+coordinator_note: "2026-12-01 coordinator updated finding_counts, fix_cycles and review_verdict from REPORT-rereview-2.md (review 3 of 3, 0 blocking); reflect_status stays partial (reduced review strength)."

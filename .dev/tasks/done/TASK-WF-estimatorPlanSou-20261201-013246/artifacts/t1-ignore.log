@@ -1,0 +1,25 @@
+## the three ignored paths named by .dev/estimation/.gitignore (shadow/ does not exist yet, so a path inside it is tested; a directory rule cannot match a path that is not a directory)
+.dev/estimation/.gitignore:1:local/	.dev/estimation/local
+.dev/estimation/.gitignore:2:shadow/	.dev/estimation/shadow/x.json
+.dev/estimation/.gitignore:3:dataset/*/raw/	.dev/estimation/dataset/4af79006e845/raw
+.dev/estimation/.gitignore:3:dataset/*/raw/	.dev/estimation/dataset/4af79006e845/raw/IronbellyOrg__IronClaude/index/index.json
+.dev/estimation/.gitignore:1:local/	.dev/estimation/local/x
+rc=0
+## paths that must NOT be ignored (rc=1 means none matched)
+rc=1
+## every existing path under .dev/estimation ignored by a rule of .dev/estimation/.gitignore
+.dev/estimation/.gitignore:3:dataset/*/raw/	.dev/estimation/dataset/4af79006e845/raw
+.dev/estimation/.gitignore:1:local/	.dev/estimation/local
+## every existing path under .dev/estimation ignored by any OTHER rule (python caches, pre-existing)
+non-__pycache__ hits: 0
+## git status of .dev/estimation
+?? .dev/estimation/
+
+## A2 fix: the directory .dev/estimation/shadow now exists (empty, ignored)
+$ git check-ignore -v .dev/estimation/local .dev/estimation/shadow .dev/estimation/dataset/4af79006e845/raw
+.dev/estimation/.gitignore:1:local/	.dev/estimation/local
+.dev/estimation/.gitignore:2:shadow/	.dev/estimation/shadow
+.dev/estimation/.gitignore:3:dataset/*/raw/	.dev/estimation/dataset/4af79006e845/raw
+rc=0
+$ git check-ignore -v .dev/estimation/dataset/4af79006e845/raw-manifest.json .dev/estimation/dataset/4ee616f7a807/table.json .dev/estimation/dataset/4af79006e845/manifest.json
+rc=1 (1 = none ignored)

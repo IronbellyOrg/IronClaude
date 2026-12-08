@@ -1,0 +1,10 @@
+{
+ "case": "C0",
+ "started": "2026-12-02T22:47:44.584529+00:00",
+ "coordinator": {
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "cost": null
+ }
+}

@@ -1,0 +1,10 @@
+=== ruff ===
+1 file left unchanged
+All checks passed!
+=== T10 and T14 ===
+====================== 2 passed, 271 deselected in 0.87s =======================
+=== the three files of the plan's command ===
+============================= 489 passed in 54.53s =============================
+=== other files ===
+tests/skills/test_worker_contract.py: ============================= 819 passed in 1.72s ==============================
+tests/issue_pipeline/test_brief.py: ============================== 75 passed in 1.01s ==============================

@@ -1,0 +1,74 @@
+2026-12-01T00:44:55 REQUEST alias=claude-gw-gpt-6.1-sol -> real=gpt-6.1-sol
+2026-12-01T00:44:56 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T00:44:56 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T00:45:10 REQUEST alias=claude-gw-gpt-6.1-terra -> real=gpt-6.1-terra
+2026-12-01T00:45:11 REQUEST alias=claude-gw-muse-ember-1.0 -> real=muse-ember-1.0
+2026-12-01T00:45:11 RESPONSE backend served model=gpt-6.1-terra
+2026-12-01T00:45:11 TIER tier2b: T2bModel01 -> gpt-6.1-terra; answered status=200 count=0
+2026-12-01T00:45:11 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+2026-12-01T00:45:13 RESPONSE backend served model=muse-ember-1.0
+2026-12-01T00:45:14 RESPONSE backend served model=glm-5.4
+2026-12-01T00:45:29 REQUEST alias=claude-gw-qwen4-max -> real=qwen4-max
+2026-12-01T00:45:29 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0
+2026-12-01T00:45:32 RESPONSE backend served model=muse-wonder-1.0
+2026-12-01T00:45:32 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0
+2026-12-01T00:45:34 RESPONSE backend served model=qwen4-max
+2026-12-01T00:45:45 REQUEST alias=claude-gw-gpt-6.1-sol -> real=gpt-6.1-sol
+2026-12-01T00:45:45 REQUEST alias=claude-gw-gpt-6.1-terra -> real=gpt-6.1-terra
+2026-12-01T00:45:46 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T00:45:46 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T00:45:46 REQUEST alias=claude-gw-muse-ember-1.0 -> real=muse-ember-1.0
+2026-12-01T00:45:47 RESPONSE backend served model=gpt-6.1-terra
+2026-12-01T00:45:47 TIER tier2b: T2bModel01 -> gpt-6.1-terra; answered status=200 count=0
+2026-12-01T00:45:47 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+2026-12-01T00:45:47 RESPONSE backend served model=muse-ember-1.0
+2026-12-01T00:45:48 REQUEST alias=claude-gw-qwen4-max -> real=qwen4-max
+2026-12-01T00:45:51 RESPONSE backend served model=qwen4-max
+2026-12-01T00:45:57 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0
+2026-12-01T00:45:58 REQUEST alias=claude-gw-gpt-6.1-sol -> real=gpt-6.1-sol
+2026-12-01T00:45:59 REQUEST alias=claude-gw-muse-ember-1.0 -> real=muse-ember-1.0
+2026-12-01T00:45:59 RESPONSE backend served model=muse-wonder-1.0
+2026-12-01T00:45:59 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0
+2026-12-01T00:45:59 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T00:45:59 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T00:45:59 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+2026-12-01T00:46:00 REQUEST alias=claude-gw-qwen4-max -> real=qwen4-max
+2026-12-01T00:46:01 RESPONSE backend served model=muse-ember-1.0
+2026-12-01T00:46:02 RESPONSE backend served model=glm-5.4
+2026-12-01T00:46:04 RESPONSE backend served model=qwen4-max
+2026-12-01T00:46:08 REQUEST alias=claude-gw-gpt-6.1-terra -> real=gpt-6.1-terra
+2026-12-01T00:46:09 REQUEST alias=claude-gw-gpt-6.1-sol -> real=gpt-6.1-sol
+2026-12-01T00:46:09 RESPONSE backend served model=gpt-6.1-terra
+2026-12-01T00:46:09 TIER tier2b: T2bModel01 -> gpt-6.1-terra; answered status=200 count=0
+2026-12-01T00:46:09 REQUEST alias=claude-gw-muse-ember-1.0 -> real=muse-ember-1.0
+2026-12-01T00:46:10 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+2026-12-01T00:46:11 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T00:46:11 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T00:46:11 REQUEST alias=claude-gw-qwen4-max -> real=qwen4-max
+2026-12-01T00:46:11 RESPONSE backend served model=muse-ember-1.0
+2026-12-01T00:46:13 RESPONSE backend served model=glm-5.4
+2026-12-01T00:46:16 RESPONSE backend served model=qwen4-max
+2026-12-01T00:46:19 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0
+2026-12-01T00:46:20 REQUEST alias=claude-gw-gpt-6.1-sol -> real=gpt-6.1-sol
+2026-12-01T00:46:21 REQUEST alias=claude-gw-muse-ember-1.0 -> real=muse-ember-1.0
+2026-12-01T00:46:21 RESPONSE backend served model=muse-wonder-1.0
+2026-12-01T00:46:21 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0
+2026-12-01T00:46:22 REQUEST alias=claude-gw-glm-5.4 -> real=glm-5.4
+2026-12-01T00:46:22 REQUEST alias=claude-gw-qwen4-max -> real=qwen4-max
+2026-12-01T00:46:22 RESPONSE backend served model=gpt-6.1-sol
+2026-12-01T00:46:22 TIER tier2: T2Model01 -> gpt-6.1-sol; answered status=200 count=0
+2026-12-01T00:46:23 RESPONSE backend served model=muse-ember-1.0
+2026-12-01T00:46:23 RESPONSE backend served model=glm-5.4
+2026-12-01T00:46:27 RESPONSE backend served model=qwen4-max
+2026-12-01T00:46:32 REQUEST alias=claude-gw-gpt-6.1-terra -> real=gpt-6.1-terra
+2026-12-01T00:46:33 RESPONSE backend served model=gpt-6.1-terra
+2026-12-01T00:46:33 TIER tier2b: T2bModel01 -> gpt-6.1-terra; answered status=200 count=0
+2026-12-01T00:46:36 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0
+2026-12-01T00:46:38 RESPONSE backend served model=muse-wonder-1.0
+2026-12-01T00:46:38 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0
+2026-12-01T00:46:41 REQUEST alias=claude-gw-gpt-6.1-terra -> real=gpt-6.1-terra
+2026-12-01T00:46:43 RESPONSE backend served model=gpt-6.1-terra
+2026-12-01T00:46:43 TIER tier2b: T2bModel01 -> gpt-6.1-terra; answered status=200 count=0
+2026-12-01T00:46:46 REQUEST alias=claude-gw-muse-wonder-1.0 -> real=muse-wonder-1.0
+2026-12-01T00:46:48 RESPONSE backend served model=muse-wonder-1.0
+2026-12-01T00:46:48 TIER tier2b: T2bModel04 -> muse-wonder-1.0; answered status=200 count=0

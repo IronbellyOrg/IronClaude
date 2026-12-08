@@ -1,0 +1,15 @@
+$ uv run pytest tests/skills/test_issue_estimate_lookup.py -k cross_check -v -s -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-721/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-721
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 100 items / 98 deselected / 2 selected
+
+tests/skills/test_issue_estimate_lookup.py::test_cross_check_against_the_package_classifier_on_the_snapshot CROSS-CHECK compared=50 differences=0
+PASSED
+tests/skills/test_issue_estimate_lookup.py::test_cross_check_records_without_a_linked_pull_request CROSS-CHECK no-linked-pr records=5
+PASSED
+
+======================= 2 passed, 98 deselected in 2.28s =======================

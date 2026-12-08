@@ -105,6 +105,8 @@ def fake_source_hooks(tmp_path, monkeypatch):
         "launch-level-guard.sh",
         "launch-level-pre-push.sh",
         "run-ledger-record.sh",
+        "estimate-agent-guard.sh",
+        "worker-stop-guard.sh",
     ]:
         (scripts_pkg / name).write_text("#!/usr/bin/env bash\nexit 0\n")
     (legacy_scripts_pkg / "session-init.sh").write_text("#!/usr/bin/env bash\nexit 0\n")
@@ -868,7 +870,7 @@ def test_run_ledger_record_script_is_packaged_listed_and_mirrored():
     assert "run-ledger-record.sh" in install_hooks._FRESHNESS_SCRIPTS
     assert os.access(source, os.X_OK) and os.access(mirror, os.X_OK)
     assert source.read_bytes() == mirror.read_bytes()
-    # Coder#545 registers the hook; this change must not.
+    # A separate change registers the hook; this change must not.
     assert (
         "run-ledger-record"
         not in (root / "src/superclaude/hooks/hooks.json").read_text()
@@ -905,6 +907,28 @@ def test_install_hooks_installs_and_registers_require_orca_worktree_agent(
     ok, message = install_hooks()
     assert ok, message
     _assert_require_orca_worktree_agent_installed(fake_home / ".claude")
+
+
+def test_estimate_agent_guard_is_listed_executable_and_installed(tmp_path, monkeypatch):
+    from superclaude.cli import install_hooks as install_module
+
+    root = Path(__file__).resolve().parents[2]
+    source = root / "src/superclaude/hooks/scripts/estimate-agent-guard.sh"
+    assert "estimate-agent-guard.sh" in install_module._FRESHNESS_SCRIPTS
+    assert os.access(source, os.X_OK)
+
+    fake_home = tmp_path / "home"
+    fake_home.mkdir()
+    monkeypatch.setenv("HOME", str(fake_home))
+    ok, message = install_hooks()
+    assert ok, message
+    installed = fake_home / ".claude" / "hooks" / "estimate-agent-guard.sh"
+    assert installed.is_file()
+    assert os.access(installed, os.X_OK)
+    assert installed.read_bytes() == source.read_bytes()
+    # The agent file declares the hook; settings.json never registers it.
+    settings = (fake_home / ".claude" / "settings.json").read_text()
+    assert "estimate-agent-guard" not in settings
 
 
 _LAUNCH_IDENTITY_HOOK = "~/.claude/hooks/launch-job-identity.sh"
@@ -996,7 +1020,17 @@ def test_launch_identity_real_install_preserves_policies_and_is_idempotent(
         settings = json.loads(target.read_text())
         assert settings["permissions"] == permissions
         assert settings["customSetting"] == original["customSetting"]
-        assert settings["hooks"]["Stop"] == [user_stop]
+        stop_list = settings["hooks"]["Stop"]
+        assert stop_list[0] == user_stop
+        assert (
+            sum(
+                h.get("command") == "~/.claude/hooks/worker-stop-guard.sh"
+                for reg in stop_list
+                for h in reg["hooks"]
+            )
+            == 1
+        )
+        assert len(stop_list) == 2
         registrations = settings["hooks"]["PreToolUse"]
         assert all(reg in registrations for reg in prior_policy + [user_bash])
         identity = [
@@ -1114,8 +1148,8 @@ def test_launch_level_guard_script_is_packaged_listed_executable_and_mirrored():
 
 # T-23 / NFR-008: a byte change to the packaged L2 hook without a version bump
 # fails here. Bump L2_VERSION_LINE in the hook and here, then re-pin the sha256.
-L2_VERSION_LINE = "# launch-level-pre-push-version: 2"
-L2_HOOK_SHA256 = "c2b559e5c62720944a97190da724ee74caa7487234d9a401ce4a20f9586cc26c"
+L2_VERSION_LINE = "# launch-level-pre-push-version: 3"
+L2_HOOK_SHA256 = "cc21b8592416ca6a20364f83bf3144494bf64808935c31e1480dbf94ff5bfd09"
 
 
 def test_launch_level_pre_push_script_is_packaged_listed_executable_and_mirrored():
@@ -1201,6 +1235,64 @@ def test_launch_level_guard_real_install_registers_both_events_and_is_idempotent
     source = root / "src/superclaude/hooks/scripts/launch-level-guard.sh"
     assert installed.read_bytes() == source.read_bytes()
     assert os.access(installed, os.X_OK)
+
+
+_WORKER_STOP_COMMAND = "~/.claude/hooks/worker-stop-guard.sh"
+_WORKER_STOP_REG = {
+    "hooks": [{"type": "command", "command": _WORKER_STOP_COMMAND, "timeout": 5}]
+}
+
+
+def _assert_worker_stop_script_installed(target):
+    root = Path(__file__).resolve().parents[2]
+    installed = target.parent / "hooks/worker-stop-guard.sh"
+    source = root / "src/superclaude/hooks/scripts/worker-stop-guard.sh"
+    assert installed.read_bytes() == source.read_bytes()
+    assert os.access(installed, os.X_OK)
+
+
+@pytest.mark.parametrize("force", [False, True])
+def test_worker_stop_guard_coexists_with_orca_shaped_user_stop_hook(tmp_path, force):
+    target = tmp_path / "isolated-home/.claude/settings.json"
+    assert target.resolve() != (Path.home() / ".claude/settings.json").resolve()
+    target.parent.mkdir(parents=True)
+    orca_stop = {
+        "hooks": [
+            {
+                "type": "command",
+                "command": (
+                    'if [ -x "$HOME/.orca/agent-hooks/claude-hook.sh" ]; then '
+                    '"$HOME/.orca/agent-hooks/claude-hook.sh"; fi'
+                ),
+                "timeout": 10,
+            }
+        ]
+    }
+    target.write_text(json.dumps({"hooks": {"Stop": [orca_stop]}}))
+
+    ok, message = install_hooks(target_path=target, force=force)
+    assert ok, message
+    first_bytes = target.read_bytes()
+    stop_list = json.loads(first_bytes)["hooks"]["Stop"]
+    assert stop_list == [orca_stop, _WORKER_STOP_REG]
+
+    for second_force in (False, True):
+        ok, message = install_hooks(target_path=target, force=second_force)
+        assert ok, message
+        assert target.read_bytes() == first_bytes
+    _assert_worker_stop_script_installed(target)
+
+
+def test_worker_stop_guard_installs_alone_when_no_user_stop_hook(tmp_path):
+    target = tmp_path / "isolated-home/.claude/settings.json"
+    assert target.resolve() != (Path.home() / ".claude/settings.json").resolve()
+    target.parent.mkdir(parents=True)
+    target.write_text(json.dumps({"hooks": {}}))
+
+    ok, message = install_hooks(target_path=target, force=False)
+    assert ok, message
+    assert json.loads(target.read_text())["hooks"]["Stop"] == [_WORKER_STOP_REG]
+    _assert_worker_stop_script_installed(target)
 
 
 @pytest.mark.parametrize("force", [False, True])

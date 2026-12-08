@@ -1,0 +1,6 @@
+
+============================ 1864 passed in 15.48s =============================
+uv run ruff check .
+All checks passed!
+   Templates: 52 files
+✅ All components in sync.

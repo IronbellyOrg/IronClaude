@@ -1,0 +1,140 @@
+# Findings of the claim-estimate evidence phase
+
+This file reports what the dataset of snapshot `{{snapshot}}` says about how long finished claims took and how the recorded claim estimates relate to that time. It is evidence for Clay, not a decision. Nothing here chooses an owner value: thresholds, floors, the interruption bound and the allowance are shown as illustrations from `policy.json`, side by side.
+
+Every number in this file was written by `.dev/estimation/tools/findings_figures.py` from the snapshot files and the local scout files, and saved in `.dev/estimation/evidence/findings-figures.json`; this text is filled in from that file by the same script, and a machine check fails on any number that the saved figures do not hold.
+
+```text
+uv run python -I .dev/estimation/tools/findings_figures.py figures
+uv run python -I .dev/estimation/tools/findings_figures.py render
+uv run python -I .dev/estimation/tools/findings_figures.py check
+```
+
+## Scope and how to read the figures
+
+- Population: the records of the snapshot, public and non-public. Every class figure in this file uses the public records only. Non-public repositories appear only as counts, listed next with their n.
+{{population}}
+- The raw pages were captured on {{raw_captured}}.
+- The sample of scout and summary files is local to this checkout. It holds only the issues whose claim or creation ran from this checkout, so it is not a sample of all claims.
+- Every figure states n (the number of records behind it), the file or table it was computed from, and its thin status at the illustration floors {{floors}}, in the same sentence or bullet, or in the n, Source and Thin status columns of its table. For a share written as x of y, n is y. For a count of a set of records, and for a figure computed over a set (a median, a sum), n is the size of that set. A figure is "thin at" the floors that its n is below. "not thin" means n reaches all three floors. "n only" means n is {{n_only}} or less, and no quantile is printed for it. The floors are an illustration of owner value O-3 (the sample floor). No single floor is applied.
+- Idle thresholds ({{thresholds}} seconds) are an illustration of owner value O-1 (the idle threshold). Active hours are working time. Elapsed hours are wall-clock time, an upper bound of effort, never effort.
+- p25, p50 and p75 are the quarter point, the median and the three-quarter point of the sorted values, by the nearest-rank rule. UNVERIFIED means that this host could not check the item, with the command tried recorded in the survey. A claim is "completed" when its issue was closed as completed and it carries a claim comment.
+
+Checks that the inputs are the ones the manifest names:
+
+{{integrity}}
+
+## Records with authoritative active hours
+
+Authoritative active hours exist only where session transcripts cover the whole window from the start to the end of the claim. Coverage is complete when the attributed sessions reach from within the smallest idle threshold of the start to within the same threshold of the end. It is partial when sessions cover only some of the window, and unavailable when there are none. Partial and unavailable records keep no active hours; no elapsed time, zero or session lifetime is put in their place. Transcripts exist only for work done on this host and kept on it, so the records with active hours are a recent, host-specific subset and not a random sample of all claims.
+
+{{coverage}}
+
+## Recorded complexity against the scout's first guess
+
+The scout is the first lookup worker of a claim. Its first guess of complexity is written before the accuracy worker writes the recorded word in the summary. Equality between the two is consistent with anchoring on the scout's guess, but it does not prove it: the summary worker reads the scout, and the two may agree because the issue is plainly simple or plainly complex.
+
+{{scout}}
+
+## Recorded estimates against the claim-to-close wall-clock time
+
+An estimate above the wall-clock window cannot be elapsed working time of that window, but only if these assumptions hold. They are assumptions, not findings:
+
+- There was no unrecorded work before the window starts. The first window starts at the claim comment. The third window starts at the earliest known start (claim comment, first commit of a linked pull request or first attributed session event) and so allows for work before the claim.
+- The hours meant elapsed agent working time and not human-equivalent time. If a claim estimate means human-equivalent hours, the comparison is between two different quantities.
+- The end of the window (the close of the issue, or the merge of the last linked pull request) marks the end of the work. Close can lag the work, and an issue can be closed long after its pull request merged.
+- Parallel agents break the bound only for summed agent-hours, never for the union of active time. The wall-clock window is a union, so it is the right bound for the union.
+- The first claim comment holds the estimate. A re-claim or an edit is not followed.
+
+{{wallclock}}
+
+## How recorded estimates cluster
+
+The table shows which hour values were recorded and how often. It shows the clustering only; it does not show why a value was chosen.
+
+{{clusters}}
+
+## Features at the {{line_hours}}-hour line
+
+The {{line_hours}}-hour line is today's launch rule. It is shown as a fact of that rule, not as a proposal. The cutoff is an owner decision (O-10, the cutoff of the launch rule). Only records whose GitHub issue type is Feature are counted as features. The measured side of the two-sided table is the union of active hours at each idle threshold, which exists only for features with complete coverage; where no feature qualifies the table says that it cannot be filled. Elapsed hours are an upper bound of effort and are shown beside it, labelled so, for the features that have both numbers.
+
+{{features}}
+
+## Comparison with the figures the debate advocates quoted
+
+The evidence section (the third section) of the merged requirements quotes figures counted on 2026-11-28 by the debate advocates. Each quoted figure that this snapshot can recount is listed with its new value and whether it matches. A difference is listed and not hidden. {{quoted_summary}}
+
+{{quoted_population}} {{quoted_late}} A larger population explains a larger count. A difference that it cannot explain is a difference of definition or of data, and the Note column names the cause when it is known. The first column is the identifier of the row of the quoted evidence table that the figure comes from (for example E-5 is the row about the scout's guess). The matches column reads: yes (same text), same finding (the counts differ because the population grew, but the statement holds), no (different value), not comparable (the quote and the recount count different things) or not recounted (this step cannot recount it; the reason is given).
+
+{{quoted_table}}
+
+## How projected time varies with complexity
+
+This section gives, for each class, the per-class figures and the step ratios of `table-report.md`. {{complexity_source}}
+
+A step ratio is the p50 of a class divided by the p50 of the next-lower complexity class of the same issue type. It is a ratio of two small samples, and it is thin when the smaller of the two n is below a floor. The summary of how many step ratios sit at each thin status:
+
+{{ratio_summary}}
+
+Classes with too few records to say anything about the figure (n of {{n_only}} or less, printed as n only):
+
+{{complexity_few}}
+
+The full per-class figures follow. Each row holds n of the class with its thin status at the floors {{floors}} (the status covers the p50 and p75 beside it), the lower class with its n and thin status, and n of the ratio, the smaller of the two n, with its thin status (the status covers the ratio). A dash means the class has no lower class.
+
+{{complexity_table}}
+
+## Overhead on top of working time
+
+Overhead is time outside active time. It has three components: waiting for a human reply, interruptions, and downtime between sessions. A fourth bucket, other idle time, is not overhead and is shown only beside it. Overhead is measured separately and never folded into the active-time figures. The standard allowance that a projection would add for it is an owner value (A-5, the standard allowance); this file computes an illustration and does not choose it. {{overhead_source}}
+
+The overhead is measured only on {{overhead_population}} The first table pools them, in whole seconds. A share is the hours of the component divided by the active hours. The result is reported as measured: the shares are above one hundred percent because interruption gaps (gaps longer than the interruption bound) are long next to active time, and it is not smoothed. Largest pooled component: {{overhead_dominant}}
+
+{{overhead_pooled}}
+
+The spread of the overhead share (overhead hours divided by active hours) over single records:
+
+{{overhead_spread}}
+
+Each component per class, as the p50 in hours and, in brackets, the p50 share of active hours (a share of one half means half of the active hours). A class with n of {{n_only}} or less is n only.
+
+{{overhead_class}}
+
+Illustration of the standard allowance (owner value A-5), computed by the rule stored in `policy.json`: {{overhead_allowance}} Both this illustration and the pooled figures above rest on few records.
+
+### Identity check
+
+{{identity}}
+
+### Caveats of the overhead figures
+
+- UNVERIFIED: a line of type user can also be a tool result, so a long wait for a tool is counted as a human wait. The two cannot be told apart without reading message content, which is not allowed.
+- When sessions overlap, a gap in one session that contains an event of another session is counted as a gap between sessions (downtime). So downtime can be overstated and human wait understated for such records.
+- The interruption bound ({{bound_seconds}} seconds) is an illustration of owner value A-4 (the interruption bound). A different bound moves time between interruption and human wait.
+- Only records with complete coverage have overhead figures. They are recent and host-specific, and the overhead share is above one hundred percent in the pooled figures, so the figures say how large the measured overhead was on these records and not what a standard allowance should be.
+
+## UNVERIFIED sources, thin classes and owner values
+
+### UNVERIFIED sources
+
+The source survey (`.dev/estimation/evidence/source-survey.md`) lists these sources as UNVERIFIED, each with the command tried and its output:
+
+{{unverified_sources}}
+
+Also UNVERIFIED: the label names that carry the security and data-migration flag, in {{unverified_registry}} The overhead split rests on the UNVERIFIED assumption about tool results given above. The quoted figures that were not recounted are listed in the comparison table with the reason.
+
+Coverage of the other time sources, copied from the survey (its counts were taken from the snapshot the survey names, which holds the same issues as this one):
+
+{{source_coverage}}
+
+### Classes that are thin at each illustration floor
+
+Source: `table-report.md` of the snapshot, section "Sample sizes and thin classes". Each list names the classes whose n is below the floor, by the n of active hours, of elapsed hours at merge and of elapsed hours at close. Classes named n only have n of {{n_only}} or less.
+
+{{thin_classes}}
+
+### Owner values the figures depend on
+
+None of these is chosen here. Each is read from `policy.json` and shown as an illustration.
+
+{{owner_values}}

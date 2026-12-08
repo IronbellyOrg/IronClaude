@@ -1,0 +1,107 @@
+contract_version: '1.9.0'
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-926/.dev/tasks/to-do/TASK-WF-issueSummary-20261130-031007/artifacts/reflect-pre/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-926/.dev/tasks/to-do/TASK-WF-issueSummary-20261130-031007/artifacts/reflect-pre/audit.log
+confidence_calibrated: 0.74
+escalation_rule_matched: 5
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.4255
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-003, INF-006, INF-007, INF-009, INF-012, INF-014, INF-018, INF-019, INF-020, INF-022, INF-023, INF-024, INF-026, INF-027, INF-028, INF-033, INF-035, INF-036, INF-037, INF-038, INF-039, INF-041, INF-042, INF-043, INF-044, INF-045, INF-047]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 1, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+third_party_api_grounding: []
+third_party_api_verified: false
+verification_ran: false
+verification_invocations: 0
+verification_failures: 0
+verification_regressions_detected: 0
+verification_skip_reason: null
+input_sha256:
+  tasklist: 7603de5f641378fe5091aa21205bf36b40af2d5e1b86462539d86e50019775be
+  spec: 360c5219b6e62dbd9adbfa797093d08d4f2e5d0c524845625eb2765345d1ad41
+input_tree_sha256: e85d5d44292c33fea9e65a7add4131128f099c4a0d744d4b7056f2488f185542
+input_tree_file_count: 18
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-926/.dev/tasks/to-do/TASK-WF-issueSummary-20261130-031007/artifacts/reflect-pre/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 62
+citations_revalidated: 24
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: sampled
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - reviewer-cards/reviewer-1.md
+  - reviewer-cards/reviewer-2.md
+  - reviewer-cards/reviewer-3.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-926/.dev/tasks/to-do/TASK-WF-issueSummary-20261130-031007/artifacts/reflect-pre/merge/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 0, label_high: 0, medium: 4, note: 8}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+telemetry:
+  reviewer_models: [sonnet, haiku, opus]
+  reviewer_personas: [analyzer, qa, refactorer]
+  identity_source: requested-pinned
+  executor_class_source: unknown
+  executor_class_resolved: false
+  judge_identity: unknown
+  judge_class_collision: unknown
+  S_dev_density: 0.5745
+  confidence_aggregation: arithmetic mean of independently calibrated card scores (0.79+0.60+0.83)/3
+  partial_reason: sparse mechanical coverage; semantic coverage not fully row-anchored; calibration below 0.85; backend independence unverified
+  degraded_components: [calibrator-diversity, backend-identity-unverified, executor-class-unknown]
+  memory_retention_actions: 0
+  token_usage: null

@@ -1,0 +1,12 @@
+
+=================================== FAILURES ===================================
+______ test_guide_distinguishes_archive_save_from_retire_idle_and_pinning ______
+tests/commands/test_worktrees_command.py:181: in test_guide_distinguishes_archive_save_from_retire_idle_and_pinning
+    assert section.count(ARCHIVE_SAVE_SENTENCE) == 2  # the --as row and the rules paragraph
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: assert 0 == 2
+E    +  where 0 = <built-in method count of str object at 0x60a31980d0e0>('`archive` stops only for rules 1 to 5; under `--as` it also stops for a process inside the worktree or a failed process scan; the idle floor and pinning never block a save.')
+E    +    where <built-in method count of str object at 0x60a31980d0e0> = ' - Remove Merged Worktrees\n\n**When to use:** Git worktrees pile up after their pull requests merge. This command li...orktrees retire issue-687 --apply\n/sc:worktrees prune --out ~/worktree-reports\n```\n\n**MCP servers:** none\n\n---\n'.count
+=========================== short test summary info ============================
+FAILED tests/commands/test_worktrees_command.py::test_guide_distinguishes_archive_save_from_retire_idle_and_pinning
+========================= 1 failed, 19 passed in 0.29s =========================

@@ -1,0 +1,6 @@
+MOVED ./artifacts/t6-scope.log -> .dev/tasks/to-do/TASK-WF-foldDiffgate2-20261202-000932/artifacts/retries/T6/artifacts-2/t6-scope.log
+MOVED ./artifacts/t6-handoff.log -> .dev/tasks/to-do/TASK-WF-foldDiffgate2-20261202-000932/artifacts/retries/T6/artifacts-2/t6-handoff.log
+MOVED ./artifacts/t6_scope.sh -> .dev/tasks/to-do/TASK-WF-foldDiffgate2-20261202-000932/artifacts/retries/T6/artifacts-2/t6_scope.sh
+SWEEP refs/superclaude/implement/TASK-WF-foldDiffgate2-20261202-000932/retry/T6/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+DONE

@@ -1,0 +1,4 @@
+ M src/superclaude/skills/sc-coordinator-protocol/SKILL.md
+ M src/superclaude/skills/sc-coordinator-protocol/refs/watch.md
+ M tests/skills/test_coordinator_protocol.py
+staged paths: 0

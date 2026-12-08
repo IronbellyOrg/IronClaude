@@ -1,0 +1,141 @@
+diff --git a/src/superclaude/skills/sc-coordinator-protocol/refs/chain.md b/src/superclaude/skills/sc-coordinator-protocol/refs/chain.md
+new file mode 100644
+index 000000000..b45e4fd07
+--- /dev/null
++++ b/src/superclaude/skills/sc-coordinator-protocol/refs/chain.md
+@@ -0,0 +1,8 @@
++# Wave 4: Hand the worker its chain
++
++Scaffolding: this file is a placeholder. The wave body is owned by a later child of issue 716.
++
++Purpose: give the worker the ordered commands it runs, built from the coordinator's own template, naming the filed plan.
++Commands: `superclaude coordinator plan-check` (SPEC FR-61; verb not built yet).
++Template: none
++Ends when: the worker holds a chain that names the filed plan and nothing else.
+diff --git a/src/superclaude/skills/sc-coordinator-protocol/refs/closeout.md b/src/superclaude/skills/sc-coordinator-protocol/refs/closeout.md
+new file mode 100644
+index 000000000..9dc985fac
+--- /dev/null
++++ b/src/superclaude/skills/sc-coordinator-protocol/refs/closeout.md
+@@ -0,0 +1,8 @@
++# Wave 8: Closeout and hand-back
++
++Scaffolding: this file is a placeholder. The wave body is owned by a later child of issue 716.
++
++Purpose: settle the merged pull request, and hand work that is not done back for a new approval.
++Commands: `/sc:closeout`, `superclaude coordinator audit`, `superclaude coordinator handback` (SPEC lines 157 to 158 and FR-35; verbs not built yet).
++Template: `templates/handoff.md`
++Ends when: closeout ran only under a go that names the close, and every not-done issue is handed back with a written hand-back that needs the person's re-approval.
+diff --git a/src/superclaude/skills/sc-coordinator-protocol/refs/merge-gate.md b/src/superclaude/skills/sc-coordinator-protocol/refs/merge-gate.md
+new file mode 100644
+index 000000000..c90395ef0
+--- /dev/null
++++ b/src/superclaude/skills/sc-coordinator-protocol/refs/merge-gate.md
+@@ -0,0 +1,8 @@
++# Wave 7: Merge gate
++
++Scaffolding: this file is a placeholder. The wave body is owned by a later child of issue 716.
++
++Purpose: prepare and check the gate, show its output to the person, and wait; the coordinator holds no standing permission to merge.
++Commands: `superclaude coordinator merge-gate`, `superclaude coordinator merge` (SPEC FR-26 and SEC-01; verbs not built yet, marked as such).
++Template: none
++Ends when: the gate output has been shown and the person's typed go for that one pull request is recorded; without it nothing merges.
+diff --git a/src/superclaude/skills/sc-coordinator-protocol/refs/orca-guide.md b/src/superclaude/skills/sc-coordinator-protocol/refs/orca-guide.md
+new file mode 100644
+index 000000000..db76f6f28
+--- /dev/null
++++ b/src/superclaude/skills/sc-coordinator-protocol/refs/orca-guide.md
+@@ -0,0 +1,9 @@
++# Wave 0: Orca guide slot
++
++Scaffolding: this file is a placeholder. The wave body is owned by issue 785.
++
++Purpose: reserve the place where the coordinator learns Orca's own orchestration commands before it acts.
++This ref only provides the slot for issue 785. It does not itself say to load Orca's skill; issue 785 writes that step.
++Commands: none in this skeleton; issue 785 names them.
++Template: none
++Ends when: Orca's orchestration guide has been read and its commands are known (the check is written by issue 785).
+diff --git a/src/superclaude/skills/sc-coordinator-protocol/refs/plan-approval.md b/src/superclaude/skills/sc-coordinator-protocol/refs/plan-approval.md
+new file mode 100644
+index 000000000..2133354c7
+--- /dev/null
++++ b/src/superclaude/skills/sc-coordinator-protocol/refs/plan-approval.md
+@@ -0,0 +1,8 @@
++# Wave 3: Plan approval
++
++Scaffolding: this file is a placeholder. The wave body is owned by a later child of issue 716.
++
++Purpose: let the person approve or change the worker's plan before the worker edits anything; the approval is recorded, never assumed.
++Commands: `superclaude coordinator plan-check`, `superclaude coordinator state` (SPEC line 150; verbs not built yet).
++Template: none
++Ends when: the person's approval is recorded from the person's own answer, and only then is the worker told to go on.
+diff --git a/src/superclaude/skills/sc-coordinator-protocol/refs/pull-request.md b/src/superclaude/skills/sc-coordinator-protocol/refs/pull-request.md
+new file mode 100644
+index 000000000..b293bfb8c
+--- /dev/null
++++ b/src/superclaude/skills/sc-coordinator-protocol/refs/pull-request.md
+@@ -0,0 +1,8 @@
++# Wave 6: Pull request
++
++Scaffolding: this file is a placeholder. The wave body is owned by a later child of issue 716.
++
++Purpose: open the pull request through the person's session and watch the reviews; the coordinator never asks a worker to do it.
++Commands: `/sc:pr-submit --monitor 3` (run in a person-opened top-level session, never a worker), `superclaude coordinator state` (SPEC lines 154 to 156).
++Template: none
++Ends when: the person's typed go is recorded, the pull request is open on the fork and its review watch is armed.
+diff --git a/src/superclaude/skills/sc-coordinator-protocol/refs/return-contract.md b/src/superclaude/skills/sc-coordinator-protocol/refs/return-contract.md
+new file mode 100644
+index 000000000..1d352467d
+--- /dev/null
++++ b/src/superclaude/skills/sc-coordinator-protocol/refs/return-contract.md
+@@ -0,0 +1,8 @@
++# Wave 9: Return contract
++
++Scaffolding: this file is a placeholder. The wave body is owned by issue 716 (its closing review).
++
++Purpose: write the work report entry and print one machine-readable result last, also after a stop.
++Commands: `superclaude coordinator report-entry` (SPEC FR-26; verb built on master).
++Template: `templates/entry.md`
++Ends when: the entry file is complete and one result is printed that says what was done, what is left and what waits on a person.
+diff --git a/src/superclaude/skills/sc-coordinator-protocol/refs/start-worker.md b/src/superclaude/skills/sc-coordinator-protocol/refs/start-worker.md
+new file mode 100644
+index 000000000..8418815f8
+--- /dev/null
++++ b/src/superclaude/skills/sc-coordinator-protocol/refs/start-worker.md
+@@ -0,0 +1,8 @@
++# Wave 2: Start the worker
++
++Scaffolding: this file is a placeholder. The wave body is owned by a later child of issue 716.
++
++Purpose: start one supervised worker for one issue and check that its launch was bound.
++Commands: `orca orchestration worker-start`, `superclaude coordinator state` (SPEC lines 144 to 149).
++Template: none
++Ends when: the worker is running and its pending launch file is gone; otherwise the coordinator stops and escalates.
+diff --git a/src/superclaude/skills/sc-coordinator-protocol/refs/wake.md b/src/superclaude/skills/sc-coordinator-protocol/refs/wake.md
+new file mode 100644
+index 000000000..487e02aad
+--- /dev/null
++++ b/src/superclaude/skills/sc-coordinator-protocol/refs/wake.md
+@@ -0,0 +1,8 @@
++# Wave 1: Wake and adopt
++
++Scaffolding: this file is a placeholder. The wave body is owned by a later child of issue 716.
++
++Purpose: read each wake, save the per-issue state, then answer it, and adopt the claim files of the issue.
++Commands: `superclaude coordinator wake-check`, `superclaude coordinator state`, `superclaude coordinator wake-ack` (verbs of SPEC FR-26; not built yet).
++Template: none
++Ends when: the state of the issue is saved and the ack is written after it, never before.
+diff --git a/src/superclaude/skills/sc-coordinator-protocol/refs/watch.md b/src/superclaude/skills/sc-coordinator-protocol/refs/watch.md
+new file mode 100644
+index 000000000..a5893fa7e
+--- /dev/null
++++ b/src/superclaude/skills/sc-coordinator-protocol/refs/watch.md
+@@ -0,0 +1,8 @@
++# Wave 5: Watch the worker
++
++Scaffolding: this file is a placeholder. The wave body is owned by a later child of issue 716.
++
++Purpose: read the worker's reports and questions, answer by rule, and escalate to the person when no rule fits.
++Commands: `superclaude coordinator answer-check`, `superclaude coordinator escalate`, `orca orchestration` check and wait (SPEC FR-26, FR-37; verbs not built yet).
++Template: `templates/escalation.md`
++Ends when: every worker question is answered by rule or sits in a filed escalation; the coordinator answers none of the worker's permission prompts.

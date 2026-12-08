@@ -1,0 +1,7 @@
+$ uv run pytest tests/estimate --collect-only -q -p no:cacheprovider; uv run pytest .dev/estimation/tools --collect-only -q -p no:cacheprovider   (last line of each)
+tests/estimate collected: 261
+.dev/estimation/tools collected: 126
+total collected: 387
+run results: tests/estimate 261 passed (t4-test.log); .dev/estimation/tools 125 passed, 1 skipped (t4-tools-test.log); total run = 386 passed + 1 skipped = 387
+skipped (-rs): .dev/estimation/tools/test_scope_check.py:208 'the saved baseline or src/ is not in this checkout' (file unchanged by this task); tests/estimate skips: none
+floor 383: 387 >= 383 PASS

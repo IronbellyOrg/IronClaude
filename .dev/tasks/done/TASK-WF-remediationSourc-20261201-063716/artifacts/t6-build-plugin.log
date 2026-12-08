@@ -1,0 +1,24 @@
+## uv run pytest tests/commands/test_closeout_command.py -k plugin
+tests/commands/test_closeout_command.py::test_closeout_has_no_plugin_mirror PASSED [100%]
+======================= 1 passed, 9 deselected in 0.04s ========================
+## uv run pytest tests/commands/test_closeout_command.py (all)
+
+============================== 10 passed in 0.05s ==============================
+## make build-plugin
+  File "/home/coder/workspaces/worktrees/IronClaude/issue-970/scripts/build_superclaude_plugin.py", line 22, in load_metadata
+    with (MANIFEST_DIR / "metadata.json").open() as f:
+  File "/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/pathlib.py", line 1119, in open
+    return self._accessor.open(self, mode, buffering, encoding, errors,
+FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-970/plugins/superclaude/manifest/metadata.json'
+make: *** [Makefile:71: build-plugin] Error 1
+## settle.sh copies under src, plugins, dist and the dev copy folder
+src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
+## any closeout path under plugins or dist
+(end of lists)
+
+## Findings (Task 6)
+1. make build-plugin exits 1 before building: scripts/build_superclaude_plugin.py line 22 cannot open plugins/superclaude/manifest/metadata.json (FileNotFoundError). The file is absent in this checkout and this change did not touch plugins/, so the failure is not caused by this change and no dist/ output was built.
+2. No plugin copy of settle.sh exists: the only settle.sh under src, plugins and dist is the canonical src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh, and no path under plugins or dist has a name holding "closeout". So there is no byte comparison to run; this is NOT counted as a parity pass. The absence is what test_closeout_has_no_plugin_mirror pins (Option A).
+3. plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md line 297 advertises /sc:closeout (a row of the routing guide table) although the plugin ships no closeout command or skill. Recorded as a follow-up for the issue owner; not changed here.
+
+CORRECTION (added after the Task 6 review, nothing above was edited): the heading "settle.sh copies under src, plugins, dist and the dev copy folder" lists only src, plugins and dist, because the find call named those three folders. The dev mirror copy that make sync-dev writes is not a plugin copy; make verify-sync (Task 4, passing) compares it with the canonical script. The plugin finding (no plugin copy of settle.sh, no byte comparison run) is unchanged.

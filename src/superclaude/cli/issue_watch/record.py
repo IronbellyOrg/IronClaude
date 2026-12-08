@@ -28,8 +28,11 @@ from superclaude.cli.issue_watch.predicates import (
     valid_operation_id,
 )
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 3
 """Store schema version this module reads and writes."""
+
+DRY_RUN_SCHEMA_VERSION = 1
+"""Version of ``dry-run.json``; separate so an older shadow file stays valid."""
 
 ENTRY_STATES = frozenset(
     {"pending", "launched", "unknown", "failed", "abandoned", "claimed"}
@@ -86,6 +89,8 @@ class Entry:
     updated_at: datetime
     lease_expires_at: datetime | None
     last_reason: str | None
+    retry_at: datetime | None = None
+    launch_prompt: str | None = None
 
 
 @dataclass(frozen=True)
@@ -99,6 +104,8 @@ class StoreDoc:
     considered: Mapping[int, datetime]
     consumed_log: tuple[datetime, ...]
     entries: Mapping[int, Entry]
+    seen_status: Mapping[int, tuple[str, datetime]]
+    rearmed: Mapping[int, datetime]
 
 
 @dataclass(frozen=True)
@@ -115,6 +122,7 @@ class PendingContext:
     launch_cwd: str
     launch_login: str
     launch_account_id: int
+    launch_prompt: str | None = None
 
 
 _STORE_KEYS = frozenset(
@@ -126,8 +134,13 @@ _STORE_KEYS = frozenset(
         "considered",
         "consumed_log",
         "entries",
+        "seen_status",
+        "rearmed",
     }
 )
+_STATUS_WORD = re.compile(r"[A-Za-z][A-Za-z0-9 +\-]{0,39}")
+"""A closed Project Status word: at most 40 characters, no text from an issue."""
+_SEEN_KEYS = frozenset({"status", "at"})
 _ENTRY_KEYS = frozenset(Entry.__dataclass_fields__)
 _DECIMAL_KEY = re.compile(r"[1-9][0-9]{0,8}")  # at most 9 digits: int() stays cheap
 
@@ -165,6 +178,15 @@ def _issue_key(key: object) -> int:
     return number
 
 
+def _seen(raw: object) -> tuple[str, datetime]:
+    if not isinstance(raw, dict) or set(raw) != _SEEN_KEYS:
+        raise _invalid()
+    status = raw["status"]
+    if not isinstance(status, str) or _STATUS_WORD.fullmatch(status) is None:
+        raise _invalid()
+    return status, _time(raw["at"])
+
+
 def _entry(key: object, raw: object) -> Entry:
     number = _issue_key(key)
     if not isinstance(raw, dict) or set(raw) != _ENTRY_KEYS:
@@ -184,6 +206,8 @@ def _entry(key: object, raw: object) -> Entry:
     _opt(raw["launch_cwd"], lambda v: isinstance(v, str) and os.path.isabs(v))
     for name in ("approver_id", "approval_event_id", "launch_account_id"):
         _opt(raw[name], _is_int)
+    # The prompt is text the watcher built; cycle.py applies PROMPT_PATTERN at use.
+    _opt(raw["launch_prompt"], lambda v: isinstance(v, str) and len(v) <= 200)
     entry = Entry(
         issue=number,
         state=raw["state"],
@@ -202,6 +226,8 @@ def _entry(key: object, raw: object) -> Entry:
         updated_at=_time(raw["updated_at"]),
         lease_expires_at=_opt_time(raw["lease_expires_at"]),
         last_reason=raw["last_reason"],
+        retry_at=_opt_time(raw["retry_at"]),
+        launch_prompt=raw["launch_prompt"],
     )
     if entry.launches == 1 and (entry.consumed_at is None or entry.pending_at is None):
         raise _invalid()
@@ -229,7 +255,11 @@ def validate(raw: object) -> StoreDoc:
     considered = raw["considered"]
     consumed_log = raw["consumed_log"]
     entries = raw["entries"]
+    seen_status = raw["seen_status"]
+    rearmed = raw["rearmed"]
     if not isinstance(considered, dict) or not isinstance(entries, dict):
+        raise _invalid()
+    if not isinstance(seen_status, dict) or not isinstance(rearmed, dict):
         raise _invalid()
     if not isinstance(consumed_log, list):
         raise _invalid()
@@ -241,11 +271,51 @@ def validate(raw: object) -> StoreDoc:
         considered={_issue_key(k): _time(v) for k, v in considered.items()},
         consumed_log=tuple(_time(t) for t in consumed_log),
         entries={_issue_key(k): _entry(k, v) for k, v in entries.items()},
+        seen_status={_issue_key(k): _seen(v) for k, v in seen_status.items()},
+        rearmed={_issue_key(k): _time(v) for k, v in rearmed.items()},
     )
 
 
-MIGRATIONS: dict[int, Callable[[dict], dict]] = {}
-"""Version v -> pure function producing the v + 1 document; ships empty."""
+def _migrate_1_to_2(doc: dict) -> dict:
+    """Version 1 to 2: add the empty ``seen_status`` and ``rearmed`` maps."""
+    return {**doc, "schema_version": 2, "seen_status": {}, "rearmed": {}}
+
+
+def _migrate_2_to_3(doc: dict) -> dict:
+    """Version 2 to 3: add ``launch_prompt`` and ``retry_at`` to every entry.
+
+    ``launch_prompt`` is null; ``retry_at`` is the entry's own ``updated_at`` text
+    when its state is ``unknown``, else null. Pure (no clock). A damaged
+    ``entries`` or entry is left as it is, so ``validate`` rejects the file as
+    ``store_invalid`` instead of this step raising a ``KeyError`` or ``TypeError``.
+    """
+    entries = doc.get("entries")
+    if isinstance(entries, dict):
+        entries = {
+            key: (
+                {
+                    **entry,
+                    "launch_prompt": None,
+                    "retry_at": entry["updated_at"]
+                    if entry["state"] == "unknown"
+                    else None,
+                }
+                if isinstance(entry, dict)
+                and "state" in entry
+                and "updated_at" in entry
+                else entry
+            )
+            for key, entry in entries.items()
+        }
+        return {**doc, "schema_version": 3, "entries": entries}
+    return {**doc, "schema_version": 3}
+
+
+MIGRATIONS: dict[int, Callable[[dict], dict]] = {
+    1: _migrate_1_to_2,
+    2: _migrate_2_to_3,
+}
+"""Version v -> pure function producing the v + 1 document."""
 
 
 def migrate(
@@ -304,6 +374,11 @@ def _to_raw(doc: StoreDoc) -> dict:
         "considered": {str(n): format_utc(t) for n, t in doc.considered.items()},
         "consumed_log": [format_utc(t) for t in doc.consumed_log],
         "entries": {str(n): _entry_raw(e) for n, e in doc.entries.items()},
+        "seen_status": {
+            str(n): {"status": status, "at": format_utc(at)}
+            for n, (status, at) in doc.seen_status.items()
+        },
+        "rearmed": {str(n): format_utc(t) for n, t in doc.rearmed.items()},
     }
 
 
@@ -443,6 +518,23 @@ LEASE = timedelta(minutes=60)
 DAY_CAP_WINDOW = timedelta(hours=24)
 """Day-cap window and ``consumed_log`` retention (design section 7.5)."""
 
+RETRY_MAX_AGE = timedelta(hours=24)
+"""An ``unknown`` entry older than this (from ``pending_at``) is not replayed (W11)."""
+
+_ORCA_ID = re.compile(r"^\d{13}-[0-9a-f]{32}$", re.ASCII)
+"""Orca's operation-id format (UNVERIFIED until the live test); ``retry_due`` only."""
+
+_RETRY_CLOSE_REASONS = frozenset({"retry_started", "retry_not_attempted"})
+_RETRY_OUTCOME_REASONS = frozenset(
+    {
+        "retry_launched",
+        "retry_unknown",
+        "retry_refused",
+        "retry_protocol_fault",
+        "retry_spawn_error",
+    }
+)
+
 _FAIL_REASONS = frozenset({"prompt_invalid", "revalidation_transient"})
 _CLAIMABLE = frozenset({"launched", "unknown", "abandoned"})  # T-10
 _RESETTABLE = frozenset({"abandoned", "unknown"})  # T-13
@@ -484,6 +576,8 @@ def _new_entry(n: int, state: str, now: datetime) -> Entry:
         updated_at=now,
         lease_expires_at=None,
         last_reason=None,
+        retry_at=None,
+        launch_prompt=None,
     )
 
 
@@ -617,6 +711,86 @@ def mark_unknown(
     )
 
 
+def retry_due(
+    entry: Entry, now: datetime, *, max_age: timedelta = RETRY_MAX_AGE
+) -> str | None:
+    """W11: None when ``entry`` may be replayed as far as local data can tell.
+
+    Otherwise the first failing reason, checked in this order: ``not_unknown``,
+    ``retry_closed`` (``retry_at`` set), ``retry_no_id``, ``retry_id_unusable``
+    (not Orca's id format), ``retry_no_prompt``, ``retry_context_changed``
+    (``launch_cwd`` is None) and ``retry_too_old`` (``pending_at`` is None or
+    ``now - pending_at >= max_age``). Pure: no clock, no configuration.
+    """
+    if entry.state != "unknown":
+        return "not_unknown"
+    if entry.retry_at is not None:
+        return "retry_closed"
+    if entry.operation_id is None:
+        return "retry_no_id"
+    if _ORCA_ID.fullmatch(entry.operation_id) is None:
+        return "retry_id_unusable"
+    if entry.launch_prompt is None:
+        return "retry_no_prompt"
+    if entry.launch_cwd is None:
+        return "retry_context_changed"
+    if entry.pending_at is None or now - entry.pending_at >= max_age:
+        return "retry_too_old"
+    return None
+
+
+def mark_retry_closed(doc: StoreDoc, n: int, reason: str, now: datetime) -> StoreDoc:
+    """T-14: close the one retry allowance of an ``unknown`` entry.
+
+    Allowed only from ``unknown`` with ``retry_at`` None. Sets ``retry_at`` to
+    ``now`` and ``last_reason`` to ``retry_started`` (a replay follows) or
+    ``retry_not_attempted`` (closed without one); ``updated_at`` is unchanged.
+    Any other ``reason`` raises ``ValueError``. The only writer of ``retry_at``.
+    """
+    if reason not in _RETRY_CLOSE_REASONS:
+        raise ValueError("reason must be retry_started or retry_not_attempted")
+    entry = doc.entries.get(n)
+    if entry is None or entry.state != "unknown" or entry.retry_at is not None:
+        raise _refuse(n, _state_of(doc, n), "retry_closed")
+    return _with_entry(doc, replace(entry, retry_at=now, last_reason=reason))
+
+
+def mark_retry_outcome(
+    doc: StoreDoc, n: int, outcome_reason: str, now: datetime
+) -> StoreDoc:
+    """T-15: record the result of the replay started by T-14.
+
+    Allowed only from ``unknown`` with ``retry_at`` set and ``last_reason``
+    ``retry_started``. ``retry_launched`` moves the entry to ``launched`` with
+    a lease of ``LEASE`` and ``updated_at`` ``now``; ``retry_unknown``,
+    ``retry_refused``, ``retry_protocol_fault`` and ``retry_spawn_error`` change
+    only ``last_reason``. ``operation_id``, ``retry_at`` and ``launches`` are
+    kept; this never calls ``mark_unknown``. Any other reason: ``ValueError``.
+    """
+    if outcome_reason not in _RETRY_OUTCOME_REASONS:
+        raise ValueError("outcome_reason is not a retry outcome")
+    entry = doc.entries.get(n)
+    if (
+        entry is None
+        or entry.state != "unknown"
+        or entry.retry_at is None
+        or entry.last_reason != "retry_started"
+    ):
+        raise _refuse(n, _state_of(doc, n), outcome_reason)
+    if outcome_reason == "retry_launched":
+        return _with_entry(
+            doc,
+            replace(
+                entry,
+                state="launched",
+                lease_expires_at=now + LEASE,
+                updated_at=now,
+                last_reason=outcome_reason,
+            ),
+        )
+    return _with_entry(doc, replace(entry, last_reason=outcome_reason))
+
+
 def mark_spawn_error(doc: StoreDoc, n: int, now: datetime) -> StoreDoc:
     """T-7: ``pending`` to ``abandoned`` ``spawn_error`` (OSError before the child)."""
     return _pending_to(
@@ -720,6 +894,66 @@ def reset_entry(doc: StoreDoc, n: int, now: datetime) -> StoreDoc:
     return prune_consumed_log(replace(doc, entries=entries, consumed_log=log), now)
 
 
+def rearm(doc: StoreDoc, n: int, now: datetime) -> StoreDoc:
+    """Re-arm a ``claimed`` entry after a person's move to Implement.
+
+    Removes the entry as ``reset_entry`` does (the old ``consumed_at`` moves to
+    ``consumed_log``, so ``day_cap_count`` is unchanged) and records
+    ``rearmed[n] = now``, the floor the claim-marker check uses. Any other state,
+    or no entry, raises ``TransitionError``.
+    """
+    entry = doc.entries.get(n)
+    if entry is None or entry.state != "claimed":
+        raise _refuse(n, _state_of(doc, n), "rearm")
+    entries = {k: v for k, v in doc.entries.items() if k != n}
+    log = doc.consumed_log
+    if entry.consumed_at is not None:
+        log = (*log, entry.consumed_at)
+    rearmed = {**doc.rearmed, n: now}
+    return prune_consumed_log(
+        replace(doc, entries=entries, consumed_log=log, rearmed=rearmed), now
+    )
+
+
+def set_seen_status(
+    doc: StoreDoc,
+    n: int,
+    status: str,
+    now: datetime,
+    discovered: Iterable[int] | None = None,
+) -> StoreDoc:
+    """Record the Status word observed for issue ``n`` at ``now``.
+
+    Only a closed Status word (at most 40 characters) is kept; anything else
+    leaves ``doc`` unchanged. With ``discovered``, records and re-arm floors of
+    issues no longer discovered are pruned, like ``set_considered``.
+    """
+    if not isinstance(status, str) or _STATUS_WORD.fullmatch(status) is None:
+        return doc
+    seen = {**doc.seen_status, n: (status, now)}
+    rearmed = dict(doc.rearmed)
+    if discovered is not None:
+        keep = set(discovered)
+        seen = {k: v for k, v in seen.items() if k in keep}
+        rearmed = {k: v for k, v in rearmed.items() if k in keep}
+    return replace(doc, seen_status=seen, rearmed=rearmed)
+
+
+def restore_seen_status(
+    doc: StoreDoc, n: int, prior: tuple[str, datetime] | None
+) -> StoreDoc:
+    """Put issue ``n``'s recorded Status back to ``prior`` (None removes the record).
+
+    An Implement launch that ends ``spawn_error`` or ``unknown`` must not leave
+    ``Implement`` behind: ``reset`` keeps ``seen_status``, and Implement is not a
+    source Status, so the retry would be refused as ``implement_source_invalid``.
+    """
+    seen = {k: v for k, v in doc.seen_status.items() if k != n}
+    if prior is not None:
+        seen[n] = prior
+    return replace(doc, seen_status=seen)
+
+
 def reset_rate_limit(doc: StoreDoc) -> StoreDoc:
     """``reset --rate-limit``: clear ``next_permitted_at``."""
     return replace(doc, next_permitted_at=None)
@@ -767,6 +1001,8 @@ def init_state(state_dir: Path, now: datetime) -> FileStore:
         considered={},
         consumed_log=(),
         entries={},
+        seen_status={},
+        rearmed={},
     )
     _to_raw(doc)  # a naive ``now`` raises ValueError before anything is created
     lock_path = state_dir / LOCK_FILE
@@ -817,7 +1053,10 @@ class DryRunDoc:
 def _dry_run_doc(raw: object) -> DryRunDoc:
     if not isinstance(raw, dict) or set(raw) != _DRY_RUN_KEYS:
         raise _invalid()
-    if not _is_int(raw["schema_version"]) or raw["schema_version"] != SCHEMA_VERSION:
+    if (
+        not _is_int(raw["schema_version"])
+        or raw["schema_version"] != DRY_RUN_SCHEMA_VERSION
+    ):
         raise _invalid()
     considered, launches = raw["considered"], raw["shadow_launches"]
     if not isinstance(considered, dict) or not isinstance(launches, list):
@@ -853,7 +1092,7 @@ def save_dry_run(state_dir: Path, doc: DryRunDoc) -> None:
     from superclaude.cli.swarm.atomic import write_prepared_bytes  # C18
 
     raw = {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": DRY_RUN_SCHEMA_VERSION,
         "considered": {str(n): format_utc(t) for n, t in doc.considered.items()},
         "shadow_launches": [format_utc(t) for t in doc.shadow_launches],
     }

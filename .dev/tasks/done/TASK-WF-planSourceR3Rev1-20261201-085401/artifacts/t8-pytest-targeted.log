@@ -1,0 +1,20 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-923
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 111 items
+
+tests/complexity_facts/test_complexity_facts.py ........................ [ 21%]
+.............................                                            [ 47%]
+tests/docs/test_branch_protection_rulesets.py .........                  [ 55%]
+tests/docs/test_chrome_devtools_mcp_removed.py .                         [ 56%]
+tests/docs/test_onboarding_deck.py ...                                   [ 59%]
+tests/docs/test_release_procedure.py ................................... [ 90%]
+...                                                                      [ 93%]
+tests/docs/test_retired_docs_absent.py ..                                [ 95%]
+tests/docs/test_tavily_doc_alignment.py .....                            [100%]
+
+============================= 111 passed in 0.89s ==============================
+rc=0

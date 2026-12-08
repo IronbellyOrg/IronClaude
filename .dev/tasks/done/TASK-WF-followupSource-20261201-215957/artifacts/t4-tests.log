@@ -1,0 +1,30 @@
+1 file left unchanged
+== edited files
+......................                                                   [100%]
+
+============================= 390 passed in 1.52s ==============================
+== identical Commands line in both bug templates, feature templates unchanged
+      2 Commands, in order: /sc:troubleshoot "<symptom>" --scope <path> --fix, then /sc:implement <plan path printed by the planning step>, then /sc:pr-submit --monitor 3.
+0
+== mutation: --fix removed from bug-simple
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_protocol.py::test_bug_fix_approach_plans_before_it_implements[issue-bug-simple]
+================= 1 failed, 1 passed, 331 deselected in 0.47s ==================
+== mutation: --fix removed from bug-complex
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_protocol.py::test_bug_fix_approach_plans_before_it_implements[issue-bug-complex]
+================= 1 failed, 1 passed, 331 deselected in 0.42s ==================
+restored-identical
+
+============================= 390 passed in 1.50s ==============================
+All checks passed!
+1 file already formatted
+== sync-dev
+   Commands:  36 files
+   Hooks:     20 files
+   Templates: 52 files
+== verify-sync
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.

@@ -1,0 +1,4 @@
+$ uv run ruff check --no-cache tests/skills/test_issue_estimate_agent.py tests/skills/test_model_alias_policy.py
+All checks passed!
+$ uv run ruff format --check --no-cache tests/skills/test_issue_estimate_agent.py
+1 file already formatted
