@@ -2831,6 +2831,33 @@ def test_role_non_holders_are_not_in_the_set__t_role(fake_runner, row) -> None:
     assert snap.role_ids == frozenset({12})
 
 
+LIVE_ROLE_REPLY = (
+    "HTTP/2.0 200 OK\n"
+    "Content-Type: application/json; charset=utf-8\n"
+    'Etag: W/"0123abcd"\n'
+    "X-Ratelimit-Limit: 5000\n"
+    "X-Ratelimit-Remaining: 4708\n"
+    "\n"
+    '[{"id":31,"permissions":{"admin":true,"maintain":true},"role_name":"admin","type":"User"},'
+    '{"id":32,"permissions":{"admin":false,"maintain":true},"role_name":"maintain","type":"User"}]'
+)
+
+
+def test_role_read_accepts_the_live_include_jq_layout__gate_u10(fake_runner) -> None:
+    """Gate U-10, observed 2026-12-08: ``--include --jq`` prints the status line,
+    the headers, a blank line, then the compact filtered JSON (keys sorted)."""
+    argv = tuple(github.argv_role_holders(ROLE_REPO, "maintain", 1))
+    admin_argv = tuple(github.argv_role_holders(ROLE_REPO, "admin", 1))
+    runner = fake_runner(
+        {
+            argv: result(stdout=LIVE_ROLE_REPLY, argv=argv),
+            admin_argv: result(stdout=LIVE_ROLE_REPLY, argv=admin_argv),
+        }
+    )
+    snap = github.approver_snapshot(_policy(), runner, timeout, now=NOW)
+    assert (snap.role_state, snap.role_ids) == ("ok", frozenset({31, 32}))
+
+
 def test_role_row_without_the_optional_boolean_is_a_holder__t_role(
     fake_runner,
 ) -> None:
