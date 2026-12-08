@@ -1,5 +1,6 @@
 """Pin the watcher wording of issue 774: no stale "watcher always passes none", no "never run live",
-and the Full Submit exception in HOW-WE-WORK.md (its plugin copy is pinned by test_routing_plugin_parity)."""
+the rollout evidence in the status header and cadence, and the Full Submit exception in HOW-WE-WORK.md
+(its plugin copy is pinned by test_routing_plugin_parity)."""
 
 from pathlib import Path
 
@@ -33,3 +34,20 @@ def test_how_we_work_qualifies_outward_actions_with_full_submit():
         in text
     )
     assert "the coordinator cannot reuse that go for its own push or merge" in text
+
+
+def test_watcher_design_status_header_states_rollout_evidence():
+    header = _text("docs/designs/issue-watcher.md").split("\n", 3)[2]
+    assert "no schedule is installed" not in _text("docs/designs/issue-watcher.md")
+    assert "`enabled` ships as `false`" in header
+    assert "`* * * * *` run-all schedule was read on one host on 2026-12-03" in header
+    assert "successful cycles were not verified" in header
+
+
+def test_watcher_cadence_is_every_minute_as_one_host_fact():
+    design = _text("docs/designs/issue-watcher.md")
+    assert "a `* * * * *` run-all entry, every minute, was read on one host on 2026-12-03" in design
+    handoff = _text("docs/designs/issue-watcher-zero-setup-coder-handoff.md")
+    assert "Read 2026-12-03 with `crontab -l` on one host" in handoff
+    assert "\n* * * * * /usr/bin/flock -n" in handoff
+    assert "\n*/5 * * * * /usr/bin/flock" not in handoff
