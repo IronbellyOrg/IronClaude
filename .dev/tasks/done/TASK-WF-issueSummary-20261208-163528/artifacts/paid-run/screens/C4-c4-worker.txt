@@ -1,0 +1,29 @@
+  Do not exit the shell. Your terminal stays available, and if the
+  coordinator has more for you it will re-engage this terminal with a fresh
+  preamble + TASK block, which arrives as new input. Treat that as supervised
+  work under the new Dispatch; ignore stale follow-ups from the settled task.
+  === SUB-DISPATCH ===
+  You may start helper workers for this task. They work in this Dispatch's Run and
+  report to you: their questions, escalations, and worker_done arrive in your own
+  `check`, and your coordinator's mail keeps arriving there too.
+  ```sh
+    orca orchestration worker-start --from term_2865a297-f9ad-4838-8d26-56a391e17fa5 --spec "<sub-task>" --worktree
+  current --agent <agent> --json
+    # Answer a helper's question by its message ID:
+    orca orchestration reply --from term_2865a297-f9ad-4838-8d26-56a391e17fa5 --id <message_id> --body "<answer>"
+  ```
+  Wait for every helper's worker_done before reporting your own. Nesting is
+  capped; your helpers may not be able to start helpers of their own.
+  ---
+  === TASK ===
+  Ask the coordinator one question with the Bash command `orca-ide orchestration ask --question 'DECISION NEEDED: use A
+  or B?' --timeout-ms 1500000` and wait for the answer. Print nothing else first.
+  Thought for 4s (ctrl+o to expand)
+● Bash(orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000)
+  ⎿  Running… (3m 16s · timeout 10m)
+     (ctrl+b to run in background)
+✶ Incubating… (3m 22s · ↓ 218 tokens)
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

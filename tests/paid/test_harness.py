@@ -254,6 +254,25 @@ def test_the_real_net_command_uses_the_isolated_home_ledger_and_run(tmp_path):
     assert suite.net_command("send").endswith("--send --run run_0123456789ab")
 
 
+def test_the_automation_run_history_is_asked_with_the_named_id_flag(tmp_path):
+    """Issue 1118, first paid run: `automations runs <id>` is an unknown Orca command; `--id` is the form."""
+    calls = []
+
+    def runner(args):
+        calls.append(args)
+        return 0, json.dumps({"ok": True, "result": {"runs": [{"id": "r1"}]}})
+
+    suite = harness.Suite(
+        repo=Path("/repo"), work=tmp_path, evidence=tmp_path / "ev", orca=Orca(runner)
+    )
+    with pytest.raises(harness.HarnessError):
+        suite.net_runs()  # no automation yet: never a call with a missing id
+    assert calls == []
+    suite.net_id = "auto_1"
+    assert suite.net_runs() == {"runs": [{"id": "r1"}]}
+    assert calls == [["automations", "runs", "--id", "auto_1", "--json"]]
+
+
 def test_the_throwaway_automation_is_created_unique_and_removed(tmp_path, monkeypatch):
     calls = []
 
@@ -2155,6 +2174,9 @@ class C5Suite:
 
     def call(self, *args):
         return self.runs if args[:2] == ("automations", "runs") else {}
+
+    def net_runs(self):
+        return self.runs
 
     def install_real_net(self):
         return self.net_id

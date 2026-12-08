@@ -1,0 +1,41 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261208-160723
++slug: TASK-WF-issueSummary-20261208-163528
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-08"
+@@ -28,13 +28,13 @@
+ 
+ ## Task 1: Run the free gate and the paid cases C0 to C6 once
+ 
+-In `tests/paid/` the suite is `tests/paid/test_terminal_asks_real.py` (cases `test_c0_pilot` at line 261, `test_c1_marker_ask_without_dispatch` at 314, `test_c2_selection_ask` at 368, `test_c3_no_relay_for_suggestion_or_quote` at 408, `test_c4_dispatch_worker_ask` at 458, `test_c5_real_automation_with_coordinator_busy` at 548, `test_c6_two_asks_crash_and_concurrency` at 649). Before any spend, run `uv run pytest tests/paid tests/sweep tests/asks tests/skills/test_turn_end_marker.py -q`, `uv run pytest tests/paid --collect-only -q` and `uv run ruff check tests/paid`, and a `grep -rn "relay_count\|relay_lines\|delivery_seconds\|suggestion_relayed\|relay_text\|assistant_text_tail\|push_seen" tests/` for the helpers the design deleted; save the output to `./artifacts/t1-free.log`. Stop on any failure of these free checks: record it as the reason in `./artifacts/paid-run/halted.md` and do not start the paid run.
++In `tests/paid/` the suite is `tests/paid/test_terminal_asks_real.py` (cases `test_c0_pilot` at line 261, `test_c1_marker_ask_without_dispatch` at 314, `test_c2_selection_ask` at 368, `test_c3_no_relay_for_suggestion_or_quote` at 408, `test_c4_dispatch_worker_ask` at 458, `test_c5_real_automation_with_coordinator_busy` at 548, `test_c6_two_asks_crash_and_concurrency` at 649). Before any spend, run `uv run pytest tests/paid tests/sweep tests/asks tests/skills/test_turn_end_marker.py -q`, `uv run pytest tests/paid --collect-only -q` and `uv run ruff check tests/paid`, and a `grep -rnE "def (relay_count|relay_lines|suggestion_relayed|relay_text|assistant_text_tail|push_seen)\b|timing\.(relay_count|relay_lines|suggestion_relayed|relay_text|assistant_text_tail|push_seen)\(" tests/paid --include="*.py" --exclude=test_harness.py` for the helpers the design deleted, which must not be defined or called outside the pin tests in `tests/paid/test_harness.py` (they already assert the names are gone); save the output to `./artifacts/t1-free.log`. Stop on any failure of these free checks: record it as the reason in `./artifacts/paid-run/halted.md` and do not start the paid run.
+ 
+ Then run `uv run pytest tests/paid/test_terminal_asks_real.py --paid-run -v -p no:cacheprovider` with `IRONCLAUDE_PAID_RUN=1`, `IRONCLAUDE_PAID_EVIDENCE` set to the absolute path of this package's `artifacts/paid-run` folder (taken at run time from the folder that holds this plan file, because pytest runs from the repository root and a relative path would land in the project-root `artifacts/`, which is never staged), and the five budget overrides read by `tests/paid/budget.py` (`IRONCLAUDE_PAID_CAP_USD`, `IRONCLAUDE_PAID_CAP_CALLS`, `IRONCLAUDE_PAID_ADMIT_USD`, `IRONCLAUDE_PAID_ADMIT_CALLS`, `IRONCLAUDE_PAID_MAX_FAILED_CASES`) set high enough that no cap or admission ceiling stops the run, with the failed-case limit at least 7. Write the pytest output to `./artifacts/paid-run/run-1.log`. The run saves `relay-messages.txt`, `titles/` and `sweeps/` through `Suite.print_relay`, `Suite.capture_titles` and `Suite.capture_sweep` in `tests/paid/harness.py` (lines 633, 659, 691). The C5 automation is named `ironclaude-ask-net-c5-<hex>` and the case removes it at the end.
+ 
+ Acceptance criteria:
+-- `./artifacts/t1-free.log` shows the free checks passing and the collect-only listing seven paid cases, with no hit for the deleted helper names; or `./artifacts/paid-run/halted.md` names the failing free check and no paid session was started.
+-- `./artifacts/paid-run/run-1.log` exists with the pytest outcome for each of C0 to C6, and the evidence folder holds one `C<n>.json` per case that ran, `relay-messages.txt`, `titles/at-ask-*` and `titles/at-end-*` files and `sweeps/default/result.json` and `sweeps/run/result.json`.
++- `./artifacts/t1-free.log` shows the free checks passing and the collect-only listing seven paid cases, with no definition or call of the deleted helpers outside `tests/paid/test_harness.py`; or `./artifacts/paid-run/halted.md` names the failing free check and no paid session was started.
++- `./artifacts/paid-run/run-1.log` exists with the pytest outcome for each of C0 to C6, and the evidence folder holds one `C<n>.json` per case that ran. `relay-messages.txt`, `titles/at-ask-*`, `titles/at-end-*`, `sweeps/default/result.json` and `sweeps/run/result.json` are present, or `./artifacts/paid-run/C4.json` (or the case JSON of the case that stopped) shows the assertion that stopped the case before they were written (MF-2). A missing capture is not a reason to rerun; Task 4 reads it as "deferred".
+ - No session transcript in the evidence folder names an Opus model id, and no case stopped on a cost cap or admission ceiling (the overrides were set).
+ 
+ ## Phase 2: Settle halted cases
+@@ -67,10 +67,10 @@
+ 
+ Depends on: Task 2
+ 
+-Read `./artifacts/paid-run/titles/` and `./artifacts/paid-run/sweeps/` (written by `Suite.capture_titles` and `Suite.capture_sweep`, `tests/paid/harness.py:659` and `:691`) against the gate of design section 5.6, and write `./artifacts/paid-run/u3-gate-reading.md`. State for the at-ask and at-end `worker-show` files whether `terminal.title` still begins with `paid-test:<run id>:` (V1); for capture (a), the default sweep, and capture (b), `sweep run --run <run id>`, whether a person-visible row for the suite's Run appears, and which of `waiting_signal.agent_wait`, `waiting_signal.ready_task` or `terminal_ask` it shows; and what the captures say for V4 and V7 (design section 8.3). A failed or incomplete capture is "deferred", a complete capture with no actionable row is "not reproduced in this capture". Do not write U3 code, and do not post the decision: the coordinator posts it.
++Read `titles/` and `sweeps/` in the attempt folder in which C4 ran to completion, `./artifacts/paid-run/` or `./artifacts/paid-run/attempt-2/` (MF-3) (written by `Suite.capture_titles` and `Suite.capture_sweep`, `tests/paid/harness.py:659` and `:691`) against the gate of design section 5.6, and write `./artifacts/paid-run/u3-gate-reading.md`, naming that attempt folder (MF-3). State for the at-ask and at-end `worker-show` files whether `terminal.title` still begins with `paid-test:<run id>:` (V1); for capture (a), the default sweep, and capture (b), `sweep run --run <run id>`, whether a person-visible row for the suite's Run appears, and which of `waiting_signal.agent_wait`, `waiting_signal.ready_task` or `terminal_ask` it shows; and what the captures say for V4 and V7 (design section 8.3). A failed or incomplete capture is "deferred", a complete capture with no actionable row is "not reproduced in this capture". Do not write U3 code, and do not post the decision: the coordinator posts it.
+ 
+ Acceptance criteria:
+-- `./artifacts/paid-run/u3-gate-reading.md` gives one of three outcomes for the gate (gate open with the suppression set from design section 5.6, deferred, or not reproduced in this capture), each backed by named capture files.
++- `./artifacts/paid-run/u3-gate-reading.md` gives one of three outcomes for the gate (gate open with the suppression set from design section 5.6, deferred, or not reproduced in this capture), each backed by named capture files in the named attempt folder (MF-3).
+ - Every statement about V1, V4 and V7 cites the capture file it comes from or says "not captured".
+ - `src/superclaude/cli/sweep/testsession.py` is not created and no file under `src/superclaude/cli/sweep/` is changed.
+ 

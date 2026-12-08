@@ -1,0 +1,22 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-issueSummary-20261208160851/merged-reviewer-verdict.md"
+  convergence_score: 1.00
+  artifacts_dir: ".dev/reflect/pre-issueSummary-20261208160851/adversarial/"
+  status: "partial"
+  base_variant: "reviewer-1-card.md (sonnet:analyzer)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants:
+    - id: INV-001
+      category: sufficiency_challenge
+      assumption: "The paid run at plan line 33 runs to its end and its teardown always runs (a foreground shell call is capped at 600 s; a killed pytest skips teardown, leaving the looping coordinator and the C5 automation running)"
+      severity: HIGH
+  status_reason: "All 5 steps ran (rounds 1, 2 and the Round 2.5 invariant probe; post-merge validation PASS); agreement 18 of 18 diff points, but convergence is BLOCKED_BY_INVARIANTS on INV-001, so status is partial."
+  merged_verdict_yaml: ".dev/reflect/pre-issueSummary-20261208160851/adversarial/merged-verdict.yaml"
+  findings_by_grade: {blocking: 3, medium: 4, note: 4}
+  notes:
+    - "Round 2 advocates were fresh subagents given their own Round 1 statement, because messaging the Round 1 agents was blocked by the session's launch-level guard."
+    - "Qualitative scoring passes 1 and 2 were both run by the orchestrator, so position-bias mitigation covers order only."
+    - "The merge-executor wrote the fixes for MF-9, MF-10 and MF-11 by turning each source claim into an instruction; flagged in merge-log.md."

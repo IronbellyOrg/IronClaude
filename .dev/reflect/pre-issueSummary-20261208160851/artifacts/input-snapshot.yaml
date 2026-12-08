@@ -1,0 +1,29 @@
+input_tree_sha256: 2475bedaecb8a16049a395f2856b979d130cb2a29c76a68cb8961458c3233a49
+file_list:
+  - path: .dev/brainstorms/20261204-relay-harness-prints-ask-relay/design-spec.md
+    sha256: 66d39f7d07d84bde58356eb55f1258386ab744d15b3a090ece5efbb869e67c7d
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261208-160723/TASK-WF-issueSummary-20261208-160723.md
+    sha256: 5eca421d34d948d6b3cd7495528d6215410d9bd0233218c92c39ed1cc6221460
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261208-160723/source.md
+    sha256: 0b9806859c58c0b4f9e103eeeef1ef1a186d42fdbfa73ae8d94d5d4495893748
+  - path: src/superclaude/cli/asks/commands.py
+    sha256: adffff3fc79083be4ea6f2777514b7465a696760e74c6aa677bbfd659c3462f8
+  - path: src/superclaude/cli/asks/relay.py
+    sha256: ff6ca3193b81ae57e82453a9de5d5df3dd059242bb2de547a9f85770c7652bd8
+  - path: src/superclaude/cli/asks/store.py
+    sha256: 7b98795d1158bcc955523c83e6c07eeb4070c8108f64d9f86763edeaddb09853
+  - path: src/superclaude/cli/sweep/asks.py
+    sha256: f885dc6968961fdcd446b124c9446f9badea641ef5630f1fbd2ef02379846304
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: c8fbf3bb27cbcb3e22ff0d8d267c4070d352d373a899f83897af4bde7e15ccdb
+  - path: tests/paid/budget.py
+    sha256: 8e4d2f9c278f42f3efe74aa74446a7e5a720662c8a944c9f8b4d3371d437fed6
+  - path: tests/paid/harness.py
+    sha256: 607a7f78c14e7784816e4bb208760b20aed867d62acf456934f08d7bd8f79540
+  - path: tests/paid/test_harness.py
+    sha256: 1ee6c14706f0ca7bd6958cdaca059db2d39895b7c72d6bd258d4777736cd66a0
+  - path: tests/paid/test_terminal_asks_real.py
+    sha256: 2c272bb8fc8149b6631442e3dd9e32bd640716f81c1316f6823e2d6d4ec44e81
+  - path: tests/paid/timing.py
+    sha256: cc9c9173c86c1e96f688338b292072dd8e739dd9a106ee0c98e85073a7a508fd
+file_count: 13

@@ -619,7 +619,7 @@ def test_c5_real_automation_with_coordinator_busy(suite):
                 assert len(timing.distinct_relay_ids(scan, ask_id)) == 1, (
                     "a second relay after the coordinator woke"
                 )
-                runs = suite.orca.call("automations", "runs", suite.net_id)
+                runs = suite.net_runs()
                 notes["automation_runs"] = runs
                 assert find_runs(runs), "Orca shows no run of the automation"
                 gate_note(notes, "c5_find_runs", "Orca lists a run of the automation")

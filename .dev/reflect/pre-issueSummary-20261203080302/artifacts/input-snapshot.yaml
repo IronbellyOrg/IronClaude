@@ -1,0 +1,8 @@
+input_tree_sha256: recorded-per-file-below
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-075553/TASK-WF-issueSummary-20261203-075553.md
+    sha256: d04582f3d737270ae7a7eef9571d4f2a9b598a017af008c48da4fcd1f0d24bba
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-075553/source.md
+    sha256: 1814e2e97eb547adca8be1d93f16138915b5b625b2f8524c35c164ed9caeae33
+file_count: 2
+output_root: .dev/reflect/pre-issueSummary-20261203080302

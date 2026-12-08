@@ -600,6 +600,15 @@ class Suite:
             self.net_id = None
         return gone
 
+    def net_runs(self) -> dict:
+        """The run history of the throwaway automation.
+
+        Orca takes the automation id as the named flag ``--id`` (first paid run of issue 1118, 2026-12-08:
+        ``automations runs <id>`` failed with "Unknown command" and halted C5 after its relay passed)."""
+        if self.net_id is None:
+            raise HarnessError("no throwaway automation to list runs of")
+        return self.orca.call("automations", "runs", "--id", self.net_id)
+
     # --- waiting and checking ------------------------------------------------------------------
 
     @staticmethod
