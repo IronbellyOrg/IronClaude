@@ -1,0 +1,14 @@
+merge_method: adversarial
+verdict: plan_has_blocking_findings
+convergence_score: 1.0
+base_variant: opus:refactorer
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+  - reviewer-cards/reviewer-3-card.md
+merged_output_path: merged-review-card.md
+finding_counts:
+  blocking: 6
+  medium: 5
+  note: 1
+note: written by the reflect orchestrator from adversarial/return-contract.yaml and merged-review-card.md (copied, not invented). The debate ran with fallback_mode true (Round 2 rebuttals came from fresh read-only agents because messaging the Round 1 agents was blocked); this is not the reflect adversarial_unavailable path.

@@ -1,0 +1,26 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1118/.dev/reflect/pre-issueSummary-20261203080302/merged-review-card.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1118/.dev/reflect/pre-issueSummary-20261203080302/adversarial"
+  status: "success"
+  base_variant: "opus:refactorer"
+  unresolved_conflicts: 0
+  fallback_mode: true
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []
+  notes:
+    fallback_reason: "Round 2 spawned a fresh read-only advocate per variant, and each read round1-transcript.md, because SendMessage to the Round 1 agents was blocked in an earlier run of this pipeline."
+    earlier_blockers:
+      M1: "open (Blocking, counted once through F1: the two-condition judgment is inline in the paid-only C5, so the required unit tests cannot reach it)"
+      M2: "resolved (residual F3, Medium: the 540 s reasoning is false, and the pass share is probabilistic)"
+      M3: "resolved"
+      M4: "resolved"
+      M5: "resolved"
+      M6: "resolved"
+    counts: {blocking: 2, medium: 9, note: 4}
+    blocking_ids: ["F1 (M1 open)", "F2"]
+    grade_changes: ["F3 (R2-F1) Blocking to Medium", "F4 (R3-F2) Blocking to Medium", "F5 (R3-F10) Note to Medium", "F9 (R3-F7) Medium to Note", "R1-F6 Note to Rejected"]
+    fault_finder_raised: ["F13 (INV-006)", "F14 (INV-007)", "F15 (INV-010)"]
+    medium_unaddressed_invariants: ["INV-001", "INV-004", "INV-005", "INV-006", "INV-007", "INV-009", "INV-010", "INV-011"]
+    minority_dissent: "F5: R3 holds Blocking at about 60 percent; the majority holds Medium"

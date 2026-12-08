@@ -1,0 +1,23 @@
+## Claimed by @ironbelly
+
+- **ClickUp:** skipped (no_token)
+- **Accuracy check:** out_of_date (see the accuracy-check comment on this issue). Only the status of pull request 1117 changed (it merged at 2026-12-03T07:18Z); all four findings are still true in today's code.
+
+### Summary
+
+Fix the four review findings left open when pull request 1117 merged (substring marker comparison, the loose and one-time C5 `sleep 240` check, the automation timing window), decide how the test coordinator prints the `[ASK-RELAY]` line, and run the paid cases C1 to C6 to a recorded PASS or FAIL. The owner lifted the spend cap for this issue.
+
+- **Effort estimate:** 20 hours
+- **Complexity:** complex
+- **Type:** bug
+- **First next step:** `/sc:workflow @.dev/issues/1118/issue-summary.md --depth deep --handoff none`
+
+### Files
+
+- Summary: `.dev/issues/1118/issue-summary.md`
+- Next steps: `.dev/issues/1118/next-steps.md`
+- Analysis: `.dev/issues/1118/analysis/`
+
+These links are paths in the repository; they open on GitHub only after someone commits and pushes the files.
+
+<!-- sc:issue:claim -->

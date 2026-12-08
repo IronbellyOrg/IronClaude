@@ -1,0 +1,24 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1118/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1118
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 7 items / 5 deselected / 2 selected
+
+tests/paid/test_terminal_asks_real.py::test_c5_real_automation_with_coordinator_busy PASSED [ 50%]
+tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency FAILED [100%]
+
+=================================== FAILURES ===================================
+____________________ test_c6_two_asks_crash_and_concurrency ____________________
+tests/paid/test_terminal_asks_real.py:662: in test_c6_two_asks_crash_and_concurrency
+    delivered_within_limit(suite, when, ask_id, notes.setdefault(ask_id, {}))
+tests/paid/test_terminal_asks_real.py:140: in delivered_within_limit
+    assert message is not None, (
+E   AssertionError: no relay message for ask1:1779d85a-4b8c-408a-9201-a4b9923cab31:rec:b99ab1b9-ee22-4149-866f-b31a77854125#0 in the coordinator's mailbox within the limit and grace: mailbox seconds none; ledger delivery 'delivered'; 0 unparsed check results
+E   assert None is not None
+=========================== short test summary info ============================
+FAILED tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency - AssertionError: no relay message for ask1:1779d85a-4b8c-408a-9201-a4b9923cab31:rec:b99ab1b9-ee22-4149-866f-b31a77854125#0 in the coordinator's mailbox within the limit and grace: mailbox seconds none; ledger delivery 'delivered'; 0 unparsed check results
+assert None is not None
+============ 1 failed, 1 passed, 5 deselected in 1463.15s (0:24:23) ============
+pytest rc=1

@@ -1,0 +1,22 @@
+selected_tier: 2
+fired_rule_number: 6   # C < 0.85 (T1 card C = 0.71); the table-wide pre-filter coverage_degraded had already forbidden any Tier-1 stop
+coverage_degraded: parsed-sparse   # Step 1B.2b: inferred_count 10 > parsed_count 0
+surface_unreached: null
+composite_score: 6.0   # recording only (V5 5-signal sum, orchestrator estimate)
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 1
+  blast_radius: 1
+  spec_density: 2
+  ambiguity_signals: 1
+escalation_reason: "spec has no labelled requirement ids (parsed-sparse) and the T1 card calibrated at 0.71, below 0.85"
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null
+signals:
+  C: 0.71
+  S_scope: 8
+  S_domains: 2
+  S_dev_density: 0.10
+  coverage_pct: null
+  coverage_pct_union: 0.9

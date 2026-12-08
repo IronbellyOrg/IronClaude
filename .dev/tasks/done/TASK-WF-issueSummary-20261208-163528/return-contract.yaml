@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261208-163528
+plan_path: ./TASK-WF-issueSummary-20261208-163528.md
+source_path: ./source.md
+source_origin: .dev/issues/1118/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1118/.dev/reflect/pre-issueSummary-20261208160851/REPORT.md
+unresolved:
+  - "Reflect scope: the first review (3 blocking, 1 label-high, 4 medium, 4 note findings) covered the whole plan; the re-review of this placed package covered the changed lines plus the prior blockers and found MF-1, MF-2 and MF-3 resolved with no new blocker. Its status is partial because the evidence validator dropped 2 mis-cited lines of the first report (corrected in the report)."
+  - "Medium findings MF-4 to MF-7 of the first review were not repaired (Medium and Note findings never start a fix pass): values Task 3 asks for that the harness does not save, the per-attempt versus cumulative cost rule, a gate outcome not covered by the three outcomes of Task 4, and no named approver for attempt 2."
+  - "INV-001 (HIGH, unsettled): the paid run lasts over an hour; if pytest is killed, teardown is skipped and the coordinator and the C5 automation can stay running (tests/paid/harness.py:773). A person decides whether Task 1 needs a note on this."
+supersedes: TASK-WF-issueSummary-20261208-160723
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 1, "medium": 4, "note": 4}
+fix_cycles: 1

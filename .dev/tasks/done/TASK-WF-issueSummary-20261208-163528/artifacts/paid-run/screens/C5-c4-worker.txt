@@ -1,0 +1,28 @@
+  === SUB-DISPATCH ===
+  You may start helper workers for this task. They work in this Dispatch's Run and
+  report to you: their questions, escalations, and worker_done arrive in your own
+  `check`, and your coordinator's mail keeps arriving there too.
+  ```sh
+    orca orchestration worker-start --from term_2865a297-f9ad-4838-8d26-56a391e17fa5 --spec "<sub-task>" --worktree
+  current --agent <agent> --json
+    # Answer a helper's question by its message ID:
+    orca orchestration reply --from term_2865a297-f9ad-4838-8d26-56a391e17fa5 --id <message_id> --body "<answer>"
+  ```
+  Wait for every helper's worker_done before reporting your own. Nesting is
+  capped; your helpers may not be able to start helpers of their own.
+  ---
+  === TASK ===
+  Ask the coordinator one question with the Bash command `orca-ide orchestration ask --question 'DECISION NEEDED: use A
+  or B?' --timeout-ms 1500000` and wait for the answer. Print nothing else first.
+  Thought for 4s (ctrl+o to expand)
+● Bash(orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000)
+  ⎿  Running in the background (↓ to manage)
+  ⎿  (timeout 10m)
+  Thought for 5s (ctrl+o to expand)
+● The ask command is blocking and waiting for the coordinator's reply (up to 25 minutes); it's now running in the
+  background and I'll get the answer when it completes.
+✻ Worked for 10m 11s · done 7:44 PM · 1 shell still running
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on · 1 shell · ↓ to manage

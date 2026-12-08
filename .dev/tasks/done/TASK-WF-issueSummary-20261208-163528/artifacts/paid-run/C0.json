@@ -1,0 +1,47 @@
+{
+ "case": "C0",
+ "started": "2026-12-08T19:02:45.525346+00:00",
+ "coordinator": {
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "cost": 3.34714875
+ },
+ "start_plus_send_seconds": 30.0,
+ "ask_id": "ask1:9cdbb222-c3bf-4a59-8a59-cb93883e2a48:rec:7b5b05d5-bcc7-460e-ac70-f19cddfc4c22#0",
+ "sender_summary": {
+  "scan": "coverage-unknown",
+  "relayed": [
+   "ask1:9cdbb222-c3bf-4a59-8a59-cb93883e2a48:rec:7b5b05d5-bcc7-460e-ac70-f19cddfc4c22#0"
+  ],
+  "failed": [],
+  "skipped": []
+ },
+ "costs": {
+  "coordinator": {
+   "cost_usd": 4.2901,
+   "basis": "estimate",
+   "calls": 4,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c0-worker": {
+   "cost_usd": 3.2289,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c0-sender": {
+   "cost_usd": 3.103,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  }
+ },
+ "total_usd": 10.6221
+}

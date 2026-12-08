@@ -1,0 +1,26 @@
+# Deep analysis of tests/paid and the marker-copy check (issue 1118)
+
+Target: `tests/paid/` plus `src/superclaude/cli/sweep/asks.py` at origin/integration 806810a3a.
+Codegraph: not used for this run (read-only inspection with git show, Grep and Read); degraded: graph:none-used.
+Scope limit: static reading only; no paid or live run.
+
+## Findings
+
+| # | Severity | Path:line | Finding | Recommendation |
+|---|---|---|---|---|
+| 1 | Medium (product code) | `src/superclaude/cli/sweep/asks.py:346` | `is_copy` treats a marker as a copy of a Bash ask when `q in ask.question or ask.question in q`. A marker "Use A or B?" and a Bash ask "Use A" in the same exchange (no human reply between) hide the marker. A short Bash question hides any longer marker that contains it. Same-exchange limit narrows but does not remove it. | Compare whole normalized questions (`q == ask.question` after strip and case or whitespace fold). Add a test next to `tests/sweep/test_asks.py:209` for "Use A" vs "Use A or B?" (two asks expected). Check `_strip_marker` (line 234) so a "DECISION NEEDED:" prefix is the only difference allowed. |
+| 2 | Medium (test) | `tests/paid/timing.py:205-223` | `outstanding_bash` uses `needle in c`, so `echo sleep 240` matches. | Match the command exactly after strip, or by regex `^sleep 240$` (allow a leading `timeout`/shell wrapper only if the harness shows one). Add a unit test in `tests/paid/test_harness.py` with `echo sleep 240` (no match) and `sleep 240` (match). |
+| 3 | Medium (test) | `tests/paid/test_terminal_asks_real.py:371-381` | The busy check runs once before `marker_worker`; the 240 s sleep can end before the relay arrives (worker start plus relay is up to the 10-minute limit), so C5 may not test a busy coordinator. | Check at relay time: record the sleep tool-use time and tool-result time, and assert that the ask's mailbox arrival lies inside that window (or re-issue a sleep sized to the delivery limit, and recheck outstanding when the push arrives). Record a note when it was not busy, and fail C5. |
+| 4 | Low-Medium (test budget) | `tests/paid/harness.py:454,470` | `net_installed_at` is taken after `create` returns, and sessions with `st_mtime` before it are dropped. The automation's first run can start and write before the reply, so its spend escapes the budget. | Take `since = time.time()` before the create call (minus a small skew margin, such as 30 s), and use it at line 470. Test with a fake folder whose mtime is between the two times in `tests/paid/test_harness.py`. |
+| 5 | High for the goal (test harness) | `tests/paid/harness.py:66-76,340-356`; `tests/paid/test_terminal_asks_real.py:114-121` | C1 fails because the model coordinator does not print the `[ASK-RELAY]` first line, though the message reaches the mailbox. The brief relies on the model's compliance; the suite counts only the printed line. | Decide how the line is produced before any paid rerun: (a) keep the model coordinator and harden the brief (put the exact first line in the push body as a literal block and require the reply to begin with it), (b) have the harness print the line from the mailbox read, or (c) fail fast on a missing line with the transcript tail attached. Option (b) changes what the case proves; (a) keeps it. This is the owner/design decision named in the issue pick-up note. |
+| 6 | Info | `tests/paid/test_terminal_asks_real.py:236-480` | C2 to C6 have never run; C5 depends on findings 2 to 4, and C1 to C6 depend on finding 5. | Order the work: findings 1 to 4 (cheap, unit-testable), then finding 5, then one paid run of C0 to C6. The owner removed the spend cap in the issue comment. |
+
+## Blast radius
+
+- `asks.py` change 1 affects `open_asks`-style callers of the sweep (ledger rows for marker and `tu:` asks). Run `tests/sweep/test_asks.py` and `tests/skills/test_api_error_recovery_run.py` (touched by PR 1117).
+- Findings 2 to 4 are confined to `tests/paid/`; `tests/paid/test_harness.py` is the unit-test home (no paid spend).
+
+## Test plan sketch
+
+- `uv run pytest tests/sweep/test_asks.py tests/paid/test_harness.py tests/paid/test_budget.py -v` for the unit side.
+- One live paid run of C0 to C6 only after finding 5 is settled.

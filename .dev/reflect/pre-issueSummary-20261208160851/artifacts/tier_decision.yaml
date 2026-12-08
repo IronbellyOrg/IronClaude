@@ -1,0 +1,19 @@
+selected_tier: 2
+fired_rule_number: 5            # S_dev_density 0.25 > 0.20; the table-wide pre-filter coverage_degraded already forbids any STOP row
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 4.0
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 1
+  blast_radius: 1
+  spec_density: 1
+  ambiguity_signals: 0
+escalation_reason: "Step 1B.2b: inferred_count 8 > parsed_count 0 (spec has no labeled requirement ids); S_dev_density 0.25 > 0.20"
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null
+t2_model_class_diversity: full     # three distinct aliases: tier1a (opus), tier1b (sonnet), tier2 (haiku)
+t2_vendor_diversity: single        # all three aliases are claude-gw tiers; warn-only
+executor_class_source: unknown
+executor_class_resolved: false     # WARN: executor class not resolved; the orchestrating session is sonnet-class (claude-gw-tier1b), so the anti-self-confirmation guarantee is weakened

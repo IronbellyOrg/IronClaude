@@ -1,0 +1,10 @@
+calibrator_model_class: opus
+calibrator_diversity: degraded   # all three model classes were used as reviewers (sonnet, haiku, opus); no disjoint class existed
+tier1_card:
+  C: 0.71
+  escalate: true
+reviewer_cards:
+  reviewer-1: {persona: analyzer, model_class: sonnet, C: 0.78, self_reported: 0.85}
+  reviewer-2: {persona: qa, model_class: haiku, C: 0.75, self_reported: 0.94, identity_note: "reviewer self-report named an OpenAI assistant; identity unverified"}
+  reviewer-3: {persona: refactorer, model_class: opus, C: 0.80, self_reported: 0.80}
+note: calibrators scored the five rubric dimensions; deviation-classification clarity scored 0.35-0.55 on every card because UC-1 findings are graded Blocking/Medium/Note, not by the UC-2 deviation categories

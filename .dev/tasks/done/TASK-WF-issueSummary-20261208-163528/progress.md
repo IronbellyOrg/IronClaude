@@ -1,0 +1,14 @@
+# implement ledger — source: ./TASK-WF-issueSummary-20261208-163528.md — created: 2026-12-08T19:01:10Z
+PLAN: sha256=89ffef3f49961c53e0505a0bd36e56136b4341fa213edd39feafd889b609edcb source_sha256=aa24684002141b340ea56fa70ed8ec8d2a5165794f9d7cbbac5988cd03e84b37
+T1: start sha=b962226b023473a0771fcdb340e7e916f0161578
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3 evidence=T1.AC1@./artifacts/t1-free.log:7,T1.AC1@./artifacts/t1-free.log:10,T1.AC1@./artifacts/t1-free.log:21,T1.AC2@./artifacts/paid-run/run-1.log:67,T1.AC2@./artifacts/paid-run/sweeps/run/result.json:1,T1.AC3@./artifacts/paid-run/C5.json:1,notes@./artifacts/retries/T1/notes.md:1-2 extras=lint:pass,typecheck:skip,test:pass files=none
+T2: start sha=8e222a7587e973ddd3fe0194545e0cf2481f62d3
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@./artifacts/paid-run/halted.md:5,T2.AC2@tests/paid/harness.py:603,T2.AC2@tests/paid/test_harness.py:257,T2.AC2@./artifacts/t2-free.log:5,T2.AC2@./artifacts/paid-run/attempt-2/run-2.log:7,T2.AC3@./artifacts/t2-free.log:5,notes@./artifacts/retries/T2/notes.md:1-2 extras=lint:pass,typecheck:skip,test:pass files=tests/paid/harness.py,tests/paid/test_terminal_asks_real.py,tests/paid/test_harness.py
+T3: start sha=3b49a5921f7ef0c3267dfbab95544dbc03feb38a
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3 evidence=T3.AC1@./artifacts/paid-run/results.md:16,T3.AC1@./artifacts/paid-run/results.md:22,T3.AC2@./artifacts/paid-run/results.md:20,T3.AC3@./artifacts/paid-run/results.md:28,T3.AC3@./artifacts/paid-run/results.md:59,notes@./artifacts/retries/T3/notes.md:1-3 extras=lint:skip,typecheck:skip,test:skip files=none
+T4: start sha=e5c1db21f9e9aadff7dc93eed23eb4a282977b4c
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=T4.AC1@./artifacts/paid-run/u3-gate-reading.md:5,T4.AC1@./artifacts/paid-run/u3-gate-reading.md:3,T4.AC2@./artifacts/paid-run/u3-gate-reading.md:15,T4.AC2@./artifacts/paid-run/u3-gate-reading.md:29,T4.AC3@src/superclaude/cli/sweep/asks.py:1,notes@./artifacts/retries/T4/notes.md:1-3 extras=lint:skip,typecheck:skip,test:skip files=none
+T5: start sha=de05d7d213e6029141bc0fe0fb7abf31e14b9bf3
+T5: complete verdict=compliant ac=T5.AC1,T5.AC2,T5.AC3 evidence=T5.AC1@./artifacts/reconcile-1118.md:7,T5.AC2@./artifacts/reconcile-1118.md:13,T5.AC3@./artifacts/reconcile-1118.md:3,T5.AC3@./artifacts/reconcile-1118.md:37,notes@./artifacts/retries/T5/notes.md:1-4 extras=lint:skip,typecheck:skip,test:skip files=none
+FINAL: pass evidence=T1.AC1@./artifacts/t1-free.log:7,T2.AC2@tests/paid/harness.py:603,T3.AC1@./artifacts/paid-run/results.md:16,T4.AC1@./artifacts/paid-run/u3-gate-reading.md:5,T5.AC1@./artifacts/reconcile-1118.md:7 state=b77af5dc6c7d7848706e41213505ece3dbbad0ed2489b0b50246460696cebbcd
+ARCHIVE: start id=TASK-WF-issueSummary-20261208-163528 token=46c0653cb4af0ca4
