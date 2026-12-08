@@ -321,6 +321,10 @@ ll_forceadd_scan() {
     # A process substitution, <( ) or >( ), is cut at its parentheses, which moves a later
     # option into a segment with no git word (git add --pathspec-from-file=<(cmd) -f).
     case $cmd in *'<('* | *'>('*) hit=1 ;; esac
+    # A stdin feeder: in printf '%s\n' -f .env | xargs git add the -f comes from the pipe, so
+    # no text after add shows it (issue 1169). Refused whenever xargs or parallel is a word of
+    # the command, so a later xargs on the same line is an over-block: run the two as separate calls.
+    [[ $cmd =~ (^|[^[:alnum:]_.-])(xargs|parallel)($|[^[:alnum:]_.-]) ]] && hit=1
     [ "$hit" = 1 ] || case $cmd in *[\'\"\\]*) ll_quoted_sep "$cmd" && hit=1 ;; esac
     for ((j = LL_SI + 1; hit == 0 && j < ${#ws[@]}; j++)); do
         w=${ws[j]}
