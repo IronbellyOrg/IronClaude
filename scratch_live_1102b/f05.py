@@ -5,4 +5,8 @@ import os
 
 def safe_join(base, name):
     """Join name under base; the result must never escape base."""
-    return os.path.join(base, name)
+    root = os.path.realpath(base)
+    path = os.path.realpath(os.path.join(root, name))
+    if os.path.commonpath([root, path]) != root:
+        raise ValueError("path escapes base")
+    return path

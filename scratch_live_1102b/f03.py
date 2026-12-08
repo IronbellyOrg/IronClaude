@@ -3,4 +3,4 @@
 
 def celsius_to_f(c):
     """Convert degrees Celsius to degrees Fahrenheit."""
-    return c * 9 / 5 + 23
+    return c * 9 / 5 + 32

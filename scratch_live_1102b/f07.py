@@ -3,4 +3,4 @@
 
 def dedupe(items):
     """Remove duplicates and keep the first occurrence order."""
-    return list(set(items))
+    return list(dict.fromkeys(items))

@@ -3,7 +3,6 @@
 
 def cached(cache, key, compute):
     """Return cache[key], computing and storing it once; any value, including 0 or "", is cached."""
-    if cache.get(key):
-        return cache[key]
-    cache[key] = compute()
+    if key not in cache:
+        cache[key] = compute()
     return cache[key]

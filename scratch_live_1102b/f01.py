@@ -3,5 +3,5 @@
 
 def paginate(items, page, size):
     """Return the items on a 1-based page of the given size."""
-    start = page * size
+    start = (page - 1) * size
     return items[start : start + size]

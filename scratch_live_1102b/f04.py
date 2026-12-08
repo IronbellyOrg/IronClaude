@@ -4,4 +4,7 @@
 def median(values):
     """Return the median; for an even count, the mean of the two middle values."""
     ordered = sorted(values)
-    return ordered[len(ordered) // 2]
+    mid = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[mid]
+    return (ordered[mid - 1] + ordered[mid]) / 2

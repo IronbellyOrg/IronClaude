@@ -3,4 +3,4 @@
 
 def parse_bool(text):
     """Return True for "true", "1" or "yes" (any case) and False for anything else."""
-    return bool(text)
+    return text.strip().lower() in {"true", "1", "yes"}

@@ -3,4 +3,4 @@
 
 def word_count(text):
     """Count words, which are separated by any run of whitespace."""
-    return len(text.split(" "))
+    return len(text.split())

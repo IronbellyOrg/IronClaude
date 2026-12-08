@@ -3,4 +3,4 @@
 
 def clamp(x, lo, hi):
     """Limit x to the range lo..hi."""
-    return max(hi, min(lo, x))
+    return max(lo, min(hi, x))
