@@ -21,6 +21,7 @@ import csv
 import json
 import pathlib
 import sys
+import tempfile
 
 REPOS_DEFAULT = ("IronClaude", "Coder", "IronOrca", "IronFlow", "Ironbrain", "Ironeye")
 MONTHS = [f"2026-{m:02d}" for m in range(1, 13)]
@@ -52,8 +53,8 @@ def load(data_dir, repos, since, until):
     for repo in repos:
         path = pathlib.Path(data_dir) / f"{repo}-merged-all.json"
         if not path.exists():
-            out[repo] = {}
-            continue
+            # a missing file would otherwise count as zero merges and print a plausible but incomplete table
+            sys.exit(f"missing data file {path}; pass --repos with only the repositories whose files you have")
         rows = json.loads(path.read_text(encoding="utf-8"))
         by_number = {}
         for pr in rows:
@@ -104,14 +105,16 @@ def self_test():
         {"number": 11, "mergedAt": "2026-01-01T00:00:00Z", "author": {"login": "alice"}},
         {"number": 12, "mergedAt": "2026-12-08T23:59:59Z", "author": {"login": "alice"}},
     ]
-    p = pathlib.Path("/tmp/ironclaude-by-author-selftest")
-    p.mkdir(exist_ok=True)
-    (p / "RepoC-merged-all.json").write_text(json.dumps(rows), encoding="utf-8")
-    got = load(str(p), ("RepoC",), "2026-01-01", "2026-12-08")
-    assert sorted(got["RepoC"]) == [11, 12], got["RepoC"]
-    for f in p.iterdir():
-        f.unlink()
-    p.rmdir()
+    with tempfile.TemporaryDirectory(prefix="ironclaude-by-author-selftest-") as tmp:
+        (pathlib.Path(tmp) / "RepoC-merged-all.json").write_text(json.dumps(rows), encoding="utf-8")
+        got = load(tmp, ("RepoC",), "2026-01-01", "2026-12-08")
+        assert sorted(got["RepoC"]) == [11, 12], got["RepoC"]
+        try:
+            load(tmp, ("RepoC", "RepoMissing"), "2026-01-01", "2026-12-08")
+        except SystemExit as err:
+            assert "RepoMissing" in str(err)
+        else:
+            raise AssertionError("a missing repository file must stop the run")
     print("self-test ok")
 
 
