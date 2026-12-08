@@ -37,7 +37,7 @@ Expected effect from the read-only report of 2026-12-08 (`.dev/issues/753/artifa
 
 ```bash
 cd ~/.config/superclaude/issue-watch.d
-cp -p <P>.json.bak-20261208 <P>.json     # or: jq '.approver_roles = "off"' as in step 2
+cp -p <P>.json.bak-20261208 <P>.json     # the backup has no approver_roles key; or: jq 'del(.approver_roles)' (setting it to "off" is enough for the current build only, not for the older build in the build rollback below)
 superclaude issue-watch check-config --config ~/.config/superclaude/issue-watch.d/<P>.json   # exit 0, approver_roles: off
 ```
 
@@ -59,4 +59,4 @@ Binary used: `/usr/local/bin/superclaude` (version string 6.1.0; `check-config -
 - `orchestrator-sandbox` has never run a cycle, so its `status` exit 1 is not caused by the switch; the rule is set there but nothing exercises it until the project is enabled.
 - Not checked: that a demoted person stops approving within one cycle (needs a real role change, gate U-6), and large rosters (gates U-8, U-9).
 - No rollback was needed. Rollback of a config: copy `<P>.json.bak-20261208` over `<P>.json`.
-- Rollback of the build, from the coordinator. **Precondition: first set `approver_roles` back to `"off"` in all four configs (the config rollback above), and run `check-config` on each.** The pinned commit `e20e8cce6` (integration, 2026-11-26) has no `approver_roles` key in `cycle.py`, so that build rejects the key with `config_invalid` (the same failure as in "Why it waits"), and every watcher cycle on a config still set to `"on"` would fail. Only then run: `sudo env UV_TOOL_DIR=/opt/uv/tools UV_TOOL_BIN_DIR=/usr/local/bin uv tool install --force --python /usr/bin/python3 "git+https://github.com/IronbellyOrg/IronClaude.git@e20e8cce6d4ed41657556467783f4ffee71f3171"`.
+- Rollback of the build, from the coordinator. **Precondition: first remove the `approver_roles` key from all four configs (restore the backups, or `jq 'del(.approver_roles)'`), and check that `jq 'has("approver_roles")'` prints `false` for each.** Setting it to `"off"` is not enough: the pinned commit `e20e8cce6` (integration, 2026-11-26) has no `approver_roles` key in `cycle.py`, so that build rejects the key whatever its value, with `config_invalid` (the same failure as in "Why it waits"), and every watcher cycle on a config that still has the key would fail. Only then run: `sudo env UV_TOOL_DIR=/opt/uv/tools UV_TOOL_BIN_DIR=/usr/local/bin uv tool install --force --python /usr/bin/python3 "git+https://github.com/IronbellyOrg/IronClaude.git@e20e8cce6d4ed41657556467783f4ffee71f3171"`.
