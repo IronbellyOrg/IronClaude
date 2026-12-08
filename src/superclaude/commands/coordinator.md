@@ -40,7 +40,7 @@ The skill writes each output file (a work report entry, an escalation, a hand-ba
 - Read each worker's report, answer it by rule or escalate it to the person.
 - Read each wave's ref only when the session reaches that wave.
 - Write each output file as a stub from its template first, then fill it section by section.
-- Show the merge gate output and wait for the person's typed go, except on the owner's own pull requests under standing order O5.
+- Show the merge gate output and wait for the person's typed go (end that message with one line that starts exactly `DECISION NEEDED:` followed by the question), except on the owner's own pull requests under standing order O5.
 - Print one result last, also after a stop.
 
 **Will Not:**

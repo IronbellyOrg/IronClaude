@@ -36,7 +36,7 @@ adds NO flags to the `superclaude eval` CLI.
 
 ### Required (STOP if missing)
 
-- `$1` ∈ {`create`, `run`} — the pipeline selector. STOP and ask if neither is present.
+- `$1` ∈ {`create`, `run`} — the pipeline selector. STOP and ask if neither is present (end that message with one line that starts exactly `DECISION NEEDED:` followed by the question and the options `create` and `run`).
   Under `--unattended` (shared rules: `~/.claude/WORKER-CONTRACT.md`) this question is not asked: a missing `$1` resolves as blocked, with the which-pipeline question in `blocked_question`.
 
 ### Optional

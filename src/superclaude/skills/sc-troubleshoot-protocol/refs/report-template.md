@@ -168,7 +168,7 @@ Pick the line(s) that apply:
 - Tier 1, high confidence: "Apply the fix manually, or re-run with `/sc:troubleshoot --fix <args>` to generate a plan."
 - Tier 1, low confidence (but `--no-escalate`): "Re-run without `--no-escalate` (or with `--depth deep`) to enable Tier 2 fan-out."
 - Tier 2 without `--fix`: "Re-run with `--fix` added to your previous invocation to enter the remediation chain."
-- Tier 2 with `--fix`, awaiting user accept: "Reply **yes** to proceed to the remediation chain (`sc:workflow` plan route), or apply the fix manually."
+- Tier 2 with `--fix`, awaiting user accept: "Reply **yes** to proceed to the remediation chain (`sc:workflow` plan route), or apply the fix manually." The message that shows it ends with one line that starts exactly `DECISION NEEDED:` followed by that question.
 - Tier 3 plan route completed (post-`/sc:implement`): "Run `/sc:reflect --mode post --spec <REPORT.md> --tasklist <pkg-now>/<id>.md --task-log <pkg-now>/progress.md --diff <baseline_ref>` before committing (`<pkg-now>` = the workflow package under `.dev/tasks/to-do/` or, once `/sc:implement` archived it, `.dev/tasks/done/`)."
 
 ## TFEP Consumer
