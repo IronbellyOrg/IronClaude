@@ -22,6 +22,7 @@ In the commands below, replace `X.Y.Z` with the version you are releasing, for e
 - IronClaude is not published to PyPI. Users install from git with `pipx install git+https://github.com/IronbellyOrg/IronClaude`, then `superclaude install` (`scripts/README.md:3-9`). `uv build` builds the package locally without uploading it (`scripts/README.md:11`).
 - An unpinned `pipx install git+https://github.com/IronbellyOrg/IronClaude` follows the default branch (`integration`); a tagged install uses `@vX.Y.Z`. A release is a version number, a changelog section, a release-notes file, an annotated tag and a GitHub release on the fork, followed by `/sc:post-release`.
 - `master` and `integration` take pull requests only: the server refuses direct pushes, force pushes and deletion, and release tags (`v*`) cannot be deleted, rewritten or moved (see [Branch Protection](branch-protection.md)). Ordinary PRs target `integration`. A person promotes a batch with a release PR from `integration` to `master`, merged as a merge commit, and the annotated tag goes on that merge commit. `master` is then merged back into `integration` by pull request. Creating a new tag stays open: Step 4 creates it, on the merge commit of the release PR.
+- Since 2026-12-08 every pull request into `master` or `integration` also needs one approving review before it can merge (code-owner review where it changes `.github/issue-watch-approvers/` or `.github/CODEOWNERS`), and a push to the pull request voids earlier approvals. The author cannot approve their own pull request, so each of the three pull requests of a release (release-prep, release, merge-back) needs a second reviewer, or the release owner's admin bypass (`--admin`, only under the conditions of Step 2 item 9). See [Branch Protection](branch-protection.md).
 - Every `gh` command carries `--repo IronbellyOrg/IronClaude`. This repository is a fork, and without `--repo` the GitHub CLI targets the upstream parent.
 
 ## Step 1: Choose the version
@@ -69,6 +70,8 @@ A release takes two PRs. The release-prep PR goes into `integration` and carries
    gh pr create --repo IronbellyOrg/IronClaude --base integration --head <branch> --title "chore(release): prepare X.Y.Z" --body-file <body-file>
    ```
 
+   The release-prep PR needs one approving review like any other (a second reviewer approves; the release owner may use the admin bypass of item 9). It is merged by the person, not by the monitor.
+
 7. **Open the release PR** once the release-prep PR has merged:
 
    ```bash
@@ -79,7 +82,7 @@ A release takes two PRs. The release-prep PR goes into `integration` and carries
    gh pr checks <n> --repo IronbellyOrg/IronClaude --watch
    ```
 
-   The two recorded values are `<reviewed-head-sha>` (the PR's `headRefOid`) and `<master-tip>` (`origin/master`). If `integration` moves, record both again and repeat from the `gh pr checks` line. Run right after the PR is opened, `gh pr checks` can print `no checks reported` and exit 1 before GitHub has registered the checks. The release PR into `master` always runs the `Tests` workflow (`.github/workflows/test.yml:3-6`), so repeat the command until it lists at least one check, and do not apply the no-checks rule of Step 5 here. A freeze notice on `integration` helps, but the head pin of the merge command is the guard. Do not use `/sc:pr-submit --monitor 3` for this PR: its fix loop pushes "to the PR head branch only, never the default or a protected branch" (`src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md:192-195`), and `integration` is both.
+   The two recorded values are `<reviewed-head-sha>` (the PR's `headRefOid`) and `<master-tip>` (`origin/master`). If `integration` moves, record both again and repeat from the `gh pr checks` line; a push to `integration` also voids an earlier approval (`dismiss_stale_reviews_on_push`), so the approval must be given on the head that is recorded and merged. Run right after the PR is opened, `gh pr checks` can print `no checks reported` and exit 1 before GitHub has registered the checks. The release PR into `master` always runs the `Tests` workflow (`.github/workflows/test.yml:3-6`), so repeat the command until it lists at least one check, and do not apply the no-checks rule of Step 5 here. A freeze notice on `integration` helps, but the head pin of the merge command is the guard. Do not use `/sc:pr-submit --monitor 3` for this PR: its fix loop pushes "to the PR head branch only, never the default or a protected branch" (`src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md:192-195`), and `integration` is both.
 8. **Run the Step 3 rows marked before merge on a detached checkout of the reviewed head, in a clean checkout (not a new worktree).**
 
    ```bash
@@ -88,14 +91,15 @@ A release takes two PRs. The release-prep PR goes into `integration` and carries
    ```
 
    `make sync-dev` is required before G5, because a fresh checkout has no `.claude/` copies and `make verify-sync` reports them missing.
-9. **Read the merge setting, then merge.**
+9. **Read the merge setting and the review state, then merge.**
 
    ```bash
    gh api repos/IronbellyOrg/IronClaude --jq '{merge: .allow_merge_commit, squash: .allow_squash_merge, rebase: .allow_rebase_merge, auto: .allow_auto_merge}'
+   gh pr view <n> --repo IronbellyOrg/IronClaude --json reviewDecision,mergeStateStatus --jq '{reviewDecision, mergeStateStatus}'
    gh pr merge <n> --repo IronbellyOrg/IronClaude --merge --match-head-commit <reviewed-head-sha>
    ```
 
-   `merge` must be `true`, or the run stops. Never use `--squash`, `--rebase`, `--delete-branch`, `--admin` or `--auto`. A blocked merge is a stop, not a bypass.
+   `merge` must be `true`, or the run stops. `reviewDecision` must be `APPROVED` (a second reviewer approved the recorded head); `REVIEW_REQUIRED` means get that approval first, and `mergeStateStatus` must not be `BLOCKED`. Never use `--squash`, `--rebase`, `--delete-branch` or `--auto`. A blocked merge is a stop. The one bypass is `--admin` by the release owner, added to the merge line only after every gate of Step 3 that runs before the merge has passed and the review is the only thing missing (the release owner is the author and cannot approve). Comment on the tracking issue with who, when and why, as `branch-protection.md` asks for each use of the admin bypass.
 
 Anything that merges before the release PR is opened rides along in the release. Anything that merges later goes under the next `## [Unreleased]`.
 
@@ -176,7 +180,7 @@ gh pr checks <m> --repo IronbellyOrg/IronClaude --watch
 gh pr merge <m> --repo IronbellyOrg/IronClaude --merge --match-head-commit <head-sha>
 ```
 
-If the first `is-ancestor` already exits 0, record "already merged back" and skip the rest. Otherwise run the lines in order and stop at the first failure, with one exception: `gh pr checks` exits with a nonzero status and prints "no checks reported" when the PR has no checks. Record that and go on. Both checks come before the merge, because the merge command does not wait for a check and `integration`'s ruleset does not require one. The first `gh pr view` line prints `<head-sha>`, the head the checks run on, and the merge line pins it with `--match-head-commit`, so GitHub refuses the merge if `master` has moved since. If it refuses, start again from the `gh pr view` line. The second `gh pr view` line must print `0`: the merge-back PR should change 0 files. If it prints anything else, the PR conflicts, or a check fails, do not merge: take it to the release owner. A content-carrying sync goes through a branch cut from `origin/integration` that merges `origin/master`, then an ordinary `/sc:pr-submit` PR, outside this procedure. After the merge, fetch again and check that the first proof exits 0. The same ancestry fact, `git merge-base --is-ancestor origin/master origin/integration`, is the precondition of the next release (the Step 2 precondition).
+If the first `is-ancestor` already exits 0, record "already merged back" and skip the rest. Otherwise run the lines in order and stop at the first failure, with one exception: `gh pr checks` exits with a nonzero status and prints "no checks reported" when the PR has no checks. Record that and go on. Both checks come before the merge, because the merge command does not wait for a check and `integration`'s ruleset does not require one. The merge-back PR needs the same review as the release PR: `reviewDecision` must be `APPROVED` on the recorded `<head-sha>` (a push voids an approval), or the release owner uses `--admin` under the conditions of Step 2 item 9. The first `gh pr view` line prints `<head-sha>`, the head the checks run on, and the merge line pins it with `--match-head-commit`, so GitHub refuses the merge if `master` has moved since. If it refuses, start again from the `gh pr view` line. The second `gh pr view` line must print `0`: the merge-back PR should change 0 files. If it prints anything else, the PR conflicts, or a check fails, do not merge: take it to the release owner. A content-carrying sync goes through a branch cut from `origin/integration` that merges `origin/master`, then an ordinary `/sc:pr-submit` PR, outside this procedure. After the merge, fetch again and check that the first proof exits 0. The same ancestry fact, `git merge-base --is-ancestor origin/master origin/integration`, is the precondition of the next release (the Step 2 precondition).
 
 ## Step 6: Post-release follow-through
 

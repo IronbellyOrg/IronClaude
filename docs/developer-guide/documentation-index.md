@@ -36,7 +36,7 @@ This index provides comprehensive access to all SuperClaude Framework developmen
 
 ### 🔒 [Branch Protection](branch-protection.md)
 
-**Purpose**: The three rulesets that make `master` and `integration` pull-request-only and protect `v*` release tags: what they do, how to apply and check them, how to break glass  
+**Purpose**: The three rulesets that make `master` and `integration` pull-request-only (with one approving review, and code-owner review for the approvers lists) and protect `v*` release tags: what they do, how to apply and check them, how to break glass  
 **Target Audience**: Repository admins and maintainers
 
 **See also**: [Branch Protection for Other Repos](branch-protection-multi-repo.md) - the same rulesets on other repos of an organization, one repo per run

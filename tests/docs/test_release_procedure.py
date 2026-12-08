@@ -147,7 +147,15 @@ def test_banned_merge_options():
         if line.strip().startswith("```"):
             inside = not inside
             continue
-        if not inside and any(option in line for option in _BANNED_MERGE_OPTIONS):
+        if inside:
+            continue
+        # Issue 900: every pull request needs a review now, so the release owner may use
+        # --admin; prose may name it only as that owner-only bypass, never as a default.
+        if "--admin" in line:
+            assert "release owner" in line.lower(), line
+        if any(
+            option in line for option in _BANNED_MERGE_OPTIONS if option != "--admin"
+        ):
             assert "never" in line.lower(), line
 
 

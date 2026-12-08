@@ -206,6 +206,8 @@ Core philosophy and approach
    /sc:pr-submit --monitor 3 --head feature/your-feature-name --title "..." --body "..."
    ```
 
+   A pull request into `integration` or `master` needs one approving review before it can merge. You cannot approve your own pull request, so ask a second person with write access; a push after the approval voids it, so push your fixes before you ask. A change to `.github/issue-watch-approvers/` or `.github/CODEOWNERS` needs the code owner's review. See [Branch Protection](branch-protection.md).
+
 ### Pull Request Template
 
 > The template GitHub shows on new pull requests is [.github/PULL_REQUEST_TEMPLATE.md](../../.github/PULL_REQUEST_TEMPLATE.md); the example below is an illustration only.

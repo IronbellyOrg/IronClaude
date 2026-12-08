@@ -43,6 +43,7 @@ Not applicable: this PR does not change a skill, command or agent.
 - [ ] Lint/Format/Typecheck all pass.
 - [ ] Ledger: .dev/tasks/<pkg>/... (every task QA passed), or not applicable.
 - [ ] CI/CD pipeline successful (green status).
+- [ ] One approving review requested from a second person (the author cannot approve; the code owner reviews a change to `.github/issue-watch-approvers/` or `.github/CODEOWNERS`).
 
 ### Security
 

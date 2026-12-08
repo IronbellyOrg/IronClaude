@@ -1,0 +1,15 @@
+{
+  "approvers_source": {
+    "repo": "IronbellyOrg/IronClaude",
+    "branch": "integration",
+    "path": ".github/issue-watch-approvers/Coder.txt"
+  },
+  "enabled": true,
+  "owner_account_id": 7361222,
+  "project_id": "PVT_kwDODPJUp84Bo1v1",
+  "repo": "IronbellyOrg/Coder",
+  "schema_version": 1,
+  "state_dir": "/tmp/i900-src-check/state-Coder",
+  "worktree": "/home/coder/workspaces/worktrees/Coder/Coordinator",
+  "approver_roles": "on"
+}
