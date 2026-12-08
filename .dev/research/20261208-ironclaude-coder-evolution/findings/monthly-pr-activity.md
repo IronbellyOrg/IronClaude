@@ -112,13 +112,13 @@ The lead's starting figures were 755 merged for IronClaude and 387 for Coder (re
 | 2026-10 | 67 | 67 | 0 | 0 | 0 | 0 | 0 | 67 |
 | 2026-11 | 282 | 176 | 89 | 0 | 5 | 5 | 7 | 193 |
 | 2026-12 | 174 | 2 | 172 | 0 | 0 | 0 | 0 | 2 |
-| **2026** | **757** | **480** | **308** | **11** | **5** | **5** | **9** | **449** |
+| **2026** | **757** | **468** | **261** | **9** | **5** | **5** | **9** | **496** |
 
 The 9 pull requests in "any other base": `Ironbelly/IBv1.4` 1, `fix/v2.20-WorkflowEvolution` 1, `346GPT-integration` 1, `zz-ruleset-selftest` 1, and one each into `IB-Lea/swarm-pr01-context`, `IB-Lea/swarm-pr02-raw`, `IB-Lea/swarm-pr03-next-command`, `IB-Lea/swarm-pr04-provider-inputs` and `IB-Lea/swarm-pr05-provenance`.
 
 The `IB-Lea/swarm-pr...` bases are one stacked change by one author, merged between 2026-11-23T21:30Z and 21:36Z: twelve "slice" pull requests (PRs 739 to 750), each merged into the slice before it. Slices 1 and 11 went into `master`. Slices 2 to 6 were merged into the slice before them, which is why those five bases appear once each. Slice 6 (`swarm-pr06-safe-discovery`) is the base of the other 5 (slices 7, 8, 9, 10 and 12), which is why it has its own column. They are counted once each here, as GitHub counts them.
 
-Reading: for most of the year `integration` was the default branch in name only. Work was merged into `master` from January to October, except April, when 7 pull requests went into the `feat/tdd-spec-merge` branch. No pull request was merged into `integration` before 2026-11-17. The first 9 (PRs 615 to 627, the 6.0.0 clean-up by clayphi) were merged that evening, and from then on `integration` took nearly everything: in the week of November 23 to 29 it took 160 merges against 50 into `master`. In December 172 of 174 merges went there. So 449 of 757 (59 percent) were merged into a base other than the default branch, almost all of them into `master`.
+Reading: for most of the year `integration` was the default branch in name only. Work was merged into `master` from January to October, except April, when 7 pull requests went into the `feat/tdd-spec-merge` branch. No pull request was merged into `integration` before 2026-11-17. The first 9 (PRs 615 to 627, the 6.0.0 clean-up by clayphi) were merged that evening, and from then on `integration` took nearly everything: in the week of November 23 to 29 it took 160 merges against 50 into `master`. In December 172 of 174 merges went there. So 496 of 757 (66 percent) were merged into a base other than the default branch, almost all of them into `master`.
 
 ### 4.2 Coder (default branch: `main`)
 
@@ -133,7 +133,7 @@ Reading: for most of the year `integration` was the default branch in name only.
 | 2026-10 | 108 | 108 | 0 | 0 | 0 | 0 |
 | 2026-11 | 78 | 78 | 0 | 0 | 0 | 0 |
 | 2026-12 | 19 | 19 | 0 | 0 | 0 | 0 |
-| **2026** | **387** | **369** | **13** | **5** | **3** | **18** |
+| **2026** | **387** | **369** | **10** | **5** | **3** | **18** |
 
 The 3 pull requests in "any other base": one each into `fix/rc-a-boot-cardinality`, `docs/orca-gap-story-6-1` and `worktree-workflow-optimization`.
 

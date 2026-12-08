@@ -10,6 +10,7 @@ Row kinds, told apart by the header line above the table:
   headline      Month | IronClaude merged PRs | Coder merged PRs | Combined | ...
   concentration Month | Total | Automated | Promotion ... | Work
   base          Month | Total | <bases...> | other | merged into a base other than the default
+                (its "2026" row must equal the sum of the twelve month rows)
 """
 
 import collections
@@ -59,7 +60,7 @@ def main():
                     "base" if "merged into a base other than the default" in head else None)
             continue
         cells = cells_of(line)
-        if kind is None or not cells or cells[0] not in cp.MONTHS:
+        if kind is None or not cells or not (cells[0] in cp.MONTHS or (kind == "base" and cells[0] == "2026")):
             continue
         m = cells[0]
         if kind == "headline":
@@ -68,9 +69,13 @@ def main():
         elif kind == "concentration":
             ok = any(cells[1:] == [str(vals[(r, m)][k]) for k in order] for r, order in CONC_KEYS.items())
         else:
-            ok = any(cells[1:] == [str(vals[(r, m)]["total"])] + [str(vals[(r, m)][k]) for k in ks]
-                     + [str(vals[(r, m)]["other_base"]), str(vals[(r, m)]["other_than_default"])]
-                     for r, ks in BASE_KEYS.items())
+            ms = cp.MONTHS if m == "2026" else [m]  # the "2026" row is the sum of the twelve month rows
+
+            def base_row(r, ks):
+                keys = [*ks, "other_base", "other_than_default"]
+                return [str(sum(vals[(r, x)]["total"] for x in ms))] + [str(sum(vals[(r, x)][k] for x in ms)) for k in keys]
+
+            ok = any(cells[1:] == base_row(r, ks) for r, ks in BASE_KEYS.items())
         checked[kind] += 1
         if not ok:
             bad[kind] += 1
