@@ -1,0 +1,38 @@
+# final-state.log, written once after the last edit and staged immediately after; the log never records its own state, so every .dev/tasks check below excludes this file's path (.dev/tasks/to-do/TASK-WF-ironclaudeAddend-20261208-015508/artifacts/final-state.log)
+$ grep -nE '^(<<<<<<<|=======|>>>>>>>)' src/superclaude/core/WORKER-CONTRACT.md src/superclaude/skills/sc-implement-protocol/refs/qa.md plugins/superclaude/skills/sc-implement-protocol/refs/qa.md src/superclaude/skills/sc-implement-protocol/refs/ledger.md
+rc=1 (1 = no marker lines)
+$ git diff --quiet -- src/superclaude/core/WORKER-CONTRACT.md src/superclaude/skills/sc-implement-protocol/refs/qa.md plugins/superclaude/skills/sc-implement-protocol/refs/qa.md src/superclaude/skills/sc-implement-protocol/refs/ledger.md
+rc=0 (0 = working copy equals index)
+$ git diff --cached --name-only | grep -v '^.dev/tasks/' (staged files outside .dev/tasks)
+docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md
+plugins/superclaude/skills/sc-implement-protocol/SKILL.md
+plugins/superclaude/skills/sc-implement-protocol/refs/ledger.md
+plugins/superclaude/skills/sc-implement-protocol/refs/qa.md
+plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+src/superclaude/core/HOW-WE-WORK.md
+src/superclaude/core/WORKER-CONTRACT.md
+src/superclaude/skills/sc-implement-protocol/SKILL.md
+src/superclaude/skills/sc-implement-protocol/refs/ledger.md
+src/superclaude/skills/sc-implement-protocol/refs/qa.md
+tests/skills/test_confirmation_channels.py
+tests/skills/test_implement_severity_static.py
+tests/skills/test_task_workspace_lifecycle.py
+tests/skills/test_worker_contract.py
+rc=0
+$ git diff --name-only -- . ':(exclude).dev/tasks/to-do/TASK-WF-ironclaudeAddend-20261208-015508/artifacts/final-state.log' (unstaged tracked files, log excluded)
+rc=0 (output above empty = none; git diff itself exits 0)
+$ git ls-files -u (unmerged paths)
+rc=0 (output above empty = none)
+$ git diff --cached --name-only | grep '^.claude/'
+rc=1 (1 = none staged)
+$ mirrors
+equal skills/sc-implement-protocol/refs/qa.md
+equal skills/sc-implement-protocol/refs/ledger.md
+equal skills/sc-implement-protocol/SKILL.md
+equal HOW-WE-WORK.md
+$ git status --porcelain -- .dev/tasks ':(exclude).dev/tasks/to-do/TASK-WF-ironclaudeAddend-20261208-015508/artifacts/final-state.log' | grep -v '^A  ' (untracked or unstaged entries, log excluded)
+rc=1 (1 = no such entry)
+$ git status --porcelain -- .dev/tasks ':(exclude).dev/tasks/to-do/TASK-WF-ironclaudeAddend-20261208-015508/artifacts/final-state.log' | wc -l (staged entries counted)
+60
+$ git log -1 --format=%H (HEAD, merge commit unchanged)
+9f048cc634d9c09236cdf9d510f58f977831a366

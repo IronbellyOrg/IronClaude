@@ -1,0 +1,21 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1223/.venv/bin/python
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.1.0
+rootdir: /tmp/ironclaude-t8-mutation
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.1.0
+collecting ... collected 10 items
+
+../../../../../../tmp/ironclaude-t8-mutation/test_t8_mutations.py::test_baseline_passes_on_the_real_files PASSED [ 10%]
+../../../../../../tmp/ironclaude-t8-mutation/test_t8_mutations.py::test_dropping_a_wc3_three_channel_sentence_fails[it is one of these three channels, naming the exact scope] PASSED [ 20%]
+../../../../../../tmp/ironclaude-t8-mutation/test_t8_mutations.py::test_dropping_a_wc3_three_channel_sentence_fails[records without one of these three channels for that exact scope] PASSED [ 30%]
+../../../../../../tmp/ironclaude-t8-mutation/test_t8_mutations.py::test_dropping_the_wc3_relay_wording_to_two_channels_fails PASSED [ 40%]
+../../../../../../tmp/ironclaude-t8-mutation/test_t8_mutations.py::test_dropping_the_wc17_relay_sentence_fails PASSED [ 50%]
+../../../../../../tmp/ironclaude-t8-mutation/test_t8_mutations.py::test_dropping_a_plan_approval_relay_sentence_fails[or the coordinator's relay of the person's approval as WC-3 defines it] PASSED [ 60%]
+../../../../../../tmp/ironclaude-t8-mutation/test_t8_mutations.py::test_dropping_a_plan_approval_relay_sentence_fails[Reading a dashboard response or a relay in this flow is a code follow-up] PASSED [ 70%]
+../../../../../../tmp/ironclaude-t8-mutation/test_t8_mutations.py::test_dropping_a_qa_three_channel_pin_fails[the three channels that `~/.claude/WORKER-CONTRACT.md` (WC-3) defines once] PASSED [ 80%]
+../../../../../../tmp/ironclaude-t8-mutation/test_t8_mutations.py::test_dropping_a_qa_three_channel_pin_fails[A clear confirmation through any of the three channels is sufficient] PASSED [ 90%]
+../../../../../../tmp/ironclaude-t8-mutation/test_t8_mutations.py::test_dropping_a_qa_three_channel_pin_fails[or a coordinator's relay of the person's own confirmation that quotes] PASSED [100%]
+
+============================== 10 passed in 0.10s ==============================
+rc=0

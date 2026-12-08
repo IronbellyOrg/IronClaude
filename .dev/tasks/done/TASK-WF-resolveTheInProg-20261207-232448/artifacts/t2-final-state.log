@@ -1,0 +1,32 @@
+# T2 final state (after the last edit of the task) 2026-12-08T00:10:21Z
+## marker grep over the three files
+marker grep empty
+## git diff --quiet over the three files
+exit=0 (0 means staged == working)
+## unmerged paths
+0
+## staged .claude content
+none staged
+## staged test edits
+ tests/skills/test_confirmation_channels.py | 189 +++++++++++++++++++++++++++++
+ tests/skills/test_worker_contract.py       |  36 +++++-
+ 2 files changed, 220 insertions(+), 5 deletions(-)
+## still-modified-but-unstaged tracked files
+.dev/tasks/to-do/TASK-WF-resolveTheInProg-20261207-232448/progress.md
+(end)
+## WC-17 line count
+1
+## pairs
+qa pair identical
+
+# Fix pass for review finding F1.1 (staging evidence): checks after the last edit, 2026-12-08T00:47:27Z
+## git add .dev/tasks was run just before these checks
+## git status --porcelain -- .dev/tasks, entries that are NOT plainly staged (untracked ?? or unstaged-modified ' M'/' D'): 
+none
+## count of staged entries under .dev/tasks: 90
+## marker grep
+marker grep empty
+git diff --quiet over the three files: exit=0
+## unmerged: 0
+## staged .claude: 0
+## note: this log was appended after the check above and is staged by the git add that follows; the second check after that add is recorded in the re-review prompt and the ledger evidence

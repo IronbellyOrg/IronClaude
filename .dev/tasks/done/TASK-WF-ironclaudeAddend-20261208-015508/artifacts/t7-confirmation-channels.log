@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1223/.venv/bin/python
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1223
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.1.0
+collecting ... collected 11 items
+
+tests/skills/test_confirmation_channels.py::test_contract_defines_the_three_channels_the_nothing_else_list_and_the_timing PASSED [  9%]
+tests/skills/test_confirmation_channels.py::test_contract_names_the_owner_rule_and_the_recording_rule PASSED [ 18%]
+tests/skills/test_confirmation_channels.py::test_a_dashboard_response_counts_everywhere_the_person_confirms PASSED [ 27%]
+tests/skills/test_confirmation_channels.py::test_a_relay_counts_only_when_it_quotes_the_persons_words_and_names_the_scope PASSED [ 36%]
+tests/skills/test_confirmation_channels.py::test_a_generic_relay_and_the_coordinators_own_word_are_in_the_never_counts_bullet PASSED [ 45%]
+tests/skills/test_confirmation_channels.py::test_the_relay_clause_has_no_release_gate PASSED [ 54%]
+tests/skills/test_confirmation_channels.py::test_the_checker_fails_when_a_required_piece_is_removed PASSED [ 63%]
+tests/skills/test_confirmation_channels.py::test_qa_points_to_the_definition_and_names_the_three_channels PASSED [ 72%]
+tests/skills/test_confirmation_channels.py::test_the_ruling_paragraph_keeps_the_three_channels_and_the_commit_boundary PASSED [ 81%]
+tests/skills/test_confirmation_channels.py::test_no_rule_text_lets_a_coordinator_relay_count PASSED [ 90%]
+tests/skills/test_confirmation_channels.py::test_ledger_ruling_regex_matches_the_chat_and_the_dashboard_example PASSED [100%]
+
+============================== 11 passed in 0.09s ==============================
+rc=0

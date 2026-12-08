@@ -1,0 +1,15 @@
+selected_tier: 2
+fired_rule_number: 6   # pre-filter coverage_degraded (parsed-sparse) forces Tier 2 first; rule 6 (T1 card calibrated confidence below 0.85) is expected to hold as well; rule 5 does not (S_dev_density 0.15 is not above 0.20)
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 6.0   # orchestrator estimate of the V5 5-signal sum, recording only
+per_signal_breakdown:
+  scope_size: 2      # 9 tasks across 14 files
+  task_count: 2
+  blast_radius: 2    # rule files installed into every user's ~/.claude (worker contract, implement QA protocol, routing guide)
+  spec_density: 0    # source has labelled R1..R9 and explicit constraints
+  ambiguity_signals: 0
+escalation_reason: "coverage_degraded pre-filter (inferred_count 20 > parsed_count 0); no pin overrides (--tier, --depth, --no-escalate absent)"
+t2_engine_requested: null
+t2_engine_effective: legacy
+panel_fallback_reason: null

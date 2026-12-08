@@ -1,0 +1,23 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: "opus:analyzer (reviewer-1 card)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+merged_output_path: merged-reviewers.md
+adversarial_artifacts_dir: adversarial
+convergence_note: "10 of 10 diff points agreed after Round 2 at the diff-point layer; the invariant-probe gate (INV-001 HIGH UNADDRESSED) was resolved by an orchestrator amendment, not by advocate agreement; see debate-transcript.md Convergence Assessment"
+merged_findings:
+  - {id: M1, grade: "Blocking (Missing)", summary: "second WORKER-CONTRACT.md conflict hunk (markers :438/:477/:482) has no instruction, T1.AC1 'except' wording, no pins for the :481 parenthetical and :478 code-follow-up sentence"}
+  - {id: M2, grade: "Blocking (Decision)", summary: "T1.AC3 passes after staging with conflict markers left; index may differ from worktree"}
+  - {id: M3, grade: "Medium", summary: "task report template named without a path"}
+  - {id: M4, grade: "Medium (conditional)", summary: "new test edits and corrections not required to be staged"}
+  - {id: M5, grade: "Medium (consumer-unknown)", summary: "owner question: production WC-3 current-conversation rule versus standing orders"}
+  - {id: N1, grade: Note, summary: "mirror equality only covered by make test"}
+  - {id: N2, grade: Note, summary: "Augment-grounding instruction has no coverage row"}
+  - {id: N3, grade: Note, summary: "dangling refs/ledger.md Ruling-section reference inherited from integration"}
+  - {id: N4, grade: Note, summary: "architecture reference citations 2 lines off"}
+  - {id: N5, grade: Note, summary: "QA resolution must remain one line"}
+finding_counts: {blocking: 2, label_high: 2, medium: 3, note: 5}
+label_high_note: "reviewer cards used grades, not HIGH labels; label_high counts the two probe-HIGH items (INV-001, INV-004) folded into the two blockers"

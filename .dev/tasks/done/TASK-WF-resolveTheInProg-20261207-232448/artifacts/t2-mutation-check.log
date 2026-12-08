@@ -1,0 +1,20 @@
+# T2 mutation check: each new assertion fails when the behavior it pins is removed (throwaway test in /tmp, not in the repository)
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1223/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /tmp/ironclaude-t2-mutation
+configfile: ../../dev/null
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 8 items
+
+../../../../../../tmp/ironclaude-t2-mutation/test_t2_mutations.py::test_baseline_passes_on_the_real_files PASSED [ 12%]
+../../../../../../tmp/ironclaude-t2-mutation/test_t2_mutations.py::test_dropping_a_ruling_piece_fails_the_confirmation_test[; when the current `run` line is `on`] PASSED [ 25%]
+../../../../../../tmp/ironclaude-t2-mutation/test_t2_mutations.py::test_dropping_a_ruling_piece_fails_the_confirmation_test[until then only chat counts] PASSED [ 37%]
+../../../../../../tmp/ironclaude-t2-mutation/test_t2_mutations.py::test_dropping_a_ruling_piece_fails_the_confirmation_test[and neither is anything else that WC-3 lists as never counting] PASSED [ 50%]
+../../../../../../tmp/ironclaude-t2-mutation/test_t2_mutations.py::test_dropping_the_grant_row_parenthetical_fails PASSED [ 62%]
+../../../../../../tmp/ironclaude-t2-mutation/test_t2_mutations.py::test_dropping_the_code_follow_up_sentence_fails PASSED [ 75%]
+../../../../../../tmp/ironclaude-t2-mutation/test_t2_mutations.py::test_dropping_the_wc17_source_sentence_fails PASSED [ 87%]
+../../../../../../tmp/ironclaude-t2-mutation/test_t2_mutations.py::test_a_duplicated_wc17_line_fails PASSED [100%]
+
+============================== 8 passed in 0.05s ===============================
+rc=0
