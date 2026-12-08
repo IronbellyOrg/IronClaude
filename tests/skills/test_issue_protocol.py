@@ -656,7 +656,7 @@ def test_pipeline_none_creates_no_worktree_and_wave_7_skips_it():
     wave7, wave6 = _wave(claim, 7), _wave(claim, 6)
     assert "Does not run at level none (`--pipeline none`, or" in wave7
     assert "Runs for every `--pipeline` value" not in claim
-    assert "unless `--pipeline` is `none`" in wave6
+    assert "unless the claim is at level none (`--pipeline none`, or" in wave6
     assert "no Wave 7 and no Wave 8" in wave6
     assert "no `<D>/worktree.json` is written" in wave6
     # Orca stays a dependency of every claim, so the Wave 0 check still runs for none.
@@ -784,6 +784,8 @@ def test_every_claim_gate_after_wave_5_treats_prepare_without_pipeline_as_level_
         "Does not run at level none (`--pipeline none`, or " + both,
         "Runs only when the claim is not at level none (`--pipeline none`, or " + both,
         "At level none print no `Worktree:` line",
+        "unless the claim is at level none (`--pipeline none`, or " + both + "): then the claim ends here",
+        "At level none and without `--stage`, the claim comment",
         "Level none (`--pipeline none`, or " + both + "): \"No worktree created",
     ):
         assert text in claim, text
@@ -794,6 +796,7 @@ def test_every_claim_gate_after_wave_5_treats_prepare_without_pipeline_as_level_
         assert text in skill, text
     # the literal-flag gates the follow-up named must be gone
     assert "Runs only when `--pipeline` is not `none`" not in claim
+    assert "unless `--pipeline` is `none`" not in claim
     assert "except for `--pipeline none`, which ends the claim here" not in skill
 
 
