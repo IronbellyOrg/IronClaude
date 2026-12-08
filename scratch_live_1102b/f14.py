@@ -5,4 +5,5 @@ import math
 
 def round_half_up(x):
     """Round to the nearest integer, with halves rounded up (2.5 gives 3)."""
-    return math.floor(x + 0.5)
+    low = math.floor(x)
+    return low + 1 if x - low >= 0.5 else low
