@@ -28,7 +28,7 @@ The command (`~/.claude/commands/sc/coordinator.md`) holds the Activation sectio
 | `refs/chain.md` | wave 4 only: the chain of commands handed to the worker |
 | `refs/watch.md` | wave 5 only: answer worker questions by rule or escalate |
 | `refs/pull-request.md` | wave 6 only: open the pull request through the person's session and watch it |
-| `refs/merge-gate.md` | wave 7 only: show the gate output and wait for the person's go |
+| `refs/merge-gate.md` | wave 7 only: show the gate output and wait for the person's go (the waiting message ends with a `DECISION NEEDED:` line) |
 | `refs/closeout.md` | wave 8 only: settle the merged pull request, hand back work that is not done |
 | `refs/return-contract.md` | wave 9, and on any stop of the session: write the report entry and print the result |
 | `templates/entry.md` | wave 9: the stub of the work report entry |
@@ -101,7 +101,7 @@ Every stop below ends the same way, except `E-COORD-NOT-A-PERSON-SESSION` (a wor
 - Read each worker's report, answer it by rule or escalate it to the person.
 - Read each wave's ref only when the session reaches that wave.
 - Write each output file as a stub from its template first, then fill it section by section.
-- Show the merge gate output and wait for the person's typed go, except on the owner's own pull requests under standing order O5.
+- Show the merge gate output and wait for the person's typed go (end that message with one line that starts exactly `DECISION NEEDED:` followed by the question), except on the owner's own pull requests under standing order O5.
 - Print one result last, also after a stop.
 
 ## Will Not Do

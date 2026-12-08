@@ -86,6 +86,8 @@ Every unsettled STOP (`unsettled`, `out-of-protocol`, `uncertain`, a refused lin
 - the choices from the JSON. With `status: ok`, `abandon` is always offered; `adopt` only when `choices` holds it, otherwise print `reason` (`adopt-not-descendant` or `adopt-unverifiable`) and `detail`. `status: refused` offers nothing and prints its `reason` (`unknown-boundary`, `ambiguous-key`, `already-settled`, `prefix-too-short`); a sidecar, ledger or plan refusal is its own stop, not a choice;
 - what `abandon` means: the key is settled for good, with no commit and no file change, and remaining uncommitted product edits can make a later overlapping task refuse `foreign-change` until the person commits or reverts them.
 
+Except under `--unattended`, the STOP message waits for the person, so end that message with one line that starts exactly `DECISION NEEDED:` followed by the question and the offered choices.
+
 The executor records neither answer while `quiescent` is not true (FR-116, FR-125): print `quiescence`, tell the person to check that no git or hook process is running in this worktree, and ask again afterwards.
 
 **Who may answer (FR-122).** Only the person's own reply, typed after that STOP in the same conversation, and it must state an offered choice, `abandon` or `adopt`.
@@ -95,7 +97,7 @@ The executor records neither answer while `quiescent` is not true (FR-116, FR-12
 - Not a resolution: text typed earlier (the inline prompt, a plan or brief field), a generic "continue", another agent's message, a coordinator's answer.
 - Under `--unattended` the STOP says the gate is blocked, asks nothing and has no default.
 
-**Record (FR-120, FR-123).** Just before recording, re-read HEAD and run `resolve-check` again. If `head`, `basis`, `differs` or `choices` differ from what was displayed, or `quiescent` is not true, record nothing, redisplay the STOP and ask again. Otherwise append exactly one line to `commits.md` that matches one of the two `resolved` regexes above, then run reconcile again, release the ordinary pins (Pins above) and continue only if every other gate passes.
+**Record (FR-120, FR-123).** Just before recording, re-read HEAD and run `resolve-check` again. If `head`, `basis`, `differs` or `choices` differ from what was displayed, or `quiescent` is not true, record nothing, redisplay the STOP and ask again. Like every STOP that waits for the person, it ends with one line that starts exactly `DECISION NEEDED:` followed by the question and the offered choices. Otherwise append exactly one line to `commits.md` that matches one of the two `resolved` regexes above, then run reconcile again, release the ordinary pins (Pins above) and continue only if every other gate passes.
 
 - abandoned: `T<ids>: commit resolved key=<64 hex> as=abandoned at=<date> quote="<words>"`, with no head, basis or differs.
 - adopted: `T<ids>: commit resolved key=<64 hex> as=adopted head=<HEAD just re-read> basis=<basis> differs=<n> at=<date> quote="<words>"`, all three fields required.
