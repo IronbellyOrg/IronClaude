@@ -1,3 +1,4 @@
 # Approvers of the Coder issue watcher: one GitHub account id per line (issue 900).
+# Disposable test line for the issue 900 ruleset check; this pull request is never merged.
 193966884
 7361222
