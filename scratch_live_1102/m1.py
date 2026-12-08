@@ -3,4 +3,4 @@
 
 def last_n(items, n):
     """Return the last n items of a list."""
-    return items[len(items) - n - 1 :]
+    return items[-n:] if n > 0 else []

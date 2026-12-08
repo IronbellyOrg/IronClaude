@@ -3,4 +3,4 @@
 
 def is_adult(age):
     """Return True when age is 18 or more."""
-    return age > 18
+    return age >= 18
