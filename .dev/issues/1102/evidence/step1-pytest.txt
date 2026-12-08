@@ -1,0 +1,15 @@
+tests/pr_submit/test_review_retrigger.py .......                         [ 92%]
+tests/pr_submit/test_run_log.py ..................................       [ 93%]
+tests/pr_submit/test_set_draft_state.py ................................ [ 94%]
+..                                                                       [ 95%]
+tests/pr_submit/test_setup_questions_resolution.py ....                  [ 95%]
+tests/pr_submit/test_severity_router.py ............................     [ 96%]
+tests/pr_submit/test_silence.py .................                        [ 97%]
+tests/pr_submit/test_skill_parse.py ................                     [ 97%]
+tests/pr_submit/test_static_grep.py ...........................          [ 99%]
+tests/pr_submit/test_timeout.py .....                                    [ 99%]
+tests/pr_submit/test_troubleshoot_seed.py ....                           [ 99%]
+tests/pr_submit/test_validated_not_verified.py ...                       [ 99%]
+tests/pr_submit/test_validation_gate.py .........                        [100%]
+
+================== 2276 passed, 1 skipped in 71.32s (0:01:11) ==================
