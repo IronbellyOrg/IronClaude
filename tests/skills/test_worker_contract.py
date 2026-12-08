@@ -4666,7 +4666,8 @@ def test_the_older_rules_carry_the_standing_order_reconciliations():
     # line is not duplicated by a merge (the checks above read only the first match)
     assert (
         "the GitHub evidence the issue-pipeline rules accept or, once the dashboard "
-        "answer path is released, the person's dashboard response as WC-3 defines it; "
+        "answer path is released, the person's dashboard response, or the "
+        "coordinator's relay of the person's approval, each as WC-3 defines it; "
         "the coordinator's own word is never the approval"
     ) in wc17
     assert sum(ln.startswith("- **WC-17.") for ln in text.splitlines()) == 1
@@ -4725,7 +4726,7 @@ def test_owner_records_are_given_in_chat_and_recorded_by_the_agent():
     assert "still written by the owner" not in text
     assert (
         "A confirmation of a Ruling, a grant row or a pass record counts only when "
-        "it is one of these two channels, naming the exact scope"
+        "it is one of these three channels, naming the exact scope"
     ) in text
     assert (
         "the person is never asked to write a file (decision D2 as amended "
@@ -4733,7 +4734,7 @@ def test_owner_records_are_given_in_chat_and_recorded_by_the_agent():
     ) in text
     assert (
         "A Ruling line, grant row or pass record that the coordinator or a worker "
-        "records without one of these two channels for that exact scope is "
+        "records without one of these three channels for that exact scope is "
         '"executor-invented approval".'
     ) in text
 
@@ -5915,7 +5916,11 @@ def test_issue_pipeline_duties_keep_production_confirmation_additions():
     plan = _bullet("- **Plan approval.**")
     assert "never the coordinator's own word" in plan
     assert "once the dashboard answer path is released" in plan
-    assert "Reading a dashboard response in this flow is a code follow-up" in plan
+    assert "or the coordinator's relay of the person's approval" in plan
+    assert (
+        "Reading a dashboard response or a relay in this flow is a code follow-up"
+        in plan
+    )
     never = _bullet("- **Never:**")
     parenthetical = (
         "post an issue write without that issue's grant row (a grant row is recorded "

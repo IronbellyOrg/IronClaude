@@ -334,6 +334,11 @@ _ALLOW = [
         "T2: Ruling: accept T2 missing pagination; user confirmed by dashboard",
         "definition",
     ),
+    (
+        "refs/ledger.md",
+        "T2: Ruling: accept T2 missing pagination; user confirmed through a relay",
+        "definition",
+    ),
     ("refs/ledger.md", "The earlier operator", "definition"),
     ("refs/ledger.md", "T1: halt review=2 re", "definition"),
     ("refs/ledger.md", "^ARCHIVE: (start|fai", "definition"),

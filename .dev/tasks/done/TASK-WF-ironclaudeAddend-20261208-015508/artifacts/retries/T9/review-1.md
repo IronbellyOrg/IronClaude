@@ -1,0 +1,4 @@
+8c0ee15f8e57a863f975c1940334e436130dc895 80a029fb39d39dd0cd25f0683d50baf1e3fb20fe
+T9.AC3 unmet
+F1.1 sev=blocking trigger=B1 ac=T9.AC3 at=.dev/tasks/to-do/TASK-WF-ironclaudeAddend-20261208-015508/artifacts/final-state.log:32-33 anchor="no untracked or unstaged entry under .dev/tasks" chk=y,n,n,n family=evidence-not-recorded fix=re-run git status --porcelain -- .dev/tasks after the last staging and record its real output and exit status, no "none expected" first=start origin=new: The .dev/tasks status record in final-state.log shows no output and no exit status.
+F1.2 sev=note trigger=none ac=scope at=.dev/tasks/to-do/TASK-WF-ironclaudeAddend-20261208-015508/artifacts/final-state.log:2 anchor="<4 files>" chk=n,n,n,n family=form fix=list the four paths first=start origin=new: The marker grep command line shows a placeholder instead of the four paths.

@@ -1,0 +1,11 @@
+$ make sync-dev
+# started 2026-12-08T02:13:01Z
+🔄 Syncing src/superclaude/ → .claude/ for local development...
+✅ Sync complete.
+   Skills:    30 directories
+   Agents:    45 files
+   Commands:  38 files
+   Hooks:     20 files
+   Templates: 52 files
+# finished 2026-12-08T02:13:04Z
+rc=0
