@@ -4662,6 +4662,14 @@ def test_the_older_rules_carry_the_standing_order_reconciliations():
     # the six steps of the worker's own ask stay
     assert "(1) runs `superclaude issue-pipeline plan-hash" in wc17
     assert "(6) continues only on `applied`" in wc17
+    # production's source-of-approval sentence rides on the same line, and the
+    # line is not duplicated by a merge (the checks above read only the first match)
+    assert (
+        "the GitHub evidence the issue-pipeline rules accept or, once the dashboard "
+        "answer path is released, the person's dashboard response as WC-3 defines it; "
+        "the coordinator's own word is never the approval"
+    ) in wc17
+    assert sum(ln.startswith("- **WC-17.") for ln in text.splitlines()) == 1
     assert "except under standing order O3" in _ownership()
     # the merge_ready line names the same authority as order O5
     merge_ready = next(ln for ln in text.splitlines() if "a `merge_ready` merges" in ln)
@@ -4716,14 +4724,16 @@ def test_owner_records_are_given_in_chat_and_recorded_by_the_agent():
     text = _contract()
     assert "still written by the owner" not in text
     assert (
-        "other owner records, such as a grant row or a pass record, are likewise "
-        "given by the owner in chat and recorded by the agent in that session from "
-        "that confirmation, naming the exact scope, the owner's quoted words and the "
-        "date, and the owner is never asked to write a file)"
+        "A confirmation of a Ruling, a grant row or a pass record counts only when "
+        "it is one of these two channels, naming the exact scope"
+    ) in text
+    assert (
+        "the person is never asked to write a file (decision D2 as amended "
+        "2026-11-17, extended to the dashboard channel by the owner on 2026-11-26)"
     ) in text
     assert (
         "A Ruling line, grant row or pass record that the coordinator or a worker "
-        "records without the person's own chat confirmation of that exact scope is "
+        "records without one of these two channels for that exact scope is "
         '"executor-invented approval".'
     ) in text
 
@@ -5898,6 +5908,22 @@ def test_never_bullet_carries_the_settlement_limit():
     assert not _never_carries_settlement_limit(never.rstrip() + " Extra.")
     for pinned in _NEVER_PINNED:
         assert not _never_carries_settlement_limit(never.replace(pinned, ""))
+
+
+def test_issue_pipeline_duties_keep_production_confirmation_additions():
+    # the merge of production adds these to integration's duty bullets; both stay
+    plan = _bullet("- **Plan approval.**")
+    assert "never the coordinator's own word" in plan
+    assert "once the dashboard answer path is released" in plan
+    assert "Reading a dashboard response in this flow is a code follow-up" in plan
+    never = _bullet("- **Never:**")
+    parenthetical = (
+        "post an issue write without that issue's grant row (a grant row is recorded "
+        "from the person's confirmation as WC-3 defines it); start closeout or cleanup"
+    )
+    assert parenthetical in never
+    # inserting it in the middle keeps the settlement limit as the last sentence
+    assert _never_carries_settlement_limit(never)
 
 
 _L446_EXCEPTION = (

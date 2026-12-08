@@ -1,0 +1,5 @@
+943f9a36028c271165d78c2768dfabad9a8ebf9d
+A2 r2-1 F2.1 note .dev/tasks/to-do/TASK-WF-resolveTheInProg-20261207-232448/artifacts/t2-final-state.log ac=T2.AC3 amiss=n,false=n,harm=n,constraint=n the staging check after the last git add is recorded in the re-review prompt and the ledger, not in a saved log; no value a reader or program uses changes
+superseded A1 r1-1 F1.2 minor .dev/tasks/to-do/TASK-WF-resolveTheInProg-20261207-232448/artifacts/local-checks.md ac=scope amiss=n,false=n,harm=n,constraint=n the clause that the two failing tests touch no file this merge changes has no evidence row (clause dropped in the fix pass)
+superseded A1 r1-1 F1.3 note .dev/tasks/to-do/TASK-WF-resolveTheInProg-20261207-232448/artifacts/local-checks.md ac=scope amiss=n,false=n,harm=n,constraint=n the mutation script lives outside the worktree; only its output log is retained (now stated in local-checks.md)
+superseded A1 r1-1 F1.4 note .dev/tasks/to-do/TASK-WF-resolveTheInProg-20261207-232448/artifacts/local-checks.md ac=scope amiss=n,false=n,harm=n,constraint=n the Order column numbers uv build 8 and make test 9, but make test ran first (column renamed and run order stated)

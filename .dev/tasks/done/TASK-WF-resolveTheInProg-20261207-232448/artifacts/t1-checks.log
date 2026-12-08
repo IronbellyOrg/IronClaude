@@ -1,0 +1,15 @@
+# T1 mechanical checks (run by the executor; the reviewer has no shell)
+date: 2026-12-07T23:35:42Z
+check-unmerged-index: 0 unmerged index entries
+check-marker-grep:
+marker grep empty over the three files
+git diff --quiet over the three files: exit 0 (staged == working)
+check-pairs:
+qa pair byte-identical
+HOW-WE-WORK pair byte-identical
+SKILL pair byte-identical
+ledger pair byte-identical
+check-wc17-single: 1 line(s) start with '- **WC-17.'
+check-staged-three: 3 of 3 resolved files differ from HEAD in the index
+check-history-evidence: production changed 46 .dev paths since the base; paths where index differs from production: 0
+check-81-commits: 81 commits on the integration side touch the three files

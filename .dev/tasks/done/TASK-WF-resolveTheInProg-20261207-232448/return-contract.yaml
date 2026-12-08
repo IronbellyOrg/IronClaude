@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-resolveTheInProg-20261207-232448
+plan_path: ./TASK-WF-resolveTheInProg-20261207-232448.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1223/.dev/reflect/pre-TASK-WF-resolveTheInProg-20261207-193011-20261207224501/REPORT.md
+supersedes: TASK-WF-resolveTheInProg-20261207-193011
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 2, "medium": 3, "note": 5}
+fix_cycles: 1
+unresolved:
+  - 'Review history: the full Tier-2 review of the superseded plan (reflect_report_path) returned FAIL with 2 Blocking (M1, M2), 3 Medium and 5 Note. The repaired plan was re-checked once by a single read-only reviewer (./artifacts/re-review-1.md): PASS, M1 and M2 resolved, no new blocking finding. That re-review is a one-reader check by the Wave 4R rule, not a second full Tier-2 run.'
+  - 'Not repaired by design (Medium or Note, never fail a review): M3 (the plan names no file for the "task report template", lines 31 and 46), M4 (staging of new test edits and any corrected merged file is left to the separate commit job), N1 to N5. Executor note from the re-review (F1, Note): copy production''s two Plan approval sentences verbatim from the byte-exact production stage, including "(WC-3)" and the approval_record tail, and pin the phrase "code follow-up" rather than the whole sentence.'
+  - 'Owner question M5 (not a plan repair): production''s WC-3 rule that only a current-conversation chat message or a dashboard response confirms (WORKER-CONTRACT.md:60) sits beside integration''s standing orders and ":332 No order changes WC-3". The executor records how they read together in artifacts/merge-decisions.md; the owner decides whether they conflict.'
+  - 'Process deviations: the harness denied subagent report writes, so the main session wrote every review file; an earlier reviewer attempt created a checkout-local .venv through uv run (preserved, no shared install). The first review attempt (.dev/reflect/pre-TASK-WF-resolveTheInProg-20261207-193011-20261207193625) produced no verdict and is not used.'
+  - 'Original merge remains in progress with three unmerged paths. No conflict resolution edits, tests, sync-dev, verify-sync, merge commit, push or replacement PR have occurred yet.'

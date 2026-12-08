@@ -1,0 +1,80 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1223/.dev/reflect/pre-TASK-WF-resolveTheInProg-20261207-193011-20261207224501/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1223/.dev/reflect/pre-TASK-WF-resolveTheInProg-20261207-193011-20261207224501/audit.log
+confidence_calibrated: 0.87
+escalation_rule_matched: 5
+onboarding_ran: false
+verdict: FAIL   # not a stable 1.9.0 field; recorded for the caller (sc:workflow Wave 4R reads finding_counts)
+coverage_pct: null
+coverage_pct_union: 0.3333
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-001, INF-005, INF-006, INF-007, INF-008, INF-010, INF-011, INF-013, INF-014, INF-015]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+input_sha256:
+  tasklist: null   # not recorded as a separate field; see input_tree_snapshot_path
+  spec: null
+input_tree_sha256: f5dd859468eee3eabab1a0fd053109b3ce9edd769197bb5f01a84792be1bfcd9
+input_tree_file_count: 27
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1223/.dev/reflect/pre-TASK-WF-resolveTheInProg-20261207-193011-20261207224501/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 57
+citations_revalidated: 57
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 1
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1223/.dev/reflect/pre-TASK-WF-resolveTheInProg-20261207-193011-20261207224501/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1223/.dev/reflect/pre-TASK-WF-resolveTheInProg-20261207-193011-20261207224501/reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1223/.dev/reflect/pre-TASK-WF-resolveTheInProg-20261207-193011-20261207224501/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 2, label_high: 2, medium: 3, note: 5}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: true   # M5 owner question (WC-3 versus standing orders); not a plan repair
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+budget_check_skipped: true
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+forced_tier: null
+promotion_action: not-applicable
+telemetry:
+  degraded_components: ["calibrator-executor-class-collision", "harness-denied-subagent-report-writes", "t2-reviewer-pool-at-floor-2", "diff-analysis-by-orchestrator", "invariant-INV-001-resolved-by-orchestrator-amendment"]
+  executor_class_source: env
+  executor_class_resolved: true
+  executor_exclusion_degraded: false
+  reviewer_models: ["claude-gw-tier1a", "claude-gw-tier2"]
+  reviewer_personas: ["analyzer", "qa"]
+  memory_persist: "skipped: the tracked docs/memory/reflect file and .superclaude last-pass file were not written because the plan under review forbids unrelated edits in this merge checkout and docs/ would add a new tracked file to the merge"
+  zero_drop_flag: true
+  side_effects: ".venv created in the checkout by an earlier reviewer attempt through uv run; preserved, no shared install"
+  earlier_attempt: ".dev/reflect/pre-TASK-WF-resolveTheInProg-20261207-193011-20261207193625 (blocked, no verdict, not used)"

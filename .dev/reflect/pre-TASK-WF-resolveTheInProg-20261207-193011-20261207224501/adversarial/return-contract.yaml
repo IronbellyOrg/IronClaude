@@ -1,0 +1,16 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-TASK-WF-resolveTheInProg-20261207-193011-20261207224501/merged-reviewers.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-TASK-WF-resolveTheInProg-20261207-193011-20261207224501/adversarial"
+  status: "partial"
+  base_variant: "opus:analyzer (reviewer-1 card)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+  notes:
+    - "status partial: HIGH invariant INV-001 was resolved by orchestrator amendment after the debate, not by advocate agreement; Round 3 does not exist at standard depth"
+    - "argument deviation: --output was the run directory so the skill's adversarial/ child sits at <run>/adversarial/ as the reflect EV-1 disk check requires; the reflect SKILL example passes <run>/adversarial/ which would nest one level deeper"
+    - "the analytical step (diff-analysis.md) and the dual-pass scorer both ran in the orchestrator or a text-returning agent; no subagent wrote a file (harness denial of subagent report writes); the orchestrator persisted every artifact"
+    - "unresolved_conflicts counts diff points only; the owner question M5 (INV-007) and the marker-part grade dispute of M2 remain recorded in merged-reviewers.md"
