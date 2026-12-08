@@ -2521,7 +2521,7 @@ def test_ir4_pipeline_none_never_reaches_the_preflight(
     assert proc.returncode == 2 and "W-ENFORCEMENT-ABSENT" not in proc.stdout
     assert fake_orca.calls() == [] and not (fake_orca.home / ".claude").exists()
     claim = (SCRIPT.parents[1] / "refs/claim.md").read_text()
-    assert "Runs only when `--pipeline` is not `none`" in claim
+    assert "Runs only when the claim is not at level none" in claim
 
 
 def test_la7_launch_without_a_usable_worktree_record_calls_nothing(
