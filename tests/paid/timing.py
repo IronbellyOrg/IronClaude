@@ -88,6 +88,29 @@ def selection_ask(path: Path) -> tuple[datetime, str, list[str]] | None:
     return None
 
 
+def tool_names(path: Path) -> list[str]:
+    """The names of the ``tool_use`` blocks of the assistant records, in file order (for example
+    ``["Bash", "AskUserQuestion"]``). Empty for a missing or unreadable file; never raises."""
+    try:
+        recs = records(path)
+    except (OSError, ValueError):
+        return []
+    names: list[str] = []
+    for rec in recs:
+        message = rec.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        if rec.get("type") != "assistant" or not isinstance(content, list):
+            continue
+        for block in content:
+            if (
+                isinstance(block, dict)
+                and block.get("type") == "tool_use"
+                and isinstance(block.get("name"), str)
+            ):
+                names.append(block["name"])
+    return names
+
+
 def marker_ask_id(session_id: str, uuid: str, n: int = 0) -> str:
     return f"ask1:{session_id}:rec:{uuid}#{n}"
 

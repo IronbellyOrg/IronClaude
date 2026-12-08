@@ -1,0 +1,28 @@
+{
+  "repo": "IronbellyOrg/IronClaude",
+  "issue": 1235,
+  "project_id": "PVT_kwDODPJUp84Bo16j",
+  "items": [
+    {
+      "item": "assignee",
+      "state": "already",
+      "detail": "assignee @ironbelly"
+    },
+    {
+      "item": "label",
+      "state": "already",
+      "detail": "label issue-watch:trigger"
+    },
+    {
+      "item": "Status",
+      "state": "already",
+      "detail": "Status Research"
+    },
+    {
+      "item": "Pipeline",
+      "state": "already",
+      "detail": "Pipeline Worktree"
+    }
+  ],
+  "prepare": "complete"
+}

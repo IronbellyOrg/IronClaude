@@ -1,0 +1,17 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1142
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.1.0
+collected 158 items
+
+tests/paid/test_budget.py ....................................           [ 22%]
+tests/paid/test_gate_canary.py s                                         [ 23%]
+tests/paid/test_harness.py ............................................. [ 51%]
+.....................................................................    [ 95%]
+tests/paid/test_terminal_asks_real.py sssssss                            [100%]
+
+======================== 150 passed, 8 skipped in 1.56s ========================
+rc=0

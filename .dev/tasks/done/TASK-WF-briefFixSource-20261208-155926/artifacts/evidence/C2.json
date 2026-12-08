@@ -1,0 +1,73 @@
+{
+ "case": "C2",
+ "started": "2026-12-08T17:09:01.566802+00:00",
+ "mailbox_seconds": 111.729,
+ "relay_message_ids": [
+  "msg_2ef0ab313dc2"
+ ],
+ "unparsed_check_results": 0,
+ "rejected_check_results": 0,
+ "unacked_delivery": [
+  "delivery_5f2a149ba4ec"
+ ],
+ "unacked_delivery_label": "not observed in capture",
+ "relay_first_appearance_replayed": false,
+ "ask_id": "ask1:032d5a77-a127-46c2-9c45-d9e46b959ee5:tu:toolu_01WLve44YjtN4dvXbKZBPeCr",
+ "delivery_seconds": 111.729,
+ "limit_seconds": 600,
+ "relay_message": "[ASK-RELAY] ask1:032d5a77-a127-46c2-9c45-d9e46b959ee5:tu:toolu_01WLve44YjtN4dvXbKZBPeCr\nKind: selection  Handle: transcript:032d5a77-a127-46c2-9c45-d9e46b959ee5  First seen: 2026-12-08T17:10:46Z\n\nWhich colour?\n1. Red - Red\n2. Green - Green\n3. Blue - Blue",
+ "later_pass": "checked",
+ "first_time_gates": {
+  "c2_pending": "still pending after a second relay pass"
+ },
+ "fixture_94_minutes": "not exercised live: tests/sweep/test_asks.py::test_a_selection_stays_pending_94_minutes_with_no_tool_result holds the fixture",
+ "coordinator_tools": [
+  "Bash",
+  "Bash",
+  "Bash",
+  "Bash"
+ ],
+ "costs": {
+  "coordinator": {
+   "cost_usd": 4.491,
+   "basis": "estimate",
+   "calls": 5,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c0-worker": {
+   "cost_usd": 3.1445,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c0-sender": {
+   "cost_usd": 3.5885,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c1-worker": {
+   "cost_usd": 1.4781,
+   "basis": "estimate",
+   "calls": 6,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c2-worker": {
+   "cost_usd": 3.3104,
+   "basis": "estimate",
+   "calls": 1,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  }
+ },
+ "total_usd": 16.0125
+}

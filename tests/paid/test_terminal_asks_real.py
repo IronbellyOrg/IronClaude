@@ -98,6 +98,12 @@ def case(suite: Suite, name: str):
             suite.halted = str(stop)
         raise
     finally:
+        # The tools the coordinator called, from the transcript path that is already known: never
+        # `suite.coordinator_transcript()`, which waits up to 120 s and raises when the path is
+        # not resolved yet, and would replace the case's own error and skip the save below.
+        coordinator = suite.coordinator
+        if coordinator is not None and coordinator.transcript is not None:
+            suite.notes["coordinator_tools"] = timing.tool_names(coordinator.transcript)
         suite.save(name, suite.notes)
 
 

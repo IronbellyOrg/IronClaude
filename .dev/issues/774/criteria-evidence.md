@@ -1,0 +1,27 @@
+# Issue 774: evidence for each acceptance criterion
+
+Read on 2026-12-08 at origin/integration 199aa3860 plus this branch's new tests. Paths are repository-relative.
+
+| # | Criterion | Status | Evidence |
+|---|---|---|---|
+| 1 | A.1 to A.8 each corrected or confirmed current, history marked as history | Met | A.1: `docs/designs/issue-watcher.md:21,139` name the organization issue field `Approved`; `src/superclaude/cli/issue_pipeline/stage_predicates.py:3` says "the approval label" is the code's internal representation. A.2: `docs/user-guide/orchestrator-mode.md:11` "A person opens it, or a script starts it". A.4: `orchestrator-mode.md:11`, `src/superclaude/core/HOW-WE-WORK.md:378`, `docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:321` carry the Full Submit exception. A.5: `.dev/releases/backlog/issue-watcher-zero-setup/requirements.md` rows R9 (line 40), R17 (43), R19 (45), R25 (51) each end in "Superseded in part 2026-12-03 (issue 774)". A.6/A.8: `docs/designs/issue-watcher.md:3,15`. A.7: `docs/designs/issue-watcher-status-pipelines.md:19` and `launch-prompt.md:40` agree (fixed by PR 1130). |
+| 2 | Approval wording right, rejected proposal not shown as active | Met | `docs/designs/issue-watcher.md:139` (loader rejects a value other than the default pseudo label); `:1035` says the level-specific approval label was not built (R37). |
+| 3 | Coordinator wording covers person or script, no push or merge without the go | Met | `orchestrator-mode.md:11`; `requirements.md:64` R38(D): "A person's typed go for every push and merge ... A clear yes from the person in chat counts as that typed go". |
+| 4 | Full wording separates manual and watcher claims; Research row and launch prompt agree | Met | Delivered by PR 1130; pinned by `tests/skills/test_issue_protocol.py` (`test_default_level_is_full_and_only_worktree_waits_for_a_person` at line 1109 and the Full-sentence tests at lines 3017 and 3025, which pass in this run). |
+| 5 | Live-status header reflects rollout; cadence stated as live-host fact only with `crontab -l` evidence | Met, now pinned | Header `docs/designs/issue-watcher.md:3`: `enabled` ships as `false`; `* * * * *` read on one host on 2026-12-03; successful cycles not verified. `crontab -l` run this session shows `* * * * * ... issue-watch run-all`. New tests `test_watcher_design_status_header_states_rollout_evidence` and `test_watcher_cadence_is_every_minute_as_one_host_fact` in `tests/docs/test_watcher_docs_wording.py`. Mutation check: removing "on 2026-12-03" from the header made the first test fail; file restored with `git checkout`. |
+| 6 | Owner confirms restart rule; contract states it consistently | Met | `src/superclaude/core/WORKER-CONTRACT.md:205` (restart only on Orca's positive proof, a sleeping worker is not dead, a stalled live worker waits for the person) and `:207` (5 restarts per lineage, no hourly limit); `:471` Never line. Owner answer is on issue 774 (S12). |
+| 7 | Backlog choice applied | Met | Historical note kept: see criterion 1, A.5. |
+| 8 | HOW-WE-WORK copies and level table in sync | Met | `diff -q src/superclaude/core/HOW-WE-WORK.md plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md` printed nothing; plugin parity test passes. |
+| 9 | Pinned assertion in `tests/skills/test_issue_protocol.py` updated | Met | Delivered by PR 1130 and PR 1156; file passes. |
+| 10 | Focused tests, full suite, lint, verify-sync pass | See result.md section below | Focused: `uv run pytest tests/docs tests/skills/test_issue_protocol.py tests/skills/test_worker_contract.py` gave 1699 passed. `make lint`: all checks passed. Full suite and verify-sync: below. |
+| 11 | Setup-guide contradiction linked to issue 717 W15 | Superseded | PR 1217 (issue 823) rewrote `docs/designs/issue-watcher-setup.md` section 14.1 (line 896) and states the automatic path ([section 0.1](issue-watcher-setup.md)) and the hand path together, so the 14.1 versus 17 contradiction no longer exists and the W15 link was removed with it. I did not re-add it. |
+
+## Full suite (this worktree, 2026-12-08)
+
+`uv run pytest -q`: 34676 passed, 70 skipped, 2 xfailed, 3 failed in 2137 s. The three failures are local-environment only:
+- `tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval` and `::test_ruff_passes_on_real_adapter_module`: this worktree's `.venv` has no `ruff` module (`No module named ruff`); `uv run ruff check .` (make lint) passes. Pre-existing, not caused by this change.
+- `tests/cli/test_verify_sync_hooks.py::test_V1_clean_tree_exits_zero`: fails on the same local `.claude/` drift described below; on the clean export it passes (1 passed).
+
+## verify-sync
+
+In this worktree `make sync-dev` then `make verify-sync` still exits non-zero. Remaining drift is only local, gitignored `.claude/` content: nine agent files that exist in `.claude/agents/` but not in `src/superclaude/agents/` (rf-analyst, rf-assembler, rf-task-builder, rf-task-executor, rf-task-researcher, rf-team-lead, business-panel-experts, frontend-architect, learning-guide) and one extra file `.claude/skills/sc-coordinator-protocol/refs/wave-0-load-guide.md`. None are tracked or touched by this change. A clean export of HEAD (`git archive HEAD`, then `make sync-dev`, then `make verify-sync`, the same steps CI runs in `.github/workflows/test.yml:127-131`) exits 0 with "All components in sync."

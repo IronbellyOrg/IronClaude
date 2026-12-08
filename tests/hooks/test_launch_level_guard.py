@@ -2400,6 +2400,15 @@ GIT_ORACLE = {
             "git apply --intent-to-add leak.patch",
             "git apply --int leak.patch",
             "git apply -RN leak.patch",
+            # a stdin feeder hands the -f to git add from the pipe (issue 1169, Codex finding)
+            "printf '%s\\n' -f .env | xargs git add",
+            "echo -f .env | xargs -n2 git add",
+            "printf -- '-f\\n.env\\n' | /usr/bin/xargs git add",
+            "xargs -a args.txt git add",
+            "git ls-files -o | xargs git apply",
+            "printf '%s\\n' -f .env | parallel git add",
+            "printf '%s\\n' -f .env | parallel -j2 git add",
+            "printf -- -f | xargs git stash",
         ],
     ),
     # `git stash push` also names git and push together, so it is class PUSH below
@@ -2436,6 +2445,14 @@ GIT_ORACLE = {
             "git stash --include-untracked",
             "git stash list",
             "git stash pop",
+            # xargs and parallel without a git add, apply or stash stay allowed
+            "git ls-files | xargs wc -l",
+            "git ls-files | xargs grep -n x",
+            "ls | parallel echo {}",
+            # words that only contain the feeder name are not the feeder
+            "git add src/xargs.py",
+            "git add -A xargs-notes.md",
+            "git add . && ls my.parallel.txt",
         ],
     ),
     "COMMIT-ADD": (

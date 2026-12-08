@@ -1,0 +1,6 @@
+worker_contract_version: "1"
+worker_status: succeeded
+command: '/sc:research "issue 1230 @.dev/issues/1230/issue-summary.md" --unattended --report-dir .dev/issues/1230/worker-research'
+report_path: claudedocs/research_issue-1230-disposable-watcher-live-run_20261208-165900.md
+artifacts:
+  - .dev/issues/1230/worker-research/handoff/1-sc-research.md
