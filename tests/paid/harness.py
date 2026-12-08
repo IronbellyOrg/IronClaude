@@ -313,6 +313,9 @@ class Suite:
     net_installed_at: float = 0.0
     _terminal_lock: threading.Lock = field(default_factory=threading.Lock)
     _stop: threading.Event = field(default_factory=threading.Event)
+    _pass_mark: dict[str, str] = field(
+        default_factory=dict
+    )  # terminal handle -> end mark of the last command typed there
 
     # --- setup -------------------------------------------------------------------------------
 
@@ -461,6 +464,7 @@ class Suite:
         """Type a command into a shell terminal; return ``(exit code, screen text)``."""
         mark = f"__END_{uuid.uuid4().hex[:8]}__"
         with self._terminal_lock:
+            self._pass_mark[handle] = mark
             self.orca.call(
                 "terminal", "send", "--terminal", handle, "--enter", "--text",
                 f"{command}; echo {mark} $?",
@@ -631,8 +635,15 @@ class Suite:
             out.write(line + "\n")
 
     def relay_pass_summary(self) -> dict | None:
-        """The last summary of ``asks relay --send`` on the relay shell's text, or ``None``."""
-        return parse_relay_summary(self.screen(self.relay_handle))
+        """The summary of the last command typed in the relay shell, or ``None``.
+
+        The shell screen keeps the summaries of earlier passes, so the text is cut after the end
+        mark of the last command: a pass that printed no summary never borrows an older one."""
+        text = self.screen(self.relay_handle)
+        mark = self._pass_mark.get(self.relay_handle)
+        if mark:
+            text = text.partition(mark)[2]
+        return parse_relay_summary(text)
 
     # --- rerun evidence (issue 1142, U1-R11): read-only, no model call, never raises ------------
 

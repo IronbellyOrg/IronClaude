@@ -1248,6 +1248,47 @@ def test_relay_pass_summary_reads_the_relay_shell_text(tmp_path, monkeypatch):
     assert suite.relay_pass_summary() is None
 
 
+def test_relay_pass_summary_never_borrows_the_summary_of_an_earlier_pass(
+    tmp_path, monkeypatch
+):
+    suite = suite_with_transcript(tmp_path)
+    suite.relay_handle = "term_relay"
+    first = f"$ relay; echo __END_aaaa__ $?\n{json.dumps(SUMMARY)}\n__END_aaaa__ 0\n"
+    silent = first + "$ relay; echo __END_bbbb__ $?\nTraceback: boom\n__END_bbbb__ 1\n"
+    again = (
+        silent
+        + f"$ relay; echo __END_cccc__ $?\n{json.dumps(SUMMARY)}\n__END_cccc__ 0\n"
+    )
+    for mark, screen, expected in (
+        ("__END_aaaa__", first, SUMMARY),
+        (
+            "__END_bbbb__",
+            silent,
+            None,
+        ),  # the pass printed no summary: the first one is not used
+        ("__END_cccc__", again, SUMMARY),
+        ("__END_zzzz__", silent, None),  # the mark scrolled off: fail closed
+    ):
+        suite._pass_mark["term_relay"] = mark
+        monkeypatch.setattr(harness.Suite, "screen", lambda self, h, s=screen: s)
+        assert suite.relay_pass_summary() == expected
+
+
+def test_run_in_records_the_end_mark_of_the_command_it_typed(tmp_path, monkeypatch):
+    suite = suite_with_transcript(tmp_path)
+    sent = []
+    monkeypatch.setattr(
+        suite.orca, "call", lambda *args: sent.append(args) or {}, raising=False
+    )
+    monkeypatch.setattr(
+        harness.Suite,
+        "screen",
+        lambda self, h: re.search(r"__END_\w+__", sent[-1][-1]).group(0) + " 0",
+    )
+    assert suite._run_in("term_x", "true", wait_s=1)[0] == 0
+    assert suite._pass_mark["term_x"] in sent[-1][-1]
+
+
 # --- the rerun evidence helpers (issue 1142, Task 7) -------------------------------------------
 
 DISPATCH = "ctx_0123456789ab"
@@ -1953,6 +1994,8 @@ def test_c3_accepts_a_complete_scan_that_relayed_nothing_and_the_old_check_is_go
     case = inspect.getsource(real.test_c3_no_relay_for_suggestion_or_quote)
     assert case.count("c3_pass_clean(suite.relay_pass_summary())") == 1
     assert "range(3)" in case  # each of the three passes is checked
+    # each pass is also judged on its own exit code, before its summary is read
+    assert case.index("code == 0") < case.index("c3_pass_clean(")
 
 
 def test_c3_positive_control_one_marker_ask_and_none_for_a_suggestion_or_a_quote():
