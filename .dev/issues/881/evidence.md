@@ -2,7 +2,7 @@
 
 Branch `ironbelly/issue-881-impl`, same commit as `origin/integration` (199aa3860) when checked. Plan: `.dev/issues/881/next-steps-agent.md`.
 
-The closeout comment of 2026-12-03 (pull request 1164) lists two open items. Both are delivered: follow-up issue 1168 (secret-scanning gaps) is closed, fixed by pull request 1213 (merge commit 41e378c) with tests that failed before the fix. The only open work is the side-tool retirement in criterion 5.
+The closeout comment of 2026-12-03 (pull request 1164) lists two open items. Both are delivered: follow-up issue 1168 (secret-scanning gaps) is closed, fixed by pull request 1213 (merge commit 41e378c) with tests that failed before the fix. Criterion 5 is the only one still open: the side-tool retirement waits for the owner's typed yes, and the dry run is shown only as a substitute that the owner has to accept.
 
 ## The six acceptance criteria
 
@@ -12,7 +12,7 @@ The closeout comment of 2026-12-03 (pull request 1164) lists two open items. Bot
 | 2 | Ignored `.superclaude/` saved; uv cache and generated `.superclaude/.gitignore` no longer keep a worktree | Met | `scripts/worktree_cleanup.py:1247-1282`; `test_facts.py:413`, `test_rules.py:162`, `test_archive.py:136`, `test_removal.py:211` |
 | 3 | Unreadable process entry outside the worktree ignored; one inside still keeps it | Met, only for the `chrome-sandbox` helper (`OUTSIDE_HELPER_COMMANDS`, `scripts/worktree_cleanup.py:1471`) | `test_facts.py:700`, `test_rules.py:709`, `test_removal.py:432` |
 | 4 | Symlinks, nested git folders, local-only commits saved and verified, each with a test | Met | `test_archive.py:1101` (link and `.git-embedded`), `:1154`, `:2686`, `:2857` (bundle verified by real git); `test_verbs.py:995` |
-| 5 | Dry run keeps what it kept on 2026-11-26, and the side tool in `run-evidence` is retired | Dry run: met in the form below. Side tool: NOT done, waiting for the owner's typed yes | see the next two sections |
+| 5 | Dry run keeps what it kept on 2026-11-26, and the side tool in `run-evidence` is retired | NOT done as a whole. Dry run: a substitute is shown below (live list plus tests), awaiting the owner's acceptance because the 2026-11-26 run cannot be replayed. Side tool: not done, waiting for the owner's typed yes | see the next two sections |
 | 6 | No force, no `git branch -D`, no `rm`, no source push, no remote delete, no agent or model name in output | Met | `test_safety.py:203` and `:299`, `test_removal.py:255`, `test_runner.py:924` |
 
 ## Tests run on 2026-12-08
