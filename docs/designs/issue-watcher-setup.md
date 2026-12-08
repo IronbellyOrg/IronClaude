@@ -235,13 +235,13 @@ The rollout rests on facts about the GitHub list endpoint. Gate U-3 asks whether
 | U-2 the keys of a list row | Observed once, on one organization repository | Each row had `id`, `type`, `role_name` and a `permissions` hash with `admin`, `maintain`, `pull`, `push` and `triage`. `permissions.maintain` was present on every row, so a missing key was not observed (the code still handles it). `type` was `User` on every row. |
 | U-1 meaning of the filter | Observed once, on that repository | The `maintain` read returned 3 rows (1 `admin`, 2 `maintain`), and the single row of the `admin` read was already among them: "maintain and above". One sample. Both reads stay. |
 | U-7 rate limit | Observed | The core limit is 5000 per hour (4782 remaining at that time). |
-| U-4 a personal repository | Open | Not checked. The repository above is owned by an organization. |
-| U-5 the per-user endpoint | Open | Not checked. |
+| U-4 a personal repository | Observed once, 2026-12-08 | The same two list calls on a throwaway repository owned by a personal account (owner type `User`) succeeded, each with one row: the owner, `role_name` `admin`, `type` `User`, `permissions` `admin` and `maintain` both true. A personal repository can have no maintain role below its owner, so the maintain-role case there is not covered. |
+| U-5 the per-user endpoint | Observed once, 2026-12-08 | `GET repos/<owner>/<name>/collaborators/<login>/permission` for the logged-in admin answered with the keys `permission`, `role_name` and `user`, both role fields `admin`. The watcher does not use this endpoint; the list reads are the only source. |
 | U-6 propagation delay after a role change | Open | Not timed. |
 | U-8, U-9 large rosters | Open | Not applicable to that repository (3 holders, one page). |
-| U-10 does `gh api --include` combined with `--jq` print the header block before the filtered body | Open | Not run. If the layout is different the read fails closed with the kind `non_json`. |
+| U-10 does `gh api --include` combined with `--jq` print the header block before the filtered body | Observed, 2026-12-08 | Yes: the status line, the headers, a blank line, then the filtered JSON on one line (keys sorted). `check-config --roles` read it as `readable` for the four configs on this host (IronClaude 4 holders, Coder 2, IronOrca 2, orchestrator-sandbox 2). The test `test_role_read_accepts_the_live_include_jq_layout__gate_u10` pins the layout. |
 
-Every open gate fails closed in the code: an unexpected answer gives no approval through roles.
+Still open after 2026-12-08: U-6 (needs a real role change, which is a GitHub write) and U-8 and U-9 (need a roster of more than 100 holders). Neither can be observed with a read-only check. Every open gate fails closed in the code: an unexpected answer gives no approval through roles. The switch to `approver_roles: "on"` is a separate step that needs the owner's answer (section 3.4, step 5); it has not been done on any host.
 
 ### 3.7 Source mode: the list lives in the IronClaude repo (issue 900)
 
