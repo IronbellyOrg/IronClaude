@@ -671,7 +671,9 @@ def test_pipeline_none_final_output_has_no_worktree_line_and_names_this_checkout
     final = _text(REFS / "claim.md").split("## Final output", 1)[1]
     item1 = next(ln for ln in final.splitlines() if ln.startswith("1. "))
     assert "At level none print no `Worktree:` line" in item1
-    none_line = next(ln for ln in final.splitlines() if ln.lstrip().startswith("- Level none ("))
+    none_line = next(
+        ln for ln in final.splitlines() if ln.lstrip().startswith("- Level none (")
+    )
     assert "No worktree created and no agent launched" in none_line
     assert "in this checkout" in none_line and "<wt>" not in none_line
 
@@ -784,9 +786,11 @@ def test_every_claim_gate_after_wave_5_treats_prepare_without_pipeline_as_level_
         "Does not run at level none (`--pipeline none`, or " + both,
         "Runs only when the claim is not at level none (`--pipeline none`, or " + both,
         "At level none print no `Worktree:` line",
-        "unless the claim is at level none (`--pipeline none`, or " + both + "): then the claim ends here",
+        "unless the claim is at level none (`--pipeline none`, or "
+        + both
+        + "): then the claim ends here",
         "At level none and without `--stage`, the claim comment",
-        "Level none (`--pipeline none`, or " + both + "): \"No worktree created",
+        "Level none (`--pipeline none`, or " + both + '): "No worktree created',
     ):
         assert text in claim, text
     for text in (
