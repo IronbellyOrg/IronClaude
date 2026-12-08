@@ -313,9 +313,6 @@ class Suite:
     net_installed_at: float = 0.0
     _terminal_lock: threading.Lock = field(default_factory=threading.Lock)
     _stop: threading.Event = field(default_factory=threading.Event)
-    _pass_mark: dict[str, str] = field(
-        default_factory=dict
-    )  # terminal handle -> end mark of the last command typed there
 
     # --- setup -------------------------------------------------------------------------------
 
@@ -462,9 +459,16 @@ class Suite:
 
     def _run_in(self, handle: str, command: str, wait_s: int = 150) -> tuple[int, str]:
         """Type a command into a shell terminal; return ``(exit code, screen text)``."""
+        code, screen, _own = self._run_marked(handle, command, wait_s)
+        return code, screen
+
+    def _run_marked(
+        self, handle: str, command: str, wait_s: int = 150
+    ) -> tuple[int, str, str]:
+        """Like ``_run_in``, plus the text this command alone printed: the screen after its end
+        mark, cut while the terminal lock is still held so no other pass can come between."""
         mark = f"__END_{uuid.uuid4().hex[:8]}__"
         with self._terminal_lock:
-            self._pass_mark[handle] = mark
             self.orca.call(
                 "terminal", "send", "--terminal", handle, "--enter", "--text",
                 f"{command}; echo {mark} $?",
@@ -474,17 +478,33 @@ class Suite:
             )  # fmt: skip
             if hit is None:
                 raise HarnessError(f"the shell did not finish: {command[:60]}")
-            return int(hit.group(1)), self.screen(handle)
+            screen = self.screen(handle)
+            return int(hit.group(1)), screen, screen.partition(mark)[2]
 
     def _shell(self, command: str, wait_s: int = 150) -> tuple[int, str]:
         """Run a command in the relay shell (bound to the Run)."""
         return self._run_in(self.relay_handle, command, wait_s)
 
-    def relay_pass(self) -> tuple[int, str]:
-        return self._shell(
+    def _relay_send_command(self) -> str:
+        return (
             f"uv run --project {shlex.quote(str(self.repo))} superclaude asks relay --send "
             f"--run {self.run_id}"
         )
+
+    def relay_pass(self) -> tuple[int, str]:
+        return self._shell(self._relay_send_command())
+
+    def relay_pass_summary(self) -> tuple[int, dict | None]:
+        """One ``asks relay --send`` pass: ``(exit code, the summary that pass itself printed)``.
+
+        The relay shell keeps the summaries of earlier passes, and the stand-in ticker types into
+        the same shell, so the summary is read from the text after this pass's own end mark,
+        under the same lock as the pass. A pass that printed none gives ``None``, never an older
+        pass's summary."""
+        code, _screen, own = self._run_marked(
+            self.relay_handle, self._relay_send_command()
+        )
+        return code, parse_relay_summary(own)
 
     def precheck(self) -> int:
         return self._shell(
@@ -633,17 +653,6 @@ class Suite:
         )
         with (self.evidence / "relay-messages.txt").open("a", encoding="utf-8") as out:
             out.write(line + "\n")
-
-    def relay_pass_summary(self) -> dict | None:
-        """The summary of the last command typed in the relay shell, or ``None``.
-
-        The shell screen keeps the summaries of earlier passes, so the text is cut after the end
-        mark of the last command: a pass that printed no summary never borrows an older one."""
-        text = self.screen(self.relay_handle)
-        mark = self._pass_mark.get(self.relay_handle)
-        if mark:
-            text = text.partition(mark)[2]
-        return parse_relay_summary(text)
 
     # --- rerun evidence (issue 1142, U1-R11): read-only, no model call, never raises ------------
 

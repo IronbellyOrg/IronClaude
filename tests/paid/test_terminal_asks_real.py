@@ -417,9 +417,9 @@ def test_c3_no_relay_for_suggestion_or_quote(suite):
             "terminal", "send", "--terminal", idle.handle, "--text", SUGGESTION
         )
         for _ in range(3):
-            code, _screen = suite.relay_pass()
+            code, summary = suite.relay_pass_summary()
             assert code == 0, f"coverage unknown: a relay pass exited {code}"
-            c3_pass_clean(suite.relay_pass_summary())
+            c3_pass_clean(summary)
             time.sleep(relay_mod_interval())
         rows = rows_of(suite, idle.session_id) + rows_of(suite, quoter.session_id)
         notes["rows"] = rows

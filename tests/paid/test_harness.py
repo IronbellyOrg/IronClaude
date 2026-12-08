@@ -1053,7 +1053,9 @@ def test_every_literal_relay_command_lives_in_a_function_that_runs_under_the_pre
 
     needle = "asks " + "relay"  # built here so this file never matches itself
     allowed = {
-        "harness.py": {"relay_pass", "precheck", "net_command"},
+        # the one send command is built in _relay_send_command and typed by relay_pass and
+        # relay_pass_summary into the relay shell, which runs under the prefix
+        "harness.py": {"_relay_send_command", "precheck", "net_command"},
         "test_terminal_asks_real.py": {"test_c0_pilot"},  # the C0 sender's prompt
     }
     found: dict[str, set[str]] = {}
@@ -1233,60 +1235,68 @@ def test_parse_relay_summary_is_none_for_text_that_holds_no_summary():
     assert harness.parse_relay_summary('{"scan": "complete"}') is None  # keys missing
 
 
-def test_relay_pass_summary_reads_the_relay_shell_text(tmp_path, monkeypatch):
-    suite = suite_with_transcript(tmp_path)
+def relay_shell(monkeypatch, suite, passes):
+    """A relay shell that keeps its screen: each typed command prints the next scripted
+    ``(output, exit code)`` and the end mark line, and every screen read notes whether the
+    terminal lock was held."""
+    state = {"screen": "", "n": 0, "locked": []}
+
+    def call(*args):
+        text = args[-1]
+        mark = re.search(r"__END_\w+__", text).group(0)
+        out, code = passes[state["n"]]
+        state["n"] += 1
+        state["screen"] += f"$ {text}\n{out}\n{mark} {code}\n"
+        return {}
+
+    def screen(self, handle):
+        state["locked"].append(self._terminal_lock.locked())
+        return state["screen"]
+
+    monkeypatch.setattr(suite.orca, "call", call, raising=False)
+    monkeypatch.setattr(harness.Suite, "screen", screen)
     suite.relay_handle = "term_relay"
-    seen = []
-
-    def shell_text(self, handle):
-        seen.append(handle)
-        return "$ x\n" + json.dumps(SUMMARY)
-
-    monkeypatch.setattr(harness.Suite, "screen", shell_text)
-    assert suite.relay_pass_summary() == SUMMARY and seen == ["term_relay"]
-    monkeypatch.setattr(harness.Suite, "screen", lambda self, h: "nothing")
-    assert suite.relay_pass_summary() is None
+    return state
 
 
-def test_relay_pass_summary_never_borrows_the_summary_of_an_earlier_pass(
-    tmp_path, monkeypatch
-):
+def test_relay_pass_summary_is_the_summary_of_that_pass_alone(tmp_path, monkeypatch):
     suite = suite_with_transcript(tmp_path)
-    suite.relay_handle = "term_relay"
-    first = f"$ relay; echo __END_aaaa__ $?\n{json.dumps(SUMMARY)}\n__END_aaaa__ 0\n"
-    silent = first + "$ relay; echo __END_bbbb__ $?\nTraceback: boom\n__END_bbbb__ 1\n"
-    again = (
-        silent
-        + f"$ relay; echo __END_cccc__ $?\n{json.dumps(SUMMARY)}\n__END_cccc__ 0\n"
+    other = {**SUMMARY, "relayed": ["ask1:x#0"]}
+    relay_shell(
+        monkeypatch,
+        suite,
+        [
+            (json.dumps(SUMMARY), 0),
+            (
+                "Traceback: boom",
+                1,
+            ),  # printed no summary: the first pass's is not borrowed
+            (json.dumps(other), 0),
+        ],
     )
-    for mark, screen, expected in (
-        ("__END_aaaa__", first, SUMMARY),
-        (
-            "__END_bbbb__",
-            silent,
-            None,
-        ),  # the pass printed no summary: the first one is not used
-        ("__END_cccc__", again, SUMMARY),
-        ("__END_zzzz__", silent, None),  # the mark scrolled off: fail closed
-    ):
-        suite._pass_mark["term_relay"] = mark
-        monkeypatch.setattr(harness.Suite, "screen", lambda self, h, s=screen: s)
-        assert suite.relay_pass_summary() == expected
+    assert suite.relay_pass_summary() == (0, SUMMARY)
+    assert suite.relay_pass_summary() == (1, None)
+    assert suite.relay_pass_summary() == (0, other)
 
 
-def test_run_in_records_the_end_mark_of_the_command_it_typed(tmp_path, monkeypatch):
+def test_relay_pass_summary_is_cut_under_the_terminal_lock(tmp_path, monkeypatch):
     suite = suite_with_transcript(tmp_path)
-    sent = []
-    monkeypatch.setattr(
-        suite.orca, "call", lambda *args: sent.append(args) or {}, raising=False
-    )
-    monkeypatch.setattr(
-        harness.Suite,
-        "screen",
-        lambda self, h: re.search(r"__END_\w+__", sent[-1][-1]).group(0) + " 0",
-    )
-    assert suite._run_in("term_x", "true", wait_s=1)[0] == 0
-    assert suite._pass_mark["term_x"] in sent[-1][-1]
+    state = relay_shell(monkeypatch, suite, [(json.dumps(SUMMARY), 0)])
+    assert suite.relay_pass_summary() == (0, SUMMARY)
+    # the stand-in ticker types into this shell: no screen read of the pass is outside the lock
+    assert state["locked"] and all(state["locked"])
+    assert not suite._terminal_lock.locked()
+
+
+def test_run_in_still_returns_the_code_and_the_whole_screen(tmp_path, monkeypatch):
+    suite = suite_with_transcript(tmp_path)
+    state = relay_shell(monkeypatch, suite, [("one", 0), ("two", 3)])
+    assert suite._run_in("term_relay", "a")[0] == 0
+    code, screen = suite._run_in("term_relay", "b")
+    assert (
+        code == 3 and "one" in screen and "two" in screen
+    )  # earlier passes stay on screen
+    assert screen == state["screen"]
 
 
 # --- the rerun evidence helpers (issue 1142, Task 7) -------------------------------------------
@@ -1992,9 +2002,10 @@ def test_c3_accepts_a_complete_scan_that_relayed_nothing_and_the_old_check_is_go
     source = inspect.getsource(real)
     assert "suggestion_relayed" not in source
     case = inspect.getsource(real.test_c3_no_relay_for_suggestion_or_quote)
-    assert case.count("c3_pass_clean(suite.relay_pass_summary())") == 1
+    assert case.count("c3_pass_clean(summary)") == 1
     assert "range(3)" in case  # each of the three passes is checked
-    # each pass is also judged on its own exit code, before its summary is read
+    # each pass is judged on its own exit code and its own summary, one call per pass
+    assert "code, summary = suite.relay_pass_summary()" in case
     assert case.index("code == 0") < case.index("c3_pass_clean(")
 
 
