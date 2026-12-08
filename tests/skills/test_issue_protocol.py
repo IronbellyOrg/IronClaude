@@ -575,7 +575,7 @@ def test_st9_prompt_is_written_before_wave_7_and_wave_8_skips_none():
     assert (
         claim.index("## Wave 5") < claim.index("## Wave 7") < claim.index("## Wave 8")
     )
-    assert "Runs only when `--pipeline` is not `none`" in wave8
+    assert "Runs only when the claim is not at level none" in wave8
     assert "`--outcome failed --reason" in wave8
     assert "superclaude issue-pipeline handoff-create <D> --issue <N>" in wave8
     assert "the claim runs no `launch`" in wave8 and "no `pending`" in wave8
@@ -654,7 +654,7 @@ def test_st9_final_output_prints_the_handoff_warnings():
 def test_pipeline_none_creates_no_worktree_and_wave_7_skips_it():
     claim = _text(REFS / "claim.md")
     wave7, wave6 = _wave(claim, 7), _wave(claim, 6)
-    assert "Does not run for `--pipeline none`" in wave7
+    assert "Does not run at level none (`--pipeline none`, or" in wave7
     assert "Runs for every `--pipeline` value" not in claim
     assert "unless `--pipeline` is `none`" in wave6
     assert "no Wave 7 and no Wave 8" in wave6
@@ -663,15 +663,15 @@ def test_pipeline_none_creates_no_worktree_and_wave_7_skips_it():
     wave0 = claim.split("## Wave 0", 1)[1].split("## Wave 1", 1)[0]
     assert "It also runs for `--pipeline none`" in wave0
     skill = _text(SKILL).split("## Claim mode", 1)[1].split("## Create mode", 1)[0]
-    assert "**Wave 7, worktree.** Not for `--pipeline none`." in skill
-    assert "except for `--pipeline none`, which ends the claim here" in skill
+    assert "**Wave 7, worktree.** Not at level none (`--pipeline none`, or" in skill
+    assert "except at level none (`--pipeline none`, or" in skill
 
 
 def test_pipeline_none_final_output_has_no_worktree_line_and_names_this_checkout():
     final = _text(REFS / "claim.md").split("## Final output", 1)[1]
     item1 = next(ln for ln in final.splitlines() if ln.startswith("1. "))
-    assert "For `--pipeline none` print no `Worktree:` line" in item1
-    none_line = next(ln for ln in final.splitlines() if "`--pipeline none`:" in ln)
+    assert "At level none print no `Worktree:` line" in item1
+    none_line = next(ln for ln in final.splitlines() if ln.lstrip().startswith("- Level none ("))
     assert "No worktree created and no agent launched" in none_line
     assert "in this checkout" in none_line and "<wt>" not in none_line
 
@@ -773,6 +773,28 @@ def test_claim_wave_3b_and_create_step_6b_load_the_prepare_ref():
 def test_claim_defaults_the_level_to_none_with_prepare():
     claim = _text(REFS / "claim.md")
     assert "`Level: none (default: --prepare)`" in claim
+
+
+def test_every_claim_gate_after_wave_5_treats_prepare_without_pipeline_as_level_none():
+    """Issue 773 follow-up: a `--prepare` claim with no `--pipeline` must not read as still making a worktree."""
+    claim, skill = _text(REFS / "claim.md"), _text(SKILL)
+    assert "**Level none.**" in claim
+    both = "`--prepare` with no `--pipeline`"
+    for text in (
+        "Does not run at level none (`--pipeline none`, or " + both,
+        "Runs only when the claim is not at level none (`--pipeline none`, or " + both,
+        "At level none print no `Worktree:` line",
+        "Level none (`--pipeline none`, or " + both + "): \"No worktree created",
+    ):
+        assert text in claim, text
+    for text in (
+        "except at level none (`--pipeline none`, or " + both,
+        "Not at level none (`--pipeline none`, or " + both,
+    ):
+        assert text in skill, text
+    # the literal-flag gates the follow-up named must be gone
+    assert "Runs only when `--pipeline` is not `none`" not in claim
+    assert "except for `--pipeline none`, which ends the claim here" not in skill
 
 
 def test_write_any_issue_field_other_than_complexity_stays_in_both_files():
