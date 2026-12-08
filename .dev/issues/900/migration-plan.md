@@ -44,7 +44,7 @@ Failure modes and what they do: GitHub unreadable → the cycle approves nobody 
 - **List changes need review now.** Every pull request to `integration` needs one approving review; a change to a list needs the code owner `@ironbelly` as intended; the owner's own pull requests need a second reviewer or the admin bypass. An admin can still merge a list change with no review (`--admin`).
 - **Who can change a list without a person noticing**: only an admin login. The saved copy in the state directory is still a local file of the watcher's user.
 - **Account 363222915** holds the maintain or admin role on IronClaude and approves through the role read today (`approver_gains_authority` in the check). The switch does not change it.
-- **Not tested here:** `check-config` on the two live files (this session's guard blocked the command), the live accept/refuse of step 6, and the test pull request 1253 was left open (see the evidence file).
+- **Not tested here:** `check-config` on the two live files (this session's guard blocked the command), the live accept/refuse of step 6, and the test pull request 1253 was closed unmerged by the user, with its branch deleted (see the evidence file).
 
 ## Not part of this plan
 
