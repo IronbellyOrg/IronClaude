@@ -1,0 +1,9 @@
+# make sync-dev, then the one failed test file (coordinator approved 2026-12-08, relayed)
+🔄 Syncing src/superclaude/ → .claude/ for local development...
+✅ Sync complete.
+   Skills:    30 directories
+   Agents:    45 files
+   Commands:  38 files
+   Hooks:     20 files
+   Templates: 52 files
+make sync-dev rc=0

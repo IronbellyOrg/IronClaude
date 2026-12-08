@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-briefFixSource-20261208-155926
+plan_path: ./TASK-WF-briefFixSource-20261208-155926.md
+source_path: ./source.md
+source_origin: .dev/issues/1142/brief-fix-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1142/.dev/reflect/pre-briefFixSource-20261208152948/re-review-3.md
+unresolved:
+  - "Review history: first review FAIL (1 Blocking F1, 5 Medium F2-F6, 3 Note F7-F9), report .dev/reflect/pre-briefFixSource-20261208152948/REPORT.md; re-review 2 FAIL (F1 resolved, new Blocking N1), re-review-2.md; re-review 3 PASS (N1 resolved, 1 Note N2), re-review-3.md. Scope of the last review: changed lines plus prior blockers."
+  - "Medium findings F2 to F6 of the first review were not repaired (by design: only blocking findings are); they stay as follow-up candidates: F2 PR owner line, F3 define 'stop' in Task 5, F4 third UNVERIFIED item, F5 first-time gates in Task 5, F6 pin 'only tool' in Task 1."
+  - "Note N2: Task 5's report does not say what to write when coordinator_tools is absent (transcript not resolved)."
+supersedes: TASK-WF-briefFixSource-20261208-155625
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 0}
+fix_cycles: 2

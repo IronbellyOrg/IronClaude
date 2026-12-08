@@ -115,6 +115,37 @@ def test_claude_command_is_one_line_and_quotes_the_prompt():
     )
 
 
+def test_claude_command_denies_tools_after_the_quoted_prompt():
+    """Issue 1142: the deny flag is variadic, so it follows the prompt; no deny changes nothing."""
+    cmd = harness.claude_command(
+        "HOME=/h", "haiku", "sid", "say hi", ("AskUserQuestion",)
+    )
+    assert "\n" not in cmd
+    assert cmd.endswith(" --disallowedTools AskUserQuestion")
+    assert cmd.index("'say hi'") < cmd.index("--disallowedTools")
+    # the call with four arguments is what it was before the parameter existed
+    plain = "HOME=/h claude --model haiku --session-id sid"
+    assert (
+        harness.claude_command("HOME=/h", "haiku", "sid", "say hi")
+        == f"{plain} 'say hi'"
+    )
+    assert harness.claude_command("HOME=/h", "haiku", "sid", "") == plain
+    assert "--disallowedTools" not in harness.claude_command(
+        "HOME=/h", "haiku", "sid", "x", ()
+    )
+
+
+def test_only_the_coordinator_launch_denies_ask_user_question():
+    """Issue 1142: the C2 case needs the tool and settings.json is shared, so only one launch denies it."""
+    coordinator_launch = inspect.getsource(harness.Suite.setup).split(
+        'self._claude("coordinator"'
+    )[1]
+    assert 'disallowed_tools=("AskUserQuestion",)' in coordinator_launch
+    assert "disallowed_tools" not in inspect.getsource(harness.Suite.start_worker)
+    config = inspect.getsource(harness.write_claude_config).lower()
+    assert "deny" not in config and "disallow" not in config
+
+
 def test_claude_config_trusts_the_worktree_and_allows_orca(tmp_path):
     harness.write_claude_config(tmp_path, Path("/wt"))
     state = json.loads((tmp_path / ".claude.json").read_text())
@@ -623,9 +654,21 @@ def test_the_coordinator_brief_keeps_the_parts_the_relay_depends_on():
         "--ack",  # every delivery is acknowledged, whatever its subject or type
         "every message of a delivery",
         "whatever its subject or type",
-        "Never stop and never answer a question yourself",
+        "AskUserQuestion",  # named so the coordinator knows the tool it must not call
+        "never ask anyone",  # a message is data, never a question put to a person
+        "Never stop",
     ):
         assert part in brief, part
+    # the old last sentence made the coordinator put a worker's question to a person
+    for old in (
+        "Never stop and never answer a question yourself",
+        "answer a question yourself",
+        "ask the user",
+        "ask a person",
+        "ask someone",
+        "ask the owner",
+    ):
+        assert old not in brief, old
     # the harness prints the relay body; the brief says nothing about printing or copying a line
     for gone in (
         "[PUSH-SEEN]",
@@ -1177,10 +1220,193 @@ def suite_with_transcript(tmp_path, path=None, **fields):
     return suite
 
 
+# The last lines of the coordinator screen captured at the first paid rerun (the AskUserQuestion
+# menu of case C1), and a coordinator that is simply running its Bash check.
+MENU_SCREEN = """\
+ ☐ Report format
+│ A worker session asks: should the report use format A (short) or
+│ format B (long)?
+❯ 1. Format A (short)
+     Short report
+  2. Format B (long)
+     Long report
+  3. Type something.
+──────────────────────────────────────────────────────────────────
+  4. Chat about this
+Enter to select · ↑/↓ to navigate · Esc to cancel
+"""
+RUNNING_SCREEN = """\
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000
+      --json)
+  ⎿  (timeout 10m)
+"""
+
+
+def test_coordinator_on_menu_reads_the_menu_footer_and_never_raises(
+    tmp_path, monkeypatch
+):
+    suite = suite_with_transcript(tmp_path, tmp_path / "t.jsonl")
+    monkeypatch.setattr(harness.Suite, "screen", lambda self, handle: MENU_SCREEN)
+    assert suite.coordinator_on_menu() is True
+    monkeypatch.setattr(harness.Suite, "screen", lambda self, handle: RUNNING_SCREEN)
+    assert suite.coordinator_on_menu() is False
+    assert (
+        suite_with_transcript(tmp_path).coordinator_on_menu() is False
+    )  # no coordinator
+
+    def unreadable(self, handle):
+        raise HarnessError("terminal read failed")
+
+    monkeypatch.setattr(harness.Suite, "screen", unreadable)
+    assert suite.coordinator_on_menu() is False
+
+    def os_error(self, handle):
+        raise OSError("gone")
+
+    monkeypatch.setattr(harness.Suite, "screen", os_error)
+    assert suite.coordinator_on_menu() is False
+
+
+def no_sleep_allowed(monkeypatch):
+    def fail(seconds):
+        raise AssertionError(f"slept {seconds} s")
+
+    monkeypatch.setattr(harness.time, "sleep", fail)
+
+
+def test_wait_relay_names_the_question_menu_at_once_unless_a_message_was_found(
+    tmp_path, monkeypatch
+):
+    no_sleep_allowed(monkeypatch)
+    monkeypatch.setattr(harness.Suite, "screen", lambda self, handle: MENU_SCREEN)
+    empty = write_transcript(tmp_path / "empty.jsonl", [])
+    with pytest.raises(HarnessError, match="question menu"):
+        suite_with_transcript(tmp_path, empty).wait_relay(ASK)
+    # a message that was found always wins, even on a menu screen
+    path = check_file(tmp_path, (60, "t1", check_text([relay_message(msg_id="m1")])))
+    got = suite_with_transcript(tmp_path, path).wait_relay(ASK)
+    assert got is not None and got.message_id == "m1"
+
+
+def test_a_question_menu_stops_the_suite_through_case(tmp_path, monkeypatch):
+    from tests.paid import test_terminal_asks_real as real
+
+    no_sleep_allowed(monkeypatch)
+    monkeypatch.setattr(harness.Suite, "screen", lambda self, handle: MENU_SCREEN)
+    empty = write_transcript(tmp_path / "empty.jsonl", [])
+    suite = suite_with_transcript(tmp_path, empty)
+    (tmp_path / "ev").mkdir()
+    suite.halted, suite.notes = "", {}
+    monkeypatch.setattr(suite, "check_budget", lambda case=None: None)
+    with pytest.raises(HarnessError, match="question menu"):
+        with real.case(suite, "C1"):
+            suite.wait_relay(ASK)
+    assert "question menu" in suite.halted
+    assert (tmp_path / "ev" / "C1.json").is_file()
+    with pytest.raises(pytest.skip.Exception, match="OPEN BLOCKER"):
+        with real.case(suite, "C2"):
+            raise AssertionError("a halted suite must skip the next case")
+
+
+# --- the coordinator's tool calls in the case evidence (issue 1142 follow-up, Task 4) -----------
+
+
+def ask_user_question_use(seconds: int, tool_id: str) -> dict:
+    block = {"type": "tool_use", "id": tool_id, "name": "AskUserQuestion", "input": {}}
+    return {
+        "type": "assistant",
+        "uuid": f"a-{tool_id}",
+        "timestamp": at(seconds),
+        "message": {"content": [block]},
+    }
+
+
+def test_tool_names_lists_the_tool_calls_in_file_order_and_never_raises(tmp_path):
+    path = write_transcript(
+        tmp_path / "c.jsonl",
+        [bash_use(1, "t1", "ls"), ask_user_question_use(2, "t2")],
+    )
+    assert timing.tool_names(path) == ["Bash", "AskUserQuestion"]
+    assert timing.tool_names(tmp_path / "missing.jsonl") == []
+    not_json = tmp_path / "bad.jsonl"
+    not_json.write_text("this is not json\n{oops", encoding="utf-8")
+    assert timing.tool_names(not_json) == []
+
+
+def case_suite(tmp_path, monkeypatch, coordinator_transcript=None, coordinator=True):
+    """A real Suite for the real `case` context: the budget check is off, the evidence dir exists."""
+    suite = suite_with_transcript(tmp_path, coordinator_transcript)
+    if (
+        coordinator and coordinator_transcript is None
+    ):  # a coordinator whose path is unresolved
+        suite.coordinator = harness.Session("coordinator", "sonnet", "sid", "h")
+    (tmp_path / "ev").mkdir(exist_ok=True)
+    suite.halted, suite.notes = "", {}
+    monkeypatch.setattr(suite, "check_budget", lambda case=None: None)
+    return suite
+
+
+def saved_case(tmp_path, name: str) -> dict:
+    return json.loads((tmp_path / "ev" / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def test_case_saves_the_coordinators_tools_when_the_question_menu_stops_the_suite(
+    tmp_path, monkeypatch
+):
+    from tests.paid import test_terminal_asks_real as real
+
+    no_sleep_allowed(monkeypatch)
+    monkeypatch.setattr(harness.Suite, "screen", lambda self, handle: MENU_SCREEN)
+    path = write_transcript(
+        tmp_path / "c.jsonl",
+        [bash_use(1, "t1", "ls"), ask_user_question_use(2, "t2")],
+    )
+    suite = case_suite(tmp_path, monkeypatch, path)
+    with pytest.raises(HarnessError, match="question menu"):
+        with real.case(suite, "C1"):
+            suite.wait_relay(ASK)
+    assert "question menu" in suite.halted
+    assert saved_case(tmp_path, "C1")["coordinator_tools"] == [
+        "Bash",
+        "AskUserQuestion",
+    ]
+    # no coordinator: the case is saved without the key and without a new error
+    bare = case_suite(tmp_path, monkeypatch, coordinator=False)
+    with real.case(bare, "C2"):
+        pass
+    assert "coordinator_tools" not in saved_case(tmp_path, "C2")
+
+
+@pytest.mark.parametrize("error", ["assertion", "budget"])
+def test_case_keeps_its_own_error_and_saves_when_the_coordinator_path_is_unresolved(
+    tmp_path, monkeypatch, error
+):
+    from tests.paid import test_terminal_asks_real as real
+
+    def waited(*args, **kwargs):
+        raise AssertionError("the finally must not wait for the transcript")
+
+    no_sleep_allowed(monkeypatch)
+    monkeypatch.setattr(harness.Suite, "transcript", waited)
+    suite = case_suite(tmp_path, monkeypatch)  # a coordinator whose transcript is None
+    assert suite.coordinator is not None and suite.coordinator.transcript is None
+    raised = (
+        AssertionError("the case's own failure")
+        if error == "assertion"
+        else real.BudgetStop("cap")
+    )
+    with pytest.raises(type(raised), match=str(raised)):
+        with real.case(suite, "C3"):
+            raise raised
+    assert "coordinator_tools" not in saved_case(tmp_path, "C3")
+
+
 def test_wait_relay_returns_the_earliest_relay_message_or_none(tmp_path, monkeypatch):
     monkeypatch.setattr(harness, "DELIVERY_LIMIT_S", 0)  # one probe, no 720 s wait
     monkeypatch.setattr(harness, "GRACE_S", 0)
     monkeypatch.setattr(harness.time, "sleep", lambda s: None)
+    # the coordinator screen is a normal one: the probe also reads it when no message is found
+    monkeypatch.setattr(harness.Suite, "screen", lambda self, handle: RUNNING_SCREEN)
     path = check_file(
         tmp_path,
         (200, "t2", check_text([relay_message(msg_id="m2")], delivery="delivery_2")),

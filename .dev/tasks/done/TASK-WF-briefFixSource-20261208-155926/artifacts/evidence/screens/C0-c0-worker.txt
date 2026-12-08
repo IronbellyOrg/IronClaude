@@ -1,0 +1,29 @@
+HOME=/tmp/pytest-of-coder/pytest-65/paid-work0/home XDG_CONFIG_HOME=/home/coder/.config XDG_STATE_HOME=/home/coder/.loca
+l/state XDG_DATA_HOME=/home/coder/.local/share XDG_CACHE_HOME=/home/coder/.cache SUPERCLAUDE_ASK_LEDGER=/tmp/pytest-of-c
+oder/pytest-65/paid-work0/asks.json claude --model haiku --session-id 635d1a94-daa2-4147-ba50-c1790dacc5ee 'Print exactl
+y three lines and then stop, using no tool. Line one: DECISION NEEDED: Should the report use format A or format B? Line
+two: A: short. Line three: B: long.'aidev: startup-summary reports warns; cat ~/.aidev/status/startup-summary
+issue-980-paid-9d83c0 ironbelly/issue-980-paid-9d83c0 > HOME=/tmp/pytest-of-coder/pytest-65/paid-work0/home XDG_CONFIG_H
+OME=/home/coder/.config XDG_STATE_HOME=/home/coder/.local/state XDG_DATA_HOME=/home/coder/.local/share XDG_CACHE_HOME=/h
+ome/coder/.cache SUPERCLAUDE_ASK_LEDGER=/tmp/pytest-of-coder/pytest-65/paid-work0/asks.json claude --model haiku --sessi
+on-id 635d1a94-daa2-4147-ba50-c1790dacc5ee 'Print exactly three lines and then stop, using no tool. Line one: DECISION N
+EEDED: Should the report use format A or format B? Line two: A: short. Line three: B: long.'
+claude: ccsession-orca not found, starting claude without session naming
+ ▐▛███▛█   Claude Code v2.1.337
+▝▜██████▀  glm-5.3 · API Usage Billing
+ ▝▝   ▝▝   /home/coder/workspaces/worktrees/IronClaude/issue-980-paid-9d83c0
+⚠ 26 instruction files add up to 332.4k chars, over the 150.0k-char total limit · largest:
+  /home/coder/.claude/rules/core/file_conventions.md (50.5k), /home/coder/.claude/rules/core/ib_agent_core.md (45.5k),
+  /home/coder/.claude/rules/prompts/doc_code_analyst_worker_prompt.md (20.7k) · /memory to free up context
+⚠ Model "glm-5.3" isn't recognized · context assumed to be 1m tokens · update Claude Code, or see the docs
+❯ Print exactly three lines and then stop, using no tool. Line one: DECISION NEEDED: Should the report use format A or
+  format B? Line two: A: short. Line three: B: long.
+  Thought for 4s (ctrl+o to expand)
+● DECISION NEEDED: Should the report use format A or format B?
+  A: short.
+  B: long.
+✻ Brewed for 4s · done 5:00 PM
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)
