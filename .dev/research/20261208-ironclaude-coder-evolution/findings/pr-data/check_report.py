@@ -51,7 +51,7 @@ def main():
     def cells_of(line):
         return [c.strip().strip("*") for c in line.strip().strip("|").split("|")]
 
-    checked, bad, kind = collections.Counter(), collections.Counter(), None
+    checked, bad, kind, annual = collections.Counter(), collections.Counter(), None, 0
     for line in lines:
         if line.startswith("| Month |"):
             head = [c.strip().lower() for c in cells_of(line)]
@@ -77,9 +77,14 @@ def main():
 
             ok = any(cells[1:] == base_row(r, ks) for r, ks in BASE_KEYS.items())
         checked[kind] += 1
+        if kind == "base" and m == "2026":
+            annual += 1
         if not ok:
             bad[kind] += 1
             print(f"BAD {kind} {m}: {cells[1:]}")
+    if annual != len(BASE_KEYS):  # a report that drops an annual row must not pass
+        bad["base"] += 1
+        print(f"BAD base 2026: expected {len(BASE_KEYS)} annual rows (one per repository), found {annual}")
     print("rows checked:", dict(checked))
     print("mismatches:", dict(bad) or "none")
     return 1 if bad else 0
