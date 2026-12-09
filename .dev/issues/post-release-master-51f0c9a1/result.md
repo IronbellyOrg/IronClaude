@@ -1,7 +1,9 @@
 # Result: untagged post-release run for IronClaude master 51f0c9a1
 
 Brief: `/home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/briefs/post-release-master-51f0c9a1.md`
-Branch: `clayphi/post-release-master-51f0c9a1` (off `origin/integration`). Pull request: pending (the link is added after `/sc:pr-submit` opens it)
+Branch: `clayphi/post-release-master-51f0c9a1` (off `origin/integration`). Pull request: https://github.com/IronbellyOrg/IronClaude/pull/1258 (into `integration`; not merged)
+
+**Pull request state at the last check:** Augment reviewed three times (7 threads, all resolved; the review of `3990a3f1a` had 0 suggestions); Codex did not review (its code review failed on the repository's usage limit, shown on the PR); all six CI checks passed on `3990a3f1a`; review decision `REVIEW_REQUIRED`, so a person has to review and merge. This result file and the report were added in a last commit after that.
 
 ## What was done, per workstream
 
@@ -24,5 +26,5 @@ Product text this run may not edit: `/sc:help` says six process levels (routing 
 
 - Not run: any `/sc:` command, any GitHub or Orca write, any paid model call; the `pipx` route to the v6.1.0 tag; the full saved-copy clean-up.
 - Not fixed on purpose: three pinned stale lines in `technical-architecture.md`; the RV-D and RV-E medium findings other than those listed as fixed in the report.
-- Scratch left under `/tmp` by scanners, writers and reviewers (listed in their ledgers), and `/var/tmp/e03` (guide E03's working folder, outside `/tmp`, so not removed). The read-only anchor checkout `/tmp/pr-anchor-51f0c9a1`, its venv `/tmp/pr-anchor-venv`, `/tmp/pr-clean-baseline` and the run folders `/tmp/ic61-e2e.*` are removed or listed at the end of the run (see the pull request).
+- Scratch left under `/tmp` by scanners, writers and reviewers (listed in their ledgers), and `/var/tmp/e03` (guide E03's working folder, outside `/tmp`, so not removed). Left in place because they are not provably this orchestrator's: `/tmp/d07*`, `/tmp/d08`, `/tmp/d09`, `/tmp/d10`, `/tmp/d12`, `/tmp/e06*`, `/tmp/e09*`, `/tmp/ironclaude-batch.*`, `/tmp/wd*`, `/tmp/ws*`, `/tmp/pr-ws*`, `/tmp/pr-wd*`, and `/tmp/eval-runs/t1` to `t7` (earlier guide runs; other people may share `/tmp/eval-runs`). Removed by this orchestrator, each after a `/tmp` path check: the read-only anchor checkout `/tmp/pr-anchor-51f0c9a1` (removed with `git worktree remove`), `/tmp/pr-anchor-venv`, `/tmp/pr-clean-baseline` and the three install run folders `/tmp/ic61-e2e.*`. Kept in `/tmp/pr-orch/` (this orchestrator's helper scripts and raw install logs `/tmp/c-e2e-raw-run{1,2,3}.txt`).
 - Never done: merge, push to `integration` or `master`, tag, any change to workspace, Coder or settings files.
