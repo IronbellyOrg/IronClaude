@@ -5,8 +5,10 @@ One place to see which model sits in which tier, and the evals and prices that p
 - **Scores and prices checked:** 2026-12-09, Artificial Analysis Intelligence Index v5.0.2. v4.3.2 tables: 2026-09-30
   (Muse Wonder rows: 2026-10-14).
 - **Muse Ember 1.0 joined Tier 4:** 2026-12-09, in second place (issue 523).
-- **Packaged membership last changed:** 2026-11-30 (issue 926): `glm-5.4` replaces `glm-5.3` and
-  `qwen4-max` replaces `Qwen3.8-max`, in the same positions. New scores and prices are Not known yet.
+- **Packaged membership last changed:** 2026-12-09 (issue 523: Muse Ember 1.0 joined Tier 4, see the bullet above).
+  The change before that was on 2026-11-30 (issue 926): `glm-5.4` replaces `glm-5.3` and
+  `qwen4-max` replaces `Qwen3.8-max`, in the same positions. Their v5.0.2 scores and prices are in table 2a
+  (read 2026-12-09); on 2026-11-30 they were not known.
 - **Earlier tier decisions:** 2026-11-11 (owner decisions of 2026-11-10 and 2026-11-11, IronClaude issue 488 and Coder
   issue 494: new Tier 2b, Tier 3 cut to GLM-5.3 and Qwen3.8 Max, Tier 4 adds Claude Haiku 5.5 and Grok 4.7).
   On 2026-11-12 the owner confirmed Claude Haiku 5.5 in Tier 4 as an exception to the placement rules, pinned
@@ -53,7 +55,8 @@ switched to another model); on 2026-11-30 `muse-ember-1.0` was such a model and 
 one user, which does not establish acceptance for every user; it joined Tier 4 on 2026-12-09
 (issue 523), so it now has a tier fallback chain, while a named request for it has none because
 its 1,000,000 window is above every other Tier 4 slot. Agent files may name such a model
-(owner decision of 2026-11-30). No tier placement, window or runtime access rule changes here.
+(owner decision of 2026-11-30). Apart from the Tier 4 placement of Muse Ember 1.0 described above, no tier
+placement, window or runtime access rule changes here.
 
 Evaluation records must separate requested picker ID, resolved native request, observed served ID
 and its source, effort/context, and outcome. Stop new scoring and mark **INVALID** when unserved,
@@ -104,15 +107,21 @@ preserves these observations; the earlier 915 pilot sent neither replacement to 
 | **Tier 2** | Start tier for Members; replacements retain predecessor positions by owner direction. | GPT-6.1 Sol (`gpt-6.1-sol`), GLM 5.4 (`glm-5.4`), Grok 4.7 (`grok-4.7`), Qwen 4 Max (`qwen4-max`), Muse Wonder 1.0 (`muse-wonder-1.0`), Muse Spark 1.3 (`muse-spark-1.3`) | 35-55 | $1.25-4.00 / $0.075-0.50 / $4.25-20.00; Muse Wonder on subscription | 500K | `grok`, `qwen`, `glm`, `muse`, `wonder` |
 | **Tier 2b** | Review-panel and fallback tier. Terra follows the unchanged general 429 count: first two other 429s go back to Claude Code, third parks Terra; immediate-switch errors switch at once. The historical 2026-11-12 next model was GLM-5.3; the desired replacement is GLM 5.4 (see README). | GPT-6.1 Terra (`gpt-6.1-terra`), GLM 5.4 (`glm-5.4`), Qwen 4 Max (`qwen4-max`), Muse Wonder 1.0 (`muse-wonder-1.0`) | 42-51 | $1.00-4.00 / $0.05-0.26 / $4.40-20.00; Muse Wonder on subscription | 900K | none |
 | **Tier 3** | GLM 5.4 first; unchanged relative positions. | GLM 5.4 (`glm-5.4`), Qwen 4 Max (`qwen4-max`) | 42-43 | $1.40-1.50 / $0.075-0.26 / $4.40-4.50 | 900K | none |
-| **Tier 4** | Budget. Bulk and low-stakes work. | GPT-6 Luna (`gpt-6-luna`), Muse Ember 1.0 (`muse-ember-1.0`, own window 1M, second place per issue 523), Claude Haiku 5.5 (`claude-haiku-5-5`, unscored, placed by the owner), Grok 4.7 (`grok-4.7`, last because its own window is 500K) | 28-37 | $0.10-2.00 / $0.004-0.50 / $0.50-6.00 | 500K | none |
+| **Tier 4** | Budget. Bulk and low-stakes work. | GPT-6 Luna (`gpt-6-luna`), Muse Ember 1.0 (`muse-ember-1.0`, own window 1M, second place per issue 523), Claude Haiku 5.5 (`claude-haiku-5-5`, v5.0.2 score 37, placed by the owner), Grok 4.7 (`grok-4.7`, last because its own window is 500K) | 28-37 | $0.10-2.00 / $0.004-0.50 / $0.50-6.00 | 500K | none |
 
-**Note on Tier 0 versus Tier 1a.** Tier 0 is a price category, not a capability step: Opus 5.5 and
-Sonnet 5.5 outscore both Tier 0 models on overall intelligence. Tier 0 is kept for the cases where
-its specific strengths (Fable's HLE score, Astra's terminal score) are worth 2.5-5x the price.
+**Note on Tier 0 versus Tier 1a.** Tier 0 is a price category, not a capability step: Opus 5.5 (59)
+outscores both Tier 0 models (GPT-6 Astra 57, Claude Fable 5.1 49) on overall intelligence, and Sonnet 5.5 (55)
+outscores Fable 5.1 but not GPT-6 Astra. Tier 0 is kept for the cases where
+its specific strengths (Fable's HLE score, Astra's terminal score) are worth 2.5-5x the price. On v5.0.2 those two
+scores no longer lead the Claude models: Fable's HLE-Diamond (60.1) is below Opus 5.5 (67.9) and GPT-6 Astra
+(63.8), and Astra's Terminal-Bench 4.0 (59.1) is below Opus 5.5 (59.6) and Sonnet 5.5 (63.6). The tier
+decision is the owner's and is left as written.
 
 **Candidates not yet placed** (scored, would fit, but not served by the company gateway on
-2026-10-14): Xiaomi MiMo-V2.6-Pro (Tier 2 fit), Z AI GLM-5.3-Flash and DeepSeek V4.1 Flash (a
-budget-strong band between Tier 2 and Tier 3), Xiaomi MiMo-V2.6-Flash (Tier 3 fit), Google Gemini 4
+2026-10-14): Xiaomi MiMo-V2.6-Pro (Tier 2 fit on v4.3.2 scores; v5.0.2 score 30, below the Tier 2 range of
+35-55), Z AI GLM-5.3-Flash and DeepSeek V4.1 Flash (a budget-strong band between Tier 2 and Tier 3 on v4.3.2
+scores; GLM-5.3-Flash is 28 on v5.0.2 and DeepSeek V4.1 Flash has no v5.0.2 score), Xiaomi MiMo-V2.6-Flash
+(Tier 3 fit on v4.3.2 scores; v5.0.2 score 27, below the Tier 3 range of 42-43), Google Gemini 4
 Argon (Tier 1 watchlist, limited access). See section 2.
 
 **Subscription models.** Muse Wonder Full and Muse Wonder are covered by the Muse Code
@@ -124,7 +133,7 @@ strong, budget) plus an empty "2". The deployed names above are what the env and
 
 ## 2. Full scoreboard
 
-Historical scored models are ordered by intelligence; unscored replacements follow them. Status:
+Table 2a is ordered by intelligence (v5.0.2); table 2b keeps its earlier order. Status:
 **Tier N** names packaged membership, not proof of the deployed workspace slots. **Candidate** waits
 on gateway access, **Removed** is superseded in the package, **Excluded** lost the score/price comparison.
 Gateway is the historical 2026-10-14 observation except replacement rows [i], dated 2026-11-30.
@@ -158,11 +167,11 @@ against the gateway model list read on 2026-12-09 (`GET /v1/models`).
 | Qwen3.8 Max (0902) [d] | Alibaba | Removed from package 2026-11-30 | 34 | 24.0 | 38.9 | $2.00 | $0.25 | $6.00 | $10.03 | yes |
 | GPT-5.6 Terra | OpenAI | Removed | 32 | 28.8 | 35.4 | $2.00 | $0.20 | $12.00 | $3.73 | yes |
 | GLM-5.3 | Z AI | Removed from package 2026-11-30 | 32 | 17.9 | 41.9 | $1.40 | $0.26 | $4.40 | $5.01 | yes |
-| MiMo-V2.6-Pro | Xiaomi | Candidate (Tier 2) | 30 | 15.2 | 34.8 | $0.43 | n/a | $0.87 | $0.26 | no |
+| MiMo-V2.6-Pro | Xiaomi | Candidate (Tier 2 on v4.3.2; v5.0.2 score 30, below the Tier 2 range of 35-55) | 30 | 15.2 | 34.8 | $0.43 | n/a | $0.87 | $0.26 | no |
 | Step 5 Preview | StepFun | Excluded | 29 | 24.3 | 33.3 | $1.00 | $0.10 | $2.70 | $3.94 | no |
 | GPT-6 Luna [f] | OpenAI | **Tier 4** | 28 | 22.2 | 12.6 | $0.10 | $0.01 | $0.50 | $0.15 | yes |
-| GLM-5.3-Flash | Z AI | Candidate (between Tier 2 and 3) | 28 | 18.2 | 32.8 | $0.15 | $0.03 | $0.50 | $0.58 | no |
-| MiMo-V2.6-Flash | Xiaomi | Candidate (Tier 3) | 27 | 13.7 | 22.7 | $0.14 | n/a | $0.28 | $0.13 | no |
+| GLM-5.3-Flash | Z AI | Candidate (between Tier 2 and 3 on v4.3.2; v5.0.2 score 28, below the Tier 2 range of 35-55 and the Tier 3 range of 42-43) | 28 | 18.2 | 32.8 | $0.15 | $0.03 | $0.50 | $0.58 | no |
+| MiMo-V2.6-Flash | Xiaomi | Candidate (Tier 3 on v4.3.2; v5.0.2 score 27, below the Tier 3 range of 42-43) | 27 | 13.7 | 22.7 | $0.14 | n/a | $0.28 | $0.13 | no |
 | GPT-5.6 Luna | OpenAI | Removed | 24 | 20.9 | 11.6 | $0.20 | $0.02 | $1.20 | $0.33 | yes |
 | MiniMax M3 [g] | MiniMax | Excluded | 19 | 16.0 | 2.0 | $0.30 | n/a | $1.20 | $1.29 | no |
 | Kimi K3 (Low) | Moonshot | Excluded | 17 | 26.9 | 12.6 | $3.00 | n/a | $15.00 | n/a | no |
@@ -250,7 +259,7 @@ Intelligence Index v5.0.2 (same numbers as table 2a):
 | Grok 4.7 [c] | **Tier 2, 4** | 35 | 23.2 | 25.8 | $2.00 | $0.50 | $6.00 | $7.77 |
 | Qwen3.8 Max (0902) [d] | Removed from package 2026-11-30 | 34 | 24.0 | 38.9 | $2.00 | $0.25 | $6.00 | $10.03 |
 | GLM-5.3 | Removed from package 2026-11-30 | 32 | 17.9 | 41.9 | $1.40 | $0.26 | $4.40 | $5.01 |
-| GLM-5.3-Flash | Candidate (between Tier 2 and 3) | 28 | 18.2 | 32.8 | $0.15 | $0.03 | $0.50 | $0.58 |
+| GLM-5.3-Flash | Candidate (between Tier 2 and 3 on v4.3.2; v5.0.2 score 28, below the Tier 2 range of 35-55 and the Tier 3 range of 42-43) | 28 | 18.2 | 32.8 | $0.15 | $0.03 | $0.50 | $0.58 |
 
 ## 4. Removed and excluded models
 
@@ -271,7 +280,8 @@ The reasons below were decided on v4.3.2 numbers.
 
 A model removed from the package can still be reachable on the gateway or remain in deployed
 Coder slots until those defaults change. Most earlier removals followed score/price comparisons;
-the issue 926 pair is the explicit unscored owner-directed exception below.
+the issue 926 pair (unscored when it was decided, scored on v5.0.2 since 2026-12-09) is the explicit
+owner-directed exception below.
 
 ## 5. How models are placed
 
@@ -293,12 +303,14 @@ the issue 926 pair is the explicit unscored owner-directed exception below.
 
 **Owner exception: Claude Haiku 5.5.** Claude Haiku 5.5 (`claude-haiku-5-5`) is in Tier 4 by the
 owner's instruction (2026-11-10, confirmed 2026-11-12), which overrides rules 1 and 2 above: they would hold
-an unscored model back. Its status is "unscored". No score is invented for it; score it and revisit.
+an unscored model back. When the exception was made its status was "unscored"; it has a v5.0.2 score of 37
+since 2026-12-09 (table 2a), and its placement is unchanged.
 
 **Owner exception: GLM 5.4 and Qwen 4 Max.** The issue 926 decision applied on 2026-11-30 keeps
-`glm-5.4` and `qwen4-max` in their predecessors' positions in Tiers 2/2b/3. Placement is unscored,
+`glm-5.4` and `qwen4-max` in their predecessors' positions in Tiers 2/2b/3. Placement was decided unscored,
 not inferred from the old models' scores or prices. Tiny direct responses establish only the
-reported IDs, not a quality comparison or maximum context. New measurements remain Not known yet.
+reported IDs, not a quality comparison or maximum context. Their v5.0.2 scores and prices were read on
+2026-12-09 (table 2a); the placement is unchanged.
 
 ## 6. How to update this page
 
@@ -368,6 +380,6 @@ Footnotes:
   input and $40.00 output (input and output are 20% below GPT-6 Astra and cached input is $0.40 against $1.00; same AA
   article as [k]). The Terminal-Bench 4.0 line (64.1) is
   used; the page also lists Terminal-Bench 4.1 (64.6). The gateway lists `gpt-6.2-astra`.
-- **Unscored:** `glm-5.4`, `qwen4-max`, `claude-haiku-5-5` and `gpt-6.1-terra` have no scores or prices on this page yet. Claude Haiku 5.5 sits in
+- **Scored since 2026-12-09:** `glm-5.4`, `qwen4-max`, `claude-haiku-5-5` and `gpt-6.1-terra` have v5.0.2 scores and prices in table 2a. Claude Haiku 5.5 sits in
   Tier 4 by the owner's decision of 2026-11-10, confirmed 2026-11-12 (an owner exception to placement rules 1
-  and 2, which would hold an unscored model back; see section 5); score it and revisit. Claude Haiku 4.5 stays Excluded in section 4.
+  and 2, made when it was unscored; see section 5); its placement is unchanged. Claude Haiku 4.5 stays Excluded in section 4.
