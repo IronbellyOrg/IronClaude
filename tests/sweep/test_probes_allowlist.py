@@ -3405,6 +3405,77 @@ def test_read_transcript_tail_first_record_ts_over_the_window(sweep_root):
     assert tail.tail_complete is False
 
 
+# --- The time budget bounds the transcript reads (issue 1142, review of PR 1259) ------------------
+
+
+def _two_transcripts(sweep_root):
+    first = sweep_root.transcript("a-session", ("2026-11-08T07:00:00Z",))
+    second = sweep_root.transcript("b-session", ("2026-11-08T07:00:00Z",))
+    return first, second
+
+
+def test_a_spent_time_budget_skips_every_transcript_and_records_each_as_unscanned(
+    sweep_root, clock
+):
+    first, second = _two_transcripts(sweep_root)
+    budget = probes.Budget(clock=clock)
+    clock.advance(95.0)  # past the 90 s total: no read may start
+    sources: list = []
+
+    tails = probes._read_transcripts((sweep_root.root,), sources, budget)
+
+    assert tails == ()
+    rows = {s.name: s for s in sources if s.name.startswith("transcript ")}
+    assert set(rows) == {f"transcript {first}", f"transcript {second}"}
+    for row in rows.values():
+        assert row.coverage == "unscanned"
+        assert row.unscanned == "time budget reached (90 s)"
+        # the ask scan reads this prefix, so a skipped transcript makes it incomplete
+        assert row.name.startswith(report.ASK_SOURCE_PREFIXES)
+
+
+def test_the_budget_running_out_mid_loop_keeps_the_files_already_read(
+    sweep_root, clock, monkeypatch
+):
+    first, second = _two_transcripts(sweep_root)
+    budget = probes.Budget(clock=clock)
+    real = probes._transcript
+
+    def slow(path, root, budget=None):
+        result = real(path, root, budget)
+        clock.advance(100.0)  # the first read uses up the whole budget
+        return result
+
+    monkeypatch.setattr(probes, "_transcript", slow)
+    sources: list = []
+
+    tails = probes._read_transcripts((sweep_root.root,), sources, budget)
+
+    assert [t.path for t in tails] == [first]
+    skipped = [s for s in sources if s.name == f"transcript {second}"]
+    assert [(s.coverage, s.unscanned) for s in skipped] == [
+        ("unscanned", "time budget reached (90 s)")
+    ]
+    assert not any(s.name == f"transcript {first}" for s in sources)
+
+
+@pytest.mark.parametrize(
+    "with_budget", [True, False], ids=["budget-holds", "no-budget"]
+)
+def test_every_transcript_is_read_while_the_budget_holds_or_is_absent(
+    sweep_root, clock, with_budget
+):
+    first, second = _two_transcripts(sweep_root)
+    budget = probes.Budget(clock=clock) if with_budget else None
+    clock.advance(10.0)
+    sources: list = []
+
+    tails = probes._read_transcripts((sweep_root.root,), sources, budget)
+
+    assert {t.path for t in tails} == {first, second}
+    assert not any(s.name.startswith("transcript ") for s in sources)
+
+
 def test_worker_show_dispatch_times_sqlite_form():
     show = {
         "dispatch": {

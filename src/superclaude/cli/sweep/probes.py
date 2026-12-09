@@ -2284,6 +2284,19 @@ def _read_transcripts(
         sources.append(SourceCoverage(name, f"{len(files)} files", None, None))
         for file_name in files:
             path = folder / file_name
+            if budget is not None and budget.spent():
+                # Issue 1142 (review of PR 1259): a 4 MiB window makes each read dear, so a spent
+                # time budget stops the reads. The skipped file is an unscanned source, never
+                # dropped silently, and it makes the ask scan incomplete (fails closed).
+                sources.append(
+                    SourceCoverage(
+                        f"transcript {path}",
+                        "unscanned",
+                        None,
+                        _unscanned(budget.budget_reason()),
+                    )
+                )
+                continue
             tail, reason = _transcript(path, folder, budget)
             tails[path] = tail
             if reason is not None:  # only a problem gets its own row
