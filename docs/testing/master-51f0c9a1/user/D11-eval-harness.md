@@ -287,8 +287,8 @@ Run Tier B in one terminal, in the order given.
 **Do:**
 
 ```bash
-for d in /tmp/d11 /tmp/eval-runs/t1 /tmp/eval-runs/t2 /tmp/eval-runs/t3 /tmp/eval-runs/t4 /tmp/eval-runs/t5 /tmp/eval-runs/t6 /tmp/eval-runs/t7; do [ ! -e "$d" ] || echo "STOP: $d exists"; done
-mkdir -p /tmp/d11 && cd /tmp/d11 && pwd
+BUSY=0; for d in /tmp/d11 /tmp/eval-runs/t1 /tmp/eval-runs/t2 /tmp/eval-runs/t3 /tmp/eval-runs/t4 /tmp/eval-runs/t5 /tmp/eval-runs/t6 /tmp/eval-runs/t7; do [ ! -e "$d" ] || { echo "STOP: $d exists; do not continue, and do not run Cleanup (it would not remove it)"; BUSY=1; }; done
+[ "$BUSY" = 0 ] && mkdir -p /tmp/d11 && touch /tmp/d11/created-by-this-guide && cd /tmp/d11 && pwd
 grep -c 'mcp__auggie__' ~/.claude/settings.json 2>/dev/null || echo "no matcher"
 ```
 
@@ -573,11 +573,15 @@ Run these from `/tmp/d11` after Step 14. Rows tagged `(real run)` were run at th
 
 ```bash
 cd /tmp
-rm -rf /tmp/d11 /tmp/eval-runs/t1 /tmp/eval-runs/t2 /tmp/eval-runs/t3 /tmp/eval-runs/t4 /tmp/eval-runs/t5 /tmp/eval-runs/t6 /tmp/eval-runs/t7
-rmdir /tmp/eval-runs 2>/dev/null || true
+if [ -e /tmp/d11/created-by-this-guide ]; then
+  rm -rf /tmp/d11 /tmp/eval-runs/t1 /tmp/eval-runs/t2 /tmp/eval-runs/t3 /tmp/eval-runs/t4 /tmp/eval-runs/t5 /tmp/eval-runs/t6 /tmp/eval-runs/t7
+  rmdir /tmp/eval-runs 2>/dev/null || true
+else
+  echo "Not removing anything: Step 7 did not create /tmp/d11, so the t1 to t7 folders are not this guide's"
+fi
 ```
 
-`rmdir` removes `/tmp/eval-runs` only if it is now empty, so other people's runs stay. Tier A wrote nothing. If you made a throwaway home (`$TH`), remove it too, only if it starts with `/tmp/`. What stays under your real `~/.claude` after Step 15 is the session in your Claude Code history and what the installed hooks write for any session.
+The marker file `/tmp/d11/created-by-this-guide` exists only when Step 7 found none of the folders before the guide made them, so the `rm` can only remove this guide's own folders. `rmdir` removes `/tmp/eval-runs` only if it is now empty, so other people's runs stay. Tier A wrote nothing. If you made a throwaway home (`$TH`), remove it too, only if it starts with `/tmp/`. What stays under your real `~/.claude` after Step 15 is the session in your Claude Code history and what the installed hooks write for any session.
 
 ## Overall result
 
