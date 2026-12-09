@@ -1,0 +1,101 @@
+== regressions (0)
+== allowed renames (vanished from collection) (2)
+tests/skills/test_model_alias_policy.py::test_agent_may_name_a_gateway_model_in_no_tier[-claude-gw-muse-ember-1.0]
+tests/skills/test_model_alias_policy.py::test_agent_may_name_a_gateway_model_in_no_tier[[1m]-claude-gw-muse-ember-1.0]
+== new tests (6)
+tests/unit/test_ccsession_tiers.py::test_ember_window_comes_from_t4model04
+tests/unit/test_ccsession_tiers.py::test_named_ember_has_no_smaller_window_backup
+tests/unit/test_ccsession_tiers.py::test_shipped_picker_lists_muse_ember
+tests/unit/test_ccsession_tiers.py::test_tier4_falls_back_from_luna_to_ember
+tests/unit/test_ccsession_tiers.py::test_tier4_order_is_luna_ember_haiku_grok
+tests/unit/test_ccsession_tiers.py::test_workspace_env_without_t4model04_names_the_missing_slot
+== renamed or added parametrizations (6)
+tests/skills/test_model_alias_policy.py::test_agent_may_name_a_gateway_model_in_no_tier[-claude-gw-gpt-6-sol]
+tests/skills/test_model_alias_policy.py::test_agent_may_name_a_gateway_model_in_no_tier[[1m]-claude-gw-gpt-6-sol]
+tests/skills/test_model_alias_policy.py::test_ordinary_agent_model_boundary[-claude-gw-muse-ember-1.0]
+tests/skills/test_model_alias_policy.py::test_ordinary_agent_model_boundary[[1m]-claude-gw-muse-ember-1.0]
+tests/skills/test_model_alias_policy.py::test_skill_command_frontmatter_stays_alias_only[claude-gw-muse-ember-1.0-src/superclaude/commands/example.md]
+tests/skills/test_model_alias_policy.py::test_skill_command_frontmatter_stays_alias_only[claude-gw-muse-ember-1.0-src/superclaude/skills/example/SKILL.md]
+== failed or errored before, passed now (reported only) (34)
+tests/audit/test_axis_column_populated.py::TestAxisColumnCanonicalVocabulary::test_canonical_set_in_mirror
+tests/audit/test_axis_column_populated.py::TestAxisColumnHeaderPresent::test_header_present_in_mirror
+tests/audit/test_axis_column_populated.py::TestAxisColumnSourceMirrorParity::test_files_byte_identical
+tests/audit/test_axis_column_populated.py::TestAxisColumnSourceMirrorParity::test_header_line_number_matches
+tests/audit/test_drift_axis_inactive_when_no_goal_baseline.py::TestDriftAnnotationRulePresent::test_annotation_token_in_mirror
+tests/audit/test_drift_axis_inactive_when_no_goal_baseline.py::TestDriftAnnotationSourceMirrorParity::test_files_byte_identical
+tests/audit/test_dynamic_enumeration_inv_010.py::TestCanonicalFileUntouched::test_mirror_rf_qa_byte_identical_post_fixture
+tests/audit/test_five_axes_overlay.py::TestFiveAxesCanonicalAxes::test_all_five_axes_appear_in_mirror
+tests/audit/test_five_axes_overlay.py::TestFiveAxesHeaderOrdering::test_ordering_in_mirror
+tests/audit/test_five_axes_overlay.py::TestFiveAxesHeaderPresent::test_agent_mirror_exists
+tests/audit/test_five_axes_overlay.py::TestFiveAxesHeaderPresent::test_axes_header_present_in_mirror
+tests/audit/test_five_axes_overlay.py::TestFiveAxesSourceMirrorParity::test_byte_identical_files
+tests/audit/test_nfr_conv_9_zero_trust.py::TestPassFailBulletsByteIdentical::test_fail_bullet_present_in_mirror
+tests/audit/test_nfr_conv_9_zero_trust.py::TestPassFailBulletsByteIdentical::test_pass_bullet_present_in_mirror
+tests/audit/test_nfr_conv_9_zero_trust.py::TestPassFailBulletsByteIdentical::test_source_and_mirror_byte_identical
+tests/audit/test_self_audit_inv_019.py::TestSelfAuditHeadingPresent::test_agent_mirror_exists
+tests/audit/test_self_audit_inv_019.py::TestSelfAuditHeadingPresent::test_self_audit_heading_at_or_after_line_794_mirror
+tests/audit/test_self_audit_inv_019.py::TestSelfAuditMirrorParity::test_source_and_mirror_byte_identical
+tests/audit/test_sequencing_PR06_before_PR04.py::TestCanonicalRfQaUntouched::test_mirror_rf_qa_byte_identical_post_fixture
+tests/audit/test_severity_floor_unweakened.py::TestCriticalRulesBlockHash::test_block_hash_matches_baseline_mirror
+tests/audit/test_severity_floor_unweakened.py::TestCriticalRulesBlockHash::test_byte_diff_block_source_vs_mirror_is_zero
+tests/audit/test_severity_floor_unweakened.py::TestRule6Verbatim::test_rule_6_present_in_mirror
+tests/audit/test_severity_floor_unweakened.py::TestSeverityFloorSliceHash::test_slice_hash_matches_baseline_mirror
+tests/cli/test_install_retired_files.py::test_a_custom_target_is_cleaned_instead_of_the_default_folder
+tests/cli/test_install_retired_files.py::test_committed_data_equals_the_generator_output
+tests/cli/test_install_retired_files.py::test_upgrade_from_an_installed_5_0_0[install]
+tests/cli/test_install_retired_files.py::test_upgrade_from_an_installed_5_0_0[update]
+tests/cli/test_install_retired_files.py::test_upgrade_removes_all_twelve_commands_and_five_skills_when_nothing_is_customized
+tests/cli/test_verify_sync_hooks.py::test_V2_missing_claude_hook_detected
+tests/cli/test_verify_sync_hooks.py::test_V7_regression_to_master
+tests/skills/test_review_severity_rule.py::test_f_no_old_cap_numbers_outside_implement_protocol
+tests/skills/test_review_severity_rule.py::test_h_implement_protocol_plugin_twins_byte_equal
+tests/skills/test_review_severity_rule.py::test_i_no_swept_wording_in_tracked_primitives
+tests/skills/test_review_severity_rule.py::test_k_zero_tolerance_only_with_a_qualifier
+
+== reruns (first pass listed 2 regressions: tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval and ::test_ruff_passes_on_real_adapter_module)
+Cause: the branch .venv had no ruff module ('No module named ruff'); the baseline venv had ruff 0.15.20. Environment difference, not a code change. Installed ruff==0.15.20 in the untracked branch .venv and reran chunk cli-00.
+RERUN tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval: passed
+RERUN tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module: passed
+First-pass output kept in .dev/test-runs/final-compare-first-pass.txt
+
+== pre-existing baseline failures (chunked run of commit 8ba750f63), ids
+ERROR tests/audit/test_axis_column_populated.py::TestAxisColumnCanonicalVocabulary::test_canonical_set_in_mirror
+ERROR tests/audit/test_axis_column_populated.py::TestAxisColumnSourceMirrorParity::test_files_byte_identical
+ERROR tests/audit/test_drift_axis_inactive_when_no_goal_baseline.py::TestDriftAnnotationRulePresent::test_annotation_token_in_mirror
+ERROR tests/audit/test_drift_axis_inactive_when_no_goal_baseline.py::TestDriftAnnotationSourceMirrorParity::test_files_byte_identical
+ERROR tests/audit/test_five_axes_overlay.py::TestFiveAxesHeaderPresent::test_axes_header_present_in_mirror
+ERROR tests/audit/test_five_axes_overlay.py::TestFiveAxesSourceMirrorParity::test_byte_identical_files
+ERROR tests/audit/test_nfr_conv_9_zero_trust.py::TestPassFailBulletsByteIdentical::test_fail_bullet_present_in_mirror
+ERROR tests/audit/test_nfr_conv_9_zero_trust.py::TestPassFailBulletsByteIdentical::test_pass_bullet_present_in_mirror
+ERROR tests/audit/test_nfr_conv_9_zero_trust.py::TestPassFailBulletsByteIdentical::test_source_and_mirror_byte_identical
+ERROR tests/audit/test_self_audit_inv_019.py::TestSelfAuditMirrorParity::test_source_and_mirror_byte_identical
+ERROR tests/audit/test_severity_floor_unweakened.py::TestRule6Verbatim::test_rule_6_present_in_mirror
+ERROR tests/cli/test_install_retired_files.py::test_a_custom_target_is_cleaned_instead_of_the_default_folder
+ERROR tests/cli/test_install_retired_files.py::test_upgrade_from_an_installed_5_0_0[install]
+ERROR tests/cli/test_install_retired_files.py::test_upgrade_from_an_installed_5_0_0[update]
+ERROR tests/cli/test_install_retired_files.py::test_upgrade_removes_all_twelve_commands_and_five_skills_when_nothing_is_customized
+FAILED tests/audit/test_axis_column_populated.py::TestAxisColumnHeaderPresent::test_header_present_in_mirror
+FAILED tests/audit/test_axis_column_populated.py::TestAxisColumnSourceMirrorParity::test_header_line_number_matches
+FAILED tests/audit/test_dynamic_enumeration_inv_010.py::TestCanonicalFileUntouched::test_mirror_rf_qa_byte_identical_post_fixture
+FAILED tests/audit/test_five_axes_overlay.py::TestFiveAxesCanonicalAxes::test_all_five_axes_appear_in_mirror
+FAILED tests/audit/test_five_axes_overlay.py::TestFiveAxesHeaderOrdering::test_ordering_in_mirror
+FAILED tests/audit/test_five_axes_overlay.py::TestFiveAxesHeaderPresent::test_agent_mirror_exists
+FAILED tests/audit/test_self_audit_inv_019.py::TestSelfAuditHeadingPresent::test_agent_mirror_exists
+FAILED tests/audit/test_self_audit_inv_019.py::TestSelfAuditHeadingPresent::test_self_audit_heading_at_or_after_line_794_mirror
+FAILED tests/audit/test_sequencing_PR06_before_PR04.py::TestCanonicalRfQaUntouched::test_mirror_rf_qa_byte_identical_post_fixture
+FAILED tests/audit/test_severity_floor_unweakened.py::TestCriticalRulesBlockHash::test_block_hash_matches_baseline_mirror
+FAILED tests/audit/test_severity_floor_unweakened.py::TestCriticalRulesBlockHash::test_byte_diff_block_source_vs_mirror_is_zero
+FAILED tests/audit/test_severity_floor_unweakened.py::TestSeverityFloorSliceHash::test_slice_hash_matches_baseline_mirror
+FAILED tests/cli/test_install_retired_files.py::test_committed_data_equals_the_generator_output
+FAILED tests/cli/test_verify_sync_hooks.py::test_V1_clean_tree_exits_zero
+FAILED tests/cli/test_verify_sync_hooks.py::test_V2_missing_claude_hook_detected
+FAILED tests/cli/test_verify_sync_hooks.py::test_V7_regression_to_master
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+FAILED tests/skills/test_review_severity_rule.py::test_f_no_old_cap_numbers_outside_implement_protocol
+FAILED tests/skills/test_review_severity_rule.py::test_h_implement_protocol_plugin_twins_byte_equal
+FAILED tests/skills/test_review_severity_rule.py::test_i_no_swept_wording_in_tracked_primitives
+FAILED tests/skills/test_review_severity_rule.py::test_k_zero_tolerance_only_with_a_qualifier
+
+== failures still present on the branch (all also fail on the baseline)
+FAILED tests/cli/test_verify_sync_hooks.py::test_V1_clean_tree_exits_zero
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified

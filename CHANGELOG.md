@@ -11,6 +11,14 @@ All notable changes to IronClaude are documented in this file.
 - Coder dependency: `T4Model04=muse-ember-1.0` and `T4Model04_WINDOW=1000000` must exist in the workspace env file before this reaches master, because ccsession downloads the model data from master at launch and a workspace without `T4Model04` stops tier-mode launches with a message naming the missing slot. The Coder side is already live in the central defaults; Tier 2 and Tier 4 windows stay 500000.
 - Known limit: a tier request that cannot use Luna falls back to Ember first, but a request that names `claude-gw-muse-ember-1.0` has no backup, because Ember's own 1,000,000 window is above every other Tier 4 slot.
 
+### MODEL-TIERS.md moves to Artificial Analysis Intelligence Index v5.0.2
+
+- Scores and prices in `MODEL-TIERS.md` were re-read from the Artificial Analysis pages on 2026-12-09: Intelligence, HLE-Diamond, Terminal-Bench 4.0, the three token prices and the dollars-per-task figure.
+- Rows were added for Muse Ember 1.0 (Tier 4), GPT-6.2 Sol and GPT-6.2 Astra. The last two are listed as Candidate (not placed) and no tier uses them.
+- 5 models were not found on v5.0.2 and stay in a separate table with their v4.3.2 numbers: GPT-5.6 Sol, Claude Opus 4.8, Claude Opus 4.7, Claude Haiku 4.5 (reasoning) and DeepSeek V4.1 Flash.
+- v4.3.2 and v5.0.2 numbers are not comparable: Artificial Analysis publishes no conversion between the two versions, so none was applied.
+- This edit changes no tier. Sentences of the owner's rationale that the new scores make false were left as written and are listed in the pull request description.
+
 ### Breaking: six more agents removed (IronClaude issue 1188)
 
 - `business-panel-experts` is removed: it was a persona agent that no command or skill named. Its plugin copy under `plugins/superclaude/agents/` is removed too. The installer removes an unchanged installed copy through the retire step. The retire step removes only copies whose bytes match a released tag (v5.0.0, v6.0.0 or v6.1.0), so a copy installed from `integration` or `master` after v6.1.0 stays and is deleted by hand.

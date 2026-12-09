@@ -1,0 +1,3 @@
+55ae7620da3a425885b633458d19bc7a075b9c78
+A1 r1-1 F1.1 note .dev/tasks/to-do/TASK-WF-addMuseEmber10To-20261209-032024/artifacts/v5-evidence.csv:123 ac=T17.AC2 amiss:n,false:n,harm:n,constraint:n The Ember rows record the price basis and the 4.0 versus 4.1 choice but not Meta's harness note (Terminal-Bench 4.0 run in mini-swe-agent, index named as v5); both are in the collector notes.
+A1 r1-1 F1.2 note .dev/tasks/to-do/TASK-WF-addMuseEmber10To-20261209-032024/artifacts/v5-evidence.csv:142-148 ac=scope amiss:n,false:n,harm:n,constraint:n Muse Spark 1.3 cached input 0.15 comes from an AA article that first covered the xhigh variant; the Muse Wonder article gives the same 1.25 / 0.15 / 4.25 and the value stands.

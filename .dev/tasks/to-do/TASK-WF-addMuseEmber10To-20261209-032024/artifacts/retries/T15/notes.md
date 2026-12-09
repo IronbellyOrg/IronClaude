@@ -1,0 +1,4 @@
+544eb9617aee6a7b317779c0cfcbe5b2f33fda86
+A1 r1-1 F1.1 minor .dev/tasks/to-do/TASK-WF-addMuseEmber10To-20261209-032024/artifacts/v5-evidence.csv:27 ac=T15.AC1 amiss:n,false:n,harm:n,constraint:n GPT-6.1 Sol cached_input 0.10 cites an AA comparison URL that now returns 404; value is consistent with the model page's 95 percent cache discount and the quote is a search snippet; recorded as a weak cell.
+A1 r1-1 F1.2 note .dev/tasks/to-do/TASK-WF-addMuseEmber10To-20261209-032024/artifacts/v5-evidence.csv:58-71 ac=T15.AC1 amiss:n,false:n,harm:n,constraint:n same_as_earlier_read is n/a where the earlier file has blank values (GPT-5.6 Terra, GPT-5.6 Luna, GPT-6 Sol).
+A1 r1-1 F1.3 note /tmp/aa-raw ac=T15.AC3 amiss:n,false:n,harm:n,constraint:n Raw extracts were not saved to a /tmp/aa-raw folder; quotes are kept in the CSV and nothing raw is committed.

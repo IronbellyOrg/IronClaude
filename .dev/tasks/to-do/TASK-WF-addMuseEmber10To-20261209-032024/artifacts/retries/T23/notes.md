@@ -1,0 +1,4 @@
+e41908ccba87eefe4d13545c90f346857c1c2f94
+A1 r1-1 F1.10 note src/superclaude/skills/ccsession-tag/MODEL-TIERS.md:172 ac=scope amiss:n,false:n,harm:n,constraint:n The 2b introduction said no v5.0.2 score for all 2b models; reworded in the repair to cover Claude Haiku 4.5 (reasoning) and DeepSeek V4.1 Flash.
+A3 r3-1 F3.1 note src/superclaude/skills/ccsession-tag/MODEL-TIERS.md:130 ac=T23.AC1 amiss:n,false:n,harm:n,constraint:n C08 is classed HISTORICAL for the table 2b Gateway cells; as a section 2 introduction the line is partly stale because table 2a has its own Gateway date. Advisory, left as is.
+A3 r3-1 F3.2 note src/superclaude/skills/ccsession-tag/MODEL-TIERS.md:283 ac=T23.AC1 amiss:n,false:n,harm:n,constraint:n Placement rule 3 (models within a few points share a tier) is filed in the coverage list as TRUE without its own entry; it is loose on v5.0.2 (GPT-6.1 Terra 51 and GPT-6.1 Sol 55 share no tier) but not clearly false. Advisory, left as is.

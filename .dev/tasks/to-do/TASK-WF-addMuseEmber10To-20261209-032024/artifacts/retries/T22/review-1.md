@@ -1,0 +1,8 @@
+8ca8cac1d1cafbd7059af9a32fd56fd35c7f8627 3a2f6a5d9c19d0860e2f2cd63c971b5b110adb55
+T22.AC1 met (T22.AC1@.dev/tasks/to-do/TASK-WF-addMuseEmber10To-20261209-032024/artifacts/check-tables-output.txt:2)
+T22.AC2 met (T22.AC2@.dev/tasks/to-do/TASK-WF-addMuseEmber10To-20261209-032024/artifacts/check-tables-negative.txt:1-9)
+F1.1 sev=blocking trigger=B4 ac=scope at=.dev/tasks/to-do/TASK-WF-addMuseEmber10To-20261209-032024/artifacts/check_tables.py:147-150 anchor="a Status equal to the wording of Task 19" chk=n,n,n,y family=T22-rule-coverage fix=in the no-head-row branch also require the Task 19 Status wording by model first=A1 origin=new: the no-head-row branch checks the seven cells but not the Status wording.
+F1.2 sev=blocking trigger=B4 ac=scope at=.dev/tasks/to-do/TASK-WF-addMuseEmber10To-20261209-032024/artifacts/check_tables.py:141-143 anchor="a 2b model with a score has no \"not found\" evidence rows, except that a model named in ./artifacts/part-a-stop.md is accepted in 2b even though it has value evidence rows" chk=n,n,n,y family=T22-rule-coverage fix=require not found evidence rows for each 2b model not named in the stop file; name DeepSeek V4.1 Flash in part-a-stop.md first=A1 origin=new: the script tests for a digit-only intelligence value instead of not found rows; DeepSeek V4.1 Flash passes without either.
+F1.3 sev=minor trigger=none ac=scope at=.dev/tasks/to-do/TASK-WF-addMuseEmber10To-20261209-032024/artifacts/check_tables.py:113-114 anchor=none chk=n,n,n,n family=T22-minor fix=report a model that appears twice in one table first=A1 origin=new: a duplicate row collapses silently.
+F1.1 resolved
+F1.2 resolved

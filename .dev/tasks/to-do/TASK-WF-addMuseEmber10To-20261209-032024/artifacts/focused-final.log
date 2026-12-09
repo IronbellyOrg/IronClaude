@@ -1,0 +1,15 @@
+tests/review/test_review_reflect_templates.py .....................      [ 88%]
+tests/review/test_review_rules_text.py .....                             [ 88%]
+tests/review/test_review_safety_cmd.py ........                          [ 88%]
+tests/review/test_review_safety_route.py ..........................      [ 89%]
+tests/review/test_review_stoprule_roundtrip.py ....................      [ 90%]
+tests/review/test_review_telemetry.py ..............................     [ 92%]
+tests/review/test_review_verify_citations.py .........                   [ 92%]
+tests/audit/test_full_docs_audit.py ...................                  [ 93%]
+tests/commands/test_worktrees_command.py ....................            [ 94%]
+tests/estimate/test_classify_paths.py .................................. [ 95%]
+.....                                                                    [ 96%]
+tests/pr_submit/test_conflict_sync_protocol.py ......................... [ 97%]
+..........................................................               [100%]
+
+================= 2158 passed, 1 skipped in 407.86s (0:06:47) ==================
