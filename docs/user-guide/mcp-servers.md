@@ -55,7 +55,7 @@ Details: [Default setup: codegraph](mcp-installation.md#default-setup-codegraph)
 
 **Purpose**: Official library documentation access
 **Triggers**: Import statements, framework keywords, documentation requests
-**Requirements**: Node.js 16+, no API key
+**Requirements**: Node.js 18+, no API key
 
 ```bash
 # Automatic activation
@@ -70,7 +70,7 @@ Details: [Default setup: codegraph](mcp-installation.md#default-setup-codegraph)
 
 **Purpose**: Real browser automation and E2E testing
 **Triggers**: Browser testing, E2E scenarios, visual validation
-**Requirements**: Node.js 16+, no API key
+**Requirements**: Node.js 18+, no API key
 
 ```bash
 # Automatic activation
@@ -85,7 +85,7 @@ Details: [Default setup: codegraph](mcp-installation.md#default-setup-codegraph)
 
 **Purpose**: Efficient pattern-based code transformations
 **Triggers**: Multi-file edits, refactoring, framework migrations
-**Requirements**: Node.js 16+, MORPH_API_KEY
+**Requirements**: Node.js 18+, MORPH_API_KEY
 
 ```bash
 # API key setup
@@ -259,7 +259,7 @@ Prefer `superclaude mcp --servers <name>` (repeat `--servers` for each server) o
 
 **Common Issues:**
 
-- **No servers connected**: Check Node.js: `node --version` (need v16+; Tavily requires v18+, Auggie requires v20+)
+- **No servers connected**: Check Node.js: `node --version` (the installer needs v18+ for every server that runs through `npx`, which includes Tavily; Auggie requires v20+)
 - **Context7 fails**: Clear cache: `npm cache clean --force`
 - **Morphllm errors**: Expected without API keys (paid service)
 - **Server timeouts**: Restart Claude Code session
@@ -271,7 +271,7 @@ Prefer `superclaude mcp --servers <name>` (repeat `--servers` for each server) o
 # Restart Claude Code session
 
 # Check dependencies
-node --version  # Should show v16+ (v18+ required for Tavily, v20+ for Auggie)
+node --version  # Should show v18+ (v20+ for Auggie)
 
 # Test without MCP (only /sc:troubleshoot and /sc:reflect accept --no-mcp)
 /sc:troubleshoot "describe the problem" --no-mcp

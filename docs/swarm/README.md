@@ -36,7 +36,7 @@ the CLI substrate behind the multi-model review/troubleshoot/spec workflows.
 ## Command surface
 
 Eight subcommands, registered under `superclaude swarm`
-(`cli/swarm/__init__.py:172-179`, wired into the root CLI at `cli/main.py:430`):
+(the group is added to the root CLI in `cli/main.py` with `main.add_command(swarm_group, name="swarm")`):
 
 | Command | One-line purpose | Full reference |
 |---|---|---|

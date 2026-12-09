@@ -1,6 +1,6 @@
 # SuperClaude Agents Guide 🤖
 
-SuperClaude provides 14 domain specialist agents that Claude Code can invoke for specialized expertise.
+SuperClaude provides 13 domain specialist agents, documented below, that Claude Code can invoke for specialized expertise (45 agent files in all on `master`; see the counts under "What are SuperClaude Agents?").
 
 ## 🧪 Testing Agent Activation
 
@@ -39,7 +39,12 @@ Before using this guide, verify agent selection works:
 
 **Important**: Agents are NOT separate AI models or software - they are context configurations that Claude Code reads to adopt specialized behaviors.
 
-IronClaude 6.0.0 ships 48 agent files (45 in 5.0.0, plus `issue-worker-t1`, `issue-worker-t2` and `issue-worker-t3`); the `/sc:issue --create` related-issue check later added three Bash-free judging agents (`issue-judge-t1`, `issue-judge-t2` and `issue-judge-t3`). This guide covers the domain specialists you invoke or that Claude may choose; the workflow agents (for example `rf-*`, `audit-*`, `eval-*`, `issue-worker-t*`, `issue-judge-t*`, `reflect-reviewer`, `troubleshoot-analyst` and `workflow-reviser`) are spawned by skills as part of their own steps.
+**Counts (version wording).** `master` at commit `51f0c9a1` (untagged; the version metadata still reads 6.1.0) ships **45** agent files. The `v6.1.0` tag and `v6.0.0` each shipped **48** (45 in 5.0.0, plus `issue-worker-t1`, `issue-worker-t2` and `issue-worker-t3` in 6.0.0). Both changes below came after the `v6.1.0` tag, so a machine installed from that tag still has 48.
+
+- **Six agents added on `master`:** `finding-grader` (the blind grader of `/sc:spec-panel-stoprule`), `issue-estimator` (the effort estimate of `/sc:issue --claim`), the three Bash-free judging agents of the `/sc:issue --create` related-issue check (`issue-judge-t1`, `issue-judge-t2`, `issue-judge-t3`) and `workflow-reviser` (the restricted repair agent of `/sc:workflow --remediate` and `--revise`). Skills spawn them; you do not invoke them.
+- **Nine agents removed on `master`:** `business-panel-experts`, `frontend-architect`, `learning-guide` and six Rigorflow agents (`rf-analyst`, `rf-assembler`, `rf-task-builder`, `rf-task-executor`, `rf-task-researcher`, `rf-team-lead`). Only `rf-qa` and `rf-qa-qualitative` remain of the `rf-*` family. `superclaude install --force` and `superclaude update` remove one of these nine from `~/.claude/agents/` only when the file is byte-identical to a copy shipped in `v5.0.0`, `v6.0.0` or `v6.1.0`; a file you changed, or one installed from `integration` or `master`, is kept and the installer prints the `rm` command to remove it by hand.
+
+This guide covers the domain specialists you invoke or that Claude may choose (13 sections below); the workflow agents (for example `rf-qa`, `rf-qa-qualitative`, `audit-*`, `eval-*`, `issue-worker-t*`, `issue-judge-t*`, `issue-estimator`, `finding-grader`, `reflect-reviewer`, `troubleshoot-analyst` and `workflow-reviser`) are spawned by skills as part of their own steps. A few other installed agents (`socratic-mentor`, `self-review`, `repo-index` and `deep-research`) can be called by name and have no section here.
 
 ### Two Ways to Use Agents
 
