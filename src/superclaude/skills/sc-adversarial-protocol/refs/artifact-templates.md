@@ -150,6 +150,16 @@ When comparing more than 2 variants, tables expand horizontally with one column 
 
 ## Section 3: base-selection.md Template
 
+The scoring tables below specify required content, not a second hand-authored output.
+Follow `scoring-protocol.md` A.6: capture `candidate-inputs.json` from the complete
+original invocation before evaluation. Replace the qualitative tables, summary,
+floor check, combined score table and selected-base heading below with the single
+marked block produced by `--render-report --candidates`. Keep quantitative metric
+details, position-bias log, margin/tiebreaker analysis, rationale and strengths outside
+the block. Never repeat authoritative score cells outside it. Validate the assembled
+`base-selection.md` with `--report` and the unchanged original candidate manifest;
+only that final exit 0 supplies `validated-scoring.json`, not rendering alone.
+
 ```markdown
 # Base Selection Report
 

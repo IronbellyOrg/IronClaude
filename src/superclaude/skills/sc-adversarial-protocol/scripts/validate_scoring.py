@@ -204,6 +204,137 @@ def validate_record(record: object) -> dict:
     }
 
 
+REPORT_START = "<!-- BEGIN VALIDATED SCORING -->"
+REPORT_END = "<!-- END VALIDATED SCORING -->"
+
+
+def validate_candidates(result: dict, expected: object) -> None:
+    """Compare against the caller's original input IDs, not the record's own count."""
+    if not isinstance(expected, list) or not 2 <= len(expected) <= 10:
+        raise ValueError("original candidates must contain 2-10 IDs")
+    names = [_text(name, "original candidate ID") for name in expected]
+    if len(set(names)) != len(names):
+        raise ValueError("original candidate IDs must be unique")
+    if [variant["id"] for variant in result["variants"]] != names:
+        raise ValueError("candidate IDs/order must match the complete original input")
+
+
+def _cell(value: object) -> str:
+    """Keep evidence inside one Markdown cell, including literal HTML and pipes."""
+    return (
+        str(value)
+        .replace("\\", "\\\\")
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("|", "\\|")
+        .replace("\r\n", "\n")
+        .replace("\r", "\n")
+        .replace("\n", "<br>")
+    )
+
+
+def render_report(result: dict) -> str:
+    """Render the authoritative scoring block only from reconciled facts."""
+    rubric = load_rubric()
+    variants = result["variants"]
+    lines = [REPORT_START, "## Validated qualitative scoring", ""]
+
+    def table(headers, rows):
+        lines.append("| " + " | ".join(_cell(cell) for cell in headers) + " |")
+        lines.append("| " + " | ".join("---" for _ in headers) + " |")
+        lines.extend(
+            "| " + " | ".join(_cell(cell) for cell in row) + " |" for row in rows
+        )
+        lines.append("")
+
+    final = [{row["id"]: row for row in variant["final"]} for variant in variants]
+    dimensions = dict.fromkeys(row["dimension"] for row in rubric.values())
+    for dimension in dimensions:
+        lines.extend([f"### {dimension} (5 criteria)", ""])
+        headers = ["Criterion", "Meaning"]
+        for variant in variants:
+            headers.extend(
+                f"{variant['id']} {field}" for field in ("verdict", "claim", "evidence")
+            )
+        rows = []
+        for key, definition in rubric.items():
+            if definition["dimension"] == dimension:
+                row = [key, definition["criterion"]]
+                for candidate in final:
+                    row.extend(
+                        candidate[key][field]
+                        for field in ("verdict", "claim", "evidence")
+                    )
+                rows.append(row)
+        rows.append(
+            ["Subtotal", ""]
+            + [
+                cell
+                for variant in variants
+                for cell in (f"{variant['subtotals'][dimension]}/5", "", "")
+            ]
+        )
+        table(headers, rows)
+    lines.extend(["### Qualitative summary and combined scores", ""])
+    table(
+        [
+            "Candidate",
+            "Total MET",
+            "Denominator",
+            "Qualitative",
+            "Quantitative",
+            "Combined",
+        ],
+        [
+            [
+                variant["id"],
+                variant["total_met"],
+                variant["denominator"],
+                format(variant["qual_score"], ".17g"),
+                format(variant["quant_score"], ".17g"),
+                format(variant["variant_score"], ".17g"),
+            ]
+            for variant in variants
+        ],
+    )
+    lines.extend(["### Edge Case Floor Check", ""])
+    table(
+        ["Candidate", "Invariant subtotal", "Eligible"],
+        [
+            [
+                variant["id"],
+                f"{variant['invariant_met']}/5",
+                str(variant["eligible"]).lower(),
+            ]
+            for variant in variants
+        ],
+    )
+    lines.extend(
+        [
+            f"Floor suspended: {str(result['floor_suspended']).lower()}",
+            f"Floor warning: {result['floor_warning'] or 'None'}",
+            "",
+            "### Selected base",
+            "",
+            _cell(result["selected_base"]),
+            REPORT_END,
+        ]
+    )
+    return "\n".join(lines) + "\n"
+
+
+def validate_report(result: dict, text: str) -> None:
+    """Reject missing, duplicate or stale authoritative scoring blocks."""
+    if text.count(REPORT_START) != 1 or text.count(REPORT_END) != 1:
+        raise ValueError(
+            "report must contain exactly one complete validated scoring block"
+        )
+    start, end = text.index(REPORT_START), text.index(REPORT_END) + len(REPORT_END)
+    if text[start:end] != render_report(result).rstrip("\n"):
+        raise ValueError("visible scoring block does not match reconciled scoring data")
+
+
 def _unique_keys(pairs: list) -> dict:
     result = {}
     for key, value in pairs:
@@ -216,12 +347,42 @@ def _unique_keys(pairs: list) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("record", type=Path)
+    parser.add_argument(
+        "--candidates",
+        type=Path,
+        required=True,
+        help="JSON array of original candidate IDs saved by the caller before evaluation",
+    )
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument(
+        "--render-report",
+        action="store_true",
+        help="render the scoring block; not the final report-validation gate",
+    )
+    mode.add_argument(
+        "--report",
+        type=Path,
+        help="existing readable report whose authoritative scoring block must agree",
+    )
     args = parser.parse_args()
     try:
         record = json.loads(
             args.record.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys
         )
-        print(json.dumps(validate_record(record), indent=2, allow_nan=False))
+        result = validate_record(record)
+        expected = json.loads(
+            args.candidates.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys
+        )
+        validate_candidates(result, expected)
+        if args.render_report:
+            print(render_report(result), end="")
+            print(
+                "Rendered only; --report validation is required before selection.",
+                file=sys.stderr,
+            )
+        else:
+            validate_report(result, args.report.read_text(encoding="utf-8"))
+            print(json.dumps(result, indent=2, allow_nan=False))
     except (OSError, ValueError, IndexError) as error:
         print(f"Invalid scoring record: {error}", file=sys.stderr)
         return 1

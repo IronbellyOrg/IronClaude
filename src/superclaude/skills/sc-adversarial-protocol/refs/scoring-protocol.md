@@ -229,22 +229,42 @@ This mitigates position bias; it does not establish factual correctness.
 
 ## A.6 Scoring Record Validation (before base selection)
 
-Write `scoring-record.json` beside `base-selection.md`. It is a complete evidence
-record, not an optional summary. Resolve this skill globally at
+Before evaluation, save `candidate-inputs.json` beside `base-selection.md`: a JSON
+array of every original invocation candidate ID in input order (2-10 unique nonempty
+strings). Obtain these IDs from the actual comparison inputs, never from the later
+scoring record; do not regenerate this manifest after evaluation. Write the complete
+evidence record as `scoring-record.json` in the same directory.
+Resolve this skill globally at
 `~/.claude/skills/sc-adversarial-protocol/` first, then project
 `.claude/skills/sc-adversarial-protocol/`; use the selected copy's adjacent script
-and reference together. With the available Python environment, run:
+and reference together. With the available Python environment, first render:
 
 ```text
-uv run --no-project --no-sync python -I "<resolved-skill>/scripts/validate_scoring.py" "<artifacts-dir>/scoring-record.json"
+uv run --no-project --no-sync python -I "<resolved-skill>/scripts/validate_scoring.py" "<artifacts-dir>/scoring-record.json" --candidates "<artifacts-dir>/candidate-inputs.json" --render-report
+```
+
+Persist stdout as the single authoritative scoring block in `base-selection.md`,
+including its BEGIN/END VALIDATED SCORING markers. It includes all six groups,
+every candidate's final claim/evidence/verdict, subtotals, /30 totals, component and
+combined scores, floor status and selected ID. Do not hand-edit or duplicate those
+scoring cells outside the block. The Section 3 template's tables describe required
+content; replace that scoring portion with the generated block, not a second copy.
+Surrounding quantitative metric details, bias/disagreement log, margin/tiebreaker
+analysis, selection rationale and strengths remain required. Rendering exit 0 is
+NOT final acceptance: after assembling the readable report, run:
+
+```text
+uv run --no-project --no-sync python -I "<resolved-skill>/scripts/validate_scoring.py" "<artifacts-dir>/scoring-record.json" --candidates "<artifacts-dir>/candidate-inputs.json" --report "<artifacts-dir>/base-selection.md"
 ```
 
 Do not install dependencies to make this gate pass. If execution is unavailable,
-the record is invalid, or the command exits nonzero, STOP before selection and
-retain the diagnostic. On exit 0, save stdout as `validated-scoring.json` and render
-report verdicts, subtotals, denominator, component scores and eligibility exclusively
-from that output. Evidence truth and quantitative metric computation still need the
-existing evaluator; this validator checks structure and arithmetic, not factual merit.
+either input is invalid, the scoring block differs or is missing/duplicated, or
+either command exits nonzero, STOP before accepting selection and retain the
+diagnostic. Only the final `--report` exit 0 yields `validated-scoring.json`: save
+its stdout there. Keep the candidate manifest, record, readable report and diagnostic.
+The helper only reads files; the caller persists stdout. Its exact block comparison
+does not judge surrounding prose, factual evidence, quantitative metric computation
+or ranking/tiebreaker correctness. Those still need the existing evaluator.
 
 Record fields:
 

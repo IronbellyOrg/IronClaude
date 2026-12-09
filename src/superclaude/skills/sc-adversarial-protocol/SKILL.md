@@ -1744,13 +1744,20 @@ position_bias_mitigation:
 
 ### Combined Scoring & Tiebreaker (T04.04, T04.05)
 
-Before selecting a base, execute `refs/scoring-protocol.md` A.6: persist both complete
-30-ID passes and all disagreements (including INV-1 through INV-5) in
-`scoring-record.json`, validate with the selected skill copy's `scripts/validate_scoring.py`,
-and retain `validated-scoring.json`. A nonzero exit or unavailable validator STOPS
-selection; do not use an unchecked prose total. Render the six final subtotals,
-/30 total and per-variant eligibility or explicit all-zero suspension from that output.
-The validator does not judge evidence truth or replace the existing debate tiebreakers.
+Before evaluation, execute `refs/scoring-protocol.md` A.6's input capture: save every
+original invocation candidate ID in order in `candidate-inputs.json`, not from the
+later scoring record. Before accepting base selection, persist both complete 30-ID
+passes and all disagreements (including INV-1 through INV-5) in `scoring-record.json`.
+Use the selected skill copy's `scripts/validate_scoring.py` with `--candidates` and
+`--render-report` to generate the single marked authoritative scoring block in
+`base-selection.md`; do not duplicate its scoring cells in hand-authored tables.
+Then run with the same original manifest and `--report base-selection.md`, retaining
+stdout as `validated-scoring.json`. Rendering alone is not this final gate.
+A nonzero exit or unavailable validator STOPS selection; do not use an unchecked
+prose total. The block includes every candidate, six final subtotals, /30 total,
+component/combined scores and eligibility or explicit all-zero suspension before
+the selected ID. The validator does not judge surrounding prose or evidence truth,
+compute quantitative metrics or replace the existing ranking/debate tiebreakers.
 
 ```yaml
 combined_scoring:
