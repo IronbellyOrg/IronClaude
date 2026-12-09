@@ -112,10 +112,10 @@ preserves these observations; the earlier 915 pilot sent neither replacement to 
 **Note on Tier 0 versus Tier 1a.** Tier 0 is a price category, not a capability step: Opus 5.5 (59)
 outscores both Tier 0 models (GPT-6 Astra 57, Claude Fable 5.1 49) on overall intelligence, and Sonnet 5.5 (55)
 outscores Fable 5.1 but not GPT-6 Astra. Tier 0 is kept for the cases where
-its specific strengths (Fable's HLE score, Astra's terminal score) are worth 2.5-5x the price. On v5.0.2 those two
-scores no longer lead the Claude models: Fable's HLE-Diamond (60.1) is below Opus 5.5 (67.9) and GPT-6 Astra
-(63.8), and Astra's Terminal-Bench 4.0 (59.1) is below Opus 5.5 (59.6) and Sonnet 5.5 (63.6). The tier
-decision is the owner's and is left as written.
+its specific strengths (Fable's HLE score, Astra's terminal score) are worth 2.5-5x the price. On v5.0.2 neither
+score is the highest in that comparison: Fable's HLE-Diamond (60.1) is below Opus 5.5 (67.9) and GPT-6 Astra
+(63.8), though above Sonnet 5.5 (53.3), and Astra's Terminal-Bench 4.0 (59.1) is below both Opus 5.5 (59.6) and
+Sonnet 5.5 (63.6). The tier decision is the owner's and is left as written.
 
 **Candidates not yet placed** (scored, would fit, but not served by the company gateway on
 2026-10-14): Xiaomi MiMo-V2.6-Pro (Tier 2 fit on v4.3.2 scores; v5.0.2 score 30, below the Tier 2 range of
