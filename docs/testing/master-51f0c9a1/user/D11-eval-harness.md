@@ -13,7 +13,7 @@ Anchor: 51f0c9a1 (untagged, version metadata 6.1.0)
 | Tag | Meaning |
 |---|---|
 | `[FREE]` | Read-only. Writes nothing. |
-| `[LOCAL-WRITE]` | Writes only under two folders that Step 7 makes for this run with `mktemp`: `$W` (`/tmp/d11.<random>`) and `$R` (`/tmp/eval-runs/d11.<random>`), where `$R/t1` to `$R/t7` are the run folders. No model, no network. |
+| `[LOCAL-WRITE]` | Writes only under two folders that the Setup makes for this run with `mktemp`: `$W` (`/tmp/d11.<random>`) and `$ER` (`/tmp/eval-runs/d11.<random>`), where `$ER/t1` to `$ER/t7` are the run folders. No model, no network. |
 | `[CLAUDE-SESSION]` | Needs the `claude` CLI logged in; model use. |
 
 Tier A and Tier B (Steps 1 to 14) were run by the guide author at the anchor against a throwaway home (twice: once with an empty `~/.claude` folder, once with a `settings.json` that carries the IronClaude hooks). Tier C (Step 15) was **not run**.
@@ -23,9 +23,9 @@ Tier A and Tier B (Steps 1 to 14) were run by the guide author at the anchor aga
 - `superclaude` at this build installed for your user. `superclaude --version` prints `SuperClaude, version 6.1.0` (the version metadata of the anchor; the anchor is `master` commit 51f0c9a1, past the `v6.1.0` tag).
 - A Linux host. `eval doctor` refuses any other system with exit 2 (`commands.py:598-610,843-849`); `list`, `describe` and `run` have no platform check in the code.
 - `claude`, `make`, `jq` and `git` on your `PATH`, `claude --version` at least 0.5.0, and a `~/.claude/` folder: these are the HARD rows of `eval doctor` (Step 5). The steps use `jq` to read JSON.
-- A bash shell, the same one for the whole guide: `$W` and `$R` are shell variables that Step 7 sets (if you open a new shell, set them again to the two folders Step 7 printed). `/tmp/eval-runs` may already exist and hold other people's runs; this guide writes only into the one new folder `$R` that `mktemp` makes inside it, so each run of the guide has its own folders and cannot touch another run's.
+- A bash shell, the same one for the whole guide: `$W` and `$ER` are shell variables that the Setup sets (if you open a new shell, set them again to the two folders the Setup printed). `/tmp/eval-runs` may already exist and hold other people's runs; this guide writes only into the one new folder `$ER` that `mktemp` makes inside it, so each run of the guide has its own folders and cannot touch another run's.
 - These commands only **read** your `~/.claude` (`eval run` reads `~/.claude/settings.json` for its coverage gate, Step 13) and write nothing there. If you prefer not to point them at your real home, make a throwaway one and put `HOME="$TH"` in front of each `superclaude` command: `TH=$(mktemp -d) && mkdir -p "$TH/.claude"` (an empty `.claude` folder is enough for every step; Step 13 then takes its no-matcher branch).
-- Every file Tier B creates is under `$W` or `$R/t1`..`t7`.
+- Every file Tier B creates is under `$W` or `$ER/t1`..`t7`.
 - Tier C only (Step 15): the `claude` CLI logged in, and `uv` on your `PATH` (the `/sc:cli-eval` protocol runs the CLI as `uv run superclaude eval ...`).
 
 ## What you're verifying
@@ -33,7 +33,7 @@ Tier A and Tier B (Steps 1 to 14) were run by the guide author at the anchor aga
 - `eval list` shows **15** suites (**59** evals in total; `real` has 17) and exits 0; `eval describe` prints a validated suite as YAML or JSON and exits 2 for an unknown suite or eval id.
 - `eval doctor --json --no-mcp` exits 0 on a ready host: 11 rows, no HARD failure, the four MCP rows skipped by the flag and `vendored.ptytest` a soft skip (the PTY harness is not shipped).
 - `--output-dir` must be a strict sub-folder of `/tmp/eval-runs` or of `<current folder>/.dev/eval-runs`; the bare `/tmp/eval-runs` and any other path exit 2 with the scratch-root policy text, before anything is written (`config.py:227-248`).
-- **Where a run writes its reports (re-checked by a real run).** `eval run --suite real --no-pty --no-mcp --output-dir $R/t1 --junit` exits 0, marks all 17 evals `SKIPPED` (`--no-pty`), and writes `summary.md`, `summary.json`, `summary.yaml`, `junit.xml` and an empty `homes/` folder into **`$R/t1/.dev/eval-runs/<YYYY-MM-DD>/<HHMMSSZ>-<8 hex>/`**. `--output-dir` is the output root, not the run folder: nothing lands directly in `$R/t1` except the `.dev` folder (`commands.py:1723-1751`; `artifact_layout.py:174-199`). The v5.0.0 guide already said this; a scan note that suggested otherwise was wrong.
+- **Where a run writes its reports (re-checked by a real run).** `eval run --suite real --no-pty --no-mcp --output-dir $ER/t1 --junit` exits 0, marks all 17 evals `SKIPPED` (`--no-pty`), and writes `summary.md`, `summary.json`, `summary.yaml`, `junit.xml` and an empty `homes/` folder into **`$ER/t1/.dev/eval-runs/<YYYY-MM-DD>/<HHMMSSZ>-<8 hex>/`**. `--output-dir` is the output root, not the run folder: nothing lands directly in `$ER/t1` except the `.dev` folder (`commands.py:1723-1751`; `artifact_layout.py:174-199`). The v5.0.0 guide already said this; a scan note that suggested otherwise was wrong.
 - **Results are not authoritative.** `eval run` always uses `_NullLifecycleExecutor`, which starts no Claude process and returns exit 0 with empty output for every eval (`commands.py:1357-1405`), and prints `eval run: WARNING: _NullLifecycleExecutor active — non-production executor selected; run results MUST NOT be treated as authoritative.` on stderr unless `--json` is given (`commands.py:1879-1885`). Without `--no-pty` the `real` suite reports 17 `PASS` in well under a second (Step 12): that is the stub, not a test result.
 - Exit codes of `eval run`: 0 clean, 1 at least one FAIL / ERRORED / TIMEOUT / XPASS, 2 harness rejection (bad flag, scratch-root violation, unknown suite or eval, coverage gate, disk budget), 3 interrupted (`commands.py:1989-2004`; `exit_codes.py:21-24`; `eval run --help`).
 - `/sc:cli-eval run` lists suites through the CLI, asks you to pick one and confirm the exact command and flags, runs it, and reports per-eval status from `summary.json`, labelling an all-`SKIPPED` run as skipped (not passed) and a null-executor run as non-authoritative. Its `--unattended` worker mode needs `--suite` and `--output-dir` (Step 15).
@@ -60,6 +60,18 @@ Settings this guide does not exercise: `--keep-home` (nothing to keep: the null 
 ---
 
 ## Steps
+
+### Setup (do this before Step 1, in the shell you will use for the whole guide)
+
+**Do:**
+
+```bash
+W=$(mktemp -d /tmp/d11.XXXXXX) && mkdir -p /tmp/eval-runs && ER=$(mktemp -d /tmp/eval-runs/d11.XXXXXX) && echo "W=$W" && echo "ER=$ER"
+case "$W" in /tmp/d11.*) ;; *) echo "STOP: W is not a /tmp/d11.* folder"; false;; esac
+case "$ER" in /tmp/eval-runs/d11.*) ;; *) echo "STOP: ER is not a /tmp/eval-runs/d11.* folder"; false;; esac
+```
+
+**Expected result:** two lines, `W=/tmp/d11.<random>` and `ER=/tmp/eval-runs/d11.<random>`, and no `STOP` line. `mktemp` makes each folder new and unique, so no other run or earlier run of this guide shares them. `$W` is the working folder and `$ER` the root of this guide's run folders (`$ER/t1` to `$ER/t7`); the guide's own variable `R` (a run folder in Steps 9, 12 and 15) is a different one. A new shell loses both variables: set them again to the two folders printed here.
 
 ### Tier A: free smoke (read-only)
 
@@ -246,8 +258,8 @@ The four MCP rows carry `skipped_by_flag: true`. `vendored.ptytest` is a soft sk
 
 ```bash
 cd /tmp
-superclaude eval doctor --no-mcp --output-dir $R/t1 >/dev/null; echo "exit=$?"
-ls -d $R/t1 2>/dev/null || echo "no t1"
+superclaude eval doctor --no-mcp --output-dir $ER/t1 >/dev/null; echo "exit=$?"
+ls -d $ER/t1 2>/dev/null || echo "no t1"
 superclaude eval doctor --no-mcp --output-dir /tmp/eval-runs >/dev/null; echo "exit=$?"
 superclaude eval doctor --no-mcp --output-dir $W/out 2>&1 >/dev/null | head -1; echo "exit=${PIPESTATUS[0]}"
 ```
@@ -282,17 +294,16 @@ exit=2
 
 Run Tier B in one terminal, in the order given.
 
-#### Step 7, Create the sandbox `[LOCAL-WRITE]`
+#### Step 7, Enter the sandbox `[LOCAL-WRITE]`
 
 **Do:**
 
 ```bash
-W=$(mktemp -d /tmp/d11.XXXXXX) && mkdir -p /tmp/eval-runs && R=$(mktemp -d /tmp/eval-runs/d11.XXXXXX) && cd "$W" && pwd && echo "R=$R"
-case "$W" in /tmp/d11.*) ;; *) echo "STOP: W is not a /tmp/d11.* folder"; false;; esac
+cd "$W" && pwd
 grep -c 'mcp__auggie__' ~/.claude/settings.json 2>/dev/null || echo "no matcher"
 ```
 
-**Expected result:** no `STOP` line; the folder `W` (`/tmp/d11.<random>`) on one line and `R=/tmp/eval-runs/d11.<random>` on the next (in the expected results below, `$W` and `$R` stand for those two folders). The last line is a number of at least `1` if the IronClaude hooks are installed in your `~/.claude/settings.json` (the `auggie-flag-clear.sh` PostToolUse matcher, `hooks.json:149`), else `0` or `no matcher`. Write it down: Step 13 depends on it. (source: the same grep, pointed at a `settings.json` built from the anchor's `hooks.json`, printed `1`; with no `settings.json` the `grep -c` fails and the `echo` branch prints `no matcher`, which is the shell logic of the command itself; Step 13 was run on both kinds of home)
+**Expected result:** the folder `$W` (`/tmp/d11.<random>`). In the expected results below, `$W` and `$ER` stand for the two folders the Setup printed. The last line is a number of at least `1` if the IronClaude hooks are installed in your `~/.claude/settings.json` (the `auggie-flag-clear.sh` PostToolUse matcher, `hooks.json:149`), else `0` or `no matcher`. Write it down: Step 13 depends on it. (source: the same grep, pointed at a `settings.json` built from the anchor's `hooks.json`, printed `1`; with no `settings.json` the `grep -c` fails and the `echo` branch prints `no matcher`, which is the shell logic of the command itself; Step 13 was run on both kinds of home)
 
 **Pass/Fail:** ☐ PASS ☐ FAIL, notes: `______`
 
@@ -303,8 +314,8 @@ grep -c 'mcp__auggie__' ~/.claude/settings.json 2>/dev/null || echo "no matcher"
 ```bash
 cd $W
 superclaude eval run --suite real --no-pty --no-mcp --output-dir /tmp/eval-runs --junit; echo "exit=$?"
-superclaude eval run --suite real --no-pty --no-mcp --output-dir $R/t1 --junit; echo "exit=$?"
-find $R/t1 -mindepth 1 | sort
+superclaude eval run --suite real --no-pty --no-mcp --output-dir $ER/t1 --junit; echo "exit=$?"
+find $ER/t1 -mindepth 1 | sort
 ```
 
 **Expected result:**
@@ -317,15 +328,15 @@ cliEval scratch root policy (AC12 / OPS-002):
 exit=2
 eval run: WARNING: _NullLifecycleExecutor active — non-production executor selected; run results MUST NOT be treated as authoritative.
 exit=0
-$R/t1/.dev
-$R/t1/.dev/eval-runs
-$R/t1/.dev/eval-runs/<YYYY-MM-DD>
-$R/t1/.dev/eval-runs/<YYYY-MM-DD>/<RUN>
-$R/t1/.dev/eval-runs/<YYYY-MM-DD>/<RUN>/homes
-$R/t1/.dev/eval-runs/<YYYY-MM-DD>/<RUN>/junit.xml
-$R/t1/.dev/eval-runs/<YYYY-MM-DD>/<RUN>/summary.json
-$R/t1/.dev/eval-runs/<YYYY-MM-DD>/<RUN>/summary.md
-$R/t1/.dev/eval-runs/<YYYY-MM-DD>/<RUN>/summary.yaml
+$ER/t1/.dev
+$ER/t1/.dev/eval-runs
+$ER/t1/.dev/eval-runs/<YYYY-MM-DD>
+$ER/t1/.dev/eval-runs/<YYYY-MM-DD>/<RUN>
+$ER/t1/.dev/eval-runs/<YYYY-MM-DD>/<RUN>/homes
+$ER/t1/.dev/eval-runs/<YYYY-MM-DD>/<RUN>/junit.xml
+$ER/t1/.dev/eval-runs/<YYYY-MM-DD>/<RUN>/summary.json
+$ER/t1/.dev/eval-runs/<YYYY-MM-DD>/<RUN>/summary.md
+$ER/t1/.dev/eval-runs/<YYYY-MM-DD>/<RUN>/summary.yaml
 ```
 
 The bare root is refused before anything is written (no `eval run:` prefix on this message). `<YYYY-MM-DD>` is today's UTC date and `<RUN>` is `<HHMMSSZ>-<8 hex>`, the UTC start time plus a hash of the suite name and start time (the author's run: `2026-12-08` and `232624Z-5406cfac`); `homes/` stays empty. The WARNING goes to stderr. This is the real location of the reports: under `.dev/eval-runs/<date>/<run>/` inside `--output-dir`, not directly in it. (source: real run at the anchor; scratch root `commands.py:1723-1751`; layout `artifact_layout.py:174-199`; WARNING `commands.py:1879-1885`)
@@ -337,7 +348,7 @@ The bare root is refused before anything is written (no `eval run:` prefix on th
 **Do:**
 
 ```bash
-R=$(ls -d $R/t1/.dev/eval-runs/*/*/); echo "$R"
+R=$(ls -d $ER/t1/.dev/eval-runs/*/*/); echo "$R"
 grep '^## Result' "$R/summary.md"
 jq -c '.totals' "$R/summary.json"
 jq -c '.counts' "$R/summary.json"
@@ -350,7 +361,7 @@ grep -E '^(run_id|parallel|manifest_version):' "$R/summary.yaml"
 **Expected result:**
 
 ```text
-$R/t1/.dev/eval-runs/<YYYY-MM-DD>/<RUN>/
+$ER/t1/.dev/eval-runs/<YYYY-MM-DD>/<RUN>/
 ## Result: 0 passed, 0 failed, 17 skipped, 0 errored, 0 interrupted, 0 timeout
 {"passed":0,"failed":0,"skipped":17,"errored":0,"interrupted":0,"timeout":0}
 {"manifest_n":17,"expanded_n_prime":17,"kept_k":0,"skipped_s":17,"kept_plus_skipped_equals_n_prime":true}
@@ -374,15 +385,15 @@ parallel: 8
 
 ```bash
 cd $W
-superclaude eval run --suite real --no-pty --no-mcp --output-dir $R/t2 --verbose; echo "exit=$?"
-superclaude eval run --suite real --no-pty --no-mcp --output-dir $R/t3 --json 2>&1 | head -2; echo "exit=${PIPESTATUS[0]}"
+superclaude eval run --suite real --no-pty --no-mcp --output-dir $ER/t2 --verbose; echo "exit=$?"
+superclaude eval run --suite real --no-pty --no-mcp --output-dir $ER/t3 --json 2>&1 | head -2; echo "exit=${PIPESTATUS[0]}"
 ```
 
 **Expected result:**
 
 ```text
 eval run: WARNING: _NullLifecycleExecutor active — non-production executor selected; run results MUST NOT be treated as authoritative.
-run <RUN>: 0P/0F/17S/0E/0I/0T in 0.00s -> $R/t2/.dev/eval-runs/<YYYY-MM-DD>/<RUN>
+run <RUN>: 0P/0F/17S/0E/0I/0T in 0.00s -> $ER/t2/.dev/eval-runs/<YYYY-MM-DD>/<RUN>
 exit=0
 {
   "run_id": "<RUN>",
@@ -399,23 +410,23 @@ exit=0
 
 ```bash
 cd $W
-superclaude eval run --suite real --no-pty --no-mcp --eval E1 --eval E2.1 --output-dir $R/t4 --verbose 2>/dev/null; echo "exit=$?"
-superclaude eval run --suite real --no-pty --no-mcp --eval E99 --output-dir $R/t5; echo "exit=$?"
-find $R/t5 -mindepth 1 | sort
+superclaude eval run --suite real --no-pty --no-mcp --eval E1 --eval E2.1 --output-dir $ER/t4 --verbose 2>/dev/null; echo "exit=$?"
+superclaude eval run --suite real --no-pty --no-mcp --eval E99 --output-dir $ER/t5; echo "exit=$?"
+find $ER/t5 -mindepth 1 | sort
 ```
 
 **Expected result:**
 
 ```text
-run <RUN>: 0P/0F/2S/0E/0I/0T in 0.00s -> $R/t4/.dev/eval-runs/<YYYY-MM-DD>/<RUN>
+run <RUN>: 0P/0F/2S/0E/0I/0T in 0.00s -> $ER/t4/.dev/eval-runs/<YYYY-MM-DD>/<RUN>
 exit=0
 eval run: EvalNotFound: no specs match ['E99'] in suite='real'
 exit=2
-$R/t5/.dev
-$R/t5/.dev/eval-runs
-$R/t5/.dev/eval-runs/<YYYY-MM-DD>
-$R/t5/.dev/eval-runs/<YYYY-MM-DD>/<RUN>
-$R/t5/.dev/eval-runs/<YYYY-MM-DD>/<RUN>/homes
+$ER/t5/.dev
+$ER/t5/.dev/eval-runs
+$ER/t5/.dev/eval-runs/<YYYY-MM-DD>
+$ER/t5/.dev/eval-runs/<YYYY-MM-DD>/<RUN>
+$ER/t5/.dev/eval-runs/<YYYY-MM-DD>/<RUN>/homes
 ```
 
 `--eval` can be repeated. Observed-as-coded: the unknown id exits 2 only after the run folder and `homes/` were created, and no summary is written; `--suite nope` behaves the same way. The two commands may print the same `<RUN>` when they start in the same second. (source: real run at the anchor; `commands.py:1753-1811`; `eval run --help`)
@@ -428,8 +439,8 @@ $R/t5/.dev/eval-runs/<YYYY-MM-DD>/<RUN>/homes
 
 ```bash
 cd $W
-superclaude eval run --suite real --no-mcp --output-dir $R/t6 --verbose; echo "exit=$?"
-R=$(ls -d $R/t6/.dev/eval-runs/*/*/)
+superclaude eval run --suite real --no-mcp --output-dir $ER/t6 --verbose; echo "exit=$?"
+R=$(ls -d $ER/t6/.dev/eval-runs/*/*/)
 ls "$R"; ls "$R/per-eval" | wc -l; ls "$R/homes" | wc -l
 ```
 
@@ -437,7 +448,7 @@ ls "$R"; ls "$R/per-eval" | wc -l; ls "$R/homes" | wc -l
 
 ```text
 eval run: WARNING: _NullLifecycleExecutor active — non-production executor selected; run results MUST NOT be treated as authoritative.
-run <RUN>: 17P/0F/0S/0E/0I/0T in <well under 1>s -> $R/t6/.dev/eval-runs/<YYYY-MM-DD>/<RUN>
+run <RUN>: 17P/0F/0S/0E/0I/0T in <well under 1>s -> $ER/t6/.dev/eval-runs/<YYYY-MM-DD>/<RUN>
 exit=0
 homes
 per-eval
@@ -458,10 +469,10 @@ All 17 evals report `PASS` within a fraction of a second (the author's run: 0.31
 
 ```bash
 cd $W
-superclaude eval run --suite eval_smoke --no-pty --no-mcp --output-dir $R/t7 --verbose; echo "exit=$?"
-ls -A $R/t7/.dev/eval-runs/*/*/
+superclaude eval run --suite eval_smoke --no-pty --no-mcp --output-dir $ER/t7 --verbose; echo "exit=$?"
+ls -A $ER/t7/.dev/eval-runs/*/*/
 TMPHOME=$(mktemp -d $W/home.XXXX)
-HOME=$TMPHOME superclaude eval run --suite eval_smoke --no-pty --no-mcp --output-dir $R/t7/empty-home --verbose; echo "exit=$?"
+HOME=$TMPHOME superclaude eval run --suite eval_smoke --no-pty --no-mcp --output-dir $ER/t7/empty-home --verbose; echo "exit=$?"
 ls -A "$TMPHOME" | wc -l; rm -rf "$TMPHOME"
 ```
 
@@ -474,7 +485,7 @@ exit=2
 coverage_missing:mcp__auggie__.__mcp__auggie-mcp__.__mcp__airis-mcp-gateway__auggie_.__mcp__litellm__augment_code-._
 homes
 eval run: WARNING: _NullLifecycleExecutor active — non-production executor selected; run results MUST NOT be treated as authoritative.
-run <RUN>: 0P/0F/3S/0E/0I/0T in 0.00s -> $R/t7/empty-home/.dev/eval-runs/<YYYY-MM-DD>/<RUN>
+run <RUN>: 0P/0F/3S/0E/0I/0T in 0.00s -> $ER/t7/empty-home/.dev/eval-runs/<YYYY-MM-DD>/<RUN>
 exit=0
 0
 ```
@@ -520,7 +531,7 @@ Without `--output-dir` the run folder is `.dev/eval-runs/<date>/<run-id>/` under
 mkdir -p $W/proj && cd $W/proj && claude
 ```
 
-Send this prompt. When it asks you to confirm the invocation, ask for `--no-pty --no-mcp --output-dir $R/t7/cli-eval --verbose`; if it offers the empty-HOME workaround, accept it:
+Send this prompt. When it asks you to confirm the invocation, ask for `--no-pty --no-mcp --output-dir <the ER folder>/t7/cli-eval --verbose`, typing the real path that `echo "$ER"/t7/cli-eval` prints in your shell (the Claude session does not see your shell variables, so a literal `$ER` would expand to nothing there and the run would be refused by the scratch-root rule); if it offers the empty-HOME workaround, accept it:
 
 ```text
 /sc:cli-eval run --suite eval_smoke
@@ -529,8 +540,8 @@ Send this prompt. When it asks you to confirm the invocation, ask for `--no-pty 
 Then, in a shell:
 
 ```bash
-ls -d $R/t7/cli-eval/.dev/eval-runs/*/*/
-R=$(ls -d $R/t7/cli-eval/.dev/eval-runs/*/*/ | tail -1); ls -A "$R"
+ls -d $ER/t7/cli-eval/.dev/eval-runs/*/*/
+R=$(ls -d $ER/t7/cli-eval/.dev/eval-runs/*/*/ | tail -1); ls -A "$R"
 jq -c '.totals' "$R/summary.json" 2>/dev/null || echo "no summary"
 ls -A $W/proj
 ```
@@ -554,10 +565,10 @@ Run these from `$W` after Step 14. Rows tagged `(real run)` were run at the anch
 
 | Try this | Expected behavior | Source | Pass/Fail |
 |---|---|---|---|
-| `[FREE]` `superclaude eval run --suite real --timeout-mult 0 --output-dir $R/t7/x; echo "exit=$?"; ls -d $R/t7/x` | `eval run: --timeout-mult must be > 0; got 0.0`, `exit=2`, and no `x` folder (checked before any write) (real run) | `commands.py:1697-1702` | ☐ |
-| `[FREE]` `superclaude eval run --suite real --max-disk-mb -1 --output-dir $R/t7/x; echo "exit=$?"` | `eval run: --max-disk-mb must be >= 0; got -1 (use 0 to disable the budget)` and `exit=2` (real run) | `commands.py:1704-1710` | ☐ |
-| `[LOCAL-WRITE]` `superclaude eval run --suite real --no-pty --no-mcp --parallel 99 --output-dir $R/t7/p99 --json \| jq .parallel` | `15`; with `--parallel 0` (output dir `$R/t7/p0`) it is `1`. Out-of-range values are clamped, not refused (real run) | `commands.py:1692-1695`; `eval run --help` | ☐ |
-| `[LOCAL-WRITE]` `superclaude eval run --suite nope --no-pty --output-dir $R/t7/n; echo "exit=$?"` | `eval run: SuiteNotFound: no manifest matched --suite 'nope' in <install path>/superclaude/cli/eval/suites`, `exit=2`; the run folder with an empty `homes/` is left behind (observed-as-coded; real run) | `commands.py:1753,1785-1789` | ☐ |
+| `[FREE]` `superclaude eval run --suite real --timeout-mult 0 --output-dir $ER/t7/x; echo "exit=$?"; ls -d $ER/t7/x` | `eval run: --timeout-mult must be > 0; got 0.0`, `exit=2`, and no `x` folder (checked before any write) (real run) | `commands.py:1697-1702` | ☐ |
+| `[FREE]` `superclaude eval run --suite real --max-disk-mb -1 --output-dir $ER/t7/x; echo "exit=$?"` | `eval run: --max-disk-mb must be >= 0; got -1 (use 0 to disable the budget)` and `exit=2` (real run) | `commands.py:1704-1710` | ☐ |
+| `[LOCAL-WRITE]` `superclaude eval run --suite real --no-pty --no-mcp --parallel 99 --output-dir $ER/t7/p99 --json \| jq .parallel` | `15`; with `--parallel 0` (output dir `$ER/t7/p0`) it is `1`. Out-of-range values are clamped, not refused (real run) | `commands.py:1692-1695`; `eval run --help` | ☐ |
+| `[LOCAL-WRITE]` `superclaude eval run --suite nope --no-pty --output-dir $ER/t7/n; echo "exit=$?"` | `eval run: SuiteNotFound: no manifest matched --suite 'nope' in <install path>/superclaude/cli/eval/suites`, `exit=2`; the run folder with an empty `homes/` is left behind (observed-as-coded; real run) | `commands.py:1753,1785-1789` | ☐ |
 | `[FREE]` `superclaude eval run --suite real --no-pty --output-dir $W/out >/dev/null 2>&1; echo "exit=$?"; ls -d $W/out` | `exit=2` and no `$W/out` (real run) | `commands.py:1727-1751` | ☐ |
 | `[LOCAL-WRITE]` `mkdir -p empty; superclaude eval list --suites-dir $W/empty; echo "exit=$?"` | `superclaude eval list:`, then `  (no suites found)`, then `exit=0` (real run) | `commands.py:740-747,941-966` | ☐ |
 | `[LOCAL-WRITE]` `mkdir -p bad; printf 'name: Bad\nversion: "1.0"\nevals: []\n' > bad/bad.yaml; superclaude eval list --suites-dir $W/bad; echo "exit=$?"` | `eval list: SchemaError: Manifest schema validation failed: $W/bad/bad.yaml` followed by four `  - $: '<field>' is a required property` lines (`defaults`, `description`, `optional_capabilities`, `required_binaries`), `exit=2` (real run) | `commands.py:958-966`; `suites/suite.schema.json` | ☐ |
@@ -574,10 +585,10 @@ Run these from `$W` after Step 14. Rows tagged `(real run)` were run at the anch
 ```bash
 cd /tmp
 case "$W" in /tmp/d11.*) rm -rf -- "$W";; *) echo "not removing W: it is not a /tmp/d11.* folder";; esac
-case "$R" in /tmp/eval-runs/d11.*) rm -rf -- "$R";; *) echo "not removing R: it is not a /tmp/eval-runs/d11.* folder";; esac
+case "$ER" in /tmp/eval-runs/d11.*) rm -rf -- "$ER";; *) echo "not removing ER: it is not a /tmp/eval-runs/d11.* folder";; esac
 ```
 
-`$W` and `$R` were made by `mktemp` in Step 7, so no earlier or concurrent run shares them, and the `case` lines refuse to remove anything that is not under `/tmp/d11.` or `/tmp/eval-runs/d11.`. The shared folder `/tmp/eval-runs` and everyone else's runs in it are not touched. If you opened a new shell and lost `$W` or `$R`, set them to the two folders Step 7 printed before you run this; if they are empty the `case` lines print "not removing" and do nothing. Tier A wrote nothing. If you made a throwaway home (`$TH`), remove it too, only if it starts with `/tmp/`. What stays under your real `~/.claude` after Step 15 is the session in your Claude Code history and what the installed hooks write for any session.
+`$W` and `$ER` were made by `mktemp` in the Setup, so no earlier or concurrent run shares them, and the `case` lines refuse to remove anything that is not under `/tmp/d11.` or `/tmp/eval-runs/d11.`. The shared folder `/tmp/eval-runs` and everyone else's runs in it are not touched. If you opened a new shell and lost `$W` or `$ER`, set them to the two folders the Setup printed before you run this; if they are empty the `case` lines print "not removing" and do nothing. Tier A wrote nothing. If you made a throwaway home (`$TH`), remove it too, only if it starts with `/tmp/`. What stays under your real `~/.claude` after Step 15 is the session in your Claude Code history and what the installed hooks write for any session.
 
 ## Overall result
 
