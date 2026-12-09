@@ -11,7 +11,7 @@
   "baseline_for_delta": "v6.0.0 (the last version with a post-release run). Tag v6.1.0 was never post-released.",
   "run_mode": "additive",
   "run_mode_evidence": "prior manifests found: docs/testing/v6.0.0/post-release-manifest.json and docs/testing/v5.0.0/post-release-manifest.json (the run brief expected ground-up; the repository has prior manifests, so the protocol rule picks additive)",
-  "generated_at": "2026-12-09T01:20:52Z",
+  "generated_at": "2026-12-09T01:21:12Z",
   "install_surface_class": "package",
   "coverage_note": "New and changed capabilities since v6.0.0 are listed first with real cells. Entries marked carried_forward_from v6.0.0 were not re-examined by this run unless a first-section row covers them; their cells are as the v6.0.0 run left them (D and E cells there point at v5.0.0 guides, which this run supersedes for the capabilities named in guide_supersedes).",
   "guide_supersedes": {
@@ -2509,8 +2509,39 @@
         "docs/eval/** (read only)",
         "docs/onboarding/*.html (read only)"
       ],
-      "updated": [],
-      "created": [],
+      "updated": [
+        "CHANGELOG.md",
+        "README.md",
+        "docs/getting-started/installation.md",
+        "docs/getting-started/quick-start.md",
+        "docs/getting-started/upgrading.md",
+        "docs/guides/RELEASE-GUIDE-INSTRUCTIONS.md",
+        "docs/guides/reflect-cli-tools-guide.md",
+        "docs/reference/README.md",
+        "docs/reference/common-issues.md",
+        "docs/reference/complexity-framework.md",
+        "docs/reference/review-panel-callers.md",
+        "docs/reference/troubleshooting.md",
+        "docs/swarm/README.md",
+        "docs/swarm/command-reference.md",
+        "docs/swarm/lens-catalog.md",
+        "docs/user-guide/agents.md",
+        "docs/user-guide/brainstorm.md",
+        "docs/user-guide/cli-groups.md",
+        "docs/user-guide/codegraph.md",
+        "docs/user-guide/commands.md",
+        "docs/user-guide/flags.md",
+        "docs/user-guide/freshness-hooks.md",
+        "docs/user-guide/how-we-work.md",
+        "docs/user-guide/mcp-servers.md",
+        "docs/user-guide/observer.md",
+        "docs/user-guide/orchestrator-mode.md",
+        "docs/user-guide/run-ledger.md",
+        "docs/user-guide/session-management.md"
+      ],
+      "created": [
+        "docs/user-guide/ccsession.md"
+      ],
       "gaps": "see post-release-report.md, honest gap list"
     },
     "B_tech_docs": {
@@ -2521,8 +2552,24 @@
         "CONTRIBUTING.md",
         "CLAUDE.md"
       ],
-      "updated": [],
-      "created": [],
+      "updated": [
+        "CONTRIBUTING.md",
+        "docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md",
+        "docs/developer-guide/README.md",
+        "docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md",
+        "docs/developer-guide/codegraph-integration.md",
+        "docs/developer-guide/contributing-code.md",
+        "docs/developer-guide/documentation-index.md",
+        "docs/developer-guide/orca-run-use-test.md",
+        "docs/developer-guide/release-procedure.md",
+        "docs/developer-guide/review-severity-rule.md",
+        "docs/developer-guide/session-memory.md",
+        "docs/developer-guide/technical-architecture.md"
+      ],
+      "created": [
+        "docs/developer-guide/orchestration-cli-internals.md",
+        "docs/developer-guide/paid-tests.md"
+      ],
       "gaps": "see post-release-report.md, honest gap list"
     },
     "C_install_deploy": {
