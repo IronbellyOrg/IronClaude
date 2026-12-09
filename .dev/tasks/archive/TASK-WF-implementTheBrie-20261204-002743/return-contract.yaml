@@ -1,0 +1,8 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-implementTheBrie-20261204-002743
+plan_path: ./TASK-WF-implementTheBrie-20261204-002743.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-implementTheBrie-20261204-011124: do not run /sc:implement on this package."
+superseded_by: TASK-WF-implementTheBrie-20261204-011124

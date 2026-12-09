@@ -4,6 +4,13 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Pragmatic output style: every reply ends with the open questions block
+
+- `src/superclaude/output-styles/pragmatic.md` has a new section, "Open questions at the end of every reply". Every reply of the top-level session now ends with every question still open, each one complete on its own (plain name first, then the number, with background, options, a recommendation and a Yes and No line), and the block reads "None." when nothing waits. It never points to an earlier message and does not count toward the length limits. The four response-template examples show it.
+- The list is kept in `.dev/open-asks.md` at the repository root, read before every reply and never committed. The session adds the file to the file that `git rev-parse --git-path info/exclude` prints, so git ignores it in every worktree.
+- The sweep chat-summary exception (and the matching text in the sweep skill and the user guide) is unchanged except that the coordinator's `/sc:sweep` reply still ends with the block. Subagents and workers never keep the file; they return their questions to their parent.
+- New file-content tests are in `tests/commands/test_pragmatic_open_asks.py`, and `tests/commands/test_sweep_command.py` pins the sweep sentence in the style and the skill.
+- The installed copy under `~/.claude/output-styles/` is refreshed by `superclaude update` or `superclaude install --force`, not by a plain `superclaude install` (which keeps an existing file) and not by `make sync-dev`.
 ### Breaking: six more agents removed (IronClaude issue 1188)
 
 - `business-panel-experts` is removed: it was a persona agent that no command or skill named. Its plugin copy under `plugins/superclaude/agents/` is removed too. The installer removes an unchanged installed copy through the retire step. The retire step removes only copies whose bytes match a released tag (v5.0.0, v6.0.0 or v6.1.0), so a copy installed from `integration` or `master` after v6.1.0 stays and is deleted by hand.
