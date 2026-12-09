@@ -231,7 +231,7 @@ class TranscriptTail:
     readable: bool
     last_record_ts: datetime | None
     # Earliest timestamp among the complete records in the tail; for a file over
-    # 256 KiB this is not the session start.
+    # the window this is not the session start.
     first_record_ts: datetime | None
     # True when the read began at byte 0, so the first complete record is the file's first.
     tail_complete: bool

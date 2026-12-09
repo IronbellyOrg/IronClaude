@@ -1,0 +1,6 @@
+## uv run pytest tests/sweep tests/asks tests/paid -q
+.........                                                                [ 99%]
+tests/paid/test_terminal_asks_real.py sssssss                            [100%]
+
+======================= 1294 passed, 8 skipped in 10.02s =======================
+rc=0

@@ -111,7 +111,9 @@ ORCA_VERSION_FILE = Path("/opt/Orca/resources/app.asar.unpacked/out/package.json
 OUTPUT_LIMIT = 8 * 1024 * 1024  # proposed (DESIGN 17 open item 19)
 CONTRACT_LIMIT = LEDGER_LIMIT = 1024 * 1024  # proposed (DESIGN 17 open item 19)
 LEDGER_SPLIT = 512 * 1024  # proposed (DESIGN 17 open item 19)
-TRANSCRIPT_TAIL = 256 * 1024  # proposed (DESIGN 17 open item 19)
+# 4 MiB of a transcript tail (was 256 KiB, issue 1142): a current session starts with about 1 MB
+# of fixed records, so a smaller window cut every short session and hid its human reply.
+TRANSCRIPT_TAIL = 4 * 1024 * 1024  # proposed (DESIGN 17 open item 19)
 # Bounds on the Orca worker reads, all in one place (issue 590). The worker list is read in
 # pages of ``WORKER_LIST_PAGE`` (100) workers, at most ``WORKER_LIST_MAX_PAGES`` (50) pages per
 # Run; ``SHOW_THREADS`` (5) threads read the ``worker-show`` replies; ``Budget.__init__`` allows
@@ -995,7 +997,7 @@ def _transcript(
 
 
 def read_transcript_tail(path: Path, root: Path | None = None) -> TranscriptTail:
-    """The last 256 KiB of a transcript, first partial line dropped (DESIGN 7.1)."""
+    """The last 4 MiB of a transcript, first partial line dropped (DESIGN 7.1)."""
     return _transcript(path, root)[0]
 
 

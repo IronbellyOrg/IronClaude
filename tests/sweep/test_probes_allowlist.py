@@ -1980,7 +1980,7 @@ def test_byte_limits_are_pinned():
     assert probes.CONTRACT_LIMIT == MIB
     assert probes.LEDGER_LIMIT == MIB
     assert probes.LEDGER_SPLIT == 512 * KIB
-    assert probes.TRANSCRIPT_TAIL == 256 * KIB
+    assert probes.TRANSCRIPT_TAIL == 4 * MIB
     assert probes.OUTPUT_LIMIT == 8 * MIB
     assert probes.WORKER_LIST_PAGE == 100
 
@@ -2096,7 +2096,7 @@ def _transcript_bytes(size: int) -> bytes:
 
 @pytest.mark.parametrize(("delta", "complete"), BOUNDARY)
 def test_transcript_tail_boundary(sweep_root, delta, complete):
-    path = sweep_root.transcript(raw=_transcript_bytes(256 * KIB + delta))
+    path = sweep_root.transcript(raw=_transcript_bytes(probes.TRANSCRIPT_TAIL + delta))
 
     tail = probes.read_transcript_tail(path)
 
@@ -3387,15 +3387,15 @@ def test_read_transcript_tail_first_record_ts_is_minimum(sweep_root):
     assert tail.first_record_ts == datetime(2026, 11, 8, 7, 0, 1, tzinfo=UTC)
 
 
-def test_read_transcript_tail_first_record_ts_over_256k(sweep_root):
+def test_read_transcript_tail_first_record_ts_over_the_window(sweep_root):
     # Record A (07:00:00Z) is 100 KiB and holds the byte where the tail starts, so it is
     # dropped. The first complete tail record is B at 08:00:00Z.
     raw = (
         _record("2026-11-08T07:00:00Z", pad=100 * KIB)
         + _record("2026-11-08T08:00:00Z")
-        + _record("2026-11-08T08:00:30Z", pad=200 * KIB)
+        + _record("2026-11-08T08:00:30Z", pad=probes.TRANSCRIPT_TAIL - 100 * KIB)
     )
-    assert len(raw) > 256 * KIB
+    assert len(raw) > probes.TRANSCRIPT_TAIL
     path = sweep_root.transcript(raw=raw)
 
     tail = probes.read_transcript_tail(path)
