@@ -4,6 +4,13 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### ccsession: Muse Ember 1.0 joins Tier 4 (issue 523)
+
+- The ccsession model data (`ccsession-models.json`) is now version `2026-12-09.1`. Tier 4 resolves as GPT-6 Luna, Muse Ember 1.0, Claude Haiku 5.5, Grok 4.7, in that order, and `muse-ember-1.0` is added to the picker list (after `glm-5.4`), the 1M context list and the display names ("Muse Ember 1.0"). The review tier data (`review-tiers.default.json`) is version 1.4.0 with the same Tier 4 list, and the tests, the packaged golden fixture and the docs that name Tier 4 follow.
+- Ember is slot `T4Model04` and sits second in the Tier 4 slot list, so the slot numbers read out of order. ccsession orders a tier by the slot names in the list, not by slot number.
+- Coder dependency: `T4Model04=muse-ember-1.0` and `T4Model04_WINDOW=1000000` must exist in the workspace env file before this reaches master, because ccsession downloads the model data from master at launch and a workspace without `T4Model04` stops tier-mode launches with a message naming the missing slot. The Coder side is already live in the central defaults; Tier 2 and Tier 4 windows stay 500000.
+- Known limit: a tier request that cannot use Luna falls back to Ember first, but a request that names `claude-gw-muse-ember-1.0` has no backup, because Ember's own 1,000,000 window is above every other Tier 4 slot.
+
 ### Breaking: six more agents removed (IronClaude issue 1188)
 
 - `business-panel-experts` is removed: it was a persona agent that no command or skill named. Its plugin copy under `plugins/superclaude/agents/` is removed too. The installer removes an unchanged installed copy through the retire step. The retire step removes only copies whose bytes match a released tag (v5.0.0, v6.0.0 or v6.1.0), so a copy installed from `integration` or `master` after v6.1.0 stays and is deleted by hand.

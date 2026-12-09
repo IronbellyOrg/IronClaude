@@ -122,6 +122,8 @@ Evidence files are in the plan package `TASK-WF-issue915Part2-20261130-212020`, 
 | "Maintained named IDs come from the gateway-tier rows of packaged review data" | Changed: a model outside those rows can be served, and on 2026-11-30 the owner decided that an agent file may name it. The policy test now accepts any well-formed gateway picker ID in an agent file; a model in no tier has no tier fallback chain. | `probe/probe-evidence.md`; `tests/skills/test_model_alias_policy.py` (`test_agent_may_name_a_gateway_model_in_no_tier`) |
 | "A **named ID is not a pin**" and "Production accepts silent failover." | Not retested. No failover or substitution appeared in the pilot's named requests. | `pilot/run2/proxy-window.log` |
 
+Dated note (2026-12-09): from the date of ccsession model data version `2026-12-09.1`, Muse Ember 1.0 is the second model of Tier 4 (issue 523), so the statements above that `claude-gw-muse-ember-1.0` is in no tier describe 2026-11-30 and 2026-12-01. A named request for it has no eligible backup, because its 1,000,000 window is larger than every other Tier 4 slot; this is a known limit, not a design goal.
+
 Historical [issue #384](https://github.com/IronbellyOrg/IronClaude/issues/384) alias-frontmatter and command-line probes still do not prove current Agent-call backend identity.
 
 ## Routes for agent calls

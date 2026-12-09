@@ -1,0 +1,34 @@
+Baseline: clean HEAD 8ba750f63 (full commit 8ba750f631da73649eb2a96c7ad57ed77edd7308)
+baseline.xml: /tmp/ember-tier4-runs/baseline.xml size=4875335 bytes sha256=583d820daf58c69c50d4f7799382332a438291b9eedc27ef11e51cffd86ae0da
+Final pytest line: = 19 failed, 34693 passed, 96 skipped, 2 xfailed, 9 warnings, 11 errors in 2195.52s (0:36:35) =
+Failing ids (30): 19 FAILED and 11 ERROR, copied from the log
+ERROR tests/audit/test_axis_column_populated.py::TestAxisColumnCanonicalVocabulary::test_canonical_set_in_mirror
+ERROR tests/audit/test_axis_column_populated.py::TestAxisColumnSourceMirrorParity::test_files_byte_identical
+ERROR tests/audit/test_drift_axis_inactive_when_no_goal_baseline.py::TestDriftAnnotationRulePresent::test_annotation_token_in_mirror
+ERROR tests/audit/test_drift_axis_inactive_when_no_goal_baseline.py::TestDriftAnnotationSourceMirrorParity::test_files_byte_identical
+ERROR tests/audit/test_five_axes_overlay.py::TestFiveAxesHeaderPresent::test_axes_header_present_in_mirror
+ERROR tests/audit/test_five_axes_overlay.py::TestFiveAxesSourceMirrorParity::test_byte_identical_files
+ERROR tests/audit/test_nfr_conv_9_zero_trust.py::TestPassFailBulletsByteIdentical::test_fail_bullet_present_in_mirror
+ERROR tests/audit/test_nfr_conv_9_zero_trust.py::TestPassFailBulletsByteIdentical::test_pass_bullet_present_in_mirror
+ERROR tests/audit/test_nfr_conv_9_zero_trust.py::TestPassFailBulletsByteIdentical::test_source_and_mirror_byte_identical
+ERROR tests/audit/test_self_audit_inv_019.py::TestSelfAuditMirrorParity::test_source_and_mirror_byte_identical
+ERROR tests/audit/test_severity_floor_unweakened.py::TestRule6Verbatim::test_rule_6_present_in_mirror
+FAILED tests/audit/test_axis_column_populated.py::TestAxisColumnHeaderPresent::test_header_present_in_mirror
+FAILED tests/audit/test_axis_column_populated.py::TestAxisColumnSourceMirrorParity::test_header_line_number_matches
+FAILED tests/audit/test_dynamic_enumeration_inv_010.py::TestCanonicalFileUntouched::test_mirror_rf_qa_byte_identical_post_fixture
+FAILED tests/audit/test_five_axes_overlay.py::TestFiveAxesCanonicalAxes::test_all_five_axes_appear_in_mirror
+FAILED tests/audit/test_five_axes_overlay.py::TestFiveAxesHeaderOrdering::test_ordering_in_mirror
+FAILED tests/audit/test_five_axes_overlay.py::TestFiveAxesHeaderPresent::test_agent_mirror_exists
+FAILED tests/audit/test_self_audit_inv_019.py::TestSelfAuditHeadingPresent::test_agent_mirror_exists
+FAILED tests/audit/test_self_audit_inv_019.py::TestSelfAuditHeadingPresent::test_self_audit_heading_at_or_after_line_794_mirror
+FAILED tests/audit/test_sequencing_PR06_before_PR04.py::TestCanonicalRfQaUntouched::test_mirror_rf_qa_byte_identical_post_fixture
+FAILED tests/audit/test_severity_floor_unweakened.py::TestCriticalRulesBlockHash::test_block_hash_matches_baseline_mirror
+FAILED tests/audit/test_severity_floor_unweakened.py::TestCriticalRulesBlockHash::test_byte_diff_block_source_vs_mirror_is_zero
+FAILED tests/audit/test_severity_floor_unweakened.py::TestSeverityFloorSliceHash::test_slice_hash_matches_baseline_mirror
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+FAILED tests/cli/test_verify_sync_hooks.py::test_V1_clean_tree_exits_zero
+FAILED tests/cli/test_verify_sync_hooks.py::test_V2_missing_claude_hook_detected
+FAILED tests/cli/test_verify_sync_hooks.py::test_V7_regression_to_master
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+FAILED tests/unit/test_ccsession_tiers.py::test_forced_in_window_shim_port_is_skipped

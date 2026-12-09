@@ -1,0 +1,10 @@
+== four new tests
+
+tests/unit/test_ccsession_tiers.py ....                                  [100%]
+
+============================== 4 passed in 0.61s ===============================
+== negative check: T4Model04 lines removed from TIER_BLOCK (temporary copy of the file, original untouched)
+E   ValueError: T4Model04 is not set (needed by tier4)
+=========================== short test summary info ============================
+FAILED tests/unit/_neg_tmp_test_ccsession_tiers.py::test_tier4_order_is_luna_ember_haiku_grok
+============================== 1 failed in 0.66s ===============================

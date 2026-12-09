@@ -91,6 +91,8 @@ export T4Model02=claude-haiku-5-5
 export T4Model02_WINDOW=900000
 export T4Model03=grok-4.7
 export T4Model03_WINDOW=500000
+export T4Model04=muse-ember-1.0
+export T4Model04_WINDOW=1000000
 export CCSESSION_DEFAULT_TIER=tier2
 export ANTHROPIC_MODEL="grok-4.6[1m]"
 echo not-an-export
@@ -244,7 +246,7 @@ def test_shipped_data_defines_tier2b_between_tier2_and_tier3() -> None:
     slots = {k: v["models_env"] for k, v in data["tiers"].items()}
     assert slots["tier2b"] == [f"T2bModel0{i}" for i in range(1, 5)]
     assert slots["tier3"] == ["T3Model01", "T3Model02"]
-    assert slots["tier4"] == [f"T4Model0{i}" for i in range(1, 4)]
+    assert slots["tier4"] == ["T4Model01", "T4Model04", "T4Model02", "T4Model03"]
 
 
 def test_workspace_env_without_t2b_slots_names_the_missing_slot(
@@ -263,6 +265,55 @@ def test_workspace_env_without_t2b_slots_names_the_missing_slot(
     )
     with pytest.raises(ValueError, match="T2bModel01 is not set"):
         models.resolve_tiers()
+
+
+def test_tier4_order_is_luna_ember_haiku_grok(tmp_path: Path, monkeypatch) -> None:
+    # Issue 523: Tier 4 lists T4Model01, T4Model04, T4Model02, T4Model03, so the slot
+    # numbers read out of order; ccsession orders a tier by the slot names in the list.
+    monkeypatch.setenv("AIDEV_AI_DEFAULTS_PATH", str(_defaults(tmp_path)))
+    tier4 = models.resolve_tiers()["tier4"]
+    assert tier4["models"] == [
+        ("T4Model01", "gpt-6-luna", 850000),
+        ("T4Model04", "muse-ember-1.0", 1000000),
+        ("T4Model02", "claude-haiku-5-5", 900000),
+        ("T4Model03", "grok-4.7", 500000),
+    ]
+    assert tier4["window"] == 500000
+
+
+def test_workspace_env_without_t4model04_names_the_missing_slot(
+    tmp_path: Path, monkeypatch
+) -> None:
+    # Merge-order hazard (issue 523): this JSON reaches every workspace from master, so a
+    # workspace whose env file has no T4Model04 fails loudly and names the slot and tier.
+    lines = [
+        ln
+        for ln in TIER_BLOCK.splitlines(keepends=True)
+        if not ln.startswith("export T4Model04")
+    ]
+    monkeypatch.setenv(
+        "AIDEV_AI_DEFAULTS_PATH", str(_defaults(tmp_path, "".join(lines)))
+    )
+    with pytest.raises(ValueError, match=r"T4Model04 is not set.*tier4"):
+        models.resolve_tiers()
+
+
+def test_ember_window_comes_from_t4model04(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("AIDEV_AI_DEFAULTS_PATH", str(_defaults(tmp_path)))
+    assert models.model_window("muse-ember-1.0") == (1000000, "T4Model04")
+    # With no tier settings the model is still on the shipped 1M list.
+    monkeypatch.setenv("AIDEV_AI_DEFAULTS_PATH", str(tmp_path / "missing.sh"))
+    assert models.model_window("muse-ember-1.0") == (
+        models.ONE_MILLION,
+        "not in any tier; 1M list",
+    )
+
+
+def test_shipped_picker_lists_muse_ember() -> None:
+    picker = json.loads(models.BUNDLED.read_text())["picker"]
+    assert picker["show"].index("muse-ember-1.0") == 12
+    assert "muse-ember-1.0" in picker["one_million_context"]
+    assert picker["display_overrides"]["muse-ember-1.0"] == "Muse Ember 1.0"
 
 
 def test_tier_rule_naming_tier2b_needs_it_defined(tmp_path: Path, monkeypatch) -> None:
@@ -1025,6 +1076,7 @@ def test_show_all_lists_every_tier_model_with_env_windows(shim) -> None:
         "claude-gw-muse-wonder-1.0[1m]",
         "claude-gw-gpt-6.1-terra[1m]",
         "claude-gw-gpt-6-luna[1m]",
+        "claude-gw-muse-ember-1.0[1m]",
         "claude-haiku-5-5[1m]",
     ]
     # A model listed only by show-all, and a hidden gateway model, both route.
@@ -3417,7 +3469,7 @@ def test_owner_roles_are_part_of_the_shim_settings() -> None:
 MODEL_ORDER = (
     "claude-fable-5-1 claude-opus-5-5 claude-sonnet-5-5 claude-haiku-5-5 gpt-6-astra gpt-6.1-sol "
     "gpt-6.1-terra gpt-6-luna muse-wonder-full-1.0 muse-wonder-1.0 muse-spark-1.3 "
-    "glm-5.3 grok-4.7 Qwen3.8-max"
+    "muse-ember-1.0 glm-5.3 grok-4.7 Qwen3.8-max"
 )
 RULES_BLOCK = TIER_BLOCK + (
     'export CCSESSION_ACCESS=""\n'
@@ -3549,6 +3601,7 @@ def test_shim_lists_each_model_by_provider_for_role_holders(shim) -> None:
         "Muse Wonder Full 1.0",
         "Muse Wonder 1.0",
         "Muse Spark 1.3",
+        "Muse Ember 1.0",
         "GLM 5.3",
         "Grok 4.7",
         "Qwen3.8 Max",  # Retired override; synthetic old-ID env uses pretty().
@@ -4093,6 +4146,28 @@ def test_named_model_chooses_only_allowed_tiers(shim) -> None:
     gateway.script["grok-4.7"] = [COOLING]
     assert _ask(base, "claude-gw-grok-4.7")[0] == 200
     assert gateway.models_called() == ["grok-4.7", "gpt-6-luna"]
+
+
+def test_tier4_falls_back_from_luna_to_ember(shim) -> None:
+    gateway, start, _ = shim
+    base = start(TIER_BLOCK + 'export CCSESSION_TIER_RULES="*=tier4:tier4"\n')
+    gateway.script["gpt-6-luna"] = [COOLING]
+    # Ember is the first backup in a tier request: its 1,000,000 window is not below
+    # the Tier 4 window of 500,000.
+    assert _ask(base, "claude-gw-tier4")[0] == 200
+    assert gateway.models_called() == ["gpt-6-luna", "muse-ember-1.0"]
+
+
+def test_named_ember_has_no_smaller_window_backup(shim) -> None:
+    """Known limit (issue 523), not a design goal: a named request takes the window of
+    the model it names, so Ember's 1,000,000 window is above every other Tier 4 slot
+    and no backup is eligible."""
+    gateway, start, _ = shim
+    base = start(TIER_BLOCK + 'export CCSESSION_TIER_RULES="*=tier4:tier4"\n')
+    gateway.script["muse-ember-1.0"] = [COOLING]
+    # Status only: the proxy appends a ccsession note to the error message.
+    assert _ask(base, "claude-gw-muse-ember-1.0")[0] == COOLING[0]
+    assert gateway.models_called() == ["muse-ember-1.0"]
 
 
 @pytest.mark.parametrize("tier_mode", ["0", "1"])

@@ -47,8 +47,10 @@ A **named ID is not a pin**. `local-gateway-alias-proxy.py:named_fallback` choos
 tier with the requested model's best position (then tier number/suffix), tries that model first,
 then the other unique models in that tier. Production accepts silent failover. A model in no
 allowed tier has no tier fallback chain and reaches ordinary forwarding (sent as asked, never
-switched to another model); one such model, `muse-ember-1.0`, was served on 2026-11-30 for one
-user, which does not establish acceptance for every user. Agent files may name such a model
+switched to another model); on 2026-11-30 `muse-ember-1.0` was such a model and was served for
+one user, which does not establish acceptance for every user; it joined Tier 4 on 2026-12-09
+(issue 523), so it now has a tier fallback chain, while a named request for it has none because
+its 1,000,000 window is above every other Tier 4 slot. Agent files may name such a model
 (owner decision of 2026-11-30). No tier placement, window or runtime access rule changes here.
 
 Evaluation records must separate requested picker ID, resolved native request, observed served ID
@@ -100,7 +102,7 @@ preserves these observations; the earlier 915 pilot sent neither replacement to 
 | **Tier 2** | Start tier for Members; replacements retain predecessor positions by owner direction. | GPT-6.1 Sol (`gpt-6.1-sol`), GLM 5.4 (`glm-5.4`), Grok 4.7 (`grok-4.7`), Qwen 4 Max (`qwen4-max`), Muse Wonder 1.0 (`muse-wonder-1.0`), Muse Spark 1.3 (`muse-spark-1.3`) | Not known yet for replacements; other models in section 2 | Not known yet for replacements; other models in section 2 | 500K | `grok`, `qwen`, `glm`, `muse`, `wonder` |
 | **Tier 2b** | Review-panel and fallback tier. Terra follows the unchanged general 429 count: first two other 429s go back to Claude Code, third parks Terra; immediate-switch errors switch at once. The historical 2026-11-12 next model was GLM-5.3; the desired replacement is GLM 5.4 (see README). | GPT-6.1 Terra (`gpt-6.1-terra`), GLM 5.4 (`glm-5.4`), Qwen 4 Max (`qwen4-max`), Muse Wonder 1.0 (`muse-wonder-1.0`) | Not known yet for replacements/Terra; Muse Wonder 52 | Not known yet for replacements/Terra; Muse Wonder on subscription | 900K | none |
 | **Tier 3** | GLM 5.4 first; unchanged relative positions. | GLM 5.4 (`glm-5.4`), Qwen 4 Max (`qwen4-max`) | Not known yet | Not known yet | 900K | none |
-| **Tier 4** | Budget. Bulk and low-stakes work. | GPT-6 Luna (`gpt-6-luna`), Claude Haiku 5.5 (`claude-haiku-5-5`, unscored, placed by the owner), Grok 4.7 (`grok-4.7`, last because its own window is 500K) | 38.1 (Luna); Haiku 5.5 not scored yet | $0.10 / $0.01 / $0.50 (Luna); Haiku 5.5 not priced here yet | 500K | none |
+| **Tier 4** | Budget. Bulk and low-stakes work. | GPT-6 Luna (`gpt-6-luna`), Muse Ember 1.0 (`muse-ember-1.0`, own window 1M, second place per issue 523), Claude Haiku 5.5 (`claude-haiku-5-5`, unscored, placed by the owner), Grok 4.7 (`grok-4.7`, last because its own window is 500K) | 38.1 (Luna); Haiku 5.5 not scored yet | $0.10 / $0.01 / $0.50 (Luna); Haiku 5.5 not priced here yet | 500K | none |
 
 **Note on Tier 0 versus Tier 1a.** Tier 0 is a price category, not a capability step: Opus 5.5 and
 Sonnet 5.5 outscore both Tier 0 models on overall intelligence. Tier 0 is kept for the cases where

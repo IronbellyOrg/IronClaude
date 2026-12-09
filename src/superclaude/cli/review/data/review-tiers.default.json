@@ -1,13 +1,13 @@
 {
   "schema": "review-tiers/1",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "aliases": {
     "tier1a": {"alias": "claude-gw-tier1a[1m]", "models": ["claude-opus-5-5", "claude-sonnet-5-5"]},
     "tier1b": {"alias": "claude-gw-tier1b[1m]", "models": ["claude-sonnet-5-5", "gpt-6.1-sol", "muse-wonder-full-1.0"]},
     "tier2": {"alias": "claude-gw-tier2[1m]", "models": ["gpt-6.1-sol", "glm-5.4", "grok-4.7", "qwen4-max", "muse-wonder-1.0", "muse-spark-1.3"]},
     "tier2b": {"alias": "claude-gw-tier2b[1m]", "models": ["gpt-6.1-terra", "glm-5.4", "qwen4-max", "muse-wonder-1.0"]},
     "tier3": {"alias": "claude-gw-tier3[1m]", "models": ["glm-5.4", "qwen4-max"]},
-    "tier4": {"alias": "claude-gw-tier4[1m]", "models": ["gpt-6-luna", "claude-haiku-5-5", "grok-4.7"]},
+    "tier4": {"alias": "claude-gw-tier4[1m]", "models": ["gpt-6-luna", "muse-ember-1.0", "claude-haiku-5-5", "grok-4.7"]},
     "tier5a": {"alias": "review-seat-5a", "models": ["muse-wonder-1.0", "claude-sonnet-5-5"]},
     "tier5b": {"alias": "review-seat-5b", "models": ["gpt-6.1-sol"]},
     "tier5c": {"alias": "review-seat-5c", "models": ["muse-ember-1.0"]}
