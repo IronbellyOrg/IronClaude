@@ -8,7 +8,7 @@ This folder is the output of `/sc:post-release master-51f0c9a1`. There is no tag
 | `post-release-manifest.json` | Machine-readable record the next run diffs against (evolved from the 6.0.0 manifest) |
 | `audit.log` | The `SC:POST-RELEASE:RUN` and `RESULT` headers of this run |
 | `c-e2e-run.sh` | The end-to-end install script: new user, upgrade from a genuine 6.1.0, upgrade from a genuine 5.0.0, `./update.sh` from a clone, all in throwaway homes |
-| `c-e2e-transcript.txt` | Output of the saved full run (run 3; paths normalised, no secrets). Its last check, "the real home did not change", ended RED; see gap row 29 of the report |
+| `c-e2e-transcript.txt` | Output of the saved full run (run 3; paths normalised, no secrets). Every install step ended as designed (the install result is green). Its last check, "the real home did not change", tripped on Clay's own edit of `~/.claude/skills/ccsession-tag/MODEL-TIERS.md`, so the file's last line reads `RESULT: RED`; the transcript is unedited evidence (gap row 29 of the report) |
 | `user/` | 13 human-run test guides for user-facing capabilities (D01 to D13). They supersede the v5.0.0 guides of the same subjects; four v5.0.0 guides describe removed features |
 | `sysop/` | 12 human-run test guides for operator-only capabilities (E01 to E12) |
 
@@ -20,4 +20,4 @@ To repeat the install run, from the repository root with commit `51f0c9a1` and t
 bash docs/testing/master-51f0c9a1/c-e2e-run.sh > /tmp/c-e2e-transcript.txt 2>&1
 ```
 
-Run it on a host where no other session writes to your real `~/.claude`: the script is built not to write there and no step that does was found, but its last check reports any change it sees (report gap row 29). It deletes nothing outside the throwaway homes and prints the throwaway root (`ROOT=/tmp/ic61-e2e.<random>`) for you to remove by hand.
+Do not edit files in your real `~/.claude` while it runs: the script never writes there, but its last check reports any change it sees, from anyone or anything, and ends `RESULT: RED` if it sees one (report gap row 29: that is what happened in the saved run). It deletes nothing outside the throwaway homes and prints the throwaway root (`ROOT=/tmp/ic61-e2e.<random>`) for you to remove by hand.

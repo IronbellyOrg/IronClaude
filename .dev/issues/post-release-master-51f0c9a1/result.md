@@ -3,7 +3,7 @@
 Brief: `/home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/briefs/post-release-master-51f0c9a1.md`
 Branch: `clayphi/post-release-master-51f0c9a1` (off `origin/integration`). Pull request: https://github.com/IronbellyOrg/IronClaude/pull/1258 (into `integration`; not merged)
 
-**Pull request state at the last check:** Augment reviewed three times (7 threads, all resolved; the review of `3990a3f1a` had 0 suggestions); Codex did not review (its code review failed on the repository's usage limit, shown on the PR); all six CI checks passed on `3990a3f1a`; review decision `REVIEW_REQUIRED`, so a person has to review and merge. This result file and the report were added in a last commit after that.
+**Pull request state:** Augment reviewed the D11 guide's cleanup three times (7 threads, all resolved) and its review of `77b42170b` had 0 suggestions; Codex did not review (its code review failed on the repository's usage limit, shown on the PR); all six CI checks passed on `77b42170b`; review decision `REVIEW_REQUIRED`, so a person has to review and merge. One further commit corrects the install result from red to green after Clay's confirmation of the `MODEL-TIERS.md` edit (report, gap row 29, manifest, this file, the pull request body); its review round is recorded at the end of this file.
 
 ## What was done, per workstream
 
@@ -16,7 +16,7 @@ Branch: `clayphi/post-release-master-51f0c9a1` (off `origin/integration`). Pull 
 
 ## Install-test outcome
 
-**RED, honestly.** Every install step of all four scenarios ended as designed (counts: master lays down 38 commands, 45 agents, 30 skills, 21 hook files, 15 core files). The script's last check, "the real home did not change", failed in all three full runs: `~/.claude/skills/ccsession-tag/MODEL-TIERS.md` was rewritten during runs 1 and 3 (run 3: to the exact bytes of the v6.0.0 and v6.1.0 file) and `~/.codegraph/telemetry-queue.jsonl` in run 2 (other sessions' codegraph servers; no longer checked). The session `model-tiers-v5-...` says it did not write the 23:22:36Z change. No installer step that ignores `HOME` was found at v5.0.0, v6.1.0 or the anchor, but a leak from the script cannot be excluded: the write falls in the same second as scenario 2's throwaway `superclaude update`, though run 2 did the same steps without a change. No further full install was run after run 3, and nothing in the real home was touched or restored. Details: report gap row 29.
+**GREEN.** Every install step of all four scenarios ended as designed (counts: master lays down 38 commands, 45 agents, 30 skills, 21 hook files, 15 core files). The script's last check, "the real home did not change", tripped in all three full runs, so the saved transcript (run 3) ends `RESULT: RED`; it is left unedited as evidence. Cause: Clay confirmed (relayed by the coordinating session) that Clay edited `~/.claude/skills/ccsession-tag/MODEL-TIERS.md` by hand during the runs (runs 1 and 3), and other sessions' codegraph servers rewrite `~/.codegraph/telemetry-queue.jsonl` all day (run 2, no longer checked). Neither was written by the installer. Earlier in this run the cause was reported as unidentified; that was corrected after Clay's confirmation. No further full install was run, and nothing in the real home was touched or restored. Details: report gap row 29.
 
 ## Gaps (33 in the report; the main ones)
 

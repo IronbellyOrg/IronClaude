@@ -11,7 +11,7 @@
   "baseline_for_delta": "v6.0.0 (the last version with a post-release run). Tag v6.1.0 was never post-released.",
   "run_mode": "additive",
   "run_mode_evidence": "prior manifests found: docs/testing/v6.0.0/post-release-manifest.json and docs/testing/v5.0.0/post-release-manifest.json (the run brief expected ground-up; the repository has prior manifests, so the protocol rule picks additive)",
-  "generated_at": "2026-12-09T01:21:12Z",
+  "generated_at": "2026-12-09T03:19:48Z",
   "install_surface_class": "package",
   "coverage_note": "New and changed capabilities since v6.0.0 are listed first with real cells. Entries marked carried_forward_from v6.0.0 were not re-examined by this run unless a first-section row covers them; their cells are as the v6.0.0 run left them (D and E cells there point at v5.0.0 guides, which this run supersedes for the capabilities named in guide_supersedes).",
   "guide_supersedes": {
@@ -2589,7 +2589,8 @@
       "gaps": "see report",
       "e2e": {
         "ran": true,
-        "result": "green-steps-real-home-check-red",
+        "result": "green",
+        "result_note": "Every install step ended as designed. The script's closing real-home check tripped in the saved run 3 on Clay's own edit of ~/.claude/skills/ccsession-tag/MODEL-TIERS.md (and in run 2 on other sessions' codegraph telemetry), not on anything the installer wrote; the saved transcript therefore ends RESULT: RED and is left unedited.",
         "target": "four throwaway homes under /tmp (new user, upgrade from genuine v6.1.0, upgrade from genuine v5.0.0, ./update.sh from a clone)",
         "transcript": "docs/testing/master-51f0c9a1/c-e2e-transcript.txt",
         "carried_forward_from": null
