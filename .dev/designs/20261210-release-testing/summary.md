@@ -69,6 +69,10 @@ Never-waivable (10): CI green on the staging head (C1, split out of the build ro
 
 The command and skill, one routing row in `HOW-WE-WORK.md` copied to the plugin copy, `"release-testing"` in `_POST_REFRESH_ADDITIONS`, the never-as-worker lists, tests copied from closeout's, the changelog and user-guide entries, then `make sync-dev` and `make verify-sync`.
 
-## 9. What I could not check
+## 9. How the scoring compares with the other skills (design section 18)
+
+I read how `/sc:adversarial`, `/sc:reflect`, `/sc:troubleshoot`, `/sc:spec-panel-stoprule`, `/sc:cli-eval` and the review-grading rule of the output style score and grade things. The scoring mostly agrees with them, and it did not copy them blindly. Like the others, a serious failure is decided first and cannot be hidden by a good average: the never-waivable tests are checked before the score is read, a missing result never counts as a pass, and a script computes the verdict so nobody types it. Unlike them, it keeps weights and a pass mark of 90, because issue 429 asks for a scorecard with a minimum score; only `/sc:adversarial` uses weights, and for ranking, so the 90 is my judgment and nothing there confirms it. No other skill caps waivers; here the 90 does it. One thing changed: a waiver with no reason written is now ignored, as in the troubleshoot skill's hardening rule. There is no "skill-eval" score or grade anywhere in the repo, so nothing could be compared with it.
+
+## 10. What I could not check
 
 `gh issue create --parent` end to end; whether a worker can run a test; that `/sc:pr-submit` accepts staging as its base and never merges by itself; git 2.38 or newer on every machine; that the staging ruleset lets the script create and delete a `promote-*` branch; that `gh api user` works with the agents' token and that an edited comment's `updated_at` differs from its `created_at`; the numbers 90, 50 and 3 (judgment, there are three release tags of data); every Coder-repo fact. The full list is design section 17.
