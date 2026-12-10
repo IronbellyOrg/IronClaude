@@ -1,0 +1,24 @@
+== make lint
+Running linter...
+uv run ruff check .
+All checks passed!
+lint_exit=0
+== make sync-dev
+   Hooks:     20 files
+   Templates: 52 files
+sync_exit=0
+== make verify-sync
+
+✅ All components in sync.
+verify_exit=0
+== frozen check
+frozen_exit=0
+checked 29 rows of 2a, 5 rows of 2b, 27 rows of section 3, 34 evidence models
+zero mismatches
+678 passed in 201.76s (0:03:21)
+All checks passed!
+lint_exit=0
+   Templates: 52 files
+✅ All components in sync.
+verify_exit=0
+frozen_exit=0

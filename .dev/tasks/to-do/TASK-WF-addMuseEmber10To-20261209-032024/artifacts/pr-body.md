@@ -14,34 +14,24 @@ ccsession downloads the model JSON from master at launch, so merging this to mas
 
 ## Sentences left false by v5.0.2 scores
 
-Left word for word in `MODEL-TIERS.md` on purpose (line numbers of that file; worksheet: `artifacts/false-sentences.md`):
+**Corrected after the first review round.** Augment's four findings were verified and fixed in a follow-up commit, changing only the wrong number, label or claim (no model, row or tier changed): the "no tier placement changes" sentence and the "packaged membership last changed" date; the stale "unscored" or "not known yet" text for GLM 5.4, Qwen 4 Max, Claude Haiku 5.5 and GPT-6.1 Terra (header bullet, Tier 4 row, section 2 intro, section 4 note, the Haiku and GLM/Qwen exception notes in section 5, and the footnote that listed them); the Tier 0 versus Tier 1a note; and the Candidate status labels for MiMo-V2.6-Pro, GLM-5.3-Flash and MiMo-V2.6-Flash (the "Candidates not yet placed" paragraph and the status cells in tables 2a and 3). Where a label needs a tier decision, the page now states the fact (for example "v5.0.2 score 30, below the Tier 2 range of 35-55") and leaves the decision as written.
+
+Still left word for word in `MODEL-TIERS.md` on purpose (line numbers of that file now; worksheet: `artifacts/false-sentences.md`, which uses the earlier numbering):
 
 - 6: "Scores and prices checked" note still mentions Muse Wonder rows in a v4.3.2 table; they are v5.0.2 rows now.
-- 9: header bullet on the Qwen 4 Max swap says its scores and prices are not known yet; they are known now.
-- 107: Tier 4 Models cell says unscored; Ember now has a score.
-- 109-111: says both Claude models outscore both Tier 0 models; Sonnet 5.5 (55) is below GPT-6 Astra (57). The HLE and Terminal-Bench comparisons in the same text also change.
-- 113-116: fit judgements were made on v4.3.2 scores; on v5.0.2 those candidates score below the Tier 2 and Tier 3 ranges.
-- 120: Muse Wonder scores 44, below the Tier 1b range of 50-55.
-- 127: says table 2a has unscored replacements; GLM 5.4 and Qwen 4 Max are scored.
-- 128-129: says Candidates wait only on gateway access; both GPT-6.2 models are served by the gateway and stay unplaced by decision.
-- 161, 164, 165: Status cells for MiMo-V2.6-Pro, GLM-5.3-Flash and MiMo-V2.6-Flash name a fit that their v5.0.2 scores no longer support.
-- 263: per-task dollar figures and the half-price cached-input claim for GPT-6 Sol were v4.3.2 values.
-- 266: GPT-6 Luna does not just match GPT-5.6 Luna; it leads. The price half holds.
-- 269: the figures 38.1 and 29.2 are v4.3.2 values; the conclusion still holds.
-- 270: MiMo-V2.6-Pro does not beat both models on all three evals; its HLE-Diamond is lower.
-- 274: GLM 5.4 and Qwen 4 Max are no longer unscored.
-- 278-280: rule 1 (a newer model that ties or beats an older one at the same or lower price should not be tiered) is not met by GPT-6 Astra and GPT-6.1 Sol, which stay in tiers.
-- 281-282: rule 2 (a model beaten on all three evals at lower prices is excluded) is not met by Grok 4.7, which Qwen 4 Max beats on all three at lower prices.
-- 286: on v5.0.2 Sonnet 5.5 costs less per task than Opus 5.5, so the example no longer shows the lower-rate model costing more.
-- 294-296: Claude Haiku 5.5 has a v5.0.2 score, so it is no longer unscored.
-- 299-301: GLM 5.4 and Qwen 4 Max are measured now, not "not known yet".
-- 337-338: Gemini 4 Argon rows already show the rates the sentence says Google will raise to.
-- 340-341: Qwen3.8 Max rows show the figures given as the international rates; AA prints one rate and does not label it.
-- 343: undated sentence on the GPT-6 Luna row; its v5.0.2 score is not 38.1.
-- 345-350: Muse Wonder rows were read on 2026-12-09, not checked on 2026-10-14; the Terminal-Bench 4.0 value is the AA 4.0 line.
-- 371-373: all four models named have v5.0.2 scores and prices.
-
-Two more sentences were made false by Part B and are also left as written: line 56 ("no tier placement changes") and line 8 (the date the packaged Tier 4 list last changed).
+- 127-129: Muse Wonder scores 44, below the Tier 1b range of 50-55.
+- 137-138: says Candidates wait only on gateway access; both GPT-6.2 models are served by the gateway and stay unplaced by decision.
+- 272: per-task dollar figures and the half-price cached-input claim for GPT-6 Sol were v4.3.2 values.
+- 275: GPT-6 Luna does not just match GPT-5.6 Luna; it leads. The price half holds.
+- 278: the figures 38.1 and 29.2 are v4.3.2 values; the conclusion still holds.
+- 279: MiMo-V2.6-Pro does not beat both models on all three evals; its HLE-Diamond is lower.
+- 288-290: rule 1 (a newer model that ties or beats an older one at the same or lower price should not be tiered) is not met by GPT-6 Astra and GPT-6.1 Sol, which stay in tiers.
+- 291-292: rule 2 (a model beaten on all three evals at lower prices is excluded) is not met by Grok 4.7, which Qwen 4 Max beats on all three at lower prices.
+- 295-296: on v5.0.2 Sonnet 5.5 costs less per task than Opus 5.5, so the example no longer shows the lower-rate model costing more.
+- 349-350: Gemini 4 Argon rows already show the rates the sentence says Google will raise to.
+- 352-353: Qwen3.8 Max rows show the figures given as the international rates; AA prints one rate and does not label it.
+- 355: undated sentence on the GPT-6 Luna row; its v5.0.2 score is not 38.1.
+- 357-362: Muse Wonder rows were read on 2026-12-09, not checked on 2026-10-14; the Terminal-Bench 4.0 value is the AA 4.0 line.
 
 ## Models kept on v4.3.2
 
@@ -58,6 +48,8 @@ Final run: baseline (commit 8ba750f63) and this branch, run folder by folder, on
 Pre-existing failures on the baseline (36, so not regressions; ids in `artifacts/final-compare.txt`): tests/audit (23 across 8 files), tests/cli/test_install_retired_files.py (5), tests/cli/test_verify_sync_hooks.py (3), tests/skills/test_review_severity_rule.py (4), tests/skills/test_issue_orca_worktree.py (1). Two of them also fail on the branch (listed here, not regressions): `tests/cli/test_verify_sync_hooks.py::test_V1_clean_tree_exits_zero` and `tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified`. The earlier full baseline run counted 30; I did not find out why the chunked run counts 6 more.
 
 Environment difference: the baseline copy has no `.claude/` copies and no git repository, the branch run has both, so 34 tests that fail on the baseline pass on the branch. A `ruff` module missing from one virtual environment briefly looked like 2 regressions and was fixed in the environment, not in code. `make lint`, `make sync-dev` and `make verify-sync` exit 0.
+
+After the review fixes (commit `585b46f12`): the table checker reports zero mismatches, the focused tests (every test file that names `MODEL-TIERS.md` or `CHANGELOG.md`, `tests/review` and `tests/unit/test_ccsession_tiers.py`) give 1479 passed and 1 skipped, and `make lint`, `make sync-dev`, `make verify-sync` and the frozen-fixture check exit 0. The full-suite comparison above was run before this documentation-only commit.
 
 ## End-to-end evidence
 
