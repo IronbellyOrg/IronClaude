@@ -110,7 +110,7 @@ The retire step removes old MCP registrations IronClaude can prove it wrote (`in
 
 ## Updating the pin
 
-The code shows where the pin lives and what checks it. This is not a documented procedure; it lists the places a pin change must touch.
+The code shows where the pin lives and what checks it. The table lists the places a pin change must touch; the steps that move it are after the lists below.
 
 | Place | What it holds |
 |---|---|
@@ -118,12 +118,13 @@ The code shows where the pin lives and what checks it. This is not a documented 
 | `src/superclaude/cli/install_codegraph.py:34-35` | `MCP_TOOLS`, chosen by the schema-cost check in `.dev/codegraph-migration/evidence/P2-mcp-tools-schema.md` |
 | `src/superclaude/core/CODEGRAPH.md:34` (and the byte-identical `plugins/superclaude/core/CODEGRAPH.md`) | `Pinned codegraph version: 1.6.7` |
 | `src/superclaude/commands/graph.md:55`, `src/superclaude/skills/sc-graph-protocol/SKILL.md:50-51,133-134`, `src/superclaude/skills/sc-impact-protocol/SKILL.md:128-129` | Text and examples that name 1.6.7 behaviour |
+| `docs/getting-started/{installation,upgrading}.md`, `docs/user-guide/{codegraph,mcp-installation,mcp-servers}.md`, `docs/reference/{common-issues,mcp-server-guide}.md`, `docs/mcp/mcp-integration-policy.md`, `docs/developer-guide/testing-debugging.md` | The pin and the `codegraph --version` string in user-facing text; find them all with `git grep -n '1\.6\.7' -- docs` (after a move, search for the old version) |
 
 Tests that pin it:
 
 - `tests/cli/test_install_codegraph.py:126-141` checks that the digest table equals the release checksums saved in `.dev/codegraph-migration/evidence/P2-release-SHA256SUMS.txt`, that `TAG` is `v` plus `VERSION`, and that `MCP_TOOLS` matches the evidence file and leaves out `explore`.
 - `tests/core/test_codegraph_guide.py:76-85` checks that the guide's pin line equals `VERSION`; `tests/core/test_codegraph_guide.py:133` checks that the plugin copy is byte-identical.
-- Test fixtures hard-code `1.6.7` (`tests/cli/test_install_codegraph.py:38,45,96`; `tests/unit/test_cli_doctor.py:241,287`; `tests/cli/test_update_command.py:367`).
+- Test fixtures hard-code `1.6.7` (`tests/cli/test_install_codegraph.py:38,45,96`; `tests/unit/test_cli_doctor.py:241,287`; the expected `pinned v1.6.7` line in `tests/cli/test_update_command.py:506`).
 
 To move the pin (as issue 1262 did from 1.6.2 to 1.6.7): fetch the new release's checksums with `gh release download v<version> --repo colbymchenry/codegraph --pattern SHA256SUMS`, copy its four `darwin`/`linux` `.tar.gz` lines under a one-line header into `P2-release-SHA256SUMS.txt`, type the same four digests into `SHA256`, and change every place in the table above. Then run the real installer once against the new download. The 1.6.7 behaviour check (version string, tarball layout, the seven registered tools, the CLI forms and status wording the guide relies on) is in `.dev/brainstorms/20261210-issue-1262-codegraph-1-6-7/seed-brief.md`.
 
