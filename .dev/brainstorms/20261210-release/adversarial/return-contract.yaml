@@ -1,0 +1,12 @@
+# sc:adversarial return contract (written on every invocation). Paths are relative to the worktree root.
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261210-release/adversarial/merged-output.md"
+  convergence_score: 0.97            # 35 of 36 counted diff points unanimous in substance; C-002 (record field count) not settled by debate
+  artifacts_dir: ".dev/brainstorms/20261210-release/adversarial"
+  status: "success"                  # merge applied (35 of 38 plan changes fully, 3 partly, 0 skipped), post-merge validation clean, independent review PASS after 1 fix cycle
+  base_variant: "sonnet:refactorer"  # label only; no agent had a model set
+  unresolved_conflicts: 1            # C-002: V2 and advocates 1 and 2 want six record keys, advocate 3 wants four; the merge uses five (a key stays only if a check or the go prompt reads it)
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []         # 4 HIGH probe findings (INV-001, INV-005, INV-018, INV-019) each accepted by all three advocates in Round 2.5, carried as requirements R-2.7, R-4.7, R-2.10, R-2.9, and mapped yes by the independent review

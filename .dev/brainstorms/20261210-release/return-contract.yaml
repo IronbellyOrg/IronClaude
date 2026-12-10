@@ -1,0 +1,49 @@
+# sc:brainstorm return contract. Paths are relative to the worktree root.
+# Stable block (contract_version 1.0)
+contract_version: "1.0"
+status: success
+seed_brief_path: ".dev/brainstorms/20261210-release/seed-brief.md"
+merged_output_path: ".dev/brainstorms/20261210-release/merged-requirements.md"
+convergence_score: 0.97
+adversarial_artifacts_dir: ".dev/brainstorms/20261210-release/adversarial"
+domain: code
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: fallback_1   # native Read and Grep by Task agents; the Augment search and /sc:analyze were not used
+  - source: research-light
+    quality_tier: skipped      # research was none by flag
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "C-002 record field count: V2 and advocates 1 and 2 want six keys, advocate 3 wants four; not settled in debate. The merge uses five keys (version, commit, decision, fixes, results) by one rule: a key stays only if a check or the go prompt reads it. Brief 2 owns the record format."
+
+# Telemetry block (not stable)
+wave_durations_ms:
+  # The run was killed by a machine restart after the three variants, diff analysis and Round 1, then resumed on 2026-12-10 at 14:47 UTC.
+  # Waves 0 to 2B and the first part of wave 3 ran in the killed session; their durations were not recorded.
+  wave_0: null
+  wave_1: null
+  wave_2a: null
+  wave_2b: null
+  wave_3: null       # resumed part (Round 2 to merged output, plus review): about 70 minutes of wall time, 14:47 to 15:58 UTC
+  wave_4: 0          # handoff none: no Wave 4 action
+token_usage:
+  wave_0: null
+  wave_1: null
+  wave_2a: null
+  wave_2b: null
+  wave_3: null       # not measured
+  wave_4: null
+agent_spec: "opus:architect,sonnet:refactorer,haiku:qa"   # labels only; no agent had a model set; the per-persona instruction text was lost with the killed session
+enrichment_artifact_sizes:
+  codebase-context.md: 28433
+  history-and-coder-facts.md: 30005
+  research-light.md: null
+run_notes:
+  resumed_after_restart: true
+  debate: "Round 1 (earlier session), Round 2 (three sequential rebuttals), Round 2.5 invariant probe (24 findings: 4 HIGH, 12 MEDIUM, 4 LOW unaddressed) and a written ACCEPT, REJECT or QUALIFY from each advocate on every HIGH and MEDIUM fix. No Round 3 (standard depth)."
+  scoring: "combined V2 0.9472, V1 0.9280, V3 0.9079; base V2 (refactorer); tiebreaker level 1 agreed with the score order"
+  review: "independent review FAIL on one blocking finding (resume after the tag), fixed in one cycle, re-review PASS"
+  follow_up_candidates: "12 Medium findings and 16 notes from the independent review are recorded in adversarial/qa-review.md; they were not fixed (Medium never fails a review). No issue was filed and nothing was posted to GitHub."
+  agent_nudges_sent: 6     # quant scorer, pass 2 scorer, advocate 2 (Round 2), fault-finder, merge executor (log), independent reviewer; none respawned. Most agents reported afterwards that their file was already finished (the nudge crossed with their last write, or my idle check read a file mid-write), so these were likely not real stalls

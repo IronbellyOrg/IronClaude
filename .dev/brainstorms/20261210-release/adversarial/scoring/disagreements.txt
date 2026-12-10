@@ -1,0 +1,29 @@
+rows pass1=90 pass2=90 disagreements=7
+
+### K2 V3: pass1=MET / pass2=NOT MET
+- pass1 evidence: One script `release.sh` "roughly 350 to 450 lines (closeout's `settle.sh` is 1338)", SKILL.md at most 127, command about 95; stub `gh` plus temp git repo tests (9b) are buildable with existing patterns
+- pass2 evidence: P1 row (item 6 table): "a fix PR into STAGING, release-testing issues a new record, a new release PR merges on top". R-1.7 `PRE_ANCESTOR` refuses at start when RELEASE is not an ancestor of STAGING. After a bad untagged merge M, M is on RELEASE but not in STAGING, so the new run is refused; the merge-back that would carry M to DAILY and then STAGING is not part of the P1 path (it appears only as P3). The default recovery path as written cannot start.
+
+### K4 V1: pass1=NOT MET / pass2=MET
+- pass1 evidence: R-3.2 tag row: M-ACT "checks `git rev-parse vX.Y.Z^{commit}` equals `<merge-sha>` BEFORE the push", but C7 is "git tag -a vX.Y.Z <merge-sha> ... && git push origin vX.Y.Z" with `verify.sh tag-proof` after it, and R-4.2 says `E-TAG-PROOF` means "the tag object is pushed and permanent". Plus "6 steps" versus "page Step 7"
+- pass2 evidence: No contradiction found. Cross-checked: three scripts in 0.1 vs `common.sh`, `verify.sh`, `act.sh` in R-10.2; "Three flags" vs R-10.1 usage and R-9.5 flag test; Contents "11 anchors" (R-9.1) vs `len(expected) - 1` with 12 headings (R-9.4 item 7); file count 11 (R-10.2) vs at most 13 (R-9.8); one go (R-4.3) vs R-2.12 resume go text.
+
+### K4 V2: pass1=MET / pass2=NOT MET
+- pass1 evidence: Checked for clashes and found none: "Six fields only" matches six keys; "Keep exactly 9 H2 headings and 8 contents anchors" matches the R-9.1 table; `--check` in R-8.1 matches "No ... `--dry-run`" in R-10.1; stop codes in R-4.1 match checks C1 to C9; R-4.6 `C5` matches R-2.4 `C5`
+- pass2 evidence: Line 18: "Land it in two PRs." Line 302: "Lowest-risk order: three small PRs, each green alone" (PR A, PR B, PR C). Q9 also names only PR A and PR B.
+
+### K4 V3: pass1=MET / pass2=NOT MET
+- pass1 evidence: Checked for clashes and found none: two goes in the step table, R-4.2 and Q10; merge pin is the record sha in R-1.3 and "no `reviewed-head-sha` left" in R-9.3; tag peel before push in R-6.3 and in the step 7 code block; `--preflight` only, no write dry-run, in both Shape and section 8
+- pass2 evidence: Line 27 `release.sh` is "The only place a write command is typed" with subcommands `open`, `merge`, `tag`, `mergeback`, `evidence`; line 335 (9d) says "Scripts only where a step must be deterministic: the refusal, the pin, the capture and the tag guard". The two statements about what the script covers differ.
+
+### L1 V2: pass1=MET / pass2=NOT MET
+- pass1 evidence: R-4.3 gives the exact go sentence to ask and says "A bare 'yes' or 'go' does not count"; R-1.4 "equal as strings" for three shas; R-1.3 fixes six keys
+- pass2 evidence: R-1.4 says "three equal values, checked at three moments" but its Check compares only (a) and (b) "before the PR exists" and (c) "with the capture" (after the merge, R-2.7). The merge line pins `<reviewed-head-sha>`, read from the PR at line 112, while the record's value is named `commit`; no sentence says the two must be equal before the merge. A reader cannot tell whether a moved PR head is caught before or after the merge.
+
+### L1 V3: pass1=NOT MET / pass2=MET
+- pass1 evidence: R-1.1 gives each refusal code its exact condition (for example "`REC_SHA_FORM` `candidate_sha` is not 40 hex"). But the central open design point is left as a choice: R-2.1 "preferably into DAILY before the promotion ..., otherwise as the first PR into STAGING before the tests start. Brief 2 owns which", and Q4 then recommends "release-testing (before the go)" writes it, which does not read the same as "an ordinary PR"
+- pass2 evidence: Exact codes and rules: R-1.1 "`REC_SHA_FORM` `candidate_sha` is not 40 hex"; R-1.2 "the remote STAGING tip, the record's `candidate_sha` and the release PR's `headRefOid` are the same 40 characters"; R-1.3 "The merge pin is `candidate_sha` from the record. It is never read back from the PR."
+
+### S2 V3: pass1=NOT MET / pass2=MET
+- pass1 evidence: Sections 1 to 8 are split with bold pseudo-headings ("**Where the record lives.**", "**Fields the skill reads**", "**Requirements**", "**Steps in order**") but section 9 uses "### 9a" to "### 9d"; "## Shape of the skill", "## Edge cases ...", "## Open questions" are unnumbered `##` between numbered ones
+- pass2 evidence: H2 for every section; H3 only inside section 9 ("9a" to "9d"); requirements are uniform `R-<item>.<n>` bullets.
