@@ -13,8 +13,9 @@ Source issue: IronbellyOrg/IronClaude#895. The schedule and the hook registratio
   - the Run has a Task whose status is not `completed`, `failed` or `cancelled`;
   - the Run was created since the previous build (24 hours back when there is no readable previous ledger).
 - It is rebuilt from scratch every time, so a settled Run drops out on the next build. No age cutoff exists: a Run held in only by an old `ready` or `blocked` Task stays until that Task is settled. `superclaude sweep ledger --dry-run` prints how many Runs are in that state, so the owner can decide on a cutoff.
-- Safe failure: on any Orca failure, or on a result that looks broken (no worktrees listed, no Runs listed while a ledger exists, or zero Runs kept while recent Runs exist), the old ledger is left untouched, one reason starting `orca-failure:` or `implausible:` goes to stderr, and the exit code is 1. Exit 2 is a usage error and exit 3 is a lock timeout. `--accept-empty` overrides only the zero-Runs check.
+- Safe failure: on any Orca failure, or on a result that looks broken (no worktrees listed, no Runs listed while a ledger exists, or zero Runs kept while the old ledger had Runs and a Run is under 24 hours old), the old ledger is left untouched, one reason starting `orca-failure:` or `implausible:` goes to stderr, and the exit code is 1. Exit 2 is a usage error and exit 3 is a lock timeout. `--accept-empty` overrides only the zero-Runs check.
 - `superclaude sweep ledger --add <run_id>` appends one Run to the existing ledger at once, with no Orca call. The hook below uses it.
+- The ledger file also holds one more field, `last_scan_at`: the time of the last complete ask scan, written by `superclaude asks relay` (master only; see [Ask relay](orchestrator-mode.md#ask-relay)). It is absent until the first scan, a rebuild carries it over, and the relay never creates a ledger just to hold it (with no readable ledger the time is not recorded). The sweep report reads it to show whether the ask safety net has lapsed.
 
 ## Schedule for Coder#545 to register
 

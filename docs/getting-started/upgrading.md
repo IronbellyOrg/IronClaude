@@ -1,25 +1,37 @@
-# Upgrading to IronClaude 6.0.0
+# Upgrading IronClaude
 
-This page is for anyone who already has IronClaude 5.0.0 installed and wants
-6.0.0. The same steps apply to an older 4.x install (including the untagged
-4.3.5); the parts that only matter there are marked "from 4.x". For a first
-install, see the [Installation Guide](installation.md).
+This page is for anyone who already has IronClaude installed (5.0.0, 6.0.0 or
+6.1.0) and wants a newer version. The same steps apply to an older 4.x install
+(including the untagged 4.3.5); the parts that only matter there are marked
+"from 4.x". For a first install, see the [Installation Guide](installation.md).
 
-6.0.0 removes what nobody used any more: six `superclaude` command groups
+**Which version this page covers.** The newest tag is `v6.1.0`. The code on
+`master` (commit `51f0c9a1`, untagged) also reports 6.1.0, but it is 1005
+commits past that tag and has no release notes yet, so some behaviour and some
+counts below are for `master` only; the page says so each time. A command that
+installs "the latest commit" gives you `master`-era code, and one that ends in
+`@v6.1.0` gives you the tag.
+
+6.0.0 removed what nobody used any more: six `superclaude` command groups
 (`prd`, `cleanup-audit`, `cli-portify`, `roadmap`, `tasklist`, `sprint`), twelve
-slash commands and five skills. The upgrade therefore does more than copy new
-files: the installer removes the installed copies of the removed commands and
-skills, and it saves a copy of a command, rule or output-style file before it
-overwrites one that differs. The full list of changes is in the
-[6.0.0 release notes](../releases/v6.0.0.md).
+slash commands and five skills. 6.1.0 removed nine more skills and the
+`/sc:tdd` command, and `master` after 6.1.0 removes nine agents. The upgrade
+therefore does more than copy new files: the installer removes the installed
+copies of the removed commands, skills and agents, and it saves a copy of a
+changed file before it overwrites it (on `master`, for commands, rules, output
+styles, core files, agents and templates). The full lists of changes are in the
+[6.0.0 release notes](../releases/v6.0.0.md) and the
+[6.1.0 release notes](../releases/v6.1.0.md); the changes after 6.1.0 are in the
+`[Unreleased]` section of the [CHANGELOG](../../CHANGELOG.md).
 
 From 4.x you also get the 5.0.0 changes: codegraph replaces
 codebase-memory-mcp and Serena, session memory moves to plain files, and the
 upgrade installs codegraph and removes the old MCP registrations IronClaude
 wrote (see the [5.0.0 release notes](../releases/v5.0.0.md)). The 4.x steps
-below were tested for 5.0.0 and were not re-run for 6.0.0; the 5.0.0 to 6.0.0
-upgrade was run for 6.0.0 (see
-[the end-to-end record](../testing/v6.0.0/post-release-report.md)).
+below were tested for 5.0.0 and were not re-run since; the upgrades from 5.0.0
+and from 6.1.0 to `master` were run for this page (see
+[the end-to-end record](../testing/v6.0.0/post-release-report.md) for 6.0.0 and
+`docs/testing/master-51f0c9a1/c-e2e-transcript.txt` for `master`).
 
 ## Before you start
 
@@ -63,12 +75,15 @@ pipx install --force git+https://github.com/IronbellyOrg/IronClaude
 superclaude install --force
 ```
 
-To install exactly this release rather than the latest commit, use
-`git+https://github.com/IronbellyOrg/IronClaude@v6.0.0` in the first command.
+To install exactly the `v6.1.0` release rather than the latest commit, use
+`git+https://github.com/IronbellyOrg/IronClaude@v6.1.0` in the first command. To
+install one exact commit, put its full hash after the `@`; the end-to-end test of
+this page did that for the untagged `master` commit
+`51f0c9a1313ca5cbf2eb5a1ac64b12acf58fa998`.
 
 Use `superclaude install --force`, not the other two install commands:
 
-| Command | Refreshes existing files | Installs codegraph | Retires old MCP registrations | Removes the commands, skills and agents 6.0.0 no longer ships |
+| Command | Refreshes existing files | Installs codegraph | Retires old MCP registrations | Removes the commands, skills and agents a release no longer ships |
 |---------|--------------------------|--------------------|-------------------------------|------------------|
 | `superclaude install` | No, skips files that already exist (it names the kept files that differ) | Yes | Yes | Yes |
 | `superclaude update` | Yes | No | No (it only prints a notice when a legacy registration is present) | Yes |
@@ -83,7 +98,7 @@ In an IronClaude clone, check out the release first, then run `./update.sh`:
 
 ```bash
 git fetch origin --tags
-git checkout v6.0.0
+git checkout v6.1.0
 ./update.sh
 ```
 
@@ -97,12 +112,15 @@ without `pipx` it stops at that first command (exit 127). Install pipx with
 
 `superclaude install --force` runs these steps in order:
 
-1. Refreshes the framework files in `~/.claude/`: 15 core files, 35 commands,
-   48 agents, 35 skills, hooks, templates, rules and output styles, and merges
-   its hook entries into `~/.claude/settings.json`. A command, rule,
-   output-style, core, agent or template file that differs from the shipped one
-   is saved as `<name>.bak.<UTC time>` first. Releases 6.1.0 and earlier
-   overwrite core files, agents and templates with no copy.
+1. Refreshes the framework files in `~/.claude/`, wires ccsession, merges its
+   hook entries and the settings defaults into `~/.claude/settings.json` (see
+   [Settings the installer fills in](installation.md#settings-the-installer-fills-in)),
+   and installs the default plugins. On `master` it lays down 15 core files, 38
+   commands, 45 agents, 30 skills, 21 hook scripts, 53 template files, 21 rules
+   and 1 output style; the `v6.1.0` tag lays down 12, 34, 48, 26, 18, 53, 21 and 1.
+   A command, rule, output-style, core, agent or template file that differs from
+   the shipped one is saved as `<name>.bak.<UTC time>` first. Releases 6.1.0 and
+   earlier overwrite core files, agents and templates with no copy.
 2. Installs codegraph 1.6.2: downloads the release for your platform, checks its
    SHA-256, extracts it under `~/.codegraph/`, links `~/.local/bin/codegraph`
    and registers it as a user-scope MCP server.
@@ -178,7 +196,7 @@ pkill -f local-gateway-alias-proxy.py
 ## Step 4: Check the result
 
 ```bash
-superclaude --version          # prints: SuperClaude, version 6.0.0
+superclaude --version          # prints: SuperClaude, version 6.1.0
 superclaude install --list     # read-only; ends with the codegraph and retired-registration blocks
 superclaude doctor --verbose
 ```
@@ -192,7 +210,12 @@ Check that:
   `codebase-memory-mcp` and `serena` as `absent`, or as kept with a reason;
 - `superclaude doctor --verbose` ends with `✅ SuperClaude is healthy` and prints
   no `no codegraph registration` line. Plain `superclaude doctor` passes even
-  when codegraph is missing, so use `--verbose`.
+  when codegraph is missing, so use `--verbose`;
+- on `master`, `superclaude doctor --verbose` counts 45 agents and 30 skills, and
+  `superclaude install --list` ends its lists with `Core: 15 available, 15 installed`
+  and the same for commands (38), agents (45), skills (30) and templates (53). A
+  count of 46 agents means a retired agent you had edited is still there; the
+  installer printed the `rm` command for it (see below).
 
 Then, in a new Claude Code session, run `/sc:graph status`. It reports the
 code-graph index state of that folder and the next action to take.
@@ -273,10 +296,12 @@ IronClaude can prove it wrote.
 
 - **Proof.** A command or agent file is removed only when its SHA-256 equals the
   file as shipped at an earlier release tag (the list and hashes are generated
-  from the `v5.0.0` and `v6.0.0` tags into
+  from the `v5.0.0`, `v6.0.0` and `v6.1.0` tags into
   `src/superclaude/cli/install_retired_data.py`). A
   skill is a folder: it is removed only when every file in it is a shipped file
-  with a matching hash and nothing else is in it.
+  with a matching hash and nothing else is in it. Only released tags count: a
+  copy installed from `integration` or `master` after `v6.1.0` stays when its
+  bytes differ from the tagged file, and you delete it by hand.
 - **Removed from 5.0.0.** 12 commands: `build`, `cli-portify`, `improve`,
   `index-repo`, `index`, `load`, `review-translation`, `roadmap`, `save`, `spawn`,
   `tasklist`, `validate-roadmap`. 5 skills: `sc-cli-portify-protocol`,
@@ -284,9 +309,14 @@ IronClaude can prove it wrote.
   `sc-validate-roadmap-protocol`. No agent is removed in 6.0.0.
 - **Removed from 6.0.0 (in 6.1.0).** 1 command: `tdd`. 9 skills: `operational-guide`,
   `prd`, `readme`, `roadmap`, `task`, `task-builder`, `tdd`, `tech-reference`,
-  `tech-research`. No agent is removed in 6.1.0, and `/sc:task`,
-  `/sc:validate-tests` and the eight `rf-*` agents are kept. A workspace upgraded
-  straight from 5.0.0 to 6.1.0 gets both lists in one run.
+  `tech-research`. No agent is removed in the `v6.1.0` tag, and `/sc:task`,
+  `/sc:validate-tests` and the eight `rf-*` agents were kept there.
+- **Removed after 6.1.0 (on `master`, untagged).** 9 agents: `business-panel-experts`,
+  `frontend-architect`, `learning-guide`, `rf-analyst`, `rf-assembler`,
+  `rf-task-builder`, `rf-task-executor`, `rf-task-researcher`, `rf-team-lead`.
+  Six of them are `rf-*` agents, so only `rf-qa` and `rf-qa-qualitative` remain.
+  `/sc:task` and `/sc:validate-tests` are still shipped. A workspace upgraded
+  straight from 5.0.0 to `master` gets all three lists in one run.
 - **Kept and explained.** A file you edited, a skill folder with a file or folder
   you added (including a `__pycache__` a skill script created), a link, or
   anything unreadable is kept. The installer prints one line for each, with the
@@ -305,7 +335,7 @@ IronClaude can prove it wrote.
   list was generated from differ in content, so they are kept and reported the
   same way.
 
-In the end-to-end test (a genuine 5.0.0 install upgraded with
+In the end-to-end test for 6.0.0 (a genuine 5.0.0 install upgraded with
 `superclaude install --force`, after an edit to `roadmap.md` and a `my-notes.txt`
 added to `sc-tasklist-protocol`) the step printed, with temporary paths
 shortened to `~`:
@@ -331,6 +361,27 @@ skill(s): sc:roadmap-protocol` until the two printed `rm` commands were run, and
 printed `✅ SuperClaude is healthy` after them. The transcript is
 [`docs/testing/v6.0.0/c-e2e-transcript.txt`](../testing/v6.0.0/c-e2e-transcript.txt).
 
+The end-to-end test for `master` (8 December 2026; the record is
+`docs/testing/master-51f0c9a1/c-e2e-transcript.txt`) ran two upgrades with
+`superclaude install --force` from the untagged commit `51f0c9a1`:
+
+- **From a genuine 6.1.0 install** (34 commands, 48 agents, 26 skills), with all
+  nine retired agents present and one of them, `rf-team-lead`, edited. The step
+  printed `Removed agent ...` for the eight unchanged ones and
+  ``Kept agent rf-team-lead: its content differs from every copy IronClaude shipped ... Remove it yourself with `rm ~/.claude/agents/rf-team-lead.md` ``.
+  The install then held 46 agents (the 45 shipped plus the kept one);
+  `superclaude doctor --verbose` printed `✅ SuperClaude is healthy` before and
+  after the `rm`, and counted 45 agents after it.
+- **From a genuine 5.0.0 install** (45 commands, 45 agents, 38 skills), after an
+  edit to `roadmap.md` and a `my-notes.txt` added to `sc-tasklist-protocol`. The
+  step removed every unchanged retired command, agent and skill, including
+  `/sc:tdd`, the nine agents and the nine skills of 6.1.0, and kept the two edited
+  ones with their `rm` commands. The install then held 39 commands and 31 skills
+  (the shipped 38 and 30 plus the two kept items), and `superclaude doctor
+  --verbose` failed with `Missing command-required skill(s): sc:roadmap-protocol`
+  until the two printed `rm` commands were run. After them it counted 38 commands,
+  45 agents and 30 skills and printed `✅ SuperClaude is healthy`.
+
 Restart running Claude Code sessions afterwards so the removed commands and skills
 disappear from them.
 
@@ -352,6 +403,9 @@ example `Saved 27 changed command(s) before overwriting:` (and the same for
 - **Not loaded.** The copy is named `<name>.bak.<UTC time>` (for example
   `analyze.md.bak.20261118T170151Z`). It ends in a time stamp, not in `.md`, so
   Claude Code does not load it as a command, agent or core file.
+- **Only on `master`.** The `v6.1.0` tag saves copies of commands, rules and
+  output styles only; core files, agents and templates are saved from `master`
+  after that tag (CHANGELOG `[Unreleased]`, issue 676).
 - **Not covered.** Skill folders and hook scripts get no copy (see Step 1).
   A plain `superclaude install` overwrites nothing; it names each kept file that
   differs from this version (`N kept command(s) differ from this version and
@@ -379,6 +433,15 @@ example `Saved 27 changed command(s) before overwriting:` (and the same for
   The `settings.json.bak.<timestamp>` files in `~/.claude/` are separate: the
   installer writes one on every run, and the root search above leaves them
   alone.
+
+  In the end-to-end test for `master`, `superclaude install --force` from commit
+  `51f0c9a1` over a genuine 6.1.0 install saved copies of 5 core files, 13
+  commands, 37 agents, 19 templates, 1 rule file and 1 output style, plus a
+  `settings.json` backup. A `find ... -delete` over only `commands/sc`, `rules`
+  and `output-styles` removed the 15 copies in those three folders and left the
+  copies of core files, agents and templates and the `settings.json` backups
+  where they were; `superclaude doctor --verbose` still ended with
+  `✅ SuperClaude is healthy`. Use the four commands above to clear all of them.
 
 ## Step 5: Move your session memories
 
@@ -408,6 +471,17 @@ mkdir -p .superclaude/memory && cp -Rn .serena/memories/. .superclaude/memory/
 | `/sc:workflow --handoff tasklist`, `/sc:brainstorm --handoff tasklist` | `tasklist` is gone. `/sc:workflow --handoff` takes `none`, `design` or `implement`; `/sc:brainstorm --handoff` takes `none`, `design` or `task`. |
 | A model alias in `~/.aienv` whose name starts with a capital letter (for example `GLM`) | `ic` no longer resolves it and passes the name through as typed. Rename the alias to start with a lowercase letter. |
 
+### From 6.0.0 to 6.1.0 and `master`
+
+| Old usage | Now |
+|-----------|-----|
+| `/sc:tdd`, `/task`, `/task-builder`, `/roadmap` and the skills `prd`, `tdd`, `tech-research`, `tech-reference`, `operational-guide` and `readme` | Removed in 6.1.0. `/sc:workflow` writes the plan and `/sc:implement` runs it. The list is in the [6.1.0 release notes](../releases/v6.1.0.md). |
+| `/sc:brainstorm --handoff task` | Refused since 6.1.0; `--handoff` takes `none` or `design`. Plan from `merged-requirements.md` with `/sc:workflow`. |
+| `superclaude reflect run --fix` with an old report that holds only `remediation_task_path` | Since 6.1.0 `--fix` always applies the corrective plan with `/sc:implement <remediation_plan_path>`; a report with only the task pointer ends as a terminal HALT. |
+| `/sc:pr-submit` with the earlier round limit (on `master` only) | The default is 4 repair rounds and `--max-rounds` accepts up to 6; 7 is rejected. |
+| `/sc:reflect` Tier 2 review (on `master` only) | The panel is the default engine; `--t2-engine legacy` is the way back to the earlier one. |
+| A removed agent such as `rf-team-lead` (on `master` only) | Gone after 6.1.0; see [the retire list](#commands-skills-and-agents-a-release-no-longer-ships). |
+
 ### From 4.x (the changes of 5.0.0)
 
 | Old usage | In 5.0.0 |
@@ -421,6 +495,8 @@ mkdir -p .superclaude/memory && cp -Rn .serena/memories/. .superclaude/memory/
 
 ## See also
 
+- [6.1.0 release notes](../releases/v6.1.0.md): the nine skills and `/sc:tdd`
+  that 6.1.0 removes, and the routing guide's three levels
 - [6.0.0 release notes](../releases/v6.0.0.md): what is removed, replacements,
   migration steps and known issues
 - [5.0.0 release notes](../releases/v5.0.0.md): migration steps, breaking

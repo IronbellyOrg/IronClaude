@@ -124,8 +124,9 @@ The exact option set and defaults below are read from
   **Default: `2`.**
 - `--base <ref>` — explicit audit base ref (a single ref vs the working tree).
   **Highest precedence** over frontmatter `start_commit` and the
-  `git merge-base HEAD master` fallback. Stored verbatim as a single ref (never a
-  `<ref>..HEAD` range).
+  `git merge-base HEAD integration` fallback (`integration` is the default base
+  branch; `master` would compute the wrong base). Stored verbatim as a single ref
+  (never a `<ref>..HEAD` range).
 - `--promote` / `--no-promote` — allow reflect's gated Wave-7 promotion.
   **Default: `--promote`.** O2 (per-phase) callers pass `--no-promote`.
 - `--reachability` / `--no-reachability` — enable the §6.1 step-5.6 contracted-sink
@@ -346,7 +347,7 @@ No drift, no necessary, no hard signal — nothing to fix.
 | Contract signal (post-audit)                            | Verdict   | `--fix` action                                | Promote?         |
 |---------------------------------------------------------|-----------|-----------------------------------------------|------------------|
 | `status: success` AND tier reached as expected          | PASS      | none (converged)                              | O1: yes / O2: no |
-| `drift>0` and/or `necessary` only; no reg/human/gaps    | HALTED    | auto-run the plan or task pointer, re-verify  | only after PASS  |
+| `drift>0` and/or `necessary` only; no reg/human/gaps    | HALTED    | auto-run the plan pointer, re-verify          | only after PASS  |
 | `regression_present: true` or `deviations.regression>0` | HALTED    | **none — terminal HALT**                      | never            |
 | `needs_human_decision: true` (grounding-gaps non-empty) | HALTED    | **none — terminal HALT**                      | never            |
 | `user_decision_required: true`                          | HALTED    | **none — terminal HALT**                      | never            |

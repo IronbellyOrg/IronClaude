@@ -58,6 +58,12 @@ This Developer Guide provides documentation for understanding SuperClaude's cont
 - [Release Procedure](release-procedure.md): go/no-go checks, release notes, tag and GitHub release
 - [Orca run-use Test](orca-run-use-test.md): isolated manual test of switching a bound terminal between Runs, with the [result record](orca-run-use-test-result.md)
 - [Branch Protection](branch-protection.md): the rulesets that make `master` and `integration` pull-request-only, with apply, check and break-glass commands
+- [Branch Protection for Other Repos](branch-protection-multi-repo.md): the same rulesets on other repositories of an organization, one repository per run
+- [Developer Guide: Commands, Skills and Agents](SuperClaude-Developer-Guide-Commands-Skills-Agents.md): how to write and register a command, skill or agent, and how commands run as Orca workers
+- [Agent Dispositions](agent-dispositions.md): the keep, refactor or remove decision for each agent file, with the callers found by search
+- [Orchestration CLI Internals](orchestration-cli-internals.md): how `superclaude contract`, `asks` and `estimate` work inside (on `master`, not in tag `v6.1.0`)
+- [Paid Real-Model Tests](paid-tests.md): the `tests/paid` suite, its two switches and its cost caps (on `master`, not in tag `v6.1.0`)
+- [Git Standards and Repository Protocols](git-standards-protocols.md): imported from another project and not IronClaude's process; do not follow it (see the [Documentation Index](documentation-index.md))
 
 ## Key Framework Concepts
 

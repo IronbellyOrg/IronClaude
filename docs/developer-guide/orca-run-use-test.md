@@ -1,6 +1,6 @@
 # Orca `run-use` Test (Manual Procedure)
 
-This is a manual procedure for one test: does the Orca `run-use` command switch a bound terminal to another Orca Run and back without losing queued messages? It is for maintainers. It runs only in a second, disposable Orca runtime that cannot reach the live Runs. The result is recorded in [orca-run-use-test-result.md](orca-run-use-test-result.md), which ships with the verdict `NOT RUN`.
+This is a manual procedure for one test: does the Orca `run-use` command switch a bound terminal to another Orca Run and back without losing queued messages? It is for maintainers. It runs only in a second, disposable Orca runtime that cannot reach the live Runs. The procedure was run once, on 2026-12-02, and the result is recorded in [orca-run-use-test-result.md](orca-run-use-test-result.md) with the verdict `PASS`. Run it again only for a new reason, such as a new Orca version, and record that run in the same file.
 
 Nothing in this procedure is run by the test suite or by `/sc:implement`. The suite only checks that this text and the result file stay complete (`tests/skills/test_run_use_procedure.py`).
 
@@ -8,7 +8,7 @@ Nothing in this procedure is run by the test suite or by `/sc:implement`. The su
 
 The question: when a terminal is bound to Run A, switched to Run B with `run-use` and switched back, are the messages queued in Run A still there, in the same order, in the same batch?
 
-Why it matters: the "Run rule" in `src/superclaude/core/WORKER-CONTRACT.md` says a project uses one Orca Run, and that a second Run is made only after the owner has recorded that a disposable test showed `run-use` loses no queued messages. Nobody has run that test yet (UNVERIFIED).
+Why it matters: the "Run rule" in `src/superclaude/core/WORKER-CONTRACT.md` says a project uses one Orca Run, and that a second Run is made only after the owner has recorded that a disposable test showed `run-use` loses no queued messages. The test was run once, on 2026-12-02, with the verdict `PASS` in the result file; whether the owner has recorded that decision for the Run rule is not something this page shows.
 
 Why a throwaway Orca project is not enough: the help text of `run-create` says "A Run is a namespace and home inbox." A Run belongs to the runtime, not to a project. A Run created inside a throwaway project of the live runtime would show up in the live `run-list` and share the live message store. A project is not an isolation boundary, so the test needs a second runtime.
 
@@ -166,7 +166,7 @@ Verdict values (the first `Verdict:` line of the result file holds exactly one):
 - `PASS`: no message lost, the switch and the return work, and the live runtime is unchanged.
 - `FAIL`: a message was lost, reordered or replayed, or anything in the live runtime changed.
 - `INCONCLUSIVE`: isolation could not be proved, the guard failed, or a step could not be completed.
-- `NOT RUN`: nobody has run the procedure. This is the state the result file ships in.
+- `NOT RUN`: nobody has run the procedure. The result file shipped in this state until the run of 2026-12-02.
 
 `PASS` and `FAIL` need every header field of the result file filled, a disposable runtime id that differs from the live runtime id, and an output excerpt for all five observations.
 

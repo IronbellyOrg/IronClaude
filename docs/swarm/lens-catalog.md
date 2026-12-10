@@ -34,6 +34,12 @@ All default to a 4000-line target cap. Worker counts and recipes differ by inten
 > (interfaces may shift). Both stable lenses are `suspect=true` — see
 > [What "suspect" means](#what-suspect-means).
 
+> **Check the hand-off flags before you run them.** The last column is the text each lens
+> prints. At `master`, only `/sc:adversarial` documents `--compare` and `--suspect-source`.
+> The command files for `/sc:reflect`, `/sc:research`, `/sc:troubleshoot` and `/sc:document`
+> do not list `--merge`, `--extend`, `--merge-hypotheses` or `--apply`, so treat those four
+> suggestions as hints and read the target command's own page first.
+
 ### bare-review
 
 Unscaffolded native-instinct code review (ports the `sc-bare-review` skill). Workers
