@@ -1,0 +1,14 @@
+# implement ledger — source: ./TASK-WF-issueSummary-20261210-142614.md — created: 2026-12-10T14:31:06Z
+PLAN: sha256=7659dddc5fa5bc02eb25242624c7156656ff395e59f516936b7ff81b03508d48 source_sha256=02256e0ceb0ec1a92445b3e78673cd2b219f762e27a73a3fab2a4461ea245184
+T1: start sha=b1e216ede34a646eedbc74bd73e966f2aef19760
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3 evidence=T1.AC1@tests/asks/test_run_discovery.py:93,T1.AC1@./artifacts/t1-red.log:22,T1.AC2@tests/asks/test_run_discovery.py:28,T1.AC3@./artifacts/t1-asks.log:11,notes@./artifacts/retries/T1/notes.md:1-2 extras=lint:pass,typecheck:skip,test:fail files=tests/asks/test_run_discovery.py
+T2: start sha=2430f868afa050ec6a92ca7fb2c61f56cf941eed
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3,T2.AC4 evidence=T2.AC1@src/superclaude/cli/asks/relay.py:190,T2.AC1@./artifacts/t2-resolver-check.log:5,T2.AC2@src/superclaude/cli/asks/relay.py:177,T2.AC2@./artifacts/t2-resolver-check.log:2,T2.AC3@./artifacts/t2-asks.log:11,T2.AC4@./artifacts/t2-ruff.log:1 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/asks/relay.py
+T3: start sha=3dbd64b06824171cb353af5af34aca56f403e82f
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4,T3.AC5 evidence=T3.AC1@./artifacts/t3-discovery.log:12,T3.AC2@tests/asks/test_run_discovery.py:116,T3.AC3@./artifacts/t3-asks.log:12,T3.AC4@./artifacts/t3-asks.log:12,T3.AC5@./artifacts/t3-help.log:9 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/asks/commands.py,tests/asks/test_run_discovery.py
+T4: start sha=eecf290a52216405e7f5f9ed3e55cbbdb028d844
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3,T4.AC4 evidence=T4.AC1@tests/asks/test_run_discovery.py:172,T4.AC1@./artifacts/t4-discovery.log:11,T4.AC2@./artifacts/t4-boundary-mutation.log:31,T4.AC3@./artifacts/t4-asks-sweep.log:37,T4.AC3@./artifacts/t4-dependents.log:14,T4.AC4@./artifacts/t4-ruff.log:1,notes@./artifacts/retries/T4/notes.md:1-3 extras=lint:pass,typecheck:skip,test:pass files=tests/asks/test_run_discovery.py
+T5: start sha=f16e8d6bf71615ff5099d63b096145f9f5784e83
+T5: complete verdict=compliant ac=T5.AC1,T5.AC2,T5.AC3,T5.AC4 evidence=T5.AC1@./artifacts/t5-contract-tests.log:31,T5.AC2@src/superclaude/core/WORKER-CONTRACT.md:103,T5.AC3@./artifacts/t5-sync.log:212,T5.AC4@./artifacts/t5-status.log:10,notes@./artifacts/retries/T5/notes.md:1-3 extras=lint:skip,typecheck:skip,test:pass files=src/superclaude/core/WORKER-CONTRACT.md
+FINAL: pass evidence=src/superclaude/cli/asks/relay.py:190,src/superclaude/cli/asks/commands.py:27,src/superclaude/core/WORKER-CONTRACT.md:103,tests/asks/test_run_discovery.py:172,./artifacts/t4-asks-sweep.log:37,./artifacts/t5-contract-tests.log:31 state=5269a8849327e6320ff706223e0af970857a8af821b930f4ab4845bab8f3753b
+ARCHIVE: start id=TASK-WF-issueSummary-20261210-142614 token=c8b45704c2138ed1

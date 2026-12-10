@@ -1,0 +1,16 @@
+{wave: 0, step: 1, timestamp: 2026-12-10T13:58:12Z, outcome: ok, evidence_ref: null}   # flags: --mode pre --spec source.md --tasklist <plan>; mode UC-1 (rule 1)
+{wave: 0, step: 2, timestamp: 2026-12-10T13:58:12Z, outcome: ok, evidence_ref: null}   # spec and tasklist exist
+{wave: 0, step: 3, timestamp: 2026-12-10T13:59:00Z, outcome: ok, evidence_ref: null}   # sc-adversarial-protocol is listed among the session skills (probe at Wave 5 step 5.0)
+{wave: 0, step: 4, timestamp: 2026-12-10T13:58:12Z, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml}   # tree = tasklist + spec; output root excluded
+{wave: 0, step: 5, timestamp: 2026-12-10T13:58:12Z, outcome: ok, evidence_ref: artifacts/tier_decision.yaml}   # three distinct aliases (gw-tier1a, gw-tier1b, gw-tier2) -> T2 with full diversity
+{wave: 0, step: 6, timestamp: 2026-12-10T13:58:12Z, outcome: warn, evidence_ref: null}   # vendor: single (all aliases are one gateway); warn-only; t2_vendor_diversity: single
+{wave: 0, step: 7, timestamp: 2026-12-10T13:59:00Z, outcome: skip, evidence_ref: null}   # memory hydrate: no memory file read in this run (memory miss)
+{wave: 0, step: 8, timestamp: 2026-12-10T13:59:00Z, outcome: ok, evidence_ref: null}   # audit log opened
+{wave: 1, step: "1A", timestamp: 2026-12-10T14:00:00Z, outcome: ok, evidence_ref: artifacts/t1-card.md}   # codegraph fresh; Read of the cited ranges; reuse-auditor not run (UC-1 chain)
+{wave: 1, step: "1B.0", timestamp: 2026-12-10T14:01:00Z, outcome: ok, evidence_ref: t1-card.md}   # Pass 1: 0 IDs; Pass 2: 10 inferred rows; containment 6 of 10
+{wave: 1, step: "1B.2b", timestamp: 2026-12-10T14:01:00Z, outcome: warn, evidence_ref: artifacts/tier_decision.yaml}   # coverage_degraded: parsed-sparse
+{wave: 1, step: "1C", timestamp: 2026-12-10T14:02:00Z, outcome: ok, evidence_ref: t1-card.md}   # hypothesis_source: inline-fallback (orchestrator card)
+{wave: 1, step: "1D", timestamp: 2026-12-10T14:03:00Z, outcome: ok, evidence_ref: null}   # confidence-calibrator (sonnet) launched in parallel with Wave 3 because the pre-filter already forces T2
+{wave: 2, step: 1, timestamp: 2026-12-10T14:02:00Z, outcome: ok, evidence_ref: artifacts/tier_decision.yaml}   # selected_tier 2; t2_engine panel -> legacy (rule D4, gateway)
+{wave: 3, step: "3A", timestamp: 2026-12-10T14:02:00Z, outcome: warn, evidence_ref: artifacts/tier_decision.yaml}   # executor_class_source log-heuristic (session model = sonnet alias); sonnet removed; N=2 reviewers: haiku/analyzer, opus/qa
+{wave: 3, step: "3B.0", timestamp: 2026-12-10T14:03:00Z, outcome: ok, evidence_ref: reviewer-briefs/}   # reviewer_briefs_materialized: 2

@@ -1,0 +1,32 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1263
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 26 items
+
+tests/asks/test_run_discovery.py F.....F...................              [100%]
+
+=================================== FAILURES ===================================
+__________ test_a_fresh_unbound_session_relays_to_the_one_project_run __________
+tests/asks/test_run_discovery.py:184: in test_a_fresh_unbound_session_relays_to_the_one_project_run
+    assert fakes.sweep_calls == [PROJECT_RUN]  # the matching id reaches the sweep
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: assert [] == ['run_aaaaaaaaaaaa']
+E     
+E     Right contains one more item: 'run_aaaaaaaaaaaa'
+E     Use -v to get more diff
+_______ test_a_missing_or_ambiguous_project_run_sends_nothing[lookalike] _______
+tests/asks/test_run_discovery.py:261: in test_a_missing_or_ambiguous_project_run_sends_nothing
+    reason = failed_summary(result)["reason"]
+             ^^^^^^^^^^^^^^^^^^^^^^
+tests/asks/test_run_discovery.py:163: in failed_summary
+    assert result.exit_code == 1 and summary["scan"] == "failed"
+E   assert (0 == 1)
+E    +  where 0 = <Result okay>.exit_code
+=========================== short test summary info ============================
+FAILED tests/asks/test_run_discovery.py::test_a_fresh_unbound_session_relays_to_the_one_project_run
+FAILED tests/asks/test_run_discovery.py::test_a_missing_or_ambiguous_project_run_sends_nothing[lookalike]
+========================= 2 failed, 24 passed in 1.44s =========================
+rc=1

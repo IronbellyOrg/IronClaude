@@ -1,0 +1,9 @@
+input_tree_sha256: pending-see-file-list
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261210-135541/TASK-WF-issueSummary-20261210-135541.md
+    sha256: 147a8ebe1bd466127e14621997374d933dd3ec57c0cab76e433ee3712383ebfb
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261210-135541/source.md
+    sha256: a0a596f5c86e652c9006f5cb08e9528597e8be06d08c11ade32d33b9c7331ce7
+file_count: 2
+# Scope note: UC-1 tree = tasklist + spec (the package files). Repo files the plan merely names are not part of the input tree.
+# Output root (excluded from the tree, component containment): .dev/tasks/to-do/TASK-WF-issueSummary-20261210-135541/artifacts/reflect-pre

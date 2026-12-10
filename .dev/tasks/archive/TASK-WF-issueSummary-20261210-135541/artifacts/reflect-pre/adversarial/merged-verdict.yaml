@@ -1,0 +1,17 @@
+merge_method: adversarial          # real sc-adversarial-protocol run; its return-contract.yaml is under adversarial/adversarial/
+verdict: FAIL
+convergence_score: 1.0             # copied from return-contract.yaml
+base_variant: "sonnet:qa"          # reviewer-2-card.yaml, combined score 0.900 against 0.743
+adversarial_unavailable: false
+adversarial_artifacts_dir: .dev/tasks/to-do/TASK-WF-issueSummary-20261210-135541/artifacts/reflect-pre/adversarial/adversarial   # remap of artifacts_dir (SKILL.md section 8)
+merged_output_path: .dev/tasks/to-do/TASK-WF-issueSummary-20261210-135541/artifacts/reflect-pre/adversarial/merged-reviewer-card.md
+source_cards:
+  - .dev/tasks/to-do/TASK-WF-issueSummary-20261210-135541/artifacts/reflect-pre/reviewer-cards/reviewer-1-card.yaml
+  - .dev/tasks/to-do/TASK-WF-issueSummary-20261210-135541/artifacts/reflect-pre/reviewer-cards/reviewer-2-card.yaml
+return_contract_status: success
+unresolved_conflicts: 0
+fallback_mode: false
+finding_counts: {blocking: 2, label_high: 0, medium: 7, note: 4}
+blocking_findings:
+  - {id: B1, type: Safety, summary: "Task 1 and Task 4 CLI tests write the developer's real Run ledger; --ledger moves only the ask ledger"}
+  - {id: B2, type: Missing, summary: "binding read failure is indistinguishable from no Run bound; Task 3 can fall into project discovery after an unreadable binding"}

@@ -1,0 +1,73 @@
+diff --git a/src/superclaude/cli/asks/commands.py b/src/superclaude/cli/asks/commands.py
+index 1d7ec5746..51a747d05 100644
+--- a/src/superclaude/cli/asks/commands.py
++++ b/src/superclaude/cli/asks/commands.py
+@@ -10,15 +10,40 @@ from datetime import datetime, timezone
+ import click
+ 
+ from superclaude.cli.sweep import ledger as run_ledger
++from superclaude.cli.sweep import probes
+ from superclaude.cli.sweep.ledger import LockTimeout, orca_runner
+ 
+ from . import net, relay, store
+ 
++# ``probes.bind_run`` raises one error class for two cases; only this message start is a confirmed
++# "no Run bound" (the other starts "Orca unavailable"). A test pins the real wording.
++NO_BINDING_PREFIX = "no Run bound"
++
+ 
+ def _now() -> datetime:
+     return datetime.now(timezone.utc).replace(microsecond=0)
+ 
+ 
++def _resolve_run(run_opt: str | None) -> tuple[str | None, str]:
++    """The Run id to hand the sweep, and a diagnostic when no scan or send may happen.
++
++    Explicit ``--run`` wins and makes no Orca call. Next comes the Run bound to this terminal:
++    the sweep binds it itself, so no id is passed. Only a confirmed "no Run bound" goes on to the
++    read-only project lookup of ``COORD-<repo>``; an unreadable binding stops here, so a failed
++    read can never send to the project Run instead of the bound one.
++    """
++    if run_opt:
++        return run_opt, ""
++    try:
++        probes.bind_run(probes.Budget())
++    except probes.BindingError as exc:
++        if not str(exc).startswith(NO_BINDING_PREFIX):
++            return None, str(exc)
++        found = relay.discover_project_run()
++        return found.run_id, found.message
++    return None, ""
++
++
+ @click.group("asks")
+ def asks_group() -> None:
+     """Relay open asks from worker terminals and keep the ask safety net installed."""
+@@ -39,7 +64,9 @@ def asks_group() -> None:
+     "--run",
+     "run_opt",
+     default=None,
+-    help="Orca Run id to scan and send to. Default: the Run bound to this terminal.",
++    help="Orca Run id to scan and send to. Default: the Run bound to this terminal, else the one "
++    "Run whose objective starts with COORD-<repo> (the repo name from the origin remote); with "
++    "none or several, nothing is sent.",
+ )
+ def relay_command(
+     mode: str | None, ledger_opt: str | None, run_opt: str | None
+@@ -50,7 +77,15 @@ def relay_command(
+     ledger_file = store.store_path(ledger_opt)
+     run_ledger_file = run_ledger.ledger_path(None)
+     now = _now()
+-    sweep = functools.partial(relay.run_sweep, run_opt)
++    run_id, problem = _resolve_run(run_opt)
++    if problem:
++        if mode == "check":  # fail open: an unresolved Run is never "nothing to relay"
++            click.echo(problem, err=True)
++            sys.exit(0)
++        summary = {"scan": "failed", "relayed": [], "failed": [], "skipped": []}
++        click.echo(json.dumps({**summary, "reason": problem}, indent=1))
++        sys.exit(1)
++    sweep = functools.partial(relay.run_sweep, run_id)
+     if mode == "check":
+         sys.exit(relay.check(now, ledger_file, run_ledger_file, sweep))
+     try:
