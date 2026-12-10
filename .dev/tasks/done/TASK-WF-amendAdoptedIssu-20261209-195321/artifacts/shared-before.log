@@ -1,0 +1,451 @@
+================================================= test session starts ==================================================
+platform linux -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv/bin/python3
+cachedir: .pytest_cache
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1162
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.1.0
+collecting ... collected 86 items / 37 deselected / 49 selected
+
+tests/swarm/test_reduce.py::test_shared_saved_references[None-raw-False] FAILED                                  [  2%]
+tests/swarm/test_reduce.py::test_shared_saved_references[None-raw-True] FAILED                                   [  4%]
+tests/swarm/test_reduce.py::test_shared_saved_references[None-normalize-False] FAILED                            [  6%]
+tests/swarm/test_reduce.py::test_shared_saved_references[None-normalize-True] FAILED                             [  8%]
+tests/swarm/test_reduce.py::test_shared_saved_references[None-normalize+merge-False] FAILED                      [ 10%]
+tests/swarm/test_reduce.py::test_shared_saved_references[None-normalize+merge-True] FAILED                       [ 12%]
+tests/swarm/test_reduce.py::test_shared_saved_references[manifest_path-raw-False] FAILED                         [ 14%]
+tests/swarm/test_reduce.py::test_shared_saved_references[manifest_path-raw-True] FAILED                          [ 16%]
+tests/swarm/test_reduce.py::test_shared_saved_references[manifest_path-normalize-False] FAILED                   [ 18%]
+tests/swarm/test_reduce.py::test_shared_saved_references[manifest_path-normalize-True] FAILED                    [ 20%]
+tests/swarm/test_reduce.py::test_shared_saved_references[manifest_path-normalize+merge-False] FAILED             [ 22%]
+tests/swarm/test_reduce.py::test_shared_saved_references[manifest_path-normalize+merge-True] FAILED              [ 24%]
+tests/swarm/test_reduce.py::test_shared_saved_references[state_path-raw-False] FAILED                            [ 26%]
+tests/swarm/test_reduce.py::test_shared_saved_references[state_path-raw-True] FAILED                             [ 28%]
+tests/swarm/test_reduce.py::test_shared_saved_references[state_path-normalize-False] FAILED                      [ 30%]
+tests/swarm/test_reduce.py::test_shared_saved_references[state_path-normalize-True] FAILED                       [ 32%]
+tests/swarm/test_reduce.py::test_shared_saved_references[state_path-normalize+merge-False] FAILED                [ 34%]
+tests/swarm/test_reduce.py::test_shared_saved_references[state_path-normalize+merge-True] FAILED                 [ 36%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_jsonl-raw-False] FAILED                       [ 38%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_jsonl-raw-True] FAILED                        [ 40%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_jsonl-normalize-False] FAILED                 [ 42%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_jsonl-normalize-True] FAILED                  [ 44%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_jsonl-normalize+merge-False] FAILED           [ 46%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_jsonl-normalize+merge-True] FAILED            [ 48%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_md-raw-False] FAILED                          [ 51%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_md-raw-True] FAILED                           [ 53%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_md-normalize-False] FAILED                    [ 55%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_md-normalize-True] FAILED                     [ 57%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_md-normalize+merge-False] FAILED              [ 59%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_md-normalize+merge-True] FAILED               [ 61%]
+tests/swarm/test_reduce.py::test_shared_saved_references[directory-raw-False] FAILED                             [ 63%]
+tests/swarm/test_reduce.py::test_shared_saved_references[directory-raw-True] FAILED                              [ 65%]
+tests/swarm/test_reduce.py::test_shared_saved_references[directory-normalize-False] FAILED                       [ 67%]
+tests/swarm/test_reduce.py::test_shared_saved_references[directory-normalize-True] FAILED                        [ 69%]
+tests/swarm/test_reduce.py::test_shared_saved_references[directory-normalize+merge-False] FAILED                 [ 71%]
+tests/swarm/test_reduce.py::test_shared_saved_references[directory-normalize+merge-True] FAILED                  [ 73%]
+tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[manifest_path-False] FAILED            [ 75%]
+tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[manifest_path-True] FAILED             [ 77%]
+tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[state_path-False] FAILED               [ 79%]
+tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[state_path-True] FAILED                [ 81%]
+tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[event_log_jsonl-False] FAILED          [ 83%]
+tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[event_log_jsonl-True] FAILED           [ 85%]
+tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[event_log_md-False] FAILED             [ 87%]
+tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[event_log_md-True] FAILED              [ 89%]
+tests/swarm/test_reduce.py::test_shared_reference_capture_is_opt_in[no-output] PASSED                            [ 91%]
+tests/swarm/test_reduce.py::test_shared_reference_capture_is_opt_in[no-emission] PASSED                          [ 93%]
+tests/swarm/test_reduce.py::test_shared_reference_capture_is_opt_in[explicit] PASSED                             [ 95%]
+tests/cli/reflect/test_ensemble_stub_integration.py::test_ensemble_shared_saved_references[False] PASSED         [ 97%]
+tests/cli/reflect/test_ensemble_stub_integration.py::test_ensemble_shared_saved_references[True] FAILED          [100%]
+
+======================================================= FAILURES =======================================================
+_____________________________________ test_shared_saved_references[None-raw-False] _____________________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N0/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N0/saved/manifest.json
+_____________________________________ test_shared_saved_references[None-raw-True] ______________________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N1/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N1/saved/manifest.json
+__________________________________ test_shared_saved_references[None-normalize-False] __________________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N2/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N2/saved/manifest.json
+__________________________________ test_shared_saved_references[None-normalize-True] ___________________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N3/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N3/saved/manifest.json
+_______________________________ test_shared_saved_references[None-normalize+merge-False] _______________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N4/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N4/saved/manifest.json
+_______________________________ test_shared_saved_references[None-normalize+merge-True] ________________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N5/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N5/saved/manifest.json
+________________________________ test_shared_saved_references[manifest_path-raw-False] _________________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m0/saved/.swarm-state.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m0/saved/.swarm-state.json
+_________________________________ test_shared_saved_references[manifest_path-raw-True] _________________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m1/saved/.swarm-state.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m1/saved/.swarm-state.json
+_____________________________ test_shared_saved_references[manifest_path-normalize-False] ______________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m2/saved/.swarm-state.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m2/saved/.swarm-state.json
+______________________________ test_shared_saved_references[manifest_path-normalize-True] ______________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m3/saved/.swarm-state.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m3/saved/.swarm-state.json
+__________________________ test_shared_saved_references[manifest_path-normalize+merge-False] ___________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m4/saved/.swarm-state.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m4/saved/.swarm-state.json
+___________________________ test_shared_saved_references[manifest_path-normalize+merge-True] ___________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m5/saved/.swarm-state.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m5/saved/.swarm-state.json
+__________________________________ test_shared_saved_references[state_path-raw-False] __________________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s0/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s0/saved/manifest.json
+__________________________________ test_shared_saved_references[state_path-raw-True] ___________________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s1/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s1/saved/manifest.json
+_______________________________ test_shared_saved_references[state_path-normalize-False] _______________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s2/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s2/saved/manifest.json
+_______________________________ test_shared_saved_references[state_path-normalize-True] ________________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s3/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s3/saved/manifest.json
+____________________________ test_shared_saved_references[state_path-normalize+merge-False] ____________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s4/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s4/saved/manifest.json
+____________________________ test_shared_saved_references[state_path-normalize+merge-True] _____________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s5/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s5/saved/manifest.json
+_______________________________ test_shared_saved_references[event_log_jsonl-raw-False] ________________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e0/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e0/saved/manifest.json
+________________________________ test_shared_saved_references[event_log_jsonl-raw-True] ________________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e1/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e1/saved/manifest.json
+____________________________ test_shared_saved_references[event_log_jsonl-normalize-False] _____________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e2/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e2/saved/manifest.json
+_____________________________ test_shared_saved_references[event_log_jsonl-normalize-True] _____________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e3/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e3/saved/manifest.json
+_________________________ test_shared_saved_references[event_log_jsonl-normalize+merge-False] __________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e4/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e4/saved/manifest.json
+__________________________ test_shared_saved_references[event_log_jsonl-normalize+merge-True] __________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e5/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e5/saved/manifest.json
+_________________________________ test_shared_saved_references[event_log_md-raw-False] _________________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e6/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e6/saved/manifest.json
+_________________________________ test_shared_saved_references[event_log_md-raw-True] __________________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e7/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e7/saved/manifest.json
+______________________________ test_shared_saved_references[event_log_md-normalize-False] ______________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e8/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e8/saved/manifest.json
+______________________________ test_shared_saved_references[event_log_md-normalize-True] _______________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e9/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e9/saved/manifest.json
+___________________________ test_shared_saved_references[event_log_md-normalize+merge-False] ___________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e10/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e10/saved/manifest.json
+___________________________ test_shared_saved_references[event_log_md-normalize+merge-True] ____________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e11/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e11/saved/manifest.json
+__________________________________ test_shared_saved_references[directory-raw-False] ___________________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d0/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d0/saved/manifest.json
+___________________________________ test_shared_saved_references[directory-raw-True] ___________________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d1/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d1/saved/manifest.json
+_______________________________ test_shared_saved_references[directory-normalize-False] ________________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d2/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d2/saved/manifest.json
+________________________________ test_shared_saved_references[directory-normalize-True] ________________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d3/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d3/saved/manifest.json
+____________________________ test_shared_saved_references[directory-normalize+merge-False] _____________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d4/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d4/saved/manifest.json
+_____________________________ test_shared_saved_references[directory-normalize+merge-True] _____________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_reduce.py:532: in test_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d5/saved/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d5/saved/manifest.json
+__________________________ test_shared_reference_escape_precedes_effects[manifest_path-False] __________________________
+tests/swarm/test_reduce.py:551: in test_shared_reference_escape_precedes_effects
+    with pytest.raises(OutputConfinementError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE OutputConfinementError
+__________________________ test_shared_reference_escape_precedes_effects[manifest_path-True] ___________________________
+tests/swarm/test_reduce.py:551: in test_shared_reference_escape_precedes_effects
+    with pytest.raises(OutputConfinementError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE OutputConfinementError
+___________________________ test_shared_reference_escape_precedes_effects[state_path-False] ____________________________
+tests/swarm/test_reduce.py:551: in test_shared_reference_escape_precedes_effects
+    with pytest.raises(OutputConfinementError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE OutputConfinementError
+____________________________ test_shared_reference_escape_precedes_effects[state_path-True] ____________________________
+tests/swarm/test_reduce.py:551: in test_shared_reference_escape_precedes_effects
+    with pytest.raises(OutputConfinementError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE OutputConfinementError
+_________________________ test_shared_reference_escape_precedes_effects[event_log_jsonl-False] _________________________
+tests/swarm/test_reduce.py:551: in test_shared_reference_escape_precedes_effects
+    with pytest.raises(OutputConfinementError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE OutputConfinementError
+_________________________ test_shared_reference_escape_precedes_effects[event_log_jsonl-True] __________________________
+tests/swarm/test_reduce.py:551: in test_shared_reference_escape_precedes_effects
+    with pytest.raises(OutputConfinementError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE OutputConfinementError
+__________________________ test_shared_reference_escape_precedes_effects[event_log_md-False] ___________________________
+tests/swarm/test_reduce.py:551: in test_shared_reference_escape_precedes_effects
+    with pytest.raises(OutputConfinementError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE OutputConfinementError
+___________________________ test_shared_reference_escape_precedes_effects[event_log_md-True] ___________________________
+tests/swarm/test_reduce.py:551: in test_shared_reference_escape_precedes_effects
+    with pytest.raises(OutputConfinementError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE OutputConfinementError
+_____________________________________ test_ensemble_shared_saved_references[True] ______________________________________
+tests/cli/reflect/test_ensemble_stub_integration.py:207: in test_ensemble_shared_saved_references
+    assert saved["artifacts"][field] == expected
+E   AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_ensemble_shared_saved_ref1/reflect/post/222222222222/t2-swarm/manifest.json'
+E     
+E     - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_ensemble_shared_saved_ref1/reflect/post/222222222222/t2-swarm/manifest.json
+=================================================== warnings summary ===================================================
+.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1507
+  /home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1507: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; superclaude
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/junit.xml -
+=============================================== short test summary info ================================================
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[None-raw-False] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N0/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N0/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[None-raw-True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N1/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N1/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[None-normalize-False] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N2/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N2/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[None-normalize-True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N3/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N3/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[None-normalize+merge-False] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N4/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N4/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[None-normalize+merge-True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N5/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_N5/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[manifest_path-raw-False] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m0/saved/.swarm-state.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m0/saved/.swarm-state.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[manifest_path-raw-True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m1/saved/.swarm-state.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m1/saved/.swarm-state.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[manifest_path-normalize-False] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m2/saved/.swarm-state.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m2/saved/.swarm-state.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[manifest_path-normalize-True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m3/saved/.swarm-state.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m3/saved/.swarm-state.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[manifest_path-normalize+merge-False] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m4/saved/.swarm-state.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m4/saved/.swarm-state.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[manifest_path-normalize+merge-True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m5/saved/.swarm-state.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_m5/saved/.swarm-state.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[state_path-raw-False] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s0/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s0/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[state_path-raw-True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s1/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s1/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[state_path-normalize-False] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s2/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s2/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[state_path-normalize-True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s3/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s3/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[state_path-normalize+merge-False] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s4/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s4/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[state_path-normalize+merge-True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s5/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_s5/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[event_log_jsonl-raw-False] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e0/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e0/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[event_log_jsonl-raw-True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e1/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e1/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[event_log_jsonl-normalize-False] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e2/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e2/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[event_log_jsonl-normalize-True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e3/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e3/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[event_log_jsonl-normalize+merge-False] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e4/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e4/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[event_log_jsonl-normalize+merge-True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e5/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e5/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[event_log_md-raw-False] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e6/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e6/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[event_log_md-raw-True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e7/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e7/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[event_log_md-normalize-False] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e8/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e8/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[event_log_md-normalize-True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e9/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e9/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[event_log_md-normalize+merge-False] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e10/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e10/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[event_log_md-normalize+merge-True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e11/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_e11/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[directory-raw-False] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d0/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d0/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[directory-raw-True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d1/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d1/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[directory-normalize-False] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d2/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d2/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[directory-normalize-True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d3/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d3/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[directory-normalize+merge-False] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d4/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d4/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_saved_references[directory-normalize+merge-True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d5/saved/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_shared_saved_references_d5/saved/manifest.json
+FAILED tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[manifest_path-False] - Failed: DID NOT RAISE OutputConfinementError
+FAILED tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[manifest_path-True] - Failed: DID NOT RAISE OutputConfinementError
+FAILED tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[state_path-False] - Failed: DID NOT RAISE OutputConfinementError
+FAILED tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[state_path-True] - Failed: DID NOT RAISE OutputConfinementError
+FAILED tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[event_log_jsonl-False] - Failed: DID NOT RAISE OutputConfinementError
+FAILED tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[event_log_jsonl-True] - Failed: DID NOT RAISE OutputConfinementError
+FAILED tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[event_log_md-False] - Failed: DID NOT RAISE OutputConfinementError
+FAILED tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[event_log_md-True] - Failed: DID NOT RAISE OutputConfinementError
+FAILED tests/cli/reflect/test_ensemble_stub_integration.py::test_ensemble_shared_saved_references[True] - AssertionError: assert '' == '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_ensemble_shared_saved_ref1/reflect/post/222222222222/t2-swarm/manifest.json'
+  
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp/test_ensemble_shared_saved_ref1/reflect/post/222222222222/t2-swarm/manifest.json
+================================ 45 failed, 4 passed, 37 deselected, 1 warning in 1.54s ================================

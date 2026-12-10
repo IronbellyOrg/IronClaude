@@ -318,6 +318,49 @@ def test_send_relays_each_ask_once_with_the_question_and_options_in_order(
     assert first["scan"] == "complete" and first["last_scan_recorded"] is True
 
 
+def send_summary(files, payload: dict) -> dict:
+    ledger_file, run_file = files
+    return relay.send(
+        NOW, ledger_file, run_file, sweep_of(payload), lambda *a: (True, "m")
+    )
+
+
+def test_send_reports_the_unknown_row_count_of_an_incomplete_scan(tmp_path, files):
+    """Issue 1142: a coverage-unknown summary says how many rows made the scan unknown."""
+    payload = payload_of(tmp_path, [], unknown=True)
+    payload["ask_coverage"] = {
+        "complete": False,
+        "unknown_rows": ["transcript:a", "transcript:b"],
+        "unscanned_sources": [],
+    }
+    out = send_summary(files, payload)
+    assert out["scan"] == "coverage-unknown" and out["unknown_rows"] == 2
+    assert {"relayed", "failed", "skipped"} <= set(out)  # the other keys are unchanged
+
+
+def test_send_has_no_unknown_row_count_for_a_complete_scan(tmp_path, files):
+    payload = payload_of(tmp_path, [])
+    payload["ask_coverage"] = {
+        "complete": True,
+        "unknown_rows": [],
+        "unscanned_sources": [],
+    }
+    out = send_summary(files, payload)
+    assert out["scan"] == "complete" and "unknown_rows" not in out
+
+
+def test_send_has_no_unknown_row_count_without_a_usable_ask_coverage(tmp_path, files):
+    older = payload_of(
+        tmp_path, [], unknown=True
+    )  # an older sweep: no ask_coverage key
+    out = send_summary(files, older)
+    assert out["scan"] == "coverage-unknown" and "unknown_rows" not in out
+    malformed = payload_of(tmp_path, [])
+    malformed["ask_coverage"] = {"complete": False, "unknown_rows": "none"}
+    out = send_summary(files, malformed)
+    assert out["scan"] == "coverage-unknown" and "unknown_rows" not in out
+
+
 def test_a_refused_send_is_reported_and_retried_on_the_next_pass(tmp_path, files):
     ledger_file, run_file = files
     payload = payload_of(tmp_path, [an_ask()])

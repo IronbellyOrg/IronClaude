@@ -1,0 +1,68 @@
+================================================= test session starts ==================================================
+platform linux -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv/bin/python3
+cachedir: .pytest_cache
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1162
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.1.0
+collecting ... collected 86 items / 37 deselected / 49 selected
+
+tests/swarm/test_reduce.py::test_shared_saved_references[None-raw-False] PASSED                                  [  2%]
+tests/swarm/test_reduce.py::test_shared_saved_references[None-raw-True] PASSED                                   [  4%]
+tests/swarm/test_reduce.py::test_shared_saved_references[None-normalize-False] PASSED                            [  6%]
+tests/swarm/test_reduce.py::test_shared_saved_references[None-normalize-True] PASSED                             [  8%]
+tests/swarm/test_reduce.py::test_shared_saved_references[None-normalize+merge-False] PASSED                      [ 10%]
+tests/swarm/test_reduce.py::test_shared_saved_references[None-normalize+merge-True] PASSED                       [ 12%]
+tests/swarm/test_reduce.py::test_shared_saved_references[manifest_path-raw-False] PASSED                         [ 14%]
+tests/swarm/test_reduce.py::test_shared_saved_references[manifest_path-raw-True] PASSED                          [ 16%]
+tests/swarm/test_reduce.py::test_shared_saved_references[manifest_path-normalize-False] PASSED                   [ 18%]
+tests/swarm/test_reduce.py::test_shared_saved_references[manifest_path-normalize-True] PASSED                    [ 20%]
+tests/swarm/test_reduce.py::test_shared_saved_references[manifest_path-normalize+merge-False] PASSED             [ 22%]
+tests/swarm/test_reduce.py::test_shared_saved_references[manifest_path-normalize+merge-True] PASSED              [ 24%]
+tests/swarm/test_reduce.py::test_shared_saved_references[state_path-raw-False] PASSED                            [ 26%]
+tests/swarm/test_reduce.py::test_shared_saved_references[state_path-raw-True] PASSED                             [ 28%]
+tests/swarm/test_reduce.py::test_shared_saved_references[state_path-normalize-False] PASSED                      [ 30%]
+tests/swarm/test_reduce.py::test_shared_saved_references[state_path-normalize-True] PASSED                       [ 32%]
+tests/swarm/test_reduce.py::test_shared_saved_references[state_path-normalize+merge-False] PASSED                [ 34%]
+tests/swarm/test_reduce.py::test_shared_saved_references[state_path-normalize+merge-True] PASSED                 [ 36%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_jsonl-raw-False] PASSED                       [ 38%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_jsonl-raw-True] PASSED                        [ 40%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_jsonl-normalize-False] PASSED                 [ 42%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_jsonl-normalize-True] PASSED                  [ 44%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_jsonl-normalize+merge-False] PASSED           [ 46%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_jsonl-normalize+merge-True] PASSED            [ 48%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_md-raw-False] PASSED                          [ 51%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_md-raw-True] PASSED                           [ 53%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_md-normalize-False] PASSED                    [ 55%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_md-normalize-True] PASSED                     [ 57%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_md-normalize+merge-False] PASSED              [ 59%]
+tests/swarm/test_reduce.py::test_shared_saved_references[event_log_md-normalize+merge-True] PASSED               [ 61%]
+tests/swarm/test_reduce.py::test_shared_saved_references[directory-raw-False] PASSED                             [ 63%]
+tests/swarm/test_reduce.py::test_shared_saved_references[directory-raw-True] PASSED                              [ 65%]
+tests/swarm/test_reduce.py::test_shared_saved_references[directory-normalize-False] PASSED                       [ 67%]
+tests/swarm/test_reduce.py::test_shared_saved_references[directory-normalize-True] PASSED                        [ 69%]
+tests/swarm/test_reduce.py::test_shared_saved_references[directory-normalize+merge-False] PASSED                 [ 71%]
+tests/swarm/test_reduce.py::test_shared_saved_references[directory-normalize+merge-True] PASSED                  [ 73%]
+tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[manifest_path-False] PASSED            [ 75%]
+tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[manifest_path-True] PASSED             [ 77%]
+tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[state_path-False] PASSED               [ 79%]
+tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[state_path-True] PASSED                [ 81%]
+tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[event_log_jsonl-False] PASSED          [ 83%]
+tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[event_log_jsonl-True] PASSED           [ 85%]
+tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[event_log_md-False] PASSED             [ 87%]
+tests/swarm/test_reduce.py::test_shared_reference_escape_precedes_effects[event_log_md-True] PASSED              [ 89%]
+tests/swarm/test_reduce.py::test_shared_reference_capture_is_opt_in[no-output] PASSED                            [ 91%]
+tests/swarm/test_reduce.py::test_shared_reference_capture_is_opt_in[no-emission] PASSED                          [ 93%]
+tests/swarm/test_reduce.py::test_shared_reference_capture_is_opt_in[explicit] PASSED                             [ 95%]
+tests/cli/reflect/test_ensemble_stub_integration.py::test_ensemble_shared_saved_references[False] PASSED         [ 97%]
+tests/cli/reflect/test_ensemble_stub_integration.py::test_ensemble_shared_saved_references[True] PASSED          [100%]
+
+=================================================== warnings summary ===================================================
+.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1507
+  /home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1507: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; superclaude
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/junit.xml -
+===================================== 49 passed, 37 deselected, 1 warning in 1.24s =====================================

@@ -5,7 +5,7 @@
 ### **Transform Claude Code with commands, agents, skills, and MCP integrations**
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.0.0-blue?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/version-6.1.0-blue?style=for-the-badge" alt="Version">
   <img src="https://img.shields.io/badge/Python-3.10+-green?style=for-the-badge" alt="Python">
   <img src="https://img.shields.io/badge/Platform-Linux%20|%20macOS%20|%20Windows-orange?style=for-the-badge" alt="Platform">
 </p>
@@ -70,8 +70,10 @@ registrations.
 Both commands (and `./update.sh`, which runs `superclaude install --force`) also
 remove the commands, skills and agents the release no longer ships, but only
 copies IronClaude can prove it wrote (byte-identical to the file a release
-shipped). Anything you edited or added is kept, and the installer prints the reason
-and the command that removes it. Details: [Upgrading](upgrading.md#commands-skills-and-agents-a-release-no-longer-ships).
+shipped at the `v5.0.0`, `v6.0.0` or `v6.1.0` tag). Anything you edited or added is
+kept, and the installer prints the reason and the command that removes it. A copy
+installed from `integration` or `master` after `v6.1.0` stays when its bytes differ
+from the tagged file, and you delete it by hand. Details: [Upgrading](upgrading.md#commands-skills-and-agents-a-release-no-longer-ships).
 
 The refresh preserves unrelated user hook registrations, refreshes
 framework-owned hooks by command identity, and makes SubagentStart policy
@@ -111,7 +113,7 @@ phase does not start without it.
 
 | Component | Purpose | Check Command |
 |-----------|---------|---------------|
-| **Node.js** | MCP Servers | `node --version` |
+| **Node.js** | MCP servers that run through `npx` (18 or newer; Auggie needs 20 or newer) | `node --version` |
 | **RAM** | Performance | 1GB recommended |
 
 </td>
@@ -304,7 +306,7 @@ From a source checkout, `superclaude` lives in `.venv`. Prefix it with `uv run`
 ### **Step 1: Check Installation**
 
 ```bash
-# Verify the installed version (prints: SuperClaude, version 6.0.0)
+# Verify the installed version (prints: SuperClaude, version 6.1.0)
 superclaude --version
 
 # List what is installed (read-only)
@@ -356,6 +358,21 @@ registered, and only the verbose output shows that line.
 | codegraph user-scope MCP registration | the `codegraph` entry under `mcpServers` in `~/.claude.json` |
 
 </div>
+
+**How much is installed.** The counts below come from a real install on a clean home folder, run on 8 December 2026 (the record is `docs/testing/master-51f0c9a1/c-e2e-transcript.txt`). They differ between the `v6.1.0` tag and `master` (commit `51f0c9a1`, which is untagged and has no release notes yet): `master` is 1005 commits past the tag, and its version number still reads 6.1.0, so `superclaude --version` prints `SuperClaude, version 6.1.0` at both.
+
+| Installed by `superclaude install` | tag `v6.1.0` | `master` (commit `51f0c9a1`) |
+|---|---|---|
+| Core files in `~/.claude/` | 12 | 15 |
+| Slash commands | 34 | 38 |
+| Agents | 48 | 45 |
+| Skills | 26 | 30 |
+| Hook scripts copied | 18 | 21 |
+| Template files | 53 | 53 |
+| Rules | 21 | 21 |
+| Output styles | 1 | 1 |
+
+`master` adds the core files `ISSUE-TIERS.md`, `ISSUE-STANDARD.md` and `ISSUE-FULL.md`, and the commands `/sc:closeout`, `/sc:coordinator`, `/sc:spec-panel-stoprule` and `/sc:worktrees`. It drops nine agents (see [Upgrading](upgrading.md#commands-skills-and-agents-a-release-no-longer-ships)) and adds six.
 
 **Conversation retention.** Claude Code deletes a saved conversation whose file
 is older than `cleanupPeriodDays` days (30 by default) and exempts no named
@@ -571,6 +588,41 @@ reported by name and installed on a later run.
 > empty `CLAUDE_CONFIG_DIR` makes that lookup fail, so the codegraph phase stops
 > and `superclaude install` exits 1.
 
+## Settings the installer fills in
+
+`superclaude install` and `superclaude update` merge the defaults below into `~/.claude/settings.json`. A key is added only when it is absent: a value you already set is never changed. Inside `env`, `enabledPlugins`, `extraKnownMarketplaces` and `modelSettings`, each name is checked on its own. A run that changes the file first copies it to `settings.json.bak.<UTC time>`. On a clean home folder the installer added 27 entries (the 10 top-level keys, 3 `env` names, 4 `modelSettings` models, 8 plugins and 2 marketplaces below). The source of this list is `src/superclaude/cli/user_settings_defaults.json`. This page does not explain what each Claude Code setting does; Claude Code's own documentation does.
+
+| Key | Value the installer adds | Notes |
+|---|---|---|
+| `outputStyle` | `Pragmatic` | The output style the installer copies to `~/.claude/output-styles/` |
+| `model` | `opus[1m]` | |
+| `effortLevel` | `high` | |
+| `alwaysThinkingEnabled` | `true` | |
+| `verbose` | `false` | |
+| `teammateMode` | `auto` | |
+| `agentPushNotifEnabled` | `true` | |
+| `skipDangerousModePermissionPrompt` | `true` | |
+| `skillListingBudgetFraction` | `0.006` | See "Startup size settings" above |
+| `enableArtifact` | `false` | See "Startup size settings" above |
+| `env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` | `1` | |
+| `env.CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION` | `5000` | |
+| `env.PONYTAIL_DEFAULT_MODE` | `lite` | See the Ponytail paragraph above |
+| `modelSettings.gpt-6-astra`, `.gpt-6.1-sol`, `.gpt-6-sol`, `.gpt-5.6-sol` | `{"effortLevel": "xhigh"}` for each model | |
+| `enabledPlugins.frontend-design@claude-plugins-official` | `true` | |
+| `enabledPlugins.playwright@claude-plugins-official` | `false` | Off by default; see the Playwright paragraph above |
+| `enabledPlugins.notion@claude-plugins-official` | `true` | |
+| `enabledPlugins.dropbox@claude-plugins-official` | `true` | |
+| `enabledPlugins.google-cloud-storage@claude-plugins-official` | `true` | |
+| `enabledPlugins.understand-anything@understand-anything` | `true` | |
+| `enabledPlugins.ponytail@ironclaude` | `true` | Pinned; see the Ponytail paragraph above |
+| `enabledPlugins.typesafe@ironclaude` | `true` | Pinned; see the TypeSafe paragraph above |
+| `extraKnownMarketplaces.claude-plugins-official` | GitHub repository `anthropics/claude-plugins-official` | |
+| `extraKnownMarketplaces.understand-anything` | GitHub repository `Lum1104/Understand-Anything` | |
+
+Two things work differently. The `ironclaude` marketplace (the pins for Ponytail and TypeSafe) is not copied into your settings: the installer writes it to `~/.claude/ironclaude-marketplace/` and registers it with `claude plugin marketplace add`. And on a machine whose settings already had the Playwright plugin turned on, the installer turns it off once and records that in `~/.claude/.superclaude-playwright-off`; it does not touch it again.
+
+To keep your own value for any key above, set it in `~/.claude/settings.json`: the installer never changes a key that is present, but it adds a key you deleted back on the next run. `skillListingBudgetFraction` and `enableArtifact` are on `master` after the `v6.1.0` tag, as is `typesafe@ironclaude`; on a home folder that held a genuine `v6.1.0` install, the first `master` install added exactly those three entries and turned Playwright off.
+
 ---
 
 ## codegraph
@@ -658,7 +710,7 @@ then delete the owned paths `superclaude install --list` printed; see [Removing 
 
 A plain `superclaude install` keeps framework files you already have and names each kept command, rule, output-style and core file that differs from this version (it still runs the codegraph phase and the cleanup steps); run `superclaude install --force` to refresh them, for example to get the new `~/.claude/CLAUDE.md` and the latest `~/.claude/HOW-WE-WORK.md`. Unlike `superclaude update`, it also installs codegraph and retires old MCP registrations.
 
-> **Warning:** `superclaude install --force` overwrites every file it ships, the same files `superclaude update` overwrites. When a command, rule, output-style, core, agent or template file differs from the shipped one, the installer first saves a copy next to it as `<name>.bak.<UTC time>`. Skill folders (deleted and re-copied) and hook scripts get no copy (see [Saved copies](upgrading.md#saved-copies-of-changed-files)). Copy any file you changed or added inside a skill folder, and any hook script you changed, to a place outside `~/.claude/skills/` before you run either command (for example `cp ~/.claude/skills/<skill-name>/<file> ~/<file>.mine`), then re-apply your changes after the upgrade. After refreshing the files it also runs the codegraph phase and the cleanup steps; if the codegraph phase fails, the command exits 1 even though the files were already refreshed. Fix the cause and run it again.
+> **Warning:** `superclaude install --force` overwrites every file it ships, the same files `superclaude update` overwrites. When a command, rule, output-style, core, agent or template file differs from the shipped one, the installer first saves a copy next to it as `<name>.bak.<UTC time>`. Skill folders (deleted and re-copied) and hook scripts get no copy (see [Saved copies](upgrading.md#saved-copies-of-changed-files)). The `v6.1.0` tag saves copies of commands, rules and output styles only; the saving of core, agent and template files is on `master` after that tag. Copy any file you changed or added inside a skill folder, and any hook script you changed, to a place outside `~/.claude/skills/` before you run either command (for example `cp ~/.claude/skills/<skill-name>/<file> ~/<file>.mine`), then re-apply your changes after the upgrade. After refreshing the files it also runs the codegraph phase and the cleanup steps; if the codegraph phase fails, the command exits 1 even though the files were already refreshed. Fix the cause and run it again.
 
 ---
 

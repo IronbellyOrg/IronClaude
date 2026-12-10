@@ -92,19 +92,35 @@ For IronClaude, the branch model is `master` ← `integration` ← `feature/*`, 
 - [Common Issues](testing-debugging.md#common-issues) - Troubleshooting activation problems
 - [Troubleshooting Commands](testing-debugging.md#troubleshooting-commands) - Diagnostic procedures
 
-### 📐 Design Notes (5.0.0)
+### 📘 [Developer Guide: Commands, Skills and Agents](SuperClaude-Developer-Guide-Commands-Skills-Agents.md)
 
-**Purpose**: How the 5.0.0 subsystems work, with every claim tied to the code (written at tag v5.0.0, re-read at tag v6.0.0)
+**Purpose**: The long guide to writing, registering, testing and syncing commands, skills and agents, including how commands run as Orca workers  
+**Target Audience**: Developers creating, extending or maintaining framework components
 
-**Target Audience**: Maintainers who change the installer, hooks, commands, skills or agents
+**Key Sections**:
+
+- [Commands Deep Dive](SuperClaude-Developer-Guide-Commands-Skills-Agents.md#3-commands-deep-dive) - Anatomy of a command file and how to register one
+- [Agents Deep Dive](SuperClaude-Developer-Guide-Commands-Skills-Agents.md#4-agents-deep-dive) - Agent files, frontmatter and the policy a test pins
+- [Skills Deep Dive](SuperClaude-Developer-Guide-Commands-Skills-Agents.md#5-skills-deep-dive) - Skill folders, refs and return contracts
+- [Orca Orchestration: Commands as Workers](SuperClaude-Developer-Guide-Commands-Skills-Agents.md#77-orca-orchestration-commands-as-workers) - Worker rules, the never-as-worker list and the sweep package
+- [Development Workflow](SuperClaude-Developer-Guide-Commands-Skills-Agents.md#8-development-workflow) - Source of truth, sync and testing a new component
+
+### 📐 Design and Procedure Notes
+
+**Purpose**: How the subsystems work, with every claim tied to the code. The codegraph, session-memory and review-severity notes were written for 5.0.0 and re-read at later tags; the release procedure, the Orca run-use test, the agent dispositions, the orchestration CLI note and the paid-test note were added later
+
+**Target Audience**: Maintainers who change the installer, hooks, commands, skills, agents or tests
 
 - [codegraph Integration](codegraph-integration.md) - How install sets up and registers codegraph and retires the old Serena and codebase-memory-mcp registrations
 - [File-Based Session Memory](session-memory.md) - The markdown memory store under `<project>/.superclaude/memory/` and which commands and agents read and write it (6.0.0 removed the fallback to the old Serena folder)
 - [Review Severity and the 2-Fix-Cycle Cap](review-severity-rule.md) - How review findings are graded and why review loops stop after 2 fix cycles
 - [Release Procedure](release-procedure.md) - The steps and the G1-G9 gate for cutting a release
 - [Orca run-use Test](orca-run-use-test.md) - Isolated manual test of switching a bound terminal between Runs, with the [result record](orca-run-use-test-result.md)
+- [Agent Dispositions](agent-dispositions.md) - The keep, refactor or remove decision for each agent file, with the callers found by search
+- [Orchestration CLI Internals](orchestration-cli-internals.md) - How `superclaude contract`, `asks` and `estimate` work inside (on `master`, not in tag `v6.1.0`)
+- [Paid Real-Model Tests](paid-tests.md) - The `tests/paid` suite: its two switches and its cost caps (on `master`, not in tag `v6.1.0`)
 
-**Related user guides**: [Using codegraph](../user-guide/codegraph.md) and [Upgrading to IronClaude 6.0.0](../getting-started/upgrading.md).
+**Related user guides**: [Using codegraph](../user-guide/codegraph.md) and [Upgrading IronClaude](../getting-started/upgrading.md).
 
 ---
 
@@ -122,7 +138,7 @@ For IronClaude, the branch model is `master` ← `integration` ← `feature/*`, 
 
 - [Development Setup](contributing-code.md#development-setup) - Prerequisites and configuration
 - [Installation Verification](testing-debugging.md#installation-verification) - File installation check
-- [Upgrading to IronClaude 6.0.0](../getting-started/upgrading.md) - Moving an existing 5.0.0 (or 4.x) install to 6.0.0
+- [Upgrading IronClaude](../getting-started/upgrading.md) - Moving an existing 5.0.0, 6.0.0 or 6.1.0 install to the current code
 
 ### 🏗️ Architecture & Design
 
@@ -139,6 +155,8 @@ For IronClaude, the branch model is `master` ← `integration` ← `feature/*`, 
 - [Adding New Agents](contributing-code.md#adding-new-agents) - Domain specialist creation
 - [Adding New Commands](contributing-code.md#adding-new-commands) - Workflow pattern development
 - [Extending the Framework](technical-architecture.md#extending-the-framework) - Framework expansion
+- [Developer Guide: Development Workflow](SuperClaude-Developer-Guide-Commands-Skills-Agents.md#8-development-workflow) - Creating, syncing and testing a component
+- [Agent Dispositions](agent-dispositions.md) - Which agent files are kept, refactored or removed
 
 ### 🧪 Verification & Quality
 
@@ -151,6 +169,10 @@ For IronClaude, the branch model is `master` ← `integration` ← `feature/*`, 
 
 - [Common Issues](testing-debugging.md#common-issues) - Activation and configuration problems
 - [Troubleshooting Commands](testing-debugging.md#troubleshooting-commands) - Diagnostic procedures
+
+**Test suite**:
+
+- [Paid Real-Model Tests](paid-tests.md) - The one part of the suite that costs money, and how it stays off by default
 
 ### 🔧 Development Workflows
 

@@ -1,0 +1,6 @@
+{
+  "pytest_exit": 0,
+  "reduce_wave3_calls": [],
+  "instrumentation": "sys/thread profile; scheduling may differ",
+  "proves": "Runtime call observation for this test attempt, not original incident causality."
+}

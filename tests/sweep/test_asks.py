@@ -443,7 +443,7 @@ def test_a_cut_tail_is_known_only_when_a_person_replied_in_it(tmp_path):
     assert cut.ask_coverage_unknown is False  # whole file read: nothing is hidden
     # a tail that starts mid-file (cut) with only assistant records: unknown
     big = "x" * 4000
-    many = [_text("assistant", big) for _ in range(120)]
+    many = [_text("assistant", big) for _ in range(TRANSCRIPT_TAIL // 4000 + 20)]
     path.write_text("\n".join(json.dumps(r) for r in many) + "\n", encoding="utf-8")
     tail = read_transcript_tail(path, tmp_path)
     assert tail.tail_complete is False and tail.ask_coverage_unknown is True
@@ -453,6 +453,41 @@ def test_a_cut_tail_is_known_only_when_a_person_replied_in_it(tmp_path):
     )
     tail = read_transcript_tail(path, tmp_path)
     assert tail.tail_complete is False and tail.ask_coverage_unknown is False
+
+
+def test_a_short_session_behind_a_huge_fixed_record_is_known(tmp_path):
+    """Issue 1142: a short session behind one huge fixed record is read whole, so it is known.
+
+    The shape of a real session: one human record, then one `instructions` attachment of
+    hundreds of KB, then a few assistant records and no later human record. A window that cuts
+    inside the attachment drops the human record, so the tail holds no reply and coverage is
+    unknown; a window that holds the file reads it whole.
+    """
+    path = tmp_path / f"{SID}.jsonl"
+
+    def build(pad: int) -> None:
+        records = [
+            _text("user", "Use format A."),
+            {
+                "type": "attachment",
+                "sessionId": SID,
+                "timestamp": "2026-12-02T10:00:30.000Z",
+                "attachment": {"type": "instructions", "content": "i" * pad},
+            },
+            _text("assistant", "working", ts="2026-12-02T10:01:00.000Z"),
+            _text("assistant", "still working", ts="2026-12-02T10:02:00.000Z"),
+        ]
+        path.write_text(
+            "\n".join(json.dumps(r) for r in records) + "\n", encoding="utf-8"
+        )
+
+    build(300 * 1024)  # over the old 256 KiB window, under the new one
+    tail = read_transcript_tail(path, tmp_path)
+    assert (tail.tail_complete, tail.ask_coverage_unknown) == (True, False)
+    # over the window: cut inside the record, no reply in the tail
+    build(TRANSCRIPT_TAIL + 1)
+    tail = read_transcript_tail(path, tmp_path)
+    assert (tail.tail_complete, tail.ask_coverage_unknown) == (False, True)
 
 
 def test_a_marker_copy_of_an_answered_bash_ask_does_not_come_back(tmp_path):

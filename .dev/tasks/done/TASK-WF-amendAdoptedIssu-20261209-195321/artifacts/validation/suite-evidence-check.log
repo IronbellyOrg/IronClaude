@@ -1,0 +1,47 @@
+{
+  "pid": 943411,
+  "ppid": 943369,
+  "normal_completion": true,
+  "exit_code": 0,
+  "elapsed_seconds": 2225.121,
+  "selected_nodes": 34758,
+  "junit_cases": 34759,
+  "junit_counts": {
+    "skipped": 84,
+    "passed": 34675
+  },
+  "runtime_counts": {
+    "passed": 34675,
+    "skipped": 83
+  },
+  "collection_events": [
+    {
+      "pid": 943411,
+      "nodeid": "tests/vcs/test_precommit_spike.py",
+      "outcome": "skipped",
+      "detail": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/vcs/test_precommit_spike.py', 25, 'Skipped: pre-commit is not on PATH')"
+    }
+  ],
+  "authorization_skips": {
+    "Not authorized: real paid model trial": 8,
+    "Not authorized: availability-gated real tmux trial": 12,
+    "Not authorized: rewriting the frozen golden fixtures": 1,
+    "Not authorized: live external proxy trial": 14
+  },
+  "missing_identities": [],
+  "extra_identities": [],
+  "outcome_disagreements": [],
+  "coverage": {
+    "covered_lines": 30138,
+    "num_statements": 40749,
+    "percent_covered": 73.9600971802989,
+    "percent_covered_display": "74",
+    "missing_lines": 10611,
+    "excluded_lines": 116,
+    "percent_statements_covered": 73.9600971802989,
+    "percent_statements_covered_display": "74"
+  },
+  "coverage_files": 324,
+  "coverage_checkout_only": true,
+  "identity_pass": true
+}

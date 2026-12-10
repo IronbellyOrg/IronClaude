@@ -19,6 +19,63 @@ All notable changes to IronClaude are documented in this file.
 - v4.3.2 and v5.0.2 numbers are not comparable: Artificial Analysis publishes no conversion between the two versions, so none was applied.
 - This edit changes no tier. Sentences of the owner's rationale that the new scores make false were left as written and are listed in the pull request description.
 
+### New command-line group: `superclaude asks` relays open asks from worker terminals (issue 980, pull request #1111)
+
+- `superclaude asks` finds the questions a worker session has left open and relays them so that each reaches the coordinator or the owner. An ask has one of three shapes: a line that starts exactly `DECISION NEEDED:` in the worker's last reply, an `AskUserQuestion` call with no answer, or an `orca orchestration ask` call with no answer. `asks relay --check` is the precheck and `asks relay --send` relays each unrelayed ask once (`--ledger` names the ask ledger file and `--run` the Orca Run to scan).
+- `asks install-net --workspace <selector>` creates the recurring Orca automation that runs the relay when it is absent (it needs the owner's go in chat first, and `--dry-run` prints the Orca command and creates nothing). `asks net-status` says whether the automation exists and when the last complete scan was, and exits 1 on a lapse.
+
+### New command-line group: `superclaude contract` keeps each worker's return contract (issue 954)
+
+- `superclaude contract keep --dispatch <id> --run <id> --from <path>` copies a worker's `return-contract.yaml` and a receipt into `.dev/run-contracts/<dispatch id>/` of the coordinator checkout (`--root` names that checkout; always pass it), so the sweep can still read the contract after the worker's worktree is removed. `--task` records the Orca task id in the receipt.
+- `contract keep --check` is a read-only gate for the coordinator: it exits 0 only when the kept copy and its receipt are sound, and the coordinator runs it before removing the worktree. A pass is necessary and not sufficient for the sweep to accept the copy.
+
+### New command-line group: `superclaude estimate` builds the evidence behind the claim estimate (issue 721, pull request #1181)
+
+- `superclaude estimate` builds and reads the evidence behind the claim estimate. Its seven subcommands are `survey`, `acquire`, `build-dataset`, `rebuild`, `table`, `build-table` and `collect`.
+- The claim (`/sc:issue --claim`, step 4b) now takes its `Effort estimate:` from a reference table built with these tools. At phase 3, set on 3 December 2026, the figure is the class median (p50) when the class has at least 3 records (the floor); when it has fewer, the lookup tries the coarser key first, and only then uses the worker's breakdown total. The `issue-estimator` agent writes the breakdown.
+
+### New command: `/sc:coordinator` and the `sc-coordinator-protocol` skill (issue 782)
+
+- `/sc:coordinator` opens the long-running session of one project: it is meant to plan the work, create one Orca Task per unit of work, start one worker per Task and read each worker's report. It takes no flags and is for a person, or for a coordinator session that a script started on the person's recorded authorization. It is on the never-as-worker list.
+- Only the first of its ten waves is built. Wave 0 reads the orchestration guide of the Orca version that is running and stops without starting any worker when it cannot be read. The other wave bodies arrive with later items.
+
+### New command: `/sc:spec-panel-stoprule` and the `sc-spec-panel-stoprule-protocol` skill (issue 877)
+
+- `/sc:spec-panel-stoprule` is an experimental variant of `/sc:spec-panel` whose review loop ends on a computed verdict. It takes `--mode`, `--experts`, `--focus`, `--iterations`, `--format` and `--re-review <prior-findings-file> --baseline <saved-copy>`, and has no `--unattended`. It stops with `E-SKILL-MISSING` when its skill is missing and never runs the plain `/sc:spec-panel` loop under this name. The `finding-grader` agent grades each review claim blind.
+
+### `/sc:git` is a short command over a skill, and `/sc:implement` gets `--commit-tasks` (issue 326, pull request #912)
+
+- `/sc:git` now runs `status`, `add`, `commit`, `branch` and `submodule` through the new `sc-git-protocol` skill. A write runs only on a line the person types; `/sc:git` never pushes, pulls, merges or opens a pull request. `merge` and `--interactive` are removed, branch cleanup points to `/sc:worktrees`, and pull requests stay with `/sc:pr-submit`. The submodule operations are `status`, `update` (the one step that uses the network) and `commit-pointer`.
+- `/sc:implement --commit-tasks` is opt-in: it commits each finished task or batch on the current branch, one commit per boundary, and only when the person types the flag in the option prefix of the `/sc:implement` message.
+
+### `/sc:issue`: `--prepare`, a claim stops while a blocker is open, and a feature claim must brainstorm and design (issues 773 and 1083; pull requests #850 for the blocker stop, #1203 and #1236 for `--prepare`, #1107 for the route floor)
+
+- `--prepare`, with `--prepare-status` and `--prepare-level`, makes the four setup writes for an issue: assign it, apply the watcher's trigger label, set the Project Status and set the Project Pipeline. It never sets `Approved` and records no grant row. A claim with `--prepare` and no `--pipeline` runs at level `none`.
+- `--claim` reads the issue's GitHub "blocked by" links first and stops with `E-BLOCKED`, naming each open blocker, before anything is assigned or posted. A list it cannot read lets the claim go on, and the final output says the check could not run.
+- A feature claim whose next steps skip brainstorm and design is refused (`superclaude issue-pipeline route-floor check`; nothing is written). A claim made with `--stage` is unchanged.
+
+### `/sc:pr-submit`: four repair rounds by default, at most six (issue 1102, pull request #1202)
+
+- `--max-rounds` now defaults to 4 and accepts up to 6; 7 is rejected with "--max-rounds hard cap is 6". The monitor levels (0 to 3, default 3), the halt gate, zero-budget mode and the one-round limit for an oversized pull request are unchanged.
+
+### `/sc:reflect`: the panel is the default Tier 2 engine (issue 1007, pull request #1110)
+
+- `--t2-engine` takes `legacy`, `shadow` or `panel` and now defaults to `panel`. `--t2-engine legacy` is the opt-out and never calls the panel code. The flag is read only when the final tier is 2.
+
+### Six agents added; every agent file states its model (issues 721, 877, 624, 963 and 916)
+
+- New agents: `finding-grader` (blind grader of the `/sc:spec-panel-stoprule` review loop), `issue-estimator` (the estimate agent of `/sc:issue` claim; read-only on code), `issue-judge-t1`, `issue-judge-t2` and `issue-judge-t3` (rule on the related issues that `/sc:issue --create` shortlists, at deep, standard and quick depth; they have no shell and no Write tool; pull request #967) and `workflow-reviser` (the restricted reviser of `/sc:workflow` Wave 4R; Read, Edit, Grep and Glob only; pull request #705). With the nine removals below, the install holds 45 agents.
+- Every agent file now says which model it uses. The 32 agents that had no `model:` line say `model: inherit` (pull request #979), and the 12 agents that said `model: sonnet` say `model: claude-gw-tier1b` (pull request #1020).
+
+### Installer settings: two startup-size keys, and the Playwright plugin is off by default (issues 769 and 764, pull requests #1160 and #778)
+
+- `superclaude install` adds `skillListingBudgetFraction` (`0.006`) and `enableArtifact` (`false`) to `~/.claude/settings.json` when the key is absent, and never changes a value you set.
+- The `playwright@claude-plugins-official` plugin is off by default. On a machine where earlier defaults had turned it on, the installer turns it off once and records that in `~/.claude/.superclaude-playwright-off`; if you turn it on again it stays on.
+
+### TypeSafe plugin installed by default, pinned at v0.6.2 (issue 553, pull request #882)
+
+- `typesafe@ironclaude` (the TypeSafe skill from `typesafe-ai/skills`, tag `v0.6.2`, pinned to commit `302eea662c54bca6730873fe245bec1d69ebc23d`) is installed with the other default plugins through the `ironclaude` marketplace. Set `"typesafe@ironclaude": false` under `enabledPlugins` to opt out.
+
 ### Breaking: six more agents removed (IronClaude issue 1188)
 
 - `business-panel-experts` is removed: it was a persona agent that no command or skill named. Its plugin copy under `plugins/superclaude/agents/` is removed too. The installer removes an unchanged installed copy through the retire step. The retire step removes only copies whose bytes match a released tag (v5.0.0, v6.0.0 or v6.1.0), so a copy installed from `integration` or `master` after v6.1.0 stays and is deleted by hand.
@@ -47,7 +104,7 @@ All notable changes to IronClaude are documented in this file.
 
 ### /sc:issue: a claim carries the issue's acceptance criteria into the plan (issue 899)
 
-- `/sc:issue --claim` now writes the issue's acceptance criteria into `issue-summary.md` as one `sc:issue:criteria` block of `REQ-<issue><ddd>` bullets, through the new script `scripts/issue_criteria.py` (`extract`, `append`, `verify`). A failure is one warning line, never a stop.
+- `/sc:issue --claim` now writes the issue's acceptance criteria into `issue-summary.md` as one `sc:issue:criteria` block of `REQ-<issue><ddd>` bullets, through the new script `skills/sc-issue-protocol/scripts/issue_criteria.py` (installed as `~/.claude/skills/sc-issue-protocol/scripts/issue_criteria.py`; `extract`, `append`, `verify`). A failure is one warning line, never a stop.
 - Plans made from an issue cite those IDs on `Covers:` lines (plan template rule) and the workflow schema-min gate checks it. The `/sc:design` steps of the claim chains now write a file (`--output`) and receive the block through `append`, whichever chain `/sc:recommend` picks. Only the feature chains carry the block: bug plans built through `/sc:troubleshoot` do not yet (follow-up #973).
 - `/sc:reflect` is unchanged (contract stays 1.9.0): its existing `ID_REGEX` already reads the new IDs; a doc note and a pin test were added, plus six eval cases.
 - Issue 898 (the depth word on workflow's reflect call) and the follow-up issues #973, #974 and #975 are separate.
@@ -84,7 +141,7 @@ All notable changes to IronClaude are documented in this file.
 
 - A session launched by `/sc:issue --claim` can no longer run `gh issue create|edit|comment|close`, `gh label ...` or `gh project item-edit` at any level, Full Submit included (new class `ISSUE`, message `LL-ISSUE`). Only the coordinator writes to an issue, a label or a Project; a launched session reports through `.dev/issues/<N>/result.md`. The reads `gh issue view|list|status`, `gh project item-list` and `gh project field-list` stay allowed, and `gh pr comment` still passes at Full Submit.
 - A governed session also cannot run `issue-pipeline complete` (the verb, the module or `complete.py` by name; best effort, the grant row is the control) or touch `~/.config/superclaude` (any command whose text names that path is refused, reads included).
-- The version stamp on line 10 of the guard is now 2, so a host with the old guard fails the claim's install preflight. **Hosts run `superclaude install --force` before the next claim.**
+- This change raised the version stamp on line 10 of the guard to 2. Later fixes raised it again (3 for issue 825, then 4 and 5 for issue 1143), and it reads 5 at `master` commit `51f0c9a1`. A host whose guard carries an older stamp fails the claim's install preflight. **Hosts run `superclaude install --force` before the next claim.**
 
 ## [6.1.0] - 2026-11-18
 

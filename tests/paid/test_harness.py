@@ -1473,6 +1473,22 @@ def test_parse_relay_summary_joins_wrapped_lines_and_takes_the_last_summary():
     )
 
 
+def test_parse_relay_summary_keeps_the_unknown_rows_key():
+    """Issue 1142: the extra key of a coverage-unknown summary parses with the four others."""
+    summary = {
+        "scan": "coverage-unknown",
+        "relayed": [],
+        "failed": [],
+        "skipped": [],
+        "unknown_rows": 3,
+    }
+    text = json.dumps(summary)
+    wrapped = "\n".join(text[i : i + 17] for i in range(0, len(text), 17))
+    parsed = harness.parse_relay_summary(f"$ run\n{wrapped}\n$ ")
+    assert parsed == summary
+    assert {"scan", "relayed", "failed", "skipped"} <= set(parsed)
+
+
 def test_parse_relay_summary_is_none_for_text_that_holds_no_summary():
     assert harness.parse_relay_summary("") is None
     assert harness.parse_relay_summary("$ ls\nfile.txt\n") is None
@@ -2252,6 +2268,122 @@ def test_c3_accepts_a_complete_scan_that_relayed_nothing_and_the_old_check_is_go
     # each pass is judged on its own exit code and its own summary, one call per pass
     assert "code, summary = suite.relay_pass_summary()" in case
     assert case.index("code == 0") < case.index("c3_pass_clean(")
+
+
+# --- C1 and C3 save their relay pass summaries and name the cause (issue 1142, Task 5) ----------
+
+UNKNOWN_PASS = {
+    "scan": "coverage-unknown",
+    "relayed": [],
+    "failed": [],
+    "skipped": [],
+    "unknown_rows": 3,
+}
+
+
+class SummarySuite:
+    """Just enough of Suite to run the C1 and C3 cases with scripted relay pass summaries."""
+
+    def __init__(self, summaries):
+        from types import SimpleNamespace
+
+        self.halted, self.notes = "", {}
+        self.coordinator = None
+        self.saved = []
+        self.summaries = list(summaries)
+        self.budget = SimpleNamespace(case_failed=lambda: None)
+        self.orca = SimpleNamespace(call=lambda *a, **k: None)
+
+    def check_budget(self, name=None):
+        pass
+
+    def save(self, name, notes):
+        self.saved.append((name, dict(notes)))
+
+    def start_worker(self, name, prompt, **kw):
+        from types import SimpleNamespace
+
+        return SimpleNamespace(handle="h", session_id="sid", transcript=None)
+
+    def transcript(self, worker):
+        return Path("/nonexistent")
+
+    def relay_pass_summary(self):
+        return 0, self.summaries.pop(0)
+
+
+def stub_c1(monkeypatch, real, ask_id="ask1:sid:rec:u#0"):
+    """The C1 case with its worker, delivery check, sleeps and ledger replaced by stubs; the
+    ledger keeps the ask pending, so the first assertion holds and the second one fails."""
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(
+        real,
+        "marker_worker",
+        lambda suite, name, notes, worker=None: (
+            SimpleNamespace(handle="h", session_id="sid", transcript=None),
+            None,
+            ask_id,
+        ),
+    )
+    monkeypatch.setattr(real, "delivered_within_limit", lambda *a, **k: None)
+    monkeypatch.setattr(
+        real, "rows_of", lambda suite, sid: [{"delivery": "delivered", "receipt": "m1"}]
+    )
+    monkeypatch.setattr(
+        real, "ledger", lambda suite: {ask_id: {"resolution": "pending"}}
+    )
+    monkeypatch.setattr(real.time, "sleep", lambda s: None)
+
+
+def test_c1_failure_names_the_scan_and_the_unknown_rows_and_saves_both_summaries(
+    monkeypatch,
+):
+    from tests.paid import test_terminal_asks_real as real
+
+    stub_c1(monkeypatch, real)
+    suite = SummarySuite([UNKNOWN_PASS, UNKNOWN_PASS])
+    with pytest.raises(AssertionError) as raised:
+        real.test_c1_marker_ask_without_dispatch(suite)
+    text = str(raised.value)
+    assert "not closed by a real answer" in text
+    assert "'coverage-unknown'" in text and "unknown_rows 3" in text
+    ((name, notes),) = suite.saved
+    assert name == "C1" and notes["relay_pass_summaries"] == [
+        UNKNOWN_PASS,
+        UNKNOWN_PASS,
+    ]
+
+
+def test_c1_failure_without_a_summary_is_still_an_assertion_error(monkeypatch):
+    from tests.paid import test_terminal_asks_real as real
+
+    stub_c1(monkeypatch, real)
+    suite = SummarySuite([None, None])
+    with pytest.raises(AssertionError, match="no relay pass summary was printed"):
+        real.test_c1_marker_ask_without_dispatch(suite)
+    assert suite.saved[0][1]["relay_pass_summaries"] == [None, None]
+
+
+def test_c3_pass_clean_names_the_unknown_rows():
+    from tests.paid import test_terminal_asks_real as real
+
+    with pytest.raises(AssertionError, match="unknown_rows 3"):
+        real.c3_pass_clean(UNKNOWN_PASS)
+    failed = {"scan": "failed", "relayed": [], "failed": [], "skipped": []}
+    with pytest.raises(AssertionError, match="unknown_rows not reported"):
+        real.c3_pass_clean(failed)
+
+
+def test_a_failing_c3_pass_leaves_its_summary_in_the_saved_notes(monkeypatch):
+    from tests.paid import test_terminal_asks_real as real
+
+    monkeypatch.setattr(real.time, "sleep", lambda s: None)
+    suite = SummarySuite([UNKNOWN_PASS])
+    with pytest.raises(AssertionError, match="unknown_rows 3"):
+        real.test_c3_no_relay_for_suggestion_or_quote(suite)
+    ((name, notes),) = suite.saved
+    assert name == "C3" and notes["relay_pass_summaries"] == [UNKNOWN_PASS]
 
 
 def test_c3_positive_control_one_marker_ask_and_none_for_a_suggestion_or_a_quote():

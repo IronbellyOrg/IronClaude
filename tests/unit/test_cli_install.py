@@ -177,6 +177,7 @@ sc-adversarial-protocol/__init__.py sc-adversarial-protocol/refs/agent-specs.md
 sc-adversarial-protocol/refs/artifact-templates.md
 sc-adversarial-protocol/refs/debate-protocol.md
 sc-adversarial-protocol/refs/scoring-protocol.md
+sc-adversarial-protocol/scripts/validate_scoring.py
 sc-auggie-review-protocol/SKILL.md sc-auggie-review-protocol/evals/evals.json
 sc-auggie-review-protocol/refs/auggie-prompts.md
 sc-auggie-review-protocol/refs/remediation-handoff.md

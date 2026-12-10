@@ -28,8 +28,8 @@ docs/guides/[component-name]-release-guide.md
 
 Examples:
 
-- `prd-skill-release-guide.md` — Skill
-- `tdd-skill-release-guide.md` — Skill
+- `reflect-cli-tools-guide.md`: CLI tools (an existing guide in this folder)
+- `suites-guide.md`: Eval suites (an existing guide in this folder)
 
 Use the template at `docs/guides/RELEASE-GUIDE-TEMPLATE.md` as the structural starting point.
 

@@ -1,0 +1,7 @@
+input_tree_sha256: f446db6b58e2e818cd60de59e826867d6c2e1e36c49539b3d52f47db6ef6c858
+file_count: 2
+files:
+  - .dev/tasks/to-do/TASK-WF-c1C3Source-20261208-174549/source.md abcb473d8f6175701b5099b39ddd1225eb9e91e00603186a2e98ab470db2a7ea
+  - .dev/tasks/to-do/TASK-WF-c1C3Source-20261208-174549/TASK-WF-c1C3Source-20261208-174549.md 84fc3969d1bdcb64e9b7cbc85534b0e7d2ae0526342f3d803b5586a74cf428c0
+mode: pre (UC-1); tree = spec + tasklist (no other file is linked from the tasklist by relative path as an input; the output root .dev/reflect/pre-c1C3Source-20261208175001 is outside the package)
+snapshot taken 2026-12-08T17:50:01Z

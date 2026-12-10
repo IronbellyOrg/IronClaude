@@ -1,6 +1,6 @@
 # File-Based Session Memory (Design Note)
 
-This note explains how IronClaude keeps session memory in plain markdown files under `<project>/.superclaude/memory/`, and which commands, agents and skills read and write it. It is for maintainers who change `/sc:pm`, the PM agent or a skill that uses the store. Line numbers were taken at tag v5.0.0 and re-read at tag v6.0.0 (the PM agent, `sc-task-protocol` and `sc-reflect-protocol` citations moved). 6.0.0 removed the `save` and `load` commands that used to be part of the store, and with them the read-only fallback to the old Serena folder.
+This note explains how IronClaude keeps session memory in plain markdown files under `<project>/.superclaude/memory/`, and which commands, agents and skills read and write it. It is for maintainers who change `/sc:pm`, the PM agent or a skill that uses the store. Line numbers were taken at tag v5.0.0, re-read at tag v6.0.0 and re-read again at `master` commit 51f0c9a1 (untagged; version metadata 6.1.0): the PM agent citations moved by 2 lines, and the `sc-reflect-protocol` skill is now cited by section name because its lines keep moving. 6.0.0 removed the `save` and `load` commands that used to be part of the store, and with them the read-only fallback to the old Serena folder.
 
 For the user-facing view, see [Session management](../user-guide/session-management.md). For the separate error-learning store under `docs/memory/`, see [Memory system](../user-guide/memory-system.md).
 
@@ -21,16 +21,16 @@ There is no Python or shell code behind the store. It is a set of instructions i
 | Part | File |
 |---|---|
 | PM command | `src/superclaude/commands/pm.md` |
-| PM agent | `src/superclaude/agents/pm-agent.md` (section "Session Lifecycle", lines 19-35) |
+| PM agent | `src/superclaude/agents/pm-agent.md` (section "Session Lifecycle", from line 21) |
 | PM protocol skill | `src/superclaude/skills/sc-pm-protocol/SKILL.md` (lines 21-54) |
 | Other skills that use the store | `sc-task-protocol`, `sc-reflect-protocol`, `sc-crash-recovery` (see [Who reads and writes the store](#who-reads-and-writes-the-store)) |
 
 ## Store layout
 
-- **Location.** Each memory is `<project>/.superclaude/memory/<key>.md`, flat markdown, with subfolders allowed for topics (`pm-agent.md:21`).
-- **Project root.** `<project>` is the git top-level of the current directory (`git rev-parse --show-toplevel`), or the current directory when it is not inside git (`pm-agent.md:21`).
-- **One store per worktree.** `git rev-parse --show-toplevel` returns the root of the worktree you are in, so each git worktree of the same repository has its own `.superclaude/memory/` and does not see the others' memories (`pm-agent.md:21`).
-- **Kept out of git.** On the first write, if `<project>/.superclaude/.gitignore` is absent, the writer creates it with the single line `*` (`pm-agent.md:21`). The whole `.superclaude/` folder, including the `.gitignore` itself, is then ignored. The skills that write their own subfolders repeat this rule before writing (`sc-task-protocol/SKILL.md:331`, `sc-reflect-protocol/SKILL.md:576`).
+- **Location.** Each memory is `<project>/.superclaude/memory/<key>.md`, flat markdown, with subfolders allowed for topics (`pm-agent.md:23`).
+- **Project root.** `<project>` is the git top-level of the current directory (`git rev-parse --show-toplevel`), or the current directory when it is not inside git (`pm-agent.md:23`).
+- **One store per worktree.** `git rev-parse --show-toplevel` returns the root of the worktree you are in, so each git worktree of the same repository has its own `.superclaude/memory/` and does not see the others' memories (`pm-agent.md:23`).
+- **Kept out of git.** On the first write, if `<project>/.superclaude/.gitignore` is absent, the writer creates it with the single line `*` (`pm-agent.md:23`). The whole `.superclaude/` folder, including the `.gitignore` itself, is then ignored. The skills that write their own subfolders repeat this rule before writing (`sc-task-protocol/SKILL.md:331`, `sc-reflect-protocol/SKILL.md` section 6.3 "Memory pattern").
 
 Example layout after a few sessions:
 
@@ -52,11 +52,11 @@ The rules exist so that several sessions in one worktree can write without overw
 
 | Kind | Keys | Rule | Source |
 |---|---|---|---|
-| Single-owner | `pm_context`, `last_session`, `next_actions` | Overwritten whole on each write | `pm-agent.md:21` |
-| Single-owner (PM only) | `current_plan` | Overwritten whole | `pm-agent.md:21`, `sc-pm-protocol/SKILL.md:23` |
-| Parallel | `checkpoint`, `decision`, handoffs | Written as `<key>-<session-or-timestamp>.md` and never edited in place | `pm-agent.md:21` |
+| Single-owner | `pm_context`, `last_session`, `next_actions` | Overwritten whole on each write | `pm-agent.md:23` |
+| Single-owner (PM only) | `current_plan` | Overwritten whole | `pm-agent.md:23`, `sc-pm-protocol/SKILL.md:23` |
+| Parallel | `checkpoint`, `decision`, handoffs | Written as `<key>-<session-or-timestamp>.md` and never edited in place | `pm-agent.md:23` |
 
-Subfolder keys follow the same split. For example, `/sc:reflect` overwrites `reflect/last-pass-{slug}.md` whole (`sc-reflect-protocol/SKILL.md:581`). It no longer writes `reflect/handoff-*.md` files: they were retired in 6.1.0 (`sc-reflect-protocol/SKILL.md:588`, section 6.3 "Handoff files"), and existing ones are left in place.
+Subfolder keys follow the same split. For example, `/sc:reflect` overwrites `reflect/last-pass-{slug}.md` whole (`sc-reflect-protocol/SKILL.md`, section 6.3 "Memory pattern", the `Write ... last-pass-{slug}.md` line). It no longer writes `reflect/handoff-*.md` files: they were retired in 6.1.0 (the tag `v6.1.0` already carries this text; `sc-reflect-protocol/SKILL.md`, section 6.3, paragraph "Handoff files (retired in 6.1.0)"), and existing ones are left in place.
 
 ## Who reads and writes the store
 
@@ -64,19 +64,19 @@ Subfolder keys follow the same split. For example, `/sc:reflect` overwrites `ref
 
 `/sc:pm` loads the `sc:pm-protocol` skill before acting (`pm.md:51-52`). The PM agent and the protocol both describe the same lifecycle:
 
-- **Start:** Glob `.superclaude/memory/**/*.md`, then Read `pm_context.md`, `current_plan.md`, `last_session.md` and `next_actions.md` (`pm-agent.md:30-35`, `sc-pm-protocol/SKILL.md:28-32`).
-- **During work:** write the goal to `current_plan.md` and progress to `checkpoint-<timestamp>.md` (`pm-agent.md:54,67`, `sc-pm-protocol/SKILL.md:45-46`).
+- **Start:** Glob `.superclaude/memory/**/*.md`, then Read `pm_context.md`, `current_plan.md`, `last_session.md` and `next_actions.md` (`pm-agent.md:33-37`, `sc-pm-protocol/SKILL.md:28-32`).
+- **During work:** write the goal to `current_plan.md` and progress to `checkpoint-<timestamp>.md` (`pm-agent.md:56,69`, `sc-pm-protocol/SKILL.md:45-46`).
 - **End:** write `last_session.md`, `next_actions.md` and `pm_context.md` (`sc-pm-protocol/SKILL.md:52-54`).
 - **Learning files:** solutions, patterns and mistakes go under `learning/solutions/`, `learning/patterns/` and `learning/mistakes/` (`sc-pm-protocol/SKILL.md:115,159,168`); the general key pattern `[category]/[subcategory]/[identifier]` maps to `.superclaude/memory/[category]/[subcategory]/[identifier].md` (`sc-pm-protocol/SKILL.md:132`).
 
-`pm.md:12` and `pm.md:16` describe the PM agent as always active and restoring context at every session start. No hook does this: none of the SessionStart hooks in `src/superclaude/hooks/hooks.json:3-43` reads `.superclaude/memory/`, and `src/superclaude/scripts/session-init.sh` (the first SessionStart hook) does not mention memory. The restore happens only when the PM agent or the `sc:pm-protocol` skill is loaded into the session and Claude follows its instructions.
+`pm.md:12` says the PM agent does not start by itself at session start and does not restore saved memory by itself, and `pm.md:16` (and `pm-agent.md:13`) say `/sc:pm` restores context at the start of that run. No hook restores memory either: none of the SessionStart hooks in `src/superclaude/hooks/hooks.json:3-43` reads `.superclaude/memory/`, and `src/superclaude/scripts/session-init.sh` (the first SessionStart hook) does not mention memory. The restore happens only when the PM agent or the `sc:pm-protocol` skill is loaded into the session and Claude follows its instructions.
 
 ### Other skills
 
 | Skill | Use of the store | Source |
 |---|---|---|
 | `sc-task-protocol` | Reads relevant memories before work; saves session state to `task/session-<timestamp>.md` | `sc-task-protocol/SKILL.md:92,316,331` |
-| `sc-reflect-protocol` | Reads and writes `reflect/` files (older versions also wrote a `reflect/handoff-*.md` file for a removed route) | `sc-reflect-protocol/SKILL.md:262,576-598` |
+| `sc-reflect-protocol` | Reads and writes `reflect/` files (older versions also wrote a `reflect/handoff-*.md` file for a removed route) | `sc-reflect-protocol/SKILL.md`, "Step 0.7 (memory hydrate)" and section 6.3 "Memory pattern" |
 | `sc-crash-recovery` | Counts memory files and spawns a project-memory investigator only when the store has files | `sc-crash-recovery/SKILL.md:62,79`, `sc-crash-recovery/scripts/bootstrap_scan.sh:153-154` |
 
 ## Why files and not an MCP server
@@ -89,7 +89,7 @@ Two other "memory" folders exist. Keep them apart when you change any of the thr
 
 | Store | Location | Written by | Source |
 |---|---|---|---|
-| Session memory (this note) | `<project>/.superclaude/memory/` | `/sc:pm`, PM agent, the skills above | `pm-agent.md:21` |
+| Session memory (this note) | `<project>/.superclaude/memory/` | `/sc:pm`, PM agent, the skills above | `pm-agent.md:23` |
 | Reflexion error-learning | `docs/memory/solutions_learned.jsonl` under the current directory (or `REFLEXION_OUTPUT_DIR`), plus a sibling `docs/mistakes/` | `ReflexionPattern` in Python | `src/superclaude/pm_agent/reflexion.py:14-17,65-77` |
 | Claude Code auto memory | `~/.claude/projects/<key>/memory/` | Claude Code itself; the freshness SessionStart hook prints a short index of it | `src/superclaude/hooks/scripts/freshness-session-start.sh:60-62` |
 

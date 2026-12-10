@@ -589,9 +589,13 @@ def reduce_wave3(
             timestamps + identifier; empty / zero defaults satisfy
             the no-arg test path while real wiring threads them
             through.
-        caller, caller_metadata, lens, lens_source, target, artifacts:
+        caller, caller_metadata, lens, lens_source, target:
             ambient context copied verbatim onto the contract. Empty
             defaults satisfy the no-arg path.
+        artifacts: explicit bundles are copied verbatim. Otherwise, when
+            disk emission is enabled with an output root, capture the four
+            available ordinary saved files before merge effects. Unavailable
+            files and no-output/no-emission calls keep empty defaults.
         recommended_next_command_template,
             recommended_next_command_substitutions: rendered via
             :func:`_render_recommended_next_command` and stamped on
@@ -637,6 +641,24 @@ def reduce_wave3(
         policy=effective_policy,
     )
 
+    # Capture only available saved files, before merge or emission effects.
+    should_emit = emit_to_disk if emit_to_disk is not None else output_dir is not None
+    if artifacts is None and output_dir is not None and should_emit:
+        from superclaude.cli.swarm.state import confine_path
+
+        root = Path(output_dir).resolve()
+        paths = {}
+        for field, filename in {
+            "manifest_path": "manifest.json",
+            "state_path": ".swarm-state.json",
+            "event_log_jsonl": "execution-log.jsonl",
+            "event_log_md": "execution-log.md",
+        }.items():
+            candidate = confine_path(root / filename, root)
+            if candidate.is_file():
+                paths[field] = str(candidate)
+        artifacts = Artifacts(**paths)
+
     # Step 2 -- mode dispatch + merge trigger.
     reducer = select_mode(mode)
     merged_body = reducer(
@@ -645,10 +667,6 @@ def reduce_wave3(
         workers_succeeded=workers_succeeded,
         policy=effective_policy,
     )
-
-    # Resolve disk-emission policy: explicit override wins; otherwise
-    # derive from output_dir presence.
-    should_emit = emit_to_disk if emit_to_disk is not None else output_dir is not None
 
     # T06.02 / INV-010 -- resume hook. When resuming a job that ran
     # under normalize+merge, drop any stale merged.md from the previous

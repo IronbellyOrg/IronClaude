@@ -6,7 +6,9 @@
 
 > This file serves two purposes: quick navigation for Claude Code and learning resource for humans.
 
-**Last Updated**: 2026-11-12
+**Last Updated**: 2026-12-08, checked against `master` commit `51f0c9a1` (untagged; the version metadata still reads 6.1.0).
+
+**Command count**: `master` ships 38 commands. The `v6.1.0` tag shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The four commands that `master` added after the `v6.1.0` tag are `/sc:closeout`, `/sc:coordinator`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them.
 
 ---
 
@@ -40,6 +42,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | [`/sc:workflow`](#scworkflow---implementation-plan-generator) | Checked implementation plan (level 3, the default for planned work) | `workflow.md` | Only with `--handoff implement` |
 | `/sc:agent` | Session controller for investigate, build, review | `agent.md` | Yes |
 | `/sc:release-split` | Two-phase release split analysis | `release-split.md` | Report only |
+| [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton) | Operator only: open the coordinator session of one project. A skeleton: only Wave 0 is built (new on `master` after the `v6.1.0` tag) | `coordinator.md` | Wave 0 writes nothing; the later waves are not built yet |
 
 ### 2. DISCOVERY
 
@@ -89,6 +92,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | Command | Purpose | File | Changes files? |
 |---------|---------|------|----------------|
 | [`/sc:spec-panel`](#scspec-panel---expert-specification-review) | Specification review (Wiegers, Fowler...) | `spec-panel.md` | Report only |
+| [`/sc:spec-panel-stoprule`](#scspec-panel-stoprule---experimental-spec-panel-variant) | Experimental variant of `/sc:spec-panel`: a script computes the review verdict (new on `master` after the `v6.1.0` tag) | `spec-panel-stoprule.md` | Report only |
 | [`/sc:business-panel`](#scbusiness-panel---business-analysis-panel) | Business analysis (Porter, Drucker...) | `business-panel.md` | Report only |
 
 ### 8. UTILITIES
@@ -97,7 +101,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 |---------|---------|------|----------------|
 | [`/sc:git`](#scgit---git-operations) | Local git: status, add, commit, branch, submodule | `git.md` | Yes (only on a line you type) |
 | [`/sc:reflect`](#screflect---tiered-reflection) | Pre/post-execution audit | `reflect.md` | Only with `--mode post` (moves the work folder on a pass unless you add `--no-promote`) |
-| `/sc:help` | List installed commands, skills, process levels | `help.md` | No |
+| `/sc:help` | List installed commands, skills, the process-level table | `help.md` | No |
 | [`/sc:graph`](#scgraph---code-graph-index-status) | Code-graph index status; builds the index only on `init` | `graph.md` | Only with `init` |
 | [`/sc:issue`](#scissue---github-issue-claim-and-create) | Claim a GitHub issue (assign, accuracy check, summary, next-step prompt, then an Orca worktree and a coordinator-started agent) or create a templated issue | `issue.md` | Yes (posts to GitHub; writes `.dev/issues/`) |
 | [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) | Settle a merged pull request: decide whether its issue is done, then settle the work report entry and the worker's Orca task | `closeout.md` | Yes (posts to GitHub: one note, then one close or one not-done note; updates the entry and the task) |
@@ -225,6 +229,8 @@ Full option list: `~/.claude/commands/sc/adversarial.md`.
 | `status` \| `init` | `status` | `status` prints the readiness report. `init` builds the index for this worktree and runs only when you type it; no skill, agent or automatic flow runs it |
 | `--worktree-local` | off | Only with `init`: give a nested worktree its own index instead of its parent's |
 | `--output-dir <dir>` | screen only | Also write `return-contract.yaml` there |
+| `--unattended` | off | Worker mode for a coordinator or script: no step waits for a person; the worker contract is written to `--output-dir` or `--report-dir` |
+| `--report-dir <dir>` | unset | With `--unattended`, the folder that holds the worker contract (use it or `--output-dir`, never both) |
 
 **Examples:**
 
@@ -242,7 +248,7 @@ It never rebuilds an existing index, never runs `init` while another init or ind
 
 ### `/sc:help` - Installed Commands and Process Levels
 
-**When to use:** List the SuperClaude commands and skills installed here, show the six process levels, and point to the routing guide. It is read-only and does not recommend a workflow; for that, see [How We Work](how-we-work.md).
+**When to use:** List the SuperClaude commands and skills installed here, show the process-level table (three levels in the routing guide), and point to the routing guide. The command's own text still says "six process levels" in four places (`help.md` at `master`); the table it prints has three rows, and the three-level table is the correct one. It is read-only and does not recommend a workflow; for that, see [How We Work](how-we-work.md).
 
 **Syntax:**
 
@@ -276,6 +282,8 @@ It never rebuilds an existing index, never runs `init` while another init or ind
 | `--test-depth N` | codegraph's own | 1-5, only with `--tests` |
 | `--output-dir <dir>` | `<worktree>/.dev/impact/<slug>-<timestamp>/` | Where `impact.md` and `return-contract.yaml` are written |
 | `--caller <name>` | unset | Name of the calling skill; shortens the chat output to three lines |
+| `--unattended` | off | Worker mode for a coordinator or script: no step waits for a person |
+| `--report-dir <dir>` | unset | With `--unattended`, the folder that holds the worker contract (use it instead of `--output-dir`, never both) |
 
 **Examples:**
 
@@ -306,12 +314,12 @@ When codegraph, the index or its lookup tools are not usable, it falls back to G
 
 ### `/sc:issue` - GitHub Issue Claim and Create
 
-**When to use:** Take an existing GitHub issue on the repository `origin` points at, or file a new one. `--claim` assigns the issue to you, checks whether its text is still accurate against today's code and the pull requests merged since it was opened, writes a summary (with an effort estimate in hours) and a next-step prompt under `.dev/issues/<N>/`, posts an accuracy-check comment and a claim comment, then creates (or reuses) an Orca worktree named `issue-<N>` and writes a handoff for the project's primary coordinator, which starts one Claude Code agent in it. How far that agent goes is the `--pipeline` level (below); nothing ever merges. Orca must be running: without it the claim stops with `E-ORCA-REQUIRED` before it assigns or posts anything. `--create` turns a description into an issue built from one of four templates (feature or bug, simple or complex). It sets the GitHub issue type (Feature, Bug or Test) and the Complexity issue field of your organization (Simple, Medium or Complex, from `--depth`), and applies the `enhancement` or `bug` label when the repository has it. Anything it could not set is listed in the final output.
+**When to use:** Take an existing GitHub issue on the repository `origin` points at, or file a new one. `--claim` assigns the issue to you, checks whether its text is still accurate against today's code and the pull requests merged since it was opened, writes a summary (with an effort estimate in hours) and a next-step prompt under `.dev/issues/<N>/`, posts an accuracy-check comment and a claim comment, then creates (or reuses) an Orca worktree named `issue-<N>` and writes a handoff for the project's primary coordinator, which starts one Claude Code agent in it. How far that agent goes is the `--pipeline` level (below); nothing ever merges. Orca must be running: without it the claim stops with `E-ORCA-REQUIRED` before it assigns or posts anything. The claim also first reads the issue's GitHub "blocked by" links and stops with `E-BLOCKED`, naming each open blocker, while any is open (again before anything is assigned or posted); a list it cannot read does not stop the claim, and the final output says the check could not run. `--create` turns a description into an issue built from one of four templates (feature or bug, simple or complex). It sets the GitHub issue type (Feature, Bug or Test) and the Complexity issue field of your organization (Simple, Medium or Complex, from `--depth`), and applies the `enhancement` or `bug` label when the repository has it. Anything it could not set is listed in the final output.
 
 **Syntax:**
 
 ```
-/sc:issue --claim <number|url> [--pipeline worktree|full|none] [--submit] [--prepare [--prepare-status <backlog|research|spec|plan|debug|ready>] [--prepare-level <none|worktree|full|full-submit>]]
+/sc:issue --claim <number|url> [--pipeline worktree|full|none] [--submit] [--stage research|spec|plan|implement|debug] [--prepare [--prepare-status <backlog|research|spec|plan|debug|ready>] [--prepare-level <none|worktree|full|full-submit>]]
 /sc:issue --create "<description>" [--depth quick|standard|deep] [--mode feature|bug] [--type <type>] [--prepare [--prepare-status <backlog|research|spec|plan|debug|ready>] [--prepare-level <none|worktree|full|full-submit>]]
 ```
 
@@ -326,11 +334,12 @@ When codegraph, the index or its lookup tools are not usable, it falls back to G
 | `--type <type>` | create | chosen by a worker | Area of the change: `cicd`, `command`, `skill`, `agent`, `hook`, `cli`, `core`, `docs`, `tests`, `install` or `other`; a feature in `tests` gets the issue type Test, otherwise the area is recorded in `flags.md` and no label is applied for it |
 | `--pipeline worktree\|full\|none` | claim | `full` or `worktree`, picked from the issue | How far the coordinator-started agent goes (see the levels below); omitted means the level is picked from the issue: a bug or a simple or medium feature of 16 hours or less gets `full`, a complex feature, a feature over 16 hours or an issue that cannot be classified gets `worktree`; `worktree` and `full` create the worktree and write a handoff, and the coordinator starts the agent in it; `none` creates no worktree and launches no agent |
 | `--submit` | claim | off | Only with `--pipeline full`: the agent also commits, pushes a feature branch and opens a PR through `/sc:pr-submit --monitor 3`. Takes no value |
+| `--stage research\|spec\|plan\|implement\|debug` | claim | none (the recommended chain) | The Project Status the issue is in; the issue watcher sends it, a person rarely types it. Step 1 of the next steps becomes that stage's command (`/sc:research`, `/sc:design` or `/sc:brainstorm`, `/sc:workflow`, `/sc:implement` on the issue's existing tasklist, `/sc:troubleshoot`; `--fix` only with `--pipeline full`) and the claim skips `/sc:recommend`. Valid with every `--pipeline` value; the work agent's last step is writing `.dev/issues/<N>/result.md`. With `--create` it stops with `E-CLAIM-ONLY-FLAG` |
 | `--prepare` | both | off | Your yes to four setup writes for this issue: assign it, apply the watcher's trigger label, set the Project Status, set the Project Pipeline. It never sets `Approved` and records no grant row or approval. Takes no value |
 | `--prepare-status <word>` | both | not requested | The Project Status to set, only with `--prepare`: `backlog`, `research`, `spec`, `plan`, `debug` or `ready`. It is set only when the current Status is empty or Backlog; `implement`, `in-progress`, `in-review` and `done` are not settable |
 | `--prepare-level <word>` | both | not requested | The value of the Project's `Pipeline` field that the watcher reads later, only with `--prepare`: `none`, `worktree`, `full` or `full-submit` (the option Full Submit). It is not `--pipeline` |
 
-`--depth`, `--mode` and `--type` work with `--create` only; `--pipeline` and `--submit` work with `--claim` only (`E-CLAIM-ONLY-FLAG`), and `--submit` with `--pipeline worktree`, with `--pipeline none` or with no `--pipeline` stops with `E-SUBMIT-NEEDS-FULL` (write `--pipeline full --submit`). An explicit `--pipeline` always wins over the picked level. The issue watcher never relies on the default: it passes the Pipeline value of the issue as `--pipeline <level>`, with a `--stage` unless the issue is in Ready (`none` is one level among them). There is no repository option: the repository is always `origin`.
+`--depth`, `--mode` and `--type` work with `--create` only (`E-CREATE-ONLY-FLAG` with `--claim`); `--pipeline`, `--submit` and `--stage` work with `--claim` only (`E-CLAIM-ONLY-FLAG`), and `--submit` with `--pipeline worktree`, with `--pipeline none` or with no `--pipeline` stops with `E-SUBMIT-NEEDS-FULL` (write `--pipeline full --submit`). An explicit `--pipeline` always wins over the picked level. The issue watcher never relies on the default: it passes the Pipeline value of the issue as `--pipeline <level>`, with a `--stage` unless the issue is in Ready (`none` is one level among them). There is no repository option: the repository is always `origin`.
 
 `--prepare` sets an issue up for the watcher in one command: it assigns the issue to you, applies the watcher's trigger label when the repository already has it, and sets the Project Status and Pipeline you name, reading each value back and listing anything it could not set. `Approved` stays the owner's: `--prepare` never sets it, records no grant row, and writes no Status or Pipeline on an issue that is already approved. Status is written only when a requested Pipeline is already in place or was set and read back; if the Pipeline could not be set, Status is reported as `Pipeline not set` and left alone, so the watcher never sees an acting Status beside the old Pipeline. A claim with `--prepare` and no `--pipeline` runs at level `none` (no worktree, no agent), because a manual start would block the watcher's later claim; `--pipeline worktree` or `--pipeline full` together with `--prepare` stops with `E-PREPARE-PIPELINE-CLASH`. An issue that is not on the Project yet is reported (`issue is not in the Project`), never added.
 
@@ -355,6 +364,7 @@ No level merges anything: people review and merge. The coordinator starts the ag
 /sc:issue --claim 302 --pipeline none
 /sc:issue --claim 302 --pipeline full
 /sc:issue --claim 302 --pipeline full --submit
+/sc:issue --claim 302 --pipeline worktree --stage plan
 /sc:issue --create "The sync check misses deleted skill files" --mode bug --type cli --depth standard
 /sc:issue --create @notes/new-command.md --depth deep
 /sc:issue --create "The sync check misses deleted skill files" --mode bug --type cli --prepare --prepare-status research --prepare-level worktree
@@ -407,7 +417,7 @@ There is no repository option (the repo is always `origin`), no dry-run option a
 
 **What it writes:** one note on the issue and, for a done issue, one close; or one not-done note and no close. It updates the work report entry and the worker's Orca task when those exist. The skill's working files (an evidence file and a verdict file) live in a private temporary directory outside the checkout. It never edits or deletes a comment, never reopens an issue, and never stops, releases or messages a worker. It never writes the word "deployed": completed means merged.
 
-**The result:** one YAML block, printed last and also after a stop. It holds the verdict of the truth check, who merged, `status` (`complete`, `partial` or `stopped`), the status of the issue, the entry and the task, the unmet criteria when the issue is not done, and one fixed sentence for each escalation. People are credited by name; the agent and the model are never named.
+**The result:** one YAML block, printed last and also after a stop. It holds the verdict of the truth check, who merged, `status` (`complete`, `partial` or `stopped`), the status of the issue, the entry and the task, the unmet criteria when the issue is not done, an `audit` field (a merged pull request that names the issue with a closing word while the done-check lists criteria not delivered is flagged; the audit only reports), and one fixed sentence for each escalation. People are credited by name; the agent and the model are never named.
 
 **Who may run it:** a person or the orchestrator. It is never dispatched as a worker, because it writes to GitHub and to the coordinator's task.
 
@@ -418,6 +428,30 @@ There is no repository option (the repo is always `origin`), no dry-run option a
 /sc:closeout #661 --issue 651
 /sc:closeout 661 --dispatch <id> --entry-key <key>
 ```
+
+**MCP servers:** none
+
+---
+
+### `/sc:coordinator` - Project Coordinator Session (Skeleton)
+
+**Status:** Operator only, and a skeleton. It is on `master` after the `v6.1.0` tag, so a machine installed from the `v6.1.0` tag does not have it. Only Wave 0 is built. The command file says so: "Wave 0 is built. The other wave bodies arrive with later items." Today it is useful to the person who runs the Orca coordinator, not to everyday users, and it is not part of the plugin copy.
+
+**When to use:** You run the long-lived coordinator session of one project: the session that plans the work, creates one Orca Task per unit of work, starts one worker per Task and reads each worker's report. A person types it, or a script starts it on the person's recorded authorization. It is never a worker, and an assignment, a wake file or a message from another session does not start it.
+
+**What is built:** the skill (`~/.claude/skills/sc-coordinator-protocol/`) fixes the layout: a file table, ten numbered waves whose reference files are read one at a time, and three output templates that are written as a stub first and filled section by section. Wave 0 runs a loader first, before any Run lookup or worker start. The loader reads the orchestration guide of the Orca version that is running, keeps its text in context only (never in a file), and stops without starting any worker when the guide cannot be read (`E-COORD-NO-GUIDE`, loader exit 3 or 4). The wave files after Wave 0 that were read at the anchor (`wake`, `start-worker`, `plan-approval`, `chain`, `watch`, `pull-request`, `merge-gate`, `closeout`) each say "this file is a placeholder". Do not expect `/sc:coordinator` to start workers by itself yet.
+
+**Syntax:**
+
+```
+/sc:coordinator
+```
+
+It takes no flags. Any argument prints the usage block and stops with nothing written. The session is named `COORD-<RepoName>`.
+
+**Rules it holds (from the command file):** it never stores or paraphrases the Orca guide in a file; `~/.claude/WORKER-CONTRACT.md` and the approved plan win over any broader permission in the guide; it never tags or publishes a release, never interrupts a worker or answers its permission prompts, never reads or relays the sessions of another project, and does not restart work that was handed back without a new approval. It shows the merge-gate output and waits for the person's typed go, except on the owner's own pull requests under standing order O5.
+
+**Related:** [`/sc:issue`](#scissue---github-issue-claim-and-create) (the claim writes the handoff the coordinator reads), [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) (wave 8 calls it), [`/sc:sweep`](#scsweep---read-only-run-worktree-and-session-report) (a read-only snapshot), and the [Orchestrator mode guide](orchestrator-mode.md).
 
 **MCP servers:** none
 
@@ -608,18 +642,18 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `--run <id>` | the Run bound to this terminal | An Orca Run id (`run_` plus 12 lowercase hex digits). Repeat it to read several Runs. With no bound Run and no `--run`, the command exits with a message that asks for one. |
+| `--run <id>` | the Run bound to this terminal, else the Runs of the Run ledger | An Orca Run id (`run_` plus 12 lowercase hex digits). Repeat it to read several Runs; duplicates are read once. With no bound Run and no `--run`, the Run ids come from the Run ledger that `superclaude sweep ledger` builds (the report header says so, and adds the ledger's age when it is over 90 minutes old; see the [Run ledger guide](run-ledger.md)). With no usable ledger the command exits 2 with a message that asks for `--run <id>` and says to run `superclaude sweep ledger` first. |
 | `--window <N>h\|<N>d` | `6h` | How far back a session counts as active (at most `720h` or `30d`). It bounds activity only; open Tasks, questions and unread reports are listed whatever their age. |
 | `--root <dir>` | the checkout above the current folder | The checkout root; it must hold `.git`. It also decides which project is read. |
 | `--output <dir>` | `<root>/.dev/sweeps/` | The report folder: that folder or one below it. |
 
 **Which project it reads.** The sweep reads only the project of `--root`: that project's main checkout and the worktrees Orca keeps for it under `<workspaces>/worktrees/<Repo>/`. It reads no other project's worktrees, transcripts or Runs, and its report names none of them. It opens each ccsession tab file to see which folder the tab was launched in (a file name does not name a project), and keeps only the entries of this project. There is no flag to read every project; to sweep another project, run it with that project's `--root`. When the checkout is not recognised, the sweep reads the root alone and the report says `Project folders: <root> only`. A Run found only through the ledger is kept when one of its workers works inside the project; a ledger Run with no worker rows is not listed, and the ready Tasks of ledger Runs are not shown. A Run named with `--run` is always listed, but its ready Tasks that no worker holds are not shown (the report counts the ones it hides); to see them, leave out `--run` so the sweep reads the Run bound to this terminal. The ledger lists Runs by their worker identifiers, so the sweep still asks Orca about a ledger Run that has no worker identifiers (it publishes nothing from it unless one of its workers works inside the project). The ready Tasks of the bound Run are shown without an ownership check, because the bound Run is the project's own.
 
-**What it reads:** Orca through a fixed allowlist of 10 read-only commands (`worker-list`, `worker-show`, `task-list`, `worktree ps` and a few more), `git status` in each worktree of the project (no optional locks), Claude Code session transcripts, and the `return-contract.yaml` and `progress.md` files of the sessions it finds. It changes nothing in Orca, in git or in any worktree. It adds the dated report and its JSON pair; in the default folder it also rewrites `latest.json` in place with the same JSON (the file `superclaude observe` reads; the old content is first copied to `latest.json.bak`, so a tab kept open on the file follows it) and deletes its own reports older than one hour.
+**What it reads:** Orca through a fixed allowlist of 12 read-only command forms over 7 verbs (`run-current`, `worker-list` with and without paging, `worker-show`, `task-list`, `worktree ps`, `worktree list` and `worktree current`; four of the twelve, `worktree list`, `worktree current` and the two `worktree ps --agent-wait` forms, are allowed but not called in Phase 1), `git status` in each worktree of the project (no optional locks), Claude Code session transcripts, and the `return-contract.yaml` and `progress.md` files of the sessions it finds. It changes nothing in Orca, in git or in any worktree. It adds the dated report and its JSON pair; in the default folder it also rewrites `latest.json` in place with the same JSON (the file `superclaude observe` reads; the old content is first copied to `latest.json.bak`, so a tab kept open on the file follows it) and deletes its own reports older than one hour.
 
 **What you get:**
 
-- One report, `<root>/.dev/sweeps/<YYYYMMDD-HHMMSS>-sweep.md`, ending with `Report complete`. It has twelve sections: header, source coverage, waiting on a person (a) and (b), could not determine, retained problems, sessions, worktrees, historical, shift brief, what could not be determined, and a footer. Every session lands in one of eight classes. The sessions table also states `Safe to close`, `Removable` and `Next inspection`; these are observations, not advice, and the coordinator or person decides.
+- One report, `<root>/.dev/sweeps/<YYYYMMDD-HHMMSS>-sweep.md`, ending with `Report complete`. It has thirteen sections: header, source coverage, waiting on a person (a), asks waiting for the owner (always printed), waiting on a person (b), could not determine, retained problems, sessions, worktrees, historical, shift brief, what could not be determined, and a footer. Every session lands in one of eight classes (waiting on a person, stalled (proved), fenced, working, finished, idle, person session (active), could not determine). Workers that settled in Orca but have no readable contract are listed under "Settled workers with no contract read" inside could not determine, and having no readable contract never makes a worker finished or safe to close; the one exception is a worker whose Orca body starts with `guard refused:`, which is classed finished by its own rule and is not in that group. The sessions table also states `Safe to close`, `Removable` and `Next inspection`; these are observations, not advice, and the coordinator or person decides.
 - One JSON object on standard output (schema version, scope, window, `orca_available`, sources, rows, worktrees, `summary` and `report_path`).
 - Exit codes: `0` the report was published; `1` an internal error or a publish failure (the message starts with `[sweep <stage>]`); `2` a usage error, with nothing written.
 - A chat reply that prints the session counts and the report path. It follows the normal reply format, except for the one narrowly defined reply that an assigned coordinator session sends after a successful run (see the sweep chat-summary exception in the `pragmatic` output style).
@@ -627,11 +661,11 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 **Phase 1 limits (read these before you trust a count):**
 
 - The classes `stalled (proved)` and `fenced` are never observed in Phase 1, so a zero there means nothing. The counts carry the mark `(not observed in Phase 1)`.
-- The class `working` is never produced yet, because the live names of Orca's `agentWait` field were never captured. Healthy workers read `could not determine`, and a waiting-on-a-person row from an agent wait cannot match on live data. Rows waiting because of a blocked contract or a frozen plan still work.
+- The class `working` is produced only when four conditions all hold for a worker: Orca's liveness verdict is `live`, its outcome is `in_progress`, its `agentWait` field is present, and that field is null. The names of those fields were captured from a running worker on 2026-11-16 (`classify.py`, `_rule_working`). What a non-null `agentWait` means was never captured and stays UNVERIFIED: an earlier rule takes such a row before `working` is tried. A worker that does not meet all four conditions falls through to the later rules and often reads `could not determine`.
 - `Safe to close` and `Removable` never say `yes`.
 - Remote hosts are never scanned, so every total is a lower bound.
 - During an Orca outage on an exit 0 run, the report states the outage, but the coordinator's short chat reply prints the counts and the path alone.
-- The size limits (1 MiB for a contract, 256 KiB of a transcript tail, 8 MiB of command output) are proposed values. The 8 MiB output limit is checked after a command exits, and the 10 second per-call timeout stops a runaway.
+- The size limits (1 MiB for a contract, 4 MiB of a transcript tail, 8 MiB of command output) are proposed values. The 8 MiB output limit is checked after a command exits, and the 10 second per-call timeout stops a runaway.
 
 **MCP servers:** none
 
@@ -681,7 +715,7 @@ A failure at any step keeps the worktree and shows the cause.
 
 **Stops outside a checkout:** the command runs only inside an IronClaude checkout that has `scripts/worktree_cleanup.py`; anywhere else it prints that and runs nothing.
 
-**Who may run it:** a person, or the coordinator after the person's yes in chat for that exact worktree (`archive` first, then `retire --apply`, never `prune`). It closes terminals and removes work, so a dispatched worker never runs it: it is on the never-as-worker list in `~/.claude/WORKER-CONTRACT.md`.
+**Who may run it:** a person, or the coordinator after the person's yes in chat for that exact worktree (`archive` first, then `retire --apply`, never `prune`, and the coordinator or a worker never passes `--as`). It closes terminals and removes work, so a dispatched worker never runs it: it is on the never-as-worker list in `~/.claude/WORKER-CONTRACT.md`.
 
 **Examples:**
 
@@ -773,15 +807,31 @@ A failure at any step keeps the worktree and shows the cause.
 **Syntax:**
 
 ```
-/sc:workflow <path-or-prompt> [--strategy systematic|agile|enterprise] [--depth quick|standard|deep] [--handoff none|design|implement]
+/sc:workflow <path-or-prompt> [--strategy systematic|agile|enterprise] [--depth quick|standard|deep] [--handoff none|design|implement] [--remediate none|surgical|regenerate]
+/sc:workflow --revise <package-dir> --review <REPORT.md>
 ```
 
-`--depth shallow|normal`, `--parallel` and the retired `--output` are `E-LEGACY` (use `quick|standard`, omit `--parallel`; every plan goes to a new `.dev/tasks/to-do/<id>/` package, there is no destination override).
+**Options:**
+
+| Flag | Default | What it does |
+|------|---------|--------------|
+| `<path>` or `<prompt>` | required (one of the two) | A file (`@path` is fine) or an inline prompt. A bare `/sc:workflow` stops with `E-NO-SOURCE` |
+| `--strategy` | `systematic` | `systematic`, `agile` or `enterprise`; enterprise with no `--depth` means `deep` |
+| `--depth` | `standard` | `quick`, `standard` or `deep` |
+| `--handoff` | `none` | `none` and `design` print text; `implement` invokes `/sc:implement` |
+| `--remediate none\|surgical\|regenerate` | the route the routing rule picks, run after Wave 4 | After the advisory review of the plan, the command routes the review's blocking findings. `none` prints the finding counts and the chosen route and changes nothing; `surgical` and `regenerate` force that route (the forced route is printed, not stored in any contract field) |
+| `--revise <package-dir>` with `--review <REPORT.md>` | off | Given together: run the same route for a package that was reviewed outside `/sc:workflow`, using that review report. No source is needed; Waves 0 to 4 are skipped and the run goes straight to the repair step (Wave 4R) with the package, which must already exist under `.dev/tasks/to-do/` with a plan, `source.md` and a contract (else `E-BAD-FLAG`) |
+
+**How the repair route works:** after the advisory review, Wave 4R repairs only the blocking findings, and only in the surgical route (at most 2 fix cycles); Medium and Note findings are counted and never repaired. The regenerate route builds one replacement package and runs at most once per run. The routing rule and the repair steps are in the protocol (`~/.claude/skills/sc-workflow-protocol/SKILL.md`), and the repairs are done by the `workflow-reviser` agent.
+
+`--depth shallow|normal`, `--parallel`, `--validate` and the retired `--output` are `E-LEGACY` (use `quick|standard`, omit `--parallel`; every plan goes to a new `.dev/tasks/to-do/<id>/` package, there is no destination override). The command also has a worker mode (`--unattended --report-dir <dir>`) that the coordinator uses; it writes a `return-contract.yaml` in the report directory.
 
 **Examples:**
 
 ```bash
 /sc:workflow "Add a retry limit to the job runner: stop after 3 failures. Files: src/jobs/runner.py, src/jobs/config.py" --depth standard --handoff none
+# Repair a package that was reviewed outside /sc:workflow (the review report is the input)
+/sc:workflow --revise .dev/tasks/to-do/<id> --review <REPORT.md>
 ```
 
 **Difference from `/sc:implement` / `/sc:task`:**
@@ -813,7 +863,10 @@ A failure at any step keeps the worktree and shows the cause.
   [--blind] [--convergence FLOAT] [--interactive] \
   [--handoff none|design] [--output DIR] \
   [--dry-run] [--resume-from PATH] [--force-stale]
+/sc:brainstorm "<topic>" --unattended --report-dir DIR   # worker mode (coordinator or script)
 ```
+
+`--handoff` accepts only `none` and `design`; `--handoff task` was removed in 6.1.0 and is refused. Deep research calls `/sc:research --depth deep`.
 
 **Examples:**
 
@@ -888,6 +941,18 @@ A failure at any step keeps the worktree and shows the cause.
 ```
 /sc:implement <path-or-prompt> [--resume] [--ledger <path>] [--skip-final-review] [--commit-tasks]
 ```
+
+**Options:**
+
+| Flag | Default | What it does |
+|------|---------|--------------|
+| `<path>` (or `--spec`, `--prd`, `--tasklist` plus a path) or `<prompt>` | one of the two is required | An existing file, formal or informal, or an inline prompt (saved under `.dev/implement/<slug>/source.md`). The three `--` forms are aliases for one file. A bare `/sc:implement` stops |
+| `--resume` | implicit when a matching ledger exists | Continue from the first task that is not complete |
+| `--ledger <path>` | `.dev/implement/<slug>/progress.md` | Override the ledger path. It must live under `.dev/implement/`; a plan made by `/sc:workflow` always uses the `progress.md` beside the plan, and any other value stops the run |
+| `--skip-final-review` | off | Skip the whole-list review at the end when there is more than one task. On a `/sc:workflow` plan it also blocks the archive, because the final review is mandatory there |
+| `--commit-tasks` | off | Commit each finished task or batch on the current branch, one commit per boundary. Honoured only when you type it yourself on the `/sc:implement` line; the rules are in the protocol skill's `refs/commit-step.md` |
+
+Removed flags stop with `E-LEGACY`, even when a path is also present; pass a spec path instead.
 
 **Examples:**
 
@@ -1147,12 +1212,16 @@ Simulates a panel discussion of renowned software engineering experts.
 | `--focus architecture` | Fowler | Interfaces, boundaries, patterns |
 | `--focus testing` | Crispin | Test strategy, edge cases, coverage |
 | `--focus compliance` | Wiegers + Nygard | Security, audit, regulatory |
+| `--focus correctness` | Nygard (lead), Fowler, Adzic, Crispin, Whittaker | State variables, guard conditions and their boundaries, pipeline counts, degenerate inputs |
 
 **Syntax:**
 
 ```
-/sc:spec-panel [specification_content|@file] [--mode discussion|critique|socratic] [--experts "name1,name2"] [--focus area1,area2,...] [--iterations N] [--format standard|structured|detailed]
+/sc:spec-panel [specification_content|@file] [--mode discussion|critique|socratic] [--experts "name1,name2"] [--focus area1,area2,...] [--iterations N] [--format standard|structured|detailed] [--re-review <prior-findings-file> --baseline <saved-copy>]
+/sc:spec-panel [specification_content|@file] [--target-release <release>] [--output <file>] [--unattended] [--report-dir <dir>] [--improve]
 ```
+
+`--re-review` (critique mode only) checks a revised spec against the findings of the previous review: give it the prior findings file and a saved copy of the spec as it was (`--baseline`); one without the other is a first review. A review loop runs at most 2 fix cycles (3 reviews) and then escalates to you with the open blocking findings. `--target-release` names the release a TDD input is scoped to, so the command does not ask. `--output <file>` is a file, not a folder. `--unattended --report-dir <dir>` is the worker mode: it writes its report and contract in that folder, and runs the Improve step only with `--improve`, writing `<report-dir>/improved-spec.md` and never changing the input specification.
 
 **Examples:**
 
@@ -1185,6 +1254,25 @@ MARTIN FOWLER - Interface Design:
 ```
 
 **MCP servers:** context7
+
+---
+
+### `/sc:spec-panel-stoprule` - Experimental Spec-Panel Variant
+
+**Status:** Experimental, and on `master` after the `v6.1.0` tag (a machine installed from the `v6.1.0` tag does not have it). Use `/sc:spec-panel` unless you are taking part in the trial of this variant. Design notes: `docs/designs/spec-panel-stoprule.md`.
+
+**When to use:** You want the same expert-panel review as `/sc:spec-panel`, but with the review-loop verdict computed by a script instead of written by the reviewer. In critique mode the skill `sc-spec-panel-stoprule-protocol` keeps a sealed ledger of claims inside the report. A script (`stoprule.py`) computes the severity, the review cap, the Reviser brief and the final `verdict: PASS` or `verdict: FAIL` line from that ledger. A separate blind grading agent (`finding-grader`) decides only whether each claim is blocking under a frozen rubric, and a hand-typed `verdict:` line fails the final check.
+
+**Syntax:**
+
+```
+/sc:spec-panel-stoprule [specification_content|@file] [--mode discussion|critique|socratic] [--experts "name1,name2"] [--focus area1,area2,...] [--iterations N] [--format standard|structured|detailed] [--re-review <prior-findings-file> --baseline <saved-copy>]
+/sc:spec-panel-stoprule [specification_content|@file] [--target-release <release>] [--output <file>] [--improve]
+```
+
+The flags are the same as `/sc:spec-panel`, with one difference: it has no `--unattended` and no `--report-dir`, by design, so it cannot run as a worker. The review cap is the same as for `/sc:spec-panel` (at most 2 fix cycles, 3 reviews, then it escalates to you; the report header reads `review: N of 3`). If its skill is missing it stops with `E-SKILL-MISSING` and never falls back to the plain `/sc:spec-panel` loop under this name.
+
+**MCP servers:** context7 (the command file also lists litellm)
 
 ---
 
@@ -1312,6 +1400,8 @@ A bare `/sc:git` runs `status`. `commit` and `commit-pointer` need exactly one o
 /sc:reflect [--mode pre|post] [--spec <path>] [--tasklist <path>] [--diff <ref-or-path>] [--scope <path>] [--depth quick|standard|deep] [--tier 1|2|auto] [--reviewers N] [--output <dir>] [--no-reachability] [--no-promote] [--promote-dry-run] [--remediate]
 ```
 
+The skill also reads `--t2-engine legacy|shadow|panel`, which picks the Tier 2 engine for a pre-execution (UC-1) audit. It is read only at the start of Wave 3 and only when the final tier is 2. The default is `panel` (the shared review panel runs as the Tier 2 reviewer set); `legacy` is the opt-out and runs the older reviewer rotation; any other value stops. The flag is in the skill's input list (`~/.claude/skills/sc-reflect-protocol/SKILL.md`) and not in the command file's argument hint.
+
 **Examples:**
 
 ```bash
@@ -1340,8 +1430,20 @@ A bare `/sc:git` runs `status`. `commit` and `commit-pointer` need exactly one o
 **Syntax:**
 
 ```
-superclaude reflect run <tasklist> [--fix/--no-fix] [--max-fix-iterations N] [--base <ref>] [--promote/--no-promote] [--depth standard|deep] [--tmux] [--resume] [--dry-run] [--print-command] [--output <dir>] [--timeout <sec>] [--allow-single-vendor]
+superclaude reflect run <tasklist> [--fix/--no-fix] [--max-fix-iterations N] [--base <ref>] [--promote/--no-promote] [--depth standard|deep] [--tmux] [--resume] [--dry-run] [--print-command] [--output <dir>] [--timeout <sec>] [--allow-single-vendor] [--transport openai_compat|stub] [--reviewers N] [--reachability/--no-reachability] [--isolate-reviewers/--no-isolate-reviewers] [--tier2-fallback/--no-tier2-fallback]
 ```
+
+That is 17 options besides `--help`, all listed by `superclaude reflect run --help` at `master`. The ones that pick the Tier 2 behaviour:
+
+| Flag | Default | Purpose |
+|------|---------|---------|
+| `--transport openai_compat\|stub` | `openai_compat` | How the Tier 2 reviewers are reached: the live proxy, or `stub`, a credit-free lane for CI |
+| `--reviewers N` | `3` | Tier 2 reviewer slots; `1` is the degraded single-reviewer case |
+| `--reachability` / `--no-reachability` | on | The step-5.6 contracted-sink reachability gate; `--no-reachability` turns it off (telemetry-only skip) |
+| `--isolate-reviewers` / `--no-isolate-reviewers` | off | Opt in to reviewer isolation: the Wave 3 reviewers read an isolated git worktree snapshot, and the run stops on a target that cannot be committed (a dirty or uncommitted tree). Off keeps the dirty-tree audit |
+| `--tier2-fallback` / `--no-tier2-fallback` | on | The Tier 2 fallback model ladder that tops up the quorum; `--no-tier2-fallback` forces the credit-free, deterministic lane |
+| `--timeout <sec>` | `3600` | Subprocess timeout in seconds |
+| `--depth standard\|deep` | `standard` | Passed to the skill; a post-execution run never uses `quick` |
 
 **Wrapper-specific flags:**
 

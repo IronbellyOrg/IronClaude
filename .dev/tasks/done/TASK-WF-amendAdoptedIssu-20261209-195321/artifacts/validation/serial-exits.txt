@@ -1,0 +1,4 @@
+full exit=0
+lint exit=0
+verify-sync exit=0
+preservation exit=0
