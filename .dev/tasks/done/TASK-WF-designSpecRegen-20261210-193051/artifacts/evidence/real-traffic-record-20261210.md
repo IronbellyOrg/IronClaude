@@ -214,7 +214,7 @@ Register: `.dev/issues/409/bmad/spec-orca-observer/unverified-register.md`, the 
 | `:57` | Whether `page.total` counts historical dispatches | confirmed by code or docs | Labelled `reported T` (`view.py:982`); guide `docs/user-guide/observer.md:154`. |
 | `:58` | Whether `worker-list` has an active-state filter | still unconfirmed and marked on screen | Rows not seen again carry the flag `not reobserved`: `view.py:113`, `:854`. |
 | `:59` | Clock and format of `liveness.observedAt` | confirmed by code or docs | No per-row STALE; plain age text only: `view.py:282`. |
-| `:60` | Per-call timeout value | confirmed by this run | The value is 10 s and the code marks it "UNVERIFIED until the first permitted live read measures it" (`adapter.py:60-62`); the test-Run reads of Tasks 4 to 6 are the first measured live reads. Settled: confirmed by this run, all 32 agent observe reads (smoke 2, steady 20, fresh 4, bursts 6) returned state OK with no `code` (no timeout), and the owner's five screen sessions showed `question read: OK` at 2 to 4 s. |
+| `:60` | Per-call timeout value | still unconfirmed and marked on screen | The value is 10 s and the code marks it "UNVERIFIED until the first permitted live read measures it" (`adapter.py:60-62`). The run did not measure it: no read reached the 10 s limit. All 32 agent observe reads (smoke 2, steady 20, fresh 4, bursts 6) returned state OK with no `code` (no timeout). The "2 to 4 s" in the owner's five screen sessions is the age shown after `question read: OK`, not a read duration. A timed-out read is shown as a failed read with code `timeout` (`adapter.py:296-298`, `view.py:500-502`). |
 | `:61` | Whether `released` and `retained` mean historical | confirmed by code or docs | Only those two values are historical: `view.py:43`. |
 | `:62` | Orca parser support for `--opt=value` | confirmed by code or docs | Templates use separate arguments only: `adapter.py:29-32`. |
 | `:63` | Which production-integration reading the issue intends | confirmed by code or docs | The register's rule is the stricter reading until the owner confirms (`unverified-register.md:63`); this record's verdicts use it. |
@@ -233,7 +233,7 @@ grep -rn -E 'result\.count|\["count"\]|get\("count"\)' src/superclaude/cli/obser
 
 It prints nothing (0 lines).
 
-Gaps for criterion (b): none from the static walk ("unconfirmed and not marked": 0 rows). Six rows were "pending run" after the static walk (`:33`, `:34`, `:37`, `:47`, `:51`, `:60`); Task 5 settled `:37` and `:47`, and Task 6 settled `:33`, `:51` and `:60` ("confirmed by this run"; the `:33` and `:60` rows keep their static text and add the run result) and `:34` ("still unconfirmed and marked on screen": the run confirmed the 100-row cap but could not show the server-side type filter).
+Gaps for criterion (b): none from the static walk ("unconfirmed and not marked": 0 rows). Six rows were "pending run" after the static walk (`:33`, `:34`, `:37`, `:47`, `:51`, `:60`); Task 5 settled `:37` and `:47`, and Task 6 settled `:33` and `:51` ("confirmed by this run"; the `:33` row keeps its static text and adds the run result), `:34` ("still unconfirmed and marked on screen": the run confirmed the 100-row cap but could not show the server-side type filter) and `:60` ("still unconfirmed and marked on screen": no read reached the 10 s limit, so the value and its enforcement were not measured).
 
 ## V-8 and sweep
 
