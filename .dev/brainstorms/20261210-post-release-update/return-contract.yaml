@@ -1,0 +1,30 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261210-post-release-update/seed-brief.md
+merged_output_path: .dev/brainstorms/20261210-post-release-update/merged-requirements.md
+convergence_score: 1.0
+adversarial_artifacts_dir: .dev/brainstorms/20261210-post-release-update/adversarial/adversarial/
+domain: code
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: fallback_1   # native Read, Grep and read-only gh; codegraph does not index Markdown skill text
+  - source: research-light
+    quality_tier: skipped      # --research none
+  - source: research-deep
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: []
+
+# Telemetry (non-stable). Per-wave durations and token counts were not measured in this run.
+wave_durations_ms: null
+token_usage: null
+agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for code domain',sonnet:refactorer:'focus on technical debt and simplification and minimal-risk transformation paths',haiku:qa:'focus on test surface and edge cases and regression risk and acceptance criteria'"
+agent_spec_note: "The model tokens are labels only; per the run rules no model was set on any agent, so every agent ran as the session model."
+adversarial_status: PASS
+run_notes:
+  - "Run mode was non-interactive; the Socratic questions were answered from the briefs and sibling designs, with sources cited in seed-brief.md."
+  - "The adversarial pipeline ran as: 3 variant agents, diff analysis, Round 1 (3 advocates), Round 2 (3 rebuttals), Round 2.5 invariant probe (1 agent), two scoring passes (forward and reverse order), merge executor. Stalls were nudged at 4 minutes; each proved to be a stub-first write, not a hang."
+  - "No commit, push, staging, GitHub write or Coder-repo access was made. GitHub reads were read-only (PR 1258 report and manifest files)."
+  - "Files outside .dev/brainstorms were not edited. uv run created an ignored .venv in the worktree (one advocate's test run)."

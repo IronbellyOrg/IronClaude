@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261210-post-release-update/adversarial/merged-output.md"
+  convergence_score: 1.0            # 16 of 16 diff points agreed after Round 2 (Round 1: 15 of 16 = 0.94)
+  artifacts_dir: ".dev/brainstorms/20261210-post-release-update/adversarial/adversarial/"
+  status: "success"
+  base_variant: "sonnet:refactorer"  # model token is a label only; no model override was set on any agent
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []         # invariant probe: 0 HIGH unaddressed; 10 MEDIUM and 8 LOW handled in the merge (merged-output.md section 11)
