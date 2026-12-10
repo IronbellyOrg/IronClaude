@@ -23,7 +23,7 @@ One command, `/sc:release 6.2.0`, that an agent runs after release-testing (piec
 - **Piece 2** (release-testing): the script `record.sh check` and the record format piece 2 defined (its scoring changed to findings, a pass or fail verdict and a coverage table; the check release runs is unchanged). Release does not read the record itself. Piece 2 also owns the `--frozen-head` change to pr-submit (its item PS-1), which must be merged before the first real release or the page change; until then release cannot open its pull requests under your rule.
 - **You (owner), two small things in a separate pull request ("PR C")**: optionally try fetching tags in CI so one test stops being skipped, and edit one sentence in the Coder repository's monitor text. No repository setting changes, and PR C gates nothing.
 - **No second approver account.** None is needed: the two rulesets (`protect-master.json`, `protect-integration.json`, which I read) require one approving review and let an admin bypass it by pull request, as PRs 1229 and 1248 did. Stopping for your hand merge is the normal path, not an error.
-- Three pull requests into the development branch, each fine on its own: the page and its test, then the skill and its registration, then your small PR C.
+- Three pull requests into the development branch, each fine on its own: the page and its test, then the skill and its registration, then your small PR C. The page change covers every step, including Step 6 (post-release follow-through), whose "human-run test guides" wording and "SKILL.md line 74" citation go stale when piece 4 changes post-release; the page drops the guides and cites the warning bullet by name.
 
 ## What was cut, and why (every cut can be reversed)
 
