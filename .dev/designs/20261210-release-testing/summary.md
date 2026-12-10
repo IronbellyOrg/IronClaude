@@ -59,7 +59,7 @@ Never-waivable (10): CI green on the staging head (C1, split out of the build ro
 5. **Closing issue 429:** after the negative cases and one rehearsal. At merge: the gate has never run.
 6. **Pass mark 90, waivers, failed advisory tests:** 90; two waived blocking tests fit in the full set (36 of 40 is exactly 90.0) and one in the light set (29 of 31); a failed advisory test never blocks, a missing one does; a red CI is never waivable. **The light set is stricter than the recommendation** (90 and a cap of 2). Flip to 85 and three waived blocking tests pass in the full set, two in the light set; 95 or 80 move how many misses are allowed.
 7. **Coder pin dispatch:** the skill prints the commands, a person runs them. Skill runs them: it needs a Coder token.
-8. **Review of a flow-back pull request:** a second person. Admin bypass always: development's review is skipped for real fixes.
+8. **Review of a flow-back pull request (and any pull request into staging):** your bypass by hand, because no second person exists; a reviewer may merge instead if one happens to exist. Flipping it, to require a named second person: a one-agent run waits until that person reviews.
 9. **Coder tests before the template exists:** stand-in, no waiver. Block: nothing ships until the Coder item lands.
 10. **Tier signals (the 50 commits):** keep. Changing them changes how often the full set runs.
 11. **Human tests an agent could claim:** accept the limit. A project field would block it but changes the claim rules.
