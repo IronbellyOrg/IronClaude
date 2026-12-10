@@ -71,3 +71,58 @@ def test_shell_exits_1_for_a_missing_file_and_a_missing_key(tmp_path):
     assert _shell(tmp_path, "development").returncode == 1
     _write(tmp_path, "[roles]\n\tdevelopment = a\n")
     assert _shell(tmp_path, "staging").returncode == 1
+
+
+def _ref_ok(name):
+    cmd = ["git", "check-ref-format", "--branch", name]
+    return subprocess.run(cmd, capture_output=True, check=False).returncode == 0
+
+
+def test_default_section_is_an_ordinary_section(tmp_path):
+    _write(tmp_path, "[DEFAULT]\n\tstaging = stage\n[roles]\n\tdevelopment = main\n")
+    assert roles(tmp_path) == {"development": "main"}
+    with pytest.raises(ValueError, match="roles.staging is missing"):
+        roles(tmp_path, "staging")
+    assert _shell(tmp_path, "staging").returncode == 1
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["release..candidate", "release.", "a/.b", "x.lock", "a//b", "a/", "a.lock/b"],
+)
+def test_names_git_rejects_are_rejected(tmp_path, name):
+    assert not _ref_ok(name)
+    _write(tmp_path, f"[roles]\n\tdevelopment = {name}\n")
+    with pytest.raises(ValueError, match="plain branch name"):
+        roles(tmp_path)
+
+
+@pytest.mark.parametrize("name", ["release/1.2", "a.b", "feature/x-y_z", "x.locked"])
+def test_names_git_accepts_are_accepted(tmp_path, name):
+    assert _ref_ok(name)
+    _write(tmp_path, f"[roles]\n\tdevelopment = {name}\n")
+    assert roles(tmp_path) == {"development": name}
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        '"integration"',
+        "integration # c",
+        "integration; c",
+        "integration#c",
+        '"integration"#c',
+        'integ"ration"',
+    ],
+)
+def test_quotes_and_inline_comments_agree_with_git(tmp_path, value):
+    _write(tmp_path, f"[roles]\n\tdevelopment = {value}\n")
+    shell = _shell(tmp_path, "development").stdout.strip()
+    assert roles(tmp_path)["development"] == shell == "integration"
+
+
+@pytest.mark.parametrize("value", ['"integration', '"a b"'])
+def test_unbalanced_or_spaced_quote_is_rejected(tmp_path, value):
+    _write(tmp_path, f"[roles]\n\tdevelopment = {value}\n")
+    with pytest.raises(ValueError, match="plain branch name"):
+        roles(tmp_path)
