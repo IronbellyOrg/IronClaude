@@ -463,9 +463,8 @@ def test_check_gives_the_sweep_only_what_is_left_of_the_precheck_budget(
     assert invoke(tmp_path, "--check").exit_code == 0
     (timeout,) = fakes.sweep_timeouts
     assert timeout == commands.CHECK_BUDGET_S - 50
-    assert (
-        50 + timeout <= net.PRECHECK_TIMEOUT_S - 10
-    )  # the margin for the ledger writes
+    # what is left after the lookup and the sweep covers the two ledger lock waits after the sweep
+    assert 50 + timeout <= net.PRECHECK_TIMEOUT_S - 2 * run_ledger.LOCK_TIMEOUT_SECONDS
 
 
 def test_check_never_gives_the_sweep_more_than_its_own_cap(tmp_path, monkeypatch):
@@ -475,7 +474,7 @@ def test_check_never_gives_the_sweep_more_than_its_own_cap(tmp_path, monkeypatch
     monkeypatch.setattr(commands, "_monotonic", lambda: next(ticks))
     fakes = Fakes(tmp_path, monkeypatch, runs=[MATCH])
     assert invoke(tmp_path, "--check", "--run", PROJECT_RUN).exit_code == 0
-    assert fakes.sweep_timeouts == [relay.SWEEP_TIMEOUT_S]
+    assert fakes.sweep_timeouts == [min(relay.SWEEP_TIMEOUT_S, commands.CHECK_BUDGET_S)]
 
 
 def test_send_keeps_the_default_sweep_limit(tmp_path, monkeypatch):
@@ -492,5 +491,7 @@ def test_the_worst_case_lookup_leaves_the_sweep_a_usable_budget():
 
     per_call = probes.Budget().per_call_s  # `bind_run`'s one `run-current` call
     worst_lookup = per_call + relay.ORIGIN_TIMEOUT_S + run_ledger.ORCA_TIMEOUT_SECONDS
-    assert commands.CHECK_BUDGET_S <= net.PRECHECK_TIMEOUT_S - 10
+    # After the sweep `check` can wait on the ask-ledger lock and then on the run-ledger lock.
+    post_sweep = 2 * run_ledger.LOCK_TIMEOUT_SECONDS
+    assert commands.CHECK_BUDGET_S <= net.PRECHECK_TIMEOUT_S - post_sweep
     assert commands.CHECK_BUDGET_S - worst_lookup >= commands.MIN_SWEEP_S

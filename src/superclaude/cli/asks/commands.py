@@ -23,10 +23,10 @@ NO_BINDING_PREFIX = "no Run bound"
 # The automation kills ``--check`` at ``net.PRECHECK_TIMEOUT_S``. Resolving a fresh session's Run
 # takes up to 10 s (``run-current``) + ``relay.ORIGIN_TIMEOUT_S`` + 30 s (``run-list``), so the sweep
 # gets what is left of this budget, never less than ``MIN_SWEEP_S``. A sweep cut short is a failed
-# scan, and ``check`` fails open on it (exit 0, run the agent).
-CHECK_BUDGET_S = (
-    net.PRECHECK_TIMEOUT_S - 10
-)  # 10 s margin for the ledger writes after it
+# scan, and ``check`` fails open on it (exit 0, run the agent). After the sweep ``check`` can wait
+# on two separate locks in turn (the ask ledger, then the run ledger), each up to
+# ``LOCK_TIMEOUT_SECONDS``; the budget keeps room for both.
+CHECK_BUDGET_S = net.PRECHECK_TIMEOUT_S - 2 * run_ledger.LOCK_TIMEOUT_SECONDS
 MIN_SWEEP_S = 30
 _monotonic = time.monotonic
 
