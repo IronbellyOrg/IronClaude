@@ -255,6 +255,14 @@ def test_facts_from_does_not_use_a_release_pull_request():
     ]
 
 
+def test_facts_from_does_not_use_a_staging_pull_request():
+    facts = cf.facts_from(_issue(), [_pr(number=641, head="staging")])
+    assert facts["pr"] is None
+    assert facts["pr_skipped"] == [
+        {"number": 641, "head": "staging", "reason": "release pull request"}
+    ]
+
+
 def test_gh_wrapper_refuses_anything_but_issue_view_and_pr_view(monkeypatch):
     def boom(*a, **k):
         raise AssertionError("gh must not run")

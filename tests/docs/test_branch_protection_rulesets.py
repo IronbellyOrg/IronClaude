@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from superclaude.cli.branch_roles import roles
+
 _REPO = Path(__file__).resolve().parents[2]
 _RULESETS = _REPO / ".github" / "rulesets"
 _GUIDE = _REPO / "docs" / "developer-guide" / "branch-protection.md"
@@ -16,9 +18,9 @@ _ADMIN_PR_BYPASS = {
     "bypass_mode": "pull_request",
 }
 
+# One ruleset file per role value of .github/branch-roles.conf.
 _BRANCH_FILES = {
-    "protect-master": "refs/heads/master",
-    "protect-integration": "refs/heads/integration",
+    f"protect-{value}": f"refs/heads/{value}" for value in roles(_REPO).values()
 }
 
 

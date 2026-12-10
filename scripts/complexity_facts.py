@@ -9,9 +9,9 @@ Usage:
   uv run python scripts/complexity_facts.py <NUMBER | NUMBER:PR[,PR...]>... [--repo OWNER/NAME]
 
 Prints one JSON list with one entry per number. Without `:PR` the closing pull requests that the
-issue lists (same repository only) are fetched. A pull request whose head branch is `integration`,
-`master` or `main` is a release pull request, not the work of the issue: it is recorded under
-`pr_skipped` and never used as `pr`.
+issue lists (same repository only) are fetched. A pull request whose head branch is the development,
+staging or release branch of `.github/branch-roles.conf` is a release pull request, not the work of
+the issue: it is recorded under `pr_skipped` and never used as `pr`.
 """
 
 from __future__ import annotations
@@ -22,14 +22,17 @@ import re
 import subprocess
 import sys
 from collections.abc import Iterable, Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
+from superclaude.cli.branch_roles import roles
+
+_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_REPO = "IronbellyOrg/IronClaude"
 # Areas that never count towards Breadth (the area of a test file or a root or tooling file).
 NON_COUNTING = ("tests", "meta")
 _META_FIRST = (".dev", "plugins")
 _PATH_ROOTS = ("src/", "tests/", "docs/", "scripts/", ".github/")
-_RELEASE_BRANCHES = ("integration", "master", "main")
 ISSUE_FIELDS = "number,title,state,stateReason,issueType,labels,body,comments,closedByPullRequestsReferences"
 PR_FIELDS = "number,headRefName,changedFiles,additions,deletions,commits,reviews,files"
 _ISSUE_REF = re.compile(r"(?:(?<![\w/])#|/(?:issues|pull)/)(\d+)\b")
@@ -177,7 +180,8 @@ def facts_from(
         pr_list = list(prs)
     own = int(issue["number"])
     body = issue.get("body") or ""
-    kept = [p for p in pr_list if p.get("headRefName") not in _RELEASE_BRANCHES]
+    release_branches = set(roles(_ROOT).values())
+    kept = [p for p in pr_list if p.get("headRefName") not in release_branches]
     skipped = [
         {
             "number": p.get("number"),
@@ -185,7 +189,7 @@ def facts_from(
             "reason": "release pull request",
         }
         for p in pr_list
-        if p.get("headRefName") in _RELEASE_BRANCHES
+        if p.get("headRefName") in release_branches
     ]
     issue_type = issue.get("issueType")
     return {
