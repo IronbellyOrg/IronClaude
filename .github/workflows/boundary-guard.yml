@@ -24,7 +24,7 @@ name: Boundary Guards (mechanical-merge)
 
 on:
   pull_request:
-    branches: [master, integration]
+    branches: [master, integration, staging]
     paths:
       - 'src/superclaude/cli/swarm/merge.py'
       - 'tests/swarm/test_merge_mechanical_only.py'
