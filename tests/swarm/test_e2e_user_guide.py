@@ -113,6 +113,92 @@ def test_quickstart_lens_bare_review_emits_observability_artifacts(
     state = json.loads((out / SWARM_STATE_FILENAME).read_text())
     assert state["state"] == TERMINAL_STATE_VALUE
 
+    import yaml
+
+    contract = yaml.safe_load((out / RESULT_CONTRACT_FILENAME).read_text())
+    for field, filename in {
+        "manifest_path": MANIFEST_FILENAME,
+        "state_path": SWARM_STATE_FILENAME,
+        "event_log_jsonl": EXECUTION_LOG_JSONL_FILENAME,
+        "event_log_md": EXECUTION_LOG_MD_FILENAME,
+    }.items():
+        expected = (out / filename).resolve()
+        assert expected.is_file()
+        assert contract["artifacts"][field] == str(expected)
+        saved = Path(contract["artifacts"][field])
+        assert saved.is_absolute()
+        assert saved.is_file()
+        assert saved.is_relative_to(out.resolve())
+
+
+@pytest.mark.parametrize("relative", [False, True])
+@pytest.mark.parametrize(
+    "unavailable",
+    ["none", "manifest_path", "state_path", "event_log_jsonl", "event_log_md", "both-logs", "log-directory"],
+)
+def test_fresh_saved_reference_availability(runner, target, tmp_path, monkeypatch, relative, unavailable):
+    """Read real saved YAML and observe availability at real contract emission."""
+    import yaml
+
+    from superclaude.cli.swarm import normalize, reduce
+
+    monkeypatch.chdir(tmp_path)
+    out = tmp_path / "out"
+    paths = {
+        "manifest_path": out / MANIFEST_FILENAME,
+        "state_path": out / SWARM_STATE_FILENAME,
+        "event_log_jsonl": out / EXECUTION_LOG_JSONL_FILENAME,
+        "event_log_md": out / EXECUTION_LOG_MD_FILENAME,
+    }
+    missing = {unavailable} if unavailable in paths else set()
+    if unavailable == "both-logs":
+        missing = {"event_log_jsonl", "event_log_md"}
+    if unavailable == "log-directory":
+        missing = {"event_log_jsonl"}
+    real_normalize, real_emit = normalize.normalize_wave2, reduce.emit_contract
+
+    def normalize_then_remove(*args, **kwargs):
+        workers = real_normalize(*args, **kwargs)
+        for field in missing:
+            paths[field].unlink()
+        if unavailable == "log-directory":
+            paths["event_log_jsonl"].mkdir()
+        return workers
+
+    observations = []
+
+    def observe_emit(contract, directory):
+        available = {field: path.is_file() for field, path in paths.items()}
+        assert available == {field: field not in missing for field in paths}
+        expected = {field: str(path.resolve()) if available[field] else "" for field, path in paths.items()}
+        result = real_emit(contract, directory)
+        saved = yaml.safe_load(result.read_text())["artifacts"]
+        assert {field: saved[field] for field in paths} == expected
+        assert saved["done_sentinel"] == ""
+        observations.append({"available": available, "artifacts": saved})
+        (tmp_path / "reference-boundary.json").write_text(json.dumps(observations, indent=2))
+        return result
+
+    monkeypatch.setattr(normalize, "normalize_wave2", normalize_then_remove)
+    monkeypatch.setattr(reduce, "emit_contract", observe_emit)
+    result = _run(runner, "run", "--lens", "bare-review", "--target", str(target), "--output", "out" if relative else str(out), "--transport", "stub")
+    assert result.exit_code == EXIT_OK, (result.output, result.exception)
+    assert len(observations) == 1
+    saved = yaml.safe_load((out / RESULT_CONTRACT_FILENAME).read_text())["artifacts"]
+    assert saved == observations[0]["artifacts"]
+    for field, path in paths.items():
+        if field not in missing:
+            reference = Path(saved[field])
+            assert reference == path.resolve()
+            assert reference.is_absolute() and reference.is_file()
+            assert reference.is_relative_to(out.resolve())
+    # Terminal persistence may recreate state, but must not rewrite its captured reference.
+    assert json.loads(paths["state_path"].read_text())["state"] == "terminal"
+    if "manifest_path" in missing:
+        assert not paths["manifest_path"].exists()
+    for field in ("event_log_jsonl", "event_log_md"):
+        assert paths[field].is_file() is (field not in missing)
+
 
 def test_quickstart_emits_done_sentinel(runner, target, tmp_path):
     """A completed default run publishes the marker after its result and state."""

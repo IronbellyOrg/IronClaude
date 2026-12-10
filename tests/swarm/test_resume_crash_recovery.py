@@ -649,6 +649,18 @@ def test_resume_completion_policy_status_and_order(
 
     def contract(*args, **kwargs):
         result = real_contract(*args, **kwargs)
+        saved_contract = yaml.safe_load(result.read_text())
+        for field, filename in {
+            "manifest_path": "manifest.json",
+            "state_path": ".swarm-state.json",
+            "event_log_jsonl": "execution-log.jsonl",
+            "event_log_md": "execution-log.md",
+        }.items():
+            expected = (out / filename).resolve()
+            assert expected.is_file()
+            assert saved_contract["artifacts"][field] == str(expected)
+            assert Path(saved_contract["artifacts"][field]).is_relative_to(out.resolve())
+        assert saved_contract["artifacts"]["done_sentinel"] == ""
         assert events == ["accepted"]
         events.append("contract")
         return result
