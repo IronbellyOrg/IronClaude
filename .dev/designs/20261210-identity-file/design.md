@@ -2,7 +2,7 @@
 title: "Design: the branch identity file (release plan 20261208, piece 1)"
 type: architecture
 format: spec
-status: draft for owner review (written unattended, no questions asked)
+status: draft for owner review (written unattended, no questions asked); updated 10 Dec 3:15 PM Central for the owner order that staging is set up completely (slice 4, section 13)
 created: 2026-12-10
 source: .dev/brainstorms/20261210-identity-file/merged-requirements.md
 tree: HEAD 8ba750f63 = origin/integration (checked 2026-12-10)
@@ -14,22 +14,25 @@ Roles used in this document: development (today the branch `integration`), stagi
 
 ## 1. What gets built, and what is a skill
 
-**The design in six lines.**
+**The design in seven lines.**
 1. One tracked file per repo, `.github/branch-roles.conf`, git-config style, three keys: development, staging, release.
 2. One reader, `roles(root, *required)` in `src/superclaude/cli/branch_roles.py`, about 12 lines of `configparser`, read when called, never at import.
 3. The safety hooks and four other safety lists do NOT read the file. They keep a typed "floor" (`main master integration staging`) on lines tagged `identity-floor`, and one test fails when a role value is missing from a floor.
 4. Files GitHub reads (rulesets, three workflow `branches:` lists) stay literal; one test fails when they disagree with the file.
 5. Skills, commands and docs use role words. Where a real name is needed they run one `git config -f` line (the HANDOFF block, section 4).
 6. Slice 1 (one issue, three pull requests) makes `staging` safe to create. Slice 2 stops names being typed in installed text. Docs cleanup is optional.
+7. Slice 4 (one issue, one pull request, then run steps) creates `staging` and sets it up completely, with everything the development and release branches have, CI and the two review bots included: an inventory read from live GitHub, one read-only parity script, and a throwaway proof pull request (section 13). Every pull request of this work is opened with `/sc:pr-submit --monitor 3`.
 
-**Is this a skill? No.** It adds no command, no protocol skill, no `SKILL.md`, no `refs/`, `templates/` or `scripts/` folder, no agent and no routing-guide entry. What it is:
+**Is this a skill? No.** It adds no command, no protocol skill, no `SKILL.md`, no `refs/`, `templates/` or `scripts/` folder inside a skill, no agent and no routing-guide entry. What it is:
 
 | Part | Kind | Where it lives |
 |---|---|---|
 | `.github/branch-roles.conf` | data file, tracked, not shipped by `superclaude install` | repo |
 | `branch_roles.py` | package code (`src/superclaude/cli/`), not an installed primitive, not mirrored under `plugins/` | package |
 | `.github/rulesets/protect-staging.json` | copy of `render_branch(<staging>)` | repo |
-| T1, T2, T3 | pytest files in a new `tests/identity/` folder | tests |
+| T1, T2, T3, T5 | pytest files in a new `tests/identity/` folder | tests |
+| `scripts/staging_parity.py` (slice 4) | one read-only script, about 160 lines, not a skill and not installed | repo |
+| a "Set up the staging branch" section (slice 4) | text added to the existing `docs/developer-guide/branch-protection.md` | repo |
 | edits to hooks, `vcs_rules.py`, `orca_worktree.py`, `safety.md`, and the text of 6 files in slice 2 | existing files | `src/` and 4 mirrors |
 
 The only skill-shaped work is the slice 2 edit of existing primitive text. It follows skill practice: lean text (a typed name is replaced by a role word; the one read line is added only where a real ref is needed), never a `src/superclaude/...` path in an installed primitive (CLAUDE.md rule), installed copy and project `.claude/` copy both work. Model skill for style: `sc-closeout-protocol` (127 lines, 13 files, 3 scripts): small fixed text, scripts only where a step must be exact. Nothing here comes near that ceiling. Pieces 2 and 3 ARE skills; they cite the HANDOFF block and choose their own layout.
@@ -38,7 +41,7 @@ The only skill-shaped work is the slice 2 edit of existing primitive text. It fo
 - New command, new protocol skill, `HOW-WE-WORK.md`: nothing (no new routing; the only hits for the two names in `HOW-WE-WORK.md` are the word "integration" in test-type lists, lines 169 and 338).
 - `make sync-dev` then `make verify-sync` after editing `src/` primitives (slices 1c and 2); `.claude/` copies are never staged.
 - Plugin mirrors: 4 tracked copies change in 1c (`plugins/superclaude/hooks/scripts/launch-level-guard.sh`, `launch-level-pre-push.sh`, `skills/sc-git-protocol/scripts/vcs_rules.py`, `skills/sc-git-protocol/refs/safety.md`). No Makefile target writes `plugins/` (`build-plugin` writes `dist/`, `Makefile:65,68-71`), so they are copied by hand; UNVERIFIED that no other script does it. Existing byte tests pin them (`tests/cli/test_install_hooks.py:1140-1160`, `tests/skills/test_git_protocol.py:303-318`); no new mirror test.
-- Tests: three new files plus edits listed in section 6.
+- Tests: four new test files (T3, T2, T1, T5) plus the edits listed in section 6.
 
 ## 2. Necessity check: what each part prevents that nothing cheaper prevents
 
@@ -62,6 +65,11 @@ Rule 1 of this run. Verdict `keep`, `shrunk` (kept smaller than the merged spec)
 | Tests tail (spec slice 5, 32 test rows) | A rename fails the real-name tests by itself. | cut |
 | New mirror test | Existing byte tests already pin the 4 mirrors. | cut |
 | `remote` key | Nothing read it; the guard accepts only `origin` (`launch-level-guard.sh:866`). Dropped on the owner's answer (10 Dec): `origin` is typed, not read. | cut |
+| `scripts/staging_parity.py` | The owner's order is zero gaps for `staging`. The inventory has about 20 items, each compared across three branches; by hand one is skipped. A read-only script prints pass or fail per item, and a pass is the proof nothing was skipped. A bare command list was rejected for that reason. | keep (about 160 lines, run once and again after a rename) |
+| T5 (parity script test) | The script's one duty is never to print PASS for something it could not read or that differs. Only an offline fake shows that. | shrunk: one file, three cases |
+| the throwaway proof pull request | CI triggers, the check names and the two review bots are only visible on a real pull request into `staging`. Nothing offline shows them. | keep (opened, read, closed without merging) |
+| "Set up the staging branch" section in `branch-protection.md` | The commands that need admin rights must be written down exactly, or they live only in a chat. | shrunk: one section in an existing file |
+| a permanent CI job that compares live GitHub settings | Would need an admin token in CI and would fail on every unrelated settings change. | cut (the parity run is one-off, and repeated after a rename) |
 
 ## 3. The file, the reader, the read contract
 
@@ -149,13 +157,15 @@ An old name staying protected after a rename is intended: an extra protected nam
 |---|---|---|---|
 | 1 | a push to `staging` is not refused | `launch-level-pre-push.sh:19` (`L2_PROTECTED`), `launch-level-guard.sh:873`, `vcs_rules.py:36`, `orca_worktree.py:1508` | 1c |
 | 2 | a staging-to-release PR is counted as an issue's work | `complexity_facts.py:32,180,188` | 1b |
-| 3 | no CI on staging; both branch rulesets hold only `deletion`, `non_fast_forward`, `pull_request` (no required checks, per the merged spec's `jq` read) | `test.yml:5,7` and the lists in `boundary-guard.yml:27`, `contract3-generator-constraint-lint.yml:25` | 1b |
-| 4 | no staging ruleset | `apply_org_rulesets.py:40` | 1b |
+| 3 | no CI on staging; both branch rulesets hold only `deletion`, `non_fast_forward`, `pull_request` (no required checks; re-read live on 2026-12-10, section 13) | `test.yml:5,7` and the lists in `boundary-guard.yml:27`, `contract3-generator-constraint-lint.yml:25` | 1b (lists), shown running by the slice 4 proof |
+| 4 | no staging ruleset | `apply_org_rulesets.py:40` | 1b (file), applied and checked by slice 4 |
 | 5 | wrong default base in repos without the development branch | `reflect/config.py:44` | slice 2 |
 
 Hole 5 is smaller than the merged spec said: it also listed pr-submit's default base as wrong here. It is not (section 10, item 7).
 
-**Slice 1: the file and `staging` itself. One issue, three pull requests, in this order.** A person creates `staging` only after 1b and 1c are merged AND `superclaude install` ran (hooks reach `~/.claude/hooks` only by install). Either order of 1b and 1c is safe because `staging` does not exist until both are in.
+**How every pull request of this work is opened.** With `/sc:pr-submit --monitor 3`, no exceptions: 1a, 1b, 1c, the slice 4 pull request, and the throwaway proof pull request (section 13). The command opens the pull request on `IronbellyOrg/IronClaude` (never the upstream), waits for the Augment and Codex reviews, fixes confirmed findings of Medium severity or higher and failing checks, pushes, and replies to and resolves the comments it fixed. The base is the development branch for all of them except the proof pull request, whose base is the staging branch. Nothing is merged by the agent: a person merges.
+
+**Slice 1: the file, the GitHub files and the safety floors that make `staging` safe to create. One issue, three pull requests, in this order.** `staging` is created only after 1b and 1c are merged AND `superclaude install` ran (hooks reach `~/.claude/hooks` only by install), and its creation and set-up are slice 4, not a step left open (section 13). Either order of 1b and 1c is safe because `staging` does not exist until both are in.
 
 - **1a, file, reader, T3. No behaviour change.** New: `.github/branch-roles.conf`, `src/superclaude/cli/branch_roles.py`, `tests/identity/__init__.py`, `tests/identity/test_roles_file.py` (T3). Pieces 2 and 3 can cite it once merged; they can write against the HANDOFF block before that.
 - **1b, GitHub files and two scripts.**
@@ -175,11 +185,15 @@ Hole 5 is smaller than the merged spec said: it also listed pr-submit's default 
 
 **Slice 3: docs (optional, no issue now).** `contributing-code.md`, `documentation-index.md`, `developer-guide/README.md`, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md:35`, `user-guide/commands.md:284`, `user-guide/codegraph.md:92`, `SuperClaude-Developer-Guide-Commands-Skills-Agents.md:1469`. Done by whoever next edits each file. `release-procedure.md` and `tests/docs/test_release_procedure.py` are piece 3's. Dated records stay.
 
-**Order and independence.** 1a blocks 1b, 1c (T2 reads the file) and the pieces that cite the file. 1b and 1c block creating `staging`. Slice 2 needs only 1a and does not block `staging`.
+**Slice 4: set up `staging` completely. Own issue, one pull request (4a), then run steps. Detail in section 13.**
+- 4a (pull request): `scripts/staging_parity.py`, `tests/identity/test_staging_parity.py` (T5), and the "Set up the staging branch" section of `docs/developer-guide/branch-protection.md` (in role words, with the admin commands).
+- Run steps, in the build, after 4a, 1b and 1c are merged and `superclaude install` ran: create `staging` from the development tip, apply its ruleset, enable anything else the inventory names, run the parity script, run the proof pull request. The work is not finished until the parity script prints PASS for every item and the proof shows CI and both bots.
+
+**Order and independence.** 1a blocks 1b, 1c (T2 reads the file) and the pieces that cite the file. 1b, 1c and 4a block creating `staging`. Slice 2 needs only 1a and does not block `staging`. Slice 4's run steps are the last thing in the build.
 
 ## 7. Tests
 
-Plain pytest, no new dependency (`pyyaml>=6.0` is already one, `pyproject.toml:38`). Three new files in `tests/identity/`.
+Plain pytest, no new dependency (`pyyaml>=6.0` is already one, `pyproject.toml:38`). Four new files in `tests/identity/` over the work (T3, T2, T1, T5).
 
 **T3, the file and the rename drill (1a, `test_roles_file.py`, about 40 lines).** On this repo's real file: `development`, `staging` and `release` exist and no other key does; every value matches the branch-name pattern; no duplicate key (the strict read passes). Rename drill: copy the real file into a temp folder as `.github/branch-roles.conf`, set `development = trunk`, and assert that `roles()` and `git config -f ... --get roles.development` both return `trunk`, and that they agree on every key of the real file. Also the five read cases of section 3 (each `ValueError` case, and the shell exit 1 cases). It does not run in a repo without `staging` (Coder) because it tests this repo's file.
 
@@ -191,16 +205,18 @@ Plain pytest, no new dependency (`pyyaml>=6.0` is already one, `pyproject.toml:3
 
 **T1, a name typed again (slice 2, `test_no_typed_names.py`, about 50 lines).** Scans tracked files under `src/superclaude/` and `scripts/`. Not `plugins/` (held equal to `src/` by the byte tests), not `tests/`, `docs/`, `.github/` (T2) or `.dev/`. It looks for the explicit branch forms of the census: `origin/<n>`, `refs/heads/<n>`, `--base <n>`, `<n> branch`, `branch <n>`, and quoted `"<n>"` or `'<n>'` in `.py` and `.sh`, where `<n>` is any of `main master integration staging` or a role value. A line tagged `identity-floor` is ignored. A hit in a file that is not on the allowlist fails with `path:line names a branch; use a role word, or add the path to the allowlist with a reason`. The allowlist lives in the test file, one path and one word each: the two hooks, `vcs_rules.py`, `orca_worktree.py`, `safety.md` (`floor`), `issue_watch/defaults.py` (`pinned`), `evals.json` (`fixture`). The bare word in prose passes, which is right ("integration" is a noun in 313 files). Shortcut: the allowlist is by path, so a new typed name inside an allowlisted file is not seen; upgrade to per-file counts only if that ever happens. UNVERIFIED: the quoted `"main"` form may hit unrelated code in `src/`; the slice 2 author rewords or allowlists with a reason.
 
-**Existing tests edited** are listed per slice in section 6. **What fails when:** a name typed again, T1 with `path:line`; GitHub-read files or floors disagree with the file, T2 with the file and the missing value; a rename edited in the file only, T2 lists every ruleset, workflow list and floor still to touch, and the real-name tests fail by themselves. Not testable offline: the live GitHub rulesets, the default-branch setting, required-check names (UNVERIFIED; `branch-protection.md:37-39` says rulesets are applied by hand).
+**Existing tests edited** are listed per slice in section 6. **What fails when:** a name typed again, T1 with `path:line`; GitHub-read files or floors disagree with the file, T2 with the file and the missing value; a rename edited in the file only, T2 lists every ruleset, workflow list and floor still to touch, and the real-name tests fail by themselves. Not testable offline: the live GitHub rulesets, the default-branch setting, required-check names. For `staging` these are read by the parity script of slice 4 (section 13), which is run, not part of the test suite.
 
-**Size against the ceilings.** No `SKILL.md`, no command file, no script added. New repo files: 1 conf (8 lines), 1 ruleset JSON, 1 module (about 12 lines of code), 4 test files counting `__init__.py` (about 180 lines in all).
+**T5, the parity script cannot lie (slice 4, `test_staging_parity.py`, about 50 lines).** Runs the script's compare function with a fake read-only `gh` (no network). Three cases: every item equal across the three branches gives PASS for each item and exit 0; `staging` missing one rule of the master ruleset gives FAIL for that item and a non-zero exit; a read that answers 403 gives NEEDS-ADMIN (never PASS) and a non-zero exit. Without it a script could print green for an item it could not read.
+
+**Size against the ceilings.** No `SKILL.md`, no command file, no agent. New repo files: 1 conf (8 lines), 1 ruleset JSON, 1 module (about 12 lines of code), 1 script (`scripts/staging_parity.py`, about 160 lines, slice 4), 5 test files counting `__init__.py` (about 230 lines in all).
 
 ## 8. Rename rollout
 
 No names, so it reads the same for any rename. Old and new names coexist because workflows and floors are checked with "covers", so there is no two-phase ordering.
 1. PR into the development branch: edit the conf file; add the new ruleset file (from `render_branch`) and the new workflow names; append the new name to every floor line; bump both hook versions and re-pin the pre-push sha (section 6, 1c).
 2. A person renames the remote branch by hand (whether GitHub retargets open pull requests: UNVERIFIED).
-3. A person applies the new ruleset and deletes the old one by hand: `apply_org_rulesets` never edits or deletes a ruleset (`scripts/apply_org_rulesets.py:7`). The default-branch setting and required-check names are GitHub settings, not readable from the repo (UNVERIFIED).
+3. A person applies the new ruleset and deletes the old one by hand: `apply_org_rulesets` never edits or deletes a ruleset (`scripts/apply_org_rulesets.py:7`). The default-branch setting is a GitHub setting, not held in the repo. After this step run the parity script of slice 4 (section 13) with the new names: it reads the live rulesets, the default branch and the checks, and prints a pass or fail per item.
 4. Run `superclaude install` so `~/.claude/hooks` gets the new floors.
 5. Each branch holds its own copy of the file, so the rename reaches staging and release by the normal promotions; each branch's tests pass on its own copy.
 6. A later cleanup PR drops the old names from the lists.
@@ -221,6 +237,9 @@ The brief said not to ask. Each open question of the merged spec (section 8) tak
 | 6 | Keep the `remote` key? | Dropped on the owner's answer (10 Dec): the file has three keys and `origin` is typed, not read | Not open. Reinstating it would add a key, a reader part and a T3 check |
 | 7 | Add the staging value to all three workflow lists? | Yes, all three | `test.yml` only: cheaper, but the boundary and generator-constraint gates skip the PRs that fix release problems |
 | 8 | Are the three history-looking docs exempt by path? | Exempt | No effect now: T1 no longer scans `docs/`, so the question is moot unless a docs scan is added later |
+| 9 | Does `staging` get required status checks? | No. Neither the development nor the release branch has one (both rulesets read live on 2026-12-10 hold only `deletion`, `non_fast_forward` and `pull_request`; no classic protection). `staging` matches them. The proof shows the CI checks run; they are not required | A required check on `staging` alone would make it stricter than the release branch it feeds. Required checks on all three: a separate decision, three ruleset edits, and check names that live in GitHub and not in this repo's files |
+| 10 | Is the parity check a script, and is it kept? | A script (`scripts/staging_parity.py`), run once at set-up and again after any rename; not in CI | A command list in the runbook only: nothing to review as code, but about 20 items by hand and one is easily skipped. In CI: needs an admin token stored as a secret |
+| 11 | Who creates `staging` and applies its ruleset? | A person with admin rights (Clay), with the exact commands of section 13. The agent does every read, the parity run and the proof pull request. The agent's token has the `maintain` role (not admin), and a launched session cannot make GitHub writes (`launch-level-guard.sh:76-78`) | The agent does the writes: Clay hands it an admin token in an ungoverned session. The guard still refuses a push to `staging` and any `gh api` write in a governed session, so this is only possible outside one |
 
 ## 10. Changes from the merged spec
 
@@ -234,6 +253,7 @@ The brief said not to ask. Each open question of the merged spec (section 8) tak
 8. **`evals.json` is allowlisted, not converted** (a prompt fixture). `CLAUDE.md` is edited in slice 2 but not scanned.
 9. **Mirrors are copied by hand** (no Makefile target writes `plugins/`), and `orca_worktree.py` has no mirror (0 tracked copies).
 10. **Owner decision of 10 Dec applied.** The role word "daily" is now "development" (a role is a location, not a branch). The `remote` role is dropped: three keys, `origin` typed not read, no `--remote` argument, no remote part in the reader or T3. The Coder file has two keys. Section 4 is the owner's HANDOFF text word for word, so the block no longer says that a file with no `development` key is an error; section 4 keeps that reading as a note.
+11. **Owner order of 10 Dec, 3:15 PM Central applied.** `staging` must be set up completely, with no gap and nothing left for "the owner later": new last slice 4 (section 13) with a live inventory, a parity script (T5 tests it), a proof pull request and an order of run steps; every pull request uses `/sc:pr-submit --monitor 3`; assumed answers 9 to 11 added. The earlier text "a person creates `staging` and applies its ruleset by hand" is replaced by named steps, named commands and a check. The earlier "live check of GitHub rulesets" exclusion is narrowed (section 11).
 
 ## 11. Deliberately left out
 
@@ -247,7 +267,7 @@ Considered and cut, with the reason.
 - **An environment variable, a file per role, branch patterns, many release lines, a `protected` or `default` key, `previous` or alias keys, a loader library, a settings framework, a cache.** No need traced; the brief bans them.
 - **JSON, YAML, TOML or a sourceable shell file.** Each needs a second parser or runs agent-editable code in a guard.
 - **A new command or skill for the file** (for example a "show branch roles" command). `cat` of an 8-line file does it.
-- **Renaming ruleset files to role names, converting every literal `origin`** (the guard accepts only `origin`, `launch-level-guard.sh:866`, so a remote rename makes it refuse pushes: closed, not open), **dropping the `branches:` filter from workflows, a live check of GitHub rulesets, rewriting `release-procedure.md` here, roles for GitHub-side settings.**
+- **Renaming ruleset files to role names, converting every literal `origin`** (the guard accepts only `origin`, `launch-level-guard.sh:866`, so a remote rename makes it refuse pushes: closed, not open), **dropping the `branches:` filter from workflows, a permanent live check of GitHub rulesets (only the one-off parity run of slice 4 reads GitHub, section 13), rewriting `release-procedure.md` here, roles for GitHub-side settings.**
 
 ## 12. Not checked (UNVERIFIED)
 
@@ -256,8 +276,113 @@ Considered and cut, with the reason.
 - Which of the six `tests/org_rulesets/` tests need an edit; whether a `complexity_facts` test asserts the literal `main`; which test pins `reflect/config.py`'s default; whether `test_launch_prompt_handoff.py` and `test_project_claude_md_absolute_rules.py` read text slice 2 changes.
 - Whether any script other than the by-hand copy refreshes `plugins/superclaude/`.
 - Whether the quoted-name form in T1 hits unrelated `"main"` strings in `src/`.
-- That the live GitHub rulesets match the committed files, the merge queue, and required-check names.
-- The `jq` read that both branch rulesets hold only `deletion`, `non_fast_forward`, `pull_request` (carried from the merged spec, not rerun).
+- Read live on 2026-12-10 (read-only, token role `maintain`): both branch rulesets hold only `deletion`, `non_fast_forward`, `pull_request`; there is no classic protection (404 on both) and no required status check. This replaces the figure carried from the merged spec.
+- Not readable with this token, so read by the parity script under an admin token (section 13): ruleset bypass actors (shown as `null` to a non-admin), the Actions permission settings (403), webhooks, deploy keys, installed apps and org-level settings (need `admin:repo_hook` and `admin:org`).
+- Whether the Augment and Codex apps filter by base branch in their own dashboards: nothing in this repo names a branch for them (`refs/review-retrigger.md:4-5` says they review on pull request open or on a comment). Settled only by the proof pull request (section 13).
+- Whether the two path-filtered workflows run on a pull request into `staging`: shown by the proof commit touching one matching file each, not by reading.
 - Cost of adding the staging value to the three workflow lists (extra CI minutes).
 - Read and re-checked in this run: the hook lines, `vcs_rules.py:36`, `orca_worktree.py:1021,1022,1168-1169,1386,1508`, `apply_org_rulesets.py:7,40,69-77,85-93`, `complexity_facts.py:32,180,188`, `reflect/config.py:44,106-107,259,312`, `defaults.py:28`, `test.yml:5,7`, `test_install_hooks.py:1140-1160`, `test_rules.py:26`, `test_branch_protection_rulesets.py:19-22`, `pr-submit.md:51`, `CLAUDE.md:67`, `Makefile:65,68-71,178`, and the `git config` versus `configparser` behaviour (temp folder, 2026-12-10). Carried unchecked from the merged spec: `generate.py:211`, `boundary-guard.yml:27`, `contract3-generator-constraint-lint.yml:25`, `merge-gate.md:5`, `auggie-review.md:37,113`, `impact.md:23`, `launch-prompt.md`, `worker-brief.txt:30`, `commands.md:284`, `codegraph.md:92`, `PULL_REQUEST_TEMPLATE.md:35`.
-- The design was not reviewed by an independent reader.
+- The first draft was not reviewed by an independent reader. The changes of 10 Dec 3:15 PM Central (sections 1, 2, 6 to 13) were reviewed by a fresh agent that did not write them; its result is in the follow-up commit message.
+
+## 13. Slice 4: set up `staging` completely
+
+Owner order of 10 Dec, 3:15 PM Central: `staging` gets everything the development and release branches have, CI included, with no gap and no step left for "the owner later". Real names appear only where today's values are stated; everything else says a role.
+
+**What the agent's token can and cannot do (read 2026-12-10).** The login is `clayphi`, scopes `gist, project, read:org, repo, workflow`, repository role `maintain` (`permissions.admin` is false). It can read branches, effective rules, workflow files, check runs, reviews, comments, pull requests, projects and the Coder repo, push a feature branch, and open and close a pull request. It cannot: create a ruleset; see a ruleset's bypass actors (the API shows `null`); read the Actions permission settings (HTTP 403); list webhooks (needs `admin:repo_hook`); list installed apps or org settings (needs `admin:org`). A launched session is further limited: its guard refuses any `gh api` write (`launch-level-guard.sh:76-78`) and, after 1c, any push to the staging branch. So every write to GitHub settings is a printed command that Clay runs in his own shell; the agent runs every read, the parity script and the proof.
+
+### 13.1 Inventory: every branch-related thing, read from live GitHub and the repo
+
+"Verified by" names an item of the parity script (13.2) or a proof evidence (13.3). The development branch is `integration` today, the release branch `master`.
+
+| # | Item | What the development and release branches have today (read) | How `staging` gets it | Who | Verified by |
+|---|---|---|---|---|---|
+| 1 | Branch rulesets | `protect-integration` (id 28081844) and `protect-master` (28081845), both active: rules `deletion`, `non_fast_forward`, `pull_request` (1 approving review, code-owner review required, stale reviews dismissed on push, merge, squash and rebase allowed). Bypass actors are not visible to a non-admin. | `.github/rulesets/protect-staging.json` (1b), POSTed | Clay, admin (R2) | `ruleset-rules`, `ruleset-file`, `ruleset-bypass` |
+| 2 | Tag ruleset | `protect-release-tags` (28081842) on `refs/tags/v*`. Not branch-scoped. | nothing to do | nobody | listed unchanged by `ruleset-rules` |
+| 3 | Classic branch protection | none on either (HTTP 404 on both) | none | nobody | `classic-protection` |
+| 4 | Required status checks | none on either (not in the rulesets, no classic protection) | none (assumed answer 9) | nobody | `required-checks` |
+| 5 | Merge methods, auto-merge, delete-branch-on-merge, update-branch, web sign-off | repository-wide: merge, squash and rebase allowed; auto-merge off; delete-on-merge off; update-branch off; sign-off required | inherited, one value for every branch | nobody | `repo-wide-settings` prints them; the pull request rule's allowed methods are compared in `ruleset-rules` |
+| 6 | Default branch | the development branch | unchanged | nobody | `default-branch` |
+| 7 | Actions settings and permissions | repository-wide (allowed actions, default token permission, fork approval); 403 for this token | inherited | Clay's token reads | `actions-settings` |
+| 8 | Workflows and their triggers | `test.yml` (push, pull request, manual), `boundary-guard.yml` and `contract3-generator-constraint-lint.yml` (pull request, path-filtered). No `schedule:` trigger anywhere, and no other workflow file names a branch. GitHub also lists two scratch workflows (`scratch-361-*`), one marked "never merge"; their files are not on the development tip (`git ls-tree origin/integration .github/workflows/` shows only the three workflows and the README, read 2026-12-10), so `staging` does not get them. | the files come with the branch (cut from the development tip); 1b added the staging value to every list | the branch, and 1b | `workflows`; proof P2 and P3 |
+| 9 | CODEOWNERS | `.github/CODEOWNERS` (two lines, owner `@ironbelly`); GitHub reads it from the pull request's base branch | the file comes with the branch | the branch | `codeowners` |
+| 10 | Issue watcher | reads `.github/issue-watch-approvers/` from the development branch (`APPROVERS_BRANCH`, `defaults.py:28`); it names no staging branch | nothing to do | nobody | `issue-watcher` and T2 |
+| 11 | Webhooks and deploy keys | not readable without admin (`hooks` is HTTP 404 for this token); `branch-protection.md:28-33` expects 0 of each | repository-wide, nothing to copy | Clay's token reads | `hooks-and-keys` |
+| 12 | Installed GitHub apps | acting on pull request 1265 into the development branch: `claude`, `augmentcode`, `ironbelly-upstream-monitor`, `github-actions`. The full list needs `admin:org`. | installed per repository, not per branch: nothing to copy | Clay's token reads | `installed-apps`; proof P6 |
+| 13 | Review bots | `augmentcode[bot]` and `chatgpt-codex-connector[bot]` reviewed or commented on the last 15 pull requests (46 and 57 items). Per `refs/review-retrigger.md:4-5` they review on pull request open or on a comment (`augment review`). Their settings (Augment: trigger mode, allowlist, quota, `SKILL.md:77`; Codex: the connector's per-repository setting) live in the vendors' dashboards, not in this repo. | nothing in the repo to set; confirmed by the proof. If a bot stays silent on the proof pull request, Clay opens its repository setting and enables the staging pull requests, then the proof is repeated | the agent confirms, Clay fixes if needed | `review-bots`; proof P4 and P5 |
+| 14 | Secrets, variables, environments | repository: 0 secrets, 0 variables, 0 dependabot secrets, 0 environments (so none with a branch policy). Org-level needs `admin:org`. | nothing to copy | Clay's token reads org level | `secrets-and-environments` |
+| 15 | Labels | repository-wide | inherited | nobody | `repo-wide-settings` prints the count |
+| 16 | Project automations | org project 2, "Ironclaude - Development": 7 workflows, all enabled (auto-add and sub-issues, auto-close, item added, item closed, pull request linked, pull request merged). The API shows names and state, not filters. | inherited; the proof shows the pull request into the staging branch landing on the project | the agent | `project-automations`; proof P7 |
+| 17 | Dependabot and renovate | none: no `dependabot.yml`, no renovate file on the development branch; the security settings need admin | none | Clay's token reads | `dependency-bots` |
+| 18 | Orca | the IronClaude repository record (`orca repo list --json`) has no base-branch field, and its `hookSettings` value holds only run policies and two empty scripts (setup, archive); the worktree base is the `--base-branch` of each call | nothing to set | nobody | one command in the runbook, which R5 requires (a local app setting, not a script item) |
+| 19 | The Coder monitor | `IronbellyOrg/Coder` `.github/workflows/ironclaude-upstream-monitor.yml` polls `commits/master` (the release branch) daily and opens bump pull requests in Coder | none: it follows the release branch | nobody | `coder-monitor` |
+| 20 | Local safety floors | the five floors of 1c, and the installed hooks in `~/.claude/hooks` | 1c, then `superclaude install` | the person who runs install | `installed-hooks` |
+| 21 | Pre-commit | `.pre-commit-config.yaml` has no branch hook (no line naming a branch) | none | nobody | one `grep` in the runbook, which R5 requires |
+
+Not branch-scoped, so not copied: tags, releases, the repository description, the 5 org projects other than project 2.
+
+### 13.2 The parity script: `scripts/staging_parity.py` (about 160 lines)
+
+Usage: `uv run python scripts/staging_parity.py [--cut-from <sha>] [--pr N]`. It reads the three role values with `roles()`, so it types no branch name.
+- **Read-only by construction.** One function runs `gh api <path>` for a GET path and the read-only `gh api graphql` query for the project automations; it refuses any other `gh` form (no method, field or input flags). `T5` checks the refusal.
+- **One line per item**, `PASS`, `FAIL`, `NEEDS-ADMIN` (the endpoint answered 403, or showed `null` where an admin would see data) or `NEEDS-PR` (item needs `--pr`), followed by the values compared. Last line `PARITY_OK items=<n>` and exit 0 only when every line is `PASS`; otherwise `PARITY_FAIL fail=<a> needs_admin=<b> needs_pr=<c>` and exit 1. A `NEEDS-ADMIN` is never a pass.
+- `--cut-from <sha>` adds the creation checks against the development tip that R1 printed: the staging tip equals that sha, and the workflow files and `.github/CODEOWNERS` on the staging branch equal their blobs at that sha. It compares with a fixed sha, not with the moving development tip, so a merge into the development branch during the run cannot make it fail. Without it those two checks are reduced to "the files exist on the staging branch and the workflow lists hold the staging value".
+- `--pr N` is the proof pull request: it enables the items `review-bots` and `ci-checks`.
+
+The 21 script items (a different list from the 21 inventory rows: rows 18 and 21 are local commands that R5 requires, and `branch-exists`, `default-branch` and `ci-checks` are checks the rows imply; every name in the "Verified by" column is below): `branch-exists`, `default-branch`, `ruleset-rules` (effective rule types and parameters of the three branches equal, tag ruleset unchanged), `ruleset-file` (the live staging ruleset equals `protect-<staging value>.json` apart from server keys; admin read), `ruleset-bypass` (bypass actors of the three equal; admin read), `classic-protection`, `required-checks`, `repo-wide-settings`, `actions-settings`, `workflows`, `codeowners`, `issue-watcher`, `hooks-and-keys`, `installed-apps`, `secrets-and-environments`, `dependency-bots`, `project-automations`, `coder-monitor`, `installed-hooks` (the guard stamp is 6 and carries the staging value, the pre-push stamp is 4 and its array holds four refs), `review-bots` (needs `--pr`), `ci-checks` (needs `--pr`: the check names on the proof pull request equal those on the latest merged pull request into the development branch, and the three workflows ran). 21 items.
+
+What `PASS` means for the items that are not a plain comparison: `hooks-and-keys` passes when both counts are 0 (the figure `branch-protection.md:33` expects); `installed-apps` passes when the list was read and every app with `contents: write` is one of the four named in row 12, and fails naming any other, which Clay then reviews as `branch-protection.md:33` already asks; `secrets-and-environments` and `dependency-bots` pass when nothing is branch-scoped (no environment with a branch policy, no `dependabot.yml`, no renovate file) and the admin-only parts were read; `actions-settings` and `repo-wide-settings` pass when read, because the value is one for all branches, and print what they read.
+
+### 13.3 The proof: a throwaway pull request into `staging`
+
+Opened and watched with `/sc:pr-submit --monitor 3 --head proof/staging-setup-<yyyymmdd> --base <the staging value> --title "proof: staging setup, do not merge" --body "<text>"`, where the body must hold the exact heading line `## Generator-Constraint Considered` followed by one sentence (for example "Proof pull request only: the comment line changes no behaviour"), because the proof commit touches `gates.py` and the Contract workflow fails a body without that heading (`contract3-generator-constraint-lint.yml:43-47`). A red Contract check from a missing heading is a defect of the proof, not a result. The head branch is cut from the staging tip with one trivial commit: one comment line `# staging-setup proof, do not merge` appended to `src/superclaude/cli/swarm/merge.py` (matches the `boundary-guard.yml` path filter) and to `src/superclaude/cli/pipeline/gates.py` (matches `**/gates.py` of the contract workflow). It cannot merge without a code-owner approval or the admin bypass of the copied ruleset (`branch-protection.md:21`); nobody gives or uses either, and the agent never merges.
+
+The proof passes only when all of this is observed and recorded:
+
+| # | Evidence | How it is read |
+|---|---|---|
+| P1 | the pull request's base is the staging branch | `gh pr view <N> --json baseRefName` |
+| P2 | CI runs: the workflow `Tests` ran on the pull request, with the same check names as the latest merged pull request into the development branch (today six: Test Summary, SuperClaude Doctor Check, Swarm imm acceptance lane, Swarm inv acceptance lane, Test on Python 3.10, and "Lint, Plugin, Sync and Dependency Checks"; read on pull request 1265) | `gh api repos/IronbellyOrg/IronClaude/commits/<sha>/check-runs --jq '[.check_runs[].name]'` |
+| P3 | the two path-filtered workflows ran (Boundary Guards, Contract) | same read |
+| P4 | `augmentcode[bot]` reviewed or commented | `/sc:pr-submit` return contract `reviewers.augment` is `present`, and `gh api repos/IronbellyOrg/IronClaude/pulls/<N>/reviews` |
+| P5 | `chatgpt-codex-connector[bot]` reviewed or commented | contract `reviewers.codex` is `present`, same read |
+| P6 | the apps with check suites include `github-actions` and `augmentcode`; `claude` and `ironbelly-upstream-monitor` (also seen on pull request 1265) are compared with the same read on the latest two merged pull requests into the development branch, and one that is absent from those too is not required | `gh api repos/IronbellyOrg/IronClaude/commits/<sha>/check-suites --jq '[.check_suites[].app.slug] \| sort'` |
+| P7 | the pull request landed on org project 2 | `gh project item-list 2 --owner IronbellyOrg --limit 500 --format json` lists it |
+| P8 | a `Tests` run exists on the staging branch itself (the push trigger when the branch was created). If none exists, Clay starts one with `gh workflow run Tests --repo IronbellyOrg/IronClaude --ref <staging value>` (`test.yml` has `workflow_dispatch`) and it must finish green | `gh run list --repo IronbellyOrg/IronClaude --branch <staging value> --workflow Tests --limit 1` |
+
+When P1 to P8 hold, the monitor is stopped, the pull request is closed without merging and its branch is deleted (`gh pr close <N> --repo IronbellyOrg/IronClaude --delete-branch --comment "proof only"`; if the guard refuses that in a governed session, Clay runs the same line), the project item is removed (`gh project item-delete 2 --owner IronbellyOrg --id <item id>`), and `git ls-remote --heads origin 'proof/staging-setup-*'` prints nothing. Fixes that `--monitor 3` proposes for a comment line are not wanted: if it would push one, stop the run and record why.
+
+### 13.4 Order inside the build
+
+Preconditions: 1a, 1b, 1c and 4a are merged by a person, and `superclaude install` ran on the machine that runs the agents.
+
+| Step | What | Who | Needs Clay's admin rights |
+|---|---|---|---|
+| R0 | confirm the preconditions: the development tip holds the conf file, `protect-<staging value>.json`, the workflow lists and the floors; `~/.claude/hooks/launch-level-guard.sh` line 10 reads version 6 and its pre-push partner version 4 | agent, read-only | no |
+| R1 | create `staging` from the development tip (below) | Clay's shell: no admin needed, but a launched session cannot do it | no, any person with push |
+| R2 | apply the ruleset (below) | Clay | **yes** (creating a ruleset) |
+| R3 | enable anything else in the inventory: none. Rows 1 to 21 show that everything else is inherited, comes with the branch, or is a vendor setting that only the proof can show missing. If the proof shows a bot silent, the fix is the vendor setting of row 13, then R6 again | Clay if needed | the vendor settings need an owner of the app account |
+| R4 | sign the GitHub CLI in as Clay's admin account (not `clayphi`, whose role is `maintain`, which no scope can raise) and add the read scopes: `gh auth login -h github.com`, then `gh auth refresh -h github.com -s admin:org -s admin:repo_hook` | Clay | **yes** (an admin login) |
+| R5 | as that admin account run `uv run python scripts/staging_parity.py --cut-from <the sha R1 printed>`; every item except `review-bots` and `ci-checks` must be `PASS`, and the two local commands of rows 18 and 21 (`orca repo list --json`, no field naming a branch; `grep -n -i branch .pre-commit-config.yaml`, no hit) must give those results | Clay's shell | **yes** (admin reads: bypass actors, Actions settings, hooks, keys, apps, org settings) |
+| R6 | the proof of 13.3, then as the same admin account `uv run python scripts/staging_parity.py --cut-from <sha> --pr <N>` must print `PARITY_OK items=21` | agent for the pull request, Clay's shell for the parity run | the parity run: **yes** |
+| R7 | close the proof, delete its branch, remove its project item, paste the final parity output into the slice 4 issue | agent (Clay if the guard refuses) | no |
+| R8 | take the admin scopes back off the CLI: `gh auth refresh -h github.com -r admin:org -r admin:repo_hook`, and sign in as `clayphi` again | Clay | yes (the admin login) |
+
+The work is not finished until R6 prints `PARITY_OK items=21`, P1 to P8 are recorded and R8 is done. Steps that need Clay's admin rights: R2, R4, R5, the parity run in R6, and R8; R1 and the vendor settings need Clay's hands but not the admin role.
+
+**R1 and R2, exact commands.** Run from a clean checkout of the development tip, in the repo root:
+```
+git fetch origin
+dev=$(git config -f .github/branch-roles.conf --get roles.development)
+stg=$(git config -f .github/branch-roles.conf --get roles.staging)
+# R1: create the staging branch from the development tip, and keep the sha for R5 and R6
+sha=$(git rev-parse "origin/$dev"); echo "cut from: $sha"
+gh api --method POST repos/IronbellyOrg/IronClaude/git/refs -f ref="refs/heads/$stg" -f sha="$sha"
+# R2: apply its ruleset, then read it back (expect: deletion, non_fast_forward, pull_request)
+gh api --method POST repos/IronbellyOrg/IronClaude/rulesets --input ".github/rulesets/protect-$stg.json"
+gh api "repos/IronbellyOrg/IronClaude/rules/branches/$stg" --jq '.[].type'
+```
+Roll back: `gh api --method DELETE repos/IronbellyOrg/IronClaude/rulesets/<id>`, and if nothing was built on it `gh api --method DELETE repos/IronbellyOrg/IronClaude/git/refs/heads/$stg`.
+
+**Documented commands for rows 18 and 21** (in the runbook): `orca repo list --json` (the IronClaude record holds no field that names a branch) and `grep -n -i branch .pre-commit-config.yaml` (no hit).
+
+**In scope of 4a:** `scripts/staging_parity.py`, `tests/identity/test_staging_parity.py` (T5), and the section "Set up the staging branch" in `docs/developer-guide/branch-protection.md`, which holds R0 to R7, the two command blocks above and the proof table, in role words.
