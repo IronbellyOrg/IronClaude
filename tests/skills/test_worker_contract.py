@@ -715,6 +715,7 @@ RULE_PHRASES = {
             "Before any `task-create` or `worker-start`, and before any `run-create`, the coordinator runs `orca orchestration run-current` and `orca orchestration run-list`",
             "it runs `run-create` only when the person's instruction in its live conversation names that step",
             "it never makes a new Run to get past an error such as `consumer_fenced`",
+            "it never binds a Run whose objective names another project or lacks the prefix",
             "A second Run is made only on the owner's decision given in chat",
             "A rollover to a new Run never happens while the old Run has open workers",
             "Each open Task title is exactly `<owner>/<repo>#<N>` for its issue",

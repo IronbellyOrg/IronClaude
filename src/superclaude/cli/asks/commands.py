@@ -5,18 +5,54 @@ from __future__ import annotations
 import functools
 import json
 import sys
+import time
 from datetime import datetime, timezone
 
 import click
 
 from superclaude.cli.sweep import ledger as run_ledger
+from superclaude.cli.sweep import probes
 from superclaude.cli.sweep.ledger import LockTimeout, orca_runner
 
 from . import net, relay, store
 
+# ``probes.bind_run`` raises one error class for two cases; only this message start is a confirmed
+# "no Run bound" (the other starts "Orca unavailable"). A test pins the real wording.
+NO_BINDING_PREFIX = "no Run bound"
+
+# The automation kills ``--check`` at ``net.PRECHECK_TIMEOUT_S``. Resolving a fresh session's Run
+# takes up to 10 s (``run-current``) + ``relay.ORIGIN_TIMEOUT_S`` + 30 s (``run-list``), so the sweep
+# gets what is left of this budget, never less than ``MIN_SWEEP_S``. A sweep cut short is a failed
+# scan, and ``check`` fails open on it (exit 0, run the agent). After the sweep ``check`` can wait
+# on two separate locks in turn (the ask ledger, then the run ledger), each up to
+# ``LOCK_TIMEOUT_SECONDS``; the budget keeps room for both.
+CHECK_BUDGET_S = net.PRECHECK_TIMEOUT_S - 2 * run_ledger.LOCK_TIMEOUT_SECONDS
+MIN_SWEEP_S = 30
+_monotonic = time.monotonic
+
 
 def _now() -> datetime:
     return datetime.now(timezone.utc).replace(microsecond=0)
+
+
+def _resolve_run(run_opt: str | None) -> tuple[str | None, str]:
+    """The Run id to hand the sweep, and a diagnostic when no scan or send may happen.
+
+    Explicit ``--run`` wins and makes no Orca call. Next comes the Run bound to this terminal:
+    the sweep binds it itself, so no id is passed. Only a confirmed "no Run bound" goes on to the
+    read-only project lookup of ``COORD-<repo>``; an unreadable binding stops here, so a failed
+    read can never send to the project Run instead of the bound one.
+    """
+    if run_opt:
+        return run_opt, ""
+    try:
+        probes.bind_run(probes.Budget())
+    except probes.BindingError as exc:
+        if not str(exc).startswith(NO_BINDING_PREFIX):
+            return None, str(exc)
+        found = relay.discover_project_run()
+        return found.run_id, found.message
+    return None, ""
 
 
 @click.group("asks")
@@ -39,7 +75,9 @@ def asks_group() -> None:
     "--run",
     "run_opt",
     default=None,
-    help="Orca Run id to scan and send to. Default: the Run bound to this terminal.",
+    help="Orca Run id to scan and send to. Default: the Run bound to this terminal, else the one "
+    "Run whose objective starts with COORD-<repo> (the repo name from the origin remote); with "
+    "none or several, nothing is sent.",
 )
 def relay_command(
     mode: str | None, ledger_opt: str | None, run_opt: str | None
@@ -50,8 +88,23 @@ def relay_command(
     ledger_file = store.store_path(ledger_opt)
     run_ledger_file = run_ledger.ledger_path(None)
     now = _now()
-    sweep = functools.partial(relay.run_sweep, run_opt)
+    started = _monotonic()
+    run_id, problem = _resolve_run(run_opt)
+    if problem:
+        if mode == "check":  # fail open: an unresolved Run is never "nothing to relay"
+            click.echo(problem, err=True)
+            sys.exit(0)
+        summary = {"scan": "failed", "relayed": [], "failed": [], "skipped": []}
+        click.echo(json.dumps({**summary, "reason": problem}, indent=1))
+        sys.exit(1)
+    sweep = functools.partial(relay.run_sweep, run_id)
     if mode == "check":
+        left = CHECK_BUDGET_S - (_monotonic() - started)
+        sweep = functools.partial(
+            relay.run_sweep,
+            run_id,
+            timeout_s=min(relay.SWEEP_TIMEOUT_S, max(left, MIN_SWEEP_S)),
+        )
         sys.exit(relay.check(now, ledger_file, run_ledger_file, sweep))
     try:
         summary = relay.send(now, ledger_file, run_ledger_file, sweep)
