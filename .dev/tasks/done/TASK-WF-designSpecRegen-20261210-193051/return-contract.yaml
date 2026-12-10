@@ -1,0 +1,22 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designSpecRegen-20261210-192803
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 7, "note": 2}
+regenerations: 1
+fix_cycles: 2
+reviewed_plan_sha256: 954bd9a8e6390d983c55a83a228453a30448266bacbfa43854b3351af8afbbac
+status: success
+slug: TASK-WF-designSpecRegen-20261210-193051
+plan_path: ./TASK-WF-designSpecRegen-20261210-193051.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261210-121419-observer-v03-real-traffic-validation/design-spec-regen.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # re-review 3 of 3 PASS, scope: changed lines plus prior blockers (artifacts/re-review-3.md)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1172/.dev/reflect/pre-designSpec-20261210133925/REPORT.md
+unresolved:
+  - "Wave 4 shortened by the owner's ruling of 2026-12-10: the first reflect run skipped base selection, refactor plan and merge-executor; each later review was one reflect-reviewer, not a full panel."
+  - "Medium follow-up candidates held, not repaired (re-review 1 R3 to R8): gh issue create without --title or template step; wrapper quoting and burst loop form; terminal create/send/close not in the allowed-verb list or ledger, preflight reads unlogged; done-status mapping incomplete; no task posts #1172 or removes $T; B3 rerun offered without a go, terminal or ceiling room."
+  - "Route chain: regenerate (6 blockers) TASK-WF-designSpec-20261210-133600 -> TASK-WF-designSpecRegen-20261210-192102, then surgical cycles 1 and 2 -> 192803 -> 193051."

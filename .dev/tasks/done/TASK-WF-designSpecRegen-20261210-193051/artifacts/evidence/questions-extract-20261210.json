@@ -1,0 +1,2252 @@
+[
+  {
+    "runId": "run_180e5a6a1cf7",
+    "phase": "smoke",
+    "status": "complete",
+    "sent": [
+      "msg_8e4f915c1353"
+    ],
+    "unresolved": 0,
+    "questions": {
+      "closureEvidence": "unavailable",
+      "evicted": 0,
+      "items": [
+        {
+          "ageSeconds": 6.705355405807495,
+          "createdAt": "2026-12-10T19:50:43Z",
+          "id": "msg_8e4f915c1353",
+          "inWindow": true
+        }
+      ],
+      "observedOpen": 1,
+      "retained": 1,
+      "runId": "run_180e5a6a1cf7",
+      "state": "OK",
+      "windowFull": false
+    }
+  },
+  {
+    "runId": "run_180e5a6a1cf7",
+    "phase": "steady",
+    "status": "complete",
+    "sent": [
+      "msg_8dbd7c724a78",
+      "msg_e823f4e8c83b",
+      "msg_a47fea14b4cc",
+      "msg_bdbd8ab388a6",
+      "msg_044b9636e072",
+      "msg_8473df97545d",
+      "msg_ea144c516644",
+      "msg_d61566b9c151",
+      "msg_1ea726d08352",
+      "msg_c7cdd1976293",
+      "msg_1e384203bafb",
+      "msg_47a073bc4d66",
+      "msg_3a11a68397b6",
+      "msg_322933689124",
+      "msg_7dbf9b4f68a3",
+      "msg_0af9b5c6501f",
+      "msg_59f1688831f6",
+      "msg_7fc3e7c9cd1d",
+      "msg_7f771aa47f75",
+      "msg_e183dfc7243c"
+    ],
+    "unresolved": 0,
+    "questions": {
+      "closureEvidence": "unavailable",
+      "evicted": 0,
+      "items": [
+        {
+          "ageSeconds": 614.1271483898163,
+          "createdAt": "2026-12-10T19:50:43Z",
+          "id": "msg_8e4f915c1353",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 586.1271665096283,
+          "createdAt": "2026-12-10T19:51:11Z",
+          "id": "msg_8dbd7c724a78",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 556.1271743774414,
+          "createdAt": "2026-12-10T19:51:41Z",
+          "id": "msg_e823f4e8c83b",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 526.1271796226501,
+          "createdAt": "2026-12-10T19:52:11Z",
+          "id": "msg_a47fea14b4cc",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 496.1271846294403,
+          "createdAt": "2026-12-10T19:52:41Z",
+          "id": "msg_bdbd8ab388a6",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 465.12720131874084,
+          "createdAt": "2026-12-10T19:53:12Z",
+          "id": "msg_044b9636e072",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 436.1272072792053,
+          "createdAt": "2026-12-10T19:53:41Z",
+          "id": "msg_8473df97545d",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 406.1272192001343,
+          "createdAt": "2026-12-10T19:54:11Z",
+          "id": "msg_ea144c516644",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 376.12722659111023,
+          "createdAt": "2026-12-10T19:54:41Z",
+          "id": "msg_d61566b9c151",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 346.12723207473755,
+          "createdAt": "2026-12-10T19:55:11Z",
+          "id": "msg_1ea726d08352",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 316.12723660469055,
+          "createdAt": "2026-12-10T19:55:41Z",
+          "id": "msg_c7cdd1976293",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 286.1272406578064,
+          "createdAt": "2026-12-10T19:56:11Z",
+          "id": "msg_1e384203bafb",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 256.127245426178,
+          "createdAt": "2026-12-10T19:56:41Z",
+          "id": "msg_47a073bc4d66",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 226.1272497177124,
+          "createdAt": "2026-12-10T19:57:11Z",
+          "id": "msg_3a11a68397b6",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 196.12725925445557,
+          "createdAt": "2026-12-10T19:57:41Z",
+          "id": "msg_322933689124",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 166.12726354599,
+          "createdAt": "2026-12-10T19:58:11Z",
+          "id": "msg_7dbf9b4f68a3",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 136.12726759910583,
+          "createdAt": "2026-12-10T19:58:41Z",
+          "id": "msg_0af9b5c6501f",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 106.12727189064026,
+          "createdAt": "2026-12-10T19:59:11Z",
+          "id": "msg_59f1688831f6",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 77.12728810310364,
+          "createdAt": "2026-12-10T19:59:40Z",
+          "id": "msg_7fc3e7c9cd1d",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 46.12729263305664,
+          "createdAt": "2026-12-10T20:00:11Z",
+          "id": "msg_7f771aa47f75",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 16.127296686172485,
+          "createdAt": "2026-12-10T20:00:41Z",
+          "id": "msg_e183dfc7243c",
+          "inWindow": true
+        }
+      ],
+      "observedOpen": 21,
+      "retained": 21,
+      "runId": "run_180e5a6a1cf7",
+      "state": "OK",
+      "windowFull": false
+    }
+  },
+  {
+    "runId": "run_180e5a6a1cf7",
+    "phase": "fresh",
+    "status": "complete",
+    "sent": [
+      "msg_01b280a974b9"
+    ],
+    "unresolved": 0,
+    "questions": {
+      "closureEvidence": "unavailable",
+      "evicted": 0,
+      "items": [
+        {
+          "ageSeconds": 2297.1055579185486,
+          "createdAt": "2026-12-10T19:50:43Z",
+          "id": "msg_8e4f915c1353",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 2269.105573415756,
+          "createdAt": "2026-12-10T19:51:11Z",
+          "id": "msg_8dbd7c724a78",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 2239.1055805683136,
+          "createdAt": "2026-12-10T19:51:41Z",
+          "id": "msg_e823f4e8c83b",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 2209.1055858135223,
+          "createdAt": "2026-12-10T19:52:11Z",
+          "id": "msg_a47fea14b4cc",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 2179.1055912971497,
+          "createdAt": "2026-12-10T19:52:41Z",
+          "id": "msg_bdbd8ab388a6",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 2148.1056010723114,
+          "createdAt": "2026-12-10T19:53:12Z",
+          "id": "msg_044b9636e072",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 2119.1056065559387,
+          "createdAt": "2026-12-10T19:53:41Z",
+          "id": "msg_8473df97545d",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 2089.1056184768677,
+          "createdAt": "2026-12-10T19:54:11Z",
+          "id": "msg_ea144c516644",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 2059.105626344681,
+          "createdAt": "2026-12-10T19:54:41Z",
+          "id": "msg_d61566b9c151",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 2029.1056323051453,
+          "createdAt": "2026-12-10T19:55:11Z",
+          "id": "msg_1ea726d08352",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 1999.1056370735168,
+          "createdAt": "2026-12-10T19:55:41Z",
+          "id": "msg_c7cdd1976293",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 1969.1056413650513,
+          "createdAt": "2026-12-10T19:56:11Z",
+          "id": "msg_1e384203bafb",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 1939.1056463718414,
+          "createdAt": "2026-12-10T19:56:41Z",
+          "id": "msg_47a073bc4d66",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 1909.1056504249573,
+          "createdAt": "2026-12-10T19:57:11Z",
+          "id": "msg_3a11a68397b6",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 1879.1056544780731,
+          "createdAt": "2026-12-10T19:57:41Z",
+          "id": "msg_322933689124",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 1849.105658531189,
+          "createdAt": "2026-12-10T19:58:11Z",
+          "id": "msg_7dbf9b4f68a3",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 1819.1056628227234,
+          "createdAt": "2026-12-10T19:58:41Z",
+          "id": "msg_0af9b5c6501f",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 1789.1056668758392,
+          "createdAt": "2026-12-10T19:59:11Z",
+          "id": "msg_59f1688831f6",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 1760.1056706905365,
+          "createdAt": "2026-12-10T19:59:40Z",
+          "id": "msg_7fc3e7c9cd1d",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 1729.1056752204895,
+          "createdAt": "2026-12-10T20:00:11Z",
+          "id": "msg_7f771aa47f75",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 1699.1056792736053,
+          "createdAt": "2026-12-10T20:00:41Z",
+          "id": "msg_e183dfc7243c",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 1563.1056835651398,
+          "createdAt": "2026-12-10T20:02:57Z",
+          "id": "msg_01b280a974b9",
+          "inWindow": true
+        }
+      ],
+      "observedOpen": 22,
+      "retained": 22,
+      "runId": "run_180e5a6a1cf7",
+      "state": "OK",
+      "windowFull": false
+    }
+  },
+  {
+    "runId": "run_038ae2ab2967",
+    "phase": "B1",
+    "status": "complete",
+    "sent": [
+      "msg_01e095bfaf57",
+      "msg_06996f1af93d",
+      "msg_0e729dd7a8ce",
+      "msg_148ecf31834b",
+      "msg_154068d2c96d",
+      "msg_1860f324dd91",
+      "msg_215e22a66893",
+      "msg_218741f9dc18",
+      "msg_2a054f41b2e7",
+      "msg_2ddbe0fb9ed4",
+      "msg_3341ea5c08cb",
+      "msg_3af7d6e69598",
+      "msg_3d0af0ca6c59",
+      "msg_3fb85b4ecfa2",
+      "msg_4098a6052a17",
+      "msg_40bf073abf60",
+      "msg_40db87fe53a6",
+      "msg_46a2be608c5d",
+      "msg_475b91a092f3",
+      "msg_4919e115c082",
+      "msg_4afa1de6e1c7",
+      "msg_4c90c34563bf",
+      "msg_4e1fbeb8efa4",
+      "msg_4f4c90885a7e",
+      "msg_51515bec01fa",
+      "msg_57e5a39108c8",
+      "msg_6736d2902a68",
+      "msg_68257d05bdcb",
+      "msg_695d61f32d62",
+      "msg_6c3aeb2b6ab2",
+      "msg_6c658a3e6694",
+      "msg_70ca1e26c3ce",
+      "msg_787427ce377a",
+      "msg_79f76862670f",
+      "msg_7c9ba8b7ee38",
+      "msg_80895abcad60",
+      "msg_8d27da4b4fd2",
+      "msg_8dfe8b62d623",
+      "msg_95e66dfb7a05",
+      "msg_98525eb36147",
+      "msg_9b3e07518d16",
+      "msg_9c07fe5399ce",
+      "msg_aabd5dd41ab2",
+      "msg_aadd4ab46a9b",
+      "msg_abdda2d000a8",
+      "msg_ac240e9c73e3",
+      "msg_b4c1c1927828",
+      "msg_b7191874c3f7",
+      "msg_c2a131be37b5",
+      "msg_d09c096bad28",
+      "msg_d29a27d47cc5",
+      "msg_dc465cdaff14",
+      "msg_e38d4de4ecf8",
+      "msg_e4532ebe43c0",
+      "msg_e5268a3254a3",
+      "msg_eedba350fcbd",
+      "msg_efba80e6d6da",
+      "msg_f11fce28a8ec",
+      "msg_f85578426852",
+      "msg_fea494d90fb4"
+    ],
+    "unresolved": 0,
+    "questions": {
+      "closureEvidence": "unavailable",
+      "evicted": 0,
+      "items": [
+        {
+          "ageSeconds": 14.234783172607422,
+          "createdAt": "2026-12-10T20:31:22Z",
+          "id": "msg_c2a131be37b5",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 14.234804630279541,
+          "createdAt": "2026-12-10T20:31:22Z",
+          "id": "msg_e5268a3254a3",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 13.234814882278442,
+          "createdAt": "2026-12-10T20:31:23Z",
+          "id": "msg_68257d05bdcb",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 13.234822511672974,
+          "createdAt": "2026-12-10T20:31:23Z",
+          "id": "msg_7c9ba8b7ee38",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 13.234829902648926,
+          "createdAt": "2026-12-10T20:31:23Z",
+          "id": "msg_95e66dfb7a05",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 13.234843254089355,
+          "createdAt": "2026-12-10T20:31:23Z",
+          "id": "msg_98525eb36147",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 13.234851121902466,
+          "createdAt": "2026-12-10T20:31:23Z",
+          "id": "msg_ac240e9c73e3",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 12.23486590385437,
+          "createdAt": "2026-12-10T20:31:24Z",
+          "id": "msg_154068d2c96d",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 12.234876155853271,
+          "createdAt": "2026-12-10T20:31:24Z",
+          "id": "msg_3341ea5c08cb",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 12.234884023666382,
+          "createdAt": "2026-12-10T20:31:24Z",
+          "id": "msg_6c3aeb2b6ab2",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 12.234890937805176,
+          "createdAt": "2026-12-10T20:31:24Z",
+          "id": "msg_8dfe8b62d623",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 12.234897375106812,
+          "createdAt": "2026-12-10T20:31:24Z",
+          "id": "msg_abdda2d000a8",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 11.234903335571289,
+          "createdAt": "2026-12-10T20:31:25Z",
+          "id": "msg_06996f1af93d",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 11.234909534454346,
+          "createdAt": "2026-12-10T20:31:25Z",
+          "id": "msg_0e729dd7a8ce",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 11.234915256500244,
+          "createdAt": "2026-12-10T20:31:25Z",
+          "id": "msg_218741f9dc18",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 11.23492169380188,
+          "createdAt": "2026-12-10T20:31:25Z",
+          "id": "msg_3d0af0ca6c59",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 11.234928131103516,
+          "createdAt": "2026-12-10T20:31:25Z",
+          "id": "msg_6736d2902a68",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 10.234934091567993,
+          "createdAt": "2026-12-10T20:31:26Z",
+          "id": "msg_3fb85b4ecfa2",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 10.23494005203247,
+          "createdAt": "2026-12-10T20:31:26Z",
+          "id": "msg_4919e115c082",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 10.234946489334106,
+          "createdAt": "2026-12-10T20:31:26Z",
+          "id": "msg_80895abcad60",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 10.234951496124268,
+          "createdAt": "2026-12-10T20:31:26Z",
+          "id": "msg_aabd5dd41ab2",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 10.234955310821533,
+          "createdAt": "2026-12-10T20:31:26Z",
+          "id": "msg_dc465cdaff14",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 9.234960079193115,
+          "createdAt": "2026-12-10T20:31:27Z",
+          "id": "msg_01e095bfaf57",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 9.234970092773438,
+          "createdAt": "2026-12-10T20:31:27Z",
+          "id": "msg_3af7d6e69598",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 9.234976291656494,
+          "createdAt": "2026-12-10T20:31:27Z",
+          "id": "msg_4098a6052a17",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 9.234982252120972,
+          "createdAt": "2026-12-10T20:31:27Z",
+          "id": "msg_6c658a3e6694",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 9.23498821258545,
+          "createdAt": "2026-12-10T20:31:27Z",
+          "id": "msg_9c07fe5399ce",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 9.234994411468506,
+          "createdAt": "2026-12-10T20:31:27Z",
+          "id": "msg_efba80e6d6da",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 8.235000610351562,
+          "createdAt": "2026-12-10T20:31:28Z",
+          "id": "msg_148ecf31834b",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 8.235006093978882,
+          "createdAt": "2026-12-10T20:31:28Z",
+          "id": "msg_215e22a66893",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 8.235012292861938,
+          "createdAt": "2026-12-10T20:31:28Z",
+          "id": "msg_40bf073abf60",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 8.235018491744995,
+          "createdAt": "2026-12-10T20:31:28Z",
+          "id": "msg_46a2be608c5d",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 8.235024452209473,
+          "createdAt": "2026-12-10T20:31:28Z",
+          "id": "msg_8d27da4b4fd2",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 7.235030889511108,
+          "createdAt": "2026-12-10T20:31:29Z",
+          "id": "msg_475b91a092f3",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 7.235037803649902,
+          "createdAt": "2026-12-10T20:31:29Z",
+          "id": "msg_51515bec01fa",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 7.235043525695801,
+          "createdAt": "2026-12-10T20:31:29Z",
+          "id": "msg_d09c096bad28",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 7.235068082809448,
+          "createdAt": "2026-12-10T20:31:29Z",
+          "id": "msg_e38d4de4ecf8",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 7.235074758529663,
+          "createdAt": "2026-12-10T20:31:29Z",
+          "id": "msg_fea494d90fb4",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 6.235080718994141,
+          "createdAt": "2026-12-10T20:31:30Z",
+          "id": "msg_1860f324dd91",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 6.235086679458618,
+          "createdAt": "2026-12-10T20:31:30Z",
+          "id": "msg_4f4c90885a7e",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 6.235092401504517,
+          "createdAt": "2026-12-10T20:31:30Z",
+          "id": "msg_70ca1e26c3ce",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 6.235098600387573,
+          "createdAt": "2026-12-10T20:31:30Z",
+          "id": "msg_b4c1c1927828",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 6.235104560852051,
+          "createdAt": "2026-12-10T20:31:30Z",
+          "id": "msg_b7191874c3f7",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 5.2351109981536865,
+          "createdAt": "2026-12-10T20:31:31Z",
+          "id": "msg_2a054f41b2e7",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 5.235116958618164,
+          "createdAt": "2026-12-10T20:31:31Z",
+          "id": "msg_4afa1de6e1c7",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 5.235122919082642,
+          "createdAt": "2026-12-10T20:31:31Z",
+          "id": "msg_4c90c34563bf",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 5.235128879547119,
+          "createdAt": "2026-12-10T20:31:31Z",
+          "id": "msg_aadd4ab46a9b",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 5.235135078430176,
+          "createdAt": "2026-12-10T20:31:31Z",
+          "id": "msg_e4532ebe43c0",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 4.235141038894653,
+          "createdAt": "2026-12-10T20:31:32Z",
+          "id": "msg_40db87fe53a6",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 4.23514723777771,
+          "createdAt": "2026-12-10T20:31:32Z",
+          "id": "msg_57e5a39108c8",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 4.235153675079346,
+          "createdAt": "2026-12-10T20:31:32Z",
+          "id": "msg_79f76862670f",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 4.235159873962402,
+          "createdAt": "2026-12-10T20:31:32Z",
+          "id": "msg_9b3e07518d16",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 4.23516583442688,
+          "createdAt": "2026-12-10T20:31:32Z",
+          "id": "msg_f11fce28a8ec",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 3.2351717948913574,
+          "createdAt": "2026-12-10T20:31:33Z",
+          "id": "msg_2ddbe0fb9ed4",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 3.235177755355835,
+          "createdAt": "2026-12-10T20:31:33Z",
+          "id": "msg_695d61f32d62",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 3.2351839542388916,
+          "createdAt": "2026-12-10T20:31:33Z",
+          "id": "msg_787427ce377a",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 3.23518967628479,
+          "createdAt": "2026-12-10T20:31:33Z",
+          "id": "msg_d29a27d47cc5",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 3.2351956367492676,
+          "createdAt": "2026-12-10T20:31:33Z",
+          "id": "msg_eedba350fcbd",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 2.235201835632324,
+          "createdAt": "2026-12-10T20:31:34Z",
+          "id": "msg_4e1fbeb8efa4",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 2.235208034515381,
+          "createdAt": "2026-12-10T20:31:34Z",
+          "id": "msg_f85578426852",
+          "inWindow": true
+        }
+      ],
+      "observedOpen": 60,
+      "retained": 60,
+      "runId": "run_038ae2ab2967",
+      "state": "OK",
+      "windowFull": false
+    }
+  },
+  {
+    "runId": "run_21d2ec0d1e99",
+    "phase": "B2",
+    "status": "complete",
+    "sent": [
+      "msg_0c59683ec7de",
+      "msg_0cc61fa39503",
+      "msg_0f86be60d9e8",
+      "msg_0fbf706c0e59",
+      "msg_1101e228a198",
+      "msg_130f84c84e06",
+      "msg_16b901bbafd3",
+      "msg_177550826847",
+      "msg_17e0acf0854e",
+      "msg_18223b8f0c2e",
+      "msg_19309e6f43e9",
+      "msg_20cb407f1526",
+      "msg_2585cf42aa7b",
+      "msg_27256b4ca1d6",
+      "msg_2b9340a3f691",
+      "msg_2bba44505d3f",
+      "msg_2da4178d0793",
+      "msg_2ed9ac8b5774",
+      "msg_2f3eb1a0d231",
+      "msg_30c13017ff76",
+      "msg_3125bb40a816",
+      "msg_31d4a797167a",
+      "msg_3309f3f7eff3",
+      "msg_33385a41a1c7",
+      "msg_33b2826fd33c",
+      "msg_39052e564155",
+      "msg_3f72e3af995b",
+      "msg_40c34add8219",
+      "msg_4125a2defb7d",
+      "msg_44cd0a9d053a",
+      "msg_45a9dc1ca2c5",
+      "msg_46328149a547",
+      "msg_4a800e32f361",
+      "msg_51e8d53b8dec",
+      "msg_54aa4513c4f0",
+      "msg_54e68e7160fe",
+      "msg_583204da2d9a",
+      "msg_5a38c1e9e88d",
+      "msg_5e770b98ac2e",
+      "msg_6013f4d02735",
+      "msg_6072175a5bd4",
+      "msg_684abde2fd41",
+      "msg_6db45265ff6a",
+      "msg_6f4e72733ec1",
+      "msg_70117af017e4",
+      "msg_714a3bd7dc1a",
+      "msg_72dc7c3d9db2",
+      "msg_74234c926cbc",
+      "msg_762171bd48a9",
+      "msg_778f22fa319e",
+      "msg_780ac81871e8",
+      "msg_804cc31504ff",
+      "msg_82b6efde0cf0",
+      "msg_830bd867f5f5",
+      "msg_85edd071b91e",
+      "msg_8b3d8caf9872",
+      "msg_8b7dec265258",
+      "msg_8cc4954cdb2a",
+      "msg_91b4ec6143b5",
+      "msg_93d7adf23e24",
+      "msg_97acf9696a74",
+      "msg_9a4af02e9159",
+      "msg_9b31632d4240",
+      "msg_9fe45a1d61c0",
+      "msg_a965830dcb12",
+      "msg_acbe259e7478",
+      "msg_afde6e06a499",
+      "msg_b4686e6de4f9",
+      "msg_b592c2db4dc9",
+      "msg_b8802d74ccff",
+      "msg_bb669dc98958",
+      "msg_bbd51427adef",
+      "msg_bc387647a907",
+      "msg_c256b6662e78",
+      "msg_c3387afe36d0",
+      "msg_c3ec16898e61",
+      "msg_c7db74229b84",
+      "msg_c84ca8ed09e6",
+      "msg_ca90a731b276",
+      "msg_cbf45c051de7",
+      "msg_cc273af0edd4",
+      "msg_cd1736c7f7e2",
+      "msg_cf178816c1d6",
+      "msg_d01b2163a9f4",
+      "msg_d23623dd29e3",
+      "msg_d45c04b3afe8",
+      "msg_d85acb5382da",
+      "msg_d919f648d3cc",
+      "msg_da9840204367",
+      "msg_df34cfe15348",
+      "msg_dfad5e347095",
+      "msg_e02615c93dc2",
+      "msg_e0f7db528683",
+      "msg_e51c56fdac98",
+      "msg_e8d88d7e2282",
+      "msg_ec2ac32c9a01",
+      "msg_f1fdd8b38974",
+      "msg_f2f9fbc2135f",
+      "msg_f4f6f5b8818f",
+      "msg_f6cdc8790049"
+    ],
+    "unresolved": 0,
+    "questions": {
+      "closureEvidence": "unavailable",
+      "evicted": 0,
+      "items": [
+        {
+          "ageSeconds": 22.954384326934814,
+          "createdAt": "2026-12-10T20:44:49Z",
+          "id": "msg_6013f4d02735",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 22.95440149307251,
+          "createdAt": "2026-12-10T20:44:49Z",
+          "id": "msg_684abde2fd41",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 22.954408884048462,
+          "createdAt": "2026-12-10T20:44:49Z",
+          "id": "msg_b592c2db4dc9",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 21.954414129257202,
+          "createdAt": "2026-12-10T20:44:50Z",
+          "id": "msg_19309e6f43e9",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 21.954419374465942,
+          "createdAt": "2026-12-10T20:44:50Z",
+          "id": "msg_2bba44505d3f",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 21.954428672790527,
+          "createdAt": "2026-12-10T20:44:50Z",
+          "id": "msg_4125a2defb7d",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 21.954434156417847,
+          "createdAt": "2026-12-10T20:44:50Z",
+          "id": "msg_6f4e72733ec1",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 21.954445838928223,
+          "createdAt": "2026-12-10T20:44:50Z",
+          "id": "msg_8b7dec265258",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 20.954453468322754,
+          "createdAt": "2026-12-10T20:44:51Z",
+          "id": "msg_46328149a547",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 20.954459190368652,
+          "createdAt": "2026-12-10T20:44:51Z",
+          "id": "msg_54e68e7160fe",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 20.954464197158813,
+          "createdAt": "2026-12-10T20:44:51Z",
+          "id": "msg_714a3bd7dc1a",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 20.954468727111816,
+          "createdAt": "2026-12-10T20:44:51Z",
+          "id": "msg_cd1736c7f7e2",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 20.95447325706482,
+          "createdAt": "2026-12-10T20:44:51Z",
+          "id": "msg_cf178816c1d6",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 19.954477310180664,
+          "createdAt": "2026-12-10T20:44:52Z",
+          "id": "msg_1101e228a198",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 19.95448136329651,
+          "createdAt": "2026-12-10T20:44:52Z",
+          "id": "msg_51e8d53b8dec",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 19.954485416412354,
+          "createdAt": "2026-12-10T20:44:52Z",
+          "id": "msg_85edd071b91e",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 19.95448923110962,
+          "createdAt": "2026-12-10T20:44:52Z",
+          "id": "msg_b4686e6de4f9",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 19.954493522644043,
+          "createdAt": "2026-12-10T20:44:52Z",
+          "id": "msg_d85acb5382da",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 18.954497575759888,
+          "createdAt": "2026-12-10T20:44:53Z",
+          "id": "msg_18223b8f0c2e",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 18.95450186729431,
+          "createdAt": "2026-12-10T20:44:53Z",
+          "id": "msg_93d7adf23e24",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 18.954505920410156,
+          "createdAt": "2026-12-10T20:44:53Z",
+          "id": "msg_9fe45a1d61c0",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 18.954509735107422,
+          "createdAt": "2026-12-10T20:44:53Z",
+          "id": "msg_df34cfe15348",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 18.954514026641846,
+          "createdAt": "2026-12-10T20:44:53Z",
+          "id": "msg_f4f6f5b8818f",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 17.954519748687744,
+          "createdAt": "2026-12-10T20:44:54Z",
+          "id": "msg_6072175a5bd4",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 17.95452356338501,
+          "createdAt": "2026-12-10T20:44:54Z",
+          "id": "msg_91b4ec6143b5",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 17.954527854919434,
+          "createdAt": "2026-12-10T20:44:54Z",
+          "id": "msg_d23623dd29e3",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 17.954532146453857,
+          "createdAt": "2026-12-10T20:44:54Z",
+          "id": "msg_f2f9fbc2135f",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 16.954535961151123,
+          "createdAt": "2026-12-10T20:44:55Z",
+          "id": "msg_27256b4ca1d6",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 16.954540014266968,
+          "createdAt": "2026-12-10T20:44:55Z",
+          "id": "msg_54aa4513c4f0",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 16.954543828964233,
+          "createdAt": "2026-12-10T20:44:55Z",
+          "id": "msg_5a38c1e9e88d",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 16.954547882080078,
+          "createdAt": "2026-12-10T20:44:55Z",
+          "id": "msg_72dc7c3d9db2",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 16.954551696777344,
+          "createdAt": "2026-12-10T20:44:55Z",
+          "id": "msg_830bd867f5f5",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 15.954555988311768,
+          "createdAt": "2026-12-10T20:44:56Z",
+          "id": "msg_130f84c84e06",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 15.954560041427612,
+          "createdAt": "2026-12-10T20:44:56Z",
+          "id": "msg_c84ca8ed09e6",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 15.954564571380615,
+          "createdAt": "2026-12-10T20:44:56Z",
+          "id": "msg_d45c04b3afe8",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 15.95456862449646,
+          "createdAt": "2026-12-10T20:44:56Z",
+          "id": "msg_da9840204367",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 15.954572439193726,
+          "createdAt": "2026-12-10T20:44:56Z",
+          "id": "msg_ec2ac32c9a01",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 14.95457649230957,
+          "createdAt": "2026-12-10T20:44:57Z",
+          "id": "msg_0c59683ec7de",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 14.954580307006836,
+          "createdAt": "2026-12-10T20:44:57Z",
+          "id": "msg_0f86be60d9e8",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 14.954584121704102,
+          "createdAt": "2026-12-10T20:44:57Z",
+          "id": "msg_6db45265ff6a",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 14.954587936401367,
+          "createdAt": "2026-12-10T20:44:57Z",
+          "id": "msg_c3ec16898e61",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 14.954592227935791,
+          "createdAt": "2026-12-10T20:44:57Z",
+          "id": "msg_c7db74229b84",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 13.954596042633057,
+          "createdAt": "2026-12-10T20:44:58Z",
+          "id": "msg_3125bb40a816",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 13.954599857330322,
+          "createdAt": "2026-12-10T20:44:58Z",
+          "id": "msg_33385a41a1c7",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 13.954604148864746,
+          "createdAt": "2026-12-10T20:44:58Z",
+          "id": "msg_39052e564155",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 13.954607963562012,
+          "createdAt": "2026-12-10T20:44:58Z",
+          "id": "msg_c256b6662e78",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 13.954611778259277,
+          "createdAt": "2026-12-10T20:44:58Z",
+          "id": "msg_d01b2163a9f4",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 12.954615831375122,
+          "createdAt": "2026-12-10T20:44:59Z",
+          "id": "msg_0fbf706c0e59",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 12.954619646072388,
+          "createdAt": "2026-12-10T20:44:59Z",
+          "id": "msg_3f72e3af995b",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 12.954623460769653,
+          "createdAt": "2026-12-10T20:44:59Z",
+          "id": "msg_45a9dc1ca2c5",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 12.954627275466919,
+          "createdAt": "2026-12-10T20:44:59Z",
+          "id": "msg_583204da2d9a",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 12.954631090164185,
+          "createdAt": "2026-12-10T20:44:59Z",
+          "id": "msg_cc273af0edd4",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 11.954635381698608,
+          "createdAt": "2026-12-10T20:45:00Z",
+          "id": "msg_20cb407f1526",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 11.954639434814453,
+          "createdAt": "2026-12-10T20:45:00Z",
+          "id": "msg_40c34add8219",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 11.954643249511719,
+          "createdAt": "2026-12-10T20:45:00Z",
+          "id": "msg_b8802d74ccff",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 11.954647302627563,
+          "createdAt": "2026-12-10T20:45:00Z",
+          "id": "msg_c3387afe36d0",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 11.954651117324829,
+          "createdAt": "2026-12-10T20:45:00Z",
+          "id": "msg_f1fdd8b38974",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 10.954654932022095,
+          "createdAt": "2026-12-10T20:45:01Z",
+          "id": "msg_74234c926cbc",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 10.95465898513794,
+          "createdAt": "2026-12-10T20:45:01Z",
+          "id": "msg_bb669dc98958",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 10.954663276672363,
+          "createdAt": "2026-12-10T20:45:01Z",
+          "id": "msg_bc387647a907",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 10.954667091369629,
+          "createdAt": "2026-12-10T20:45:01Z",
+          "id": "msg_dfad5e347095",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 10.954670906066895,
+          "createdAt": "2026-12-10T20:45:01Z",
+          "id": "msg_f6cdc8790049",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 9.95467495918274,
+          "createdAt": "2026-12-10T20:45:02Z",
+          "id": "msg_2b9340a3f691",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 9.954678773880005,
+          "createdAt": "2026-12-10T20:45:02Z",
+          "id": "msg_4a800e32f361",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 9.95468258857727,
+          "createdAt": "2026-12-10T20:45:02Z",
+          "id": "msg_804cc31504ff",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 9.954687595367432,
+          "createdAt": "2026-12-10T20:45:02Z",
+          "id": "msg_cbf45c051de7",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 8.954691648483276,
+          "createdAt": "2026-12-10T20:45:03Z",
+          "id": "msg_70117af017e4",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 8.954695463180542,
+          "createdAt": "2026-12-10T20:45:03Z",
+          "id": "msg_82b6efde0cf0",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 8.954699277877808,
+          "createdAt": "2026-12-10T20:45:03Z",
+          "id": "msg_acbe259e7478",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 8.954703330993652,
+          "createdAt": "2026-12-10T20:45:03Z",
+          "id": "msg_bbd51427adef",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 8.954707145690918,
+          "createdAt": "2026-12-10T20:45:03Z",
+          "id": "msg_ca90a731b276",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 7.954710960388184,
+          "createdAt": "2026-12-10T20:45:04Z",
+          "id": "msg_0cc61fa39503",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 7.954714775085449,
+          "createdAt": "2026-12-10T20:45:04Z",
+          "id": "msg_44cd0a9d053a",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 7.954718828201294,
+          "createdAt": "2026-12-10T20:45:04Z",
+          "id": "msg_a965830dcb12",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 7.95472264289856,
+          "createdAt": "2026-12-10T20:45:04Z",
+          "id": "msg_e02615c93dc2",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 6.954726457595825,
+          "createdAt": "2026-12-10T20:45:05Z",
+          "id": "msg_177550826847",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 6.954730272293091,
+          "createdAt": "2026-12-10T20:45:05Z",
+          "id": "msg_30c13017ff76",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 6.954734563827515,
+          "createdAt": "2026-12-10T20:45:05Z",
+          "id": "msg_5e770b98ac2e",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 6.954738616943359,
+          "createdAt": "2026-12-10T20:45:05Z",
+          "id": "msg_8cc4954cdb2a",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 6.954742431640625,
+          "createdAt": "2026-12-10T20:45:05Z",
+          "id": "msg_9a4af02e9159",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 5.954746723175049,
+          "createdAt": "2026-12-10T20:45:06Z",
+          "id": "msg_8b3d8caf9872",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 5.9547507762908936,
+          "createdAt": "2026-12-10T20:45:06Z",
+          "id": "msg_97acf9696a74",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 5.954754590988159,
+          "createdAt": "2026-12-10T20:45:06Z",
+          "id": "msg_afde6e06a499",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 5.954758405685425,
+          "createdAt": "2026-12-10T20:45:06Z",
+          "id": "msg_e51c56fdac98",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 5.9547624588012695,
+          "createdAt": "2026-12-10T20:45:06Z",
+          "id": "msg_e8d88d7e2282",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 4.954766273498535,
+          "createdAt": "2026-12-10T20:45:07Z",
+          "id": "msg_17e0acf0854e",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 4.954770088195801,
+          "createdAt": "2026-12-10T20:45:07Z",
+          "id": "msg_2f3eb1a0d231",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 4.954774379730225,
+          "createdAt": "2026-12-10T20:45:07Z",
+          "id": "msg_33b2826fd33c",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 4.95477819442749,
+          "createdAt": "2026-12-10T20:45:07Z",
+          "id": "msg_778f22fa319e",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 4.954782247543335,
+          "createdAt": "2026-12-10T20:45:07Z",
+          "id": "msg_e0f7db528683",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 3.9547860622406006,
+          "createdAt": "2026-12-10T20:45:08Z",
+          "id": "msg_2585cf42aa7b",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 3.954789876937866,
+          "createdAt": "2026-12-10T20:45:08Z",
+          "id": "msg_2da4178d0793",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 3.954793691635132,
+          "createdAt": "2026-12-10T20:45:08Z",
+          "id": "msg_2ed9ac8b5774",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 3.9547977447509766,
+          "createdAt": "2026-12-10T20:45:08Z",
+          "id": "msg_3309f3f7eff3",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 3.954801559448242,
+          "createdAt": "2026-12-10T20:45:08Z",
+          "id": "msg_780ac81871e8",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 2.954805612564087,
+          "createdAt": "2026-12-10T20:45:09Z",
+          "id": "msg_16b901bbafd3",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 2.9548096656799316,
+          "createdAt": "2026-12-10T20:45:09Z",
+          "id": "msg_31d4a797167a",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 2.9548134803771973,
+          "createdAt": "2026-12-10T20:45:09Z",
+          "id": "msg_762171bd48a9",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 2.954817533493042,
+          "createdAt": "2026-12-10T20:45:09Z",
+          "id": "msg_9b31632d4240",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 2.9548215866088867,
+          "createdAt": "2026-12-10T20:45:09Z",
+          "id": "msg_d919f648d3cc",
+          "inWindow": true
+        }
+      ],
+      "observedOpen": 100,
+      "retained": 100,
+      "runId": "run_21d2ec0d1e99",
+      "state": "OK",
+      "windowFull": true
+    }
+  },
+  {
+    "runId": "run_13f200484484",
+    "phase": "B3",
+    "status": "complete",
+    "sent": [
+      "msg_03d62026014e",
+      "msg_07cc21dbcc22",
+      "msg_0801b199c0ec",
+      "msg_095ea5b56ae4",
+      "msg_0a2702d0e437",
+      "msg_0c32d4457a0a",
+      "msg_0c99a5849687",
+      "msg_0f96039de4f6",
+      "msg_10d78dc41d37",
+      "msg_12647917ae20",
+      "msg_12ba77a9660f",
+      "msg_1548ca3381a3",
+      "msg_18b558196468",
+      "msg_1b3617b8a327",
+      "msg_1ee03012b861",
+      "msg_2b7606e3c380",
+      "msg_2b82957c64ae",
+      "msg_2f3ecbe78de4",
+      "msg_30868c291bbb",
+      "msg_30d037cb8a6d",
+      "msg_357e8385c26b",
+      "msg_35bb8dfebfed",
+      "msg_370231fbae86",
+      "msg_383d04ac81d9",
+      "msg_38b5d62d1616",
+      "msg_3cab4ad06aeb",
+      "msg_3f4127302615",
+      "msg_3fa67a129a16",
+      "msg_3fe917396577",
+      "msg_41a80cf5fda0",
+      "msg_4d482bf78ef4",
+      "msg_4e820e9091fc",
+      "msg_4f85ae896184",
+      "msg_500c978b188a",
+      "msg_5115878ecada",
+      "msg_5257d48a1904",
+      "msg_544304527707",
+      "msg_554ada4eaf58",
+      "msg_581ba9579ded",
+      "msg_596e66ff98e7",
+      "msg_59a61219b0ef",
+      "msg_5d32963650d1",
+      "msg_5fb9dfe564f5",
+      "msg_6a25701348c6",
+      "msg_6c4ae2cc981e",
+      "msg_72389b853342",
+      "msg_725b7810ba5f",
+      "msg_727d85341b25",
+      "msg_753a105559f3",
+      "msg_76795c07b899",
+      "msg_77362dfb3ae9",
+      "msg_77ec3eb8e611",
+      "msg_7b33e01402dd",
+      "msg_7bf8f73502be",
+      "msg_7c27c3cf4a43",
+      "msg_7ddddf05f853",
+      "msg_7e0eebdc3172",
+      "msg_7ee771645805",
+      "msg_83893eaf6d5d",
+      "msg_85bd748730bd",
+      "msg_85d1356d7bd8",
+      "msg_88f85324e1bb",
+      "msg_8a66d43d8185",
+      "msg_8b3a1f71cbbb",
+      "msg_8c342090eff1",
+      "msg_8c58952a5e50",
+      "msg_8c98fb8a230b",
+      "msg_8d9d21575d41",
+      "msg_8e540a8e65de",
+      "msg_8f05435835f8",
+      "msg_90b3336acebe",
+      "msg_93481b81a5a5",
+      "msg_95f4a9509299",
+      "msg_9972d690f528",
+      "msg_9ac69f732836",
+      "msg_a0534458037e",
+      "msg_a1abe4ef9e9e",
+      "msg_a1dccefce0a5",
+      "msg_a2c872d8e8f8",
+      "msg_a748ce273352",
+      "msg_a8930d937b7c",
+      "msg_ad2142ccd086",
+      "msg_b2a31e346545",
+      "msg_b6535431654f",
+      "msg_b7e4a1169343",
+      "msg_b92188969659",
+      "msg_b92cc11e77d7",
+      "msg_ba12c9820835",
+      "msg_bb894e51a14b",
+      "msg_be041caa388e",
+      "msg_bf065dacec96",
+      "msg_c03295d0d1cf",
+      "msg_c0c9e6ccd749",
+      "msg_c17b1f5887a3",
+      "msg_c2cd354a516f",
+      "msg_c3eb2a49e2bd",
+      "msg_c51af17ccb55",
+      "msg_c7c73fe2be64",
+      "msg_c91566936eed",
+      "msg_c9d44e3197dd",
+      "msg_cb0cbf3cc8b2",
+      "msg_cc591f16da3a",
+      "msg_cf467e731f21",
+      "msg_cf48ea0833fd",
+      "msg_d0b590f908f0",
+      "msg_d27370b8b778",
+      "msg_d46628a3f267",
+      "msg_d5a7caab5e62",
+      "msg_d5cad45719e8",
+      "msg_d63dc589a31e",
+      "msg_d6b2fbe1451e",
+      "msg_d9c17828b175",
+      "msg_da3911990701",
+      "msg_da8105f1a258",
+      "msg_ddffbb506e11",
+      "msg_de769f23e19f",
+      "msg_e2eacd4fe500",
+      "msg_e43fc1e0d393",
+      "msg_e4966a1d9521",
+      "msg_e5954defcc0c",
+      "msg_eb3954274722",
+      "msg_ed33c4ab9d2b",
+      "msg_edcee516b81e",
+      "msg_f07b29238c1a",
+      "msg_f651ff281f14",
+      "msg_f89db62c53d0",
+      "msg_fb93b9b4c7d2",
+      "msg_fd6bbe2b588b",
+      "msg_fdb8c8720700",
+      "msg_ffc9b966eb5a"
+    ],
+    "unresolved": 0,
+    "questions": {
+      "closureEvidence": "unavailable",
+      "evicted": 0,
+      "items": [
+        {
+          "ageSeconds": 23.20823073387146,
+          "createdAt": "2026-12-10T20:51:17Z",
+          "id": "msg_8c98fb8a230b",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 22.208251953125,
+          "createdAt": "2026-12-10T20:51:18Z",
+          "id": "msg_5d32963650d1",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 22.208261013031006,
+          "createdAt": "2026-12-10T20:51:18Z",
+          "id": "msg_88f85324e1bb",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 22.208268642425537,
+          "createdAt": "2026-12-10T20:51:18Z",
+          "id": "msg_b7e4a1169343",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 22.20827627182007,
+          "createdAt": "2026-12-10T20:51:18Z",
+          "id": "msg_d27370b8b778",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 22.208289623260498,
+          "createdAt": "2026-12-10T20:51:18Z",
+          "id": "msg_e4966a1d9521",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 21.208297967910767,
+          "createdAt": "2026-12-10T20:51:19Z",
+          "id": "msg_0a2702d0e437",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 21.20831298828125,
+          "createdAt": "2026-12-10T20:51:19Z",
+          "id": "msg_30d037cb8a6d",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 21.20832347869873,
+          "createdAt": "2026-12-10T20:51:19Z",
+          "id": "msg_3cab4ad06aeb",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 21.208332061767578,
+          "createdAt": "2026-12-10T20:51:19Z",
+          "id": "msg_cb0cbf3cc8b2",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 21.20833921432495,
+          "createdAt": "2026-12-10T20:51:19Z",
+          "id": "msg_eb3954274722",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 20.208345890045166,
+          "createdAt": "2026-12-10T20:51:20Z",
+          "id": "msg_12ba77a9660f",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 20.20835304260254,
+          "createdAt": "2026-12-10T20:51:20Z",
+          "id": "msg_2b82957c64ae",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 20.208359479904175,
+          "createdAt": "2026-12-10T20:51:20Z",
+          "id": "msg_3f4127302615",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 20.20836591720581,
+          "createdAt": "2026-12-10T20:51:20Z",
+          "id": "msg_f651ff281f14",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 20.208371877670288,
+          "createdAt": "2026-12-10T20:51:20Z",
+          "id": "msg_fd6bbe2b588b",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 19.208377838134766,
+          "createdAt": "2026-12-10T20:51:21Z",
+          "id": "msg_7c27c3cf4a43",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 19.20838451385498,
+          "createdAt": "2026-12-10T20:51:21Z",
+          "id": "msg_ba12c9820835",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 19.208390951156616,
+          "createdAt": "2026-12-10T20:51:21Z",
+          "id": "msg_d46628a3f267",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 19.20839762687683,
+          "createdAt": "2026-12-10T20:51:21Z",
+          "id": "msg_d6b2fbe1451e",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 19.208404302597046,
+          "createdAt": "2026-12-10T20:51:21Z",
+          "id": "msg_ffc9b966eb5a",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 18.20841073989868,
+          "createdAt": "2026-12-10T20:51:22Z",
+          "id": "msg_2b7606e3c380",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 18.20841670036316,
+          "createdAt": "2026-12-10T20:51:22Z",
+          "id": "msg_2f3ecbe78de4",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 18.208425998687744,
+          "createdAt": "2026-12-10T20:51:22Z",
+          "id": "msg_35bb8dfebfed",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 18.208431720733643,
+          "createdAt": "2026-12-10T20:51:22Z",
+          "id": "msg_3fe917396577",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 18.20843744277954,
+          "createdAt": "2026-12-10T20:51:22Z",
+          "id": "msg_90b3336acebe",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 17.20844316482544,
+          "createdAt": "2026-12-10T20:51:23Z",
+          "id": "msg_03d62026014e",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 17.208448886871338,
+          "createdAt": "2026-12-10T20:51:23Z",
+          "id": "msg_b92cc11e77d7",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 17.208454132080078,
+          "createdAt": "2026-12-10T20:51:23Z",
+          "id": "msg_c91566936eed",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 17.208459854125977,
+          "createdAt": "2026-12-10T20:51:23Z",
+          "id": "msg_ed33c4ab9d2b",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 17.208464860916138,
+          "createdAt": "2026-12-10T20:51:23Z",
+          "id": "msg_fdb8c8720700",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 16.208470344543457,
+          "createdAt": "2026-12-10T20:51:24Z",
+          "id": "msg_1b3617b8a327",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 16.208475828170776,
+          "createdAt": "2026-12-10T20:51:24Z",
+          "id": "msg_7ddddf05f853",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 16.208481550216675,
+          "createdAt": "2026-12-10T20:51:24Z",
+          "id": "msg_8d9d21575d41",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 16.208487510681152,
+          "createdAt": "2026-12-10T20:51:24Z",
+          "id": "msg_e5954defcc0c",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 15.208492994308472,
+          "createdAt": "2026-12-10T20:51:25Z",
+          "id": "msg_07cc21dbcc22",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 15.208498477935791,
+          "createdAt": "2026-12-10T20:51:25Z",
+          "id": "msg_0801b199c0ec",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 15.20850396156311,
+          "createdAt": "2026-12-10T20:51:25Z",
+          "id": "msg_596e66ff98e7",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 15.20850944519043,
+          "createdAt": "2026-12-10T20:51:25Z",
+          "id": "msg_d9c17828b175",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 15.208514928817749,
+          "createdAt": "2026-12-10T20:51:25Z",
+          "id": "msg_da8105f1a258",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 14.20852017402649,
+          "createdAt": "2026-12-10T20:51:26Z",
+          "id": "msg_18b558196468",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 14.208525896072388,
+          "createdAt": "2026-12-10T20:51:26Z",
+          "id": "msg_370231fbae86",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 14.208531141281128,
+          "createdAt": "2026-12-10T20:51:26Z",
+          "id": "msg_3fa67a129a16",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 14.208536624908447,
+          "createdAt": "2026-12-10T20:51:26Z",
+          "id": "msg_bb894e51a14b",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 14.208541631698608,
+          "createdAt": "2026-12-10T20:51:26Z",
+          "id": "msg_d0b590f908f0",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 13.208547115325928,
+          "createdAt": "2026-12-10T20:51:27Z",
+          "id": "msg_12647917ae20",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 13.208552360534668,
+          "createdAt": "2026-12-10T20:51:27Z",
+          "id": "msg_581ba9579ded",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 13.208557844161987,
+          "createdAt": "2026-12-10T20:51:27Z",
+          "id": "msg_b92188969659",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 13.208562850952148,
+          "createdAt": "2026-12-10T20:51:27Z",
+          "id": "msg_c3eb2a49e2bd",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 13.208568811416626,
+          "createdAt": "2026-12-10T20:51:27Z",
+          "id": "msg_f89db62c53d0",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 12.208574056625366,
+          "createdAt": "2026-12-10T20:51:28Z",
+          "id": "msg_357e8385c26b",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 12.208579063415527,
+          "createdAt": "2026-12-10T20:51:28Z",
+          "id": "msg_5115878ecada",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 12.208584547042847,
+          "createdAt": "2026-12-10T20:51:28Z",
+          "id": "msg_7b33e01402dd",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 12.208590030670166,
+          "createdAt": "2026-12-10T20:51:28Z",
+          "id": "msg_85bd748730bd",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 12.208595514297485,
+          "createdAt": "2026-12-10T20:51:28Z",
+          "id": "msg_8e540a8e65de",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 11.208600759506226,
+          "createdAt": "2026-12-10T20:51:29Z",
+          "id": "msg_0f96039de4f6",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 11.208606481552124,
+          "createdAt": "2026-12-10T20:51:29Z",
+          "id": "msg_500c978b188a",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 11.208612442016602,
+          "createdAt": "2026-12-10T20:51:29Z",
+          "id": "msg_77362dfb3ae9",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 11.208617925643921,
+          "createdAt": "2026-12-10T20:51:29Z",
+          "id": "msg_9972d690f528",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 11.20862340927124,
+          "createdAt": "2026-12-10T20:51:29Z",
+          "id": "msg_a8930d937b7c",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 10.20862865447998,
+          "createdAt": "2026-12-10T20:51:30Z",
+          "id": "msg_5257d48a1904",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 10.2086341381073,
+          "createdAt": "2026-12-10T20:51:30Z",
+          "id": "msg_8a66d43d8185",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 10.208639144897461,
+          "createdAt": "2026-12-10T20:51:30Z",
+          "id": "msg_8f05435835f8",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 10.20864462852478,
+          "createdAt": "2026-12-10T20:51:30Z",
+          "id": "msg_de769f23e19f",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 9.208650350570679,
+          "createdAt": "2026-12-10T20:51:31Z",
+          "id": "msg_1548ca3381a3",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 9.208656311035156,
+          "createdAt": "2026-12-10T20:51:31Z",
+          "id": "msg_1ee03012b861",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 9.208662033081055,
+          "createdAt": "2026-12-10T20:51:31Z",
+          "id": "msg_4e820e9091fc",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 9.208667039871216,
+          "createdAt": "2026-12-10T20:51:31Z",
+          "id": "msg_554ada4eaf58",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 9.208672761917114,
+          "createdAt": "2026-12-10T20:51:31Z",
+          "id": "msg_a748ce273352",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 8.208678007125854,
+          "createdAt": "2026-12-10T20:51:32Z",
+          "id": "msg_30868c291bbb",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 8.208692073822021,
+          "createdAt": "2026-12-10T20:51:32Z",
+          "id": "msg_725b7810ba5f",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 8.208698034286499,
+          "createdAt": "2026-12-10T20:51:32Z",
+          "id": "msg_753a105559f3",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 8.208703756332397,
+          "createdAt": "2026-12-10T20:51:32Z",
+          "id": "msg_8b3a1f71cbbb",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 8.208709478378296,
+          "createdAt": "2026-12-10T20:51:32Z",
+          "id": "msg_a2c872d8e8f8",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 8.208714962005615,
+          "createdAt": "2026-12-10T20:51:32Z",
+          "id": "msg_c2cd354a516f",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 7.208720445632935,
+          "createdAt": "2026-12-10T20:51:33Z",
+          "id": "msg_5fb9dfe564f5",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 7.208725929260254,
+          "createdAt": "2026-12-10T20:51:33Z",
+          "id": "msg_a1dccefce0a5",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 7.2087321281433105,
+          "createdAt": "2026-12-10T20:51:33Z",
+          "id": "msg_b6535431654f",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 7.208737850189209,
+          "createdAt": "2026-12-10T20:51:33Z",
+          "id": "msg_c7c73fe2be64",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 6.208743095397949,
+          "createdAt": "2026-12-10T20:51:34Z",
+          "id": "msg_727d85341b25",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 6.208748817443848,
+          "createdAt": "2026-12-10T20:51:34Z",
+          "id": "msg_83893eaf6d5d",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 6.208754062652588,
+          "createdAt": "2026-12-10T20:51:34Z",
+          "id": "msg_a0534458037e",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 6.208759546279907,
+          "createdAt": "2026-12-10T20:51:34Z",
+          "id": "msg_a1abe4ef9e9e",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 6.208765029907227,
+          "createdAt": "2026-12-10T20:51:34Z",
+          "id": "msg_fb93b9b4c7d2",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 5.208770036697388,
+          "createdAt": "2026-12-10T20:51:35Z",
+          "id": "msg_59a61219b0ef",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 5.208775758743286,
+          "createdAt": "2026-12-10T20:51:35Z",
+          "id": "msg_6c4ae2cc981e",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 5.208781003952026,
+          "createdAt": "2026-12-10T20:51:35Z",
+          "id": "msg_8c342090eff1",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 5.208786249160767,
+          "createdAt": "2026-12-10T20:51:35Z",
+          "id": "msg_8c58952a5e50",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 5.208791494369507,
+          "createdAt": "2026-12-10T20:51:35Z",
+          "id": "msg_cc591f16da3a",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 4.208797216415405,
+          "createdAt": "2026-12-10T20:51:36Z",
+          "id": "msg_38b5d62d1616",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 4.2088024616241455,
+          "createdAt": "2026-12-10T20:51:36Z",
+          "id": "msg_7e0eebdc3172",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 4.208808183670044,
+          "createdAt": "2026-12-10T20:51:36Z",
+          "id": "msg_ad2142ccd086",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 4.208813905715942,
+          "createdAt": "2026-12-10T20:51:36Z",
+          "id": "msg_bf065dacec96",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 4.208819627761841,
+          "createdAt": "2026-12-10T20:51:36Z",
+          "id": "msg_cf467e731f21",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 3.20882511138916,
+          "createdAt": "2026-12-10T20:51:37Z",
+          "id": "msg_10d78dc41d37",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 3.2088308334350586,
+          "createdAt": "2026-12-10T20:51:37Z",
+          "id": "msg_41a80cf5fda0",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 3.208836078643799,
+          "createdAt": "2026-12-10T20:51:37Z",
+          "id": "msg_c51af17ccb55",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 3.208841562271118,
+          "createdAt": "2026-12-10T20:51:37Z",
+          "id": "msg_da3911990701",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 2.2088468074798584,
+          "createdAt": "2026-12-10T20:51:38Z",
+          "id": "msg_93481b81a5a5",
+          "inWindow": true
+        },
+        {
+          "ageSeconds": 2.208852529525757,
+          "createdAt": "2026-12-10T20:51:38Z",
+          "id": "msg_cf48ea0833fd",
+          "inWindow": true
+        }
+      ],
+      "observedOpen": 100,
+      "retained": 100,
+      "runId": "run_13f200484484",
+      "state": "OK",
+      "windowFull": true
+    }
+  }
+]
