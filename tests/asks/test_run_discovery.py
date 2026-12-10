@@ -83,6 +83,7 @@ class Fakes:
         self.sweep_calls: list[
             str | None
         ] = []  # the Run id the sweep got, None when absent
+        self.sweep_timeouts: list[float | None] = []  # the `timeout_s` the sweep got
         self.sent_to: list[str] = []  # the `--to` value of every accepted send
         self.bind_calls = 0
         if binding != "real":
@@ -132,9 +133,10 @@ class Fakes:
             return SimpleNamespace(returncode=code, stdout=text.encode(), stderr=b"")
         pytest.fail(f"unexpected process: {argv}")
 
-    def sweep(self, run_id=None):
+    def sweep(self, run_id=None, timeout_s=None):
         """Echo the Run id it was given in the payload scope; the sweep binds the terminal itself."""
         self.sweep_calls.append(run_id)
+        self.sweep_timeouts.append(timeout_s)
         payload = payload_of(self.tmp_path, [an_ask()])
         if run_id:
             payload["scope"]["runs"] = [run_id]
@@ -445,3 +447,50 @@ def test_a_failed_real_binding_call_stops_before_the_project_lookup(
     assert "Orca unavailable" in failed_summary(result)["reason"]
     assert fakes.run_list_calls == []
     fakes.assert_nothing_scanned_or_sent()
+
+
+# --- the whole `--check` must fit the automation's precheck limit (review finding, PR 1274) ----
+
+
+def test_check_gives_the_sweep_only_what_is_left_of_the_precheck_budget(
+    tmp_path, monkeypatch
+):
+    from superclaude.cli.asks import commands, net
+
+    ticks = iter([1000.0, 1050.0])  # the Run lookup took 50 s of the precheck
+    monkeypatch.setattr(commands, "_monotonic", lambda: next(ticks))
+    fakes = Fakes(tmp_path, monkeypatch, runs=[MATCH])
+    assert invoke(tmp_path, "--check").exit_code == 0
+    (timeout,) = fakes.sweep_timeouts
+    assert timeout == commands.CHECK_BUDGET_S - 50
+    assert (
+        50 + timeout <= net.PRECHECK_TIMEOUT_S - 10
+    )  # the margin for the ledger writes
+
+
+def test_check_never_gives_the_sweep_more_than_its_own_cap(tmp_path, monkeypatch):
+    from superclaude.cli.asks import commands
+
+    ticks = iter([1000.0, 1000.0])  # an explicit --run resolves at once
+    monkeypatch.setattr(commands, "_monotonic", lambda: next(ticks))
+    fakes = Fakes(tmp_path, monkeypatch, runs=[MATCH])
+    assert invoke(tmp_path, "--check", "--run", PROJECT_RUN).exit_code == 0
+    assert fakes.sweep_timeouts == [relay.SWEEP_TIMEOUT_S]
+
+
+def test_send_keeps_the_default_sweep_limit(tmp_path, monkeypatch):
+    fakes = Fakes(tmp_path, monkeypatch, runs=[MATCH])
+    assert invoke(tmp_path, "--send").exit_code == 0
+    assert fakes.sweep_timeouts == [
+        None
+    ]  # no limit is passed: run_sweep's default applies
+
+
+def test_the_worst_case_lookup_leaves_the_sweep_a_usable_budget():
+    """Guards the constants: slower steps or a smaller limit must show up here, not in production."""
+    from superclaude.cli.asks import commands, net
+
+    per_call = probes.Budget().per_call_s  # `bind_run`'s one `run-current` call
+    worst_lookup = per_call + relay.ORIGIN_TIMEOUT_S + run_ledger.ORCA_TIMEOUT_SECONDS
+    assert commands.CHECK_BUDGET_S <= net.PRECHECK_TIMEOUT_S - 10
+    assert commands.CHECK_BUDGET_S - worst_lookup >= commands.MIN_SWEEP_S

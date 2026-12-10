@@ -27,9 +27,9 @@ from superclaude.cli.sweep.report import ASK_SOURCE_PREFIXES
 
 from . import store
 
-SWEEP_TIMEOUT_S = (
-    110  # the sweep's own budget is 90 s; the precheck's outer limit is 120 s
-)
+# The sweep's own budget is 90 s. This is its hard cap; ``--check`` passes a smaller ``timeout_s``
+# when the Run lookup before it has used part of the automation's 120 s precheck limit.
+SWEEP_TIMEOUT_S = 110
 ORIGIN_TIMEOUT_S = 10  # the ``git remote get-url origin`` read of the project lookup
 OBJECTIVE_PREFIX = "COORD-"  # a project Run's objective starts with COORD-<RepoName>
 COVERAGE_MARK = "Ask coverage unknown"
@@ -39,16 +39,19 @@ Sweep = Callable[[], tuple[dict | None, str]]
 Sender = Callable[[str, str, str], tuple[bool, str | None]]
 
 
-def run_sweep(run_id: str | None = None) -> tuple[dict | None, str]:
+def run_sweep(
+    run_id: str | None = None, timeout_s: float = SWEEP_TIMEOUT_S
+) -> tuple[dict | None, str]:
     """Run ``superclaude sweep run`` (for ``run_id`` when given, else the Run bound to this
-    terminal) and return its parsed JSON, or ``(None, reason)``."""
+    terminal) and return its parsed JSON, or ``(None, reason)``. A sweep that outlives
+    ``timeout_s`` is a failed scan, which ``check`` treats as fail-open."""
     exe = shutil.which("superclaude") or "superclaude"
     try:
         proc = subprocess.run(
             [exe, "sweep", "run", *(["--run", run_id] if run_id else [])],
             capture_output=True,
             text=True,
-            timeout=SWEEP_TIMEOUT_S,
+            timeout=timeout_s,
             check=False,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:

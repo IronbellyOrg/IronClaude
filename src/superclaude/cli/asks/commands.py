@@ -5,6 +5,7 @@ from __future__ import annotations
 import functools
 import json
 import sys
+import time
 from datetime import datetime, timezone
 
 import click
@@ -18,6 +19,16 @@ from . import net, relay, store
 # ``probes.bind_run`` raises one error class for two cases; only this message start is a confirmed
 # "no Run bound" (the other starts "Orca unavailable"). A test pins the real wording.
 NO_BINDING_PREFIX = "no Run bound"
+
+# The automation kills ``--check`` at ``net.PRECHECK_TIMEOUT_S``. Resolving a fresh session's Run
+# takes up to 10 s (``run-current``) + ``relay.ORIGIN_TIMEOUT_S`` + 30 s (``run-list``), so the sweep
+# gets what is left of this budget, never less than ``MIN_SWEEP_S``. A sweep cut short is a failed
+# scan, and ``check`` fails open on it (exit 0, run the agent).
+CHECK_BUDGET_S = (
+    net.PRECHECK_TIMEOUT_S - 10
+)  # 10 s margin for the ledger writes after it
+MIN_SWEEP_S = 30
+_monotonic = time.monotonic
 
 
 def _now() -> datetime:
@@ -77,6 +88,7 @@ def relay_command(
     ledger_file = store.store_path(ledger_opt)
     run_ledger_file = run_ledger.ledger_path(None)
     now = _now()
+    started = _monotonic()
     run_id, problem = _resolve_run(run_opt)
     if problem:
         if mode == "check":  # fail open: an unresolved Run is never "nothing to relay"
@@ -87,6 +99,12 @@ def relay_command(
         sys.exit(1)
     sweep = functools.partial(relay.run_sweep, run_id)
     if mode == "check":
+        left = CHECK_BUDGET_S - (_monotonic() - started)
+        sweep = functools.partial(
+            relay.run_sweep,
+            run_id,
+            timeout_s=min(relay.SWEEP_TIMEOUT_S, max(left, MIN_SWEEP_S)),
+        )
         sys.exit(relay.check(now, ledger_file, run_ledger_file, sweep))
     try:
         summary = relay.send(now, ledger_file, run_ledger_file, sweep)
