@@ -134,9 +134,19 @@ def test_quickstart_lens_bare_review_emits_observability_artifacts(
 @pytest.mark.parametrize("relative", [False, True])
 @pytest.mark.parametrize(
     "unavailable",
-    ["none", "manifest_path", "state_path", "event_log_jsonl", "event_log_md", "both-logs", "log-directory"],
+    [
+        "none",
+        "manifest_path",
+        "state_path",
+        "event_log_jsonl",
+        "event_log_md",
+        "both-logs",
+        "log-directory",
+    ],
 )
-def test_fresh_saved_reference_availability(runner, target, tmp_path, monkeypatch, relative, unavailable):
+def test_fresh_saved_reference_availability(
+    runner, target, tmp_path, monkeypatch, relative, unavailable
+):
     """Read real saved YAML and observe availability at real contract emission."""
     import yaml
 
@@ -170,18 +180,34 @@ def test_fresh_saved_reference_availability(runner, target, tmp_path, monkeypatc
     def observe_emit(contract, directory):
         available = {field: path.is_file() for field, path in paths.items()}
         assert available == {field: field not in missing for field in paths}
-        expected = {field: str(path.resolve()) if available[field] else "" for field, path in paths.items()}
+        expected = {
+            field: str(path.resolve()) if available[field] else ""
+            for field, path in paths.items()
+        }
         result = real_emit(contract, directory)
         saved = yaml.safe_load(result.read_text())["artifacts"]
         assert {field: saved[field] for field in paths} == expected
         assert saved["done_sentinel"] == ""
         observations.append({"available": available, "artifacts": saved})
-        (tmp_path / "reference-boundary.json").write_text(json.dumps(observations, indent=2))
+        (tmp_path / "reference-boundary.json").write_text(
+            json.dumps(observations, indent=2)
+        )
         return result
 
     monkeypatch.setattr(normalize, "normalize_wave2", normalize_then_remove)
     monkeypatch.setattr(reduce, "emit_contract", observe_emit)
-    result = _run(runner, "run", "--lens", "bare-review", "--target", str(target), "--output", "out" if relative else str(out), "--transport", "stub")
+    result = _run(
+        runner,
+        "run",
+        "--lens",
+        "bare-review",
+        "--target",
+        str(target),
+        "--output",
+        "out" if relative else str(out),
+        "--transport",
+        "stub",
+    )
     assert result.exit_code == EXIT_OK, (result.output, result.exception)
     assert len(observations) == 1
     saved = yaml.safe_load((out / RESULT_CONTRACT_FILENAME).read_text())["artifacts"]

@@ -93,7 +93,9 @@ def test_fresh_and_completed_resume_keep_populated_context(
 ):
     output, spec, fresh = _fresh(tmp_path, monkeypatch, explicit)
     contracts = {"fresh": fresh}
-    (tmp_path / "fresh.yaml").write_bytes((output / "return-contract.yaml").read_bytes())
+    (tmp_path / "fresh.yaml").write_bytes(
+        (output / "return-contract.yaml").read_bytes()
+    )
     resumed = _resume(output, monkeypatch)
     contracts["completed"] = resumed
     (tmp_path / "completed.yaml").write_bytes(
@@ -734,9 +736,19 @@ def test_partial_resume_keeps_accepted_normalization_provenance(
 @pytest.mark.parametrize("relative", [False, True])
 @pytest.mark.parametrize(
     "unavailable",
-    ["none", "manifest_path", "state_path", "event_log_jsonl", "event_log_md", "both-logs", "log-directory"],
+    [
+        "none",
+        "manifest_path",
+        "state_path",
+        "event_log_jsonl",
+        "event_log_md",
+        "both-logs",
+        "log-directory",
+    ],
 )
-def test_resume_saved_reference_availability(tmp_path, monkeypatch, mode, relative, unavailable):
+def test_resume_saved_reference_availability(
+    tmp_path, monkeypatch, mode, relative, unavailable
+):
     from superclaude.cli.swarm import commands, dispatch, normalize, reduce
 
     output, _, fresh = _fresh(tmp_path, monkeypatch)
@@ -754,7 +766,10 @@ def test_resume_saved_reference_availability(tmp_path, monkeypatch, mode, relati
         missing = {"event_log_jsonl", "event_log_md"}
     if unavailable == "log-directory":
         missing = {"event_log_jsonl"}
-    logs_before = {field: paths[field].read_bytes() for field in ("event_log_jsonl", "event_log_md")}
+    logs_before = {
+        field: paths[field].read_bytes()
+        for field in ("event_log_jsonl", "event_log_md")
+    }
     if mode == "partial":
         meta = next(p for p in output.glob("*.meta.json") if "-01-" in p.name)
         payload = json.loads(meta.read_text())
@@ -797,13 +812,18 @@ def test_resume_saved_reference_availability(tmp_path, monkeypatch, mode, relati
     def observe_emit(contract, directory):
         available = {field: path.is_file() for field, path in paths.items()}
         assert available == {field: field not in missing for field in paths}
-        expected = {field: str(path.resolve()) if available[field] else "" for field, path in paths.items()}
+        expected = {
+            field: str(path.resolve()) if available[field] else ""
+            for field, path in paths.items()
+        }
         result = real_emit(contract, directory)
         saved = yaml.safe_load(result.read_text())["artifacts"]
         assert {field: saved[field] for field in paths} == expected
         assert saved["done_sentinel"] == ""
         observations.append({"available": available, "artifacts": saved})
-        (tmp_path / "reference-boundary.json").write_text(json.dumps(observations, indent=2))
+        (tmp_path / "reference-boundary.json").write_text(
+            json.dumps(observations, indent=2)
+        )
         return result
 
     def forbidden(*args, **kwargs):
@@ -815,13 +835,18 @@ def test_resume_saved_reference_availability(tmp_path, monkeypatch, mode, relati
     monkeypatch.setattr(normalize, "normalize_wave2", normalized)
     monkeypatch.setattr(reduce, "emit_contract", observe_emit)
     monkeypatch.chdir(tmp_path)
-    result = CliRunner().invoke(run_cmd, ["--resume", "stored-context", "--output", "out" if relative else str(output)])
+    result = CliRunner().invoke(
+        run_cmd,
+        ["--resume", "stored-context", "--output", "out" if relative else str(output)],
+    )
     assert result.exit_code == 0, (result.output, result.exception)
     assert len(observations) == 1
     assert len(calls) == (1 if mode == "partial" else 0)
     saved = yaml.safe_load((output / "return-contract.yaml").read_text())
     assert saved["artifacts"] == observations[0]["artifacts"]
-    assert {field: saved[field] for field in CONTEXT_FIELDS} == {field: fresh[field] for field in CONTEXT_FIELDS}
+    assert {field: saved[field] for field in CONTEXT_FIELDS} == {
+        field: fresh[field] for field in CONTEXT_FIELDS
+    }
     assert [worker["index"] for worker in saved["output_files"]] == [0, 1, 2]
     assert {name: (output / name).read_bytes() for name in preserved} == preserved
     if "manifest_path" not in missing:
@@ -854,7 +879,12 @@ def test_partial_resume_log_confinement_at_capture(tmp_path, monkeypatch, log_ca
     data["status"] = "timeout"
     meta.write_text(json.dumps(data))
     prior_contract = (output / "return-contract.yaml").read_bytes()
-    completed = {p.name: p.read_bytes() for p in output.iterdir() if p.name.endswith((".raw.md", ".meta.json", ".final.md")) and "-01-" not in p.name}
+    completed = {
+        p.name: p.read_bytes()
+        for p in output.iterdir()
+        if p.name.endswith((".raw.md", ".meta.json", ".final.md"))
+        and "-01-" not in p.name
+    }
     outside = tmp_path / "outside"
     outside.mkdir()
     outside_file = outside / "inert.jsonl"
@@ -870,7 +900,10 @@ def test_partial_resume_log_confinement_at_capture(tmp_path, monkeypatch, log_ca
     def normalized(*args, **kwargs):
         workers = real_normalize(*args, **kwargs)
         assert not (output / "done.json").exists()
-        assert json.loads((output / ".swarm-state.json").read_text())["state"] == "dispatching"
+        assert (
+            json.loads((output / ".swarm-state.json").read_text())["state"]
+            == "dispatching"
+        )
         log = output / "execution-log.jsonl"
         if log_case != "in-root":
             log.unlink()
@@ -880,9 +913,24 @@ def test_partial_resume_log_confinement_at_capture(tmp_path, monkeypatch, log_ca
 
     monkeypatch.setattr(dispatch, "dispatch_wave1", workers)
     monkeypatch.setattr(normalize, "normalize_wave2", normalized)
-    result = CliRunner().invoke(run_cmd, ["--resume", "stored-context", "--output", str(output)])
+    result = CliRunner().invoke(
+        run_cmd, ["--resume", "stored-context", "--output", str(output)]
+    )
     state = json.loads((output / ".swarm-state.json").read_text())["state"]
-    (tmp_path / "confinement-boundary.json").write_text(json.dumps({"log_case": log_case, "exit_code": result.exit_code, "exception": type(result.exception).__name__, "state": state, "marker": (output / "done.json").exists(), "contract_unchanged": (output / "return-contract.yaml").read_bytes() == prior_contract}, indent=2))
+    (tmp_path / "confinement-boundary.json").write_text(
+        json.dumps(
+            {
+                "log_case": log_case,
+                "exit_code": result.exit_code,
+                "exception": type(result.exception).__name__,
+                "state": state,
+                "marker": (output / "done.json").exists(),
+                "contract_unchanged": (output / "return-contract.yaml").read_bytes()
+                == prior_contract,
+            },
+            indent=2,
+        )
+    )
     assert calls == [True]
     assert outside_file.read_text() == "inert outside file\n"
     assert {name: (output / name).read_bytes() for name in completed} == completed
@@ -895,7 +943,11 @@ def test_partial_resume_log_confinement_at_capture(tmp_path, monkeypatch, log_ca
     else:
         assert result.exit_code == 0, (result.output, result.exception)
         saved = yaml.safe_load((output / "return-contract.yaml").read_text())
-        expected = "" if log_case == "missing" else str((output / "execution-log.jsonl").resolve())
+        expected = (
+            ""
+            if log_case == "missing"
+            else str((output / "execution-log.jsonl").resolve())
+        )
         assert saved["artifacts"]["event_log_jsonl"] == expected
         assert saved["artifacts"]["done_sentinel"] == ""
         assert state == "terminal"

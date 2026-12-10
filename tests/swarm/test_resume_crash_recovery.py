@@ -659,7 +659,9 @@ def test_resume_completion_policy_status_and_order(
             expected = (out / filename).resolve()
             assert expected.is_file()
             assert saved_contract["artifacts"][field] == str(expected)
-            assert Path(saved_contract["artifacts"][field]).is_relative_to(out.resolve())
+            assert Path(saved_contract["artifacts"][field]).is_relative_to(
+                out.resolve()
+            )
         assert saved_contract["artifacts"]["done_sentinel"] == ""
         assert events == ["accepted"]
         events.append("contract")
