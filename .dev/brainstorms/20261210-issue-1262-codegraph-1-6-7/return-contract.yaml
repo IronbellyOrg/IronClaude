@@ -1,0 +1,17 @@
+contract_version: "1.0"
+status: partial
+seed_brief_path: .dev/brainstorms/20261210-issue-1262-codegraph-1-6-7/seed-brief.md
+merged_output_path: .dev/brainstorms/20261210-issue-1262-codegraph-1-6-7/merged-requirements.md
+convergence_score: null
+adversarial_artifacts_dir: null
+domain: code
+proposal_count: 1
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-light
+    quality_tier: skipped
+handoff_action: design
+handoff_output_path: null
+unresolved_conflicts: []
+note: "Wave 3 (adversarial) skipped on purpose; coordinator asked for a short record scaled to a version-pin change."

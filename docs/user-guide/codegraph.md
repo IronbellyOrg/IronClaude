@@ -14,7 +14,7 @@ Source: `src/superclaude/core/CODEGRAPH.md` lines 7, 11-34, 66-70; `CHANGELOG.md
 
 ## Install and removal
 
-`superclaude install` (and so `./update.sh` from a clone) installs a pinned, checksum-verified codegraph 1.6.2 and registers it as a user-level MCP server; there is nothing extra to install. Restart your Claude sessions after an install so they load it. To remove it, follow [Removing codegraph](mcp-installation.md#removing-codegraph) in the MCP installation guide.
+`superclaude install` (and so `./update.sh` from a clone) installs a pinned, checksum-verified codegraph 1.6.7 and registers it as a user-level MCP server; there is nothing extra to install. Restart your Claude sessions after an install so they load it. To remove it, follow [Removing codegraph](mcp-installation.md#removing-codegraph) in the MCP installation guide.
 
 Source: `CHANGELOG.md` lines 91-94; `src/superclaude/cli/install_mcp.py` lines 962-966.
 
@@ -44,7 +44,7 @@ Source: `src/superclaude/hooks/hooks.json` lines 23-31; `src/superclaude/hooks/s
 
 `/sc:graph` (or `/sc:graph status`) prints eight lines in this order:
 
-1. `codegraph <version> (pin <pin>: match|MISMATCH|unknown)`: the installed version against the pinned 1.6.2.
+1. `codegraph <version> (pin <pin>: match|MISMATCH|unknown)`: the installed version against the pinned 1.6.7.
 2. `index: <state> (<relation>), checked <time>`: the index state (`fresh`, `stale`, `not_initialized`, `foreign_index`, `absent`, `disabled` or `error`) and whose index answers (`own`, `parent`, `none` or `unknown`).
 3. `access: <mcp|cli|none>; MCP lookup tools listed: yes|no`.
 4. `counts: <files> files, <nodes> nodes, <edges> edges`.

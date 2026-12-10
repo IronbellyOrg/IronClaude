@@ -503,7 +503,7 @@ def test_install_list_prints_codegraph_block_read_only(
     monkeypatch.setattr(install_mcp, "_run_command", forbidden)
     result = CliRunner().invoke(main, ["install", "--list"])
     assert result.exit_code == 0, result.output
-    assert "codegraph MCP (pinned v1.6.2; user scope):" in result.output
+    assert "codegraph MCP (pinned v1.6.7; user scope):" in result.output
     assert "Executable: missing" in result.output
     assert "Owner: none" in result.output
     assert "User registration: absent" in result.output

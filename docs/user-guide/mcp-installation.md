@@ -6,7 +6,7 @@ SuperClaude provides a convenient CLI command for installing and managing MCP (M
 
 `superclaude install` (and so `./update.sh`) installs **codegraph**, a code-graph server (symbols, callers, impact, file outlines), as a required user-level phase. Everything else is opt-in through `superclaude mcp`.
 
-- **Pinned and verified.** The phase uses codegraph `v1.6.2` only. It first looks for a copy that already prints `1.6.2` (`codegraph` on `PATH`, then `~/.local/bin/codegraph`; a copy baked into an image is reused with no network). Otherwise it downloads the release tarball for your platform (Linux or macOS, x64 or arm64), checks its SHA-256 against the value pinned in the source, and only then extracts it to `~/.codegraph/versions/v1.6.2/`. It never runs upstream's `install.sh` or `codegraph install`.
+- **Pinned and verified.** The phase uses codegraph `v1.6.7` only. It first looks for a copy that already prints `1.6.7` (`codegraph` on `PATH`, then `~/.local/bin/codegraph`; a copy baked into an image is reused with no network). Otherwise it downloads the release tarball for your platform (Linux or macOS, x64 or arm64), checks its SHA-256 against the value pinned in the source, and only then extracts it to `~/.codegraph/versions/v1.6.7/`. It never runs upstream's `install.sh` or `codegraph install`.
 - **Registered at user scope**, equivalent to:
 
   ```text
@@ -25,10 +25,10 @@ SuperClaude provides a convenient CLI command for installing and managing MCP (M
 | Stage | Typical cause | What to do |
 |---|---|---|
 | prerequisites | `claude` missing or `claude --version` fails | Install Claude Code, rerun `superclaude install` |
-| platform | not Linux or macOS on x64 or arm64 | Install codegraph yourself so `codegraph --version` prints `1.6.2`, rerun |
+| platform | not Linux or macOS on x64 or arm64 | Install codegraph yourself so `codegraph --version` prints `1.6.7`, rerun |
 | download | network error, proxy, timeout | Fix the network (`https_proxy` is honoured), rerun |
 | checksum | the file does not match the pinned SHA-256 | Do not retry blindly: report it |
-| extract | bad archive, or the extracted copy is not `1.6.2` | Rerun; report if it repeats |
+| extract | bad archive, or the extracted copy is not `1.6.7` | Rerun; report if it repeats |
 | registration | `~/.claude.json` unreadable or `claude mcp` failed | Fix the file or run the printed command, rerun |
 
 ### Removing codegraph

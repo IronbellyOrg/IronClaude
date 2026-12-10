@@ -1,5 +1,5 @@
-# SHA256SUMS lines of github.com/colbymchenry/codegraph release v1.6.2, fetched 2026-10-30T14:07:34Z with gh release download. tests/cli/test_install_codegraph.py compares cg.SHA256 to these lines.
-d74d1bfb4060db63ec3c2b72c4e17f76c31978af3bad6ace4370d1501ac0662e  codegraph-darwin-arm64.tar.gz
-53d1a4d1a9af31d6cec11b346df2ae792087081e13f623f583e27783c1e7f9bc  codegraph-darwin-x64.tar.gz
-c8c6be292be21d00dea26bad8b28d434731cf612fb8cc475dc10f5b3038b5b64  codegraph-linux-arm64.tar.gz
-ef0af416092128fb1ccc723786000b7edf4a6971fe604acd08bf966e4f37b828  codegraph-linux-x64.tar.gz
+# SHA256SUMS lines of github.com/colbymchenry/codegraph release v1.6.7, fetched 2026-12-10 with gh release download v1.6.7 --repo colbymchenry/codegraph --pattern SHA256SUMS (issue 1262). tests/cli/test_install_codegraph.py compares cg.SHA256 to these lines.
+76ed0835ec605ee7c3542325c33af358e53f75db9280eae1eea6636f62f7542e  codegraph-darwin-arm64.tar.gz
+7948dfea4a74d63bfb68c700091de89dbd372e76c47ba9ce56fecb021afa430e  codegraph-darwin-x64.tar.gz
+bc1628a1c1aed58db08976fcbf7f297c9a166b6a112c09ca08c588549c4e4dec  codegraph-linux-arm64.tar.gz
+55910bef8053997c5ffd0224e87d6543a498f0ad7ac320458fb33df662217a16  codegraph-linux-x64.tar.gz

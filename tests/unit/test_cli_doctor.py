@@ -238,7 +238,7 @@ def cg_home(tmp_path, monkeypatch):
     return SimpleNamespace(home=home, path=path_dir, tmp=tmp_path)
 
 
-def _stub(path: Path, version: str = "1.6.2") -> Path:
+def _stub(path: Path, version: str = "1.6.7") -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(f"#!/bin/sh\necho {version}\n")
     path.chmod(0o755)
@@ -284,7 +284,7 @@ def test_codegraph_doctor_reports_version_drift_but_passes(cg_home):
     _register(cg_home, old)
     result = _check_codegraph(home=cg_home.home)
     assert result["passed"] is True
-    assert "prints 1.5.0, the pin is 1.6.2" in _details(result)
+    assert "prints 1.5.0, the pin is 1.6.7" in _details(result)
 
 
 def test_codegraph_doctor_reports_upstream_leftovers_but_passes(cg_home):

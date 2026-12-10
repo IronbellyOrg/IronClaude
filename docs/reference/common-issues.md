@@ -74,7 +74,7 @@ Windows support is not verified. `superclaude install` has no option to choose
 the Claude config folder: `--target` only sets the commands folder (default
 `~/.claude/commands/sc`). The automatic codegraph download covers Linux and
 macOS on x64 or arm64 only; on any other platform `superclaude install` exits 1
-unless a `codegraph` that prints `1.6.2` is already on `PATH` or in
+unless a `codegraph` that prints `1.6.7` is already on `PATH` or in
 `~/.local/bin`.
 
 **macOS:**

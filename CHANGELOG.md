@@ -4,6 +4,10 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: codegraph pinned to 1.6.7 (IronClaude issue 1262)
+
+- `superclaude install` now installs and expects codegraph `1.6.7` instead of `1.6.2`: `VERSION` and all four SHA-256 values in `install_codegraph.py` match the v1.6.7 release's published `SHA256SUMS`, and the guide's `Pinned codegraph version:` line, the `/sc:graph` and `/sc:impact` notes and the install docs say 1.6.7. A codegraph that prints another version (including `1.6.2`) is replaced by a download of v1.6.7; the older version folder is pruned on the next run. Re-index existing projects with `codegraph index` after upgrading, as the codegraph 1.6.3 to 1.6.7 release notes advise; nothing else in codegraph's commands, tools or output changed for IronClaude.
+
 ### Breaking: six more agents removed (IronClaude issue 1188)
 
 - `business-panel-experts` is removed: it was a persona agent that no command or skill named. Its plugin copy under `plugins/superclaude/agents/` is removed too. The installer removes an unchanged installed copy through the retire step. The retire step removes only copies whose bytes match a released tag (v5.0.0, v6.0.0 or v6.1.0), so a copy installed from `integration` or `master` after v6.1.0 stays and is deleted by hand.

@@ -13,7 +13,7 @@ Name: codegraph
 Purpose: Code structure of the current git worktree (symbols, callers, callees, impact, file outlines)
 Category: Code Understanding
 Auto-Managed: true for installation and indexing; its tools are called explicitly
-Installed by: superclaude install (required phase). It installs the pinned codegraph 1.6.2 and
+Installed by: superclaude install (required phase). It installs the pinned codegraph 1.6.7 and
               registers the MCP server at user scope as `codegraph serve --mcp`. A failure in this
               phase makes superclaude install exit 1. Every other MCP server below is optional and
               installed with `superclaude mcp --servers <name>`.

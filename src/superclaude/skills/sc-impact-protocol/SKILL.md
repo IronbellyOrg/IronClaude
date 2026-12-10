@@ -125,8 +125,8 @@ readiness:
   access: mcp
   index_state: fresh
   checked_at: 2026-10-31T09:20:03Z
-  cli_version: 1.6.2
-  pin: 1.6.2
+  cli_version: 1.6.7
+  pin: 1.6.7
   pin_match: true
   worktree_root: /path/to/worktree
   project_path: /path/to/worktree

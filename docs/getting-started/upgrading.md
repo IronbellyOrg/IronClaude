@@ -28,7 +28,7 @@ You need:
 - the Claude Code CLI `claude` on `PATH` (`claude --version` must work);
 - network access to GitHub, to install the package and download codegraph;
 - Linux or macOS on x64 or arm64 for the automatic codegraph download (on any
-  other platform the install exits 1 unless a `codegraph` that prints `1.6.2`
+  other platform the install exits 1 unless a `codegraph` that prints `1.6.7`
   is already on `PATH` or in `~/.local/bin`);
 - `pipx` (or pip: see the Management section of [Installation](installation.md)).
 
@@ -103,7 +103,7 @@ without `pipx` it stops at that first command (exit 127). Install pipx with
    output-style, core, agent or template file that differs from the shipped one
    is saved as `<name>.bak.<UTC time>` first. Releases 6.1.0 and earlier
    overwrite core files, agents and templates with no copy.
-2. Installs codegraph 1.6.2: downloads the release for your platform, checks its
+2. Installs codegraph 1.6.7: downloads the release for your platform, checks its
    SHA-256, extracts it under `~/.codegraph/`, links `~/.local/bin/codegraph`
    and registers it as a user-scope MCP server.
 3. Retires old MCP registrations at user scope. It removes the
@@ -138,8 +138,8 @@ printed (temporary paths shortened to `~`):
 
 ```text
 📦 Installing codegraph (required user-level phase)...
-installed codegraph 1.6.2 (SHA-256 verified) at ~/.codegraph/versions/v1.6.2
-Registration: exact user stdio entry verified (codegraph 1.6.2 at ~/.codegraph/versions/v1.6.2/bin/codegraph). Restart Claude sessions to load it; no indexing or live MCP handshake was performed.
+installed codegraph 1.6.7 (SHA-256 verified) at ~/.codegraph/versions/v1.6.7
+Registration: exact user stdio entry verified (codegraph 1.6.7 at ~/.codegraph/versions/v1.6.7/bin/codegraph). Restart Claude sessions to load it; no indexing or live MCP handshake was performed.
 
 📦 Retiring stale MCP registrations...
    Retired MCP registrations (user scope only):

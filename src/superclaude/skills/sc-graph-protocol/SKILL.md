@@ -47,8 +47,8 @@ There is no `--caller` flag.
 ## `status` (default)
 
 1. **G-R Readiness.** Run R1-R6 above and keep every field.
-2. **G-T Telemetry.** If the binary is present: `codegraph telemetry status`, then classify the line that starts with `Telemetry:` (codegraph 1.6.2 prints a blank first line, then for example `Telemetry: enabled (your saved choice)`): `enabled` or `on` → `telemetry: on` and token `graph:telemetry_on`; `disabled` or `off` → `off`; no such line → `unknown`. The report prints the opt-out the user applies: add `export CODEGRAPH_TELEMETRY=0` (or `export DO_NOT_TRACK=1`) to the shell profile. This skill never changes the telemetry setting.
-3. **G-C Counts.** From the R4 text: CLI `Files:`, `Nodes:`, `Edges:` lines (printed with thousands separators, for example `8,824`; drop the commas), or MCP `Files indexed:`, `Total nodes:`, `Total edges:` (inside `**…**` markup) → integer `counts {files, nodes, edges}`; a miss gives `counts: null` and `graph:parse_failed`, not an error. When R4 skipped `status` because an init is running, there is no text to parse: `counts: null`, `pending: unknown` and `worktree_relation: unknown`, with no `graph:parse_failed`. codegraph 1.6.2 reports pending changes as counts, not file names (Phase 3 experiment E-1), so `pending` is a sorted list only when file names are printed, else `unknown`; the screen shows the pending count when one is printed.
+2. **G-T Telemetry.** If the binary is present: `codegraph telemetry status`, then classify the line that starts with `Telemetry:` (codegraph 1.6.7 prints a blank first line, then for example `Telemetry: enabled (your saved choice)`): `enabled` or `on` → `telemetry: on` and token `graph:telemetry_on`; `disabled` or `off` → `off`; no such line → `unknown`. The report prints the opt-out the user applies: add `export CODEGRAPH_TELEMETRY=0` (or `export DO_NOT_TRACK=1`) to the shell profile. This skill never changes the telemetry setting.
+3. **G-C Counts.** From the R4 text: CLI `Files:`, `Nodes:`, `Edges:` lines (printed with thousands separators, for example `8,824`; drop the commas), or MCP `Files indexed:`, `Total nodes:`, `Total edges:` (inside `**…**` markup) → integer `counts {files, nodes, edges}`; a miss gives `counts: null` and `graph:parse_failed`, not an error. When R4 skipped `status` because an init is running, there is no text to parse: `counts: null`, `pending: unknown` and `worktree_relation: unknown`, with no `graph:parse_failed`. codegraph 1.6.7 reports pending changes as counts, not file names (Phase 3 experiment E-1), so `pending` is a sorted list only when file names are printed, else `unknown`; the screen shows the pending count when one is printed.
 4. **G-N next_action** (first match wins):
 
    | Condition | `next_action` | Message line |
@@ -130,8 +130,8 @@ access: mcp
 index_state: fresh
 worktree_root: /path/to/worktree
 worktree_relation: own
-cli_version: 1.6.2
-pin: 1.6.2
+cli_version: 1.6.7
+pin: 1.6.7
 pin_match: true
 mcp_tools_listed: true
 counts: {files: 500, nodes: 9926, edges: 23949}

@@ -35,14 +35,14 @@ def run(argv, timeout):
     return done.returncode, done.stdout
 
 
-def stub(path: Path, version: str = "1.6.2") -> Path:
+def stub(path: Path, version: str = "1.6.7") -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(f"#!/bin/sh\necho {version}\n")
     path.chmod(0o755)
     return path
 
 
-def tarball(version: str = "1.6.2", extra=None) -> bytes:
+def tarball(version: str = "1.6.7", extra=None) -> bytes:
     """A fixture release tarball: codegraph-linux-x64/bin/codegraph printing version."""
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
@@ -93,7 +93,7 @@ def serve(monkeypatch, data: bytes, *, pin: bool = True) -> list:
     return urls
 
 
-def vdir(home: Path, tag: str = "v1.6.2") -> Path:
+def vdir(home: Path, tag: str = "v1.6.7") -> Path:
     return home / ".codegraph" / "versions" / tag
 
 
@@ -148,7 +148,7 @@ def test_u3_path_copy_is_reused(box):
     baked = stub(box.path / "codegraph")
     ok, message, launcher = cg.acquire(run)
     assert ok and launcher == baked.resolve()
-    assert "using codegraph 1.6.2" in message
+    assert "using codegraph 1.6.7" in message
     assert "warning" not in message
 
 
@@ -168,11 +168,11 @@ def test_u5_download_extracts_and_links(box, monkeypatch):
     assert ok, message
     assert urls == [
         "https://github.com/colbymchenry/codegraph/releases/download/"
-        "v1.6.2/codegraph-linux-x64.tar.gz"
+        "v1.6.7/codegraph-linux-x64.tar.gz"
     ]
     target = vdir(box.home) / "bin" / "codegraph"
     assert launcher == target.resolve()
-    assert run([str(target), "--version"], 10) == (0, "1.6.2\n")
+    assert run([str(target), "--version"], 10) == (0, "1.6.7\n")
     assert os.readlink(box.home / ".local/bin/codegraph") == str(target)
     assert os.readlink(box.home / ".codegraph/current") == str(vdir(box.home))
     assert not list((box.home / ".codegraph").glob(".dl-*"))
@@ -234,7 +234,7 @@ def test_u8_download_failure_names_url_and_recovery(box, monkeypatch, error):
     monkeypatch.setattr(cg, "_download", boom)
     ok, message, _ = cg.acquire(run)
     assert not ok
-    assert "download" in message and "releases/download/v1.6.2" in message
+    assert "download" in message and "releases/download/v1.6.7" in message
     assert "rerun superclaude install" in message
     assert "Traceback" not in message
     assert not list((box.home / ".codegraph").glob(".dl-*"))
@@ -267,7 +267,7 @@ def test_u20_receipt_only_after_verified_download(box, monkeypatch):
     serve(monkeypatch, tarball())
     assert cg.acquire(run)[0]
     receipt = cg.read_receipt()
-    assert receipt["tag"] == "v1.6.2" and receipt["complete"] is True
+    assert receipt["tag"] == "v1.6.7" and receipt["complete"] is True
     assert receipt["sha256"] == cg.SHA256[ASSET]
     assert receipt["version_dirs"] == [str(vdir(box.home))]
     assert set(receipt["links"]) == {
@@ -636,8 +636,8 @@ def test_list_block_reports_owned_install_and_registration_state(
     assert install_mcp.install_codegraph_mcp()[0]
     lines = install_mcp.codegraph_list_lines()
     target = vdir(box.home) / "bin" / "codegraph"
-    assert lines[0] == "codegraph MCP (pinned v1.6.2; user scope):"
-    assert lines[1] == f"   Executable: {target} (1.6.2)"
+    assert lines[0] == "codegraph MCP (pinned v1.6.7; user scope):"
+    assert lines[1] == f"   Executable: {target} (1.6.7)"
     assert lines[2].startswith(f"   Owner: owned (receipt) {vdir(box.home)}")
     assert f"{box.home}/.local/bin/codegraph -> {target}" in lines[2]
     assert lines[3] == "   User registration: matches"
@@ -656,7 +656,7 @@ def test_list_block_reports_owned_install_and_registration_state(
 def test_list_block_marks_external_copy_not_owned(box, claude):
     baked = stub(box.path / "codegraph")
     lines = install_mcp.codegraph_list_lines()
-    assert lines[1] == f"   Executable: {baked.resolve()} (1.6.2)"
+    assert lines[1] == f"   Executable: {baked.resolve()} (1.6.7)"
     assert lines[2] == f"   Owner: external: {baked.resolve()}, not owned"
     assert lines[3] == "   User registration: absent"
 
@@ -688,7 +688,7 @@ def test_codegraph_ready_for_an_owned_entry_only_if_its_command_prints_the_pin(
     assert install_mcp.codegraph_ready() == (True, "")
     claude.seed({"codegraph": dict(owned, command=str(stale))})
     ready, reason = install_mcp.codegraph_ready()
-    assert not ready and "does not print 1.6.2" in reason
+    assert not ready and "does not print 1.6.7" in reason
     assert install_mcp.codegraph_list_lines()[4].startswith(
         "   Ready for Serena retirement: no ("
     )

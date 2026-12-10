@@ -33,11 +33,11 @@ For the user-facing view, see [codegraph user guide](../user-guide/codegraph.md)
 
 `install_codegraph.acquire()` returns `(ok, message, launcher path)` and is written not to raise for expected faults (`install_codegraph.py:271-365`). It uses only the standard library.
 
-1. **Pin.** `VERSION = "1.6.2"`, `TAG = "v1.6.2"`, and a SHA-256 table with one digest per asset (`install_codegraph.py:26-33`).
-2. **Discover first, no network.** `inspect_binary()` looks at `codegraph` on `PATH`, then `~/.local/bin/codegraph`, runs `--version` on each (10 s timeout) and accepts the first copy that prints exactly `1.6.2` (`install_codegraph.py:37-38,97-128`). A found copy is used as is; the pointer file is written and a warning is added when the `PATH` copy is not the one being registered (`install_codegraph.py:155-163,273-278`).
-3. **Platform table.** Only `linux` and `darwin` on `x64` or `arm64` get an automatic install (`install_codegraph.py:46-52`). Any other platform fails with a message telling the user to install a copy that prints `1.6.2` themselves (`install_codegraph.py:280-289`).
-4. **Pre-existing directory rule.** If `~/.codegraph/versions/v1.6.2` exists but the receipt does not list it (for example, upstream's own installer created it), it is used only when its binary prints the pin; otherwise the install fails and asks the user to remove it (`install_codegraph.py:291-306`).
-5. **Download.** One call to `https://github.com/colbymchenry/codegraph/releases/download/v1.6.2/codegraph-<asset>.tar.gz` with a 60 s timeout, into a temporary `~/.codegraph/.dl-*` directory that is always deleted (`install_codegraph.py:37,186-190,308-327,356-357`). A download error names the URL and the expected SHA-256 so the user can do it by hand.
+1. **Pin.** `VERSION = "1.6.7"`, `TAG = "v1.6.7"`, and a SHA-256 table with one digest per asset (`install_codegraph.py:26-33`).
+2. **Discover first, no network.** `inspect_binary()` looks at `codegraph` on `PATH`, then `~/.local/bin/codegraph`, runs `--version` on each (10 s timeout) and accepts the first copy that prints exactly `1.6.7` (`install_codegraph.py:37-38,97-128`). A found copy is used as is; the pointer file is written and a warning is added when the `PATH` copy is not the one being registered (`install_codegraph.py:155-163,273-278`).
+3. **Platform table.** Only `linux` and `darwin` on `x64` or `arm64` get an automatic install (`install_codegraph.py:46-52`). Any other platform fails with a message telling the user to install a copy that prints `1.6.7` themselves (`install_codegraph.py:280-289`).
+4. **Pre-existing directory rule.** If `~/.codegraph/versions/v1.6.7` exists but the receipt does not list it (for example, upstream's own installer created it), it is used only when its binary prints the pin; otherwise the install fails and asks the user to remove it (`install_codegraph.py:291-306`).
+5. **Download.** One call to `https://github.com/colbymchenry/codegraph/releases/download/v1.6.7/codegraph-<asset>.tar.gz` with a 60 s timeout, into a temporary `~/.codegraph/.dl-*` directory that is always deleted (`install_codegraph.py:37,186-190,308-327,356-357`). A download error names the URL and the expected SHA-256 so the user can do it by hand.
 6. **Checksum.** The archive's SHA-256 must equal the pinned digest; a mismatch fails with both values (`install_codegraph.py:328-330`).
 7. **Strict extraction.** At most 20,000 members and 2 GiB in total; every member must be a regular file or directory under the single `codegraph-<asset>/` prefix, with no absolute path and no `..` (`install_codegraph.py:39-40,193-207`). Files are created with `O_EXCL` and `O_NOFOLLOW`, mode 0755 or 0644 only (`install_codegraph.py:210-224`). The extracted binary must print the pin before anything is moved into place (`install_codegraph.py:338-340`).
 8. **Receipt written first.** The receipt `~/.codegraph/.superclaude-receipt.json` (mode 0600, atomic write) records each version directory and link before it is created, so removal never guesses what IronClaude owns (`install_codegraph.py:59-60,79-86,342-353`).
@@ -116,13 +116,15 @@ The code shows where the pin lives and what checks it. This is not a documented 
 |---|---|
 | `src/superclaude/cli/install_codegraph.py:26-33` | `VERSION`, `TAG` and the four SHA-256 digests |
 | `src/superclaude/cli/install_codegraph.py:34-35` | `MCP_TOOLS`, chosen by the schema-cost check in `.dev/codegraph-migration/evidence/P2-mcp-tools-schema.md` |
-| `src/superclaude/core/CODEGRAPH.md:34` (and the byte-identical `plugins/superclaude/core/CODEGRAPH.md`) | `Pinned codegraph version: 1.6.2` |
-| `src/superclaude/commands/graph.md:55`, `src/superclaude/skills/sc-graph-protocol/SKILL.md:50-51,133-134`, `src/superclaude/skills/sc-impact-protocol/SKILL.md:128-129` | Text and examples that name 1.6.2 behaviour |
+| `src/superclaude/core/CODEGRAPH.md:34` (and the byte-identical `plugins/superclaude/core/CODEGRAPH.md`) | `Pinned codegraph version: 1.6.7` |
+| `src/superclaude/commands/graph.md:55`, `src/superclaude/skills/sc-graph-protocol/SKILL.md:50-51,133-134`, `src/superclaude/skills/sc-impact-protocol/SKILL.md:128-129` | Text and examples that name 1.6.7 behaviour |
 
 Tests that pin it:
 
 - `tests/cli/test_install_codegraph.py:126-141` checks that the digest table equals the release checksums saved in `.dev/codegraph-migration/evidence/P2-release-SHA256SUMS.txt`, that `TAG` is `v` plus `VERSION`, and that `MCP_TOOLS` matches the evidence file and leaves out `explore`.
 - `tests/core/test_codegraph_guide.py:76-85` checks that the guide's pin line equals `VERSION`; `tests/core/test_codegraph_guide.py:133` checks that the plugin copy is byte-identical.
-- Test fixtures hard-code `1.6.2` (`tests/cli/test_install_codegraph.py:38,45,96`; `tests/unit/test_cli_doctor.py:241,287`; `tests/cli/test_update_command.py:367`).
+- Test fixtures hard-code `1.6.7` (`tests/cli/test_install_codegraph.py:38,45,96`; `tests/unit/test_cli_doctor.py:241,287`; `tests/cli/test_update_command.py:367`).
 
-UNVERIFIED: how to fetch and save a new release's checksum file, how to rerun the schema-cost check, and whether the `1.6.2` behaviour notes in `/sc:graph` and its skill still hold for a newer codegraph. No script or document in the repository describes these steps.
+To move the pin (as issue 1262 did from 1.6.2 to 1.6.7): fetch the new release's checksums with `gh release download v<version> --repo colbymchenry/codegraph --pattern SHA256SUMS`, copy its four `darwin`/`linux` `.tar.gz` lines under a one-line header into `P2-release-SHA256SUMS.txt`, type the same four digests into `SHA256`, and change every place in the table above. Then run the real installer once against the new download. The 1.6.7 behaviour check (version string, tarball layout, the seven registered tools, the CLI forms and status wording the guide relies on) is in `.dev/brainstorms/20261210-issue-1262-codegraph-1-6-7/seed-brief.md`.
+
+UNVERIFIED: how to rerun the schema-cost check behind `MCP_TOOLS`, and whether the 1.6.7 behaviour notes in `/sc:graph` and its skill still hold for a newer codegraph than 1.6.7. No script or document in the repository describes the schema-cost rerun.

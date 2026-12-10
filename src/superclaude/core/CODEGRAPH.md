@@ -31,7 +31,7 @@ Who indexes: Phase 2's SessionStart hook starts `codegraph init --yes` in every 
 
 Add the matching token to the host primitive's existing `degraded` / `degraded_components` list and continue on the floor; no token stops a run. A single lookup that fails or returns nothing records `graph:empty` the same way (`graph:truncated` for a caller list shorter than its total, `graph:unresolved` for a row you could not confirm); no new token is added. For `graph:not_initialized` tell the user: run `/sc:graph status`; it reports `next_action: run_graph_init`. `graph:disabled` means the user set `SUPERCLAUDE_CODEGRAPH_PRIMITIVES=off`.
 
-Pinned codegraph version: 1.6.2
+Pinned codegraph version: 1.6.7
 Freshness experiment E-1: outcome-A
 
 E-1 outcome A: CLI `status` lists pending files right after a write even with no MCP server running, so a stale index is detectable; graph rows are still leads only until confirmed (rule 1).

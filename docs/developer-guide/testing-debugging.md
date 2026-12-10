@@ -134,8 +134,8 @@ fi
 # (no download, no claude mcp call)
 superclaude install --list
 # Expected, near the end:
-# codegraph MCP (pinned v1.6.2; user scope):
-#    Executable: <your home>/.codegraph/versions/v1.6.2/bin/codegraph (1.6.2)
+# codegraph MCP (pinned v1.6.7; user scope):
+#    Executable: <your home>/.codegraph/versions/v1.6.7/bin/codegraph (1.6.7)
 #    Owner: owned (receipt) ...
 #    User registration: matches
 #    Ready for Serena retirement: yes

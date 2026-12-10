@@ -39,7 +39,7 @@
 **Platforms.** `superclaude install` always installs codegraph (see
 [codegraph](#codegraph)). Its automatic install supports Linux and macOS on x64
 or arm64 only. On any other platform, including Windows, `superclaude install`
-exits 1 unless a `codegraph` that prints `1.6.2` for `codegraph --version` is
+exits 1 unless a `codegraph` that prints `1.6.7` for `codegraph --version` is
 already on `PATH` or in `~/.local/bin`. Most installed hooks are bash scripts.
 
 > **IronClaude vs. the PyPI package.** IronClaude is a fork that still ships under the
@@ -352,7 +352,7 @@ registered, and only the verbose output shows that line.
 | IronClaude plugin catalog (pinned third-party plugins such as Ponytail; rewritten on every run) | `~/.claude/ironclaude-marketplace/` |
 | ccsession launchers (links into the `ccsession-tag` skill) | `~/.local/bin/ccsession`, `~/.local/bin/ccsession-orca` |
 | ccsession settings file (created from the example only when missing) | `~/.claude/ccsession.env` |
-| codegraph 1.6.2 (downloaded, SHA-256 verified) | `~/.codegraph/`, link `~/.local/bin/codegraph` |
+| codegraph 1.6.7 (downloaded, SHA-256 verified) | `~/.codegraph/`, link `~/.local/bin/codegraph` |
 | codegraph user-scope MCP registration | the `codegraph` entry under `mcpServers` in `~/.claude.json` |
 
 </div>
@@ -579,8 +579,8 @@ codegraph is a code-graph MCP server (symbols, callers, impact, file outlines).
 Installing it is a required phase of every `superclaude install`, with or
 without `--force`:
 
-- It reuses a `codegraph` that prints `1.6.2` (on `PATH` or in `~/.local/bin`);
-  otherwise it downloads the pinned v1.6.2 release for your platform from
+- It reuses a `codegraph` that prints `1.6.7` (on `PATH` or in `~/.local/bin`);
+  otherwise it downloads the pinned v1.6.7 release for your platform from
   GitHub, checks its SHA-256 and extracts it under `~/.codegraph/`.
 - It registers codegraph as a user-scope MCP server in `~/.claude.json`.
 - It needs the `claude` CLI and, for the download, network access. If the

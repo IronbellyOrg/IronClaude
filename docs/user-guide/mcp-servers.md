@@ -41,7 +41,7 @@ MCP (Model Context Protocol) servers extend Claude Code's capabilities through s
 
 **Purpose**: Code structure answers from an indexed graph: where a symbol is defined, who calls it, what a change affects, and file outlines
 **Triggers**: Symbol, caller, callee and impact questions; reading a file's outline before an edit. When codegraph is unavailable, Claude falls back to Grep and Read
-**Install**: Installed for you by `superclaude install` as a required phase, pinned to codegraph 1.6.2 and registered as a user-scope MCP server. You do not need to add it with `superclaude mcp`
+**Install**: Installed for you by `superclaude install` as a required phase, pinned to codegraph 1.6.7 and registered as a user-scope MCP server. You do not need to add it with `superclaude mcp`
 **Tools**: seven tools: `codegraph_node`, `codegraph_search`, `codegraph_callers`, `codegraph_callees`, `codegraph_impact`, `codegraph_files`, `codegraph_status`
 
 ```bash

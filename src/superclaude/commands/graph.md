@@ -52,7 +52,7 @@ These steps run only for `init`, after the skill's preflight returned `init.form
 1. **Guard.** Continue only if the user's own message starts with `/sc:graph init`. Otherwise print "init runs only when you type it" and stop. A skill, an agent or another command never reaches the steps below.
 2. **Run once** (timeout 600000 ms), exactly one of:
    - `form: default` → `codegraph init --yes <worktree_root>`
-   - `form: worktree_local` → `codegraph init -i`, run in `worktree_root` (the skill refused with `cwd_mismatch` if the session is elsewhere). In codegraph 1.6.2 `-i` is a deprecated alias that is still accepted, and init inside a nested worktree builds its own `.codegraph/` (Phase 3 experiment E-2).
+   - `form: worktree_local` → `codegraph init -i`, run in `worktree_root` (the skill refused with `cwd_mismatch` if the session is elsewhere). In codegraph 1.6.7 `-i` is a deprecated alias that is still accepted, and init inside a nested worktree builds its own `.codegraph/` (Phase 3 experiment E-2).
    Record the exit code. Never prefix the call with environment variables.
 3. **Verify.** Invoke `> Skill sc:graph-protocol` again with `status --post-init <exit-code>`, plus the user's `--output-dir` if given. The skill re-checks the index once and reports `success`, `partial` or `failed`.
 
