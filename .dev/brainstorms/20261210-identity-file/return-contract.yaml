@@ -1,0 +1,27 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261210-identity-file/seed-brief.md
+merged_output_path: .dev/brainstorms/20261210-identity-file/merged-requirements.md
+convergence_score: 1.00   # unanimous on 13 of 13 diff points after Round 2; 0.77 after Round 1
+adversarial_artifacts_dir: .dev/brainstorms/20261210-identity-file/adversarial/
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary      # git grep and file reads; /sc:analyze not invoked
+  - source: research-light
+    quality_tier: skipped      # --research none
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: []       # 8 open questions for the owner are in merged-requirements.md section 8; none is a debate conflict
+telemetry:
+  agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',sonnet:analyzer:'focus on root-cause analysis and evidence-based reasoning for architecture',haiku:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'"
+  model_note: "Model names are labels only. No agent had a model set (rule 6 of 00-SHARED-CONTEXT.md overrides the protocol's model rotation)."
+  token_usage_subagents_approx: 1010000   # variants 431.8K, debate round 1 353.8K, round 2 about 27.6K, merge 199.4K (agent-reported, may include cache reads)
+  token_estimate_wave3: 540000
+  hard_kill_threshold: 675000             # 1.25 x estimate; NOT enforced mid-run: usage was only read after each agent finished
+  deviations:
+    - "Step 3 scored by the orchestrating session, not independent scorers; reverse-order pass covered quantitative metrics only; rubric grouped into 6 dimensions"
+    - "Round 2.5 invariant probe not run as a separate round"
+    - "Variant 2 agent needed one nudge (file did not appear for 4 minutes); it finished without respawn"
+    - "Wave 1 dialogue answered from the brief (no questions to the owner, per rule 8)"

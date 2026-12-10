@@ -1,0 +1,104 @@
+file	names	kind	mirror	promotion_path	slice
+.github/PULL_REQUEST_TEMPLATE.md	integration	c			4
+.github/rulesets/protect-integration.json	integration	d			1
+.github/rulesets/protect-master.json	master	d			1
+.github/workflows/README.md	master,integration	c		yes	1
+.github/workflows/boundary-guard.yml	master,integration	d			1
+.github/workflows/contract3-generator-constraint-lint.yml	master,integration	d			1
+.github/workflows/test.yml	master,integration	d			1
+CLAUDE.md	master,integration	b		yes	3
+CONTRIBUTING.md	integration,master	c		yes	4
+commands/sc-document.md	integration	noise	mirror		-
+commands/sc-implement.md	integration	noise	mirror		-
+docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md	main,master	c			4
+docs/designs/issue-closeout-coordinator-route.md	integration	c			4
+docs/designs/issue-watcher-live-test.md	integration	c			4
+docs/designs/issue-watcher-setup.md	integration,master	c			4
+docs/designs/orchestrator-mode.md	master	c			4
+docs/designs/sc-closeout.md	master,main	c			4
+docs/designs/sc-issue-claim-pipeline-flag.md	main,master	c			4
+docs/designs/sc-issue-launch-level-hook.md	main,master,integration	c			4
+docs/developer-guide/README.md	integration,master	c		yes	4
+docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md	integration	c			4
+docs/developer-guide/branch-protection.md	master,main,integration	c		yes	1
+docs/developer-guide/contributing-code.md	integration,master	c		yes	4
+docs/developer-guide/documentation-index.md	integration,master	c		yes	4
+docs/developer-guide/release-procedure.md	integration,master	c		yes	4
+docs/generated/contributor-knowledge-base/contributor-workflow.md	integration	noise			-
+docs/memory/reflect/deviation-patterns-IronClaude.md	integration	c			4
+docs/memory/reflect/deviation-patterns-brainstorm-reflect-panel.md	master	c			4
+docs/reference/review-panel-callers.md	integration	c			4
+docs/swarm/rollback-procedure.md	master	c			4
+docs/user-guide/codegraph.md	integration	c			4
+docs/user-guide/commands.md	main,integration,master	c			4
+plugins/superclaude/commands/document.md	integration	noise	mirror		-
+plugins/superclaude/core/RULES.md	master	noise	mirror		-
+plugins/superclaude/hooks/scripts/launch-level-guard.sh	master,integration,main	a	mirror		1
+plugins/superclaude/hooks/scripts/launch-level-pre-push.sh	integration,master,main	a	mirror		1
+plugins/superclaude/skills/sc-git-protocol/refs/safety.md	main,integration	b	mirror		1
+plugins/superclaude/skills/sc-git-protocol/scripts/vcs_rules.py	integration,main,master	a	mirror		1
+scripts/apply_org_rulesets.py	integration,master	a			1
+scripts/complexity_facts.py	main,integration,master	a		yes	1
+src/superclaude/cli/eval/suites/installer_sync_drift.yaml	integration	noise			-
+src/superclaude/cli/issue_watch/defaults.py	integration	a			2
+src/superclaude/cli/reflect/config.py	integration	a			2
+src/superclaude/commands/auggie-review.md	integration	b			3
+src/superclaude/commands/document.md	integration	noise			-
+src/superclaude/commands/impact.md	integration	b			3
+src/superclaude/core/RULES.md	master	noise			-
+src/superclaude/hooks/scripts/launch-level-guard.sh	main,integration,master	a			1
+src/superclaude/hooks/scripts/launch-level-pre-push.sh	master,integration,main	a			1
+src/superclaude/skills/sc-auggie-review-protocol/evals/evals.json	integration	b			3
+src/superclaude/skills/sc-coordinator-protocol/refs/merge-gate.md	master,integration	b		yes	3
+src/superclaude/skills/sc-git-protocol/refs/safety.md	main,integration	b			1
+src/superclaude/skills/sc-git-protocol/scripts/vcs_rules.py	master,integration,main	a			1
+src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py	master,integration,main	a			1
+src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md	main,master	b			3
+src/superclaude/templates/documents/GFxAI_Master_Documentation_Template.md	staging	noise			-
+tests/complexity_facts/test_complexity_facts.py	integration	a-test			1
+tests/core/test_project_claude_md_absolute_rules.py	integration	noise			-
+tests/docs/test_branch_protection_rulesets.py	main,master,integration	a-test		yes	1
+tests/docs/test_release_procedure.py	master,integration	a-test		yes	5
+tests/hooks/test_launch_job_identity.py	main,master	a-test			5
+tests/hooks/test_launch_level_guard.py	integration,main,master	a-test			1
+tests/hooks/test_launch_level_pre_push.py	master,main,integration	a-test			1
+tests/issue_pipeline/fixtures/recorded/comments-page1.json	master	a-test			5
+tests/issue_pipeline/test_claim_status.py	integration	a-test			5
+tests/org_rulesets/test_apply.py	master	a-test			1
+tests/org_rulesets/test_checks.py	master,integration	a-test			1
+tests/org_rulesets/test_cli.py	master	a-test			1
+tests/org_rulesets/test_page.py	integration	a-test			1
+tests/org_rulesets/test_render.py	integration,master,main	a-test			1
+tests/org_rulesets/test_runner.py	master	a-test			1
+tests/paid/harness.py	integration	a-test			5
+tests/pr_submit/fixtures/cosmos-pr337.json	master	a-test			5
+tests/pr_submit/test_conflicts_core.py	master,main	a-test			5
+tests/pr_submit/test_crash_recovery.py	master	a-test			5
+tests/pr_submit/test_run_log.py	master	a-test			5
+tests/pr_submit/test_static_grep.py	master	a-test			5
+tests/skills/fixtures/issue_create/issue-702.json	main,integration,master	a-test			5
+tests/skills/fixtures/issue_create/issue-771.json	master	a-test			5
+tests/skills/fixtures/issue_create/issue-834.json	master	a-test			5
+tests/skills/fixtures/issue_create/issue-848.json	integration	a-test			5
+tests/skills/fixtures/issue_create/issue-881.json	master	a-test			5
+tests/skills/fixtures/issue_create/issue-899.json	integration	a-test			5
+tests/skills/test_issue_create_kinds.py	master	a-test			5
+tests/skills/test_issue_estimate_filter.py	master	a-test			5
+tests/skills/test_issue_fetch_candidates.py	master	a-test			5
+tests/skills/test_issue_find_comment.py	master	a-test			5
+tests/skills/test_issue_orca_worktree.py	master	a-test			5
+tests/skills/test_issue_post_guards.py	master	a-test			5
+tests/skills/test_issue_protocol.py	integration	a-test			5
+tests/skills/test_launch_prompt_handoff.py	main,master	a-test			5
+tests/skills/test_plan_gate.py	main,integration	a-test			5
+tests/skills/test_plan_gate_head.py	integration	a-test			5
+tests/skills/test_plan_gate_record_schema.py	integration	a-test			5
+tests/skills/test_worker_contract.py	main,master	a-test			5
+tests/skills/test_workflow_archive.py	integration	noise			-
+tests/sweep/fixtures/captured-worktree-current.json	master	a-test			5
+tests/sweep/fixtures/captured-worktree-list.json	master,main	a-test			5
+tests/sweep/fixtures/synthetic-ask-c1-marker.jsonl	integration	a-test			5
+tests/sweep/test_terminal_ask.py	integration	a-test			5
+tests/vcs/test_preflight.py	main,master	a-test			1
+tests/vcs/test_rules.py	master,main,integration	a-test			1
+src/superclaude/cli/issue_pipeline/templates/worker-brief.txt	master,main	b			3
