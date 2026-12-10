@@ -1,0 +1,22 @@
+CONTROLLED_LOCK: {"python": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv/bin/python3", "source_comparisons": {"src/superclaude/cli/observe/sweepfile.py": {"head_sha256": "78b29380f2d4fd808e70502f47b1e08703c3268cd60340430e5c3c3cf9c481e6", "current_sha256": "78b29380f2d4fd808e70502f47b1e08703c3268cd60340430e5c3c3cf9c481e6", "equal": true}, "src/superclaude/cli/sweep/commands.py": {"head_sha256": "3838d9130b71d1371617b02b1ce18c2a117b1bab398566057b2ec879c3db18b2", "current_sha256": "3838d9130b71d1371617b02b1ce18c2a117b1bab398566057b2ec879c3db18b2", "equal": true}, "tests/observe/test_sweepfile.py": {"head_sha256": "0b33d91e629edab4292e96dc4a7dc503c8cd50c7a1985a503714c80e96f2f53e", "current_sha256": "0b33d91e629edab4292e96dc4a7dc503c8cd50c7a1985a503714c80e96f2f53e", "equal": true}}, "control_without_lock": {"state": "OK", "reason": null, "rows": 1}, "held_exclusive_lock": {"state": "UNAVAILABLE", "reason": "busy", "rows": 0}, "elapsed_seconds": 0.5018942470196635, "configured_wait_seconds": 0.5, "after_release": {"state": "OK", "reason": null, "rows": 1}, "saved_bytes_unchanged": true, "limit": "Demonstrates mechanism, not historical scheduling or original lock duration."}
+================================================= test session starts ==================================================
+platform linux -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv/bin/python3
+cachedir: .pytest_cache
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1162
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.1.0
+collecting ... collected 1 item
+
+tests/observe/test_sweepfile.py::test_readers_never_accept_a_half_rewritten_file PASSED                          [100%]
+
+=================================================== warnings summary ===================================================
+.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1507
+  /home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1507: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; superclaude
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/sweepfile-experiments/junit.xml -
+============================================= 1 passed, 1 warning in 0.64s =============================================
+SWEEPFILE_TEST_EXIT: 0 REDUCER_CALLS: 0
