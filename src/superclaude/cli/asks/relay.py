@@ -232,6 +232,12 @@ def send(
     summary["scan"] = "complete" if complete else "coverage-unknown"
     if complete:
         summary["last_scan_recorded"] = run_ledger.record_scan(run_ledger_file, now)
+    else:
+        # Issue 1142: say how many rows made the scan unknown, so a failed pass explains itself.
+        coverage = payload.get("ask_coverage")
+        rows = coverage.get("unknown_rows") if isinstance(coverage, dict) else None
+        if isinstance(rows, list):
+            summary["unknown_rows"] = len(rows)
     run_id = single_run(payload)
     for row in store.pending_relays(ledger_file, now, run_id):
         ask_id = row["ask_id"]

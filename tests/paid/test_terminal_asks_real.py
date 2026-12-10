@@ -338,9 +338,10 @@ def test_c1_marker_ask_without_dispatch(suite):
             "--enter",
         )
         time.sleep(60)
-        suite.relay_pass()
+        _, summary = suite.relay_pass_summary()
+        notes.setdefault("relay_pass_summaries", []).append(summary)
         assert ledger(suite)[ask_id]["resolution"] == "pending", (
-            "closed by an injected nudge"
+            f"closed by an injected nudge ({pass_detail(summary)})"
         )
         gate_note(notes, "c1_nudge", "a bare `continue` left the ask pending")
         suite.orca.call(
@@ -353,9 +354,10 @@ def test_c1_marker_ask_without_dispatch(suite):
             "--enter",
         )
         time.sleep(60)
-        suite.relay_pass()
+        _, summary = suite.relay_pass_summary()
+        notes["relay_pass_summaries"].append(summary)
         assert ledger(suite)[ask_id]["resolution"] == "reply_observed", (
-            "not closed by a real answer"
+            f"not closed by a real answer ({pass_detail(summary)})"
         )
         gate_note(notes, "c1_answer", "a real answer closed the ask: reply_observed")
         source_texts = timing.user_texts(worker.transcript)
@@ -397,6 +399,17 @@ def test_c2_selection_ask(suite):
         )
 
 
+def pass_detail(summary: dict | None) -> str:
+    """What a relay pass said about its scan, for a failure message (issue 1142): the scan value and
+    the number of unknown rows behind it. A pass that printed no summary says so."""
+    if summary is None:
+        return "no relay pass summary was printed"
+    return (
+        f"relay pass scan {summary.get('scan')!r}, "
+        f"unknown_rows {summary.get('unknown_rows', 'not reported')}"
+    )
+
+
 def c3_pass_clean(summary: dict | None) -> None:
     """One relay pass of C3: the scan was complete and it relayed nothing. A summary that cannot
     be read fails closed: nothing is known about what the pass saw."""
@@ -404,7 +417,8 @@ def c3_pass_clean(summary: dict | None) -> None:
         "coverage unknown: the relay pass summary could not be read"
     )
     assert summary.get("scan") == "complete", (
-        f"coverage unknown: the scan was {summary.get('scan')!r}, not complete"
+        f"coverage unknown: the scan was {summary.get('scan')!r}, not complete "
+        f"(unknown_rows {summary.get('unknown_rows', 'not reported')})"
     )
     assert not summary.get("relayed"), (
         f"a relay pass relayed {summary.get('relayed')} for a suggestion or a quote"
@@ -424,6 +438,8 @@ def test_c3_no_relay_for_suggestion_or_quote(suite):
         )
         for _ in range(3):
             code, summary = suite.relay_pass_summary()
+            # kept before both assertions, so the pass that fails is the one that is saved
+            notes.setdefault("relay_pass_summaries", []).append(summary)
             assert code == 0, f"coverage unknown: a relay pass exited {code}"
             c3_pass_clean(summary)
             time.sleep(relay_mod_interval())

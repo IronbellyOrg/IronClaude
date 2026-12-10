@@ -1,0 +1,61 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1142/.dev/reflect/pre-briefFixSource-20261208152948/REPORT.md
+audit_log_path: null   # no audit.log was written in this run
+confidence_calibrated: 0.82
+escalation_rule_matched: null
+onboarding_ran: false
+verdict: FAIL   # not a stable 1.9.0 field; recorded for the caller (sc:workflow Wave 4R reads finding_counts)
+coverage_pct: null
+coverage_pct_union: 1.0
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: []
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+input_tree_sha256: 19ff82b04b907e50365dc28d479b1e4c3493a47b41ea1236fcd251745714e003
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1142/.dev/reflect/pre-briefFixSource-20261208152948/artifacts/input-snapshot.txt
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 11
+citations_revalidated: 11
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1142/.dev/reflect/pre-briefFixSource-20261208152948/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1142/.dev/reflect/pre-briefFixSource-20261208152948/reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1142/.dev/reflect/pre-briefFixSource-20261208152948/adversarial
+adversarial_convergence_score: 0.40
+adversarial_unavailable: false
+merge_method: adversarial
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 1, label_high: 0, medium: 5, note: 3}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+promotion_action: not-applicable
+telemetry:
+  degraded_components: ["parsed-sparse-coverage", "debate-quick-depth-not-converged", "reviewer-isolation-disabled", "reviewer-1-identity-mismatch-suspected", "calibrator-executor-class-collision", "evidence-validator-no-write-tool"]
+  reviewer_personas: ["analyzer", "qa"]
+  memory_persist: "skipped"

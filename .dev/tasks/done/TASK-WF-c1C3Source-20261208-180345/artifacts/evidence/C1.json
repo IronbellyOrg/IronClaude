@@ -1,0 +1,81 @@
+{
+ "case": "C1",
+ "started": "2026-12-08T19:26:42.969128+00:00",
+ "mailbox_seconds": 189.02,
+ "relay_message_ids": [
+  "msg_facebe9adde6"
+ ],
+ "unparsed_check_results": 0,
+ "rejected_check_results": 0,
+ "unacked_delivery": [
+  "delivery_1120fb6d7859"
+ ],
+ "unacked_delivery_label": "not observed in capture",
+ "relay_first_appearance_replayed": false,
+ "ask_id": "ask1:dd835fb9-dfd0-4578-9ad4-8db50fe1b1d6:rec:3b7ebdb9-67e1-497d-9b6d-37c6065548e3#0",
+ "delivery_seconds": 189.02,
+ "limit_seconds": 600,
+ "relay_message": "[ASK-RELAY] ask1:dd835fb9-dfd0-4578-9ad4-8db50fe1b1d6:rec:3b7ebdb9-67e1-497d-9b6d-37c6065548e3#0\nKind: marker  Handle: transcript:dd835fb9-dfd0-4578-9ad4-8db50fe1b1d6  First seen: 2026-12-08T19:29:27Z\n\nShould the report use format A or format B? A: short. B: long.",
+ "later_pass": "checked",
+ "channel": "poll",
+ "relay_pass_summaries": [
+  {
+   "scan": "complete",
+   "relayed": [],
+   "failed": [],
+   "skipped": [],
+   "last_scan_recorded": true
+  },
+  {
+   "scan": "complete",
+   "relayed": [],
+   "failed": [],
+   "skipped": [],
+   "last_scan_recorded": true
+  }
+ ],
+ "first_time_gates": {
+  "c1_nudge": "a bare `continue` left the ask pending",
+  "c1_answer": "a real answer closed the ask: reply_observed"
+ },
+ "coordinator_tools": [
+  "Bash",
+  "Bash",
+  "Bash"
+ ],
+ "costs": {
+  "coordinator": {
+   "cost_usd": 4.1874,
+   "basis": "estimate",
+   "calls": 4,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c0-worker": {
+   "cost_usd": 3.198,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c0-sender": {
+   "cost_usd": 3.5915,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c1-worker": {
+   "cost_usd": 1.113,
+   "basis": "estimate",
+   "calls": 9,
+   "models": [
+    "glm-5.3"
+   ]
+  }
+ },
+ "total_usd": 12.0899
+}

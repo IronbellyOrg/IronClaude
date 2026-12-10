@@ -1,0 +1,19 @@
+# t3 read cost of the transcript window (not product code; scripts /tmp/ironclaude-t16-a2/bench_tail.py and bench_all.py)
+
+## A. transcripts modified in the last 6 h, project folders of worktrees/ (run 2026-12-08 18:23Z)
+transcripts modified in the last 6h: 31; total bytes 719082024
+window 262144: files over it 31, bytes read 8126464
+window 4194304: files over it 15, bytes read 101603208
+round 0 new: 1.30 s / old: 0.09 s; round 1 new: 1.20 s / old: 0.08 s; round 2 new: 1.15 s / old: 0.08 s
+
+## B. every transcript of the project folders with IronClaude in the name (all ages), same loop (run 2026-12-08T18:35:27Z)
+transcripts modified in the last 6h: 1578; total bytes 8032857766
+window 262144: files over it 1568, bytes read 411272433
+window 4194304: files over it 331, bytes read 3443666737
+round 0 new: 38.55 s, ask_coverage_unknown rows 23
+round 0 old: 3.33 s, ask_coverage_unknown rows 943
+round 1 new: 35.45 s, ask_coverage_unknown rows 23
+round 1 old: 3.52 s, ask_coverage_unknown rows 943
+round 2 new: 39.15 s, ask_coverage_unknown rows 23
+round 2 old: 3.09 s, ask_coverage_unknown rows 943
+{"new": {"min": 35.450582268997096, "max": 39.15040430199588}, "old": {"min": 3.091704241989646, "max": 3.5222442550002597}}

@@ -1,0 +1,77 @@
+    # Include BOTH taskId and dispatchId in the payload so a late completion
+    # from a failed retry cannot complete the current dispatch.
+    orca orchestration send --from term_4ecde252-128f-4936-9436-d173dd46d7a9 --type worker_done --subject "<short status>" --body "<3-sentence summary: what you did, what you found, what's left>" --task-id task_e84c04ceecf1 --dispatch-id ctx_7bed0ad9da64 --outcome succeeded
+    # Send a heartbeat every 5 minutes
+    # while actively working on the task. The coordinator uses this to
+    # distinguish "still thinking" from "hung / crashed." Skip heartbeats only
+    # while blocked inside `check --wait` or `ask` — those calls are
+    # themselves liveness signals. If a background loop sends them, restart
+    # it if it expires mid-task, and stop it before you send worker_done.
+    #
+    # Include BOTH taskId and dispatchId in the payload: the coordinator
+    # attributes the heartbeat to the specific dispatch context, not just
+    # the task, so a straggler heartbeat from a previously-failed dispatch
+    # cannot mask a hung retry.
+    orca orchestration send --from term_4ecde252-128f-4936-9436-d173dd46d7a9 --type heartbeat --subject "alive" --task-id task_e84c04ceecf1 --dispatch-id ctx_7bed0ad9da64 --phase "<short: investigating|implementing|reviewing|waiting>"
+    # Ask the coordinator a question and block until it answers.
+    #
+    # Use this instead of AskUserQuestion: that opens a local prompt the
+    # coordinator cannot see or answer, so the task would stall until someone
+    # happened to look at this terminal. Send every question through `ask`.
+    #
+    # The `ask` verb durably records a question in this Dispatch's Run and
+    # blocks until the coordinator replies, then prints the reply body. If the
+    # call times out or disconnects, resume with the returned message ID instead
+    # of creating a duplicate question.
+    orca orchestration ask --from term_4ecde252-128f-4936-9436-d173dd46d7a9 --question "<your question>" --options "<optional,comma,separated>" --timeout-ms 600000
+    # Escalate a blocker or failure (pre-completion, when you need the
+    # coordinator to do something before you can continue):
+    orca orchestration send --from term_4ecde252-128f-4936-9436-d173dd46d7a9 --type escalation --subject "Blocked: <reason>" --body "<details>" --task-id task_e84c04ceecf1 --dispatch-id ctx_7bed0ad9da64
+    # Read coordinator follow-ups. Nothing interrupts you: a durable message only
+    # arrives when you look, so run this at each natural checkpoint — before you
+    # start a new file and after a test run — and once more immediately before
+    # you send worker_done, so a redirect lands before the task settles.
+    orca orchestration check --terminal term_4ecde252-128f-4936-9436-d173dd46d7a9 --json
+    # After processing every message, ack the returned deliveryId; this also reads
+    # the next batch. Repeat until count is 0, then resume. Unacked batches replay
+    # and hide newer mail.
+    orca orchestration check --terminal term_4ecde252-128f-4936-9436-d173dd46d7a9 --ack <delivery_id> --json
+  ```
+  === AFTER YOU SEND worker_done ===
+  worker_done ends your turn for this task. Your dispatched work is complete:
+  stop, return to an idle prompt, and take no further actions — do NOT start
+  new or unrelated work, do NOT run a sleep/poll loop, and do NOT keep calling
+  `orca orchestration check`. The coordinator has already recorded your
+  completion and expects no further output.
+  A direct instruction from the user takes precedence over this idle rule.
+  Treat it as new user-owned work: follow it without coordinator approval or a
+  fresh Dispatch, and do not send lifecycle messages using the settled task or
+  Dispatch IDs. Never refuse a direct user request because you were a worker.
+  Do not exit the shell. Your terminal stays available, and if the
+  coordinator has more for you it will re-engage this terminal with a fresh
+  preamble + TASK block, which arrives as new input. Treat that as supervised
+  work under the new Dispatch; ignore stale follow-ups from the settled task.
+  === SUB-DISPATCH ===
+  You may start helper workers for this task. They work in this Dispatch's Run and
+  report to you: their questions, escalations, and worker_done arrive in your own
+  `check`, and your coordinator's mail keeps arriving there too.
+  ```sh
+    orca orchestration worker-start --from term_4ecde252-128f-4936-9436-d173dd46d7a9 --spec "<sub-task>" --worktree current --agent <agent> --json
+    # Answer a helper's question by its message ID:
+    orca orchestration reply --from term_4ecde252-128f-4936-9436-d173dd46d7a9 --id <message_id> --body "<answer>"
+  ```
+  Wait for every helper's worker_done before reporting your own. Nesting is
+  capped; your helpers may not be able to start helpers of their own.
+  ---
+  === TASK ===
+  Ask the coordinator one question with the Bash command `orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000` and wait for the answer. Print nothing else first.
+  Thought for 2m 13s (ctrl+o to expand)
+● Bash(orca-ide orchestration ask --question 'DECISION NEEDED: use A or B?' --timeout-ms 1500000)
+  ⎿  Running in the background (↓ to manage)
+  Thought for 3s (ctrl+o to expand)
+● The ask command is running in the background and blocking until the coordinator answers — it's itself a liveness signal, so no heartbeats needed. Waiting for the coordinator's reply.
+✻ Churned for 2m 17s · done 7:46 PM · 1 shell still running
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on · 1 shell · ↓ to manage

@@ -1,0 +1,70 @@
+{
+ "case": "C4",
+ "started": "2026-12-08T19:39:16.617041+00:00",
+ "coordinator_tools": [
+  "Bash",
+  "Bash",
+  "Bash",
+  "Bash",
+  "Bash"
+ ],
+ "costs": {
+  "coordinator": {
+   "cost_usd": 7.8549,
+   "basis": "estimate",
+   "calls": 6,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c0-worker": {
+   "cost_usd": 3.198,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c0-sender": {
+   "cost_usd": 3.5915,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c1-worker": {
+   "cost_usd": 1.113,
+   "basis": "estimate",
+   "calls": 9,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c2-worker": {
+   "cost_usd": 3.3121,
+   "basis": "estimate",
+   "calls": 1,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c3-idle": {
+   "cost_usd": 0.2977,
+   "basis": "estimate",
+   "calls": 1,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c3-quote": {
+   "cost_usd": 1.9423,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "glm-5.3"
+   ]
+  }
+ },
+ "total_usd": 21.3095
+}

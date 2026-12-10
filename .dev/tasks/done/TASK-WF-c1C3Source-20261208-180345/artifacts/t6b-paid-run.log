@@ -1,0 +1,31 @@
+START 2026-12-08T19:43:22Z
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1142/.venv/bin/python
+cachedir: .pytest_cache
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1142
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.1.0
+collecting ... collected 7 items / 4 deselected / 3 selected
+
+tests/paid/test_terminal_asks_real.py::test_c4_dispatch_worker_ask FAILED
+tests/paid/test_terminal_asks_real.py::test_c5_real_automation_with_coordinator_busy FAILED
+tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency SKIPPED
+
+=================================== FAILURES ===================================
+_________________________ test_c4_dispatch_worker_ask __________________________
+tests/paid/test_terminal_asks_real.py:547: in test_c4_dispatch_worker_ask
+    delivered_within_limit(suite, when, ask_id, notes)
+tests/paid/test_terminal_asks_real.py:146: in delivered_within_limit
+    assert message is not None, (
+E   AssertionError: no relay message for ask1:dd7a8600-1d34-4a0a-bf64-0b0368f4b278:tu:call_83d0c3e2eb2646c29b575878 in the coordinator's mailbox within the limit and grace: mailbox seconds none; ledger delivery None; 0 unparsed check results
+E   assert None is not None
+________________ test_c5_real_automation_with_coordinator_busy _________________
+tests/paid/test_terminal_asks_real.py:618: in test_c5_real_automation_with_coordinator_busy
+    assert sent, (
+E   AssertionError: the relay pass did not send the ask while the coordinator was busy
+E   assert None
+=========== 2 failed, 1 skipped, 4 deselected in 1495.41s (0:24:55) ============
+rc=1
+END 2026-12-08T20:08:19Z
