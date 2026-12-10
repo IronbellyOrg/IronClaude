@@ -1,0 +1,3 @@
+T3 check, run 2026-12-09T03:44:57Z
+version 1.4.0 tier4 len 4 OK
+frozen: clean exit 0

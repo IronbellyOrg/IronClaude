@@ -1,0 +1,8 @@
+tests/review/test_review_rules_text.py .....                             [ 95%]
+tests/review/test_review_safety_cmd.py ........                          [ 95%]
+tests/review/test_review_safety_route.py ..........................      [ 97%]
+tests/review/test_review_stoprule_roundtrip.py ....................      [ 98%]
+tests/review/test_review_telemetry.py ..............................     [ 99%]
+tests/review/test_review_verify_citations.py .........                   [100%]
+
+================= 1997 passed, 1 skipped in 399.14s (0:06:39) ==================

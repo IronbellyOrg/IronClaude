@@ -1,0 +1,4 @@
+ CHANGELOG.md                                   | 7 +++++++
+ src/superclaude/skills/ccsession-tag/README.md | 5 ++++-
+ 2 files changed, 11 insertions(+), 1 deletion(-)
+dashes in added lines: 0

@@ -105,7 +105,7 @@ def _assert_tiers_match_ccsession_slots(tiers):
         ],
         "tier2b": ["gpt-6.1-terra", "glm-5.4", "qwen4-max", "muse-wonder-1.0"],
         "tier3": ["glm-5.4", "qwen4-max"],
-        "tier4": ["gpt-6-luna", "claude-haiku-5-5", "grok-4.7"],
+        "tier4": ["gpt-6-luna", "muse-ember-1.1", "claude-haiku-5-5", "grok-4.7"],
     }
     for tier, models in expected.items():
         assert tiers["aliases"][tier]["models"] == models
@@ -149,7 +149,7 @@ def test_gateway_resolves_all_seven_with_the_packaged_tier2b(tiers, live7):
     assert got["t2b-1"]["model"] in tiers["aliases"]["tier2b"]["models"]
     assert got["t2b-1"]["alias"] == "claude-gw-tier2b[1m]"
     assert got["t2-1"]["model"] != got["t2b-1"]["model"]
-    # Tier 4 lists three models (Luna, Haiku 5.5, Grok 4.7) and Tier 3 two (GLM, Qwen); the
+    # Tier 4 lists four models (Luna, Ember, Haiku 5.5, Grok 4.7) and Tier 3 two (GLM, Qwen); the
     # distinctness rule applies while another candidate exists.
     assert got["t4-1"]["model"] != got["t4-2"]["model"]
     assert {got["t4-1"]["model"], got["t4-2"]["model"]} <= set(
