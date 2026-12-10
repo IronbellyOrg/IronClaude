@@ -150,6 +150,16 @@ When comparing more than 2 variants, tables expand horizontally with one column 
 
 ## Section 3: base-selection.md Template
 
+The scoring tables below specify required content, not a second hand-authored output.
+Follow `scoring-protocol.md` A.6: capture `candidate-inputs.json` from the complete
+original invocation before evaluation. Replace the qualitative tables, summary,
+floor check, combined score table and selected-base heading below with the single
+marked block produced by `--render-report --candidates`. Keep quantitative metric
+details, position-bias log, margin/tiebreaker analysis, rationale and strengths outside
+the block. Never repeat authoritative score cells outside it. Validate the assembled
+`base-selection.md` with `--report` and the unchanged original candidate manifest;
+only that final exit 0 supplies `validated-scoring.json`, not rendering alone.
+
 ```markdown
 # Base Selection Report
 
@@ -166,28 +176,78 @@ When comparing more than 2 variants, tables expand horizontally with one column 
 
 ## Qualitative Scoring (50% weight) — Additive Binary Rubric
 
+Use every stable ID from `scoring-protocol.md` A.2 exactly once in each table set.
+The ID supplies the canonical criterion definition, not a separate abbreviated rubric.
+Each variant cell's CLAIM states whether that definition is met in that variant;
+EVIDENCE is a specific quote/reference or the sections searched for NOT MET;
+VERDICT is binary. Expand columns for every candidate. Render final verdicts and
+all arithmetic from the validated `scoring-record.json` output (A.6), not pass totals.
+
 ### Completeness (5 criteria)
 
-| Criterion | Variant A | Evidence | Variant B | Evidence |
-|-----------|-----------|----------|-----------|----------|
-| Covers all explicit requirements | MET/NOT MET | <CEV evidence> | MET/NOT MET | <CEV evidence> |
-| Addresses edge cases/failures | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
-| Includes dependencies/prerequisites | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
-| Defines success/completion criteria | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
-| Specifies out-of-scope items | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| Criterion ID | Variant A verdict | A CEV evidence | Variant B verdict | B CEV evidence |
+|---|---|---|---|---|
+| COMP-1 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| COMP-2 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| COMP-3 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| COMP-4 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| COMP-5 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
 | **Subtotal** | **<N>/5** | | **<N>/5** | |
 
 ### Correctness (5 criteria)
-[Same table format as Completeness]
+
+| Criterion ID | Variant A verdict | A CEV evidence | Variant B verdict | B CEV evidence |
+|---|---|---|---|---|
+| CORR-1 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| CORR-2 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| CORR-3 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| CORR-4 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| CORR-5 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| **Subtotal** | **<N>/5** | | **<N>/5** | |
 
 ### Structure (5 criteria)
-[Same table format as Completeness]
+
+| Criterion ID | Variant A verdict | A CEV evidence | Variant B verdict | B CEV evidence |
+|---|---|---|---|---|
+| STR-1 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| STR-2 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| STR-3 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| STR-4 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| STR-5 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| **Subtotal** | **<N>/5** | | **<N>/5** | |
 
 ### Clarity (5 criteria)
-[Same table format as Completeness]
+
+| Criterion ID | Variant A verdict | A CEV evidence | Variant B verdict | B CEV evidence |
+|---|---|---|---|---|
+| CLR-1 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| CLR-2 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| CLR-3 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| CLR-4 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| CLR-5 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| **Subtotal** | **<N>/5** | | **<N>/5** | |
 
 ### Risk Coverage (5 criteria)
-[Same table format as Completeness]
+
+| Criterion ID | Variant A verdict | A CEV evidence | Variant B verdict | B CEV evidence |
+|---|---|---|---|---|
+| RISK-1 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| RISK-2 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| RISK-3 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| RISK-4 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| RISK-5 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| **Subtotal** | **<N>/5** | | **<N>/5** | |
+
+### Invariant & Edge Case Coverage (5 criteria)
+
+| Criterion ID | Variant A verdict | A CEV evidence | Variant B verdict | B CEV evidence |
+|---|---|---|---|---|
+| INV-1 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| INV-2 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| INV-3 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| INV-4 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| INV-5 | MET/NOT MET | <evidence> | MET/NOT MET | <evidence> |
+| **Subtotal** | **<N>/5** | | **<N>/5** | |
 
 ### Qualitative Summary
 
@@ -198,7 +258,21 @@ When comparing more than 2 variants, tables expand horizontally with one column 
 | Structure | <N>/5 | <N>/5 | ... |
 | Clarity | <N>/5 | <N>/5 | ... |
 | Risk Coverage | <N>/5 | <N>/5 | ... |
-| **qual_score** | **<N>/25 = <score>** | **<N>/25 = <score>** | ... |
+| Invariant & Edge Case Coverage | <N>/5 | <N>/5 | ... |
+| **qual_score** | **<N>/30 = <score>** | **<N>/30 = <score>** | ... |
+
+### Edge Case Floor Check
+
+| Variant | Final invariant subtotal | Floor suspended | Eligible as base | Reason |
+|---|---|---|---|---|
+| A | <N>/5 | true/false | true/false | <meets >=1/5, fails floor, or all-zero suspension> |
+| B | <N>/5 | true/false | true/false | <reason> |
+
+**Floor warning**: <none, or exactly: Edge case floor suspended: no variant meets minimum coverage>
+**Scoring record validation**: <command, exit 0, and path to validated output; otherwise STOP before selection>
+Only eligible variants enter ranking and tiebreakers. When every invariant subtotal
+is zero, explicitly set suspension true and all candidates eligible with the warning;
+zero-MET criteria still contribute zero to the /30 total.
 
 ## Position-Bias Mitigation
 
