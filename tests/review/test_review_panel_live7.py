@@ -105,7 +105,7 @@ def _assert_tiers_match_ccsession_slots(tiers):
         ],
         "tier2b": ["gpt-6.1-terra", "glm-5.4", "qwen4-max", "muse-wonder-1.0"],
         "tier3": ["glm-5.4", "qwen4-max"],
-        "tier4": ["gpt-6-luna", "muse-ember-1.0", "claude-haiku-5-5", "grok-4.7"],
+        "tier4": ["gpt-6-luna", "muse-ember-1.1", "claude-haiku-5-5", "grok-4.7"],
     }
     for tier, models in expected.items():
         assert tiers["aliases"][tier]["models"] == models

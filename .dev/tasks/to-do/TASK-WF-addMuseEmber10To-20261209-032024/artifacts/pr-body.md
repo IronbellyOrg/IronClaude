@@ -1,16 +1,16 @@
 ## Summary
 
-**Part B (commit 1, issue 523).** Muse Ember 1.0 is added to ccsession Tier 4 as a fourth model slot (T4Model04), with a 1,000,000-token window, in the packaged model data and the packaged review tiers (data version 1.4.0). Tests, the README and the model docs follow.
+**Part B (commit 1, issue 523).** Muse Ember is added to ccsession Tier 4 as a fourth model slot (T4Model04), with a 1,000,000-token window, in the packaged model data and the packaged review tiers (data version 1.4.0). Tests, the README and the model docs follow. **Update 2026-12-10:** the model is now Muse Ember 1.1 (`muse-ember-1.1`), as requested in a comment on this pull request; commit 1 first named Muse Ember 1.0. Ember 1.1 is cheaper ($0.07 / $0.002 / $0.35 per million tokens, no long-prompt surcharge) and scores 41 against 36 on Artificial Analysis v5.0.2.
 
-**Part A (commit 2).** `MODEL-TIERS.md` is refreshed to Artificial Analysis Intelligence Index v5.0.2: scores and prices were re-read on 2026-12-09, and rows were added for Muse Ember 1.0, GPT-6.2 Sol and GPT-6.2 Astra. Muse Ember is placed in Tier 4. GPT-6.2 Sol and GPT-6.2 Astra are unplaced candidates, and no tier uses them. This edit changes no tier.
+**Part A (commit 2).** `MODEL-TIERS.md` is refreshed to Artificial Analysis Intelligence Index v5.0.2: scores and prices were re-read on 2026-12-09 (Muse Ember 1.1: 2026-12-10), and rows were added for Muse Ember 1.1, Muse Ember 1.0, GPT-6.2 Sol and GPT-6.2 Astra. Muse Ember 1.1 is placed in Tier 4; Muse Ember 1.0 stays in the table as a Candidate (not placed). GPT-6.2 Sol and GPT-6.2 Astra are unplaced candidates, and no tier uses them. This edit changes no other tier.
 
 ## Tier 4 order
 
-GPT-6 Luna, Muse Ember 1.0, Claude Haiku 5.5, Grok 4.7. Issue 523 puts Ember in second place; an earlier draft suggested third. Issue 523 was followed.
+GPT-6 Luna, Muse Ember 1.1, Claude Haiku 5.5, Grok 4.7. Issue 523 puts Ember in second place; an earlier draft suggested third. Issue 523 was followed.
 
 ## Merge-order hazard
 
-ccsession downloads the model JSON from master at launch, so merging this to master is the release. The Coder defaults file was re-read on 2026-12-09 (evidence: `artifacts/e2e-proof.md`) and already holds `T4Model04=muse-ember-1.0`, `T4Model04_WINDOW=1000000` and `T4_WINDOW=500000`. A workspace whose defaults lack the new slot gets an error that names the missing slot (tested). An own-port end-to-end run served one call to Ember: status 200, response model field `muse-ember-1.0`, proxy tier line `tier4: T4Model04 -> muse-ember-1.0`. No key appears in any file.
+ccsession downloads the model JSON from master at launch, so merging this to master is the release. The Coder defaults file was re-read on 2026-12-10 and holds `T4Model04=muse-ember-1.0`, `T4Model04_WINDOW=1000000` and `T4_WINDOW=500000`. **The Coder defaults still name Ember 1.0, not 1.1.** The model id comes from that slot, so until a Coder release sets `T4Model04=muse-ember-1.1` and adds `muse-ember-1.1` to `CCSESSION_MODEL_ORDER`, workspaces keep starting Ember 1.0 in Tier 4 (checked 2026-12-10 with the live defaults and this branch's data: Tier 4 resolves, the window is 1,000,000, the picker still shows "Muse Ember 1.0"; `ccsession --model muse-ember-1.1` already launches 1.1 by name with a 1M window). That Coder change is not part of this pull request. The review panel's `review-seat-5c` seat (the default panel's third reviewer) still names `muse-ember-1.0` and is not changed. A workspace whose defaults lack the slot gets an error that names the missing slot (tested). An own-port end-to-end run with a private copy of the defaults set to `muse-ember-1.1` served one call to Ember 1.1: status 200, response model field `muse-ember-1.1`, proxy tier line `tier4: T4Model04 -> muse-ember-1.1` (`artifacts/e2e-proof-ember-1.1.md`); the same run for 1.0 is in `artifacts/e2e-proof.md`. No key appears in any file.
 
 ## Sentences left false by v5.0.2 scores
 
@@ -19,19 +19,19 @@ ccsession downloads the model JSON from master at launch, so merging this to mas
 Still left word for word in `MODEL-TIERS.md` on purpose (line numbers of that file now; worksheet: `artifacts/false-sentences.md`, which uses the earlier numbering):
 
 - 6: "Scores and prices checked" note still mentions Muse Wonder rows in a v4.3.2 table; they are v5.0.2 rows now.
-- 127-129: Muse Wonder scores 44, below the Tier 1b range of 50-55.
-- 137-138: says Candidates wait only on gateway access; both GPT-6.2 models are served by the gateway and stay unplaced by decision.
-- 272: per-task dollar figures and the half-price cached-input claim for GPT-6 Sol were v4.3.2 values.
-- 275: GPT-6 Luna does not just match GPT-5.6 Luna; it leads. The price half holds.
-- 278: the figures 38.1 and 29.2 are v4.3.2 values; the conclusion still holds.
-- 279: MiMo-V2.6-Pro does not beat both models on all three evals; its HLE-Diamond is lower.
-- 288-290: rule 1 (a newer model that ties or beats an older one at the same or lower price should not be tiered) is not met by GPT-6 Astra and GPT-6.1 Sol, which stay in tiers.
-- 291-292: rule 2 (a model beaten on all three evals at lower prices is excluded) is not met by Grok 4.7, which Qwen 4 Max beats on all three at lower prices.
-- 295-296: on v5.0.2 Sonnet 5.5 costs less per task than Opus 5.5, so the example no longer shows the lower-rate model costing more.
-- 349-350: Gemini 4 Argon rows already show the rates the sentence says Google will raise to.
-- 352-353: Qwen3.8 Max rows show the figures given as the international rates; AA prints one rate and does not label it.
-- 355: undated sentence on the GPT-6 Luna row; its v5.0.2 score is not 38.1.
-- 357-362: Muse Wonder rows were read on 2026-12-09, not checked on 2026-10-14; the Terminal-Bench 4.0 value is the AA 4.0 line.
+- 128-130: Muse Wonder scores 44, below the Tier 1b range of 50-55.
+- 138-139: says Candidates wait only on gateway access; both GPT-6.2 models are served by the gateway and stay unplaced by decision (so is Muse Ember 1.0, now not placed).
+- 276: per-task dollar figures and the half-price cached-input claim for GPT-6 Sol were v4.3.2 values.
+- 279: GPT-6 Luna does not just match GPT-5.6 Luna; it leads. The price half holds.
+- 282: the figures 38.1 and 29.2 are v4.3.2 values; the conclusion still holds.
+- 283: MiMo-V2.6-Pro does not beat both models on all three evals; its HLE-Diamond is lower.
+- 292-294: rule 1 (a newer model that ties or beats an older one at the same or lower price should not be tiered) is not met by GPT-6 Astra and GPT-6.1 Sol, which stay in tiers. It would also apply to Muse Ember 1.0, which Muse Ember 1.1 beats on score and price; the page lists it as a Candidate (not placed), not Removed.
+- 295-296: rule 2 (a model beaten on all three evals at lower prices is excluded) is not met by Grok 4.7, which Qwen 4 Max beats on all three at lower prices.
+- 299-300: on v5.0.2 Sonnet 5.5 costs less per task than Opus 5.5, so the example no longer shows the lower-rate model costing more.
+- 353-354: Gemini 4 Argon rows already show the rates the sentence says Google will raise to.
+- 356-357: Qwen3.8 Max rows show the figures given as the international rates; AA prints one rate and does not label it.
+- 359: undated sentence on the GPT-6 Luna row; its v5.0.2 score is not 38.1.
+- 361-366: Muse Wonder rows were read on 2026-12-09, not checked on 2026-10-14; the Terminal-Bench 4.0 value is the AA 4.0 line.
 
 ## Models kept on v4.3.2
 
@@ -53,7 +53,7 @@ After the review fixes (commit `585b46f12`): the table checker reports zero mism
 
 ## End-to-end evidence
 
-Status 200, response model field `muse-ember-1.0`, proxy tier line `tier4: T4Model04 -> muse-ember-1.0`, own port only, no key in any file (`artifacts/e2e-proof.md`, ends with PROOF: PASS).
+Ember 1.1 (2026-12-10): status 200, response model field `muse-ember-1.1`, proxy tier line `tier4: T4Model04 -> muse-ember-1.1`, `tier-resolve tier4` gives GPT-6 Luna, Muse Ember 1.1, Claude Haiku 5.5, Grok 4.7 with the Ember window 1,000,000, own port only, the shared proxy untouched, no key in any file (`artifacts/e2e-proof-ember-1.1.md`, ends with PROOF: PASS). The earlier Ember 1.0 run (2026-12-09) is in `artifacts/e2e-proof.md`.
 
 ## Numbers source
 

@@ -452,9 +452,7 @@ def test_unknown_or_native_agent_models_fail(model: str) -> None:
 @pytest.mark.parametrize(
     "model",
     [
-        # Ember was the example here until it joined Tier 4 (issue 523); GPT 6 Sol is a
-        # Removed model (MODEL-TIERS.md section 4), so it stays in no tier.
-        "claude-gw-gpt-6-sol",
+        "claude-gw-muse-ember-1.0",  # in no tier; served on 2026-11-30 (issue #915)
         "claude-gw-muse-spark-2.0",
         "claude-gw-some-future-model-9",
     ],
@@ -557,12 +555,11 @@ def test_named_id_authority_uses_curated_tiers_and_launcher_spelling() -> None:
         "claude-gw-gpt-6-luna",
         "claude-gw-muse-wonder-1.0",
         "claude-gw-muse-wonder-full-1.0",
-        "claude-gw-muse-ember-1.0",  # in Tier 4 since issue 523
+        "claude-gw-muse-ember-1.1",  # in Tier 4 since issue 523
     } <= NAMED_IDS
     # NAMED_IDS is the curated tier models only. A model outside every tier is not
     # in it, yet an agent file may name it (test_agent_may_name_a_gateway_model_in_no_tier).
-    assert "claude-gw-muse-ember-1.0" in NAMED_IDS
-    assert "claude-gw-gpt-6-sol" not in NAMED_IDS
+    assert "claude-gw-muse-ember-1.0" not in NAMED_IDS
     assert not any("image" in model for model in NAMED_IDS)
     assert all(_gateway_id_allowed(model) for model in NAMED_IDS | TIER_IDS)
     assert _MODEL_HELPERS["assign_aliases"](["a_b", "a-b", "a_b"]) == {

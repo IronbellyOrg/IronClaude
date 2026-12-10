@@ -4,17 +4,17 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
-### ccsession: Muse Ember 1.0 joins Tier 4 (issue 523)
+### ccsession: Muse Ember 1.1 joins Tier 4 (issue 523)
 
-- The ccsession model data (`ccsession-models.json`) is now version `2026-12-09.1`. Tier 4 resolves as GPT-6 Luna, Muse Ember 1.0, Claude Haiku 5.5, Grok 4.7, in that order, and `muse-ember-1.0` is added to the picker list (after `glm-5.4`), the 1M context list and the display names ("Muse Ember 1.0"). The review tier data (`review-tiers.default.json`) is version 1.4.0 with the same Tier 4 list, and the tests, the packaged golden fixture and the docs that name Tier 4 follow.
+- The ccsession model data (`ccsession-models.json`) is now version `2026-12-09.1`. Tier 4 resolves as GPT-6 Luna, Muse Ember 1.1, Claude Haiku 5.5, Grok 4.7, in that order, and `muse-ember-1.1` is added to the picker list (after `glm-5.4`), the 1M context list and the display names ("Muse Ember 1.1"). The review tier data (`review-tiers.default.json`) is version 1.4.0 with the same Tier 4 list and a name and class for the new id. Its `review-seat-5c` seat, the default review panel's third reviewer, still names `muse-ember-1.0` and is not changed. The tests, the packaged golden fixture and the docs that name Tier 4 follow.
 - Ember is slot `T4Model04` and sits second in the Tier 4 slot list, so the slot numbers read out of order. ccsession orders a tier by the slot names in the list, not by slot number.
-- Coder dependency: `T4Model04=muse-ember-1.0` and `T4Model04_WINDOW=1000000` must exist in the workspace env file before this reaches master, because ccsession downloads the model data from master at launch and a workspace without `T4Model04` stops tier-mode launches with a message naming the missing slot. The Coder side is already live in the central defaults; Tier 2 and Tier 4 windows stay 500000.
-- Known limit: a tier request that cannot use Luna falls back to Ember first, but a request that names `claude-gw-muse-ember-1.0` has no backup, because Ember's own 1,000,000 window is above every other Tier 4 slot.
+- Coder dependency: `T4Model04` and `T4Model04_WINDOW=1000000` must exist in the workspace env file before this reaches master, because ccsession downloads the model data from master at launch and a workspace without `T4Model04` stops tier-mode launches with a message naming the missing slot. The slot is live in the central defaults, but on 2026-12-10 it still names `muse-ember-1.0`, not `muse-ember-1.1`. The model id comes from the slot, so a workspace still on 1.0 keeps working and starts Ember 1.0 in Tier 4 (the picker still shows it as "Muse Ember 1.0"), while `ccsession --model muse-ember-1.1` already launches 1.1 by name with the 1M window, until a Coder release sets `T4Model04=muse-ember-1.1` and adds `muse-ember-1.1` to `CCSESSION_MODEL_ORDER`. That change is in the Coder repository and is not part of this pull request. Tier 2 and Tier 4 windows stay 500000.
+- Known limit: a tier request that cannot use Luna falls back to Ember first, but a request that names `claude-gw-muse-ember-1.1` has no backup, because Ember's own 1,000,000 window is above every other Tier 4 slot.
 
 ### MODEL-TIERS.md moves to Artificial Analysis Intelligence Index v5.0.2
 
-- Scores and prices in `MODEL-TIERS.md` were re-read from the Artificial Analysis pages on 2026-12-09: Intelligence, HLE-Diamond, Terminal-Bench 4.0, the three token prices and the dollars-per-task figure.
-- Rows were added for Muse Ember 1.0 (Tier 4), GPT-6.2 Sol and GPT-6.2 Astra. The last two are listed as Candidate (not placed) and no tier uses them.
+- Scores and prices in `MODEL-TIERS.md` were re-read from the Artificial Analysis pages on 2026-12-09 (Muse Ember 1.1: 2026-12-10): Intelligence, HLE-Diamond, Terminal-Bench 4.0, the three token prices and the dollars-per-task figure.
+- Rows were added for Muse Ember 1.1 (Tier 4, 41 on v5.0.2, $0.07 / $0.002 / $0.35), Muse Ember 1.0 (Candidate, not placed), GPT-6.2 Sol and GPT-6.2 Astra. The two GPT-6.2 models are listed as Candidate (not placed) and no tier uses them. Muse Ember 1.1's Terminal-Bench 4.0 cell is n/a because its Artificial Analysis page shows no such line; Meta's 4.1-AA figure (54.0) is in the footnote.
 - 5 models were not found on v5.0.2 and stay in a separate table with their v4.3.2 numbers: GPT-5.6 Sol, Claude Opus 4.8, Claude Opus 4.7, Claude Haiku 4.5 (reasoning) and DeepSeek V4.1 Flash.
 - v4.3.2 and v5.0.2 numbers are not comparable: Artificial Analysis publishes no conversion between the two versions, so none was applied.
 - This edit changes no tier. Sentences of the owner's rationale that the new scores make false were left as written and are listed in the pull request description.

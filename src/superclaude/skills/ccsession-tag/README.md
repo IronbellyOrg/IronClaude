@@ -629,7 +629,7 @@ Tier 2b (picker id `claude-gw-tier2b[1m]`, slots `T2bModel01` to `T2bModel04`, w
 `T2b_WINDOW`) as GPT-6.1 Terra, GLM 5.4 (`glm-5.4`), Qwen 4 Max (`qwen4-max`) and Muse
 Wonder 1.0. Issue 926 replaces only `glm-5.3` and `Qwen3.8-max` in their old positions.
 Tier 3's packaged order is GLM 5.4 then Qwen 4 Max. Tier 4's packaged order is GPT-6 Luna,
-Muse Ember 1.0, Claude Haiku 5.5, Grok 4.7: Ember is slot `T4Model04` listed second in
+Muse Ember 1.1, Claude Haiku 5.5, Grok 4.7: Ember is slot `T4Model04` listed second in
 `models_env`, so the slot numbers read out of order, because ccsession orders a tier by the slot
 names in its list and not by slot number. The actual tier picker and failover
 still read external Coder slots, which contained the old pair when inspected on 2026-11-30.
