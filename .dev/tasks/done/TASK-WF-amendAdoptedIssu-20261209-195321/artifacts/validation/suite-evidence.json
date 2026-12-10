@@ -1,0 +1,636 @@
+{
+  "pid": 943411,
+  "ppid": 943369,
+  "normal_completion": true,
+  "exit_code": 0,
+  "elapsed_seconds": 2225.121,
+  "selected_nodes": 34758,
+  "junit_cases": 34759,
+  "junit_counts": {
+    "skipped": 84,
+    "passed": 34675
+  },
+  "runtime_counts": {
+    "passed": 34675,
+    "skipped": 83
+  },
+  "collection_events": [
+    {
+      "pid": 943411,
+      "nodeid": "tests/vcs/test_precommit_spike.py",
+      "outcome": "skipped",
+      "detail": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/vcs/test_precommit_spike.py', 25, 'Skipped: pre-commit is not on PATH')"
+    }
+  ],
+  "authorization_skips": {
+    "Not authorized: real paid model trial": 8,
+    "Not authorized: availability-gated real tmux trial": 12,
+    "Not authorized: rewriting the frozen golden fixtures": 1,
+    "Not authorized: live external proxy trial": 14
+  },
+  "expected_failures": [
+    "tests/skills/test_implement_commit_rules.py::test_no_sc_git_protocol_file_contains_the_flag",
+    "tests/skills/test_implement_commit_rules.py::test_legacy_whole_list_review_names_the_current_delivery_files"
+  ],
+  "unexpected_passes": [],
+  "failures": [],
+  "skips": [
+    {
+      "nodeid": "tests/agents/test_agent_frontmatter_policy.py::test_artifact_tools_stay_disallowed[debate-orchestrator-plugin]",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/agents/test_agent_frontmatter_policy.py', 130, 'Skipped: no plugin copy of debate-orchestrator')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/agents/test_agent_frontmatter_policy.py::test_artifact_tools_stay_disallowed[merge-executor-plugin]",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/agents/test_agent_frontmatter_policy.py', 130, 'Skipped: no plugin copy of merge-executor')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/cli/eval/test_exit_codes.py::test_exit_code_1_failing_run",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/cli/eval/test_exit_codes.py', 225, 'Skipped: M5 expects-resolver (_build_expects_from_spec) not yet landed; _run_one_spec ships with expect_callables=() so this test cannot exercise the FAIL path. Un-skips when the resolver lands.')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/cli/eval/test_exit_codes.py::test_exit_code_3_interrupted_run",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/cli/eval/test_exit_codes.py', 392, 'Skipped: T04.10-followup-K002 production LifecycleExecutor (ClaudeProcessAdapter + PtyDriver) not yet landed; _NullLifecycleExecutor returns canned PASS instantly so this test cannot exercise the SIGINT cancellation path. Un-skips when the production executor replaces the null stub.')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/cli/eval/test_no_mcp_skip.py::test_eval_run_no_mcp_skips_mcp_evals_end_to_end",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/cli/eval/test_no_mcp_skip.py', 507, 'Skipped: run_one closure does not yet honour --no-mcp (commands.py :1537-1548 currently short-circuits only --no-pty). Per-branch TEST-014 contract assertions above still pin the expected outcome shape; this end-to-end pin un-skips once the closure lands the capability_gate skip branch.')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/cli/eval/test_retention_policy.py::test_cli_emits_retention_advice_on_disk_budget_breach",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/cli/eval/test_retention_policy.py', 326, 'Skipped: T04.10-followup-K002 production LifecycleExecutor (ClaudeProcessAdapter + PtyDriver) not yet landed; _NullLifecycleExecutor returns canned exit 0 instantly so the disk-budget poller cannot tick before the run completes. Un-skips when the production executor replaces the null stub.')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/cli/test_install_mcp_tavily.py::test_live_tavily_search_smoke",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/cli/test_install_mcp_tavily.py', 371, 'Skipped: requires TAVILY_API_KEY')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/estimate/test_raw_manifest.py::test_the_manifest_lists_exactly_the_raw_files_with_their_sizes_and_hashes",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/estimate/test_raw_manifest.py', 45, 'Skipped: the stored raw data is not present')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/estimate/test_records.py::test_stored_issue_289_is_not_proven_at_create",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/estimate/test_records.py', 656, 'Skipped: the stored raw data is not present')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/hooks/test_launch_level_observations.py::test_pending_live_observation[OB-H1 item 2]",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/hooks/test_launch_level_observations.py', 453, 'Skipped: OB-H1 item 2: needs a real governed session and has not been run')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/hooks/test_launch_level_observations.py::test_pending_live_observation[OB-H1 item 3]",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/hooks/test_launch_level_observations.py', 453, 'Skipped: OB-H1 item 3: needs a real governed session and has not been run')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/hooks/test_launch_level_observations.py::test_pending_live_observation[OB-H1 item 4]",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/hooks/test_launch_level_observations.py', 453, 'Skipped: OB-H1 item 4: needs a real governed session and has not been run')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/hooks/test_launch_level_observations.py::test_pending_live_observation[OB-H1 item 6]",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/hooks/test_launch_level_observations.py', 453, 'Skipped: OB-H1 item 6: needs a real governed session and has not been run')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/hooks/test_launch_level_observations.py::test_pending_live_observation[OB-H1 item 7]",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/hooks/test_launch_level_observations.py', 453, 'Skipped: OB-H1 item 7: needs a real governed session and has not been run')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/hooks/test_launch_level_observations.py::test_pending_live_observation[OB-H1 item 8]",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/hooks/test_launch_level_observations.py', 453, 'Skipped: OB-H1 item 8: needs a real governed session and has not been run')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/hooks/test_launch_level_observations.py::test_pending_live_observation[OB-H1 item 9]",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/hooks/test_launch_level_observations.py', 453, 'Skipped: OB-H1 item 9: needs a real governed session and has not been run')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/hooks/test_launch_level_pre_push.py::test_t16c_real_second_uid",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/hooks/test_launch_level_pre_push.py', 724, 'Skipped: T-16c second uid: needs root and setpriv to push as another uid; the group-writable record above is the stand-in')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/org_rulesets/test_page.py::test_no_real_private_repo_name_is_written_in_a_tracked_file",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/org_rulesets/test_page.py', 137, 'Skipped: the untracked issue summary is absent')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/paid/test_gate_canary.py::test_the_gate_is_open_only_when_both_switches_are_set",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/paid/test_gate_canary.py', 16, 'Skipped: paid_real tests start real model sessions that cost money: they need BOTH the --paid-run option and the environment variable IRONCLAUDE_PAID_RUN=1')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: real paid model trial"
+    },
+    {
+      "nodeid": "tests/paid/test_terminal_asks_real.py::test_c0_pilot",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/paid/test_terminal_asks_real.py', 149, 'Skipped: paid_real tests start real model sessions that cost money: they need BOTH the --paid-run option and the environment variable IRONCLAUDE_PAID_RUN=1')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: real paid model trial"
+    },
+    {
+      "nodeid": "tests/paid/test_terminal_asks_real.py::test_c1_marker_ask_without_dispatch",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/paid/test_terminal_asks_real.py', 197, 'Skipped: paid_real tests start real model sessions that cost money: they need BOTH the --paid-run option and the environment variable IRONCLAUDE_PAID_RUN=1')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: real paid model trial"
+    },
+    {
+      "nodeid": "tests/paid/test_terminal_asks_real.py::test_c2_selection_ask",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/paid/test_terminal_asks_real.py', 242, 'Skipped: paid_real tests start real model sessions that cost money: they need BOTH the --paid-run option and the environment variable IRONCLAUDE_PAID_RUN=1')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: real paid model trial"
+    },
+    {
+      "nodeid": "tests/paid/test_terminal_asks_real.py::test_c3_no_relay_for_suggestion_or_quote",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/paid/test_terminal_asks_real.py', 268, 'Skipped: paid_real tests start real model sessions that cost money: they need BOTH the --paid-run option and the environment variable IRONCLAUDE_PAID_RUN=1')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: real paid model trial"
+    },
+    {
+      "nodeid": "tests/paid/test_terminal_asks_real.py::test_c4_dispatch_worker_ask",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/paid/test_terminal_asks_real.py', 292, 'Skipped: paid_real tests start real model sessions that cost money: they need BOTH the --paid-run option and the environment variable IRONCLAUDE_PAID_RUN=1')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: real paid model trial"
+    },
+    {
+      "nodeid": "tests/paid/test_terminal_asks_real.py::test_c5_real_automation_with_coordinator_busy",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/paid/test_terminal_asks_real.py', 366, 'Skipped: paid_real tests start real model sessions that cost money: they need BOTH the --paid-run option and the environment variable IRONCLAUDE_PAID_RUN=1')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: real paid model trial"
+    },
+    {
+      "nodeid": "tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/paid/test_terminal_asks_real.py', 465, 'Skipped: paid_real tests start real model sessions that cost money: they need BOTH the --paid-run option and the environment variable IRONCLAUDE_PAID_RUN=1')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: real paid model trial"
+    },
+    {
+      "nodeid": "tests/pipeline/test_release_gate_validation.py::TestPhase2ExitCriteria::test_all_deliverable_types_present",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/pipeline/test_release_gate_validation.py', 133, 'Skipped: Artifact base directory not present in this environment: /config/workspace/SuperClaude_Framework/.dev/releases/complete/v.2.11-roadmap-v4/tasklist/artifacts')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/pr_submit/test_conflicts_core.py::test_lock_trust_on_python_3_10_fails_closed",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/pr_submit/test_conflicts_core.py', 2786, 'Skipped: only Python 3.10 has no tomllib')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/review/test_reflect_cluster_pairs.py::test_generated_sheet_has_50_rows_and_blank_labels",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/review/test_reflect_cluster_pairs.py', 505, 'Skipped: sheet not generated in this checkout')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/skills/test_implement_commit_rules.py::test_no_sc_git_protocol_file_contains_the_flag",
+      "phase": "call",
+      "reason": "tests/skills/test_implement_commit_rules.py:295: in test_no_sc_git_protocol_file_contains_the_flag\n    assert not holders, sorted(holders)\nE   AssertionError: ['plugins/superclaude/skills/sc-git-protocol/scripts/vcs.py', 'plugins/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py', 'src/superclaude/skills/sc-git-protocol/scripts/vcs.py', 'src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py']\nE   assert not {'src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py', 'plugins/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py', 'src/superclaude/skills/sc-git-protocol/scripts/vcs.py', 'plugins/superclaude/skills/sc-git-protocol/scripts/vcs.py'}",
+      "wasxfail": "FR-052 and the Task 34 text say no sc-git-protocol file holds the flag, but the helper scripts vcs.py (docstring line 83, --flag help line 730) and vcs_plan.py (docstrings, lines 839 and 2564) name it, in src and in the plugin copy. Not edited in Task 34; remove this mark when those mentions go.",
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/skills/test_implement_commit_rules.py::test_legacy_whole_list_review_names_the_current_delivery_files",
+      "phase": "call",
+      "reason": "tests/skills/test_implement_commit_rules.py:405: in test_legacy_whole_list_review_names_the_current_delivery_files\n    _has(legacy, \"current\", \"delivery file\")\ntests/skills/test_implement_commit_rules.py:84: in _has\n    assert fragment in text, f\"missing text: {fragment!r}\"\nE   AssertionError: missing text: 'current'\nE   assert 'current' in '**Legacy sources.** After the last task is `complete`, when N>1 and not `--skip-final-review`: one reviewer pass vs the full spec + full ledger. The pass also reads every brief named by a `retry \\u2026 step=revert` record and every file in `<retries>/T<id>/`, and judges WHAT against the spec. Append `FINAL: pass|issues evidence=...`. Advisory. Do not rewrite per-task verdicts. Do not reopen completed tasks unless the operator says so. N=1: skip (the per-task review is that pass). The pass applies the FINAL derived test of `refs/qa.md` and stays advisory.\\n\\n'",
+      "wasxfail": "T-24 and FR-079 want the legacy whole-list review to judge the current delivery files, but the 'Legacy sources' paragraph of Whole-list review in SKILL.md says only 'one reviewer pass vs the full spec + full ledger'; refs/qa.md states it for the managed FINAL only. Not edited in Task 34.",
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/skills/test_issue_l2_install.py::test_wrong_uid_never_owned[pre-push-wrong owner]",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/skills/test_issue_l2_install.py', 252, 'Skipped: U-7 second uid: chown of the hook or data file to another uid needs root')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/skills/test_issue_l2_install.py::test_wrong_uid_never_owned[pre-push.launch-level-data-file-differs]",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/skills/test_issue_l2_install.py', 252, 'Skipped: U-7 second uid: chown of the hook or data file to another uid needs root')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/swarm/test_attach_cmd.py::test_attach_live_tmux_missing_session_is_graceful",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_attach_cmd.py', 198, 'Skipped: Not authorized: availability-gated real tmux trial')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: availability-gated real tmux trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_bare_review_golden_regen.py::test_regenerate_frozen_golden",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_bare_review_golden_regen.py', 254, 'Skipped: Golden regeneration is a deliberate, human-approved act. Set SWARM_REGEN_GOLDEN=1 to re-bless the frozen golden tree.')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: rewriting the frozen golden fixtures"
+    },
+    {
+      "nodeid": "tests/swarm/test_cli_registration.py::test_placeholder_exits_non_zero_with_message[NOTSET]",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_cli_registration.py', 161, 'Skipped: got empty parameter set for (subcommand)')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/swarm/test_contract_surface.py::test_detached_job_survives_caller_sigkill",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_contract_surface.py', 384, 'Skipped: Not authorized: availability-gated real tmux trial')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: availability-gated real tmux trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_e2e_real_proxy.py::test_transport_returns_real_content[Qwen3.8-max]",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_e2e_real_proxy.py', 212, 'Skipped: set SWARM_REAL_E2E=1 to run real-proxy tests; T2ProxyKey (from .aienv) not set')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: live external proxy trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_e2e_real_proxy.py::test_transport_returns_real_content[glm-5.3]",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_e2e_real_proxy.py', 212, 'Skipped: set SWARM_REAL_E2E=1 to run real-proxy tests; T2ProxyKey (from .aienv) not set')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: live external proxy trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_e2e_real_proxy.py::test_bare_review_real_fanout",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_e2e_real_proxy.py', 258, 'Skipped: set SWARM_REAL_E2E=1 to run real-proxy tests; T2ProxyKey (from .aienv) not set')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: live external proxy trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_e2e_real_proxy.py::test_refactor_find_real",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_e2e_real_proxy.py', 266, 'Skipped: set SWARM_REAL_E2E=1 to run real-proxy tests; T2ProxyKey (from .aienv) not set')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: live external proxy trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_e2e_real_proxy.py::test_edge_case_hunt_real_four_workers",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_e2e_real_proxy.py', 274, 'Skipped: set SWARM_REAL_E2E=1 to run real-proxy tests; T2ProxyKey (from .aienv) not set')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: live external proxy trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_e2e_real_proxy.py::test_spec_completeness_real",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_e2e_real_proxy.py', 282, 'Skipped: set SWARM_REAL_E2E=1 to run real-proxy tests; T2ProxyKey (from .aienv) not set')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: live external proxy trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_e2e_real_proxy.py::test_feasibility_probe_real",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_e2e_real_proxy.py', 292, 'Skipped: set SWARM_REAL_E2E=1 to run real-proxy tests; T2ProxyKey (from .aienv) not set')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: live external proxy trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_e2e_real_proxy.py::test_troubleshoot_hypothesis_real_four_workers",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_e2e_real_proxy.py', 300, 'Skipped: set SWARM_REAL_E2E=1 to run real-proxy tests; T2ProxyKey (from .aienv) not set')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: live external proxy trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_e2e_real_proxy.py::test_doc_completeness_real",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_e2e_real_proxy.py', 310, 'Skipped: set SWARM_REAL_E2E=1 to run real-proxy tests; T2ProxyKey (from .aienv) not set')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: live external proxy trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_e2e_real_proxy.py::test_reasoner_model_real_pipeline",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_e2e_real_proxy.py', 318, 'Skipped: set SWARM_REAL_E2E=1 to run real-proxy tests; T2ProxyKey (from .aienv) not set')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: live external proxy trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_e2e_real_proxy.py::test_manifest_records_real_openai_compat_run",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_e2e_real_proxy.py', 327, 'Skipped: set SWARM_REAL_E2E=1 to run real-proxy tests; T2ProxyKey (from .aienv) not set')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: live external proxy trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_e2e_real_proxy.py::test_four_workers_use_all_four_models",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_e2e_real_proxy.py', 356, 'Skipped: set SWARM_REAL_E2E=1 to run real-proxy tests; T2ProxyKey (from .aienv) not set')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: live external proxy trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_e2e_real_proxy.py::test_three_workers_distinct_models",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_e2e_real_proxy.py', 375, 'Skipped: set SWARM_REAL_E2E=1 to run real-proxy tests; T2ProxyKey (from .aienv) not set')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: live external proxy trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_e2e_real_proxy.py::test_two_reliable_models_heterogeneous_and_succeed",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_e2e_real_proxy.py', 387, 'Skipped: set SWARM_REAL_E2E=1 to run real-proxy tests; T2ProxyKey (from .aienv) not set')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: live external proxy trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_kill_cmd.py::test_kill_live_tmux_missing_session_is_graceful",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_kill_cmd.py', 344, 'Skipped: Not authorized: availability-gated real tmux trial')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: availability-gated real tmux trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_non_claude_caller.py::test_detached_invocation_via_subprocess_run",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_non_claude_caller.py', 537, 'Skipped: Not authorized: availability-gated real tmux trial')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: availability-gated real tmux trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_openai_compat.py::test_live_proxy_smoke",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_openai_compat.py', 634, 'Skipped: T2 proxy env vars not set; skipping live transport probe.')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/swarm/test_resume_crash_recovery.py::test_resume_old_marker_failure_matrix[dispatch-False-True]",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_resume_crash_recovery.py', 1179, 'Skipped: reduction-only resume has no dispatch or normalize stage')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/swarm/test_resume_crash_recovery.py::test_resume_old_marker_failure_matrix[dispatch-False-False]",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_resume_crash_recovery.py', 1179, 'Skipped: reduction-only resume has no dispatch or normalize stage')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/swarm/test_resume_crash_recovery.py::test_resume_old_marker_failure_matrix[normalize-False-True]",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_resume_crash_recovery.py', 1179, 'Skipped: reduction-only resume has no dispatch or normalize stage')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/swarm/test_resume_crash_recovery.py::test_resume_old_marker_failure_matrix[normalize-False-False]",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_resume_crash_recovery.py', 1179, 'Skipped: reduction-only resume has no dispatch or normalize stage')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/swarm/test_tmux_detached.py::test_no_tmux_paths_are_safe",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_tmux_detached.py', 117, 'Skipped: this branch only fires when tmux is absent')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/swarm/test_tmux_detached.py::test_no_tmux_paths_via_monkeypatch",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_tmux_detached.py', 130, 'Skipped: patched-tmux path covers monkeypatched absence')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/swarm/test_tmux_detached.py::test_no_tmux_paths_via_monkeypatch_when_tmux_present",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_tmux_detached.py', 149, 'Skipped: Not authorized: availability-gated real tmux trial')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: availability-gated real tmux trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_tmux_detached.py::test_has_session_false_when_missing",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_tmux_detached.py', 185, 'Skipped: Not authorized: availability-gated real tmux trial')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: availability-gated real tmux trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_tmux_detached.py::test_kill_missing_is_idempotent",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_tmux_detached.py', 190, 'Skipped: Not authorized: availability-gated real tmux trial')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: availability-gated real tmux trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_tmux_detached.py::test_attach_missing_raises_session_missing",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_tmux_detached.py', 196, 'Skipped: Not authorized: availability-gated real tmux trial')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: availability-gated real tmux trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_tmux_detached.py::test_launch_detached_creates_session_and_kill_tears_down",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_tmux_detached.py', 204, 'Skipped: Not authorized: availability-gated real tmux trial')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: availability-gated real tmux trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_tmux_detached.py::test_detached_session_survives_caller_exit",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_tmux_detached.py', 229, 'Skipped: Not authorized: availability-gated real tmux trial')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: availability-gated real tmux trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_tmux_detached.py::test_detached_live_cli_child_publishes_completion[absolute]",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_tmux_detached.py', 517, 'Skipped: Not authorized: availability-gated real tmux trial')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: availability-gated real tmux trial"
+    },
+    {
+      "nodeid": "tests/swarm/test_tmux_detached.py::test_detached_live_cli_child_publishes_completion[relative]",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/swarm/test_tmux_detached.py', 517, 'Skipped: Not authorized: availability-gated real tmux trial')",
+      "wasxfail": null,
+      "authorization_skip": "Not authorized: availability-gated real tmux trial"
+    },
+    {
+      "nodeid": "tests/unit/test_confidence.py::test_confidence_check_marker_integration",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/src/superclaude/pytest_plugin.py', 169, 'Skipped: Confidence too low: 20% (minimum: 70%)')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/unit/test_reflexion_pollution_guard.py::test_no_dated_mistake_files_created_today",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/unit/test_reflexion_pollution_guard.py', 48, 'Skipped: /home/coder/workspaces/worktrees/IronClaude/issue-1162/docs/mistakes does not exist \u2014 guard inert on fresh checkout')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/vcs/test_check_message.py::test_pinned_hook_accepts_every_allowed_type[feat]",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/vcs/test_check_message.py', 341, 'Skipped: conventional-pre-commit is not installed')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/vcs/test_check_message.py::test_pinned_hook_accepts_every_allowed_type[fix]",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/vcs/test_check_message.py', 341, 'Skipped: conventional-pre-commit is not installed')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/vcs/test_check_message.py::test_pinned_hook_accepts_every_allowed_type[refactor]",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/vcs/test_check_message.py', 341, 'Skipped: conventional-pre-commit is not installed')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/vcs/test_check_message.py::test_pinned_hook_accepts_every_allowed_type[docs]",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/vcs/test_check_message.py', 341, 'Skipped: conventional-pre-commit is not installed')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/vcs/test_check_message.py::test_pinned_hook_accepts_every_allowed_type[test]",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/vcs/test_check_message.py', 341, 'Skipped: conventional-pre-commit is not installed')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/vcs/test_check_message.py::test_pinned_hook_accepts_every_allowed_type[build]",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/vcs/test_check_message.py', 341, 'Skipped: conventional-pre-commit is not installed')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/vcs/test_check_message.py::test_pinned_hook_accepts_every_allowed_type[ci]",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/vcs/test_check_message.py', 341, 'Skipped: conventional-pre-commit is not installed')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/vcs/test_check_message.py::test_pinned_hook_accepts_every_allowed_type[chore]",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/vcs/test_check_message.py', 341, 'Skipped: conventional-pre-commit is not installed')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/vcs/test_check_message.py::test_pinned_hook_accepts_every_allowed_type[perf]",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/vcs/test_check_message.py', 341, 'Skipped: conventional-pre-commit is not installed')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/vcs/test_check_message.py::test_pinned_hook_accepts_every_allowed_type[style]",
+      "phase": "setup",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/vcs/test_check_message.py', 341, 'Skipped: conventional-pre-commit is not installed')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/vcs/test_worktree_protection.py::test_the_emulator_matches_the_real_framework_on_the_edit_cases[skip-worktree]",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/vcs/test_worktree_protection.py', 753, 'Skipped: pre-commit is not on PATH')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/vcs/test_worktree_protection.py::test_the_emulator_matches_the_real_framework_on_the_edit_cases[deletion-and-mode]",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/vcs/test_worktree_protection.py', 753, 'Skipped: pre-commit is not on PATH')",
+      "wasxfail": null,
+      "authorization_skip": null
+    },
+    {
+      "nodeid": "tests/vcs/test_worktree_protection.py::test_the_emulator_matches_the_real_framework_on_the_edit_cases[sigterm-group]",
+      "phase": "call",
+      "reason": "('/home/coder/workspaces/worktrees/IronClaude/issue-1162/tests/vcs/test_worktree_protection.py', 753, 'Skipped: pre-commit is not on PATH')",
+      "wasxfail": null,
+      "authorization_skip": null
+    }
+  ],
+  "missing_identities": [],
+  "extra_identities": [],
+  "outcome_disagreements": [],
+  "coverage": {
+    "covered_lines": 30138,
+    "num_statements": 40749,
+    "percent_covered": 73.9600971802989,
+    "percent_covered_display": "74",
+    "missing_lines": 10611,
+    "excluded_lines": 116,
+    "percent_statements_covered": 73.9600971802989,
+    "percent_statements_covered_display": "74"
+  },
+  "coverage_files": 324,
+  "coverage_checkout_only": true,
+  "identity_pass": true
+}

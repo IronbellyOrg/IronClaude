@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="0.602" timestamp="2026-12-09T20:25:17.668702+00:00" hostname="4cc722e94c74"><testcase classname="tests.observe.test_sweepfile" name="test_readers_never_accept_a_half_rewritten_file" time="0.366" /></testsuite></testsuites>

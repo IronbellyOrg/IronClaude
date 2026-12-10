@@ -1,0 +1,19 @@
+{
+  "pid": 1866080,
+  "ppid": 1866054,
+  "dont_write_bytecode": true,
+  "bytecode_flag": 1,
+  "isolated": 0,
+  "UV_NO_SYNC_present": false,
+  "UV_PROJECT_ENVIRONMENT_present": false,
+  "VIRTUAL_ENV_present": false,
+  "package": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/src/superclaude/__init__.py",
+  "resources": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/src/superclaude",
+  "prefix": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv",
+  "direct_url": {
+    "url": "file:///home/coder/workspaces/worktrees/IronClaude/issue-1162",
+    "dir_info": {
+      "editable": true
+    }
+  }
+}

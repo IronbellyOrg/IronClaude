@@ -1,0 +1,20 @@
+contract_version: "1.1"
+supersedes: TASK-WF-planOnlyTheRepai-20261208-160507
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 2, "note": 2}
+fix_cycles: 1
+status: success
+slug: TASK-WF-planOnlyTheRepai-20261208-165943
+plan_path: ./TASK-WF-planOnlyTheRepai-20261208-165943.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/issues/1162/repair-plan-20261208-1602/re-review-1.md
+unresolved:
+  - 'Latest PASS scope is changed lines plus prior B1 only (review 2 of 3), not a new full-plan or product-repair signoff. Initial full pre-review remains partial/FAIL and is retained at .dev/issues/1162/repair-plan-20261208-1602/nested/reflect-1/REPORT.md.'
+  - 'Medium M1/M2 and Note N1/N2 remain recorded follow-ups; they were not repaired or rechecked. finding_counts above are the route input counts, not current open blockers.'
+  - 'Historical diagnosis stays blocked, runtime-proof FAIL, hardening blocked and waiver latched. Production-boundary negative/positive repair proof remains outstanding; no implementation or tests ran and execution/approval is not inferred.'

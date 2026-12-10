@@ -1,0 +1,1155 @@
+[
+  {
+    "observation": "artifacts/reference-availability/test_fresh_saved_reference_ava0/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava0/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava0/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava0/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava0/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_fresh_saved_reference_ava1/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava1/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava1/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava1/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava1/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_fresh_saved_reference_ava10/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": false
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava10/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava10/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_fresh_saved_reference_ava11/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": false
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava11/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava11/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_fresh_saved_reference_ava12/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava12/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava12/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava12/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_fresh_saved_reference_ava13/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava13/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava13/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava13/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_fresh_saved_reference_ava2/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": false,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava2/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava2/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava2/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_fresh_saved_reference_ava3/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": false,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava3/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava3/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava3/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_fresh_saved_reference_ava4/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": false,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava4/out/manifest.json",
+          "state_path": "",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava4/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava4/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_fresh_saved_reference_ava5/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": false,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava5/out/manifest.json",
+          "state_path": "",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava5/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava5/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_fresh_saved_reference_ava6/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava6/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava6/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava6/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_fresh_saved_reference_ava7/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava7/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava7/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava7/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_fresh_saved_reference_ava8/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": false
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava8/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava8/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava8/out/execution-log.jsonl",
+          "event_log_md": "",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_fresh_saved_reference_ava9/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": false
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava9/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava9/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_fresh_saved_reference_ava9/out/execution-log.jsonl",
+          "event_log_md": "",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av0/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av0/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av0/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av0/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av0/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av1/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av1/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av1/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av1/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av1/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av10/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": false,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av10/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av10/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av10/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av11/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": false,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av11/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av11/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av11/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av12/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": false,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av12/out/manifest.json",
+          "state_path": "",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av12/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av12/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av13/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": false,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av13/out/manifest.json",
+          "state_path": "",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av13/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av13/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av14/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": false,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av14/out/manifest.json",
+          "state_path": "",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av14/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av14/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av15/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": false,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av15/out/manifest.json",
+          "state_path": "",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av15/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av15/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av16/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": false,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av16/out/manifest.json",
+          "state_path": "",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av16/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av16/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av17/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": false,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av17/out/manifest.json",
+          "state_path": "",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av17/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av17/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av18/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av18/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av18/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av18/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av19/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av19/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av19/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av19/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av2/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av2/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av2/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av2/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av2/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av20/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av20/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av20/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av20/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av21/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av21/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av21/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av21/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av22/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av22/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av22/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av22/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av23/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av23/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av23/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av23/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av24/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": false
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av24/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av24/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av24/out/execution-log.jsonl",
+          "event_log_md": "",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av25/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": false
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av25/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av25/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av25/out/execution-log.jsonl",
+          "event_log_md": "",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av26/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": false
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av26/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av26/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av26/out/execution-log.jsonl",
+          "event_log_md": "",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av27/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": false
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av27/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av27/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av27/out/execution-log.jsonl",
+          "event_log_md": "",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av28/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": false
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av28/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av28/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av28/out/execution-log.jsonl",
+          "event_log_md": "",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av29/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": false
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av29/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av29/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av29/out/execution-log.jsonl",
+          "event_log_md": "",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av3/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av3/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av3/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av3/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av3/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av30/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": false
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av30/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av30/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av31/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": false
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av31/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av31/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av32/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": false
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av32/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av32/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av33/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": false
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av33/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av33/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av34/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": false
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av34/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av34/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av35/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": false
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av35/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av35/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av36/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av36/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av36/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av36/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av37/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av37/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av37/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av37/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av38/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av38/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av38/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av38/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av39/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av39/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av39/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av39/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av4/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av4/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av4/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av4/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av4/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av40/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av40/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av40/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av40/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av41/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": false,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av41/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av41/out/.swarm-state.json",
+          "event_log_jsonl": "",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av41/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av5/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": true,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av5/out/manifest.json",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av5/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av5/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av5/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av6/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": false,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av6/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av6/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av6/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av7/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": false,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av8/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": false,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av8/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av8/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av8/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_resume_saved_reference_av9/reference-boundary.json",
+    "boundary": [
+      {
+        "available": {
+          "manifest_path": false,
+          "state_path": true,
+          "event_log_jsonl": true,
+          "event_log_md": true
+        },
+        "artifacts": {
+          "manifest_path": "",
+          "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av9/out/.swarm-state.json",
+          "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av9/out/execution-log.jsonl",
+          "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av9/out/execution-log.md",
+          "done_sentinel": ""
+        }
+      }
+    ]
+  },
+  {
+    "observation": "artifacts/reference-availability/test_partial_resume_log_confin0/confinement-boundary.json",
+    "boundary": {
+      "log_case": "missing",
+      "exit_code": 0,
+      "exception": "NoneType",
+      "state": "terminal",
+      "marker": true,
+      "contract_unchanged": false
+    }
+  },
+  {
+    "observation": "artifacts/reference-availability/test_partial_resume_log_confin1/confinement-boundary.json",
+    "boundary": {
+      "log_case": "escape",
+      "exit_code": 1,
+      "exception": "OutputConfinementError",
+      "state": "dispatching",
+      "marker": false,
+      "contract_unchanged": true
+    }
+  },
+  {
+    "observation": "artifacts/reference-availability/test_partial_resume_log_confin2/confinement-boundary.json",
+    "boundary": {
+      "log_case": "in-root",
+      "exit_code": 0,
+      "exception": "NoneType",
+      "state": "terminal",
+      "marker": true,
+      "contract_unchanged": false
+    }
+  }
+]

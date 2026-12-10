@@ -349,6 +349,7 @@ def test_emit_to_disk_false_skips_writes(tmp_path: Path) -> None:
     )
 
     assert isinstance(contract, ResultContract)
+    assert contract.artifacts == Artifacts()
     assert not (tmp_path / CONTRACT_FILENAME).exists()
     assert not (tmp_path / MERGED_FILENAME).exists()
     # merged_path is None because the merged.md write was skipped.
@@ -367,6 +368,7 @@ def test_no_output_dir_returns_contract_only(tmp_path: Path) -> None:
     )
 
     assert isinstance(contract, ResultContract)
+    assert contract.artifacts == Artifacts()
     # No paths in tmp_path because output_dir was never supplied.
     assert sorted(p.name for p in tmp_path.iterdir()) == []
 
@@ -495,3 +497,97 @@ def test_merge_callable_default_lazy_imports_merge_module(tmp_path: Path) -> Non
         # Post-T05.02: merged.md must exist + merged_path on contract.
         assert contract.merged_path is not None
         assert (tmp_path / MERGED_FILENAME).exists()
+
+
+_SAVED_REFERENCES = {
+    "manifest_path": "manifest.json",
+    "state_path": ".swarm-state.json",
+    "event_log_jsonl": "execution-log.jsonl",
+    "event_log_md": "execution-log.md",
+}
+
+
+@pytest.mark.parametrize("relative", [False, True])
+@pytest.mark.parametrize("mode", ["raw", "normalize", "normalize+merge"])
+@pytest.mark.parametrize("unavailable", [None, *_SAVED_REFERENCES, "directory"])
+def test_shared_saved_references(tmp_path, monkeypatch, relative, mode, unavailable):
+    """Direct callers get exact available siblings, not invented paths."""
+    output = tmp_path / "saved"
+    output.mkdir()
+    for field, filename in _SAVED_REFERENCES.items():
+        candidate = output / filename
+        if field == unavailable:
+            continue
+        if unavailable == "directory" and field == "event_log_md":
+            candidate.mkdir()
+        else:
+            candidate.write_text("saved\n")
+    monkeypatch.chdir(tmp_path)
+    root = Path("saved") if relative else output
+    contract = reduce_wave3([_worker(0), _worker(1)], mode=mode, output_dir=root)
+    saved = yaml.safe_load((output / CONTRACT_FILENAME).read_text())
+    for field, filename in _SAVED_REFERENCES.items():
+        candidate = output / filename
+        expected = str(candidate.resolve()) if candidate.is_file() else ""
+        assert saved["artifacts"][field] == expected
+        assert getattr(contract.artifacts, field) == expected
+    assert saved["artifacts"]["done_sentinel"] == ""
+
+
+@pytest.mark.parametrize("resume", [False, True])
+@pytest.mark.parametrize("field", _SAVED_REFERENCES)
+def test_shared_reference_escape_precedes_effects(tmp_path, field, resume):
+    from superclaude.cli.swarm.state import OutputConfinementError
+
+    output = tmp_path / "saved"
+    output.mkdir()
+    outside = tmp_path / "outside"
+    outside.write_text("unchanged\n")
+    (output / _SAVED_REFERENCES[field]).symlink_to(outside)
+    prior = {CONTRACT_FILENAME: b"prior contract\n", MERGED_FILENAME: b"prior merge\n"}
+    for name, body in prior.items():
+        (output / name).write_bytes(body)
+    calls, merge = _capturing_merge()
+    with pytest.raises(OutputConfinementError):
+        reduce_wave3(
+            [_worker(0), _worker(1)],
+            output_dir=output,
+            merge_callable=merge,
+            resume=resume,
+        )
+    assert calls == []
+    assert all((output / name).read_bytes() == body for name, body in prior.items())
+    assert outside.read_text() == "unchanged\n"
+    assert not (output / "done.json").exists()
+
+
+@pytest.mark.parametrize("kind", ["no-output", "no-emission", "explicit"])
+def test_shared_reference_capture_is_opt_in(tmp_path, monkeypatch, kind):
+    from superclaude.cli.swarm import state
+
+    for filename in _SAVED_REFERENCES.values():
+        (tmp_path / filename).write_text("saved\n")
+    # An escaping sibling must not be resolved on an explicit passthrough.
+    (tmp_path / "manifest.json").unlink()
+    (tmp_path / "manifest.json").symlink_to(tmp_path.parent / "outside")
+
+    def no_probe(*args, **kwargs):
+        raise AssertionError("automatic artifact discovery must not run")
+
+    monkeypatch.setattr(state, "confine_path", no_probe)
+    bundle = Artifacts(state_path="caller-chosen", done_sentinel="caller-marker")
+    contract = reduce_wave3(
+        [_worker(0), _worker(1)],
+        mode="normalize",
+        output_dir=None if kind == "no-output" else tmp_path,
+        emit_to_disk=False if kind == "no-emission" else None,
+        artifacts=bundle if kind == "explicit" else None,
+    )
+    if kind == "explicit":
+        assert contract.artifacts is bundle
+        assert contract.artifacts.manifest_path == ""
+        assert contract.artifacts.done_sentinel == "caller-marker"
+    else:
+        assert contract.artifacts == Artifacts()
+        assert not (tmp_path / CONTRACT_FILENAME).exists()
+    assert not (tmp_path / MERGED_FILENAME).exists()

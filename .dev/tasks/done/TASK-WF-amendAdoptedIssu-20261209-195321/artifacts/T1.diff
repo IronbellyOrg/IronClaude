@@ -1,0 +1,288 @@
+diff --git a/src/superclaude/cli/swarm/commands.py b/src/superclaude/cli/swarm/commands.py
+index 089797283..4dc1ca4af 100644
+--- a/src/superclaude/cli/swarm/commands.py
++++ b/src/superclaude/cli/swarm/commands.py
+@@ -50,7 +50,6 @@ from superclaude.cli.swarm.lenses._validate import (
+     validate_all,
+ )
+ from superclaude.cli.swarm.models import (
+-    Artifacts,
+     EventRecord,
+     JobSpec,
+     LensEntry,
+@@ -826,28 +825,6 @@ def _write_swarm_state(
+     )
+ 
+ 
+-def _saved_artifacts(
+-    output_dir: Optional[Path], manifest_path: Optional[Path]
+-) -> Artifacts:
+-    """Capture available saved files just before reduction, without creating any."""
+-    if output_dir is None:
+-        return Artifacts()
+-    from superclaude.cli.swarm.state import confine_path
+-
+-    paths = {}
+-    for field, candidate in {
+-        "manifest_path": manifest_path,
+-        "state_path": output_dir / SWARM_STATE_FILENAME,
+-        "event_log_jsonl": output_dir / EXECUTION_LOG_JSONL_FILENAME,
+-        "event_log_md": output_dir / EXECUTION_LOG_MD_FILENAME,
+-    }.items():
+-        if candidate is not None:
+-            confined = confine_path(candidate, output_dir)
+-            if confined.is_file():
+-                paths[field] = str(confined)
+-    return Artifacts(**paths)
+-
+-
+ def _build_spec_from_lens(lens_name: str) -> dict[str, Any]:
+     """Expand a ``--lens NAME`` shortcut into a full JobSpec dict (FR-020).
+ 
+@@ -2265,12 +2242,10 @@ def run_cmd(
+             else:
+                 # An invalid suggestion must not change status or discard reports.
+                 next_cmd_template = ""
+-        artifacts = _saved_artifacts(state_output_dir, preflight_result.manifest_path)
+         result_contract = reduce_wave3(
+             normalized_workers,
+             mode=inline_job.amalgamation_mode,
+             output_dir=state_output_dir,
+-            artifacts=artifacts,
+             workers_requested=(preflight_result.manifest.preflight.workers_requested),
+             status_policy=inline_job.status_policy,
+             job_id=preflight_result.manifest.job_id,
+@@ -3024,12 +2999,10 @@ def _run_resume_branch(
+     next_cmd_subs.setdefault(
+         "compare_files", ",".join(["<existing-review>", *succeeded_final_paths])
+     )
+-    artifacts = _saved_artifacts(output_path, manifest_path)
+     result_contract = reduce_wave3(
+         combined,
+         mode=amalgamation_mode,
+         output_dir=output_path,
+-        artifacts=artifacts,
+         workers_requested=workers_requested,
+         status_policy=rehydrated_spec.status_policy,
+         job_id=manifest_obj.job_id,
+diff --git a/src/superclaude/cli/swarm/reduce.py b/src/superclaude/cli/swarm/reduce.py
+index d1d9922a9..6d7f063c7 100644
+--- a/src/superclaude/cli/swarm/reduce.py
++++ b/src/superclaude/cli/swarm/reduce.py
+@@ -589,9 +589,13 @@ def reduce_wave3(
+             timestamps + identifier; empty / zero defaults satisfy
+             the no-arg test path while real wiring threads them
+             through.
+-        caller, caller_metadata, lens, lens_source, target, artifacts:
++        caller, caller_metadata, lens, lens_source, target:
+             ambient context copied verbatim onto the contract. Empty
+             defaults satisfy the no-arg path.
++        artifacts: explicit bundles are copied verbatim. Otherwise, when
++            disk emission is enabled with an output root, capture the four
++            available ordinary saved files before merge effects. Unavailable
++            files and no-output/no-emission calls keep empty defaults.
+         recommended_next_command_template,
+             recommended_next_command_substitutions: rendered via
+             :func:`_render_recommended_next_command` and stamped on
+@@ -637,6 +641,24 @@ def reduce_wave3(
+         policy=effective_policy,
+     )
+ 
++    # Capture only available saved files, before merge or emission effects.
++    should_emit = emit_to_disk if emit_to_disk is not None else output_dir is not None
++    if artifacts is None and output_dir is not None and should_emit:
++        from superclaude.cli.swarm.state import confine_path
++
++        root = Path(output_dir).resolve()
++        paths = {}
++        for field, filename in {
++            "manifest_path": "manifest.json",
++            "state_path": ".swarm-state.json",
++            "event_log_jsonl": "execution-log.jsonl",
++            "event_log_md": "execution-log.md",
++        }.items():
++            candidate = confine_path(root / filename, root)
++            if candidate.is_file():
++                paths[field] = str(candidate)
++        artifacts = Artifacts(**paths)
++
+     # Step 2 -- mode dispatch + merge trigger.
+     reducer = select_mode(mode)
+     merged_body = reducer(
+@@ -646,10 +668,6 @@ def reduce_wave3(
+         policy=effective_policy,
+     )
+ 
+-    # Resolve disk-emission policy: explicit override wins; otherwise
+-    # derive from output_dir presence.
+-    should_emit = emit_to_disk if emit_to_disk is not None else output_dir is not None
+-
+     # T06.02 / INV-010 -- resume hook. When resuming a job that ran
+     # under normalize+merge, drop any stale merged.md from the previous
+     # run so a kill-mid-merge crash never leaves a half-written body on
+diff --git a/tests/cli/reflect/test_ensemble_stub_integration.py b/tests/cli/reflect/test_ensemble_stub_integration.py
+index d0f0d6553..02f790da4 100644
+--- a/tests/cli/reflect/test_ensemble_stub_integration.py
++++ b/tests/cli/reflect/test_ensemble_stub_integration.py
+@@ -23,6 +23,9 @@ from __future__ import annotations
+ from pathlib import Path
+ from unittest.mock import patch
+ 
++import pytest
++import yaml
++
+ from superclaude.cli.reflect import ensemble as ensemble_mod
+ from superclaude.cli.reflect.config import resolve_config
+ from superclaude.cli.reflect.contract import derive_verdict, parse_contract
+@@ -171,6 +174,49 @@ def test_i1_positive_witness_real_fanout(temp_tasklist, patch_git) -> None:
+     assert _i1_positive_holds(contract) is True
+ 
+ 
++@pytest.mark.parametrize("saved_siblings", [False, True])
++def test_ensemble_shared_saved_references(temp_tasklist, patch_git, saved_siblings):
++    """Real inert reflect reduction discovers existing files, never invents them."""
++    config = _config(temp_tasklist)
++    output = Path(config.output_dir) / ensemble_mod.SWARM_SUBRUN_DIR
++    output.mkdir(parents=True)
++    filenames = {
++        "manifest_path": "manifest.json",
++        "state_path": ".swarm-state.json",
++        "event_log_jsonl": "execution-log.jsonl",
++        "event_log_md": "execution-log.md",
++    }
++    if saved_siblings:
++        for filename in filenames.values():
++            (output / filename).write_text("pre-existing saved file\n")
++    prior = (
++        {name: (output / name).read_bytes() for name in filenames.values()}
++        if saved_siblings
++        else {}
++    )
++
++    def no_process(*args, **kwargs):
++        raise AssertionError("inert reflect witness must not launch a process")
++
++    with patch.object(ensemble_mod, "ClaudeProcess", no_process):
++        contract, result = _run(config, _distinct_stub)
++    assert _i1_positive_holds(contract)
++    assert result.verdict is Verdict.PASS
++    saved = yaml.safe_load((output / "return-contract.yaml").read_text())
++    assert saved["caller"]["invocation_label"] == "reflect-ensemble"
++    assert saved["status"] == "success"
++    assert "/sc:adversarial --compare" in saved["recommended_next_command"]
++    for field, filename in filenames.items():
++        expected = str((output / filename).resolve()) if saved_siblings else ""
++        assert saved["artifacts"][field] == expected
++        if saved_siblings:
++            assert (output / filename).read_bytes() == prior[filename]
++        else:
++            assert not (output / filename).exists()
++    assert saved["artifacts"]["done_sentinel"] == ""
++    assert (output / "done.json").is_file()
++
++
+ def test_i2_negative_witness_one_reviewer_degrades(temp_tasklist, patch_git) -> None:
+     """I2 negative witness (FR-RH2.6).
+ 
+diff --git a/tests/swarm/test_reduce.py b/tests/swarm/test_reduce.py
+index 53205714e..cdcd1bb5f 100644
+--- a/tests/swarm/test_reduce.py
++++ b/tests/swarm/test_reduce.py
+@@ -497,3 +497,97 @@ def test_merge_callable_default_lazy_imports_merge_module(tmp_path: Path) -> Non
+         # Post-T05.02: merged.md must exist + merged_path on contract.
+         assert contract.merged_path is not None
+         assert (tmp_path / MERGED_FILENAME).exists()
++
++
++_SAVED_REFERENCES = {
++    "manifest_path": "manifest.json",
++    "state_path": ".swarm-state.json",
++    "event_log_jsonl": "execution-log.jsonl",
++    "event_log_md": "execution-log.md",
++}
++
++
++@pytest.mark.parametrize("relative", [False, True])
++@pytest.mark.parametrize("mode", ["raw", "normalize", "normalize+merge"])
++@pytest.mark.parametrize("unavailable", [None, *_SAVED_REFERENCES, "directory"])
++def test_shared_saved_references(tmp_path, monkeypatch, relative, mode, unavailable):
++    """Direct callers get exact available siblings, not invented paths."""
++    output = tmp_path / "saved"
++    output.mkdir()
++    for field, filename in _SAVED_REFERENCES.items():
++        candidate = output / filename
++        if field == unavailable:
++            continue
++        if unavailable == "directory" and field == "event_log_md":
++            candidate.mkdir()
++        else:
++            candidate.write_text("saved\n")
++    monkeypatch.chdir(tmp_path)
++    root = Path("saved") if relative else output
++    contract = reduce_wave3([_worker(0), _worker(1)], mode=mode, output_dir=root)
++    saved = yaml.safe_load((output / CONTRACT_FILENAME).read_text())
++    for field, filename in _SAVED_REFERENCES.items():
++        candidate = output / filename
++        expected = str(candidate.resolve()) if candidate.is_file() else ""
++        assert saved["artifacts"][field] == expected
++        assert getattr(contract.artifacts, field) == expected
++    assert saved["artifacts"]["done_sentinel"] == ""
++
++
++@pytest.mark.parametrize("resume", [False, True])
++@pytest.mark.parametrize("field", _SAVED_REFERENCES)
++def test_shared_reference_escape_precedes_effects(tmp_path, field, resume):
++    from superclaude.cli.swarm.state import OutputConfinementError
++
++    output = tmp_path / "saved"
++    output.mkdir()
++    outside = tmp_path / "outside"
++    outside.write_text("unchanged\n")
++    (output / _SAVED_REFERENCES[field]).symlink_to(outside)
++    prior = {CONTRACT_FILENAME: b"prior contract\n", MERGED_FILENAME: b"prior merge\n"}
++    for name, body in prior.items():
++        (output / name).write_bytes(body)
++    calls, merge = _capturing_merge()
++    with pytest.raises(OutputConfinementError):
++        reduce_wave3(
++            [_worker(0), _worker(1)],
++            output_dir=output,
++            merge_callable=merge,
++            resume=resume,
++        )
++    assert calls == []
++    assert all((output / name).read_bytes() == body for name, body in prior.items())
++    assert outside.read_text() == "unchanged\n"
++    assert not (output / "done.json").exists()
++
++
++@pytest.mark.parametrize("kind", ["no-output", "no-emission", "explicit"])
++def test_shared_reference_capture_is_opt_in(tmp_path, monkeypatch, kind):
++    from superclaude.cli.swarm import state
++
++    for filename in _SAVED_REFERENCES.values():
++        (tmp_path / filename).write_text("saved\n")
++    # An escaping sibling must not be resolved on an explicit passthrough.
++    (tmp_path / "manifest.json").unlink()
++    (tmp_path / "manifest.json").symlink_to(tmp_path.parent / "outside")
++
++    def no_probe(*args, **kwargs):
++        raise AssertionError("automatic artifact discovery must not run")
++
++    monkeypatch.setattr(state, "confine_path", no_probe)
++    bundle = Artifacts(state_path="caller-chosen", done_sentinel="caller-marker")
++    contract = reduce_wave3(
++        [_worker(0), _worker(1)],
++        mode="normalize",
++        output_dir=None if kind == "no-output" else tmp_path,
++        emit_to_disk=False if kind == "no-emission" else None,
++        artifacts=bundle if kind == "explicit" else None,
++    )
++    if kind == "explicit":
++        assert contract.artifacts is bundle
++        assert contract.artifacts.manifest_path == ""
++        assert contract.artifacts.done_sentinel == "caller-marker"
++    else:
++        assert contract.artifacts == Artifacts()
++        assert not (tmp_path / CONTRACT_FILENAME).exists()
++    assert not (tmp_path / MERGED_FILENAME).exists()

@@ -1,0 +1,392 @@
+[
+  {
+    "contract": "tmp/test_ensemble_shared_saved_ref0/reflect/post/222222222222/t2-swarm/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_ensemble_shared_saved_ref1/reflect/post/222222222222/t2-swarm/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_ensemble_shared_saved_ref1/reflect/post/222222222222/t2-swarm/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_ensemble_shared_saved_ref1/reflect/post/222222222222/t2-swarm/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_ensemble_shared_saved_ref1/reflect/post/222222222222/t2-swarm/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_ensemble_shared_saved_ref1/reflect/post/222222222222/t2-swarm/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_reference_capture_2/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "caller-chosen",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": "caller-marker"
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_N0/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N0/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N0/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N0/saved/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N0/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_N1/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N1/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N1/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N1/saved/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N1/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_N2/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N2/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N2/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N2/saved/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N2/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_N3/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N3/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N3/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N3/saved/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N3/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_N4/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N4/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N4/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N4/saved/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N4/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_N5/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N5/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N5/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N5/saved/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_N5/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_d0/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_d0/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_d0/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_d0/saved/execution-log.jsonl",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_d1/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_d1/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_d1/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_d1/saved/execution-log.jsonl",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_d2/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_d2/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_d2/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_d2/saved/execution-log.jsonl",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_d3/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_d3/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_d3/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_d3/saved/execution-log.jsonl",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_d4/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_d4/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_d4/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_d4/saved/execution-log.jsonl",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_d5/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_d5/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_d5/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_d5/saved/execution-log.jsonl",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e0/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e0/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e0/saved/.swarm-state.json",
+      "event_log_jsonl": "",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e0/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e1/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e1/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e1/saved/.swarm-state.json",
+      "event_log_jsonl": "",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e1/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e10/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e10/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e10/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e10/saved/execution-log.jsonl",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e11/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e11/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e11/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e11/saved/execution-log.jsonl",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e2/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e2/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e2/saved/.swarm-state.json",
+      "event_log_jsonl": "",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e2/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e3/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e3/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e3/saved/.swarm-state.json",
+      "event_log_jsonl": "",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e3/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e4/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e4/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e4/saved/.swarm-state.json",
+      "event_log_jsonl": "",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e4/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e5/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e5/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e5/saved/.swarm-state.json",
+      "event_log_jsonl": "",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e5/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e6/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e6/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e6/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e6/saved/execution-log.jsonl",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e7/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e7/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e7/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e7/saved/execution-log.jsonl",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e8/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e8/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e8/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e8/saved/execution-log.jsonl",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e9/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e9/saved/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e9/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_e9/saved/execution-log.jsonl",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_m0/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_m0/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_m0/saved/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_m0/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_m1/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_m1/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_m1/saved/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_m1/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_m2/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_m2/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_m2/saved/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_m2/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_m3/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_m3/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_m3/saved/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_m3/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_m4/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_m4/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_m4/saved/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_m4/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_m5/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_m5/saved/.swarm-state.json",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_m5/saved/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_m5/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_s0/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_s0/saved/manifest.json",
+      "state_path": "",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_s0/saved/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_s0/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_s1/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_s1/saved/manifest.json",
+      "state_path": "",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_s1/saved/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_s1/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_s2/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_s2/saved/manifest.json",
+      "state_path": "",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_s2/saved/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_s2/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_s3/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_s3/saved/manifest.json",
+      "state_path": "",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_s3/saved/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_s3/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_s4/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_s4/saved/manifest.json",
+      "state_path": "",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_s4/saved/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_s4/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_s5/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_s5/saved/manifest.json",
+      "state_path": "",
+      "event_log_jsonl": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_s5/saved/execution-log.jsonl",
+      "event_log_md": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-after/tmp/test_shared_saved_references_s5/saved/execution-log.md",
+      "done_sentinel": ""
+    }
+  }
+]
