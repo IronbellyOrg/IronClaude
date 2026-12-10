@@ -1,0 +1,14 @@
+# sc:adversarial return contract (written on resume, after the merge and its validation)
+# invocation_method is "manual": the adversarial steps were run by the brainstorm orchestrator and helper agents in this session,
+# not through one Skill call. The helper agents ran without a model override, so the model names in the agent spec are lens labels.
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261210-release-testing/adversarial/merged-output.md"
+  convergence_score: 0.91        # strict: 71 of 78 points (a MERGE point counts only when the advocates named the same parts); token-only 1.00
+  artifacts_dir: ".dev/brainstorms/20261210-release-testing/adversarial"
+  status: "success"
+  base_variant: "opus:architect"
+  unresolved_conflicts: 7        # points where the advocates named different merge parts; settled by the orchestrator in refactor-plan.md, not by debate: C-013, C-018, C-019, C-027, C-040, C-042, S-010
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "manual"
+  unaddressed_invariants: []     # the 4 HIGH findings of Round 2.5 (INV-001, INV-002, INV-007, INV-016) were resolved in the merge and re-checked: none left HIGH and not ADDRESSED after the second re-check (debate/invariant-recheck.md)

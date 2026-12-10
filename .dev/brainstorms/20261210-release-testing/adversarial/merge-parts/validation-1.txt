@@ -1,0 +1,50 @@
+derived counts: rows 30 blocks {'hard': 12, 'yes': 12, 'no': 6} every 17 ['U1', 'U2', 'U3', 'U4', 'Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'S1', 'S9', 'A1', 'A2', 'A3', 'A4', 'A7']
+
+PASS decision ids referenced are defined
+PASS section references resolve
+PASS catalogue has 30 unique rows
+PASS catalogue ids equal the planned 30
+PASS hard set is the 12 planned rows
+PASS who column is agent or human only
+PASS blocks column is hard, yes or no only
+PASS row ids named in text exist in the table
+PASS retired term /agent-here/ (merged into who=agent)
+PASS retired term /agent-worker/ (merged into who=agent)
+FAIL retired term /\bcomputed\b/ (replaced by verdict)  [lines [307, 327] in sections ['8']]
+PASS retired term /93\.3/ (old worked score)
+PASS retired term /C[1-6] (Install|Data|Security|Regression|Real|Measurement)/ (old criteria table)
+PASS retired term /post_test_paths/ (dropped fallback (allowed only in the left-out list))
+FAIL retired term /lastEditedAt/ (cut (allowed only in left-out or UNVERIFIED context))  [lines [307, 408] in sections ['11', '8']]
+FAIL retired term /install-run\.sh/ (fourth script (allowed only in questions and left-out))  [lines [60, 384, 428] in sections ['1', '11', '12']]
+PASS retired term /created\.tsv/ (cut (left-out only))
+PASS section 8 names token none
+PASS section 8 names token head_moved
+PASS section 8 names token nogo
+PASS section 8 names token incomplete
+PASS section 8 names token author_untrusted
+PASS section 8 names token row_changed
+PASS section 8 names token scorecard_version
+PASS section 8 names token read_failed
+FAIL section 8 has RECORD ok line and exit codes 0, 1, 2
+PASS section 8 has --head and pin rule
+PASS section 2 table has token wrong_remote
+PASS section 2 table has token no_staging
+PASS section 2 table has token merge_commit_off
+PASS section 2 table has token not_on_daily
+PASS section 2 table has token staging_has_unmerged_fixes
+PASS section 2 table has token no_new_tree
+PASS section 2 table has token version_mismatch
+PASS section 2 table has token version_already_tagged
+PASS section 2 table has token no_pr_checks
+PASS section 2 table has token checks_failed
+PASS section 2 table has token candidate_open
+PASS quoted count '17 `every` rows' matches the table
+PASS quoted count '12 `hard` rows' matches the table
+PASS no em or en dash
+PASS no branch names
+PASS title and provenance header present
+PASS provenance tag count >= 40
+PASS mentions 429 closing note and rehearsal
+PASS has a Deliberately left out section and open questions
+
+summary: 42 pass, 4 fail

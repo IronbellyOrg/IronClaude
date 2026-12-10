@@ -1,0 +1,71 @@
+derived counts: rows 30 blocks {'hard': 12, 'yes': 12, 'no': 6} every 17 ['U1', 'U2', 'U3', 'U4', 'Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'S1', 'S9', 'A1', 'A2', 'A3', 'A4', 'A7']
+
+PASS decision ids referenced are defined
+PASS section references resolve
+PASS catalogue has 30 unique rows
+PASS catalogue ids equal the planned 30
+PASS hard set is the 12 planned rows
+PASS who column is agent or human only
+PASS blocks column is hard, yes or no only
+PASS row ids named in text exist in the table
+PASS retired term /agent-here/ (merged into who=agent)
+PASS retired term /agent-worker/ (merged into who=agent)
+PASS retired term /\bcomputed\b/ (replaced by verdict)
+PASS retired term /93\.3/ (old worked score)
+PASS retired term /C[1-6] (Install|Data|Security|Regression|Real|Measurement)/ (old criteria table)
+PASS retired term /post_test_paths/ (dropped fallback (allowed only in the left-out list))
+PASS retired term /lastEditedAt/ (cut (allowed only in left-out or UNVERIFIED context))
+FAIL retired term /install-run\.sh/ (fourth script (allowed only in questions and left-out))  [lines [65, 389, 433] in sections ['1', '11', '12']]
+PASS retired term /created\.tsv/ (cut (left-out only))
+PASS section 8 names token none
+PASS section 8 names token head_moved
+PASS section 8 names token nogo
+PASS section 8 names token incomplete
+PASS section 8 names token author_untrusted
+PASS section 8 names token row_changed
+PASS section 8 names token scorecard_version
+PASS section 8 names token read_failed
+PASS section 8 has RECORD ok line and exit codes 0, 1, 2
+PASS section 8 has --head and pin rule
+PASS section 2 table has token wrong_remote
+PASS section 2 table has token no_staging
+PASS section 2 table has token merge_commit_off
+PASS section 2 table has token not_on_daily
+PASS section 2 table has token staging_has_unmerged_fixes
+PASS section 2 table has token no_new_tree
+PASS section 2 table has token version_mismatch
+PASS section 2 table has token version_already_tagged
+PASS section 2 table has token no_pr_checks
+PASS section 2 table has token checks_failed
+PASS section 2 table has token candidate_open
+PASS quoted count '17 `every` rows' matches the table
+PASS quoted count '12 `hard` rows' matches the table
+PASS no em or en dash
+PASS no branch names
+PASS title and provenance header present
+PASS provenance tag count >= 40
+PASS mentions 429 closing note and rehearsal
+PASS has a Deliberately left out section and open questions
+PASS fix F1: X comes from the open candidate
+PASS fix F1: 'just-closed' is gone
+PASS fix F4: coder_pin is in the evidence format (section 4)
+PASS fix F2: not_applicable is a per-row field
+PASS fix F3: RERUN is not a stored status
+PASS fix F5: both checkbox forms are counted
+PASS fix F15: newest attempt decides for CI
+PASS fix F16: fix PRs are merged only after green Tests on the PR head
+PASS fix F17: no-effect list is .dev/** only
+PASS question 12 asks about the rehearsal before the first promotion
+PASS section 12 has exactly 12 questions
+PASS G8: the D1.2 resume table has 8 rows
+PASS G7: no 'settings templates' and no 'as S2' / 'paths as' indirection in the catalogue
+PASS G7: every paths: glob starts at the repo root (no bare hooks/, commands/, cli/)
+PASS G6: not_applicable is limited to S9 with coder_template: none
+PASS G10: STALE covers a PASS or a FAIL
+PASS G11: four blocking Coder rows
+PASS G9: post-release does not call check
+PASS G5: Coder rows are an exception to the kept PASS
+PASS G2: fix PR body names candidate #<parent>
+PASS G1: newest promotion merge lookup
+
+summary: 66 pass, 1 fail

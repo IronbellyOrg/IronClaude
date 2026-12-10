@@ -1,0 +1,48 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: ".dev/brainstorms/20261210-release-testing/seed-brief.md"
+merged_output_path: ".dev/brainstorms/20261210-release-testing/merged-requirements.md"
+convergence_score: 0.91
+adversarial_artifacts_dir: ".dev/brainstorms/20261210-release-testing/adversarial"
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-light
+    quality_tier: skipped
+  - source: research-deep
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "C-013, C-018, C-019, C-027, C-040, C-042, S-010: after Round 2 the advocates named different merge parts; the orchestrator settled them in adversarial/refactor-plan.md (Shared decisions), not the debate"
+  - "INV-005 (PARTIAL in the last re-check): the flow-back PR into daily needs a second reviewer or the owner's admin bypass; stated as a risk and open question 8, no rule"
+  - "INV-017 (PARTIAL in the last re-check): whether a claimed worker can run a test row at all is UNVERIFIED; the scratch rehearsal (P6) must show it"
+
+# Telemetry (non-stable)
+wave_durations_ms:
+  wave_0: null
+  wave_1: null
+  wave_2a: null
+  wave_2b: null
+  wave_3: null
+  wave_4: null
+token_usage:
+  wave_0: null
+  wave_1: null
+  wave_2a: null
+  wave_2b: null
+  wave_3: null
+  wave_4: null
+agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',sonnet:analyzer:'focus on root-cause analysis and evidence-based reasoning for architecture',haiku:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'"
+enrichment_artifact_sizes:
+  codebase-context.md: 8957
+  research-light.md: null
+notes:
+  - "Waves 0 to 2B and the three variants ran in the first session; this run resumed at the debate. Durations and token counts were not measured across the restart, so they are null."
+  - "Helper agents ran without a model override, so the model names in agent_spec are lens labels only."
+  - "Debate: depth standard (Round 1, Round 2, Round 2.5 invariant probe; no Round 3). Token convergence 1.00, strict 0.91 (71 of 78 points)."
+  - "Gate: Round 2.5 found 20 points (4 HIGH, 14 MEDIUM, 2 ADDRESSED). The 4 HIGH were resolved in the merge. Review loop: 3 reviews and 2 fix cycles (29 fixes); the last review found 0 open."
+  - "Base: Variant 1 (0.9435 combined; V3 0.9258, V2 0.9142), won on the debate tiebreaker. The merged text is about 87 KB against the base's 47 KB; every increase is required content."
+  - "Quantitative scoring is nearly saturated (0.985 to 0.995), so the qualitative layer and the debate decided the base."
