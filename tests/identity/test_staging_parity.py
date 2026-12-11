@@ -193,3 +193,25 @@ def test_a_status_check_required_by_classic_protection_is_found(run_parity):
     _, statuses, _ = run_parity(*_FULL, overrides=_classic(1))
     assert statuses["classic-protection"] == "PASS"
     assert statuses["required-checks"] == "FAIL"
+
+
+def test_a_check_added_to_development_after_the_cut_does_not_fail_a_cut_from_run(
+    run_parity,
+):
+    later = {
+        "merged_at": "2026-12-11T09:00:00Z",
+        "merge_commit_sha": "f" * 40,
+        "head": {"sha": "e" * 40},
+    }
+    cut = {"merged_at": "2026-12-10", "head": {"sha": "c" * 40}}
+    overrides = {
+        "/pulls?state=closed": (200, [later, cut]),
+        f"/commits/{'e' * 40}/check-runs": (
+            200,
+            {"check_runs": [{"name": "A job added after the cut"}]},
+        ),
+    }
+    _, statuses, _ = run_parity(*_FULL, overrides=overrides)
+    assert statuses["ci-checks"] == "PASS"
+    _, statuses, _ = run_parity("--pr", "9", overrides=overrides)
+    assert statuses["ci-checks"] == "FAIL"

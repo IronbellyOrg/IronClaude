@@ -615,11 +615,22 @@ def ci_checks(c: Ctx):
         f"{API}/pulls?state=closed&base={c.dev}&sort=updated&direction=desc&per_page=30"
     )
     # `sort=updated` is not merge order: take the newest merge in the window by `merged_at`.
-    merged = max(
-        (p for p in (closed if isinstance(closed, list) else []) if p.get("merged_at")),
-        key=lambda p: p["merged_at"],
-        default=None,
-    )
+    merges = [
+        p for p in (closed if isinstance(closed, list) else []) if p.get("merged_at")
+    ]
+    if c.cut_from and status == 200:
+        # Development may have moved on since the cut: use the newest merge the cut already holds.
+        got_commit, commit = gh_read(f"{API}/commits/{c.cut_from}")
+        committer = ((commit or {}).get("commit") or {}).get("committer") or {}
+        if not committer.get("date"):
+            return _bad(got_commit, "the cut-from commit is unreadable")
+        merges = [
+            p
+            for p in merges
+            if p["merged_at"] <= committer["date"]
+            or str(p.get("merge_commit_sha")).startswith(c.cut_from)
+        ]
+    merged = max(merges, key=lambda p: p["merged_at"], default=None)
     if status != 200 or merged is None:
         return _bad(status, "no merged pull request into the development branch found")
     status, want = _check_names(merged["head"]["sha"])

@@ -97,6 +97,8 @@ def fake_world(admin=True, apps=None, overrides=None):
             return 404, {"message": "Branch not protected"}
         if "/branches/" in p:
             return 200, {"commit": {"sha": CUT}}
+        if p.endswith("/commits/" + CUT):
+            return 200, {"commit": {"committer": {"date": "2026-12-10T12:00:00Z"}}}
         if p.endswith("/labels?per_page=100"):
             return 200, [{}, {}]
         if "ironclaude-upstream-monitor" in p:
