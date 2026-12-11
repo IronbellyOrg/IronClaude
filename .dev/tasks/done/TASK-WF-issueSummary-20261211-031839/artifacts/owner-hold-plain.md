@@ -1,6 +1,6 @@
 # Issue 1081: what you are being asked to confirm, in plain words
 
-This page replaces, for your purposes, the technical file `/home/coder/workspaces/worktrees/IronClaude/issue-1081/.dev/tasks/done/TASK-WF-issueSummary-20261211-031839/artifacts/owner-hold.md`. Nothing here needs any earlier knowledge. Nothing on this page has been confirmed by a person yet. Your answers are given in chat, not in a file.
+This page replaces, for your purposes, the technical file `/home/coder/workspaces/worktrees/IronClaude/issue-1081/.dev/tasks/done/TASK-WF-issueSummary-20261211-031839/artifacts/owner-hold.md`. Nothing here needs any earlier knowledge. **Status: answered.** The owner answered in chat on 2026-12-11: A-1 (all 10 edits approved and confirmed), B-1 (leave the document as dated), and yes to the small follow-up pull request (pull request 1299), with the typo left alone. The questions below are kept as the record of what was asked. The owner's words are recorded in the last paragraph of `owner-hold.md` in this folder.
 
 ## 1. The background, from the beginning
 
@@ -77,6 +77,8 @@ My recommendation: B-1 for now, because changing a frozen line needs your word a
 - The code behind pull requests 1012, 1015 and 1031 was read only where the document points at it, not line by line.
 
 ## 4. Things I should have told you, or have not finished
+
+(Status after the owner's answer: the first two items below are done in pull request 1299; the typo stays.)
 
 - **Facts not added.** Your instruction for this story said to add four later facts to gaps 16 and 17 as plain list lines: the Coder issue 531 was filed, issue 753 was merged, issue 900 is in the code, and issue 1138 was filed. They are not in the document, and I did not say so earlier. I can add them in a small new pull request.
 - **An open review comment.** The Augment review left one Medium comment that was never answered: the document counts "Coder pull request 526" in its list of 177 numbers without a row, although a row for it already exists. The comment is still open and the pull request was merged anyway. I can fix the count in the same new pull request.

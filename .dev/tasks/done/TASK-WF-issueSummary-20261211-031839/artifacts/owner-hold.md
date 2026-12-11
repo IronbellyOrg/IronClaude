@@ -1,6 +1,6 @@
 # Owner hold file (issue 1081)
 
-Written by Task 4. Sections appended by later tasks keep the earlier ones unchanged. Everything here is for the owner; nothing here says a person has confirmed anything.
+Written by Task 4. Sections appended by later tasks keep the earlier ones unchanged. Everything here is for the owner; sections 1 to 7 say nothing about a person's confirmation; the owner's confirmation of 2026-12-11 is recorded in the last paragraph, "Owner confirmation".
 
 ## 1. Items held for the owner (a change to a frozen line)
 
