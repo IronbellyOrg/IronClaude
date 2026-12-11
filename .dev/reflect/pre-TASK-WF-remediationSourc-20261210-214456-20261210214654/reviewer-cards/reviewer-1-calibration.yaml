@@ -1,0 +1,27 @@
+# Wave 3C blind calibration of reviewer-1-card.yaml (confidence-calibrator, opus class)
+calibration:
+  citation_grounding: 0.90
+  coverage_completeness: 0.82
+  deviation_classification_clarity: 0.78
+  risk_surface_coverage: 0.85
+  recommendation_actionability: 0.85
+  C: 0.84
+  rationale: >-
+    Checked against /tmp/integ-src, all matched: classify.py:42 (JOIN_PATH "B", session_join = assigneeHandle, so path A never matches),
+    :758-777 (cut tail -> j.left), :816-825, :1056-1059, :1068-1093 (stale :1075, field :1090); probes.py:949; report.py:23-26 (wrap
+    at :24-25); relay.py:77-80; models.py:242-244, :281; test_asks.py:1 and test_report.py:562 (comments only); test_report.py
+    exact-dict tests; tests/skills/test_worker_contract.py:289-316; WORKER-CONTRACT.md:145, :150, :157; merged-output.md:63; plan lines
+    21, 29, 34, 42, 54, 70, 83, 93. F1 holds in substance ("false" overstates: the claim is true but empty). Weak: F7 hits unverified;
+    F3 debatable; F6 overlaps Amendment item 5 which the plan follows; F8's ":145" ambiguous file; "no other exact-dict assertion" unverified.
+  per_finding:
+    F1: 0.82
+    F2: 0.80
+    F3: 0.50
+    F4: 0.85
+    F5: 0.62
+    F6: 0.72
+    F7: 0.55
+    F8: 0.65
+calibrator_note: >-
+  Not read: test_cli_contract.py, store.py, relay.py:308-342, report.py:412 and :899-919, probes.py:935, test_classify.py helpers, other
+  tests/skills pin files; no grep run; did not read source.md or anything about how the card was produced.

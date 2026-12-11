@@ -1080,6 +1080,8 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
         last, source = _last_activity(tail)
         age_ok = person is True and last <= ctx.now
         stale = last < ctx.window_start
+        # shortcut: an ask over 4 MiB before the end of an idle unjoined session is uncovered once it is older than the window, and a worker with no tab-map entry is not protected (F1)
+        excluded = tail.ask_coverage_unknown and stale and idx not in joins.left
         sid = tail.session_id if tail.session_id is not None else tail.path.stem
         row = SessionRow(
             id=sid,
@@ -1094,7 +1096,8 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             freshness=("stale" if stale else "fresh") if age_ok else "unknown",
             freshness_age_s=int((ctx.now - last).total_seconds()) if age_ok else None,
             asks=tail.asks,
-            ask_coverage_unknown=tail.ask_coverage_unknown,
+            ask_coverage_unknown=tail.ask_coverage_unknown and not excluded,
+            ask_coverage_excluded=excluded,
         )
         flags = _source_flags(inp.sources, None, tail.path)
         built.append((row, notes, flags, source))

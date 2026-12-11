@@ -1,0 +1,104 @@
+diff --git a/src/superclaude/cli/sweep/classify.py b/src/superclaude/cli/sweep/classify.py
+index 2bcf40971..1f4394e3b 100644
+--- a/src/superclaude/cli/sweep/classify.py
++++ b/src/superclaude/cli/sweep/classify.py
+@@ -1080,6 +1080,8 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
+         last, source = _last_activity(tail)
+         age_ok = person is True and last <= ctx.now
+         stale = last < ctx.window_start
++        # shortcut: an ask over 4 MiB before the end of an idle unjoined session is uncovered once it is older than the window, and a worker with no tab-map entry is not protected (F1)
++        excluded = tail.ask_coverage_unknown and stale and idx not in joins.left
+         sid = tail.session_id if tail.session_id is not None else tail.path.stem
+         row = SessionRow(
+             id=sid,
+@@ -1094,7 +1096,8 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
+             freshness=("stale" if stale else "fresh") if age_ok else "unknown",
+             freshness_age_s=int((ctx.now - last).total_seconds()) if age_ok else None,
+             asks=tail.asks,
+-            ask_coverage_unknown=tail.ask_coverage_unknown,
++            ask_coverage_unknown=tail.ask_coverage_unknown and not excluded,
++            ask_coverage_excluded=excluded,
+         )
+         flags = _source_flags(inp.sources, None, tail.path)
+         built.append((row, notes, flags, source))
+diff --git a/tests/sweep/test_classify.py b/tests/sweep/test_classify.py
+index 21078a3b5..60e352444 100644
+--- a/tests/sweep/test_classify.py
++++ b/tests/sweep/test_classify.py
+@@ -1694,6 +1694,59 @@ def test_path_b_without_a_pane_key_a_changed_handle_joins_nothing(path_b):
+     assert by_id(result)["orca:D1"].row.transcript_path is None
+ 
+ 
++# ===========================================================================================
++# Ask coverage: a stale transcript the Orca join did not claim is excluded (issue 1285, F1)
++# ===========================================================================================
++
++
++def cut_tail(sid, last, **kw):
++    """A cut tail with no human reply: the probe reports its ask coverage as unknown."""
++    return replace(tail(sid, last, complete=False), ask_coverage_unknown=True, **kw)
++
++
++@pytest.mark.parametrize("entries", [(), (entry("S"),)], ids=["no-tab-map", "tab-map"])
++def test_a_stale_unjoined_cut_tail_is_excluded_from_ask_coverage(path_b, entries):
++    # Last activity 05:00 is before the window start (06:00 under b_result's 12:00 and 6 h).
++    row = by_id(b_result([], [cut_tail("S", at(5))], entries))["transcript:S"].row
++    assert row.ask_coverage_excluded is True
++    assert row.ask_coverage_unknown is False
++
++
++def test_a_fresh_unjoined_cut_tail_stays_unknown_and_is_not_excluded(path_b):
++    row = by_id(b_result([], [cut_tail("S", at(10))], ()))["transcript:S"].row
++    assert row.ask_coverage_unknown is True
++    assert row.ask_coverage_excluded is False
++
++
++def test_a_stale_cut_tail_that_joins_an_orca_worker_stays_unknown_and_not_excluded(
++    path_b,
++):
++    # The worker ran 02:00 to 03:00 and its tab-map file is named by the pane key.
++    d1 = pane_row("D1", at(2), at(3), "completed", pane_key=PANE_KEY)
++    s = cut_tail("S", at(3, 30), start_ts=at(2, 5))
++    result = b_result([d1], [s])
++    assert set(by_id(result)) == {"orca:D1"}  # joined: no transcript row is left over
++    row = by_id(result)["orca:D1"].row
++    assert row.transcript_path == s.path
++    assert row.ask_coverage_unknown is True
++    assert row.ask_coverage_excluded is False
++
++
++def test_a_stale_cut_tail_the_join_matched_by_tab_map_key_but_declined_is_not_excluded(
++    path_b,
++):
++    # Same shape as the test of a head start after the window, every time before 06:00: the
++    # transcript is matched to D1 by its tab-map key, left unjoined (``joins.left``).
++    d1 = pane_row("D1", at(2), at(3), "completed")
++    s = cut_tail("S", at(5, 30), start_ts=at(3, 30))
++    result = b_result([d1], [s])
++    assert_unknown(by_id(result)["orca:D1"], N_MOVED)
++    row = by_id(result)["transcript:S"].row
++    assert row.person_started is None
++    assert row.ask_coverage_unknown is True
++    assert row.ask_coverage_excluded is False
++
++
+ def _proven_row(dispatch, start, end, report="d1", **kw):
+     """A pane row whose Orca outcome and parsed contract both say it finished."""
+     return pane_row(
+diff --git a/tests/sweep/test_cli_contract.py b/tests/sweep/test_cli_contract.py
+index 7aacfbc3b..4748b1c9e 100644
+--- a/tests/sweep/test_cli_contract.py
++++ b/tests/sweep/test_cli_contract.py
+@@ -549,6 +549,12 @@ def test_default_window_is_6h(env):
+     assert _payload(_run(env, "--run", RUN))["window"] == "6h"
+ 
+ 
++def test_default_window_constant_is_6h_the_window_the_ask_net_sweep_uses():
++    # The WORKER-CONTRACT.md ask-coverage sentence says "6 hours by default" (issue 1285, F11).
++    assert commands.DEFAULT_WINDOW == "6h"
++    assert commands._parse_window(commands.DEFAULT_WINDOW) == timedelta(hours=6)
++
++
+ @pytest.mark.parametrize(
+     ("window", "class_name", "historical"),
+     [
