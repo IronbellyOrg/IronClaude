@@ -100,7 +100,7 @@ Answer lines for the ask: Done, the agent counts and continues. Not now, the age
 This component runs from the agent's own terminal, never from `t1172-test` (spec FR-014).
 
 1. `$SC observe --once --snapshot $T/v8-before.json --sweep-dir $CK/.dev/sweeps > /dev/null`, without `--questions`. Production Run set: `jq -r '[.rows[].runId] | unique'`. The set stays in `$T`, and only its size goes in the record.
-2. A scheduled sweep is used only if `crontab -l` shows the job, its `latest.json` in `$CK/.dev/sweeps/` is newer than step 1, and its `scope.runs` covers the step-1 set. Otherwise: `timeout 600 $SC sweep run --root $CK --run <id> [--run <id> ...] > /dev/null 2> $T/sweep-stderr.txt`. Stderr is shown only when `grep -c question $T/sweep-stderr.txt` prints 0.
+2. A scheduled sweep is used only if `crontab -l` shows the job, its `latest.json` in `$CK/.dev/sweeps/` is newer than step 1, and its `scope.runs` covers the step-1 set. Otherwise: `timeout 600 $SC sweep run --root $CK --run <id> [--run <id> ...] > /dev/null 2> $T/sweep-stderr.txt`. Never print the stderr file; report only its line count (`wc -l < $T/sweep-stderr.txt`) and the sweep exit code.
 3. `$SC observe --once --snapshot $T/v8-after.json --sweep-dir $CK/.dev/sweeps > /dev/null`.
 4. The V-8 counts over Runs in both sets: matched, observer-only, sweep-only and conflicting dispatch ids; the count of ids not matching `^ctx_[0-9a-f]{12}$`; rows with `sweepLifecycle` against the total; `bound_reached`. "Matched 0 of 0" is not a result.
 5. FR-015 counts, using only named keys of `latest.json` (`scope`, `counts`, `summary`, row ids, `removable`, `removable_reason`, `safe_to_close`, class, rule and notes). The key list is confirmed with `jq 'keys'` first. `asks` is never projected.
