@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261211-031839
+plan_path: ./TASK-WF-issueSummary-20261211-031839.md
+source_path: ./source.md
+source_origin: .dev/issues/1081/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial   # re-review of the regenerated plan (changed lines plus prior blockers): PASS, 0 blocking; the first review (tier 2) had status partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1081/.dev/reflect/pre-issueSummary-20261211025644/rereview-1/REPORT.md
+unresolved: ["re-review left 2 medium and 3 note findings unrepaired by rule; N-01 (token form 'Coder PR #<n>' in Task 5) matters when Task 5 runs"]
+supersedes: TASK-WF-issueSummary-20261211-025241
+remediation_route: regenerate
+finding_counts: {"blocking": 4, "label_high": 4, "medium": 7, "note": 7}
+regenerations: 1
+reviewed_plan_sha256: 654fb72c70523abd3516eef611b795727b341255381aa1e8e7b22af77186a7e0

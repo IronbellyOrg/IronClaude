@@ -1,0 +1,2 @@
+d776487856ee83a472fecdd0117285a46953cc8a
+A1 r1-1 F1.1 minor ./artifacts/unregistered-numbers.tsv:69 ac=scope chk=n,n,n,n The IronClaude #526 row is decision `listed` with the reason "context reads Coder#526 (register row S-51)", from 5 bare "PR #526" tokens on lines that also name Coder; the bare-is-IronClaude rule allows the row, but its note ("0 of 5 hits sit in a list that follows the name Coder") does not match the decision text beside it. Not registered by Task 6.

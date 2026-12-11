@@ -1,3 +1,6 @@
+# ARCHIVED, NOT RERUNNABLE: a one-off tool of the revision package TASK-WF-revisionRequest2-20261201-080804 (issue 1081).
+# It reads the draft .dev/issues/761/gap-coverage-761.draft.md, which was never committed, and its package path (PKG below)
+# names the old to-do folder of a package that now sits under .dev/tasks/done/. Kept as a record only; do not run it.
 """Make the review inputs and the closed-template prompt of one review of one task (parent tool, writes only review inputs,
 the saved prompt and one git ref).
 

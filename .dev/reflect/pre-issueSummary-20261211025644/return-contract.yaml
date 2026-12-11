@@ -1,0 +1,67 @@
+contract_version: "1.9.0"
+status: partial            # citations_dropped 1; convergence blocked by 2 HIGH unaddressed invariants
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1081/.dev/reflect/pre-issueSummary-20261211025644/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1081/.dev/reflect/pre-issueSummary-20261211025644/audit.log
+confidence_calibrated: 0.51
+escalation_rule_matched: 6          # C < 0.85 (also the parsed-sparse pre-filter, Step 1B.2b)
+onboarding_ran: false
+coverage_pct: 1.0
+coverage_pct_union: 1.0
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: []
+best_practice_grade: null
+input_sha256: {tasklist: null, spec: null}
+input_tree_sha256: 82bdc79f644e83e247f85495e049ad1b81b05c949d83e1584b0eac5a196799bf
+input_tree_file_count: 7
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1081/.dev/reflect/pre-issueSummary-20261211025644/artifacts/input-snapshot.yaml
+input_drift_detected: false
+citations_total: 76
+citations_revalidated: 75
+citations_dropped: 1
+citations_dropped_extrapolated: 1
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1081/.dev/reflect/pre-issueSummary-20261211025644/reviewer-cards/reviewer-1-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1081/.dev/reflect/pre-issueSummary-20261211025644/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1081/.dev/reflect/pre-issueSummary-20261211025644/adversarial/adversarial/
+adversarial_convergence_score: 0.94
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 4, label_high: 4, medium: 7, note: 7}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: legacy
+  panel_fallback_reason: "gateway model aliases (claude-gw-tier*) are not served by the panel resolver; legacy rotation ran"
+  reviewer_models: [haiku, opus]
+  reviewer_personas: [qa, refactorer]
+  executor_class_source: env
+  executor_class_resolved: true
+  degraded_components: ["graph:stale-edges", "memory-persist-skipped"]
+  deviations_from_protocol:
+    - "Tier 1 card calibrated 0.51 (agent), rubric escalation plus parsed-sparse pre-filter forced Tier 2"
+    - "Advocate 2 round 2 rebuttal not run; later rounds used fresh agents (SendMessage blocked by the launch guard)"
+    - "Full 30-criterion dual-pass base-selection rubric not run (finding lists, 55-point margin)"
+    - "Memory files (docs/memory/reflect, .superclaude/memory) and .dev/reflect/runs.jsonl not written: out of scope for a plan run"

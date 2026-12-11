@@ -1,0 +1,17 @@
+input_tree_sha256: 82bdc79f644e83e247f85495e049ad1b81b05c949d83e1584b0eac5a196799bf
+file_list:
+  - path: .dev/iterations/iteration-3/epics/E1-ryan.md
+    sha256: 4ac25f71667a598e943e44de6545f6726daeda68bbb1260b0faca66d993806f5
+  - path: .dev/releases/backlog/issue-watcher-zero-setup/gap-coverage-761.md
+    sha256: 8f51993072adf3998868ba09caf6c6d1a57f73ba4bf98f6036fc11c2a1d44afd
+  - path: .dev/tasks/done/TASK-WF-revisionRequest2-20261201-080804/artifacts/open-findings-t10.md
+    sha256: dc6e1ec8365bb28d02641f2629028e4a0b3394d5d9a21a36d6934c4e5bda7b7d
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261211-025241/TASK-WF-issueSummary-20261211-025241.md
+    sha256: 50379f30e70a4acaaae8c019552da97df0c166a37e790e8a1fb6f7ac02cc978e
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261211-025241/artifacts/codegraph-grounding.md
+    sha256: c7292a713b1454748f003742cce7df137fd0b868fa5d992b4427092fa87e655e
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261211-025241/source.md
+    sha256: 6c3d939142461413c0f10dba1c6e26e16088c3e2abf259e1de13ccecd19feaa0
+  - path: src/superclaude/cli/issue_watch/cycle.py
+    sha256: 71a7af589627f7328bb808c117633c7d1d667517141edd7b5b5dadc22ca985c8
+file_count: 7
