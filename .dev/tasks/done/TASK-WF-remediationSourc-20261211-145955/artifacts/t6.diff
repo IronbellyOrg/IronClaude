@@ -1,0 +1,130 @@
+diff --git a/src/superclaude/cli/asks/relay.py b/src/superclaude/cli/asks/relay.py
+index bcb047597..5bf8efd1e 100644
+--- a/src/superclaude/cli/asks/relay.py
++++ b/src/superclaude/cli/asks/relay.py
+@@ -97,6 +97,19 @@ def coverage_unknown(payload: dict) -> bool:
+     )
+ 
+ 
++def excluded_rows(payload: dict) -> frozenset[str]:
++    """The sweep's ``ask_coverage.excluded_rows`` (issue 1285): row ids left out of ask coverage.
++
++    A missing key, an ``ask_coverage`` that is not a dict, or a value that is not a list gives an
++    empty set and never raises, so an older sweep or a malformed payload excludes nothing.
++    """
++    coverage = payload.get("ask_coverage")
++    rows = coverage.get("excluded_rows") if isinstance(coverage, dict) else None
++    if not isinstance(rows, list):
++        return frozenset()
++    return frozenset(r for r in rows if isinstance(r, str))
++
++
+ def _project_key(path: str) -> str:
+     return re.sub(r"[^A-Za-z0-9]", "-", path)
+ 
+@@ -319,6 +332,7 @@ def _scan(
+         now,
+         coverage_complete=complete,
+         run_id=single_run(payload),
++        excluded=excluded_rows(payload),
+     )
+     return payload, complete, "" if complete else "ask coverage unknown"
+ 
+diff --git a/tests/asks/test_asks.py b/tests/asks/test_asks.py
+index f2968ac77..6e2305e9a 100644
+--- a/tests/asks/test_asks.py
++++ b/tests/asks/test_asks.py
+@@ -328,6 +328,70 @@ def test_a_complete_scan_records_the_time_and_an_incomplete_one_does_not(
+     assert run_ledger.last_scan(run_file) == NOW
+ 
+ 
++def excluded_payload(tmp_path, excluded):
++    """A complete sweep (no unknown row) that left ``excluded`` session rows out (issue 1285)."""
++    payload = payload_of(tmp_path, [])
++    payload["ask_coverage"] = {
++        "complete": True,
++        "unknown_rows": [],
++        "excluded_rows": excluded,
++        "unscanned_sources": [],
++    }
++    return payload
++
++
++@pytest.mark.parametrize("stored_run", [None, RUN], ids=["no-run-row", "run-row"])
++def test_check_exits_1_when_only_an_excluded_session_held_an_ask_and_closes_it(
++    tmp_path, files, stored_run
++):
++    ledger_file, run_file = files
++    s9 = an_ask(S9_ASK, row_id="transcript:S9")
++    store.observe(ledger_file, [s9], NOW, True, run_id=stored_run)
++    payload = excluded_payload(tmp_path, ["transcript:S9"])
++    assert relay.check(NOW, ledger_file, run_file, sweep_of(payload)) == 1
++    row = store.read_store(ledger_file)["asks"][S9_ASK]
++    assert row["resolution"] == "coverage_excluded"
++
++
++def test_check_closes_a_no_run_pending_row_absent_from_a_complete_scan_and_exits_1(
++    tmp_path, files
++):
++    ledger_file, run_file = files
++    store.observe(ledger_file, [an_ask()], NOW, True)  # stored with no Run
++    assert (
++        relay.check(NOW, ledger_file, run_file, sweep_of(payload_of(tmp_path, []))) == 1
++    )
++    row = store.read_store(ledger_file)["asks"]["ask1:S1:rec:u-1#0"]
++    assert row["resolution"] == "reply_observed"
++
++
++@pytest.mark.parametrize(
++    ("coverage", "exit_code"),
++    [
++        (None, 0),  # not a dict: coverage unknown, so the precheck runs the agent
++        ("complete", 0),  # not a dict: coverage unknown
++        ({"complete": True}, 1),  # no excluded_rows key
++        ({"complete": True, "excluded_rows": None}, 1),
++        (
++            {"complete": True, "excluded_rows": "transcript:S9"},
++            1,
++        ),  # a string, not a list
++    ],
++)
++def test_a_malformed_excluded_rows_acts_like_an_empty_set_and_never_raises(
++    tmp_path, files, coverage, exit_code
++):
++    ledger_file, run_file = files
++    payload = payload_of(tmp_path, [])
++    payload["ask_coverage"] = coverage
++    assert relay.excluded_rows(payload) == frozenset()
++    assert relay.check(NOW, ledger_file, run_file, sweep_of(payload)) == exit_code
++
++
++def test_excluded_rows_of_a_payload_without_ask_coverage_is_empty(tmp_path):
++    assert relay.excluded_rows(payload_of(tmp_path, [])) == frozenset()
++
++
+ def test_send_relays_each_ask_once_with_the_question_and_options_in_order(
+     tmp_path, files
+ ):
+@@ -625,6 +689,22 @@ def test_run_sweep_passes_the_run_id_to_the_sweep(monkeypatch):
+     assert "--run" not in seen["argv"]
+ 
+ 
++def test_run_sweep_puts_no_window_flag_in_the_command_so_the_default_6h_applies(
++    monkeypatch,
++):
++    # The ask net's sweep uses ``commands.DEFAULT_WINDOW`` (6 h); the contract sentence says so (F11).
++    seen = {}
++
++    def fake_run(argv, **kw):
++        seen["argv"] = argv
++        return type("P", (), {"returncode": 1, "stdout": "", "stderr": "x"})()
++
++    monkeypatch.setattr(relay.subprocess, "run", fake_run)
++    relay.run_sweep("run_abcdef123456")
++    relay.run_sweep()
++    assert not any(a.startswith("--window") for a in seen["argv"])
++
++
+ def test_run_sweep_reads_the_asks_of_the_real_sweep_json_with_row_detail(monkeypatch):
+     # Issue 706: stand-in sweep process whose stdout is the JSON the changed ``to_json`` writes.
+     from superclaude.cli.sweep import report

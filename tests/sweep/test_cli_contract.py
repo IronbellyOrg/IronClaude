@@ -549,6 +549,12 @@ def test_default_window_is_6h(env):
     assert _payload(_run(env, "--run", RUN))["window"] == "6h"
 
 
+def test_default_window_constant_is_6h_the_window_the_ask_net_sweep_uses():
+    # The WORKER-CONTRACT.md ask-coverage sentence says "6 hours by default" (issue 1285, F11).
+    assert commands.DEFAULT_WINDOW == "6h"
+    assert commands._parse_window(commands.DEFAULT_WINDOW) == timedelta(hours=6)
+
+
 @pytest.mark.parametrize(
     ("window", "class_name", "historical"),
     [
@@ -1051,6 +1057,7 @@ GOLDEN_V1 = {
     "ask_coverage": {
         "complete": bool,
         "unknown_rows": [str],
+        "excluded_rows": [str],
         "unscanned_sources": [str],
     },
     "summary": {

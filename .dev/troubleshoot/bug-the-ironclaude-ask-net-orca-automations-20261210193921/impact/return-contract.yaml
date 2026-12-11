@@ -1,0 +1,51 @@
+schema_version: 1
+command: impact
+status: partial
+caller: sc-troubleshoot-protocol
+output_dir: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/troubleshoot/bug-the-ironclaude-ask-net-orca-automations-20261210193921/impact
+report_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/troubleshoot/bug-the-ironclaude-ask-net-orca-automations-20261210193921/impact/impact.md
+contract_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/troubleshoot/bug-the-ironclaude-ask-net-orca-automations-20261210193921/impact/return-contract.yaml
+input: {mode: symbols, symbols: [_tail_from_bytes, classify_all, _ask_coverage, observe, check, send], diff_base: null, changed_files: [], depth: 2, limit: 20, tests: false, test_depth: null}
+readiness:
+  access: mcp
+  index_state: fresh
+  checked_at: 2026-12-10T20:30:05Z
+  cli_version: 1.6.2
+  pin: 1.6.2
+  pin_match: true
+  worktree_root: /home/coder/workspaces/worktrees/IronClaude/Coordinator
+  project_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator
+  worktree_relation: own
+advisory: false
+degraded: [graph:ambiguous]
+symbols:
+  - {name: _ask_coverage, file: src/superclaude/cli/sweep/report.py, start_line: 899, end_line: null, mapped_by: name, prod: {shown: 1, total: 1}, test: {shown: 0, total: 0}, unknown: {shown: 0, total: 0}, transitive: {count: 38, depth: 2}, truncated: false}
+  - {name: _tail_from_bytes, file: src/superclaude/cli/sweep/probes.py, start_line: 909, end_line: null, mapped_by: name, prod: {shown: 1, total: 1}, test: {shown: 0, total: 0}, unknown: {shown: 0, total: 0}, transitive: {count: 2, depth: 2}, truncated: false}
+  - {name: check, file: src/superclaude/cli/asks/relay.py, start_line: 200, end_line: null, mapped_by: name, prod: {shown: 1, total: 1}, test: {shown: 4, total: 4}, unknown: {shown: 0, total: 0}, transitive: {count: 0, depth: 2}, truncated: false}
+  - {name: classify_all, file: src/superclaude/cli/sweep/classify.py, start_line: 1029, end_line: null, mapped_by: name, prod: {shown: 6, total: 6}, test: {shown: 25, total: 25}, unknown: {shown: 0, total: 0}, transitive: {count: 53, depth: 2}, truncated: false}
+  - {name: observe, file: src/superclaude/cli/asks/store.py, start_line: 85, end_line: null, mapped_by: name, prod: {shown: 9, total: 9}, test: {shown: 9, total: 9}, unknown: {shown: 0, total: 0}, transitive: {count: 2, depth: 2}, truncated: false}
+  - {name: send, file: src/superclaude/cli/asks/relay.py, start_line: 219, end_line: null, mapped_by: name, prod: {shown: 1, total: 1}, test: {shown: 7, total: 7}, unknown: {shown: 0, total: 0}, transitive: {count: 1, depth: 2}, truncated: false}
+ambiguous:
+  - {name: observe, definitions: [{file: src/superclaude/cli/asks/store.py, line: 85}, {file: src/superclaude/cli/eval/commands.py, line: 1377}, {file: src/superclaude/cli/eval/runner.py, line: 153}, {file: src/superclaude/cli/eval/runner.py, line: 661}]}
+  - {name: check, definitions: [{file: src/superclaude/cli/asks/relay.py, line: 200}, {file: src/superclaude/cli/issue_pipeline/approval_line.py, line: 43}, {file: src/superclaude/cli/recommend/eval_grader.py, line: 17}, {file: src/superclaude/skills/ccsession-tag/retention.py, line: 121}]}
+  - {name: send, definitions: [{file: src/superclaude/cli/asks/relay.py, line: 219}, {file: src/superclaude/cli/swarm/transports/__init__.py, line: 66}, {file: src/superclaude/cli/swarm/transports/openai_compat.py, line: 353}, {file: src/superclaude/cli/swarm/transports/stub.py, line: 119}]}
+unmapped_files: []
+dependents:
+  - {symbol: _ask_coverage, caller: to_json, file: src/superclaude/cli/sweep/report.py, def_line: 922, call_site_line: 1030, resolution: call-site-verified, partition: prod, hop: 1, source: callers}
+  - {symbol: _tail_from_bytes, caller: _transcript, file: src/superclaude/cli/sweep/probes.py, def_line: 951, call_site_line: 994, resolution: call-site-verified, partition: prod, hop: 1, source: callers}
+  - {symbol: _tail_from_bytes, caller: _read_transcripts, file: src/superclaude/cli/sweep/probes.py, def_line: 2245, call_site_line: null, resolution: def-line, partition: prod, hop: 2, source: impact}
+  - {symbol: _tail_from_bytes, caller: read_transcript_tail, file: src/superclaude/cli/sweep/probes.py, def_line: 997, call_site_line: null, resolution: def-line, partition: prod, hop: 2, source: impact}
+  - {symbol: check, caller: relay_command, file: src/superclaude/cli/asks/commands.py, def_line: 44, call_site_line: 55, resolution: call-site-verified, partition: prod, hop: 1, source: callers}
+  - {symbol: check, caller: test_check_exits_1_only_for_a_complete_scan_with_nothing_to_relay, file: tests/asks/test_asks.py, def_line: 241, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+  - {symbol: check, caller: test_check_fails_open_on_a_failed_scan_unknown_coverage_or_an_error, file: tests/asks/test_asks.py, def_line: 253, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+  - {symbol: observe, caller: _scan, file: src/superclaude/cli/asks/relay.py, def_line: 182, call_site_line: 190, resolution: call-site-verified, partition: prod, hop: 1, source: callers}
+  - {symbol: observe, caller: check, file: src/superclaude/cli/asks/relay.py, def_line: 200, call_site_line: null, resolution: def-line, partition: prod, hop: 2, source: impact}
+  - {symbol: observe, caller: send, file: src/superclaude/cli/asks/relay.py, def_line: 219, call_site_line: null, resolution: def-line, partition: prod, hop: 2, source: impact}
+  - {symbol: observe, caller: test_a_missing_ask_is_resolved_only_by_a_complete_scan, file: tests/asks/test_asks.py, def_line: 173, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+  - {symbol: send, caller: relay_command, file: src/superclaude/cli/asks/commands.py, def_line: 44, call_site_line: 57, resolution: call-site-verified, partition: prod, hop: 1, source: callers}
+  - {symbol: send, caller: test_send_with_no_single_run_sends_nothing_and_says_so, file: tests/asks/test_asks.py, def_line: 334, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+dependents_omitted: 131
+call_sites: {verified: 5, unresolved: 0, dropped: 1, budget: "5/symbol, 20/run"}
+tests: []
+selection_source: null
+errors: []

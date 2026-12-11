@@ -243,9 +243,11 @@ class TranscriptTail:
     project_key: str
     # Open asks found in the tail (issue 980); empty when none, and for every older caller.
     asks: tuple[AskEvidence, ...] = ()
-    # True when the tail is cut and holds no assistant record, so an ask could be outside it:
+    # True when the tail is cut and holds no human reply, so an ask could be outside it:
     # "ask coverage unknown", never "no ask".
     ask_coverage_unknown: bool = False
+    # Reserved: the probe never sets it; ``classify_all`` sets it on ``SessionRow`` (the stale rule).
+    ask_coverage_excluded: bool = False
     # Time of the file's first timestamped record, read from byte 0 when the tail is cut
     # (``tail_complete`` False); None when the tail is complete or no such record lies in the
     # first TRANSCRIPT_HEAD bytes. It is the session start that ``first_record_ts`` is not.
@@ -287,6 +289,9 @@ class SessionRow:
     # built without a readable tail. The ask id is the dedupe key across rows and channels.
     asks: tuple[AskEvidence, ...] = ()
     ask_coverage_unknown: bool = False
+    # The row would have been "ask coverage unknown" but the stale rule leaves it out of ask
+    # coverage: idle past the sweep window, no Orca join and not left by the join code.
+    ask_coverage_excluded: bool = False
 
 
 @dataclass(frozen=True)

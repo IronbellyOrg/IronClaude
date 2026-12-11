@@ -1,0 +1,42 @@
+input_tree_sha256: 25973c8c56cd281ad89b525e92eb607278406b153392b910c8e3613008cd596a
+file_count: 18
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    sha256: 0af26bfb02493e2de71f20750b5e9319b7faf0b3f79e07dacf36f75d0d85f256
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/source.md
+    sha256: 497eebe815390c54980b9b167c46e07f174540e8014a096c0eed0562ef2462e0
+  - path: .dev/troubleshoot/bug-the-ironclaude-ask-net-orca-automations-20261210193921/adversarial/merged-output.md
+    sha256: 6d204294d9b6c2ac1abf4ae02f2fb2dce33ae4936beafcea47e7f4d15ea1fa23
+  - path: src/superclaude/cli/asks/relay.py
+    sha256: ff6ca3193b81ae57e82453a9de5d5df3dd059242bb2de547a9f85770c7652bd8
+  - path: src/superclaude/cli/asks/store.py
+    sha256: 7b98795d1158bcc955523c83e6c07eeb4070c8108f64d9f86763edeaddb09853
+  - path: src/superclaude/cli/sweep/classify.py
+    sha256: e58ab3a64881488b98a9d310010df95dabc70b5fcd315e4d044bf018bdabd552
+  - path: src/superclaude/cli/sweep/commands.py
+    sha256: 3838d9130b71d1371617b02b1ce18c2a117b1bab398566057b2ec879c3db18b2
+  - path: src/superclaude/cli/sweep/models.py
+    sha256: 50ae8292839bbe781a6bfc15878501834ce4546abe0c845bc6536b9be9b03a70
+  - path: src/superclaude/cli/sweep/probes.py
+    sha256: ac7cb9b7e0961f5d4d27b6add94e61361aa7be5611e1edc9e9bdafb0f50c6dcf
+  - path: src/superclaude/cli/sweep/report.py
+    sha256: a95e3d9953c2cdf16995102559308b9f2663adffc07b1250a36c471d112d10a9
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: c8fbf3bb27cbcb3e22ff0d8d267c4070d352d373a899f83897af4bde7e15ccdb
+  - path: tests/asks/test_asks.py
+    sha256: 76bbc8727fe4fd027c2c38bbaae491f23523ff6d8c99783b3391d9b41a80baf7
+  - path: tests/paid/test_terminal_asks_real.py
+    sha256: 2c272bb8fc8149b6631442e3dd9e32bd640716f81c1316f6823e2d6d4ec44e81
+  - path: tests/sweep/test_classify.py
+    sha256: f41f0a8b6979d473694e457a170fa79ebe9b17ea66262ff2a50a41ec78ccc61e
+  - path: tests/sweep/test_cli_contract.py
+    sha256: b8193aae10435bac5de49476d72e1ee1eeee562e57012ce462edae18e320d9b3
+  - path: tests/sweep/test_probes_allowlist.py
+    sha256: dc902c66153bb18b27f667376ac12be9ac3d2cd5248d430e42eec27c3e4ba110
+  - path: tests/sweep/test_report.py
+    sha256: ca89faaee2651893ff4d39f58bb9df7df28e521ea3b05ed6ef99d51e283b7cf3
+  - path: tests/sweep/test_terminal_ask.py
+    sha256: 29f8be89a51c34094c6c0fed492129aa36fad25779b642a3eb7da5511b6add02
+input_sha256:
+  tasklist: 0af26bfb02493e2de71f20750b5e9319b7faf0b3f79e07dacf36f75d0d85f256
+  spec: 497eebe815390c54980b9b167c46e07f174540e8014a096c0eed0562ef2462e0

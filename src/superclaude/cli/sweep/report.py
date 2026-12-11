@@ -21,8 +21,10 @@ delivery limit) and ``lapsed`` (True when the last scan is older than the limit,
 is unknown), so a lapsed monitor shows on the dashboard as well as in the report.
 
 JSON v1 key ``ask_coverage`` (issue 757, additive): ``complete`` (False when an ask could have been
-missed), ``unknown_rows`` (sorted ids of rows whose transcript tail was cut with no assistant
-record in it) and ``unscanned_sources`` (sanitized names of unscanned Claude project and
+missed), ``unknown_rows`` (sorted ids of rows whose transcript tail was cut with no human
+reply in it), ``excluded_rows`` (issue 1285: sorted ids of rows left out of ask coverage because
+their cut transcript is idle past the sweep window and no Orca join claimed it; they never make
+``complete`` False) and ``unscanned_sources`` (sanitized names of unscanned Claude project and
 transcript sources). The ask relay reads it instead of the report text.
 
 JSON v1 key ``rows[].detail`` (issue 706, additive): ``worktree_path``, ``branch``, ``origin_repo``,
@@ -409,7 +411,7 @@ def _asks(result: SweepResult, ctx: SweepContext) -> str:
         out.append(NO_SCAN_LINE)
     if unknown:
         out.append(
-            "Ask coverage unknown (tail cut, no assistant record in it): "
+            "Ask coverage unknown (tail cut, no human reply in it): "
             + sanitize(", ".join(unknown))
         )
     return "\n".join(out)
@@ -899,13 +901,18 @@ def _row_detail(
 def _ask_coverage(result: SweepResult) -> dict[str, object]:
     """Whether this sweep read every transcript tail an ask could be in (issue 757, decision B).
 
-    ``unknown_rows``: sorted ids of the rows whose tail was cut with no assistant record in it
-    (the rows behind the report's "Ask coverage unknown" line). ``unscanned_sources``: the
-    sanitized names of the transcript sources the sweep did not scan. ``complete`` is True only
-    when both are empty. ``superclaude asks relay`` reads this instead of the report text.
+    ``unknown_rows``: sorted ids of the rows whose tail was cut with no human reply in it
+    (the rows behind the report's "Ask coverage unknown" line). ``excluded_rows``: sorted ids of
+    the rows the stale rule leaves out of ask coverage (issue 1285); they do not count against
+    ``complete``. ``unscanned_sources``: the sanitized names of the transcript sources the sweep
+    did not scan. ``complete`` is True only when ``unknown_rows`` and ``unscanned_sources`` are
+    empty. ``superclaude asks relay`` reads this instead of the report text.
     """
     unknown = sorted(
         sanitize(r.row.row_id) for r in result.rows if r.row.ask_coverage_unknown
+    )
+    excluded = sorted(
+        sanitize(r.row.row_id) for r in result.rows if r.row.ask_coverage_excluded
     )
     unscanned = [
         name
@@ -915,6 +922,7 @@ def _ask_coverage(result: SweepResult) -> dict[str, object]:
     return {
         "complete": not unknown and not unscanned,
         "unknown_rows": unknown,
+        "excluded_rows": excluded,
         "unscanned_sources": unscanned,
     }
 

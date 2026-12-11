@@ -187,6 +187,53 @@ def test_a_missing_ask_is_resolved_only_by_a_complete_scan(files):
     assert store.pending_relays(ledger_file, NOW) == []
 
 
+S9_ASK = "ask1:S9:rec:u-9#0"
+
+
+def test_an_excluded_sessions_unseen_ask_closes_as_coverage_excluded_not_as_an_answer(
+    files,
+):
+    ledger_file, _ = files
+    s9 = an_ask(S9_ASK, row_id="transcript:S9")
+    store.observe(ledger_file, [s9, an_ask()], NOW, True)
+    done = store.observe(ledger_file, [], NOW, True, excluded={"transcript:S9"})
+    rows = store.read_store(ledger_file)["asks"]
+    assert done["excluded"] == [S9_ASK]  # closed by the exclusion, not as an answer
+    assert done["resolved"] == ["ask1:S1:rec:u-1#0"]  # another session: a real closing
+    assert rows[S9_ASK]["resolution"] == "coverage_excluded"
+    assert rows[S9_ASK]["resolved_at"] == "2026-11-08T12:00:00Z"
+    assert rows["ask1:S1:rec:u-1#0"]["resolution"] == "reply_observed"
+    assert store.pending_relays(ledger_file, NOW) == []
+
+
+def test_an_ask_stored_under_an_orca_row_is_excluded_through_its_session(files):
+    ledger_file, _ = files
+    orca_ask = an_ask(S9_ASK, row_id="orca:D1")  # first seen on the worker's Orca row
+    store.observe(ledger_file, [orca_ask], NOW, True)
+    done = store.observe(ledger_file, [], NOW, True, excluded={"transcript:S9"})
+    assert done["excluded"] == [S9_ASK] and done["resolved"] == []
+    row = store.read_store(ledger_file)["asks"][S9_ASK]
+    assert row["resolution"] == "coverage_excluded"
+
+
+def test_an_exclusion_closes_nothing_on_an_incomplete_scan(files):
+    ledger_file, _ = files
+    store.observe(ledger_file, [an_ask(S9_ASK, row_id="transcript:S9")], NOW, True)
+    done = store.observe(ledger_file, [], NOW, False, excluded={"transcript:S9"})
+    assert done["excluded"] == [] and done["resolved"] == []
+    assert store.read_store(ledger_file)["asks"][S9_ASK]["resolution"] == "pending"
+
+
+def test_a_coverage_excluded_ask_seen_again_is_pending_again(files):
+    ledger_file, _ = files
+    s9 = an_ask(S9_ASK, row_id="transcript:S9")
+    store.observe(ledger_file, [s9], NOW, True)
+    store.observe(ledger_file, [], NOW, True, excluded={"transcript:S9"})
+    store.observe(ledger_file, [s9], NOW + timedelta(minutes=5), True)
+    row = store.read_store(ledger_file)["asks"][S9_ASK]
+    assert row["resolution"] == "pending" and "resolved_at" not in row
+
+
 def test_the_same_id_with_another_payload_is_quarantined(files):
     ledger_file, _ = files
     store.observe(ledger_file, [an_ask()], NOW, True)
@@ -279,6 +326,70 @@ def test_a_complete_scan_records_the_time_and_an_incomplete_one_does_not(
     assert run_ledger.last_scan(run_file) is None
     relay.check(NOW, ledger_file, run_file, sweep_of(payload_of(tmp_path, [])))
     assert run_ledger.last_scan(run_file) == NOW
+
+
+def excluded_payload(tmp_path, excluded):
+    """A complete sweep (no unknown row) that left ``excluded`` session rows out (issue 1285)."""
+    payload = payload_of(tmp_path, [])
+    payload["ask_coverage"] = {
+        "complete": True,
+        "unknown_rows": [],
+        "excluded_rows": excluded,
+        "unscanned_sources": [],
+    }
+    return payload
+
+
+@pytest.mark.parametrize("stored_run", [None, RUN], ids=["no-run-row", "run-row"])
+def test_check_exits_1_when_only_an_excluded_session_held_an_ask_and_closes_it(
+    tmp_path, files, stored_run
+):
+    ledger_file, run_file = files
+    s9 = an_ask(S9_ASK, row_id="transcript:S9")
+    store.observe(ledger_file, [s9], NOW, True, run_id=stored_run)
+    payload = excluded_payload(tmp_path, ["transcript:S9"])
+    assert relay.check(NOW, ledger_file, run_file, sweep_of(payload)) == 1
+    row = store.read_store(ledger_file)["asks"][S9_ASK]
+    assert row["resolution"] == "coverage_excluded"
+
+
+def test_check_closes_a_no_run_pending_row_absent_from_a_complete_scan_and_exits_1(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    store.observe(ledger_file, [an_ask()], NOW, True)  # stored with no Run
+    assert (
+        relay.check(NOW, ledger_file, run_file, sweep_of(payload_of(tmp_path, []))) == 1
+    )
+    row = store.read_store(ledger_file)["asks"]["ask1:S1:rec:u-1#0"]
+    assert row["resolution"] == "reply_observed"
+
+
+@pytest.mark.parametrize(
+    ("coverage", "exit_code"),
+    [
+        (None, 0),  # not a dict: coverage unknown, so the precheck runs the agent
+        ("complete", 0),  # not a dict: coverage unknown
+        ({"complete": True}, 1),  # no excluded_rows key
+        ({"complete": True, "excluded_rows": None}, 1),
+        (
+            {"complete": True, "excluded_rows": "transcript:S9"},
+            1,
+        ),  # a string, not a list
+    ],
+)
+def test_a_malformed_excluded_rows_acts_like_an_empty_set_and_never_raises(
+    tmp_path, files, coverage, exit_code
+):
+    ledger_file, run_file = files
+    payload = payload_of(tmp_path, [])
+    payload["ask_coverage"] = coverage
+    assert relay.excluded_rows(payload) == frozenset()
+    assert relay.check(NOW, ledger_file, run_file, sweep_of(payload)) == exit_code
+
+
+def test_excluded_rows_of_a_payload_without_ask_coverage_is_empty(tmp_path):
+    assert relay.excluded_rows(payload_of(tmp_path, [])) == frozenset()
 
 
 def test_send_relays_each_ask_once_with_the_question_and_options_in_order(
@@ -576,6 +687,22 @@ def test_run_sweep_passes_the_run_id_to_the_sweep(monkeypatch):
     assert seen["argv"][-2:] == ["--run", "run_abcdef123456"]
     relay.run_sweep()
     assert "--run" not in seen["argv"]
+
+
+def test_run_sweep_puts_no_window_flag_in_the_command_so_the_default_6h_applies(
+    monkeypatch,
+):
+    # The ask net's sweep uses ``commands.DEFAULT_WINDOW`` (6 h); the contract sentence says so (F11).
+    seen = {}
+
+    def fake_run(argv, **kw):
+        seen["argv"] = argv
+        return type("P", (), {"returncode": 1, "stdout": "", "stderr": "x"})()
+
+    monkeypatch.setattr(relay.subprocess, "run", fake_run)
+    relay.run_sweep("run_abcdef123456")
+    relay.run_sweep()
+    assert not any(a.startswith("--window") for a in seen["argv"])
 
 
 def test_run_sweep_reads_the_asks_of_the_real_sweep_json_with_row_detail(monkeypatch):

@@ -1,0 +1,12 @@
+return_contract:
+  merged_output_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/troubleshoot/bug-the-ironclaude-ask-net-orca-automations-20261210193921/adversarial/merged-output.md
+  convergence_score: 0.57
+  artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/troubleshoot/bug-the-ironclaude-ask-net-orca-automations-20261210193921/adversarial
+  status: partial
+  base_variant: "variant-2-original (Fix 2, tier2 quality-engineer)"
+  unresolved_conflicts: 3
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants: []
+  notes: "depth quick: one round; NOT_CONVERGED (57% < 80%), force-selected by score (margin 3.4%, tiebreaker level 1); C-002, C-003, X-001 resolved in the refactor plan by the hybrid both advocates' concessions pointed to; Round 2.5 skipped (quick)"

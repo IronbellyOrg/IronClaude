@@ -97,6 +97,19 @@ def coverage_unknown(payload: dict) -> bool:
     )
 
 
+def excluded_rows(payload: dict) -> frozenset[str]:
+    """The sweep's ``ask_coverage.excluded_rows`` (issue 1285): row ids left out of ask coverage.
+
+    A missing key, an ``ask_coverage`` that is not a dict, or a value that is not a list gives an
+    empty set and never raises, so an older sweep or a malformed payload excludes nothing.
+    """
+    coverage = payload.get("ask_coverage")
+    rows = coverage.get("excluded_rows") if isinstance(coverage, dict) else None
+    if not isinstance(rows, list):
+        return frozenset()
+    return frozenset(r for r in rows if isinstance(r, str))
+
+
 def _project_key(path: str) -> str:
     return re.sub(r"[^A-Za-z0-9]", "-", path)
 
@@ -319,6 +332,7 @@ def _scan(
         now,
         coverage_complete=complete,
         run_id=single_run(payload),
+        excluded=excluded_rows(payload),
     )
     return payload, complete, "" if complete else "ask coverage unknown"
 
