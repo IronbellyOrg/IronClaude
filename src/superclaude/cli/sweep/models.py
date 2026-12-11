@@ -182,6 +182,10 @@ class OrcaObservation:
     task_spec_text: str | None = None
     # Reserved: the agentWait time. No code sets it: no captured field names a wait time.
     agent_wait_since: datetime | None = None
+    # worker-show ``dispatch.assigneePaneKey``: the Orca tab and pane, kept when Orca relaunches
+    # the tab. The tab map names its files by it (":" written as "+"), while ``session_join``
+    # (the terminal handle) changes on every relaunch.
+    pane_key: str | None = None
 
 
 @dataclass(frozen=True)
@@ -242,6 +246,10 @@ class TranscriptTail:
     # True when the tail is cut and holds no assistant record, so an ask could be outside it:
     # "ask coverage unknown", never "no ask".
     ask_coverage_unknown: bool = False
+    # Time of the file's first timestamped record, read from byte 0 when the tail is cut
+    # (``tail_complete`` False); None when the tail is complete or no such record lies in the
+    # first TRANSCRIPT_HEAD bytes. It is the session start that ``first_record_ts`` is not.
+    start_ts: datetime | None = None
 
 
 @dataclass(frozen=True)

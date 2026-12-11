@@ -3476,6 +3476,139 @@ def test_every_transcript_is_read_while_the_budget_holds_or_is_absent(
     assert not any(s.name.startswith("transcript ") for s in sources)
 
 
+def _cut_transcript() -> bytes:
+    """A record with no timestamp, then A (07:00:00Z, 100 KiB); the tail starts at B (08:00:00Z)."""
+    untimed = b'{"type":"custom-title","customTitle":"t","sessionId":"s1"}\n'
+    return (
+        untimed
+        + _record("2026-11-08T07:00:00Z", pad=100 * KIB)
+        + _record("2026-11-08T08:00:00Z")
+        + _record("2026-11-08T08:00:30Z", pad=probes.TRANSCRIPT_TAIL - 100 * KIB)
+    )
+
+
+def test_read_transcript_tail_start_ts_is_the_first_timestamped_record_of_a_cut_file(
+    sweep_root,
+):
+    path = sweep_root.transcript(raw=_cut_transcript())
+
+    tail = probes.read_transcript_tail(path)
+
+    assert tail.tail_complete is False
+    assert tail.first_record_ts == datetime(2026, 11, 8, 8, 0, 0, tzinfo=UTC)
+    assert tail.start_ts == datetime(2026, 11, 8, 7, 0, 0, tzinfo=UTC)
+
+
+def test_read_transcript_tail_start_ts_is_none_when_the_tail_is_complete(sweep_root):
+    path = sweep_root.transcript(stamps=("2026-11-08T07:00:00Z",))
+
+    assert probes.read_transcript_tail(path).start_ts is None
+
+
+def test_read_transcript_tail_start_ts_is_none_when_the_first_record_is_over_the_head(
+    sweep_root, monkeypatch
+):
+    monkeypatch.setattr(probes, "TRANSCRIPT_HEAD", 64 * KIB)
+    path = sweep_root.transcript(raw=_cut_transcript())
+
+    tail = probes.read_transcript_tail(path)
+
+    assert tail.tail_complete is False
+    assert tail.start_ts is None
+
+
+def test_worker_show_reads_the_pane_key():
+    show = {
+        "dispatch": {
+            "id": DISPATCH,
+            "assigneeHandle": "term_x",
+            "assigneePaneKey": "tab1:leaf1",
+        }
+    }
+
+    obs = probes.parse_worker_show(RUN, {"dispatchId": DISPATCH}, show)
+
+    assert (obs.session_join, obs.pane_key) == ("term_x", "tab1:leaf1")
+    assert (
+        probes.parse_worker_show(RUN, {"dispatchId": DISPATCH}, None).pane_key is None
+    )
+
+
+def test_collect_joins_a_worker_whose_worktree_is_gone_by_its_pane_key(
+    sweep_root, patch_orca, patch_git, clock
+):
+    # Causes 1 and 2 of the sweep join: the worktree folder no longer exists (so it is not in
+    # ``worktree ps``) and Orca gave the tab a new handle; only the pane key still matches.
+    gone = _FIXTURE_W[0] / "wt-gone"
+    _stock_run(patch_orca, RUN1, _rows([did(1)], path=gone))
+    show = _show_result(
+        did(1), RUN1, assigneeHandle="term_new", assigneePaneKey="tab1:leaf1"
+    )
+    show["worker"] = {"worktreeId": _worker_id(gone)}
+    patch_orca.respond(ws(did(1)), show)
+    _stock_ps(patch_orca)
+    transcript = sweep_root.transcript(
+        "sess-gone",
+        stamps=("2026-11-08T07:30:00Z", "2026-11-08T07:45:00Z"),
+        worktree=gone,
+    )
+    sweep_root.tab_entry("tab1+leaf1", "sess-gone", gone, "term_old")
+
+    inp = _collect(sweep_root, clock)
+    result = classify_all(inp, _ctx(sweep_root.root, (RUN1,)))
+
+    assert [t.session_id for t in inp.transcripts] == ["sess-gone"]
+    (worker,) = [c for c in result.rows if c.row.row_id == f"orca:{did(1)}"]
+    assert worker.row.transcript_path == transcript
+    assert worker.row.person_started is False
+
+
+def test_collect_joins_every_scoped_worker_through_a_tab_map_that_holds_their_handles(
+    sweep_root, patch_orca, patch_git, clock
+):
+    # Issue 1279: the tab map holds each scoped worker (session id, launch folder, the handle
+    # ``worker-show`` gives) and the worktrees are gone, so only the worker's own folder leads
+    # to its transcript. Made-up ids; counts are all that is checked.
+    folders = [_FIXTURE_W[0] / "wt-gone-a", _FIXTURE_W[0] / "wt-gone-b"]
+    ids = [did(1), did(2)]
+    rows = [
+        {
+            "dispatchId": d,
+            "taskId": f"task_{i}",
+            "dispatchStatus": "completed",
+            "resource": {"worktreeId": _worker_id(f)},
+        }
+        for i, (d, f) in enumerate(zip(ids, folders))
+    ]
+    _stock_run(patch_orca, RUN1, rows)
+    transcripts = {}
+    for i, (d, folder) in enumerate(zip(ids, folders)):
+        show = _show_result(d, RUN1, assigneeHandle=f"term_tab_{i}")
+        show["worker"] = {"worktreeId": _worker_id(folder)}
+        patch_orca.respond(ws(d), show)
+        transcripts[d] = sweep_root.transcript(
+            f"sess-tab-{i}",
+            stamps=("2026-11-08T07:30:00Z", "2026-11-08T07:45:00Z"),
+            worktree=folder,
+        )
+        sweep_root.tab_entry(
+            f"tab{i}+leaf{i}", f"sess-tab-{i}", folder, f"term_tab_{i}"
+        )
+    _stock_ps(patch_orca)
+
+    inp = _collect(sweep_root, clock)
+    result = classify_all(inp, _ctx(sweep_root.root, (RUN1,)))
+
+    assert len(inp.tab_map) == 2
+    assert len(inp.transcripts) == 2
+    joined = {
+        c.row.row_id: c.row.transcript_path
+        for c in result.rows
+        if c.row.row_id.startswith("orca:")
+    }
+    assert joined == {f"orca:{d}": transcripts[d] for d in ids}
+
+
 def test_worker_show_dispatch_times_sqlite_form():
     show = {
         "dispatch": {

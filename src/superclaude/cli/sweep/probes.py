@@ -22,6 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import BinaryIO
 
 import yaml
 
@@ -114,6 +115,9 @@ LEDGER_SPLIT = 512 * 1024  # proposed (DESIGN 17 open item 19)
 # 4 MiB of a transcript tail (was 256 KiB, issue 1142): a current session starts with about 1 MB
 # of fixed records, so a smaller window cut every short session and hid its human reply.
 TRANSCRIPT_TAIL = 4 * 1024 * 1024  # proposed (DESIGN 17 open item 19)
+# How far from byte 0 a cut transcript is read to find its first timestamped record (the
+# session start the tail cannot give). A record that does not end inside it stops the search.
+TRANSCRIPT_HEAD = 1024 * 1024
 # Bounds on the Orca worker reads, all in one place (issue 590). The worker list is read in
 # pages of ``WORKER_LIST_PAGE`` (100) workers, at most ``WORKER_LIST_MAX_PAGES`` (50) pages per
 # Run; ``SHOW_THREADS`` (5) threads read the ``worker-show`` replies; ``Budget.__init__`` allows
@@ -579,6 +583,7 @@ def parse_worker_show(
         dispatch=dispatch or "",
         run=run,
         session_join=_text(_get(show, "dispatch", "assigneeHandle")),
+        pane_key=_text(_get(show, "dispatch", "assigneePaneKey")),
         dispatch_started=parse_time(_get(show, "dispatch", "dispatchedAt")),
         dispatch_ended=parse_time(_get(show, "dispatch", "completedAt")),
         dispatch_status=_text(_get(show, "dispatch", "status")),
@@ -908,8 +913,32 @@ def read_contract(path: Path, root: Path | None = None) -> ContractRecord | None
     return _contract(path, root)[0]
 
 
+def _head_start(handle: BinaryIO) -> datetime | None:
+    """Time of the first timestamped record from byte 0, or None.
+
+    Reads whole lines only and at most ``TRANSCRIPT_HEAD`` bytes; the first records of a Claude
+    transcript (``last-prompt``, ``custom-title``) can carry no timestamp, so it reads on.
+    """
+    handle.seek(0)
+    used = 0
+    while used < TRANSCRIPT_HEAD:
+        line = handle.readline(TRANSCRIPT_HEAD - used)
+        if not line.endswith(b"\n"):
+            return None  # a record cut by the limit, or the end of the file
+        used += len(line)
+        record = _json_or_none(line.decode("utf-8", "replace"))
+        ts = parse_time(record.get("timestamp")) if isinstance(record, dict) else None
+        if ts is not None:
+            return ts
+    return None
+
+
 def _tail_from_bytes(
-    path: Path, data: bytes, complete: bool, mtime: datetime
+    path: Path,
+    data: bytes,
+    complete: bool,
+    mtime: datetime,
+    start_ts: datetime | None = None,
 ) -> TranscriptTail:
     stamps: list[datetime] = []
     parsed: list[object] = []
@@ -947,6 +976,7 @@ def _tail_from_bytes(
         project_key=path.parent.name,
         asks=asks,
         ask_coverage_unknown=readable and not complete and not saw_reply,
+        start_ts=start_ts if readable and not complete else None,
     )
 
 
@@ -971,15 +1001,16 @@ def _transcript(
     except OSError:
         return unreadable(epoch, "transcript not readable")
 
-    def read() -> tuple[bytes, bool]:
+    def read() -> tuple[bytes, bool, datetime | None]:
         size = os.stat(path).st_size
         with open(path, "rb") as handle:
             if size > TRANSCRIPT_TAIL:
+                start = _head_start(handle)  # the session start the tail cannot give
                 handle.seek(size - TRANSCRIPT_TAIL)
                 data = handle.read(TRANSCRIPT_TAIL)
                 # Drop bytes up to and including the first newline (a partial line).
-                return (data.split(b"\n", 1)[1] if b"\n" in data else b""), False
-            return handle.read(), True
+                return (data.split(b"\n", 1)[1] if b"\n" in data else b""), False, start
+            return handle.read(), True, None
 
     try:
         result = _stable(path, read, budget)
@@ -992,8 +1023,8 @@ def _transcript(
             return unreadable(mtime, "transcript not readable")
     except OSError:
         return unreadable(mtime, "transcript not readable")
-    data, complete = result  # type: ignore[misc]
-    return _tail_from_bytes(path, data, complete, mtime), reason
+    data, complete, start_ts = result  # type: ignore[misc]
+    return _tail_from_bytes(path, data, complete, mtime, start_ts), reason
 
 
 def read_transcript_tail(path: Path, root: Path | None = None) -> TranscriptTail:
@@ -1921,7 +1952,12 @@ def collect(
     contracts = _read_contracts(
         orca_rows, paths, started, sources, budget, root=root.resolve()
     )
-    transcripts = _read_transcripts(paths, sources, budget)
+    # A worker's own folder is read too when its worktree is gone: it is not in ``paths`` (the
+    # root plus ``worktree ps``), yet its transcript is the one the worker row must join.
+    transcript_paths = tuple(
+        dict.fromkeys((*paths, *_worker_folders(orca_rows, scope)))
+    )
+    transcripts = _read_transcripts(transcript_paths, sources, budget)
     state_dir = Path(
         os.environ.get("XDG_STATE_HOME") or (Path.home() / ".local" / "state")
     )
@@ -1937,7 +1973,15 @@ def collect(
     sources.append(SourceCoverage("remote hosts", "unknown", None, None))
 
     orca_rows, contracts, transcripts, tab_map, worktrees, removed = _scope_guard(
-        scope, paths, state, orca_rows, contracts, transcripts, tab_map, worktrees
+        scope,
+        paths,
+        state,
+        orca_rows,
+        contracts,
+        transcripts,
+        tab_map,
+        worktrees,
+        transcript_paths,
     )
     if removed:
         sources.append(
@@ -1966,6 +2010,21 @@ def collect(
     )
 
 
+def _worker_folders(
+    orca_rows: list[OrcaObservation], scope: ProjectScope
+) -> tuple[Path, ...]:
+    """The in-scope worktree folder of each worker row, whether or not it still exists."""
+    folders: list[Path] = []
+    for o in orca_rows:
+        if o.worktree_path is None or not scope.contains(o.worktree_path):
+            continue
+        try:
+            folders.append(Path(o.worktree_path).resolve())
+        except (OSError, RuntimeError):
+            continue
+    return tuple(folders)
+
+
 def _scope_guard(
     scope: ProjectScope,
     paths: tuple[Path, ...],
@@ -1975,6 +2034,7 @@ def _scope_guard(
     transcripts: tuple[TranscriptTail, ...],
     tab_map: tuple[TabMapEntry, ...],
     worktrees: list[WorktreeState],
+    transcript_paths: tuple[Path, ...] | None = None,
 ) -> tuple[
     list[OrcaObservation],
     tuple[ContractRecord, ...],
@@ -1984,7 +2044,10 @@ def _scope_guard(
     int,
 ]:
     """Drop anything still outside the project scope; returns the cleaned data and the removed count."""
-    keys = {_project_key(p) for p in paths}
+    keys = {
+        _project_key(p)
+        for p in (paths if transcript_paths is None else transcript_paths)
+    }
     kept_worktrees = [w for w in worktrees if scope.contains(w.path)]
     kept_transcripts = tuple(t for t in transcripts if t.project_key in keys)
     kept_contracts = tuple(

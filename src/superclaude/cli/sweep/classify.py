@@ -38,7 +38,9 @@ from .models import (
 )
 
 # Join path in force. Step 1.0a items 1 and 22 (CLOSED): ``session_join`` is
-# ``dispatch.assigneeHandle``, compared with ``TabMapEntry.terminal_handle`` (path B).
+# ``dispatch.assigneeHandle``, compared with ``TabMapEntry.terminal_handle`` (path B). Orca
+# changes the handle when it relaunches a tab, so a row also joins by its pane key
+# (``dispatch.assigneePaneKey``), compared with ``TabMapEntry.file_name`` (``_row_keys``).
 JOIN_PATH = "B"
 
 (
@@ -764,8 +766,9 @@ def _join_path_b(
     conflicts: set[str],
 ) -> None:
     windows = {r.dispatch: _window(r, collected_start, conflicts) for r in rows}
-    first = tail.first_record_ts
-    if not tail.tail_complete or first is None:
+    # A cut tail holds no session start; the head of the file gives it (``start_ts``).
+    first = tail.first_record_ts if tail.tail_complete else tail.start_ts
+    if first is None:
         observable = False
         for r in rows:
             if windows[r.dispatch] is not None:
@@ -824,9 +827,7 @@ def _join_transcripts(
                 j.left[idx] = NOTE_SEVERAL_ROWS
             continue
         keys = {k for e in tab_map if e.session_id == sid for k in _entry_keys(e)}
-        b_rows = [
-            r for r in rows if r.session_join is not None and r.session_join in keys
-        ]
+        b_rows = [r for r in rows if _row_keys(r) & keys]
         if b_rows:
             _join_path_b(j, idx, tail, b_rows, collected_start, conflicts)
     return j
@@ -834,6 +835,14 @@ def _join_transcripts(
 
 def _entry_keys(entry: TabMapEntry) -> tuple[str, str]:
     return entry.file_name, entry.terminal_handle
+
+
+def _row_keys(row: OrcaObservation) -> set[str]:
+    """What a Dispatch row can be found by in the tab map: its terminal handle and pane file name."""
+    keys = {row.session_join} if row.session_join is not None else set()
+    if row.pane_key:
+        keys.add(row.pane_key.replace(":", "+"))  # the tab map writes ":" as "+"
+    return keys
 
 
 def _origin_unknown(inp: SweepInput, ctx: SweepContext) -> tuple[str, ...]:
@@ -896,12 +905,10 @@ def _guard(
     rows = [r for r in rows if r.status != "ready"]
     return _Guard(
         origin=_origin_unknown(inp, ctx),
-        unobservable=any(r.session_join is None for r in rows),
+        unobservable=any(not _row_keys(r) for r in rows),
         no_join=bool(rows) and not j.joined,
         unmatched=path_b
-        and any(
-            r.session_join is not None and r.session_join not in keys for r in rows
-        ),
+        and any(_row_keys(r) and not _row_keys(r) & keys for r in rows),
         earlier_pane=path_b and bool(rows),
     )
 
