@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ARCHIVED, NOT RERUNNABLE: a one-off tool of the revision package TASK-WF-revisionRequest2-20261201-080804 (issue 1081).
+# It reads the draft .dev/issues/761/gap-coverage-761.draft.md (DRAFT below), which was never committed. Kept as a record only;
+# do not run it.
 # Final gate of a task (read-only on the draft; writes only to the scratch folder it is given).
 # Usage: bash final-gate.sh <start copy> <scratch folder> <previous hash label, e.g. D4> <allowed sections, comma separated>
 # Prints: (a) register rows that differ from the start copy and their pipe counts (header count 10),
