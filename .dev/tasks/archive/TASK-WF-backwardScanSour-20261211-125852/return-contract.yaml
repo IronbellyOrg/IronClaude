@@ -1,0 +1,10 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-backwardScanSour-20261211-125852
+supersedes: TASK-WF-backwardScanSour-20261211-122106
+remediation_route: regenerate
+finding_counts: {"blocking": 2, "label_high": 2, "medium": 10, "note": 8}
+regenerations: 1
+unresolved:
+  - "SUPERSEDED by TASK-WF-backwardScanSour-20261211-132653: do not run /sc:implement on this package."
+superseded_by: TASK-WF-backwardScanSour-20261211-132653

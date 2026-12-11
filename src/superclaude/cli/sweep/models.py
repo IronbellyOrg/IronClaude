@@ -109,6 +109,10 @@ def relative_contract_paths(text: str, worktree: str | None) -> tuple[str, ...]:
 # ``classify`` reads back to count ``bound_reached`` (FR-020).
 SHOW_CAP_REASON = "show cap reached"
 TIME_BUDGET_REASON = "time budget reached"
+# Start of the reason of the `claude project <key> <file>` source row that ``probes`` adds for a
+# transcript read back to the byte cap with no person's reply (issue 1142); ``report`` reads it
+# back to leave such a row out of ask-coverage completeness when the transcript is stale.
+SCAN_CAP_REASON = "scan cap"
 
 CLASSES: tuple[str, ...] = (
     "waiting on a person",
@@ -234,8 +238,8 @@ class TranscriptTail:
     session_id: str | None
     readable: bool
     last_record_ts: datetime | None
-    # Earliest timestamp among the complete records in the tail; for a file over
-    # the window this is not the session start.
+    # Earliest timestamp among the complete records read; for a file whose read stopped before
+    # byte 0 (``tail_complete`` False) this is not the session start.
     first_record_ts: datetime | None
     # True when the read began at byte 0, so the first complete record is the file's first.
     tail_complete: bool

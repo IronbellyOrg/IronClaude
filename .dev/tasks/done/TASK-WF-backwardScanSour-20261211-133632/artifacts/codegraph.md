@@ -1,0 +1,2 @@
+index_state=fresh access=mcp checked_at=2026-12-11T17:02:11Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/issue-1142 projectPath=/home/coder/workspaces/worktrees/IronClaude/issue-1142
+note: the MCP status line says 0 added, 0 modified, 0 removed, but a sync of the files changed by the branch switch was still running when the check ran; every graph row is a lead, confirmed by Read before it is cited.

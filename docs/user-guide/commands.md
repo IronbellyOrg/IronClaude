@@ -664,7 +664,7 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 - `Safe to close` and `Removable` never say `yes`.
 - Remote hosts are never scanned, so every total is a lower bound.
 - During an Orca outage on an exit 0 run, the report states the outage, but the coordinator's short chat reply prints the counts and the path alone.
-- The size limits (1 MiB for a contract, 4 MiB of a transcript tail, 8 MiB of command output) are proposed values. The 8 MiB output limit is checked after a command exits, and the 10 second per-call timeout stops a runaway.
+- The size limits (1 MiB for a contract, 8 MiB of command output) and the transcript read limits below are proposed values. A transcript up to 4 MiB is read whole. A larger one is read back from its end in 1 MiB chunks to the last person's reply, at most 32 MiB per file. A file that reaches that cap without a person's reply is shown as an unscanned ask source (a `claude project ... scan cap` row), and its session is listed in `unknown_rows` when the file is readable, so the scan is not reported as complete. The one exception is an old session that the stale rule (issue 1285) leaves out of ask coverage: its scan-cap row stays in Source coverage but does not count against `ask_coverage.complete`. The 8 MiB output limit is checked after a command exits, and the 10 second per-call timeout stops a runaway.
 
 **MCP servers:** none
 

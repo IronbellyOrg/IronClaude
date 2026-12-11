@@ -1,0 +1,1 @@
+{"created_contract": false, "made_artifacts": true, "ops": [["ins", 7, "unresolved:"], ["ins", 8, "  - \"SUPERSEDED by TASK-WF-backwardScanSour-20261211-132653: do not run /sc:implement on this package.\""], ["ins", 9, "superseded_by: TASK-WF-backwardScanSour-20261211-132653"]]}

@@ -35,7 +35,7 @@ import pytest
 
 from superclaude.cli.sweep import probes, report
 from superclaude.cli.sweep.classify import classify_all
-from superclaude.cli.sweep.models import WC4_KEYS, SweepContext
+from superclaude.cli.sweep.models import WC4_KEYS, SourceCoverage, SweepContext
 
 REPO = Path(__file__).resolve().parents[2]
 SWEEP_DIR = REPO / "src" / "superclaude" / "cli" / "sweep"
@@ -1981,6 +1981,8 @@ def test_byte_limits_are_pinned():
     assert probes.LEDGER_LIMIT == MIB
     assert probes.LEDGER_SPLIT == 512 * KIB
     assert probes.TRANSCRIPT_TAIL == 4 * MIB
+    assert probes.TRANSCRIPT_CHUNK == MIB
+    assert probes.TRANSCRIPT_SCAN_CAP == 32 * MIB
     assert probes.OUTPUT_LIMIT == 8 * MIB
     assert probes.WORKER_LIST_PAGE == 100
 
@@ -2094,8 +2096,14 @@ def _transcript_bytes(size: int) -> bytes:
     return data
 
 
+@pytest.fixture
+def cap_at_the_tail(monkeypatch):
+    """Stop the backward read where the old 4 MiB window stopped, so a long file is still cut."""
+    monkeypatch.setattr(probes, "TRANSCRIPT_SCAN_CAP", probes.TRANSCRIPT_TAIL)
+
+
 @pytest.mark.parametrize(("delta", "complete"), BOUNDARY)
-def test_transcript_tail_boundary(sweep_root, delta, complete):
+def test_transcript_tail_boundary(sweep_root, cap_at_the_tail, delta, complete):
     path = sweep_root.transcript(raw=_transcript_bytes(probes.TRANSCRIPT_TAIL + delta))
 
     tail = probes.read_transcript_tail(path)
@@ -2109,6 +2117,18 @@ def test_transcript_tail_boundary(sweep_root, delta, complete):
     assert tail.first_record_ts == datetime(
         2026, 11, 8, expected_first, 0, 0, tzinfo=UTC
     )
+
+
+def test_a_file_just_over_the_tail_is_read_back_to_byte_0_within_the_cap(sweep_root):
+    path = sweep_root.transcript(raw=_transcript_bytes(probes.TRANSCRIPT_TAIL + 1))
+
+    tail = probes.read_transcript_tail(path)
+
+    assert (
+        tail.tail_complete is True
+    )  # byte 0 was reached, so the first record is whole
+    assert tail.first_record_ts == datetime(2026, 11, 8, 7, 0, 0, tzinfo=UTC)
+    assert tail.start_ts is None
 
 
 def _orca_stdout(size: int) -> tuple[bytes, bytes]:
@@ -3387,9 +3407,11 @@ def test_read_transcript_tail_first_record_ts_is_minimum(sweep_root):
     assert tail.first_record_ts == datetime(2026, 11, 8, 7, 0, 1, tzinfo=UTC)
 
 
-def test_read_transcript_tail_first_record_ts_over_the_window(sweep_root):
-    # Record A (07:00:00Z) is 100 KiB and holds the byte where the tail starts, so it is
-    # dropped. The first complete tail record is B at 08:00:00Z.
+def test_read_transcript_tail_first_record_ts_over_the_window(
+    sweep_root, cap_at_the_tail
+):
+    # Record A (07:00:00Z) is 100 KiB and holds the byte where the read stops (the cap is the
+    # old 4 MiB window), so it is dropped. The first complete record read is B at 08:00:00Z.
     raw = (
         _record("2026-11-08T07:00:00Z", pad=100 * KIB)
         + _record("2026-11-08T08:00:00Z")
@@ -3476,6 +3498,293 @@ def test_every_transcript_is_read_while_the_budget_holds_or_is_absent(
     assert not any(s.name.startswith("transcript ") for s in sources)
 
 
+# --- A hit bound is a named outcome: the byte cap and the time budget (issue 1142) -----------
+
+
+@pytest.fixture
+def scan_limits(monkeypatch):
+    """Tail window 64 KiB, chunk 16 KiB, scan cap 256 KiB: long files stay a few hundred KiB."""
+    monkeypatch.setattr(probes, "TRANSCRIPT_TAIL", 64 * KIB)
+    monkeypatch.setattr(probes, "TRANSCRIPT_CHUNK", 16 * KIB)
+    monkeypatch.setattr(probes, "TRANSCRIPT_SCAN_CAP", 256 * KIB)
+
+
+def _no_reply_records(count: int) -> bytes:
+    """``count`` records of about 1 KB each, none of them a person's reply."""
+    return b"".join(_record("2026-11-08T08:00:00Z", pad=1000) for _ in range(count))
+
+
+def _ask_coverage(sources: list, rows: tuple = ()) -> dict:
+    return report._ask_coverage(SimpleNamespace(rows=rows, sources=tuple(sources)))
+
+
+def _cap_source(key: str, file_name: str) -> SourceCoverage:
+    return SourceCoverage(
+        f"claude project {key} {file_name}",
+        "unscanned",
+        None,
+        f"scan cap: {probes.TRANSCRIPT_SCAN_CAP} bytes read without a person's reply",
+    )
+
+
+def _row(file_key: str, file_name: str, *, excluded: bool, unknown: bool = False):
+    """The part of a classified row that ``report._ask_coverage`` reads."""
+    path = Path("/home/u/.claude/projects") / file_key / file_name
+    row = SimpleNamespace(
+        row_id=f"transcript:{path.stem}",
+        ask_coverage_unknown=unknown,
+        ask_coverage_excluded=excluded,
+        transcript_path=path,
+    )
+    return SimpleNamespace(row=row)
+
+
+def _cap_rows(sources: list) -> list:
+    return [s for s in sources if "scan cap" in (s.unscanned or "")]
+
+
+def test_a_file_over_the_cap_with_no_reply_is_a_named_scan_cap_row(
+    sweep_root, scan_limits
+):
+    from superclaude.cli.sweep.classify import _source_flags
+
+    path = sweep_root.transcript(raw=_no_reply_records(300))  # over 256 KiB
+    sources: list = []
+
+    (tail,) = probes._read_transcripts((sweep_root.root,), sources, None)
+
+    assert tail.ask_coverage_unknown is True
+    (row,) = _cap_rows(sources)
+    assert row.name.startswith("claude project ") and row.name.endswith(path.name)
+    assert row.coverage == "unscanned"
+    assert not any(s.name == f"transcript {path}" for s in sources)
+    assert _source_flags(tuple(sources), None, path) == ()  # no unreadable note
+    coverage = _ask_coverage(sources)
+    assert coverage["complete"] is False
+    assert coverage["unscanned_sources"] == [report.sanitize(row.name)]
+
+
+@pytest.mark.parametrize(
+    ("delta", "cap_row"), [(0, False), (1, True)], ids=["exactly-the-cap", "cap-plus-1"]
+)
+def test_the_scan_cap_boundary_and_the_bytes_read(
+    sweep_root, scan_limits, reads, delta, cap_row
+):
+    sweep_root.transcript(raw=_transcript_bytes(256 * KIB + delta))
+    sources: list = []
+
+    (tail,) = probes._read_transcripts((sweep_root.root,), sources, None)
+
+    assert bool(_cap_rows(sources)) is cap_row
+    assert tail.tail_complete is (not cap_row)  # exactly the cap reaches byte 0
+    assert sum(reads) == 256 * KIB  # the last chunk is clipped: never past the cap
+
+
+def test_the_last_chunk_is_clipped_when_the_cap_is_not_a_whole_number_of_chunks(
+    sweep_root, scan_limits, reads, monkeypatch
+):
+    monkeypatch.setattr(
+        probes, "TRANSCRIPT_SCAN_CAP", 250 * KIB
+    )  # 15 chunks and 10 KiB
+    sweep_root.transcript(raw=_no_reply_records(300))  # over 256 KiB
+
+    probes._read_transcripts((sweep_root.root,), [], None)
+
+    assert sum(reads) == 250 * KIB
+    assert reads[-1] == 10 * KIB
+
+
+def test_the_cap_row_of_a_stale_excluded_transcript_does_not_count_against_completeness(
+    scan_limits,
+):
+    """Codex review of PR 1304: the cap row of a transcript the stale rule left out of ask
+    coverage (issue 1285) stays in Source coverage but no longer keeps `complete` False."""
+    source = _cap_source("-home-u-repo", "old.jsonl")
+    excluded = _row("-home-u-repo", "old.jsonl", excluded=True)
+
+    coverage = _ask_coverage([source], rows=(excluded,))
+
+    assert coverage["complete"] is True
+    assert coverage["unscanned_sources"] == []
+    assert coverage["excluded_rows"] == ["transcript:old"]
+    assert source.unscanned is not None  # the diagnostic itself is still a source row
+
+
+def test_the_cap_row_of_a_transcript_that_is_not_excluded_keeps_the_scan_incomplete(
+    scan_limits,
+):
+    source = _cap_source("-home-u-repo", "live.jsonl")
+    live = _row("-home-u-repo", "live.jsonl", excluded=False)
+    other_excluded = _row("-home-u-repo", "old.jsonl", excluded=True)  # another file
+
+    coverage = _ask_coverage([source], rows=(live, other_excluded))
+
+    assert coverage["complete"] is False
+    assert coverage["unscanned_sources"] == [report.sanitize(source.name)]
+
+
+def test_the_cap_row_of_a_file_of_another_project_is_not_left_out_by_a_same_named_file(
+    scan_limits,
+):
+    source = _cap_source("-home-u-other", "old.jsonl")
+    excluded = _row("-home-u-repo", "old.jsonl", excluded=True)
+
+    assert _ask_coverage([source], rows=(excluded,))["complete"] is False
+
+
+def test_the_cap_row_of_an_unreadable_capped_file_with_no_row_keeps_the_scan_incomplete(
+    scan_limits,
+):
+    """A last record larger than the cap leaves no readable record and no row to exclude."""
+    source = _cap_source("-home-u-repo", "huge.jsonl")
+
+    assert _ask_coverage([source])["complete"] is False
+
+
+def test_a_last_record_larger_than_the_cap_leaves_no_record_and_a_cap_row(
+    sweep_root, scan_limits
+):
+    raw = _record("2026-11-08T07:00:00Z") + _record(
+        "2026-11-08T08:00:00Z", pad=270 * KIB
+    )
+    sweep_root.transcript(raw=raw)
+    sources: list = []
+
+    (tail,) = probes._read_transcripts((sweep_root.root,), sources, None)
+
+    assert (tail.readable, tail.tail_complete) == (False, False)
+    assert tail.ask_coverage_unknown is False  # no record: the flag cannot say it
+    assert len(_cap_rows(sources)) == 1
+    assert _ask_coverage(sources)["complete"] is False
+
+
+def test_a_budget_spent_after_the_first_chunk_ends_the_read_with_the_budget_row(
+    sweep_root, scan_limits, reads, clock, monkeypatch
+):
+    path = sweep_root.transcript(raw=_no_reply_records(300))
+    budget = probes.Budget(clock=clock)
+
+    def spend(
+        records,
+    ):  # runs after the first chunk: the budget is gone before the second
+        clock.advance(100.0)
+        return False
+
+    monkeypatch.setattr(probes, "has_human_reply", spend)
+    sources: list = []
+
+    (tail,) = probes._read_transcripts((sweep_root.root,), sources, budget)
+
+    assert reads == [16 * KIB]  # the file was read once, one chunk
+    assert tail.readable is False
+    (row,) = [s for s in sources if s.name == f"transcript {path}"]
+    assert row.coverage == "unscanned"
+    assert row.unscanned == probes._unscanned(budget.budget_reason())
+    assert row.unscanned == "time budget reached (90 s)"  # the skipped-file row's text
+    assert not _cap_rows(sources)
+    assert _ask_coverage(sources)["complete"] is False
+
+
+def test_a_file_that_changes_while_the_budget_is_spent_is_not_raised_out_and_read_twice_at_most(
+    sweep_root, scan_limits, reads, clock, monkeypatch
+):
+    reply = {
+        "type": "user",
+        "uuid": "u-1",
+        "sessionId": "s1",
+        "timestamp": "2026-11-08T08:00:00Z",
+        "message": {"role": "user", "content": [{"type": "text", "text": "Use A."}]},
+    }
+    raw = _no_reply_records(100) + (json.dumps(reply) + "\n").encode("utf-8")
+    path = sweep_root.transcript(raw=raw)  # over 64 KiB, the reply in the last chunk
+    budget = probes.Budget(clock=clock)
+    keys: list = []
+
+    def changing_key(
+        _path,
+    ):  # the file differs after the first read, and the budget is gone
+        keys.append(1)
+        if len(keys) == 2:
+            clock.advance(100.0)
+        return (len(keys), len(keys))
+
+    monkeypatch.setattr(probes, "_stat_key", changing_key)
+
+    tail, reason = probes._transcript(path, None, budget)
+
+    assert reason == "time budget reached (90 s)"
+    assert tail.readable is False
+    assert 1 <= len(reads) <= 2  # one try in _stable, at most one re-read
+    assert sum(reads) <= 2 * 256 * KIB
+
+
+@pytest.mark.parametrize(
+    ("records", "known"),
+    [(100, True), (300, False)],
+    ids=["under-the-cap", "over-the-cap"],
+)
+def test_a_command_message_start_is_no_reply_so_the_read_goes_to_the_cap(
+    sweep_root, scan_limits, records, known
+):
+    """The only user record starts with `<command-message>`, which is no person's reply.
+
+    A plain-text dispatch prompt does count as a reply
+    (`test_a_plain_text_dispatch_prompt_counts_as_a_persons_reply` in `test_asks.py`), so the
+    read stops at it; this one does not stop the read, so under the cap the read reaches
+    byte 0 and is known, and over the cap it stays unknown with the cap row.
+    """
+    command = {
+        "type": "user",
+        "uuid": "u-cmd",
+        "sessionId": "s1",
+        "timestamp": "2026-11-08T07:00:00Z",
+        "message": {
+            "role": "user",
+            "content": [
+                {
+                    "type": "text",
+                    "text": "<command-message>sc:implement</command-message>",
+                }
+            ],
+        },
+    }
+    assert not probes.has_human_reply([command])
+    # 20 records (about 22 KB) come first, so the command record is not in the byte-0 chunk:
+    # a read that counted it as a reply would stop there and not reach byte 0
+    raw = (
+        _no_reply_records(20)
+        + (json.dumps(command) + "\n").encode("utf-8")
+        + _no_reply_records(records)
+    )
+    sweep_root.transcript(raw=raw)
+    sources: list = []
+
+    (tail,) = probes._read_transcripts((sweep_root.root,), sources, None)
+
+    assert tail.tail_complete is known
+    assert tail.ask_coverage_unknown is (not known)
+    assert bool(_cap_rows(sources)) is (not known)
+
+
+def test_a_file_that_changes_on_every_read_is_a_conflict_read_three_times_at_most(
+    sweep_root, scan_limits, reads, monkeypatch
+):
+    """INV-001: two tries in `_stable` and one re-read give three reads, so 3 x the cap."""
+    path = sweep_root.transcript(raw=_no_reply_records(300))  # over the 256 KiB cap
+    keys: list = []
+
+    def always_changing(_path):
+        keys.append(1)
+        return (len(keys), len(keys))
+
+    monkeypatch.setattr(probes, "_stat_key", always_changing)
+
+    tail, reason = probes._transcript(path, None, None)
+
+    assert reason == "conflict: inconsistent observation"
+    assert sum(reads) == 3 * 256 * KIB  # three full-cap reads, no more
+
+
 def _cut_transcript() -> bytes:
     """A record with no timestamp, then A (07:00:00Z, 100 KiB); the tail starts at B (08:00:00Z)."""
     untimed = b'{"type":"custom-title","customTitle":"t","sessionId":"s1"}\n'
@@ -3488,7 +3797,7 @@ def _cut_transcript() -> bytes:
 
 
 def test_read_transcript_tail_start_ts_is_the_first_timestamped_record_of_a_cut_file(
-    sweep_root,
+    sweep_root, cap_at_the_tail
 ):
     path = sweep_root.transcript(raw=_cut_transcript())
 
@@ -3506,7 +3815,7 @@ def test_read_transcript_tail_start_ts_is_none_when_the_tail_is_complete(sweep_r
 
 
 def test_read_transcript_tail_start_ts_is_none_when_the_first_record_is_over_the_head(
-    sweep_root, monkeypatch
+    sweep_root, cap_at_the_tail, monkeypatch
 ):
     monkeypatch.setattr(probes, "TRANSCRIPT_HEAD", 64 * KIB)
     path = sweep_root.transcript(raw=_cut_transcript())
