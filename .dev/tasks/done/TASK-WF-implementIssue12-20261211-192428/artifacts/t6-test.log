@@ -1,0 +1,11 @@
+$ uv run pytest tests/pr_submit/test_static_grep.py -k test_tn50_core_pure_no_gh_git_tokens -q
+
+======================= 1 passed, 27 deselected in 0.11s =======================
+$ uv run pytest tests/pr_submit -q
+
+================= 2266 passed, 26 skipped in 60.98s (0:01:00) ==================
+$ added and deleted lines of state-machine.md
+7	0	src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md
+$ frozen-head paragraph
+64:the FSM sees an outcome, so this machine has no new state or edge for Codex: the FSM consumes the
+95:**Frozen head (`--frozen-head`, issue 1276).** The flag adds no new state, gate or override and

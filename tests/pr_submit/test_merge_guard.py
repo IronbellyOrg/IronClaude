@@ -9,6 +9,7 @@ import pytest
 
 from superclaude.pr_submit import conflicts, recovery
 from superclaude.pr_submit import merge_guard as mg
+from superclaude.pr_submit.fsm import parse_args
 from superclaude.pr_submit.models import EventType
 
 MODULE = Path(mg.__file__)
@@ -850,6 +851,23 @@ def release(**overrides):
 )
 def test_release_row_1_inert(overrides, reason):
     check(release(**overrides), A.NOOP, reason)
+
+
+@pytest.mark.parametrize("requested", [3, 2, 1])
+def test_frozen_head_ordinal_leaves_the_guard_inert(requested):
+    """Issue 1276: `--frozen-head` clamps the requested level to 1, so the draft guard
+    makes no engage and no release decision: no draft toggle on a frozen PR."""
+    effective = parse_args(["--monitor", str(requested), "--frozen-head"]).monitor
+    assert effective == 1
+    check(engage(ordinal=effective), A.NOOP, "ordinal")
+    check(release(ordinal=effective), A.NOOP, "ordinal")
+    # control: the same request without the flag keeps its level, and at level 3 the
+    # guard acts, so the inert result above comes from the clamp.
+    unfrozen = parse_args(["--monitor", str(requested)]).monitor
+    assert unfrozen == requested
+    if requested == 3:
+        assert engage(ordinal=unfrozen).action != A.NOOP
+        assert release(ordinal=unfrozen).action != A.NOOP
 
 
 @pytest.mark.parametrize(

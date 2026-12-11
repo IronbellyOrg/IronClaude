@@ -92,6 +92,13 @@ INV-001's increment edge is unchanged: the round counter ticks only at
 `S5_AWAITING_REREVIEW → S2_CLASSIFY`, and the round-budget gate is still evaluated at
 `S2_CLASSIFY`; verification merely filters which findings (if any) open the fix cycle.
 
+**Frozen head (`--frozen-head`, issue 1276).** The flag adds no new state, gate or override and
+leaves the gate table above unchanged. Before the three gates are compared, the requested ordinal
+is capped at 1 (0 stays 0) and the conflict tier is forced to 0, so the table is read at L1: the run
+arms, verifies and diagnoses, and makes no edit, commit, push, reply, resolve, re-trigger or draft
+change. The plan gate is skipped. At the L1 ceiling the frozen report replaces the "fix these? y/n"
+offer of `PROPOSED`: it says the head is frozen and that the fixes belong in a separate pull request.
+
 ### 5.2a L2 ceiling behavior — `S3_FIXING → S7_VALIDATING → S4'_HALT_BEFORE_PUSH`
 
 At **L2** (`G-edit` passes, `G-push` does not) the skill **applies the diagnosed edits ITSELF** in

@@ -787,6 +787,38 @@ def test_the_user_guides_document_the_flag_the_clear_command_and_the_open_gate()
     assert names.index("`--merge-guard`") == names.index("`--conflict-max-tier`") + 1
 
 
+def test_the_user_guides_document_the_frozen_head_flag():
+    """Issue 1276: both user guides document `--frozen-head`: the syntax line, the typed
+    command, what it clamps and skips, that fixes go elsewhere, and the resume caveat."""
+    commands = " ".join((GUIDES / "commands.md").read_text(encoding="utf-8").split())
+    flags = (GUIDES / "flags.md").read_text(encoding="utf-8")
+    assert "[--frozen-head]" in commands
+    assert "**Frozen head:**" in commands
+    assert (
+        "/sc:pr-submit --monitor 3 --frozen-head --head <branch> --base <branch>"
+        in commands
+    )
+    assert "caps the effective monitor at 1 (0 stays 0)" in commands
+    assert "forces `--conflict-max-tier` to 0 and skips the plan gate" in commands
+    assert "Its report says the head is frozen" in commands
+    assert "A fix goes in a separate pull request" in commands
+    assert "a rule the model follows, not a mechanical push block" in commands
+    assert "type `--frozen-head` again with `--resume`" in commands
+    row = next(
+        line for line in flags.splitlines() if line.startswith("| `--frozen-head`")
+    )
+    assert "caps the effective monitor at `1`" in row
+    assert "skips the plan gate" in row
+    assert "no value" in row and "`--monitor 3`" in row and "`--resume`" in row
+    names = [
+        line.split("|")[1].strip()
+        for line in flags.splitlines()
+        if line.startswith("| `--")
+    ]
+    # the new row follows `--merge-guard`, which keeps its place after the conflict cap
+    assert names.index("`--frozen-head`") == names.index("`--merge-guard`") + 1
+
+
 # --- resume row 4 branches on the held cycle's push kind (review finding) ----------
 
 
