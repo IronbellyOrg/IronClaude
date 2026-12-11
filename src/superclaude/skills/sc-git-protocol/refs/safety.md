@@ -4,7 +4,7 @@ Load this ref, with the operation's group ref, for every write (`add`, `commit`,
 
 ## The lists
 
-- `PROTECTED_BRANCHES`: `master`, `main`, `integration`
+- `PROTECTED_BRANCHES`: `master`, `main`, `integration`, `staging` <!-- identity-floor -->
 - `FORBIDDEN_FLAGS`: `--no-verify`, `-n`, `--amend`, `--force`, `-f`, `-D`, `--delete`, `-A`, `--all`, `.`, `-a`, `--allow-empty`, `--no-edit`, `--remote`, `--recurse-submodules=on-demand`, `--discard-changes`
 - `DEV_MIRROR_ALLOW`: `settings.json`
 - `MIN_GIT`: `2.25`
@@ -34,7 +34,7 @@ Run `vcs preflight` before any write. A refusal prints the token, no command lin
 
 When `default_branch_known` is false, print this notice and go on, with no network lookup and no block:
 
-`default branch unknown: refs/remotes/origin/HEAD is not set; protected names: master, main, integration`
+`default branch unknown: refs/remotes/origin/HEAD is not set; protected names: master, main, integration, staging`
 
 and the local fix `git remote set-head origin <branch>`, as advice the person may run.
 

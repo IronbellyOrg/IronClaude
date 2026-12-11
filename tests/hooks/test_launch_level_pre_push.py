@@ -46,7 +46,7 @@ def orca_module():
 
 P = "launch-level pre-push:"
 GATE = "<gate>"
-BRANCHES = ["main", "master", "integration"]
+BRANCHES = ["main", "master", "integration", "staging"]
 ACTORS = ["governed", "unknown", "human"]
 ROUTE = (
     "pre-push.launch-level and ~/.claude/hooks/launch-job-identity.sh) or "
@@ -138,6 +138,7 @@ class Repo:
             "HEAD:refs/heads/main",
             "HEAD:refs/heads/master",
             "HEAD:refs/heads/integration",
+            "HEAD:refs/heads/staging",
         )
         self.b = self.commit("b")
         self.alt = self.git(

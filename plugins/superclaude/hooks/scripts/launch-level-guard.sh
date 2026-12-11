@@ -7,7 +7,7 @@
 # governed; every other session is ordinary and never blocked (FR-L-53).
 # Ten-part layout (DD-1); part 8 holds the section 5.2 classifiers (Skill, Bash,
 # Monitor, edits, Agent/Task, Cron/Schedule, escape and MCP tools); others NONE.
-# launch-level-guard-version: 5
+# launch-level-guard-version: 6
 
 # 1. Settings
 export LC_ALL=C
@@ -870,7 +870,7 @@ if [ "$LL_BRANCH" = tool ]; then
                         case $LL_D in refs/heads/*) LL_D=${LL_D#refs/heads/} ;; heads/*) LL_D=${LL_D#heads/} ;; esac
                         case $LL_SRC in refs/heads/*) LL_SRC=${LL_SRC#refs/heads/} ;; heads/*) LL_SRC=${LL_SRC#heads/} ;; esac
                         case $LL_D in
-                        master | main | integration) LL_CLASSES+='PROTECTED ' ;;
+                        master | main | integration | staging) LL_CLASSES+='PROTECTED ' ;; # identity-floor
                         HEAD) LL_CLASSES+='PUSHFORM ' ;;
                         *)
                             # A full-submit session pushes only its recorded branch, from that
