@@ -41,12 +41,23 @@ DEFAULT_CONFLICT_MAX_TIER = 0
 # Issue #375: at --monitor 3 the merge guard holds the PR as a draft while a fix
 # cycle runs. The flag is accepted and inert below ordinal 3; ``off`` disables it.
 DEFAULT_MERGE_GUARD = "draft"
+# `--frozen-head` (issue 1276): the PR head must not change, so the effective monitor
+# ordinal is capped at 1 (read, verify, report; no edit, push, reply or draft change)
+# and the conflict tier is forced to 0, before any gate is compared.
+FROZEN_HEAD_MAX_MONITOR = 1
 
 POLL_INTERVAL_ERROR = "minimum is 30 seconds"
 MAX_ROUNDS_ERROR = "--max-rounds hard cap is 6"
 
 # The exact L1 user-facing proposal prompt (FR-4.1 / T-402).
 PROPOSE_PROMPT = "fix these? y/n"
+
+# The end report of a `--frozen-head` run (issue 1276). It replaces the proposal above:
+# a frozen head is never edited, so there is nothing to approve here.
+FROZEN_HEAD_REPORT = (
+    "head is frozen: nothing was edited, committed, pushed or replied to; "
+    "fixes belong in a separate pull request or a new commit on the source branch"
+)
 
 
 # --------------------------------------------------------------------------- #
@@ -72,6 +83,7 @@ class SkillArgs:
     pr: int | None = None
     conflict_max_tier: int = DEFAULT_CONFLICT_MAX_TIER
     merge_guard: str = DEFAULT_MERGE_GUARD
+    frozen_head: bool = False
 
     @property
     def armed(self) -> bool:
@@ -118,6 +130,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         choices=["draft", "off"],
         default=DEFAULT_MERGE_GUARD,
     )
+    parser.add_argument("--frozen-head", dest="frozen_head", action="store_true")
     return parser
 
 
@@ -140,8 +153,12 @@ def parse_args(argv: list[str]) -> SkillArgs:
         raise ValueError("--max-rounds must be >= 0")
     if ns.pr is not None and ns.pr < 1:
         raise ValueError("--pr must be a positive PR number")
+    monitor, conflict_max_tier = ns.monitor, ns.conflict_max_tier
+    if ns.frozen_head:
+        monitor = min(monitor, FROZEN_HEAD_MAX_MONITOR)
+        conflict_max_tier = 0
     return SkillArgs(
-        monitor=ns.monitor,
+        monitor=monitor,
         max_rounds=ns.max_rounds,
         poll_interval=ns.poll_interval,
         timeout=ns.timeout,
@@ -153,8 +170,9 @@ def parse_args(argv: list[str]) -> SkillArgs:
         output_dir=ns.output_dir,
         resume=ns.resume,
         pr=ns.pr,
-        conflict_max_tier=ns.conflict_max_tier,
+        conflict_max_tier=conflict_max_tier,
         merge_guard=ns.merge_guard,
+        frozen_head=ns.frozen_head,
     )
 
 
@@ -973,6 +991,21 @@ class RunConfig:
     # I/O lives in SKILL.md — these stay recording-only seams (NFR-6 core purity).
     do_retrigger: Callable[..., None] = _noop
     invoke_auggie_review: Callable[..., None] = _noop
+    # `--frozen-head` (issue 1276): the requested ordinal is capped at 1 wherever it is
+    # read (see `_effective_ordinal`) and the proposal is the frozen report.
+    frozen_head: bool = False
+
+
+def _effective_ordinal(config: RunConfig) -> int:
+    """The ordinal the gates compare: the requested one, capped when the head is frozen."""
+    if config.frozen_head:
+        return min(config.monitor_ordinal, FROZEN_HEAD_MAX_MONITOR)
+    return config.monitor_ordinal
+
+
+def _proposal(config: RunConfig) -> str:
+    """What the L1 ceiling reports: the fix prompt, or the frozen report."""
+    return FROZEN_HEAD_REPORT if config.frozen_head else PROPOSE_PROMPT
 
 
 def _run_fallback(result: SkillResult, config: RunConfig) -> None:
@@ -1027,7 +1060,7 @@ def _run_fallback(result: SkillResult, config: RunConfig) -> None:
         result.state = MonitorState.HALT_MAX_ROUNDS
         return
 
-    ordinal = config.monitor_ordinal
+    ordinal = _effective_ordinal(config)
     fallback_findings = list(config.fallback_findings)
     result.findings = fallback_findings
 
@@ -1052,7 +1085,7 @@ def _run_fallback(result: SkillResult, config: RunConfig) -> None:
     if not gate_edit(ordinal):
         result.state = MonitorState.PROPOSED
         result.applied_edits = 0
-        result.proposal = PROPOSE_PROMPT
+        result.proposal = _proposal(config)
         return
 
     result.applied_edits = config.apply_edits(verified)
@@ -1125,7 +1158,7 @@ def run_skill(config: RunConfig | None = None, **overrides) -> SkillResult:
             setattr(config, k, v)
 
     result = SkillResult(state=MonitorState.S0_IDLE)
-    ordinal = config.monitor_ordinal
+    ordinal = _effective_ordinal(config)
 
     # G-arm: L0 returns immediately, byte-identical to today (AC-1).
     if not gate_arm(ordinal):
@@ -1189,7 +1222,7 @@ def run_skill(config: RunConfig | None = None, **overrides) -> SkillResult:
             # L1 ceiling: propose, apply NO edits. Emit the exact "fix these? y/n".
             result.state = MonitorState.PROPOSED
             result.applied_edits = 0
-            result.proposal = PROPOSE_PROMPT
+            result.proposal = _proposal(config)
             break
 
         # S3_FIXING: apply the diagnosed edits in the working tree.
