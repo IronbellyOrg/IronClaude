@@ -2290,19 +2290,23 @@ def _remember_prompt(state_dir: Path, n: int, prompt: str) -> None:
         pass
 
 
-def _streak_for(audit: audit.AuditLog | None) -> CycleStreak:
-    """Return the ``cycle_streak`` of the audit log tail; never raise for a read.
+def _status_tail(log: audit.AuditLog | None) -> audit.AuditTail:
+    """The one audit tail read of a ``status_report`` call; never raise for a read.
 
-    ``audit`` is ``None`` for the default streak (no evidence). ``OSError``,
-    ``ValueError`` and ``RecursionError`` become ``evidence: "error"``; any other
-    exception is a programming error and surfaces.
+    ``log`` is ``None`` for an empty tail with no evidence. ``OSError``,
+    ``ValueError`` and ``RecursionError`` become ``read_error: "audit_unreadable"``;
+    any other exception is a programming error and surfaces. One call, never retried.
     """
-    if audit is None:
-        return cycle_streak(())
+    if log is None:
+        return audit.AuditTail((), 0, (), False, None)
     try:
-        tail = audit.read_tail()
+        return log.read_tail()
     except (OSError, ValueError, RecursionError):
-        return cycle_streak((), read_error="audit_unreadable")
+        return audit.AuditTail((), 0, (), False, "audit_unreadable")
+
+
+def _streak_for(tail: audit.AuditTail) -> CycleStreak:
+    """Return the ``cycle_streak`` of the captured audit tail; no I/O."""
     return cycle_streak(
         tail.lines,
         skipped=tail.skipped,
@@ -2312,43 +2316,31 @@ def _streak_for(audit: audit.AuditLog | None) -> CycleStreak:
     )
 
 
-def _last_skip_reasons(log: audit.AuditLog | None) -> dict[int, str]:
+def _last_skip_reasons(tail: audit.AuditTail) -> dict[int, str]:
     """Issue number to the reason of its newest ``skip`` decision in the audit tail.
 
-    Read-only; an unreadable tail reads as none (same errors as ``_streak_for``).
+    Pure: no I/O. An unreadable or empty tail has no lines and reads as none.
     """
-    if log is None:
-        return {}
-    try:
-        tail = log.read_tail()
-    except (OSError, ValueError, RecursionError):
-        return {}
     out: dict[int, str] = {}
     for item in tail.lines:  # oldest first, so a later line wins
         reason, issue = item.get("reason"), item.get("issue")
         if (
             item.get("kind") == "decision"
             and type(issue) is int
+            and type(reason) is str
             and audit.REASON_TABLE.get(reason, ("",))[0] == "skip"
         ):
             out[issue] = reason
     return out
 
 
-def _roles_warning(log: audit.AuditLog | None) -> dict | None:
+def _roles_warning(tail: audit.AuditTail) -> dict | None:
     """The newest ``approver_roles_unreadable`` warning of the last cycle, or None.
 
     The warning is written before its cycle's ``cycle`` line: a warning still
     pending at the end belongs to a cycle in progress; a ``cycle`` line settles it,
-    and a cycle with no such warning clears the last one. Same errors as
-    ``_last_skip_reasons``.
+    and a cycle with no such warning clears the last one. Pure: no I/O.
     """
-    if log is None:
-        return None
-    try:
-        tail = log.read_tail()
-    except (OSError, ValueError, RecursionError):
-        return None
     pending = settled = None
     for item in tail.lines:  # oldest first
         kind = item.get("kind")
@@ -2361,6 +2353,110 @@ def _roles_warning(log: audit.AuditLog | None) -> dict | None:
                 "wait_s": wait if type(wait) is int else None,
             }
     return pending or settled
+
+
+def _tail_evidence(tail: audit.AuditTail, ignored_lines: int) -> str:
+    """How far the tail can be trusted; the first matching token wins.
+
+    ``error`` (a read error), ``missing`` (no file was read), ``partial`` (a torn
+    ending or ignored lines), ``limited`` (the budget cut the window), else
+    ``complete`` (the read window only, not proof that every record was written).
+    """
+    if tail.read_error is not None:
+        return "error"
+    if tail.files_read == ():
+        return "missing"
+    if tail.torn or ignored_lines > 0:
+        return "partial"
+    if tail.exhausted:
+        return "limited"
+    return "complete"
+
+
+def _discovery_sample(tail: audit.AuditTail) -> tuple[int | None, str, int]:
+    """``(count, sample, rejected_cycle_lines)``: the newest valid discovery count.
+
+    One pass over the ``cycle`` lines, oldest first, in physical order. A dry run
+    is ignored. A cycle line without a count keeps the older count but marks it
+    ``previous``; a present count that is not a non-negative ``int`` is rejected
+    and also ages the sample. Warning lines are never a source. Pure: no I/O.
+    """
+    newest: int | None = None
+    aged = False
+    rejected = 0
+    for line in tail.lines:
+        if line.get("kind") != "cycle":
+            continue
+        if classify_cycle(line) is None:
+            rejected += 1
+            continue
+        if line["dry_run"] is True:
+            continue
+        value = line.get("discovery_count")
+        if value is None:
+            aged = True
+            continue
+        if not (type(value) is int and value >= 0):
+            rejected += 1
+            aged = True
+            continue
+        newest, aged = value, False
+    if newest is None:
+        return None, "unknown", rejected
+    return newest, "previous" if aged else "latest", rejected
+
+
+def _skip_counts(tail: audit.AuditTail) -> tuple[dict[str, int], int]:
+    """``(counts, rejected_decision_lines)``: skip decisions per reason in the tail.
+
+    One pass. Only real (not dry-run) ``decision`` lines with a valid issue number
+    and a reason of the reason table whose kind is exactly ``skip`` are counted;
+    the skip set is read from ``audit.REASON_TABLE`` at call time, never listed
+    here. A rejected line adds to the second value and its text is never kept.
+    """
+    counts: dict[str, int] = {}
+    rejected = 0
+    for line in tail.lines:
+        if line.get("kind") != "decision":
+            continue
+        dry_run = line.get("dry_run")
+        if type(dry_run) is not bool:
+            rejected += 1
+            continue
+        if dry_run:
+            continue
+        if not predicates.valid_issue_number(line.get("issue")):
+            rejected += 1
+            continue
+        reason = line.get("reason")
+        if type(reason) is not str or reason not in audit.REASON_TABLE:
+            rejected += 1
+            continue
+        if audit.REASON_TABLE[reason][0] == "skip":
+            counts[reason] = counts.get(reason, 0) + 1
+    return {name: counts[name] for name in sorted(counts)}, rejected
+
+
+def _tail_facts(tail: audit.AuditTail) -> tuple[dict, dict]:
+    """The ``last_discovery`` and ``skip_counts`` report objects of one tail.
+
+    Pure. Both objects carry the same evidence token. With no file read the count,
+    warning and breakdown are null (never a zero); with a file read the breakdown is
+    an object, possibly empty. ``ignored_lines`` adds the damaged lines of the reader
+    and the lines the two reducers rejected; a torn fragment is not counted.
+    """
+    count, sample, rejected_cycles = _discovery_sample(tail)
+    by_reason, rejected_decisions = _skip_counts(tail)
+    ignored = tail.skipped + rejected_decisions + rejected_cycles
+    evidence = _tail_evidence(tail, ignored)
+    if tail.files_read == ():
+        count, sample, warning, by_reason = None, "unknown", None, None
+    else:
+        warning = None if count is None else count >= DISCOVERY_WARN
+    return (
+        {"count": count, "sample": sample, "warning": warning, "evidence": evidence},
+        {"by_reason": by_reason, "evidence": evidence, "ignored_lines": ignored},
+    )
 
 
 def status_report(
@@ -2380,15 +2476,20 @@ def status_report(
     ``argv`` is ``None`` rather than a guessed command.
 
     Reads local files only: ``dispatch.json``, the ``DISABLED`` mtime, the kept
-    prompts beside the store and, through ``audit.read_tail``, the bounded tail of
-    ``audit.jsonl`` and ``audit.jsonl.1`` for the ``cycle_streak`` key. No lock,
-    no write, no probe, no ``gh``; the audit read creates and changes no file.
-    ``audit`` may be ``None`` (the key then holds the default streak). Only typed
-    scalars are returned, never issue text. An unreadable store raises
-    ``StoreError`` before the audit log is touched; an unreadable audit log
-    never raises, it shows as ``cycle_streak.read_error``. The retry argv uses
-    the first ``_ORCA_CLIS`` name ``which`` resolves; with none resolved it uses
-    the bare first name and does not raise (OQ-50).
+    prompts beside the store and, through one ``_status_tail`` read, the bounded
+    tail of ``audit.jsonl`` and ``audit.jsonl.1``. That one tail feeds the
+    ``cycle_streak`` key, the retry reasons, ``approver_roles_warning`` and the two
+    objects ``last_discovery`` (the newest discovery count, its sample, a warning at
+    ``DISCOVERY_WARN`` or more) and ``skip_counts`` (skip decisions per reason, and
+    the lines ignored). Both objects carry one evidence token: ``error``,
+    ``missing``, ``partial``, ``limited`` or ``complete``. No lock, no write, no
+    probe, no ``gh``; the audit read creates and changes no file. ``audit`` may be
+    ``None`` (the keys then hold the default streak and the ``missing`` objects).
+    Only typed scalars are returned, never issue text. An unreadable store raises
+    ``StoreError`` before the audit log is touched; an unreadable audit log never
+    raises, it shows as ``cycle_streak.read_error`` and the ``error`` token. The
+    retry argv uses the first ``_ORCA_CLIS`` name ``which`` resolves; with none
+    resolved it uses the bare first name and does not raise (OQ-50).
     """
     doc = _read_store_doc(store)
     last = doc.last_completed_cycle_at
@@ -2400,6 +2501,7 @@ def status_report(
     next_at = doc.next_permitted_at
     orca = _retry_orca(which)
     kept = read_prompts(getattr(store, "state_dir", Path("/nonexistent")))
+    tail = _status_tail(audit)
     stale: list[dict] = []
     retry: list[dict] = []
     pending_items: dict[int, dict] = {}
@@ -2453,9 +2555,10 @@ def status_report(
             if retry_state == "pending":
                 pending_items[n] = retry[-1]
     if pending_items:  # D-11: the issue's last skip reason in the audit tail
-        skips = _last_skip_reasons(audit)
+        skips = _last_skip_reasons(tail)
         for n, item in pending_items.items():
             item["retry_reason"] = skips.get(n)
+    last_discovery, skip_counts = _tail_facts(tail)
     return {
         "healthy": age is not None and age <= HEALTH_AGE_S,
         "last_completed_cycle_age_seconds": age,
@@ -2465,8 +2568,10 @@ def status_report(
         "day_cap_used": record.day_cap_count(doc, now),
         "stale": stale,
         "retry": retry,
-        "cycle_streak": _streak_for(audit).as_json(),
-        "approver_roles_warning": _roles_warning(audit),
+        "cycle_streak": _streak_for(tail).as_json(),
+        "approver_roles_warning": _roles_warning(tail),
+        "last_discovery": last_discovery,
+        "skip_counts": skip_counts,
     }
 
 
