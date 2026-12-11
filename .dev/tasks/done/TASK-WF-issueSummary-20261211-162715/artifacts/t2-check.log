@@ -1,0 +1,24 @@
+== write 1
+wrote /home/coder/workspaces/worktrees/IronClaude/issue-1273/src/superclaude/output-styles/pragmatic-helper.md (7734 characters)
+rc=0
+9169d32d21b6be8623b9fdc4e8c7b0005e4e458d9ad3130886eeb7ba5ba36816  src/superclaude/output-styles/pragmatic-helper.md
+== write 2
+wrote /home/coder/workspaces/worktrees/IronClaude/issue-1273/src/superclaude/output-styles/pragmatic-helper.md (7734 characters)
+rc=0
+9169d32d21b6be8623b9fdc4e8c7b0005e4e458d9ad3130886eeb7ba5ba36816  src/superclaude/output-styles/pragmatic-helper.md
+== check
+rc=0
+== import lines
+13:from __future__ import annotations
+15:import argparse
+16:import re
+17:import sys
+18:from pathlib import Path
+== size
+7734
+== ValueError cases
+no markers -> no <!-- helper:begin --> / <!-- helper:end --> markers found
+unclosed -> <!-- helper:begin --> without a matching <!-- helper:end -->
+end first -> <!-- helper:end --> before any <!-- helper:begin --> at body line 1
+nested -> nested <!-- helper:begin --> at body line 2
+over cap -> helper style is 9152 characters, over the 9000 limit

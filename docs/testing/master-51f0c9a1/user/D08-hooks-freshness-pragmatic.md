@@ -2,7 +2,7 @@
 
 Anchor: 51f0c9a1 (untagged, version metadata 6.1.0)
 
-> **Supersedes** `docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md`. Since v5.0.0 the freshness gate, the Read tracker, the envelopes and the Pragmatic hook have not changed. What changed: `hooks.json` now registers 19 commands (v5.0.0 guide: the eight freshness lines only), a Stop hook was added, the auggie-first clear hook also matches the Augment proxy tool `mcp__litellm__augment_code-*`, the SubagentStart hook injects the Bash inspection policy unless the subagent already gets it through `CLAUDE.md`, and a UV-only gate blocks bare `python`/`pip`. This guide re-ran every Tier B step at the anchor. Hooks that only matter to operators (`launch-level-guard.sh`, `launch-job-identity.sh`, `require-orca-worktree-agent.sh`) and the ccsession hooks (guide D07) are registered but not exercised here.
+> **Supersedes** `docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md`. Since v5.0.0 the freshness gate, the Read tracker and the envelopes have not changed. The Pragmatic hook now reads `pragmatic-helper.md`, a short helper style, instead of `pragmatic.md`. What changed: `hooks.json` now registers 19 commands (v5.0.0 guide: the eight freshness lines only), a Stop hook was added, the auggie-first clear hook also matches the Augment proxy tool `mcp__litellm__augment_code-*`, the SubagentStart hook injects the Bash inspection policy unless the subagent already gets it through `CLAUDE.md`, and a UV-only gate blocks bare `python`/`pip`. This guide re-ran every Tier B step at the anchor. Hooks that only matter to operators (`launch-level-guard.sh`, `launch-job-identity.sh`, `require-orca-worktree-agent.sh`) and the ccsession hooks (guide D07) are registered but not exercised here.
 
 - **Capability:** the hooks `superclaude install` registers in `~/.claude/settings.json`: a freshness gate that blocks `Edit` or `Write` of an existing file Claude has not Read recently, a `<session-context>` block on every prompt, the Pragmatic style and the Bash inspection policy injected into every subagent, a UV-only gate that blocks bare `python`, `python3`, `pip` and `pip3` in Bash, an auggie-first flag, a session-start status line, and a log-only Stop hook.
 - **Audience:** end user
@@ -76,9 +76,10 @@ No line names `freshness-file-changed.sh`, yet `ls` lists it: it is copied but n
 
 ```bash
 node ~/.claude/hooks/pragmatic-subagent.js | jq -r '.hookSpecificOutput.hookEventName, (.hookSpecificOutput.additionalContext | split("\n")[0])'
+node ~/.claude/hooks/pragmatic-subagent.js | jq -r '.hookSpecificOutput.additionalContext | length'
 ```
 
-**Expected result:** two lines, `SubagentStart` then `PRAGMATIC MODE ACTIVE`. The hook only reads `~/.claude/output-styles/pragmatic.md` (installed by `superclaude install`) and writes nothing. (source: `pragmatic-subagent.js:7-18`; the writer got the same two lines with a stand-in style file in a throwaway HOME, Step 12.)
+**Expected result:** two lines, `SubagentStart` then `PRAGMATIC MODE ACTIVE`, then from the second command one number under 10000 (9359 when the writer ran it). The hook only reads `~/.claude/output-styles/pragmatic-helper.md` (installed by `superclaude install`, which copies the whole output-styles folder) and writes nothing. A number of 10000 or more means the hook is sending a longer style than the helper; Claude Code then keeps only a 2,000-character preview of it. (source: `pragmatic-subagent.js:7-18`; `install_user_setup.py:205-220`; the writer got these results with the styles installed by `install_output_styles` in a throwaway HOME.)
 
 **Pass/Fail:** ☐ PASS ☐ FAIL, notes: `______`
 
@@ -134,7 +135,7 @@ Blocked: bare `python3`, `pip` and `python` (also behind `sudo` or after `&&`). 
 ```bash
 [ ! -e /tmp/d08 ] || echo "STOP: remove /tmp/d08 first"
 mkdir -p /tmp/d08/home/.claude/output-styles /tmp/d08/proj
-printf '%s\n' '---' 'name: Pragmatic' '---' '# Pragmatic stand-in' 'Answer in plain English.' > /tmp/d08/home/.claude/output-styles/pragmatic.md
+printf '%s\n' '---' 'name: Pragmatic' '---' '# Pragmatic stand-in' 'Answer in plain English.' > /tmp/d08/home/.claude/output-styles/pragmatic-helper.md
 printf '# Bash policy stand-in\nBatch five or more known inspections.\n' > /tmp/d08/home/.claude/BASH_INSPECTION_POLICY.md
 printf 'one\n' > /tmp/d08/proj/existing.txt
 printf 'old\n' > /tmp/d08/proj/old.txt
@@ -158,7 +159,7 @@ prompt() {
 }
 ```
 
-**Expected result:** no `STOP` line and no error. `/tmp/d08/proj` holds three files and is not a git repository. The two stand-in files replace `~/.claude/output-styles/pragmatic.md` and `~/.claude/BASH_INSPECTION_POLICY.md` for the throwaway HOME. (source: input shapes read by `freshness-pre-edit.sh:18-24`, `freshness-post-read.sh`, `freshness-user-prompt.sh`.)
+**Expected result:** no `STOP` line and no error. `/tmp/d08/proj` holds three files and is not a git repository. The two stand-in files replace `~/.claude/output-styles/pragmatic-helper.md` and `~/.claude/BASH_INSPECTION_POLICY.md` for the throwaway HOME. (source: input shapes read by `freshness-pre-edit.sh:18-24`, `freshness-post-read.sh`, `freshness-user-prompt.sh`.)
 
 **Pass/Fail:** ☐ PASS ☐ FAIL, notes: `______`
 
@@ -323,7 +324,7 @@ mkdir -p /tmp/d08/home2
 HOME=/tmp/d08/home2 node "$H/pragmatic-subagent.js"; echo "exit=$?"
 ```
 
-**Expected result:** `SubagentStart`, `PRAGMATIC MODE ACTIVE`. Then, with no style file, on stderr `Failed to load Pragmatic instructions from /tmp/d08/home2/.claude/output-styles/pragmatic.md: ENOENT: no such file or directory, open '/tmp/d08/home2/.claude/output-styles/pragmatic.md'`, nothing on stdout, `exit=1`. How Claude Code treats exit 1 from a SubagentStart hook is Claude Code behaviour: UNVERIFIED. (source: `pragmatic-subagent.js:7-22`; writer's run.)
+**Expected result:** `SubagentStart`, `PRAGMATIC MODE ACTIVE`. Then, with no style file, on stderr `Failed to load Pragmatic instructions from /tmp/d08/home2/.claude/output-styles/pragmatic-helper.md: ENOENT: no such file or directory, open '/tmp/d08/home2/.claude/output-styles/pragmatic-helper.md'`, nothing on stdout, `exit=1`. How Claude Code treats exit 1 from a SubagentStart hook is Claude Code behaviour: UNVERIFIED. (source: `pragmatic-subagent.js:7-22`; writer's run.)
 
 **Pass/Fail:** ☐ PASS ☐ FAIL, notes: `______`
 

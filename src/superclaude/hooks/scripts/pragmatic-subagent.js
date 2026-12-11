@@ -4,7 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const stylePath = path.join(os.homedir(), '.claude', 'output-styles', 'pragmatic.md');
+const stylePath = path.join(os.homedir(), '.claude', 'output-styles', 'pragmatic-helper.md');
 
 try {
   const source = fs.readFileSync(stylePath, 'utf8');
