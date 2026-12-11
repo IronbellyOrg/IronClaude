@@ -63,21 +63,47 @@ set. Leave them in place when you remove freshness entries:
 - `~/.claude/skills/ccsession-tag/hooks/session-start.sh` and
   `session-name.sh` (SessionStart, UserPromptSubmit and SessionEnd). See the
   [ccsession guide](ccsession.md).
-- `~/.claude/hooks/worker-stop-guard.sh` (`Stop`, timeout 5 seconds; on `master`
-  after the `v6.1.0` tag). A log-only guard for Orca workers. It never blocks a stop
-  and never sends an Orca message: it prints nothing and every exit status is 0.
-  It does nothing unless the session has an Orca terminal handle
+- `~/.claude/hooks/worker-stop-guard.sh` (`Stop`, timeout 5 seconds; script version 3;
+  on `master` after the `v6.1.0` tag). A guard for Orca workers that logs by default and
+  blocks a stop only in `enforce` mode. It never sends an Orca message and every exit
+  status is 0. It does nothing unless the session has an Orca terminal handle
   (`ORCA_TERMINAL_HANDLE`). For such a session it asks Orca, read-only
   (`orca orchestration worker-list`), whether the terminal belongs to a worker with an
-  open dispatch, and appends one JSON line (decision always `allow`) to
-  `~/.claude/state/worker-stop/decisions.jsonl`. When Orca cannot answer, the
-  session is logged as unknown and the stop is allowed. The log is a numbered series
-  (`decisions.jsonl`, `decisions.jsonl.1`, and so on) and only the newest three files
-  are kept. The mode is `log` by default; the file `~/.claude/state/worker-stop/mode`
-  or the variable `SUPERCLAUDE_WORKER_STOP_GUARD` can set `off`, `log` or `enforce`
-  (a file that says `off` wins; an invalid value means `log`). The script's own header
-  says it never blocks in any mode, so `enforce` is recorded in the log and blocks
-  nothing.
+  open dispatch, and appends one JSON line to
+  `~/.claude/state/worker-stop/decisions.jsonl`. The row has a `would_block` field:
+  true for a worker with an open dispatch (the stop `enforce` would block), null
+  otherwise. When Orca cannot answer, the session is logged as unknown and the stop is
+  allowed. The log is a numbered series (`decisions.jsonl`, `decisions.jsonl.1`, and so
+  on) and only the newest three files are kept.
+  - Modes. The mode is `log` by default and prints nothing. The file
+    `~/.claude/state/worker-stop/mode` or the variable `SUPERCLAUDE_WORKER_STOP_GUARD`
+    can set `off`, `log` or `enforce` (a file that says `off` wins, also over the
+    variable `enforce`; an invalid value means `log`). Only `enforce` blocks: for a
+    worker with an open dispatch it logs `decision` `block` and prints one block
+    message, once per continuation (the follow-up Stop carries `stop_hook_active` true
+    and is allowed) and at most 2 times per dispatch, counted by the slot folders under
+    `~/.claude/state/worker-stop/blocks/`. The hook allows `stop_hook_active`, a
+    session that is not a worker (no terminal handle, a subagent payload, no row), a
+    settled or fenced worker (a row that is not open) and every Orca, tool or payload
+    error. The switch to `enforce` is made by the owner or a named maintainer after a
+    24-hour log trial; it is not part of the build.
+  - The block message is one fixed text. It says the Orca task is still open and
+    nothing was reported. It answers "yes, carry on" for two kinds of low-risk step
+    only: writing or updating the worker's own report, notes or result files inside its
+    worktree, and read-only checks (reading files, `git status`, `git log`, running
+    tests). For anything else (commits, pushes, deletes, installs, writes outside the
+    worktree, anything sent to an outside service) it tells the worker to use `ask` and
+    wait. The hook reads Orca rows only and judges no question; it never answers a
+    Claude Code permission prompt and never approves a merge. The text matters only
+    once `enforce` is on, and a wider risk check belongs to issue 1140.
+  - Limits. The hook cannot see a pending `ask`. It cannot tell a worker that was told
+    to write its handoff and stop from an early stop, so the cap of 2 bounds that case.
+    A headless `claude` child that a worker starts can inherit the terminal handle and
+    spend the worker's cap (partly inferred, not shown). It is assumed, not verified,
+    that a Stop never reaches a still-open row of a fenced worker. It is not verified
+    whether Orca marks a dispatch `completed` at `worker_done` or only at the
+    coordinator's acknowledgement, so a worker that already reported could be blocked,
+    up to the cap.
 
 Three more scripts are copied to `~/.claude/hooks/` and are deliberately **not**
 registered in `~/.claude/settings.json` by `superclaude install`:
@@ -111,6 +137,7 @@ State files appear under `~/.claude/state/`:
 ├── tool-call-counter/<session>.txt
 └── worker-stop/           # on master after the v6.1.0 tag
     ├── decisions.jsonl    # one row per handled Stop (newest three files kept)
+    ├── blocks/            # enforce only: one folder per block, <dispatch id>.1 and .2
     └── mode               # optional: off, log or enforce
 ```
 
