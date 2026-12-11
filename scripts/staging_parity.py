@@ -291,6 +291,11 @@ def required_checks(c: Ctx):
             return _bad(status, f"{name}: effective rules unreadable")
         if any(r.get("type") == "required_status_checks" for r in rules):
             return FAIL, f"{name} requires status checks"
+        status, classic = gh_read(f"{API}/branches/{name}/protection")
+        if status not in (200, 404):
+            return _bad(status, f"{name}: classic protection unreadable")
+        if status == 200 and (classic or {}).get("required_status_checks"):
+            return FAIL, f"{name} requires status checks in its classic protection"
     return PASS, "no required status checks on the three branches"
 
 

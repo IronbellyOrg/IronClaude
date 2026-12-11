@@ -187,3 +187,9 @@ def test_the_latest_merge_is_chosen_by_merge_time_not_by_list_order(run_parity):
 def test_a_status_check_named_after_its_branch_is_a_difference_not_a_url(run_parity):
     _, statuses, _ = run_parity(*_FULL, overrides=_classic(1, own_context=True))
     assert statuses["classic-protection"] == "FAIL"
+
+
+def test_a_status_check_required_by_classic_protection_is_found(run_parity):
+    _, statuses, _ = run_parity(*_FULL, overrides=_classic(1))
+    assert statuses["classic-protection"] == "PASS"
+    assert statuses["required-checks"] == "FAIL"
