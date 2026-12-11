@@ -1,0 +1,13 @@
+# suite gate after Task 11 (tests/lifecycle is now collected)
+command: uv run pytest tests/lifecycle tests/asks tests/sweep tests/paid -p no:cacheprovider -q
+tests/paid/test_terminal_asks_real.py sssssss                            [100%]
+
+======================= 1396 passed, 8 skipped in 36.19s =======================
+rc=0
+P0 baseline: 1345 passed, 8 skipped (tests/lifecycle not collected)
+### matrix case ids collected (want 16)
+16
+### banned markers (want no output)
+### ruff
+All checks passed!
+### src and sibling tests unchanged (want empty)

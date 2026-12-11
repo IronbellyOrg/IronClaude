@@ -1,0 +1,29 @@
+## T7 checks
+### anchors twice and zero (from the real src copied and tampered under /tmp/impl-1271/tamper)
+error: anchor of M2 occurs 2 times (want 1) in /tmp/impl-1271/scratch-twice/trees/M2/src/superclaude/cli/asks/store.py: '        row["delivery"] = "delivered" if ok else "uncertain"\n'
+rc=2
+error: anchor of M2 occurs 0 times (want 1) in /tmp/impl-1271/scratch-zero/trees/M2/src/superclaude/cli/asks/store.py: '        row["delivery"] = "delivered" if ok else "uncertain"\n'
+rc=2
+### real files: all four mutants build; changed lines
+rc=0
+M1 ['-            if key in own:', '+            if True:']
+M2 ['-        row["delivery"] = "delivered" if ok else "uncertain"', '+        row["delivery"] = "open"']
+M3 ['-        found = relay.discover_project_run()', '-        return found.run_id, found.message', '+        return None, ""']
+M4 ['-        (r for r in rows if needs_relay(r, now) and r.get("run_id") in (None, run_id)),', '+        (r for r in rows if needs_relay(r, now)),']
+### anchor lines in the real source
+            if key in own:
+        row["delivery"] = "delivered" if ok else "uncertain"
+        found = relay.discover_project_run()
+        return found.run_id, found.message
+        (r for r in rows if needs_relay(r, now) and r.get("run_id") in (None, run_id)),
+### repository untouched (want empty)
+### E2 verdicts
+| cell | verdict | run states | notes |
+|---|---|---|---|
+| A1@HEAD | green | green, green, green |  |
+| A1@T-pre1274 | detects | red, red, red | signature in test_fresh_session |
+| A1@M3 | detects | red, red, red | signature in test_fresh_session |
+
+### A2 fix pass (review findings F1.1 no-binding half, F2.1 stub received None, F3.1 build-only no longer overwrites results, F4.1 print proof)
+alt_c_record and no_binding_reply checked directly: ok
+E2 rerun after the fixes: HEAD green 3/3, T-pre1274 detects 3/3, M3 detects 3/3 (scratch-e2c)
