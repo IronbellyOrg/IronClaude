@@ -1,0 +1,132 @@
+diff --git a/src/superclaude/cli/install_hooks.py b/src/superclaude/cli/install_hooks.py
+index 92716bd28..6feff97a6 100644
+--- a/src/superclaude/cli/install_hooks.py
++++ b/src/superclaude/cli/install_hooks.py
+@@ -100,7 +100,7 @@ _FRESHNESS_SCRIPTS = [
+     # declared in that agent's frontmatter (command ~/.claude/hooks/...), never
+     # registered in settings.json, so it only runs while that agent runs.
+     "estimate-agent-guard.sh",
+-    # Stop hook of issue 950: log-only, silent, always exit 0.
++    # Stop hook of issues 950 and 1305: logs by default, blocks only in enforce, always exit 0.
+     "worker-stop-guard.sh",
+ ]
+ _LEGACY_SCRIPTS = ["session-init.sh"]
+diff --git a/src/superclaude/hooks/scripts/worker-stop-guard.sh b/src/superclaude/hooks/scripts/worker-stop-guard.sh
+index 6beb73816..522ea9cd4 100755
+--- a/src/superclaude/hooks/scripts/worker-stop-guard.sh
++++ b/src/superclaude/hooks/scripts/worker-stop-guard.sh
+@@ -1,13 +1,13 @@
+ #!/bin/bash
+-# Worker Stop guard, issue 950: the log-only guard with one-source worker identity.
+-# Registered on Stop. It never blocks a stop and never sends an Orca message: stdout
+-# stays empty and every exit status is 0. For a session that has an Orca terminal
+-# handle it appends one log row. Its only Orca call is the read-only
+-# `orca orchestration worker-list` (R-1): the session is logged as a worker only when
+-# the newest row for this terminal's handle shows an open dispatch; any other outcome
+-# (no row, an Orca error, a timeout) is logged as unknown and the stop is allowed (R-2).
+-# It reads no transcript (R-3) and never blocks, in any mode (R-4).
+-# worker-stop-guard-version: 2
++# Worker Stop guard (issues 950 and 1305): logs each stop of an Orca worker; blocks only in enforce.
++# Registered on Stop. Its only Orca call is the read-only `orca orchestration worker-list`
++# (R-1): the session counts as a worker only when the newest row for this terminal's handle
++# shows an open dispatch; any other outcome (no row, an Orca error, a timeout) is unknown
++# and the stop is allowed (R-2). In off and log mode stdout stays empty and the log row
++# carries would_block; only enforce can print one block object, at most twice per dispatch
++# (R-4). It sends no Orca message and reads no transcript (R-3). Every exit status is 0.
++# Default mode: log. Switching to enforce is the owner's step, see .dev/issues/1305/rollout.md.
++# worker-stop-guard-version: 3
+ # Design: .dev/issues/950/worker-design/design-report.md (K1 K2 K3 K10; identity narrowed to one source).
+ 
+ # 1. Settings
+@@ -232,6 +232,10 @@ wsg_resolve_identity() {
+ }
+ wsg_resolve_identity
+ 
++# A stop that enforce mode would block (Task 2 may turn it false): an open dispatch row.
++WSG_WOULD_BLOCK=null
++[ "$WSG_IDENT" = yes ] && WSG_WOULD_BLOCK=true
++
+ # 5. Facts for the row. Names only: payload field names and the names of ORCA_* and
+ #    CLAUDE_CODE_* variables, never their values. The one value taken from the
+ #    environment is CLAUDE_CODE_SESSION_ID, and only when it matches the id pattern.
+@@ -339,6 +343,7 @@ else
+         --argjson elapsed "$WSG_ELAPSED" --arg esid "$WSG_ESID" --arg orca "$WSG_ORCA_ON_PATH" \
+         --arg ident "$WSG_IDENT" --arg task "$WSG_TASK_ID" --arg disp "$WSG_DISPATCH_ID" \
+         --arg ireason "$WSG_IDENT_REASON" --argjson oexit "$WSG_ORCA_EXIT" \
++        --argjson wb "$WSG_WOULD_BLOCK" \
+         --argjson eo "$(wsg_env_names ORCA_)" --argjson ec "$(wsg_env_names CLAUDE_CODE_)" '{
+             version: 1,
+             time: $time,
+@@ -355,6 +360,7 @@ else
+             decision: "allow",
+             reason_code: $reason,
+             blocks: null,
++            would_block: $wb,
+             elapsed_ms: $elapsed,
+             orca_exit: $oexit,
+             ask_message_id: null,
+diff --git a/tests/hooks/test_worker_stop_guard.py b/tests/hooks/test_worker_stop_guard.py
+index ef8a52f81..3b0bba7ce 100644
+--- a/tests/hooks/test_worker_stop_guard.py
++++ b/tests/hooks/test_worker_stop_guard.py
+@@ -1,4 +1,4 @@
+-"""Tests for the worker Stop guard (issue 950, work package W1: log-only skeleton).
++"""Tests for the worker Stop guard (issue 950 skeleton, issue 1305 dormant block path).
+ 
+ The script is run for real with ``bash``, one JSON payload on stdin, ``HOME`` in
+ ``tmp_path`` and a ``PATH`` that holds only links to the tools it uses.
+@@ -101,7 +101,7 @@ def test_script_is_executable_with_version_line_and_passes_bash_n():
+     assert os.access(HOOK, os.X_OK)
+     lines = HOOK.read_text().splitlines()
+     assert lines[0] == "#!/bin/bash"
+-    assert "# worker-stop-guard-version: 2" in lines[:10]
++    assert "# worker-stop-guard-version: 3" in lines[:10]
+     assert subprocess.run([BASH, "-n", str(HOOK)]).returncode == 0
+ 
+ 
+@@ -257,6 +257,7 @@ FIELDS = {
+     "decision",
+     "reason_code",
+     "blocks",
++    "would_block",
+     "identity_reason",
+     "elapsed_ms",
+     "orca_exit",
+diff --git a/tests/hooks/test_worker_stop_guard_identity.py b/tests/hooks/test_worker_stop_guard_identity.py
+index db6b76c8b..f44345c19 100644
+--- a/tests/hooks/test_worker_stop_guard_identity.py
++++ b/tests/hooks/test_worker_stop_guard_identity.py
+@@ -160,6 +160,33 @@ def test_open_row_for_the_handle_is_a_worker(tmp_path):
+     assert calls == [ARGS_FIRST]
+ 
+ 
++def test_open_row_logs_would_block_true_in_log_mode(tmp_path):
++    row, _, _ = _one(tmp_path)
++    assert row["would_block"] is True
++    assert (row["mode"], row["decision"], row["blocks"]) == ("log", "allow", None)
++
++
++@pytest.mark.parametrize(
++    "case", ["closed", "failed", "no_row", "orca_failure", "orca_missing"]
++)
++def test_would_block_is_null_when_identity_is_not_yes(tmp_path, case):
++    kw = {
++        "closed": {"handle": DONE},
++        "failed": {"handle": FAILED},
++        "no_row": {"handle": NOBODY},
++        "orca_failure": {"cfg": {"mode": "exit", "code": 3}},
++        "orca_missing": {
++            "tools": [t for t in ALL_TOOLS if t != "orca"],
++            "orca": False,
++        },
++    }[case]
++    cfg = kw.pop("cfg", None)
++    row, _, _ = _one(tmp_path, cfg, **kw)
++    assert "would_block" in row
++    assert row["would_block"] is None
++    assert row["decision"] == "allow"
++
++
+ @pytest.mark.parametrize("handle", [DONE, FAILED])
+ def test_closed_row_is_not_a_worker(tmp_path, handle):
+     row, _, _ = _one(tmp_path, handle=handle)

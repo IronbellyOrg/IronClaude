@@ -1,4 +1,4 @@
-"""Tests for the worker Stop guard (issue 950, work package W1: log-only skeleton).
+"""Tests for the worker Stop guard (issue 950 skeleton, issue 1305 dormant block path).
 
 The script is run for real with ``bash``, one JSON payload on stdin, ``HOME`` in
 ``tmp_path`` and a ``PATH`` that holds only links to the tools it uses.
@@ -101,7 +101,7 @@ def test_script_is_executable_with_version_line_and_passes_bash_n():
     assert os.access(HOOK, os.X_OK)
     lines = HOOK.read_text().splitlines()
     assert lines[0] == "#!/bin/bash"
-    assert "# worker-stop-guard-version: 2" in lines[:10]
+    assert "# worker-stop-guard-version: 3" in lines[:10]
     assert subprocess.run([BASH, "-n", str(HOOK)]).returncode == 0
 
 
@@ -257,6 +257,7 @@ FIELDS = {
     "decision",
     "reason_code",
     "blocks",
+    "would_block",
     "identity_reason",
     "elapsed_ms",
     "orca_exit",

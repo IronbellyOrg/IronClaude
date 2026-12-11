@@ -1,0 +1,9 @@
+    assert "TID251" in result.stdout, (
+E   AssertionError: Expected TID251 ban-api violation in ruff output; got: ''
+E   assert 'TID251' in ''
+E    +  where '' = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-950-wp/.venv/bin/python', '-m', 'ruff', 'che... stdout='', stderr='/home/coder/workspaces/worktrees/IronClaude/issue-950-wp/.venv/bin/python: No module named ruff\n').stdout
+=========================== short test summary info ============================
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 5900 passed, 8 skipped in 828.32s (0:13:48)
+rc=1

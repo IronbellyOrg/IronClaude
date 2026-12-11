@@ -100,7 +100,7 @@ _FRESHNESS_SCRIPTS = [
     # declared in that agent's frontmatter (command ~/.claude/hooks/...), never
     # registered in settings.json, so it only runs while that agent runs.
     "estimate-agent-guard.sh",
-    # Stop hook of issue 950: log-only, silent, always exit 0.
+    # Stop hook of issues 950 and 1305: logs by default, blocks only in enforce, always exit 0.
     "worker-stop-guard.sh",
 ]
 _LEGACY_SCRIPTS = ["session-init.sh"]
