@@ -63,6 +63,7 @@ This Developer Guide provides documentation for understanding SuperClaude's cont
 - [Agent Dispositions](agent-dispositions.md): the keep, refactor or remove decision for each agent file, with the callers found by search
 - [Orchestration CLI Internals](orchestration-cli-internals.md): how `superclaude contract`, `asks` and `estimate` work inside (on `master`, not in tag `v6.1.0`)
 - [Paid Real-Model Tests](paid-tests.md): the `tests/paid` suite, its two switches and its cost caps (on `master`, not in tag `v6.1.0`)
+- [Ask-Relay Lifecycle Matrix](lifecycle-matrix.md): how the ask-relay automation is checked from a fresh process, which of seven lifecycle rows each check covers, and its limits (on `master`, not in tag `v6.1.0`)
 - [Git Standards and Repository Protocols](git-standards-protocols.md): imported from another project and not IronClaude's process; do not follow it (see the [Documentation Index](documentation-index.md))
 
 ## Key Framework Concepts

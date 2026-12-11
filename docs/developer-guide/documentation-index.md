@@ -121,6 +121,7 @@ For IronClaude, the branch model is `master` ← `integration` ← `feature/*`, 
 - [Agent Dispositions](agent-dispositions.md) - The keep, refactor or remove decision for each agent file, with the callers found by search
 - [Orchestration CLI Internals](orchestration-cli-internals.md) - How `superclaude contract`, `asks` and `estimate` work inside (on `master`, not in tag `v6.1.0`)
 - [Paid Real-Model Tests](paid-tests.md) - The `tests/paid` suite: its two switches and its cost caps (on `master`, not in tag `v6.1.0`)
+- [Ask-Relay Lifecycle Matrix](lifecycle-matrix.md) - How the ask-relay automation is checked from a fresh process, which of seven lifecycle rows each check covers, and its limits (on `master`, not in tag `v6.1.0`)
 
 **Related user guides**: [Using codegraph](../user-guide/codegraph.md) and [Upgrading IronClaude](../getting-started/upgrading.md).
 
@@ -175,6 +176,7 @@ For IronClaude, the branch model is `master` ← `integration` ← `feature/*`, 
 **Test suite**:
 
 - [Paid Real-Model Tests](paid-tests.md) - The one part of the suite that costs money, and how it stays off by default
+- [Ask-Relay Lifecycle Matrix](lifecycle-matrix.md) - The free check of the ask-relay automation: what it covers, what it does not, and how it was measured
 
 ### 🔧 Development Workflows
 

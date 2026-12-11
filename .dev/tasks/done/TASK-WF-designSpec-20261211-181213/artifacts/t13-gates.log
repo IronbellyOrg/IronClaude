@@ -1,0 +1,27 @@
+## T13 gates (rerun after the R7 fix; the first gate run gave the same counts)
+### tests/lifecycle/test_launch_paths.py
+
+============================= 27 passed in 25.63s ==============================
+wall 26.378 s
+### full suite (skips must equal the P0 baseline of 8)
+
+======================= 1396 passed, 8 skipped in 35.09s =======================
+wall 36.070 s
+### pytest-xdist is not installed here (not in uv.lock): two concurrent uv run pytest tests/lifecycle processes
+wall 26.629 s
+============================= 51 passed in 25.58s ==============================
+============================= 51 passed in 25.86s ==============================
+### make lint
+Running linter...
+uv run ruff check .
+All checks passed!
+### no-marks scan (want no output)
+### origin/integration diff: not my change (see the section below)
+git diff --stat HEAD on the four paths (want empty):
+commits on origin/integration touching those paths that this branch lacks:
+5
+git diff --stat origin/integration (the plan's literal check):
+ 20 files changed, 57 insertions(+), 1100 deletions(-)
+### no unpacked trees or mutants in the repository (want none)
+### redaction scan on the final .dev/issues/1271/eval.md (want no output; rc 1 = no match)
+scan rc=1

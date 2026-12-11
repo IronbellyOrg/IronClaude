@@ -1,0 +1,13 @@
+## T12 checks
+user and home values are not printed
+### redaction scan on .dev/issues/1271/eval.md (want no output; rc 1 means no match)
+scan rc=1
+### the five commands recorded: run-current, run-list, origin, command -v, --version: exits 0 0 0 0 0 (section Real-host read-only run)
+### new files under the repository .dev/sweeps since the host commands (want empty)
+### host ledgers changed since the host commands (want empty)
+### no fixture added (the host rows match orca_row; want: No such file)
+ls: cannot access 'tests/lifecycle/fixtures': No such file or directory
+### whole tests/lifecycle
+
+============================= 51 passed in 26.99s ==============================
+### src and sibling tests unchanged (want empty)

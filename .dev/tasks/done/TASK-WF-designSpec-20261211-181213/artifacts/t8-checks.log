@@ -1,0 +1,20 @@
+## T8 checks
+### run 1
+
+======================= 4 passed, 13 deselected in 8.64s =======================
+### run 2
+
+======================= 4 passed, 13 deselected in 8.88s =======================
+### run 3
+
+======================= 4 passed, 13 deselected in 8.64s =======================
+### whole tests/lifecycle
+
+============================= 41 passed in 15.46s ==============================
+### banned markers and issue number (want no output)
+### ruff
+All checks passed!
+8 files already formatted
+### diff stat (want empty)
+### R6: ask ids the sweep itself returned (before relay filtering)
+['ask1:s-own:rec:u-own#0', 'ask1:s-sib:rec:u-sib#0']
