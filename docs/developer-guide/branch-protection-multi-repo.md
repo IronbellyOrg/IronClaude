@@ -10,6 +10,10 @@ What it renders (issue 900): every branch ruleset is `.github/rulesets/protect-m
 
 You choose the repo, read the dry run, check the release workflows, hooks, keys and installed apps, run the apply, comment on issue 838 and roll back if needed. A dry run changes nothing; an `--apply` run that does not refuse is a live write to the repo you name.
 
+## Private repositories
+
+On the Free plan GitHub offers no rulesets or protected branches for private repositories, so the script cannot protect them until the plan decision of issue 839 is made. The open record is [Private Repository Protection: Decision Record](private-repo-protection-decision.md).
+
 ## Variables
 
 Every command on this page uses these, so a command is never typed against a repo by accident:
