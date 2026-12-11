@@ -83,7 +83,7 @@
 - **Integration**: Append to FR-014:
 
   ```text
-    Sweep output (INV-003). Stdout of every `sweep run` goes to `/dev/null`, because the command prints its whole JSON payload (K-26) and the payload's `asks` group holds question text and option labels (K-27). The command writes its report and `latest.json` itself. Stderr goes to a mode-600 file in the private temp folder and is shown only after a `grep -c question` on it returns 0. Counts are taken only with `jq` on named keys of `latest.json`: `scope`, `counts`, `summary`, the row ids, and the worktree `removable` and `removable_reason` fields. The `asks` key is never projected, printed or copied, and no tool transcript, record or comment holds the sweep's raw JSON or report.
+    Sweep output (INV-003). Stdout of every `sweep run` goes to `/dev/null`, because the command prints its whole JSON payload (K-26) and the payload's `asks` group holds question text and option labels (K-27). The command writes its report and `latest.json` itself. Stderr goes to a mode-600 file in the private temp folder and is never printed; only its line count and the sweep exit code are reported. Counts are taken only with `jq` on named keys of `latest.json`: `scope`, `counts`, `summary`, the row ids, and the worktree `removable` and `removable_reason` fields. The `asks` key is never projected, printed or copied, and no tool transcript, record or comment holds the sweep's raw JSON or report.
   ```
 
 - **Rationale**: INV-003 HIGH, unanimous ACCEPT. `src/superclaude/cli/sweep/commands.py:612` is `click.echo(payload)`, and the base FR-014 has no redirect.
