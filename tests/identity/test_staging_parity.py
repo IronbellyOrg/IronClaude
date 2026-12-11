@@ -19,12 +19,22 @@ def _listing(*extra):
     return 200, [{"name": n, "type": "file", "sha": "sha-" + n} for n in names]
 
 
-def _classic(staging_reviews):
-    """Answers for the classic protection of the three branches; the body names its branch."""
+def _classic(staging_reviews, own_context=False):
+    """Answers for the classic protection of the three branches; the url fields name the branch.
+
+    With `own_context` each branch also requires a status check named after itself.
+    """
     return {
         f"={_API}/branches/{b}/protection": (
             200,
-            {"url": f"https://x/branches/{b}/protection", "reviews": n},
+            {
+                "url": f"https://x/branches/{b}/protection",
+                "required_status_checks": {
+                    "contexts_url": f"https://x/{b}/contexts",
+                    "contexts": [f"deploy-{b}" if own_context else "deploy"],
+                },
+                "reviews": n,
+            },
         )
         for b, n in (("integration", 1), ("master", 1), ("staging", staging_reviews))
     }
@@ -172,3 +182,8 @@ def test_the_latest_merge_is_chosen_by_merge_time_not_by_list_order(run_parity):
     }
     _, statuses, _ = run_parity(*_FULL, overrides=overrides)
     assert statuses["ci-checks"] == "PASS"
+
+
+def test_a_status_check_named_after_its_branch_is_a_difference_not_a_url(run_parity):
+    _, statuses, _ = run_parity(*_FULL, overrides=_classic(1, own_context=True))
+    assert statuses["classic-protection"] == "FAIL"

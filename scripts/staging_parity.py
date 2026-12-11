@@ -255,6 +255,19 @@ def ruleset_bypass(c: Ctx):
     return PASS, "bypass actors equal on the three branch rulesets"
 
 
+def _without_urls(value: Any) -> Any:
+    """`value` without its `url` and `*_url` fields, which name the branch they were read from."""
+    if isinstance(value, dict):
+        return {
+            k: _without_urls(v)
+            for k, v in value.items()
+            if k != "url" and not k.endswith("_url")
+        }
+    if isinstance(value, list):
+        return [_without_urls(v) for v in value]
+    return value
+
+
 def classic_protection(c: Ctx):
     answers = [gh_read(f"{API}/branches/{b}/protection") for b in c.branches]
     codes = [code for code, _ in answers]
@@ -263,10 +276,8 @@ def classic_protection(c: Ctx):
     if len(set(codes)) != 1 or codes[0] not in (200, 404):
         return FAIL, f"classic protection HTTP {codes}"
     if codes[0] == 200:
-        # The body names its own branch in its url fields, so mask that name before comparing.
         bodies = {
-            json.dumps(body, sort_keys=True).replace(b, "<branch>")
-            for b, (_, body) in zip(c.branches, answers)
+            json.dumps(_without_urls(body), sort_keys=True) for _, body in answers
         }
         if len(bodies) != 1:
             return FAIL, "classic protection settings differ across the three branches"
