@@ -112,9 +112,13 @@ ORCA_VERSION_FILE = Path("/opt/Orca/resources/app.asar.unpacked/out/package.json
 OUTPUT_LIMIT = 8 * 1024 * 1024  # proposed (DESIGN 17 open item 19)
 CONTRACT_LIMIT = LEDGER_LIMIT = 1024 * 1024  # proposed (DESIGN 17 open item 19)
 LEDGER_SPLIT = 512 * 1024  # proposed (DESIGN 17 open item 19)
-# 4 MiB of a transcript tail (was 256 KiB, issue 1142): a current session starts with about 1 MB
-# of fixed records, so a smaller window cut every short session and hid its human reply.
+# A transcript up to 4 MiB is read whole (was 256 KiB, issue 1142): a current session starts with
+# about 1 MB of fixed records, so a smaller window cut every short session and hid its human reply.
 TRANSCRIPT_TAIL = 4 * 1024 * 1024  # proposed (DESIGN 17 open item 19)
+# A larger transcript is read backward from its end in chunks of this size, stopping at the first
+# chunk that holds a person's reply, at byte 0, or after TRANSCRIPT_SCAN_CAP bytes (issue 1142).
+TRANSCRIPT_CHUNK = 1 * 1024 * 1024  # proposed, to be measured
+TRANSCRIPT_SCAN_CAP = 32 * 1024 * 1024  # proposed, to be measured
 # How far from byte 0 a cut transcript is read to find its first timestamped record (the
 # session start the tail cannot give). A record that does not end inside it stops the search.
 TRANSCRIPT_HEAD = 1024 * 1024
@@ -980,6 +984,54 @@ def _tail_from_bytes(
     )
 
 
+class _BudgetSpent(Exception):
+    """The sweep's time budget ran out between two chunks of one transcript read."""
+
+
+def _read_backward(
+    handle: BinaryIO, size: int, budget: Budget | None = None
+) -> tuple[bytes, bool]:
+    """The end of a ``size``-byte transcript, read back in chunks to a person's reply.
+
+    Goes back one ``TRANSCRIPT_CHUNK`` at a time and stops at the first chunk that holds a
+    person's reply, at byte 0 (``complete`` True), or after ``TRANSCRIPT_SCAN_CAP`` bytes. The
+    partial line at a chunk's start is carried into the next earlier chunk and never parsed
+    alone, and the first partial line of the data returned is dropped, as a cut read always
+    did. Lines are split with ``str.splitlines`` like ``_tail_from_bytes``, so both agree on
+    every record. Only the new chunk's lines are parsed and asked about each time. A spent
+    ``budget`` (when one is given) ends the read with ``_BudgetSpent`` before the next chunk.
+    """
+    wholes: list[bytes] = []  # whole lines of each chunk read, latest chunk first
+    carry = b""  # the partial first line of the chunks read so far, with its newline
+    pos, used = size, 0
+    while pos > 0 and used < TRANSCRIPT_SCAN_CAP:
+        if budget is not None and budget.spent():
+            raise _BudgetSpent
+        n = min(TRANSCRIPT_CHUNK, pos, TRANSCRIPT_SCAN_CAP - used)
+        pos -= n
+        used += n
+        handle.seek(pos)
+        block = handle.read(n)
+        if pos == 0:  # byte 0 reached: the first line is whole
+            wholes.append(block + carry)
+            return b"".join(reversed(wholes)), True
+        cut = block.find(b"\n")
+        if cut < 0:  # one line spans the chunk: keep carrying it
+            carry = block + carry
+            continue
+        whole = block[cut + 1 :] + carry
+        carry = block[: cut + 1]
+        wholes.append(whole)
+        records = [
+            r
+            for line in whole.decode("utf-8", "replace").splitlines()
+            if line.strip() and isinstance(r := _json_or_none(line), dict)
+        ]
+        if has_human_reply(records):
+            break
+    return b"".join(reversed(wholes)), False
+
+
 def _transcript(
     path: Path, root: Path | None, budget: Budget | None = None
 ) -> tuple[TranscriptTail, str | None]:
@@ -1005,20 +1057,27 @@ def _transcript(
         size = os.stat(path).st_size
         with open(path, "rb") as handle:
             if size > TRANSCRIPT_TAIL:
-                start = _head_start(handle)  # the session start the tail cannot give
-                handle.seek(size - TRANSCRIPT_TAIL)
-                data = handle.read(TRANSCRIPT_TAIL)
-                # Drop bytes up to and including the first newline (a partial line).
-                return (data.split(b"\n", 1)[1] if b"\n" in data else b""), False, start
+                data, complete = _read_backward(handle, size, budget)
+                # The session start a cut read cannot give; a read that reached byte 0 has it.
+                return data, complete, (None if complete else _head_start(handle))
             return handle.read(), True, None
+
+    def budget_stop() -> tuple[TranscriptTail, str]:
+        # Only a given budget raises _BudgetSpent. The reason is the skipped-file row's text.
+        assert budget is not None
+        return unreadable(mtime, _unscanned(budget.budget_reason()) or "")
 
     try:
         result = _stable(path, read, budget)
         reason = None
+    except _BudgetSpent:
+        return budget_stop()
     except ReadFailed as exc:
         reason = str(exc)
         try:  # keep the last read so the row still has data; the reason forces could not determine
             result = read()
+        except _BudgetSpent:  # never raised out of this branch
+            return budget_stop()
         except OSError:
             return unreadable(mtime, "transcript not readable")
     except OSError:
@@ -1028,7 +1087,12 @@ def _transcript(
 
 
 def read_transcript_tail(path: Path, root: Path | None = None) -> TranscriptTail:
-    """The last 4 MiB of a transcript, first partial line dropped (DESIGN 7.1)."""
+    """The end of a transcript, first partial line dropped (DESIGN 7.1).
+
+    A file up to ``TRANSCRIPT_TAIL`` (4 MiB) is read whole. A larger one is read backward from
+    its end in ``TRANSCRIPT_CHUNK`` pieces until a person's reply, byte 0, or
+    ``TRANSCRIPT_SCAN_CAP`` bytes; ``tail_complete`` is True only when byte 0 was reached.
+    """
     return _transcript(path, root)[0]
 
 
@@ -2365,5 +2429,21 @@ def _read_transcripts(
             if reason is not None:  # only a problem gets its own row
                 sources.append(
                     SourceCoverage(f"transcript {path}", "unscanned", None, reason)
+                )
+            elif not tail.tail_complete and (
+                tail.ask_coverage_unknown or not tail.readable
+            ):
+                # Issue 1142: a file above TRANSCRIPT_TAIL read back to the byte cap with no
+                # person's reply (or, when its last record is larger than the cap, with no
+                # readable record at all) is a named outcome, never silent. The row is named
+                # `claude project ...`, not `transcript ...`, so classify.py adds no unreadable
+                # note, and report.ASK_SOURCE_PREFIXES still makes the ask scan incomplete.
+                sources.append(
+                    SourceCoverage(
+                        f"{name} {file_name}",
+                        "unscanned",
+                        None,
+                        f"scan cap: {TRANSCRIPT_SCAN_CAP} bytes read without a person's reply",
+                    )
                 )
     return tuple(tails.values())

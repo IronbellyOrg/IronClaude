@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-backwardScanSour-20261211-132653
+plan_path: ./TASK-WF-backwardScanSour-20261211-132653.md
+source_path: ./source.md
+source_origin: .dev/issues/1142/backward-scan-source-r2.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # re-review verdict and scope: PASS, scoped to changed lines plus prior blockers (the first full review of this plan failed with 2 blocking findings, repaired in one fix cycle)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1142/.dev/reflect/pre-backwardScanSour-20261211130057/rereview/RE-REVIEW-2.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-backwardScanSour-20261211-133632: do not run /sc:implement on this package."
+supersedes: TASK-WF-backwardScanSour-20261211-125852
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 2, "medium": 6, "note": 4}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: b976c2224d88e3a90e7af771c440ec6fc78d1f12d166208130acbf55308dde5e
+superseded_by: TASK-WF-backwardScanSour-20261211-133632
