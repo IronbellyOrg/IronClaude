@@ -256,11 +256,21 @@ def ruleset_bypass(c: Ctx):
 
 
 def classic_protection(c: Ctx):
-    codes = [gh_read(f"{API}/branches/{b}/protection")[0] for b in c.branches]
+    answers = [gh_read(f"{API}/branches/{b}/protection") for b in c.branches]
+    codes = [code for code, _ in answers]
     if any(code in (401, 403) for code in codes):
         return NEEDS_ADMIN, f"classic protection HTTP {codes}"
-    same = len(set(codes)) == 1 and codes[0] in (200, 404)
-    return (PASS if same else FAIL), f"classic protection HTTP {codes}"
+    if len(set(codes)) != 1 or codes[0] not in (200, 404):
+        return FAIL, f"classic protection HTTP {codes}"
+    if codes[0] == 200:
+        # The body names its own branch in its url fields, so mask that name before comparing.
+        bodies = {
+            json.dumps(body, sort_keys=True).replace(b, "<branch>")
+            for b, (_, body) in zip(c.branches, answers)
+        }
+        if len(bodies) != 1:
+            return FAIL, "classic protection settings differ across the three branches"
+    return PASS, f"classic protection HTTP {codes}"
 
 
 def required_checks(c: Ctx):
@@ -319,18 +329,21 @@ def workflows(c: Ctx):
     status, on_stg = _listing(c.stg)
     if status != 200:
         return _bad(status, f"workflow folder on {c.stg} unreadable")
-    status, on_dev = _listing(c.dev)
+    # With --cut-from the fixed snapshot is the reference, so a later merge into the development
+    # branch cannot fail the run; without it the development tip is.
+    where = c.cut_from[:12] if c.cut_from else c.dev
+    status, ref = _listing(c.cut_from or c.dev)
     if status != 200:
-        return _bad(status, f"workflow folder on {c.dev} unreadable")
-    problems = [f"{n} is missing" for n in sorted(set(on_dev) - set(on_stg))]
+        return _bad(status, f"workflow folder at {where} unreadable")
+    problems = [f"{n} is missing" for n in sorted(set(ref) - set(on_stg))]
     if c.cut_from:
-        status, at_cut = _listing(c.cut_from)
-        if status != 200:
-            return _bad(status, f"workflow folder at {c.cut_from[:12]} unreadable")
         problems += [
             f"{n} differs from its blob at the cut-from"
-            for n, sha in sorted(at_cut.items())
-            if on_stg.get(n) != sha
+            for n, sha in sorted(ref.items())
+            if n in on_stg and on_stg[n] != sha
+        ]
+        problems += [
+            f"{n} is not in the cut-from" for n in sorted(set(on_stg) - set(ref))
         ]
     for name in sorted(n for n in on_stg if n.endswith(".yml")):
         status, data = gh_read(f"{API}/contents/.github/workflows/{name}?ref={c.stg}")
@@ -585,7 +598,12 @@ def ci_checks(c: Ctx):
     status, closed = gh_read(
         f"{API}/pulls?state=closed&base={c.dev}&sort=updated&direction=desc&per_page=30"
     )
-    merged = next((p for p in (closed or []) if p.get("merged_at")), None)
+    # `sort=updated` is not merge order: take the newest merge in the window by `merged_at`.
+    merged = max(
+        (p for p in (closed if isinstance(closed, list) else []) if p.get("merged_at")),
+        key=lambda p: p["merged_at"],
+        default=None,
+    )
     if status != 200 or merged is None:
         return _bad(status, "no merged pull request into the development branch found")
     status, want = _check_names(merged["head"]["sha"])

@@ -1,11 +1,33 @@
 """T5: the staging parity script cannot lie (issue 1268). No network: the reads are faked."""
 
 import subprocess
+from pathlib import Path
 
 import pytest
 
 CUT = "a" * 40  # the sha the fake world reports as the staging tip
 _FULL = ("--cut-from", CUT, "--pr", "9")
+_API = "repos/IronbellyOrg/IronClaude"
+_WORKFLOW_FILES = sorted(
+    p.name
+    for p in (Path(__file__).resolve().parents[2] / ".github/workflows").iterdir()
+)
+
+
+def _listing(*extra):
+    names = [*_WORKFLOW_FILES, *extra]
+    return 200, [{"name": n, "type": "file", "sha": "sha-" + n} for n in names]
+
+
+def _classic(staging_reviews):
+    """Answers for the classic protection of the three branches; the body names its branch."""
+    return {
+        f"={_API}/branches/{b}/protection": (
+            200,
+            {"url": f"https://x/branches/{b}/protection", "reviews": n},
+        )
+        for b, n in (("integration", 1), ("master", 1), ("staging", staging_reviews))
+    }
 
 
 def test_every_item_passes_in_a_healthy_world(run_parity):
@@ -107,3 +129,46 @@ def test_a_missing_staging_branch_fails_workflows_and_codeowners(run_parity):
 def test_an_app_with_contents_write_that_is_not_expected_fails(run_parity):
     _, statuses, _ = run_parity(*_FULL, apps=["claude", "someotherapp"])
     assert statuses["installed-apps"] == "FAIL"
+
+
+def test_classic_protection_that_differs_between_branches_fails(run_parity):
+    _, statuses, _ = run_parity(*_FULL, overrides=_classic(staging_reviews=2))
+    assert statuses["classic-protection"] == "FAIL"
+
+
+def test_classic_protection_that_is_equal_apart_from_the_branch_name_passes(run_parity):
+    _, statuses, _ = run_parity(*_FULL, overrides=_classic(staging_reviews=1))
+    assert statuses["classic-protection"] == "PASS"
+
+
+def test_a_workflow_added_to_development_after_the_cut_does_not_fail_a_cut_from_run(
+    run_parity,
+):
+    later = {"workflows?ref=integration": _listing("later.yml")}
+    _, statuses, _ = run_parity(*_FULL, overrides=later)
+    assert statuses["workflows"] == "PASS"
+    _, statuses, _ = run_parity("--cut-from", CUT, overrides=later)
+    assert statuses["workflows"] == "PASS"
+    _, statuses, _ = run_parity(overrides=later)
+    assert statuses["workflows"] == "FAIL"
+
+
+def test_a_workflow_file_only_on_staging_fails_a_cut_from_run(run_parity):
+    extra = {"workflows?ref=staging": _listing("notes.txt")}
+    _, statuses, _ = run_parity(*_FULL, overrides=extra)
+    assert statuses["workflows"] == "FAIL"
+
+
+def test_the_latest_merge_is_chosen_by_merge_time_not_by_list_order(run_parity):
+    old, new = "d" * 40, "c" * 40
+    closed = [
+        {"merged_at": "2026-12-01", "head": {"sha": old}},
+        {"merged_at": "2026-12-10", "head": {"sha": new}},
+    ]
+    only_old = (200, {"check_runs": [{"name": "Only the old one"}]})
+    overrides = {
+        "/pulls?state=closed": (200, closed),
+        f"/commits/{old}/check-runs": only_old,
+    }
+    _, statuses, _ = run_parity(*_FULL, overrides=overrides)
+    assert statuses["ci-checks"] == "PASS"
