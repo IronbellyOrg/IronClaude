@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 import time
 from dataclasses import replace
@@ -88,6 +89,38 @@ def test_row_environment_is_built_from_scratch(row, monkeypatch, tmp_path):
     assert row.env["SUPERCLAUDE_ASK_LEDGER"] != outer["SUPERCLAUDE_ASK_LEDGER"]
 
 
+def _is_alive(pid: int) -> bool:
+    """True while ``pid`` runs. A killed child that nobody reaped is a zombie and counts as dead.
+
+    ``os.kill(pid, 0)`` still succeeds on a zombie, and in a container whose PID 1 does not reap
+    orphans the killed grandchild stays a zombie for good.
+    """
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    try:
+        with open(f"/proc/{pid}/stat", encoding="utf-8") as stat:
+            return stat.read().rpartition(")")[2].split()[0] != "Z"
+    except OSError:  # no /proc, or the process is gone between the two reads
+        return True
+
+
+def test_a_zombie_does_not_count_as_a_surviving_child():
+    if not os.path.exists("/proc/self/stat"):
+        pytest.skip("needs /proc to tell a zombie from a running process")
+    child = subprocess.Popen([sys.executable, "-c", "pass"])
+    try:
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and _is_alive(child.pid):
+            time.sleep(0.05)
+        # the child has exited but is not reaped yet: the old check would still see it
+        os.kill(child.pid, 0)
+        assert not _is_alive(child.pid)
+    finally:
+        child.wait()
+
+
 def test_a_child_that_never_exits_is_killed_with_its_group(row, tmp_path):
     grandchild = tmp_path / "grandchild.pid"
     script = (
@@ -102,9 +135,7 @@ def test_a_child_that_never_exits_is_killed_with_its_group(row, tmp_path):
     pid = int(grandchild.read_text())
     deadline = time.monotonic() + 5
     while time.monotonic() < deadline:
-        try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
+        if not _is_alive(pid):
             break
         time.sleep(0.1)
     else:
