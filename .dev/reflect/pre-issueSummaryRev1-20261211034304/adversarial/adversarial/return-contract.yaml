@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-issueSummaryRev1-20261211034304/adversarial/merged-verdict.yaml"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-issueSummaryRev1-20261211034304/adversarial/adversarial"
+  status: "partial"          # debate and probe complete; the merge and scoring were done inline by the orchestrator (fallback)
+  base_variant: "opus:analyzer"
+  unresolved_conflicts: 0
+  fallback_mode: true
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

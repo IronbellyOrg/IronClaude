@@ -17,7 +17,6 @@ Print one YAML block last, also after a stop. It is the only output; there is no
 | `closeout.pr_links_issue` | the `links=` value of the `ISSUE` line: `closing`, `refs` or `none`; `null` when there is no `ISSUE` line |
 | `closeout.audit` | the post-merge audit of step (d): `not_run`, or the `AUDIT` line in its short form `clear how=<token>`, `flagged remaining=<k>` or `escalated why=<token>` (below) |
 | `closeout.issue` | `number`, `status`, `detail`, `note`, `handback`, `remaining_file`, `remaining`, `handback_text` (below) |
-| `closeout.entry` | `key`, `status`, `detail` |
 | `closeout.task` | `id`, `status`, `detail`, `dispatch` |
 | `closeout.escalations` | one string per escalated item: `"<item>: <the fixed sentence>"` |
 | `closeout.stop` | the STOP code, or `null` |
@@ -32,13 +31,13 @@ An `escalations` entry is the fixed sentence from `refs/settle.md` for its `why`
 
 - `complete`: no item is `escalated`.
 - `partial`: at least one item is `escalated`, and each has its sentence in `escalations`.
-- `stopped`: the verdict is not `MERGED`, or a STOP code fired. No item was written, the `status`, `detail` and other fields of the three items print `null` (the `remaining` list prints `[]`), and `stop` says why. The block is printed from wave 0 on: a STOP in wave 0 or wave 1 prints it. A STOP in wave 0 happens before any verdict exists, so `verdict` is `UNKNOWN` there. A usage stop of the command prints only the usage, before this skill starts, and no block.
+- `stopped`: the verdict is not `MERGED`, or a STOP code fired. No item was written, the `status`, `detail` and other fields of the two items print `null` (the `remaining` list prints `[]`), and `stop` says why. The block is printed from wave 0 on: a STOP in wave 0 or wave 1 prints it. A STOP in wave 0 happens before any verdict exists, so `verdict` is `UNKNOWN` there. A usage stop of the command prints only the usage, before this skill starts, and no block.
 
 ## The check
 
-Before printing, run `settle.sh check` with the three item lines (`ISSUE`, `ENTRY`, `TASK`) on standard input. It prints `CHECK ok` when each item has a status word and every `escalated` line has a `why` token that has a sentence in `refs/settle.md`. Otherwise it prints `CHECK_FAIL <item>` and exits 2: set that item to `escalated` with `why=not_reached`, put its sentence in `escalations`, set `status` to `partial`, and write `note: none` for the issue item (a `not_reached` item has no note; the same holds for an item you set to `not_reached` yourself in wave 2). An item is never silent.
+Before printing, run `settle.sh check` with the two item lines (`ISSUE`, `TASK`) on standard input. It prints `CHECK ok` when each item has a status word and every `escalated` line has a `why` token that has a sentence in `refs/settle.md`. Otherwise it prints `CHECK_FAIL <item>` and exits 2: set that item to `escalated` with `why=not_reached`, put its sentence in `escalations`, set `status` to `partial`, and write `note: none` for the issue item (a `not_reached` item has no note; the same holds for an item you set to `not_reached` yourself in wave 2). An item is never silent.
 
-Two rules apply to every item step. `--match differs` is checked first, before any read or write, so it also wins over a `done` verdict and over `--issue-open`. `--issue-open` means the issue item did not end closed, and then the entry item is `already_final` with `how=issue_open` and the report command is not run.
+One rule applies to every item step: `--match differs` is checked first, before any read or write, so it also wins over a `done` verdict.
 
 ## The hand-back (when the issue item is `settled` with `how=left_open`, or the audit is `flagged`)
 
@@ -63,9 +62,8 @@ The orchestrator may call the skill (`Skill sc:closeout-protocol`), which is the
 <S>settle.sh evidence <PR> --issue N                                            one line with dir=D; writes the evidence file (read only)
 <S>settle.sh audit <PR> --issue N --verdict F --dir D [--match M]               one line, an AUDIT line; writes nothing
 <S>settle.sh issue <PR> --issue N --verdict F --dir D [--what TEXT] [--match M] one line
-<S>settle.sh entry --key <key> [--issue-open] --pr <PR> [--match M]              one line
 <S>settle.sh task <PR> [--issue N] [--issue-done] [--dispatch ID | --title T] [--match M]  one line
-<S>settle.sh check                                                              reads the three lines on standard input
+<S>settle.sh check                                                              reads the two lines on standard input
 ```
 
 Between `evidence` and the second `issue` call the caller must itself do what the skill does: read the evidence file following `refs/done-check.md`, write the verdict file from `templates/done-verdict.md` in the directory `D` that `evidence` named, and pass `--verdict` and `--dir`. Without a verdict file the issue item is `escalated why=no_verdict` and nothing is written; a verdict is never invented. `--match` carries the `match=` value of the `MERGED` line. `task` takes the pull request number (its result text is `merged <owner>/<repo>#<PR>`) and finds the worker's task by `--dispatch` (completed whatever the verdict), else by `--title`, else by the title `<owner>/<repo>#<N>` built from `--issue`; with none of the three it prints `SETTLE_FAIL usage`. A title lookup runs only with `--issue-done`, which the caller passes when the `ISSUE` line is `settled how=closed_now` or `already_final how=already_closed` with `note=posted` or `note=already_there`; otherwise it prints `TASK escalated why=not_reached` and chooses no task. The title must match exactly one task that is not yet final: none is `none_found`, several are `escalated why=task_lookup_failed`.

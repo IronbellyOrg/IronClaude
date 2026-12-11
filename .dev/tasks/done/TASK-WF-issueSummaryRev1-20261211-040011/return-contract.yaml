@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummaryRev1-20261211-040011
+plan_path: ./TASK-WF-issueSummaryRev1-20261211-040011.md
+source_path: ./source.md
+source_origin: .dev/issues/1088/issue-summary-rev1.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial   # the Wave 4 review of the regenerated plan was partial (degraded components); the re-review after fix cycle 1 is a scoped PASS (changed lines plus prior blockers)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1088/.dev/reflect/pre-issueSummaryRev1-20261211034304/artifacts/cycle1-rereview.md
+unresolved:
+  - "Follow-up candidates, not repaired (Medium and Note findings of the review, see .dev/reflect/pre-issueSummaryRev1-20261211034304/adversarial/merged-verdict.yaml): R2-3 (issue 1053 conflict risk on refs/settle.md line 36), R2-4 (phrases pinned by tests in SKILL.md step (c)), R2-5 to R2-9 (notes)."
+  - "Unverified: the baseline of make test and a whole-repo ruff check was not run, so Task 17 criteria that depend on them could fail for reasons outside this change."
+supersedes: TASK-WF-issueSummaryRev1-20261211-034019
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 2, "note": 5}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: 7f4c0edc4973a5c075f6878c140f250e1e0841e8ff89040b4bceff578f5782ea

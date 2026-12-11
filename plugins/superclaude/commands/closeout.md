@@ -1,20 +1,20 @@
 ---
 name: closeout
 version: "1.0.0"
-description: "Settle a merged pull request on the origin repo: check that it really merged, decide whether its issue is done and close it or leave it open with a note of what remains, and settle the work report entry and the worker's Orca task"
+description: "Settle a merged pull request on the origin repo: check that it really merged, decide whether its issue is done and close it or leave it open with a note of what remains, and settle the worker's Orca task"
 category: workflow
 complexity: standard
 mcp-servers: []
 personas: [analyzer]
-argument-hint: "<PR> [--issue <N>] [--dispatch <id>] [--entry-key <key>]"
+argument-hint: "<PR> [--issue <N>] [--dispatch <id>]"
 ---
 
 # /sc:closeout: Settle a Merged Pull Request
 
-After a pull request merged on the repository that `origin` points at, `/sc:closeout <PR>` settles three items and prints one fixed-shape result:
+After a pull request merged on the repository that `origin` points at, `/sc:closeout <PR>` settles two items and prints one fixed-shape result:
 
 - **The issue.** A script reads the pull request state first; only a merged pull request goes on. Then the skill decides whether the issue is done by reading its own criteria against what the pull request and its linked pull requests delivered. A done issue is closed once, with a note that says why and who merged. An issue that is not done stays open with one short marked note of what remains, and the result hands the unmet criteria back to the orchestrator. A case it still cannot tell is escalated. The words `Fixes`, `Closes` and `Refs` decide nothing.
-- **The work report entry** (through the orchestrator's report command) and **the worker's Orca task** (set to completed): each is settled, or escalated when its command or Run is not there.
+- **The worker's Orca task** (set to completed): settled, or escalated when Orca or its Run is not there.
 
 Each item ends with a stated final status or an escalation that says why. "Completed" means merged; the word "deployed" is never written. `/sc:closeout` is for a person or the orchestrator, never a worker.
 
@@ -25,7 +25,7 @@ Explicit only: the user types `/sc:closeout <PR>`, or the orchestrator calls it 
 ## Usage
 
 ```text
-/sc:closeout <PR> [--issue <N>] [--dispatch <id>] [--entry-key <key>]
+/sc:closeout <PR> [--issue <N>] [--dispatch <id>]
 ```
 
 ## Options
@@ -35,23 +35,22 @@ Explicit only: the user types `/sc:closeout <PR>`, or the orchestrator calls it 
 | `<PR>` | yes | A pull request number (`661` or `#661`) or its URL on the origin repo; a URL for another repo is refused |
 | `--issue <N>` | no | The issue to settle, when the pull request names none or more than one |
 | `--dispatch <id>` | no | The worker's Dispatch id; used only to find the worker's task |
-| `--entry-key <key>` | no | The work report entry key; default `<owner>__<repo>__<issue number>` |
 
 ## STOP rules (checked before Activation)
 
-Print the usage block and stop, with no write, for: no `<PR>`; a `<PR>` that is neither a number nor a URL; an unknown flag; a flag with no value; a repeated flag; an `--entry-key` that holds anything but letters, digits, `_`, `.` and `-` (so a bad key never stops the run after the issue was already settled).
+Print the usage block and stop, with no write, for: no `<PR>`; a `<PR>` that is neither a number nor a URL; an unknown flag; a flag with no value; a repeated flag.
 
 ## Examples
 
 ```text
 /sc:closeout 661
 /sc:closeout https://github.com/<owner>/<repo>/pull/661
-/sc:closeout 661 --dispatch <id> --entry-key <key>
+/sc:closeout 661 --dispatch <id>
 ```
 
 ## Outputs
 
-One YAML result block, printed last and also after a stop (a stop of the skill, from its first wave on; a usage stop prints only the usage). It holds the verdict of the truth check, who merged, the status of the issue, the entry and the task, the unmet criteria when the issue is not done, an `audit` field (a merged pull request that names the issue with a closing word while the done-check lists criteria not delivered is flagged; the audit only reports), and one fixed sentence for each escalation. The skill writes its working files (an evidence file and a verdict file) in a private temporary directory outside the checkout and nothing else on disk.
+One YAML result block, printed last and also after a stop (a stop of the skill, from its first wave on; a usage stop prints only the usage). It holds the verdict of the truth check, who merged, the status of the issue and the task, the unmet criteria when the issue is not done, an `audit` field (a merged pull request that names the issue with a closing word while the done-check lists criteria not delivered is flagged; the audit only reports), and one fixed sentence for each escalation. The skill writes its working files (an evidence file and a verdict file) in a private temporary directory outside the checkout and nothing else on disk.
 
 ## Boundaries
 
@@ -62,7 +61,7 @@ One YAML result block, printed last and also after a stop (a stop of the skill, 
 - Close an open issue once, only after a `done` verdict, with a note that says why and names who merged, crediting people by name.
 - Leave an issue that is not done open with one short marked note of what remains, and return the unmet criteria in the result for the orchestrator to continue the work.
 - Escalate only a case it still cannot tell after investigating.
-- Settle the entry and the task by read-then-write, or escalate with the reason.
+- Settle the task by read-then-write, or escalate with the reason.
 - Print the result block last, also after a stop.
 
 **Will Not:**

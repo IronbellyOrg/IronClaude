@@ -3,8 +3,8 @@
 # settle.sh: the mechanical parts of /sc:closeout, for a pull request that merged.
 # It works with the adopted branch-landed.sh (the truth check) and is new code.
 #
-# Purpose : Settle the three items of a merged pull request (the issue, the work report
-#           entry, the worker's Orca task), read the evidence the done-check needs, and
+# Purpose : Settle the two items of a merged pull request (the issue and the worker's
+#           Orca task), read the evidence the done-check needs, and
 #           check that no item was left without a final status. Each settle step reads
 #           the current state first and writes only if the state is not already final.
 #           A model is used for two things only, and never inside this script: it writes
@@ -14,9 +14,8 @@
 # Usage   : settle.sh issue    <PR> [--issue N] [--match M] [--verdict F --dir D] [--what TEXT]
 #           settle.sh evidence <PR> --issue N [--match M]     (prints dir=<path> on its line)
 #           settle.sh audit    <PR> [--issue N] [--match M] [--verdict F --dir D]   (reads only)
-#           settle.sh entry    --key <key> [--issue-open] --pr <PR> [--match M]
 #           settle.sh task     <PR> [--issue N] [--issue-done] [--dispatch ID | --title T] [--match M]
-#           settle.sh check                                    (reads three lines on stdin)
+#           settle.sh check                                    (reads two lines on stdin)
 #           <PR> is a number or #<number>. --match carries the match= value of the
 #           branch-landed.sh line; with "differs" every step prints
 #           "escalated why=merge_differs" and writes nothing. After that, every step that
@@ -134,9 +133,9 @@ cmd_check() {
     [ -r "$SETTLE_REF" ] || setfail ref_unreadable "cannot read refs/settle.md"
     local input line item second why known
     input=$(cat)
-    known=$(grep -E '^\| (issue|entry|task|all three|any) \| `[a-z_]+` \|' "$SETTLE_REF" |
+    known=$(grep -E '^\| (issue|task|both|any) \| `[a-z_]+` \|' "$SETTLE_REF" |
         sed -E 's/^\| [a-z ]+ \| `([a-z_]+)` \|.*/\1/')
-    for item in ISSUE ENTRY TASK; do
+    for item in ISSUE TASK; do
         line=$(grep -E "^$item " <<<"$input" | sed -n 1p)
         if [ -z "$line" ]; then
             printf 'CHECK_FAIL %s\n' "$item"
@@ -1130,79 +1129,6 @@ cmd_evidence() {
 }
 
 # ---------------------------------------------------------------------------
-# entry (section 5.3)
-# ---------------------------------------------------------------------------
-
-cmd_entry() {
-    local key="" issue_open=0 match="" has_pr=0
-    while [ $# -gt 0 ]; do
-        once "$1"
-        case "$1" in
-            --key)
-                need_value "$1" $#
-                key=$2
-                shift 2
-                ;;
-            --pr) need_value "$1" $#; parse_pr "$2"; has_pr=1; shift 2 ;;
-            --issue-open) issue_open=1; shift ;;
-            --match) need_value "$1" $#; set_match "$2"; match=$OPT_MATCH; shift 2 ;;
-            *) setfail usage "unknown argument $1" ;;
-        esac
-    done
-    [ -n "$key" ] || setfail usage "entry needs --key"
-    case "$key" in
-        *[!A-Za-z0-9_.-]*) setfail usage "the key holds a character that is not a letter, a digit, an underscore, a dot or a hyphen" ;;
-    esac
-    if [ "$match" = differs ]; then
-        printf 'ENTRY escalated key=%s why=merge_differs\n' "$key"
-        exit 1
-    fi
-    [ "$has_pr" -eq 1 ] || setfail usage "entry needs --pr"
-    resolve_repo
-    # A pull request that has not merged (empty mergedAt) is refused, also with --issue-open.
-    local epj
-    epj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || epj=""
-    if ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$epj"; then
-        printf 'ENTRY escalated key=%s why=entry_command_failed\n' "$key"
-        exit 1
-    fi
-    if ! jq -e '(.mergedAt // "") != ""' >/dev/null 2>&1 <<<"$epj"; then
-        printf 'ENTRY escalated key=%s why=not_merged\n' "$key"
-        exit 1
-    fi
-    if [ "$issue_open" -eq 1 ]; then
-        printf 'ENTRY already_final key=%s how=issue_open\n' "$key"
-        exit 0
-    fi
-    if ! superclaude orchestrator report-entry --help </dev/null >/dev/null 2>&1; then
-        printf 'ENTRY escalated key=%s why=surface_absent\n' "$key"
-        exit 1
-    fi
-    local out rc word
-    out=$(superclaude orchestrator report-entry --key "$key" --closed </dev/null 2>/dev/null)
-    rc=$?
-    word=$(sed -n 1p <<<"$out" | awk '{print $1}')
-    if [ "$rc" -eq 0 ]; then
-        case "$word" in
-            moved)
-                printf 'ENTRY settled key=%s how=moved\n' "$key"
-                exit 0
-                ;;
-            already_closed)
-                printf 'ENTRY already_final key=%s how=already_closed\n' "$key"
-                exit 0
-                ;;
-            no_entry)
-                printf 'ENTRY none_found key=%s\n' "$key"
-                exit 0
-                ;;
-        esac
-    fi
-    printf 'ENTRY escalated key=%s why=entry_command_failed\n' "$key"
-    exit 1
-}
-
-# ---------------------------------------------------------------------------
 # task (section 5.4). The title uses the issue number <N>; the result text uses the
 # pull request number <PR>. orca is called here and nowhere else.
 # ---------------------------------------------------------------------------
@@ -1327,14 +1253,13 @@ cmd_task() {
 # main
 # ---------------------------------------------------------------------------
 
-[ $# -ge 1 ] || setfail usage "usage: settle.sh issue|audit|evidence|entry|task|check (see the header of this file)"
+[ $# -ge 1 ] || setfail usage "usage: settle.sh issue|audit|evidence|task|check (see the header of this file)"
 sub=$1
 shift
 case "$sub" in
     issue) cmd_issue "$@" ;;
     audit) cmd_audit "$@" ;;
     evidence) cmd_evidence "$@" ;;
-    entry) cmd_entry "$@" ;;
     task) cmd_task "$@" ;;
     check) cmd_check "$@" ;;
     *) setfail usage "unknown step $sub" ;;

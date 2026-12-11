@@ -254,7 +254,6 @@ On `--create` the command sets the GitHub issue type and the Complexity issue fi
 | `<PR>` | The merged pull request to settle (required) | Number (`661`, `#661`) or its URL on the origin repo |
 | `--issue` | The issue to settle when the pull request names none or more than one | Issue number |
 | `--dispatch` | The worker's Dispatch id, used only to find the worker's task | Id |
-| `--entry-key` | The work report entry key | Text (default `<owner>__<repo>__<issue number>`) |
 
 There is no repository, dry-run or close option. A person or the orchestrator runs it; a dispatched worker never does.
 
