@@ -14,7 +14,7 @@ This guide covers what each piece does and how to use it. The rules the coordina
 | `/sc:sweep` (`superclaude sweep run`) | The coordinator or you | One read-only report on a Run, its worktrees and sessions | One dated report file (and, in the default folder, `latest.json` and its backup `latest.json.bak`; it removes its own reports older than one hour) |
 | `superclaude asks` (master only) | The coordinator, or a recurring Orca job | Relays the questions worker terminals leave open, and keeps that job installed (see [Ask relay](#ask-relay)) | The ask ledger file, one status message per ask to the Run, and the time of the last complete scan in the Run ledger; `install-net` creates the Orca job |
 | `superclaude contract keep` (master only) | The coordinator | Keeps a worker's return contract before its worktree is removed (see [Keeping the return contract](#keeping-the-return-contract)) | `<root>/.dev/run-contracts/<dispatch id>/` |
-| `/sc:closeout` | The coordinator or you | Settles a pull request that already merged: the issue, the work report entry and the worker's Orca task | Comments and a close on GitHub; updates the entry and task |
+| `/sc:closeout` | The coordinator or you | Settles a pull request that already merged: the issue and the worker's Orca task | Comments and a close on GitHub; updates the task |
 
 ## Roles in one minute
 
@@ -108,7 +108,7 @@ Run it after a pull request merged, whether the coordinator or a person merged i
 ```bash
 /sc:closeout 673
 /sc:closeout #673 --issue 606
-/sc:closeout 673 --dispatch <id> --entry-key <key>
+/sc:closeout 673 --dispatch <id>
 ```
 
 | Argument | Required | Meaning |
@@ -116,15 +116,14 @@ Run it after a pull request merged, whether the coordinator or a person merged i
 | `<PR>` | yes | A pull request number or its URL on the origin repo; a URL for another repo is refused |
 | `--issue <N>` | no | The issue to settle, when the pull request names none or more than one |
 | `--dispatch <id>` | no | The worker's Dispatch id, used only to find the worker's task |
-| `--entry-key <key>` | no | The work report entry key; default `<owner>__<repo>__<issue number>` |
 
 What it does, in order:
 
 1. Reads the pull request state first. Only a merged pull request goes on; any other state stops the run with nothing written.
 2. Decides whether the issue is done by reading the issue's own criteria (Test plan, acceptance criteria or a "Done when" list; the Fix approach is read for what was planned and is never a criterion) against what the pull request delivered. The words `Fixes`, `Closes` and `Refs` decide nothing. A done issue is closed once with a note saying why and who merged. An issue that is not done stays open with one short note of what remains, and the unmet criteria come back in the result. A case it cannot tell is escalated.
-3. Settles the work report entry and sets the worker's Orca task to completed, each after a read. If the report command or the Run is missing, that item says so and is escalated, not skipped.
+3. Sets the worker's Orca task to completed, after a read. If the Run is missing, that item says so and is escalated, not skipped.
 
-It prints one YAML result block last, with the status of the issue, the entry and the task. It never merges, never reopens an issue, never edits or deletes a comment, and never stops or messages a worker. "Completed" means merged: it never says "deployed".
+It prints one YAML result block last, with the status of the issue and the task. It never merges, never reopens an issue, never edits or deletes a comment, and never stops or messages a worker. "Completed" means merged: it never says "deployed".
 
 ## A typical session
 

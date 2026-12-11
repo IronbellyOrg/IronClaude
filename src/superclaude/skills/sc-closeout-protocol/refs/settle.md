@@ -20,20 +20,19 @@ Each script step prints one stdout line: `<ITEM> <status> <key>=<value> ... how=
 | Line | Shape |
 |---|---|
 | `ISSUE` | `ISSUE <status> n=<N> links=<closing, refs or none> how=<token> note=<posted, already_there or none>`; `why=<token>` replaces `how=<token>` when escalated; a `settled` line with `how=left_open` ends with `remaining=<k>`; an `already_final` line may end with `reason=<state reason read as data>` |
-| `ENTRY` | `ENTRY <status> key=<key> how=<token>` or `... why=<token>` |
 | `TASK` | `TASK <status> id=<id> how=<token>` or `... why=<token>`; with `--dispatch` it carries `dispatch=<state read>` |
 | `EVIDENCE` | `EVIDENCE ok prs=<k> comments=<c> events=<e> truncated=<yes or no> dir=<path>`, `EVIDENCE escalated why=<merge_differs or not_merged>` or `EVIDENCE fail why=gh_failed` |
 | `CHECK` | `CHECK ok` or `CHECK_FAIL <item>` |
 
 The audit step (`settle.sh audit`, step (d) of the skill) prints its own line, `AUDIT <status> n=<N> links=<closing, refs or none> how=<token> note=none`, with the status `clear` or `flagged`. A `flagged` line ends with `remaining=<k>`, and `why=<token>` replaces `how=<token>` when it is `escalated`. A lookup stop prints only what is known by then: `n=` is missing for `not_an_issue`, `no_issue_named`, `several_issues`, for `issue_lookup_failed` before the issue is found and for `merge_differs` and `not_merged` without `--issue`, and `links=` is missing for `merge_differs`, for `not_merged` (the pull request is refused before any link is read) and for `issue_lookup_failed` before the link is read. Exit 0 for `clear` and `flagged`, exit 1 for `escalated`. The `audit` field of the result block (`closeout.audit`) is `not_run` when the step did not run, else this line in its short form (`refs/result.md`). It is a report only: it writes nothing and never changes the `ISSUE` line or the issue, and the link word still decides no status of the issue item. Its `how` tokens are `not_closing` (the pull request does not name the issue with a closing word, so no verdict is read), `done` (the verdict says every criterion is delivered) and `remaining` (the verdict lists `<k>` criteria that are not delivered, so the closing word named an issue that still has items left). Its `why` tokens are the ones of the issue step: `issue_lookup_failed`, `no_verdict` and `unclear`, `merge_differs` when `--match differs` is passed, `not_merged` when the pull request has not merged, and `no_issue_named`, `several_issues` and `not_an_issue` from the issue lookup; their sentences are in section 3. The state of the issue (open, closed by the merge, or closed by this run) does not change the audit, so a still open or reopened issue is audited like a closed one.
 
-Closed sets of `how` tokens: issue `closed_now`, `already_closed`, `left_open`; entry `moved`, `already_closed`, `issue_open`; task `completed`, `already_completed`, `already_failed`.
+Closed sets of `how` tokens: issue `closed_now`, `already_closed`, `left_open`; task `completed`, `already_completed`, `already_failed`.
 
-Closed sets of `why` tokens: issue `no_issue_named`, `several_issues`, `not_an_issue`, `issue_lookup_failed`, `no_verdict`, `unclear`, `reopened`, `note_failed`, `close_failed`; entry `surface_absent`, `entry_command_failed`; task `no_orca`, `no_orca_run`, `task_lookup_failed`, `write_failed`; for all three `merge_differs` and `not_merged`; for any item `not_reached` (the skill sets it when the check fails an item). The evidence step alone also prints `gh_failed`.
+Closed sets of `why` tokens: issue `no_issue_named`, `several_issues`, `not_an_issue`, `issue_lookup_failed`, `no_verdict`, `unclear`, `reopened`, `note_failed`, `close_failed`; task `no_orca`, `no_orca_run`, `task_lookup_failed`, `write_failed`; for both items `merge_differs` and `not_merged`; for any item `not_reached` (the skill sets it when the check fails an item). The evidence step alone also prints `gh_failed`.
 
 The `note=` rule: it describes this run. `posted` means this run posted the note, `already_there` means a note with the marker was already on the issue when this run read it, `none` means no note was written or found. It is on every `ISSUE` line.
 
-`--match differs` is checked first in every step, before any read or write: the step prints `escalated why=merge_differs` and writes nothing, also when a `done` verdict is passed and also when `--issue-open` is passed. After it, every step that reads the pull request refuses one that has not merged (its `mergedAt` is empty, whatever its state): the step prints `escalated why=not_merged` and writes nothing to an issue, a task or any other outside system. The order inside the steps differs in four places. `issue` and `audit` make their private temporary work folder before they read the pull request. `evidence` makes its private evidence folder and reads the issue first, and on a pull request that has not merged it removes the folder and keeps no evidence. `task` without `--dispatch` and without `--issue-done` prints `escalated why=not_reached` before it reads the pull request. An eligible `task` reads the pull request before any Orca call. The other steps read the pull request next. A pull request that cannot be read keeps the step's own lookup token (`issue_lookup_failed`, `gh_failed`, `entry_command_failed` or `task_lookup_failed`) and is never reported as `not_merged`. `--issue-open` means the issue item did not end closed; the entry step then prints `already_final how=issue_open` and does not run the report command.
+`--match differs` is checked first in every step, before any read or write: the step prints `escalated why=merge_differs` and writes nothing, also when a `done` verdict is passed. After it, every step that reads the pull request refuses one that has not merged (its `mergedAt` is empty, whatever its state): the step prints `escalated why=not_merged` and writes nothing to an issue, a task or any other outside system. The order inside the steps differs in four places. `issue` and `audit` make their private temporary work folder before they read the pull request. `evidence` makes its private evidence folder and reads the issue first, and on a pull request that has not merged it removes the folder and keeps no evidence. `task` without `--dispatch` and without `--issue-done` prints `escalated why=not_reached` before it reads the pull request. An eligible `task` reads the pull request before any Orca call. The other steps read the pull request next. A pull request that cannot be read keeps the step's own lookup token (`issue_lookup_failed`, `gh_failed` or `task_lookup_failed`) and is never reported as `not_merged`.
 
 The task title uses the issue number `<N>` (the title is `<owner>/<repo>#<N>`); the task result text uses the pull request number `<PR>` (`merged <owner>/<repo>#<PR>`).
 
@@ -52,13 +51,11 @@ Each `why` token has one fixed sentence, so the same words come out whoever call
 | issue | `reopened` | A person reopened the issue after the closeout's note. Closeout did not close it again. A person decides. |
 | issue | `note_failed` | Posting the closing note failed, so the issue was not closed. Run closeout again. |
 | issue | `close_failed` | The closing note is on the issue but closing the issue failed. Run closeout again (it closes the issue and posts no second note), or close it by hand: `gh issue close <N> --repo <owner>/<repo> --reason completed`. |
-| entry | `surface_absent` | This install has no command that updates a work report entry. Check the entry for `<key>` by hand. |
-| entry | `entry_command_failed` | The report entry command failed. Run it again by hand with `--key <key> --closed`. |
 | task | `no_orca` | Orca is not available here, so the worker's task was not looked at. Settle it from a session that has the Run. |
 | task | `no_orca_run` | No Orca Run is bound to this session, so the worker's task was not looked at. Settle it from the coordinator's session. |
 | task | `task_lookup_failed` | The task could not be looked up, and the pull request may not have merged. Check that the pull request merged first; only if it did, run `orca orchestration task-list` in the coordinator's session and set the task by hand. |
 | task | `write_failed` | Setting the task failed. Set it by hand with `orca orchestration task-update --status completed`. |
-| all three | `merge_differs` | The merge changed different files than the pull request held. Check it, then run closeout again. |
+| both | `merge_differs` | The merge changed different files than the pull request held. Check it, then run closeout again. |
 | any | `not_merged` | The pull request has not merged, so nothing was checked and nothing was changed. Run closeout again after it merges. |
 | any | `not_reached` | Closeout did not reach this item. Run closeout again. |
 
@@ -68,7 +65,7 @@ A `not_done` run is not an escalation, so its sentence has no `why` token and is
 
 The issue is not done and stays open with one note of what remains. The orchestrator takes the rest from here; by hand, run `/sc:issue --plan <N>` and start a worker on what remains.
 
-`settle.sh check` does not read this sentence (it checks the three item lines); a test does.
+`settle.sh check` does not read this sentence (it checks the two item lines); a test does.
 
 ### The audit sentence
 
@@ -110,5 +107,4 @@ These state what the scripts do today and change no behaviour.
 
 ## 8. UNVERIFIED items this file relies on
 
-- U1: the first-word contract of `superclaude orchestrator report-entry --key <key> --closed` (`moved`, `already_closed`, `no_entry`, exit 0) is not written anywhere yet. The command does not exist in this repository, so the entry item is `escalated why=surface_absent` until it does. It is not tested against a real command.
 - U3: the JSON field names of a task's title and status in `orca orchestration task-list --json` are not read from a real Run. A lookup that does not fit is `escalated why=task_lookup_failed`.

@@ -1,0 +1,93 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1088/.dev/reflect/pre-issueSummary-20261211031749/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1088/.dev/reflect/pre-issueSummary-20261211031749/audit.log
+confidence_calibrated: 0.77
+escalation_rule_matched: 4
+onboarding_ran: false
+coverage_pct: 1.0
+coverage_pct_union: 1.0
+coverage_undefined: false
+coverage_degraded: null
+unmapped_requirements: []
+unmapped_requirements_union: []
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+third_party_api_verified: false
+verification_ran: false
+verification_skip_reason: tool-unavailable   # UC-1: no verification run
+input_sha256: {tasklist: 6d1cb71029cb5f990dd72274b6c2e850e428588d2ded8f13212cb0ce12b168c3, spec: cd8bda616bf51da2db8eb050b32cc8aa379d24cbfdfef438c902597773dec2bc}
+input_tree_sha256: b21076654c12ada4664e07c3856c4068ba71c4ef5d104dbe169c204510ea2eda
+input_tree_file_count: 3
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1088/.dev/reflect/pre-issueSummary-20261211031749/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 32
+citations_revalidated: 32
+citations_dropped: 3          # claim fragments dropped and corrected; no file:line citation failed
+citations_dropped_extrapolated: 3
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - .dev/reflect/pre-issueSummary-20261211031749/reviewer-cards/reviewer-1-card.yaml
+  - .dev/reflect/pre-issueSummary-20261211031749/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: .dev/reflect/pre-issueSummary-20261211031749/adversarial/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 5, label_high: 0, medium: 4, note: 3}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_gate_passed: null
+telemetry:
+  degraded_components: [graph:stale, panel_fallback, executor-calibrator-partition, adversarial-inline-scoring, reviewer-identity-mismatch]
+  fallback_path: null
+  executor_class_source: log-heuristic   # session model claude-gw-tier1b (sonnet class); no flag or env var was set
+  executor_class_resolved: true
+  executor_exclusion_degraded: false
+  reviewer_models: [opus, haiku]
+  reviewer_personas: [analyzer, qa]
+  t2_engine_requested: panel
+  t2_engine_effective: legacy
+  panel_fallback_reason: "ExclusionExhausted: no model available for tier5a after exclusion"
+  identity_mismatch_suspected: true
+  judge_identity: unknown
+  judge_class_collision: unknown
+  debate_skipped_similar: false
+  merged_confidence: 0.80
+  memory_persist: skipped (the tracked docs/memory file would add an unrelated file to the issue diff; best-effort by protocol)

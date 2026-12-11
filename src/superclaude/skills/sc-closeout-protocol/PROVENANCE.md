@@ -37,8 +37,8 @@ Each upstream element has one row. The label is one of three words. `kept as is`
 
 | Lines | Upstream element | Label | What happens here, and why |
 |---|---|---|---|
-| 1-4 | Frontmatter: `name: closeout`; description; "Never silently walk away from In Progress" | changed | The name is `sc:closeout-protocol` and an `allowed-tools` line is added. The description names the three items. The last sentence becomes "Never leave an item silently in progress", because "In Progress" is a Linear status and this setup has no board. |
-| 6-8 | Title "Closeout (Universal)" and the opening paragraph | changed | Same idea with these surfaces: the end of work is the issue, the work report entry, the worker's task and the pull request that links the issue. |
+| 1-4 | Frontmatter: `name: closeout`; description; "Never silently walk away from In Progress" | changed | The name is `sc:closeout-protocol` and an `allowed-tools` line is added. The description names the two items. The last sentence becomes "Never leave an item silently in progress", because "In Progress" is a Linear status and this setup has no board. |
+| 6-8 | Title "Closeout (Universal)" and the opening paragraph | changed | Same idea with these surfaces: the end of work is the issue, the worker's task and the pull request that links the issue. |
 | 10-12 | `## 1. Truth check`, first bullet: merged to `main`? no commit ancestry after a squash merge; use pull request state, then a three-dot diff | changed | The rule is kept (no ancestry after a squash, state first, then a three-dot diff). The text changes: the branch name `main` becomes the pull request's base branch. |
 | 14-19 | Code block: MCP pull request listing, fetch, three-dot diff, helper `branch-landed.sh [repo] [branch]` | changed | A pull request view by number replaces the MCP tool; the fetch stays; the three-dot diff uses the base the pull request names and the head GitHub kept at `refs/pull/<N>/head`, because a person who runs this has no lane whose `HEAD` is the branch; the helper takes `<PR>`. |
 | 21 | Two-dot diff on a stale lane is "actively misleading"; ancestry is correct only for "does this exact SHA exist on live/main" | changed | The two-dot warning is kept as is and is a Will Not Do. The ancestry exception is dropped: this version writes no deploy claim, so nothing needs it. |
@@ -53,7 +53,7 @@ Each upstream element has one row. The label is one of three words. `kept as is`
 | 42-44 | `## 3. The PR`: the body names the issue; branch name `<seat>/<id>-<slug>`; say which keyword you used | changed | The body link is checked and printed; the note and the result say which kind it was. The branch naming rule is dropped. |
 | 46 | Pull request writes only through `git-relay` and its MCP tools; a personal `gh` credential is not the route | dropped | The opposite holds here: every write is a `gh` call that names `--repo <R>`, as the fork rule requires. |
 | 48-58 | `## 4. Zulip` | dropped | No Zulip. Notices to ClickUp are not part of this skill. |
-| 60-62 | `## 5. Apple Notes` | dropped | The work report entry takes its place as its own item. That item is new: neither of Jay Wedgeworth's files has it. |
+| 60-62 | `## 5. Apple Notes` | dropped | Nothing replaces it: the owner dropped the entry step in issue 1088 on 2026-12-02, and the entry was never built (issues 795 and 720 were closed as not planned). |
 | 64-68 | `## 6. Mac local processes` | dropped | No such inventory. |
 | 70-79 | `## 7. Retire the lane` | dropped | The orchestrator leaves the worktree in place and never removes one. Not asked for in the issue. |
 | 81-83 | `## 8. Default-off features` | dropped | No enablement backlog. |
@@ -81,7 +81,7 @@ Each upstream element has one row. The label is one of three words. `kept as is`
 
 ## 4. What this version adds
 
-Only what the issue asks for: `scripts/settle.sh` (the three settle steps, the evidence read and the check), the templates, the refs, `scripts/deny-names.txt`, the done-check by a model's judgment, the command file, the never-as-worker entry, the registration edits and the tests.
+Only what the issue asks for: `scripts/settle.sh` (the two settle steps (the issue and the task), the evidence read and the check), the templates, the refs, `scripts/deny-names.txt`, the done-check by a model's judgment, the command file, the never-as-worker entry, the registration edits and the tests.
 
 ## 5. Drift review
 

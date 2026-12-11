@@ -1,0 +1,15 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: null
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 2        # 16 tasklist items
+  task_count: 2
+  blast_radius: 1      # script, tests, docs, plugin twins
+  spec_density: 0      # all requirements labelled
+  ambiguity_signals: 1 # base mismatch
+escalation_reason: "S_domains = 3 (code, docs, tests): rule 4 escalates whatever the confidence (C 0.77 also below 0.85, S_scope 16 above 10)"
+t2_engine_requested: panel   # default, flag absent
+t2_engine_effective: legacy
+panel_fallback_reason: "superclaude review panel resolve --template @wonsol failed: ExclusionExhausted: no model available for tier5a after exclusion"

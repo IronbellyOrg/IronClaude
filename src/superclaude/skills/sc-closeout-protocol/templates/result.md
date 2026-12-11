@@ -19,10 +19,6 @@ closeout:
     remaining_file: <path of the verdict file or null>
     remaining: [<one line per unmet criterion>]
     handback_text: <the hand-back sentence of refs/settle.md or null>
-  entry:
-    key: <key or null>
-    status: <settled | already_final | none_found | escalated | null>
-    detail: <how or why token or null>
   task:
     id: <id or null>
     status: <settled | already_final | none_found | escalated | null>
