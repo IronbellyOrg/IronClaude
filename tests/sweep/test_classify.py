@@ -15,6 +15,7 @@ from __future__ import annotations
 import ast
 import builtins
 import json
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -101,6 +102,7 @@ UTC = timezone.utc
 HOUR = timedelta(hours=1)
 MINUTE = timedelta(minutes=1)
 PANE = "tab1+leaf1"  # a tab-map file name (pane key with ":" written as "+")
+PANE_KEY = "tab1:leaf1"  # the same pane as worker-show gives it (``assigneePaneKey``)
 HANDLE = "term-1"  # the third line of the same tab-map file
 
 
@@ -1648,6 +1650,48 @@ def test_path_b_incomplete_tail_has_no_session_start(path_b):
     c = by_id(result)["transcript:S"]
     assert c.row.person_started is None  # never False or True
     assert N_TAIL in c.classification.notes
+
+
+def test_path_b_cut_tail_joins_when_the_file_head_gives_the_start_in_the_window(path_b):
+    d1 = pane_row("D1", at(10), at(11), "completed")
+    s = replace(
+        tail("S", **S_TAIL, first=at(10, 40), complete=False), start_ts=at(10, 5)
+    )
+    result = b_result([d1], [s])
+    assert set(by_id(result)) == {"orca:D1"}
+    c = by_id(result)["orca:D1"]
+    assert c.row.transcript_path == s.path
+    assert c.row.person_started is False
+    assert N_JOINED in c.classification.notes
+
+
+def test_path_b_cut_tail_with_a_head_start_after_the_window_does_not_join(path_b):
+    d1 = pane_row("D1", at(10), at(11), "completed")
+    s = replace(
+        tail("S", **S_TAIL, first=at(11, 40), complete=False), start_ts=at(11, 30)
+    )
+    result = b_result([d1], [s])
+    assert_unknown(by_id(result)["orca:D1"], N_MOVED)
+    assert by_id(result)["transcript:S"].row.person_started is None
+
+
+def test_path_b_joins_by_pane_key_when_orca_gave_the_tab_a_new_handle(path_b):
+    # The tab-map file is named by the pane key; its third line holds the newer handle.
+    d1 = pane_row("D1", at(10), at(11), "completed", join="term-old", pane_key=PANE_KEY)
+    s = tail("S", **S_TAIL, first=at(10, 5))
+    result = b_result([d1], [s], (entry("S", pane=PANE, handle="term-new"),))
+    assert set(by_id(result)) == {"orca:D1"}
+    c = by_id(result)["orca:D1"]
+    assert c.row.transcript_path == s.path
+    assert N_JOINED in c.classification.notes
+
+
+def test_path_b_without_a_pane_key_a_changed_handle_joins_nothing(path_b):
+    d1 = pane_row("D1", at(10), at(11), "completed", join="term-old")
+    result = b_result(
+        [d1], [tail("S", **S_TAIL, first=at(10, 5))], (entry("S", handle="term-new"),)
+    )
+    assert by_id(result)["orca:D1"].row.transcript_path is None
 
 
 def _proven_row(dispatch, start, end, report="d1", **kw):
