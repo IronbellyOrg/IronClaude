@@ -1506,16 +1506,23 @@ cmd_terminal() {
     terminal_gate_out "$DECISION"
 
     # Gate 13: release once, then read back. No retry, and the answer of the release is not parsed.
+    # Exit 1 means Orca does not know whether the release happened, so the read-back still decides:
+    # a terminal that shows released is released, and anything else stays release_unknown.
+    local unknown=0
     orca orchestration worker-release --dispatch "$DISPATCH" --json </dev/null >/dev/null 2>&1
     rc=$?
     case "$rc" in
         0) ;;
-        1) term_out failed why=release_unknown ;;
+        1) unknown=1 ;;
         *) term_out failed why=release_failed ;;
     esac
-    terminal_snapshot || term_out failed why=readback_failed
+    terminal_snapshot || {
+        [ "$unknown" -eq 0 ] || term_out failed why=release_unknown
+        term_out failed why=readback_failed
+    }
     terminal_decide
     [ "$DECISION" != already_gone ] || term_out released how=released
+    [ "$unknown" -eq 0 ] || term_out failed why=release_unknown
     [ "$DECISION" != identity_uncertain ] || term_out failed why=readback_failed
     term_out failed why=release_failed
 }

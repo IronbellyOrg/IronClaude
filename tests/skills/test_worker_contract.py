@@ -4603,7 +4603,7 @@ STANDING_ORDERS = (
             # only a terminal that closeout kept. The first is a limit and not a key phrase:
             # it stops before "ends", so deleting it leaves the key phrase whole.
             "`/sc:closeout` itself",
-            "releases only a terminal that closeout kept, before a hand-back round",
+            "releases only a terminal that closeout kept, after any hand-back round has ended",
         ),
     ),
 )
@@ -5497,15 +5497,16 @@ _PM_PHRASES = {
         # issue 1209: closeout releases on the done path; the coordinator only the rest
         "`/sc:closeout` releases, on the done path, the terminal of the Dispatch it is "
         "given (its settle.sh terminal step, reported in the `terminal` field of its "
-        "result), and the coordinator releases a terminal that closeout kept only before "
-        "a hand-back round or on the person's own order",
+        "result), and the coordinator releases a terminal that closeout kept only after "
+        "any hand-back round has ended or on the person's own order",
         "The coordinator reads the `terminal` field of the closeout result and records "
         "the mark from it with the mapping below; a Dispatch whose field shows "
         "`released` or `already_gone` is never released again by the coordinator",
         "`/sc:closeout` stays on the never-as-worker list: a worker never runs it, so "
         "closeout never releases a worker's own terminal",
-        "A terminal kept this way is released by the coordinator only before a "
-        "hand-back round starts, or on the person's own order",
+        "A terminal kept this way is released by the coordinator only after any "
+        "hand-back round has ended, which means after its instruction is sent and its "
+        "result is read, or on the person's own order",
     ],
     "settlement_mapping": [
         "Closeout's `terminal` field maps to marks as follows: `released` and "

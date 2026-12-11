@@ -64,7 +64,7 @@ Each `why` token has one fixed sentence, so the same words come out whoever call
 
 ### The terminal tokens
 
-No terminal token is an escalation, so none has an escalation sentence and none is read by `settle.sh check`. Each row says in plain words what the token means; the first cell is `terminal`. A `kept` terminal stays as it is, and the coordinator releases it only before a hand-back round or on the person's own order.
+No terminal token is an escalation, so none has an escalation sentence and none is read by `settle.sh check`. Each row says in plain words what the token means; the first cell is `terminal`. A `kept` terminal stays as it is, and the coordinator releases it only after any hand-back round has ended or on the person's own order.
 
 | Item | Token | Meaning |
 |---|---|---|
@@ -91,7 +91,7 @@ No terminal token is an escalation, so none has an escalation sentence and none 
 | terminal | `shared_handle` | Another worker row uses the same terminal and is not released, so the terminal was kept. |
 | terminal | `not_releasable` | Orca does not offer the release of this terminal now, so the terminal was kept; the `state=` value on the line says what Orca shows. |
 | terminal | `not_reached` | Closeout did not reach the terminal step, so the terminal was kept; only the skill sets this token. |
-| terminal | `release_unknown` | The release call ended with the code that means Orca did not say whether it happened, so the status is `failed`. Look at the worker list before doing anything else. |
+| terminal | `release_unknown` | The release call ended with the code that means Orca did not say whether it happened, and the read-back does not show the terminal released, so the status is `failed`. Look at the worker list before doing anything else. |
 | terminal | `release_failed` | The release call failed, or the read-back shows the terminal is not released, so the status is `failed`. |
 | terminal | `readback_failed` | The release call returned but the worker list could not be read afterwards, so the status is `failed` and nobody knows if the terminal is released. |
 

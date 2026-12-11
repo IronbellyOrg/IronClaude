@@ -443,7 +443,12 @@ if verb == "worker-release":
             elif not state.get("release_noop"):
                 row["terminalState"] = "released"
     save()
-    reply({"ok": True, "result": {"dispatchId": dispatch, "status": answer}})
+    # release_exit_code: the release is applied, then the call exits with that code
+    # (a release that worked but whose answer was lost).
+    reply(
+        {"ok": True, "result": {"dispatchId": dispatch, "status": answer}},
+        state.get("release_exit_code", 0),
+    )
 if verb == "task-list":
     reply({"ok": True, "result": {"tasks": state.get("tasks", [])}})
 if verb == "task-update":
@@ -5666,6 +5671,46 @@ def test_terminal_a_failed_release_call_exits_1_with_its_line(
     assert res.code == 1
     assert res.lines == [term_line("failed", why, handle="term_1", state="reclaimable")]
     assert len(release_calls(scratch)) == 1
+
+
+def test_terminal_a_release_whose_answer_was_lost_is_released_when_the_readback_shows_it(
+    scratch: Scratch,
+) -> None:
+    """Exit 1 is Orca's own 'unknown'; the readback still decides (review of pull request 1307)."""
+    term_orca(scratch, workers=[term_row()], release_exit_code=1)
+    res = term_run(scratch)
+    assert res.code == 0 and res.lines == [TERM_RELEASED], (res.stdout, res.stderr)
+    assert release_calls(scratch) == [ORCA_RELEASE]
+    assert scratch.orca_calls_list()[-1] == ORCA_LIST
+
+
+def test_terminal_an_unknown_release_with_an_unreadable_readback_stays_release_unknown(
+    scratch: Scratch,
+) -> None:
+    row = {"workers": [term_row()]}
+    term_orca(
+        scratch,
+        snapshots=[row, row, {"workers": [term_row()], "ok": False}],
+        release_exit_code=1,
+    )
+    res = term_run(scratch)
+    assert res.code == 1
+    assert res.lines == [
+        term_line("failed", "release_unknown", handle="term_1", state="reclaimable")
+    ]
+    assert len(release_calls(scratch)) == 1
+
+
+def test_terminal_another_failing_exit_is_release_failed_without_a_readback(
+    scratch: Scratch,
+) -> None:
+    term_orca(scratch, workers=[term_row()], release_exit_code=2)
+    res = term_run(scratch)
+    assert res.code == 1
+    assert res.lines == [
+        term_line("failed", "release_failed", handle="term_1", state="reclaimable")
+    ]
+    assert scratch.orca_calls_list()[-1] == ORCA_RELEASE
 
 
 def test_terminal_a_release_that_changes_nothing_is_release_failed_with_the_state(
