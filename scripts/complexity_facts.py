@@ -180,7 +180,9 @@ def facts_from(
         pr_list = list(prs)
     own = int(issue["number"])
     body = issue.get("body") or ""
-    release_branches = set(roles(_ROOT).values())
+    # `main` stays for the other repositories that `--repo` can select: their release
+    # branch is usually `main`, which this checkout's roles file does not name.
+    release_branches = set(roles(_ROOT).values()) | {"main"}
     kept = [p for p in pr_list if p.get("headRefName") not in release_branches]
     skipped = [
         {
