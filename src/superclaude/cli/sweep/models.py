@@ -109,6 +109,10 @@ def relative_contract_paths(text: str, worktree: str | None) -> tuple[str, ...]:
 # ``classify`` reads back to count ``bound_reached`` (FR-020).
 SHOW_CAP_REASON = "show cap reached"
 TIME_BUDGET_REASON = "time budget reached"
+# Start of the reason of the `claude project <key> <file>` source row that ``probes`` adds for a
+# transcript read back to the byte cap with no person's reply (issue 1142); ``report`` reads it
+# back to leave such a row out of ask-coverage completeness when the transcript is stale.
+SCAN_CAP_REASON = "scan cap"
 
 CLASSES: tuple[str, ...] = (
     "waiting on a person",

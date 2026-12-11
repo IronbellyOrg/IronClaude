@@ -33,6 +33,7 @@ from .models import (
     RECEIPT_FILE,
     RECEIPT_KEYS,
     RUN_CONTRACTS_DIR,
+    SCAN_CAP_REASON,
     SHOW_CAP_REASON,
     TIME_BUDGET_REASON,
     WC4_KEYS,
@@ -2443,7 +2444,7 @@ def _read_transcripts(
                         f"{name} {file_name}",
                         "unscanned",
                         None,
-                        f"scan cap: {TRANSCRIPT_SCAN_CAP} bytes read without a person's reply",
+                        f"{SCAN_CAP_REASON}: {TRANSCRIPT_SCAN_CAP} bytes read without a person's reply",
                     )
                 )
     return tuple(tails.values())

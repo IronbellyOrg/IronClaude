@@ -35,7 +35,7 @@ import pytest
 
 from superclaude.cli.sweep import probes, report
 from superclaude.cli.sweep.classify import classify_all
-from superclaude.cli.sweep.models import WC4_KEYS, SweepContext
+from superclaude.cli.sweep.models import WC4_KEYS, SourceCoverage, SweepContext
 
 REPO = Path(__file__).resolve().parents[2]
 SWEEP_DIR = REPO / "src" / "superclaude" / "cli" / "sweep"
@@ -3514,8 +3514,29 @@ def _no_reply_records(count: int) -> bytes:
     return b"".join(_record("2026-11-08T08:00:00Z", pad=1000) for _ in range(count))
 
 
-def _ask_coverage(sources: list) -> dict:
-    return report._ask_coverage(SimpleNamespace(rows=(), sources=tuple(sources)))
+def _ask_coverage(sources: list, rows: tuple = ()) -> dict:
+    return report._ask_coverage(SimpleNamespace(rows=rows, sources=tuple(sources)))
+
+
+def _cap_source(key: str, file_name: str) -> SourceCoverage:
+    return SourceCoverage(
+        f"claude project {key} {file_name}",
+        "unscanned",
+        None,
+        f"scan cap: {probes.TRANSCRIPT_SCAN_CAP} bytes read without a person's reply",
+    )
+
+
+def _row(file_key: str, file_name: str, *, excluded: bool, unknown: bool = False):
+    """The part of a classified row that ``report._ask_coverage`` reads."""
+    path = Path("/home/u/.claude/projects") / file_key / file_name
+    row = SimpleNamespace(
+        row_id=f"transcript:{path.stem}",
+        ask_coverage_unknown=unknown,
+        ask_coverage_excluded=excluded,
+        transcript_path=path,
+    )
+    return SimpleNamespace(row=row)
 
 
 def _cap_rows(sources: list) -> list:
@@ -3571,6 +3592,53 @@ def test_the_last_chunk_is_clipped_when_the_cap_is_not_a_whole_number_of_chunks(
 
     assert sum(reads) == 250 * KIB
     assert reads[-1] == 10 * KIB
+
+
+def test_the_cap_row_of_a_stale_excluded_transcript_does_not_count_against_completeness(
+    scan_limits,
+):
+    """Codex review of PR 1304: the cap row of a transcript the stale rule left out of ask
+    coverage (issue 1285) stays in Source coverage but no longer keeps `complete` False."""
+    source = _cap_source("-home-u-repo", "old.jsonl")
+    excluded = _row("-home-u-repo", "old.jsonl", excluded=True)
+
+    coverage = _ask_coverage([source], rows=(excluded,))
+
+    assert coverage["complete"] is True
+    assert coverage["unscanned_sources"] == []
+    assert coverage["excluded_rows"] == ["transcript:old"]
+    assert source.unscanned is not None  # the diagnostic itself is still a source row
+
+
+def test_the_cap_row_of_a_transcript_that_is_not_excluded_keeps_the_scan_incomplete(
+    scan_limits,
+):
+    source = _cap_source("-home-u-repo", "live.jsonl")
+    live = _row("-home-u-repo", "live.jsonl", excluded=False)
+    other_excluded = _row("-home-u-repo", "old.jsonl", excluded=True)  # another file
+
+    coverage = _ask_coverage([source], rows=(live, other_excluded))
+
+    assert coverage["complete"] is False
+    assert coverage["unscanned_sources"] == [report.sanitize(source.name)]
+
+
+def test_the_cap_row_of_a_file_of_another_project_is_not_left_out_by_a_same_named_file(
+    scan_limits,
+):
+    source = _cap_source("-home-u-other", "old.jsonl")
+    excluded = _row("-home-u-repo", "old.jsonl", excluded=True)
+
+    assert _ask_coverage([source], rows=(excluded,))["complete"] is False
+
+
+def test_the_cap_row_of_an_unreadable_capped_file_with_no_row_keeps_the_scan_incomplete(
+    scan_limits,
+):
+    """A last record larger than the cap leaves no readable record and no row to exclude."""
+    source = _cap_source("-home-u-repo", "huge.jsonl")
+
+    assert _ask_coverage([source])["complete"] is False
 
 
 def test_a_last_record_larger_than_the_cap_leaves_no_record_and_a_cap_row(
