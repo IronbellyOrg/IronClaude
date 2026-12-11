@@ -1,0 +1,405 @@
+{
+  "agreement_clusters": [
+    "C2"
+  ],
+  "blocking_clusters": 3,
+  "calibration_coverage": {
+    "calibrated_findings": 12,
+    "clustered_findings": 12
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [
+    "C1",
+    "C5"
+  ],
+  "citations": {
+    "malformed": 0,
+    "resolved": 36,
+    "unresolved": 1
+  },
+  "cluster_agreement": 0.9893048128342246,
+  "clusters": [
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": true,
+      "claim": "make build-plugin writes to dist/ and never updates plugins/superclaude, which is a hand-maintained mirror. Task 5's cmp check, Task 11's byte-copy test and Task 13's pytest fail. The test compares the whole skill tree, and Task 13 edits PROVENANCE.md later.",
+      "cluster_id": "C1",
+      "disputed": false,
+      "member_scores": [
+        0.95,
+        0.88,
+        0.7,
+        0.92,
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.95,
+          "fp": "4e0b7431e6dda8a81572666febdd66c6ce89505c8c6fd5b8f03f4537ffd5949e",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 101,
+            "line_start": 95,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1209003"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.88,
+          "fp": "4e0b7431e6dda8a81572666febdd66c6ce89505c8c6fd5b8f03f4537ffd5949e",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 162,
+            "line_start": 162,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1209003"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": "5c09bff70a25b299f8286c8e3669b122f0680d3b492d6798d36a15f0486672e4",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 126,
+            "line_start": 121,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-060",
+            "OI-1",
+            "REQ-1209003"
+          ],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.92,
+          "fp": "4e0b7431e6dda8a81572666febdd66c6ce89505c8c6fd5b8f03f4537ffd5949e",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 101,
+            "line_start": 95,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1209003"
+          ],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "4e0b7431e6dda8a81572666febdd66c6ce89505c8c6fd5b8f03f4537ffd5949e",
+          "id": "F4",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 109,
+            "line_start": 109,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1209003"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 1.0,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "After Task 2 adds worker-release to settle.sh, test_settle_script_source_scan and test_scripts_hold_none_of_the_forbidden_commands fail. They change only in Task 10, so Task 8 and 9 acceptance (whole-file pytest passes) cannot pass.",
+      "cluster_id": "C2",
+      "disputed": false,
+      "member_scores": [
+        0.93,
+        0.92
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.93,
+          "fp": "0a19d68672c4ab7ea417d127b6e3fffa2bc4674e7539ba23098c8d183f4bddcb",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 139,
+            "line_start": 139,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1209004"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.92,
+          "fp": "0a19d68672c4ab7ea417d127b6e3fffa2bc4674e7539ba23098c8d183f4bddcb",
+          "id": "F5",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 139,
+            "line_start": 139,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1209004"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.9893048128342246,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Plan gate 6 says dispatch_not_completed only for a dispatch= value other than completed. DD-5 says only completed passes and the gate table says other than completed or none. A TASK line with no dispatch= is not covered by the plan or tested in Task 8, so an irreversible release could proceed.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.7
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": "d78ba8131bc11fc72bcb5bf33427f6d27b186519efe1ab3b774b990337793257",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 49,
+            "line_start": 49,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "DD-5",
+            "REQ-1209001"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.374331550802139,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "The OI-10 follow-up (Run past 100 rows makes cmd_task's unpaged lookup keep the terminal) is in source.md section 11 but is not carried in Task 14's body or acceptance.",
+      "cluster_id": "C4",
+      "disputed": true,
+      "member_scores": [
+        0.6
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.6,
+          "fp": "8f831ae92f13551b2048fbdf647b573c1cc4d8a2fcdfdd135aa3ab09aeee2d68",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 225,
+            "line_start": 220,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "OI-10",
+            "REQ-1209005"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.320855614973262,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": true,
+      "claim": "The final verification task omits the make lint check required by SPEC:423, and the coverage matrix contains no row for this obligation.",
+      "cluster_id": "C5",
+      "disputed": true,
+      "member_scores": [
+        0.65,
+        0.88,
+        0.72
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.65,
+          "fp": "a138ccbb296c2874b0e54125a67143963d2f3e2fd30252e0f3debfee19eba65b",
+          "id": "F6",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 19,
+            "line_start": 19,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.88,
+          "fp": "a138ccbb296c2874b0e54125a67143963d2f3e2fd30252e0f3debfee19eba65b",
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 212,
+            "line_start": 206,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.72,
+          "fp": "a138ccbb296c2874b0e54125a67143963d2f3e2fd30252e0f3debfee19eba65b",
+          "id": "F6",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 20,
+            "line_start": 20,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.8181818181818181,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

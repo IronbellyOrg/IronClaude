@@ -1,0 +1,5 @@
+=========================== short test summary info ============================
+FAILED tests/skills/test_closeout_protocol.py::test_settle_script_source_scan
+FAILED tests/skills/test_closeout_protocol.py::test_result_template_holds_every_field_and_parses
+FAILED tests/skills/test_closeout_protocol.py::test_scripts_hold_none_of_the_forbidden_commands[settle.sh]
+================== 3 failed, 336 passed in 186.11s (0:03:06) ===================

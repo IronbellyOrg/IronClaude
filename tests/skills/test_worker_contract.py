@@ -4306,6 +4306,13 @@ WRITE_VERB_CLASSIFICATION = {
         "gh pr",
         'tpj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || task_out escalated why=task_lookup_failed',
     ): ("never-worker", _CLOSEOUT_REASON),
+    # The terminal step of /sc:closeout (issue 1209): the one fresh read of the pull request,
+    # a plain GET of mergedAt copied from the task step.
+    (
+        _CLOSEOUT_SETTLE,
+        "gh pr",
+        'pj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || term_out kept why=lookup_failed',
+    ): ("never-worker", _CLOSEOUT_REASON),
 }
 
 
@@ -4592,6 +4599,11 @@ STANDING_ORDERS = (
             "it never uses the terminal close command",
             "any other closeout result leaves the terminal as it is",
             "the exception named in the opening sentence of the Post-merge finish duty",
+            # issue 1209: closeout itself ends the terminal, and the coordinator releases
+            # only a terminal that closeout kept. The first is a limit and not a key phrase:
+            # it stops before "ends", so deleting it leaves the key phrase whole.
+            "`/sc:closeout` itself",
+            "releases only a terminal that closeout kept, before a hand-back round",
         ),
     ),
 )
@@ -5482,6 +5494,39 @@ _PM_PHRASES = {
         "The Dispatch ids are those of the adoption row and its `by-dispatch` pointer, never the wake loop over open handoffs",
         "one issue can have several recorded Dispatches",
         "gets `terminal-retained` with `identity-uncertain` and is never released",
+        # issue 1209: closeout releases on the done path; the coordinator only the rest
+        "`/sc:closeout` releases, on the done path, the terminal of the Dispatch it is "
+        "given (its settle.sh terminal step, reported in the `terminal` field of its "
+        "result), and the coordinator releases a terminal that closeout kept only before "
+        "a hand-back round or on the person's own order",
+        "The coordinator reads the `terminal` field of the closeout result and records "
+        "the mark from it with the mapping below; a Dispatch whose field shows "
+        "`released` or `already_gone` is never released again by the coordinator",
+        "`/sc:closeout` stays on the never-as-worker list: a worker never runs it, so "
+        "closeout never releases a worker's own terminal",
+        "A terminal kept this way is released by the coordinator only before a "
+        "hand-back round starts, or on the person's own order",
+    ],
+    "settlement_mapping": [
+        "Closeout's `terminal` field maps to marks as follows: `released` and "
+        "`already_gone` record `terminal-released`; `failed` records `terminal-retained` "
+        "with `release-failed`; `kept` with `not_done` or `handback_pending` records "
+        "`terminal-retained` with `handback-open`; `kept` with `shared_handle` records "
+        "`terminal-pending` in state `waiting-on-person` with the reason `shared-handle`; "
+        "`kept` with `lookup_failed`, `no_orca`, `no_orca_run` or "
+        "`dispatch_not_completed` records `terminal-pending` in state `waiting`; `kept` "
+        "with `identity_uncertain` records `terminal-retained` with `identity-uncertain`; "
+        "`kept` with `handback_unknown` is decided by the coordinator from its own run "
+        "note (an open round or a stop line is `handback-open`, the person's order is "
+        "`person-kept` or `person-declined`, an open terminal ask is `terminal-pending` in "
+        "state `waiting`, and none of these is `not-releasable` until the owner decides "
+        "whether the coordinator also releases terminals that closeout could not reach); "
+        "every other `kept` token records `terminal-retained` with `not-releasable`; "
+        "`not_applicable` writes no mark and is reported once",
+    ],
+    "settlement_merge_check": [
+        "with the issue number and the Dispatch id (and `--handback-clear`, as the "
+        "Closeout duty says)",
     ],
     "settlement_marks": [
         "The marks are `terminal-pending`, `terminal-released` and `terminal-retained`",
@@ -5575,6 +5620,34 @@ def test_post_merge_phrase_deletion_is_detected(rule, phrase):
     block = _post_merge_block()
     assert phrase in block
     assert _pm_problems(block.replace(phrase, ""))
+
+
+_CLOSEOUT_DUTY_PHRASES = (
+    "It passes `--handback-clear` with it only after it read its run note and found "
+    "no open hand-back round, no `HANDBACK STOPPED` line waiting for the person, no "
+    "order of the person to keep that terminal or issue, and no open terminal ask.",
+)
+
+
+def _closeout_duty() -> str:
+    lines = [ln for ln in _duties().splitlines() if ln.startswith("- **Closeout.**")]
+    assert len(lines) == 1, "the Closeout duty is one bullet"
+    return lines[0]
+
+
+def _closeout_duty_problems(line: str) -> list:
+    return [p for p in _CLOSEOUT_DUTY_PHRASES if p not in line]
+
+
+def test_the_closeout_duty_states_the_handback_clear_attestation():
+    assert _closeout_duty_problems(_closeout_duty()) == []
+
+
+@pytest.mark.parametrize("phrase", _CLOSEOUT_DUTY_PHRASES)
+def test_closeout_duty_phrase_deletion_is_detected(phrase):
+    line = _closeout_duty()
+    assert phrase in line
+    assert _closeout_duty_problems(line.replace(phrase, ""))
 
 
 def test_post_merge_finish_follows_the_completion_bullet():

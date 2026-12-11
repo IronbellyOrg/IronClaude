@@ -1,0 +1,35 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261211-issue-1209-closeout-releases-terminal/seed-brief.md
+merged_output_path: .dev/brainstorms/20261211-issue-1209-closeout-releases-terminal/merged-requirements.md
+convergence_score: 0.9865
+adversarial_artifacts_dir: .dev/brainstorms/20261211-issue-1209-closeout-releases-terminal/adversarial/adversarial/
+domain: code
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-light
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "S-004 (citation style, Low)"
+  - "INV-001 (HIGH): release may not remove .claude/scheduled_tasks.lock; live check V-2"
+  - "INV-003 (HIGH): an issue closed before closeout never counts as done unless the AUDIT clear repair is carried"
+  - "INV-010 (HIGH): a release may cut off a session still writing"
+  - "INV-012 (HIGH): a person-run closeout has no --dispatch and nobody releases it"
+  - "INV-032 (HIGH): the design alone is not shown to be sufficient on the coordinator's done path"
+# non-stable telemetry
+telemetry:
+  agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for code domain',sonnet:refactorer:'focus on technical debt, simplification, and minimal-risk transformation paths',haiku:qa:'focus on test surface, edge cases, regression risk, and acceptance criteria'"
+  adversarial_status: partial
+  adversarial_gate: BLOCKED_BY_INVARIANTS
+  depth: standard
+  blind: true
+  base_variant: "haiku:qa"
+  base_selection_margin: 0.0004
+  rounds: 2
+  wave_durations_ms: {wave_3_approx: 4900000}
+  token_usage: null
+  enrichment_artifact_sizes: {codebase-context.md: see file}

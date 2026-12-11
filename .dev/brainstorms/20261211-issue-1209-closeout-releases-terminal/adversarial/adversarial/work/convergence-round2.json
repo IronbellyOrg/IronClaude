@@ -1,0 +1,1068 @@
+{
+ "round": "2",
+ "total_points": 74,
+ "agreed": 73,
+ "convergence": 0.9865,
+ "unanimous": 56,
+ "by_level": {
+  "L1": {
+   "agreed": 9,
+   "total": 10
+  },
+  "L2": {
+   "agreed": 22,
+   "total": 22
+  },
+  "L3": {
+   "agreed": 42,
+   "total": 42
+  }
+ },
+ "wins": {
+  "B": 8,
+  "A": 17,
+  "C": 18
+ },
+ "unresolved": [
+  "S-004"
+ ],
+ "missing_cells": 0,
+ "rows": [
+  {
+   "id": "A-001",
+   "level": "L3",
+   "votes": [
+    "B",
+    "B",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": false,
+   "winner": "B",
+   "result": "B",
+   "mean_conf": 57.5
+  },
+  {
+   "id": "A-002",
+   "level": "L3",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 69.3
+  },
+  {
+   "id": "A-003",
+   "level": "L3",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 73.0
+  },
+  {
+   "id": "A-004",
+   "level": "L3",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 68.3
+  },
+  {
+   "id": "A-005",
+   "level": "L3",
+   "votes": [
+    "A",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": false,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 89.5
+  },
+  {
+   "id": "A-006",
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "A",
+   "result": "A",
+   "mean_conf": 83.0
+  },
+  {
+   "id": "A-007",
+   "level": "L3",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 86.0
+  },
+  {
+   "id": "A-008",
+   "level": "L2",
+   "votes": [
+    "TIE",
+    "TIE",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": false,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 65.0
+  },
+  {
+   "id": "A-009",
+   "level": "L3",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 85.7
+  },
+  {
+   "id": "A-010",
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "C",
+   "result": "C",
+   "mean_conf": 76.3
+  },
+  {
+   "id": "A-011",
+   "level": "L2",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 89.7
+  },
+  {
+   "id": "A-012",
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "C",
+   "result": "C",
+   "mean_conf": 72.3
+  },
+  {
+   "id": "A-013",
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "C",
+   "result": "C",
+   "mean_conf": 69.7
+  },
+  {
+   "id": "C-001",
+   "level": "L2",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "A",
+   "result": "A",
+   "mean_conf": 72.3
+  },
+  {
+   "id": "C-002",
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": false,
+   "winner": "A",
+   "result": "A",
+   "mean_conf": 61.5
+  },
+  {
+   "id": "C-003",
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "C",
+   "result": "C",
+   "mean_conf": 78.3
+  },
+  {
+   "id": "C-004",
+   "level": "L2",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "A",
+   "result": "A",
+   "mean_conf": 70.7
+  },
+  {
+   "id": "C-005",
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "C",
+   "result": "C",
+   "mean_conf": 76.7
+  },
+  {
+   "id": "C-006",
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "C",
+   "result": "C",
+   "mean_conf": 79.3
+  },
+  {
+   "id": "C-007",
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "A",
+   "result": "A",
+   "mean_conf": 69.7
+  },
+  {
+   "id": "C-008",
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "C",
+   "result": "C",
+   "mean_conf": 89.7
+  },
+  {
+   "id": "C-009",
+   "level": "L3",
+   "votes": [
+    "C",
+    "TIE",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": false,
+   "winner": "C",
+   "result": "C",
+   "mean_conf": 75.5
+  },
+  {
+   "id": "C-010",
+   "level": "L3",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 75.7
+  },
+  {
+   "id": "C-011",
+   "level": "L3",
+   "votes": [
+    "TIE",
+    "A",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": false,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 77.5
+  },
+  {
+   "id": "C-012",
+   "level": "L2",
+   "votes": [
+    "TIE",
+    "B",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": false,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 74.5
+  },
+  {
+   "id": "C-013",
+   "level": "L3",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 72.0
+  },
+  {
+   "id": "C-014",
+   "level": "L2",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "C",
+   "result": "C",
+   "mean_conf": 70.0
+  },
+  {
+   "id": "C-015",
+   "level": "L2",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 65.7
+  },
+  {
+   "id": "C-016",
+   "level": "L2",
+   "votes": [
+    "TIE",
+    "TIE",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": false,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 50.0
+  },
+  {
+   "id": "C-017",
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "A",
+   "result": "A",
+   "mean_conf": 73.7
+  },
+  {
+   "id": "C-018",
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "C",
+   "result": "C",
+   "mean_conf": 84.0
+  },
+  {
+   "id": "C-019",
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "C",
+   "result": "C",
+   "mean_conf": 71.0
+  },
+  {
+   "id": "C-020",
+   "level": "L2",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "A",
+   "result": "A",
+   "mean_conf": 75.7
+  },
+  {
+   "id": "C-021",
+   "level": "L1",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 64.0
+  },
+  {
+   "id": "C-022",
+   "level": "L1",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "B",
+   "result": "B",
+   "mean_conf": 71.7
+  },
+  {
+   "id": "C-023",
+   "level": "L2",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "A",
+   "result": "A",
+   "mean_conf": 87.7
+  },
+  {
+   "id": "C-024",
+   "level": "L2",
+   "votes": [
+    "B",
+    "B",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": false,
+   "winner": "B",
+   "result": "B",
+   "mean_conf": 57.5
+  },
+  {
+   "id": "C-025",
+   "level": "L3",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "B",
+   "result": "B",
+   "mean_conf": 75.0
+  },
+  {
+   "id": "C-026",
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "A",
+   "result": "A",
+   "mean_conf": 82.7
+  },
+  {
+   "id": "C-027",
+   "level": "L2",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "C",
+   "result": "C",
+   "mean_conf": 77.7
+  },
+  {
+   "id": "C-028",
+   "level": "L2",
+   "votes": [
+    "TIE",
+    "TIE",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": false,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 55.0
+  },
+  {
+   "id": "C-029",
+   "level": "L2",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "A",
+   "result": "A",
+   "mean_conf": 77.7
+  },
+  {
+   "id": "C-030",
+   "level": "L3",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 75.3
+  },
+  {
+   "id": "C-031",
+   "level": "L3",
+   "votes": [
+    "B",
+    "B",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": false,
+   "winner": "B",
+   "result": "B",
+   "mean_conf": 72.5
+  },
+  {
+   "id": "C-032",
+   "level": "L3",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 86.3
+  },
+  {
+   "id": "S-001",
+   "level": "L2",
+   "votes": [
+    "TIE",
+    "TIE",
+    "B"
+   ],
+   "agreed": true,
+   "unanimous": false,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 60.0
+  },
+  {
+   "id": "S-002",
+   "level": "L2",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 66.7
+  },
+  {
+   "id": "S-003",
+   "level": "L2",
+   "votes": [
+    "C",
+    "TIE",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": false,
+   "winner": "C",
+   "result": "C",
+   "mean_conf": 77.5
+  },
+  {
+   "id": "S-004",
+   "level": "L1",
+   "votes": [
+    "A",
+    "TIE",
+    "C"
+   ],
+   "agreed": false,
+   "unanimous": false,
+   "winner": null,
+   "result": "A",
+   "mean_conf": 55.0
+  },
+  {
+   "id": "S-005",
+   "level": "L1",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "A",
+   "result": "A",
+   "mean_conf": 73.0
+  },
+  {
+   "id": "S-006",
+   "level": "L1",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 68.3
+  },
+  {
+   "id": "S-007",
+   "level": "L2",
+   "votes": [
+    "A",
+    "TIE",
+    "A"
+   ],
+   "agreed": true,
+   "unanimous": false,
+   "winner": "A",
+   "result": "A",
+   "mean_conf": 75.5
+  },
+  {
+   "id": "S-008",
+   "level": "L1",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 66.3
+  },
+  {
+   "id": "S-009",
+   "level": "L2",
+   "votes": [
+    "TIE",
+    "TIE",
+    "B"
+   ],
+   "agreed": true,
+   "unanimous": false,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 62.5
+  },
+  {
+   "id": "S-010",
+   "level": "L1",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "A",
+   "result": "A",
+   "mean_conf": 76.7
+  },
+  {
+   "id": "X-001",
+   "level": "L2",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "A",
+   "result": "A",
+   "mean_conf": 70.7
+  },
+  {
+   "id": "X-002",
+   "level": "L3",
+   "votes": [
+    "TIE",
+    "A",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": false,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 78.0
+  },
+  {
+   "id": "X-003",
+   "level": "L3",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 76.0
+  },
+  {
+   "id": "X-004",
+   "level": "L3",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "B",
+   "result": "B",
+   "mean_conf": 74.3
+  },
+  {
+   "id": "X-005",
+   "level": "L3",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 74.3
+  },
+  {
+   "id": "X-006",
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "C",
+   "result": "C",
+   "mean_conf": 89.7
+  },
+  {
+   "id": "X-007",
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "A",
+   "result": "A",
+   "mean_conf": 73.0
+  },
+  {
+   "id": "X-008",
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "C",
+   "result": "C",
+   "mean_conf": 71.0
+  },
+  {
+   "id": "X-009",
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "C",
+   "result": "C",
+   "mean_conf": 83.3
+  },
+  {
+   "id": "X-010",
+   "level": "L1",
+   "votes": [
+    "TIE",
+    "B",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": false,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 76.0
+  },
+  {
+   "id": "X-011",
+   "level": "L2",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "B",
+   "result": "B",
+   "mean_conf": 71.7
+  },
+  {
+   "id": "X-012",
+   "level": "L1",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "B",
+   "result": "B",
+   "mean_conf": 87.7
+  },
+  {
+   "id": "X-013",
+   "level": "L2",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "A",
+   "result": "A",
+   "mean_conf": 89.7
+  },
+  {
+   "id": "X-014",
+   "level": "L1",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 79.3
+  },
+  {
+   "id": "X-015",
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "A",
+   "result": "A",
+   "mean_conf": 74.7
+  },
+  {
+   "id": "X-016",
+   "level": "L3",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 86.3
+  },
+  {
+   "id": "X-017",
+   "level": "L3",
+   "votes": [
+    "TIE",
+    "TIE",
+    "TIE"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": null,
+   "result": "TIE",
+   "mean_conf": 75.7
+  },
+  {
+   "id": "X-018",
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "C",
+   "result": "C",
+   "mean_conf": 79.7
+  },
+  {
+   "id": "X-019",
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "unanimous": true,
+   "winner": "C",
+   "result": "C",
+   "mean_conf": 76.3
+  }
+ ]
+}

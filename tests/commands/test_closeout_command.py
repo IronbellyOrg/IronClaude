@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 COMMAND = ROOT / "src/superclaude/commands/closeout.md"
 SKILL = ROOT / "src/superclaude/skills/sc-closeout-protocol/SKILL.md"
 
-OPTION_ROWS = ["<PR>", "--issue", "--dispatch"]
+OPTION_ROWS = ["<PR>", "--issue", "--dispatch", "--handback-clear"]
 FORBIDDEN_OPTIONS = ["--repo", "--dry-run", "--close", "--unattended"]
 
 
@@ -54,10 +54,13 @@ def test_frontmatter_fields():
     assert fields["complexity"]
     assert "mcp-servers" in fields
     assert "personas" in fields
-    assert fields["argument-hint"] == '"<PR> [--issue <N>] [--dispatch <id>]"'
+    assert (
+        fields["argument-hint"]
+        == '"<PR> [--issue <N>] [--dispatch <id>] [--handback-clear]"'
+    )
 
 
-def test_options_table_lists_exactly_the_three_arguments():
+def test_options_table_lists_exactly_the_four_arguments():
     assert _options_first_cells() == OPTION_ROWS
 
 
@@ -102,10 +105,15 @@ def test_stop_rules_come_before_activation():
     ):
         assert rule in rules
     assert "usage block" in rules and "no write" in rules
+    # The one flag that takes no value is named, so the rule does not refuse it.
+    assert "`--handback-clear`" in rules
 
 
 def test_command_is_at_most_100_lines():
-    assert len(_text().splitlines()) <= 100
+    lines = _text().splitlines()
+    assert len(lines) <= 100
+    # The option row and the terminal bullet fill the budget exactly.
+    assert len(lines) == 100
 
 
 def test_activation_names_the_skill():

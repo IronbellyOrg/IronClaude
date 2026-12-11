@@ -1,0 +1,30 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.95
+base_variant: "variant-2 (reviewer 2, qa, haiku slot)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+merged_output_path: adversarial/merged-output.md
+adversarial_return_contract: adversarial/adversarial/return-contract.yaml
+debate_skipped_similar: false
+finding_counts:
+  blocking: 2
+  label_high: 0
+  medium: 4
+  note: 8
+findings:
+  - {id: M-1, grade: blocking, category: unpassable-check, claim: "the new O9 limit overlaps the retained key phrase, so the limit-deletion test raises O9 key phrase instead of O9 limit"}
+  - {id: M-2, grade: blocking, category: contradiction, claim: "the command's STOP rule refuses a flag with no value while Task 5 adds the value-less --handback-clear"}
+  - {id: M-3, grade: medium, category: other, claim: "Task 10 lacks a Task 7 dependency edge (the executor runs in source order)"}
+  - {id: M-4, grade: medium, category: unpassable-check, claim: "Task 12 classifies only settle.sh gh lines while the scan also walks Markdown"}
+  - {id: M-5, grade: medium, category: missing-requirement, claim: "the run after every edit group is not scheduled for Tasks 4 to 7"}
+  - {id: M-6, grade: medium, category: missing-requirement, claim: "docs/designs/sc-closeout.md lines 144 to 157 still describe the old command"}
+  - {id: N-1, grade: note}
+  - {id: N-2, grade: note}
+  - {id: N-3, grade: note}
+  - {id: N-4, grade: note}
+  - {id: N-5, grade: note}
+  - {id: N-6, grade: note}
+  - {id: N-7, grade: note}
+  - {id: N-8, grade: note}
