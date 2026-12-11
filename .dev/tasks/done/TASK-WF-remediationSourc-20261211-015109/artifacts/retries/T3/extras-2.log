@@ -1,0 +1,25 @@
+lint: skip (bash file; no ruff target)
+typecheck: skip
+test: uv run pytest tests/unit/test_ccsession_tag.py -k orca -q
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/Coordinator
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 501 items / 390 deselected / 111 selected
+
+tests/unit/test_ccsession_tag.py ....................................... [ 35%]
+.......F................................................................ [100%]
+
+=================================== FAILURES ===================================
+_______________ test_orca_two_tabs_never_reopen_the_same_session _______________
+tests/unit/test_ccsession_tag.py:2712: in test_orca_two_tabs_never_reopen_the_same_session
+    assert sorted(_tab_records(tmp_path)) == ["tab-2+leaf-1"]
+E   AssertionError: assert ['tab-2+leaf-...tab-3+leaf-1'] == ['tab-2+leaf-1']
+E     
+E     Left contains one more item: 'tab-3+leaf-1'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/unit/test_ccsession_tag.py::test_orca_two_tabs_never_reopen_the_same_session
+=========== 1 failed, 110 passed, 390 deselected in 69.90s (0:01:09) ===========

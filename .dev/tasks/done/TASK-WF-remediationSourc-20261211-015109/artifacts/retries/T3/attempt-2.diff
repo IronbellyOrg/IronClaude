@@ -1,0 +1,59 @@
+diff --git a/src/superclaude/skills/ccsession-tag/ccsession b/src/superclaude/skills/ccsession-tag/ccsession
+index 6c64d95ac..ff9e9ca48 100755
+--- a/src/superclaude/skills/ccsession-tag/ccsession
++++ b/src/superclaude/skills/ccsession-tag/ccsession
+@@ -741,13 +741,40 @@ orca_tab_file() {
+   printf '%s/%s' "$ORCA_TABS_DIR" "${ORCA_PANE_KEY//:/+}"
+ }
+ 
++orca_tab_prune() {
++  # <own tab file>: forget the tabs whose conversation no longer exists. The
++  # caller holds the tab lock. The pass reads every tab file, so it runs at most
++  # once in 10 minutes (the time of the dot-named .pruned file), and it never
++  # judges a tab file younger than that or the own one: a new session's transcript
++  # may not exist yet when its hook runs. Each scan is one process for all files.
++  local own="$1" stamp="$ORCA_TABS_DIR/.pruned" ids line dead=()
++  [ -z "$(find "$stamp" -mmin -10 2>/dev/null)" ] || return 0
++  : > "$stamp" || return 0
++  ids=$(mktemp "$ORCA_TABS_DIR/.ccsession-tab.XXXXXX") || return 0
++  # The id of every saved conversation, from one listing. An empty or failed
++  # listing means "cannot tell", never "every conversation is gone".
++  find -L "$PROJECTS_DIR" -mindepth 2 -maxdepth 2 -name '*.jsonl' -print 2>/dev/null |
++    sed 's#.*/##; s#\.jsonl$##' > "$ids" || true
++  if [ -s "$ids" ]; then
++    while IFS= read -r line; do dead+=("$line"); done < <(
++      find "$ORCA_TABS_DIR" -maxdepth 1 -type f ! -name '.*' -mmin +10 \
++        -exec awk 'FNR == 1 { print FILENAME "\t" $0 }' {} + 2>/dev/null |
++        awk -F '\t' -v ids="$ids" -v own="$own" '
++          BEGIN { while ((getline line < ids) > 0) seen[line] = 1 }
++          $1 != own && !($2 in seen) { print $1 }')
++    # One rm for all of them (a process per file would not fit the time limit).
++    [ "${#dead[@]}" -eq 0 ] || rm -f -- "${dead[@]}"
++  fi
++  rm -f "$ids"
++}
++
+ orca_tab_session() {
+   # ccsession --orca-tab-session <session id>: this Orca tab runs the session,
+   # launched in the current folder. The hooks run it at each session start and
+   # prompt, so /clear and /resume inside Claude Code move it along. A session
+   # belongs to one tab: its id is taken off every other tab, so two tabs never
+   # reopen it, and tabs whose conversation no longer exists are forgotten.
+-  local session="$1" file want folder f other status=0
++  local session="$1" file want folder f dup=() status=0
+   case "$session" in
+     '' | *[!A-Za-z0-9_-]*) return 2 ;;
+   esac
+@@ -770,8 +797,10 @@ orca_tab_session() {
+     # grep reads all the files (a process per file would not fit the time limit);
+     # the other two lines are a folder and a terminal handle (term_<id>), neither
+     # of which is a session id, so -x on any line is the same as -x on the first.
+-    grep -lxF -- "$session" "$ORCA_TABS_DIR"/* 2>/dev/null |
+-      while IFS= read -r f; do [ "$f" = "$file" ] || rm -f "$f"; done
++    while IFS= read -r f; do [ "$f" = "$file" ] || dup+=("$f"); done < <(
++      grep -lxF -- "$session" "$ORCA_TABS_DIR"/* 2>/dev/null)
++    [ "${#dup[@]}" -eq 0 ] || rm -f -- "${dup[@]}"
++    orca_tab_prune "$file"
+   fi
+   exec 9>&-  # releases the lock
+   return "$status"
