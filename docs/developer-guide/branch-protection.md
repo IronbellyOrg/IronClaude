@@ -2,6 +2,8 @@
 
 `master`, `integration` and the `v*` release tags of `IronbellyOrg/IronClaude` are protected by three GitHub repository rulesets. The rulesets are kept as JSON in `.github/rulesets/`; this page says what they do, how to apply and check them, and how to break glass.
 
+The branch roles (development, staging and release) are named in one place, [`.github/branch-roles.conf`](../../.github/branch-roles.conf); to read one, run `git config -f .github/branch-roles.conf --get roles.<role>`. Renaming a branch starts there (see "Rename a branch role" below).
+
 To put the same rulesets on another repo of an organization, see [Branch Protection for Other Repos](branch-protection-multi-repo.md).
 
 ## What is protected
@@ -10,6 +12,7 @@ To put the same rulesets on another repo of an organization, see [Branch Protect
 |---|---|---|---|
 | `protect-master` | `.github/rulesets/protect-master.json` | `refs/heads/master` | `deletion`, `non_fast_forward`, `pull_request` (1 approving review; code-owner review required; a push dismisses earlier approvals) |
 | `protect-integration` | `.github/rulesets/protect-integration.json` | `refs/heads/integration` | the same three rules |
+| `protect-staging` | `.github/rulesets/protect-staging.json` | `refs/heads/<name>`, where `<name>` is the staging value of the roles file | the same three rules; the file is applied by an admin when the staging branch is created, so it is not one of the three live rulesets until then |
 | `protect-release-tags` | `.github/rulesets/protect-release-tags.json` | `refs/tags/v*` | `deletion`, `non_fast_forward`, `update` |
 
 - Nobody can push straight to `master` or `integration`, force push over them or delete them. Every change arrives through a pull request, which needs one approving review before a person or an automation may merge it (issue 900 raised this from zero approvals).
@@ -64,6 +67,17 @@ gh api --method PUT repos/IronbellyOrg/IronClaude/rulesets/<id> -f enforcement=a
 Then comment on the tracking issue (or an incident issue) with who, when and why. Do not rely on a ruleset audit log: whether the Free plan keeps one is not verified, so the comment is the record. The same comment is required each time the admin bypass is used to merge a pull request.
 
 To roll a ruleset back completely: `gh api --method DELETE repos/IronbellyOrg/IronClaude/rulesets/<id>`. Re-apply it from the JSON file.
+
+## Rename a branch role
+
+The roles file `.github/branch-roles.conf` names the development, staging and release branches. Old and new names can coexist, because the workflow lists and the safety lists only have to cover every name, so the steps below have no two-phase wait.
+
+1. Open a pull request into the development branch that edits the roles file; adds the new ruleset file `.github/rulesets/protect-<new name>.json` (the body `render_branch` in `scripts/apply_org_rulesets.py` produces for the new name); adds the new name to every `branches:` list of `test.yml`, `boundary-guard.yml` and `contract3-generator-constraint-lint.yml`; appends the new name to every line tagged `identity-floor`; raises the version stamp of both launch-level hooks; and re-pins the pre-push hook's sha256 in `tests/cli/test_install_hooks.py`. The tests in `tests/identity/` fail and name the file and the value when a role value is missing from a ruleset file, a workflow list or a tagged line.
+2. A person renames the remote branch by hand. Whether GitHub retargets open pull requests is not verified.
+3. A person applies the new ruleset and removes the old one by hand, because `scripts/apply_org_rulesets.py` never edits or deletes a ruleset. The default branch is a GitHub setting and is not held in the repo. Then run the commands under "Check" above for the new name.
+4. Run `superclaude install`, so `~/.claude/hooks` gets the new safety lists.
+5. Each branch holds its own copy of the roles file, so the rename reaches the staging and release branches through the normal promotions, and each branch's tests pass on its own copy.
+6. A later cleanup pull request drops the old names from the lists.
 
 ## Other IronbellyOrg repos
 
