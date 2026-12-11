@@ -1205,6 +1205,8 @@ def test_status_json_has_exactly_the_design_fields(
         "retry",
         "cycle_streak",
         "approver_roles_warning",
+        "last_discovery",
+        "skip_counts",
     }
     assert report == {
         "healthy": True,
@@ -1257,6 +1259,13 @@ def test_status_json_has_exactly_the_design_fields(
             "evidence": "missing",
         },
         "approver_roles_warning": None,
+        "last_discovery": {  # no audit file: null values, never a zero
+            "count": None,
+            "evidence": "missing",
+            "sample": "unknown",
+            "warning": None,
+        },
+        "skip_counts": {"by_reason": None, "evidence": "missing", "ignored_lines": 0},
     }
     assert runner_calls == []
 
@@ -1276,6 +1285,8 @@ def test_status_text_lists_stale_entries_and_the_retry_commands(
         "next permitted at: 2026-11-07T13:10:00Z\n"
         "day cap used: 2\n"
         "bad cycles in a row: 0 [evidence: missing]\n"
+        "last discovery: unknown [evidence: missing]\n"
+        "skips in audit tail: unknown [evidence: missing]\n"
         "counts: abandoned=1, claimed=1, unknown=2\n"
         "stale: 2\n"
         "  issue 5 unknown launch_unknown updated 2026-11-06T12:00:00Z\n"
@@ -1917,8 +1928,8 @@ def test_status_retry_uses_the_bare_first_name_when_none_is_on_path__oq50(
 # -- W8: three bad cycles in a row (issue 816) -----------------------------------------
 
 
-def _status_cycle(i: int, code: int, reason: str) -> dict:
-    """A valid audit ``cycle`` line with a distinct cycle id."""
+def _status_cycle(i: int, code: int, reason: str, count: int | None = None) -> dict:
+    """A valid audit ``cycle`` line with a distinct cycle id (and a discovery count)."""
     return audit.cycle_line(
         ts="2026-11-07T12:00:00Z",
         host="test-host",
@@ -1929,6 +1940,7 @@ def _status_cycle(i: int, code: int, reason: str) -> dict:
         reason=reason,
         gh_calls=1,
         duration_ms=1,
+        discovery_count=count,
     )
 
 
@@ -2120,6 +2132,195 @@ def test_two_configurations_give_independent_streaks__ac22(
     assert (code_one, one["cycle_streak"]["alert"]) == (1, True)
     assert (code_two, two["cycle_streak"]["alert"]) == (0, False)
     assert two["cycle_streak"]["evidence"] == "missing"
+
+
+# -- issue 1105: the last discovery count and the skip counts of the audit tail ---
+
+
+def _status_decision(i: int, issue: int, reason: str) -> dict:
+    return audit.decision_line(
+        ts="2026-11-07T12:00:00Z",
+        host="test-host",
+        login="owner-login",
+        cycle_id=f"{i:032x}",
+        dry_run=False,
+        reason=reason,
+        issue=issue,
+    )
+
+
+def _paired_example(config: cycle.Config) -> None:
+    """Two ``not_approved`` and one ``assigned_other`` skip, a count of 85, then a
+    cycle without a count: the paired example of the design (sample ``previous``)."""
+    log = audit.AuditLog(config.state_dir)
+    log.append(_status_decision(1, 11, "not_approved"))
+    log.append(_status_decision(2, 12, "not_approved"))
+    log.append(_status_decision(3, 13, "assigned_other"))
+    log.append(_status_cycle(4, 0, "cycle_complete", count=85))
+    log.append(_status_cycle(5, 4, "truncated"))
+
+
+def _status_both(tmp_path: Path, config_file: Path):
+    """Run ``status`` in both formats; each run fails if any file under ``tmp_path`` changed."""
+    text = run_readonly(tmp_path, "status", "--config", str(config_file))
+    as_json = run_readonly(tmp_path, "status", "--json", "--config", str(config_file))
+    return text, as_json, json.loads(as_json.output)
+
+
+def test_the_paired_example_is_pinned_exactly_in_both_formats(
+    tmp_path, config, config_file, fixed_clock, runner_calls
+):
+    seed_store(config, last_completed=NOW - timedelta(seconds=120))
+    _paired_example(config)
+    text, as_json, report = _status_both(tmp_path, config_file)
+    assert (text.exit_code, as_json.exit_code) == (0, 0)
+    assert report["last_discovery"] == {
+        "count": 85,
+        "evidence": "complete",
+        "sample": "previous",
+        "warning": True,
+    }
+    assert report["skip_counts"] == {
+        "by_reason": {"assigned_other": 1, "not_approved": 2},
+        "evidence": "complete",
+        "ignored_lines": 0,
+    }
+    assert report["cycle_streak"] == {
+        "count": 1,
+        "alert": False,
+        "last_bad_reason": "truncated",
+        "window_complete": True,
+        "skipped_lines": 0,
+        "unknown_exits": 0,
+        "evidence": "complete",
+    }
+    lines = text.output.splitlines()
+    first = lines.index("bad cycles in a row: 1")
+    assert lines[first : first + 4] == [
+        "bad cycles in a row: 1",
+        "last discovery: 85, previous sample (warning: 80 or more)",
+        "skips in audit tail: assigned_other=1, not_approved=2",
+        "counts: none",
+    ]
+    assert runner_calls == []  # status calls neither GitHub nor Orca
+
+
+def _tail_none(config, monkeypatch):  # no audit file at all
+    pass
+
+
+def _tail_error(config, monkeypatch):
+    _paired_example(config)
+
+    def denied(*args, **kwargs):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(audit, "open", denied, raising=False)
+
+
+def _tail_partial(config, monkeypatch):
+    _paired_example(config)
+    with open(config.state_dir / "audit.jsonl", "ab") as handle:
+        handle.write(b"{damaged\n")  # one complete but damaged line
+
+
+def _tail_limited(config, monkeypatch):
+    path = config.state_dir / "audit.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "wb") as handle:
+        for i in range(1, 1600):  # more than the 256 KiB read budget
+            handle.write(audit._encode(_status_cycle(i, 0, "cycle_complete", count=85)))
+    assert path.stat().st_size > audit.STATUS_TAIL_BYTES
+
+
+_EVIDENCE_CASES = [
+    pytest.param("missing", _tail_none, id="missing"),
+    pytest.param("error", _tail_error, id="error"),
+    pytest.param("partial", _tail_partial, id="partial"),
+    pytest.param("limited", _tail_limited, id="limited"),
+    pytest.param(
+        "complete", lambda config, monkeypatch: _paired_example(config), id="complete"
+    ),
+]
+
+
+@pytest.mark.parametrize(("token", "build"), _EVIDENCE_CASES)
+def test_the_evidence_token_shows_on_both_lines_and_never_changes_the_exit(
+    tmp_path, config, config_file, fixed_clock, monkeypatch, runner_calls, token, build
+):
+    seed_store(config, last_completed=NOW - timedelta(seconds=100))
+    build(config, monkeypatch)
+    text, as_json, report = _status_both(tmp_path, config_file)
+    assert report["last_discovery"]["evidence"] == token
+    assert report["skip_counts"]["evidence"] == token
+    by_key = {ln.split(":")[0]: ln for ln in text.output.splitlines()}
+    for line in (by_key["last discovery"], by_key["skips in audit tail"]):
+        if token == "complete":
+            assert "[evidence" not in line  # complete prints no tag at all
+        else:
+            assert f"[evidence: {token}" in line
+    assert (text.exit_code, as_json.exit_code) == (0, 0)  # a healthy store stays 0
+    assert runner_calls == []
+
+
+@pytest.mark.parametrize(("token", "build"), _EVIDENCE_CASES)
+def test_text_and_json_agree_on_count_warning_breakdown_and_evidence(
+    tmp_path, config, config_file, fixed_clock, monkeypatch, token, build
+):
+    seed_store(config, last_completed=NOW - timedelta(seconds=100))
+    build(config, monkeypatch)
+    text, _, report = _status_both(tmp_path, config_file)
+    by_key = {ln.split(":")[0]: ln for ln in text.output.splitlines()}
+
+    found = re.fullmatch(
+        r"last discovery: (unknown|\d+)(, previous sample)?"
+        r"( \(warning: 80 or more\))?(?: \[evidence: (\w+)\])?",
+        by_key["last discovery"],
+    )
+    assert found, by_key["last discovery"]
+    count, previous, warned, evidence = found.groups()
+    discovery = report["last_discovery"]
+    assert (None if count == "unknown" else int(count)) == discovery["count"]
+    assert (previous is not None) is (discovery["sample"] == "previous")
+    assert (warned is not None) is (discovery["warning"] is True)
+    assert (evidence or "complete") == discovery["evidence"]
+
+    found = re.fullmatch(
+        r"skips in audit tail: (unknown|none|\w+=\d+(?:, \w+=\d+)*)"
+        r"(?: \[evidence: (\w+)(?:; ignored lines: (\d+))?\])?",
+        by_key["skips in audit tail"],
+    )
+    assert found, by_key["skips in audit tail"]
+    shown, evidence, ignored = found.groups()
+    skips = report["skip_counts"]
+    if shown == "unknown":
+        assert skips["by_reason"] is None
+    elif shown == "none":
+        assert skips["by_reason"] == {}
+    else:
+        pairs = (part.split("=") for part in shown.split(", "))
+        assert {name: int(n) for name, n in pairs} == skips["by_reason"]
+    assert (evidence or "complete") == skips["evidence"]
+    assert int(ignored or 0) == skips["ignored_lines"]
+
+
+def test_the_ignored_lines_tag_appears_on_the_skips_line_only(
+    tmp_path, config, config_file, fixed_clock, monkeypatch
+):
+    seed_store(config, last_completed=NOW - timedelta(seconds=100))
+    _tail_partial(config, monkeypatch)
+    text, _, report = _status_both(tmp_path, config_file)
+    assert report["skip_counts"]["ignored_lines"] == 1
+    lines = text.output.splitlines()
+    assert (
+        "skips in audit tail: assigned_other=1, not_approved=2"
+        " [evidence: partial; ignored lines: 1]"
+    ) in lines
+    discovery = next(ln for ln in lines if ln.startswith("last discovery"))
+    assert discovery == (
+        "last discovery: 85, previous sample (warning: 80 or more) [evidence: partial]"
+    )
+    assert sum("ignored lines" in ln for ln in lines) == 1
 
 
 # ==============================================================================

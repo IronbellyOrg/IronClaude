@@ -696,6 +696,69 @@ def test_slo_prints_only_the_closed_key_set_over_audit_lines_that_carry_text(
         assert STEM not in text.upper(), f"the canary reached {label}: {text!r}"
 
 
+def test_status_prints_no_audit_text_and_counts_only_valid_skip_decisions(
+    tmp_path, tmp_state, monkeypatch
+):
+    """Issue 1105: the new status lines and keys carry no audit-file text, in both formats."""
+    run = Run(tmp_path, tmp_state, monkeypatch)
+
+    def decision(**fields):
+        line = {
+            "kind": "decision",
+            "ts": "2026-11-07T10:00:00Z",
+            "reason": "not_approved",
+            "issue": 7,
+            "dry_run": False,
+        }
+        return {**line, **fields}
+
+    lines = (
+        decision(reason=SENT),  # an unknown reason string: rejected
+        decision(issue=SENT),  # an issue that is not a number: rejected
+        decision(reason=["x", SENT]),  # an unhashable reason: rejected
+        decision(reason={"a": SENT}),  # an unhashable reason: rejected
+        decision(note=SENT),  # a valid skip: counted, its text never read
+        decision(issue=8, approver_detail=SENT),  # a valid skip: counted
+        decision(issue=9, **{"title": SENT}),  # a valid skip with an extra key
+        decision(issue=10),  # one plain valid skip
+        {
+            "kind": "cycle",
+            "ts": "2026-11-07T11:00:00Z",
+            "reason": "cycle_complete",
+            "exit": 0,
+            "dry_run": False,
+            "discovery_count": 85,
+        },
+    )
+    (run.state_dir / "audit.jsonl").write_text(
+        "".join(json.dumps(ln) + "\n" for ln in lines), encoding="utf-8"
+    )
+
+    # Both formats, called directly: ``run.status()`` also runs ``slo``, outside this change.
+    run.command("status", "status")
+    run.command("status --json", "status", "--json")
+
+    report = json.loads(run.outputs["status --json"])
+    assert report["skip_counts"] == {
+        "by_reason": {"not_approved": 4},  # only the four valid skips
+        "evidence": "partial",
+        "ignored_lines": 4,  # the four rejected lines show only as this number
+    }
+    assert report["last_discovery"] == {
+        "count": 85,
+        "sample": "latest",
+        "warning": True,
+        "evidence": "partial",
+    }
+    shown = run.outputs["status"].splitlines()
+    assert (
+        "skips in audit tail: not_approved=4 [evidence: partial; ignored lines: 4]"
+        in shown
+    )
+    for label, text in run.outputs.items():
+        assert STEM not in text.upper(), f"the canary reached {label}: {text!r}"
+
+
 # ==============================================================================
 # Errors and the crash line
 # ==============================================================================
