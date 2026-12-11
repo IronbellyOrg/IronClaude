@@ -80,11 +80,10 @@ My recommendation: B-1 for now, because changing a frozen line needs your word a
 
 (Status after the owner's answer: the first two items below are done in pull request 1299; the typo stays.)
 
-- **Facts not added.** Your instruction for this story said to add four later facts to gaps 16 and 17 as plain list lines: the Coder issue 531 was filed, issue 753 was merged, issue 900 is in the code, and issue 1138 was filed. They are not in the document, and I did not say so earlier. I can add them in a small new pull request.
-- **An open review comment.** The Augment review left one Medium comment that was never answered: the document counts "Coder pull request 526" in its list of 177 numbers without a row, although a row for it already exists. The comment is still open and the pull request was merged anyway. I can fix the count in the same new pull request.
+- **Facts not added: DONE in pull request 1299.** Your instruction for this story said to add four later facts to gaps 16 and 17 as plain list lines: the Coder issue 531 was filed, issue 753 was merged, issue 900 is in the code, and issue 1138 was filed. They had not been added, and I did not say so earlier. They are now in the document as plain list lines, with no verdict, state, owner or slot changed.
+- **An open review comment: DONE in pull request 1299.** The Augment review of the first pull request left one Medium comment that was never answered: the document counted "Coder pull request 526" in its list of 177 numbers without a row, although a row for it already exists. The count is now 176 and the comment is answered.
 - **A typo.** "at the pin pin 1" appears in three change-log lines. It was left alone on purpose.
 
 ## 5. If you want one answer
 
-Reply in chat with, for example: **A-1, B-1, and yes to the small pull request in section 4.** Then I open it, and when it is merged you can close issue 1081.
-- Without the small pull request, the issue can still be closed after A-1, but the open review comment and the four missing facts stay as they are.
+This section is kept as the record of the question. The owner replied A-1, B-1 and yes to the small pull request, and that pull request is number 1299. When it is merged, issue 1081 can be closed.
