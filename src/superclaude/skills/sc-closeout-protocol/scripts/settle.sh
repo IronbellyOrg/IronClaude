@@ -19,12 +19,15 @@
 #           settle.sh check                                    (reads three lines on stdin)
 #           <PR> is a number or #<number>. --match carries the match= value of the
 #           branch-landed.sh line; with "differs" every step prints
-#           "escalated why=merge_differs" and writes nothing. Next, every step reads the
-#           pull request and, when it has not merged (empty mergedAt), prints
-#           "escalated why=not_merged" and writes nothing. --dir D is required with
-#           --verdict and is the dir= value of the EVIDENCE line. The repository is the
-#           origin remote of the current directory and nothing else; every gh call
-#           names it with --repo.
+#           "escalated why=merge_differs" and writes nothing. After that, every step that
+#           reads the pull request prints "escalated why=not_merged" and writes nothing to
+#           GitHub or Orca when it has not merged (empty mergedAt). The order inside a
+#           step has exceptions: evidence makes its evidence folder and reads the issue
+#           before the pull request, and task without --dispatch and without --issue-done
+#           prints "escalated why=not_reached" before it reads the pull request.
+#           --dir D is required with --verdict and is the dir= value of the EVIDENCE
+#           line. The repository is the origin remote of the current directory and
+#           nothing else; every gh call names it with --repo.
 # Output  : exactly one stdout line per step, "<ITEM> <status> <key>=<value> ... how=<token>"
 #           or "... why=<token>"; details go to stderr. The status words, the tokens and
 #           the fixed sentences are in refs/settle.md next to this folder's scripts.

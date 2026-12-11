@@ -4711,6 +4711,113 @@ def test_not_merged_check_accepts_the_new_why_token() -> None:
     assert res.code == 0 and res.lines == ["CHECK ok"]
 
 
+# -- the wording of the merge check matches the order of the code (issue 1053) --
+
+MERGE_CHECK_WORDING = {
+    "SKILL.md": (
+        "Right after that check every step also refuses",
+        ("not_reached", "evidence"),
+    ),
+    "refs/settle.md": (
+        "before any other read or write of the step",
+        ("not_reached", "evidence"),
+    ),
+    "design": (
+        "Right after that check each step reads",
+        ("not_reached", "evidence"),
+    ),
+    "settle.sh header": ("Next, every step reads", ("not_reached",)),
+}
+
+
+def _one_line(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _merge_check_line(name: str) -> str:
+    """One logical line per file, found by a text anchor and not a line number."""
+    if name == "settle.sh header":
+        header = SETTLE.read_text(encoding="utf-8").split("set -u -o pipefail", 1)[0]
+        comment = [ln.lstrip("#") for ln in header.splitlines() if ln.startswith("#")]
+        return _one_line(" ".join(comment))
+    path, anchor, starts = {
+        "SKILL.md": (SKILL_MD, "**Wave 2, settle.**", False),
+        "refs/settle.md": (
+            REFS_DIR / "settle.md",
+            "`--match differs` is checked first in every step",
+            True,
+        ),
+        "design": (SPEC_FILE, "`--match` carries", True),
+    }[name]
+    lines = path.read_text(encoding="utf-8").splitlines()
+    found = [ln for ln in lines if (ln.startswith(anchor) if starts else anchor in ln)]
+    assert len(found) == 1, (name, len(found))
+    return _one_line(found[0])
+
+
+@pytest.mark.parametrize("name", list(MERGE_CHECK_WORDING))
+def test_not_merged_wording_drops_the_old_order_claim(name: str) -> None:
+    if name == "design" and not SPEC_FILE.is_file():
+        pytest.skip("the design document is not present")
+    old, needed = MERGE_CHECK_WORDING[name]
+    line = _merge_check_line(name)
+    assert old not in line, name
+    for word in needed:
+        assert word in line, (name, word)
+
+
+def _task_lookup_row(path: Path) -> str:
+    rows = [
+        ln
+        for ln in path.read_text(encoding="utf-8").splitlines()
+        if ln.startswith("| task | `task_lookup_failed` |")
+    ]
+    assert len(rows) == 1, path
+    return rows[0]
+
+
+def test_not_merged_task_lookup_failed_says_to_check_the_merge_first() -> None:
+    rows = [_task_lookup_row(REFS_DIR / "settle.md")]
+    if SPEC_FILE.is_file():
+        rows.append(_task_lookup_row(SPEC_FILE))
+    assert len(set(rows)) == 1, "the two copies of the fixed sentence differ"
+    for row in rows:
+        first = row.index("Check that the pull request merged first")
+        assert first < row.index("set the task by hand")
+        assert "set it by hand" not in row
+
+
+def test_not_merged_design_5_4_reads_the_pull_request_before_orca() -> None:
+    if not SPEC_FILE.is_file():
+        pytest.skip("the design document is not present")
+    text = SPEC_FILE.read_text(encoding="utf-8")
+    section = text.split("### 5.4", 1)[1].split("### 5.5", 1)[0]
+    for marker in ("gh pr view", "not_merged", "not_reached", "run-current"):
+        assert marker in section, marker
+    assert section.index("gh pr view") < section.index("run-current")
+
+
+def test_not_merged_task_without_issue_done_stops_before_the_pull_request(
+    scratch: Scratch,
+) -> None:
+    not_merged_world(scratch)
+    res = scratch.run(SETTLE, "task", "34", "--issue", "12")
+    assert res.code == 1 and res.lines == ["TASK escalated why=not_reached"]
+    assert scratch.gh_calls() == []
+    assert scratch.orca_calls_list() == []
+
+
+def test_not_merged_evidence_reads_the_issue_before_the_pull_request(
+    scratch: Scratch,
+) -> None:
+    not_merged_world(scratch)
+    res = scratch.run(SETTLE, "evidence", "34", "--issue", "12")
+    assert res.code == 1 and res.lines == ["EVIDENCE escalated why=not_merged"]
+    order = [tuple(call[:2]) for call in scratch.gh_calls()]
+    assert order == [("issue", "view"), ("pr", "view")]
+    assert_nothing_changed(scratch)
+
+
 # ---------------------------------------------------------------------------
 # Closeout judges done by the criteria, not by the Fix approach (issue 1083)
 # ---------------------------------------------------------------------------

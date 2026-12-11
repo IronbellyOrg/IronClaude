@@ -1,0 +1,13 @@
+ M docs/designs/sc-closeout.md
+ M plugins/superclaude/skills/sc-closeout-protocol/SKILL.md
+ M plugins/superclaude/skills/sc-closeout-protocol/refs/settle.md
+ M plugins/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
+ M src/superclaude/skills/sc-closeout-protocol/SKILL.md
+ M src/superclaude/skills/sc-closeout-protocol/refs/settle.md
+ M src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
+ M tests/skills/test_closeout_protocol.py
+?? .dev/issues/1053/
+?? .dev/reflect/pre-issueSummary-20261211024633/
+?? .dev/tasks/archive/TASK-WF-issueSummary-20261211-024117/
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261211-031414/
+(staged: none)

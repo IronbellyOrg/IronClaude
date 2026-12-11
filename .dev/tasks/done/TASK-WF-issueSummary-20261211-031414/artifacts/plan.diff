@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261211-024117
++slug: TASK-WF-issueSummary-20261211-031414
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-11"
+@@ -130,7 +130,7 @@
+ 
+ Add these focused tests, each small, and start every new test name with `test_not_merged_` so the `-k` filter below selects them:
+ 
+-- A text test that reads `refs/settle.md`, `SKILL.md`, the settle.sh header (the lines before `set -u -o pipefail`) and `docs/designs/sc-closeout.md` (path `REPO_ROOT / "docs" / "designs" / "sc-closeout.md"`) and asserts that none contains the phrase "before any other read or write of the step" and that refs/settle.md names `not_reached` and `evidence` in its merge-check paragraph.
++- A text test that reads `refs/settle.md`, `SKILL.md`, the settle.sh header and `docs/designs/sc-closeout.md` (path `REPO_ROOT / "docs" / "designs" / "sc-closeout.md"`) and builds one logical line per file from a text anchor, not a line number: for `SKILL.md` the line holding "**Wave 2, settle.**"; for `refs/settle.md` the line starting "`--match differs` is checked first in every step"; for the design the line starting "`--match` carries"; for settle.sh the whole header comment with each leading `#` removed and whitespace collapsed, ending before `set -u -o pipefail`. It asserts that each logical line no longer holds its own old fragment ("Right after that check every step also refuses" for `SKILL.md`; "before any other read or write of the step" for `refs/settle.md`; "Right after that check each step reads" for the design; "Next, every step reads" for the settle.sh header) and does hold the new exception wording: `not_reached` in all four, and `evidence` also in the `SKILL.md`, `refs/settle.md` and design lines (the header already holds the word `evidence` in its usage lines).
+ - A text test that reads the `task_lookup_failed` row of refs/settle.md and of the design and asserts the two sentences are equal, that "Check that the pull request merged first" comes before "set the task by hand" in it, and that "set it by hand" occurs in neither.
+ - A text test that reads design section 5.4 (from the heading "### 5.4" to "### 5.5") and asserts the position of its pull request read step is before the position of "run-current".
+ - A behavior test using `not_merged_world(scratch)` that runs `task 34 --issue 12` without `--issue-done` and asserts `TASK escalated why=not_reached`, `scratch.gh_calls() == []` and no Orca call, so the early stop before the pull request read is pinned.

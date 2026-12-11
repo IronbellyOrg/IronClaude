@@ -1,0 +1,6 @@
+SKILL.md -> fails on old text, as it should: SKILL.md
+refs/settle.md -> fails on old text, as it should: refs/settle.md
+design -> fails on old text, as it should: design
+settle.sh header -> fails on old text, as it should: settle.sh header
+sentence test -> fails on old text, as it should: ValueError
+5.4 test -> fails on old text, as it should: AssertionError gh pr view
