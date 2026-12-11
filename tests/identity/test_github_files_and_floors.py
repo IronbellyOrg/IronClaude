@@ -6,6 +6,7 @@ a list that is not a role may stay; a role value that is missing fails and is na
 
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -13,9 +14,19 @@ import pytest
 import yaml
 
 from superclaude.cli.branch_roles import roles
+from superclaude.cli.issue_watch.defaults import APPROVERS_BRANCH
 
 _REPO = Path(__file__).resolve().parents[2]
 _VALUES = sorted(set(roles(_REPO).values()))
+# The safety lists. The hooks never read the roles file; this test is the only reader.
+_FLOORS = (
+    "src/superclaude/hooks/scripts/launch-level-pre-push.sh",
+    "src/superclaude/hooks/scripts/launch-level-guard.sh",
+    "src/superclaude/skills/sc-git-protocol/scripts/vcs_rules.py",
+    "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py",
+    "src/superclaude/skills/sc-git-protocol/refs/safety.md",
+)
+_TAG = "identity-floor"
 _WORKFLOWS = (
     "test.yml",
     "boundary-guard.yml",
@@ -53,3 +64,27 @@ def test_every_role_value_is_in_the_workflow_branch_lists(name, value):
     for event in events:
         branches = on[event]["branches"]
         assert value in branches, f"{name} {event}.branches lacks {value}: {branches}"
+
+
+def _has_word(line, value):
+    """`value` as a whole name: delimited by anything but letters, digits, `_` and `-`."""
+    return re.search(rf"(?<![A-Za-z0-9_-]){re.escape(value)}(?![A-Za-z0-9_-])", line)
+
+
+@pytest.mark.parametrize("path", _FLOORS)
+def test_every_floor_file_has_tagged_lines_that_hold_every_role_value(path):
+    lines = (_REPO / path).read_text(encoding="utf-8").splitlines()
+    tagged = [line for line in lines if _TAG in line]
+    assert tagged, f"{path} has no line tagged {_TAG}"
+    for line in tagged:
+        for value in _VALUES:
+            assert _has_word(line, value), (
+                f"{path}: a tagged line lacks {value}: {line}"
+            )
+
+
+def test_issue_watcher_approvers_branch_is_the_development_branch():
+    assert APPROVERS_BRANCH == roles(_REPO, "development")["development"], (
+        "src/superclaude/cli/issue_watch/defaults.py APPROVERS_BRANCH is not the "
+        "development value"
+    )
