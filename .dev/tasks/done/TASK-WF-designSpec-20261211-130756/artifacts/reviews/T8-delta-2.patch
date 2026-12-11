@@ -1,0 +1,26 @@
+2c2
+< index a496dd406..662561858 100644
+---
+> index a496dd406..73db9491e 100644
+40c40
+< +| `src/superclaude/skills` (narrow terms) | 33 | 33 | `peer` 25, `wake` 8 |
+---
+> +| `src/superclaude/skills` (narrow terms) | 38 | 33 | `peer` 25, `wake` 13 |
+42c42
+< +| the mirror, narrow terms (extra to its nine-term rows) | 8 matching lines, 5 of them not already in the nine-term rows (lines 385, 386, 388, 389, 390) | 8 | `peer` 5, `WC-18` 2, `ListAgents` 1, `wake` 2 |
+---
+> +| the mirror, narrow terms | 16 | 8 (3 of them, lines 376, 387 and 392, are already rows of the nine-term scan; lines 385, 386, 388, 389 and 390 hold 13 matches and are row N28) | `peer` 11, `WC-18` 2, `ListAgents` 1, `wake` 2 |
+149,150c149,150
+< +| N05 | skills: `sc-coordinator-protocol/SKILL.md` | 25, 60 | `wake` 2 | "`refs/wake.md`", "Wake and adopt" | pre-existing on origin/integration | procedural, not a behaviour claim (other duty: the coordinator's wake file) | none |
+< +| N06 | skills: `sc-coordinator-protocol/refs/wake.md` | 1, 5, 6 | `wake` 3 | "Wave 1: Wake and adopt", "read each wake", "`superclaude coordinator wake-check`" | pre-existing on origin/integration | procedural, not a behaviour claim (other duty: the coordinator's wake file) | none |
+---
+> +| N05 | skills: `sc-coordinator-protocol/SKILL.md` | 25, 60 | `wake` 6 (2 on line 25, 4 on line 60) | "`refs/wake.md`", "Wake and adopt" | pre-existing on origin/integration | procedural, not a behaviour claim (other duty: the coordinator's wake file) | none |
+> +| N06 | skills: `sc-coordinator-protocol/refs/wake.md` | 1, 5, 6 | `wake` 4 (1 on line 1, 1 on line 5, 2 on line 6) | "Wave 1: Wake and adopt", "read each wake", "`superclaude coordinator wake-check`" | pre-existing on origin/integration | procedural, not a behaviour claim (other duty: the coordinator's wake file) | none |
+172c172
+< +| N28 | mirror, narrow terms only: `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md` | 385, 386, 388, 389, 390 | `peer` 5, `WC-18` 2 | the WC-18 bullets: "the read-only peer question of WC-18", "A coordinator asks the peer project's coordinator, read-only", the read-only, no-write-instruction and answer-is-data clauses | pre-existing on origin/integration | procedural, not a behaviour claim (read-only rule text; none of the four terms of REQ-1091006 is stated) | none |
+---
+> +| N28 | mirror, narrow terms only: `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md` | 385, 386, 388, 389, 390 | `peer` 11, `WC-18` 2 (13 matches: 2, 2, 1, 6, 2) | the WC-18 bullets: "the read-only peer question of WC-18", "A coordinator asks the peer project's coordinator, read-only", the read-only, no-write-instruction and answer-is-data clauses | pre-existing on origin/integration | procedural, not a behaviour claim (read-only rule text; none of the four terms of REQ-1091006 is stated) | none |
+174c174
+< +Row totals of the narrow scan: commands N01 to N03 hold 3 lines, agents N04 holds 1, skills N05 to N22 hold 33 (2, 3, 1, 1, 1, 1, 1, 5, 3, 1, 2, 4, 1, 2, 1, 1, 1, 2), plugins N23 to N27 hold 11 (1, 4, 1, 3, 2), and N28 holds the 5 mirror-only lines, so the rows add up to the narrow search counts above.
+---
+> +Row totals of the narrow scan, in matches: commands N01 to N03 hold 3, agents N04 holds 1, skills N05 to N22 hold 38 (6, 4, 1, 1, 1, 1, 1, 5, 3, 1, 2, 4, 1, 2, 1, 1, 1, 2; 33 matching lines), plugins N23 to N27 hold 11 (1, 4, 1, 3, 2), and N28 holds the 13 matches of the five mirror-only lines (the other 3 mirror matches are in rows H2, H3 and H5). The rows therefore add up to the narrow search counts above: 3, 1, 38, 11 and 16.

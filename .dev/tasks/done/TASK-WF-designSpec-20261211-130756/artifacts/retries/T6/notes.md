@@ -1,0 +1,3 @@
+3eaab93dbc43695cceab7a044855275a40dcbc56
+A1 r1-1 F1.1 note docs/designs/peer-coordinator-hook-feasibility-check.md:60 ac=T6.AC2 n,y,n,n Wrong line on a true statement: "says it is read-only" is at src/superclaude/core/WORKER-CONTRACT.md line 392, not 391 (S12 Line cell and the "Facts that bound every point" bullet cite 391 and 393); fix: cite 392 and add it to the S12 Line cell.
+A1 r1-1 F1.2 note docs/designs/peer-coordinator-hook-feasibility-check.md:202 ac=scope n,n,n,n The clause "the allocation of piece p4 is 1.25 hours" has no source in the file and "about 0.5" is not reconciled with the 13:56 to 14:10 UTC record window; no verdict or acceptance check depends on it.

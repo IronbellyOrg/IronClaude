@@ -1,0 +1,4 @@
+ebe0275b9798bcdf59bb9ab709db37342c132efa
+A1 r1-1 F1.1 note docs/designs/peer-coordinator-reply-wakeup-check.md:96 ac=T4.AC3 n,n,n,n The W2 text says the two sources differ on the point in time; the first sentence of the tool description (drain at the receiver next tool round) agrees with the vendor page (between tool calls), and only the scoped teammate sentence differs. Status stays inconclusive either way.
+A1 r1-1 F1.2 note docs/designs/peer-coordinator-reply-wakeup-check.md:31 ac=scope n,n,n,n The Action ledger says no Bash command ran except date -u, while the package holds a pytest log of the retired-link test; the test was run by the orchestrator after the record was written.
+A1 r1-1 F1.3 note docs/designs/peer-coordinator-reply-wakeup-check.md:97 ac=T4.AC3 n,n,n,n W3 rests on one vendor sentence with no second agreeing source or observation; Limits already say it covers no permission mode.
