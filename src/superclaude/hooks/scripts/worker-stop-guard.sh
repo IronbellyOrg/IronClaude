@@ -322,7 +322,8 @@ wsg_env_names() {
 }
 
 # 6. The decision log: one JSON line per handled Stop, appended under the state
-#    folder. Every write is guarded; a failure is ignored and the stop is allowed.
+#    folder. Every write is guarded; wsg_append returns non-zero when the row was not
+#    written, and a stop whose row could not be written is allowed, never blocked.
 # The log is a numbered series and no file is ever renamed, copied or truncated: the
 # newest file is decisions.jsonl (number 0), then decisions.jsonl.1, .2 and so on. A stop
 # appends to the highest-numbered file; when that file is at the limit it starts the next
@@ -334,10 +335,10 @@ wsg_env_names() {
 # file; upgrade if rows must survive that.
 wsg_append() {
     local row=$1 dir=$WSG_STATE_DIR log size f g cur=0 i
-    [ -n "$row" ] || return 0
-    [ ! -L "$dir" ] || return 0
-    mkdir -p "$dir" || return 0
-    [ -d "$dir" ] && [ ! -L "$dir" ] || return 0
+    [ -n "$row" ] || return 1
+    [ ! -L "$dir" ] || return 1
+    mkdir -p "$dir" || return 1
+    [ -d "$dir" ] && [ ! -L "$dir" ] || return 1
     set +f
     for f in "$dir"/decisions.jsonl.*; do
         [[ $f =~ \.jsonl\.([0-9]{1,6})$ ]] || continue
@@ -346,20 +347,20 @@ wsg_append() {
     done
     set -f
     if [ "$cur" -eq 0 ]; then log="$dir/decisions.jsonl"; else log="$dir/decisions.jsonl.$cur"; fi
-    [ ! -L "$log" ] || return 0
+    [ ! -L "$log" ] || return 1
     if [ -e "$log" ]; then
-        [ -f "$log" ] || return 0
+        [ -f "$log" ] || return 1
         size=$(stat -c %s "$log" 2>/dev/null) || size=
         if [[ $size =~ ^[0-9]+$ ]] && [ "$size" -ge 1048576 ]; then
             cur=$((cur + 1))
             log="$dir/decisions.jsonl.$cur"
-            [ ! -L "$log" ] || return 0
+            [ ! -L "$log" ] || return 1
             for ((i = cur > 8 ? cur - 8 : 0; i <= cur - 3; i++)); do
                 if [ "$i" -eq 0 ]; then rm -f -- "$dir/decisions.jsonl"; else rm -f -- "$dir/decisions.jsonl.$i"; fi
             done
         fi
     fi
-    printf '%s\n' "$row" >>"$log" || true
+    printf '%s\n' "$row" >>"$log"
 }
 
 if [ "$WSG_HAVE_JQ" = 0 ]; then
@@ -417,7 +418,14 @@ else
             env_claude_code: $ec
         }') || WSG_ROW=
 fi
-wsg_append "$WSG_ROW"
+WSG_LOGGED=1
+wsg_append "$WSG_ROW" || WSG_LOGGED=0
+# A block with no row would leave an enforced stop with no record, so a failed write
+# allows the stop and gives the block slot back (rm -d removes an empty folder only).
+if [ "$WSG_DECISION" = block ] && [ "$WSG_LOGGED" = 0 ]; then
+    rm -d -- "$WSG_STATE_DIR/blocks/$WSG_DISPATCH_ID.$WSG_BLOCKS"
+    WSG_DECISION=allow
+fi
 # The row is written first. A block is the only thing this script ever prints: one JSON
 # line with the keys decision and reason, never continue.
 if [ "$WSG_DECISION" = block ]; then

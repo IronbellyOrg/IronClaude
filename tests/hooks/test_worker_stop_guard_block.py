@@ -108,7 +108,7 @@ def _stop(
     rows_file = _state(tmp_path) / "decisions.jsonl"
     rows = (
         [json.loads(line) for line in rows_file.read_text().splitlines()]
-        if rows_file.exists()
+        if rows_file.is_file()
         else []
     )
     return done, rows, calls, seconds
@@ -179,5 +179,24 @@ def test_enforce_with_an_open_row_and_a_healthy_orca_blocks(tmp_path):
     assert out["decision"] == "block"
     assert len(calls) == 1
     assert (_state(tmp_path) / "blocks").is_dir()
+    (row,) = rows
+    assert (row["decision"], row["blocks"]) == ("block", 1)
+
+
+def test_enforce_allows_and_frees_the_slot_when_the_row_cannot_be_written(tmp_path):
+    # A folder where decisions.jsonl should be makes every append fail. The stop must be
+    # allowed (no block line), and the slot taken for the block must be given back, so
+    # the next stop with a working log still gets block number 1.
+    log = _state(tmp_path) / "decisions.jsonl"
+    log.mkdir(parents=True)
+    done, rows, calls, _ = _stop(tmp_path)
+    assert done.returncode == 0
+    assert done.stdout == b""
+    assert rows == []
+    assert len(calls) == 1
+    assert list((_state(tmp_path) / "blocks").iterdir()) == []
+    log.rmdir()
+    done, rows, _, _ = _stop(tmp_path)
+    assert json.loads(done.stdout.decode())["decision"] == "block"
     (row,) = rows
     assert (row["decision"], row["blocks"]) == ("block", 1)
