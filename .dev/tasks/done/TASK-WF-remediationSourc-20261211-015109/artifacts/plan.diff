@@ -1,0 +1,25 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261211-014553
++slug: TASK-WF-remediationSourc-20261211-015109
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-11"
+@@ -64,11 +64,11 @@
+ 
+ Depends on: Task 1, Task 2, Task 3
+ 
+-In tests/unit/test_ccsession_tag.py, next to test_orca_tab_record_follows_the_launch_folder_and_worktree (around line 2739), add tests for ccsession --orca-tab-session using the helpers that file already has: a large map (1500 generated tab files and 700 generated project folders) that must finish inside a generous time bound (for example 3 seconds) with the own file present; the own file surviving a run that is killed after the lock (the own entry is written before any scan); a duplicate session id on another pane being removed; a dead entry older than 10 minutes being pruned and a younger one kept; and the stamp throttle (no second prune within 10 minutes). Then run the whole ccsession test file and the repo checks for the changed skill.
++In tests/unit/test_ccsession_tag.py, next to test_orca_tab_record_follows_the_launch_folder_and_worktree (around line 2739), add tests for ccsession --orca-tab-session using the helpers that file already has: a large map (1500 generated tab files and 700 generated project folders) that must finish inside a generous time bound (for example 3 seconds) with the own file present; the own file surviving a run that is killed after the lock (the own entry is written before any scan); a duplicate session id on another pane being removed; a dead entry older than 10 minutes being pruned and a younger one kept; and the stamp throttle (no second prune within 10 minutes). The existing test test_orca_two_tabs_never_reopen_the_same_session (lines 2689 to 2712) changes for the new prune and its 10 minute guard (F1): it ages the dead tab file past 10 minutes with os.utime and removes the stamp file before its last _tab_runs call, and its assertion stays unchanged. Then run the whole ccsession test file and the repo checks for the changed skill.
+ 
+ Acceptance criteria:
+ - The new tests fail on the previous orca_tab_session (the large-map test exceeds its bound there) and pass on the new one.
+-- uv run pytest tests/unit/test_ccsession_tag.py passes with no previously passing test failing.
++- uv run pytest tests/unit/test_ccsession_tag.py passes with no previously passing test failing, including test_orca_two_tabs_never_reopen_the_same_session after the change to it (F1).
+ - ruff check and ruff format --check report nothing for tests/unit/test_ccsession_tag.py.
+ - make sync-dev followed by make verify-sync reports that src/superclaude/skills/ccsession-tag and its .claude copy agree, and git status shows nothing under .claude/ staged.
+ 
