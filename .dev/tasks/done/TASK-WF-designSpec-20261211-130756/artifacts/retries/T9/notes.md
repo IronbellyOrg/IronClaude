@@ -1,0 +1,3 @@
+e9e9750be45d502cf9f9cdf2b04052efc0dcc8fe
+A1 r1-1 F1.1 note docs/designs/peer-coordinator-checks.md:209 ac=scope n,y,n,n The C5 row miscounts its own hits: `MUST` is on lines 77, 86, 124, 125, 154 of the index, line 60 of the wake-up record (inside a fenced quote) and the C5 row itself, which also holds the words SHALL and SHOULD; the pass result does not change; fix: say line 209 is a self-reference with verdict procedural, not a behaviour claim.
+A1 r1-1 F1.2 note docs/designs/peer-coordinator-checks.md:206 ac=scope n,y,n,n The C2 row says the gate table names four check files; it has four rows but names three distinct files (PCC-W twice); the pass result does not change.
