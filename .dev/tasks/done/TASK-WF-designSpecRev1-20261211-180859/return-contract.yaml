@@ -1,0 +1,21 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designSpecRev1-20261211-171844
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 4, "note": 8}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: a92eec4707b8768fbb968755a21581f255c952da6291790c3cb06ffeb68d0ff2
+status: success
+slug: TASK-WF-designSpecRev1-20261211-180859
+plan_path: ./TASK-WF-designSpecRev1-20261211-180859.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261211-issue-1209-closeout-releases-terminal/design-spec-rev1.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1209/.dev/reflect/pre-designSpecRev1-20261211172120/re-review-1.md
+unresolved:
+  - "Medium findings M-3 to M-6 of the review at .dev/reflect/pre-designSpecRev1-20261211172120/REPORT.md are not repaired in the plan by protocol; they are covered at implementation time (Task 10 order after Task 7, Task 12 classification scope over Markdown, a run after each edit group, docs/designs/sc-closeout.md lines 144 to 157)."
+  - "Re-review scope was changed lines plus prior blockers (review 2 of 3); the full review is .dev/reflect/pre-designSpecRev1-20261211172120/REPORT.md (2 blocking, 4 Medium, 8 notes); both blockers resolved."

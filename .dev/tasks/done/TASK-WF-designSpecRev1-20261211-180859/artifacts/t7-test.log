@@ -1,0 +1,6 @@
+E   AssertionError: unclassified git/gh write-verb hits:
+E     src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh [gh pr] pj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || term_out kept why=lookup_failed
+E   assert not [('src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh', 'gh pr', 'pj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || term_out kept why=lookup_failed')]
+=========================== short test summary info ============================
+FAILED tests/skills/test_worker_contract.py::test_every_write_verb_hit_is_classified
+======================== 1 failed, 1231 passed in 2.87s ========================

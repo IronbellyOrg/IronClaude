@@ -363,10 +363,92 @@ if argv[:2] != ["orchestration", argv[1] if len(argv) > 1 else ""]:
 verb = argv[1]
 if verb == "run-current":
     reply({"id": "x", "ok": True, "result": {"run": state.get("run")}})
-if state.get("run") is None and verb in ("task-list", "worker-list", "task-update"):
+if state.get("run") is None and verb in (
+    "task-list",
+    "worker-list",
+    "task-update",
+    "worker-release",
+):
     reply({"ok": False, "error": {"code": "run_required"}}, 1)
+
+
+def all_rows():
+    # Every row of every snapshot and page, so a release shows in whichever one is read next.
+    yield from state.get("workers", [])
+    for page_rows in state.get("pages") or []:
+        yield from page_rows
+    for snap in state.get("snapshots", []):
+        yield from snap.get("workers", [])
+        for page_rows in snap.get("pages") or []:
+            yield from page_rows
+
+
+def current_snapshot():
+    snaps = state.get("snapshots")
+    if snaps:
+        return snaps[min(state.get("reads", 1) - 1, len(snaps) - 1)]
+    return {"workers": state.get("workers", [])}
+
+
 if verb == "worker-list":
-    reply({"ok": True, "result": {"workers": state.get("workers", [])}})
+    # The verified shape of the real answer: rows are .result.workers[] and the page and
+    # scope keys sit beside them. state["pages"] or a snapshot's "pages" serve several pages.
+    if "--cursor" in argv:
+        cursor = argv[argv.index("--cursor") + 1]
+    else:
+        cursor = None
+        state["reads"] = state.get("reads", 0) + 1
+        save()
+    snap = current_snapshot()
+    pages = snap.get("pages") or state.get("pages")
+    if pages:
+        # Page i hands out cursors[i]; a request that carries a cursor gets the page after
+        # the first one that handed it out, so a repeated cursor can model a cycle.
+        cursors = snap.get("cursors") or [f"cur{i + 1}" for i in range(len(pages))]
+        index = cursors.index(cursor) + 1 if cursor else 0
+        rows = pages[index]
+        total = snap.get("totals", [sum(len(p) for p in pages)] * len(pages))[index]
+        more = index + 1 < len(pages)
+        next_cursor = cursors[index] if more else None
+    else:
+        rows = snap.get("workers", [])
+        total = snap.get("total", len(rows))
+        more = False
+        next_cursor = None
+    reply(
+        {
+            "id": "x",
+            "ok": snap.get("ok", True),
+            "result": {
+                "workers": rows,
+                "counts": {"reclaimable": 0, "retained": 0, "released": 0},
+                "page": {
+                    "limit": 100,
+                    "total": total,
+                    "hasMore": more,
+                    "nextCursor": next_cursor,
+                },
+                "warnings": [],
+                "scope": {"source": snap.get("scope", state.get("scope", "bound"))},
+            },
+        }
+    )
+if verb == "worker-release":
+    dispatch = argv[argv.index("--dispatch") + 1]
+    answer = "released"
+    for row in all_rows():
+        if row.get("dispatchId") == dispatch:
+            if row.get("terminalState") == "released":
+                answer = "already_released"
+            elif not state.get("release_noop"):
+                row["terminalState"] = "released"
+    save()
+    # release_exit_code: the release is applied, then the call exits with that code
+    # (a release that worked but whose answer was lost).
+    reply(
+        {"ok": True, "result": {"dispatchId": dispatch, "status": answer}},
+        state.get("release_exit_code", 0),
+    )
 if verb == "task-list":
     reply({"ok": True, "result": {"tasks": state.get("tasks", [])}})
 if verb == "task-update":
@@ -1435,7 +1517,6 @@ def test_settle_script_source_scan() -> None:
     for word in FORBIDDEN_IN_SCRIPT:
         assert word not in text, word
     for word in (
-        "worker-release",
         "worker-stop",
         "worker-abandon",
         "orchestration send",
@@ -1449,6 +1530,9 @@ def test_settle_script_source_scan() -> None:
         "--method",
     ):
         assert word not in text, word
+    # The release verb occurs once, inside cmd_terminal, and nowhere else in the script.
+    assert text.count("worker-release") == 1
+    assert "worker-release" in _fn_body(text, "cmd_terminal")
     assert EM_DASH not in text and EN_DASH not in text
     assert "/home/" not in text and "/Users/" not in text
     assert "src/superclaude" not in text
@@ -3931,6 +4015,7 @@ def test_result_template_holds_every_field_and_parses() -> None:
             "handback_text",
         ),
         "task": ("id", "status", "detail", "dispatch"),
+        "terminal": ("status", "detail", "dispatch_id", "handle", "state"),
     }
     # The shape with the placeholders still in it, and with sample values.
     for text in (block, _sample_yaml(block)):
@@ -4134,8 +4219,9 @@ def test_every_gh_call_names_the_origin_repository_and_the_files_carry_repo(
 
 # -- row 13: Will Not Do scan --------------------------------------------------------------
 
+# worker-release is banned in branch-landed.sh and allowed only in settle.sh, where the
+# terminal step of closeout calls it once (the owner's standing order of 2026-12-04).
 NEVER_IN_A_SCRIPT = (
-    "worker-release",
     "worker-stop",
     "worker-abandon",
     "worker-start",
@@ -4156,6 +4242,8 @@ def test_scripts_hold_none_of_the_forbidden_commands(script: Path) -> None:
     text = script.read_text(encoding="utf-8")
     for word in NEVER_IN_A_SCRIPT:
         assert word not in text, word
+    if script != SETTLE:
+        assert "worker-release" not in text
     for line in text.splitlines():
         if re.search(r"\borca\b", line):
             assert not re.search(r" --(?:issue|pr)\b", line), line
@@ -4868,3 +4956,1066 @@ def test_done_check_says_the_fix_approach_is_never_a_criterion_and_judges_by_beh
         "Judge a Test plan item by the behaviour it checks, not by the file or command it names",
     ):
         assert phrase in flat, phrase
+
+
+# ---------------------------------------------------------------------------
+# settle.sh terminal: the usage gate and gates 1 to 9 (issue 1209)
+# ---------------------------------------------------------------------------
+
+TERM_ISSUE = f"ISSUE settled n={ISSUE_N} links=none how=closed_now note=posted"
+TERM_TASK = "TASK settled id=task_1 how=completed dispatch=completed"
+TERM_AUDIT = f"AUDIT clear n={ISSUE_N} links=closing how=done note=none"
+TERM_NO_VERDICT = f"ISSUE escalated n={ISSUE_N} links=none why=no_verdict note=none"
+TERM_ROW = {
+    "dispatchId": "ctx_1",
+    "taskId": "task_1",
+    "runId": "run-1",
+    "dispatchStatus": "completed",
+    "agentTerminalHandle": "term_1",
+    "terminalState": "reclaimable",
+    "projection": {"nextAction": {"kind": "release"}},
+}
+TERM_ARGS = ("--dispatch", "ctx_1", "--handback-clear")
+TERM_RELEASED = (
+    "TERMINAL released dispatch_id=ctx_1 terminal=term_1 how=released state=released"
+)
+
+
+def term_line(
+    status: str,
+    token: str,
+    *,
+    kind: str = "why",
+    dispatch: str = "ctx_1",
+    handle: str = "none",
+    state: str | None = None,
+) -> str:
+    line = f"TERMINAL {status} dispatch_id={dispatch} terminal={handle} {kind}={token}"
+    return f"{line} state={state}" if state else line
+
+
+def term_world(s: Scratch, *, orca: bool = True, **world: object) -> None:
+    """A merged pull request, a closed issue and, unless ``orca`` is false, one reclaimable row."""
+    make_world(s, state="CLOSED", **world)  # type: ignore[arg-type]
+    if orca:
+        s.install_orca(workers=[dict(TERM_ROW)])
+    s.clear_calls()
+
+
+def term_run(
+    s: Scratch,
+    receipts: list[str] | None = None,
+    args: tuple[str, ...] = TERM_ARGS,
+) -> Result:
+    lines = [TERM_ISSUE, TERM_TASK] if receipts is None else receipts
+    return s.run(
+        SETTLE,
+        "terminal",
+        str(PR_N),
+        *args,
+        stdin="".join(f"{ln}\n" for ln in lines),
+    )
+
+
+def release_calls(s: Scratch) -> list[list[str]]:
+    return [c for c in s.orca_calls_list() if "worker-release" in c]
+
+
+def expect_kept(s: Scratch, res: Result, why: str, *, state: str | None = None) -> None:
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.lines == [term_line("kept", why, state=state)], (res.stdout, res.stderr)
+    assert release_calls(s) == []
+
+
+def expect_no_calls(s: Scratch) -> None:
+    assert s.gh_calls() == [] and s.orca_calls_list() == []
+
+
+# -- gate 0: usage -------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "value", ["--run", "--json", "", " ", "a/b", "a b", "-x", ".hidden"]
+)
+def test_terminal_refuses_a_dispatch_value_that_is_not_an_id(
+    scratch: Scratch, value: str
+) -> None:
+    res = scratch.run(SETTLE, "terminal", str(PR_N), "--dispatch", value)
+    assert res.code == 2 and res.lines == ["SETTLE_FAIL usage"]
+    expect_no_calls(scratch)
+
+
+@pytest.mark.parametrize("value", ["ctx_1", "ctx_a.b-9", "9"])
+def test_terminal_accepts_an_ordinary_dispatch_id(scratch: Scratch, value: str) -> None:
+    res = scratch.run(
+        SETTLE, "terminal", str(PR_N), "--dispatch", value, "--match", "differs"
+    )
+    assert res.code == 0
+    assert res.lines == [term_line("kept", "merge_differs", dispatch=value)]
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["terminal"],
+        ["terminal", "abc"],
+        ["terminal", "0"],
+        ["terminal", "34", "--dispatch"],
+        ["terminal", "34", "--dispatch", "ctx_1", "--dispatch", "ctx_2"],
+        ["terminal", "34", "--handback-clear", "--handback-clear"],
+        ["terminal", "34", "--bogus"],
+        ["terminal", "34", "--match", "bogus"],
+        ["terminal", "34", "--issue", "12"],
+    ],
+)
+def test_terminal_usage_failures_print_setfail_and_call_nothing(
+    scratch: Scratch, argv: list[str]
+) -> None:
+    res = scratch.run(SETTLE, *argv)
+    assert res.code == 2 and res.lines == ["SETTLE_FAIL usage"]
+    expect_no_calls(scratch)
+
+
+# -- gates 1 and 2: no read, no write ------------------------------------------------------
+
+
+def test_terminal_merge_differs_is_kept_with_or_without_a_dispatch(
+    scratch: Scratch,
+) -> None:
+    res = term_run(scratch, [], args=(*TERM_ARGS, "--match", "differs"))
+    expect_kept(scratch, res, "merge_differs")
+    res = scratch.run(SETTLE, "terminal", str(PR_N), "--match", "differs")
+    assert res.code == 0
+    assert res.lines == [term_line("kept", "merge_differs", dispatch="none")]
+    expect_no_calls(scratch)
+
+
+def test_terminal_without_a_dispatch_is_not_applicable(scratch: Scratch) -> None:
+    res = scratch.run(SETTLE, "terminal", str(PR_N), "--handback-clear")
+    assert res.code == 0
+    assert res.lines == [
+        "TERMINAL not_applicable dispatch_id=none terminal=none why=no_dispatch"
+    ]
+    expect_no_calls(scratch)
+
+
+# -- gate 3: the receipts ------------------------------------------------------------------
+
+BAD_RECEIPTS = {
+    "no ISSUE line": [TERM_TASK],
+    "empty input": [],
+    "unknown first word": [TERM_ISSUE, TERM_TASK, "NOTE something"],
+    "two TASK lines": [TERM_ISSUE, TERM_TASK, TERM_TASK],
+    "three ISSUE lines": [TERM_NO_VERDICT, TERM_NO_VERDICT, TERM_ISSUE, TERM_TASK],
+    "earlier ISSUE line is not no_verdict": [
+        f"ISSUE escalated n={ISSUE_N} links=none why=unclear note=none",
+        TERM_ISSUE,
+        TERM_TASK,
+    ],
+    "earlier ISSUE line has another n": [
+        "ISSUE escalated n=99 links=none why=no_verdict note=none",
+        TERM_ISSUE,
+        TERM_TASK,
+    ],
+    "earlier ISSUE line is settled": [TERM_ISSUE, TERM_ISSUE, TERM_TASK],
+    "AUDIT for another n": [
+        TERM_ISSUE,
+        TERM_TASK,
+        "AUDIT clear n=99 links=closing how=done note=none",
+    ],
+    "two AUDIT lines": [TERM_ISSUE, TERM_TASK, TERM_AUDIT, TERM_AUDIT],
+}
+
+
+@pytest.mark.parametrize("case", list(BAD_RECEIPTS))
+def test_terminal_malformed_receipts_are_kept(scratch: Scratch, case: str) -> None:
+    res = term_run(scratch, BAD_RECEIPTS[case])
+    expect_kept(scratch, res, "receipt_invalid")
+    expect_no_calls(scratch)
+
+
+@pytest.mark.parametrize(
+    "receipts",
+    [
+        [TERM_ISSUE, TERM_TASK],
+        [TERM_NO_VERDICT, TERM_ISSUE, TERM_TASK],
+        [TERM_TASK, TERM_NO_VERDICT, TERM_ISSUE],
+        [TERM_ISSUE, "", TERM_TASK],
+    ],
+    ids=["one-line", "two-line", "task-first", "blank-line"],
+)
+def test_terminal_normal_receipt_shapes_pass_gate_3(
+    scratch: Scratch, receipts: list[str]
+) -> None:
+    term_world(scratch)
+    res = term_run(scratch, receipts)
+    assert res.code == 0 and res.lines == [TERM_RELEASED], (res.stdout, res.stderr)
+    assert len(release_calls(scratch)) == 1
+
+
+# -- gate 4: the done proof ----------------------------------------------------------------
+
+DONE_PROOFS = {
+    "closed_now": [TERM_ISSUE, TERM_TASK],
+    "already_closed posted": [
+        f"ISSUE already_final n={ISSUE_N} links=none how=already_closed note=posted",
+        TERM_TASK,
+    ],
+    "already_closed already_there": [
+        f"ISSUE already_final n={ISSUE_N} links=none how=already_closed note=already_there",
+        TERM_TASK,
+    ],
+    "already_closed with an AUDIT clear": [
+        f"ISSUE already_final n={ISSUE_N} links=closing how=already_closed note=none",
+        TERM_TASK,
+        TERM_AUDIT,
+    ],
+}
+
+
+@pytest.mark.parametrize("case", list(DONE_PROOFS))
+def test_terminal_each_done_proof_releases(scratch: Scratch, case: str) -> None:
+    term_world(scratch)
+    res = term_run(scratch, DONE_PROOFS[case])
+    assert res.code == 0 and res.lines == [TERM_RELEASED], (res.stdout, res.stderr)
+    assert len(release_calls(scratch)) == 1
+
+
+UNPROVEN = {
+    "bare closed issue": f"ISSUE already_final n={ISSUE_N} links=none how=already_closed note=none",
+    "bare closed issue with a reason read as data": (
+        f"ISSUE already_final n={ISSUE_N} links=none how=already_closed note=none reason=COMPLETED"
+    ),
+    "closed as not planned after a note": (
+        f"ISSUE already_final n={ISSUE_N} links=none how=already_closed note=posted reason=NOT_PLANNED"
+    ),
+    "closed now but not planned": (
+        f"ISSUE settled n={ISSUE_N} links=none how=closed_now note=posted reason=NOT_PLANNED"
+    ),
+}
+
+
+@pytest.mark.parametrize("case", list(UNPROVEN))
+def test_terminal_a_closed_issue_without_a_done_proof_is_kept(
+    scratch: Scratch, case: str
+) -> None:
+    res = term_run(scratch, [UNPROVEN[case], TERM_TASK])
+    expect_kept(scratch, res, "done_unproven")
+    expect_no_calls(scratch)
+
+
+def test_terminal_an_audit_clear_for_another_how_is_not_a_done_proof(
+    scratch: Scratch,
+) -> None:
+    issue = (
+        f"ISSUE already_final n={ISSUE_N} links=closing how=already_closed note=none"
+    )
+    audit = f"AUDIT clear n={ISSUE_N} links=closing how=not_closing note=none"
+    res = term_run(scratch, [issue, TERM_TASK, audit])
+    expect_kept(scratch, res, "done_unproven")
+
+
+def test_terminal_a_left_open_issue_is_not_done(scratch: Scratch) -> None:
+    issue = (
+        f"ISSUE settled n={ISSUE_N} links=none how=left_open note=posted remaining=2"
+    )
+    res = term_run(scratch, [issue, TERM_TASK])
+    expect_kept(scratch, res, "not_done")
+    expect_no_calls(scratch)
+    # Paired with a failed task: the first gate that matches names the reason.
+    failed = "TASK already_final id=task_1 how=already_failed dispatch=failed"
+    res = term_run(scratch, [issue, failed])
+    expect_kept(scratch, res, "not_done")
+
+
+@pytest.mark.parametrize(
+    "why",
+    [
+        "no_issue_named",
+        "several_issues",
+        "not_an_issue",
+        "issue_lookup_failed",
+        "no_verdict",
+        "unclear",
+        "reopened",
+        "note_failed",
+        "close_failed",
+        "merge_differs",
+        "not_merged",
+    ],
+)
+def test_terminal_an_escalated_issue_item_is_unclear(
+    scratch: Scratch, why: str
+) -> None:
+    issue = f"ISSUE escalated n={ISSUE_N} links=none why={why} note=none"
+    res = term_run(scratch, [issue, TERM_TASK])
+    expect_kept(scratch, res, "unclear")
+    expect_no_calls(scratch)
+
+
+# -- gate 5: the audit ---------------------------------------------------------------------
+
+
+def test_terminal_a_flagged_audit_is_a_pending_hand_back(scratch: Scratch) -> None:
+    flagged = (
+        f"AUDIT flagged n={ISSUE_N} links=closing how=remaining note=none remaining=2"
+    )
+    res = term_run(scratch, [TERM_ISSUE, TERM_TASK, flagged])
+    expect_kept(scratch, res, "handback_pending")
+    expect_no_calls(scratch)
+
+
+def test_terminal_an_escalated_audit_is_kept(scratch: Scratch) -> None:
+    audit = f"AUDIT escalated n={ISSUE_N} links=closing why=unclear note=none"
+    res = term_run(scratch, [TERM_ISSUE, TERM_TASK, audit])
+    expect_kept(scratch, res, "audit_escalated")
+    expect_no_calls(scratch)
+
+
+def test_terminal_a_closing_link_with_no_audit_line_is_kept(scratch: Scratch) -> None:
+    issue = f"ISSUE settled n={ISSUE_N} links=closing how=closed_now note=posted"
+    res = term_run(scratch, [issue, TERM_TASK])
+    expect_kept(scratch, res, "audit_missing")
+    expect_no_calls(scratch)
+    term_world(scratch)
+    res = term_run(scratch, [issue, TERM_TASK, TERM_AUDIT])
+    assert res.lines == [TERM_RELEASED]
+
+
+# -- gate 6: the task ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "task",
+    [
+        None,
+        "TASK escalated why=no_orca",
+        "TASK none_found",
+        "TASK already_final id=task_1 how=already_failed dispatch=failed",
+    ],
+    ids=["no-line", "escalated", "none_found", "already_failed"],
+)
+def test_terminal_a_task_that_is_not_settled_is_open(
+    scratch: Scratch, task: str | None
+) -> None:
+    receipts = [TERM_ISSUE] + ([task] if task else [])
+    res = term_run(scratch, receipts)
+    expect_kept(scratch, res, "task_open")
+    expect_no_calls(scratch)
+
+
+@pytest.mark.parametrize(
+    "task",
+    [
+        "TASK settled id=task_1 how=completed dispatch=dispatched",
+        "TASK settled id=task_1 how=completed dispatch=failed",
+        "TASK settled id=task_1 how=completed",
+        "TASK already_final id=task_1 how=already_completed",
+    ],
+    ids=["dispatched", "failed", "no-dispatch-value", "already_completed-no-value"],
+)
+def test_terminal_only_a_completed_dispatch_passes_gate_6(
+    scratch: Scratch, task: str
+) -> None:
+    res = term_run(scratch, [TERM_ISSUE, task])
+    expect_kept(scratch, res, "dispatch_not_completed")
+    expect_no_calls(scratch)
+
+
+def test_terminal_an_already_completed_task_with_a_completed_dispatch_passes(
+    scratch: Scratch,
+) -> None:
+    term_world(scratch)
+    task = "TASK already_final id=task_1 how=already_completed dispatch=completed"
+    res = term_run(scratch, [TERM_ISSUE, task])
+    assert res.lines == [TERM_RELEASED]
+
+
+# -- gate 7: the attestation ---------------------------------------------------------------
+
+
+def test_terminal_without_handback_clear_the_terminal_is_kept(
+    scratch: Scratch,
+) -> None:
+    res = term_run(scratch, args=("--dispatch", "ctx_1"))
+    expect_kept(scratch, res, "handback_unknown")
+    expect_no_calls(scratch)
+
+
+def test_terminal_reaches_the_orca_gates_only_with_dispatch_and_handback_clear(
+    scratch: Scratch,
+) -> None:
+    term_world(scratch)
+    # A done, merged case with no --dispatch and with no --handback-clear calls nothing.
+    assert term_run(scratch, args=("--handback-clear",)).lines == [
+        "TERMINAL not_applicable dispatch_id=none terminal=none why=no_dispatch"
+    ]
+    assert term_run(scratch, args=("--dispatch", "ctx_1")).lines == [
+        term_line("kept", "handback_unknown")
+    ]
+    expect_no_calls(scratch)
+    # With both, the gh reads and the Orca calls happen and the terminal is released.
+    res = term_run(scratch)
+    assert res.lines == [TERM_RELEASED]
+    assert scratch.gh_calls() and scratch.orca_calls_list()[0][1] == "run-current"
+
+
+# -- gate 8: fresh reads -------------------------------------------------------------------
+
+
+def test_terminal_an_unmerged_pull_request_is_kept_before_any_orca_call(
+    scratch: Scratch,
+) -> None:
+    term_world(scratch)
+    scratch.add_pr(PR_N, state="OPEN")
+    res = term_run(scratch)
+    expect_kept(scratch, res, "not_merged")
+    assert scratch.orca_calls_list() == []
+
+
+@pytest.mark.parametrize("case", ["open", "not_planned"])
+def test_terminal_an_issue_that_is_no_longer_closed_as_done_is_kept(
+    scratch: Scratch, case: str
+) -> None:
+    term_world(scratch)
+    issue = scratch.state["issues"][str(ISSUE_N)]
+    if case == "open":
+        issue["state"], issue["stateReason"] = "OPEN", ""
+    else:
+        issue["stateReason"] = "NOT_PLANNED"
+    scratch.save_state()
+    res = term_run(scratch)
+    expect_kept(scratch, res, "issue_changed")
+    assert scratch.orca_calls_list() == []
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        {"match": "pr view", "exit": 1, "stderr": "boom"},
+        {"match": "pr view", "exit": 0, "stdout": "not json\n"},
+        {"match": "issue view", "exit": 1, "stderr": "boom"},
+        {"match": "issue view", "exit": 0, "stdout": "not json\n"},
+    ],
+    ids=["pr-fails", "pr-not-json", "issue-fails", "issue-not-json"],
+)
+def test_terminal_a_failed_or_malformed_github_read_is_lookup_failed(
+    scratch: Scratch, rule: dict
+) -> None:
+    term_world(scratch)
+    scratch.state["rules"].append(rule)
+    scratch.save_state()
+    res = term_run(scratch)
+    expect_kept(scratch, res, "lookup_failed")
+    assert scratch.orca_calls_list() == []
+
+
+# -- gate 9: Orca and the Run --------------------------------------------------------------
+
+
+def test_terminal_without_orca_is_no_orca(scratch: Scratch) -> None:
+    term_world(scratch, orca=False)
+    res = term_run(scratch)
+    expect_kept(scratch, res, "no_orca")
+
+
+def test_terminal_a_failing_run_current_is_no_orca(scratch: Scratch) -> None:
+    term_world(scratch, orca=False)
+    scratch.install_orca(
+        workers=[dict(TERM_ROW)], rules=[{"match": "run-current", "exit": 1}]
+    )
+    res = term_run(scratch)
+    expect_kept(scratch, res, "no_orca")
+
+
+def test_terminal_with_no_bound_run_is_no_orca_run(scratch: Scratch) -> None:
+    term_world(scratch, orca=False)
+    scratch.install_orca(run=None, workers=[dict(TERM_ROW)])
+    res = term_run(scratch)
+    expect_kept(scratch, res, "no_orca_run")
+    assert [c[1] for c in scratch.orca_calls_list()] == ["run-current"]
+
+
+# ---------------------------------------------------------------------------
+# settle.sh terminal: the snapshot, the row, the race, the release (gates 10 to 13)
+# ---------------------------------------------------------------------------
+
+ORCA_RUN = ["orchestration", "run-current", "--json"]
+ORCA_LIST = ["orchestration", "worker-list", "--json"]
+ORCA_LIST_PAGE_2 = [*ORCA_LIST, "--cursor", "cur1"]
+ORCA_RELEASE = ["orchestration", "worker-release", "--dispatch", "ctx_1", "--json"]
+TERM_GONE = "TERMINAL already_gone dispatch_id=ctx_1 terminal=term_1 how=already_released state=released"
+
+
+def term_row(
+    dispatch: str = "ctx_1",
+    handle: str = "term_1",
+    state: str = "reclaimable",
+    kind: str = "release",
+) -> dict:
+    return {
+        **TERM_ROW,
+        "dispatchId": dispatch,
+        "agentTerminalHandle": handle,
+        "terminalState": state,
+        "projection": {"nextAction": {"kind": kind}},
+    }
+
+
+def pages_of(count: int) -> list[list[dict]]:
+    return [[term_row(f"d{i}", f"h{i}")] for i in range(count)]
+
+
+def term_orca(scratch: Scratch, **state: object) -> None:
+    term_world(scratch, orca=False)
+    scratch.install_orca(**state)
+
+
+def test_terminal_the_target_on_the_second_page_is_found(scratch: Scratch) -> None:
+    term_orca(
+        scratch, snapshots=[{"pages": [[term_row("ctx_9", "term_9")], [term_row()]]}]
+    )
+    res = term_run(scratch)
+    assert res.code == 0 and res.lines == [TERM_RELEASED], (res.stdout, res.stderr)
+    assert scratch.orca_calls_list() == [
+        ORCA_RUN,
+        ORCA_LIST,
+        ORCA_LIST_PAGE_2,
+        ORCA_LIST,
+        ORCA_LIST_PAGE_2,
+        ORCA_RELEASE,
+        ORCA_LIST,
+        ORCA_LIST_PAGE_2,
+    ]
+
+
+GATE_10_FAILURES = {
+    "eleventh page": {"snapshots": [{"pages": [*pages_of(10), [term_row()]]}]},
+    "failed later page": {
+        "snapshots": [{"pages": [[term_row()], [term_row("ctx_2", "h2")]]}],
+        "rules": [{"match": "--cursor", "exit": 1}],
+    },
+    "failed first page": {
+        "workers": [term_row()],
+        "rules": [{"match": "worker-list", "exit": 1}],
+    },
+    "ok false": {"snapshots": [{"workers": [term_row()], "ok": False}]},
+    "cursor cycle": {
+        "snapshots": [{"pages": [*pages_of(2), [term_row()]], "cursors": ["cX"] * 3}]
+    },
+    "bad cursor shape": {
+        "snapshots": [
+            {"pages": [[term_row()], [term_row("d1", "h1")]], "cursors": ["-bad"]}
+        ]
+    },
+    "scope all": {"snapshots": [{"workers": [term_row()], "scope": "all"}]},
+    "scope flag": {"snapshots": [{"workers": [term_row()], "scope": "flag"}]},
+    "total changes between pages": {
+        "snapshots": [
+            {"pages": [[term_row()], [term_row("d1", "h1")]], "totals": [2, 3]}
+        ]
+    },
+    "fewer rows than the total": {"snapshots": [{"workers": [term_row()], "total": 2}]},
+    "fewer rows than the paged total": {
+        "snapshots": [
+            {"pages": [[term_row()], [term_row("d1", "h1")]], "totals": [5, 5]}
+        ]
+    },
+}
+
+
+@pytest.mark.parametrize("case", list(GATE_10_FAILURES))
+def test_terminal_an_unreadable_or_incomplete_snapshot_is_lookup_failed(
+    scratch: Scratch, case: str
+) -> None:
+    term_orca(scratch, **GATE_10_FAILURES[case])
+    res = term_run(scratch)
+    expect_kept(scratch, res, "lookup_failed")
+
+
+IDENTITY = {
+    "no row for the dispatch": ([term_row("ctx_9", "h9")], None),
+    "two rows for the dispatch": ([term_row(), term_row()], None),
+    "an empty handle": ([term_row(handle="")], "reclaimable"),
+}
+
+
+@pytest.mark.parametrize("case", list(IDENTITY))
+def test_terminal_a_row_that_is_not_one_clear_identity_is_kept(
+    scratch: Scratch, case: str
+) -> None:
+    rows, state = IDENTITY[case]
+    term_orca(scratch, workers=rows)
+    expect_kept(scratch, term_run(scratch), "identity_uncertain", state=state)
+
+
+# -- gate 11: the row ----------------------------------------------------------------------
+
+
+def test_terminal_a_released_row_is_already_gone_and_a_rerun_is_too(
+    scratch: Scratch,
+) -> None:
+    term_orca(scratch, workers=[term_row(state="released")])
+    for _ in range(2):
+        res = term_run(scratch)
+        assert res.code == 0 and res.lines == [TERM_GONE], (res.stdout, res.stderr)
+    assert release_calls(scratch) == []
+
+
+def test_terminal_another_active_row_on_the_handle_is_a_shared_handle(
+    scratch: Scratch,
+) -> None:
+    other = term_row("ctx_2", "term_1", "retained", "none")
+    term_orca(scratch, workers=[term_row(), other])
+    res = term_run(scratch)
+    assert res.code == 0
+    assert res.lines == [
+        term_line("kept", "shared_handle", handle="term_1", state="reclaimable")
+    ]
+    assert release_calls(scratch) == []
+
+
+def test_terminal_a_released_row_on_the_same_handle_does_not_block(
+    scratch: Scratch,
+) -> None:
+    other = term_row("ctx_2", "term_1", "released", "none")
+    term_orca(scratch, workers=[other, term_row()])
+    assert term_run(scratch).lines == [TERM_RELEASED]
+
+
+@pytest.mark.parametrize(
+    ("state", "kind"),
+    [
+        ("retained", "none"),
+        ("release_pending", "none"),
+        ("release_unknown", "none"),
+        ("active", "none"),
+        ("reclaimable", "none"),
+    ],
+)
+def test_terminal_a_row_that_does_not_offer_the_release_is_not_releasable(
+    scratch: Scratch, state: str, kind: str
+) -> None:
+    term_orca(scratch, workers=[term_row(state=state, kind=kind)])
+    res = term_run(scratch)
+    assert res.code == 0
+    assert res.lines == [
+        term_line("kept", "not_releasable", handle="term_1", state=state)
+    ]
+    assert release_calls(scratch) == []
+
+
+# -- gate 12: the read right before the release ---------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("second", "line"),
+    [
+        (
+            {"workers": [term_row(state="retained", kind="none")]},
+            term_line("kept", "not_releasable", handle="term_1", state="retained"),
+        ),
+        ({"workers": [term_row(state="released")]}, TERM_GONE),
+        (
+            {"workers": [term_row(), term_row("ctx_2", "term_1", "retained", "none")]},
+            term_line("kept", "shared_handle", handle="term_1", state="reclaimable"),
+        ),
+        (
+            {"workers": [term_row()], "ok": False},
+            term_line("kept", "lookup_failed", handle="term_1", state="reclaimable"),
+        ),
+        ({"workers": []}, term_line("kept", "identity_uncertain")),
+    ],
+    ids=["retained", "released", "shared", "unreadable", "row-gone"],
+)
+def test_terminal_a_snapshot_that_changes_before_the_release_gives_no_release(
+    scratch: Scratch, second: dict, line: str
+) -> None:
+    term_orca(scratch, snapshots=[{"workers": [term_row()]}, second])
+    res = term_run(scratch)
+    assert res.code == 0 and res.lines == [line], (res.stdout, res.stderr)
+    assert release_calls(scratch) == []
+
+
+# -- gate 13: the release and the readback --------------------------------------------------
+
+
+def test_terminal_the_release_runs_once_with_only_the_dispatch_and_json(
+    scratch: Scratch,
+) -> None:
+    term_orca(scratch, workers=[term_row()])
+    res = term_run(scratch)
+    assert res.code == 0 and res.lines == [TERM_RELEASED], (res.stdout, res.stderr)
+    assert scratch.orca_calls_list() == [
+        ORCA_RUN,
+        ORCA_LIST,
+        ORCA_LIST,
+        ORCA_RELEASE,
+        ORCA_LIST,
+    ]
+    assert release_calls(scratch) == [ORCA_RELEASE]
+
+
+@pytest.mark.parametrize(
+    ("code", "why"), [(1, "release_unknown"), (2, "release_failed")]
+)
+def test_terminal_a_failed_release_call_exits_1_with_its_line(
+    scratch: Scratch, code: int, why: str
+) -> None:
+    term_orca(
+        scratch,
+        workers=[term_row()],
+        rules=[{"match": "worker-release", "exit": code}],
+    )
+    res = term_run(scratch)
+    assert res.code == 1
+    assert res.lines == [term_line("failed", why, handle="term_1", state="reclaimable")]
+    assert len(release_calls(scratch)) == 1
+
+
+def test_terminal_a_release_whose_answer_was_lost_is_released_when_the_readback_shows_it(
+    scratch: Scratch,
+) -> None:
+    """Exit 1 is Orca's own 'unknown'; the readback still decides (review of pull request 1307)."""
+    term_orca(scratch, workers=[term_row()], release_exit_code=1)
+    res = term_run(scratch)
+    assert res.code == 0 and res.lines == [TERM_RELEASED], (res.stdout, res.stderr)
+    assert release_calls(scratch) == [ORCA_RELEASE]
+    assert scratch.orca_calls_list()[-1] == ORCA_LIST
+
+
+def test_terminal_an_unknown_release_with_an_unreadable_readback_stays_release_unknown(
+    scratch: Scratch,
+) -> None:
+    row = {"workers": [term_row()]}
+    term_orca(
+        scratch,
+        snapshots=[row, row, {"workers": [term_row()], "ok": False}],
+        release_exit_code=1,
+    )
+    res = term_run(scratch)
+    assert res.code == 1
+    assert res.lines == [
+        term_line("failed", "release_unknown", handle="term_1", state="reclaimable")
+    ]
+    assert len(release_calls(scratch)) == 1
+
+
+def test_terminal_another_failing_exit_is_release_failed_without_a_readback(
+    scratch: Scratch,
+) -> None:
+    term_orca(scratch, workers=[term_row()], release_exit_code=2)
+    res = term_run(scratch)
+    assert res.code == 1
+    assert res.lines == [
+        term_line("failed", "release_failed", handle="term_1", state="reclaimable")
+    ]
+    assert scratch.orca_calls_list()[-1] == ORCA_RELEASE
+
+
+def test_terminal_a_release_that_changes_nothing_is_release_failed_with_the_state(
+    scratch: Scratch,
+) -> None:
+    term_orca(scratch, workers=[term_row()], release_noop=True)
+    res = term_run(scratch)
+    assert res.code == 1
+    assert res.lines == [
+        term_line("failed", "release_failed", handle="term_1", state="reclaimable")
+    ]
+    assert len(release_calls(scratch)) == 1
+
+
+def test_terminal_an_unreadable_readback_is_readback_failed(scratch: Scratch) -> None:
+    row = {"workers": [term_row()]}
+    term_orca(scratch, snapshots=[row, row, {"workers": [term_row()], "ok": False}])
+    res = term_run(scratch)
+    assert res.code == 1
+    assert res.lines == [
+        term_line("failed", "readback_failed", handle="term_1", state="reclaimable")
+    ]
+    assert len(release_calls(scratch)) == 1
+
+
+def test_terminal_a_readback_that_loses_the_row_is_readback_failed(
+    scratch: Scratch,
+) -> None:
+    row = {"workers": [term_row()]}
+    term_orca(scratch, snapshots=[row, row, {"workers": []}])
+    res = term_run(scratch)
+    assert res.code == 1
+    assert res.lines == [term_line("failed", "readback_failed")]
+    assert len(release_calls(scratch)) == 1
+
+
+# -- a full run with the real steps ---------------------------------------------------------
+
+
+def test_terminal_a_full_run_has_one_task_update_one_release_and_a_safe_rerun(
+    scratch: Scratch,
+) -> None:
+    make_world(scratch)
+    scratch.install_orca(tasks=[dict(TASK_ROW)], workers=[term_row()])
+    scratch.clear_calls()
+    directory = get_evidence(scratch)
+    path = write_verdict(directory, verdict_text())
+    issue = run_issue(scratch, verdict=path, directory=directory)
+    audit = scratch.run(
+        SETTLE,
+        "audit",
+        str(PR_N),
+        "--issue",
+        str(ISSUE_N),
+        "--verdict",
+        str(path),
+        "--dir",
+        str(directory),
+    )
+    task = scratch.run(
+        SETTLE, "task", str(PR_N), "--issue", str(ISSUE_N), "--dispatch", "ctx_1"
+    )
+    assert "how=closed_now" in issue.line and audit.line.startswith("AUDIT clear ")
+    assert task.line == "TASK settled id=task_1 how=completed dispatch=completed"
+    receipts = "".join(f"{res.line}\n" for res in (issue, task, audit))
+    first = scratch.run(
+        SETTLE, "terminal", str(PR_N), *TERM_ARGS, "--match", "same", stdin=receipts
+    )
+    assert first.code == 0 and first.lines == [TERM_RELEASED], (first.stderr,)
+    assert len(update_calls(scratch)) == 1
+    assert len(release_calls(scratch)) == 1
+    again = scratch.run(
+        SETTLE, "terminal", str(PR_N), *TERM_ARGS, "--match", "same", stdin=receipts
+    )
+    assert again.code == 0 and again.lines == [TERM_GONE]
+    assert len(release_calls(scratch)) == 1
+    for call in scratch.orca_calls_list():
+        assert call[1] in {
+            "run-current",
+            "worker-list",
+            "task-list",
+            "task-update",
+            "worker-release",
+        }
+        assert "--issue" not in call and "--pr" not in call
+
+
+# ---------------------------------------------------------------------------
+# The files that carry the terminal step (issue 1209)
+# ---------------------------------------------------------------------------
+
+CONTRACT_MD = REPO_ROOT / "src" / "superclaude" / "core" / "WORKER-CONTRACT.md"
+CLEANUP_SCRIPT = REPO_ROOT / "scripts" / "worktree_cleanup.py"
+
+TERMINAL_STATUS_WORDS = (
+    "released",
+    "already_gone",
+    "not_applicable",
+    "kept",
+    "failed",
+)
+TERMINAL_KEPT_TOKENS = (
+    "merge_differs",
+    "receipt_invalid",
+    "not_done",
+    "unclear",
+    "done_unproven",
+    "handback_pending",
+    "audit_escalated",
+    "audit_missing",
+    "task_open",
+    "dispatch_not_completed",
+    "handback_unknown",
+    "not_merged",
+    "issue_changed",
+    "lookup_failed",
+    "no_orca",
+    "no_orca_run",
+    "identity_uncertain",
+    "shared_handle",
+    "not_releasable",
+)
+# not_reached is set by the skill and never printed by the script.
+TERMINAL_OTHER_TOKENS = (
+    "released",
+    "already_released",
+    "no_dispatch",
+    "not_reached",
+    "release_unknown",
+    "release_failed",
+    "readback_failed",
+)
+
+
+def _terminal_tokens_of_the_reference() -> list[str]:
+    text = (REFS_DIR / "settle.md").read_text(encoding="utf-8")
+    return re.findall(r"^\| terminal \| `([a-z_]+)` \|", text, re.M)
+
+
+def test_terminal_tokens_of_the_design_match_the_settle_reference() -> None:
+    tokens = _terminal_tokens_of_the_reference()
+    wanted = (*TERMINAL_KEPT_TOKENS, *TERMINAL_OTHER_TOKENS)
+    assert len(tokens) == len(set(tokens)) == len(wanted) == 26
+    assert sorted(tokens) == sorted(wanted)
+    text = (REFS_DIR / "settle.md").read_text(encoding="utf-8")
+    for word in TERMINAL_STATUS_WORDS:
+        assert _has_token(text, word), word
+    # No terminal token is read by check: the 16 tokens of the escalation table stay 16.
+    assert len(_settle_why_tokens()) == 16
+
+
+def test_the_tokens_settle_sh_can_print_are_the_documented_terminal_tokens() -> None:
+    script = SETTLE.read_text(encoding="utf-8")
+    body = "\n".join(
+        _fn_body(script, name)
+        for name in (
+            "cmd_terminal",
+            "terminal_gate_out",
+            "terminal_decide",
+            "terminal_done_proof",
+        )
+    )
+    printed = set(re.findall(r"term_out \w+ (?:how|why)=(\w+)", body))
+    decisions = set(re.findall(r"DECISION=(\w+)", body)) - {"go", "already_gone"}
+    assert printed | decisions == set(
+        (*TERMINAL_KEPT_TOKENS, *TERMINAL_OTHER_TOKENS)
+    ) - {"not_reached"}
+    statuses = set(re.findall(r"term_out (\w+) (?:how|why)=", body))
+    assert statuses <= set(TERMINAL_STATUS_WORDS)
+
+
+def test_the_terminal_keys_of_the_template_match_the_result_reference() -> None:
+    block = _result_block()
+    keys = set(yaml.safe_load(block)["closeout"]["terminal"])
+    row = next(
+        ln
+        for ln in (REFS_DIR / "result.md").read_text(encoding="utf-8").splitlines()
+        if ln.startswith("| `closeout.terminal` |")
+    )
+    assert keys == set(re.findall(r"`([a-z_]+)`", row.split("|")[2]))
+    assert keys == {"status", "detail", "dispatch_id", "handle", "state"}
+
+
+def test_check_ignores_a_terminal_line() -> None:
+    for extra in (
+        "TERMINAL kept dispatch_id=ctx_1 terminal=none why=handback_unknown\n",
+        "TERMINAL failed dispatch_id=ctx_1 terminal=term_1 why=release_unknown\n",
+        "TERMINAL kept dispatch_id=none terminal=none why=not_a_documented_token\n",
+    ):
+        for stdin in (GOOD_LINES + extra, extra + GOOD_LINES):
+            res = _run_check(stdin)
+            assert res.code == 0 and res.lines == ["CHECK ok"], (stdin, res)
+
+
+def test_wave_2_lists_steps_a_to_e_in_order_and_step_e_is_not_read_by_check() -> None:
+    text = SKILL_MD.read_text(encoding="utf-8")
+    wave = _section(text, "3. **Wave 2, settle.**", "4. **Wave 3,")
+    marks = [
+        "**(a) The find pass.**",
+        "**(b) The done-check",
+        "**(c) Task.**",
+        "**(d) The audit",
+        "**(e) Terminal.**",
+    ]
+    positions = [wave.index(mark) for mark in marks]
+    assert positions == sorted(positions)
+    step_e = wave[positions[-1] :]
+    assert "settle.sh terminal <PR>" in step_e
+    assert "on every run that did not stop" in step_e
+    assert "`check` does not read it" in step_e
+    wave_3 = _section(text, "4. **Wave 3,", "## Return contract")
+    assert "Fill the `terminal` field from the `TERMINAL` line of step (e)" in wave_3
+
+
+def test_the_never_a_worker_sentence_of_the_command_and_the_contract_clause() -> None:
+    command = COMMAND_MD.read_text(encoding="utf-8")
+    assert (
+        "`/sc:closeout` is for a person or the orchestrator, never a worker." in command
+    )
+    contract = CONTRACT_MD.read_text(encoding="utf-8")
+    assert (
+        "`/sc:closeout` stays on the never-as-worker list: a worker never runs it, "
+        "so closeout never releases a worker's own terminal."
+    ) in contract
+
+
+def _terminal_rule_problems(text: str) -> list[str]:
+    """The Will Not line about workers: what it bans and the order it cites."""
+    lines = [ln for ln in text.splitlines() if ln.startswith("- Stop, abandon")]
+    if len(lines) != 1:
+        return ["the worker rule is not one line"]
+    line = lines[0]
+    return [
+        phrase
+        for phrase in (
+            "Stop, abandon or message a worker or its Dispatch",
+            "other than `settle.sh terminal`",
+            "the owner's standing order of 2026-12-04 (O9)",
+            "only the one Dispatch passed as `--dispatch`",
+            "only after a done closeout of a merged pull request with no hand-back pending",
+            "never ends a terminal with the terminal close command",
+        )
+        if phrase not in line
+    ]
+
+
+@pytest.mark.parametrize("path", [SKILL_MD, COMMAND_MD], ids=lambda p: p.name)
+def test_the_will_not_sentence_keeps_its_ban_and_the_standing_order(path: Path) -> None:
+    text = path.read_text(encoding="utf-8")
+    assert _terminal_rule_problems(text) == []
+    # The check fails when the ban on stop, abandon or message, or the order, is lost.
+    for phrase in (
+        "Stop, abandon or message a worker or its Dispatch",
+        "the owner's standing order of 2026-12-04 (O9)",
+        "never ends a terminal with the terminal close command",
+    ):
+        weakened = text.replace(phrase, "", 1)
+        assert _terminal_rule_problems(weakened), phrase
+    # The Orca scope line names both settle.sh steps and nothing else.
+    assert (
+        "- Pass an Orca link flag, or call `orca` anywhere but in `settle.sh task` and `settle.sh terminal`."
+        in text
+    )
+
+
+def test_the_skill_route_and_the_direct_script_route_name_the_same_options() -> None:
+    skill = SKILL_MD.read_text(encoding="utf-8")
+    result = (REFS_DIR / "result.md").read_text(encoding="utf-8")
+    header = SETTLE.read_text(encoding="utf-8")[:3000]
+
+    def options(text: str, start: str) -> set[str]:
+        line = next(ln for ln in text.splitlines() if start in ln)
+        return set(re.findall(r"--[a-z-]+", line[line.index(start) :]))
+
+    wanted = {"--dispatch", "--handback-clear", "--match"}
+    assert options(skill, "settle.sh terminal <PR>") == wanted
+    assert options(result, "settle.sh terminal <PR>") == wanted
+    assert options(header, "settle.sh terminal <PR>") == wanted
+
+
+def test_handback_clear_travels_from_the_command_to_the_script(
+    scratch: Scratch,
+) -> None:
+    command = COMMAND_MD.read_text(encoding="utf-8")
+    option_row = next(
+        ln for ln in command.splitlines() if ln.startswith("| `--handback-clear`")
+    )
+    assert "Without it closeout keeps the terminal." in option_row
+    assert (
+        command.count("[--handback-clear]") == 2
+    )  # the argument-hint and the Usage line
+    skill = SKILL_MD.read_text(encoding="utf-8")
+    assert (
+        "Pass `--dispatch` and `--handback-clear` exactly when the command received them"
+        in skill
+    )
+    # An absent flag keeps the terminal and calls nothing; the flag lets the run go on.
+    term_world(scratch)
+    kept = term_run(scratch, args=("--dispatch", "ctx_1"))
+    assert kept.lines == [term_line("kept", "handback_unknown")]
+    expect_no_calls(scratch)
+    assert term_run(scratch).lines == [TERM_RELEASED]
+
+
+def test_the_cleanup_script_never_names_the_scheduled_tasks_lock() -> None:
+    """The lock file is never whitelisted (issue 881): the archive and retire refusal on it
+    stays visible until the terminal is released."""
+    assert "scheduled_tasks" not in CLEANUP_SCRIPT.read_text(encoding="utf-8")
