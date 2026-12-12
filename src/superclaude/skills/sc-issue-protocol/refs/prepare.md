@@ -13,12 +13,13 @@ Spawn workers with `subagent_type: issue-worker-t<N>` and never pass the `model`
 ## The helper call
 
 ```text
-uv run --no-project python "<skill base>/scripts/issue_prepare.py" --repo <R> --issue <N> --out <D>/prepare.json [--status <word>] [--level <word>] [--membership-reads <1..3>]
+uv run --no-project python "<skill base>/scripts/issue_prepare.py" --repo <R> --issue <N> --out <D>/prepare.json [--status <word>] [--level <word>] [--membership-reads <1..3>] [--assignee <login> | --no-assign] [--no-label]
 ```
 
 - `--prepare-status <word>` becomes `--status <word>`, and `--prepare-level <word>` becomes `--level <word>`; a flag that was not typed is left out of the call. `--prepare` alone passes neither, so the helper assigns and labels only.
+- `--assignee <login>` makes that login the issue's only assignee: after one read of `repos/<R>/collaborators/<login>/permission` that shows `admin`, `maintain` or `write`, it adds the login and removes every other assignee it read. A login without push permission (or a permission that cannot be read) writes nothing for the assignee and prints `not set: assignee: assignee_refused`. `--no-assign` skips every assignee write, `--no-label` skips the trigger label write, and `--assignee` with `--no-assign` is a usage error (exit 2). Without these flags the helper behaves as before: it adds the running login and applies the label.
 - `--membership-reads 1` in claim (the issue is old enough to be on the Project), `--membership-reads 3` in create (a new issue may need a few seconds to reach the Project; the helper waits 3 seconds between reads).
-- The helper uses only the standard library, makes at most 20 GitHub calls and never prints an issue title, body or comment. Only the orchestrator runs it.
+- The helper uses only the standard library, makes at most 30 GitHub calls and never prints an issue title, body or comment. Only the orchestrator runs it.
 
 Exit codes:
 
@@ -35,7 +36,7 @@ Print the helper's stdout lines in this order: assignee, label, Status, Pipeline
 ```text
 prepared: assignee @<login> | label <name> | Status <value> | Pipeline <value>
 already: assignee @<login> | label <name> | Status <value> | Pipeline <value>
-not set: assignee: <write denied (<error>) | not applied after write | lookup failed | issue is closed>
+not set: assignee: <assignee_refused | write denied (<error>) | not applied after write | lookup failed | issue is closed>
 not set: label <name>: <label missing in repo | write denied (<error>) | not applied after write | lookup failed | issue is closed>
 not set: Status <value>: <project not resolved (<no_project|project_ambiguous|project_mismatch>) | issue is not in the Project | more than one live item | field or option not found | current Status is <X> | Pipeline not set | issue is already approved | approval unreadable | write denied (<error>) | not applied after write | lookup failed | issue is closed>
 not set: Pipeline <value>: <the same reasons without "current Status is <X>" and "Pipeline not set">
@@ -55,7 +56,7 @@ Both modes print two fields after their own (`SKILL.md`, Return contract):
 
 ## Repeat and partial failure
 
-The helper reads first and writes only the difference, so a second run on a prepared issue makes no write and prints `already:` lines. A run that stopped half way is finished by running the same command again. It never removes a label, an assignee or a Project value. In every case the claim or create keeps its other results.
+The helper reads first and writes only the difference, so a second run on a prepared issue makes no write and prints `already:` lines. A run that stopped half way is finished by running the same command again. It never removes a label or a Project value, and it removes an assignee only for `--assignee`, which leaves that login as the only one. In every case the claim or create keeps its other results.
 
 - Trigger label missing in the repository: the label is not created; `not set: label <name>: label missing in repo`, `partial`.
 - Issue not on the Project after the reads, two live items, or a Project that cannot be resolved (none, several without a defaults entry, or a watcher config naming another Project): no Status or Pipeline write, one `not set` line each, `partial`. An issue that is not on the Project is reported, never added.
@@ -70,4 +71,4 @@ The helper reads first and writes only the difference, so a second run on a prep
 
 ## Never
 
-The helper and the orchestrator never write the `Approved` field, never record a grant row or any approval, never create a label, a Project item, a Project field or a field option, never set Status or Pipeline on an approved issue, and never move a Status that is neither empty nor Backlog. The typed flag is the person's yes to the four setup writes and nothing more: the owner's `Approved` stays the owner's.
+The helper and the orchestrator never write the `Approved` field, never record a grant row or any approval, never create a label, a Project item, a Project field or a field option, never set Status or Pipeline on an approved issue, and never move a Status that is neither empty nor Backlog. The typed flag is the person's yes to the four setup writes and nothing more (with `--assignee`, removing the other assignees is part of the assignee write, and the only removal there is): the owner's `Approved` stays the owner's.

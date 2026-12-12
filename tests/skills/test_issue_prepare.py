@@ -90,6 +90,7 @@ class World:
         self.status_options = list(STATUS_OPTIONS)
         self.pipeline_options = list(PIPELINE_OPTIONS)
         self.pipeline_field = True
+        self.permissions: dict[str, str] = {}  # collaborator login -> permission
         # any of: assignee, label, mutation (both fields), pipeline_mutation, status_mutation
         self.deny = set()
         # the same names; a write that is accepted but not applied
@@ -144,6 +145,11 @@ class World:
         if head == ["gh", "issue", "edit"]:
             return self._edit(argv)
         if head == ["gh", "api", "--method"]:
+            if "/collaborators/" in argv[4]:
+                permission = self.permissions.get(argv[4].split("/")[-2])
+                if permission is None:
+                    return 1, "", "HTTP 404: Not Found"
+                return 0, permission + "\n", ""
             if not self.approval_readable:
                 return 0, "not json", ""
             return 0, json.dumps({"approved": self.approved}), ""
@@ -167,7 +173,13 @@ class World:
             if "assignee" in self.deny:
                 return 1, "", "HTTP 403: Must have push access\nsecond line"
             if "assignee" not in self.ignore:
-                self.assignees.append(LOGIN)
+                who = argv[argv.index("--add-assignee") + 1]
+                who = LOGIN if who == "@me" else who
+                if who not in self.assignees:  # GitHub keeps one entry per login
+                    self.assignees.append(who)
+                if "--remove-assignee" in argv:
+                    gone = argv[argv.index("--remove-assignee") + 1].split(",")
+                    self.assignees = [a for a in self.assignees if a not in gone]
             return 0, "", ""
         name = argv[argv.index("--add-label") + 1]
         if "label" in self.deny:
@@ -212,6 +224,9 @@ class World:
 
     def mutated_fields(self):
         return [variables["fieldId"] for _, variables in self.mutations]
+
+    def permission_reads(self):
+        return [c for c in self.calls if any("/collaborators/" in a for a in c)]
 
 
 def run(world, tmp_path, *extra, config=None, reads=1):
@@ -764,6 +779,146 @@ def test_an_unreadable_issue_writes_nothing_and_exits_1(tmp_path):
         )
     assert code == 1
     assert buffer.getvalue().splitlines() == ["prepare: failed"]
+
+
+# --- --assignee, --no-assign and --no-label (issue 1267) ----------------------------------
+
+LEAD = "newlead"
+
+
+def test_assignee_replaces_the_other_assignee_and_a_second_run_writes_nothing(tmp_path):
+    world = World(assignees=["someone"])
+    world.permissions[LEAD] = "write"
+    code, lines = run(world, tmp_path, "--assignee", LEAD, "--no-label")
+    assert code == 0
+    assert lines == [f"prepared: assignee @{LEAD}", "prepare: complete"]
+    assert world.assignees == [LEAD]
+    (edit,) = world.issue_edits()
+    assert edit[edit.index("--add-assignee") + 1] == LEAD
+    assert edit[edit.index("--remove-assignee") + 1] == "someone"
+    assert len(world.permission_reads()) == 1
+    assert not [c for c in world.calls if c[:3] == ["gh", "api", "user"]]
+    world.calls.clear()
+    code, lines = run(world, tmp_path, "--assignee", LEAD, "--no-label")
+    assert lines == [f"already: assignee @{LEAD}", "prepare: complete"]
+    assert world.issue_edits() == []
+
+
+def test_assignee_keeps_the_login_already_there_and_removes_the_rest(tmp_path):
+    world = World(assignees=[LEAD, "a", "b"])
+    world.permissions[LEAD] = "admin"
+    code, lines = run(world, tmp_path, "--assignee", LEAD, "--no-label")
+    assert lines == [f"prepared: assignee @{LEAD}", "prepare: complete"]
+    assert world.assignees == [LEAD]
+    assert world.issue_edits()[0][-1] == "a,b"
+
+
+@pytest.mark.parametrize("permission", [None, "read", "none"])
+def test_a_login_without_push_permission_is_refused_before_any_write(
+    tmp_path, permission
+):
+    world = World(assignees=["someone"])
+    if permission:
+        world.permissions[LEAD] = permission
+    code, lines = run(world, tmp_path, "--assignee", LEAD, "--no-label")
+    assert code == 0
+    assert lines == ["not set: assignee: assignee_refused", "prepare: partial"]
+    assert world.issue_edits() == []
+    assert world.assignees == ["someone"]
+    assert len(world.permission_reads()) == 1
+
+
+def test_a_refused_assignee_does_not_stop_the_label(tmp_path):
+    world = World()
+    code, lines = run(world, tmp_path, "--assignee", LEAD)
+    assert "not set: assignee: assignee_refused" in lines
+    assert f"prepared: label {TRIGGER}" in lines
+    assert not [c for c in world.issue_edits() if "--add-assignee" in c]
+
+
+def test_no_label_makes_no_label_write_and_no_assign_makes_no_assignee_write(tmp_path):
+    world = World()
+    code, lines = run(world, tmp_path, "--no-label")
+    assert lines == [f"prepared: assignee @{LOGIN}", "prepare: complete"]
+    assert not [c for c in world.calls if c[:3] == ["gh", "label", "list"]]
+    assert not [c for c in world.issue_edits() if "--add-label" in c]
+    world = World()
+    code, lines = run(world, tmp_path, "--no-assign")
+    assert lines == [f"prepared: label {TRIGGER}", "prepare: complete"]
+    assert not [c for c in world.issue_edits() if "--add-assignee" in c]
+    assert not [c for c in world.calls if c[:3] == ["gh", "api", "user"]]
+    world = World()
+    code, lines = run(world, tmp_path, "--no-assign", "--no-label")
+    assert lines == ["prepare: complete"]
+    assert world.issue_edits() == []
+
+
+def test_without_the_new_flags_the_running_login_is_added_and_others_are_kept(tmp_path):
+    world = World(assignees=["someone"])
+    code, lines = run(world, tmp_path)
+    assert lines == [
+        f"prepared: assignee @{LOGIN}",
+        f"prepared: label {TRIGGER}",
+        "prepare: complete",
+    ]
+    assert world.assignees == ["someone", LOGIN]
+    assert world.permission_reads() == []
+    edits = world.issue_edits()
+    assert edits[0][-2:] == ["--add-assignee", "@me"]
+    assert not [c for c in edits if "--remove-assignee" in c]
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        ("--assignee", LEAD, "--no-assign"),
+        ("--assignee", "-bad"),
+        ("--assignee", "a b"),
+    ],
+)
+def test_a_bad_assignee_request_is_a_usage_error_with_no_gh_call(capsys, extra):
+    world = World()
+    code = ip.main(
+        ["--repo", REPO, "--issue", str(NUMBER), *extra],
+        runner=world,
+        sleep=lambda seconds: None,
+    )
+    assert code == 2
+    assert world.calls == []
+    assert capsys.readouterr().out == ""
+
+
+def test_the_call_cap_is_30_and_the_31st_call_is_refused():
+    assert ip.MAX_CALLS == 30
+    seen = []
+
+    def fake_run(argv, **kwargs):
+        seen.append(argv)
+        return subprocess.CompletedProcess(argv, 0, "ok", "")
+
+    runner = ip.make_runner(run=fake_run)
+    results = [runner(["gh", "api", "user"]) for _ in range(31)]
+    assert len(seen) == 30
+    assert all(rc == 0 for rc, _, _ in results[:30])
+    assert results[30] == (1, "", "call budget exhausted")
+
+
+def test_a_closed_issue_gets_no_write_under_the_new_flags(tmp_path):
+    world = World(state="CLOSED", assignees=["someone"])
+    world.permissions[LEAD] = "write"
+    code, lines = run(world, tmp_path, "--assignee", LEAD)
+    assert code == 0
+    assert lines == [
+        "not set: assignee: issue is closed",
+        f"not set: label {TRIGGER}: issue is closed",
+        "prepare: partial",
+    ]
+    assert world.issue_edits() == []
+    assert world.permission_reads() == []
+    world = World(state="CLOSED")
+    code, lines = run(world, tmp_path, "--no-assign", "--no-label")
+    assert lines == ["prepare: complete"]
+    assert world.issue_edits() == []
 
 
 # --- output hygiene --------------------------------------------------------------------

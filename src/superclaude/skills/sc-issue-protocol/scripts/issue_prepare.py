@@ -6,10 +6,14 @@ exists, as::
 
     issue_prepare.py --repo <owner/repo> --issue <N> --out <dir>/prepare.json
                      [--status <word>] [--level <word>] [--membership-reads <1..3>]
+                     [--assignee <login> | --no-assign] [--no-label]
 
 It makes at most four setup writes, each only when the value is not already
 there: assign the running login, apply the watcher's trigger label, set the
-Project Status, set the Project Pipeline. It reads each value back and prints
+Project Status, set the Project Pipeline. ``--assignee <login>`` makes that login
+the issue's only assignee (it removes the others) after one read that the login
+has push permission; ``--no-assign`` skips every assignee write and ``--no-label``
+skips the label. It reads each value back and prints
 one line per requested item (``prepared:``, ``already:`` or ``not set:``). It
 never writes the approval field or a grant row, it never creates a label, a
 Project item, a Project field or a field option (it applies a label the
@@ -61,7 +65,9 @@ ITEM_ORDER = ("assignee", "label", "Status", "Pipeline")
 # range of cli/issue_watch/launch.py (MAX_ISSUE_NUMBER).
 _REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 MAX_ISSUE_NUMBER = 999_999_999
-MAX_CALLS = 20
+MAX_CALLS = 30
+PUSH_PERMISSIONS = ("admin", "maintain", "write")
+"""The collaborator permissions that may be assigned an issue (push access)."""
 CALL_TIMEOUT_S = 60
 ERROR_LINE_MAX = 200
 MAX_WAIT_S = 30
@@ -280,6 +286,9 @@ class Context(NamedTuple):
     config_dir: Path
     run: Runner
     sleep: Callable[[float], None]
+    assignee: str | None = None  # --assignee: the one login the issue should have
+    no_assign: bool = False  # --no-assign: no assignee write
+    no_label: bool = False  # --no-label: no label write
 
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
@@ -294,6 +303,9 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--membership-reads", type=int, default=1)
     parser.add_argument("--membership-wait-s", type=float, default=3)
     parser.add_argument("--config-dir", default="~/.config/superclaude")
+    parser.add_argument("--assignee", default=None)
+    parser.add_argument("--no-assign", action="store_true")
+    parser.add_argument("--no-label", action="store_true")
     return parser.parse_args(argv)
 
 
@@ -318,6 +330,10 @@ def validate(args: argparse.Namespace) -> str | None:
         return "--membership-reads must be 1, 2 or 3"
     if not 0 <= args.membership_wait_s <= MAX_WAIT_S:
         return f"--membership-wait-s must be from 0 to {MAX_WAIT_S}"
+    if args.assignee is not None and not _LOGIN.fullmatch(args.assignee):
+        return "--assignee must be a GitHub login"
+    if args.assignee is not None and args.no_assign:
+        return "--assignee and --no-assign cannot be used together"
     return None
 
 
@@ -447,6 +463,21 @@ def read_login(ctx: Context) -> str | None:
     return login if rc == 0 and _LOGIN.fullmatch(login) else None
 
 
+def may_push(ctx: Context, login: str) -> bool:
+    """True when ``login`` is a collaborator with push permission: the one read."""
+    rc, out, _ = ctx.run(
+        [
+            "gh",
+            "api",
+            "--method",
+            "GET",
+            f"repos/{ctx.repo}/collaborators/{login}/permission",
+        ]
+        + ["--jq", ".permission"]
+    )
+    return rc == 0 and out.strip() in PUSH_PERMISSIONS
+
+
 def read_approval(ctx: Context) -> str:
     """``yes``, ``no`` or ``unreadable``: the one read of the approval field."""
     rc, out, _ = ctx.run(
@@ -488,7 +519,11 @@ def denied(report: Report, stderr: str) -> str:
 
 def mark_closed(ctx: Context, report: Report, label: str) -> None:
     """A closed issue gets no write: every requested item says so."""
-    subjects = {"assignee": "assignee", "label": _label_subject(label)}
+    subjects = {}
+    if not ctx.no_assign:
+        subjects["assignee"] = "assignee"
+    if not ctx.no_label:
+        subjects["label"] = _label_subject(label)
     if ctx.status:
         subjects["Status"] = f"Status {ctx.status}"
     if ctx.level:
@@ -505,23 +540,34 @@ def _label_subject(name: str) -> str:
 def sync_issue_side(
     ctx: Context, report: Report, issue: Issue, login: str | None, label: str
 ) -> None:
-    """Assign the running login and apply the trigger label; read both back once."""
+    """Assign the running login (or the one ``--assignee`` login) and apply the trigger
+    label; read both back once. ``--no-assign`` and ``--no-label`` skip their item."""
     subject = _label_subject(label)
     added_assignee = added_label = False
-    if login is None:
+    target = ctx.assignee or login
+    have = {a.casefold() for a in issue.assignees}
+    if ctx.no_assign:
+        pass
+    elif target is None:
         report.not_set("assignee", "assignee", "lookup failed")
-    elif login.casefold() in (a.casefold() for a in issue.assignees):
-        report.already("assignee", f"assignee @{login}")
+    elif (have == {target.casefold()}) if ctx.assignee else (target.casefold() in have):
+        report.already("assignee", f"assignee @{target}")
+    elif ctx.assignee and not may_push(ctx, target):
+        report.not_set("assignee", "assignee", "assignee_refused")
     else:
-        rc, _, err = ctx.run(
-            ["gh", "issue", "edit", str(ctx.issue), "--repo", ctx.repo]
-            + ["--add-assignee", "@me"]
-        )
+        argv = ["gh", "issue", "edit", str(ctx.issue), "--repo", ctx.repo]
+        argv += ["--add-assignee", target if ctx.assignee else "@me"]
+        others = [a for a in issue.assignees if a.casefold() != target.casefold()]
+        if ctx.assignee and others:
+            argv += ["--remove-assignee", ",".join(others)]
+        rc, _, err = ctx.run(argv)
         if rc == 0:
             added_assignee = True
         else:
             report.not_set("assignee", "assignee", denied(report, err))
-    if not _LABEL_NAME.fullmatch(label):
+    if ctx.no_label:
+        pass
+    elif not _LABEL_NAME.fullmatch(label):
         report.not_set("label", subject, "label name not allowed")
     elif label.casefold() in (name.casefold() for name in issue.labels):
         report.already("label", subject)
@@ -543,11 +589,14 @@ def sync_issue_side(
     if not (added_assignee or added_label):
         return
     after = read_issue(ctx)
-    if added_assignee and login is not None:
+    if added_assignee and target is not None:
+        now = {a.casefold() for a in after.assignees} if after else set()
         if after is None:
             report.not_set("assignee", "assignee", "lookup failed")
-        elif login.casefold() in (a.casefold() for a in after.assignees):
-            report.prepared("assignee", f"assignee @{login}")
+        elif (
+            (now == {target.casefold()}) if ctx.assignee else (target.casefold() in now)
+        ):
+            report.prepared("assignee", f"assignee @{target}")
         else:
             report.not_set("assignee", "assignee", "not applied after write")
     if added_label:
@@ -877,7 +926,7 @@ def prepare(ctx: Context, report: Report) -> None:
     if issue.state != "OPEN":
         mark_closed(ctx, report, settings.trigger_label)
         return
-    login = read_login(ctx)
+    login = None if ctx.no_assign or ctx.assignee else read_login(ctx)
     if ctx.status or ctx.level:
         report.approval = read_approval(ctx)
     sync_issue_side(ctx, report, issue, login, settings.trigger_label)
@@ -916,6 +965,9 @@ def main(
         config_dir=Path(args.config_dir).expanduser(),
         run=runner or make_runner(),
         sleep=sleep,
+        assignee=args.assignee,
+        no_assign=args.no_assign,
+        no_label=args.no_label,
     )
     report = Report()
     prepare(ctx, report)
