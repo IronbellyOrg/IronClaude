@@ -103,6 +103,12 @@ filters older unresolved root findings; outdated roots still need independent ev
 > `rereview_request_count <= max_rounds`. The re-trigger does **not** itself increment
 > `round_counter`; INV-001's edge and gate are unchanged.
 
+The initial review triggers of the draft guard are not push cycles: they carry the reserved cycle `run`
+and are excluded from `rereview_request_count`. They are posted while the PR is still a draft, right
+after the poll baseline is captured, so a review that answers them is never older than the baseline
+(`refs/merge-guard.md`, Engage). The re-trigger comments of later push cycles also go out while the PR
+is a draft, because the guard stays held until its final decision.
+
 The `round_counter` ticks ONLY when the subsequent poll attributes the re-review to our pushed SHA (the
 relocated INV-001 increment at `S5_AWAITING_REREVIEW → S2_CLASSIFY`), once per cycle however many
 reviewers were re-triggered. A timed-out re-trigger (no re-triggered reviewer's re-review attributed

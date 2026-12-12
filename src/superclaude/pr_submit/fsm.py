@@ -38,8 +38,9 @@ DEFAULT_SILENCE_TIMEOUT = 300
 # Tier 1 (`uv lock`) can run the PR's build code, so it is opt-in: the default
 # is detect-and-report only (PR #378 finding C5).
 DEFAULT_CONFLICT_MAX_TIER = 0
-# Issue #375: at --monitor 3 the merge guard holds the PR as a draft while a fix
-# cycle runs. The flag is accepted and inert below ordinal 3; ``off`` disables it.
+# Issues #375 and #1047: at --monitor 3 the merge guard holds the PR as a draft from
+# create or attach until the final decision. The flag is accepted and inert below
+# ordinal 3; ``off`` disables it.
 DEFAULT_MERGE_GUARD = "draft"
 # `--frozen-head` (issue 1276): the PR head must not change, so the effective monitor
 # ordinal is capped at 1 (read, verify, report; no edit, push, reply or draft change)

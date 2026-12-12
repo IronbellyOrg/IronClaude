@@ -1,0 +1,3 @@
+140f5b09d35c756b3b50f7bbd6d589b7611d08b9
+A1 r1-1 F1.2 minor tests/pr_submit/test_merge_guard_scenarios.py:462 ac=scope n,n,n,n a review_detected counted as an answer without comparing head_sha to the live head; fixed in the A2 pass together with the blocker F1.1 (answers now count only for the live head), covered by test_a_review_of_another_head_does_not_answer_a_stream
+A2 r2-1 F2.1 note tests/pr_submit/test_merge_guard_scenarios.py:607 ac=scope n,n,n,n final_head_reviewed compares every review_detected head with the live head, where source 6.4 says each reviewer's last attributed review; disclosure only, nothing rests on it

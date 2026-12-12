@@ -1,0 +1,8 @@
+MOVED ./artifacts/t6-tests.log -> .dev/tasks/to-do/TASK-WF-designSpecR1-20261212-013003/artifacts/retries/T6/artifacts-2/t6-tests.log
+MOVED ./artifacts/t6-lint.log -> .dev/tasks/to-do/TASK-WF-designSpecR1-20261212-013003/artifacts/retries/T6/artifacts-2/t6-lint.log
+MOVED ./artifacts/t6-grep.log -> .dev/tasks/to-do/TASK-WF-designSpecR1-20261212-013003/artifacts/retries/T6/artifacts-2/t6-grep.log
+SWEEP refs/superclaude/implement/TASK-WF-designSpecR1-20261212-013003/retry/T6/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED tests/pr_submit/test_merge_guard_scenarios.py
+DONE
+exit=0
