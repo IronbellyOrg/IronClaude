@@ -49,6 +49,19 @@ def parse_key(text: str) -> tuple[str, int]:
     return m.group(1), int(m.group(2))
 
 
+# A blocker in a repository the team file does not list is named `<owner>/<name>#<number>` (snapshot.py); it has no display key.
+RE_EXTERNAL = re.compile(r"^([A-Za-z0-9._-]+/[A-Za-z0-9._-]+)#([1-9][0-9]{0,8})$")
+
+
+def sort_key(text: str) -> tuple:
+    """The sort key of a display key or an external identity: display keys first, in key order, then external ones by repository and number."""
+    ext = RE_EXTERNAL.fullmatch(text or "")
+    if ext:
+        return (1, ext.group(1).lower(), int(ext.group(2)))
+    prefix, number = parse_key(text)
+    return (0, prefix, number)
+
+
 class KeyTable:
     """The keys of one run: display key <-> identity, checked on build.
 

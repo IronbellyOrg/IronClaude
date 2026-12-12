@@ -383,46 +383,40 @@ def story_rows(inp: Inputs, key: str, route: str, plan: Plan) -> list:
         else []
     )
     level, why = pipeline_level(inp, key)
-    pipe_rows = (
-        [
-            piece(
-                inp,
-                key,
-                "pipeline",
-                inp.cfg["release"]["pipeline_field"],
-                level,
-                live["pipeline"],
-                ids(board_rows),
-                why,
-                route,
-            )
-        ]
-        if on("pipeline")
-        else []
+    pipe_row = piece(
+        inp,
+        key,
+        "pipeline",
+        inp.cfg["release"]["pipeline_field"],
+        level,
+        live["pipeline"],
+        ids(board_rows),
+        why,
+        route,
     )
+    pipe_rows = [pipe_row] if on("pipeline") else []
     word = status_word(inp, key)
-    stat_rows = (
-        [
-            piece(
-                inp,
-                key,
-                "status",
-                inp.cfg["release"]["status_field"],
-                RELEASE["status_words"][word],
-                live["status"],
-                ids(pipe_rows),
-                "status",
-                route,
-                writable=("", "Backlog"),
-            )
-        ]
-        if on("status")
-        else []
+    stat_row = piece(
+        inp,
+        key,
+        "status",
+        inp.cfg["release"]["status_field"],
+        RELEASE["status_words"][word],
+        live["status"],
+        ids(pipe_rows),
+        "status",
+        route,
+        writable=("", "Backlog"),
     )
+    stat_rows = [stat_row] if on("status") else []
     rows += label_rows + pipe_rows + stat_rows
+    # a switched-off piece is not planned, but a value it leaves on the issue still blocks `approved`
+    unwritten = [
+        r for r, kept in ((pipe_row, pipe_rows), (stat_row, stat_rows)) if not kept
+    ]
 
     blockers = []  # the approved row, only when every condition plan-writes can see holds
-    for r in rows:
+    for r in rows + unwritten:
         if r["blocks approved"] == "yes":
             if r["kind"] == "assignee-add":
                 leaving = {

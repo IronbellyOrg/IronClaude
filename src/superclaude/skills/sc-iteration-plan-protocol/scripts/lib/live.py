@@ -82,7 +82,7 @@ def projection(
                 else (item.get("iteration") or NO_ITERATION),
                 "milestone": (issue or {}).get("milestone", ""),
                 "open_blockers": ",".join(
-                    sorted(open_by.get(k, []), key=keymod.parse_key)
+                    sorted(open_by.get(k, []), key=keymod.sort_key)
                 )
                 if issue
                 else "",

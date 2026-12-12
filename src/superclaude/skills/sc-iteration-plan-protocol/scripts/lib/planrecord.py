@@ -56,7 +56,11 @@ LEFT, RIGHT = (
     "\ue000",
     "\ue001",
 )  # private-use characters no real text holds: they fence a marked issue key
-MARK = re.compile(LEFT + r"([A-Z][A-Z0-9]{1,7}-[1-9][0-9]*)" + RIGHT)
+MARK = re.compile(
+    LEFT
+    + r"([A-Z][A-Z0-9]{1,7}-[1-9][0-9]*|[A-Za-z0-9._-]+/[A-Za-z0-9._-]+#[1-9][0-9]*)"
+    + RIGHT
+)  # a display key, or a blocker of a repository the team file does not list
 KEYED = re.compile(
     r"(?<![A-Za-z0-9-])([A-Z][A-Z0-9]{1,7})-([1-9][0-9]*)(?![A-Za-z0-9])"
 )

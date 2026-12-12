@@ -87,6 +87,13 @@ def repo_of(cfg: dict, key: str) -> str:
 
 def ref(inp: Inputs, key: str) -> str:
     """`<repository> #<number> (<title>)`: the one way an issue is named to an owner."""
+    external = keymod.RE_EXTERNAL.fullmatch(
+        key
+    )  # a blocker in a repository the team file does not list
+    if external:
+        return render.issue_ref(
+            external.group(1), int(external.group(2)), "not read in this run"
+        )
     row = inp.keys.get(key)
     number = int(row["number"]) if row else keymod.parse_key(key)[1]
     title = safe(row["title"]) if row else "not read in this run"
@@ -261,7 +268,7 @@ def start_info(
         "between_people": sorted(
             between, key=lambda b: (keymod.parse_key(b["story"]), b["kind"])
         ),
-        "external": sorted(set(external), key=keymod.parse_key),
+        "external": sorted(set(external), key=keymod.sort_key),
         "after_state": after_state,
         "notes": sorted(set(notes)),
     }

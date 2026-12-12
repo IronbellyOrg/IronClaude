@@ -556,6 +556,27 @@ def test_a_kind_the_config_switches_off_is_not_planned():
     )
 
 
+@pytest.mark.parametrize(
+    "piece_name,live,blocked",
+    [
+        ("pipeline", {"pipeline": "Worktree"}, True),
+        ("pipeline", {"pipeline": ""}, False),
+        ("status", {"status": "Spec"}, True),
+        ("status", {"status": ""}, False),
+    ],
+)
+def test_a_switched_off_pipeline_or_status_write_still_lets_a_set_value_block_approved(
+    piece_name, live, blocked
+):
+    plan = plan_of(stories={"WEB-1": live}, writes={piece_name: False})
+    assert piece_name not in kinds_of(plan)
+    assert ("approved" in kinds_of(plan)) == (not blocked)
+    assert (
+        any(f"the {piece_name} is already set to" in line for line in plan.start_left)
+        == blocked
+    )
+
+
 # ---------------------------------------------------------------- the verb: fourteen columns, byte-equal rerun, the live read it stands on
 def test_the_verb_writes_exactly_the_fourteen_columns_and_a_second_run_leaves_the_file_byte_equal(
     world, live_box, capsys
