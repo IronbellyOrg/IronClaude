@@ -344,28 +344,120 @@ def test_the_worker_ends_itself_at_its_own_deadline(where):
     assert read(where).status == "running"  # it wrote nothing at the end
 
 
+def tick_with(where, pythonpath: str):
+    """One real tick whose worker gets exactly this ``PYTHONPATH`` (the shared ``ENV`` is not changed)."""
+    return worker.run_tick(
+        where.root,
+        specs=[spec_for("ok")],
+        refs=["fake_modules:S_ok"],
+        state_home=where.home,
+        env={**ENV, "PYTHONPATH": pythonpath},
+    )
+
+
+def ran_ok(result) -> bool:
+    return result.status == "ran" and result.modules[0]["status"] == "success"
+
+
 def test_a_checkout_cannot_shadow_the_workers_own_imports(where, tmp_path):
-    # The worker runs with cwd = the scanned checkout; a package or stdlib module in it must not load.
+    # The worker runs with cwd = the scanned checkout; nothing in it may load before the engine's own code.
     ran = tmp_path / "shadow-ran"
     code = f"open({str(ran)!r}, 'a').write('x')\n"
     (where.root / "superclaude").mkdir()
     (where.root / "superclaude" / "__init__.py").write_text(code)
     (where.root / "signal.py").write_text(code)
-    env = {
-        **ENV,
-        "PYTHONPATH": f"{HERE}{os.pathsep}",
-    }  # a trailing separator is an empty element: the cwd
+    (where.root / "sitecustomize.py").write_text(
+        code
+    )  # runs during start-up, before any boot code
 
-    result = worker.run_tick(
-        where.root,
-        specs=[spec_for("ok")],
-        refs=["fake_modules:S_ok"],
-        state_home=where.home,
-        env=env,
-    )
+    # a trailing separator is an empty element, which CPython resolves to the cwd
+    result = tick_with(where, f"{HERE}{os.pathsep}")
 
     assert not ran.exists()
-    assert result.status == "ran" and result.modules[0]["status"] == "success"
+    assert ran_ok(result)
+
+
+def test_a_relative_pythonpath_entry_cannot_reach_into_the_checkout(
+    where, tmp_path, monkeypatch
+):
+    ran = tmp_path / "shadow-ran"
+    shadow = where.root / "src" / "superclaude"
+    shadow.mkdir(parents=True)
+    (shadow / "__init__.py").write_text(f"open({str(ran)!r}, 'a').write('x')\n")
+    monkeypatch.chdir(tmp_path)  # the controller's cwd is not the checkout
+
+    result = tick_with(where, f"{HERE}{os.pathsep}src")  # "src" is <controller cwd>/src
+
+    assert not ran.exists()
+    assert ran_ok(result)
+
+
+def test_a_relative_pythonpath_entry_is_resolved_against_the_controllers_cwd(
+    where, monkeypatch
+):
+    monkeypatch.chdir(
+        HERE.parent
+    )  # "engine" is then the folder that holds fake_modules
+
+    assert ran_ok(tick_with(where, "engine"))
+
+
+def test_an_absolute_pythonpath_entry_inside_the_checkout_is_honoured(where):
+    lib = where.root / "lib"  # a self-scan keeps its own absolute entries
+    lib.mkdir()
+    (lib / "fake_modules.py").write_text((HERE / "fake_modules.py").read_text())
+
+    assert ran_ok(tick_with(where, str(lib)))
+
+
+def test_worker_env_resolves_relative_entries_and_never_changes_its_argument(
+    monkeypatch,
+):
+    monkeypatch.chdir(HERE)
+    sep = os.pathsep
+    given = {"PYTHONPATH": f"a{sep}{sep}/b", "PYTHONUSERBASE": "ub", "X": "1"}
+    snapshot = dict(given)
+
+    out = worker._worker_env(given)
+
+    assert out == {
+        "PYTHONPATH": f"{os.path.abspath('a')}{sep}/b",
+        "PYTHONUSERBASE": os.path.abspath("ub"),
+        "X": "1",
+    }
+    assert given == snapshot
+
+
+def test_worker_env_leaves_alone_what_it_has_no_reason_to_change(monkeypatch):
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    monkeypatch.delenv("PYTHONUSERBASE", raising=False)
+    plain = {"X": "1"}
+
+    assert worker._worker_env(None) is None  # None still means inherit
+    assert worker._worker_env(plain) is plain
+    assert worker._worker_env({"PYTHONPATH": "/a", "PYTHONUSERBASE": "/u"}) == {
+        "PYTHONPATH": "/a",
+        "PYTHONUSERBASE": "/u",
+    }
+
+
+def test_worker_env_with_no_env_reads_the_environment_at_call_time(monkeypatch):
+    monkeypatch.setenv("PYTHONPATH", "rel")
+
+    assert worker._worker_env(None)["PYTHONPATH"] == os.path.abspath("rel")
+
+
+def test_worker_env_drops_an_entry_that_would_split_at_the_separator(
+    monkeypatch, tmp_path
+):
+    odd = tmp_path / f"a{os.pathsep}b"
+    odd.mkdir()
+    monkeypatch.chdir(odd)
+
+    assert worker._worker_env({"PYTHONPATH": f"rel{os.pathsep}/ok"})["PYTHONPATH"] == (
+        "/ok"
+    )
+    assert worker._worker_env({"PYTHONPATH": os.pathsep})["PYTHONPATH"] == ""
 
 
 def test_the_worker_deadline_also_ends_a_module_s_child_process(where):

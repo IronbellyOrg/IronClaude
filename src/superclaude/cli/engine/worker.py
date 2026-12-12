@@ -320,6 +320,27 @@ def plan_tick(
     return due
 
 
+def _worker_env(env: dict[str, str] | None) -> dict[str, str] | None:
+    """``env`` with the cwd-relative Python start-up variables resolved here, in the controller.
+
+    The worker starts with the scanned checkout as its cwd. CPython resolves ``PYTHONPATH`` elements
+    and ``PYTHONUSERBASE`` against that cwd before any boot code runs, so an empty or relative one would
+    point into the checkout. They are resolved against the controller's cwd instead. Empty elements are
+    dropped; a resolved entry that holds the path separator is dropped (it would split in two). A
+    caller's dict is never changed, and ``None`` (inherit) stays ``None`` when there is nothing to fix.
+    """
+    src = os.environ if env is None else env
+    if not (src.get("PYTHONPATH") or src.get("PYTHONUSERBASE")):
+        return env
+    out = dict(src)
+    if out.get("PYTHONPATH"):
+        parts = (os.path.abspath(p) for p in out["PYTHONPATH"].split(os.pathsep) if p)
+        out["PYTHONPATH"] = os.pathsep.join(p for p in parts if os.pathsep not in p)
+    if out.get("PYTHONUSERBASE"):
+        out["PYTHONUSERBASE"] = os.path.abspath(out["PYTHONUSERBASE"])
+    return out
+
+
 def run_tick(
     root: str | os.PathLike,
     *,
@@ -360,7 +381,7 @@ def run_tick(
             proc = subprocess.Popen(
                 argv,
                 cwd=resolved,
-                env=env,
+                env=_worker_env(env),
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
