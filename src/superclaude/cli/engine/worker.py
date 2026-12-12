@@ -337,7 +337,7 @@ def _worker_env(
     never changed.
     """
     out = dict(os.environ if env is None else env)
-    carried = [_absolute_entries(out.get("PYTHONPATH", "")), _user_site()]
+    carried = [_absolute_entries(out.get("PYTHONPATH", "")), _user_site(root)]
     out[WORKER_PATH_VAR] = os.pathsep.join(p for p in carried if p)
     # The worker's own children (Git, Orca) are found through PATH with the checkout as cwd, so nothing
     # that lies inside the scanned checkout may be looked up: a relative PATH entry or ORCA_CLI_COMMAND is
@@ -361,17 +361,18 @@ def _worker_env(
     return out
 
 
-def _user_site() -> str:
+def _user_site(root: str | os.PathLike | None = None) -> str:
     """The controller's own user site directory (``pip install --user``), which ``python -I`` leaves out.
 
-    It is the controller's, never the checkout's: the controller imported SuperClaude through it, so the
-    worker may too. Empty when the controller runs without a user site or the directory is not there.
+    The controller imported SuperClaude through it, so the worker may too. Empty when the controller
+    runs without a user site, the directory is not there, or it lies inside ``root`` (a
+    ``PYTHONUSERBASE`` that points into the scanned checkout would put its code before the engine's).
     """
     if not site.ENABLE_USER_SITE:
         return ""
     path = site.getusersitepackages()
     ok = os.path.isabs(path) and os.pathsep not in path and os.path.isdir(path)
-    return path if ok else ""
+    return path if ok and not _inside(path, root) else ""
 
 
 def _inside(path: str, root: str | os.PathLike | None) -> bool:

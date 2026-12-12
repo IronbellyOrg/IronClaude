@@ -579,6 +579,19 @@ def test_worker_env_carries_the_user_site_after_pythonpath_and_only_when_it_exis
     assert worker._worker_env({})[worker.WORKER_PATH_VAR] == ""
 
 
+def test_a_user_site_inside_the_checkout_is_not_carried(where, tmp_path, monkeypatch):
+    # a PYTHONUSERBASE that points into the scanned checkout must not reach the worker's sys.path
+    ran = tmp_path / "shadow-ran"
+    usersite = where.root / "ub" / "site"
+    usersite.mkdir(parents=True)
+    (usersite / "signal.py").write_text(f"open({str(ran)!r}, 'a').write('x')\n")
+    use_user_site(monkeypatch, usersite)
+
+    assert worker._worker_env({}, where.root)[worker.WORKER_PATH_VAR] == ""
+    assert ran_ok(tick_with(where, str(HERE)))
+    assert not ran.exists()
+
+
 def test_worker_env_filters_the_default_path_too_and_never_leaves_it_empty():
     # a root of "/" holds /bin and /usr/bin: nothing may be left, and an empty PATH would mean the cwd
     out = worker._worker_env({"PATH": "/usr/local/bin"}, "/")
